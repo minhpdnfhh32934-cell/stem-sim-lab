@@ -33,13 +33,21 @@ export interface LayoutState {
   bottomTab: BottomTab;
   /** Presentation mode (for judges): hides side panels and enlarges text. Never persisted. */
   presentation: boolean;
+  /**
+   * On a narrow window (`useCompact`) the library and the Inspector are drawers over the stage:
+   * which one is open (plan #364, user decision 30/11/2026). Never persisted.
+   */
+  compactPanel: CompactPanel | null;
 
   setSize: (panel: PanelSizeKey, px: number) => void;
   setLeftTab: (tab: LeftTab) => void;
   setBottomTab: (tab: BottomTab) => void;
   setPresentation: (on: boolean) => void;
+  setCompactPanel: (panel: CompactPanel | null) => void;
   resetLayout: () => void;
 }
+
+export type CompactPanel = 'library' | 'inspector';
 
 type PersistedLayout = Pick<
   LayoutState,
@@ -71,6 +79,7 @@ export const useLayoutStore = create<LayoutState>()(
     (set) => ({
       ...DEFAULT_LAYOUT,
       presentation: false,
+      compactPanel: null,
       setSize: (panel, px) => {
         set({ [SIZE_FIELD[panel]]: clampSize(panel, px) });
       },
@@ -82,6 +91,9 @@ export const useLayoutStore = create<LayoutState>()(
       },
       setPresentation: (presentation) => {
         set({ presentation });
+      },
+      setCompactPanel: (compactPanel) => {
+        set({ compactPanel });
       },
       resetLayout: () => {
         set({ ...DEFAULT_LAYOUT });

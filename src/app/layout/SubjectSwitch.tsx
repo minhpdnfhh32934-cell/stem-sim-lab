@@ -26,6 +26,8 @@ export function SubjectSwitch() {
             type="button"
             role="radio"
             aria-checked={checked}
+            // Below 1200 px the visible name is hidden (layout.css): the radio keeps its name.
+            aria-label={t(`subjects.${s}`)}
             className={cx('subject-switch__item', `subject--${s}`, checked && 'is-checked')}
             onClick={() => {
               setSubject(s);
