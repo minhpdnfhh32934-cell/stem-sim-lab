@@ -53,19 +53,36 @@ export function goBack(): boolean {
 }
 
 /**
- * On the Android copy only: takes over the Back button and marks the page
- * (`<html data-platform="android">`, read by the rotate notice's CSS).
+ * On the Android copy only: takes over the Back button, marks the page
+ * (`<html data-platform="android">`, read by the rotate notice's CSS) and follows the keyboard.
  */
 export function useAndroid(): void {
   useEffect(() => {
+    // The on-screen keyboard shrinks the page (MainActivity pads for it): mark it on <html>
+    // (android.css hides the "Hỏi thầy" button, which would cover the number being typed) and
+    // keep the field being typed in on screen. The app stays landscape, so the tallest height
+    // seen is the height without a keyboard.
+    let fullHeight = 0;
+    const onResize = () => {
+      fullHeight = Math.max(fullHeight, window.innerHeight);
+      const keyboard = window.innerHeight < fullHeight - 100;
+      document.documentElement.toggleAttribute('data-keyboard', keyboard);
+      const field = document.activeElement;
+      if (keyboard && (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) {
+        field.scrollIntoView({ block: 'nearest' });
+      }
+    };
     const listening = getAppInfo().then((info): Promise<PluginListener> | undefined => {
       if (info.channel !== 'android') return undefined;
       document.documentElement.dataset.platform = 'android';
+      onResize();
+      window.addEventListener('resize', onResize);
       return onBackButtonPress(() => {
         if (!goBack()) void exit(0);
       });
     });
     return () => {
+      window.removeEventListener('resize', onResize);
       void listening.then((listener) => listener?.unregister());
     };
   }, []);

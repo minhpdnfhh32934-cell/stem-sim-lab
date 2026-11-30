@@ -28,7 +28,10 @@ fold the library and the Inspector so the stage is as large as possible).
 - **Full screen.** `MainActivity.kt` hides the status and navigation bars (a swipe from the edge
   shows them for a moment) and pads the page for a camera cutout, a bar the system keeps showing,
   and the on-screen keyboard (`adjustResize`): Android 15+ draws apps edge to edge, and without
-  this the clock and the gesture bar covered the top bar and the status bar.
+  this the clock and the gesture bar covered the top bar and the status bar. While the keyboard
+  is open (`android.ts` sets `<html data-keyboard>`), the field being typed in scrolls into view
+  and the round "Hỏi thầy" button hides: it sat on the right end of a number box, where the
+  digits are.
 - **Back button** (`src/app/android/android.ts`): closes the top dialog (as Esc would; the age
   question cannot be dismissed), then an overlay whose close button carries `data-back-close`
   (the tour's "Bỏ qua", the chat's close button), then a drawer or presentation mode; then it
@@ -43,7 +46,10 @@ request that touches `src-tauri/` (and on demand), checks that no `llama-server`
 (`src-tauri/tauri.android.conf.json` drops the Windows resources), and uploads it as the artifact
 `simlab-android-debug` (kept 7 days). Download it from the run's page (GitHub sign-in needed),
 unzip it, copy the `.apk` to the phone (cable, Drive, chat) and open it there; the phone asks to
-allow installs from that app once. No Developer Mode and no adb needed.
+allow installs from that app once. No Developer Mode and no adb needed. Each run signs with a
+new debug key, so a newer test APK cannot update an older one ("app not installed" /
+`INSTALL_FAILED_UPDATE_INCOMPATIBLE`): uninstall the old copy first (its local progress and
+settings go with it).
 
 ## Building the APK (Windows)
 

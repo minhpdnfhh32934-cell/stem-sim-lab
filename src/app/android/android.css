@@ -22,3 +22,8 @@
 .rotate-notice__title {
   font-size: var(--text-title);
 }
+/* While the on-screen keyboard is open (android.ts): the round "Hỏi thầy" button would sit on the
+   right end of a number box, where the digits are; an open chat keeps its panel. */
+:root[data-keyboard] .chat-bubble {
+  display: none;
+}

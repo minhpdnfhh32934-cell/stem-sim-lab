@@ -117,6 +117,32 @@ describe('useAndroid', () => {
     });
   });
 
+  it('on Android: marks the open keyboard and keeps the field being typed in on screen', async () => {
+    app.channel = 'android';
+    const full = window.innerHeight;
+    const setHeight = (h: number) => {
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: h });
+      window.dispatchEvent(new Event('resize'));
+    };
+    const { unmount } = renderHook(() => {
+      useAndroid();
+    });
+    await waitFor(() => {
+      expect(app.handler).not.toBeNull();
+    });
+    const field = document.createElement('input');
+    document.body.append(field);
+    field.focus();
+    const scroll = vi.fn();
+    field.scrollIntoView = scroll;
+    setHeight(full - 300);
+    expect(document.documentElement.hasAttribute('data-keyboard')).toBe(true);
+    expect(scroll).toHaveBeenCalledWith({ block: 'nearest' });
+    setHeight(full);
+    expect(document.documentElement.hasAttribute('data-keyboard')).toBe(false);
+    unmount();
+  });
+
   it('elsewhere: leaves the Back button and the page alone', async () => {
     app.channel = 'github';
     renderHook(() => {
