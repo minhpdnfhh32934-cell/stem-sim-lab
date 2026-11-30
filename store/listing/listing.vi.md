@@ -42,19 +42,13 @@ trên bảng trắng.
 
 vật lý, hóa học, sinh học, mô phỏng, học tập
 
-## Có gì mới (What's new) — bản 0.12.1
+## Có gì mới (What's new) — bản 0.12.2
 
-Bản 0.12.1 (gồm cả 0.9.0, 0.9.1, 0.10.0, 0.11.0 và 0.12.0):
+Bản 0.12.2:
 
-- Đủ các bài lí thuyết lớp 10, 11 và 12 theo sách Kết nối tri thức cho Vật lí, Hóa học và Sinh học; số liệu lấy theo sách giáo khoa.
-- AI Teacher: thêm Qwen 3.5 9B chạy ngay trên máy em, tải về khi em chọn (cần card đồ họa rời có từ 8 GB bộ nhớ). Trong phòng thí nghiệm, khung AI Teacher là một cột riêng, không còn che mô phỏng.
-- SimLab 3D: chơi chung với bạn trong cùng mạng LAN, thấy nhau di chuyển, thấy tên và trò chuyện bằng chữ. Lần đầu tạo phòng, Windows có thể hỏi về tường lửa: chọn mạng riêng tư.
-- Phòng thí nghiệm: Sổ ghi các lần chạy, Quét tham số (chế độ Nâng cao) và Theo dõi một hạt trong hộp khí.
-- App tính được số oxi hóa trong các muối như CuSO₄, AgNO₃, NH₄Cl.
-- Gemma: "Viết tiếp" nối liền mạch hơn; thanh tải mô hình không còn nhảy lùi.
-- Giao diện cửa sổ quen thuộc trở lại; Ctrl+/ mở danh sách phím tắt; Cài đặt → Chuyển động cho chọn giảm chuyển động.
-- Nhiều sửa lỗi cho AI Teacher và cập nhật các thư viện dùng chung.
-- Sửa lỗi giao diện: menu SimLab 3D hiện đủ nút trên màn hình máy xách tay, bấm chuột lúc mở đầu không còn vô tình vào game, và vài chỗ hiển thị trong SimLab gọn hơn.
+- AI Teacher hiểu trò chơi SimLab 3D: hỏi về các phòng, thí nghiệm, phím điều khiển, nhiệm vụ hướng dẫn, thầy Quang hay cách chơi qua LAN, AI Teacher trả lời theo hướng dẫn lấy từ chính trò chơi.
+- AI Teacher hiểu chính SimLab: hỏi về các màn hình, phím tắt, cài đặt hay các chế độ AI.
+- Cập nhật hai thư viện của phần lõi để vá các lỗi bảo mật mới được công bố.
 
 ## Yêu cầu hệ thống (gợi ý)
 

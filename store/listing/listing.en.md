@@ -42,19 +42,13 @@ on a whiteboard.
 
 physics, chemistry, biology, simulation, learning
 
-## What's new — 0.12.1
+## What's new — 0.12.2
 
-Version 0.12.1 (includes 0.9.0, 0.9.1, 0.10.0, 0.11.0 and 0.12.0):
+Version 0.12.2:
 
-- Every theory lesson of grades 10, 11 and 12 in the Kết nối tri thức textbooks for Physics, Chemistry and Biology, with values taken from the textbooks.
-- AI Teacher: Qwen 3.5 9B runs right on your computer, downloaded when you choose it (it needs a discrete graphics card with 8 GB of memory or more). In the lab, the AI Teacher panel is a column of its own and no longer covers the simulation.
-- SimLab 3D: play together on the same local network, seeing each other move, names and text chat. The first time you host a room, Windows may ask about the firewall: choose private networks.
-- Lab: Run log, Parameter sweep (Advanced mode) and Follow one particle in the gas box.
-- Oxidation numbers in salts such as CuSO₄, AgNO₃ and NH₄Cl.
-- Gemma: "Continue" joins more smoothly; the model download bar no longer jumps back.
-- The familiar window layout is back; Ctrl+/ lists the shortcuts; Settings → Motion lets you reduce motion.
-- Many AI Teacher fixes and updated shared libraries.
-- Layout fixes: the SimLab 3D menu shows every button on a laptop screen, a click during the opening no longer starts the game by accident, and a few spots in SimLab look tidier.
+- AI Teacher knows the SimLab 3D game: ask about its rooms, experiments, controls, guided tasks, Mr. Quang or LAN play, and AI Teacher answers from a guide taken from the game itself.
+- AI Teacher knows SimLab itself: ask about its screens, shortcuts, settings or AI modes.
+- Two libraries of the core part are updated to fix newly published security issues.
 
 ## System requirements (suggested)
 
