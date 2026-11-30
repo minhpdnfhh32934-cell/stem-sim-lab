@@ -10,12 +10,12 @@ Dự án bắt đầu ngày 28/09/2026: Phase 0–7 (khung app, lõi tính toán
 
 Tài liệu này được tạo tự động từ release-notes/versions.json (npm run release-notes). Mọi mốc thời gian lấy từ git, GitHub (PR, Actions, Releases) và tài liệu trong repo; ô ghi 'Chưa xác minh được' nghĩa là chưa có bằng chứng, không có nghĩa là việc đó không xảy ra. Giờ được đổi sang giờ Việt Nam (UTC+7); giá trị gốc nằm trong versions.json.
 
-- Số phiên bản ghi nhận: 22 (0.1.0 → 0.12.1).
+- Số phiên bản ghi nhận: 23 (0.1.0 → 0.12.2).
 - Đã phát hành trên GitHub: 0.2.0 (05/10/2026), 0.3.0 (06/10/2026), 0.4.1 (12/10/2026), 0.5.0 (13/10/2026), 0.5.2 (13/10/2026), 0.6.0 (19/10/2026), 0.7.0 (20/10/2026), 0.7.1 (22/10/2026), 0.8.1 (13/11/2026), 0.8.2 (14/11/2026), 0.9.0 (16/11/2026), 0.9.1 (16/11/2026), 0.10.0 (17/11/2026), 0.11.0 (18/11/2026), 0.12.0 (20/11/2026), 0.12.1 (21/11/2026).
-- Đã gộp, chưa phát hành: 0.5.1, 0.8.0.
+- Đã gộp, chưa phát hành: 0.5.1, 0.8.0, 0.12.2.
 - Bản phát triển, không phát hành: 0.1.0.
 - Chưa xác minh: 0.4.0, 0.4.2, 0.4.3.
-- Phiên bản mới nhất trong dữ liệu: 0.12.1 (Đã phát hành).
+- Phiên bản mới nhất trong dữ liệu: 0.12.2 (Đã gộp, chưa phát hành).
 
 ## II. Dòng thời gian phát triển từ bản gốc
 
@@ -45,6 +45,7 @@ Cũ nhất ở trên. Cột "Ngày phát hành" chỉ ghi ngày khi có GitHub R
 | 0.11.0 | Đã phát hành | 18/11/2026 (đã xác minh) | [#293](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/293), [#294](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/294), [#295](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/295), [#296](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/296), [#297](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/297), [#298](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/298), [#299](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/299), [#300](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/300), [#301](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/301), [#303](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/303), [#304](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/304), [#305](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/305), [#306](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/306), [#307](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/307), [#309](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/309), [#310](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/310), [#311](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/311), [#312](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/312), [#313](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/313), [#314](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/314), [#315](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/315), [#316](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/316), [#317](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/317) | [v0.11.0](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.11.0) |
 | 0.12.0 | Đã phát hành | 20/11/2026 (đã xác minh) | [#280](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/280), [#308](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/308), [#318](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/318), [#319](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/319), [#320](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/320), [#321](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/321), [#322](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/322), [#323](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/323), [#324](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/324), [#325](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/325), [#326](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/326), [#327](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/327), [#328](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/328), [#329](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/329), [#330](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/330), [#331](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/331), [#332](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/332), [#333](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/333), [#334](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/334), [#335](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/335), [#336](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/336), [#337](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/337), [#338](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/338), [#340](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/340), [#341](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/341), [#343](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/343), [#344](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/344), [#345](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/345), [#346](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/346), [#347](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/347), [#348](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/348), [#349](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/349), [#350](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/350) | [v0.12.0](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.0) |
 | 0.12.1 | Đã phát hành | 21/11/2026 (đã xác minh) | [#351](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/351), [#352](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/352), [#353](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/353), [#354](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/354) | [v0.12.1](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.1) |
+| 0.12.2 | Đã gộp, chưa phát hành | Chưa phát hành | [#355](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/355), [#356](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/356), [#360](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/360), [#361](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/361), [#362](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/362) | — |
 
 ### Các mốc phát triển
 
@@ -84,6 +85,50 @@ Cũ nhất ở trên. Cột "Ngày phát hành" chỉ ghi ngày khi có GitHub R
 | 13/11/2026 21:23 | Phát hành 0.8.1 (v0.8.1): giao diện Bàn thí nghiệm, nhiều bài mới theo sách Kết nối tri thức, trò chơi SimLab 3D, AI Teacher mới | GitHub Release v0.8.1, published\_at 2026-11-13T14:23:52Z (gh api releases/latest) |
 
 ## III. Chi tiết từng phiên bản
+
+### 0.12.2 (Đã gộp, chưa phát hành)
+
+Bản 0.12.2: AI Teacher hiểu trò chơi SimLab 3D và chính ứng dụng SimLab, kèm một bản vá bảo mật.
+
+- Trạng thái: Đã gộp, chưa phát hành.
+- Kênh phân phối: GitHub Releases: bộ cài Windows và cập nhật trong app.
+- Ghi chú trạng thái: Chưa phát hành: người dùng chạy lượt Release rồi nộp Store lần 8. AI Teacher hiểu trò chơi SimLab 3D và chính ứng dụng (#360, có phần do Antigravity viết, Máy A rà và sửa), bản vá bảo mật cho ba thư viện của phần lõi (#361 và curve25519-dalek trong PR nâng số) và việc kiểm tra trên máy (#362). Phần lõi đổi Cargo.lock (cookie 0.18.3, url 2.5.9), nên phần web và phần lõi cùng lên 0.12.2 (CLAUDE.md mục Release); web-update.json sẽ ghi minNative 0.12.2, nên ứng dụng 0.12.1 cài từ GitHub được báo cần tải bộ cài mới. Số 0.12.2 thuộc kế hoạch #364 (người dùng chọn "Phát hành bản mới", 30/11/2026).
+- Ghi chú công khai: đã duyệt để công bố (hiện trong hộp "Có gì mới").
+
+| Mốc | Thời điểm (giờ VN) | Giá trị gốc |
+| --- | --- | --- |
+| Bắt đầu phát triển | 21/11/2026 05:58 | `2026-11-20T22:58:28Z` |
+| Commit đầu tiên | 21/11/2026 06:27 | `2026-11-21T06:27:43+07:00` |
+| Commit cuối cùng | 28/11/2026 07:56 | `2026-11-28T07:56:59+07:00` |
+| Gộp vào nhánh (merge) | Chưa xác minh được | — |
+| Dựng bộ cài (GitHub Actions) | Chưa xác minh được | — |
+| Phát hành (GitHub Release) | Chưa xác minh được | — |
+| Tạo tag | Chưa xác minh được | — |
+
+**Tính năng mới**
+
+- AI Teacher trả lời câu hỏi về trò chơi SimLab 3D (các phòng, thí nghiệm, phím điều khiển, nhiệm vụ hướng dẫn, thầy Quang, chơi qua LAN) theo hướng dẫn lấy từ chính trò chơi.
+- AI Teacher trả lời câu hỏi về chính SimLab: các màn hình, phím tắt, cài đặt và các chế độ AI.
+
+**Bảo mật**
+
+- Cập nhật ba thư viện của phần lõi để vá các lỗi bảo mật mới được công bố.
+
+**Điểm nổi bật trong app**
+
+- AI Teacher hiểu trò chơi SimLab 3D: hỏi về phòng, thí nghiệm, phím bấm.
+- Hỏi AI Teacher về chính SimLab: màn hình, phím tắt, cài đặt.
+- Vá lỗi bảo mật trong thư viện của phần lõi.
+
+**Bằng chứng**
+
+- devStart: GitHub Release v0.12.1 published\_at 2026-11-20T22:58:28Z, target 392681b1 (gh api repos/…/releases/tags/v0.12.1)
+- firstCommit: a8c1924f 2026-11-21T06:27:43+07:00 (#356), commit đầu tạo sau khi v0.12.1 phát hành (cd604fd2 và d73d177f của #355 tạo lúc 00:06 và 05:35, trước khi phát hành, gộp sau)
+- lastCommit: 8468084b 2026-11-28T07:56:59+07:00 (#362), commit mới nhất theo giờ commit trong git log --no-merges 392681b1..main
+- merged: PR nâng số 0.12.2 chưa gộp khi viết mục này; giờ gộp ghi khi phát hành
+- PR gộp sau v0.12.1: #355 (gộp 2026-11-20T23:07:34Z), #356 (2026-11-21T00:17:28Z), #361 (2026-11-28T01:17:02Z), #362 (2026-11-28T01:57:22Z), #360 (2026-11-28T02:58:46Z) (gh pr view)
+- Thay đổi phần lõi: git diff --stat 392681b1 main -- src-tauri chỉ có src-tauri/Cargo.lock (cookie 0.18.2 → 0.18.3, url 2.5.8 → 2.5.9, form\_urlencoded 1.2.2 → 1.2.3; RUSTSEC-2026-0594, RUSTSEC-2026-0592)
+- curve25519-dalek 5.0.0 → 5.1.0 (RUSTSEC-2026-0620, công bố sau khi mở PR nâng số; cargo update -p curve25519-dalek trong PR này, chỉ gói đó đổi)
 
 ### 0.12.1 (Đã phát hành)
 
@@ -1684,6 +1729,8 @@ Gom từ các ghi chú có area teacher, voice, gemma và api, cũ nhất ở tr
 - **0.12.0** (Đã phát hành, sửa lỗi): AI Teacher: danh sách đánh số hiện đúng số; dấu chọn Deepthink hiện đúng; báo lỗi có nút mở đúng trang Cài đặt.
 - **0.12.0** (Đã phát hành, sửa lỗi): AI Teacher: câu hỏi đã dừng không còn được gửi lại; công thức trong chữ đậm hiện đúng; tiêu đề không còn dấu "#" thừa.
 - **0.12.0** (Đã phát hành, sửa lỗi): Nhãn "Số do AI tự đưa ra" đọc đúng phân số như ½, ¼ và (a)/(b).
+- **0.12.2** (Đã gộp, chưa phát hành, tính năng mới): AI Teacher trả lời câu hỏi về trò chơi SimLab 3D (các phòng, thí nghiệm, phím điều khiển, nhiệm vụ hướng dẫn, thầy Quang, chơi qua LAN) theo hướng dẫn lấy từ chính trò chơi.
+- **0.12.2** (Đã gộp, chưa phát hành, tính năng mới): AI Teacher trả lời câu hỏi về chính SimLab: các màn hình, phím tắt, cài đặt và các chế độ AI.
 
 ### Giọng nói
 
@@ -1834,6 +1881,7 @@ Mô phỏng 3D Sinh học xuất hiện lần đầu ở phiên bản 0.6.0 (Đ�
 - **0.8.1** (Đã phát hành): Cập nhật các thư viện có lỗ hổng đã biết và các phụ thuộc khác.
 - **0.8.2** (Đã phát hành): Cập nhật hai thư viện mạng có lỗ hổng đã biết.
 - **0.12.0** (Đã phát hành): Phòng chơi chung chỉ mở trong mạng nội bộ khi em tạo phòng, chỉ nhận kết nối từ SimLab và giới hạn số kết nối.
+- **0.12.2** (Đã gộp, chưa phát hành): Cập nhật ba thư viện của phần lõi để vá các lỗi bảo mật mới được công bố.
 
 ### Hiệu năng
 
@@ -1993,14 +2041,22 @@ Mô phỏng 3D Sinh học xuất hiện lần đầu ở phiên bản 0.6.0 (Đ�
 - #353: E2E learner.spec, project.spec, post198-game.spec 296/296 đạt; Vitest src/app/layout, src/app/learner, spelling, tauri-config 56/56 đạt; typecheck đạt; game: tsc, ESLint, Prettier đạt
 - Lượt Release 44830235120: job 'Tests before packaging' đạt (2026-11-20T22:47:01Z); 5/5 job đạt
 
+**0.12.2** (Đã gộp, chưa phát hành)
+
+- #360: npx vitest run src/teacher tests/game-guide.test.ts tests/app-guide.test.ts 2491 đạt, src/app/spelling.test.ts đạt, npm run typecheck đạt (máy A, 28/11/2026); CI 8/8
+- #361: cargo audit --deny unsound --deny yanked 0 lỗ hổng (máy A chạy lại); Antigravity: cargo fmt, clippy -D warnings, cargo test 293 đạt; CI 8/8
+- #362: npm run check đạt (510 tệp, 5852 test, máy A 28/11/2026); CI 8/8
+- PR nâng số: cargo audit --deny unsound --deny yanked 0 lỗ hổng sau khi nâng curve25519-dalek, cargo test webupdate 18 đạt, tests/release-notes, app-guide, game-guide 26 đạt (máy A, 30/11/2026)
+
 ## VII. Những vấn đề chưa hoàn thành
 
-### Vấn đề đã biết của bản mới nhất (0.12.1, Đã phát hành)
+### Vấn đề đã biết của bản mới nhất (0.12.2, Đã gộp, chưa phát hành)
 
 Chưa có mục nào.
 
 ### Phiên bản chưa phát hành hoặc chưa xác minh
 
+- **0.12.2** (Đã gộp, chưa phát hành): Chưa phát hành: người dùng chạy lượt Release rồi nộp Store lần 8. AI Teacher hiểu trò chơi SimLab 3D và chính ứng dụng (#360, có phần do Antigravity viết, Máy A rà và sửa), bản vá bảo mật cho ba thư viện của phần lõi (#361 và curve25519-dalek trong PR nâng số) và việc kiểm tra trên máy (#362). Phần lõi đổi Cargo.lock (cookie 0.18.3, url 2.5.9), nên phần web và phần lõi cùng lên 0.12.2 (CLAUDE.md mục Release); web-update.json sẽ ghi minNative 0.12.2, nên ứng dụng 0.12.1 cài từ GitHub được báo cần tải bộ cài mới. Số 0.12.2 thuộc kế hoạch #364 (người dùng chọn "Phát hành bản mới", 30/11/2026).
 - **0.8.0** (Đã gộp, chưa phát hành): PR phiên bản (#92) gộp vào main ngày 28/10/2026; không phát hành riêng. Toàn bộ nội dung gộp vào 0.8.1 (issue #194, kế hoạch người dùng đã duyệt). Bộ cài 0.8.0 chỉ dùng cho máy demo 07/11/2026. notesReady giữ false để hộp "Có gì mới" không hiện hai lần cùng một nội dung.
 - **0.5.1** (Đã gộp, chưa phát hành): Không có tag v0.5.1 và không có GitHub Release riêng; bộ cài lõi 0.5.1 được phát hành lần đầu kèm Release v0.5.2. Gói Microsoft Store 0.5.1.0 đã gửi duyệt ngày 13/10/2026 và được chọn giữ lại; chưa có tài liệu nào cho thấy app đã lên Store.
 - **0.4.3** (Chưa xác minh): Nhãn nội bộ, chưa bao giờ là số phiên bản trong package.json (commit cbb176a nâng thẳng 0.4.1 → 0.5.0). Không có tag, Release hay ZIP. Nội dung, trừ bảng giảng LessonBoard đã bị thay, đến với người dùng trong 0.5.0.
@@ -2024,6 +2080,7 @@ Kho mã: [https://github.com/minhpdnfhh32934-cell/stem-sim-lab](https://github.c
 
 | Phiên bản | Tag | Commit của tag | GitHub Release | PR | Commit (đầu → cuối) | Nhánh |
 | --- | --- | --- | --- | --- | --- | --- |
+| 0.12.2 | — | — | — | [#355](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/355), [#356](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/356), [#360](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/360), [#361](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/361), [#362](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/362) | `a8c1924f` → `8468084b` | `store/screenshots-0.12.1`, `docs/0.12.1-released`, `feat/ai-teacher-game-guide`, `fix/cargo-audit-cookie-url`, `chore/local-checks-flaky-tests` |
 | 0.12.1 | `v0.12.1` | `392681b1fdb09827a6c418d893f5f8652849c9e5` | [Release v0.12.1](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.1) | [#351](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/351), [#352](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/352), [#353](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/353), [#354](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/354) | `a5e9f5cc` → `2e32be6b` → `bc31bcea` → `392681b1` | `docs/store-0.12.0`, `docs/release-0.12.0`, `fix/ui-polish-0.12`, `docs/0.12.1-store-7` |
 | 0.12.0 | `v0.12.0` | `0a662998c6a7241d4473d6ce51f6a4d55f4991d8` | [Release v0.12.0](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.0) | [#280](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/280), [#308](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/308), [#318](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/318), [#319](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/319), [#320](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/320), [#321](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/321), [#322](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/322), [#323](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/323), [#324](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/324), [#325](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/325), [#326](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/326), [#327](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/327), [#328](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/328), [#329](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/329), [#330](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/330), [#331](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/331), [#332](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/332), [#333](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/333), [#334](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/334), [#335](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/335), [#336](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/336), [#337](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/337), [#338](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/338), [#340](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/340), [#341](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/341), [#343](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/343), [#344](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/344), [#345](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/345), [#346](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/346), [#347](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/347), [#348](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/348), [#349](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/349), [#350](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/350) | `9009158f` → `3c5553a3` → `af42b36a` → `5db3602f` → `0a662998` | `dependabot/cargo/src-tauri/cargo-minor-and-patch-bb7ffa95c1`, `dependabot/npm_and_yarn/npm-minor-and-patch-8df34201c0`, `docs/0.11.0-released`, `fix/282-jsdom-31`, `chore/remove-bench`, `feat/teacher-ui-unify`, `feat/195-shortcut-sheet`, `feat/195-motion`, `feat/195-dim-rest`, `feat/195-run-log`, `feat/195-sweep`, `fix/e2e-sweep`, `feat/195-follow-particle`, `feat/195-axe`, `feat/190-qwen-builtin`, `feat/app-effects`, `fix/dev-web-version`, `feat/settings-ai-in-simlab`, `fix/runner-test-budget`, `fix/teacher-sweep`, `fix/dock-chat-no-transition`, `fix/teacher-real-model-bugs`, `feat/game-2026-11-19`, `feat/339-rooms-server`, `feat/339-rooms-embed`, `fix/342-model-quality`, `fix/342-model-quality-2`, `fix/342-model-quality-3`, `fix/342-model-quality-4`, `fix/342-model-quality-5`, `chore/0.12.0`, `fix/342-model-quality-6`, `fix/342-model-quality-7` |
 | 0.11.0 | `v0.11.0` | `e3a839dc51026960e4ae7497641b9febdb6ed66d` | [Release v0.11.0](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.11.0) | [#293](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/293), [#294](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/294), [#295](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/295), [#296](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/296), [#297](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/297), [#298](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/298), [#299](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/299), [#300](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/300), [#301](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/301), [#303](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/303), [#304](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/304), [#305](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/305), [#306](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/306), [#307](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/307), [#309](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/309), [#310](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/310), [#311](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/311), [#312](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/312), [#313](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/313), [#314](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/314), [#315](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/315), [#316](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/316), [#317](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/317) | `765aaf3c` → `d6699b35` → `e3a839dc` | `feat/255-vl12-thermal`, `feat/255-vl12-ideal-gas`, `feat/255-vl12-magnetism`, `feat/255-vl12-nuclear`, `feat/255-hh12-ester-carbohydrate`, `feat/255-hh12-nitrogen-polymer`, `feat/255-hh12-electrochemistry`, `feat/255-hh12-metals`, `feat/255-hh12-groups`, `feat/255-hh12-complexes`, `feat/255-sh12-molecular`, `feat/255-sh12-heredity`, `feat/255-sh12-evolution`, `feat/255-sh12-ecology`, `feat/302-3d-electromagnetism`, `feat/302-3d-electrostatics`, `feat/302-3d-waves`, `feat/302-3d-gases`, `feat/302-3d-nuclear`, `feat/302-3d-orbitals`, `feat/302-3d-mechanics`, `feat/302-3d-sh12`, `fix/npm-audit-allowlist` |

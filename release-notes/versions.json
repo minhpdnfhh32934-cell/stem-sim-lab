@@ -181,6 +181,99 @@
   ],
   "versions": [
     {
+      "version": "0.12.2",
+      "status": "merged-not-released",
+      "statusNote": "Chưa phát hành: người dùng chạy lượt Release rồi nộp Store lần 8. AI Teacher hiểu trò chơi SimLab 3D và chính ứng dụng (#360, có phần do Antigravity viết, Máy A rà và sửa), bản vá bảo mật cho ba thư viện của phần lõi (#361 và curve25519-dalek trong PR nâng số) và việc kiểm tra trên máy (#362). Phần lõi đổi Cargo.lock (cookie 0.18.3, url 2.5.9), nên phần web và phần lõi cùng lên 0.12.2 (CLAUDE.md mục Release); web-update.json sẽ ghi minNative 0.12.2, nên ứng dụng 0.12.1 cài từ GitHub được báo cần tải bộ cài mới. Số 0.12.2 thuộc kế hoạch #364 (người dùng chọn \"Phát hành bản mới\", 30/11/2026).",
+      "channel": "github",
+      "dates": {
+        "devStart": "2026-11-20T22:58:28Z",
+        "firstCommit": "2026-11-21T06:27:43+07:00",
+        "lastCommit": "2026-11-28T07:56:59+07:00",
+        "merged": null,
+        "built": null,
+        "released": null,
+        "tagged": null
+      },
+      "evidence": [
+        "devStart: GitHub Release v0.12.1 published_at 2026-11-20T22:58:28Z, target 392681b1 (gh api repos/…/releases/tags/v0.12.1)",
+        "firstCommit: a8c1924f 2026-11-21T06:27:43+07:00 (#356), commit đầu tạo sau khi v0.12.1 phát hành (cd604fd2 và d73d177f của #355 tạo lúc 00:06 và 05:35, trước khi phát hành, gộp sau)",
+        "lastCommit: 8468084b 2026-11-28T07:56:59+07:00 (#362), commit mới nhất theo giờ commit trong git log --no-merges 392681b1..main",
+        "merged: PR nâng số 0.12.2 chưa gộp khi viết mục này; giờ gộp ghi khi phát hành",
+        "PR gộp sau v0.12.1: #355 (gộp 2026-11-20T23:07:34Z), #356 (2026-11-21T00:17:28Z), #361 (2026-11-28T01:17:02Z), #362 (2026-11-28T01:57:22Z), #360 (2026-11-28T02:58:46Z) (gh pr view)",
+        "Thay đổi phần lõi: git diff --stat 392681b1 main -- src-tauri chỉ có src-tauri/Cargo.lock (cookie 0.18.2 → 0.18.3, url 2.5.8 → 2.5.9, form_urlencoded 1.2.2 → 1.2.3; RUSTSEC-2026-0594, RUSTSEC-2026-0592)",
+        "curve25519-dalek 5.0.0 → 5.1.0 (RUSTSEC-2026-0620, công bố sau khi mở PR nâng số; cargo update -p curve25519-dalek trong PR này, chỉ gói đó đổi)"
+      ],
+      "tests": [
+        "#360: npx vitest run src/teacher tests/game-guide.test.ts tests/app-guide.test.ts 2491 đạt, src/app/spelling.test.ts đạt, npm run typecheck đạt (máy A, 28/11/2026); CI 8/8",
+        "#361: cargo audit --deny unsound --deny yanked 0 lỗ hổng (máy A chạy lại); Antigravity: cargo fmt, clippy -D warnings, cargo test 293 đạt; CI 8/8",
+        "#362: npm run check đạt (510 tệp, 5852 test, máy A 28/11/2026); CI 8/8",
+        "PR nâng số: cargo audit --deny unsound --deny yanked 0 lỗ hổng sau khi nâng curve25519-dalek, cargo test webupdate 18 đạt, tests/release-notes, app-guide, game-guide 26 đạt (máy A, 30/11/2026)"
+      ],
+      "refs": {
+        "tag": null,
+        "tagSha": null,
+        "releaseUrl": null,
+        "prs": [355, 356, 360, 361, 362],
+        "commits": ["a8c1924f", "8468084b"],
+        "branches": [
+          "store/screenshots-0.12.1",
+          "docs/0.12.1-released",
+          "feat/ai-teacher-game-guide",
+          "fix/cargo-audit-cookie-url",
+          "chore/local-checks-flaky-tests"
+        ]
+      },
+      "publicNotes": {
+        "summary": {
+          "vi": "Bản 0.12.2: AI Teacher hiểu trò chơi SimLab 3D và chính ứng dụng SimLab, kèm một bản vá bảo mật.",
+          "en": "Version 0.12.2: AI Teacher knows the SimLab 3D game and the SimLab app itself, with a security fix."
+        },
+        "added": [
+          {
+            "vi": "AI Teacher trả lời câu hỏi về trò chơi SimLab 3D (các phòng, thí nghiệm, phím điều khiển, nhiệm vụ hướng dẫn, thầy Quang, chơi qua LAN) theo hướng dẫn lấy từ chính trò chơi.",
+            "en": "AI Teacher answers questions about the SimLab 3D game (rooms, experiments, controls, guided tasks, Mr. Quang, LAN play) from a guide taken from the game itself.",
+            "area": "teacher"
+          },
+          {
+            "vi": "AI Teacher trả lời câu hỏi về chính SimLab: các màn hình, phím tắt, cài đặt và các chế độ AI.",
+            "en": "AI Teacher answers questions about SimLab itself: its screens, shortcuts, settings and AI modes.",
+            "area": "teacher"
+          }
+        ],
+        "improved": [],
+        "fixed": [],
+        "security": [
+          {
+            "vi": "Cập nhật ba thư viện của phần lõi để vá các lỗi bảo mật mới được công bố.",
+            "en": "Three libraries of the core part are updated to fix newly published security issues.",
+            "area": "security"
+          }
+        ],
+        "performance": [],
+        "changed": [],
+        "deprecated": [],
+        "knownIssues": []
+      },
+      "notesReady": true,
+      "learnerHighlights": [
+        {
+          "area": "teacher",
+          "vi": "AI Teacher hiểu trò chơi SimLab 3D: hỏi về phòng, thí nghiệm, phím bấm.",
+          "en": "AI Teacher knows the SimLab 3D game: ask about rooms, experiments, keys."
+        },
+        {
+          "area": "teacher",
+          "vi": "Hỏi AI Teacher về chính SimLab: màn hình, phím tắt, cài đặt.",
+          "en": "Ask AI Teacher about SimLab itself: screens, shortcuts, settings."
+        },
+        {
+          "area": "security",
+          "vi": "Vá lỗi bảo mật trong thư viện của phần lõi.",
+          "en": "A security fix in the core libraries."
+        }
+      ]
+    },
+    {
       "version": "0.12.1",
       "status": "released",
       "statusNote": "Phát hành 21/11/2026 lúc 05:58 giờ Việt Nam (22:58 UTC ngày 20/11) từ main @ 392681b1 (lượt Release 44830235120, người dùng chạy; Claude thử chạy hộ khi người dùng nhờ \"publish bản cập nhật mới lên ms store và github\" nhưng lệnh bị chặn). Sửa lỗi giao diện người dùng báo sau khi cài 0.12.0. Số 0.12.1 do người dùng yêu cầu (\"Chuẩn bị bản 0.12.1\"). Phần web và phần lõi cùng lên 0.12.1. Không có thay đổi Rust sau v0.12.0: lõi được nâng số chỉ để có gói Microsoft Store 0.12.1.0 (Store chỉ nhận gói có số lớn hơn 0.12.0.0 của bản nộp 6; người dùng yêu cầu \"Làm gói 0.12.1.0 và nộp lại lên Store\", docs/STORE.md). Vì vậy web-update.json ghi minNative 0.12.1, nên ứng dụng 0.12.0 cài từ GitHub được báo cần tải bộ cài mới; bộ cài trong bản phát hành mang số 0.12.1. Không bắt buộc cập nhật: minRequired giữ 0.12.0 của bản trước. Gói Microsoft Store SimLab_0.12.1.0_x64.msix lấy từ lượt dựng thử 44773060452 (publish=false, main 1ad03e90; từ 1ad03e90 tới 392681b1 chỉ thêm tài liệu, #354): bản nộp 7 trong docs/STORE.md, gửi duyệt 21/11/2026.",
