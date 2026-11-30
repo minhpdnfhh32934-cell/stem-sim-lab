@@ -416,6 +416,8 @@ const en: Messages = {
     resizeRight: 'Drag to resize the Properties panel',
     resizeLeft: 'Drag to resize the Library',
     exitPresentation: 'Exit presentation (Esc)',
+    toggleLibrary: 'Topic library',
+    toggleInspector: 'Properties and Science Card',
   },
   settings: {
     nav: {

@@ -1,11 +1,11 @@
 import { Minimize2 } from 'lucide-react';
-import { lazy, Suspense, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect, type CSSProperties } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useT } from '@/app/i18n';
 import { Skeleton } from '@/ui/Skeleton';
 import { useModuleStore } from '@/modules/moduleStore';
 import { HomeScreen } from '@/app/learner/HomeScreen';
-import { useIsHome, useIsLanding, useIsStudio, useIsTeacher } from '@/app/topics';
+import { useActiveTopic, useIsHome, useIsLanding, useIsStudio, useIsTeacher } from '@/app/topics';
 import { IconButton } from '@/ui/IconButton';
 import { BottomPanel } from './BottomPanel';
 import { Inspector } from './Inspector';
@@ -19,6 +19,7 @@ import { Stage } from './Stage';
 import { StatusBar } from './StatusBar';
 import { Timeline } from './Timeline';
 import { TopBar } from './TopBar';
+import { useCompact } from './useCompact';
 import { LandingScreen } from '@/app/learner/LandingScreen';
 import { ChatBubble } from '@/teacher/chat/ChatBubble';
 
@@ -70,6 +71,29 @@ export function AppShell() {
   const showRight = !presentation && !home && !fullPage;
   const showBottom = !presentation && !home && !fullPage && !moduleWithoutBottom;
 
+  // A narrow window gives the stage the whole width: the library and the Inspector open as
+  // drawers from the top bar, one at a time, and close on Esc, a click outside or a new topic.
+  const compact = useCompact();
+  const compactPanel = useLayoutStore((s) => s.compactPanel);
+  const setCompactPanel = useLayoutStore((s) => s.setCompactPanel);
+  const topic = useActiveTopic();
+  useEffect(() => {
+    setCompactPanel(null);
+  }, [topic, compact, setCompactPanel]);
+  const drawer = compact ? compactPanel : null;
+  useEffect(() => {
+    if (!drawer) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCompactPanel(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [drawer, setCompactPanel]);
+  const leftDrawer = showLeft && drawer === 'library';
+  const rightDrawer = showRight && drawer === 'inspector';
+
   const style = {
     '--left-w': `${layout.leftWidth}px`,
     '--right-w': `${layout.rightWidth}px`,
@@ -80,17 +104,33 @@ export function AppShell() {
     <div
       className="shell"
       data-presentation={presentation || undefined}
-      data-inspector={showRight || undefined}
+      // The Inspector as a column (the chat and the "Hỏi thầy" button place themselves by it).
+      data-inspector={(showRight && !compact) || undefined}
       data-bubble={(!presentation && !teacher && !landing) || undefined}
       data-bottom={showBottom || undefined}
       data-timeline={(!moduleActive && !home && !fullPage) || undefined}
+      data-compact={compact || undefined}
       style={style}
     >
       {!presentation && <TopBar />}
       <ShellOverlays presentation={presentation} />
 
       <div className="shell__body">
-        {showLeft && (
+        {(leftDrawer || rightDrawer) && (
+          <div
+            className="shell__scrim"
+            aria-hidden="true"
+            onClick={() => {
+              setCompactPanel(null);
+            }}
+          />
+        )}
+        {leftDrawer && (
+          <div className="shell__drawer shell__drawer--left">
+            <LeftSidebar />
+          </div>
+        )}
+        {showLeft && !compact && (
           <>
             <LeftSidebar />
             <Splitter
@@ -148,7 +188,12 @@ export function AppShell() {
           )}
         </main>
 
-        {showRight && (
+        {rightDrawer && (
+          <div className="shell__drawer shell__drawer--right">
+            <Inspector />
+          </div>
+        )}
+        {showRight && !compact && (
           <>
             <Splitter
               orientation="vertical"

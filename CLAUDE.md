@@ -240,7 +240,15 @@ panels: a module's `Stage` / `Panel` / `Bottom`, the Inspector, the bottom panel
   (`app.loadFailed`) and the next open tries again (#229). Pinning a run and the light / dark
   button were classic already. The bench's i18n keys that classic code still uses moved:
   `app.loadFailed`, `params.decrease` / `params.increase` (`SliderField`), `teacher.ageLocked`.
-- **Panels:** the 0.4.3 rule applies as written (resize only; presentation mode hides them).
+- **Panels:** the 0.4.3 rule applies as written (resize only; presentation mode hides them) on
+  windows from 1100 px wide. **Narrower windows (user decision 30/11/2026, #364: "nút có thể rút
+  gọn các khung chọn thư viện và thuộc tính để sân khấu to nhất"):** `useCompact` (below 1100 px)
+  puts `data-compact` on `.shell`; the stage takes the whole width and the library and the
+  Inspector open one at a time as drawers over it from two top-bar toggles
+  (`layoutStore.compactPanel`, never persisted), closed by Esc, a click on the scrim or a new
+  topic. Below 640 px the top bar takes two rows (problem box below) and drops undo / redo,
+  theme, presentation and Ctrl+K (`.topbar__optional`). E2E `tests/e2e/viewport.spec.ts`
+  (390×844, 844×390, 820×1180, and 1366×768 without toggles).
   "Khôi phục bố cục mặc định" is in Settings → Giao diện. `stemsim.layout` stays version 1: the
   bench's saved fields (`trayFolded`, `trayWidth`, `notebookWidth`, `notebookTabBySubject`,
   `challengeSeen`) are ignored on load and dropped at the next save; never bump the version (an
