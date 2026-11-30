@@ -17,11 +17,28 @@ fold the library and the Inspector so the stage is as large as possible).
   and the built-in Qwen have not been tried on a phone yet (the bundled `llama-server` is a
   Windows build, so the built-in Qwen cannot start there).
 - Small screens use the compact layout (below 1100 px wide): the library and the Inspector open as
-  drawers from the two top-bar buttons (PR #366).
+  drawers from the two top-bar buttons (PR #366). On a phone in landscape the "Hỏi thầy" button
+  keeps a column on the right instead of a strip at the bottom (`layout.css`), which would take a
+  quarter of the height from the stage.
+- **Landscape only** (user decision 30/11/2026: portrait is too hard to use). The manifest sets
+  `android:screenOrientation="sensorLandscape"` (both landscape sides). Android 16 and newer
+  ignore orientation locks on tablets (smallest width 600 dp or more) for apps that target
+  Android 16+, so the page shows a "Xoay ngang máy" notice there whenever it stands upright
+  (`src/app/android/RotateNotice.tsx`, `android.css`; `<html data-platform="android">`).
+- **Full screen.** `MainActivity.kt` hides the status and navigation bars (a swipe from the edge
+  shows them for a moment) and pads the page for a camera cutout, a bar the system keeps showing,
+  and the on-screen keyboard (`adjustResize`): Android 15+ draws apps edge to edge, and without
+  this the clock and the gesture bar covered the top bar and the status bar.
+- **Back button** (`src/app/android/android.ts`): closes the top dialog (as Esc would; the age
+  question cannot be dismissed), then an overlay whose close button carries `data-back-close`
+  (the tour's "Bỏ qua", the chat's close button), then a drawer or presentation mode; then it
+  goes one screen back (topic → "Hôm nay học gì?" → launch page, AI Teacher → where it was
+  opened, Science Studio → the lab). Only on the launch page does it close the app
+  (`core:app:allow-exit`, `src-tauri/capabilities/android.json`).
 
 ## Getting a test APK without a local build
 
-The workflow `.github/workflows/android.yml` builds a debug APK (arm64) on Linux for every pull
+The workflow `.github/workflows/android.yml` builds debug APKs (arm64 for phones, x86_64 for the emulator) on Linux for every pull
 request that touches `src-tauri/` (and on demand), checks that no `llama-server` file is inside
 (`src-tauri/tauri.android.conf.json` drops the Windows resources), and uploads it as the artifact
 `simlab-android-debug` (kept 7 days). Download it from the run's page (GitHub sign-in needed),
@@ -59,4 +76,12 @@ one.
 
 `cargo check --lib --target aarch64-linux-android` (with the NDK's clang as `CC`/linker for that
 target) checks the Rust core without Gradle. On a phone: open Ném xiên, Nguyên phân and Chuẩn độ,
-answer the age gate, rotate the screen, open both drawers, and open SimLab 3D.
+answer the age gate, check that the screen stays landscape, open both drawers, press Back from a
+drawer, a lesson and the launch page, and open SimLab 3D.
+
+Without a phone: the Android emulator (`emulator -avd <name> -gpu swiftshader_indirect`, never
+the AMD integrated card) runs the x86_64 APK from the same artifact. Give it room: with less than
+about 2 GB of free memory on the PC, Android's own services stop answering and a first start can
+take longer than Tauri's 10 s wait for the WebView version (`wry` then aborts; upstream, not
+SimLab). A Google APIs image without the Play Store is lighter than the Play image. Playwright's
+`_android` API drives the debug APK's WebView (`device.webView({ pkg: 'vn.stemsimlab.desktop' })`).

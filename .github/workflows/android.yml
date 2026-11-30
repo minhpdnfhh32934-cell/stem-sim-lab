@@ -22,7 +22,7 @@ env:
 
 jobs:
   apk:
-    name: Android APK (debug, arm64)
+    name: Android APK (debug, arm64 + x86_64)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:

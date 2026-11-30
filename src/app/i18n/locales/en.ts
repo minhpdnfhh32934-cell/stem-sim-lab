@@ -418,6 +418,8 @@ const en: Messages = {
     exitPresentation: 'Exit presentation (Esc)',
     toggleLibrary: 'Topic library',
     toggleInspector: 'Properties and Science Card',
+    rotateTitle: 'Turn your device sideways',
+    rotateBody: 'SimLab works in landscape. Turn your device sideways to continue.',
   },
   settings: {
     nav: {

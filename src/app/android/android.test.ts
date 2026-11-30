@@ -1,0 +1,129 @@
+import { renderHook, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useLayoutStore } from '@/app/layout/layoutStore';
+import { useNavigationStore } from '@/app/navigationStore';
+import { useModuleStore } from '@/modules/moduleStore';
+
+const app = vi.hoisted(() => ({
+  handler: null as null | (() => void),
+  unregister: vi.fn(() => Promise.resolve()),
+  exit: vi.fn(() => Promise.resolve()),
+  channel: 'android',
+}));
+vi.mock('@tauri-apps/api/app', () => ({
+  exit: app.exit,
+  onBackButtonPress: (h: () => void) => {
+    app.handler = h;
+    return Promise.resolve({ unregister: app.unregister });
+  },
+}));
+vi.mock('@/app/tauri', () => ({
+  getAppInfo: () => Promise.resolve({ channel: app.channel, native: true }),
+}));
+
+const { goBack, useAndroid } = await import('./android');
+
+beforeEach(() => {
+  useNavigationStore.setState({ screen: 'lab', previousScreen: null });
+  useLayoutStore.setState({ compactPanel: null, presentation: false });
+  useModuleStore.setState({ active: null, loading: false, error: null });
+});
+afterEach(() => {
+  document.body.innerHTML = '';
+  delete document.documentElement.dataset.platform;
+  app.handler = null;
+  vi.clearAllMocks();
+});
+
+describe('goBack (Android Back button)', () => {
+  it('closes the top dialog first, as Esc does', () => {
+    document.body.innerHTML = '<dialog id="a"></dialog><dialog id="b"></dialog>';
+    const [a, b] = document.querySelectorAll('dialog');
+    a?.showModal();
+    b?.showModal();
+    expect(goBack()).toBe(true);
+    expect(b?.open).toBe(false);
+    expect(a?.open).toBe(true);
+    expect(useNavigationStore.getState().screen).toBe('lab');
+  });
+
+  it('leaves a dialog that refuses to close open (the age question)', () => {
+    document.body.innerHTML = '<dialog></dialog>';
+    const d = document.querySelector('dialog');
+    d?.showModal();
+    d?.addEventListener('cancel', (e) => {
+      e.preventDefault();
+    });
+    expect(goBack()).toBe(true);
+    expect(d?.open).toBe(true);
+  });
+
+  it('presses the last close button marked for Back (tour, chat)', () => {
+    document.body.innerHTML = '<button data-back-close></button><button data-back-close></button>';
+    const [first, last] = document.querySelectorAll('button');
+    const clicks: string[] = [];
+    first?.addEventListener('click', () => clicks.push('first'));
+    last?.addEventListener('click', () => clicks.push('last'));
+    expect(goBack()).toBe(true);
+    expect(clicks).toEqual(['last']);
+  });
+
+  it('closes a drawer, then presentation mode', () => {
+    useLayoutStore.setState({ compactPanel: 'inspector', presentation: true });
+    expect(goBack()).toBe(true);
+    expect(useLayoutStore.getState().compactPanel).toBeNull();
+    expect(useLayoutStore.getState().presentation).toBe(true);
+    expect(goBack()).toBe(true);
+    expect(useLayoutStore.getState().presentation).toBe(false);
+  });
+
+  it('goes one screen back: topic, lab home, launch page, then nothing', () => {
+    // A topic that failed to open still counts as open: Back leaves it for the lab home.
+    useModuleStore.setState({ error: 'boom' });
+    expect(goBack()).toBe(true);
+    expect(useModuleStore.getState().error).toBeNull();
+    expect(useNavigationStore.getState().screen).toBe('lab');
+    expect(goBack()).toBe(true);
+    expect(useNavigationStore.getState().screen).toBe('home');
+    expect(goBack()).toBe(false);
+  });
+
+  it('leaves AI Teacher for the screen it came from, and Science Studio for the lab', () => {
+    useNavigationStore.setState({ screen: 'teacher', previousScreen: 'lab' });
+    expect(goBack()).toBe(true);
+    expect(useNavigationStore.getState().screen).toBe('lab');
+    useNavigationStore.setState({ screen: 'studio' });
+    expect(goBack()).toBe(true);
+    expect(useNavigationStore.getState().screen).toBe('lab');
+  });
+});
+
+describe('useAndroid', () => {
+  it('on Android: marks the page and closes the app when Back has nowhere left to go', async () => {
+    app.channel = 'android';
+    const { unmount } = renderHook(() => {
+      useAndroid();
+    });
+    await waitFor(() => {
+      expect(app.handler).not.toBeNull();
+    });
+    expect(document.documentElement.dataset.platform).toBe('android');
+    useNavigationStore.setState({ screen: 'home' });
+    app.handler?.();
+    expect(app.exit).toHaveBeenCalledWith(0);
+    unmount();
+    await waitFor(() => {
+      expect(app.unregister).toHaveBeenCalled();
+    });
+  });
+
+  it('elsewhere: leaves the Back button and the page alone', async () => {
+    app.channel = 'github';
+    renderHook(() => {
+      useAndroid();
+    });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(app.handler).toBeNull();
+    expect(document.documentElement.dataset.platform).toBeUndefined();
+  });
+});

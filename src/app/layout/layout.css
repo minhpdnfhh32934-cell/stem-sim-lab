@@ -782,6 +782,14 @@ body[data-resizing] .splitter {
 .shell[data-bubble] .shell__drawer .panel__scroll {
   margin-bottom: calc(var(--chat-bubble) + 2 * var(--chat-bubble-gap));
 }
+/* A phone in landscape: the strip kept free under the "Hỏi thầy" button would take a quarter of
+   the height from the stage; a column on the right costs a tenth of the width instead. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .shell[data-compact][data-bubble] .shell__center {
+    padding-bottom: 0;
+    padding-right: calc(var(--chat-bubble) + 2 * var(--chat-bubble-gap));
+  }
+}
 /* Toggles for the drawers: only on a compact window. */
 .topbar__panel-toggle {
   display: none;

@@ -992,6 +992,12 @@ Progress log: `docs/PROGRESS.md`.
 - **Android (#364, `docs/ANDROID.md`):** an APK from `src-tauri/gen/android/` (Tauri 2). Channel
   `android` (`channel.rs`): no web update (`updates_itself()`), a new APK instead; no API key is
   stored on a phone (`require_key_permission`), so AI is off there in the first version.
+  **Landscape only (user decision 30/11/2026: "luôn là màn hình ngang"):** the manifest locks
+  `sensorLandscape`; Android 16+ ignores that on tablets, so `RotateNotice` (`src/app/android/`)
+  covers the page there in portrait. `MainActivity.kt` hides the system bars (swipe shows them)
+  and pads for the cutout and the keyboard. Back (`android.ts` `goBack`, `onBackButtonPress`)
+  closes the top dialog, a `data-back-close` overlay, a drawer, then goes topic → lab home →
+  launch page, and exits only from there. Do not add portrait layouts for the APK.
 - Full procedure: `docs/RELEASE.md`. Windows installers are built by GitHub Actions on
   `windows-latest` (no cross-compiling from Linux). Actions → Release → Run workflow (publish=true)
   or a tag `v<package.json version>` → published GitHub Release (installers + signed web update).

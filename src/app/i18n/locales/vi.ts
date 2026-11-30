@@ -420,6 +420,8 @@ const vi = {
     exitPresentation: 'Thoát trình chiếu (Esc)',
     toggleLibrary: 'Thư viện chủ đề',
     toggleInspector: 'Thuộc tính và Thẻ Khoa học',
+    rotateTitle: 'Xoay ngang máy',
+    rotateBody: 'SimLab dùng ở màn hình ngang. Hãy xoay ngang máy để tiếp tục.',
   },
   settings: {
     nav: {

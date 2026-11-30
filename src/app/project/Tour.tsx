@@ -173,7 +173,8 @@ export function TourOverlay({
         <h2 id={titleId}>{t(current.title)}</h2>
         <p id={bodyId}>{t(current.body)}</p>
         <div className="tour__actions">
-          <button type="button" className="btn btn--ghost" onClick={onEnd}>
+          {/* Android's Back presses it (src/app/android/android.ts), like Esc. */}
+          <button type="button" className="btn btn--ghost" onClick={onEnd} data-back-close>
             {t(skipLabel)}
           </button>
           <span className="tour__spacer" />
