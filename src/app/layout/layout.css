@@ -777,10 +777,10 @@ body[data-resizing] .splitter {
     overflow: visible;
   }
 }
-/* The "Hỏi thầy" button stays in the window's bottom-right corner: keep the drawer's last line
-   clear of it. */
-.shell[data-bubble] .shell__drawer .panel__scroll {
-  margin-bottom: calc(var(--chat-bubble) + 2 * var(--chat-bubble-gap));
+/* A drawer is a layer over the page (with its scrim): the round "Hỏi thầy" button waits until it
+   closes, instead of floating over the scrim and the drawer's number boxes. An open chat stays. */
+.shell:has(.shell__drawer) .chat-bubble {
+  display: none;
 }
 /* A phone in landscape: the strip kept free under the "Hỏi thầy" button would take a quarter of
    the height from the stage; a column on the right costs a tenth of the width instead. */

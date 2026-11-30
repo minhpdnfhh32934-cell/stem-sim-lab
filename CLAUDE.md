@@ -246,7 +246,8 @@ panels: a module's `Stage` / `Panel` / `Bottom`, the Inspector, the bottom panel
   puts `data-compact` on `.shell`; the stage takes the whole width and the library and the
   Inspector open one at a time as drawers over it from two top-bar toggles
   (`layoutStore.compactPanel`, never persisted), closed by Esc, a click on the scrim or a new
-  topic. Below 640 px the top bar takes two rows (problem box below) and drops undo / redo,
+  topic; the round "Hỏi thầy" button hides while one is open, and a short landscape window keeps
+  a right-hand column for it instead of the bottom strip (`layout.css`). Below 640 px the top bar takes two rows (problem box below) and drops undo / redo,
   theme, presentation and Ctrl+K (`.topbar__optional`). E2E `tests/e2e/viewport.spec.ts`
   (390×844, 844×390, 820×1180, and 1366×768 without toggles).
   "Khôi phục bố cục mặc định" is in Settings → Giao diện. `stemsim.layout` stays version 1: the
