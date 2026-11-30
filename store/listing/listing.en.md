@@ -48,7 +48,7 @@ Version 0.12.2:
 
 - AI Teacher knows the SimLab 3D game: ask about its rooms, experiments, controls, guided tasks, Mr. Quang or LAN play, and AI Teacher answers from a guide taken from the game itself.
 - AI Teacher knows SimLab itself: ask about its screens, shortcuts, settings or AI modes.
-- Two libraries of the core part are updated to fix newly published security issues.
+- Three libraries of the core part are updated to fix newly published security issues.
 
 ## System requirements (suggested)
 

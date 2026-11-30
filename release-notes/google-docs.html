@@ -99,7 +99,7 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 0.92em; }
 <ul>
 <li>Trạng thái: Đã gộp, chưa phát hành.</li>
 <li>Kênh phân phối: GitHub Releases: bộ cài Windows và cập nhật trong app.</li>
-<li>Ghi chú trạng thái: Chưa phát hành: người dùng chạy lượt Release rồi nộp Store lần 8. AI Teacher hiểu trò chơi SimLab 3D và chính ứng dụng (#360, có phần do Antigravity viết, Máy A rà và sửa), bản vá bảo mật cho hai thư viện của phần lõi (#361) và việc kiểm tra trên máy (#362). Phần lõi đổi Cargo.lock (cookie 0.18.3, url 2.5.9), nên phần web và phần lõi cùng lên 0.12.2 (CLAUDE.md mục Release); web-update.json sẽ ghi minNative 0.12.2, nên ứng dụng 0.12.1 cài từ GitHub được báo cần tải bộ cài mới. Số 0.12.2 thuộc kế hoạch #364 (người dùng chọn &quot;Phát hành bản mới&quot;, 30/11/2026).</li>
+<li>Ghi chú trạng thái: Chưa phát hành: người dùng chạy lượt Release rồi nộp Store lần 8. AI Teacher hiểu trò chơi SimLab 3D và chính ứng dụng (#360, có phần do Antigravity viết, Máy A rà và sửa), bản vá bảo mật cho ba thư viện của phần lõi (#361 và curve25519-dalek trong PR nâng số) và việc kiểm tra trên máy (#362). Phần lõi đổi Cargo.lock (cookie 0.18.3, url 2.5.9), nên phần web và phần lõi cùng lên 0.12.2 (CLAUDE.md mục Release); web-update.json sẽ ghi minNative 0.12.2, nên ứng dụng 0.12.1 cài từ GitHub được báo cần tải bộ cài mới. Số 0.12.2 thuộc kế hoạch #364 (người dùng chọn &quot;Phát hành bản mới&quot;, 30/11/2026).</li>
 <li>Ghi chú công khai: đã duyệt để công bố (hiện trong hộp &quot;Có gì mới&quot;).</li>
 </ul>
 <table>
@@ -121,7 +121,7 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 0.92em; }
 </ul>
 <p><strong>Bảo mật</strong></p>
 <ul>
-<li>Cập nhật hai thư viện của phần lõi để vá các lỗi bảo mật mới được công bố.</li>
+<li>Cập nhật ba thư viện của phần lõi để vá các lỗi bảo mật mới được công bố.</li>
 </ul>
 <p><strong>Điểm nổi bật trong app</strong></p>
 <ul>
@@ -137,6 +137,7 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 0.92em; }
 <li>merged: PR nâng số 0.12.2 chưa gộp khi viết mục này; giờ gộp ghi khi phát hành</li>
 <li>PR gộp sau v0.12.1: #355 (gộp 2026-11-20T23:07:34Z), #356 (2026-11-21T00:17:28Z), #361 (2026-11-28T01:17:02Z), #362 (2026-11-28T01:57:22Z), #360 (2026-11-28T02:58:46Z) (gh pr view)</li>
 <li>Thay đổi phần lõi: git diff --stat 392681b1 main -- src-tauri chỉ có src-tauri/Cargo.lock (cookie 0.18.2 → 0.18.3, url 2.5.8 → 2.5.9, form_urlencoded 1.2.2 → 1.2.3; RUSTSEC-2026-0594, RUSTSEC-2026-0592)</li>
+<li>curve25519-dalek 5.0.0 → 5.1.0 (RUSTSEC-2026-0620, công bố sau khi mở PR nâng số; cargo update -p curve25519-dalek trong PR này, chỉ gói đó đổi)</li>
 </ul>
 <h3>0.12.1 (Đã phát hành)</h3>
 <p>Bản 0.12.1 sửa các lỗi giao diện sau bản 0.12.0: menu SimLab 3D hiện đủ nút trên màn hình máy xách tay, và vài chỗ hiển thị trong SimLab gọn gàng hơn.</p>
@@ -1907,7 +1908,7 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 0.92em; }
 <li><strong>0.8.1</strong> (Đã phát hành): Cập nhật các thư viện có lỗ hổng đã biết và các phụ thuộc khác.</li>
 <li><strong>0.8.2</strong> (Đã phát hành): Cập nhật hai thư viện mạng có lỗ hổng đã biết.</li>
 <li><strong>0.12.0</strong> (Đã phát hành): Phòng chơi chung chỉ mở trong mạng nội bộ khi em tạo phòng, chỉ nhận kết nối từ SimLab và giới hạn số kết nối.</li>
-<li><strong>0.12.2</strong> (Đã gộp, chưa phát hành): Cập nhật hai thư viện của phần lõi để vá các lỗi bảo mật mới được công bố.</li>
+<li><strong>0.12.2</strong> (Đã gộp, chưa phát hành): Cập nhật ba thư viện của phần lõi để vá các lỗi bảo mật mới được công bố.</li>
 </ul>
 <h3>Hiệu năng</h3>
 <ul>
@@ -2071,13 +2072,14 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 0.92em; }
 <li>#360: npx vitest run src/teacher tests/game-guide.test.ts tests/app-guide.test.ts 2491 đạt, src/app/spelling.test.ts đạt, npm run typecheck đạt (máy A, 28/11/2026); CI 8/8</li>
 <li>#361: cargo audit --deny unsound --deny yanked 0 lỗ hổng (máy A chạy lại); Antigravity: cargo fmt, clippy -D warnings, cargo test 293 đạt; CI 8/8</li>
 <li>#362: npm run check đạt (510 tệp, 5852 test, máy A 28/11/2026); CI 8/8</li>
+<li>PR nâng số: cargo audit --deny unsound --deny yanked 0 lỗ hổng sau khi nâng curve25519-dalek, cargo test webupdate 18 đạt, tests/release-notes, app-guide, game-guide 26 đạt (máy A, 30/11/2026)</li>
 </ul>
 <h2>VII. Những vấn đề chưa hoàn thành</h2>
 <h3>Vấn đề đã biết của bản mới nhất (0.12.2, Đã gộp, chưa phát hành)</h3>
 <p>Chưa có mục nào.</p>
 <h3>Phiên bản chưa phát hành hoặc chưa xác minh</h3>
 <ul>
-<li><strong>0.12.2</strong> (Đã gộp, chưa phát hành): Chưa phát hành: người dùng chạy lượt Release rồi nộp Store lần 8. AI Teacher hiểu trò chơi SimLab 3D và chính ứng dụng (#360, có phần do Antigravity viết, Máy A rà và sửa), bản vá bảo mật cho hai thư viện của phần lõi (#361) và việc kiểm tra trên máy (#362). Phần lõi đổi Cargo.lock (cookie 0.18.3, url 2.5.9), nên phần web và phần lõi cùng lên 0.12.2 (CLAUDE.md mục Release); web-update.json sẽ ghi minNative 0.12.2, nên ứng dụng 0.12.1 cài từ GitHub được báo cần tải bộ cài mới. Số 0.12.2 thuộc kế hoạch #364 (người dùng chọn &quot;Phát hành bản mới&quot;, 30/11/2026).</li>
+<li><strong>0.12.2</strong> (Đã gộp, chưa phát hành): Chưa phát hành: người dùng chạy lượt Release rồi nộp Store lần 8. AI Teacher hiểu trò chơi SimLab 3D và chính ứng dụng (#360, có phần do Antigravity viết, Máy A rà và sửa), bản vá bảo mật cho ba thư viện của phần lõi (#361 và curve25519-dalek trong PR nâng số) và việc kiểm tra trên máy (#362). Phần lõi đổi Cargo.lock (cookie 0.18.3, url 2.5.9), nên phần web và phần lõi cùng lên 0.12.2 (CLAUDE.md mục Release); web-update.json sẽ ghi minNative 0.12.2, nên ứng dụng 0.12.1 cài từ GitHub được báo cần tải bộ cài mới. Số 0.12.2 thuộc kế hoạch #364 (người dùng chọn &quot;Phát hành bản mới&quot;, 30/11/2026).</li>
 <li><strong>0.8.0</strong> (Đã gộp, chưa phát hành): PR phiên bản (#92) gộp vào main ngày 28/10/2026; không phát hành riêng. Toàn bộ nội dung gộp vào 0.8.1 (issue #194, kế hoạch người dùng đã duyệt). Bộ cài 0.8.0 chỉ dùng cho máy demo 07/11/2026. notesReady giữ false để hộp &quot;Có gì mới&quot; không hiện hai lần cùng một nội dung.</li>
 <li><strong>0.5.1</strong> (Đã gộp, chưa phát hành): Không có tag v0.5.1 và không có GitHub Release riêng; bộ cài lõi 0.5.1 được phát hành lần đầu kèm Release v0.5.2. Gói Microsoft Store 0.5.1.0 đã gửi duyệt ngày 13/10/2026 và được chọn giữ lại; chưa có tài liệu nào cho thấy app đã lên Store.</li>
 <li><strong>0.4.3</strong> (Chưa xác minh): Nhãn nội bộ, chưa bao giờ là số phiên bản trong package.json (commit cbb176a nâng thẳng 0.4.1 → 0.5.0). Không có tag, Release hay ZIP. Nội dung, trừ bảng giảng LessonBoard đã bị thay, đến với người dùng trong 0.5.0.</li>

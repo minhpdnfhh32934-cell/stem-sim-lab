@@ -48,7 +48,7 @@ Bản 0.12.2:
 
 - AI Teacher hiểu trò chơi SimLab 3D: hỏi về các phòng, thí nghiệm, phím điều khiển, nhiệm vụ hướng dẫn, thầy Quang hay cách chơi qua LAN, AI Teacher trả lời theo hướng dẫn lấy từ chính trò chơi.
 - AI Teacher hiểu chính SimLab: hỏi về các màn hình, phím tắt, cài đặt hay các chế độ AI.
-- Cập nhật hai thư viện của phần lõi để vá các lỗi bảo mật mới được công bố.
+- Cập nhật ba thư viện của phần lõi để vá các lỗi bảo mật mới được công bố.
 
 ## Yêu cầu hệ thống (gợi ý)
 
