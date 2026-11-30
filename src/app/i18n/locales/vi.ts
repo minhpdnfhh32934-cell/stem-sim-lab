@@ -418,6 +418,8 @@ const vi = {
     resizeRight: 'Kéo để đổi độ rộng bảng Thuộc tính',
     resizeLeft: 'Kéo để đổi độ rộng Thư viện',
     exitPresentation: 'Thoát trình chiếu (Esc)',
+    toggleLibrary: 'Thư viện chủ đề',
+    toggleInspector: 'Thuộc tính và Thẻ Khoa học',
   },
   settings: {
     nav: {

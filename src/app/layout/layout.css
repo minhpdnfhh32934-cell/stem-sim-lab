@@ -732,6 +732,89 @@ body[data-resizing] .splitter {
   }
 }
 
+/* ───────────── Compact window (below 1100 px, plan #364) ───────────── */
+/* The stage takes the whole width; the library and the Inspector open as drawers over it from
+   the top bar (useCompact.ts, AppShell.tsx). Wider windows keep the columns (rule 0.4.3). */
+.shell[data-compact] .shell__body {
+  position: relative;
+}
+.shell__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  background: var(--scrim);
+}
+.shell__drawer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 61;
+  display: flex;
+  width: min(360px, 88vw);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow-float);
+}
+.shell__drawer--left {
+  left: 0;
+}
+.shell__drawer--right {
+  right: 0;
+}
+.shell__drawer > .sidebar,
+.shell__drawer > .inspector {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+/* A short window (a phone in landscape): the library's head (Science Studio, SimLab 3D, grades,
+   search) would leave its topic list no height, so the whole drawer scrolls instead. */
+@media (max-height: 520px) {
+  .shell__drawer > .panel {
+    overflow-y: auto;
+  }
+  .shell__drawer > .panel > .panel__scroll {
+    flex: none;
+    overflow: visible;
+  }
+}
+/* The "Hỏi thầy" button stays in the window's bottom-right corner: keep the drawer's last line
+   clear of it. */
+.shell[data-bubble] .shell__drawer .panel__scroll {
+  margin-bottom: calc(var(--chat-bubble) + 2 * var(--chat-bubble-gap));
+}
+/* Toggles for the drawers: only on a compact window. */
+.topbar__panel-toggle {
+  display: none;
+}
+.shell[data-compact] .topbar__panel-toggle {
+  display: inline-flex;
+}
+/* A phone in portrait: the top bar keeps the actions a learner needs; the theme, presentation
+   mode, undo / redo and the command palette stay in Settings, F5, Ctrl+Z / Ctrl+Y and Ctrl+K. */
+@media (max-width: 639px) {
+  /* Two rows: the controls, then the problem box across the whole width. */
+  .topbar {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+    gap: var(--space-2);
+    height: auto;
+    min-height: var(--topbar-h);
+    padding: var(--space-2);
+  }
+  .topbar .problem-input {
+    order: 1;
+    flex: 1 0 100%;
+  }
+  .topbar__actions {
+    margin-left: auto;
+  }
+  .topbar__optional,
+  .topbar__divider,
+  .topbar__home-icon {
+    display: none;
+  }
+}
+
 .statusbar__item--warn {
   color: var(--warning);
   font-weight: 600;

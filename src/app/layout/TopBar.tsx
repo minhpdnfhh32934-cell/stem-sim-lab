@@ -1,4 +1,15 @@
-import { House, Maximize2, Moon, Redo2, Search, Settings, Sun, Undo2 } from 'lucide-react';
+import {
+  House,
+  Maximize2,
+  Moon,
+  PanelLeft,
+  PanelRight,
+  Redo2,
+  Search,
+  Settings,
+  Sun,
+  Undo2,
+} from 'lucide-react';
 import { memo } from 'react';
 import { AiStatusPill } from '@/app/ai/AiStatusPill';
 import { useT } from '@/app/i18n';
@@ -21,6 +32,11 @@ export const TopBar = memo(function TopBar() {
   const theme = useResolvedTheme();
   const toggleTheme = useSettingsStore((s) => s.toggleTheme);
   const setPresentation = useLayoutStore((s) => s.setPresentation);
+  const compactPanel = useLayoutStore((s) => s.compactPanel);
+  const setCompactPanel = useLayoutStore((s) => s.setCompactPanel);
+  const toggle = (panel: 'library' | 'inspector') => {
+    setCompactPanel(compactPanel === panel ? null : panel);
+  };
   const settingsOpen = useWorkspaceStore((s) => s.settingsOpen);
   const setSettingsOpen = useWorkspaceStore((s) => s.setSettingsOpen);
   const openSettingsAt = useWorkspaceStore((s) => s.openSettingsAt);
@@ -54,6 +70,19 @@ export const TopBar = memo(function TopBar() {
         <House className="topbar__home-icon" size={15} strokeWidth={1.75} aria-hidden="true" />
       </button>
 
+      {/* Compact window only (layout.css): the library opens as a drawer over the stage. */}
+      {!landing && !teacher && (
+        <IconButton
+          className="topbar__panel-toggle"
+          icon={PanelLeft}
+          label={t('layout.toggleLibrary')}
+          active={compactPanel === 'library'}
+          onClick={() => {
+            toggle('library');
+          }}
+        />
+      )}
+
       {/* Subjects and undo/redo belong to the lab; the AI Teacher page does not use them. */}
       {!landing && !teacher && !studio && <SubjectSwitch />}
 
@@ -61,6 +90,18 @@ export const TopBar = memo(function TopBar() {
       {home || teacher || studio ? <div className="topbar__spacer" /> : <ProblemInput />}
 
       <div className="topbar__actions">
+        {/* Compact window only: the Inspector (parameters, Science Card) as a drawer. */}
+        {!home && !teacher && !studio && (
+          <IconButton
+            className="topbar__panel-toggle"
+            icon={PanelRight}
+            label={t('layout.toggleInspector')}
+            active={compactPanel === 'inspector'}
+            onClick={() => {
+              toggle('inspector');
+            }}
+          />
+        )}
         <AiStatusPill
           onClick={(section) => {
             if (section) openSettingsAt(section);
@@ -68,6 +109,7 @@ export const TopBar = memo(function TopBar() {
           }}
         />
         <IconButton
+          className="topbar__optional"
           icon={Search}
           label={t('command.openButton')}
           onClick={() => {
@@ -78,6 +120,7 @@ export const TopBar = memo(function TopBar() {
         {!teacher && (
           <>
             <IconButton
+              className="topbar__optional"
               icon={Undo2}
               label={t('topbar.undo')}
               disabled={!canUndo}
@@ -86,6 +129,7 @@ export const TopBar = memo(function TopBar() {
               }}
             />
             <IconButton
+              className="topbar__optional"
               icon={Redo2}
               label={t('topbar.redo')}
               disabled={!canRedo}
@@ -96,6 +140,7 @@ export const TopBar = memo(function TopBar() {
           </>
         )}
         <IconButton
+          className="topbar__optional"
           icon={Moon}
           altIcon={Sun}
           showAlt={theme === 'dark'}
@@ -106,6 +151,7 @@ export const TopBar = memo(function TopBar() {
           }}
         />
         <IconButton
+          className="topbar__optional"
           icon={Maximize2}
           label={t('topbar.presentation')}
           onClick={() => {
