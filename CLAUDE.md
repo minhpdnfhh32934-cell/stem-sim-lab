@@ -981,6 +981,9 @@ Progress log: `docs/PROGRESS.md`.
   Partner Center (user decision 2026-10-13: auto-submit needs an organisation Entra tenant with a
   business tax number; the developer account is individual) — do not add msstore auto-submit back. Privacy policy for the listing:
   `site/privacy.html` on GitHub Pages — keep it in line with what the app sends.
+- **Android (#364, `docs/ANDROID.md`):** an APK from `src-tauri/gen/android/` (Tauri 2). Channel
+  `android` (`channel.rs`): no web update (`updates_itself()`), a new APK instead; no API key is
+  stored on a phone (`require_key_permission`), so AI is off there in the first version.
 - Full procedure: `docs/RELEASE.md`. Windows installers are built by GitHub Actions on
   `windows-latest` (no cross-compiling from Linux). Actions → Release → Run workflow (publish=true)
   or a tag `v<package.json version>` → published GitHub Release (installers + signed web update).
