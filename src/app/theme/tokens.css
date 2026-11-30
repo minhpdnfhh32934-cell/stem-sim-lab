@@ -12,7 +12,9 @@
     Arial, sans-serif;
   --font-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, 'SF Mono', monospace;
   --font-scale: 1;
-  --text-xs: 0.75rem;
+  /* The smallest step is the 12px floor of #205 A1 (it was 0.75rem = 10.5px: status bar, chips,
+     legends, the library's notes). */
+  --text-xs: var(--text-caption);
   --text-sm: 0.857rem;
   --text-md: 1rem;
   --text-lg: 1.143rem;

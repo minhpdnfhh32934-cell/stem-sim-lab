@@ -738,11 +738,6 @@ body[data-resizing] .splitter {
 .shell[data-compact] .shell__body {
   position: relative;
 }
-/* A phone or a small tablet: the smallest text (status bar, chips, legends, molecule names) keeps
-   the 12 px floor of #205 instead of 10.5 px. */
-.shell[data-compact] {
-  --text-xs: var(--text-caption);
-}
 .shell__scrim {
   position: absolute;
   inset: 0;
