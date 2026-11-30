@@ -27,6 +27,7 @@ import { teacherLocked, useSafetyStore } from '@/safety/safetyStore';
 import { useAnalysisEngine } from '@/app/ai/engineChoice';
 import { useProfileStore, type GradeChoice } from './profileStore';
 import './learner.css';
+import { touchFirst } from '@/ui/pointer';
 
 /**
  * Home screen "Hôm nay học gì?" (PROMPT_PHAN_2 A4.2), shown while no topic is open:
@@ -221,7 +222,7 @@ function ProblemBox() {
         id={id}
         className="home__problem-field"
         rows={3}
-        placeholder={t('home.problemPlaceholder')}
+        placeholder={t(touchFirst() ? 'home.problemPlaceholderTouch' : 'home.problemPlaceholder')}
         value={problemText}
         spellCheck={false}
         onChange={(e) => {

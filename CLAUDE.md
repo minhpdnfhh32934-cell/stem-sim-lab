@@ -247,7 +247,13 @@ panels: a module's `Stage` / `Panel` / `Bottom`, the Inspector, the bottom panel
   Inspector open one at a time as drawers over it from two top-bar toggles
   (`layoutStore.compactPanel`, never persisted), closed by Esc, a click on the scrim or a new
   topic; the round "Hỏi thầy" button hides while one is open, and a short landscape window keeps
-  a right-hand column for it instead of the bottom strip (`layout.css`). Below 640 px the top bar takes two rows (problem box below) and drops undo / redo,
+  a right-hand column for it instead of the bottom strip (`layout.css`). A short landscape window
+  (a phone, `max-height: 520px`) also puts the bottom panel beside the stage at full height (tabs
+  show the open one's name, the others their icon; graphs put their legend under the plot), keeps
+  a module stage's `.chem-overlay` on one scrolling line, fits the periodic table's 18 columns,
+  and shortens the launch page, the lab home, the grade step and dialogs; `--text-xs` is 12 px on
+  compact windows. Touch screens (`touchFirst()`, `src/ui/pointer.ts`) get texts without keys or
+  mouse words (`*Touch` i18n keys). Below 640 px the top bar takes two rows (problem box below) and drops undo / redo,
   theme, presentation and Ctrl+K (`.topbar__optional`). E2E `tests/e2e/viewport.spec.ts`
   (390×844, 844×390, 820×1180, and 1366×768 without toggles).
   "Khôi phục bố cục mặc định" is in Settings → Giao diện. `stemsim.layout` stays version 1: the

@@ -20,6 +20,7 @@ const vi = {
     toggleTheme: 'Đổi giao diện sáng / tối',
     problemLabel: 'Đề bài',
     problemPlaceholder: 'Nhập hoặc dán đề bài… (Ctrl+Enter để phân tích)',
+    problemPlaceholderTouch: 'Nhập hoặc dán đề bài…',
     analyze: 'Phân tích đề',
     analyzeNeedsText: 'Nhập đề bài để phân tích',
     analyzeAiOff: 'AI đang tắt — bật trong Cài đặt, hoặc dùng Tự dựng cảnh',
@@ -846,7 +847,9 @@ const vi = {
     privacy: 'Quyền riêng tư & dùng AI an toàn',
     file: 'Tệp',
     save: 'Lưu mô phỏng (.stemsim) — Ctrl+S',
+    saveTouch: 'Lưu mô phỏng (.stemsim)',
     open: 'Mở tệp .stemsim — Ctrl+O',
+    openTouch: 'Mở tệp .stemsim',
     exportPng: 'Xuất ảnh PNG',
     sources: 'Nguồn & Giả định',
     tour: 'Hướng dẫn nhanh',
@@ -910,12 +913,16 @@ const vi = {
     stageTitle: 'Khung mô phỏng',
     stageBody:
       'Space để chạy/dừng, R để đặt lại. Kéo vật bằng chuột để can thiệp (Thẻ Khoa học sẽ chuyển sang "gần đúng").',
+    stageBodyTouch:
+      'Nút ▶ ở thanh thời gian để chạy/dừng, nút ↺ để đặt lại. Kéo vật trên khung để can thiệp (Thẻ Khoa học sẽ chuyển sang "gần đúng").',
     inspectorTitle: 'Thuộc tính & Thẻ Khoa học',
     inspectorBody:
       'Chỉnh thông số ở đây. Thẻ Khoa học cho biết mô hình, phương trình, giả định, độ tin cậy và nguồn.',
     fileTitle: 'Lưu, mở, xuất',
     fileBody:
       'Lưu mô phỏng thành tệp .stemsim, xuất ảnh PNG, và xem trang Nguồn & Giả định để trình bày với giám khảo. F5: chế độ trình chiếu.',
+    fileBodyTouch:
+      'Lưu mô phỏng thành tệp .stemsim, xuất ảnh PNG, và xem trang Nguồn & Giả định để trình bày với giám khảo.',
   },
   sourcesPage: {
     title: 'Nguồn & Giả định',
@@ -1117,6 +1124,8 @@ const vi = {
     subjectsTitle: 'Môn học',
     problemPlaceholder:
       'Ví dụ: Một vật được ném xiên với vận tốc 20 m/s, góc 45°. Tính tầm xa.\n(Dán được cả đề nhiều dòng. Ctrl+Enter để phân tích.)',
+    problemPlaceholderTouch:
+      'Ví dụ: Một vật được ném xiên với vận tốc 20 m/s, góc 45°. Tính tầm xa.\n(Dán được cả đề nhiều dòng.)',
     problemLabel: 'Nhập đề bài hoặc câu hỏi…',
     noSuggestions: 'Lớp này chưa có chủ đề. Chọn "Tất cả" ở Thư viện để xem mọi chủ đề.',
     noAiNote: 'Không có AI hay mất mạng vẫn học được: mở chủ đề trong Thư viện hoặc Tự dựng cảnh.',

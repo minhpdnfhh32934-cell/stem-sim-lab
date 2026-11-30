@@ -18,6 +18,7 @@ const en: Messages = {
     toggleTheme: 'Toggle light / dark theme',
     problemLabel: 'Problem',
     problemPlaceholder: 'Type or paste a problem… (Ctrl+Enter to analyze)',
+    problemPlaceholderTouch: 'Type or paste a problem…',
     analyze: 'Analyze',
     analyzeNeedsText: 'Enter a problem to analyze',
     analyzeAiOff: 'AI is off — enable it in Settings, or build the scene manually',
@@ -845,7 +846,9 @@ const en: Messages = {
     privacy: 'Privacy & safe AI use',
     file: 'File',
     save: 'Save simulation (.stemsim) — Ctrl+S',
+    saveTouch: 'Save simulation (.stemsim)',
     open: 'Open .stemsim file — Ctrl+O',
+    openTouch: 'Open .stemsim file',
     exportPng: 'Export PNG image',
     sources: 'Sources & assumptions',
     tour: 'Quick tour',
@@ -910,12 +913,16 @@ const en: Messages = {
     stageTitle: 'Simulation stage',
     stageBody:
       'Space to run/pause, R to reset. Drag objects to intervene (the Science Card then switches to "approximate").',
+    stageBodyTouch:
+      'The ▶ button on the timeline runs and pauses, ↺ resets. Drag objects on the stage to intervene (the Science Card then switches to "approximate").',
     inspectorTitle: 'Properties & Science Card',
     inspectorBody:
       'Adjust parameters here. The Science Card shows the model, equations, assumptions, confidence and sources.',
     fileTitle: 'Save, open, export',
     fileBody:
       'Save a simulation as a .stemsim file, export PNG images, and open Sources & assumptions for the judges. F5: presentation mode.',
+    fileBodyTouch:
+      'Save a simulation as a .stemsim file, export PNG images, and open Sources & assumptions for the judges.',
   },
   sourcesPage: {
     title: 'Sources & assumptions',
@@ -1118,6 +1125,8 @@ const en: Messages = {
     subjectsTitle: 'Subjects',
     problemPlaceholder:
       'Example: A ball is thrown at 20 m/s at 45°. Find the range.\n(Multi-line problems are fine. Ctrl+Enter to analyze.)',
+    problemPlaceholderTouch:
+      'Example: A ball is thrown at 20 m/s at 45°. Find the range.\n(Multi-line problems are fine.)',
     problemLabel: 'Type a problem or a question…',
     noSuggestions: 'This grade has no topics yet. Choose "All" in the Library to see every topic.',
     noAiNote: 'No AI or no internet? You can still learn: open a topic or build a scene.',

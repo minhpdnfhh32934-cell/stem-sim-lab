@@ -91,6 +91,21 @@
   gap: 3px;
   min-height: 0;
 }
+/* A phone in landscape: the 18 groups fit the stage's width (about 22 px a column) instead of
+   running past its edge; the number above the symbol goes, the symbol stays. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .shell[data-compact] .pt__grid {
+    grid-template-columns: repeat(18, minmax(0, 1fr));
+    grid-template-rows: auto repeat(7, minmax(1.9rem, 1fr)) 6px repeat(2, minmax(1.9rem, 1fr));
+    gap: 2px;
+  }
+  .shell[data-compact] .pt-cell__z {
+    display: none;
+  }
+  .shell[data-compact] .pt-cell__symbol {
+    font-size: var(--text-sm);
+  }
+}
 .pt__group {
   align-self: end;
   color: var(--text-muted);
@@ -392,6 +407,20 @@
 }
 .chem-overlay > * {
   pointer-events: auto;
+}
+/* A phone in landscape: about 340 px of stage height, where the controls and chips wrapped onto
+   three or four rows over the picture. They stay on one line that scrolls sideways. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .shell[data-compact] .chem-overlay {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    pointer-events: auto;
+    scrollbar-width: thin;
+  }
+  .shell[data-compact] .chem-overlay > * {
+    flex: none;
+    white-space: nowrap;
+  }
 }
 .chem-chip {
   display: inline-flex;
