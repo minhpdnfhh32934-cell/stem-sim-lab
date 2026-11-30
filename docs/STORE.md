@@ -86,6 +86,9 @@ Quyết định của người dùng (13/10/2026):
   Claude dán lý do ở bước 5, bấm Save, rồi **Submit for certification** (trang báo "Update in
   certification"). Ngày 21/11/2026 người dùng báo "Store đã duyệt xong"; Claude mở trang Overview:
   "In Microsoft Store", "Congrats! Your product is now updated" và "Store presence (Submission 7)".
+- Bản nộp 8 (gói `SimLab_0.12.2.0_x64.msix`): **chưa nộp**. Chuẩn bị ngày 30/11/2026 (kế hoạch #364,
+  người dùng chọn "Phát hành bản mới"). Lõi lên 0.12.2 vì `Cargo.lock` đổi (bản vá bảo mật #361).
+  Chữ "Có gì mới" là mục "— bản 0.12.2" trong hai tệp listing. Người dùng chạy Release rồi nộp gói.
 - Tự nộp từ GitHub Actions: **không dùng** (quyết định 13/10/2026, xem bước 7).
 
 ### Chụp lại ảnh AI Teacher (ảnh 2) trước bản nộp 4

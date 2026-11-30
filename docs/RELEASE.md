@@ -36,6 +36,8 @@ chặn. Bộ cài (.exe/.msi) chưa được ký số, nên Smart App Control c�
   `stem-sim-lab` trong `Cargo.lock` (app tự báo phiên bản lõi theo `Cargo.toml`, còn `minNative` và
   gói Store lấy theo `tauri.conf.json`). Phiên bản lõi **không bao giờ mới hơn** phiên bản web. Test
   `tests/versions.test.ts` giữ hai quy tắc này.
+- Sau khi đổi `package.json`, chạy lại `npm run app-guide`: hướng dẫn ứng dụng của AI Teacher
+  (`data/app_guide.json`) ghi số phiên bản, và `tests/app-guide.test.ts` báo lỗi khi tệp cũ.
 
 ## Kênh Microsoft Store
 
