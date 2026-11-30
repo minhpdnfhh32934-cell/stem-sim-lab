@@ -19,6 +19,15 @@ fold the library and the Inspector so the stage is as large as possible).
 - Small screens use the compact layout (below 1100 px wide): the library and the Inspector open as
   drawers from the two top-bar buttons (PR #366).
 
+## Getting a test APK without a local build
+
+The workflow `.github/workflows/android.yml` builds a debug APK (arm64) on Linux for every pull
+request that touches `src-tauri/` (and on demand), checks that no `llama-server` file is inside
+(`src-tauri/tauri.android.conf.json` drops the Windows resources), and uploads it as the artifact
+`simlab-android-debug` (kept 7 days). Download it from the run's page (GitHub sign-in needed),
+unzip it, copy the `.apk` to the phone (cable, Drive, chat) and open it there; the phone asks to
+allow installs from that app once. No Developer Mode and no adb needed.
+
 ## Building the APK (Windows)
 
 One-time setup:
