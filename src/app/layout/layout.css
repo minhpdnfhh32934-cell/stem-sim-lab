@@ -849,6 +849,10 @@ body[data-resizing] .splitter {
     display: inline-block;
     margin-right: var(--space-3);
   }
+  /* Module charts with many series (titration: six) kept a line per series under a 60 px plot. */
+  .shell[data-compact] .bottom-panel .u-legend .u-series > * {
+    padding: 0 3px;
+  }
   .shell[data-compact] .bottom-panel .tabs__tab {
     min-width: var(--target);
     justify-content: center;

@@ -528,6 +528,10 @@
     height: var(--target);
     opacity: 1;
   }
+  /* Always shown, it sat on the plot's top-right corner (on the data): the plot starts below it. */
+  .chart:not(.chart--legend-side):has(> .chart__csv) > .chart__plot {
+    top: calc(var(--target) + 4px);
+  }
 }
 
 /* Presentation: keep the HUD clear of the exit button. */
