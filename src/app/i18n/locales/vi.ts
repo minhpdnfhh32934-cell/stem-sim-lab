@@ -515,6 +515,8 @@ const vi = {
     aiDailyCap: 'Số lượt AI tối đa mỗi ngày',
     aiDailyCapHint:
       'Mỗi lần đọc đề dùng khoảng 2–4 lượt. Đặt 0 để không giới hạn. Giới hạn giúp không dùng hết lượt miễn phí hoặc tốn tiền ngoài ý muốn. AI chạy trên máy (Gemma, Ollama, LM Studio, llama.cpp) không tính vào giới hạn này.',
+    keyNotOnAndroid:
+      'Bản Android chưa lưu được khóa API, nên phần AI chưa dùng được trên điện thoại. Các mô phỏng vẫn dùng bình thường.',
     aiUsageToday: 'Hôm nay đã dùng {count}/{cap} lượt.',
     aiUsageTodayNoCap: 'Hôm nay đã dùng {count} lượt.',
     aiClearCache: 'Xóa các đề đã lưu ({count})',
@@ -938,6 +940,8 @@ const vi = {
     fromStore:
       'Bản này được cài từ Microsoft Store, nên Store tự cập nhật khi có bản mới. Bạn cũng có thể mở Store để cập nhật ngay.',
     openStore: 'Mở Microsoft Store',
+    fromApk:
+      'Bản Android cập nhật bằng cách cài tệp APK mới. Mở trang phát hành để tải bản mới nhất.',
     newVersion: 'Có phiên bản mới {version}',
     needsInstaller:
       'Bản này thay đổi phần lõi của ứng dụng (cần lõi {native}), nên phải tải bộ cài mới một lần.',

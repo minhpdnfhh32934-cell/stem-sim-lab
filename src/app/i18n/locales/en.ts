@@ -511,6 +511,8 @@ const en: Messages = {
     aiDailyCap: 'Maximum AI calls per day',
     aiDailyCapHint:
       'Reading one problem uses about 2–4 calls. Set 0 for no limit. The limit avoids using up the free quota or spending money by accident. AI that runs on this computer (Gemma, Ollama, LM Studio, llama.cpp) does not count.',
+    keyNotOnAndroid:
+      'The Android copy cannot store an API key yet, so AI is not available on the phone. The simulations work as usual.',
     aiUsageToday: 'Used today: {count}/{cap} calls.',
     aiUsageTodayNoCap: 'Used today: {count} calls.',
     aiClearCache: 'Clear saved problems ({count})',
@@ -938,6 +940,8 @@ const en: Messages = {
     fromStore:
       'This copy was installed from the Microsoft Store, which updates it when a new version is out. You can also open the Store to update now.',
     openStore: 'Open Microsoft Store',
+    fromApk:
+      'The Android copy is updated by installing a new APK. Open the releases page to get the latest one.',
     newVersion: 'Version {version} is available',
     needsInstaller:
       'This version changes the core of the app (needs core {native}), so the new installer is needed once.',
