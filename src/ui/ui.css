@@ -612,6 +612,16 @@ input[type='range'] {
   overflow-y: auto;
   padding: var(--space-2) var(--space-4) var(--space-4);
 }
+/* A phone in landscape (about 410 px high): a dialog keeps a thin margin instead of a sixth of the
+   height, and a slimmer header. */
+@media (max-height: 520px) {
+  .dialog {
+    max-height: calc(100vh - 1rem);
+  }
+  .dialog__header {
+    padding-block: var(--space-1);
+  }
+}
 
 .settings-group {
   margin: var(--space-3) 0 0;

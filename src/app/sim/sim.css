@@ -375,6 +375,11 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+/* uPlot pads each row by 4 px: with the 12 px floor a graph of five series (Công của các lực)
+   ran past the bottom panel at 1366 × 768. */
+.chart__legend .u-legend .u-series > * {
+  padding-block: 1px;
+}
 
 /* Solution */
 .solution {
@@ -527,6 +532,10 @@
     width: var(--target);
     height: var(--target);
     opacity: 1;
+  }
+  /* Always shown, it sat on the plot's top-right corner (on the data): the plot starts below it. */
+  .chart:not(.chart--legend-side):has(> .chart__csv) > .chart__plot {
+    top: calc(var(--target) + 4px);
   }
 }
 

@@ -5,10 +5,13 @@ import { TooltipLayer } from '@/ui/TooltipLayer';
 import { AgeGate } from '@/safety/AgeGate';
 import { PrivacyDialog } from '@/safety/PrivacyDialog';
 import { useProfileStore } from './learner/profileStore';
+import { useAndroid } from './android/android';
+import { RotateNotice } from './android/RotateNotice';
 
 export function App() {
   useApplyTheme();
   useStartupBenchmark();
+  useAndroid();
   const onboarded = useProfileStore((s) => s.onboarded);
   return (
     <>
@@ -16,6 +19,7 @@ export function App() {
       <AgeGate hold={!onboarded} />
       <PrivacyDialog />
       <TooltipLayer />
+      <RotateNotice />
     </>
   );
 }

@@ -86,9 +86,18 @@ Quyết định của người dùng (13/10/2026):
   Claude dán lý do ở bước 5, bấm Save, rồi **Submit for certification** (trang báo "Update in
   certification"). Ngày 21/11/2026 người dùng báo "Store đã duyệt xong"; Claude mở trang Overview:
   "In Microsoft Store", "Congrats! Your product is now updated" và "Store presence (Submission 7)".
-- Bản nộp 8 (gói `SimLab_0.12.2.0_x64.msix`): **chưa nộp**. Chuẩn bị ngày 30/11/2026 (kế hoạch #364,
-  người dùng chọn "Phát hành bản mới"). Lõi lên 0.12.2 vì `Cargo.lock` đổi (bản vá bảo mật #361).
-  Chữ "Có gì mới" là mục "— bản 0.12.2" trong hai tệp listing. Người dùng chạy Release rồi nộp gói.
+- Bản nộp 8 (gói `SimLab_0.12.2.0_x64.msix`): **gửi duyệt ngày 01/12/2026** (Partner Center báo
+  "Update in certification"). Chuẩn bị ngày 30/11/2026 (kế hoạch #364, người dùng chọn "Phát hành
+  bản mới"). Lõi lên 0.12.2 vì `Cargo.lock` đổi (bản vá bảo mật #361). Chữ "Có gì mới" là mục
+  "— bản 0.12.2" trong hai tệp listing (trên Partner Center: vi 374, en 377 ký tự). Ngày 01/12/2026
+  người dùng: "em up lên ms store giúp anh". Gói nặng 115 MB, tiện ích Chrome chỉ gửi tệp dưới
+  10 MB, nên Claude chạy một máy chủ nhỏ chỉ trên `127.0.0.1` (chỉ trả đúng tệp gói, chỉ cho
+  `https://partner.microsoft.com`); người dùng tự bấm "Cho phép" khi Chrome hỏi quyền truy cập
+  mạng cục bộ cho trang đó; trang đọc tệp rồi thả vào ô **Packages**. Lần thả đầu bị 401 vì phiên
+  đăng nhập của tab (mở từ tối hôm trước) đã hết hạn: tải lại trang rồi thả lại thì tải lên được.
+  Partner Center báo "Validated" (chỉ cảnh báo `runFullTrust` như mọi lần); Save gỡ gói 0.12.1.0.
+  Mục **Submission options** không đổi (lý do `runFullTrust` còn nguyên, "Publish this submission
+  as soon as it passes certification"), rồi Claude bấm **Submit for certification**.
 - Tự nộp từ GitHub Actions: **không dùng** (quyết định 13/10/2026, xem bước 7).
 
 ### Chụp lại ảnh AI Teacher (ảnh 2) trước bản nộp 4

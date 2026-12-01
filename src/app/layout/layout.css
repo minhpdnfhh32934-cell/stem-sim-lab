@@ -795,10 +795,91 @@ body[data-resizing] .splitter {
     overflow: visible;
   }
 }
-/* The "Hỏi thầy" button stays in the window's bottom-right corner: keep the drawer's last line
-   clear of it. */
-.shell[data-bubble] .shell__drawer .panel__scroll {
-  margin-bottom: calc(var(--chat-bubble) + 2 * var(--chat-bubble-gap));
+/* A drawer is a layer over the page (with its scrim): the round "Hỏi thầy" button waits until it
+   closes, instead of floating over the scrim and the drawer's number boxes. An open chat stays. */
+.shell:has(.shell__drawer) .chat-bubble {
+  display: none;
+}
+/* A phone in landscape: the strip kept free under the "Hỏi thầy" button would take a quarter of
+   the height from the stage; a column on the right costs a tenth of the width instead. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .shell[data-compact][data-bubble] .shell__center {
+    padding-bottom: 0;
+    padding-right: calc(var(--chat-bubble) + 2 * var(--chat-bubble-gap));
+  }
+  /* The bottom panel (graphs, solution, challenges) stands beside the stage at full height:
+     under it, a phone kept about 70 px for a chart and two lines of a solution. Not hidden, only
+     moved (rule 0.4.3); its tabs show the open tab's name, the others their icon. */
+  .shell[data-compact] .shell__center:has(> .bottom-panel) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 40%);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .shell[data-compact] .shell__center:has(> .bottom-panel) > .stage {
+    grid-area: 1 / 1;
+    min-height: 0;
+  }
+  .shell[data-compact] .shell__center:has(> .bottom-panel) > .timeline {
+    grid-area: 2 / 1;
+  }
+  .shell[data-compact] .shell__center:has(> .bottom-panel) > .splitter {
+    display: none;
+  }
+  .shell[data-compact] .shell__center:has(> .bottom-panel) > .bottom-panel {
+    grid-area: 1 / 2 / 3 / 3;
+    height: auto;
+    min-height: 0;
+    border-left: 1px solid var(--border);
+  }
+  .shell[data-compact] .bottom-panel .tabs__tab:not(.is-selected) > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* A wide table scrolls sideways instead of being cut at the column's edge, and its headings
+     stay on one line (they wrapped one word per line). */
+  .shell[data-compact] .bottom-panel .panel__scroll {
+    overflow-x: auto;
+  }
+  .shell[data-compact] .bottom-panel th {
+    white-space: nowrap;
+  }
+  /* Physics graphs: the live legend goes under the plot, on one line, at a fixed height (values
+     change length on hover and must not resize the plot), instead of a third of the width. */
+  .shell[data-compact] .bottom-panel .chart--legend-side {
+    flex-direction: column;
+  }
+  .shell[data-compact] .bottom-panel .chart__legend {
+    flex: none;
+    max-width: none;
+    height: 2.6rem;
+    align-self: stretch;
+  }
+  .shell[data-compact] .bottom-panel .chart__legend .u-legend.u-inline tr {
+    display: inline-block;
+    margin-right: var(--space-3);
+  }
+  /* Module charts with many series (titration: six) kept a line per series under a 60 px plot. */
+  .shell[data-compact] .bottom-panel .u-legend .u-series > * {
+    padding: 0 3px;
+  }
+  .shell[data-compact] .bottom-panel .tabs__tab {
+    min-width: var(--target);
+    justify-content: center;
+  }
+  /* The graph picker's names wrap inside their buttons (one row, so the sliding indicator still
+     fits) instead of running past the column's edge. */
+  .shell[data-compact] .bottom-panel .graph-panel__picker {
+    overflow-x: visible;
+  }
+  .shell[data-compact] .bottom-panel .graph-panel__picker > .segmented__item {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: normal;
+  }
 }
 /* Toggles for the drawers: only on a compact window. */
 .topbar__panel-toggle {
@@ -885,8 +966,16 @@ body[data-resizing] .splitter {
   .tree__chapter-btn,
   .tree__topic--button,
   .tabs__tab,
-  .ai-status {
+  .ai-status,
+  .problem-input__submit,
+  .timeline__speed select,
+  .file-menu__item {
     min-height: var(--target);
+  }
+  /* Icon-only on a narrow window: their width is the target too. */
+  .subject-switch__item,
+  .ai-status {
+    min-width: var(--target);
   }
   .stage__toolbar {
     max-height: calc(100% - 1rem);

@@ -130,6 +130,7 @@ export function ChatHeader({
             className="chat-panel__icon-button"
             onClick={onClose}
             aria-label={t('chat.close')}
+            data-back-close
           >
             <X size={18} />
           </button>
