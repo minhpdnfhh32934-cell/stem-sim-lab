@@ -54,7 +54,8 @@ export const TOPIC_HINTS: Record<string, string> = {
     'Khối lượng riêng, áp suất chất lỏng: áp suất tại một điểm ở độ sâu h trong chất lỏng đứng yên đựng trong bình hở (p = pa + ρgh), áp suất do chất lỏng gây ra; rho là khối lượng riêng (đề nói nước mà không cho số: để mặc định; đề nói chất lỏng khác như nước biển, dầu, thủy ngân mà không cho số: ghi vào clarifications, không tự đặt rho), pa là áp suất khí quyển. Độ chênh áp suất giữa hai điểm, bình thông nhau, máy nén thủy lực, lực đẩy Archimedes: ghi vào unsupported_parts.',
   energyConservation:
     'Bảo toàn cơ năng: vật trượt không ma sát trên máng/dốc cong, tốc độ ở độ cao khác.',
-  collisions: 'Va chạm hai vật: đàn hồi, mềm (dính nhau), bảo toàn động lượng.',
+  collisions:
+    'Va chạm hai vật: đàn hồi, mềm (dính nhau), bảo toàn động lượng; v1, v2 là vận tốc ngay trước va chạm. Hệ số ma sát trượt với mặt bàn (mu) chỉ khi đề cho; quãng đường, thời gian mỗi vật trượt đến khi dừng.',
   springPendulum: 'Con lắc lò xo dao động điều hòa: chu kì, biên độ, vận tốc cực đại, cơ năng.',
   simplePendulum: 'Con lắc đơn: chu kì, biên độ góc, vận tốc, lực căng dây.',
   uniformCircularMotion:

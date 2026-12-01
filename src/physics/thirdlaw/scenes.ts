@@ -5,6 +5,7 @@ import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
 import { L } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
+import { numericStop as slideStop } from '../common/stop';
 import { SYM, both, plain, sym } from '../common/symbols';
 import { fmtQty, texNum, texQty } from '../common/tex';
 import { arrow, block, circle, ground, spring, text, vectorScale } from '../render/draw';
@@ -98,26 +99,7 @@ export function numericSeparation(q: ThirdLawInput): { t: number; v1: number; v2
  * Independent check of one cart on its rough stretch: integrates dx/dt = v, dv/dt = −μₗg from
  * the speed it arrives with until v = 0. Null on a smooth track (it never stops).
  */
-export function numericStop(q: ThirdLawInput, speed: number): { t: number; s: number } | null {
-  const a = roughDecel(q);
-  if (!(a > 0) || !(speed > 0)) return null;
-  const r = dopri5(
-    (_t, y, dy) => {
-      dy[0] = y[1] ?? 0;
-      dy[1] = -a;
-    },
-    [0, speed],
-    0,
-    (4 * speed) / a,
-    {
-      rtol: 1e-12,
-      atol: 1e-14,
-      events: [{ id: 'stop', g: (_t, y) => y[1] ?? 0, direction: -1, terminal: true }],
-    },
-  );
-  if (r.stoppedBy !== 'stop') return null;
-  return { t: r.t, s: r.y[0] ?? 0 };
-}
+export const numericStop = (q: ThirdLawInput, speed: number) => slideStop(roughDecel(q), speed);
 
 function view(p: Params): WorldBounds {
   const q = thirdLawInput(p);
