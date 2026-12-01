@@ -78,6 +78,17 @@ A debug APK is signed with the Android debug key and is for testing only. A rele
 signing key kept outside the repository (like the web-update key): ask the user before creating
 one.
 
+**Launcher icon (01/12/2026).** `tauri android init` leaves Tauri's own logo in `gen/android`; the
+first test APKs showed it. The SimLab logo is now in `app/src/main/res`:
+`mipmap-*/ic_launcher.png` and `ic_launcher_round.png` come from `npx tauri icon
+src-tauri/app-icon.png -o <scratch folder>` (copy only its `android/mipmap-*` files), and an
+adaptive icon (`mipmap-anydpi-v26/ic_launcher.xml`) puts the logo's white glyph
+(`mipmap-*/ic_launcher_foreground.png`: `public/favicon.svg` without its tile, drawn on the
+108 dp canvas with `translate(54 54) scale(2.4) translate(-16 -16)`, so it stays inside the 66 dp
+safe zone) over the logo's gradient (`drawable/ic_launcher_background.xml`). Never run
+`tauri icon` straight into the repository: it would also rewrite the desktop icons and put back a
+white adaptive background.
+
 ## Checking a build
 
 `cargo check --lib --target aarch64-linux-android` (with the NDK's clang as `CC`/linker for that
