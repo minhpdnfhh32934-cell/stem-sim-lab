@@ -28,7 +28,10 @@ fold the library and the Inspector so the stage is as large as possible).
 - **Full screen.** `MainActivity.kt` hides the status and navigation bars (a swipe from the edge
   shows them for a moment) and pads the page for a camera cutout, a bar the system keeps showing,
   and the on-screen keyboard (`adjustResize`): Android 15+ draws apps edge to edge, and without
-  this the clock and the gesture bar covered the top bar and the status bar. While the keyboard
+  this the clock and the gesture bar covered the top bar and the status bar. Before Android 11,
+  edge to edge also sets `LAYOUT_STABLE`, which keeps a hidden bar's room in the insets: the
+  activity clears it (a 36 px light strip above the top bar in BlueStacks, Android 9). What the
+  padding uncovers (beside a camera cutout, under a bar the system keeps) is black. While the keyboard
   is open (`android.ts` sets `<html data-keyboard>`), the field being typed in scrolls into view
   and the round "Hỏi thầy" button hides: it sat on the right end of a number box, where the
   digits are.
