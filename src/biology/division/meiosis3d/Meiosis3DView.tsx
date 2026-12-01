@@ -268,7 +268,8 @@ function PartInfo({
   );
 }
 
-function CountsChip({ tl, stage }: { tl: MeiosisTimeline; stage: MeiosisStage3D }) {
+/** The stage's counts, shown after its name in the top bar's stage chip. */
+function CountsText({ tl, stage }: { tl: MeiosisTimeline; stage: MeiosisStage3D }) {
   const Lz = useLocalized();
   // Telophase nuclei count once their envelope has formed (≥ 0.5, as in the counts table).
   const formed = useMeiosis3D((s) => {
@@ -276,7 +277,7 @@ function CountsChip({ tl, stage }: { tl: MeiosisTimeline; stage: MeiosisStage3D 
     const st = meiosisStateFor(tl, s.t);
     return st.nuclei.filter((n) => n.envelope >= 0.5).length / Math.max(1, st.cells.length);
   });
-  return <span className="chem-chip">{Lz(countsChipText(tl, stage, formed))}</span>;
+  return <span>{Lz(countsChipText(tl, stage, formed))}</span>;
 }
 
 export function Meiosis3DView({
@@ -650,10 +651,12 @@ export function Meiosis3DView({
             {speedControl}
           </>
 
+          {/* One chip (name and counts), as in mitosis: it keeps the top bar a row shorter. */}
           <span className="chem-chip">
             <strong>{Lz(MEIOSIS_STAGE_NAME[stage])}</strong>
+            <span aria-hidden="true">·</span>
+            <CountsText tl={tl} stage={stage} />
           </span>
-          <CountsChip tl={tl} stage={stage} />
           <span className="chem-chip bio-legend">
             {Lz(L('NST nguồn gốc', 'Chromosomes from'))}
             <span className="rx-swatch bio-swatch--m" /> {Lz(L('từ mẹ', 'the mother'))}
