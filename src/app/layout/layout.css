@@ -453,6 +453,24 @@ body[data-resizing] .splitter {
   font-size: var(--text-caption);
   font-weight: 600;
 }
+/* "2D" / "3D" on each library row (src/app/topicView.ts): 3D outlined in the accent, 2D quiet.
+   Outlines, not fills: the current row's background is --accent-soft. */
+.tree__view {
+  flex: none;
+  min-width: 2.4em;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: center;
+}
+.tree__view[data-view='3d'] {
+  border-color: currentColor;
+  color: var(--accent);
+}
 
 /* ───────────── Stage ───────────── */
 .stage {
