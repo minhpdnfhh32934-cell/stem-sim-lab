@@ -35,6 +35,9 @@ const TABLE = {
   staticFriction: ['F_{msn}', 'f_s'],
   muKinetic: ['\\mu_t', '\\mu_k'],
   muStatic: ['\\mu_n', '\\mu_s'],
+  // Rolling resistance (Định luật III Newton's rough stretches): our symbol, not taken from the
+  // book (DATA_REVIEW N3-3). English texts commonly write μ_r.
+  muRolling: ['\\mu_{\\text{l}}', '\\mu_r'],
   // SGK Vật lí 10 KNTT Bài 13, tr. 57–59: the resultant is F (F⃗ = F⃗₁ + F⃗₂), its components F_x, F_y.
   resultant: ['F', 'F_{net}'],
   resultantVec: ['\\vec{F}', '\\vec{F}_{net}'],

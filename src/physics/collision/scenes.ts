@@ -4,7 +4,8 @@ import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
 import { L } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
-import { SYM, plain, sym } from '../common/symbols';
+import { numericStop } from '../common/stop';
+import { SYM, both, plain, sym } from '../common/symbols';
 import { fmtQty, texNum, texQty } from '../common/tex';
 import { arrow, circle, ground, text, vectorScale } from '../render/draw';
 import type {
@@ -19,8 +20,16 @@ import type {
   SolutionStep,
   WorldBounds,
 } from '../types';
-import { CS, collisionInput, initialPositions, type CollisionInput } from './engine';
-import { collide, collideCM, contactTime, kinetic, type V2 } from './model';
+import {
+  CS,
+  approach,
+  collisionInput,
+  initialPositions,
+  slideAt,
+  slideDecel,
+  type CollisionInput,
+} from './engine';
+import { collide, collideCM, kinetic, type V2 } from './model';
 
 /** Line-of-centres unit vector at contact (ball 1 → ball 2) for motion along x. */
 export function contactNormal(q: CollisionInput): V2 {
@@ -38,34 +47,74 @@ export function outcome(q: CollisionInput) {
   return { v1, v2, n, after, cm, approaching };
 }
 
-/** Collision instant and a run length that shows 1.5 s of motion after it. */
+/** On a rough table the run stops this long after the collision even if a disk still slides. */
+export const MAX_SLIDE = 6;
+/** Both disks at rest stay on screen this long before the run ends. */
+const REST_HOLD = 0.6;
+
+const speed = (v: V2) => Math.hypot(v.x, v.y);
+
+/**
+ * Collision instant and run length: 1.5 s of motion after it on a smooth table; on a rough one
+ * until both disks have stopped (at most MAX_SLIDE after it).
+ */
 export function timeline(q: CollisionInput) {
+  const { tc, u1, u2 } = approach(q);
+  const a = slideDecel(q);
+  if (!(a > 0)) return { tc, tEnd: tc === null ? 4 : tc + 1.5 };
+  const o = outcome(q);
+  const v =
+    tc === null
+      ? Math.max(Math.abs(u1), Math.abs(u2))
+      : Math.max(speed(o.after.v1), speed(o.after.v2));
+  return { tc, tEnd: (tc ?? 0) + Math.min(v / a + REST_HOLD, MAX_SLIDE) };
+}
+
+/** Where the disks start, where they touch and their closed-form states t after the touch. */
+function paths(q: CollisionInput) {
   const { p1, p2 } = initialPositions(q);
-  const tc = contactTime(
-    { x: p2.x - p1.x, y: p2.y - p1.y },
-    { x: q.v2 - q.v1, y: 0 },
-    q.r1 + q.r2,
-    1e6,
-  );
-  return { tc, tEnd: tc === null ? 4 : tc + 1.5 };
+  const { tc, u1, u2 } = approach(q);
+  const a = slideDecel(q);
+  const c1 = slideAt(p1.x, p1.y, u1, 0, a, tc ?? 0);
+  const c2 = slideAt(p2.x, p2.y, u2, 0, a, tc ?? 0);
+  const o = outcome(q);
+  const after = (t: number) => [
+    slideAt(c1.x, c1.y, o.after.v1.x, o.after.v1.y, a, t),
+    slideAt(c2.x, c2.y, o.after.v2.x, o.after.v2.y, a, t),
+  ];
+  return { p1, p2, c1, c2, after };
+}
+
+/**
+ * True when, sliding on a rough table, the disks touch a second time after the collision (an
+ * oblique collision with a small e can do it). The worked stopping distances assume they do not.
+ */
+export function touchesAgain(q: CollisionInput): boolean {
+  const a = slideDecel(q);
+  const o = outcome(q);
+  if (!(a > 0) || !o.approaching || q.e <= 0) return false;
+  const T = Math.max(speed(o.after.v1), speed(o.after.v2)) / a;
+  const R = q.r1 + q.r2;
+  const { after } = paths(q);
+  // Samples crowd near the collision, where a slow separation can turn back soonest.
+  for (let i = 1; i <= 2000; i++) {
+    const [b1, b2] = after(T * (i / 2000) ** 2);
+    if (b1 && b2 && Math.hypot(b2.x - b1.x, b2.y - b1.y) < R * (1 - 1e-9)) return true;
+  }
+  return false;
 }
 
 function view(p: Params): WorldBounds {
   const q = collisionInput(p);
-  const { p1, p2 } = initialPositions(q);
   const { tc, tEnd } = timeline(q);
-  const o = outcome(q);
-  const xs = [p1.x, p2.x];
-  const ys = [p1.y, p2.y];
-  if (tc !== null) {
-    const c1 = { x: p1.x + q.v1 * tc, y: p1.y };
-    const c2 = { x: p2.x + q.v2 * tc, y: p2.y };
-    const dt = tEnd - tc;
-    xs.push(c1.x + o.after.v1.x * dt, c2.x + o.after.v2.x * dt);
-    ys.push(c1.y + o.after.v1.y * dt, c2.y + o.after.v2.y * dt);
-  } else {
-    xs.push(p1.x + q.v1 * tEnd, p2.x + q.v2 * tEnd);
-  }
+  const { p1, p2, c1, c2, after } = paths(q);
+  const ends =
+    tc === null
+      ? [c1, c2].map((c) => slideAt(c.x, c.y, c.vx, c.vy, slideDecel(q), tEnd))
+      : after(tEnd - tc);
+  const pts = [p1, p2, ...(tc === null ? [] : [c1, c2]), ...ends];
+  const xs = pts.map((b) => b.x);
+  const ys = pts.map((b) => b.y);
   const R = Math.max(q.r1, q.r2);
   const xMin = Math.min(...xs) - 3 * R;
   const xMax = Math.max(...xs) + 3 * R;
@@ -325,29 +374,116 @@ function solve(p: Params, locale: Locale): Solution {
     { id: 'ke_before', label: L('Động năng trước', 'Kinetic energy before'), value: K0, unit: 'J' },
     { id: 'ke_after', label: L('Động năng sau', 'Kinetic energy after'), value: K1, unit: 'J' },
   );
+  const a = slideDecel(q);
+  if (a > 0) {
+    notes.push(
+      L(
+        'v₁, v₂ là vận tốc ngay trước va chạm. Trên mặt bàn có ma sát, hai vật trượt chậm dần nên lúc bắt đầu chúng nhanh hơn một chút.',
+        'v₁ and v₂ are the velocities just before the collision. On a rough table the disks slow down as they slide, so they start a little faster.',
+      ),
+      L(
+        'Trong lúc va chạm (rất ngắn), lực tương tác giữa hai vật lớn hơn rất nhiều so với ma sát nên động lượng của hệ được bảo toàn. Trước và sau va chạm, ma sát là ngoại lực nên động lượng của hệ giảm dần.',
+        'During the (very short) collision the force between the disks is far larger than friction, so the momentum is conserved. Before and after it friction is an external force, and the total momentum falls.',
+      ),
+    );
+    if (touchesAgain(q)) {
+      notes.push(
+        L(
+          'Sau va chạm, hai vật còn chạm nhau lần nữa khi đang trượt. Mô phỏng tính cả lần chạm đó, còn lời giải chỉ tính lần va chạm đầu nên không ghi quãng đường dừng.',
+          'After the collision the disks touch again while sliding. The simulation includes that touch; the worked solution covers only the first collision, so it gives no stopping distances.',
+        ),
+      );
+    } else {
+      const v1s = speed(o.after.v1);
+      const v2s = speed(o.after.v2);
+      const stop = [numericStop(a, v1s), numericStop(a, v2s)] as const;
+      const s1 = (v1s * v1s) / (2 * a);
+      const s2 = (v2s * v2s) / (2 * a);
+      steps.push(
+        {
+          text: L(
+            'Sau va chạm, lực ma sát trượt ngược chiều chuyển động làm mỗi vật chậm dần đều, với cùng một độ lớn gia tốc:',
+            'After the collision kinetic friction acts against the motion, so each disk slows down uniformly, both at the same rate:',
+          ),
+          tex: `${S.kineticFriction} = ${S.muKinetic}\\,m g \\Rightarrow a = ${S.muKinetic}\\,g = ${n(q.mu)}\\cdot ${n(q.g)} = ${Q(a, 'm/s^2')}`,
+        },
+        {
+          text: L(
+            'Mỗi vật dừng lại sau quãng đường s = v′²/(2a) và thời gian t = v′/a (v′: tốc độ ngay sau va chạm):',
+            'Each disk stops after the distance s = v′²/(2a) and the time t = v′/a (v′: its speed just after the collision):',
+          ),
+          tex: `s_1 = ${Q(s1, 'm')},\\ t_1 = ${Q(v1s / a, 's')};\\qquad s_2 = ${Q(s2, 'm')},\\ t_2 = ${Q(v2s / a, 's')}`,
+        },
+      );
+      const stopAnswer = (i: 0 | 1, what: 's' | 't'): Answer => {
+        const c = stop[i];
+        const name = i ? '2' : '1';
+        const value = what === 's' ? (i ? s2 : s1) : (i ? v2s : v1s) / a;
+        return {
+          id: `${what}${name}_stop`,
+          label:
+            what === 's'
+              ? L(
+                  `Quãng đường vật ${name} trượt sau va chạm`,
+                  `Distance ball ${name} slides after the collision`,
+                )
+              : L(`Thời gian vật ${name} trượt đến khi dừng`, `Time until ball ${name} stops`),
+          value,
+          unit: what === 's' ? 'm' : 's',
+          ...(c ? { check: c[what] } : {}),
+        };
+      };
+      answers.push(stopAnswer(0, 's'), stopAnswer(1, 's'), stopAnswer(0, 't'), stopAnswer(1, 't'));
+    }
+  }
   return { answers, steps, notes };
 }
 
 function card(p: Params): ScienceCardData {
   const q = collisionInput(p);
+  const rough = slideDecel(q) > 0;
   return {
     title: L('Va chạm', 'Collisions'),
-    model: L(
-      'Hai vật tròn cứng trên mặt phẳng nhẵn nằm ngang; va chạm tức thời, bề mặt tiếp xúc nhẵn (không ma sát).',
-      'Two rigid disks on a smooth horizontal table; instantaneous collision between smooth surfaces.',
-    ),
+    model: rough
+      ? L(
+          'Hai vật tròn cứng trượt trên mặt bàn nằm ngang có ma sát; va chạm tức thời, bề mặt tiếp xúc giữa hai vật nhẵn.',
+          'Two rigid disks sliding on a rough horizontal table; instantaneous collision between smooth surfaces.',
+        )
+      : L(
+          'Hai vật tròn cứng trên mặt phẳng nhẵn nằm ngang; va chạm tức thời, bề mặt tiếp xúc nhẵn (không ma sát).',
+          'Two rigid disks on a smooth horizontal table; instantaneous collision between smooth surfaces.',
+        ),
     equations: [
       { tex: "m_1\\vec{v}_1 + m_2\\vec{v}_2 = m_1\\vec{v}_1' + m_2\\vec{v}_2'" },
       {
         tex: "(\\vec{v}_2' - \\vec{v}_1')\\cdot\\vec{n} = -e\\,(\\vec{v}_2 - \\vec{v}_1)\\cdot\\vec{n}",
         label: L('Hệ số phục hồi e', 'Coefficient of restitution e'),
       },
+      ...(rough
+        ? [
+            {
+              tex: both(
+                (s) => `${s.kineticFriction} = ${s.muKinetic}\\,m g,\\qquad a = ${s.muKinetic}\\,g`,
+              ),
+              label: L('Ma sát trượt với mặt bàn', 'Kinetic friction with the table'),
+            },
+            {
+              tex: "s = \\dfrac{v'^2}{2a},\\qquad t = \\dfrac{v'}{a}",
+              label: L('Quãng đường và thời gian đến khi dừng', 'Distance and time to stop'),
+            },
+          ]
+        : []),
     ],
     assumptions: [
-      L(
-        'Hệ kín: không ma sát với mặt bàn, bỏ qua lực cản.',
-        'Isolated system: no table friction or drag.',
-      ),
+      rough
+        ? L(
+            'Lực ma sát trượt với mặt bàn có độ lớn không đổi (hệ số ma sát trượt nhân trọng lượng vật), ngược chiều chuyển động; vật dừng thì lực này bằng 0. Trong lúc va chạm, ma sát được bỏ qua so với lực tương tác. v₁, v₂ là vận tốc ngay trước va chạm. Bỏ qua lực cản không khí.',
+            'Kinetic friction with the table has a constant size (the coefficient times the disk’s weight) and acts against the motion; it is 0 once a disk stops. During the collision friction is neglected next to the contact force. v₁, v₂ are the velocities just before the collision. No air drag.',
+          )
+        : L(
+            'Hệ kín: không ma sát với mặt bàn, bỏ qua lực cản.',
+            'Isolated system: no table friction or drag.',
+          ),
       L('Va chạm xảy ra tức thời; vật không quay.', 'Instantaneous collision; no rotation.'),
       q.e <= 0
         ? L(
@@ -360,16 +496,28 @@ function card(p: Params): ScienceCardData {
           ),
     ],
     confidence: 'exact',
-    confidenceNote: L(
-      'Thời điểm va chạm được giải chính xác; vận tốc sau va chạm kiểm chứng bằng cách tính độc lập trong hệ quy chiếu khối tâm.',
-      'The collision instant is solved exactly; post-collision velocities are cross-checked independently in the centre-of-mass frame.',
-    ),
-    method: L(
-      'Chuyển động thẳng đều giữa các va chạm (chính xác), Δt = 1/240 s.',
-      'Exact straight-line motion between collisions, Δt = 1/240 s.',
-    ),
+    confidenceNote: rough
+      ? L(
+          'Thời điểm va chạm được giải chính xác; vận tốc sau va chạm kiểm chứng bằng cách tính độc lập trong hệ quy chiếu khối tâm; quãng đường và thời gian dừng kiểm chứng bằng tích phân số DOPRI5 độc lập.',
+          'The collision instant is solved exactly; post-collision velocities are cross-checked in the centre-of-mass frame, and the stopping distances and times by independent DOPRI5 integrations.',
+        )
+      : L(
+          'Thời điểm va chạm được giải chính xác; vận tốc sau va chạm kiểm chứng bằng cách tính độc lập trong hệ quy chiếu khối tâm.',
+          'The collision instant is solved exactly; post-collision velocities are cross-checked independently in the centre-of-mass frame.',
+        ),
+    method: rough
+      ? L(
+          'Chuyển động chậm dần đều giữa các va chạm (công thức chính xác); thời điểm chạm tìm bằng chia đôi trong mỗi bước, Δt = 1/240 s.',
+          'Exact uniformly decelerated motion between collisions; the contact instant is found by bisection inside each step, Δt = 1/240 s.',
+        )
+      : L(
+          'Chuyển động thẳng đều giữa các va chạm (chính xác), Δt = 1/240 s.',
+          'Exact straight-line motion between collisions, Δt = 1/240 s.',
+        ),
     userIntervened: false,
-    sources: [sgk10(28), sgk10(29), SRC.halliday],
+    sources: rough
+      ? [sgk10(18), sgk10(28), sgk10(29), SRC.halliday]
+      : [sgk10(28), sgk10(29), SRC.halliday],
   };
 }
 
@@ -386,7 +534,10 @@ const massP = (key: string, sym: string, name: string): ParamDef => ({
 });
 const velP = (key: string, sym: string, name: string): ParamDef => ({
   key,
-  label: L(`Vận tốc vật ${name} (theo x)`, `Velocity of ball ${name} (x)`),
+  label: L(
+    `Vận tốc vật ${name} ngay trước va chạm (theo x)`,
+    `Velocity of ball ${name} just before the collision (x)`,
+  ),
   symbol: sym,
   kind: 'number',
   dim: DIM.velocity,
@@ -401,7 +552,8 @@ export const collisions: PhysicsScene = {
   required: ['m1', 'v1', 'm2', 'v2'],
   engineId: 'phys.collision',
   title: L('Va chạm đàn hồi và va chạm mềm', 'Elastic and inelastic collisions'),
-  usesGravity: false,
+  // g sets the friction with the table (the collision itself does not depend on it).
+  usesGravity: true,
   params: [
     {
       key: 'mode',
@@ -436,8 +588,29 @@ export const collisions: PhysicsScene = {
       step: 0.01,
       when: (p) => (p.mode ?? 0) > 0.5,
     },
+    {
+      key: 'mu',
+      label: L('Hệ số ma sát trượt với mặt bàn', 'Coefficient of kinetic friction with the table'),
+      symbol: SYM.muKinetic,
+      kind: 'number',
+      min: 0,
+      max: 0.5,
+      step: 0.01,
+    },
   ],
-  defaults: { mode: 0, m1: 2, v1: 3, m2: 1, v2: -1, e: 1, b: 0.4, r1: 0.12, r2: 0.1, gap: 1.2 },
+  defaults: {
+    mode: 0,
+    m1: 2,
+    v1: 3,
+    m2: 1,
+    v2: -1,
+    e: 1,
+    b: 0.4,
+    mu: 0.2,
+    r1: 0.12,
+    r2: 0.1,
+    gap: 1.2,
+  },
   engineParams: (p) => ({ ...p, tEnd: timeline(collisionInput(p)).tEnd }),
   scienceCard: card,
   solve,

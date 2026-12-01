@@ -5,6 +5,8 @@ import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
 import { L } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
+import { numericStop as slideStop } from '../common/stop';
+import { SYM, both, plain, sym } from '../common/symbols';
 import { fmtQty, texNum, texQty } from '../common/tex';
 import { arrow, block, circle, ground, spring, text, vectorScale } from '../render/draw';
 import type {
@@ -20,17 +22,49 @@ import type {
 } from '../types';
 import { TL, runLength } from './engine';
 import {
+  DEFAULT_MU,
   cartWidth,
   contactTime,
   finalVelocities,
   reducedMass,
+  roughDecel,
+  roughEdges,
   stateAt,
+  stopDistances,
+  stopTimes,
   thirdLawInput,
   type ThirdLawInput,
 } from './model';
 
 /** Cart height for the picture, as a fraction of its width. */
 const HEIGHT = 0.55;
+const ROUGH = L('đoạn nhám', 'rough');
+
+/** A rough stretch of track: a fine sawtooth on the ground line from x0 to x1 (world). */
+function roughTrack(
+  ctx: DrawContext['ctx'],
+  cam: DrawContext['cam'],
+  x0: number,
+  x1: number,
+  color: string,
+): void {
+  const a = cam.toScreen(x0, 0);
+  const b = cam.toScreen(x1, 0);
+  const left = Math.min(a.sx, b.sx);
+  const right = Math.max(a.sx, b.sx);
+  if (right - left < 1) return;
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(left, a.sy);
+  for (let sx = left; sx < right; sx += 6) {
+    ctx.lineTo(Math.min(sx + 3, right), a.sy - 4);
+    ctx.lineTo(Math.min(sx + 6, right), a.sy);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
 
 /**
  * Independent check: integrates both carts' equations of motion from their own starting
@@ -60,6 +94,12 @@ export function numericSeparation(q: ThirdLawInput): { t: number; v1: number; v2
   if (r.stoppedBy !== 'free') return null;
   return { t: r.t, v1: r.y[1] ?? 0, v2: r.y[3] ?? 0 };
 }
+
+/**
+ * Independent check of one cart on its rough stretch: integrates dx/dt = v, dv/dt = −μₗg from
+ * the speed it arrives with until v = 0. Null on a smooth track (it never stops).
+ */
+export const numericStop = (q: ThirdLawInput, speed: number) => slideStop(roughDecel(q), speed);
 
 function view(p: Params): WorldBounds {
   const q = thirdLawInput(p);
@@ -93,6 +133,19 @@ const cart = (k: 0 | 1): BodyDef => ({
     const m = k ? q.m2 : q.m1;
     const v = (k ? s[TL.v2] : s[TL.v1]) ?? 0;
     const F = (k ? s[TL.F12] : s[TL.F21]) ?? 0;
+    const f = (k ? s[TL.f2] : s[TL.f1]) ?? 0;
+    const a = (k ? s[TL.a2] : s[TL.a1]) ?? 0;
+    const rough =
+      q.mu > 0
+        ? [
+            {
+              label: L('Lực cản lăn của đoạn nhám', 'Rolling resistance (rough stretch)'),
+              symbol: SYM.friction,
+              value: f,
+              unit: 'N',
+            },
+          ]
+        : [];
     return [
       { label: L('Khối lượng', 'Mass'), symbol: 'm', value: m, unit: 'kg' },
       {
@@ -103,7 +156,8 @@ const cart = (k: 0 | 1): BodyDef => ({
         value: F,
         unit: 'N',
       },
-      { label: L('Gia tốc', 'Acceleration'), symbol: 'a', value: F / m, unit: 'm/s^2' },
+      ...rough,
+      { label: L('Gia tốc', 'Acceleration'), symbol: 'a', value: a, unit: 'm/s^2' },
       { label: L('Vận tốc', 'Velocity'), symbol: 'v', value: v, unit: 'm/s' },
       { label: L('Động lượng', 'Momentum'), symbol: 'p', value: m * v, unit: 'kg*m/s' },
     ];
@@ -120,6 +174,7 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       x: state[TL.x1] ?? 0,
       v: state[TL.v1] ?? 0,
       F: state[TL.F21] ?? 0,
+      f: state[TL.f1] ?? 0,
       w: cartWidth(q.m1),
       id: 'cart1',
       label: '1',
@@ -128,6 +183,7 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       x: state[TL.x2] ?? 0,
       v: state[TL.v2] ?? 0,
       F: state[TL.F12] ?? 0,
+      f: state[TL.f2] ?? 0,
       w: cartWidth(q.m2),
       id: 'cart2',
       label: '2',
@@ -135,6 +191,18 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   ] as const;
   const wheel = 0.03;
   const [a, b] = carts;
+  if (q.mu > 0) {
+    // The rough stretches start where each cart's leading wheel is when the spring is back at
+    // length: dotted track, named once on each side.
+    const edge = roughEdges(q);
+    const left = edge.left - 0.3 * a.w;
+    const right = edge.right + 0.3 * b.w;
+    const name = ROUGH[opts.locale];
+    roughTrack(ctx, cam, vis.xMin, left, c.muted);
+    roughTrack(ctx, cam, right, vis.xMax, c.muted);
+    text(ctx, cam, left, 0, name, c.muted, 'right', { x: -4, y: 26 });
+    text(ctx, cam, right, 0, name, c.muted, 'left', { x: 4, y: 26 });
+  }
   const yMid = (w: number) => wheel + (HEIGHT * w) / 2;
   // The spring is fixed to cart 1: squeezed against cart 2, then at its natural length.
   const from = a.x + a.w / 2;
@@ -168,6 +236,13 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       arrow(ctx, cam, a.x + a.w / 2, ys + 0.02 * span, a.F * kF, 0, c.force, 'F₂→₁');
       arrow(ctx, cam, b.x - b.w / 2, ys + 0.02 * span, b.F * kF, 0, c.force, 'F₁→₂');
     }
+    // Rolling resistance on the same newton scale as the spring force, at the axles, from the
+    // cart's back: it points backwards, so the arrow and its name stay clear of the cart.
+    for (const k of carts)
+      if (k.f !== 0) {
+        const back = k.x + (Math.sign(k.f) * k.w) / 2;
+        arrow(ctx, cam, back, wheel, k.f * kF, 0, c.force, plain(sym(opts.locale).friction));
+      }
     const { v1, v2 } = finalVelocities(q);
     const kv = vectorScale(Math.max(Math.abs(v1), Math.abs(v2)), span, 0.12);
     for (const [i, k] of carts.entries()) {
@@ -176,7 +251,8 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     }
   }
   const P = q.m1 * a.v + q.m2 * b.v;
-  // Momentum stays 0; a rounding residue of 1e-17 kg·m/s must not show as "−0".
+  // 0 on the smooth part (not on the rough stretches); a rounding residue of 1e-17 kg·m/s must
+  // not show as "−0".
   const shownP = Math.abs(P) < 1e-12 * (q.m1 + q.m2) ? 0 : P;
   text(
     ctx,
@@ -315,16 +391,95 @@ function solve(p: Params, locale: Locale): Solution {
       'The two forces act on different bodies, so they do not cancel: each cart moves under the force acting on it.',
     ),
   ];
+  const a = roughDecel(q);
+  if (a > 0) {
+    const S = sym(locale);
+    const { s1, s2 } = stopDistances(q);
+    const { T1, T2 } = stopTimes(q);
+    const c1 = numericStop(q, Math.abs(v1));
+    const c2 = numericStop(q, Math.abs(v2));
+    steps.push(
+      {
+        text: L(
+          'Sau đó hai xe lăn trên đoạn nhám. Lực cản lăn ngược chiều chuyển động nên mỗi xe chậm dần đều, với cùng một độ lớn gia tốc:',
+          'Then the carts roll on the rough stretches. Rolling resistance acts against the motion, so each cart slows down uniformly, both at the same rate:',
+        ),
+        tex: `${S.friction} = ${S.muRolling}\\,m g \\Rightarrow a = ${S.muRolling}\\,g = ${n(q.mu)}\\cdot ${n(q.g)} = ${Q(a, 'm/s^2')}`,
+      },
+      {
+        text: L(
+          'Mỗi xe dừng lại sau quãng đường s = v′²/(2a) và thời gian t = |v′|/a:',
+          'Each cart stops after the distance s = v′²/(2a) and the time t = |v′|/a:',
+        ),
+        tex: `s_1 = ${Q(s1, 'm')},\\ t_1 = ${Q(T1, 's')};\\qquad s_2 = ${Q(s2, 'm')},\\ t_2 = ${Q(T2, 's')}`,
+      },
+    );
+    answers.push(
+      {
+        id: 's1_stop',
+        label: L(
+          'Quãng đường xe 1 lăn trên đoạn nhám',
+          'Distance cart 1 rolls on the rough stretch',
+        ),
+        value: s1,
+        unit: 'm',
+        ...(c1 ? { check: c1.s } : {}),
+      },
+      {
+        id: 's2_stop',
+        label: L(
+          'Quãng đường xe 2 lăn trên đoạn nhám',
+          'Distance cart 2 rolls on the rough stretch',
+        ),
+        value: s2,
+        unit: 'm',
+        ...(c2 ? { check: c2.s } : {}),
+      },
+      {
+        id: 't1_stop',
+        label: L('Thời gian xe 1 lăn đến khi dừng', 'Time until cart 1 stops'),
+        value: T1,
+        unit: 's',
+        ...(c1 ? { check: c1.t } : {}),
+      },
+      {
+        id: 't2_stop',
+        label: L('Thời gian xe 2 lăn đến khi dừng', 'Time until cart 2 stops'),
+        value: T2,
+        unit: 's',
+        ...(c2 ? { check: c2.t } : {}),
+      },
+      {
+        id: 'stopRatio',
+        label: L('Tỉ số quãng đường s₁ / s₂', 'Distance ratio s₁ / s₂'),
+        value: s1 / s2,
+        unit: '1',
+        ...(c1 && c2 ? { check: c1.s / c2.s } : {}),
+      },
+    );
+    notes.push(
+      L(
+        'Cùng gia tốc hãm nên quãng đường dừng tỉ lệ với bình phương tốc độ: s₁/s₂ = (m₂/m₁)². Trên đoạn nhám, lực cản lăn là ngoại lực nên tổng động lượng của hai xe không còn bằng 0.',
+        'With the same deceleration, the stopping distances go as the squared speeds: s₁/s₂ = (m₂/m₁)². On the rough stretches rolling resistance is an external force, so the total momentum is no longer 0.',
+      ),
+    );
+  }
   return { answers, steps, notes };
 }
 
-function card(): ScienceCardData {
+function card(p: Params): ScienceCardData {
+  const rough = thirdLawInput(p).mu > 0;
   return {
     title: L('Định luật III Newton', "Newton's third law"),
-    model: L(
-      'Hai xe lăn đứng yên trên đường ray nằm ngang nhẵn. Một lò xo nhẹ gắn vào xe 1, bị nén giữa hai xe; khi thả, lò xo đẩy hai xe cho tới khi trở về chiều dài tự nhiên, rồi hai xe chạy đều.',
-      'Two carts at rest on a smooth horizontal track. A light spring fixed to cart 1 is squeezed between them; on release it pushes both carts until it is back at its natural length, then the carts coast.',
-    ),
+    model: rough
+      ? L(
+          'Hai xe lăn đứng yên trên đường ray nằm ngang. Một lò xo nhẹ gắn vào xe 1, bị nén giữa hai xe; khi thả, lò xo đẩy hai xe cho tới khi trở về chiều dài tự nhiên. Sau đó mỗi xe lăn trên một đoạn ray nhám, chậm dần đều rồi dừng lại.',
+          'Two carts at rest on a horizontal track. A light spring fixed to cart 1 is squeezed between them; on release it pushes both carts until it is back at its natural length. Then each cart rolls on a rough stretch of track, slows down uniformly and stops.',
+        )
+      : L(
+          'Hai xe lăn đứng yên trên đường ray nằm ngang nhẵn. Một lò xo nhẹ gắn vào xe 1, bị nén giữa hai xe; khi thả, lò xo đẩy hai xe cho tới khi trở về chiều dài tự nhiên, rồi hai xe chạy đều.',
+          'Two carts at rest on a smooth horizontal track. A light spring fixed to cart 1 is squeezed between them; on release it pushes both carts until it is back at its natural length, then the carts coast.',
+        ),
     equations: [
       {
         tex: '\\vec{F}_{2\\to 1} = -\\vec{F}_{1\\to 2}',
@@ -338,12 +493,31 @@ function card(): ScienceCardData {
       {
         tex: "m_1 v_1' + m_2 v_2' = 0,\\qquad \\tfrac{1}{2} k d^2 = \\tfrac{1}{2} m_1 v_1'^2 + \\tfrac{1}{2} m_2 v_2'^2",
       },
+      ...(rough
+        ? [
+            {
+              tex: both(
+                (s) => `${s.friction} = ${s.muRolling}\\,m g,\\qquad a = ${s.muRolling}\\,g`,
+              ),
+              label: L('Lực cản lăn trên đoạn nhám', 'Rolling resistance on the rough stretches'),
+            },
+            {
+              tex: "s = \\dfrac{v'^2}{2a},\\qquad t = \\dfrac{|v'|}{a}",
+              label: L('Quãng đường và thời gian đến khi dừng', 'Distance and time to stop'),
+            },
+          ]
+        : []),
     ],
     assumptions: [
-      L(
-        'Đường ray nhẵn: không ma sát, bỏ qua lực cản không khí.',
-        'Smooth track: no friction, no air drag.',
-      ),
+      rough
+        ? L(
+            'Đoạn giữa ray, nơi lò xo đẩy, nhẵn; hai bên là đoạn nhám, và hai xe tới đoạn nhám đúng lúc lò xo trở về chiều dài tự nhiên. Trên đoạn nhám, lực cản lăn có độ lớn không đổi (hệ số ma sát lăn nhân trọng lượng xe), ngược chiều chuyển động; xe dừng thì lực này bằng 0. Bỏ qua lực cản không khí.',
+            'The middle of the track, where the spring pushes, is smooth; rough stretches lie on both sides, and the carts reach them just as the spring is back at its natural length. There rolling resistance has a constant size (the rolling coefficient times the cart’s weight) and acts against the motion; it is 0 once a cart stops. No air drag.',
+          )
+        : L(
+            'Đường ray nhẵn: không ma sát, bỏ qua lực cản không khí.',
+            'Smooth track: no friction, no air drag.',
+          ),
       L(
         'Lò xo nhẹ (bỏ qua khối lượng), tuân theo định luật Hooke trong suốt lúc nén.',
         'Light spring (mass neglected), obeying Hooke’s law throughout the compression.',
@@ -362,16 +536,21 @@ function card(): ScienceCardData {
       'Compression within the spring’s elastic limit (Hooke’s law holds).',
     ),
     confidence: 'exact',
-    confidenceNote: L(
-      'Nghiệm chính xác dạng đóng; thời điểm tách và vận tốc sau khi tách được kiểm chứng bằng tích phân số DOPRI5 độc lập.',
-      'Exact closed form; the separation instant and the velocities after it are cross-checked by an independent DOPRI5 integration.',
-    ),
+    confidenceNote: rough
+      ? L(
+          'Nghiệm chính xác dạng đóng; thời điểm tách, vận tốc sau khi tách, quãng đường và thời gian dừng trên đoạn nhám được kiểm chứng bằng tích phân số DOPRI5 độc lập.',
+          'Exact closed form; the separation instant, the velocities after it and the stopping distances and times on the rough stretches are cross-checked by independent DOPRI5 integrations.',
+        )
+      : L(
+          'Nghiệm chính xác dạng đóng; thời điểm tách và vận tốc sau khi tách được kiểm chứng bằng tích phân số DOPRI5 độc lập.',
+          'Exact closed form; the separation instant and the velocities after it are cross-checked by an independent DOPRI5 integration.',
+        ),
     method: L(
       'Mỗi bước tính trạng thái từ nghiệm đóng tại t = n·Δt (Δt = 1/240 s): sai số không tích lũy.',
       'Each step evaluates the closed form at t = n·Δt (Δt = 1/240 s): no error builds up.',
     ),
     userIntervened: false,
-    sources: [sgk10(16), SRC.halliday],
+    sources: rough ? [sgk10(16), sgk10(18), SRC.halliday] : [sgk10(16), SRC.halliday],
   };
 }
 
@@ -392,7 +571,8 @@ export const newtonThirdLaw: PhysicsScene = {
   required: ['m1', 'm2', 'k', 'd'],
   engineId: 'phys.thirdLaw',
   title: L('Định luật III Newton', "Newton's third law"),
-  usesGravity: false,
+  // g sets the rolling resistance μₗmg on the rough stretches (the push does not depend on it).
+  usesGravity: true,
   params: [
     massP('m1', 'm_1', '1'),
     massP('m2', 'm_2', '2'),
@@ -418,8 +598,17 @@ export const newtonThirdLaw: PhysicsScene = {
       max: 12,
       step: 0.5,
     },
+    {
+      key: 'mu',
+      label: L('Hệ số ma sát lăn ở đoạn nhám', 'Rolling coefficient of the rough stretches'),
+      symbol: SYM.muRolling,
+      kind: 'number',
+      min: 0,
+      max: 0.2,
+      step: 0.005,
+    },
   ],
-  defaults: { m1: 1, m2: 2, k: 20, d: 0.1 },
+  defaults: { m1: 1, m2: 2, k: 20, d: 0.1, mu: DEFAULT_MU },
   validate: (p) => {
     const q = thirdLawInput(p);
     return q.d > 0

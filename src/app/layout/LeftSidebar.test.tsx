@@ -18,10 +18,10 @@ describe('library marks: learned, steps left, complete', () => {
   it('an opened topic is "Đã học" in every subject; physics also shows the steps left', () => {
     useProgressStore.setState({ visited: { freeFall: true, periodicTable: true, mitosis: true } });
     render(<LeftSidebar />);
-    // The mark is a description: the button keeps the topic's name.
+    // The marks are a description: the button keeps the topic's name.
     const freeFall = screen.getByRole('button', { name: 'Rơi tự do' });
     expect(freeFall).toHaveAccessibleDescription(
-      'Đã học — xong 1/3 bước, còn: Dự đoán trước, 1 thử thách',
+      'Có hình 3D. Đã học — xong 1/3 bước, còn: Dự đoán trước, 1 thử thách',
     );
     // The visible count itself (the hidden description also contains "1/3").
     expect(freeFall.querySelector('.tree__steps')).toHaveTextContent('1/3');
@@ -30,19 +30,22 @@ describe('library marks: learned, steps left, complete', () => {
       'data-tip',
       'Đã học — xong 1/3 bước, còn: Dự đoán trước, 1 thử thách',
     );
-    expect(screen.getByRole('button', { name: 'Ném ngang' })).not.toHaveAttribute(
-      'aria-describedby',
+    // A topic not opened yet is described by its 2D / 3D mark only.
+    expect(screen.getByRole('button', { name: 'Ném ngang' })).toHaveAccessibleDescription(
+      'Có hình 3D.',
     );
     expect(screen.getByLabelText('1/5 chủ đề đã học')).toHaveTextContent('1/5');
 
-    for (const [subject, topic] of [
-      ['chemistry', 'Bảng tuần hoàn'],
-      ['biology', 'Nguyên phân'],
+    for (const [subject, topic, view] of [
+      ['chemistry', 'Bảng tuần hoàn', 'Hình 2D.'],
+      ['biology', 'Nguyên phân', 'Có hình 3D.'],
     ] as const) {
       act(() => {
         useWorkspaceStore.getState().setSubject(subject);
       });
-      expect(screen.getByRole('button', { name: topic })).toHaveAccessibleDescription('Đã học');
+      expect(screen.getByRole('button', { name: topic })).toHaveAccessibleDescription(
+        `${view} Đã học`,
+      );
     }
   });
 
@@ -64,9 +67,25 @@ describe('library marks: learned, steps left, complete', () => {
     });
     render(<LeftSidebar />);
     const freeFall = screen.getByRole('button', { name: 'Rơi tự do' });
-    expect(freeFall).toHaveAccessibleDescription('Đã hoàn thành chủ đề');
+    expect(freeFall).toHaveAccessibleDescription('Có hình 3D. Đã hoàn thành chủ đề');
     expect(freeFall.querySelector('.tree__steps')).toBeNull();
     expect(freeFall.querySelector('.tree__mark')).toHaveAttribute('data-state', 'complete');
+  });
+});
+
+describe('2D / 3D marks (user request 01/12/2026)', () => {
+  it('every available topic shows "2D" or "3D", the same as topicView', () => {
+    render(<LeftSidebar />);
+    const freeFall = screen.getByRole('button', { name: 'Rơi tự do' });
+    expect(freeFall.querySelector('.tree__view')).toHaveTextContent('3D');
+    expect(freeFall.querySelector('.tree__view')).toHaveAttribute('data-view', '3d');
+    const third = screen.getByRole('button', { name: 'Định luật III Newton' });
+    expect(third.querySelector('.tree__view')).toHaveTextContent('2D');
+    // The visible mark is not part of the name: tests and screen readers find "Rơi tự do".
+    expect(freeFall.querySelector('.tree__view')).toHaveAttribute('aria-hidden', 'true');
+    const rows = document.querySelectorAll('.tree__topic--button');
+    expect(rows.length).toBeGreaterThan(10);
+    for (const row of rows) expect(row.querySelector('.tree__view')).not.toBeNull();
   });
 });
 
