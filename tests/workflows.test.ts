@@ -502,8 +502,9 @@ describe('dependency checks', () => {
     const allow = JSON.parse(
       readFileSync(resolve(root, '.github/npm-audit-allow.json'), 'utf8'),
     ) as AllowEntry[];
-    // Only reviewed dev-tool advisories with no fixed version (user decision 2026-11-18).
-    expect(allow.map((a) => a.id)).toEqual(['GHSA-fc5q-39xc-vjpf']);
+    // Empty since 2026-12-01: the one reviewed entry (picomatch GHSA-fc5q-39xc-vjpf, user decision
+    // 2026-11-18) was withdrawn by GitHub. A new entry needs the user's decision.
+    expect(allow.map((a) => a.id)).toEqual([]);
     for (const a of allow) {
       expect(a.reason.length, a.id).toBeGreaterThan(40);
       expect(a.reviewed, a.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -535,9 +536,14 @@ describe('dependency checks', () => {
         },
       },
     };
+    const sample: AllowEntry[] = [
+      { id: 'GHSA-fc5q-39xc-vjpf', package: 'picomatch', reviewed: '2026-11-18', reason: 'test' },
+    ];
     // The allowed one passes; a package that only depends on it adds nothing; moderate passes.
-    expect(check(report, allow).blocking).toEqual([]);
-    expect(check(report, allow).allowed.map((a) => a.id)).toEqual(['GHSA-fc5q-39xc-vjpf']);
+    expect(check(report, sample).blocking).toEqual([]);
+    expect(check(report, sample).allowed.map((a) => a.id)).toEqual(['GHSA-fc5q-39xc-vjpf']);
+    // With the real (empty) list the same report fails.
+    expect(check(report, allow).blocking.map((a) => a.id)).toEqual(['GHSA-fc5q-39xc-vjpf']);
     // Any other high advisory still fails, and an allowed id npm stops reporting is flagged.
     const other = {
       vulnerabilities: {
@@ -554,8 +560,8 @@ describe('dependency checks', () => {
         },
       },
     };
-    expect(check(other, allow).blocking.map((a) => a.id)).toEqual(['GHSA-aaaa-bbbb-cccc']);
-    expect(check(other, allow).stale).toEqual(['GHSA-fc5q-39xc-vjpf']);
+    expect(check(other, sample).blocking.map((a) => a.id)).toEqual(['GHSA-aaaa-bbbb-cccc']);
+    expect(check(other, sample).stale).toEqual(['GHSA-fc5q-39xc-vjpf']);
   });
 
   it('fail cargo audit on any unsound or yanked crate except the reviewed Linux-only notices', () => {
