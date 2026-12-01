@@ -491,7 +491,13 @@ function KeyField({
       await refreshHint();
       if (!fallback) void checkAiStatus();
     } catch (e) {
-      setError(toAiError(e).message);
+      const err = toAiError(e);
+      // Rust names the reason; the Android copy has no key store (plan #364).
+      setError(
+        err.code === 'notAllowed' && err.message === 'android'
+          ? t('settings.keyNotOnAndroid')
+          : err.message,
+      );
     }
   };
   const remove = async () => {

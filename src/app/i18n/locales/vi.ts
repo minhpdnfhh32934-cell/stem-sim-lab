@@ -20,6 +20,7 @@ const vi = {
     toggleTheme: 'Đổi giao diện sáng / tối',
     problemLabel: 'Đề bài',
     problemPlaceholder: 'Nhập hoặc dán đề bài… (Ctrl+Enter để phân tích)',
+    problemPlaceholderTouch: 'Nhập hoặc dán đề bài…',
     analyze: 'Phân tích đề',
     analyzeNeedsText: 'Nhập đề bài để phân tích',
     analyzeAiOff: 'AI đang tắt — bật trong Cài đặt, hoặc dùng Tự dựng cảnh',
@@ -424,6 +425,8 @@ const vi = {
     exitPresentation: 'Thoát trình chiếu (Esc)',
     toggleLibrary: 'Thư viện chủ đề',
     toggleInspector: 'Thuộc tính và Thẻ Khoa học',
+    rotateTitle: 'Xoay ngang máy',
+    rotateBody: 'SimLab dùng ở màn hình ngang. Hãy xoay ngang máy để tiếp tục.',
   },
   settings: {
     nav: {
@@ -521,6 +524,8 @@ const vi = {
     aiDailyCap: 'Số lượt AI tối đa mỗi ngày',
     aiDailyCapHint:
       'Mỗi lần đọc đề dùng khoảng 2–4 lượt. Đặt 0 để không giới hạn. Giới hạn giúp không dùng hết lượt miễn phí hoặc tốn tiền ngoài ý muốn. AI chạy trên máy (Gemma, Ollama, LM Studio, llama.cpp) không tính vào giới hạn này.',
+    keyNotOnAndroid:
+      'Bản Android chưa lưu được khóa API, nên phần AI chưa dùng được trên điện thoại. Các mô phỏng vẫn dùng bình thường.',
     aiUsageToday: 'Hôm nay đã dùng {count}/{cap} lượt.',
     aiUsageTodayNoCap: 'Hôm nay đã dùng {count} lượt.',
     aiClearCache: 'Xóa các đề đã lưu ({count})',
@@ -846,7 +851,9 @@ const vi = {
     privacy: 'Quyền riêng tư & dùng AI an toàn',
     file: 'Tệp',
     save: 'Lưu mô phỏng (.stemsim) — Ctrl+S',
+    saveTouch: 'Lưu mô phỏng (.stemsim)',
     open: 'Mở tệp .stemsim — Ctrl+O',
+    openTouch: 'Mở tệp .stemsim',
     exportPng: 'Xuất ảnh PNG',
     sources: 'Nguồn & Giả định',
     tour: 'Hướng dẫn nhanh',
@@ -910,12 +917,16 @@ const vi = {
     stageTitle: 'Khung mô phỏng',
     stageBody:
       'Space để chạy/dừng, R để đặt lại. Kéo vật bằng chuột để can thiệp (Thẻ Khoa học sẽ chuyển sang "gần đúng").',
+    stageBodyTouch:
+      'Nút ▶ ở thanh thời gian để chạy/dừng, nút ↺ để đặt lại. Kéo vật trên khung để can thiệp (Thẻ Khoa học sẽ chuyển sang "gần đúng").',
     inspectorTitle: 'Thuộc tính & Thẻ Khoa học',
     inspectorBody:
       'Chỉnh thông số ở đây. Thẻ Khoa học cho biết mô hình, phương trình, giả định, độ tin cậy và nguồn.',
     fileTitle: 'Lưu, mở, xuất',
     fileBody:
       'Lưu mô phỏng thành tệp .stemsim, xuất ảnh PNG, và xem trang Nguồn & Giả định để trình bày với giám khảo. F5: chế độ trình chiếu.',
+    fileBodyTouch:
+      'Lưu mô phỏng thành tệp .stemsim, xuất ảnh PNG, và xem trang Nguồn & Giả định để trình bày với giám khảo.',
   },
   sourcesPage: {
     title: 'Nguồn & Giả định',
@@ -944,6 +955,8 @@ const vi = {
     fromStore:
       'Bản này được cài từ Microsoft Store, nên Store tự cập nhật khi có bản mới. Bạn cũng có thể mở Store để cập nhật ngay.',
     openStore: 'Mở Microsoft Store',
+    fromApk:
+      'Bản Android cập nhật bằng cách cài tệp APK mới. Mở trang phát hành để tải bản mới nhất.',
     newVersion: 'Có phiên bản mới {version}',
     needsInstaller:
       'Bản này thay đổi phần lõi của ứng dụng (cần lõi {native}), nên phải tải bộ cài mới một lần.',
@@ -1115,6 +1128,8 @@ const vi = {
     subjectsTitle: 'Môn học',
     problemPlaceholder:
       'Ví dụ: Một vật được ném xiên với vận tốc 20 m/s, góc 45°. Tính tầm xa.\n(Dán được cả đề nhiều dòng. Ctrl+Enter để phân tích.)',
+    problemPlaceholderTouch:
+      'Ví dụ: Một vật được ném xiên với vận tốc 20 m/s, góc 45°. Tính tầm xa.\n(Dán được cả đề nhiều dòng.)',
     problemLabel: 'Nhập đề bài hoặc câu hỏi…',
     noSuggestions: 'Lớp này chưa có chủ đề. Chọn "Tất cả" ở Thư viện để xem mọi chủ đề.',
     noAiNote: 'Không có AI hay mất mạng vẫn học được: mở chủ đề trong Thư viện hoặc Tự dựng cảnh.',

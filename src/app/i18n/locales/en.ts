@@ -18,6 +18,7 @@ const en: Messages = {
     toggleTheme: 'Toggle light / dark theme',
     problemLabel: 'Problem',
     problemPlaceholder: 'Type or paste a problem… (Ctrl+Enter to analyze)',
+    problemPlaceholderTouch: 'Type or paste a problem…',
     analyze: 'Analyze',
     analyzeNeedsText: 'Enter a problem to analyze',
     analyzeAiOff: 'AI is off — enable it in Settings, or build the scene manually',
@@ -422,6 +423,8 @@ const en: Messages = {
     exitPresentation: 'Exit presentation (Esc)',
     toggleLibrary: 'Topic library',
     toggleInspector: 'Properties and Science Card',
+    rotateTitle: 'Turn your device sideways',
+    rotateBody: 'SimLab works in landscape. Turn your device sideways to continue.',
   },
   settings: {
     nav: {
@@ -517,6 +520,8 @@ const en: Messages = {
     aiDailyCap: 'Maximum AI calls per day',
     aiDailyCapHint:
       'Reading one problem uses about 2–4 calls. Set 0 for no limit. The limit avoids using up the free quota or spending money by accident. AI that runs on this computer (Gemma, Ollama, LM Studio, llama.cpp) does not count.',
+    keyNotOnAndroid:
+      'The Android copy cannot store an API key yet, so AI is not available on the phone. The simulations work as usual.',
     aiUsageToday: 'Used today: {count}/{cap} calls.',
     aiUsageTodayNoCap: 'Used today: {count} calls.',
     aiClearCache: 'Clear saved problems ({count})',
@@ -845,7 +850,9 @@ const en: Messages = {
     privacy: 'Privacy & safe AI use',
     file: 'File',
     save: 'Save simulation (.stemsim) — Ctrl+S',
+    saveTouch: 'Save simulation (.stemsim)',
     open: 'Open .stemsim file — Ctrl+O',
+    openTouch: 'Open .stemsim file',
     exportPng: 'Export PNG image',
     sources: 'Sources & assumptions',
     tour: 'Quick tour',
@@ -910,12 +917,16 @@ const en: Messages = {
     stageTitle: 'Simulation stage',
     stageBody:
       'Space to run/pause, R to reset. Drag objects to intervene (the Science Card then switches to "approximate").',
+    stageBodyTouch:
+      'The ▶ button on the timeline runs and pauses, ↺ resets. Drag objects on the stage to intervene (the Science Card then switches to "approximate").',
     inspectorTitle: 'Properties & Science Card',
     inspectorBody:
       'Adjust parameters here. The Science Card shows the model, equations, assumptions, confidence and sources.',
     fileTitle: 'Save, open, export',
     fileBody:
       'Save a simulation as a .stemsim file, export PNG images, and open Sources & assumptions for the judges. F5: presentation mode.',
+    fileBodyTouch:
+      'Save a simulation as a .stemsim file, export PNG images, and open Sources & assumptions for the judges.',
   },
   sourcesPage: {
     title: 'Sources & assumptions',
@@ -944,6 +955,8 @@ const en: Messages = {
     fromStore:
       'This copy was installed from the Microsoft Store, which updates it when a new version is out. You can also open the Store to update now.',
     openStore: 'Open Microsoft Store',
+    fromApk:
+      'The Android copy is updated by installing a new APK. Open the releases page to get the latest one.',
     newVersion: 'Version {version} is available',
     needsInstaller:
       'This version changes the core of the app (needs core {native}), so the new installer is needed once.',
@@ -1116,6 +1129,8 @@ const en: Messages = {
     subjectsTitle: 'Subjects',
     problemPlaceholder:
       'Example: A ball is thrown at 20 m/s at 45°. Find the range.\n(Multi-line problems are fine. Ctrl+Enter to analyze.)',
+    problemPlaceholderTouch:
+      'Example: A ball is thrown at 20 m/s at 45°. Find the range.\n(Multi-line problems are fine.)',
     problemLabel: 'Type a problem or a question…',
     noSuggestions: 'This grade has no topics yet. Choose "All" in the Library to see every topic.',
     noAiNote: 'No AI or no internet? You can still learn: open a topic or build a scene.',

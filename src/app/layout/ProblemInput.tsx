@@ -9,6 +9,7 @@ import { useT } from '@/app/i18n';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { useAiStore } from '@/ai/aiStore';
 import { IconButton } from '@/ui/IconButton';
+import { touchFirst } from '@/ui/pointer';
 
 /**
  * The problem box in the top bar: the text, "Phân tích đề", the manual scene and the photo button.
@@ -57,7 +58,9 @@ export function ProblemInput() {
           id="problem-text"
           className="problem-input__field"
           rows={1}
-          placeholder={t('topbar.problemPlaceholder')}
+          placeholder={t(
+            touchFirst() ? 'topbar.problemPlaceholderTouch' : 'topbar.problemPlaceholder',
+          )}
           value={problemText}
           spellCheck={false}
           onChange={(e) => {

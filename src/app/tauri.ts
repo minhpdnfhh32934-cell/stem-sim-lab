@@ -6,8 +6,8 @@ interface NativeAppInfo {
   version: string;
   targetOs: string;
   debugBuild: boolean;
-  /** 'store' when installed from the Microsoft Store (0.5.1+). */
-  channel?: 'store' | 'github';
+  /** 'store' when installed from the Microsoft Store (0.5.1+), 'android' on a phone (0.13.0+). */
+  channel?: 'store' | 'github' | 'android';
 }
 
 export interface AppInfo extends NativeAppInfo {

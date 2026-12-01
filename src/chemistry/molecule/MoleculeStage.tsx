@@ -28,6 +28,7 @@ import {
   useMoleculeStore,
   type MoleculeTopic,
 } from './store';
+import { touchFirst } from '@/ui/pointer';
 import '../chem.css';
 
 const TITLES: Record<MoleculeTopic, LocalizedText> = {
@@ -283,10 +284,12 @@ export function MoleculeStage({ topic }: { topic: MoleculeTopic }) {
           <span className="chem-chip">{Lz(METHOD_LABEL[molecule.geometry_method])}</span>
           <span className="chem-chip">
             {Lz(
-              L(
-                'Kéo để xoay · lăn chuột để phóng to · Shift+nhấp để đo',
-                'Drag to rotate · wheel to zoom · Shift+click to measure',
-              ),
+              touchFirst()
+                ? L('Kéo để xoay · chụm hai ngón để phóng to', 'Drag to rotate · pinch to zoom')
+                : L(
+                    'Kéo để xoay · lăn chuột để phóng to · Shift+nhấp để đo',
+                    'Drag to rotate · wheel to zoom · Shift+click to measure',
+                  ),
             )}
           </span>
         </div>

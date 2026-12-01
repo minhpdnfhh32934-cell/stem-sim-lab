@@ -38,7 +38,9 @@ export async function openModule(id: string): Promise<void> {
 
 export function closeModule(): void {
   seq++;
-  if (useModuleStore.getState().active || useModuleStore.getState().loading) {
+  const { active, loading, error } = useModuleStore.getState();
+  // A module that failed to open leaves its error behind: closing clears it too (the lab home).
+  if (active || loading || error !== null) {
     useModuleStore.setState({ active: null, requested: null, loading: false, error: null });
     useWorkspaceStore.setState({ scienceCard: null });
   }

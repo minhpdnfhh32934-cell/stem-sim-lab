@@ -76,6 +76,7 @@ export const TopBar = memo(function TopBar() {
           className="topbar__panel-toggle"
           icon={PanelLeft}
           label={t('layout.toggleLibrary')}
+          data-tour="library-toggle"
           active={compactPanel === 'library'}
           onClick={() => {
             toggle('library');
@@ -96,6 +97,7 @@ export const TopBar = memo(function TopBar() {
             className="topbar__panel-toggle"
             icon={PanelRight}
             label={t('layout.toggleInspector')}
+            data-tour="inspector-toggle"
             active={compactPanel === 'inspector'}
             onClick={() => {
               toggle('inspector');

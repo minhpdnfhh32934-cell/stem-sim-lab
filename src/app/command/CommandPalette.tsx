@@ -32,6 +32,7 @@ import { SETTINGS_SECTIONS, SUBJECTS, useWorkspaceStore } from '@/app/workspaceS
 import { teacherLocked, useSafetyStore } from '@/safety/safetyStore';
 import { openTeacher, openTeacherOn } from '@/teacher/teacherStore';
 import { cx } from '@/ui/cx';
+import { touchFirst } from '@/ui/pointer';
 import { rankCommands, useCommandPalette, type Command } from './commands';
 import './command.css';
 
@@ -342,10 +343,13 @@ export function CommandPalette() {
           );
         })}
       </ul>
-      <footer className="command-palette__footer">
-        <Keyboard size={13} strokeWidth={1.75} aria-hidden="true" />
-        {t('command.keys')}
-      </footer>
+      {/* Keyboard keys mean nothing on a touch screen. */}
+      {!touchFirst() && (
+        <footer className="command-palette__footer">
+          <Keyboard size={13} strokeWidth={1.75} aria-hidden="true" />
+          {t('command.keys')}
+        </footer>
+      )}
     </dialog>
   );
 }

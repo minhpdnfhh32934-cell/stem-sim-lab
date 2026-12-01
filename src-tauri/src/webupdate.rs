@@ -46,7 +46,7 @@ const VERSION_FILE: &str = "web-version.txt";
 const EDITION_FILE: &str = "web-edition.txt";
 const ACTIVE_FILE: &str = "active.json";
 /// Answer of the update commands in a Microsoft Store copy.
-const STORE_ONLY: &str = "bản cài từ Microsoft Store được Store tự cập nhật";
+const STORE_ONLY: &str = "bản cài từ Microsoft Store hoặc trên Android được cập nhật cả gói";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -376,8 +376,8 @@ pub fn install<R: Runtime>(context: &mut tauri::Context<R>) -> Arc<Shared> {
     let shared = Arc::new(Shared::default());
     let embedded = context.set_assets(Box::new(NoAssets));
     context.set_assets(Box::new(OverrideAssets::new(embedded, shared.clone())));
-    // A Store copy is updated by the Store only: it never serves or downloads a web part.
-    if crate::channel::is_store() {
+    // A Store or Android copy is replaced whole: it never serves or downloads a web part.
+    if !crate::channel::updates_itself() {
         return shared;
     }
     // Same folder as `app.path().app_data_dir()`, resolved before any window loads a page.
@@ -517,7 +517,7 @@ pub fn web_update_status(state: State<'_, WebUpdateState>) -> Status {
 
 #[tauri::command]
 pub async fn web_update_check(state: State<'_, WebUpdateState>) -> Result<CheckResult, String> {
-    if crate::channel::is_store() {
+    if !crate::channel::updates_itself() {
         return Err(STORE_ONLY.into());
     }
     let manifest = fetch_manifest().await?;
@@ -562,7 +562,7 @@ fn stage_bundle(root: &Path, version: &str, zip_bytes: &[u8]) -> Result<(), Stri
 /// Downloads, verifies and stages the newest web part. Takes effect after a restart.
 #[tauri::command]
 pub async fn web_update_apply(state: State<'_, WebUpdateState>) -> Result<String, String> {
-    if crate::channel::is_store() {
+    if !crate::channel::updates_itself() {
         return Err(STORE_ONLY.into());
     }
     let shared = state.0.clone();

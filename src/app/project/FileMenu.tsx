@@ -23,6 +23,7 @@ import { exportPng, openProject, saveProject } from './actions';
 import { MachineInfoDialog } from './MachineInfo';
 import { openPrivacy } from '@/safety/safetyStore';
 import { startTour, useProjectUi } from './uiStore';
+import { touchFirst } from '@/ui/pointer';
 
 interface Item {
   icon: LucideIcon;
@@ -63,8 +64,16 @@ export function FileMenu() {
 
   const items: Item[] = [
     ...(unseen ? [{ icon: Sparkles, label: t('whatsnew.menu'), run: openWhatsNew }] : []),
-    { icon: FolderOpen, label: t('project.open'), run: () => void openProject() },
-    { icon: Save, label: t('project.save'), run: () => void saveProject() },
+    {
+      icon: FolderOpen,
+      label: t(touchFirst() ? 'project.openTouch' : 'project.open'),
+      run: () => void openProject(),
+    },
+    {
+      icon: Save,
+      label: t(touchFirst() ? 'project.saveTouch' : 'project.save'),
+      run: () => void saveProject(),
+    },
     { icon: ImageDown, label: t('project.exportPng'), run: () => void exportPng() },
     {
       icon: BookMarked,
