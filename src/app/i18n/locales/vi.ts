@@ -74,6 +74,10 @@ const vi = {
     foundIn: 'Có {count} chủ đề ở {subject}',
     clearSearch: 'Xóa tìm kiếm',
     comingSoon: 'Sắp có',
+    badge3d: '3D',
+    badge2d: '2D',
+    view3d: 'Có hình 3D.',
+    view2d: 'Hình 2D.',
     historyEmpty: 'Chưa có mô phỏng nào. Các mô phỏng bạn chạy sẽ xuất hiện ở đây.',
   },
   chapters: {

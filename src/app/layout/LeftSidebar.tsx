@@ -21,6 +21,7 @@ import { useT, type TFunction } from '@/app/i18n';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { SUBJECT_ICON } from '@/app/subjectIcons';
 import { openStudio, openTopic, useActiveTopic, useIsStudio } from '@/app/topics';
+import { topicView } from '@/app/topicView';
 import { SUBJECTS, useWorkspaceStore } from '@/app/workspaceStore';
 import { HistoryList } from '@/app/project/HistoryList';
 import { useProfileStore } from '@/app/learner/profileStore';
@@ -279,12 +280,15 @@ function TopicButton({
 }) {
   const text = status.state === 'new' ? null : statusText(status, t);
   const descId = `tree-status-${id}`;
+  // "2D" / "3D" on every row; said first in the description, then the learned mark.
+  const view = topicView(id);
+  const viewId = `tree-view-${id}`;
   return (
     <button
       type="button"
       className="tree__topic tree__topic--button"
       aria-current={current ? 'true' : undefined}
-      aria-describedby={text ? descId : undefined}
+      aria-describedby={text ? `${viewId} ${descId}` : viewId}
       data-tip={text ?? undefined}
       data-tip-side={text ? 'right' : undefined}
       onClick={() => {
@@ -298,6 +302,12 @@ function TopicButton({
           <span className="tree__lessons">{lessons}</span>
         </>
       )}
+      <span className="tree__view" data-view={view} aria-hidden="true">
+        {t(view === '3d' ? 'sidebar.badge3d' : 'sidebar.badge2d')}
+      </span>
+      <span id={viewId} hidden>
+        {t(view === '3d' ? 'sidebar.view3d' : 'sidebar.view2d')}
+      </span>
       {text && (
         <>
           <span className="tree__mark" data-state={status.state} aria-hidden="true">

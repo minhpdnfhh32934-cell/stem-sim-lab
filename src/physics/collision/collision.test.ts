@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { CS, CollisionEngine, collisionInput } from './engine';
+import { dopri5 } from '@/core/ode/dopri5';
+import { checkMisses, sliderEnds, sliderSweep } from '../testing';
+import type { Params } from '../types';
+import {
+  CS,
+  CollisionEngine,
+  approach,
+  collisionInput,
+  initialPositions,
+  slideAt,
+  slideDecel,
+  type CollisionInput,
+} from './engine';
 import { collide, collideCM, contactTime, kinetic } from './model';
-import { collisions, outcome } from './scenes';
+import { MAX_SLIDE, collisions, outcome, timeline, touchesAgain } from './scenes';
 
 const x = (v: number) => ({ x: v, y: 0 });
 const nx = { x: 1, y: 0 };
@@ -55,7 +67,7 @@ describe('collision model', () => {
 
 describe('collision engine', () => {
   it('reproduces the analytic post-collision velocities', () => {
-    const p = { ...collisions.defaults, mode: 1, e: 0.8 };
+    const p = { ...collisions.defaults, mode: 1, e: 0.8, mu: 0 };
     const e = new CollisionEngine();
     e.reset(p);
     for (let i = 0; i < 1200; i++) e.step();
@@ -94,5 +106,156 @@ describe('the worked solution shows no rounding noise', () => {
       .steps.map((s) => s.tex)
       .join(' ');
     expect(tex).not.toContain('\\Delta W_{\\text{đ}} = 0');
+  });
+});
+
+/** Both disks' states at t from the closed form: slide to the contact, collide, slide on. */
+function closedForm(q: CollisionInput, t: number) {
+  const { p1, p2 } = initialPositions(q);
+  const { tc, u1, u2 } = approach(q);
+  const a = slideDecel(q);
+  const before = (tau: number) => [
+    slideAt(p1.x, p1.y, u1, 0, a, tau),
+    slideAt(p2.x, p2.y, u2, 0, a, tau),
+  ];
+  if (tc === null || t <= tc) return before(t);
+  const [c1, c2] = before(tc);
+  const o = outcome(q);
+  return [
+    slideAt(c1?.x ?? 0, c1?.y ?? 0, o.after.v1.x, o.after.v1.y, a, t - tc),
+    slideAt(c2?.x ?? 0, c2?.y ?? 0, o.after.v2.x, o.after.v2.y, a, t - tc),
+  ];
+}
+
+const ROUGH: [string, Params][] = [
+  ['defaults (head-on, elastic)', { ...collisions.defaults }],
+  ['head-on, the disks stick', { ...collisions.defaults, e: 0 }],
+  ['head-on, ball 2 at rest, e 0,6', { ...collisions.defaults, v2: 0, e: 0.6, mu: 0.3 }],
+  ['head-on, ball 1 catches ball 2', { ...collisions.defaults, v1: 4, v2: 1.5, mu: 0.1 }],
+  ['oblique, e 0,8', { ...collisions.defaults, mode: 1, e: 0.8, b: -0.5 }],
+  ['oblique, equal masses', { ...collisions.defaults, mode: 1, m2: 2, v2: 0, b: 0.6 }],
+];
+
+describe('collisions on a rough table: the disks slow down and stop', () => {
+  it('slideAt is the uniformly decelerated motion of DOPRI5, stopping once', () => {
+    const [vx, vy, a] = [1.2, -0.5, 0.8];
+    const T = Math.hypot(vx, vy) / a;
+    const ode = (_t: number, y: Float64Array | number[], dy: Float64Array | number[]) => {
+      const v = Math.hypot(y[2] ?? 0, y[3] ?? 0);
+      dy[0] = y[2] ?? 0;
+      dy[1] = y[3] ?? 0;
+      dy[2] = (-a * (y[2] ?? 0)) / v;
+      dy[3] = (-a * (y[3] ?? 0)) / v;
+    };
+    for (const f of [0.2, 0.6, 0.95]) {
+      const r = dopri5(ode, [0.3, 0.1, vx, vy], 0, f * T, { rtol: 1e-12, atol: 1e-14 });
+      const s = slideAt(0.3, 0.1, vx, vy, a, f * T);
+      expect(s.x).toBeCloseTo(r.y[0] ?? 0, 10);
+      expect(s.y).toBeCloseTo(r.y[1] ?? 0, 10);
+      expect(s.vx).toBeCloseTo(r.y[2] ?? 0, 10);
+    }
+    const end = slideAt(0.3, 0.1, vx, vy, a, 3 * T);
+    expect([end.vx, end.vy]).toEqual([0, 0]);
+    expect(Math.hypot(end.x - 0.3, end.y - 0.1)).toBeCloseTo((vx * vx + vy * vy) / (2 * a), 12);
+  });
+
+  it.each(ROUGH)('%s: the disks touch at tc with exactly v₁ and v₂, not before', (_n, p) => {
+    const q = collisionInput(p);
+    const { tc } = approach(q);
+    expect(tc).not.toBeNull();
+    const R = q.r1 + q.r2;
+    const [c1, c2] = closedForm(q, tc ?? 0);
+    expect(c1?.vx).toBeCloseTo(q.v1, 12);
+    expect(c2?.vx).toBeCloseTo(q.v2, 12);
+    expect(Math.hypot((c2?.x ?? 0) - (c1?.x ?? 0), (c2?.y ?? 0) - (c1?.y ?? 0))).toBeCloseTo(R, 12);
+    for (const f of [0, 0.5, 0.99]) {
+      const [b1, b2] = closedForm(q, f * (tc ?? 0));
+      expect(Math.hypot((b2?.x ?? 0) - (b1?.x ?? 0), (b2?.y ?? 0) - (b1?.y ?? 0))).toBeGreaterThan(
+        R,
+      );
+    }
+  });
+
+  it.each(ROUGH)('%s: the engine follows the closed form; both disks end at rest', (_n, p) => {
+    const q = collisionInput(p);
+    const e = new CollisionEngine();
+    e.reset({ ...p, tEnd: timeline(q).tEnd });
+    const s = new Float64Array(e.stateSize);
+    let steps = 0;
+    while (!e.finished()) {
+      e.step();
+      if (++steps % 24 !== 0) continue;
+      e.readState(s);
+      const [b1, b2] = closedForm(q, e.time());
+      expect(s[CS.x1]).toBeCloseTo(b1?.x ?? 0, 9);
+      expect(s[CS.y2]).toBeCloseTo(b2?.y ?? 0, 9);
+      expect(s[CS.vx2]).toBeCloseTo(b2?.vx ?? 0, 9);
+    }
+    e.readState(s);
+    expect(s[CS.count]).toBe(1);
+    expect([s[CS.vx1], s[CS.vy1], s[CS.vx2], s[CS.vy2]]).toEqual([0, 0, 0, 0]);
+    // Each disk rests the worked stopping distance away from where it touched.
+    const answers = collisions.solve(p, 'vi').answers;
+    const { tc } = approach(q);
+    const [c1, c2] = closedForm(q, tc ?? 0);
+    const dist = (i: 0 | 4, c: { x: number; y: number } | undefined) =>
+      Math.hypot((s[i] ?? 0) - (c?.x ?? 0), (s[i + 1] ?? 0) - (c?.y ?? 0));
+    expect(dist(0, c1)).toBeCloseTo(answers.find((a) => a.id === 's1_stop')?.value ?? -1, 9);
+    expect(dist(4, c2)).toBeCloseTo(answers.find((a) => a.id === 's2_stop')?.value ?? -1, 9);
+  });
+
+  it('the run ends 0,6 s after the later stop, and at most MAX_SLIDE after the collision', () => {
+    const q = collisionInput(collisions.defaults);
+    const { tc, tEnd } = timeline(q);
+    const o = outcome(q);
+    const T = Math.max(
+      Math.hypot(o.after.v1.x, o.after.v1.y),
+      Math.hypot(o.after.v2.x, o.after.v2.y),
+    );
+    expect(tEnd - (tc ?? 0)).toBeCloseTo(T / slideDecel(q) + 0.6, 12);
+    const slow = collisionInput({ ...collisions.defaults, mu: 0.01 });
+    expect(timeline(slow).tEnd - (timeline(slow).tc ?? 0)).toBe(MAX_SLIDE);
+  });
+
+  it('a second touch while sliding is simulated, and the solution leaves out the stopping distances', () => {
+    // e tiny and ball 2 twenty times heavier: ball 1 bounces off weakly and slides back into it.
+    const p = { ...collisions.defaults, mode: 1, e: 0.01, b: 0.2, m2: 20, v2: 0, mu: 0.5 };
+    expect(touchesAgain(collisionInput(p))).toBe(true);
+    const e = new CollisionEngine();
+    e.reset({ ...p, tEnd: 30 });
+    while (!e.finished()) e.step();
+    const s = new Float64Array(e.stateSize);
+    e.readState(s);
+    expect(s[CS.count]).toBeGreaterThan(1);
+    const sol = collisions.solve(p, 'vi');
+    expect(sol.answers.some((a) => a.id.endsWith('_stop'))).toBe(false);
+    expect(sol.notes?.some((n) => n.vi.includes('chạm nhau lần nữa'))).toBe(true);
+    // The worked cases above never touch twice.
+    for (const [, q] of ROUGH) expect(touchesAgain(collisionInput(q))).toBe(false);
+  });
+
+  it('μ = 0: the smooth table of before (uniform motion, 1.5 s after the collision)', () => {
+    const p = { ...collisions.defaults, mu: 0 };
+    const q = collisionInput(p);
+    const { tc, u1, u2 } = approach(q);
+    expect([u1, u2]).toEqual([q.v1, q.v2]);
+    expect(tc).toBeCloseTo(0.3, 12);
+    expect(timeline(q).tEnd).toBeCloseTo((tc ?? 0) + 1.5, 12);
+    expect(collisions.solve(p, 'vi').answers.some((a) => a.id.endsWith('_stop'))).toBe(false);
+    expect(collisions.scienceCard(p).sources).toHaveLength(3);
+  });
+
+  it('every cross-check agrees, at the slider ends and over a sweep', () => {
+    const sets = [...sliderEnds(collisions), ...sliderSweep(collisions, 200, 77)];
+    const misses = sets.map((p) => checkMisses(collisions, p)).filter((m) => m.length > 0);
+    expect(misses).toEqual([]);
+  });
+
+  it('Science Card: the friction law and the textbook friction lesson only on a rough table', () => {
+    const rough = collisions.scienceCard(collisions.defaults);
+    expect(rough.equations).toHaveLength(4);
+    expect(rough.sources).toHaveLength(4);
+    expect(rough.confidence).toBe('exact');
+    expect(collisions.scienceCard({ ...collisions.defaults, mu: 0 }).equations).toHaveLength(2);
   });
 });

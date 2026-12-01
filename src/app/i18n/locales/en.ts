@@ -71,6 +71,10 @@ const en: Messages = {
     foundIn: '{count} in {subject}',
     clearSearch: 'Clear search',
     comingSoon: 'Coming soon',
+    badge3d: '3D',
+    badge2d: '2D',
+    view3d: 'Has a 3D view.',
+    view2d: '2D view.',
     historyEmpty: 'No simulations yet. Simulations you run will appear here.',
   },
   chapters: {
