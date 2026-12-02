@@ -496,7 +496,6 @@ export function ChatPanel({
     >
       <ChatHeader
         teacherPage={teacherPage}
-        busy={busy}
         engine={engine}
         compact={compact}
         onClear={clearConversation}

@@ -156,7 +156,10 @@ release history and old work-logs keep the old name). The user accepted:
   back: `--bg-stage` like the home screen, the app's tabs, the lab's chat panel and cards.
   `src/teacher/orb/` (`points` / `neighbors` / `states` / `orbScene` / `OrbView`; `ORB_BUDGET`
   Medium 300 points / 700 pairs, High 600 / 1500; Low tier, no WebGL 2 or a lost context → the SVG
-  rings and the face; reduced motion → drawn once). `useOrbState(typing)`: `ChatPanel` reports a
+  rings around `OrbMark`; reduced motion → drawn once). The small AI Teacher icon (round button,
+  bubble header, Low-tier fallback) is `OrbMark` (`src/teacher/orb/orbMarkShape.ts`: the orb's
+  points and pairs projected once to SVG in `currentColor`); the cartoon face was removed (user
+  request 02/12/2026). `useOrbState(typing)`: `ChatPanel` reports a
   question being typed through `onComposingChange` (never a native `input` listener calling
   setState: it wiped the box). `src/teacher/voice/voiceLevel.ts`: voices the app plays pass an
   `AnalyserNode` (RMS), the Windows voice gives a pulse per word (an illustration); nothing is
