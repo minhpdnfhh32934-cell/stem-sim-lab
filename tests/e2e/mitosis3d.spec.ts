@@ -257,8 +257,40 @@ async function layout(page: Page) {
       ask: box('.m3d__ask'),
       small,
       scroll: root.scrollWidth - root.clientWidth,
+      /** Where the whole cell is drawn with the camera as it is now. */
+      drawn: window.__simlabMitosis3d?.cellRect() ?? null,
     };
   });
+}
+
+/**
+ * `layout` once the view has settled: read until two reads in a row agree, each after two drawn
+ * frames. A click changes the boxes at once, but the camera fits the new safe area only when the
+ * resize observer runs, a frame or more later (much later on the busy CI runner with software
+ * WebGL): a read in between saw the new boxes with the old camera (main CI, 02/12/2026).
+ */
+async function settledLayout(page: Page) {
+  let previous = '';
+  const read: { last?: Awaited<ReturnType<typeof layout>> } = {};
+  await expect
+    .poll(
+      async () => {
+        await page.evaluate(
+          () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+        );
+        read.last = await layout(page);
+        // Compared to 0.01 px: float noise in the projection is not a change.
+        const now = JSON.stringify(read.last, (_k, v: unknown) =>
+          typeof v === 'number' ? Math.round(v * 100) / 100 : v,
+        );
+        const same = now === previous;
+        previous = now;
+        return same;
+      },
+      { message: 'boxes and camera settled', timeout: 15_000, intervals: [100] },
+    )
+    .toBe(true);
+  return read.last!;
 }
 
 test('mitosis 3D at 1366 × 768: with a part picked, the boxes never overlap at any stage', async ({
@@ -276,8 +308,9 @@ test('mitosis 3D at 1366 × 768: with a part picked, the boxes never overlap at 
     await parts.getByRole('button', { name: part }).click();
     for (const button of await strip(page).getByRole('button').all()) {
       await button.click();
+      await expect(button).toHaveAttribute('aria-current', 'step');
       await expect(page.locator('.m3d__info')).toContainText(part);
-      const l = await layout(page);
+      const l = await settledLayout(page);
       const where = `${cell}, ${part}, ${await button.innerText()}`;
       expect(l.view, where).not.toBeNull();
       const view = l.view!;
@@ -309,7 +342,7 @@ test('mitosis 3D at 1366 × 768: with a part picked, the boxes never overlap at 
       expect(l.scroll, `${where}: horizontal scroll`).toBeLessThanOrEqual(0);
       // The whole cell (both daughters' room included) is drawn clear of every box: not under
       // the chips, the stage strip, the caption or the picked part's card.
-      const drawn = await page.evaluate(() => window.__simlabMitosis3d?.cellRect() ?? null);
+      const drawn = l.drawn;
       expect(drawn, `${where}: cell`).not.toBeNull();
       for (const [name, b] of named) {
         const w = Math.min(drawn!.right, b!.right) - Math.max(drawn!.left, b!.left);
