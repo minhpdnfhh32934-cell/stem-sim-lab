@@ -399,8 +399,8 @@ export function buildGameGuide() {
         ? 'Danh mục thí nghiệm liệt kê mọi thí nghiệm, đã làm hay chưa, đặt ở phòng nào và chỉ đường đi từng bước qua các cửa từ chỗ em đang đứng.'
         : 'The experiment catalog lists every experiment, whether it is done, which room it is in and step-by-step directions through the doors from where you stand.',
       l === 'vi'
-        ? 'Chơi một mình có nhiều bản lưu: Chơi tiếp bản gần nhất, Chơi mới, hoặc chọn bản đã lưu và xóa; game tự lưu khi qua cửa và khi về menu. Tạm dừng bằng Esc rồi chọn Tiếp tục hoặc Về menu.'
-        : 'Solo play keeps several saves: continue the latest, start a new one, or pick or delete a saved game; the game saves at doors and when you go back to the menu. Esc pauses, then choose Resume or Back to menu.',
+        ? `Chơi một mình có nhiều bản lưu: Chơi tiếp bản gần nhất, Chơi mới, hoặc chọn bản đã lưu và xóa; game tự lưu khi qua cửa và khi về menu. Tạm dừng bằng Esc rồi chọn "${ui('pause.resume', l)}" hoặc "${ui('pause.home', l)}".`
+        : `Solo play keeps several saves: continue the latest, start a new one, or pick or delete a saved game; the game saves at doors and when you go back to the menu. Esc pauses, then choose "${ui('pause.resume', l)}" or "${ui('pause.home', l)}".`,
       l === 'vi'
         ? 'Cài đặt: Ngôn ngữ, Đồ họa (Thấp, Trung bình, Cao), Giới hạn FPS, Phòng ngủ khi ở xa, 6 thanh âm lượng (Tổng, Hiệu ứng, Phòng, Nhạc, Giao diện, Giọng nói) và Điều khiển.'
         : 'Settings: Language, Graphics (Low, Medium, High), frame cap, room sleep, 6 volume sliders (Master, Effects, Room, Music, Interface, Voice) and Controls.',

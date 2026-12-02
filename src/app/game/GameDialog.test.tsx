@@ -24,6 +24,7 @@ describe('SimLab 3D window (docs/GAME.md)', () => {
     expect(screen.getByRole('dialog', { name: 'SimLab 3D', hidden: true })).toBeInTheDocument();
     expect(screen.queryAllByRole('button', { hidden: true })).toHaveLength(0);
     expect(screen.queryByText('Bản thử nghiệm')).toBeNull();
+    expect(screen.queryByText(/đang chờ giáo viên duyệt/)).toBeNull();
   });
 
   it("the game's \"Về SimLab\" closes it and drops the frame (its GPU context goes with it)", () => {

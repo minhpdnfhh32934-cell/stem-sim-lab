@@ -33,8 +33,9 @@ export function GameDialog() {
     }
   }, [open]);
 
-  // LAN rooms (#339): SimLab's chat checks for the game's frame and its room server, while the
-  // game is open; closing the game closes every room this computer made.
+  // While the game is open: its way back (window.simlabGame, the game's "Về SimLab") and, for LAN
+  // rooms (#339), SimLab's chat checks and its room server; closing the game removes them and
+  // closes every room this computer made.
   useEffect(() => {
     if (!open) return;
     const uninstall = installGameBridge();
