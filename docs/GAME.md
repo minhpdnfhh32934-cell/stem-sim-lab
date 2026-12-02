@@ -65,14 +65,14 @@ Cờ đọc lúc dựng (`import.meta.env.VITE_SIMLAB_EMBED === '1'`). Bản đ�
 | **Trò chuyện bằng giọng**                                                  | `game/src/main.ts`, `ChatView.ts`, `ControlsPanel.ts`, `PlayPages.ts` | Người dùng chọn ngày 19/11/2026 không bật giọng nói (micro, không lọc được). Không tạo `VoiceChat`; chữ hướng dẫn chỉ nói chat. Phòng LAN thì **có** (xem "Chơi chung qua LAN")            |
 | **Chất lượng đồ hoạ Ultra**                                                | `game/src/platform/ui/settings.ts`                                    | 107 MB texture PBR (CC0) và 94 MB người thật, vải (`max`) làm bộ cài và bản cập nhật web nặng gấp nhiều lần; ba mức Thấp / Trung bình / Cao vẫn còn                                        |
 
-Ngoài ra trong game chỉ có phần nối phòng LAN với SimLab (`game/src/platform/net/simlabHost.ts`, mục "Chơi chung qua LAN").
+Ngoài ra bản nhúng chỉ **thêm** hai chỗ, cùng ở `game/src/platform/net/simlabHost.ts`: phần nối phòng LAN với SimLab (mục "Chơi chung qua LAN") và nút **"Về SimLab"** ở menu chính (`MainMenu.ts`, `simlabGame()`; mục "Cách mở trong SimLab"). Bản độc lập không có nút này.
 
 ### Sửa giao diện game trong SimLab (20/11/2026)
 
 Người dùng báo giao diện lỗi sau khi cài 0.12.0. Ba chỗ sửa trong mã game, áp dụng cho cả bản độc lập:
 
 - Menu sống động (`liveMenu.css`, `liveMenu.ts`): trên cửa sổ thấp (máy xách tay 125–150 %, cộng
-  thanh của SimLab phía trên game) nút "Cài đặt" bị cắt ở mép dưới và không cuộn tới được. Khi cửa sổ
+  thanh của SimLab phía trên game, thanh này bỏ ngày 02/12/2026) nút "Cài đặt" bị cắt ở mép dưới và không cuộn tới được. Khi cửa sổ
   cao dưới 760 px, các nút gọn lại (nút 52 px, nút Chơi 72 px). Cửa sổ thấp hơn nữa thì nhóm nút
   và tên được đẩy lên, theo chiều cao đo được (`--controls-h`, `--brand-h`), để nút cuối luôn nằm
   trong khung ở cả ba góc nhìn.
@@ -99,7 +99,8 @@ Người dùng báo giao diện lỗi sau khi cài 0.12.0. Ba chỗ sửa trong 
 ## Cách mở trong SimLab
 
 - Virtual Lab → cột Thư viện bên trái → nút **SimLab 3D** (ngay dưới nút Science Studio).
-- Game mở trong một `<dialog>` toàn màn hình (`src/app/game/GameDialog.tsx`). Đầu hộp chỉ có nút "Về SimLab" và tiêu đề "SimLab 3D". Game chạy trong một `<iframe>` cùng nguồn.
+- Game mở trong một `<dialog>` toàn màn hình (`src/app/game/GameDialog.tsx`, tên hộp "SimLab 3D"). Game chạy trong một `<iframe>` cùng nguồn và chiếm cả hộp: **không có thanh nào phía trên** (người dùng quyết ngày 02/12/2026, bỏ thanh "← Về SimLab | SimLab 3D").
+- Đường về là nút **"Về SimLab"** trong menu chính của game (dưới "Cài đặt"; đang chơi: Esc → "Về màn hình chính" → "Về SimLab"). Nút gọi `window.simlabGame.back()` mà SimLab đặt lên cửa sổ của mình khi mở game (`src/app/game/gameBridge.ts`, giống `window.simlabRooms`); không có thì nút ẩn. Màn báo lỗi khởi động của game cũng có nút "Back to SimLab". Esc khi con trỏ đang ở phía SimLab và nút Back của Android vẫn đóng hộp.
 - Đóng hộp thì gỡ iframe, nên ngữ cảnh WebGL của game được giải phóng.
 - Lần mở đầu, game theo ngôn ngữ của app: ghi `simlab.settings.language`, khoá riêng của game. Nếu người học đã đổi ngôn ngữ trong game thì lựa chọn đó được giữ.
 - Game lưu bài chơi trong `localStorage` với tiền tố `simlab.*`, không đụng khoá `stemsim.*` của SimLab.
@@ -140,5 +141,6 @@ Xem `docs/THIRD_PARTY.md`.
 
 ## Kiểm thử
 
-- `src/app/game/GameDialog.test.tsx`: mở và đóng, gỡ iframe, ngôn ngữ lần đầu.
-- `tests/e2e/post198-game.spec.ts` (WebGL phần mềm): mở từ Virtual Lab, menu game tiếng Việt, chỉ có "Chơi đơn", "Về SimLab" đóng lại, không lỗi trang.
+- `src/app/game/GameDialog.test.tsx`: mở và đóng, không có nút của SimLab, `window.simlabGame.back()` đóng hộp và gỡ iframe, ngôn ngữ lần đầu.
+- `game/src/platform/net/simlabHost.test.ts`: `simlabGame()` chỉ có trong bản nhúng.
+- `tests/e2e/post198-game.spec.ts` (WebGL phần mềm): mở từ Virtual Lab, không có thanh, menu game tiếng Việt, "Chơi đơn" và "Chơi nhiều người", rồi "Quay lại" và "Về SimLab" trong menu của game đóng lại, không lỗi trang.

@@ -2,6 +2,7 @@ import { invoke, isTauri } from '@tauri-apps/api/core';
 import { checkInput, outputIsSafe, type InputCheck } from '@/safety/moderation';
 import type { IncidentKind } from '@/safety/safety';
 import { logIncident } from '@/safety/safetyStore';
+import { closeGame } from './gameStore';
 
 /**
  * What SimLab gives the game in its frame for LAN rooms (#339; the game's side:
@@ -38,12 +39,25 @@ export const simlabRooms: SimlabRooms = {
   },
 };
 
-/** Puts the checks where the game's frame finds them; returns the undo. */
+/**
+ * The way back to SimLab (user decision 02/12/2026): the game's main menu has a "Về SimLab"
+ * button that calls `window.simlabGame.back()` on this window (the game's side:
+ * game/src/platform/net/simlabHost.ts); the dialog has no bar of its own.
+ */
+export interface SimlabGame {
+  back(): void;
+}
+
+const simlabGame: SimlabGame = { back: closeGame };
+
+/** Puts the checks and the way back where the game's frame finds them; returns the undo. */
 export function installGameBridge(): () => void {
-  const w = window as unknown as { simlabRooms?: SimlabRooms };
+  const w = window as unknown as { simlabRooms?: SimlabRooms; simlabGame?: SimlabGame };
   w.simlabRooms = simlabRooms;
+  w.simlabGame = simlabGame;
   return () => {
     if (w.simlabRooms === simlabRooms) delete w.simlabRooms;
+    if (w.simlabGame === simlabGame) delete w.simlabGame;
   };
 }
 

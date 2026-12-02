@@ -6,7 +6,8 @@ declare const process: { env: Record<string, string | undefined> };
 /**
  * SimLab 3D (docs/GAME.md), carried over from the bench spec written after PR #198: the library's
  * "SimLab 3D" button (under "Science Studio") opens the game over the app, in Vietnamese, with
- * single player and LAN rooms (chat only, no voice: #339); "Về SimLab" closes it.
+ * single player and LAN rooms (chat only, no voice: #339); the game's own "Về SimLab" (its main
+ * menu; no bar above the game since 02/12/2026) closes it.
  * WebGL runs in software (SwiftShader) so the game's menu comes up on a runner without a GPU.
  */
 test.use({
@@ -22,7 +23,7 @@ test('SimLab 3D opens over the lab, rooms without voice, and closes back to the 
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   // The game's plain menu background, not the live rooftop scene: drawn in software it kept the
-  // page so busy that a click on "Về SimLab" never went through (CI of #343, 19/11/2026). This
+  // page so busy that a click on the way back never went through (CI of #343, 19/11/2026). This
   // spec checks the dialog, not the menu's look.
   await page.addInitScript(() => {
     localStorage.setItem('simlab.settings.menuBackground', 'default');
@@ -34,7 +35,9 @@ test('SimLab 3D opens over the lab, rooms without voice, and closes back to the 
     .click();
   const dialog = page.getByRole('dialog', { name: 'SimLab 3D' });
   await expect(dialog).toBeVisible();
-  // The released game: no "Bản thử nghiệm" label or note in its bar (user decision 13/11/2026).
+  // No bar above the game (user decision 02/12/2026): SimLab draws no button of its own there,
+  // and no "Bản thử nghiệm" label or note (the released game, user decision 13/11/2026).
+  await expect(dialog.getByRole('button')).toHaveCount(0);
   await expect(dialog.getByText('Bản thử nghiệm')).toHaveCount(0);
   await expect(dialog.getByText(/đang chờ giáo viên duyệt/)).toHaveCount(0);
   const game = page.frameLocator('iframe[title="Trò chơi SimLab 3D"]');
@@ -52,7 +55,9 @@ test('SimLab 3D opens over the lab, rooms without voice, and closes back to the 
   await expect(multi).toContainText('Chat bằng Enter');
   await expect(multi).not.toContainText('giữ V để nói');
   await expect(multi).toContainText('Máy chủ phòng chưa chạy');
-  await dialog.getByRole('button', { name: 'Về SimLab' }).click();
+  // Back to the game's main menu the way a learner does, then its "Về SimLab".
+  await game.getByRole('button', { name: 'Quay lại', exact: true }).click();
+  await game.getByRole('button', { name: 'Về SimLab' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.locator('iframe[title="Trò chơi SimLab 3D"]')).toHaveCount(0);
   // Back in the lab: its home page is still there under the closed game.

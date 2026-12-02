@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { GameDialog } from './GameDialog';
+import type { SimlabGame } from './gameBridge';
 import { closeGame, openGame, useGameStore } from './gameStore';
 
 afterEach(() => {
@@ -20,22 +20,25 @@ describe('SimLab 3D window (docs/GAME.md)', () => {
     });
     const frame = screen.getByTitle('Trò chơi SimLab 3D');
     expect(frame.getAttribute('src')).toMatch(/game\/index\.html$/);
-    // The released game (user decision 13/11/2026): the bar is the way back and the title only.
+    // No bar above the game (user decision 02/12/2026): the way back is in the game's own menu.
+    expect(screen.getByRole('dialog', { name: 'SimLab 3D', hidden: true })).toBeInTheDocument();
+    expect(screen.queryAllByRole('button', { hidden: true })).toHaveLength(0);
     expect(screen.queryByText('Bản thử nghiệm')).toBeNull();
-    expect(screen.queryByText(/đang chờ giáo viên duyệt/)).toBeNull();
-    const bar = document.querySelector('.game-dialog__bar');
-    expect(bar?.children).toHaveLength(2);
-    expect(screen.getByRole('heading', { name: 'SimLab 3D' })).toBeInTheDocument();
   });
 
-  it('"Về SimLab" closes it and drops the frame (its GPU context goes with it)', async () => {
+  it("the game's \"Về SimLab\" closes it and drops the frame (its GPU context goes with it)", () => {
     render(<GameDialog />);
     act(() => {
       openGame('vi');
     });
-    await userEvent.click(screen.getByRole('button', { name: 'Về SimLab' }));
+    const w = window as unknown as { simlabGame?: SimlabGame };
+    expect(w.simlabGame).toBeDefined();
+    act(() => {
+      w.simlabGame?.back();
+    });
     expect(useGameStore.getState().open).toBe(false);
     expect(document.querySelector('iframe')).toBeNull();
+    expect(w.simlabGame).toBeUndefined();
   });
 
   it('the game starts in the app language once; a choice made in the game stays', () => {

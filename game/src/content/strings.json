@@ -151,6 +151,7 @@
     "custom.pose.thinking": "Suy nghĩ",
     "custom.pose.peace": "Chữ V",
     "menu.settings": "Cài đặt",
+    "menu.backToSimlab": "Về SimLab",
     "menu.language": "Ngôn ngữ",
     "menu.frameCap": "Giới hạn FPS",
     "menu.frameCapHelp": "Giới hạn tốc độ khung hình để cân bằng độ mượt, điện năng và tải hệ thống.",

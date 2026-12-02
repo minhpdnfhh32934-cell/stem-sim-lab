@@ -150,7 +150,7 @@ body.live-ui.live-night {
   --controls-x: clamp(28px, 8vw, 170px);
   --controls-y: 48vh;
 
-  /* A short window (a laptop at 125–150 %, or SimLab's own bar above the game) moves the buttons
+  /* A short window (a laptop at 125–150 %, or a small window in SimLab) moves the buttons
      up until the last one ends inside it, and the name up with them; their heights are measured
      by LiveMenu (--controls-h, --brand-h). */
   --controls-top: max(8px, min(var(--controls-y), calc(100vh - var(--controls-h, 0px) - 24px)));
@@ -280,7 +280,7 @@ body.live-ui.live-night {
   --i: 4;
 }
 
-.menu.live .menu-controls > :nth-child(7) {
+.menu.live .menu-controls > :nth-child(n + 7) {
   --i: 5;
 }
 
@@ -426,6 +426,10 @@ body.live-ui.live-night {
 
 .menu.live .menu-settings-open {
   --icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'><circle cx='12' cy='12' r='3.4'/><path d='M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1'/></svg>");
+}
+
+.menu.live .menu-simlab-back {
+  --icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'><path d='M19 12H5M11 6l-6 6 6 6'/></svg>");
 }
 
 /* The character: the face in an inked ring, the name on a slanted label. */
@@ -838,7 +842,7 @@ body.live-ui.live-night {
   }
 }
 
-/* A short window (a laptop, SimLab's bar above the game): slimmer buttons first, so the name and
+/* A short window (a laptop, a small window in SimLab): slimmer buttons first, so the name and
    the buttons keep their places; only a shorter one still moves them up (--controls-top). */
 @media (max-height: 760px) {
   .menu.live .menu-controls {

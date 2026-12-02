@@ -37,9 +37,21 @@ describe('the game inside SimLab: room server and chat checks (#339)', () => {
     expect(() => host.reportChat()).not.toThrow();
   });
 
+  it('"Back to SimLab" calls the way back SimLab puts on its window, and only there', async () => {
+    const back = vi.fn();
+    vi.resetModules();
+    vi.stubEnv('VITE_SIMLAB_EMBED', '1');
+    vi.stubGlobal('window', { parent: { simlabGame: { back } } });
+    const host = await import('./simlabHost');
+    host.simlabGame()?.back();
+    expect(back).toHaveBeenCalledTimes(1);
+    expect((await load(true)).simlabGame()).toBeNull();
+  });
+
   it('the game on its own is unchanged', async () => {
     const host = await load(false);
     expect(host.EMBEDDED).toBe(false);
+    expect(host.simlabGame()).toBeNull();
     expect(host.chatAllowed('anything')).toBe(true);
     expect(host.chatShown('anything')).toBe(true);
   });
