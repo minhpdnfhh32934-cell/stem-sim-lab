@@ -183,6 +183,11 @@ fn require_ai_allowed(app: &tauri::AppHandle) -> Result<(), AiError> {
 
 /// Keys may be stored only after the 18+ confirmation (Gemini API terms: users must be 18+).
 fn require_key_permission(app: &tauri::AppHandle) -> Result<(), AiError> {
+    // The Android copy has no AI yet (plan #364): no key is ever stored on a phone, whose
+    // keyring is not the system's key store.
+    if cfg!(target_os = "android") {
+        return Err(AiError::NotAllowed("android".into()));
+    }
     key_gate(|| crate::safety::ai_allowed(app))
 }
 

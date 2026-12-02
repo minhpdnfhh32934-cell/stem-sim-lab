@@ -89,12 +89,29 @@ export function useIsLanding(): boolean {
   return useNavigationStore((s) => s.screen === 'home');
 }
 
+const simIdle = (s: ReturnType<typeof useSimStore.getState>) =>
+  s.scene === null && !s.loading && s.error === null;
+const moduleIdle = (s: ReturnType<typeof useModuleStore.getState>) =>
+  s.active === null && !s.loading && s.error === null;
+
 /** True when nothing is open or opening: the home screen takes the centre. */
 export function useIsHome(): boolean {
   const inLab = useNavigationStore((s) => s.screen === 'lab');
-  const sim = useSimStore((s) => s.scene === null && !s.loading && s.error === null);
-  const mod = useModuleStore((s) => s.active === null && !s.loading && s.error === null);
+  const sim = useSimStore(simIdle);
+  const mod = useModuleStore(moduleIdle);
   return inLab && sim && mod;
+}
+
+/** True while a topic is open, opening or failed to open (the lab home is not showing). */
+export function isTopicOpen(): boolean {
+  return !simIdle(useSimStore.getState()) || !moduleIdle(useModuleStore.getState());
+}
+
+/** Closes the open topic and stays in the lab, on "Hôm nay học gì?". */
+export function closeTopic(): void {
+  sim.shutdown();
+  closeModule();
+  openLab();
 }
 
 export function useActiveTopic(): string | null {

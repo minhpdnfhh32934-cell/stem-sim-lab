@@ -40,7 +40,17 @@ for (const size of SIZES) {
 
     await expect(page.locator('.stage')).toBeVisible();
     const stage = await page.locator('.stage').boundingBox();
-    expect(stage?.width ?? 0).toBeGreaterThan(size.width * 0.9);
+    const panel = await page.locator('.bottom-panel').boundingBox();
+    if (size.width > size.height && size.height <= 520) {
+      // A phone in landscape: the bottom panel stands beside the stage at full height (under it,
+      // a chart kept about 70 px); the stage gets the height instead.
+      expect(panel?.x ?? 0).toBeGreaterThanOrEqual((stage?.x ?? 0) + (stage?.width ?? 0) - 1);
+      expect(stage?.width ?? 0).toBeGreaterThan(size.width * 0.5);
+      expect(stage?.height ?? 0).toBeGreaterThan(size.height * 0.6);
+      expect(panel?.height ?? 0).toBeGreaterThan(size.height * 0.7);
+    } else {
+      expect(stage?.width ?? 0).toBeGreaterThan(size.width * 0.9);
+    }
     expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
 
     // The Inspector drawer holds the parameters and the Science Card; Esc closes it.

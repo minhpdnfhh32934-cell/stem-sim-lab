@@ -42,6 +42,7 @@ export function ChatBubble() {
                 setOpen(false);
               }}
               aria-label={t('chat.close')}
+              data-back-close
             >
               <X size={18} />
             </button>

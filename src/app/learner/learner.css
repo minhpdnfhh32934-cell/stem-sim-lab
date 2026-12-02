@@ -696,3 +696,46 @@
   gap: 10px;
   justify-content: flex-start;
 }
+
+/* ---------- A short window: a phone in landscape (plan #364) ---------- */
+/* About 340 px under the top bar: the launch page, the lab home and the grade step fit or start
+   with their main action on screen instead of a hero that fills the height. */
+@media (max-height: 520px) {
+  .launch {
+    padding: var(--space-3) var(--space-5);
+  }
+  .launch__title {
+    margin: var(--space-1) 0;
+    font-size: 1.75rem;
+  }
+  .launch__subtitle {
+    font-size: var(--text-md);
+  }
+  .launch__cards {
+    margin-top: var(--space-3);
+  }
+  .launch-card {
+    min-height: 0;
+    padding: var(--space-3);
+  }
+  .launch__privacy {
+    margin-top: var(--space-3);
+  }
+  .home__inner {
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-5) var(--space-4);
+  }
+  .home__title {
+    font-size: 1.4rem;
+  }
+  .home__problem {
+    padding: var(--space-3);
+  }
+  .home__problem-field {
+    height: 3.6rem;
+    min-height: 2.6rem;
+  }
+  .onboarding__options:not(.onboarding__options--row) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

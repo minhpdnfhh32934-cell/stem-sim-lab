@@ -1,0 +1,66 @@
+name: Android
+
+# Debug APKs for testing (#364, docs/ANDROID.md): arm64 for phones, x86_64 for the emulator. Built on Linux: Tauri links the Rust
+# library into gen/android with a symlink, which Windows allows only in Developer Mode.
+on:
+  pull_request:
+    paths:
+      - 'src-tauri/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+# Read-only token: this workflow never writes to the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ONNXRUNTIME_NODE_INSTALL: skip
+
+jobs:
+  apk:
+    name: Android APK (debug, arm64 + x86_64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249 # stable branch, 2026-10
+        with:
+          toolchain: stable
+          targets: aarch64-linux-android, x86_64-linux-android
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+          key: android
+      # The NDK the local build uses (docs/ANDROID.md), not whatever the runner image has.
+      - name: Install the Android NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.3.13750724" > /dev/null
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.3.13750724" >> "$GITHUB_ENV"
+      - run: npm ci
+      - name: Build the APK
+        run: npm run tauri android build -- --apk --debug --split-per-abi --target aarch64 --target x86_64
+      # tauri.android.conf.json leaves the Windows llama-server (and its licence) out of the APK.
+      - name: Check the APK
+        run: |
+          apks=$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk')
+          test "$(echo "$apks" | wc -l)" -eq 2
+          for apk in $apks; do
+            ls -l "$apk"
+            if unzip -l "$apk" | grep -q 'llama-server'; then echo "llama-server is in $apk"; exit 1; fi
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: simlab-android-debug
+          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          retention-days: 7
+          if-no-files-found: error

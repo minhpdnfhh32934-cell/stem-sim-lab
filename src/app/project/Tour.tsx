@@ -2,23 +2,47 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useT, type MessageKey } from '@/app/i18n';
 import { useOnboardingPhase } from '@/app/learner/onboardingPhase';
 import { useNavigationStore } from '@/app/navigationStore';
+import { touchFirst } from '@/ui/pointer';
 import { endTour, useProjectUi } from './uiStore';
 
 export interface TourStep {
-  /** CSS selector of the highlighted element (none, or not on screen: centered card). */
+  /**
+   * CSS selector of the highlighted element; the first match on screen wins (a compact window
+   * shows a drawer's toggle instead of the panel). None, or none on screen: centered card.
+   */
   target?: string;
   title: MessageKey;
   body: MessageKey;
+  /** The text on a touch screen, when the body speaks of keys or the mouse. */
+  touchBody?: MessageKey;
 }
 
 const STEPS: TourStep[] = [
   { title: 'tour.welcomeTitle', body: 'tour.welcomeBody' },
   { target: '[data-tour="subjects"]', title: 'tour.subjectTitle', body: 'tour.subjectBody' },
-  { target: '[data-tour="library"]', title: 'tour.libraryTitle', body: 'tour.libraryBody' },
+  {
+    target: '[data-tour="library"], [data-tour="library-toggle"]',
+    title: 'tour.libraryTitle',
+    body: 'tour.libraryBody',
+  },
   { target: '[data-tour="problem"]', title: 'tour.problemTitle', body: 'tour.problemBody' },
-  { target: '.stage', title: 'tour.stageTitle', body: 'tour.stageBody' },
-  { target: '[data-tour="inspector"]', title: 'tour.inspectorTitle', body: 'tour.inspectorBody' },
-  { target: '[data-tour="file"]', title: 'tour.fileTitle', body: 'tour.fileBody' },
+  {
+    target: '.stage',
+    title: 'tour.stageTitle',
+    body: 'tour.stageBody',
+    touchBody: 'tour.stageBodyTouch',
+  },
+  {
+    target: '[data-tour="inspector"], [data-tour="inspector-toggle"]',
+    title: 'tour.inspectorTitle',
+    body: 'tour.inspectorBody',
+  },
+  {
+    target: '[data-tour="file"]',
+    title: 'tour.fileTitle',
+    body: 'tour.fileBody',
+    touchBody: 'tour.fileBodyTouch',
+  },
 ];
 
 const CARD_W = 340;
@@ -75,7 +99,11 @@ export function TourOverlay({
   useLayoutEffect(() => {
     if (!current) return;
     const measure = () => {
-      const el = current.target ? document.querySelector(current.target) : null;
+      const el = current.target
+        ? ([...document.querySelectorAll(current.target)].find(
+            (e) => e.getBoundingClientRect().width > 0,
+          ) ?? null)
+        : null;
       // A target inside a scrolling screen (Science Studio) may be below the fold. jsdom has no
       // scrollIntoView.
       if (el && 'scrollIntoView' in el) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -171,9 +199,10 @@ export function TourOverlay({
       <div ref={cardRef} className="tour__card" style={{ top, left, width: CARD_W }}>
         <p className="tour__counter mono">{t('tour.counter', { i: step + 1, n: steps.length })}</p>
         <h2 id={titleId}>{t(current.title)}</h2>
-        <p id={bodyId}>{t(current.body)}</p>
+        <p id={bodyId}>{t(touchFirst() && current.touchBody ? current.touchBody : current.body)}</p>
         <div className="tour__actions">
-          <button type="button" className="btn btn--ghost" onClick={onEnd}>
+          {/* Android's Back presses it (src/app/android/android.ts), like Esc. */}
+          <button type="button" className="btn btn--ghost" onClick={onEnd} data-back-close>
             {t(skipLabel)}
           </button>
           <span className="tour__spacer" />
