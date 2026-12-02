@@ -15,7 +15,13 @@ import type { QualityTier } from '@/perf/tiers';
 import type { LookPreset } from '@/ui/three/lighting';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
 import { GROUND_POLAR_LIMITS, VIEW_FOV } from '@/ui/three/camera';
-import { DEFAULT_VIEW, NO_INSETS, fitPoints, fitSphereDistance } from '@/ui/three/frame';
+import {
+  DEFAULT_VIEW,
+  NO_INSETS,
+  fitPoints,
+  fitPointsDistance,
+  fitSphereDistance,
+} from '@/ui/three/frame';
 import { declutterLayer } from '@/ui/three/labelDeclutter';
 import { measureInsets } from '@/ui/three/insets';
 import { LabelLayer, type LabelItem } from '@/ui/three/labelLayer';
@@ -160,14 +166,19 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     if (d.lengthSq() < 1e-9) d.set(...viewRef.current).normalize();
     const b = f.bounds;
     const insets = h.currentInsets();
-    // A subject given by its outline is framed tightly (the target slides to its middle);
-    // a sphere is framed about its centre.
-    const fit = b.points?.length
-      ? fitPoints(b.points, b.center, [d.x, d.y, d.z], FOV, h.width(), h.height(), insets)
-      : {
-          target: b.center,
-          distance: fitSphereDistance(b.radius, FOV, h.width(), h.height(), insets),
-        };
+    const toCamera: [number, number, number] = [d.x, d.y, d.z];
+    // A subject given by its outline is framed tightly (the target slides to its middle), unless
+    // it has name callouts (the habitats): their columns need the margins of a fit about the
+    // centre, or a tight fit leaves them no room and they disappear. A sphere: about its centre.
+    const fit =
+      b.points?.length && !s.callouts
+        ? fitPoints(b.points, b.center, toCamera, FOV, h.width(), h.height(), insets)
+        : {
+            target: b.center,
+            distance: b.points?.length
+              ? fitPointsDistance(b.points, b.center, toCamera, FOV, h.width(), h.height(), insets)
+              : fitSphereDistance(b.radius, FOV, h.width(), h.height(), insets),
+          };
     const dist = b.points?.length ? Math.max(b.radius * 0.6, fit.distance) : fit.distance;
     const cam = h.camera;
     cam.near = Math.max(0.01, dist / 400);
