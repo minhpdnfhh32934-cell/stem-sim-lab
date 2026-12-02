@@ -96,7 +96,7 @@ chép qua USB và cài trước.
 
 ### Trò chuyện với AI Teacher
 
-Trong Virtual Lab, bấm nút tròn có mặt **AI Teacher** ở góc dưới bên phải màn hình để hỏi nhanh
+Trong Virtual Lab, bấm nút tròn **AI Teacher** (hình quả cầu chấm) ở góc dưới bên phải màn hình để hỏi nhanh
 (khung chat mở ngay cạnh bài, gọi là bong bóng chat). Khung chat là một cột riêng, không che mô
 phỏng: phần mô phỏng thu hẹp lại, thư viện và bảng thông số tạm về cỡ nhỏ nhất, đóng chat thì tất cả
 trở lại như cũ. Ở trang chủ, bấm thẻ **AI Teacher** để mở cuộc

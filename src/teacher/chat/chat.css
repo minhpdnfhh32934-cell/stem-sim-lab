@@ -50,7 +50,7 @@
   height: auto;
   min-height: 0;
 }
-/* A round button with the teacher's face; its name is the tooltip and the accessible name. */
+/* A round button with AI Teacher's mark (the orb); its name is the tooltip and the accessible name. */
 .chat-bubble {
   display: inline-grid;
   width: var(--chat-bubble);
@@ -66,9 +66,9 @@
   font-weight: 650;
   cursor: pointer;
 }
-.chat-bubble .chat-bubble__face {
-  width: 32px;
-  height: 32px;
+.chat-bubble .chat-bubble__orb {
+  width: 34px;
+  height: 34px;
 }
 .chat-bubble:hover {
   filter: brightness(1.06);
@@ -185,6 +185,10 @@
   border-radius: 50%;
   background: var(--accent-soft);
   color: var(--accent);
+}
+.chat-panel__avatar .orb-mark {
+  width: 24px;
+  height: 24px;
 }
 
 /* Rich assistant messages: headings, lists, code frames, KaTeX math. */

@@ -2,7 +2,7 @@ import { Lock, X } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/ui/EmptyState';
 import { openTeacher, useTeacherStore } from '@/teacher/teacherStore';
-import { TeacherFace } from '@/teacher/face/TeacherFace';
+import { OrbMark } from '@/teacher/orb/OrbMark';
 import { ScreenScan } from './ScreenScan';
 import { useChatStore } from './chatStore';
 import { useT } from '@/app/i18n';
@@ -78,7 +78,7 @@ export function ChatBubble() {
           data-tip={t('chat.title')}
           data-tip-side="left"
         >
-          <TeacherFace className="chat-bubble__face" trackCursor={false} />
+          <OrbMark className="chat-bubble__orb" />
         </button>
       )}
     </div>
