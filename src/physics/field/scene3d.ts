@@ -5,6 +5,9 @@
  * point M with E⃗; or, for the capacitor, the two plates with the uniform field between them.
  */
 import * as THREE from 'three';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
+import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import { addArrow, type Vec3 } from '../view3d/arrow';
 import type { Field3D, Line3D } from './field3d';
@@ -29,6 +32,9 @@ export const PLATES_VIEW: Vec3 = [0.35, 0.3, 1];
 
 /** Length of E⃗ at M: a quarter of the view's height (the 2D picture's `vectorScale(…, 0.25)`). */
 export const E_SHARE = 0.25;
+
+/** Width of the field lines (CSS px): visible, yet light enough for a dense picture. */
+export const FIELD_LINE_PX = 1.5;
 
 function segments(lines: readonly Line3D[]): Float32Array {
   const n = lines.reduce((a, l) => a + Math.max(0, l.points.length - 1), 0);
@@ -112,22 +118,19 @@ export function buildFieldScene(
       );
     });
 
-    // Field lines: solid and dashed (cut) in one draw call each.
+    // Field lines: solid and dashed (cut) in one draw call each, FIELD_LINE_PX wide.
     for (const cut of [false, true]) {
       const lines = m.lines.filter((l) => l.cut === cut);
       if (!lines.length) continue;
-      const geo = kit.geometry(new THREE.BufferGeometry());
-      geo.setAttribute('position', new THREE.BufferAttribute(segments(lines), 3));
+      const geo = kit.geometry(new LineSegmentsGeometry().setPositions(segments(lines)));
       const mat = kit.own(
-        cut
-          ? new THREE.LineDashedMaterial({
-              color: muted,
-              dashSize: size * 0.012,
-              gapSize: size * 0.01,
-            })
-          : new THREE.LineBasicMaterial({ color: muted }),
+        new LineMaterial({
+          color: muted,
+          linewidth: FIELD_LINE_PX,
+          ...(cut ? { dashed: true, dashSize: size * 0.012, gapSize: size * 0.01 } : {}),
+        }),
       );
-      const seg = new THREE.LineSegments(geo, mat);
+      const seg = new LineSegments2(geo, mat);
       if (cut) seg.computeLineDistances();
       seg.name = cut ? 'field-lines-cut' : 'field-lines';
       kit.scene.add(seg);

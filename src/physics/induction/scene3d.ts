@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
+import { muted } from '@/biology/view3d/palette';
 import { addArrow, addUniformField, type Vec3 } from '../view3d/arrow';
 import type { Coil3D, Induction3D } from './induction3d';
 
@@ -63,13 +64,17 @@ export function buildInductionScene(
   if (model.fieldSign < 0) field3d.rotation.y = Math.PI;
   kit.label(texts.B, [model.fieldSign * (HALF + 0.25), HALF * 0.8, HALF * 0.8], 'strong');
 
-  // The poles: B⃗ leaves the north pole and enters the south pole.
-  const pole = kit.solid(kit.color('--bio3d-rock'), { roughness: 0.6 });
+  // The poles: B⃗ leaves the north pole and enters the south pole. Painted the school way (north
+  // red, south blue), muted like every structure; the N and S labels stay.
+  const tok = (n: string) => kit.color(n);
+  const northPole = kit.solid(muted(tok, '--chart-4'), { roughness: 0.6 });
+  const southPole = kit.solid(muted(tok, '--chart-1'), { roughness: 0.6 });
   for (const sign of [-1, 1] as const) {
-    const m = kit.mesh(kit.roundedBox(), pole);
+    const isNorth = sign === -model.fieldSign;
+    const m = kit.mesh(kit.roundedBox(), isNorth ? northPole : southPole);
+    m.name = isNorth ? 'ind-north' : 'ind-south';
     m.scale.set(0.28, HALF, HALF);
     m.position.set(sign * (HALF + 0.35), 0, 0);
-    const isNorth = sign === -model.fieldSign;
     kit.label(
       isNorth ? texts.north : texts.south,
       [sign * (HALF + 0.35), HALF + 0.35, 0],
