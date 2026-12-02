@@ -3,9 +3,8 @@ import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { L, usePublishCard } from '../common';
-import { elementBySymbol } from '../data/elements';
 import { crystalCard } from './card';
-import { countLine } from './count';
+import { countLine, shareText } from './count';
 import { CrystalViewer } from './CrystalViewer';
 import {
   coordination,
@@ -15,21 +14,25 @@ import {
   type CrystalId,
   type SiteKind,
 } from './lattice';
+import { legend } from './look';
 import { CRYSTAL_NAME, KIND_NAME, SHORT_NAME } from './names';
 import { useCrystalStore } from './store';
+// The stage's chips (.chem-overlay, .chem-chip) are styled there: this lesson can be the first
+// chemistry topic opened.
+import '../chem.css';
 import './crystal.css';
 
 const NOT_TO_SCALE = L('Hình minh họa — không theo tỉ lệ', 'Illustration — not to scale');
+const SHARE_LEGEND = L(
+  'Màu = phần nguyên tử nằm trong ô:',
+  'Colour = share of the atom in the cell:',
+);
 const KINDS: Record<CrystalId, SiteKind[]> = {
   bcc: ['M'],
   fcc: ['M'],
   hcp: ['M'],
   nacl: ['Na', 'Cl'],
 };
-
-function swatch(kind: SiteKind): string {
-  return kind === 'M' ? 'var(--chart-2)' : (elementBySymbol(kind)?.jmol_color ?? 'currentColor');
-}
 
 export function CrystalStage() {
   const Lz = useLocalized();
@@ -64,9 +67,11 @@ export function CrystalStage() {
           <strong>{Lz(CRYSTAL_NAME[id])}</strong>
         </span>
         <span className="chem-chip">
-          {KINDS[id].map((k) => (
-            <span key={k} className="crystal__legend">
-              <span className="rx-swatch" style={{ background: swatch(k) }} /> {Lz(KIND_NAME[k])}
+          {id !== 'nacl' && Lz(SHARE_LEGEND)}
+          {legend(cell).map((item) => (
+            <span key={`${item.kind}|${String(item.share)}`} className="crystal__legend">
+              <span className="rx-swatch" style={{ background: item.color }} />{' '}
+              {item.share === null ? Lz(KIND_NAME[item.kind]) : shareText(item.share)}
             </span>
           ))}
         </span>
