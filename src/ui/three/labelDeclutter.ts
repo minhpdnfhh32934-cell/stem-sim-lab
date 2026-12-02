@@ -1,0 +1,98 @@
+/**
+ * Keeps a 3D view's scene labels (CSS2D name tags and ruler ticks) from covering each other.
+ * After each label render the boxes are measured; a label that overlaps one already placed moves
+ * up or down by the least amount that frees it, and a muted tag that overlaps another muted tag
+ * (the marks of a ruler) is hidden: marks are evenly spaced, so the next one still reads.
+ */
+import type { Rect } from './labels';
+
+export interface LabelBox {
+  rect: Rect;
+  /** Placed first: 0 (titles), 1 (names), 2 (ticks). */
+  rank: number;
+  /** A muted tag (ruler mark or side note): hidden when it covers another one. */
+  tick: boolean;
+}
+
+export interface LabelFix {
+  dy: number;
+  hidden: boolean;
+}
+
+const GAP = 2;
+
+const hits = (a: Rect, b: Rect) =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+const shifted = (r: Rect, dy: number): Rect => ({ ...r, top: r.top + dy, bottom: r.bottom + dy });
+
+/**
+ * Where each label goes (same order as `boxes`): titles first, then names, then ticks, each in
+ * the given order. A tag moves at most `maxShift` × its height; when nothing that close is free
+ * it stays where it is.
+ */
+export function declutter(boxes: readonly LabelBox[], maxShift = 3): LabelFix[] {
+  const order = boxes.map((b, i) => ({ b, i })).sort((x, y) => x.b.rank - y.b.rank || x.i - y.i);
+  const placed: { r: Rect; tick: boolean }[] = [];
+  const out: LabelFix[] = boxes.map(() => ({ dy: 0, hidden: false }));
+  for (const {
+    b: { rect, tick },
+    i,
+  } of order) {
+    const free = (dy: number) => !placed.some((p) => hits(shifted(rect, dy), p.r));
+    if (free(0)) {
+      placed.push({ r: rect, tick });
+      continue;
+    }
+    if (tick && placed.some((p) => p.tick && hits(rect, p.r))) {
+      out[i] = { dy: 0, hidden: true };
+      continue;
+    }
+    const limit = maxShift * (rect.bottom - rect.top);
+    // Candidate moves: just above or just below each label it could collide with.
+    const tries = placed
+      .filter(({ r: p }) => rect.left < p.right && p.left < rect.right)
+      .flatMap(({ r: p }) => [p.top - GAP - rect.bottom, p.bottom + GAP - rect.top])
+      .filter((dy) => Math.abs(dy) <= limit)
+      .sort((a, b) => Math.abs(a) - Math.abs(b));
+    const dy = tries.find(free) ?? 0;
+    out[i] = { dy, hidden: false };
+    placed.push({ r: shifted(rect, dy), tick });
+  }
+  return out;
+}
+
+/** Above this many labels the pass is skipped (each frame compares every pair). */
+const MAX_LABELS = 80;
+
+const fixes = new WeakMap<HTMLElement, LabelFix>();
+
+/**
+ * Applies `declutter` to the labels a `CSS2DRenderer` just drew in `layer`. Each label's own box
+ * is measured without the shift it got last time, so a label returns home once there is room.
+ */
+export function declutterLayer(layer: HTMLElement): void {
+  const els = Array.from(layer.children).filter(
+    (e): e is HTMLElement => e instanceof HTMLElement && e.style.display !== 'none',
+  );
+  if (els.length < 2 || els.length > MAX_LABELS) return;
+  const boxes = els.map((el): LabelBox => {
+    const r = el.getBoundingClientRect();
+    const dy = fixes.get(el)?.dy ?? 0;
+    const tick = el.classList.contains('three-tag--tick');
+    return {
+      rect: { left: r.left, right: r.right, top: r.top - dy, bottom: r.bottom - dy },
+      rank: tick ? 2 : el.classList.contains('three-label--title') ? 0 : 1,
+      tick,
+    };
+  });
+  const fix = declutter(boxes);
+  els.forEach((el, k) => {
+    const f = fix[k] ?? { dy: 0, hidden: false };
+    const was = fixes.get(el);
+    if (was?.dy === f.dy && was.hidden === f.hidden) return;
+    fixes.set(el, f);
+    el.style.translate = f.dy ? `0 ${String(f.dy)}px` : '';
+    el.style.visibility = f.hidden ? 'hidden' : '';
+  });
+}

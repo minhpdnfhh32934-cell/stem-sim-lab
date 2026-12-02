@@ -15,7 +15,8 @@ import type { QualityTier } from '@/perf/tiers';
 import type { LookPreset } from '@/ui/three/lighting';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
 import { GROUND_POLAR_LIMITS, VIEW_FOV } from '@/ui/three/camera';
-import { DEFAULT_VIEW, NO_INSETS, fitPointsDistance, fitSphereDistance } from '@/ui/three/frame';
+import { DEFAULT_VIEW, NO_INSETS, fitPoints, fitSphereDistance } from '@/ui/three/frame';
+import { declutterLayer } from '@/ui/three/labelDeclutter';
 import { measureInsets } from '@/ui/three/insets';
 import { LabelLayer, type LabelItem } from '@/ui/three/labelLayer';
 import { LABEL_EDGE, type Rect } from '@/ui/three/labels';
@@ -159,25 +160,20 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     if (d.lengthSq() < 1e-9) d.set(...viewRef.current).normalize();
     const b = f.bounds;
     const insets = h.currentInsets();
-    const dist = b.points?.length
-      ? Math.max(
-          b.radius * 0.6,
-          fitPointsDistance(
-            b.points,
-            b.center,
-            [d.x, d.y, d.z],
-            FOV,
-            h.width(),
-            h.height(),
-            insets,
-          ),
-        )
-      : fitSphereDistance(b.radius, FOV, h.width(), h.height(), insets);
+    // A subject given by its outline is framed tightly (the target slides to its middle);
+    // a sphere is framed about its centre.
+    const fit = b.points?.length
+      ? fitPoints(b.points, b.center, [d.x, d.y, d.z], FOV, h.width(), h.height(), insets)
+      : {
+          target: b.center,
+          distance: fitSphereDistance(b.radius, FOV, h.width(), h.height(), insets),
+        };
+    const dist = b.points?.length ? Math.max(b.radius * 0.6, fit.distance) : fit.distance;
     const cam = h.camera;
     cam.near = Math.max(0.01, dist / 400);
     cam.far = dist * 20;
     cam.updateProjectionMatrix();
-    const [cx, cy, cz] = b.center;
+    const [cx, cy, cz] = fit.target;
     h.place(
       {
         target: [cx, cy, cz],
@@ -268,7 +264,11 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
         useBio3DHealth.setState({ failed: true });
       },
       onFrame: (h) => {
-        if (h.scene) labelsRef.current?.render(h.scene, h.camera);
+        const labels = labelsRef.current;
+        if (h.scene && labels) {
+          labels.render(h.scene, h.camera);
+          declutterLayer(labels.domElement);
+        }
         drawCallouts(h);
       },
       onTap: (ray) => {
