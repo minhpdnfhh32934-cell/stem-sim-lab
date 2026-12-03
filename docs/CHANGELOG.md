@@ -2,9 +2,9 @@
 
 Mọi thay đổi đáng chú ý của SimLab (tên cũ: STEM Sim Lab), bản mới nhất ở trên. Định dạng theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), số phiên bản dạng `x.y.z`. Tệp này được tạo từ `release-notes/versions.json` bằng `npm run release-notes`. Đừng sửa tay. Lịch sử đầy đủ kèm bằng chứng: [VERSION\_HISTORY.md](VERSION_HISTORY.md).
 
-## 0.12.3 - Đã gộp, chưa phát hành
+## [0.12.3] - 2026-12-03
 
-_Chưa phát hành: PR nâng số chưa gộp khi viết mục này. Người dùng yêu cầu ngày 03/12/2026: "kiểm tra lại toàn bộ rồi up bản mới lên ms store". Gói Microsoft Store 0.12.3.0 dựng từ lượt Release trên main sau khi PR này gộp (bản nộp 9, docs/STORE.md); bản GitHub Release chỉ có khi người dùng chạy Release với publish = true và duyệt. Phần lõi đổi (rusqlite 0.41.1 → 0.43.0 trong #374; pin-project-lite 0.2.17 → 0.2.19 trong #378 vì bản cũ bị rút khỏi crates.io; kênh android trong channel.rs và ai/mod.rs của #367), nên phần web và phần lõi cùng lên 0.12.3; web-update.json sẽ ghi minNative 0.12.3. Phần Android (#367) mới chỉ được dựng thử trong CI, chưa phát hành._
+_Phát hành 03/12/2026 lúc 15:41 giờ Việt Nam (08:41 UTC) từ main @ 37e62396 (lượt Release 47066080695, người dùng chạy với publish = true). Người dùng yêu cầu ngày 03/12/2026: "kiểm tra lại toàn bộ rồi up bản mới lên ms store". Gói Microsoft Store 0.12.3.0 dựng từ lượt Release 47045189988 trên main @ ea4574a0 (bản nộp 9, docs/STORE.md), đang chờ Store duyệt khi viết dòng này. Phần lõi đổi (rusqlite 0.41.1 → 0.43.0 trong #374; pin-project-lite 0.2.17 → 0.2.19 trong #378 vì bản cũ bị rút khỏi crates.io; kênh android trong channel.rs và ai/mod.rs của #367), nên phần web và phần lõi cùng lên 0.12.3; web-update.json sẽ ghi minNative 0.12.3. Phần Android (#367) mới chỉ được dựng thử trong CI, chưa phát hành._
 
 Bản 0.12.3: giao diện gọn cho cửa sổ nhỏ, nhãn 2D và 3D trong Thư viện, ma sát trong hai bài cơ học, mô hình 3D rõ hơn ở cả ba môn và nút "Về SimLab" trong SimLab 3D.
 
@@ -871,6 +871,7 @@ Bản đầu tiên của STEM Sim Lab (tên cũ của SimLab): mô phỏng Vật
 
 - Bản này không có bộ cài phát hành công khai; chỉ có bản dựng thử trên GitHub Actions.
 
+[0.12.3]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.3
 [0.12.2]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.2
 [0.12.1]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.1
 [0.12.0]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.0

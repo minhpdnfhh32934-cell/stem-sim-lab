@@ -182,23 +182,26 @@
   "versions": [
     {
       "version": "0.12.3",
-      "status": "merged-not-released",
-      "statusNote": "Chưa phát hành: PR nâng số chưa gộp khi viết mục này. Người dùng yêu cầu ngày 03/12/2026: \"kiểm tra lại toàn bộ rồi up bản mới lên ms store\". Gói Microsoft Store 0.12.3.0 dựng từ lượt Release trên main sau khi PR này gộp (bản nộp 9, docs/STORE.md); bản GitHub Release chỉ có khi người dùng chạy Release với publish = true và duyệt. Phần lõi đổi (rusqlite 0.41.1 → 0.43.0 trong #374; pin-project-lite 0.2.17 → 0.2.19 trong #378 vì bản cũ bị rút khỏi crates.io; kênh android trong channel.rs và ai/mod.rs của #367), nên phần web và phần lõi cùng lên 0.12.3; web-update.json sẽ ghi minNative 0.12.3. Phần Android (#367) mới chỉ được dựng thử trong CI, chưa phát hành.",
+      "status": "released",
+      "statusNote": "Phát hành 03/12/2026 lúc 15:41 giờ Việt Nam (08:41 UTC) từ main @ 37e62396 (lượt Release 47066080695, người dùng chạy với publish = true). Người dùng yêu cầu ngày 03/12/2026: \"kiểm tra lại toàn bộ rồi up bản mới lên ms store\". Gói Microsoft Store 0.12.3.0 dựng từ lượt Release 47045189988 trên main @ ea4574a0 (bản nộp 9, docs/STORE.md), đang chờ Store duyệt khi viết dòng này. Phần lõi đổi (rusqlite 0.41.1 → 0.43.0 trong #374; pin-project-lite 0.2.17 → 0.2.19 trong #378 vì bản cũ bị rút khỏi crates.io; kênh android trong channel.rs và ai/mod.rs của #367), nên phần web và phần lõi cùng lên 0.12.3; web-update.json sẽ ghi minNative 0.12.3. Phần Android (#367) mới chỉ được dựng thử trong CI, chưa phát hành.",
       "channel": "github",
       "dates": {
         "devStart": "2026-11-30T07:13:30Z",
         "firstCommit": "2026-11-30T14:29:38+07:00",
         "lastCommit": "2026-12-03T09:08:15+07:00",
-        "merged": null,
-        "built": null,
-        "released": null,
+        "merged": "2026-12-03T05:45:09Z",
+        "built": "2026-12-03T08:40:36Z",
+        "released": "2026-12-03T08:41:17Z",
         "tagged": null
       },
       "evidence": [
         "devStart: GitHub Release v0.12.2 published_at 2026-11-30T07:13:30Z (mục 0.12.2)",
         "firstCommit: 4aca791c 2026-11-30T14:29:38+07:00 (#367), commit đầu tạo sau khi v0.12.2 phát hành (27d41e6f, 9766c1b7, c1b6fe95, 18cea031, b3f75398 của #366 và 84ed2274 của #374 tạo trước, gộp sau)",
         "lastCommit: 38e83f62 2026-12-03T09:08:15+07:00 (#385), commit mới nhất theo giờ commit trong git log --no-merges v0.12.2..main; commit nâng số nằm trong PR này",
-        "merged: PR nâng số 0.12.3 chưa gộp khi viết mục này",
+        "merged: #386 (PR nâng số) gộp ea4574a0 2026-12-03T05:45:09Z (gh pr view 386)",
+        "built: lượt Release 47066080695 (workflow_dispatch, main, 37e62396), job 'Build Windows installers' xong 2026-12-03T08:40:36Z (gh run view)",
+        "released: job 'Publish GitHub Release' của lượt 47066080695 ghi 'Release ready at …/releases/tag/v0.12.3' lúc 2026-12-03T08:41:17Z và tải lên SimLab_0.12.3_x64-setup.exe, SimLab_0.12.3_x64_en-US.msi, SHA256SUMS.txt, web-bundle.zip, web-update.json (gh run view --log); tag v0.12.3 → 37e62396 (git ls-remote). Giờ lấy từ log, chưa đối chiếu published_at qua API",
+        "Microsoft Store: bản nộp 9 (0.12.3.0) gửi duyệt 03/12/2026, Partner Center ghi 'Update in certification' (docs/STORE.md)",
         "PR gộp vào main sau v0.12.2 (git log --first-parent v0.12.2..main, gh pr view): #366 (2026-11-30T07:36:47Z), #368 (2026-12-01T12:29:47Z), #367 (2026-12-01T23:00:27Z), #370 (2026-12-01T23:37:35Z), #369 (2026-12-02T01:20:49Z), #374 (2026-12-02T04:14:48Z), #375 (2026-12-02T07:40:40Z), #377 (2026-12-02T10:00:58Z), #378 (2026-12-03T01:16:59Z), #384 (2026-12-03T02:20:29Z, gộp #379–#383), #385 (2026-12-03T02:53:44Z)",
         "Thay đổi phần lõi: git diff --stat v0.12.2 main -- src-tauri (ngoài gen/android): Cargo.lock, Cargo.toml (rusqlite 0.43.0), capabilities/android.json, src/ai/mod.rs, src/channel.rs, src/webupdate.rs, tauri.android.conf.json",
         "Mô hình 3D: issue #376, PR #379–#383 gộp chung qua #384, ba lỗi còn lại sửa trong #385"
@@ -210,10 +213,12 @@
         "Nhánh release/0.12.3: tests/versions, release-notes, app-guide, whatsnew, spelling, tauri-config 63 đạt; ghi chú công khai và chữ Store được ba agent đối chiếu với mã, sửa 4 chỗ viết quá rộng"
       ],
       "refs": {
-        "tag": null,
-        "tagSha": null,
-        "releaseUrl": null,
-        "prs": [366, 367, 368, 369, 370, 374, 375, 377, 378, 379, 380, 381, 382, 383, 384, 385],
+        "tag": "v0.12.3",
+        "tagSha": "37e62396ecad2e599b8723c4a57b35bdb387d0bc",
+        "releaseUrl": "https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.3",
+        "prs": [
+          366, 367, 368, 369, 370, 374, 375, 377, 378, 379, 380, 381, 382, 383, 384, 385, 386, 387
+        ],
         "commits": ["4aca791c", "38e83f62"],
         "branches": [
           "feat/364-responsive",
@@ -226,7 +231,8 @@
           "feat/game-back-in-menu",
           "chore/376-3d-train",
           "fix/376-3d-review",
-          "release/0.12.3"
+          "release/0.12.3",
+          "docs/0.12.3-store-9"
         ]
       },
       "publicNotes": {
