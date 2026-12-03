@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { muted } from '@/biology/view3d/palette';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { averageEmf, emfAt, flux, fluxAt } from './model';
 import { buildInductionScene } from './scene3d';
@@ -52,6 +54,25 @@ describe('induction 3D scene', () => {
     });
     expect(kit.scene.getObjectByName('ind-coil-before')).toBeUndefined();
     expectAllFreed(kit, track, start);
+  });
+
+  it('B leaves the north pole (red) and enters the south pole (blue)', () => {
+    for (const B2 of [0.2, -0.2]) {
+      const { kit, track, start } = testKit();
+      const model = induction3d({ ...base(), tab: 'flux', B2 });
+      buildInductionScene(kit, { model, texts });
+      const north = kit.scene.getObjectByName('ind-north') as THREE.Mesh;
+      const south = kit.scene.getObjectByName('ind-south') as THREE.Mesh;
+      // The field points along +x when fieldSign is 1: it leaves the pole on the −x side.
+      expect(Math.sign(north.position.x)).toBe(-model.fieldSign);
+      expect(Math.sign(south.position.x)).toBe(model.fieldSign);
+      const tok = (n: string) => kit.color(n);
+      const colorOf = (m: THREE.Mesh) =>
+        `#${(m.material as THREE.MeshStandardMaterial).color.getHexString()}`;
+      expect(colorOf(north)).toBe(`#${new THREE.Color(muted(tok, '--chart-4')).getHexString()}`);
+      expect(colorOf(south)).toBe(`#${new THREE.Color(muted(tok, '--chart-1')).getHexString()}`);
+      expectAllFreed(kit, track, start);
+    }
   });
 
   it('flux tab: a ghost coil before the change', () => {

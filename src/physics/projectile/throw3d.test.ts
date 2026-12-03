@@ -60,6 +60,18 @@ describe('throw 3D (pure)', () => {
       }
     }
   });
+
+  it('ground: past launch and landing, and at least 60 % of the scene wide', () => {
+    for (const inp of [oblique, horizontal, drop]) {
+      const T = throw3d(inp);
+      expect(T.xMin).toBeLessThanOrEqual(Math.min(0, T.r.range) - 0.12 * T.s + 1e-9);
+      expect(T.xMax).toBeGreaterThanOrEqual(Math.max(0, T.r.range) + 0.12 * T.s - 1e-9);
+      expect(T.xMax - T.xMin).toBeGreaterThanOrEqual(0.6 * T.s - 1e-9);
+    }
+    // A long throw keeps the old 12 % margins (its picture does not shrink).
+    const T = throw3d(oblique);
+    expect(T.xMax - T.xMin).toBeCloseTo(Math.abs(T.r.range) + 0.24 * T.s);
+  });
 });
 
 describe('throw 3D scene', () => {

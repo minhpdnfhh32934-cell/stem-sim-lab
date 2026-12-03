@@ -31,8 +31,11 @@ export interface Throw3D {
 export function throw3d(inp: ProjectileInput): Throw3D {
   const r = projectile(inp);
   const s = Math.max(Math.abs(r.range), r.maxHeight, 1);
-  const xMin = Math.min(0, r.range) - 0.12 * s;
-  const xMax = Math.max(0, r.range) + 0.12 * s;
+  // The ground runs 12 % of the scene past the launch and landing points, and is at least 60 %
+  // of the scene wide: under a vertical drop it is a stage, not a strip.
+  const pad = Math.max(0.12 * s, (0.6 * s - Math.abs(r.range)) / 2);
+  const xMin = Math.min(0, r.range) - pad;
+  const xMax = Math.max(0, r.range) + pad;
   const path = Array.from({ length: PATH_SEGMENTS + 1 }, (_, i): [number, number] => {
     const p = projectileAt(inp, (r.flightTime * i) / PATH_SEGMENTS);
     return [p.x, p.y];
@@ -43,7 +46,8 @@ export function throw3d(inp: ProjectileInput): Throw3D {
     0.22,
   );
   const ka = vectorScale(inp.g, s, 0.1);
-  const tick = niceStep(xMax - xMin, 5);
+  // Three or four marks: seen from the front, the ground is narrow on screen.
+  const tick = niceStep(xMax - xMin, 3);
   const ticks: number[] = [];
   for (let k = Math.ceil(xMin / tick); k * tick <= xMax + 1e-9; k++) ticks.push(k * tick);
   return { r, s, xMin, xMax, zHalf: 0.1 * s, path, kv, ka, tick, ticks };

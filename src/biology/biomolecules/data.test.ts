@@ -13,7 +13,7 @@ import {
   partOfAtom,
   type Biomolecule,
 } from './data';
-import { buildMoleculeScene, sticks } from './scene';
+import { buildMoleculeScene, moleculeOutline, sticks } from './scene';
 import { restoreBiomolecules, setGroup, setMolecule, useBiomolecules } from './store';
 
 afterEach(() => {
@@ -165,6 +165,22 @@ describe('3D ball-and-stick', () => {
     // One draw per element and one for the bonds.
     expect(drawStats(kit.scene).calls).toBe(new Set(m.atoms.map((a) => a.el)).size + 1);
     expectAllFreed(kit, track, start);
+  });
+
+  it.each(BIOMOLECULES.map((m) => m.id))('%s: framed on its atoms, every atom inside', (id) => {
+    const m = mol(id);
+    const pts = moleculeOutline(m);
+    expect(pts).toHaveLength(6 * m.atoms.length);
+    const ext = (k: 0 | 1 | 2) => [
+      Math.min(...pts.map((p) => p[k])),
+      Math.max(...pts.map((p) => p[k])),
+    ];
+    for (const a of m.atoms)
+      for (const k of [0, 1, 2] as const) {
+        const [lo, hi] = ext(k);
+        expect(a.xyz[k]).toBeGreaterThan(lo ?? 0);
+        expect(a.xyz[k]).toBeLessThan(hi ?? 0);
+      }
   });
 
   it('a double bond is two sticks', () => {

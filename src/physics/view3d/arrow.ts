@@ -4,6 +4,9 @@
  * length is what the lesson's model gives, scaled by the caller.
  */
 import * as THREE from 'three';
+import { Line2 } from 'three/examples/jsm/lines/Line2.js';
+import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import type { SceneKit, Vec3 } from '@/biology/view3d/kit';
 
 export type { Vec3 };
@@ -83,8 +86,26 @@ export function addUniformField(
   return g;
 }
 
-/** A polyline (an angle's arc, a wave) in one draw call; the kit frees its geometry. */
+/** Width (CSS px) of the physics views' fixed lines: a 1 px WebGL line is hard to see. */
+export const LINE_PX = 2;
+
+/**
+ * A fixed polyline (an angle's arc, a path, a bracket) LINE_PX wide, in one draw call; the kit
+ * frees its geometry and material.
+ */
 export function addLine(kit: SceneKit, points: Vec3[], color: string, name?: string) {
+  const geo = kit.geometry(new LineGeometry().setPositions(points.flat()));
+  const line = new Line2(geo, kit.own(new LineMaterial({ color, linewidth: LINE_PX })));
+  if (name) line.name = name;
+  kit.scene.add(line);
+  return line;
+}
+
+/**
+ * A polyline whose `position` attribute a moving view rewrites every frame (a travelling wave);
+ * 1 px, since a wide line would rebuild its buffers on every change.
+ */
+export function addDynamicLine(kit: SceneKit, points: Vec3[], color: string, name?: string) {
   const geo = kit.geometry(
     new THREE.BufferGeometry().setFromPoints(points.map((p) => new THREE.Vector3(...p))),
   );

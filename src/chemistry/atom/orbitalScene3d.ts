@@ -38,7 +38,8 @@ export function buildOrbitalScene(
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const mat = kit.own(
     new THREE.PointsMaterial({
-      size: L * 0.012,
+      // Dots large enough to read as a cloud on a 1366 × 768 stage (an illustration choice).
+      size: L * 0.016,
       vertexColors: true,
       transparent: true,
       opacity: 0.8,

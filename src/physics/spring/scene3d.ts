@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import { addLine, addMovingArrow, type Vec3 } from '../view3d/arrow';
+import { addMovingLine } from '../view3d/movingLine';
 import { SP, type SpringInput } from './engine';
 import { COIL_POINTS, spring3d, writeCoil } from './spring3d';
 
@@ -31,17 +32,14 @@ export function buildSpringScene(
   const box = kit.shared('box', () => new THREE.BoxGeometry(1, 1, 1));
   const fixture = kit.solid(kit.color('--text-muted'), { roughness: 0.8 });
 
-  // The coil: one line, its points rewritten each frame.
+  // The coil: one 2 px line, its points rewritten each frame.
   const coilPos = new Float32Array(COIL_POINTS * 3);
-  const coilGeo = kit.geometry(new THREE.BufferGeometry());
-  const coilAttr = new THREE.BufferAttribute(coilPos, 3);
-  coilGeo.setAttribute('position', coilAttr);
-  const coil = new THREE.Line(
-    coilGeo,
-    kit.own(new THREE.LineBasicMaterial({ color: kit.color('--text-muted') })),
-  );
-  coil.name = 'spring-coil';
-  kit.scene.add(coil);
+  const coil = addMovingLine(kit, COIL_POINTS, kit.color('--text-muted'), { name: 'spring-coil' });
+  const sendCoil = () => {
+    for (let i = 0; i < COIL_POINTS; i++)
+      coil.set(i, coilPos[3 * i] ?? 0, coilPos[3 * i + 1] ?? 0, coilPos[3 * i + 2] ?? 0);
+    coil.commit();
+  };
 
   const block = kit.mesh(box, kit.solid(kit.color('--chart-2'), { roughness: 0.5 }));
   block.name = 'spring-block';
@@ -104,7 +102,7 @@ export function buildSpringScene(
       block.position.set(0, x, 0);
       mTag.visible = false; // the hanging block is small: its name would cover the forces
       writeCoil(coilPos, ceil, x + bs / 2, 1, 0, 0.3 * bs);
-      coilAttr.needsUpdate = true;
+      sendCoil();
       now.coilEnd = [0, x + bs / 2, 0];
       const w = q.m * q.g * L.kf;
       P.set(0.25 * bs, x, front, 0, -w, 0);
@@ -154,7 +152,7 @@ export function buildSpringScene(
       block.position.set(x, bs / 2, 0);
       mTag.position.set(x, bs / 2, front);
       writeCoil(coilPos, wall, x - bs / 2, 0, bs / 2, 0.3 * bs);
-      coilAttr.needsUpdate = true;
+      sendCoil();
       now.coilEnd = [x - bs / 2, bs / 2, 0];
       const vv = (s?.[SP.v] ?? 0) * L.kv;
       v.set(x, 1.15 * bs, 0, vv, 0, 0);
