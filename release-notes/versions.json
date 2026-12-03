@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "product": "SimLab",
   "repository": "https://github.com/minhpdnfhh32934-cell/stem-sim-lab",
-  "evidenceCheckedAt": "2026-11-20",
+  "evidenceCheckedAt": "2026-12-03",
   "overview": [
     "SimLab (tên cũ: STEM Sim Lab) là ứng dụng desktop mô phỏng Vật lý, Hóa học và Sinh học cho người học, chạy ngay trên máy (Tauri 2 + React). Mọi con số do chương trình tính bằng mô hình ghi trong Thẻ Khoa học; AI chỉ đọc đề và giải thích bằng lời.",
     "Dự án bắt đầu ngày 28/09/2026: Phase 0–7 (khung app, lõi tính toán, Vật lý, AI đọc đề, Hóa học, Sinh học, dự án và bộ cài Windows) xong trong hai ngày đầu. Tiếp theo là giai đoạn 3b (học bằng khám phá, an toàn khi dùng AI, hai bộ cài), bản fork 'Thầy AI' (09–12/10/2026) mà nay là AI Teacher, rồi đổi tên thành SimLab ở 0.5.0 và đợt rà soát toàn diện G0–G5 cho 0.6.0. Bản 0.7.0 và 0.7.1 đưa cả 11 bài Sinh học lên hình 3D. Bản 0.8.0 (không phát hành riêng) và 0.8.1 (chưa phát hành) bám sách Kết nối tri thức, thêm nhiều bài mới và thay toàn bộ giao diện bằng Bàn thí nghiệm.",
@@ -181,27 +181,160 @@
   ],
   "versions": [
     {
-      "version": "0.12.2",
+      "version": "0.12.3",
       "status": "merged-not-released",
-      "statusNote": "Chưa phát hành: người dùng chạy lượt Release rồi nộp Store lần 8. AI Teacher hiểu trò chơi SimLab 3D và chính ứng dụng (#360, có phần do Antigravity viết, Máy A rà và sửa), bản vá bảo mật cho ba thư viện của phần lõi (#361 và curve25519-dalek trong PR nâng số) và việc kiểm tra trên máy (#362). Phần lõi đổi Cargo.lock (cookie 0.18.3, url 2.5.9), nên phần web và phần lõi cùng lên 0.12.2 (CLAUDE.md mục Release); web-update.json sẽ ghi minNative 0.12.2, nên ứng dụng 0.12.1 cài từ GitHub được báo cần tải bộ cài mới. Số 0.12.2 thuộc kế hoạch #364 (người dùng chọn \"Phát hành bản mới\", 30/11/2026).",
+      "statusNote": "Chưa phát hành: PR nâng số chưa gộp khi viết mục này. Người dùng yêu cầu ngày 03/12/2026: \"kiểm tra lại toàn bộ rồi up bản mới lên ms store\". Gói Microsoft Store 0.12.3.0 dựng từ lượt Release trên main sau khi PR này gộp (bản nộp 9, docs/STORE.md); bản GitHub Release chỉ có khi người dùng chạy Release với publish = true và duyệt. Phần lõi đổi (rusqlite 0.41.1 → 0.43.0 trong #374; pin-project-lite 0.2.17 → 0.2.19 trong #378 vì bản cũ bị rút khỏi crates.io; kênh android trong channel.rs và ai/mod.rs của #367), nên phần web và phần lõi cùng lên 0.12.3; web-update.json sẽ ghi minNative 0.12.3. Phần Android (#367) mới chỉ được dựng thử trong CI, chưa phát hành.",
       "channel": "github",
       "dates": {
-        "devStart": "2026-11-20T22:58:28Z",
-        "firstCommit": "2026-11-21T06:27:43+07:00",
-        "lastCommit": "2026-11-28T07:56:59+07:00",
+        "devStart": "2026-11-30T07:13:30Z",
+        "firstCommit": "2026-11-30T14:29:38+07:00",
+        "lastCommit": "2026-12-03T09:08:15+07:00",
         "merged": null,
         "built": null,
         "released": null,
         "tagged": null
       },
       "evidence": [
+        "devStart: GitHub Release v0.12.2 published_at 2026-11-30T07:13:30Z (mục 0.12.2)",
+        "firstCommit: 4aca791c 2026-11-30T14:29:38+07:00 (#367), commit đầu tạo sau khi v0.12.2 phát hành (27d41e6f, 9766c1b7, c1b6fe95, 18cea031, b3f75398 của #366 và 84ed2274 của #374 tạo trước, gộp sau)",
+        "lastCommit: 38e83f62 2026-12-03T09:08:15+07:00 (#385), commit mới nhất theo giờ commit trong git log --no-merges v0.12.2..main; commit nâng số nằm trong PR này",
+        "merged: PR nâng số 0.12.3 chưa gộp khi viết mục này",
+        "PR gộp vào main sau v0.12.2 (git log --first-parent v0.12.2..main, gh pr view): #366 (2026-11-30T07:36:47Z), #368 (2026-12-01T12:29:47Z), #367 (2026-12-01T23:00:27Z), #370 (2026-12-01T23:37:35Z), #369 (2026-12-02T01:20:49Z), #374 (2026-12-02T04:14:48Z), #375 (2026-12-02T07:40:40Z), #377 (2026-12-02T10:00:58Z), #378 (2026-12-03T01:16:59Z), #384 (2026-12-03T02:20:29Z, gộp #379–#383), #385 (2026-12-03T02:53:44Z)",
+        "Thay đổi phần lõi: git diff --stat v0.12.2 main -- src-tauri (ngoài gen/android): Cargo.lock, Cargo.toml (rusqlite 0.43.0), capabilities/android.json, src/ai/mod.rs, src/channel.rs, src/webupdate.rs, tauri.android.conf.json",
+        "Mô hình 3D: issue #376, PR #379–#383 gộp chung qua #384, ba lỗi còn lại sửa trong #385"
+      ],
+      "tests": [
+        "CI và Security checks của a7da6da8 (main sau #385) đạt (gh run list --branch main)",
+        "main a7da6da8, máy A 03/12/2026: npm run check đạt (prettier, eslint, tsc; Vitest 520 tệp, 6023 đạt, 3 bỏ qua có từ trước), npm run build đạt, npm run test:slow 2/2 đạt",
+        "main a7da6da8, máy A 03/12/2026: cargo fmt --check, cargo clippy --all-targets -D warnings đạt, cargo test 293 đạt, cargo audit --deny unsound --deny yanked 0 lỗ hổng (1 cảnh báo đã cho phép, RUSTSEC-2026-0543)",
+        "Nhánh release/0.12.3: tests/versions, release-notes, app-guide, whatsnew, spelling, tauri-config 63 đạt; ghi chú công khai và chữ Store được ba agent đối chiếu với mã, sửa 4 chỗ viết quá rộng"
+      ],
+      "refs": {
+        "tag": null,
+        "tagSha": null,
+        "releaseUrl": null,
+        "prs": [366, 367, 368, 369, 370, 374, 375, 377, 378, 379, 380, 381, 382, 383, 384, 385],
+        "commits": ["4aca791c", "38e83f62"],
+        "branches": [
+          "feat/364-responsive",
+          "feat/364-android",
+          "feat/library-2d3d-thirdlaw-rough",
+          "fix/flaky-dogma3d-cellzoom",
+          "chore/deps-2026-12-02",
+          "fix/flaky-mitosis3d-layout",
+          "feat/teacher-orb-mark",
+          "feat/game-back-in-menu",
+          "chore/376-3d-train",
+          "fix/376-3d-review",
+          "release/0.12.3"
+        ]
+      },
+      "publicNotes": {
+        "summary": {
+          "vi": "Bản 0.12.3: giao diện gọn cho cửa sổ nhỏ, nhãn 2D và 3D trong Thư viện, ma sát trong hai bài cơ học, mô hình 3D rõ hơn ở cả ba môn và nút \"Về SimLab\" trong SimLab 3D.",
+          "en": "Version 0.12.3: a compact layout for small windows, 2D and 3D tags in the Library, friction in two mechanics lessons, clearer 3D models in all three subjects and a \"Back to SimLab\" button in SimLab 3D."
+        },
+        "added": [
+          {
+            "vi": "Cửa sổ hẹp dưới 1100 px: sân khấu rộng hết màn hình; \"Thư viện chủ đề\" và \"Thuộc tính và Thẻ Khoa học\" mở thành ngăn kéo từ hai nút trên thanh trên cùng (Esc hoặc bấm ra ngoài để đóng).",
+            "en": "Windows narrower than 1100 px: the stage takes the whole width; the \"Topic library\" and \"Properties and Science Card\" open as drawers from two buttons in the top bar (Esc or a click outside closes them).",
+            "area": "ui"
+          },
+          {
+            "vi": "Thư viện ghi nhãn 2D hoặc 3D cho từng bài ở cả ba môn.",
+            "en": "The Library tags each lesson 2D or 3D in all three subjects.",
+            "area": "ui"
+          },
+          {
+            "vi": "Định luật III Newton: sau khi lò xo đẩy, hai xe chậm dần rồi dừng trên hai đoạn ray nhám (thông số mới \"Hệ số ma sát lăn ở đoạn nhám\"; đặt 0 thì ray nhẵn như trước). Lời giải có thêm quãng đường và thời gian mỗi xe đi tới khi dừng.",
+            "en": "Newton's third law: after the spring pushes them apart, the two carts slow down and stop on two rough stretches of track (new setting \"Rolling coefficient of the rough stretches\"; 0 keeps the smooth track as before). The solution adds each cart's stopping distance and time."
+          },
+          {
+            "vi": "Va chạm: hai vật trượt trên mặt bàn có ma sát, chậm dần rồi dừng (thông số mới \"Hệ số ma sát trượt với mặt bàn\"; đặt 0 thì mặt bàn nhẵn như trước). v₁, v₂ nay là vận tốc ngay trước va chạm.",
+            "en": "Collisions: the two objects slide on a table with friction, slow down and stop (new setting \"Coefficient of kinetic friction with the table\"; 0 keeps the smooth table as before). v₁, v₂ are now the velocities just before the collision."
+          },
+          {
+            "vi": "SimLab 3D: nút \"Về SimLab\" nằm trong menu chính của trò chơi; thanh phía trên trò chơi được bỏ để trò chơi có thêm chỗ.",
+            "en": "SimLab 3D: a \"Back to SimLab\" button is in the game's main menu; the bar above the game is gone, so the game has more room."
+          }
+        ],
+        "improved": [
+          {
+            "vi": "Mô hình 3D rõ hơn ở cả ba môn: nhiều hình được căn khung chặt hơn, nhãn ít đè lên nhau hơn, dây, lò xo và đường sức dày và rõ hơn, ô tinh thể vừa khung, bào quan tô màu rõ hơn.",
+            "en": "Clearer 3D models in all three subjects: many pictures are framed more tightly, labels overlap less, strings, springs and field lines are thicker and clearer, crystal cells fit the frame and organelles have clearer colours."
+          },
+          {
+            "vi": "Bài Cảm ứng điện từ 3D: cực N tô đỏ, cực S tô xanh, và chú thích dưới hình nói rõ đây là quy ước thường gặp ở nam châm thí nghiệm, không phải màu của điện tích.",
+            "en": "Electromagnetic induction in 3D: the N pole is red and the S pole blue, and the caption says this is the usual lab-magnet convention, not the colours of charges."
+          },
+          {
+            "vi": "AI Teacher có biểu tượng mới: quả cầu chấm giống trang AI Teacher, thay cho mặt cười.",
+            "en": "AI Teacher has a new icon: the dotted orb of AI Teacher's page, in place of the smiling face.",
+            "area": "teacher"
+          }
+        ],
+        "fixed": [],
+        "security": [],
+        "performance": [],
+        "changed": [],
+        "deprecated": [],
+        "knownIssues": []
+      },
+      "notesReady": true,
+      "learnerHighlights": [
+        {
+          "area": "ui",
+          "vi": "Cửa sổ nhỏ: Thư viện và Thuộc tính thành ngăn kéo, sân khấu rộng hết màn.",
+          "en": "Small windows: the Library and Properties open as drawers; the stage takes the whole width."
+        },
+        {
+          "area": "ui",
+          "vi": "Thư viện ghi rõ bài nào 2D, bài nào 3D.",
+          "en": "The Library shows which lessons are 2D and which are 3D."
+        },
+        {
+          "area": "ui",
+          "vi": "Định luật III Newton và Va chạm: vật chậm dần rồi dừng vì ma sát.",
+          "en": "Newton's third law and Collisions: objects slow down and stop because of friction."
+        },
+        {
+          "area": "bio3d",
+          "vi": "Mô hình 3D rõ hơn ở cả ba môn.",
+          "en": "Clearer 3D models in all three subjects."
+        },
+        {
+          "area": "ui",
+          "vi": "SimLab 3D: nút \"Về SimLab\" trong menu của trò chơi.",
+          "en": "SimLab 3D: a \"Back to SimLab\" button in the game menu."
+        }
+      ]
+    },
+    {
+      "version": "0.12.2",
+      "status": "released",
+      "statusNote": "Phát hành 30/11/2026 lúc 14:13 giờ Việt Nam (07:13 UTC) từ main @ 65d16a80 (lượt Release 46368833525). AI Teacher hiểu trò chơi SimLab 3D và chính ứng dụng (#360, có phần do Antigravity viết, Máy A rà và sửa), bản vá bảo mật cho ba thư viện của phần lõi (#361 và curve25519-dalek trong PR nâng số #365) và việc kiểm tra trên máy (#362). Phần lõi đổi Cargo.lock (cookie 0.18.3, url 2.5.9), nên phần web và phần lõi cùng lên 0.12.2; web-update.json ghi minNative 0.12.2, nên ứng dụng 0.12.1 cài từ GitHub được báo cần tải bộ cài mới. Không bắt buộc cập nhật: minRequired giữ 0.12.0. Gói Microsoft Store SimLab_0.12.2.0_x64.msix: bản nộp 8 trong docs/STORE.md, gửi duyệt 01/12/2026, đã lên Store. Số 0.12.2 thuộc kế hoạch #364 (người dùng chọn \"Phát hành bản mới\", 30/11/2026).",
+      "channel": "github",
+      "dates": {
+        "devStart": "2026-11-20T22:58:28Z",
+        "firstCommit": "2026-11-21T06:27:43+07:00",
+        "lastCommit": "2026-11-28T07:56:59+07:00",
+        "merged": "2026-11-30T06:40:32Z",
+        "built": "2026-11-30T07:13:05Z",
+        "released": "2026-11-30T07:13:30Z",
+        "tagged": null
+      },
+      "evidence": [
         "devStart: GitHub Release v0.12.1 published_at 2026-11-20T22:58:28Z, target 392681b1 (gh api repos/…/releases/tags/v0.12.1)",
         "firstCommit: a8c1924f 2026-11-21T06:27:43+07:00 (#356), commit đầu tạo sau khi v0.12.1 phát hành (cd604fd2 và d73d177f của #355 tạo lúc 00:06 và 05:35, trước khi phát hành, gộp sau)",
         "lastCommit: 8468084b 2026-11-28T07:56:59+07:00 (#362), commit mới nhất theo giờ commit trong git log --no-merges 392681b1..main",
-        "merged: PR nâng số 0.12.2 chưa gộp khi viết mục này; giờ gộp ghi khi phát hành",
+        "merged: #365 (PR nâng số) gộp 65d16a80 2026-11-30T06:40:32Z (gh pr view 365)",
         "PR gộp sau v0.12.1: #355 (gộp 2026-11-20T23:07:34Z), #356 (2026-11-21T00:17:28Z), #361 (2026-11-28T01:17:02Z), #362 (2026-11-28T01:57:22Z), #360 (2026-11-28T02:58:46Z) (gh pr view)",
         "Thay đổi phần lõi: git diff --stat 392681b1 main -- src-tauri chỉ có src-tauri/Cargo.lock (cookie 0.18.2 → 0.18.3, url 2.5.8 → 2.5.9, form_urlencoded 1.2.2 → 1.2.3; RUSTSEC-2026-0594, RUSTSEC-2026-0592)",
-        "curve25519-dalek 5.0.0 → 5.1.0 (RUSTSEC-2026-0620, công bố sau khi mở PR nâng số; cargo update -p curve25519-dalek trong PR này, chỉ gói đó đổi)"
+        "curve25519-dalek 5.0.0 → 5.1.0 (RUSTSEC-2026-0620, công bố sau khi mở PR nâng số; cargo update -p curve25519-dalek trong PR này, chỉ gói đó đổi)",
+        "built: lượt Release 46368833525 (workflow_dispatch, main, 65d16a80), job 'Build Windows installers' xong 2026-11-30T07:13:05Z",
+        "released: GitHub Release v0.12.2 'SimLab 0.12.2', published_at 2026-11-30T07:13:30Z, target 65d16a80; tệp: SimLab_0.12.2_x64-setup.exe, SimLab_0.12.2_x64_en-US.msi, web-bundle.zip, web-update.json, SHA256SUMS.txt (gh api repos/…/releases/tags/v0.12.2)",
+        "web-update.json: webVersion 0.12.2, minNative 0.12.2, minRequired 0.12.0, edition main (đọc từ bản phát hành v0.12.2)",
+        "Microsoft Store: Partner Center (trang Overview, 03/12/2026) ghi 'In Microsoft Store', 'Congrats! Your product is now updated' và 'Store presence (Submission 8: Last modified on 12/02/2026)'"
       ],
       "tests": [
         "#360: npx vitest run src/teacher tests/game-guide.test.ts tests/app-guide.test.ts 2491 đạt, src/app/spelling.test.ts đạt, npm run typecheck đạt (máy A, 28/11/2026); CI 8/8",
@@ -210,17 +343,18 @@
         "PR nâng số: cargo audit --deny unsound --deny yanked 0 lỗ hổng sau khi nâng curve25519-dalek, cargo test webupdate 18 đạt, tests/release-notes, app-guide, game-guide 26 đạt (máy A, 30/11/2026)"
       ],
       "refs": {
-        "tag": null,
-        "tagSha": null,
-        "releaseUrl": null,
-        "prs": [355, 356, 360, 361, 362],
+        "tag": "v0.12.2",
+        "tagSha": "65d16a8055238a6859feb9b8eb310e2d0b6e3ef8",
+        "releaseUrl": "https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.2",
+        "prs": [355, 356, 360, 361, 362, 365],
         "commits": ["a8c1924f", "8468084b"],
         "branches": [
           "store/screenshots-0.12.1",
           "docs/0.12.1-released",
           "feat/ai-teacher-game-guide",
           "fix/cargo-audit-cookie-url",
-          "chore/local-checks-flaky-tests"
+          "chore/local-checks-flaky-tests",
+          "release/0.12.2"
         ]
       },
       "publicNotes": {

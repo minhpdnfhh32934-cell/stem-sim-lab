@@ -42,13 +42,15 @@ trên bảng trắng.
 
 vật lý, hóa học, sinh học, mô phỏng, học tập
 
-## Có gì mới (What's new) — bản 0.12.2
+## Có gì mới (What's new) — bản 0.12.3
 
-Bản 0.12.2:
+Bản 0.12.3:
 
-- AI Teacher hiểu trò chơi SimLab 3D: hỏi về các phòng, thí nghiệm, phím điều khiển, nhiệm vụ hướng dẫn, thầy Quang hay cách chơi qua LAN, AI Teacher trả lời theo hướng dẫn lấy từ chính trò chơi.
-- AI Teacher hiểu chính SimLab: hỏi về các màn hình, phím tắt, cài đặt hay các chế độ AI.
-- Cập nhật ba thư viện của phần lõi để vá các lỗi bảo mật mới được công bố.
+- Cửa sổ nhỏ: khi cửa sổ hẹp dưới 1100 px, sân khấu rộng hết màn hình; Thư viện chủ đề và phần Thuộc tính mở thành ngăn kéo từ hai nút trên thanh trên cùng.
+- Thư viện ghi nhãn 2D hoặc 3D cho từng bài ở cả ba môn.
+- Định luật III Newton và Va chạm có ma sát: vật chậm dần rồi dừng, lời giải cho biết quãng đường và thời gian tới khi dừng (ở bài Va chạm, trừ khi hai vật chạm nhau lần nữa). Đặt hệ số ma sát bằng 0 thì bài chạy như trước.
+- Mô hình 3D rõ hơn ở cả ba môn: nhiều hình được căn khung chặt hơn, nhãn ít đè nhau hơn, đường nét rõ hơn; bài Cảm ứng điện từ 3D giải thích màu hai cực nam châm.
+- SimLab 3D có nút "Về SimLab" trong menu chính; AI Teacher có biểu tượng quả cầu mới.
 
 ## Yêu cầu hệ thống (gợi ý)
 
