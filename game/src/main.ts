@@ -31,7 +31,7 @@ import { SettingsPanel } from './platform/ui/settings';
 import { WorkspaceLoader } from './platform/ui/workspace/WorkspaceLoader';
 import { LanRooms } from './platform/net/LanRooms';
 import { VoiceChat } from './platform/net/VoiceChat';
-import { EMBEDDED } from './platform/net/simlabHost';
+import { EMBEDDED, simlabGame } from './platform/net/simlabHost';
 import { ChatView } from './platform/ui/ChatView';
 
 /** Longest frame step; after a stall (tab hidden, breakpoint) the game slows instead of jumping. */
@@ -170,6 +170,13 @@ function showFatalError(app: HTMLElement, error: unknown): void {
     el('p', undefined, error instanceof BootError ? `Stage: ${error.stage}` : 'Unexpected error'),
     el('pre', undefined, error instanceof Error ? error.message : String(error)),
   );
+  // Inside SimLab the main menu's "Back to SimLab" never came: the way out is here instead.
+  if (simlabGame()) {
+    const back = el('button', 'menu-button', 'Back to SimLab');
+    back.type = 'button';
+    back.addEventListener('click', () => simlabGame()?.back());
+    box.append(back);
+  }
   app.replaceChildren(box);
 }
 

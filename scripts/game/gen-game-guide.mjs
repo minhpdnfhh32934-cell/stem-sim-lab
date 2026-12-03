@@ -36,6 +36,8 @@ function uiTexts() {
     'game/src/platform/ui/ControlsPanel.ts',
     'game/src/platform/ui/dom.ts',
     'game/src/platform/ui/DialogueView.ts',
+    'game/src/platform/ui/MainMenu.ts',
+    'game/src/platform/ui/PauseMenu.ts',
     'game/src/platform/ui/characterPage/CharacterPage.ts',
     'game/src/platform/ui/characterPage/Customiser.ts',
   ]) {
@@ -198,8 +200,8 @@ export function buildGameGuide() {
     title: l === 'vi' ? 'SimLab 3D là gì, mở ở đâu' : 'What SimLab 3D is, where to open it',
     text: [
       l === 'vi'
-        ? 'SimLab 3D là trò chơi phòng thí nghiệm 3D góc nhìn thứ nhất có sẵn trong SimLab. Cách mở: vào Virtual Lab, ở cột Thư viện bên trái bấm nút SimLab 3D (ngay dưới nút Science Studio). Game mở toàn màn hình; nút "Về SimLab" ở đầu màn hình đưa người học trở lại.'
-        : 'SimLab 3D is a first-person 3D laboratory game built into SimLab. To open it: go to the Virtual Lab and, in the Library column on the left, press the SimLab 3D button (just below Science Studio). The game opens full screen; the "Về SimLab" button at the top goes back.',
+        ? `SimLab 3D là trò chơi phòng thí nghiệm 3D góc nhìn thứ nhất có sẵn trong SimLab. Cách mở: vào Virtual Lab, ở cột Thư viện bên trái bấm nút SimLab 3D (ngay dưới nút Science Studio). Game mở toàn màn hình; nút "${ui('menu.backToSimlab', l)}" trong menu chính của game đưa người học trở lại (đang chơi: Esc → ${ui('pause.home', l)} → ${ui('menu.backToSimlab', l)}).`
+        : `SimLab 3D is a first-person 3D laboratory game built into SimLab. To open it: go to the Virtual Lab and, in the Library column on the left, press the SimLab 3D button (just below Science Studio). The game opens full screen; the "${ui('menu.backToSimlab', l)}" button in the game's main menu goes back (while playing: Esc → ${ui('pause.home', l)} → ${ui('menu.backToSimlab', l)}).`,
       l === 'vi'
         ? `Người chơi bắt đầu ở ${roomName(procedure.scene, l)}. Trước khi vào khu sạch phải làm đủ các bước "${text(procedure, 'name', l)}": ${list(procedure.stages.map((s) => text(s, 'label', l)))}. Sau đó đi qua ${roomName('cleanroom-corridor', l)} tới ${roomName('simlab-hub', l)}, rồi vào các phòng thí nghiệm. Kết quả đo được đặt cạnh kết quả lý thuyết.`
         : `The player starts in the ${roomName(procedure.scene, l)}. Before the clean area every step of "${text(procedure, 'name', l)}" is needed: ${list(procedure.stages.map((s) => text(s, 'label', l)))}. Then through the ${roomName('cleanroom-corridor', l)} to the ${roomName('simlab-hub', l)}, and on to the laboratories. Measured results are shown beside the theory.`,
@@ -391,14 +393,14 @@ export function buildGameGuide() {
         ? 'Màn mở đầu là cảnh phóng tên lửa kết hợp cả ba môn: Hóa học (phản ứng cháy metan với oxi CH₄ + 2O₂ → CO₂ + 2H₂O ở đuôi tàu), Vật lí (các vectơ lực đẩy, trọng lực và lực cản), Sinh học (nhịp tim, SpO₂, nhịp thở của phi hành gia Khoa; số liệu minh họa). Có nút bỏ qua.'
         : 'The opening is a rocket launch that mixes all three subjects: Chemistry (methane burning in oxygen, CH₄ + 2O₂ → CO₂ + 2H₂O, at the stern), Physics (thrust, weight and drag vectors) and Biology (heart rate, SpO₂ and breathing of astronaut Khoa; illustrative numbers). It can be skipped.',
       l === 'vi'
-        ? 'Menu chính: Chơi (Chơi một mình hoặc Chơi nhiều người), Chọn nhân vật, Danh mục thí nghiệm, Cài đặt. Nền menu chọn "Mặc định" hoặc "Trực tiếp" (sân thượng với Linh và Khoa, đổi theo buổi sáng, chiều, tối, đêm).'
-        : 'Main menu: Play (solo or multiplayer), Choose character, Experiment catalog and Settings. The menu background is "Mặc định" (default) or "Trực tiếp" (a live rooftop with Linh and Khoa that follows morning, afternoon, evening and night).',
+        ? `Menu chính: Chơi (Chơi một mình hoặc Chơi nhiều người), Chọn nhân vật, Danh mục thí nghiệm, Điều khiển, Cài đặt, và trong SimLab thêm "${ui('menu.backToSimlab', l)}". Nền menu chọn "Mặc định" hoặc "Trực tiếp" (sân thượng với Linh và Khoa, đổi theo buổi sáng, chiều, tối, đêm).`
+        : `Main menu: Play (solo or multiplayer), Choose character, Experiment catalog, Controls, Settings and, inside SimLab, "${ui('menu.backToSimlab', l)}". The menu background is "Mặc định" (default) or "Trực tiếp" (a live rooftop with Linh and Khoa that follows morning, afternoon, evening and night).`,
       l === 'vi'
         ? 'Danh mục thí nghiệm liệt kê mọi thí nghiệm, đã làm hay chưa, đặt ở phòng nào và chỉ đường đi từng bước qua các cửa từ chỗ em đang đứng.'
         : 'The experiment catalog lists every experiment, whether it is done, which room it is in and step-by-step directions through the doors from where you stand.',
       l === 'vi'
-        ? 'Chơi một mình có nhiều bản lưu: Chơi tiếp bản gần nhất, Chơi mới, hoặc chọn bản đã lưu và xóa; game tự lưu khi qua cửa và khi về menu. Tạm dừng bằng Esc rồi chọn Tiếp tục hoặc Về menu.'
-        : 'Solo play keeps several saves: continue the latest, start a new one, or pick or delete a saved game; the game saves at doors and when you go back to the menu. Esc pauses, then choose Resume or Back to menu.',
+        ? `Chơi một mình có nhiều bản lưu: Chơi tiếp bản gần nhất, Chơi mới, hoặc chọn bản đã lưu và xóa; game tự lưu khi qua cửa và khi về menu. Tạm dừng bằng Esc rồi chọn "${ui('pause.resume', l)}" hoặc "${ui('pause.home', l)}".`
+        : `Solo play keeps several saves: continue the latest, start a new one, or pick or delete a saved game; the game saves at doors and when you go back to the menu. Esc pauses, then choose "${ui('pause.resume', l)}" or "${ui('pause.home', l)}".`,
       l === 'vi'
         ? 'Cài đặt: Ngôn ngữ, Đồ họa (Thấp, Trung bình, Cao), Giới hạn FPS, Phòng ngủ khi ở xa, 6 thanh âm lượng (Tổng, Hiệu ứng, Phòng, Nhạc, Giao diện, Giọng nói) và Điều khiển.'
         : 'Settings: Language, Graphics (Low, Medium, High), frame cap, room sleep, 6 volume sliders (Master, Effects, Room, Music, Interface, Voice) and Controls.',

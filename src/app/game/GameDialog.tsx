@@ -1,4 +1,3 @@
-import { ArrowLeft } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useT } from '@/app/i18n';
 import { installGameBridge, startRooms, stopRooms } from './gameBridge';
@@ -9,9 +8,11 @@ import './game.css';
 const GAME_URL = `${import.meta.env.BASE_URL}game/index.html`;
 
 /**
- * "SimLab 3D" over the whole window: a bar with the way back, then the game in a frame of the
- * same origin (its WebGL, sound and saves stay inside it). Closing removes the frame, so the
- * game's GPU context is freed; the focus goes back to the button that opened it.
+ * "SimLab 3D" over the whole window: the game alone in a frame of the same origin (its WebGL,
+ * sound and saves stay inside it). The way back is the game's own "Về SimLab" in its main menu
+ * (`window.simlabGame`, gameBridge.ts; user decision 02/12/2026: no bar above the game); Esc while
+ * the focus is on SimLab's side and Android's Back close it too. Closing removes the frame, so
+ * the game's GPU context is freed; the focus goes back to the button that opened it.
  */
 export function GameDialog() {
   const t = useT();
@@ -32,8 +33,9 @@ export function GameDialog() {
     }
   }, [open]);
 
-  // LAN rooms (#339): SimLab's chat checks for the game's frame and its room server, while the
-  // game is open; closing the game closes every room this computer made.
+  // While the game is open: its way back (window.simlabGame, the game's "Về SimLab") and, for LAN
+  // rooms (#339), SimLab's chat checks and its room server; closing the game removes them and
+  // closes every room this computer made.
   useEffect(() => {
     if (!open) return;
     const uninstall = installGameBridge();
@@ -48,27 +50,12 @@ export function GameDialog() {
     <dialog
       ref={ref}
       className="dialog game-dialog"
-      aria-labelledby="game-dialog-title"
+      aria-label={t('game.title')}
       onCancel={(e) => {
         e.preventDefault();
         closeGame();
       }}
     >
-      <div className="game-dialog__bar">
-        <button
-          type="button"
-          className="btn"
-          onClick={() => {
-            closeGame();
-          }}
-        >
-          <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />
-          {t('game.back')}
-        </button>
-        <h2 id="game-dialog-title" className="game-dialog__title">
-          {t('game.title')}
-        </h2>
-      </div>
       {open && (
         <iframe
           className="game-dialog__frame"
