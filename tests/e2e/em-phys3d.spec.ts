@@ -113,6 +113,8 @@ test('Cảm ứng điện từ in 3D: the coil’s normal gives the model’s fl
   expect(flux?.emf).toBeCloseTo(2, 12);
   expect(Math.abs(flux?.coilNormal[0] ?? 1)).toBeLessThan(1e-6);
   await expect(view.getByText(/^Φ₁ = .+ Wb$/)).toBeVisible();
+  // The poles share the + / − charge hues: the caption says what their colours mean.
+  await expect(view.locator('.bio3d__caption')).toContainText('Cực N tô đỏ, cực S tô xanh');
   await page.screenshot({ path: testInfo.outputPath('induction-flux-3d.png') });
 
   await page.getByRole('radio', { name: 'Máy phát điện xoay chiều' }).click();
