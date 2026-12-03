@@ -14,6 +14,7 @@ import { EnterTransition } from './EnterTransition';
 import type { SaveSlot } from '../../persistence/saveSlots';
 import type { RoomSummary } from '../../multiplayer/protocol';
 import type { LanRooms } from '../net/LanRooms';
+import { EMBEDDED, simlabGame } from '../net/simlabHost';
 import { emblem, meteors } from './menuArt';
 import { cssAnimationsIn, SteppedMotion } from './steppedMotion';
 import { avatar, portraitKey } from './characterPage/avatar';
@@ -63,6 +64,8 @@ export class MainMenu implements GameSystem {
   /** Settings (Phú 2026-11-12): a page of its own, opened from this button. */
   private readonly settingsButton = el('button', 'menu-button menu-settings-open');
   private settingsPage: SettingsPage | null = null;
+  /** Back to SimLab (only in the build SimLab embeds; user decision 02/12/2026). */
+  private readonly simlabBackButton = el('button', 'menu-button menu-simlab-back');
   private readonly subscriptions = new Disposables();
   /** Every element showing player-facing text, with that text in the current language. */
   private readonly texts = new Map<HTMLElement, () => string>();
@@ -238,8 +241,14 @@ export class MainMenu implements GameSystem {
       this.roomLine,
       this.controlsButton,
       this.settingsButton,
-      this.message,
     );
+    if (EMBEDDED) {
+      this.simlabBackButton.type = 'button';
+      this.show(this.simlabBackButton, () => t.ui('menu.backToSimlab', 'Back to SimLab'));
+      this.simlabBackButton.addEventListener('click', () => simlabGame()?.back());
+      controls.append(this.simlabBackButton);
+    }
+    controls.append(this.message);
     this.panel.append(brand, controls);
     this.root.append(
       this.panel,
@@ -648,6 +657,7 @@ export class MainMenu implements GameSystem {
     // Back from the pause menu, if they were shown there.
     if (this.settingsPage) this.settingsPanel.mount(this.settingsPage.body);
     if (this.catalog?.open) void this.catalog.refresh(); // else it reads the save when it opens
+    this.simlabBackButton.classList.toggle('hidden', simlabGame() === null);
     this.render();
     this.show(this.message, () =>
       this.storageBlocked

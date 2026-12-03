@@ -2,8 +2,10 @@
  * The game inside SimLab (VITE_SIMLAB_EMBED, docs/GAME.md; LAN rooms #339, user decision
  * 19/11/2026): SimLab runs the room server itself (Rust, src-tauri/src/rooms) on the loopback at
  * a fixed port its CSP allows, and checks every chat line with its own safety checks, which it
- * puts on the frame's parent window (src/app/game/gameBridge.ts). Outside SimLab nothing here
- * changes the game.
+ * puts on the frame's parent window (src/app/game/gameBridge.ts). The way back to SimLab is the
+ * main menu's "Back to SimLab" (user decision 02/12/2026: SimLab has no bar above the game), which
+ * calls `window.simlabGame.back()` on that same parent window. Outside SimLab nothing here changes
+ * the game.
  */
 export const EMBEDDED = import.meta.env.VITE_SIMLAB_EMBED === '1';
 
@@ -23,6 +25,22 @@ export interface SimlabRooms {
 function host(): SimlabRooms | null {
   try {
     return (window.parent as unknown as { simlabRooms?: SimlabRooms }).simlabRooms ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** What SimLab puts on its window for the way back (`window.simlabGame`). */
+export interface SimlabGame {
+  /** Closes the game and shows SimLab again. */
+  back(): void;
+}
+
+/** SimLab's way back, or null outside SimLab (or when SimLab did not give one). */
+export function simlabGame(): SimlabGame | null {
+  if (!EMBEDDED) return null;
+  try {
+    return (window.parent as unknown as { simlabGame?: SimlabGame }).simlabGame ?? null;
   } catch {
     return null;
   }

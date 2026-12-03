@@ -2964,7 +2964,6 @@ const en: Messages = {
     open: 'SimLab 3D',
     openHint: 'A first-person 3D laboratory',
     title: 'SimLab 3D',
-    back: 'Back to SimLab',
     frameTitle: 'SimLab 3D game',
   },
 };

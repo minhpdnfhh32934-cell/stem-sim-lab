@@ -789,7 +789,7 @@ phòng thí nghiệm 3D, em nhìn qua mắt người chơi:
 - Em vào phòng chuẩn bị, đọc nội quy, mặc đồ bảo hộ và rửa tay, rồi mới vào phòng Vật lý.
 - Trong phòng Vật lý, em làm các thí nghiệm rơi tự do, ném xiên, con lắc và lò xo. Sau mỗi lần chạy, em xem số đo đặt cạnh kết quả lý thuyết.
 - Đi lại bằng W A S D, nhìn quanh bằng chuột. Bảng "Điều khiển" trong menu của trò chơi ghi đủ các phím.
-- Bấm **Về SimLab** ở đầu màn hình để quay lại. Lượt chơi được lưu trên máy này.
+- Bấm **Về SimLab** trong menu chính của trò chơi để quay lại (đang chơi: Esc → **Về màn hình chính** → **Về SimLab**). Lượt chơi được lưu trên máy này.
 
 **Chơi chung trong cùng mạng (LAN):** bấm **Chơi** → **Chơi nhiều người**. Một máy tạo phòng; các máy
 SimLab khác trong cùng Wi-Fi hay phòng máy thấy phòng đó trong danh sách và bấm vào để chơi cùng. Không

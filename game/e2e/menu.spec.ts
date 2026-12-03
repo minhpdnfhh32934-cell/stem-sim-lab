@@ -57,6 +57,8 @@ test('menu sky and emblem: slow motion behind the panel, still under reduced mot
   await expect(emblem).toBeVisible();
   await expect(emblem).toHaveAttribute('aria-hidden', 'true');
   await expect(page.locator('h1 svg')).toHaveCount(0);
+  // "Back to SimLab" is only in the build SimLab embeds: the standalone menu has none.
+  await expect(page.locator('.menu-simlab-back')).toHaveCount(0);
 
   // The meteors: a fixed pool of four glyphs in the sky, taking no clicks.
   const meteors = page.locator('.menu-sky > .menu-meteor');

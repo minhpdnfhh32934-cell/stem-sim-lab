@@ -2953,7 +2953,6 @@ const vi = {
     open: 'SimLab 3D',
     openHint: 'Phòng thí nghiệm 3D góc nhìn thứ nhất',
     title: 'SimLab 3D',
-    back: 'Về SimLab',
     frameTitle: 'Trò chơi SimLab 3D',
   },
 };
