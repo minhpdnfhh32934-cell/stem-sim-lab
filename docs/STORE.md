@@ -98,10 +98,19 @@ Quyết định của người dùng (13/10/2026):
   Partner Center báo "Validated" (chỉ cảnh báo `runFullTrust` như mọi lần); Save gỡ gói 0.12.1.0.
   Mục **Submission options** không đổi (lý do `runFullTrust` còn nguyên, "Publish this submission
   as soon as it passes certification"), rồi Claude bấm **Submit for certification**.
-- Bản nộp 9 (gói `SimLab_0.12.3.0_x64.msix`): chuẩn bị ngày 03/12/2026 (người dùng: "kiểm tra lại
-  toàn bộ rồi up bản mới lên ms store"). Lõi lên 0.12.3 vì phần lõi đổi sau 0.12.2 (rusqlite, pin-project-lite,
-  kênh Android). Chữ "Có gì mới" là mục "— bản 0.12.3" trong hai tệp listing. Gói lấy từ artifact
-  **simlab-store** của lượt Release trên `main` sau khi PR nâng số được gộp.
+- Bản nộp 9 (gói `SimLab_0.12.3.0_x64.msix`): **gửi duyệt ngày 03/12/2026** (Partner Center báo
+  "Update in certification"; tự phát hành khi duyệt xong). Người dùng: "kiểm tra lại toàn bộ rồi up bản
+  mới lên ms store". Lõi lên 0.12.3 vì phần lõi đổi sau 0.12.2 (rusqlite, pin-project-lite, kênh
+  Android; PR nâng số #386). Gói lấy từ artifact **simlab-store** của lượt dựng thử Release
+  47045189988 (`publish=false`, main ea4574a0; 115 861 972 byte; `FPTTECH.SimLab`, `Version="0.12.3.0"`,
+  x64, đọc AppxManifest.xml). Claude tạo bản nháp Submission 9 (Start update). Gói được đưa vào ô
+  **Packages** như bản nộp 8: máy chủ nhỏ chỉ trên `127.0.0.1`, chỉ trả tệp gói, chỉ cho
+  `https://partner.microsoft.com`; lần này Chrome không hỏi lại quyền mạng cục bộ. Partner Center báo
+  "Validated" (chỉ cảnh báo `runFullTrust` như mọi lần); Save gỡ gói 0.12.2.0. Chữ "Có gì mới" là mục
+  "— bản 0.12.3" trong hai tệp listing (vi 701, en 789 ký tự). **Submission options** không đổi (lý do
+  `runFullTrust` còn nguyên, "Publish this submission as soon as it passes certification"), rồi Claude
+  bấm **Submit for certification**. Ảnh chụp giữ 8 ảnh của bản 0.12.1. GitHub Release v0.12.3 chưa có
+  (cần người dùng chạy Release với `publish = true` và duyệt).
 - Tự nộp từ GitHub Actions: **không dùng** (quyết định 13/10/2026, xem bước 7).
 
 ### Chụp lại ảnh AI Teacher (ảnh 2) trước bản nộp 4
