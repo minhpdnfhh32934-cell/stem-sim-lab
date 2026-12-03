@@ -21,6 +21,7 @@ import {
   fitPoints,
   fitPointsDistance,
   fitSphereDistance,
+  pointsInView,
 } from '@/ui/three/frame';
 import { declutterLayer } from '@/ui/three/labelDeclutter';
 import { measureInsets } from '@/ui/three/insets';
@@ -401,6 +402,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     h.setScene(built.kit.scene);
     const prev = framedRef.current;
     const b = frameOf(built).bounds;
+    const pose = h.pose();
     const moved =
       !prev ||
       Math.abs(b.radius - prev.radius) > 0.05 * prev.radius ||
@@ -409,8 +411,20 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
         b.center[1] - prev.center[1],
         b.center[2] - prev.center[2],
       ) >
-        0.1 * prev.radius;
-    // A new subject size is framed again (keeping the learner's direction once they orbited).
+        0.1 * prev.radius ||
+      // Same size, but part of the outline is out of view (an electron added, another molecule).
+      (b.points !== undefined &&
+        !pointsInView(
+          b.points,
+          pose.target,
+          pose.position,
+          FOV,
+          h.width(),
+          h.height(),
+          h.currentInsets(),
+        ));
+    // A new subject size is framed again (keeping the learner's direction once they orbited);
+    // while the whole outline stays in view, the learner's own zoom and orbit stay too.
     if (moved) frame(h, prev ? null : 'view');
     h.request();
     return () => {

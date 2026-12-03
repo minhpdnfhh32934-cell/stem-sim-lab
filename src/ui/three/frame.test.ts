@@ -5,6 +5,7 @@ import {
   clampInsets,
   fitPoints,
   fitPointsDistance,
+  pointsInView,
   viewWindow,
   type Insets,
 } from './frame';
@@ -90,5 +91,27 @@ describe('fitPoints', () => {
     );
     const { target } = fitPoints(box, [0, 0, 0], [0, 0, 1], FOV, W, H, NO_INSETS);
     for (const c of target) expect(Math.abs(c)).toBeLessThan(1e-9);
+  });
+});
+
+describe('pointsInView', () => {
+  it('agrees with the camera: a fit is in view, a point past its edge is not', () => {
+    for (const insets of INSETS)
+      for (const dir of DIRS) {
+        const { target, distance } = fitPoints(TOWER, CENTER, dir, FOV, W, H, insets, 1);
+        const d = new THREE.Vector3(...dir).normalize().multiplyScalar(distance);
+        const position: V3 = [target[0] + d.x, target[1] + d.y, target[2] + d.z];
+        expect(pointsInView(TOWER, target, position, FOV, W, H, insets)).toBe(true);
+        // The same subject one and a half times as big no longer fits that camera.
+        const big = TOWER.map((p): V3 => [
+          target[0] + 1.5 * (p[0] - target[0]),
+          target[1] + 1.5 * (p[1] - target[1]),
+          target[2] + 1.5 * (p[2] - target[2]),
+        ]);
+        expect(pointsInView(big, target, position, FOV, W, H, insets)).toBe(false);
+        // A point behind the camera is never in view.
+        const behind: V3 = [position[0] + d.x, position[1] + d.y, position[2] + d.z];
+        expect(pointsInView([behind], target, position, FOV, W, H, insets)).toBe(false);
+      }
   });
 });

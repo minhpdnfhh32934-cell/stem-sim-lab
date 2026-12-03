@@ -168,6 +168,36 @@ export function fitPointsDistance(
 }
 
 /**
+ * True when every point is inside the safe area of a camera at `position` looking at `target`
+ * (as `fitPoints` and `fitPointsDistance` place it). `slack` is a relative tolerance, so a point
+ * a fit put right on the edge still counts as inside.
+ */
+export function pointsInView(
+  points: readonly V3[],
+  target: V3,
+  position: V3,
+  fovDeg: number,
+  width: number,
+  height: number,
+  insets: Insets,
+  slack = 1.001,
+): boolean {
+  const t = safeTangents(fovDeg, width, height, insets);
+  const dir: V3 = [position[0] - target[0], position[1] - target[1], position[2] - target[2]];
+  const dist = Math.hypot(...dir);
+  const { z, right, up } = basis(dir);
+  return points.every((p) => {
+    const q: V3 = [p[0] - target[0], p[1] - target[1], p[2] - target[2]];
+    const depth = dist - dot3(q, z);
+    return (
+      depth > 0 &&
+      Math.abs(dot3(q, right)) <= t.h * depth * slack &&
+      Math.abs(dot3(q, up)) <= t.v * depth * slack
+    );
+  });
+}
+
+/**
  * The tightest framing of `points` from `dir`: the orbit target slides in the screen plane so
  * the subject's outline sits in the middle of the safe area, then the camera backs off until every
  * point fits (exact for a perspective camera, `margin` on the distance). `fitPointsDistance`
