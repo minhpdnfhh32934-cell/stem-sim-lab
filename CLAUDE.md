@@ -114,7 +114,9 @@ release history and old work-logs keep the old name). The user accepted:
   output in `test-results/` (not watched by Vite): traces written inside the watched project
   contain `.html` files that make the dev server reload every open page mid-test. Off CI the
   workers are a quarter of the cores (`playwright.config.ts`): they all share one dev server, and
-  Playwright's default (half) gave false failures on a 16-core laptop (18/11/2026).
+  Playwright's default (half) gave false failures on a 16-core laptop (18/11/2026). The 3D
+  project (`chromium-3d`, software WebGL) runs 2 at a time locally, 1 on CI: 4 starved the dev
+  server and its lazy modules missed their waits (03/12/2026).
   `tests/e2e/storage-state.json` sets `stemsim.e2e.noOverload`: on the dev server only,
   `reportOverload()` then never lowers the tier, so a slow CI runner (software WebGL) cannot swap
   a 3D view for its 2D picture mid-test. The ladder is unit-tested (`src/perf/perf.test.ts`); the

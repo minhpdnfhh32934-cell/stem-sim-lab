@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import reactions from '../../data/reactions.json' with { type: 'json' };
 import { fulfillGemini } from './fakeAi';
-import { enterLab, enterStudio } from './nav';
+import { enterLab, enterStudio, expectStudioShown } from './nav';
 
 /**
  * Science Studio end to end (brief flows 1–12; acceptance criteria in
@@ -93,11 +93,6 @@ async function watch(page: Page, quality: 'low' | 'medium' = 'medium'): Promise<
 
 async function openStudio(page: Page, tab?: 'Hóa học' | 'Sinh học' | 'Vật lý' | 'Soạn bài') {
   await enterStudio(page);
-  // The studio screen is a lazy module, compiled by the dev server on first use (seen
-  // 2026-10-20: still "Đang tải mô phỏng…" after 5 s in the full parallel run).
-  await expect(page.getByRole('heading', { level: 1, name: 'Science Studio' })).toBeVisible({
-    timeout: 20_000,
-  });
   if (tab) await page.getByRole('tab', { name: tab }).click();
 }
 
@@ -183,9 +178,7 @@ test('the launch page has two entries; a lab topic opens its lesson; the session
   await expect(openChem).toBeVisible({ timeout: 20_000 });
   expect((await openChem.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(40);
   await openChem.click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Science Studio' })).toBeVisible({
-    timeout: 20_000,
-  });
+  await expectStudioShown(page);
   await expect(page.getByRole('tab', { name: 'Hóa học' })).toHaveAttribute('aria-selected', 'true');
   await expect(
     page.getByRole('heading', { level: 2, name: /^Nhận biết ion Cl⁻ bằng dung dịch AgNO₃/ }),

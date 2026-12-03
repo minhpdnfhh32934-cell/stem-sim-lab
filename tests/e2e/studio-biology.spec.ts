@@ -1,6 +1,6 @@
 declare const process: { env: Record<string, string | undefined> };
 import { expect, test, type Page } from '@playwright/test';
-import { enterLab, enterStudio } from './nav';
+import { enterLab, enterStudio, expectStudioShown } from './nav';
 
 /**
  * Biology Studio, lesson "Nguyên phân 3D" on the lab's own mitosis model: predict → experiment
@@ -103,6 +103,7 @@ test('Biology Studio: mitosis lesson end to end, session kept, lab settings give
     .getByRole('complementary', { name: 'Bảng thuộc tính' })
     .getByRole('button', { name: /^Học theo bài: Nguyên phân 3D/ })
     .click();
+  await expectStudioShown(page);
   await expect(page.getByRole('tab', { name: 'Sinh học' })).toHaveAttribute(
     'aria-selected',
     'true',
