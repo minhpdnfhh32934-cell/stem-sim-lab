@@ -42,13 +42,15 @@ on a whiteboard.
 
 physics, chemistry, biology, simulation, learning
 
-## What's new — 0.12.2
+## What's new — 0.12.3
 
-Version 0.12.2:
+Version 0.12.3:
 
-- AI Teacher knows the SimLab 3D game: ask about its rooms, experiments, controls, guided tasks, Mr. Quang or LAN play, and AI Teacher answers from a guide taken from the game itself.
-- AI Teacher knows SimLab itself: ask about its screens, shortcuts, settings or AI modes.
-- Three libraries of the core part are updated to fix newly published security issues.
+- Small windows: below 1100 px the stage takes the whole width, and the Topic library and the Properties panel open as drawers from two buttons in the top bar.
+- The Library tags each lesson 2D or 3D in all three subjects.
+- Newton's third law and Collisions have friction: objects slow down and stop, and the solution gives the distance and time until they stop (in Collisions, unless the two objects touch a second time). With a friction coefficient of 0 the lessons run as before.
+- Clearer 3D models in all three subjects: many pictures are framed more tightly, labels overlap less, lines are clearer; Electromagnetic induction in 3D explains the colours of the magnet's poles.
+- SimLab 3D has a "Back to SimLab" button in its main menu; AI Teacher has a new orb icon.
 
 ## System requirements (suggested)
 
