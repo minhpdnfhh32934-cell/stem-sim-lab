@@ -67,8 +67,11 @@ export default defineConfig({
       // The CI runner has 4 vCPUs: 4 software renderers at once left mitosis 3D without a
       // renderer for over 40 s (PR #32). With 2 the page still froze for 20 s or more while
       // the other worker drew (traces of 2026-10-23: a lesson switch, a 4 s toast missed by the
-      // test runner itself), so CI runs one at a time.
-      workers: process.env.CI ? 1 : 4,
+      // test runner itself), so CI runs one at a time. Locally 2 already keep the 16 threads at
+      // 90–98 %: with 4 (03/12/2026) the one dev server answered a file in seconds (one
+      // connection took 40 s), so the Studio and mitosis lazy modules missed their 20–30 s waits
+      // (studio-biology 1 of 8 passed, in 4.1 min); with 2, 8 of 8 passed in 2.1 min.
+      workers: process.env.CI ? 1 : 2,
       // Every lesson here opens a lazy module whose 3D view draws in software. On the CI runner
       // (few CPU cores) a first open can take longer than the 5 s default, so waits here are
       // 15 s; what is checked does not change.
