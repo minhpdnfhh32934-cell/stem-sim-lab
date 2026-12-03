@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { atom3d } from './atom3d';
-import { buildAtomScene } from './scene3d';
+import { buildAtomScene, outline } from './scene3d';
 import { N_MAX, Z_MAX } from './composition';
 
 const len = (p: readonly number[]) => Math.hypot(...p);
@@ -29,6 +29,16 @@ describe('atom composition 3D', () => {
       expect(len(p)).toBeGreaterThan(a.R + 1);
       expect(len(p)).toBeLessThanOrEqual(a.reach + 1e-9);
     }
+  });
+
+  it('frames the nucleus and the electrons drawn, not the empty shell around them', () => {
+    const a = atom3d(1, 0, 1);
+    const pts = outline(a);
+    const far = Math.max(...pts.map(len));
+    expect(far).toBeLessThan(a.reach + 0.5);
+    for (const e of a.electrons) expect(far).toBeGreaterThanOrEqual(len(e));
+    // No electron: only the nucleus is framed.
+    expect(Math.max(...outline(atom3d(1, 0, 0)).map(len))).toBeCloseTo(atom3d(1, 0, 0).R + 0.5);
   });
 
   it('is seeded: the same atom gives the same picture', () => {
