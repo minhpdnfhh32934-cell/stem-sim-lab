@@ -2,15 +2,17 @@
  * Keeps a 3D view's scene labels (CSS2D name tags and ruler ticks) from covering each other.
  * After each label render the boxes are measured; a label that overlaps one already placed moves
  * up or down by the least amount that frees it, and a muted tag that overlaps another muted tag
- * (the marks of a ruler) is hidden: marks are evenly spaced, so the next one still reads.
+ * (the marks of a ruler) is hidden: marks are evenly spaced, so the next one still reads. A number
+ * the app computed (`three-tag--value`: H, L, h₀) is placed with the names and never hidden; a
+ * mark that lands on it yields.
  */
 import type { Rect } from './labels';
 
 export interface LabelBox {
   rect: Rect;
-  /** Placed first: 0 (titles), 1 (names), 2 (ticks). */
+  /** Placed first: 0 (titles), 1 (names and computed values), 2 (ticks). */
   rank: number;
-  /** A muted tag (ruler mark or side note): hidden when it covers another one. */
+  /** A muted tag: a tick (rank 2) is hidden when it covers another muted tag; a value never is. */
   tick: boolean;
 }
 
@@ -36,7 +38,7 @@ export function declutter(boxes: readonly LabelBox[], maxShift = 3): LabelFix[] 
   const placed: { r: Rect; tick: boolean }[] = [];
   const out: LabelFix[] = boxes.map(() => ({ dy: 0, hidden: false }));
   for (const {
-    b: { rect, tick },
+    b: { rect, rank, tick },
     i,
   } of order) {
     const free = (dy: number) => !placed.some((p) => hits(shifted(rect, dy), p.r));
@@ -44,7 +46,7 @@ export function declutter(boxes: readonly LabelBox[], maxShift = 3): LabelFix[] 
       placed.push({ r: rect, tick });
       continue;
     }
-    if (tick && placed.some((p) => p.tick && hits(rect, p.r))) {
+    if (tick && rank > 1 && placed.some((p) => p.tick && hits(rect, p.r))) {
       out[i] = { dy: 0, hidden: true };
       continue;
     }
@@ -80,9 +82,10 @@ export function declutterLayer(layer: HTMLElement): void {
     const r = el.getBoundingClientRect();
     const dy = fixes.get(el)?.dy ?? 0;
     const tick = el.classList.contains('three-tag--tick');
+    const value = el.classList.contains('three-tag--value');
     return {
       rect: { left: r.left, right: r.right, top: r.top - dy, bottom: r.bottom - dy },
-      rank: tick ? 2 : el.classList.contains('three-label--title') ? 0 : 1,
+      rank: tick && !value ? 2 : el.classList.contains('three-label--title') ? 0 : 1,
       tick,
     };
   });

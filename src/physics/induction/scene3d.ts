@@ -65,7 +65,8 @@ export function buildInductionScene(
   kit.label(texts.B, [model.fieldSign * (HALF + 0.25), HALF * 0.8, HALF * 0.8], 'strong');
 
   // The poles: B⃗ leaves the north pole and enters the south pole. Painted the school way (north
-  // red, south blue), muted like every structure; the N and S labels stay.
+  // red, south blue), muted like every structure; the N and S labels stay. The same hues mean +
+  // and − charge elsewhere, so the view's caption states this convention (DATA_REVIEW PHY3D-29).
   const tok = (n: string) => kit.color(n);
   const northPole = kit.solid(muted(tok, '--chart-4'), { roughness: 0.6 });
   const southPole = kit.solid(muted(tok, '--chart-1'), { roughness: 0.6 });

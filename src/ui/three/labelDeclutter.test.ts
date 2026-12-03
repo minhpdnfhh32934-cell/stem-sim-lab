@@ -10,6 +10,8 @@ const box = (left: number, top: number, w = 60, h = 20): Rect => ({
 });
 const tag = (r: Rect, rank = 1): LabelBox => ({ rect: r, rank, tick: false });
 const tick = (r: Rect): LabelBox => ({ rect: r, rank: 2, tick: true });
+/** A muted tag with a number the app computed (H, L, h₀ of the throw lessons). */
+const value = (r: Rect): LabelBox => ({ rect: r, rank: 1, tick: true });
 
 const hits = (a: Rect, b: Rect) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -53,6 +55,16 @@ describe('declutter', () => {
     expect(fix[1]).toEqual({ dy: 17, hidden: false });
   });
 
+  it('never hides a computed value: the ruler mark under it yields, wherever it comes', () => {
+    // The ground's marks come first in the layer (the scene draws them first).
+    const fix = declutter([tick(box(0, 0, 20)), tick(box(40, 0, 20)), value(box(10, 0, 60))]);
+    expect(fix.map((f) => f.hidden)).toEqual([true, true, false]);
+    expect(fix[2]).toEqual({ dy: 0, hidden: false });
+    // Two values on each other: both stay (one moves off the other).
+    const two = declutter([value(box(0, 0)), value(box(10, 5))]);
+    expect(two.map((f) => f.hidden)).toEqual([false, false]);
+  });
+
   it('keeps a label in place when no free spot is close enough', () => {
     const wall = Array.from({ length: 9 }, (_, i) => tag(box(0, i * 20)));
     const fix = declutter([...wall, tag(box(0, 80))]);
@@ -81,5 +93,20 @@ describe('declutterLayer', () => {
     bTop = 200;
     declutterLayer(layer);
     expect(b.style.translate).toBe('');
+  });
+
+  it('a computed value (three-tag--value) stays visible over a ruler mark', () => {
+    const layer = document.createElement('div');
+    const mark = document.createElement('div');
+    const L = document.createElement('div');
+    mark.className = 'three-tag three-tag--tick';
+    L.className = 'three-tag three-tag--tick three-tag--value';
+    layer.append(mark, L);
+    const rect = (left: number) => ({ ...box(left, 0), x: left, y: 0, width: 60, height: 20 });
+    mark.getBoundingClientRect = () => rect(0) as DOMRect;
+    L.getBoundingClientRect = () => rect(10) as DOMRect;
+    declutterLayer(layer);
+    expect(L.style.visibility).toBe('');
+    expect(mark.style.visibility).toBe('hidden');
   });
 });

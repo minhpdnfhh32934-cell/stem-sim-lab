@@ -1,9 +1,13 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { atom3d } from '@/chemistry/nuclide/atom3d';
+import { buildAtomScene, outline } from '@/chemistry/nuclide/scene3d';
 import { usePerfStore } from '@/perf/perfStore';
+import { biomolecule } from '../biomolecules/data';
+import { buildMoleculeScene, moleculeOutline } from '../biomolecules/scene';
 import { LogisticStage } from '../ecology/EcologyViews';
-import { Bio3DCanvas } from './Bio3DCanvas';
+import { Bio3DCanvas, type Bio3DDebug } from './Bio3DCanvas';
 import type { Bio3DScene, SceneKit } from './kit';
 import { BIO3D_LESSONS, set3d, useBio3DHealth, useBio3DPrefs } from './prefs';
 import type { RendererFactory, RendererLike } from './renderer';
@@ -171,6 +175,122 @@ describe('biology 3D canvas', () => {
       r.made[0]?.domElement.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
     });
     expect(useBio3DHealth.getState().failed).toBe(true);
+  });
+});
+
+describe('framing a rebuilt subject', () => {
+  type Vec = [number, number, number];
+  /** The stage of a 1366 × 768 window: a wide canvas, as in the lessons. */
+  const W = 900;
+  const H = 520;
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(W);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(H);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: W,
+      bottom: H,
+      width: W,
+      height: H,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  type Lesson = 'atomComposition' | 'biomolecules';
+  const hook = (lesson: Lesson) => window.__simlab3d?.[lesson] as Bio3DDebug | undefined;
+  /** Every point inside the canvas (1 px of tolerance). */
+  const inView = (lesson: Lesson, pts: readonly Vec[]) =>
+    pts.every((p) => {
+      const q = hook(lesson)?.project(p);
+      return !!q && q[0] > -1 && q[0] < W + 1 && q[1] > -1 && q[1] < H + 1;
+    });
+  const settle = () => act(() => new Promise((res) => setTimeout(res, 5)));
+
+  /**
+   * Shows `first`, then rebuilds with `then` (a new buildKey, as a slider or an opened file does):
+   * whether `then`'s outline is all in view, and where a fixed point was drawn before and after.
+   */
+  async function rebuild(
+    lesson: Lesson,
+    first: (kit: SceneKit) => Bio3DScene,
+    then: (kit: SceneKit) => Bio3DScene,
+    outlineThen: readonly Vec[],
+  ) {
+    const r = fakeRenderer();
+    const view = render(
+      <Bio3DCanvas
+        lesson={lesson}
+        build={first}
+        buildKey="a"
+        label="x"
+        createRenderer={r.factory}
+      />,
+    );
+    await settle();
+    const before = hook(lesson)?.project([0.3, 0.2, 0.1]);
+    view.rerender(
+      <Bio3DCanvas
+        lesson={lesson}
+        build={then}
+        buildKey="b"
+        label="x"
+        createRenderer={r.factory}
+      />,
+    );
+    await settle();
+    const after = hook(lesson)?.project([0.3, 0.2, 0.1]);
+    const seen = inView(lesson, outlineThen);
+    view.unmount();
+    return { before, after, seen };
+  }
+
+  const atomOf = (z: number, n: number, e: number) => ({
+    build: (kit: SceneKit) => buildAtomScene(kit, { atom: atom3d(z, n, e) }),
+    outline: outline(atom3d(z, n, e)),
+  });
+
+  it.each([
+    [1, 0, 1, 2],
+    [6, 6, 6, 9],
+  ])('Z = %i, N = %i: %i → %i electrons frames the atom again', async (z, n, from, to) => {
+    // The atom's radius does not change with its electrons: only the outline says one is out.
+    const a = atomOf(z, n, from);
+    const b = atomOf(z, n, to);
+    const { before, after, seen } = await rebuild('atomComposition', a.build, b.build, b.outline);
+    expect(seen).toBe(true);
+    expect(after).not.toEqual(before);
+  });
+
+  it('fewer electrons, all still in view: the camera stays where it was', async () => {
+    const a = atomOf(6, 6, 9);
+    const b = atomOf(6, 6, 6);
+    const { before, after, seen } = await rebuild('atomComposition', a.build, b.build, b.outline);
+    expect(seen).toBe(true);
+    expect(before).toBeDefined();
+    expect(after).toEqual(before);
+  });
+
+  it('alanine → glycerol (radii 2,8 % apart) frames the new molecule', async () => {
+    const mol = (id: string) => {
+      const m = biomolecule(id);
+      if (!m) throw new Error(id);
+      return m;
+    };
+    const show = (id: string) => (kit: SceneKit) =>
+      buildMoleculeScene(kit, { molecule: mol(id), names: null });
+    const { seen } = await rebuild(
+      'biomolecules',
+      show('alanine'),
+      show('glycerol'),
+      moleculeOutline(mol('glycerol')),
+    );
+    expect(seen).toBe(true);
   });
 });
 
