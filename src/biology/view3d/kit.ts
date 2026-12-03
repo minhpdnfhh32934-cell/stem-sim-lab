@@ -99,6 +99,8 @@ const LABEL_CLASS = {
   plain: 'three-label',
   strong: 'three-label three-label--title',
   muted: 'three-tag three-tag--tick',
+  // A number the app computed, drawn like a muted tag: the label declutter never hides it.
+  value: 'three-tag three-tag--tick three-tag--value',
 } as const;
 
 export class SceneKit {
@@ -288,7 +290,7 @@ export class SceneKit {
    * A text label drawn by the page (sharp at any zoom) at a point of the scene. The text comes
    * from the lesson (its model's names and values), never invented here.
    */
-  label(text: string, at: Vec3, variant: 'plain' | 'strong' | 'muted' = 'plain'): CSS2DObject {
+  label(text: string, at: Vec3, variant: keyof typeof LABEL_CLASS = 'plain'): CSS2DObject {
     const el = document.createElement('div');
     // The shared 3D tag look (ui.css): a glass pill, a heading pill, or a muted tick.
     el.className = LABEL_CLASS[variant];

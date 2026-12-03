@@ -58,7 +58,7 @@ export function buildThrowScene(
     const tower = kit.mesh(box, kit.solid(kit.color('--text-muted'), { roughness: 0.8 }));
     tower.scale.set(w, inp.h0, 2 * w);
     tower.position.set(-w / 2, inp.h0 / 2, 0);
-    if (o.texts.h0) kit.label(o.texts.h0, [-w - 0.14 * s, inp.h0 / 2, 0], 'muted');
+    if (o.texts.h0) kit.label(o.texts.h0, [-w - 0.14 * s, inp.h0 / 2, 0], 'value');
   }
 
   // The predicted path, H and L.
@@ -84,14 +84,14 @@ export function buildThrowScene(
         markColor,
         'throw-apex',
       );
-      kit.label(o.texts.H, [ax, r.maxHeight + 0.06 * s, 0], 'muted');
+      kit.label(o.texts.H, [ax, r.maxHeight + 0.06 * s, 0], 'value');
     }
     // A vertical throw has no range (cos 90° is not exactly 0 in floating point).
     if (Math.abs(r.vx0) > 1e-9 * Math.max(1, inp.v0) && o.texts.L) {
       const mark = kit.mesh(kit.cylinder(), kit.solid(markColor));
       mark.scale.set(0.03 * s, 0.002 * s, 0.03 * s);
       mark.position.set(r.range, 0.001 * s, 0);
-      kit.label(o.texts.L, [r.range, 0.05 * s, 0.08 * s], 'muted');
+      kit.label(o.texts.L, [r.range, 0.05 * s, 0.08 * s], 'value');
     }
   }
 

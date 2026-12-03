@@ -40,7 +40,17 @@ const throwState = (page: Page, lesson: string) =>
     return h?.state() ?? null;
   }, lesson);
 
-async function throwIn3d(page: Page, topic: string, lesson: string, range: number) {
+/**
+ * Opens a throw lesson in 3D, runs it to the landing and checks that the numbers the app
+ * computed (`values`: H, L, h₀) are on screen, never hidden by the ground's metre marks.
+ */
+async function throwIn3d(
+  page: Page,
+  topic: string,
+  lesson: string,
+  range: number,
+  values: readonly RegExp[],
+) {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await openTopic(page, 'Vật lý', topic);
@@ -60,12 +70,18 @@ async function throwIn3d(page: Page, topic: string, lesson: string, range: numbe
   // The engine lands the ball exactly at y = 0, at the closed form's range (g = 9,8 m/s²).
   expect(s?.y).toBeCloseTo(0, 6);
   expect(s?.x ?? NaN).toBeCloseTo(range, 2);
+  // Every frame of the run decluttered the labels: the computed ones are still visible.
+  for (const text of values)
+    await expect(view.locator('.bio3d__labels > div', { hasText: text })).toBeVisible();
   return { view, errors };
 }
 
 test('Ném xiên in 3D: the ball lands at L = v₀²/g', async ({ page }, testInfo) => {
   test.setTimeout(120_000);
-  const { view, errors } = await throwIn3d(page, 'Ném xiên', 'obliqueProjectile', 225 / 9.8);
+  const { view, errors } = await throwIn3d(page, 'Ném xiên', 'obliqueProjectile', 225 / 9.8, [
+    /^H = /,
+    /^L = /,
+  ]);
   await expect(view.getByText('quỹ đạo tính trước bằng công thức', { exact: false })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('oblique-3d.png') });
   await view.getByRole('radio', { name: '2D' }).click();
@@ -82,6 +98,7 @@ test('Ném ngang in 3D: from h₀ = 45 m the ball lands at v₀·√(2h₀/g)', 
     'Ném ngang',
     'horizontalProjectile',
     10 * Math.sqrt((2 * 45) / 9.8),
+    [/^L = /, /^h₀ = /],
   );
   await page.screenshot({ path: testInfo.outputPath('horizontal-3d.png') });
   expect(errors).toEqual([]);
@@ -91,8 +108,8 @@ test('Rơi tự do in 3D: dropped from h₀ = 45 m it lands right below, with no
   page,
 }) => {
   test.setTimeout(120_000);
-  const { view, errors } = await throwIn3d(page, 'Rơi tự do', 'freeFall', 0);
-  await expect(view.locator('.three-label', { hasText: 'L =' })).toHaveCount(0);
+  const { view, errors } = await throwIn3d(page, 'Rơi tự do', 'freeFall', 0, [/^h₀ = /]);
+  await expect(view.locator('.bio3d__labels > div', { hasText: /^L = / })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
