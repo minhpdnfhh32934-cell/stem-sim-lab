@@ -96,7 +96,7 @@ export function buildThrowScene(
   }
 
   // The ball, its shadow and its vectors.
-  const radius = 0.02 * s;
+  const radius = 0.03 * s;
   const ball = kit.mesh(kit.sphere(), kit.solid(kit.color('--chart-2'), { roughness: 0.4 }));
   ball.name = 'throw-ball';
   ball.scale.setScalar(radius);
@@ -131,7 +131,7 @@ export function buildThrowScene(
     vTag.position.set(now.x + now.vx * k, now.y + now.vy * k + 0.03 * s, 0);
     vTag.visible = v.group.visible;
     // Beside the ball, as in 2D: g points down like v_y, and on it the two would merge.
-    const gx = now.x - 0.035 * s;
+    const gx = now.x - 0.05 * s;
     a.set(gx, now.y, 0, ax * T.ka, ay * T.ka, 0);
     aTag.position.set(gx + ax * T.ka - 0.02 * s, now.y + ay * T.ka, 0);
     aTag.visible = a.group.visible;

@@ -8,25 +8,12 @@
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import { addLine, addMovingArrow, type Vec3 } from '../view3d/arrow';
+import { addMovingLine } from '../view3d/movingLine';
 import { PE, type PendulumInput } from './engine';
 import { bobAt, pendulum3d } from './pendulum3d';
 
 export interface PendulumScene extends Bio3DScene {
   state(): { th: number; bob: Vec3; small: Vec3 | null };
-}
-
-function dynamicLine(kit: SceneKit, color: string, opacity = 1) {
-  const line = new THREE.Line(
-    kit.geometry(
-      new THREE.BufferGeometry().setAttribute(
-        'position',
-        new THREE.BufferAttribute(new Float32Array(6), 3),
-      ),
-    ),
-    kit.own(new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity })),
-  );
-  kit.scene.add(line);
-  return line.geometry.getAttribute('position') as THREE.BufferAttribute;
 }
 
 export function buildPendulumScene(
@@ -63,7 +50,9 @@ export function buildPendulumScene(
 
   // The small-angle model's bob (when shown), the string and the bob.
   const r = 0.06 * L;
-  const smallLine = o.showSmall ? dynamicLine(kit, kit.color('--chart-1'), 0.5) : null;
+  const smallLine = o.showSmall
+    ? addMovingLine(kit, 2, kit.color('--chart-1'), { opacity: 0.5 })
+    : null;
   const ghost = o.showSmall
     ? kit.mesh(kit.sphere(), kit.glass(kit.color('--chart-1'), { opacity: 0.35 }))
     : null;
@@ -72,7 +61,7 @@ export function buildPendulumScene(
     ghost.scale.setScalar(r);
   }
   const smallTag = o.showSmall ? kit.label(o.texts.small, [0, 0, 0], 'muted') : null;
-  const string = dynamicLine(kit, kit.color('--text'));
+  const string = addMovingLine(kit, 2, kit.color('--text'));
   const bob = kit.mesh(kit.sphere(), kit.solid(kit.color('--chart-2'), { roughness: 0.4 }));
   bob.name = 'pendulum-bob';
   bob.scale.setScalar(r);
@@ -106,13 +95,13 @@ export function buildPendulumScene(
     now.th = th;
     now.bob = [x, y, 0];
     bob.position.set(x, y, 0);
-    string.setXYZ(1, x, y, 0);
-    string.needsUpdate = true;
+    string.set(1, x, y, 0);
+    string.commit();
     if (ghost && smallLine && smallTag) {
       const [sx, sy] = bobAt(q, s?.[PE.thS] ?? q.theta0);
       ghost.position.set(sx, sy, 0);
-      smallLine.setXYZ(1, sx, sy, 0);
-      smallLine.needsUpdate = true;
+      smallLine.set(1, sx, sy, 0);
+      smallLine.commit();
       smallTag.position.set(sx + 0.12 * L, sy - 0.08 * L, 0);
       now.small = [sx, sy, 0];
     }

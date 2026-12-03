@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import { addLine, type Vec3 } from '../view3d/arrow';
+import { addMovingLine } from '../view3d/movingLine';
 import { slices, sliceAt, toWorld } from './kepler3d';
 import { KE } from './engine';
 import { A, arc, perihelion, semiMinor, type Orbit } from './model';
@@ -57,17 +58,7 @@ export function buildKeplerScene(
   const planet = kit.mesh(kit.sphere(), kit.solid(kit.color('--chart-2'), { roughness: 0.4 }));
   planet.name = 'kepler-planet';
   planet.scale.setScalar(0.04 * A);
-  const join = new THREE.Line(
-    kit.geometry(
-      new THREE.BufferGeometry().setAttribute(
-        'position',
-        new THREE.BufferAttribute(new Float32Array(6), 3),
-      ),
-    ),
-    kit.own(new THREE.LineBasicMaterial({ color: kit.color('--text') })),
-  );
-  kit.scene.add(join);
-  const joinPos = join.geometry.getAttribute('position') as THREE.BufferAttribute;
+  const join = addMovingLine(kit, 2, kit.color('--text'));
 
   const now = { slice: -1, at: toWorld(perihelion(orb), 0) };
   let lastT = 0;
@@ -76,8 +67,8 @@ export function buildKeplerScene(
     const s = o.read();
     now.at = toWorld(s?.[KE.x] ?? perihelion(orb), s?.[KE.y] ?? 0);
     planet.position.set(...now.at);
-    joinPos.setXYZ(1, ...now.at);
-    joinPos.needsUpdate = true;
+    join.set(1, ...now.at);
+    join.commit();
     const k = sliceAt(orb, t);
     if (k !== now.slice) {
       fans.forEach((f, i) => {

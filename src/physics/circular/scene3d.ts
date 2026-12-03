@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import { addLine, addMovingArrow, type Vec3 } from '../view3d/arrow';
+import { addMovingLine } from '../view3d/movingLine';
 import { circle3d, toWorld } from './circular3d';
 import { CE } from './engine';
 import type { Circular } from './model';
@@ -52,18 +53,7 @@ export function buildCircularScene(
   centre.scale.setScalar(0.025 * r);
 
   // The string, the body and its arrows.
-  const string = new THREE.Line(
-    kit.geometry(
-      new THREE.BufferGeometry().setAttribute(
-        'position',
-        new THREE.BufferAttribute(new Float32Array(6), 3),
-      ),
-    ),
-    kit.own(new THREE.LineBasicMaterial({ color: faint })),
-  );
-  string.name = 'circle-string';
-  kit.scene.add(string);
-  const strPos = string.geometry.getAttribute('position') as THREE.BufferAttribute;
+  const string = addMovingLine(kit, 2, faint, { name: 'circle-string' });
   const body = kit.mesh(kit.sphere(), kit.solid(kit.color('--chart-2'), { roughness: 0.4 }));
   body.name = 'circle-body';
   body.scale.setScalar(0.09 * r);
@@ -94,8 +84,8 @@ export function buildCircularScene(
     now.a[0] = ax;
     now.a[2] = az;
     body.position.set(x, y, z);
-    strPos.setXYZ(1, x, y, z);
-    strPos.needsUpdate = true;
+    string.set(1, x, y, z);
+    string.commit();
     vArrow.set(x, y, z, vx * kv, 0, vz * kv);
     // Labels just beyond the arrow tips, v a little above the plane and a_ht a little below, so
     // that neither covers the body when it is on the far side.
