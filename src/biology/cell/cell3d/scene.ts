@@ -29,7 +29,10 @@ export const CONTAINERS: ReadonlySet<PartId> = new Set([
   'outerMembrane',
 ]);
 
-/** One colour role per part (no two parts of one cell alike); structures are muted. */
+/**
+ * One colour role per part: the 2D picture's token. Organelles keep it at full strength (telling
+ * them apart is the lesson); walls, membranes and the cytoplasm are muted shells.
+ */
 const TOKEN: Record<PartId, string> = {
   outerMembrane: '--chart-5',
   bacterialWall: '--chart-2',
@@ -59,6 +62,12 @@ function colorOf(kit: SceneKit, part: PartId): string {
   if (part === 'membrane') return structureColor(tok, 'membrane');
   if (part === 'nucleus') return structureColor(tok, 'nucleus');
   return muted(tok, TOKEN[part]);
+}
+
+/** The colour of an organelle or an outside part (the 2D picture's); shells stay muted. */
+export function pieceColor(kit: SceneKit, part: PartId): string {
+  if (CONTAINERS.has(part) || part === 'membrane' || part === 'nucleus') return colorOf(kit, part);
+  return kit.color(TOKEN[part]);
 }
 
 /** The body's outline grown by g, as a geometry with its placement. */
@@ -151,7 +160,7 @@ export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
   const p = new THREE.Vector3();
   const s = new THREE.Vector3();
   for (const piece of l.pieces) {
-    const mat = kit.solid(colorOf(kit, piece.part), {
+    const mat = kit.solid(pieceColor(kit, piece.part), {
       sheen: 0.3,
       ...(piece.part === 'vacuole' ? { fades: true } : {}),
     });
