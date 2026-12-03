@@ -144,7 +144,6 @@
   /* AI teacher (PROMPT_PHAN_2 B4): warm = speaking, cool = listening; whiteboard. */
   --teacher-warm: #e0793a;
   --teacher-cool: #2f8fd8;
-  --teacher-ring-bg: #ffffff;
   --board-bg: #fdfdfb;
   --board-ink: #1d2a44;
   --board-mark: #c93a3a;
@@ -279,7 +278,6 @@
 
   --teacher-warm: #f0a060;
   --teacher-cool: #6cb6f0;
-  --teacher-ring-bg: #1b2330;
   --board-bg: #1f2a24;
   --board-ink: #eef2ea;
   --board-mark: #ff8a7a;

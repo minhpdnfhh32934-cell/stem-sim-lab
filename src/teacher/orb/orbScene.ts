@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { meanSpacing, orbPairs } from './neighbors';
-import { ORB_BUDGET, orbPoints } from './points';
+import { ORB_BUDGET, ORB_VIEW, orbPoints } from './points';
 import type { OrbParams } from './states';
 
 export interface OrbColors {
@@ -82,11 +82,11 @@ export function buildOrbScene(
   const group = new THREE.Group();
   group.add(new THREE.LineSegments(lineGeometry, lineMaterial));
   group.add(new THREE.Points(pointGeometry, pointMaterial));
-  group.rotation.x = 0.35;
+  group.rotation.x = ORB_VIEW.tiltX;
   const scene = new THREE.Scene();
   scene.add(group);
-  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 20);
-  camera.position.set(0, 0, 4.2);
+  const camera = new THREE.PerspectiveCamera(ORB_VIEW.fovDeg, 1, 0.1, 20);
+  camera.position.set(0, 0, ORB_VIEW.cameraZ);
   camera.lookAt(0, 0, 0);
 
   const accent = new THREE.Color();

@@ -20,6 +20,12 @@ export interface OrbBudget {
   pairs: number;
 }
 
+/**
+ * How the orb is seen: its tilt about x (radians), the camera's distance and vertical field of
+ * view (degrees). Shared by the 3D scene and the small SVG mark (`orbMarkShape.ts`).
+ */
+export const ORB_VIEW = { tiltX: 0.35, cameraZ: 4.2, fovDeg: 35 } as const;
+
 /** Share of the points placed inside the sphere; the rest lie on (about) its surface. */
 export const INNER_SHARE = 0.12;
 /** How far a surface point may leave the unit sphere (± share of the radius). */

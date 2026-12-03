@@ -1,7 +1,7 @@
 import { Maximize2, Trash2, Volume2, VolumeX, X } from 'lucide-react';
 import { useLocalAiStore } from '@/ai/local/localAiStore';
 import { useT } from '@/app/i18n';
-import { TeacherFace } from '@/teacher/face/TeacherFace';
+import { OrbMark } from '@/teacher/orb/OrbMark';
 import {
   speechSupported,
   stopSpeaking,
@@ -15,7 +15,6 @@ import { useChatStore, type ChatEngine } from './chatStore';
 /** The chat's title bar: who answers, the voice, "Xóa cuộc trò chuyện", expand and close. */
 export function ChatHeader({
   teacherPage,
-  busy,
   engine,
   compact,
   onClear,
@@ -23,7 +22,6 @@ export function ChatHeader({
   onClose,
 }: {
   teacherPage: boolean;
-  busy: boolean;
   engine: ChatEngine;
   compact: boolean;
   onClear: () => void;
@@ -36,18 +34,14 @@ export function ChatHeader({
   const builtinChosen = useLocalAiStore((s) => s.selected?.builtin === true);
   const voiceEnabled = useVoiceStore((s) => s.enabled);
   const setVoiceEnabled = useVoiceStore((s) => s.setEnabled);
-  const voiceSpeaking = useVoiceStore((s) => s.speaking);
   return (
     <header className="chat-panel__header">
       <div className="chat-panel__identity">
-        {/* The big teacher face on the teacher page already identifies the
-            teacher, so the small header face only shows in bubble mode. */}
+        {/* The orb on the teacher page already identifies the teacher, so the small
+            header mark only shows in bubble mode. */}
         {!teacherPage && (
           <span className="chat-panel__avatar">
-            <TeacherFace
-              mood={busy ? 'thinking' : voiceSpeaking ? 'speaking' : 'idle'}
-              trackCursor
-            />
+            <OrbMark />
           </span>
         )}
         {teacherPage ? (

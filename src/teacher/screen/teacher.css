@@ -95,6 +95,13 @@
   height: 100%;
 }
 
+.teacher-ring__orb {
+  position: relative;
+  width: 64%;
+  height: 64%;
+  color: var(--stage-accent);
+}
+
 .teacher-ring__waves {
   position: absolute;
   inset: 0;

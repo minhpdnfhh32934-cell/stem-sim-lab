@@ -864,12 +864,17 @@ The engine stays MMS-TTS (`Xenova/mms-tts-vie`, VITS). Text editing is separate 
    per recording, and `blind/`); `by-mode/`, `key/ab-key.json` and `results.json` name the modes
    and stay outside it.
 
-## Teacher face
+## The mini-orb mark
 
-The teacher appears as an original vector face on the bubble button and in the bubble's chat
-header. On the tutor page the orb below replaced it (#234, user answer 12/11/2026); the face stays
-there only as the orb's fallback. The eyes follow the mouse while the chat is open (off with
-`prefers-reduced-motion`).
+The small AI Teacher icon is the orb itself, at rest (user request 02/12/2026; the cartoon face
+it replaced, `src/teacher/face/`, was removed). `OrbMark` (`src/teacher/orb/OrbMark.tsx`) is drawn
+on the lab's round AI Teacher button, in the bubble's chat header and inside the SVG rings of the
+page's fallback (below). `orbMarkShape.ts` computes it once at load: `orbPoints(24, 1)` and
+`orbPairs` with the 3D orb's neighbour rule, tilted and projected with the scene's own camera
+(`ORB_VIEW` in `points.ts`, turn 0 = the reduced-motion pose), fitted into a 0–100 viewBox;
+nearer dots are bigger. One path for the lines, one circle per point, all in `currentColor` (the
+button's ink on the accent, the avatar's accent). No moods, no animation, no three.js (the button
+loads with the app shell).
 
 ## AI Teacher's page (#234, 0.8.1; the app's look since 18/11/2026)
 
@@ -894,7 +899,7 @@ token of their own (the fallback rings keep the B4 `--teacher-warm` / `--teacher
   second), `orbScene.ts` + `OrbView.tsx` (Points and LineSegments sharing one buffer, in the app's
   `--stage-accent`; additive light in the dark theme, ink in the light one;
   nothing allocated per frame; the loop runs outside React; everything disposed on leave). Fallbacks:
-  the Low tier, no WebGL 2 or a lost context draw the SVG rings and the face; reduced motion draws
+  the Low tier, no WebGL 2 or a lost context draw the SVG rings around the mini orb; reduced motion draws
   the orb once and keeps it still.
 - **State** (`useOrbState(typing)`): booting → idle; `listening` while the question box has the
   focus and some text (`ChatPanel` reports it through `onComposingChange`); `thinking` =
