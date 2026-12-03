@@ -1,0 +1,94 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import {
+  NO_INSETS,
+  clampInsets,
+  fitPoints,
+  fitPointsDistance,
+  viewWindow,
+  type Insets,
+} from './frame';
+
+const FOV = 38;
+const W = 1000;
+const H = 600;
+
+type V3 = [number, number, number];
+
+/** Canvas pixels of `points` seen by a camera at `target + dir·distance` in the safe area. */
+function pixels(points: readonly V3[], target: V3, dir: V3, distance: number, insets: Insets) {
+  const win = viewWindow(W, H, insets);
+  const cam = new THREE.PerspectiveCamera(FOV, win.fullWidth / win.fullHeight, 0.01, 1e4);
+  cam.setViewOffset(win.fullWidth, win.fullHeight, win.x, win.y, win.width, win.height);
+  const d = new THREE.Vector3(...dir).normalize();
+  cam.position.set(...target).addScaledVector(d, distance);
+  cam.lookAt(...target);
+  cam.updateMatrixWorld(true);
+  cam.updateProjectionMatrix();
+  return points.map((p) => {
+    const v = new THREE.Vector3(...p).project(cam);
+    return { x: ((v.x + 1) / 2) * W, y: ((1 - v.y) / 2) * H };
+  });
+}
+
+/** A tall tower on a small ground, off to one side of its `center` (the free-fall picture). */
+const TOWER: V3[] = [
+  [0, 0, 0],
+  [0, 45, 0],
+  [-5, 0, -2],
+  [5, 0, -2],
+  [-5, 0, 2],
+  [5, 0, 2],
+  [12, -3, 0],
+];
+const CENTER: V3 = [0, 10, 0];
+
+const INSETS: Insets[] = [
+  NO_INSETS,
+  { top: 80, right: 0, bottom: 120, left: 0 },
+  { top: 60, right: 300, bottom: 100, left: 20 },
+];
+const DIRS: V3[] = [
+  [0.45, 0.5, 1],
+  [0, 0, 1],
+  [-1, 0.3, 0.2],
+];
+
+describe('fitPoints', () => {
+  it('puts every point inside the safe area and touches two opposite edges', () => {
+    for (const insets of INSETS)
+      for (const dir of DIRS) {
+        const i = clampInsets(W, H, insets);
+        const { target, distance } = fitPoints(TOWER, CENTER, dir, FOV, W, H, insets, 1);
+        const px = pixels(TOWER, target, dir, distance, insets);
+        const xs = px.map((p) => p.x);
+        const ys = px.map((p) => p.y);
+        const tol = 0.5;
+        expect(Math.min(...xs)).toBeGreaterThanOrEqual(i.left - tol);
+        expect(Math.max(...xs)).toBeLessThanOrEqual(W - i.right + tol);
+        expect(Math.min(...ys)).toBeGreaterThanOrEqual(i.top - tol);
+        expect(Math.max(...ys)).toBeLessThanOrEqual(H - i.bottom + tol);
+        const fillsWidth =
+          Math.abs(Math.min(...xs) - i.left) < 1 && Math.abs(Math.max(...xs) - (W - i.right)) < 1;
+        const fillsHeight =
+          Math.abs(Math.min(...ys) - i.top) < 1 && Math.abs(Math.max(...ys) - (H - i.bottom)) < 1;
+        expect(fillsWidth || fillsHeight).toBe(true);
+      }
+  });
+
+  it('draws a lopsided subject larger than a fit about its centre', () => {
+    for (const dir of DIRS) {
+      const sym = fitPointsDistance(TOWER, CENTER, dir, FOV, W, H, NO_INSETS, 1);
+      const { distance } = fitPoints(TOWER, CENTER, dir, FOV, W, H, NO_INSETS, 1);
+      expect(distance).toBeLessThanOrEqual(sym + 1e-9);
+    }
+  });
+
+  it('keeps the centre for a symmetric subject', () => {
+    const box: V3[] = [-1, 1].flatMap((x) =>
+      [-1, 1].flatMap((y) => [-1, 1].map((z): V3 => [x, y, z])),
+    );
+    const { target } = fitPoints(box, [0, 0, 0], [0, 0, 1], FOV, W, H, NO_INSETS);
+    for (const c of target) expect(Math.abs(c)).toBeLessThan(1e-9);
+  });
+});

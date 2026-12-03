@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import { declutter, declutterLayer, type LabelBox } from './labelDeclutter';
+import type { Rect } from './labels';
+
+const box = (left: number, top: number, w = 60, h = 20): Rect => ({
+  left,
+  top,
+  right: left + w,
+  bottom: top + h,
+});
+const tag = (r: Rect, rank = 1): LabelBox => ({ rect: r, rank, tick: false });
+const tick = (r: Rect): LabelBox => ({ rect: r, rank: 2, tick: true });
+
+const hits = (a: Rect, b: Rect) =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+describe('declutter', () => {
+  it('leaves labels that do not touch where they are', () => {
+    expect(declutter([tag(box(0, 0)), tag(box(100, 0)), tick(box(0, 50))])).toEqual([
+      { dy: 0, hidden: false },
+      { dy: 0, hidden: false },
+      { dy: 0, hidden: false },
+    ]);
+  });
+
+  it('moves an overlapping name by the least amount and never onto another label', () => {
+    const boxes = [tag(box(0, 100)), tag(box(20, 108)), tag(box(10, 112))];
+    const fix = declutter(boxes);
+    const placed = boxes.map((b, i) => ({
+      ...b.rect,
+      top: b.rect.top + fix[i]!.dy,
+      bottom: b.rect.bottom + fix[i]!.dy,
+    }));
+    for (let i = 0; i < placed.length; i++)
+      for (let k = i + 1; k < placed.length; k++) expect(hits(placed[i]!, placed[k]!)).toBe(false);
+    // The second label clears the first by moving down 14 px (below it), not up 30 px.
+    expect(fix[1]!.dy).toBe(14);
+  });
+
+  it('places titles before names, whatever their order', () => {
+    const fix = declutter([tag(box(0, 0)), tag(box(0, 5), 0)]);
+    expect(fix[1]).toEqual({ dy: 0, hidden: false });
+    expect(fix[0]!.dy).not.toBe(0);
+  });
+
+  it('hides a ruler mark that would cover another mark', () => {
+    const fix = declutter([tick(box(0, 0, 20)), tick(box(10, 0, 20)), tick(box(40, 0, 20))]);
+    expect(fix.map((f) => f.hidden)).toEqual([false, true, false]);
+  });
+
+  it('moves a muted side note off a name instead of hiding it', () => {
+    const fix = declutter([tag(box(0, 0)), tick(box(10, 5))]);
+    expect(fix[1]).toEqual({ dy: 17, hidden: false });
+  });
+
+  it('keeps a label in place when no free spot is close enough', () => {
+    const wall = Array.from({ length: 9 }, (_, i) => tag(box(0, i * 20)));
+    const fix = declutter([...wall, tag(box(0, 80))]);
+    expect(fix.at(-1)).toEqual({ dy: 0, hidden: false });
+  });
+});
+
+describe('declutterLayer', () => {
+  it('shifts the overlapping element and puts it back once there is room', () => {
+    const layer = document.createElement('div');
+    const a = document.createElement('div');
+    const b = document.createElement('div');
+    a.className = 'three-label';
+    b.className = 'three-label';
+    layer.append(a, b);
+    let bTop = 4;
+    const rect = (top: number) => ({ ...box(0, top), x: 0, y: top, width: 60, height: 20 });
+    a.getBoundingClientRect = () => rect(0) as DOMRect;
+    // The measured box includes the shift last applied, as a browser's would.
+    b.getBoundingClientRect = () =>
+      rect(bTop + (parseFloat(b.style.translate.split(' ')[1] ?? '0') || 0)) as DOMRect;
+    declutterLayer(layer);
+    expect(b.style.translate).toBe('0px 18px');
+    declutterLayer(layer);
+    expect(b.style.translate).toBe('0px 18px');
+    bTop = 200;
+    declutterLayer(layer);
+    expect(b.style.translate).toBe('');
+  });
+});

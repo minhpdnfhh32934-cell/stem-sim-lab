@@ -166,3 +166,52 @@ export function fitPointsDistance(
   }
   return dist * margin;
 }
+
+/**
+ * The tightest framing of `points` from `dir`: the orbit target slides in the screen plane so
+ * the subject's outline sits in the middle of the safe area, then the camera backs off until every
+ * point fits (exact for a perspective camera, `margin` on the distance). `fitPointsDistance`
+ * keeps `center` on the safe area's centre, which leaves empty space beside a lopsided subject.
+ */
+export function fitPoints(
+  points: readonly V3[],
+  center: V3,
+  dir: V3,
+  fovDeg: number,
+  width: number,
+  height: number,
+  insets: Insets,
+  margin = 1.06,
+): { target: V3; distance: number } {
+  if (!points.length) return { target: [...center], distance: 1e-3 };
+  const t = safeTangents(fovDeg, width, height, insets);
+  const { z, right, up } = basis(dir);
+  // A point (r, u) across the screen and z towards the camera fits a camera at distance d from a
+  // target shifted by (a, b) when |r − a| ≤ t.h·(d − z) and |u − b| ≤ t.v·(d − z): both sides of
+  // each axis give d ≥ max(z ± r/t.h) ∓ a/t.h, balanced by a = t.h·(P − Q)/2.
+  let pH = -Infinity;
+  let qH = -Infinity;
+  let pV = -Infinity;
+  let qV = -Infinity;
+  for (const p of points) {
+    const q: V3 = [p[0] - center[0], p[1] - center[1], p[2] - center[2]];
+    const zq = dot3(q, z);
+    const r = dot3(q, right) / t.h;
+    const u = dot3(q, up) / t.v;
+    pH = Math.max(pH, zq + r);
+    qH = Math.max(qH, zq - r);
+    pV = Math.max(pV, zq + u);
+    qV = Math.max(qV, zq - u);
+  }
+  const a = (t.h * (pH - qH)) / 2;
+  const b = (t.v * (pV - qV)) / 2;
+  const distance = Math.max(1e-3, (pH + qH) / 2, (pV + qV) / 2) * margin;
+  return {
+    target: [
+      center[0] + a * right[0] + b * up[0],
+      center[1] + a * right[1] + b * up[1],
+      center[2] + a * right[2] + b * up[2],
+    ],
+    distance,
+  };
+}
