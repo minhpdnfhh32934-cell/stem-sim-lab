@@ -69,6 +69,7 @@ import {
 } from './timeline';
 import '../../bio.css';
 import { useDimRest } from '../../view3d/dimRest';
+import { pointerHint } from '@/ui/pointer';
 
 export type { RendererFactory, RendererLike };
 
@@ -712,9 +713,11 @@ export function Meiosis3DView({
               {atEnd
                 ? Lz(L('Hết — bấm Phát để xem lại.', 'Done — press Play to watch again.'))
                 : Lz(
-                    L(
-                      'Kéo để xoay, cuộn để phóng to; bấm vào một bộ phận để xem tên và chức năng (bấm lần nữa vào NST để xem từng crômatit).',
-                      'Drag to rotate, scroll to zoom; click a part to see its name and function (click a chromosome again to see one chromatid).',
+                    pointerHint(
+                      L(
+                        'Kéo để xoay, cuộn để phóng to; bấm vào một bộ phận để xem tên và chức năng (bấm lần nữa vào NST để xem từng crômatit).',
+                        'Drag to rotate, scroll to zoom; click a part to see its name and function (click a chromosome again to see one chromatid).',
+                      ),
                     ),
                   )}
             </span>

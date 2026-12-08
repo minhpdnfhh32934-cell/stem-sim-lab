@@ -60,6 +60,7 @@ import type { Vec3 } from './layout';
 import { buildDogmaScene, type DogmaScene } from './scene';
 import { DOGMA_SPEEDS, dogma3dFor, useDogma3D } from './store';
 import '../../bio.css';
+import { pointerHint } from '@/ui/pointer';
 
 export type { RendererFactory };
 
@@ -742,9 +743,11 @@ function Dogma3DScene({
               {atEnd
                 ? Lz(L('Hết — bấm Phát để xem lại.', 'Done — press Play to watch again.'))
                 : Lz(
-                    L(
-                      'Kéo để xoay, cuộn để phóng to (phóng gần để đọc chữ cái); bấm vào một bazơ, bộ ba, tARN hay axit amin để xem chi tiết.',
-                      'Drag to rotate, scroll to zoom (zoom in to read the letters); click a base, codon, tRNA or amino acid for details.',
+                    pointerHint(
+                      L(
+                        'Kéo để xoay, cuộn để phóng to (phóng gần để đọc chữ cái); bấm vào một bazơ, bộ ba, tARN hay axit amin để xem chi tiết.',
+                        'Drag to rotate, scroll to zoom (zoom in to read the letters); click a base, codon, tRNA or amino acid for details.',
+                      ),
                     ),
                   )}
             </span>

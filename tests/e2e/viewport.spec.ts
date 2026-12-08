@@ -17,6 +17,12 @@ const libraryToggle = (page: Page) => page.getByRole('button', { name: 'Thư vi�
 const inspectorToggle = (page: Page) =>
   page.getByRole('button', { name: 'Thuộc tính và Thẻ Khoa học' });
 
+/** The top bar's last two buttons: they fell off a phone's screen first (08/12/2026). */
+const barEnds = (page: Page) => [
+  page.locator('.topbar').getByRole('button', { name: /^Tệp/ }),
+  page.locator('.topbar').getByRole('button', { name: 'Cài đặt', exact: true }),
+];
+
 async function sidewaysOverflow(page: Page): Promise<number> {
   return page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -52,6 +58,8 @@ for (const size of SIZES) {
       expect(stage?.width ?? 0).toBeGreaterThan(size.width * 0.9);
     }
     expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
+    // `.shell` clips what is too wide, so the page cannot tell: look at the bar's ends.
+    for (const button of barEnds(page)) await expect(button).toBeInViewport({ ratio: 1 });
 
     // The Inspector drawer holds the parameters and the Science Card; Esc closes it.
     await inspectorToggle(page).click();
@@ -62,6 +70,33 @@ for (const size of SIZES) {
     await page.screenshot({ path: info.outputPath(`${size.name}.png`) });
   });
 }
+
+test.describe('a phone in landscape, by touch', () => {
+  // Touch makes every button a 40 px target: the full top bar needed ~840 px with a lesson open,
+  // so on a 748 px phone Tệp and Settings fell off the screen (08/12/2026).
+  test.use({ viewport: { width: 748, height: 360 }, hasTouch: true });
+
+  test('748×360 with a lesson open: Tệp and Settings on screen, the hidden buttons in Tệp', async ({
+    page,
+  }) => {
+    await openLab(page);
+    await page.getByRole('radio', { name: 'Vật lý' }).click();
+    await libraryToggle(page).click();
+    // The library's head no longer fills the drawer: a topic shows without scrolling.
+    await expect(library(page).locator('.tree__topic--button').first()).toBeInViewport();
+    await library(page).getByRole('button', { name: 'Ném xiên', exact: true }).click();
+    await expect(page.locator('.stage')).toBeVisible();
+    for (const button of barEnds(page)) await expect(button).toBeInViewport({ ratio: 1 });
+
+    // Undo / redo, search, theme and presentation left the bar for the Tệp menu.
+    await expect(page.locator('.topbar').getByRole('button', { name: /^Hoàn tác/ })).toBeHidden();
+    await barEnds(page)[0]!.click();
+    const menu = page.getByRole('menu');
+    await expect(menu.getByRole('menuitem', { name: 'Hoàn tác' })).toBeVisible();
+    await menu.getByRole('menuitem', { name: 'Chế độ trình chiếu' }).click();
+    await expect(page.locator('.shell[data-presentation]')).toHaveCount(1);
+  });
+});
 
 test('1366×768 keeps the columns: no drawer buttons', async ({ page }) => {
   await openLab(page);

@@ -5,6 +5,9 @@
   flex-direction: column;
   height: 100vh;
   min-width: 0;
+  /* Nothing may widen the page: on a phone a wider page zooms the whole app out and moves the
+     fixed layers ("Hỏi thầy", the chat, toasts) off the screen. clip, not hidden: no scroller. */
+  overflow: clip;
 }
 
 body[data-resizing='vertical'] {
@@ -713,6 +716,17 @@ body[data-resizing] .splitter {
   gap: 5px;
   white-space: nowrap;
 }
+/* Too long for a compact window (a phone with the overload notices): the plain items are cut
+   first, with an ellipsis (never a shorter-looking number), the notices keep their words, and the
+   page never widens. Wide windows keep their status bar as it was. */
+.shell[data-compact] .statusbar {
+  overflow-x: clip;
+}
+.shell[data-compact] .statusbar__item:not(.statusbar__item--warn, .statusbar__update) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .statusbar__spacer {
   flex: 1;
 }
@@ -789,15 +803,42 @@ body[data-resizing] .splitter {
 @media (max-height: 520px) {
   .shell__drawer > .panel {
     overflow-y: auto;
+    /* A swipe past the drawer's end must not move the page behind it. */
+    overscroll-behavior: contain;
   }
   .shell__drawer > .panel > .panel__scroll {
     flex: none;
     overflow: visible;
   }
+  /* Even scrolled, the head took the whole height: on opening, no topic showed (08/12/2026). A
+     wider library puts the two entries side by side, then the grades beside the search box. */
+  .shell__drawer--left {
+    width: min(560px, 88vw);
+  }
+  .shell__drawer > .sidebar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+  }
+  .shell__drawer > .sidebar > * {
+    grid-column: 1 / -1;
+  }
+  .shell__drawer > .sidebar > :is(.sidebar__studio, .level-switch, .sidebar__search) {
+    grid-column: auto;
+  }
+  /* Under the grades and the search box, which share row 3. */
+  .shell__drawer > .sidebar > .level-note {
+    grid-row: 4;
+  }
+  .shell__drawer .sidebar__studio-copy > span {
+    display: none;
+  }
 }
 /* A drawer is a layer over the page (with its scrim): the round "Hỏi thầy" button waits until it
-   closes, instead of floating over the scrim and the drawer's number boxes. An open chat stays. */
-.shell:has(.shell__drawer) .chat-bubble {
+   closes, instead of floating over the scrim and the drawer's number boxes. An open chat stays,
+   except on a compact window, where it covered the drawer: it waits too, draft kept (08/12/2026). */
+.shell:has(.shell__drawer) .chat-bubble,
+.shell[data-compact]:has(.shell__drawer) .chat-bubble-root {
   display: none;
 }
 /* A phone in landscape: the strip kept free under the "Hỏi thầy" button would take a quarter of
@@ -806,6 +847,19 @@ body[data-resizing] .splitter {
   .shell[data-compact][data-bubble] .shell__center {
     padding-bottom: 0;
     padding-right: calc(var(--chat-bubble) + 2 * var(--chat-bubble-gap));
+  }
+  /* The open chat has its own column; the round button's strip would be empty beside it. */
+  .shell[data-compact]:has(.chat-bubble-root > .chat-panel) .shell__center {
+    padding-right: 0;
+  }
+  /* ...and a narrower one: at 435 px, with the bottom panel's 300 px floor, the stage beside a
+     lesson got 0 px (748×360). The chat takes about two fifths of the width and the bottom panel
+     gives up its floor, so the stage keeps the larger share (it is never covered, 2026-11-19). */
+  .shell[data-compact]:has(.chat-bubble-root > .chat-panel) {
+    --chat-w: min(435px, 42vw);
+  }
+  .shell[data-compact]:has(.chat-bubble-root > .chat-panel) .shell__center:has(> .bottom-panel) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
   /* The bottom panel (graphs, solution, challenges) stands beside the stage at full height:
      under it, a phone kept about 70 px for a chart and two lines of a solution. Not hidden, only
@@ -821,6 +875,37 @@ body[data-resizing] .splitter {
   }
   .shell[data-compact] .shell__center:has(> .bottom-panel) > .timeline {
     grid-area: 2 / 1;
+    /* Wider than the stage column, the speed menu slid under the bottom panel (08/12/2026). */
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  /* The time readout repeats the stage HUD's: it goes from sight (screen readers keep it). */
+  .shell[data-compact] .timeline__time {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .shell[data-compact] .timeline__scrubber {
+    min-width: 2.5rem;
+  }
+  /* A narrow stage: the HUD may use the width up to the tool column (fewer lines), and the
+     3D / 2D switch moves to the bottom corner, where a wrapped HUD cannot cover it. */
+  .shell[data-compact] .stage__hud {
+    max-width: calc(100% - 2 * var(--space-3) - 3.4rem);
+  }
+  .shell[data-compact] .stage__view-switch {
+    top: auto;
+    bottom: var(--space-3);
+  }
+  .shell[data-compact] .stage:has(.stage__view-switch) .stage__compare {
+    max-width: min(60%, 420px, calc(100% - 2 * var(--space-3) - 3.4rem - 7rem));
   }
   .shell[data-compact] .shell__center:has(> .bottom-panel) > .splitter {
     display: none;
@@ -844,7 +929,8 @@ body[data-resizing] .splitter {
   .shell[data-compact] .bottom-panel .panel__scroll {
     overflow-x: auto;
   }
-  .shell[data-compact] .bottom-panel th {
+  /* Column headings only: a solution's row labels wrap, or its "khớp" check was cut off. */
+  .shell[data-compact] .bottom-panel thead th {
     white-space: nowrap;
   }
   /* Physics graphs: the live legend goes under the plot, on one line, at a fixed height (values
@@ -870,6 +956,19 @@ body[data-resizing] .splitter {
     min-width: var(--target);
     justify-content: center;
   }
+  /* Six tabs in Advanced: the open one keeps its icon and name. */
+  .shell[data-compact] .bottom-panel .tabs {
+    padding-inline: 0;
+  }
+  .shell[data-compact] .bottom-panel .tabs__list {
+    gap: 0;
+  }
+  .shell[data-compact] .bottom-panel .tabs__tab.is-selected {
+    padding-inline: var(--space-2);
+  }
+  .shell[data-compact] .bottom-panel .tabs__tab > svg {
+    flex: none;
+  }
   /* The graph picker's names wrap inside their buttons (one row, so the sliding indicator still
      fits) instead of running past the column's edge. */
   .shell[data-compact] .bottom-panel .graph-panel__picker {
@@ -888,10 +987,8 @@ body[data-resizing] .splitter {
 .shell[data-compact] .topbar__panel-toggle {
   display: inline-flex;
 }
-/* A phone in portrait: the top bar keeps the actions a learner needs; the theme, presentation
-   mode, undo / redo and the command palette stay in Settings, F5, Ctrl+Z / Ctrl+Y and Ctrl+K. */
+/* A phone in portrait: two rows, the controls then the problem box across the whole width. */
 @media (max-width: 639px) {
-  /* Two rows: the controls, then the problem box across the whole width. */
   .topbar {
     flex-wrap: wrap;
     row-gap: var(--space-2);
@@ -907,10 +1004,20 @@ body[data-resizing] .splitter {
   .topbar__actions {
     margin-left: auto;
   }
+}
+/* A window too narrow for every top-bar button with a lesson open (measured: ~840 px with 40 px
+   touch targets, ~720 px with a mouse; a phone in landscape overflowed, 08/12/2026): the bar keeps
+   the actions a learner needs, so Tệp and Settings stay on screen; the theme, presentation mode,
+   undo / redo and the command palette move into the Tệp menu. */
+@media (max-width: 959px) and (any-pointer: coarse), (max-width: 799px) {
   .topbar__optional,
   .topbar__divider,
   .topbar__home-icon {
     display: none;
+  }
+  /* …and they move into the Tệp menu (FileMenu.tsx). */
+  .file-menu__list .file-menu__item--narrow {
+    display: flex;
   }
 }
 
@@ -969,8 +1076,14 @@ body[data-resizing] .splitter {
   .ai-status,
   .problem-input__submit,
   .timeline__speed select,
-  .file-menu__item {
+  .file-menu__item,
+  .topbar__brand {
     min-height: var(--target);
+  }
+  /* The box is already 48 px tall (its buttons): a tap anywhere in it reaches the field. */
+  .problem-input__field {
+    height: var(--target);
+    line-height: var(--target);
   }
   /* Icon-only on a narrow window: their width is the target too. */
   .subject-switch__item,
@@ -1031,4 +1144,13 @@ body[data-resizing] .splitter {
   margin-top: -2rem;
   pointer-events: none;
   background: linear-gradient(to bottom, transparent, var(--bg-panel));
+}
+/* The stage's tool column is a centred flex column: the fade keeps its width and height. Only on
+   a compact window, where the column scrolls on every lesson; wide windows stay as they were. */
+.stage__toolbar.scroll-cue[data-more-below]::after {
+  flex: none;
+  align-self: stretch;
+}
+.shell:not([data-compact]) .stage__toolbar.scroll-cue[data-more-below]::after {
+  content: none;
 }

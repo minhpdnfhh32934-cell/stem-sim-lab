@@ -17,10 +17,15 @@
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  z-index: 50;
+  /* Above an open drawer (61) and the round "Hỏi thầy" button (80); below tooltips. */
+  z-index: 81;
   display: flex;
   flex-direction: column;
   min-width: 17rem;
+  /* A phone in landscape is ~320 px tall: the list scrolls instead of running off the screen. */
+  max-height: calc(100vh - var(--topbar-h) - 12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 4px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -44,6 +49,15 @@
 .file-menu__item:hover,
 .file-menu__item:focus-visible {
   background: var(--bg-hover);
+}
+.file-menu__item:disabled {
+  color: var(--text-faint);
+  background: transparent;
+  cursor: default;
+}
+/* The top bar's optional buttons: only where the bar hides them (layout.css). */
+.file-menu__item--narrow {
+  display: none;
 }
 .file-menu__item svg {
   color: var(--text-muted);

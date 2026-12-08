@@ -95,7 +95,9 @@
    running past its edge; the number above the symbol goes, the symbol stays. */
 @media (orientation: landscape) and (max-height: 520px) {
   .shell[data-compact] .pt__grid {
-    grid-template-columns: repeat(18, minmax(0, 1fr));
+    /* A symbol needs ~1.15rem: below that (a 640 px phone) the table scrolls sideways instead of
+       running the symbols together. */
+    grid-template-columns: repeat(18, minmax(1.15rem, 1fr));
     grid-template-rows: auto repeat(7, minmax(1.9rem, 1fr)) 6px repeat(2, minmax(1.9rem, 1fr));
     gap: 2px;
   }
@@ -420,6 +422,19 @@
   .shell[data-compact] .chem-overlay > * {
     flex: none;
     white-space: nowrap;
+  }
+  /* A scrolling row clips the molecule search's list: let it out (08/12/2026). */
+  .shell[data-compact] .chem-overlay:has(.mol-search__list) {
+    overflow: visible;
+  }
+  .shell[data-compact] .mol-search__list {
+    width: 100%;
+    max-height: 50vh;
+  }
+  /* The label and lone-pair toggles before the molecule chips, so they are in view; the search
+     stays first (opening its list scrolls the row back to the start). */
+  .shell[data-compact] .chem-overlay > .mol-chips {
+    order: 1;
   }
 }
 .chem-chip {
@@ -1143,6 +1158,14 @@
 }
 .tit-readout p {
   margin: 0 0 var(--space-2);
+}
+/* A phone in landscape: the readout (pH, volume slider) stays beside the flask instead of
+   wrapping under it, below the stage's fold (08/12/2026). */
+@media (orientation: landscape) and (max-height: 520px) {
+  .shell[data-compact] .tit-stage {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
 }
 .tit-ph {
   font-size: var(--text-xl);

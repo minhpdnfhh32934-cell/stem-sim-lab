@@ -21,12 +21,32 @@ function openMenu() {
 }
 
 describe('Tệp menu in the classic window (#263)', () => {
-  it('has no "Lịch sử", presentation or theme item: the library tab and the top bar have them', () => {
+  it('has no "Lịch sử" item: the library tab has it', () => {
     openMenu();
     expect(screen.getByRole('menuitem', { name: 'Xuất ảnh PNG' })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'Lịch sử' })).toBeNull();
-    expect(screen.queryByRole('menuitem', { name: 'Chế độ trình chiếu (F5)' })).toBeNull();
     expect(screen.queryByRole('menuitemcheckbox')).toBeNull();
+  });
+
+  it("holds the top bar's optional buttons for narrow windows only (CSS shows them there)", () => {
+    openMenu();
+    const narrow = [
+      'Tìm nhanh',
+      'Hoàn tác',
+      'Làm lại',
+      'Đổi giao diện sáng / tối',
+      'Chế độ trình chiếu',
+    ];
+    for (const name of narrow) {
+      expect(screen.getByRole('menuitem', { name })).toHaveClass('file-menu__item--narrow');
+    }
+    expect(screen.getByRole('menuitem', { name: 'Xuất ảnh PNG' })).not.toHaveClass(
+      'file-menu__item--narrow',
+    );
+    // Nothing to undo yet: the item is there but cannot be used.
+    expect(screen.getByRole('menuitem', { name: 'Hoàn tác' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Chế độ trình chiếu' }));
+    expect(useLayoutStore.getState().presentation).toBe(true);
   });
 });
 

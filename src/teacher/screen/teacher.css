@@ -3,6 +3,9 @@
    room and the app's tokens only (tokens.test.ts checks the page's stylesheets). The orb stays
    (#234), drawn in the stage accent (OrbView.tsx). */
 .teacher {
+  /* Holds its absolute descendants (a screen-reader label in the chat header stretched the
+     page on the board tab, 08/12/2026). */
+  position: relative;
   display: flex;
   flex: 1;
   min-width: 0;
@@ -300,5 +303,62 @@
   .teacher__orb-slot,
   .teacher[data-layout='board'] .teacher__orb-slot {
     width: 64px;
+  }
+}
+
+/* A phone in landscape: the portrait layout above (orb over the chat, 650–1100 px tall) ran off a
+   360 px screen and the page opened mid-chat (08/12/2026). Orb | chat, or orb | board | chat,
+   each the height left under the tabs. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 1099px) {
+  .teacher {
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-3) var(--space-2);
+  }
+  .teacher__stage,
+  .teacher[data-layout='board'] .teacher__stage {
+    grid-template-columns: 72px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: var(--space-2);
+    min-height: 0;
+    overflow: hidden;
+  }
+  .teacher__presence,
+  .teacher[data-layout='board'] .teacher__presence {
+    grid-column: auto;
+    flex-direction: column;
+    align-self: start;
+    padding-top: 0;
+  }
+  .teacher__orb-slot,
+  .teacher[data-layout='board'] .teacher__orb-slot {
+    width: 56px;
+  }
+  .teacher__board .board__viewport {
+    min-height: 0;
+  }
+  /* The chat keeps room for answers (16rem: the whole room under the tabs at 748×360); on
+     shorter phones the page scrolls a little instead of cutting the question box. */
+  .teacher {
+    overflow-y: auto;
+  }
+  .teacher__stage,
+  .teacher[data-layout='board'] .teacher__stage {
+    flex: 1 0 auto;
+    min-height: 16rem;
+  }
+  .teacher[data-layout='board'] .teacher__stage {
+    grid-template-columns: 72px minmax(0, 1.2fr) minmax(320px, 1fr);
+  }
+  /* The quick questions on one row that scrolls sideways: wrapped, three rows left the answers no
+     height. */
+  .teacher__quick-actions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0 8px 6px;
+  }
+  .teacher__quick-actions button {
+    flex: none;
+    white-space: nowrap;
   }
 }
