@@ -23,7 +23,7 @@ val keystoreProperties = Properties().apply {
         propFile.inputStream().use { load(it) }
     }
 }
-val hasReleaseKey = !keystoreProperties.isEmpty
+val hasReleaseKey = keystoreProperties.getProperty("storeFile") != null
 
 android {
     compileSdk = 37

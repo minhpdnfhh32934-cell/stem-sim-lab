@@ -26,6 +26,10 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+# Signing keys (the Android release key lives outside the repo: docs/ANDROID.md)
+*.p12
+*.jks
+*.keystore
 /release/
 
 # onnxruntime binaries copied by scripts/copy-ort-wasm.mjs (postinstall)
