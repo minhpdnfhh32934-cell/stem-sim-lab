@@ -274,7 +274,8 @@ async function measure(page: Page, scenario: string, during: number | (() => Pro
 async function prepare(page: Page, stand: Vec3, look: Vec3, entityStates: object = RANGE_SETUP) {
   await fullscreenWindow(page, test.info().project.name);
   await page.addInitScript(installRecorder);
-  // BENCH_FRAME_CAP=30|60|90|120 measures under the game's frame-rate cap (Settings); unset: none.
+  // BENCH_FRAME_CAP=30|60|90|120 measures under the game's frame-rate cap (Settings); unset: none
+  // (stored as 0, since the game's own default is 60 FPS).
   // BENCH_GRAPHICS=low|medium|high|ultra measures under that graphics quality (Settings); unset: default.
   const quality = process.env.BENCH_GRAPHICS;
   if (quality) {
@@ -283,13 +284,10 @@ async function prepare(page: Page, stand: Vec3, look: Vec3, entityStates: object
       quality,
     );
   }
-  const cap = process.env.BENCH_FRAME_CAP;
-  if (cap) {
-    await page.addInitScript(
-      (value) => localStorage.setItem('simlab.settings.frameCap', value),
-      cap,
-    );
-  }
+  await page.addInitScript(
+    (value) => localStorage.setItem('simlab.settings.frameCap', value),
+    process.env.BENCH_FRAME_CAP || '0',
+  );
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: 'simlab.save.slot-1',
     value: JSON.stringify(save(stand, look, entityStates)),

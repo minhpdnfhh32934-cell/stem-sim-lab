@@ -537,6 +537,8 @@ async function prepare(page: Page) {
   await fullscreenWindow(page, test.info().project.name);
   await page.addInitScript(installRecorder);
   await page.addInitScript(countWebGL);
+  // Measured without the game's frame-rate cap (its default is 60 FPS): the report says "cap none".
+  await page.addInitScript(() => localStorage.setItem('simlab.settings.frameCap', '0'));
   // BENCH_GRAPHICS=low|medium|high|ultra measures under that graphics quality (Settings); unset: default.
   const quality = process.env.BENCH_GRAPHICS;
   if (quality) {

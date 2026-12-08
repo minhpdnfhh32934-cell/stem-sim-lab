@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Locator, type Page } from '@playwright/test';
+import { DEFAULT_FRAME_CAP } from '../src/persistence/settings';
 
 // Shared helpers for walking and aiming in the real app. State is read from the dev debug panel;
 // aiming uses the exact mouse deltas sent (0.0025 rad per pixel, config default) from the actual
@@ -69,10 +70,12 @@ export async function captureAt(page: Page, at: { x: number; y: number }) {
 /**
  * Waits until the game has run a frame. Every display frame is one unless a frame-rate cap
  * (Settings, P3.3) is set: then frames come every 1000/cap ms, so two of those intervals pass.
+ * Nothing stored means the default cap.
  */
 export async function gameFrame(page: Page) {
   await afterFrame(page);
-  const cap = Number(await page.evaluate(() => localStorage.getItem('simlab.settings.frameCap')));
+  const stored = await page.evaluate(() => localStorage.getItem('simlab.settings.frameCap'));
+  const cap = stored === null ? DEFAULT_FRAME_CAP : Number(stored);
   if (cap > 0) await page.waitForTimeout((2 * 1000) / cap);
 }
 
