@@ -4803,6 +4803,245 @@ html[data-device='tablet'] .hud-hint {
   display: none;
 }
 
+/* A phone: each top-row button as wide as its name ("Nhiệm vụ", "Điện thoại" were cut). */
+.touch-controls.touch-phone .touch-top {
+  gap: 6px;
+}
+
+.touch-controls.touch-phone .touch-top .touch-button {
+  width: auto;
+  min-width: var(--touch-small);
+  padding: 0 7px;
+  border-radius: calc(var(--touch-small) / 2);
+}
+
+/*
+ * A short screen (a phone held sideways, 2026-12-08): the in-game HUD keeps clear of itself. The
+ * procedure plate is compact and ends above the stick's zone (the top 40 %): the row with what to
+ * do now first (the rows done are counted in its header), the later ones under a finger's scroll.
+ */
+@media (height <= 520px) {
+  .hud {
+    --objective-width: min(250px, 36vw);
+  }
+
+  .hud-objective {
+    top: 8px;
+    left: max(8px, env(safe-area-inset-left));
+    max-height: calc(40% - 16px);
+    overflow: hidden;
+    padding: 8px 10px;
+    font-size: var(--text-sm);
+    line-height: 1.3;
+  }
+
+  .protocol-head {
+    margin-bottom: 4px;
+    padding-bottom: 4px;
+  }
+
+  .protocol-step {
+    padding: 2px 0;
+  }
+
+  .protocol-step:not(:last-child)::before {
+    top: 19px;
+  }
+
+  .protocol-detail {
+    margin: 2px 0 4px;
+  }
+
+  .protocol-step[data-state='done']:not(:has(.protocol-detail)),
+  .hud-objective.docked
+    .protocol-step:has(.protocol-detail)
+    ~ .protocol-step
+    ~ .protocol-step
+    ~ .protocol-step {
+    display: none;
+  }
+
+  /* The touch controls out: the plate scrolls under a finger (over them, as the notices do). */
+  #app:has(> .touch-phone:not(.hidden)) .hud-objective:not(.docked) {
+    z-index: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    pointer-events: auto;
+    touch-action: pan-y;
+  }
+
+  /* A little higher: clear of the selected item's name over the hotbar. */
+  .hud-prompt {
+    top: calc(50% + 20px);
+  }
+
+  /* A timed step: its bar takes the hotbar's place for the second it lasts, clear of the plate,
+     the crosshair and the prompt. */
+  .hud-progress {
+    bottom: 16px;
+    gap: 4px;
+    padding: 6px 12px 8px;
+  }
+
+  .hud-progress-label {
+    font-size: var(--text-sm);
+  }
+
+  #app:has(.hud-progress:not(.hidden)) :is(.hotbar, .hotbar-label) {
+    visibility: hidden;
+  }
+
+  /* The Explain view: the panel narrower, the labels smaller and the hotbar away (no item is used
+     in it), so the labels stay in view left of the panel. */
+  #app:has(.explain:not(.hidden)) :is(.hotbar, .hotbar-label) {
+    display: none;
+  }
+
+  .explain-panel {
+    top: 8px;
+    right: max(8px, env(safe-area-inset-right));
+    bottom: 8px;
+    width: min(240px, 36vw);
+    gap: 6px;
+    padding: 8px 10px;
+    font-size: var(--text-sm);
+    line-height: 1.35;
+  }
+
+  .explain-title {
+    font-size: var(--text-lg);
+  }
+
+  .explain-step {
+    font-size: var(--text-md);
+  }
+
+  html[data-device='phone'] .explain-button {
+    min-height: 40px;
+    padding: 6px 8px;
+  }
+
+  /* A phone: "H Explain" in the prompt's place under the crosshair, giving way to a prompt (the H
+     button stays on screen). */
+  html[data-device='phone'] .explain-hint {
+    top: calc(50% + 20px);
+    bottom: auto;
+  }
+
+  html[data-device='phone'] #app:has(.hud-prompt:not(:empty)) .explain-hint {
+    display: none;
+  }
+
+  .explain-tag {
+    max-width: 150px;
+    padding: 2px 6px;
+    font-size: var(--text-xs);
+  }
+
+  /* Notices between the plate and the right-hand buttons, under the top row, ending above the
+     crosshair (the middle stays free to look round). Newest on top as before, in a list that
+     scrolls from its top. */
+  html[data-device='phone'] .hud-toasts {
+    top: 64px;
+    left: calc(max(8px, env(safe-area-inset-left)) + var(--objective-width) + 10px);
+    right: calc(max(16px, env(safe-area-inset-right)) + 126px);
+    width: fit-content;
+    max-width: none;
+    max-height: calc(50% - 74px);
+    margin: 0 auto;
+    transform: none;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Over the touch controls while they are out (never over a panel or the pause menu), so a long
+     notice (the notice board's rules) scrolls under a finger. */
+  #app:has(> .touch-phone:not(.hidden)) .hud-toasts {
+    z-index: 1;
+    pointer-events: auto;
+    touch-action: pan-y;
+  }
+
+  html[data-device='phone'] .hud-toasts > * {
+    order: 9;
+  }
+
+  html[data-device='phone'] .hud-toasts > :nth-last-child(1) {
+    order: 1;
+  }
+
+  html[data-device='phone'] .hud-toasts > :nth-last-child(2) {
+    order: 2;
+  }
+
+  html[data-device='phone'] .hud-toasts > :nth-last-child(3) {
+    order: 3;
+  }
+
+  html[data-device='phone'] .hud-toasts > :nth-last-child(4) {
+    order: 4;
+  }
+
+  /* The guided tasks (chemistry lab) on the left, the docked objective under them: the right
+     side has the touch buttons. The open list scrolls with the panel, above the hotbar. */
+  html[data-device='phone'] .task-panel {
+    top: 8px;
+    left: max(8px, env(safe-area-inset-left));
+    right: auto;
+    width: min(250px, 36vw);
+    max-height: calc(100% - var(--hotbar-top) - 16px);
+    overflow-y: auto;
+    padding: 8px 10px;
+    font-size: var(--text-sm);
+  }
+
+  html[data-device='phone'] .task-list {
+    max-height: none;
+    overflow: visible;
+  }
+
+  html[data-device='phone'] .hud-objective.docked {
+    top: 56px;
+    left: max(8px, env(safe-area-inset-left));
+    right: auto;
+    max-height: calc(100% - var(--hotbar-top) - 64px);
+  }
+
+  /* The list open over it: the docked objective comes back when it closes. */
+  html[data-device='phone'] #app:has(.task-list:not(.hidden)) .hud-objective.docked {
+    display: none;
+  }
+
+  /* The right-hand column never reaches up to the top row (640×320). */
+  .touch-controls.touch-phone .touch-main {
+    bottom: min(96px, calc(100% - 264px));
+  }
+
+  /* The phone out: the plate steps aside as the task panel does; the keypad at the left edge,
+     clear of the prompt. */
+  #app:has(.touch-phone .touch-keypad:not(.hidden)) .hud-objective {
+    display: none;
+  }
+
+  .touch-controls.touch-phone .touch-keypad {
+    left: max(16px, env(safe-area-inset-left));
+    gap: 6px;
+  }
+}
+
+/* A very short screen (640×320): the prompt nearer the crosshair; one of three lines or more (a
+   door that is not open yet) reaches the selected item's name, which steps aside meanwhile. */
+@media (height <= 350px) {
+  .hud-prompt {
+    top: calc(50% + 14px);
+  }
+
+  #app:has(.hud-prompt small + small) .hotbar-label {
+    visibility: hidden;
+  }
+}
+
 /* A short, wide screen (a phone held sideways): the name small on the left, the controls on the
    right, all in view without scrolling. */
 @media (height <= 520px) and (width >= 600px) {

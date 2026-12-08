@@ -562,6 +562,7 @@ export class Hud implements GameSystem {
     const active = procedures.activeProcedure();
     if (!active) {
       this.experimentObjective();
+      this.objective.scrollTop = 0;
       return;
     }
     this.objective.classList.remove('hidden');
@@ -620,6 +621,8 @@ export class Hud implements GameSystem {
       el('p', 'sr-only', `${position}${view.stageLabel ? ` · ${view.stageLabel}` : ''}`),
       list,
     );
+    // A short screen's plate scrolls (styles.css): after a change it shows its top again.
+    this.objective.scrollTop = 0;
   }
 
   /**
