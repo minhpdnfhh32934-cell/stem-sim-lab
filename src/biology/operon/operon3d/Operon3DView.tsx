@@ -10,6 +10,7 @@ import { L } from '../../common';
 import { operon } from '../model';
 import { useOperon } from '../store';
 import { buildOperonScene } from './scene';
+import { pointerHint } from '@/ui/pointer';
 
 const CAPTION = L(
   'Hình minh họa, không theo tỉ lệ: đoạn DNA có gene điều hòa lacI và operon lac (P, O, lacZ, lacY, lacA) như Hình 3.1. Protein ức chế, allolactose và RNA polymerase được đặt theo kết quả của mô hình trong bài: protein ức chế có bám vào O không, các gene cấu trúc có được phiên mã không. Kéo để xoay, cuộn để phóng to.',
@@ -42,7 +43,7 @@ export function Operon3DView({ top, label }: { top: ReactNode; label: string }) 
         viewDir: [0.15, 0.35, 1],
       }}
       top={top}
-      caption={Lz(CAPTION)}
+      caption={Lz(pointerHint(CAPTION))}
     />
   );
 }

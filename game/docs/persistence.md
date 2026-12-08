@@ -188,7 +188,7 @@ The interface language is stored in the same storage under its own key,
 `simlab.settings.language` (`src/persistence/settings.ts`): a preference of the browser, never
 part of `SaveData`, so it has no version and no migration (`docs/game-core.md`, Languages). The
 frame-rate cap (Phase P3.3) is stored the same way under `simlab.settings.frameCap`: `30`,
-`60`, `90`, `120` or `0` (no cap, the default); any other value gives no cap and a warning,
+`60` (the default), `90`, `120` or `0` (no cap); any other value gives 60 and a warning,
 and if the browser cannot store it the choice lasts until the tab closes. The graphics quality
 (Phase P3.5) likewise: `simlab.settings.graphicsQuality`, `low`, `medium` (the default) or
 `high`; any other value gives medium and a warning.

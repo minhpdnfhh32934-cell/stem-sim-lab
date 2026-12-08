@@ -1333,6 +1333,165 @@
   }
 }
 
+/* A short, wide screen (a phone held sideways): the head on one line — Back, where and what, the
+   lead beside them — so the page starts near the top; the two modes side by side without their
+   art, the last game beside a new one, each with its button in view. */
+@media (height <= 520px) and (width >= 600px) {
+  .play-stage {
+    gap: 12px;
+    padding: 0 0 var(--space-2);
+  }
+
+  .stage-head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+  }
+
+  .stage-back {
+    order: -1;
+  }
+
+  .stage-words {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: 4px var(--space-4);
+  }
+
+  .stage-eyebrow {
+    grid-area: 1 / 1;
+  }
+
+  .play-stage .stage-title {
+    grid-area: 2 / 1;
+    font-size: 26px;
+    white-space: nowrap;
+  }
+
+  .stage-lead {
+    grid-area: 1 / 2 / 3 / 3;
+    font-size: var(--text-sm);
+  }
+
+  /* Multiplayer's network pill beside the eyebrow, not on a row of its own. */
+  .multiplayer .stage-words {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+
+  .multiplayer.play-stage .stage-title {
+    grid-area: 2 / 1 / 3 / 3;
+  }
+
+  .multiplayer .stage-lead {
+    grid-area: 1 / 3 / 3 / 4;
+  }
+
+  .multiplayer .mp-lan {
+    grid-area: 1 / 2;
+    margin: 0;
+    padding: 2px 10px;
+    font-size: var(--text-xs);
+  }
+
+  .play-small,
+  .multiplayer-small {
+    min-height: 40px;
+  }
+
+  .play-choices,
+  .solo-top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .play-choice {
+    grid-template-rows: 0 auto;
+    min-height: 0;
+  }
+
+  .play-choice-scene {
+    display: none;
+  }
+
+  .play-choice-body {
+    gap: 6px;
+    padding: 12px 16px 14px;
+  }
+
+  .play-choice-name {
+    font-size: 20px;
+  }
+
+  .play-choice-hint,
+  .play-choice-feature {
+    font-size: var(--text-sm);
+  }
+
+  .play-choice-features {
+    gap: 4px;
+    margin-top: 0;
+  }
+
+  .play-choice-foot {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 6px;
+  }
+
+  .solo-top {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+
+  .solo-hero {
+    min-height: 0;
+  }
+
+  .solo-hero-words {
+    max-width: 100%;
+    gap: 8px;
+    padding: 14px 18px;
+  }
+
+  .solo-hero-art {
+    opacity: 0.3;
+  }
+
+  .solo-hero-name {
+    font-size: 22px;
+  }
+
+  .solo-fresh {
+    gap: 6px;
+    padding: 14px 18px;
+  }
+
+  .solo-plus {
+    width: 32px;
+    height: 32px;
+    font-size: 22px;
+  }
+
+  .solo-fresh-title {
+    margin: 0;
+    font-size: 18px;
+  }
+
+  .solo-continue-button,
+  .solo-new-button {
+    min-height: 44px;
+  }
+}
+
+/* Shorter still (640 × 320): the modes' feature lists go (the line above them says it), so each
+   card's button stays in view. */
+@media (height <= 340px) and (width >= 600px) {
+  .play-choice-features {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .play-stage:not(.hidden),
   .play-art *,

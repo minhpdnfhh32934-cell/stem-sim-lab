@@ -59,14 +59,14 @@ export const saveLanguage = (storage: SaveStorage, language: Language, log: Logg
 /** Frame-rate caps the settings offer (frames per second); 0 is no cap of the game's own. */
 export const FRAME_CAPS = [30, 60, 90, 120, 0] as const;
 export type FrameCap = (typeof FRAME_CAPS)[number];
-/** No cap: the browser's own pace (the display's refresh), as before the setting existed. */
-export const DEFAULT_FRAME_CAP: FrameCap = 0;
+/** 60 FPS (user decision 08/12/2026: phones ran hot at the display's own 90-120 Hz). */
+export const DEFAULT_FRAME_CAP: FrameCap = 60;
 const FRAME_CAP: Setting<FrameCap> = {
   key: 'simlab.settings.frameCap',
   options: FRAME_CAPS,
   fallback: DEFAULT_FRAME_CAP,
   name: 'the frame-rate cap',
-  fallbackName: 'none',
+  fallbackName: '60 FPS',
 };
 
 export const loadFrameCap = (storage: SaveStorage, log: Logger): FrameCap =>

@@ -386,7 +386,7 @@ describe('Game language', () => {
     expect(game.graphicsQuality).toBe('medium');
     expect(logs.filter((l) => l.level === 'warn').map((l) => l.message)).toEqual([
       'Could not read the language: SecurityError; using English',
-      'Could not read the frame-rate cap: SecurityError; using none',
+      'Could not read the frame-rate cap: SecurityError; using 60 FPS',
       'Could not read the graphics quality: SecurityError; using medium',
       'Could not read the master volume: SecurityError; using 80 %',
       'Could not read the music volume: SecurityError; using 70 %',
@@ -557,10 +557,10 @@ describe('Game language', () => {
     expect(odd.data.get('simlab.settings.graphics')).toBeUndefined();
   });
 
-  it('has no frame-rate cap at first; each cap is kept for the next visit, apart from the language', async () => {
+  it('caps at 60 FPS at first; each cap is kept for the next visit, apart from the language', async () => {
     const storage = new MemorySaveStorage();
     const first = await bootTestGame({ storage });
-    expect(first.game.frameCap).toBe(0);
+    expect(first.game.frameCap).toBe(60);
     first.game.setLanguage('vi');
     first.game.dispose();
     for (const cap of [30, 60, 90, 120, 0] as const) {
@@ -613,9 +613,9 @@ describe('Game language', () => {
       const storage = new MemorySaveStorage();
       storage.write('simlab.settings.frameCap', stored);
       const { game, logs } = await bootTestGame({ storage });
-      expect(game.frameCap).toBe(0);
+      expect(game.frameCap).toBe(60);
       expect(logs.filter((l) => l.level === 'warn').map((l) => l.message)).toEqual([
-        `Stored frame-rate cap "${stored}" is not one of 30, 60, 90, 120, 0; using none`,
+        `Stored frame-rate cap "${stored}" is not one of 30, 60, 90, 120, 0; using 60 FPS`,
       ]);
     }
   });

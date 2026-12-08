@@ -265,7 +265,9 @@ input[type='range'] {
   input[type='number'],
   input[type='text'],
   input[type='search'],
-  input[type='range'] {
+  input[type='range'],
+  /* NumberField's input has no type attribute (inputMode only), so [type='text'] missed it. */
+  .number-field > input {
     min-height: var(--target);
   }
 }

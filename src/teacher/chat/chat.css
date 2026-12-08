@@ -1141,3 +1141,45 @@ p.gpu-notice {
     min-height: var(--target);
   }
 }
+
+/* A phone in landscape (about 264 px between the bars): the panel's chrome left answers about
+   30 px and cut the composer at 640×320 (08/12/2026). Thinner chrome, a one-row composer. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 1099px) {
+  .chat-bubble-root > .chat-panel {
+    top: calc(var(--topbar-h) + 4px);
+    bottom: calc(var(--statusbar-h) + 4px);
+  }
+  .chat-panel__header {
+    min-height: calc(var(--target) + 4px);
+  }
+  .chat-panel__toolbar {
+    min-height: 0;
+    padding-block: 0;
+  }
+  .chat-panel__messages {
+    gap: 10px;
+    padding: 8px 12px;
+  }
+  .chat-panel__welcome-icon {
+    display: none;
+  }
+  .chat-panel__composer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    align-items: flex-end;
+    padding: 4px 4px 4px 8px;
+  }
+  /* One row when the box keeps 9rem; in a narrow column the buttons go below it instead. */
+  .chat-panel__composer textarea {
+    flex: 1 1 9rem;
+    min-width: 0;
+    min-height: var(--target);
+  }
+  .chat-panel__composer-actions {
+    margin-left: auto;
+  }
+  .chat-panel__footer {
+    padding: 2px 12px 4px;
+  }
+}
