@@ -140,8 +140,9 @@ Settings sets it, names each language in itself (English, Tiếng Việt) and se
 screen readers. `LanguageChanged` makes the menu, HUD, results panel and station screens render
 again; signs are drawn when their scene loads (the language is only chosen in the main menu).
 
-**Frame-rate cap** (Phase P3.3, Settings in the main and pause menus): 30, 60, 90 or 120 FPS, or no
-limit (the default, the pace the browser and display give). It paces frames only. The one frame loop
+**Frame-rate cap** (Phase P3.3, Settings in the main and pause menus): 30, 60 (the default since
+08/12/2026, user decision: phones ran hot at their display's 90–120 Hz), 90 or 120 FPS, or no
+limit (the pace the browser and display give). It paces frames only. The one frame loop
 (`main.ts`, `requestAnimationFrame`) asks `FrameClock` (`src/core/FrameClock.ts`) whether to run
 each display frame; a skipped frame is neither updated nor drawn, and a frame that runs gets the
 real time since the last one (capped at 0.1 s, as before). So physics takes its fixed steps for the
