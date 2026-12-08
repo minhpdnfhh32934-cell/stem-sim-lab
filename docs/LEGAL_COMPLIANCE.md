@@ -285,12 +285,122 @@ Người dùng / nhà trường cần tự xác nhận trước khi dùng với 
 4. Bộ lọc dựa trên danh sách từ và mẫu; nó không bắt được mọi lời không phù hợp. Có cần thêm quy định
    lớp học (ví dụ chỉ chơi chung trong giờ có giáo viên) không.
 
+## 2k. Phát hành bản Android trên APKPure (tra 2026-12-08)
+
+Quyết định của người dùng ngày 2026-12-08 ("sau khi fix xong lỗi giao diện điện thoại thì up bản
+điện thoại lên apkpure"): đăng bản Android lên APKPure, như bản Windows lên Microsoft Store. Người dùng tự tạo, giữ và sao lưu khóa ký bản phát hành
+cùng mật khẩu (`docs/ANDROID.md`, mục "Release APK for APKPure"); tài khoản APKPure, việc chấp nhận
+thỏa thuận và nút Publish là của người dùng. Mục này chỉ liệt kê, **không phải kết luận pháp lí**.
+
+Cách tra: mọi trang `apkpure.com` trả lỗi 403, nên điều khoản được đọc từ bản trên `apkpure.net`
+(trang này tự gọi là "APKPure Lite"; trang About của nó đặt Developer Platform ở APKPure.com:
+https://apkpure.net/about.html). Chữ trong bảng điều khiển nhà phát triển được đọc từ các tệp
+JavaScript của `developer.apkpure.com`; tên các tệp này đổi mỗi lần APKPure cập nhật trang. Bản trên
+`apkpure.com` có giống bản trên `apkpure.net` không: **CHƯA KIỂM CHỨNG**.
+
+Điều tra được:
+
+- **Hai văn bản cho nhà phát triển, không khớp nhau:** (a) "APKPure Developer Agreement" trong bảng
+  điều khiển (developer.apkpure.com/terms-service, đọc từ
+  https://developer.apkpure.com/static/js/17.3c2e8ef073fa7133de84.js), là văn bản nút Register dẫn
+  tới (https://developer.apkpure.com/static/js/app.96c475478ffc09d4c2f2.js); (b) "APKPure Developer
+  Distribution Agreement", cập nhật 27/06/2023 (https://apkpure.net/developer-distribution-agreement).
+  Đăng ký không thu phí (https://developer.apkpure.com/static/js/11.306866ea19f64cb1ff33.js).
+- **Bên ký với nhà phát triển:** theo (b) là ELECYBER INTERNATIONAL PTE. LTD., đăng ký ở Singapore
+  (ACRA 202133575M, 77 Robinson Road, #20-01). Thông cáo báo chí tháng 1/2026 của APKPure ghi một địa
+  chỉ Singapore khác (10 Anson Road) và không nêu tên công ty
+  (https://finance.yahoo.com/news/apkpure-strengthens-multi-layer-security-130000757.html).
+- **Luật áp dụng, tranh chấp:** (a) luật Singapore, trọng tài SIAC, trách nhiệm của APKPure tối đa
+  1 USD; (b) luật Singapore, tòa án Singapore có thẩm quyền riêng, trách nhiệm tối đa 100 USD
+  (§13.1). (b) không nêu Việt Nam, Phụ lục 1 (điều khoản theo nước) không liệt kê nước nào, và
+  APKPure có thể chấm dứt thỏa thuận nếu ngừng phục vụ nơi nhà phát triển ở (§15.3.3).
+- **Tuổi nhà phát triển:** (b) §1.1: nền tảng không dành cho nhà phát triển dưới 18 tuổi; nhà phát
+  triển cá nhân cam kết mình từ 18 tuổi trở lên.
+- **Quyền APKPure nhận đối với app:** (a) giấy phép toàn cầu, không độc quyền, được cấp phép lại;
+  được **sửa đổi app "as necessary"** để đưa lên nền tảng (điều 2(ii)); APKPure cố gắng gỡ app trong 7 ngày sau yêu cầu chấm dứt. (b) §3.1: giấy phép miễn phí bản quyền,
+  toàn cầu, không độc quyền, chuyển nhượng và cấp phép lại được; được sao chép, phân phối, quảng bá
+  app (§3.1.1); được **sửa đổi app "as necessary"** để đưa lên nền tảng (§3.1.2); cho bên thứ ba lưu
+  trữ (§3.1.4); được **hiển thị quảng cáo "in connection with" app**, kể cả banner, pop-up, chuyển
+  hướng (§3.1.6); giấy phép **vĩnh viễn** cấp lại cho người dùng cuối, còn hiệu lực sau khi chấm dứt
+  (§3.2, §15.5.1). Nhà phát triển vẫn giữ quyền sở hữu (§2). Không thấy phí hay chia doanh thu trong
+  (b).
+- **App không được:** nhận thanh toán hay hiển thị quảng cáo phục vụ động ((a)); là app giúp phân
+  phối app Android ngoài APKPure ((b) §6.3).
+- **Nghĩa vụ nhà phát triển ((b)):** tự lo hỗ trợ và khiếu nại; giữ thông tin liên hệ hợp lệ, được
+  hiện công khai; khai đúng các quyền app cần (§6.2; SimLab khai quyền Internet); có thông báo quyền
+  riêng tư "legally adequate" khi app dùng đăng nhập hoặc dữ liệu cá nhân (§6.4); cung cấp xếp loại
+  độ tuổi khi luật yêu cầu hoặc APKPure hỏi (§6.6), xếp loại phải đúng (§8.1.6); tự chịu trách nhiệm
+  tuân thủ luật trên toàn thế giới (§8.1.5).
+- **Duyệt:** mọi APK được người của APKPure duyệt tay
+  (https://developer.apkpure.com/static/js/1.afee15e128a21e79248e.js); phản hồi trong 7 ngày làm
+  việc; tiêu chí: không mã độc, không từ nhạy cảm, không vi phạm bản quyền, tuân thủ luật địa
+  phương, thông tin đầy đủ và đúng, cài và chạy được trên điện thoại
+  (https://developer.apkpure.com/static/js/11.306866ea19f64cb1ff33.js). Trang app bắt buộc có URL
+  chính sách quyền riêng tư và xếp loại nội dung (chọn nhãn, không có bảng hỏi IARC) (tệp `1.…js` ở
+  trên).
+- **Chữ ký:** APKPure từ chối APK ký bằng chứng chỉ "debug"; phiên bản mới phải cùng chữ ký với bản
+  gốc; APKPure nói tệp tải về là bản gốc, không bị sửa (https://apkpure.net/faq-safe.html). (a)
+  điều 2(ii) và (b) §3.1.2 lại đều cho phép sửa đổi; chỉ kiểm tra được bằng cách so chữ ký (`apksigner`) sau khi đăng.
+- **Người dùng APKPure:** Điều khoản sử dụng đặt tuổi tối thiểu **13**, không nói về đồng ý của cha
+  mẹ cho tuổi 13–17, và ghi việc dùng app tải về do điều khoản của chính app đó điều chỉnh
+  (https://apkpure.net/terms.html). (b) viết cho người dùng đủ tuổi giao kết hợp đồng, không nhắc
+  tới trẻ vị thành niên.
+- **Chính sách quyền riêng tư của APKPure:** thu vị trí, loại thiết bị, hệ điều hành, mã định danh
+  thiết bị (MAC, IMEI), địa chỉ IP, dữ liệu sử dụng; dùng công ty quảng cáo bên thứ ba; không "cố ý"
+  thu dữ liệu của người dưới 16; không nêu pháp nhân hay nước lưu dữ liệu
+  (https://apkpure.net/privacy-policy.html). Điều khoản dịch vụ riêng cấp cho APKPure giấy phép vĩnh
+  viễn với nội dung người dùng đăng; có áp dụng cho APK tải lên không: **CHƯA KIỂM CHỨNG**
+  (https://apkpure.net/terms-service.html).
+- **Gỡ app, đổi điều khoản:** muốn rời đi thì báo trước 30 ngày và gỡ app trước (§15.2); gỡ không
+  ảnh hưởng người đã tải, bản sao có thể còn ở nơi khác (§10.1.1, §15.6, §15.8); APKPure có thể từ
+  chối, gỡ hay hạn chế app (§10.2); tiếp tục dùng sau khi điều khoản đổi là chấp nhận bản mới (§14).
+  Yêu cầu gỡ vì bản quyền chỉ qua biểu mẫu của APKPure, theo Luật Bản quyền 2021 của Singapore
+  (https://apkpure.net/copyright-policy.html).
+- **Ghi thêm (không phải điều khoản):** tháng 4/2021 app khách của chính APKPure, bản 3.17.18, chứa
+  trojan; bản 3.17.19 đã bỏ phần đó
+  (https://securelist.com/apkpure-android-app-store-infected/101845/,
+  https://www.kaspersky.com/blog/infected-apkpure/). Điều khoản sử dụng nói APKPure không bảo đảm
+  trang không có virus (https://apkpure.net/terms.html).
+
+Người dùng cần tự xác nhận trước khi đăng (bổ sung vào mục 6, số 23–26):
+
+1. Văn bản nào thực sự ràng buộc tài khoản, (a) hay (b): khác nhau về mức trách nhiệm (1 USD / 100
+   USD), cách giải quyết tranh chấp (trọng tài SIAC / tòa án Singapore) và quảng cáo. Nên tự mở bản
+   trên `apkpure.com` bằng trình duyệt để đối chiếu.
+2. Việc APKPure được hiển thị quảng cáo "in connection with" app (kể cả banner, pop-up, quảng cáo
+   chuyển hướng sang trang khác; (b) §3.1.6) và được sửa đổi app ((a) điều 2(ii), (b) §3.1.2) có
+   chấp nhận được với một app học tập không quảng cáo không.
+3. Có giới thiệu app trên APKPure cho người dưới 18 tuổi không, khi APKPure đặt tuổi tối thiểu 13,
+   chỉ "không cố ý" thu dữ liệu người dưới 16, có quảng cáo bên thứ ba và thu mã thiết bị, vị trí;
+   trang app mô tả người dùng là ai (CLAUDE.md: sinh viên 18+; người dưới 18 vẫn dùng mô phỏng, AI
+   tắt) và chọn xếp loại nội dung nào.
+4. Chủ tài khoản từ 18 tuổi trở lên; tên và email nào sẽ hiện công khai trên trang app.
+5. Quy định của Việt Nam về phân phối ứng dụng có áp dụng cho một APK học tập miễn phí không: chưa
+   tra.
+6. Nhóm chấp nhận luật Singapore, giấy phép vĩnh viễn cho người dùng cuối và việc bản sao còn lại
+   sau khi gỡ.
+7. Có đăng ký gói và khóa ký với Google (Android developer verification) không: Google áp dụng từ
+   30/09/2026 ở Brazil, Indonesia, Singapore, Thái Lan cho bảy cửa hàng được nêu (không có APKPure,
+   không có Việt Nam), mở rộng toàn cầu năm 2027; tài khoản phân phối đầy đủ 25 USD; mất khóa ký thì
+   không đăng ký được gói (https://developer.android.com/developer-verification,
+   https://developer.android.com/developer-verification/guides,
+   https://developer.android.com/developer-verification/guides/faq).
+8. Trang `site/privacy.html` (đường dẫn trong trang app) mô tả đúng bản APK được đăng. Trang đó là mô
+   tả kỹ thuật theo mã hiện tại, **không phải ý kiến pháp lý**.
+
 ## 5. Ứng dụng xử lý dữ liệu thế nào (tóm tắt kỹ thuật)
 
 - Không tài khoản, không quảng cáo, không thống kê sử dụng. Mạng chỉ dùng khi: gọi AI (người dùng
   bấm), kiểm tra cập nhật trên GitHub, tải mô hình Gemma (người dùng bấm "Tải mô hình", chỉ tải
   xuống) và tra Wikipedia (chỉ khi người dùng bật). Cài đặt → AI Teacher có ô "Dữ liệu của em đi
   đâu?" liệt kê theo cài đặt hiện tại.
+- Bản Android (mục 2k, `docs/ANDROID.md`, `site/privacy.html` mục "Trên Android"): SimLab không tự
+  gửi gì khi mở app (không kiểm tra cập nhật; Android System WebView có cài đặt riêng); không lưu được khóa API nên không gọi AI trực tuyến hay
+  giọng Gemini. Mạng chỉ dùng sau thao tác của người dùng: tải mô hình từ HuggingFace, tra Wikipedia
+  (sau khi xác nhận 18+ và tự bật), phòng chơi chung SimLab 3D trong mạng nội bộ, chương trình AI
+  trên chính điện thoại (địa chỉ loopback), liên kết mở trong trình duyệt. App không xin quyền
+  camera hay micro. Tệp khai báo của app không đặt quy tắc sao lưu, nên Android dùng cách mặc định
+  (có thể sao lưu dữ liệu app vào tài khoản Google nếu người dùng bật sao lưu).
 - Chương trình AI trên máy (mục 2f): câu hỏi gửi tới địa chỉ trên chính máy, không qua mạng. Khi bật
   Think, bản nháp của AI trên máy được gửi tới AI trên mạng để xem lại. "Khoanh để hỏi": chữ/công
   thức được khoanh đi kèm câu hỏi tới AI đang chọn (trên mạng nếu chọn API; cả AI rà soát khi bật Think); ảnh vùng khoanh chỉ
@@ -357,3 +467,17 @@ Người dùng / nhà trường cần tự xác nhận trước khi dùng với 
 22. Người dùng biết: nếu chính chương trình AI trên máy có tính năng cloud hay chuyển tiếp (ví dụ mô
     hình cloud của Ollama, dịch vụ cloud của LM Studio), dữ liệu có thể rời máy qua chương trình đó —
     SimLab chỉ chặn được mô hình cloud của Ollama mà nó nhận ra.
+23. APKPure (mục 2k, ghi 2026-12-08): chủ tài khoản (từ 18 tuổi) đọc và chấp nhận thỏa thuận nhà
+    phát triển, tự xác nhận văn bản nào ràng buộc tài khoản ((a) trong bảng điều khiển hay (b) trên
+    apkpure.net), và chấp nhận luật Singapore, quyền hiển thị quảng cáo "in connection with" app
+    (kể cả banner, pop-up, quảng cáo chuyển hướng sang trang khác), quyền sửa đổi app ((a) điều
+    2(ii), (b) §3.1.2), giấy phép vĩnh viễn cho người dùng cuối và bản sao còn lại sau khi gỡ; tên
+    và email nào hiện công khai trên trang app.
+24. APKPure: có giới thiệu app cho người dưới 18 trên một trang đặt tuổi tối thiểu 13 và có quảng
+    cáo bên thứ ba không; chọn xếp loại nội dung nào; xác nhận `site/privacy.html` mô tả đúng bản APK
+    được đăng.
+25. Khóa ký bản Android: người dùng tự tạo, giữ và sao lưu khóa cùng mật khẩu (mất thì không đăng
+    được bản cập nhật cùng chữ ký); có đăng ký gói với Google (Android developer verification, 25
+    USD) không.
+26. APKPure: quy định của Việt Nam về phân phối ứng dụng có áp dụng cho APK học tập miễn phí này
+    không (chưa tra, mục 2k).

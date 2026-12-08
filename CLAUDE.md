@@ -1019,6 +1019,12 @@ Progress log: `docs/PROGRESS.md`.
   and pads for the cutout and the keyboard. Back (`android.ts` `goBack`, `onBackButtonPress`)
   closes the top dialog, a `data-back-close` overlay, a drawer, then goes topic → lab home →
   launch page, and exits only from there. Do not add portrait layouts for the APK.
+  **APKPure (user decision 08/12/2026):** the APK is published there by the user, like the Store.
+  Release builds are signed with the user's own key, named in the git-ignored
+  `gen/android/keystore.properties` (never create, read or commit it; without it a release stays
+  unsigned). Release allows plain HTTP to `127.0.0.1` only (`app/src/release/res/xml/`, for
+  SimLab 3D's room server). Steps, APKPure rules: `docs/ANDROID.md` "Release APK for APKPure";
+  terms: `docs/LEGAL_COMPLIANCE.md` §2k; `site/privacy.html` covers Android.
 - Full procedure: `docs/RELEASE.md`. Windows installers are built by GitHub Actions on
   `windows-latest` (no cross-compiling from Linux). Actions → Release → Run workflow (publish=true)
   or a tag `v<package.json version>` → published GitHub Release (installers + signed web update).
