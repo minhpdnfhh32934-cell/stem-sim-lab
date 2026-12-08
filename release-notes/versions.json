@@ -182,44 +182,47 @@
   "versions": [
     {
       "version": "0.12.4",
-      "status": "merged-not-released",
-      "statusNote": "Chưa phát hành. Thay đổi đã gộp vào main (c0318028): #388, #389, #396 và đoàn tàu #398 (#396, #394, #397, #395 cùng các sửa sau duyệt d82ab0d1). Nhánh release/0.12.4 nâng số 0.12.3 → 0.12.4 (package.json, package-lock.json, tauri.conf.json, Cargo.toml, Cargo.lock) và gộp thêm hai commit chưa có trên main: 793855f3 (#397: bản Android chỉ được ký khi keystore.properties ghi storeFile; .gitignore bỏ qua các tệp khóa) và 19c381f7 (#394: kiểm thử của trò chơi, nội dung trùng với d82ab0d1). PR nâng số chưa được gộp khi viết dòng này; GitHub Release v0.12.4 chỉ có sau khi lượt Release chạy với publish = true. Phần lõi đổi (serde_json 1.0.154 → 1.0.157 trong Cargo.lock, #396), nên phần web và phần lõi cùng lên 0.12.4; web-update.json sẽ ghi minNative 0.12.4, nên ứng dụng 0.12.3 cài từ GitHub sẽ được báo cần tải bộ cài mới. Bản Android (#397: ký bản release; bản release kết nối được tới máy chủ phòng của SimLab 3D trên 127.0.0.1) chưa phát hành ở đâu. Microsoft Store không thuộc bản này.",
+      "status": "released",
+      "statusNote": "Phát hành 08/12/2026 lúc 19:51 giờ Việt Nam (12:51 UTC) từ main @ b245036d (lượt Release 48059996339, chạy với publish = true theo yêu cầu của người dùng ngày 08/12/2026: \"Tiếp tục cho đến khi hoàn thành toàn bộ không có lỗi và phát hành chính thức\"). PR nâng số #400 gộp nhánh release/0.12.4 (nâng số, ghi chú, và phần cuối của #394, #395, #397), nên cả ba PR được GitHub ghi đã gộp. Phần lõi đổi (serde_json 1.0.154 → 1.0.157 trong Cargo.lock, #396), nên phần web và phần lõi cùng lên 0.12.4; web-update.json ghi minNative 0.12.4, nên ứng dụng 0.12.3 cài từ GitHub được báo cần tải bộ cài mới. Bản Android: APK arm64 0.12.4 (versionCode 12004) đã dựng từ b245036d và ký bằng khóa của người dùng, chờ người dùng tải lên APKPure; chưa phát hành ở đâu khi viết dòng này. Microsoft Store không thuộc bản này.",
       "channel": "github",
       "dates": {
         "devStart": "2026-12-03T08:41:17Z",
         "firstCommit": "2026-12-03T15:47:28+07:00",
         "lastCommit": "2026-12-08T17:57:49+07:00",
-        "merged": null,
-        "built": null,
-        "released": null,
+        "merged": "2026-12-08T12:16:04Z",
+        "built": "2026-12-08T12:51:02Z",
+        "released": "2026-12-08T12:51:29Z",
         "tagged": null
       },
       "evidence": [
         "devStart: GitHub Release v0.12.3 published_at 2026-12-03T08:41:17Z, target 37e62396 (gh api repos/…/releases/tags/v0.12.3)",
-        "firstCommit: 9c4f4f64 2026-12-03T15:47:28+07:00 (#388), commit sớm nhất theo giờ commit trong git log --no-merges v0.12.3..origin/main",
-        "lastCommit: 19c381f7 2026-12-08T17:57:49+07:00 (#394, kiểm thử của trò chơi), commit mới nhất theo giờ commit trong git log --no-merges v0.12.3..release/0.12.4 ngoài commit nâng số a7ade0f3 (2026-12-08T18:23:50+07:00); trên main, commit mới nhất là d82ab0d1 2026-12-08T17:22:14+07:00 (sửa sau duyệt trong #398)",
-        "PR gộp vào main sau v0.12.3 (git log --first-parent v0.12.3..origin/main, gh pr view): #388 (2026-12-03T09:20:06Z), #389 (2026-12-03T15:19:49Z), #396 (2026-12-08T10:43:09Z), #398 (2026-12-08T11:16:02Z, đoàn tàu gộp #396, #394, #397, #395 và d82ab0d1)",
-        "#394, #395, #397: commit của chúng vào main qua #398 (c0318028); gh pr view còn ghi OPEN vì nhánh của chúng có thêm commit sau đoàn tàu (3741e7c4, 19c381f7; 04ba48db; 25833f55, 793855f3), đã gộp vào nhánh release/0.12.4",
+        "firstCommit: 9c4f4f64 2026-12-03T15:47:28+07:00 (#388), commit sớm nhất theo giờ commit trong git log --no-merges v0.12.3..v0.12.4",
+        "lastCommit: 19c381f7 2026-12-08T17:57:49+07:00 (#394, kiểm thử của trò chơi), commit mới nhất theo giờ commit trong git log --no-merges v0.12.3..v0.12.4 ngoài hai commit phát hành của #400: a7ade0f3 (nâng số, 2026-12-08T18:23:50+07:00) và 92eeeee1 (ghi chú, 2026-12-08T18:43:26+07:00)",
+        "PR gộp vào main sau v0.12.3 (git log --first-parent v0.12.3..v0.12.4, gh pr view): #388 (2026-12-03T09:20:06Z), #389 (2026-12-03T15:19:49Z), #396 (2026-12-08T10:43:09Z), #398 (2026-12-08T11:16:02Z, đoàn tàu gộp #396, #394, #397, #395 và d82ab0d1), #400 (2026-12-08T12:16:04Z, nâng số và ghi chú; gộp thêm phần cuối của #394 (19c381f7), #395 (04ba48db), #397 (793855f3), nên gh pr view 394, 395, 397 ghi MERGED)",
         "#387 (bản nộp Store 9) gộp 37e62396, chính là đích của tag v0.12.3, nên thuộc 0.12.3 (đã ghi ở mục 0.12.3), không thuộc bản này",
         "Chỉ tài liệu: #388 (ghi 0.12.3 đã phát hành). Chỉ kiểm thử: #389 (playwright.config.ts, tests/e2e/nav.ts, studio.spec.ts, studio-biology.spec.ts, post198-ui.spec.ts, CLAUDE.md) (git show --stat)",
-        "Thay đổi phần lõi: git diff --stat v0.12.3 origin/main -- src-tauri: Cargo.lock (serde_json 1.0.154 → 1.0.157, RUSTSEC-2026-0649 và RUSTSEC-2026-0650, #396) và cấu hình Android trong gen/android (build.gradle.kts, AndroidManifest.xml, hai network_security_config.xml, #397); mã Rust không đổi",
+        "Thay đổi phần lõi: git diff --stat v0.12.3 v0.12.4 -- src-tauri: Cargo.lock (serde_json 1.0.154 → 1.0.157, RUSTSEC-2026-0649 và RUSTSEC-2026-0650, #396; cùng dòng phiên bản của chính ứng dụng), Cargo.toml và tauri.conf.json (0.12.3 → 0.12.4, #400) và cấu hình Android trong gen/android (build.gradle.kts, AndroidManifest.xml, hai network_security_config.xml, #397); mã Rust không đổi",
         "minNative: scripts/release/web-bundle.mjs lấy minNative từ version trong tauri.conf.json; webupdate.rs evaluate() báo needs_installer khi minNative mới hơn phần lõi đang chạy",
-        "Nhánh release/0.12.4 (git log origin/main..release/0.12.4, chưa có trên GitHub theo git ls-remote): a7ade0f3 nâng số ở package.json, package-lock.json, tauri.conf.json, Cargo.toml, Cargo.lock; gộp thêm nhánh của #394, #395, #397. git diff origin/main release/0.12.4: ngoài số phiên bản chỉ có .gitignore và gen/android/app/build.gradle.kts (793855f3); kiểm thử trò chơi của 19c381f7 trùng với d82ab0d1 nên không đổi tệp nào",
-        "Chưa có PR nâng số, tag hay GitHub Release v0.12.4 (gh pr list --head release/0.12.4 --state all rỗng; git ls-remote origin refs/tags/v0.12.4 rỗng; gh api repos/…/releases: bản mới nhất là v0.12.3, 08/12/2026)",
-        "Ghi chú công khai đối chiếu với mô tả PR (gh pr view 394–398) và diff (git diff v0.12.3 origin/main): FileMenu.tsx và layout.css (@media (max-width: 959px) and (any-pointer: coarse), (max-width: 799px); khối (orientation: landscape) and (max-height: 520px) cho cửa sổ compact dưới 1100 px), chat.css, teacher.css, bio.css (thanh m3d của bảy bài Sinh học 3D), chem.css (chuẩn độ), src/ui/pointer.ts (pointerHint ở 7 khung nhìn 3D), src/ui/ui.css, game/src/persistence/settings.ts (DEFAULT_FRAME_CAP 60), game/docs/game-core.md, game/src/platform/ui/*.css và settings.ts (hộp hỏi trước khi bật Cao hoặc Ultra), game/src/content/**",
-        "Chữ trò chơi (#395): bỏ dấu thanh ở bản trước và sau rồi so sánh, 7 tệp đổi (game/src/content/**, data/game_guide.json) chỉ khác vị trí dấu"
+        "Ghi chú công khai đối chiếu với mô tả PR (gh pr view 394–398) và diff (git diff v0.12.3 c0318028): FileMenu.tsx và layout.css (@media (max-width: 959px) and (any-pointer: coarse), (max-width: 799px); khối (orientation: landscape) and (max-height: 520px) cho cửa sổ compact dưới 1100 px), chat.css, teacher.css, bio.css (thanh m3d của bảy bài Sinh học 3D), chem.css (chuẩn độ), src/ui/pointer.ts (pointerHint ở 7 khung nhìn 3D), src/ui/ui.css, game/src/persistence/settings.ts (DEFAULT_FRAME_CAP 60), game/docs/game-core.md, game/src/platform/ui/*.css và settings.ts (hộp hỏi trước khi bật Cao hoặc Ultra), game/src/content/**",
+        "Chữ trò chơi (#395): bỏ dấu thanh ở bản trước và sau rồi so sánh, 7 tệp đổi (game/src/content/**, data/game_guide.json) chỉ khác vị trí dấu",
+        "merged: #400 (PR nâng số) gộp b245036d 2026-12-08T12:16:04Z (gh pr view 400)",
+        "built: lượt Release 48059996339 (workflow_dispatch, main, b245036d, publish = true), job \"Tests before packaging\" đạt 12:28:36Z → 12:36:12Z, job \"Build Windows installers\" xong 2026-12-08T12:51:02Z (gh run view)",
+        "released: GitHub Release v0.12.4 published_at 2026-12-08T12:51:29Z, target b245036d, không phải bản nháp hay bản thử (gh api repos/…/releases/tags/v0.12.4); tệp: SimLab_0.12.4_x64-setup.exe, SimLab_0.12.4_x64_en-US.msi, SHA256SUMS.txt, web-bundle.zip, web-update.json; tag v0.12.4 → b245036d (git ls-remote)",
+        "web-update.json của v0.12.4: webVersion 0.12.4, minNative 0.12.4, minRequired 0.12.0, edition main, size khớp web-bundle.zip (89294478 byte)"
       ],
       "tests": [
-        "#398 (đoàn tàu #396, #394, #397, #395): CI và Security checks 9 kiểm tra đạt trên a1c2fe1e (gh pr checks 398); main c0318028: Security checks và Pages đạt, CI đang chạy khi viết dòng này (gh run list --branch main)",
+        "#398 (đoàn tàu #396, #394, #397, #395): CI (4), Security checks (4) và Android (1): 9 kiểm tra đạt trên a1c2fe1e (gh pr checks 398); main c0318028: CI, Security checks và Pages đạt (gh run list --branch main)",
         "Trò chơi, nhánh đoàn tàu, máy A 08/12/2026: Playwright e2e/settings.spec.ts \"FPS limit\" 2 đạt, tsc --noEmit, eslint và prettier trên các tệp đã sửa đạt",
         "Nhánh release/0.12.4, máy A 08/12/2026: npm run test:slow 2/2 đạt; npm run check: Vitest 6023 đạt, 3 lỗi chỉ vì mục 0.12.4 và data/app_guide.json chưa cập nhật lúc chạy; sau khi thêm: tests/release-notes, app-guide, versions, whatsnew, spelling 55 đạt",
-        "Ghi chú công khai: một agent viết, hai agent đối chiếu độc lập với mã và với quy tắc định dạng (schema zod, chính tả); bản dùng là bản đối chiếu với mã, cộng cách viết \"xoay ngang\""
+        "Ghi chú công khai: một agent viết, hai agent đối chiếu độc lập với mã và với quy tắc định dạng (schema zod, chính tả); bản dùng là bản đối chiếu với mã, cộng cách viết \"xoay ngang\"",
+        "#400 (nhánh release/0.12.4 @ 92eeeee1): CI (4), Security checks (4) và Android (1): 9 kiểm tra đạt, gồm E2E Playwright, Rust trên ubuntu-24.04 và windows-latest, cargo audit và APK Android thử (gh pr view 400); main b245036d: CI và Security checks đạt",
+        "Lượt Release 48059996339: job \"Tests before packaging\" đạt trước khi đóng gói"
       ],
       "refs": {
-        "tag": null,
-        "tagSha": null,
-        "releaseUrl": null,
-        "prs": [388, 389, 394, 395, 396, 397, 398],
+        "tag": "v0.12.4",
+        "tagSha": "b245036d79544e6bb6b7e5cb2fd6aed489827dde",
+        "releaseUrl": "https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.4",
+        "prs": [388, 389, 394, 395, 396, 397, 398, 400],
         "commits": ["9c4f4f64", "19c381f7"],
         "branches": [
           "docs/0.12.3-released",

@@ -2,9 +2,9 @@
 
 Mọi thay đổi đáng chú ý của SimLab (tên cũ: STEM Sim Lab), bản mới nhất ở trên. Định dạng theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), số phiên bản dạng `x.y.z`. Tệp này được tạo từ `release-notes/versions.json` bằng `npm run release-notes`. Đừng sửa tay. Lịch sử đầy đủ kèm bằng chứng: [VERSION\_HISTORY.md](VERSION_HISTORY.md).
 
-## 0.12.4 - Đã gộp, chưa phát hành
+## [0.12.4] - 2026-12-08
 
-_Chưa phát hành. Thay đổi đã gộp vào main (c0318028): #388, #389, #396 và đoàn tàu #398 (#396, #394, #397, #395 cùng các sửa sau duyệt d82ab0d1). Nhánh release/0.12.4 nâng số 0.12.3 → 0.12.4 (package.json, package-lock.json, tauri.conf.json, Cargo.toml, Cargo.lock) và gộp thêm hai commit chưa có trên main: 793855f3 (#397: bản Android chỉ được ký khi keystore.properties ghi storeFile; .gitignore bỏ qua các tệp khóa) và 19c381f7 (#394: kiểm thử của trò chơi, nội dung trùng với d82ab0d1). PR nâng số chưa được gộp khi viết dòng này; GitHub Release v0.12.4 chỉ có sau khi lượt Release chạy với publish = true. Phần lõi đổi (serde\_json 1.0.154 → 1.0.157 trong Cargo.lock, #396), nên phần web và phần lõi cùng lên 0.12.4; web-update.json sẽ ghi minNative 0.12.4, nên ứng dụng 0.12.3 cài từ GitHub sẽ được báo cần tải bộ cài mới. Bản Android (#397: ký bản release; bản release kết nối được tới máy chủ phòng của SimLab 3D trên 127.0.0.1) chưa phát hành ở đâu. Microsoft Store không thuộc bản này._
+_Phát hành 08/12/2026 lúc 19:51 giờ Việt Nam (12:51 UTC) từ main @ b245036d (lượt Release 48059996339, chạy với publish = true theo yêu cầu của người dùng ngày 08/12/2026: "Tiếp tục cho đến khi hoàn thành toàn bộ không có lỗi và phát hành chính thức"). PR nâng số #400 gộp nhánh release/0.12.4 (nâng số, ghi chú, và phần cuối của #394, #395, #397), nên cả ba PR được GitHub ghi đã gộp. Phần lõi đổi (serde\_json 1.0.154 → 1.0.157 trong Cargo.lock, #396), nên phần web và phần lõi cùng lên 0.12.4; web-update.json ghi minNative 0.12.4, nên ứng dụng 0.12.3 cài từ GitHub được báo cần tải bộ cài mới. Bản Android: APK arm64 0.12.4 (versionCode 12004) đã dựng từ b245036d và ký bằng khóa của người dùng, chờ người dùng tải lên APKPure; chưa phát hành ở đâu khi viết dòng này. Microsoft Store không thuộc bản này._
 
 Bản 0.12.4: SimLab và trò chơi SimLab 3D gọn hơn trên màn hình thấp (như điện thoại xoay ngang) và trong cửa sổ hẹp, SimLab 3D mặc định giới hạn 60 khung hình mỗi giây, chữ tiếng Việt trong trò chơi đặt dấu giống ứng dụng, kèm một bản vá bảo mật.
 
@@ -898,6 +898,7 @@ Bản đầu tiên của STEM Sim Lab (tên cũ của SimLab): mô phỏng Vật
 
 - Bản này không có bộ cài phát hành công khai; chỉ có bản dựng thử trên GitHub Actions.
 
+[0.12.4]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.4
 [0.12.3]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.3
 [0.12.2]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.2
 [0.12.1]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.1

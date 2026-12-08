@@ -11,11 +11,11 @@ Dự án bắt đầu ngày 28/09/2026: Phase 0–7 (khung app, lõi tính toán
 Tài liệu này được tạo tự động từ release-notes/versions.json (npm run release-notes). Mọi mốc thời gian lấy từ git, GitHub (PR, Actions, Releases) và tài liệu trong repo; ô ghi 'Chưa xác minh được' nghĩa là chưa có bằng chứng, không có nghĩa là việc đó không xảy ra. Giờ được đổi sang giờ Việt Nam (UTC+7); giá trị gốc nằm trong versions.json.
 
 - Số phiên bản ghi nhận: 25 (0.1.0 → 0.12.4).
-- Đã phát hành trên GitHub: 0.2.0 (05/10/2026), 0.3.0 (06/10/2026), 0.4.1 (12/10/2026), 0.5.0 (13/10/2026), 0.5.2 (13/10/2026), 0.6.0 (19/10/2026), 0.7.0 (20/10/2026), 0.7.1 (22/10/2026), 0.8.1 (13/11/2026), 0.8.2 (14/11/2026), 0.9.0 (16/11/2026), 0.9.1 (16/11/2026), 0.10.0 (17/11/2026), 0.11.0 (18/11/2026), 0.12.0 (20/11/2026), 0.12.1 (21/11/2026), 0.12.2 (30/11/2026), 0.12.3 (03/12/2026).
-- Đã gộp, chưa phát hành: 0.5.1, 0.8.0, 0.12.4.
+- Đã phát hành trên GitHub: 0.2.0 (05/10/2026), 0.3.0 (06/10/2026), 0.4.1 (12/10/2026), 0.5.0 (13/10/2026), 0.5.2 (13/10/2026), 0.6.0 (19/10/2026), 0.7.0 (20/10/2026), 0.7.1 (22/10/2026), 0.8.1 (13/11/2026), 0.8.2 (14/11/2026), 0.9.0 (16/11/2026), 0.9.1 (16/11/2026), 0.10.0 (17/11/2026), 0.11.0 (18/11/2026), 0.12.0 (20/11/2026), 0.12.1 (21/11/2026), 0.12.2 (30/11/2026), 0.12.3 (03/12/2026), 0.12.4 (08/12/2026).
+- Đã gộp, chưa phát hành: 0.5.1, 0.8.0.
 - Bản phát triển, không phát hành: 0.1.0.
 - Chưa xác minh: 0.4.0, 0.4.2, 0.4.3.
-- Phiên bản mới nhất trong dữ liệu: 0.12.4 (Đã gộp, chưa phát hành).
+- Phiên bản mới nhất trong dữ liệu: 0.12.4 (Đã phát hành).
 
 ## II. Dòng thời gian phát triển từ bản gốc
 
@@ -47,7 +47,7 @@ Cũ nhất ở trên. Cột "Ngày phát hành" chỉ ghi ngày khi có GitHub R
 | 0.12.1 | Đã phát hành | 21/11/2026 (đã xác minh) | [#351](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/351), [#352](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/352), [#353](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/353), [#354](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/354) | [v0.12.1](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.1) |
 | 0.12.2 | Đã phát hành | 30/11/2026 (đã xác minh) | [#355](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/355), [#356](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/356), [#360](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/360), [#361](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/361), [#362](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/362), [#365](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/365) | [v0.12.2](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.2) |
 | 0.12.3 | Đã phát hành | 03/12/2026 (đã xác minh) | [#366](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/366), [#367](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/367), [#368](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/368), [#369](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/369), [#370](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/370), [#374](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/374), [#375](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/375), [#377](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/377), [#378](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/378), [#379](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/379), [#380](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/380), [#381](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/381), [#382](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/382), [#383](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/383), [#384](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/384), [#385](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/385), [#386](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/386), [#387](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/387) | [v0.12.3](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.3) |
-| 0.12.4 | Đã gộp, chưa phát hành | Chưa phát hành | [#388](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/388), [#389](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/389), [#394](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/394), [#395](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/395), [#396](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/396), [#397](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/397), [#398](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/398) | — |
+| 0.12.4 | Đã phát hành | 08/12/2026 (đã xác minh) | [#388](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/388), [#389](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/389), [#394](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/394), [#395](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/395), [#396](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/396), [#397](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/397), [#398](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/398), [#400](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/400) | [v0.12.4](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.4) |
 
 ### Các mốc phát triển
 
@@ -88,13 +88,13 @@ Cũ nhất ở trên. Cột "Ngày phát hành" chỉ ghi ngày khi có GitHub R
 
 ## III. Chi tiết từng phiên bản
 
-### 0.12.4 (Đã gộp, chưa phát hành)
+### 0.12.4 (Đã phát hành)
 
 Bản 0.12.4: SimLab và trò chơi SimLab 3D gọn hơn trên màn hình thấp (như điện thoại xoay ngang) và trong cửa sổ hẹp, SimLab 3D mặc định giới hạn 60 khung hình mỗi giây, chữ tiếng Việt trong trò chơi đặt dấu giống ứng dụng, kèm một bản vá bảo mật.
 
-- Trạng thái: Đã gộp, chưa phát hành.
+- Trạng thái: Đã phát hành.
 - Kênh phân phối: GitHub Releases: bộ cài Windows và cập nhật trong app.
-- Ghi chú trạng thái: Chưa phát hành. Thay đổi đã gộp vào main (c0318028): #388, #389, #396 và đoàn tàu #398 (#396, #394, #397, #395 cùng các sửa sau duyệt d82ab0d1). Nhánh release/0.12.4 nâng số 0.12.3 → 0.12.4 (package.json, package-lock.json, tauri.conf.json, Cargo.toml, Cargo.lock) và gộp thêm hai commit chưa có trên main: 793855f3 (#397: bản Android chỉ được ký khi keystore.properties ghi storeFile; .gitignore bỏ qua các tệp khóa) và 19c381f7 (#394: kiểm thử của trò chơi, nội dung trùng với d82ab0d1). PR nâng số chưa được gộp khi viết dòng này; GitHub Release v0.12.4 chỉ có sau khi lượt Release chạy với publish = true. Phần lõi đổi (serde\_json 1.0.154 → 1.0.157 trong Cargo.lock, #396), nên phần web và phần lõi cùng lên 0.12.4; web-update.json sẽ ghi minNative 0.12.4, nên ứng dụng 0.12.3 cài từ GitHub sẽ được báo cần tải bộ cài mới. Bản Android (#397: ký bản release; bản release kết nối được tới máy chủ phòng của SimLab 3D trên 127.0.0.1) chưa phát hành ở đâu. Microsoft Store không thuộc bản này.
+- Ghi chú trạng thái: Phát hành 08/12/2026 lúc 19:51 giờ Việt Nam (12:51 UTC) từ main @ b245036d (lượt Release 48059996339, chạy với publish = true theo yêu cầu của người dùng ngày 08/12/2026: "Tiếp tục cho đến khi hoàn thành toàn bộ không có lỗi và phát hành chính thức"). PR nâng số #400 gộp nhánh release/0.12.4 (nâng số, ghi chú, và phần cuối của #394, #395, #397), nên cả ba PR được GitHub ghi đã gộp. Phần lõi đổi (serde\_json 1.0.154 → 1.0.157 trong Cargo.lock, #396), nên phần web và phần lõi cùng lên 0.12.4; web-update.json ghi minNative 0.12.4, nên ứng dụng 0.12.3 cài từ GitHub được báo cần tải bộ cài mới. Bản Android: APK arm64 0.12.4 (versionCode 12004) đã dựng từ b245036d và ký bằng khóa của người dùng, chờ người dùng tải lên APKPure; chưa phát hành ở đâu khi viết dòng này. Microsoft Store không thuộc bản này.
 - Ghi chú công khai: đã duyệt để công bố (hiện trong hộp "Có gì mới").
 
 | Mốc | Thời điểm (giờ VN) | Giá trị gốc |
@@ -102,9 +102,9 @@ Bản 0.12.4: SimLab và trò chơi SimLab 3D gọn hơn trên màn hình thấp
 | Bắt đầu phát triển | 03/12/2026 15:41 | `2026-12-03T08:41:17Z` |
 | Commit đầu tiên | 03/12/2026 15:47 | `2026-12-03T15:47:28+07:00` |
 | Commit cuối cùng | 08/12/2026 17:57 | `2026-12-08T17:57:49+07:00` |
-| Gộp vào nhánh (merge) | Chưa xác minh được | — |
-| Dựng bộ cài (GitHub Actions) | Chưa xác minh được | — |
-| Phát hành (GitHub Release) | Chưa xác minh được | — |
+| Gộp vào nhánh (merge) | 08/12/2026 19:16 | `2026-12-08T12:16:04Z` |
+| Dựng bộ cài (GitHub Actions) | 08/12/2026 19:51 | `2026-12-08T12:51:02Z` |
+| Phát hành (GitHub Release) | 08/12/2026 19:51 | `2026-12-08T12:51:29Z` |
 | Tạo tag | Chưa xác minh được | — |
 
 **Cải tiến**
@@ -139,18 +139,19 @@ Bản 0.12.4: SimLab và trò chơi SimLab 3D gọn hơn trên màn hình thấp
 **Bằng chứng**
 
 - devStart: GitHub Release v0.12.3 published\_at 2026-12-03T08:41:17Z, target 37e62396 (gh api repos/…/releases/tags/v0.12.3)
-- firstCommit: 9c4f4f64 2026-12-03T15:47:28+07:00 (#388), commit sớm nhất theo giờ commit trong git log --no-merges v0.12.3..origin/main
-- lastCommit: 19c381f7 2026-12-08T17:57:49+07:00 (#394, kiểm thử của trò chơi), commit mới nhất theo giờ commit trong git log --no-merges v0.12.3..release/0.12.4 ngoài commit nâng số a7ade0f3 (2026-12-08T18:23:50+07:00); trên main, commit mới nhất là d82ab0d1 2026-12-08T17:22:14+07:00 (sửa sau duyệt trong #398)
-- PR gộp vào main sau v0.12.3 (git log --first-parent v0.12.3..origin/main, gh pr view): #388 (2026-12-03T09:20:06Z), #389 (2026-12-03T15:19:49Z), #396 (2026-12-08T10:43:09Z), #398 (2026-12-08T11:16:02Z, đoàn tàu gộp #396, #394, #397, #395 và d82ab0d1)
-- #394, #395, #397: commit của chúng vào main qua #398 (c0318028); gh pr view còn ghi OPEN vì nhánh của chúng có thêm commit sau đoàn tàu (3741e7c4, 19c381f7; 04ba48db; 25833f55, 793855f3), đã gộp vào nhánh release/0.12.4
+- firstCommit: 9c4f4f64 2026-12-03T15:47:28+07:00 (#388), commit sớm nhất theo giờ commit trong git log --no-merges v0.12.3..v0.12.4
+- lastCommit: 19c381f7 2026-12-08T17:57:49+07:00 (#394, kiểm thử của trò chơi), commit mới nhất theo giờ commit trong git log --no-merges v0.12.3..v0.12.4 ngoài hai commit phát hành của #400: a7ade0f3 (nâng số, 2026-12-08T18:23:50+07:00) và 92eeeee1 (ghi chú, 2026-12-08T18:43:26+07:00)
+- PR gộp vào main sau v0.12.3 (git log --first-parent v0.12.3..v0.12.4, gh pr view): #388 (2026-12-03T09:20:06Z), #389 (2026-12-03T15:19:49Z), #396 (2026-12-08T10:43:09Z), #398 (2026-12-08T11:16:02Z, đoàn tàu gộp #396, #394, #397, #395 và d82ab0d1), #400 (2026-12-08T12:16:04Z, nâng số và ghi chú; gộp thêm phần cuối của #394 (19c381f7), #395 (04ba48db), #397 (793855f3), nên gh pr view 394, 395, 397 ghi MERGED)
 - #387 (bản nộp Store 9) gộp 37e62396, chính là đích của tag v0.12.3, nên thuộc 0.12.3 (đã ghi ở mục 0.12.3), không thuộc bản này
 - Chỉ tài liệu: #388 (ghi 0.12.3 đã phát hành). Chỉ kiểm thử: #389 (playwright.config.ts, tests/e2e/nav.ts, studio.spec.ts, studio-biology.spec.ts, post198-ui.spec.ts, CLAUDE.md) (git show --stat)
-- Thay đổi phần lõi: git diff --stat v0.12.3 origin/main -- src-tauri: Cargo.lock (serde\_json 1.0.154 → 1.0.157, RUSTSEC-2026-0649 và RUSTSEC-2026-0650, #396) và cấu hình Android trong gen/android (build.gradle.kts, AndroidManifest.xml, hai network\_security\_config.xml, #397); mã Rust không đổi
+- Thay đổi phần lõi: git diff --stat v0.12.3 v0.12.4 -- src-tauri: Cargo.lock (serde\_json 1.0.154 → 1.0.157, RUSTSEC-2026-0649 và RUSTSEC-2026-0650, #396; cùng dòng phiên bản của chính ứng dụng), Cargo.toml và tauri.conf.json (0.12.3 → 0.12.4, #400) và cấu hình Android trong gen/android (build.gradle.kts, AndroidManifest.xml, hai network\_security\_config.xml, #397); mã Rust không đổi
 - minNative: scripts/release/web-bundle.mjs lấy minNative từ version trong tauri.conf.json; webupdate.rs evaluate() báo needs\_installer khi minNative mới hơn phần lõi đang chạy
-- Nhánh release/0.12.4 (git log origin/main..release/0.12.4, chưa có trên GitHub theo git ls-remote): a7ade0f3 nâng số ở package.json, package-lock.json, tauri.conf.json, Cargo.toml, Cargo.lock; gộp thêm nhánh của #394, #395, #397. git diff origin/main release/0.12.4: ngoài số phiên bản chỉ có .gitignore và gen/android/app/build.gradle.kts (793855f3); kiểm thử trò chơi của 19c381f7 trùng với d82ab0d1 nên không đổi tệp nào
-- Chưa có PR nâng số, tag hay GitHub Release v0.12.4 (gh pr list --head release/0.12.4 --state all rỗng; git ls-remote origin refs/tags/v0.12.4 rỗng; gh api repos/…/releases: bản mới nhất là v0.12.3, 08/12/2026)
-- Ghi chú công khai đối chiếu với mô tả PR (gh pr view 394–398) và diff (git diff v0.12.3 origin/main): FileMenu.tsx và layout.css (@media (max-width: 959px) and (any-pointer: coarse), (max-width: 799px); khối (orientation: landscape) and (max-height: 520px) cho cửa sổ compact dưới 1100 px), chat.css, teacher.css, bio.css (thanh m3d của bảy bài Sinh học 3D), chem.css (chuẩn độ), src/ui/pointer.ts (pointerHint ở 7 khung nhìn 3D), src/ui/ui.css, game/src/persistence/settings.ts (DEFAULT\_FRAME\_CAP 60), game/docs/game-core.md, game/src/platform/ui/\*.css và settings.ts (hộp hỏi trước khi bật Cao hoặc Ultra), game/src/content/\*\*
+- Ghi chú công khai đối chiếu với mô tả PR (gh pr view 394–398) và diff (git diff v0.12.3 c0318028): FileMenu.tsx và layout.css (@media (max-width: 959px) and (any-pointer: coarse), (max-width: 799px); khối (orientation: landscape) and (max-height: 520px) cho cửa sổ compact dưới 1100 px), chat.css, teacher.css, bio.css (thanh m3d của bảy bài Sinh học 3D), chem.css (chuẩn độ), src/ui/pointer.ts (pointerHint ở 7 khung nhìn 3D), src/ui/ui.css, game/src/persistence/settings.ts (DEFAULT\_FRAME\_CAP 60), game/docs/game-core.md, game/src/platform/ui/\*.css và settings.ts (hộp hỏi trước khi bật Cao hoặc Ultra), game/src/content/\*\*
 - Chữ trò chơi (#395): bỏ dấu thanh ở bản trước và sau rồi so sánh, 7 tệp đổi (game/src/content/\*\*, data/game\_guide.json) chỉ khác vị trí dấu
+- merged: #400 (PR nâng số) gộp b245036d 2026-12-08T12:16:04Z (gh pr view 400)
+- built: lượt Release 48059996339 (workflow\_dispatch, main, b245036d, publish = true), job "Tests before packaging" đạt 12:28:36Z → 12:36:12Z, job "Build Windows installers" xong 2026-12-08T12:51:02Z (gh run view)
+- released: GitHub Release v0.12.4 published\_at 2026-12-08T12:51:29Z, target b245036d, không phải bản nháp hay bản thử (gh api repos/…/releases/tags/v0.12.4); tệp: SimLab\_0.12.4\_x64-setup.exe, SimLab\_0.12.4\_x64\_en-US.msi, SHA256SUMS.txt, web-bundle.zip, web-update.json; tag v0.12.4 → b245036d (git ls-remote)
+- web-update.json của v0.12.4: webVersion 0.12.4, minNative 0.12.4, minRequired 0.12.0, edition main, size khớp web-bundle.zip (89294478 byte)
 
 ### 0.12.3 (Đã phát hành)
 
@@ -1856,7 +1857,7 @@ Gom từ các ghi chú có area teacher, voice, gemma và api, cũ nhất ở tr
 - **0.12.2** (Đã phát hành, tính năng mới): AI Teacher trả lời câu hỏi về trò chơi SimLab 3D (các phòng, thí nghiệm, phím điều khiển, nhiệm vụ hướng dẫn, thầy Quang, chơi qua LAN) theo hướng dẫn lấy từ chính trò chơi.
 - **0.12.2** (Đã phát hành, tính năng mới): AI Teacher trả lời câu hỏi về chính SimLab: các màn hình, phím tắt, cài đặt và các chế độ AI.
 - **0.12.3** (Đã phát hành, cải tiến): AI Teacher có biểu tượng mới: quả cầu chấm giống trang AI Teacher, thay cho mặt cười.
-- **0.12.4** (Đã gộp, chưa phát hành, cải tiến): Màn hình thấp như điện thoại xoay ngang (rộng dưới 1100 px): khung trò chuyện mở cạnh bài học hẹp lại để mô phỏng vẫn có chỗ, ô nhập câu hỏi và các nút nằm trên một hàng khi đủ chỗ; trang AI Teacher đặt quả cầu bên cạnh khung trò chuyện (và bảng, khi mở bảng), cả trang cuộn được và các nút yêu cầu nhanh ("Giải thích lại", "Chậm hơn"…) nằm trên một hàng cuộn ngang.
+- **0.12.4** (Đã phát hành, cải tiến): Màn hình thấp như điện thoại xoay ngang (rộng dưới 1100 px): khung trò chuyện mở cạnh bài học hẹp lại để mô phỏng vẫn có chỗ, ô nhập câu hỏi và các nút nằm trên một hàng khi đủ chỗ; trang AI Teacher đặt quả cầu bên cạnh khung trò chuyện (và bảng, khi mở bảng), cả trang cuộn được và các nút yêu cầu nhanh ("Giải thích lại", "Chậm hơn"…) nằm trên một hàng cuộn ngang.
 
 ### Giọng nói
 
@@ -2008,7 +2009,7 @@ Mô phỏng 3D Sinh học xuất hiện lần đầu ở phiên bản 0.6.0 (Đ�
 - **0.8.2** (Đã phát hành): Cập nhật hai thư viện mạng có lỗ hổng đã biết.
 - **0.12.0** (Đã phát hành): Phòng chơi chung chỉ mở trong mạng nội bộ khi em tạo phòng, chỉ nhận kết nối từ SimLab và giới hạn số kết nối.
 - **0.12.2** (Đã phát hành): Cập nhật ba thư viện của phần lõi để vá các lỗi bảo mật mới được công bố.
-- **0.12.4** (Đã gộp, chưa phát hành): Cập nhật một thư viện của phần lõi để vá hai lỗi bảo mật mới được công bố.
+- **0.12.4** (Đã phát hành): Cập nhật một thư viện của phần lõi để vá hai lỗi bảo mật mới được công bố.
 
 ### Hiệu năng
 
@@ -2182,22 +2183,23 @@ Mô phỏng 3D Sinh học xuất hiện lần đầu ở phiên bản 0.6.0 (Đ�
 - main a7da6da8, máy A 03/12/2026: cargo fmt --check, cargo clippy --all-targets -D warnings đạt, cargo test 293 đạt, cargo audit --deny unsound --deny yanked 0 lỗ hổng (1 cảnh báo đã cho phép, RUSTSEC-2026-0543)
 - Nhánh release/0.12.3: tests/versions, release-notes, app-guide, whatsnew, spelling, tauri-config 63 đạt; ghi chú công khai và chữ Store được ba agent đối chiếu với mã, sửa 4 chỗ viết quá rộng
 
-**0.12.4** (Đã gộp, chưa phát hành)
+**0.12.4** (Đã phát hành)
 
-- #398 (đoàn tàu #396, #394, #397, #395): CI và Security checks 9 kiểm tra đạt trên a1c2fe1e (gh pr checks 398); main c0318028: Security checks và Pages đạt, CI đang chạy khi viết dòng này (gh run list --branch main)
+- #398 (đoàn tàu #396, #394, #397, #395): CI (4), Security checks (4) và Android (1): 9 kiểm tra đạt trên a1c2fe1e (gh pr checks 398); main c0318028: CI, Security checks và Pages đạt (gh run list --branch main)
 - Trò chơi, nhánh đoàn tàu, máy A 08/12/2026: Playwright e2e/settings.spec.ts "FPS limit" 2 đạt, tsc --noEmit, eslint và prettier trên các tệp đã sửa đạt
 - Nhánh release/0.12.4, máy A 08/12/2026: npm run test:slow 2/2 đạt; npm run check: Vitest 6023 đạt, 3 lỗi chỉ vì mục 0.12.4 và data/app\_guide.json chưa cập nhật lúc chạy; sau khi thêm: tests/release-notes, app-guide, versions, whatsnew, spelling 55 đạt
 - Ghi chú công khai: một agent viết, hai agent đối chiếu độc lập với mã và với quy tắc định dạng (schema zod, chính tả); bản dùng là bản đối chiếu với mã, cộng cách viết "xoay ngang"
+- #400 (nhánh release/0.12.4 @ 92eeeee1): CI (4), Security checks (4) và Android (1): 9 kiểm tra đạt, gồm E2E Playwright, Rust trên ubuntu-24.04 và windows-latest, cargo audit và APK Android thử (gh pr view 400); main b245036d: CI và Security checks đạt
+- Lượt Release 48059996339: job "Tests before packaging" đạt trước khi đóng gói
 
 ## VII. Những vấn đề chưa hoàn thành
 
-### Vấn đề đã biết của bản mới nhất (0.12.4, Đã gộp, chưa phát hành)
+### Vấn đề đã biết của bản mới nhất (0.12.4, Đã phát hành)
 
 Chưa có mục nào.
 
 ### Phiên bản chưa phát hành hoặc chưa xác minh
 
-- **0.12.4** (Đã gộp, chưa phát hành): Chưa phát hành. Thay đổi đã gộp vào main (c0318028): #388, #389, #396 và đoàn tàu #398 (#396, #394, #397, #395 cùng các sửa sau duyệt d82ab0d1). Nhánh release/0.12.4 nâng số 0.12.3 → 0.12.4 (package.json, package-lock.json, tauri.conf.json, Cargo.toml, Cargo.lock) và gộp thêm hai commit chưa có trên main: 793855f3 (#397: bản Android chỉ được ký khi keystore.properties ghi storeFile; .gitignore bỏ qua các tệp khóa) và 19c381f7 (#394: kiểm thử của trò chơi, nội dung trùng với d82ab0d1). PR nâng số chưa được gộp khi viết dòng này; GitHub Release v0.12.4 chỉ có sau khi lượt Release chạy với publish = true. Phần lõi đổi (serde\_json 1.0.154 → 1.0.157 trong Cargo.lock, #396), nên phần web và phần lõi cùng lên 0.12.4; web-update.json sẽ ghi minNative 0.12.4, nên ứng dụng 0.12.3 cài từ GitHub sẽ được báo cần tải bộ cài mới. Bản Android (#397: ký bản release; bản release kết nối được tới máy chủ phòng của SimLab 3D trên 127.0.0.1) chưa phát hành ở đâu. Microsoft Store không thuộc bản này.
 - **0.8.0** (Đã gộp, chưa phát hành): PR phiên bản (#92) gộp vào main ngày 28/10/2026; không phát hành riêng. Toàn bộ nội dung gộp vào 0.8.1 (issue #194, kế hoạch người dùng đã duyệt). Bộ cài 0.8.0 chỉ dùng cho máy demo 07/11/2026. notesReady giữ false để hộp "Có gì mới" không hiện hai lần cùng một nội dung.
 - **0.5.1** (Đã gộp, chưa phát hành): Không có tag v0.5.1 và không có GitHub Release riêng; bộ cài lõi 0.5.1 được phát hành lần đầu kèm Release v0.5.2. Gói Microsoft Store 0.5.1.0 đã gửi duyệt ngày 13/10/2026 và được chọn giữ lại; chưa có tài liệu nào cho thấy app đã lên Store.
 - **0.4.3** (Chưa xác minh): Nhãn nội bộ, chưa bao giờ là số phiên bản trong package.json (commit cbb176a nâng thẳng 0.4.1 → 0.5.0). Không có tag, Release hay ZIP. Nội dung, trừ bảng giảng LessonBoard đã bị thay, đến với người dùng trong 0.5.0.
@@ -2221,7 +2223,7 @@ Kho mã: [https://github.com/minhpdnfhh32934-cell/stem-sim-lab](https://github.c
 
 | Phiên bản | Tag | Commit của tag | GitHub Release | PR | Commit (đầu → cuối) | Nhánh |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.12.4 | — | — | — | [#388](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/388), [#389](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/389), [#394](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/394), [#395](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/395), [#396](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/396), [#397](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/397), [#398](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/398) | `9c4f4f64` → `19c381f7` | `docs/0.12.3-released`, `fix/studio-biology-e2e-flaky`, `fix/serde-json-rustsec`, `fix/phone-ui`, `feat/android-release-signing`, `fix/game-spelling-hoa`, `train/merge-394-395-396-397`, `release/0.12.4` |
+| 0.12.4 | `v0.12.4` | `b245036d79544e6bb6b7e5cb2fd6aed489827dde` | [Release v0.12.4](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.4) | [#388](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/388), [#389](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/389), [#394](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/394), [#395](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/395), [#396](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/396), [#397](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/397), [#398](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/398), [#400](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/400) | `9c4f4f64` → `19c381f7` | `docs/0.12.3-released`, `fix/studio-biology-e2e-flaky`, `fix/serde-json-rustsec`, `fix/phone-ui`, `feat/android-release-signing`, `fix/game-spelling-hoa`, `train/merge-394-395-396-397`, `release/0.12.4` |
 | 0.12.3 | `v0.12.3` | `37e62396ecad2e599b8723c4a57b35bdb387d0bc` | [Release v0.12.3](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.3) | [#366](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/366), [#367](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/367), [#368](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/368), [#369](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/369), [#370](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/370), [#374](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/374), [#375](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/375), [#377](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/377), [#378](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/378), [#379](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/379), [#380](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/380), [#381](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/381), [#382](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/382), [#383](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/383), [#384](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/384), [#385](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/385), [#386](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/386), [#387](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/387) | `4aca791c` → `38e83f62` | `feat/364-responsive`, `feat/364-android`, `feat/library-2d3d-thirdlaw-rough`, `fix/flaky-dogma3d-cellzoom`, `chore/deps-2026-12-02`, `fix/flaky-mitosis3d-layout`, `feat/teacher-orb-mark`, `feat/game-back-in-menu`, `chore/376-3d-train`, `fix/376-3d-review`, `release/0.12.3`, `docs/0.12.3-store-9` |
 | 0.12.2 | `v0.12.2` | `65d16a8055238a6859feb9b8eb310e2d0b6e3ef8` | [Release v0.12.2](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.2) | [#355](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/355), [#356](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/356), [#360](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/360), [#361](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/361), [#362](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/362), [#365](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/365) | `a8c1924f` → `8468084b` | `store/screenshots-0.12.1`, `docs/0.12.1-released`, `feat/ai-teacher-game-guide`, `fix/cargo-audit-cookie-url`, `chore/local-checks-flaky-tests`, `release/0.12.2` |
 | 0.12.1 | `v0.12.1` | `392681b1fdb09827a6c418d893f5f8652849c9e5` | [Release v0.12.1](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.1) | [#351](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/351), [#352](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/352), [#353](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/353), [#354](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/354) | `a5e9f5cc` → `2e32be6b` → `bc31bcea` → `392681b1` | `docs/store-0.12.0`, `docs/release-0.12.0`, `fix/ui-polish-0.12`, `docs/0.12.1-store-7` |
