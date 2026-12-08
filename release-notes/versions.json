@@ -196,14 +196,14 @@
       },
       "evidence": [
         "devStart: GitHub Release v0.12.3 published_at 2026-12-03T08:41:17Z, target 37e62396 (gh api repos/…/releases/tags/v0.12.3)",
-        "firstCommit: 9c4f4f64 2026-12-03T15:47:28+07:00 (#388), commit sớm nhất theo giờ commit trong git log --no-merges v0.12.3..origin/main",
+        "firstCommit: 9c4f4f64 2026-12-03T15:47:28+07:00 (#388), commit sớm nhất theo giờ commit trong git log --no-merges v0.12.3..v0.12.4",
         "lastCommit: 19c381f7 2026-12-08T17:57:49+07:00 (#394, kiểm thử của trò chơi), commit mới nhất theo giờ commit trong git log --no-merges v0.12.3..v0.12.4 ngoài hai commit phát hành của #400: a7ade0f3 (nâng số, 2026-12-08T18:23:50+07:00) và 92eeeee1 (ghi chú, 2026-12-08T18:43:26+07:00)",
         "PR gộp vào main sau v0.12.3 (git log --first-parent v0.12.3..v0.12.4, gh pr view): #388 (2026-12-03T09:20:06Z), #389 (2026-12-03T15:19:49Z), #396 (2026-12-08T10:43:09Z), #398 (2026-12-08T11:16:02Z, đoàn tàu gộp #396, #394, #397, #395 và d82ab0d1), #400 (2026-12-08T12:16:04Z, nâng số và ghi chú; gộp thêm phần cuối của #394 (19c381f7), #395 (04ba48db), #397 (793855f3), nên gh pr view 394, 395, 397 ghi MERGED)",
         "#387 (bản nộp Store 9) gộp 37e62396, chính là đích của tag v0.12.3, nên thuộc 0.12.3 (đã ghi ở mục 0.12.3), không thuộc bản này",
         "Chỉ tài liệu: #388 (ghi 0.12.3 đã phát hành). Chỉ kiểm thử: #389 (playwright.config.ts, tests/e2e/nav.ts, studio.spec.ts, studio-biology.spec.ts, post198-ui.spec.ts, CLAUDE.md) (git show --stat)",
-        "Thay đổi phần lõi: git diff --stat v0.12.3 origin/main -- src-tauri: Cargo.lock (serde_json 1.0.154 → 1.0.157, RUSTSEC-2026-0649 và RUSTSEC-2026-0650, #396) và cấu hình Android trong gen/android (build.gradle.kts, AndroidManifest.xml, hai network_security_config.xml, #397); mã Rust không đổi",
+        "Thay đổi phần lõi: git diff --stat v0.12.3 v0.12.4 -- src-tauri: Cargo.lock (serde_json 1.0.154 → 1.0.157, RUSTSEC-2026-0649 và RUSTSEC-2026-0650, #396; cùng dòng phiên bản của chính ứng dụng), Cargo.toml và tauri.conf.json (0.12.3 → 0.12.4, #400) và cấu hình Android trong gen/android (build.gradle.kts, AndroidManifest.xml, hai network_security_config.xml, #397); mã Rust không đổi",
         "minNative: scripts/release/web-bundle.mjs lấy minNative từ version trong tauri.conf.json; webupdate.rs evaluate() báo needs_installer khi minNative mới hơn phần lõi đang chạy",
-        "Ghi chú công khai đối chiếu với mô tả PR (gh pr view 394–398) và diff (git diff v0.12.3 origin/main): FileMenu.tsx và layout.css (@media (max-width: 959px) and (any-pointer: coarse), (max-width: 799px); khối (orientation: landscape) and (max-height: 520px) cho cửa sổ compact dưới 1100 px), chat.css, teacher.css, bio.css (thanh m3d của bảy bài Sinh học 3D), chem.css (chuẩn độ), src/ui/pointer.ts (pointerHint ở 7 khung nhìn 3D), src/ui/ui.css, game/src/persistence/settings.ts (DEFAULT_FRAME_CAP 60), game/docs/game-core.md, game/src/platform/ui/*.css và settings.ts (hộp hỏi trước khi bật Cao hoặc Ultra), game/src/content/**",
+        "Ghi chú công khai đối chiếu với mô tả PR (gh pr view 394–398) và diff (git diff v0.12.3 c0318028): FileMenu.tsx và layout.css (@media (max-width: 959px) and (any-pointer: coarse), (max-width: 799px); khối (orientation: landscape) and (max-height: 520px) cho cửa sổ compact dưới 1100 px), chat.css, teacher.css, bio.css (thanh m3d của bảy bài Sinh học 3D), chem.css (chuẩn độ), src/ui/pointer.ts (pointerHint ở 7 khung nhìn 3D), src/ui/ui.css, game/src/persistence/settings.ts (DEFAULT_FRAME_CAP 60), game/docs/game-core.md, game/src/platform/ui/*.css và settings.ts (hộp hỏi trước khi bật Cao hoặc Ultra), game/src/content/**",
         "Chữ trò chơi (#395): bỏ dấu thanh ở bản trước và sau rồi so sánh, 7 tệp đổi (game/src/content/**, data/game_guide.json) chỉ khác vị trí dấu",
         "merged: #400 (PR nâng số) gộp b245036d 2026-12-08T12:16:04Z (gh pr view 400)",
         "built: lượt Release 48059996339 (workflow_dispatch, main, b245036d, publish = true), job \"Tests before packaging\" đạt 12:28:36Z → 12:36:12Z, job \"Build Windows installers\" xong 2026-12-08T12:51:02Z (gh run view)",
@@ -211,11 +211,11 @@
         "web-update.json của v0.12.4: webVersion 0.12.4, minNative 0.12.4, minRequired 0.12.0, edition main, size khớp web-bundle.zip (89294478 byte)"
       ],
       "tests": [
-        "#398 (đoàn tàu #396, #394, #397, #395): CI và Security checks 9 kiểm tra đạt trên a1c2fe1e (gh pr checks 398); main c0318028: CI, Security checks và Pages đạt (gh run list --branch main)",
+        "#398 (đoàn tàu #396, #394, #397, #395): CI (4), Security checks (4) và Android (1): 9 kiểm tra đạt trên a1c2fe1e (gh pr checks 398); main c0318028: CI, Security checks và Pages đạt (gh run list --branch main)",
         "Trò chơi, nhánh đoàn tàu, máy A 08/12/2026: Playwright e2e/settings.spec.ts \"FPS limit\" 2 đạt, tsc --noEmit, eslint và prettier trên các tệp đã sửa đạt",
         "Nhánh release/0.12.4, máy A 08/12/2026: npm run test:slow 2/2 đạt; npm run check: Vitest 6023 đạt, 3 lỗi chỉ vì mục 0.12.4 và data/app_guide.json chưa cập nhật lúc chạy; sau khi thêm: tests/release-notes, app-guide, versions, whatsnew, spelling 55 đạt",
         "Ghi chú công khai: một agent viết, hai agent đối chiếu độc lập với mã và với quy tắc định dạng (schema zod, chính tả); bản dùng là bản đối chiếu với mã, cộng cách viết \"xoay ngang\"",
-        "#400 (nhánh release/0.12.4 @ 92eeeee1): CI và Security checks 9 kiểm tra đạt, gồm E2E Playwright, Rust trên ubuntu-24.04 và windows-latest, cargo audit và APK Android thử (gh pr view 400); main b245036d: CI và Security checks đạt",
+        "#400 (nhánh release/0.12.4 @ 92eeeee1): CI (4), Security checks (4) và Android (1): 9 kiểm tra đạt, gồm E2E Playwright, Rust trên ubuntu-24.04 và windows-latest, cargo audit và APK Android thử (gh pr view 400); main b245036d: CI và Security checks đạt",
         "Lượt Release 48059996339: job \"Tests before packaging\" đạt trước khi đóng gói"
       ],
       "refs": {
