@@ -4809,7 +4809,7 @@
     "id": "planned-latent-heat",
     "displayName": "Planned: Latent heats",
     "vi": {
-      "displayName": "Sắp có: Nhiệt nóng chảy và hoá hơi riêng"
+      "displayName": "Sắp có: Nhiệt nóng chảy và hóa hơi riêng"
     },
     "category": "structure",
     "tags": ["decor"],
@@ -4824,7 +4824,7 @@
       "label": {
         "text": "PLANNED · LATENT HEATS",
         "vi": {
-          "text": "SẮP CÓ · NHIỆT NÓNG CHẢY VÀ HOÁ HƠI RIÊNG"
+          "text": "SẮP CÓ · NHIỆT NÓNG CHẢY VÀ HÓA HƠI RIÊNG"
         },
         "color": "#ffffff",
         "background": "#5b6573"

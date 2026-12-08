@@ -10,7 +10,7 @@
       "lessons": [
         {
           "id": "physics-11-01",
-          "title": "Bài 1. Dao động điều hoà",
+          "title": "Bài 1. Dao động điều hòa",
           "hook": "Chiếc xích đu đung đưa, dây đàn rung, trái tim đập: thế giới đầy những chuyển động lặp đi lặp lại. Hãy cùng tìm quy luật của chúng.",
           "sections": [
             {
@@ -21,15 +21,15 @@
               ]
             },
             {
-              "heading": "2. Dao động điều hoà",
+              "heading": "2. Dao động điều hòa",
               "paragraphs": [
-                "Dao động điều hoà là dao động trong đó li độ của vật là một hàm côsin (hoặc sin) của thời gian. Đồ thị li độ theo thời gian là một đường hình sin.",
+                "Dao động điều hòa là dao động trong đó li độ của vật là một hàm côsin (hoặc sin) của thời gian. Đồ thị li độ theo thời gian là một đường hình sin.",
                 "Trong phương trình: x là li độ (độ lệch khỏi vị trí cân bằng), A là biên độ (li độ cực đại, luôn dương), ω là tần số góc, (ωt + φ) là pha của dao động tại thời điểm t, φ là pha ban đầu.",
-                "Con lắc lò xo và con lắc đơn với góc lệch nhỏ, khi bỏ qua ma sát, là những ví dụ điển hình của dao động điều hoà."
+                "Con lắc lò xo và con lắc đơn với góc lệch nhỏ, khi bỏ qua ma sát, là những ví dụ điển hình của dao động điều hòa."
               ],
               "formulas": ["x = A·cos(ω·t + φ)"],
               "example": {
-                "question": "Một vật dao động điều hoà theo phương trình x = 6cos(2πt) cm. Xác định biên độ và li độ của vật lúc t = 0.",
+                "question": "Một vật dao động điều hòa theo phương trình x = 6cos(2πt) cm. Xác định biên độ và li độ của vật lúc t = 0.",
                 "steps": [
                   "So sánh với x = A cos(ωt + φ): A = 6 cm.",
                   "Lúc t = 0: x = 6 cos 0 = 6 cm, vật đang ở biên dương."
@@ -41,19 +41,19 @@
           "remember": [
             "Dao động cơ: chuyển động qua lại quanh vị trí cân bằng.",
             "Dao động tuần hoàn lặp lại sau mỗi chu kì.",
-            "Dao động điều hoà: x = A cos(ωt + φ).",
+            "Dao động điều hòa: x = A cos(ωt + φ).",
             "A là biên độ, (ωt + φ) là pha, φ là pha ban đầu.",
             "Đồ thị x – t là đường hình sin."
           ],
           "check": {
-            "question": "Vật dao động điều hoà với biên độ 5 cm. Li độ của vật có thể nhận giá trị trong khoảng nào?",
+            "question": "Vật dao động điều hòa với biên độ 5 cm. Li độ của vật có thể nhận giá trị trong khoảng nào?",
             "answer": "Từ −5 cm đến 5 cm."
           },
           "lab": "pendulum"
         },
         {
           "id": "physics-11-02",
-          "title": "Bài 2. Mô tả dao động điều hoà",
+          "title": "Bài 2. Mô tả dao động điều hòa",
           "hook": "Hai con lắc cùng dao động nhưng một chiếc luôn \"đi trước\" chiếc kia nửa nhịp. Vật lí gọi điều đó là gì?",
           "sections": [
             {
@@ -98,13 +98,13 @@
         },
         {
           "id": "physics-11-03",
-          "title": "Bài 3. Vận tốc, gia tốc trong dao động điều hoà",
+          "title": "Bài 3. Vận tốc, gia tốc trong dao động điều hòa",
           "hook": "Quả lắc đồng hồ đến hai đầu thì dừng lại một tích tắc, đi qua giữa thì nhanh nhất. Vận tốc và gia tốc thay đổi ra sao trong một chu kì?",
           "sections": [
             {
               "heading": "1. Vận tốc",
               "paragraphs": [
-                "Vận tốc của vật dao động điều hoà cũng biến thiên điều hoà cùng tần số với li độ, nhưng sớm pha π/2 so với li độ.",
+                "Vận tốc của vật dao động điều hòa cũng biến thiên điều hòa cùng tần số với li độ, nhưng sớm pha π/2 so với li độ.",
                 "Tại vị trí cân bằng (x = 0), tốc độ lớn nhất bằng ωA. Tại hai biên (x = ±A), vận tốc bằng 0."
               ],
               "formulas": ["v = −ω·A·sin(ω·t + φ)", "v_max = ω·A"]
@@ -112,12 +112,12 @@
             {
               "heading": "2. Gia tốc",
               "paragraphs": [
-                "Gia tốc biến thiên điều hoà cùng tần số, ngược pha với li độ. Gia tốc luôn hướng về vị trí cân bằng và tỉ lệ với độ lớn li độ.",
+                "Gia tốc biến thiên điều hòa cùng tần số, ngược pha với li độ. Gia tốc luôn hướng về vị trí cân bằng và tỉ lệ với độ lớn li độ.",
                 "Tại vị trí cân bằng gia tốc bằng 0; tại hai biên độ lớn gia tốc cực đại bằng ω²A."
               ],
               "formulas": ["a = −ω^2·x", "a_max = ω^2·A"],
               "example": {
-                "question": "Vật dao động điều hoà với biên độ 4 cm và tần số góc 10 rad/s. Tính tốc độ cực đại và gia tốc cực đại.",
+                "question": "Vật dao động điều hòa với biên độ 4 cm và tần số góc 10 rad/s. Tính tốc độ cực đại và gia tốc cực đại.",
                 "steps": [
                   "Đổi A = 0,04 m.",
                   "v_max = ωA = 10 · 0,04 = 0,4 m/s.",
@@ -142,7 +142,7 @@
         },
         {
           "id": "physics-11-04",
-          "title": "Bài 4. Bài tập về dao động điều hoà",
+          "title": "Bài 4. Bài tập về dao động điều hòa",
           "hook": "Biết vật bắt đầu ở đâu và dao động nhanh cỡ nào, em có thể viết ra cả \"lịch trình\" của nó. Thử nhé!",
           "sections": [
             {
@@ -189,27 +189,27 @@
         },
         {
           "id": "physics-11-05",
-          "title": "Bài 5. Động năng. Thế năng. Sự chuyển hoá năng lượng trong dao động điều hoà",
+          "title": "Bài 5. Động năng. Thế năng. Sự chuyển hóa năng lượng trong dao động điều hòa",
           "hook": "Con lắc cứ chạy qua chạy lại mà không cần nạp thêm năng lượng (nếu không có ma sát). Năng lượng của nó đi đâu và về đâu?",
           "sections": [
             {
               "heading": "1. Động năng và thế năng",
               "paragraphs": [
-                "Động năng của vật dao động điều hoà bằng ½mv², lớn nhất ở vị trí cân bằng và bằng 0 ở hai biên.",
-                "Thế năng của vật dao động điều hoà bằng ½mω²x² (với con lắc lò xo là ½kx²), bằng 0 ở vị trí cân bằng và lớn nhất ở hai biên."
+                "Động năng của vật dao động điều hòa bằng ½mv², lớn nhất ở vị trí cân bằng và bằng 0 ở hai biên.",
+                "Thế năng của vật dao động điều hòa bằng ½mω²x² (với con lắc lò xo là ½kx²), bằng 0 ở vị trí cân bằng và lớn nhất ở hai biên."
               ],
               "formulas": ["W_đ = (1/2)·m·v^2", "W_t = (1/2)·m·ω^2·x^2"]
             },
             {
-              "heading": "2. Cơ năng và sự chuyển hoá năng lượng",
+              "heading": "2. Cơ năng và sự chuyển hóa năng lượng",
               "paragraphs": [
                 "Khi vật đi từ biên về vị trí cân bằng, thế năng chuyển dần thành động năng; khi vật đi từ vị trí cân bằng ra biên thì ngược lại.",
-                "Nếu bỏ qua ma sát, cơ năng của vật dao động điều hoà được bảo toàn và tỉ lệ với bình phương biên độ.",
+                "Nếu bỏ qua ma sát, cơ năng của vật dao động điều hòa được bảo toàn và tỉ lệ với bình phương biên độ.",
                 "Động năng và thế năng biến thiên tuần hoàn với chu kì bằng một nửa chu kì dao động."
               ],
               "formulas": ["W = W_đ + W_t = (1/2)·m·ω^2·A^2"],
               "example": {
-                "question": "Vật 100 g dao động điều hoà với ω = 10 rad/s, biên độ 5 cm. Tính cơ năng.",
+                "question": "Vật 100 g dao động điều hòa với ω = 10 rad/s, biên độ 5 cm. Tính cơ năng.",
                 "steps": [
                   "m = 0,1 kg; A = 0,05 m.",
                   "W = ½ · 0,1 · 10² · 0,05² = ½ · 0,1 · 100 · 0,0025.",
@@ -222,7 +222,7 @@
           "remember": [
             "W_đ lớn nhất ở vị trí cân bằng; W_t lớn nhất ở biên.",
             "W = ½mω²A², được bảo toàn khi không có ma sát.",
-            "Động năng và thế năng chuyển hoá qua lại.",
+            "Động năng và thế năng chuyển hóa qua lại.",
             "W_đ, W_t biến thiên với chu kì T/2."
           ],
           "check": {
@@ -234,7 +234,7 @@
         {
           "id": "physics-11-06",
           "title": "Bài 6. Dao động tắt dần. Dao động cưỡng bức. Hiện tượng cộng hưởng",
-          "hook": "Một ca sĩ có thể làm rung mạnh chiếc ly thuỷ tinh chỉ bằng giọng hát đúng nốt. Bí mật nằm ở hiện tượng cộng hưởng.",
+          "hook": "Một ca sĩ có thể làm rung mạnh chiếc ly thủy tinh chỉ bằng giọng hát đúng nốt. Bí mật nằm ở hiện tượng cộng hưởng.",
           "sections": [
             {
               "heading": "1. Dao động tắt dần",
@@ -276,8 +276,8 @@
         },
         {
           "id": "physics-11-07",
-          "title": "Bài 7. Bài tập về sự chuyển hoá năng lượng trong dao động điều hoà",
-          "hook": "Năng lượng là chìa khoá vạn năng: nhiều bài toán dao động giải bằng năng lượng nhanh hơn hẳn. Cùng luyện nhé!",
+          "title": "Bài 7. Bài tập về sự chuyển hóa năng lượng trong dao động điều hòa",
+          "hook": "Năng lượng là chìa khóa vạn năng: nhiều bài toán dao động giải bằng năng lượng nhanh hơn hẳn. Cùng luyện nhé!",
           "sections": [
             {
               "heading": "1. Con lắc lò xo",
@@ -827,7 +827,7 @@
               "paragraphs": [
                 "Thế năng điện của điện tích q tại điểm M đặc trưng cho khả năng sinh công của điện trường khi đặt q tại M. Nó bằng công của lực điện khi dịch chuyển q từ M đến vị trí được chọn làm mốc (thường là vô cực, hoặc bản âm trong điện trường đều).",
                 "Công của lực điện bằng độ giảm thế năng điện: lực điện sinh công dương thì thế năng điện giảm.",
-                "Thế năng điện tỉ lệ thuận với q và có thể dương, âm hoặc bằng 0 tuỳ cách chọn mốc."
+                "Thế năng điện tỉ lệ thuận với q và có thể dương, âm hoặc bằng 0 tùy cách chọn mốc."
               ],
               "formulas": ["A_MN = W_M − W_N"],
               "tip": "Đi vòng một đường khép kín, công của lực điện bằng 0."
@@ -892,7 +892,7 @@
         {
           "id": "physics-11-21",
           "title": "Bài 21. Tụ điện",
-          "hook": "Đèn flash máy ảnh loé sáng trong chớp mắt, mạnh hơn hẳn những gì cục pin nhỏ cho ra tức thì. Năng lượng được \"gom\" ở đâu?",
+          "hook": "Đèn flash máy ảnh lóe sáng trong chớp mắt, mạnh hơn hẳn những gì cục pin nhỏ cho ra tức thì. Năng lượng được \"gom\" ở đâu?",
           "sections": [
             {
               "heading": "1. Tụ điện và điện dung",
@@ -998,7 +998,7 @@
               "paragraphs": [
                 "Điện trở R đặc trưng cho mức độ cản trở dòng điện của vật dẫn, đơn vị ôm (Ω).",
                 "Định luật Ôm: cường độ dòng điện chạy qua một đoạn mạch chỉ có điện trở tỉ lệ thuận với hiệu điện thế đặt vào hai đầu đoạn mạch và tỉ lệ nghịch với điện trở.",
-                "Đường đặc trưng vôn – ampe (I theo U) của điện trở kim loại ở nhiệt độ không đổi là đường thẳng đi qua gốc toạ độ."
+                "Đường đặc trưng vôn – ampe (I theo U) của điện trở kim loại ở nhiệt độ không đổi là đường thẳng đi qua gốc tọa độ."
               ],
               "formulas": ["I = U/R"]
             },
@@ -1038,7 +1038,7 @@
             {
               "heading": "1. Suất điện động",
               "paragraphs": [
-                "Nguồn điện duy trì hiệu điện thế giữa hai cực để tạo ra dòng điện trong mạch. Bên trong nguồn, các lực lạ (không phải lực điện, ví dụ lực do phản ứng hoá học trong pin) đưa điện tích dương từ cực âm về cực dương.",
+                "Nguồn điện duy trì hiệu điện thế giữa hai cực để tạo ra dòng điện trong mạch. Bên trong nguồn, các lực lạ (không phải lực điện, ví dụ lực do phản ứng hóa học trong pin) đưa điện tích dương từ cực âm về cực dương.",
                 "Suất điện động E của nguồn đặc trưng cho khả năng sinh công của lực lạ, bằng công của lực lạ khi dịch chuyển một đơn vị điện tích dương bên trong nguồn. Đơn vị là vôn (V)."
               ],
               "formulas": ["E = A/q"]
@@ -1077,7 +1077,7 @@
         {
           "id": "physics-11-25",
           "title": "Bài 25. Năng lượng và công suất điện",
-          "hook": "Cuối tháng, hoá đơn tiền điện nhà em tính theo \"số điện\". Một số điện là bao nhiêu năng lượng?",
+          "hook": "Cuối tháng, hóa đơn tiền điện nhà em tính theo \"số điện\". Một số điện là bao nhiêu năng lượng?",
           "sections": [
             {
               "heading": "1. Năng lượng và công suất tiêu thụ",
@@ -1090,15 +1090,15 @@
             {
               "heading": "2. Định luật Joule – Lenz",
               "paragraphs": [
-                "Nhiệt lượng toả ra ở một vật dẫn tỉ lệ thuận với điện trở, với bình phương cường độ dòng điện và với thời gian dòng điện chạy qua.",
-                "Với điện trở thuần, toàn bộ điện năng chuyển thành nhiệt, nên công suất toả nhiệt có thể viết theo nhiều cách."
+                "Nhiệt lượng tỏa ra ở một vật dẫn tỉ lệ thuận với điện trở, với bình phương cường độ dòng điện và với thời gian dòng điện chạy qua.",
+                "Với điện trở thuần, toàn bộ điện năng chuyển thành nhiệt, nên công suất tỏa nhiệt có thể viết theo nhiều cách."
               ],
               "formulas": ["Q = I^2·R·t", "P = I^2·R = U^2/R"]
             },
             {
               "heading": "3. Công suất của nguồn điện",
               "paragraphs": [
-                "Công suất của nguồn bằng công của lực lạ trong một đơn vị thời gian. Một phần toả nhiệt trên điện trở trong, phần còn lại cung cấp cho mạch ngoài."
+                "Công suất của nguồn bằng công của lực lạ trong một đơn vị thời gian. Một phần tỏa nhiệt trên điện trở trong, phần còn lại cung cấp cho mạch ngoài."
               ],
               "formulas": ["P_ng = E·I"],
               "example": {
@@ -1126,7 +1126,7 @@
         },
         {
           "id": "physics-11-26",
-          "title": "Bài 26. Thực hành: Đo suất điện động và điện trở trong của pin điện hoá",
+          "title": "Bài 26. Thực hành: Đo suất điện động và điện trở trong của pin điện hóa",
           "hook": "Suất điện động và điện trở trong nằm \"giấu\" bên trong cục pin. Chỉ với vôn kế, ampe kế và một biến trở, em có thể tìm ra chúng.",
           "sections": [
             {
@@ -1140,7 +1140,7 @@
             {
               "heading": "2. Tiến hành và xử lí",
               "paragraphs": [
-                "Thay đổi biến trở để có ít nhất 5 cặp số liệu, ghi vào bảng. Chỉ đóng khoá trong thời gian ngắn khi đọc số để pin không nóng lên và nội trở ít thay đổi.",
+                "Thay đổi biến trở để có ít nhất 5 cặp số liệu, ghi vào bảng. Chỉ đóng khóa trong thời gian ngắn khi đọc số để pin không nóng lên và nội trở ít thay đổi.",
                 "Vẽ đồ thị, kéo dài đường thẳng để tìm E, tính r từ độ dốc. Có thể dùng hai điểm đo để tính nhanh."
               ],
               "example": {
@@ -1150,14 +1150,14 @@
                   "E = U + Ir = 1,40 + 0,2 · 0,5 = 1,50 V."
                 ]
               },
-              "tip": "Nếu mắc vôn kế ở sai vị trí (hai đầu biến trở có kèm ampe kế), đồ thị sẽ lệch: hãy kiểm tra sơ đồ trước khi đóng khoá."
+              "tip": "Nếu mắc vôn kế ở sai vị trí (hai đầu biến trở có kèm ampe kế), đồ thị sẽ lệch: hãy kiểm tra sơ đồ trước khi đóng khóa."
             }
           ],
           "remember": [
             "U = E − rI: đồ thị U – I là đường thẳng.",
             "Giao với trục U cho E; độ dốc cho −r.",
             "Ampe kế nối tiếp, vôn kế song song với pin.",
-            "Đóng khoá ngắn khi đo, có điện trở bảo vệ.",
+            "Đóng khóa ngắn khi đo, có điện trở bảo vệ.",
             "Đo ít nhất 5 cặp số liệu."
           ],
           "check": {

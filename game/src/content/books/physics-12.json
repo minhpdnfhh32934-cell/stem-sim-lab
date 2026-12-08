@@ -32,8 +32,8 @@
             {
               "heading": "3. Sự chuyển thể",
               "paragraphs": [
-                "Nóng chảy (rắn sang lỏng) và đông đặc (lỏng sang rắn); hoá hơi (lỏng sang khí, gồm bay hơi ở mặt thoáng và sôi trong lòng chất lỏng) và ngưng tụ (khí sang lỏng); thăng hoa (rắn sang khí) và ngưng kết.",
-                "Chất rắn kết tinh như nước đá, kim loại nóng chảy ở một nhiệt độ xác định; trong khi nóng chảy nhiệt độ không đổi dù vẫn được cung cấp nhiệt. Chất rắn vô định hình như thuỷ tinh, nhựa đường thì mềm dần, không có nhiệt độ nóng chảy xác định.",
+                "Nóng chảy (rắn sang lỏng) và đông đặc (lỏng sang rắn); hóa hơi (lỏng sang khí, gồm bay hơi ở mặt thoáng và sôi trong lòng chất lỏng) và ngưng tụ (khí sang lỏng); thăng hoa (rắn sang khí) và ngưng kết.",
+                "Chất rắn kết tinh như nước đá, kim loại nóng chảy ở một nhiệt độ xác định; trong khi nóng chảy nhiệt độ không đổi dù vẫn được cung cấp nhiệt. Chất rắn vô định hình như thủy tinh, nhựa đường thì mềm dần, không có nhiệt độ nóng chảy xác định.",
                 "Ở áp suất tiêu chuẩn, nước đá nóng chảy ở 0 °C và nước sôi ở 100 °C."
               ],
               "tip": "Trong lúc chuyển thể, nhiệt cung cấp dùng để phá vỡ liên kết giữa các phân tử, chứ không làm tăng nhiệt độ."
@@ -67,7 +67,7 @@
             {
               "heading": "2. Hai cách làm thay đổi nội năng",
               "paragraphs": [
-                "Thực hiện công: cọ xát, nén khí, uốn đi uốn lại một sợi dây thép. Khi đó có sự chuyển hoá từ cơ năng sang nội năng.",
+                "Thực hiện công: cọ xát, nén khí, uốn đi uốn lại một sợi dây thép. Khi đó có sự chuyển hóa từ cơ năng sang nội năng.",
                 "Truyền nhiệt: cho vật tiếp xúc với vật nóng hơn hoặc lạnh hơn. Phần nội năng vật nhận thêm hay mất đi trong quá trình truyền nhiệt gọi là nhiệt lượng."
               ]
             },
@@ -75,7 +75,7 @@
               "heading": "3. Định luật I của nhiệt động lực học",
               "paragraphs": [
                 "Độ biến thiên nội năng của vật bằng tổng công và nhiệt lượng mà vật nhận được. Đây là định luật bảo toàn năng lượng áp dụng cho các hiện tượng nhiệt.",
-                "Quy ước dấu: Q > 0 khi vật nhận nhiệt, Q < 0 khi vật toả nhiệt; A > 0 khi vật nhận công, A < 0 khi vật thực hiện công."
+                "Quy ước dấu: Q > 0 khi vật nhận nhiệt, Q < 0 khi vật tỏa nhiệt; A > 0 khi vật nhận công, A < 0 khi vật thực hiện công."
               ],
               "formulas": ["ΔU = A + Q"],
               "example": {
@@ -156,7 +156,7 @@
               "paragraphs": [
                 "Nhiệt dung riêng c của một chất là nhiệt lượng cần cung cấp để 1 kg chất đó tăng thêm 1 K (hoặc 1 °C). Đơn vị là J/(kg·K).",
                 "Nhiệt lượng cần để vật tăng nhiệt độ tỉ lệ với khối lượng, với nhiệt dung riêng và với độ tăng nhiệt độ.",
-                "Nước có nhiệt dung riêng lớn, khoảng 4 180 J/(kg·K) (bài tập thường làm tròn 4 200 J/(kg·K)), nên nước nóng lên và nguội đi chậm. Vì thế nước được dùng làm chất làm mát động cơ và khí hậu ven biển ôn hoà hơn."
+                "Nước có nhiệt dung riêng lớn, khoảng 4 180 J/(kg·K) (bài tập thường làm tròn 4 200 J/(kg·K)), nên nước nóng lên và nguội đi chậm. Vì thế nước được dùng làm chất làm mát động cơ và khí hậu ven biển ôn hòa hơn."
               ],
               "formulas": ["Q = m·c·ΔT"],
               "example": {
@@ -200,7 +200,7 @@
               "paragraphs": [
                 "Nhiệt nóng chảy riêng λ của một chất là nhiệt lượng cần cung cấp để làm nóng chảy hoàn toàn 1 kg chất đó ở nhiệt độ nóng chảy. Đơn vị là J/kg.",
                 "Trong khi nóng chảy, nhiệt lượng nhận vào dùng để phá vỡ cấu trúc mạng tinh thể, làm tăng thế năng tương tác phân tử, nên nhiệt độ không đổi.",
-                "Khi đông đặc ở cùng nhiệt độ, vật toả ra đúng nhiệt lượng đó. Nước đá có nhiệt nóng chảy riêng khoảng 3,34·10⁵ J/kg."
+                "Khi đông đặc ở cùng nhiệt độ, vật tỏa ra đúng nhiệt lượng đó. Nước đá có nhiệt nóng chảy riêng khoảng 3,34·10⁵ J/kg."
               ],
               "formulas": ["Q = λ·m"],
               "example": {
@@ -222,7 +222,7 @@
             "λ: nhiệt lượng làm nóng chảy 1 kg chất ở nhiệt độ nóng chảy.",
             "Q = λm, đơn vị λ là J/kg.",
             "Nóng chảy: nhiệt độ không đổi.",
-            "Đông đặc toả ra nhiệt lượng bằng nhiệt lượng nóng chảy.",
+            "Đông đặc tỏa ra nhiệt lượng bằng nhiệt lượng nóng chảy.",
             "Nước đá: λ ≈ 3,34·10⁵ J/kg."
           ],
           "check": {
@@ -233,38 +233,38 @@
         },
         {
           "id": "physics-12-06",
-          "title": "Bài 6. Nhiệt hoá hơi riêng",
+          "title": "Bài 6. Nhiệt hóa hơi riêng",
           "hook": "Bị hơi nước 100 °C phả vào tay thường bỏng nặng hơn bị nước sôi 100 °C bắn vào. Vì sao cùng nhiệt độ mà nguy hiểm khác nhau?",
           "sections": [
             {
-              "heading": "1. Nhiệt hoá hơi riêng",
+              "heading": "1. Nhiệt hóa hơi riêng",
               "paragraphs": [
-                "Nhiệt hoá hơi riêng L của một chất lỏng là nhiệt lượng cần cung cấp để làm 1 kg chất lỏng đó hoá hơi hoàn toàn ở một nhiệt độ xác định. Đơn vị là J/kg.",
-                "Khi ngưng tụ, hơi toả ra đúng nhiệt lượng đó. Nhiệt hoá hơi riêng của nước ở 100 °C khoảng 2,26·10⁶ J/kg, lớn gấp nhiều lần nhiệt nóng chảy riêng của nước đá.",
-                "Vì vậy hơi nước 100 °C khi ngưng tụ trên da toả ra rất nhiều nhiệt, gây bỏng nặng hơn nước sôi."
+                "Nhiệt hóa hơi riêng L của một chất lỏng là nhiệt lượng cần cung cấp để làm 1 kg chất lỏng đó hóa hơi hoàn toàn ở một nhiệt độ xác định. Đơn vị là J/kg.",
+                "Khi ngưng tụ, hơi tỏa ra đúng nhiệt lượng đó. Nhiệt hóa hơi riêng của nước ở 100 °C khoảng 2,26·10⁶ J/kg, lớn gấp nhiều lần nhiệt nóng chảy riêng của nước đá.",
+                "Vì vậy hơi nước 100 °C khi ngưng tụ trên da tỏa ra rất nhiều nhiệt, gây bỏng nặng hơn nước sôi."
               ],
               "formulas": ["Q = L·m"],
               "example": {
-                "question": "Tính nhiệt lượng cần để làm 0,2 kg nước ở 100 °C hoá hơi hoàn toàn. Lấy L = 2,26·10⁶ J/kg.",
+                "question": "Tính nhiệt lượng cần để làm 0,2 kg nước ở 100 °C hóa hơi hoàn toàn. Lấy L = 2,26·10⁶ J/kg.",
                 "steps": ["Q = Lm = 2,26·10⁶ · 0,2.", "Q = 4,52·10⁵ J = 452 kJ."]
               }
             },
             {
-              "heading": "2. Bay hơi, sôi và đo nhiệt hoá hơi riêng",
+              "heading": "2. Bay hơi, sôi và đo nhiệt hóa hơi riêng",
               "paragraphs": [
                 "Bay hơi xảy ra ở mặt thoáng chất lỏng ở mọi nhiệt độ, càng nhanh khi nhiệt độ cao, gió mạnh, diện tích mặt thoáng lớn. Bay hơi làm chất lỏng lạnh đi, vì vậy mồ hôi giúp cơ thể hạ nhiệt.",
                 "Sự sôi xảy ra cả ở trong lòng chất lỏng, tại nhiệt độ sôi phụ thuộc áp suất trên mặt thoáng; trong khi sôi nhiệt độ không đổi.",
-                "Để đo L, đun nước đang sôi bằng dây điện trở, đo năng lượng cung cấp và khối lượng nước giảm đi do hoá hơi, rồi lấy thương của chúng."
+                "Để đo L, đun nước đang sôi bằng dây điện trở, đo năng lượng cung cấp và khối lượng nước giảm đi do hóa hơi, rồi lấy thương của chúng."
               ],
               "formulas": ["L = Q/m"],
               "tip": "Áp suất càng thấp nước sôi ở nhiệt độ càng thấp; nồi áp suất làm tăng áp suất để nước sôi ở nhiệt độ cao hơn, nấu chín nhanh hơn."
             }
           ],
           "remember": [
-            "L: nhiệt lượng làm 1 kg chất lỏng hoá hơi hoàn toàn.",
+            "L: nhiệt lượng làm 1 kg chất lỏng hóa hơi hoàn toàn.",
             "Q = Lm.",
             "Nước ở 100 °C: L ≈ 2,26·10⁶ J/kg.",
-            "Ngưng tụ toả ra nhiệt lượng bằng nhiệt hoá hơi.",
+            "Ngưng tụ tỏa ra nhiệt lượng bằng nhiệt hóa hơi.",
             "Nhiệt độ sôi phụ thuộc áp suất."
           ],
           "check": {
@@ -297,13 +297,13 @@
             {
               "heading": "2. Phương trình cân bằng nhiệt",
               "paragraphs": [
-                "Khi các vật trao đổi nhiệt với nhau trong bình cách nhiệt, tổng nhiệt lượng các vật toả ra bằng tổng nhiệt lượng các vật thu vào. Sau cùng các vật có chung nhiệt độ t."
+                "Khi các vật trao đổi nhiệt với nhau trong bình cách nhiệt, tổng nhiệt lượng các vật tỏa ra bằng tổng nhiệt lượng các vật thu vào. Sau cùng các vật có chung nhiệt độ t."
               ],
-              "formulas": ["Q_toả = Q_thu"],
+              "formulas": ["Q_tỏa = Q_thu"],
               "example": {
                 "question": "Đổ 0,2 kg nước ở 80 °C vào 0,3 kg nước ở 20 °C, bỏ qua trao đổi nhiệt với bình và môi trường. Tính nhiệt độ cân bằng.",
                 "steps": [
-                  "Nhiệt toả: 0,2 · c · (80 − t). Nhiệt thu: 0,3 · c · (t − 20).",
+                  "Nhiệt tỏa: 0,2 · c · (80 − t). Nhiệt thu: 0,3 · c · (t − 20).",
                   "Cân bằng: 0,2(80 − t) = 0,3(t − 20), suy ra 16 − 0,2t = 0,3t − 6.",
                   "0,5t = 22, t = 44 °C."
                 ]
@@ -314,7 +314,7 @@
           "remember": [
             "Chia quá trình thành các giai đoạn đổi nhiệt độ và chuyển thể.",
             "Đổi nhiệt độ: Q = mcΔT; chuyển thể: Q = λm hoặc Q = Lm.",
-            "Q_toả = Q_thu trong hệ cô lập.",
+            "Q_tỏa = Q_thu trong hệ cô lập.",
             "Mỗi thể có nhiệt dung riêng khác nhau."
           ],
           "check": {
@@ -393,7 +393,7 @@
               "heading": "2. Định luật Boyle",
               "paragraphs": [
                 "Trong quá trình đẳng nhiệt của một khối lượng khí xác định, áp suất tỉ lệ nghịch với thể tích: tích pV không đổi.",
-                "Đường biểu diễn p theo V ở nhiệt độ không đổi gọi là đường đẳng nhiệt, có dạng một nhánh hyperbol. Ở nhiệt độ cao hơn, đường đẳng nhiệt nằm xa gốc toạ độ hơn.",
+                "Đường biểu diễn p theo V ở nhiệt độ không đổi gọi là đường đẳng nhiệt, có dạng một nhánh hyperbol. Ở nhiệt độ cao hơn, đường đẳng nhiệt nằm xa gốc tọa độ hơn.",
                 "Có thể kiểm chứng bằng xi lanh kín nối với áp kế: dịch chuyển pít-tông thật chậm để nhiệt độ khí không đổi, ghi các cặp (p, V) và tính tích pV."
               ],
               "formulas": ["p·V = const", "p_1·V_1 = p_2·V_2"],
@@ -435,7 +435,7 @@
               "heading": "2. Định luật Charles",
               "paragraphs": [
                 "Trong quá trình đẳng áp của một khối lượng khí xác định, thể tích tỉ lệ thuận với nhiệt độ tuyệt đối.",
-                "Đường đẳng áp trên đồ thị V – T là đường thẳng mà nếu kéo dài sẽ đi qua gốc toạ độ (0 K). Đây cũng là một cách để suy ra độ không tuyệt đối.",
+                "Đường đẳng áp trên đồ thị V – T là đường thẳng mà nếu kéo dài sẽ đi qua gốc tọa độ (0 K). Đây cũng là một cách để suy ra độ không tuyệt đối.",
                 "Lưu ý: phải dùng nhiệt độ tuyệt đối T (kelvin), không dùng °C."
               ],
               "formulas": ["V/T = const", "V_1/T_1 = V_2/T_2"],
@@ -453,7 +453,7 @@
             "Đẳng áp: p không đổi.",
             "Định luật Charles: V/T = const.",
             "V_1/T_1 = V_2/T_2, T tính bằng kelvin.",
-            "Đường đẳng áp trên đồ thị V – T kéo dài qua gốc toạ độ."
+            "Đường đẳng áp trên đồ thị V – T kéo dài qua gốc tọa độ."
           ],
           "check": {
             "question": "Đun nóng đẳng áp để nhiệt độ tuyệt đối tăng gấp đôi thì thể tích khí thay đổi thế nào?",
@@ -737,7 +737,7 @@
             {
               "heading": "1. Nguyên tắc hoạt động",
               "paragraphs": [
-                "Khung dây N vòng, diện tích S quay đều với tốc độ góc ω trong từ trường đều B. Từ thông qua khung biến thiên điều hoà, nên trong khung xuất hiện suất điện động cảm ứng biến thiên điều hoà: đó là suất điện động xoay chiều.",
+                "Khung dây N vòng, diện tích S quay đều với tốc độ góc ω trong từ trường đều B. Từ thông qua khung biến thiên điều hòa, nên trong khung xuất hiện suất điện động cảm ứng biến thiên điều hòa: đó là suất điện động xoay chiều.",
                 "Máy phát điện xoay chiều gồm phần cảm (nam châm hoặc nam châm điện tạo ra từ trường) và phần ứng (các cuộn dây có suất điện động cảm ứng). Bộ phận đứng yên gọi là stato, bộ phận quay gọi là rôto. Ở máy phát công suất lớn, rôto thường là nam châm điện còn các cuộn dây đặt ở stato."
               ],
               "formulas": ["Φ = N·B·S·cos(ω·t)", "e = N·B·S·ω·sin(ω·t)", "E_0 = N·B·S·ω"]
@@ -745,7 +745,7 @@
             {
               "heading": "2. Giá trị hiệu dụng",
               "paragraphs": [
-                "Dòng điện xoay chiều có cường độ i = I_0 cos(ωt + φ). Cường độ hiệu dụng là cường độ của dòng điện không đổi mà khi qua cùng một điện trở trong cùng thời gian thì toả ra cùng nhiệt lượng.",
+                "Dòng điện xoay chiều có cường độ i = I_0 cos(ωt + φ). Cường độ hiệu dụng là cường độ của dòng điện không đổi mà khi qua cùng một điện trở trong cùng thời gian thì tỏa ra cùng nhiệt lượng.",
                 "Với dòng điện hình sin, giá trị hiệu dụng bằng giá trị cực đại chia √2. Các số chỉ của vôn kế, ampe kế xoay chiều và số ghi trên thiết bị là giá trị hiệu dụng. Lưới điện dân dụng ở Việt Nam có hiệu điện thế hiệu dụng 220 V, tần số 50 Hz."
               ],
               "formulas": ["I = I_0/√2", "U = U_0/√2"],
@@ -793,7 +793,7 @@
             {
               "heading": "2. Truyền tải điện năng đi xa",
               "paragraphs": [
-                "Công suất hao phí do toả nhiệt trên dây tải tỉ lệ với bình phương công suất truyền đi và tỉ lệ nghịch với bình phương hiệu điện thế truyền tải. Tăng hiệu điện thế lên 10 lần thì hao phí giảm 100 lần.",
+                "Công suất hao phí do tỏa nhiệt trên dây tải tỉ lệ với bình phương công suất truyền đi và tỉ lệ nghịch với bình phương hiệu điện thế truyền tải. Tăng hiệu điện thế lên 10 lần thì hao phí giảm 100 lần.",
                 "Vì vậy ở nhà máy người ta dùng máy tăng áp trước khi truyền tải, đến nơi tiêu thụ lại dùng máy hạ áp."
               ],
               "formulas": ["P_hp = R·P^2/U^2"]
@@ -804,7 +804,7 @@
                 "Khối kim loại đặt trong từ trường biến thiên xuất hiện dòng điện cảm ứng xoáy gọi là dòng Foucault, làm khối kim loại nóng lên. Bếp từ dùng dòng Foucault để làm nóng trực tiếp đáy nồi; phanh điện từ dùng lực từ do nó gây ra để hãm tàu xe.",
                 "Trong máy biến áp, dòng Foucault gây hao phí nên lõi được ghép từ các lá thép mỏng cách điện. Ngoài ra, micro điện động, bộ thu âm của đàn ghi-ta điện và sạc không dây cũng hoạt động dựa trên cảm ứng điện từ."
               ],
-              "tip": "Bếp từ chỉ đun được nồi có đáy làm bằng vật liệu nhiễm từ; nồi thuỷ tinh hay nhôm thường không dùng được."
+              "tip": "Bếp từ chỉ đun được nồi có đáy làm bằng vật liệu nhiễm từ; nồi thủy tinh hay nhôm thường không dùng được."
             }
           ],
           "remember": [
@@ -923,7 +923,7 @@
               "heading": "2. Thành phần và kí hiệu hạt nhân",
               "paragraphs": [
                 "Hạt nhân được cấu tạo từ proton (mang điện +e) và neutron (không mang điện), gọi chung là nucleon. Số proton Z là số hiệu nguyên tử; tổng số nucleon A là số khối; số neutron N = A − Z.",
-                "Hạt nhân được kí hiệu bằng kí hiệu hoá học X kèm A ở trên và Z ở dưới, ví dụ ¹²₆C có 6 proton và 6 neutron.",
+                "Hạt nhân được kí hiệu bằng kí hiệu hóa học X kèm A ở trên và Z ở dưới, ví dụ ¹²₆C có 6 proton và 6 neutron.",
                 "Các hạt nhân có cùng Z nhưng khác A gọi là đồng vị, ví dụ ¹H, ²H (deuterium), ³H (tritium)."
               ],
               "formulas": ["A = Z + N"]
@@ -1039,7 +1039,7 @@
             {
               "heading": "3. Ứng dụng và an toàn",
               "paragraphs": [
-                "Đồng vị phóng xạ được dùng làm chất đánh dấu, xạ trị ung thư, khử trùng dụng cụ y tế, định tuổi cổ vật bằng ¹⁴C (chu kì bán rã khoảng 5 730 năm). Tia phóng xạ có thể huỷ hoại tế bào, nên phải tuân thủ biển báo phóng xạ, giữ khoảng cách, dùng vật che chắn và giảm thời gian tiếp xúc."
+                "Đồng vị phóng xạ được dùng làm chất đánh dấu, xạ trị ung thư, khử trùng dụng cụ y tế, định tuổi cổ vật bằng ¹⁴C (chu kì bán rã khoảng 5 730 năm). Tia phóng xạ có thể hủy hoại tế bào, nên phải tuân thủ biển báo phóng xạ, giữ khoảng cách, dùng vật che chắn và giảm thời gian tiếp xúc."
               ],
               "tip": "Sau mỗi chu kì bán rã, lượng chất còn lại giảm một nửa: 1/2, 1/4, 1/8, 1/16..."
             }
@@ -1060,16 +1060,16 @@
         {
           "id": "physics-12-24",
           "title": "Bài 24. Công nghiệp hạt nhân",
-          "hook": "Chỉ 1 gam uranium-235 phân hạch hết toả ra năng lượng tương đương đốt hàng tấn than. Con người khai thác nguồn năng lượng này thế nào cho an toàn?",
+          "hook": "Chỉ 1 gam uranium-235 phân hạch hết tỏa ra năng lượng tương đương đốt hàng tấn than. Con người khai thác nguồn năng lượng này thế nào cho an toàn?",
           "sections": [
             {
               "heading": "1. Phản ứng phân hạch",
               "paragraphs": [
                 "Phân hạch là phản ứng trong đó một hạt nhân nặng hấp thụ một neutron chậm rồi vỡ thành hai hạt nhân trung bình, đồng thời phát ra 2 hoặc 3 neutron. Ví dụ: ²³⁵₉₂U + ¹₀n → ¹⁴⁴₅₆Ba + ⁸⁹₃₆Kr + 3¹₀n.",
-                "Mỗi phân hạch ²³⁵U toả ra năng lượng khoảng 200 MeV. Các neutron sinh ra lại gây phân hạch mới, tạo thành phản ứng dây chuyền."
+                "Mỗi phân hạch ²³⁵U tỏa ra năng lượng khoảng 200 MeV. Các neutron sinh ra lại gây phân hạch mới, tạo thành phản ứng dây chuyền."
               ],
               "example": {
-                "question": "Ước tính năng lượng toả ra khi 1 g ²³⁵U phân hạch hết, mỗi phân hạch toả 200 MeV.",
+                "question": "Ước tính năng lượng tỏa ra khi 1 g ²³⁵U phân hạch hết, mỗi phân hạch tỏa 200 MeV.",
                 "steps": [
                   "Số hạt nhân: N = (1/235) · 6,022·10²³ ≈ 2,56·10²¹.",
                   "E = 2,56·10²¹ · 200 MeV ≈ 5,1·10²³ MeV.",
@@ -1087,15 +1087,15 @@
             {
               "heading": "3. Phản ứng nhiệt hạch và ứng dụng",
               "paragraphs": [
-                "Nhiệt hạch là phản ứng kết hợp hai hạt nhân nhẹ thành một hạt nhân nặng hơn, chỉ xảy ra ở nhiệt độ rất cao (hàng chục triệu độ). Ví dụ: ²₁H + ³₁H → ⁴₂He + ¹₀n, toả khoảng 17,6 MeV. Năng lượng của Mặt Trời và các ngôi sao đến từ phản ứng nhiệt hạch.",
+                "Nhiệt hạch là phản ứng kết hợp hai hạt nhân nhẹ thành một hạt nhân nặng hơn, chỉ xảy ra ở nhiệt độ rất cao (hàng chục triệu độ). Ví dụ: ²₁H + ³₁H → ⁴₂He + ¹₀n, tỏa khoảng 17,6 MeV. Năng lượng của Mặt Trời và các ngôi sao đến từ phản ứng nhiệt hạch.",
                 "Ứng dụng của công nghệ hạt nhân: phát điện, y học (chẩn đoán, xạ trị), công nghiệp (kiểm tra khuyết tật vật liệu), nông nghiệp (chiếu xạ bảo quản thực phẩm, tạo giống). Chất thải phóng xạ phải được xử lí và cất giữ nghiêm ngặt."
               ],
-              "tip": "Phân hạch: hạt nhân nặng vỡ ra. Nhiệt hạch: hạt nhân nhẹ hợp lại. Cả hai đều toả năng lượng vì sản phẩm bền vững hơn."
+              "tip": "Phân hạch: hạt nhân nặng vỡ ra. Nhiệt hạch: hạt nhân nhẹ hợp lại. Cả hai đều tỏa năng lượng vì sản phẩm bền vững hơn."
             }
           ],
           "remember": [
             "Phân hạch: hạt nhân nặng hấp thụ neutron, vỡ thành hai hạt nhân trung bình.",
-            "Mỗi phân hạch ²³⁵U toả khoảng 200 MeV.",
+            "Mỗi phân hạch ²³⁵U tỏa khoảng 200 MeV.",
             "Lò phản ứng điều khiển phản ứng dây chuyền bằng thanh điều khiển.",
             "Nhiệt hạch: hạt nhân nhẹ kết hợp ở nhiệt độ rất cao.",
             "Năng lượng Mặt Trời đến từ nhiệt hạch."
@@ -1108,7 +1108,7 @@
         {
           "id": "physics-12-25",
           "title": "Bài 25. Bài tập về vật lí hạt nhân",
-          "hook": "Bảo toàn số khối, bảo toàn điện tích và quy luật bán rã: ba chìa khoá đủ để mở hầu hết bài tập hạt nhân.",
+          "hook": "Bảo toàn số khối, bảo toàn điện tích và quy luật bán rã: ba chìa khóa đủ để mở hầu hết bài tập hạt nhân.",
           "sections": [
             {
               "heading": "1. Viết phương trình phản ứng",
