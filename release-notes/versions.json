@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "product": "SimLab",
   "repository": "https://github.com/minhpdnfhh32934-cell/stem-sim-lab",
-  "evidenceCheckedAt": "2026-12-03",
+  "evidenceCheckedAt": "2026-12-08",
   "overview": [
     "SimLab (tên cũ: STEM Sim Lab) là ứng dụng desktop mô phỏng Vật lý, Hóa học và Sinh học cho người học, chạy ngay trên máy (Tauri 2 + React). Mọi con số do chương trình tính bằng mô hình ghi trong Thẻ Khoa học; AI chỉ đọc đề và giải thích bằng lời.",
     "Dự án bắt đầu ngày 28/09/2026: Phase 0–7 (khung app, lõi tính toán, Vật lý, AI đọc đề, Hóa học, Sinh học, dự án và bộ cài Windows) xong trong hai ngày đầu. Tiếp theo là giai đoạn 3b (học bằng khám phá, an toàn khi dùng AI, hai bộ cài), bản fork 'Thầy AI' (09–12/10/2026) mà nay là AI Teacher, rồi đổi tên thành SimLab ở 0.5.0 và đợt rà soát toàn diện G0–G5 cho 0.6.0. Bản 0.7.0 và 0.7.1 đưa cả 11 bài Sinh học lên hình 3D. Bản 0.8.0 (không phát hành riêng) và 0.8.1 (chưa phát hành) bám sách Kết nối tri thức, thêm nhiều bài mới và thay toàn bộ giao diện bằng Bàn thí nghiệm.",
@@ -180,6 +180,150 @@
     "Tổng số unit/E2E/Rust test của 0.1.0 và 0.3.0 không có trong tài liệu."
   ],
   "versions": [
+    {
+      "version": "0.12.4",
+      "status": "merged-not-released",
+      "statusNote": "Chưa phát hành. Thay đổi đã gộp vào main (c0318028): #388, #389, #396 và đoàn tàu #398 (#396, #394, #397, #395 cùng các sửa sau duyệt d82ab0d1). Nhánh release/0.12.4 nâng số 0.12.3 → 0.12.4 (package.json, package-lock.json, tauri.conf.json, Cargo.toml, Cargo.lock) và gộp thêm hai commit chưa có trên main: 793855f3 (#397: bản Android chỉ được ký khi keystore.properties ghi storeFile; .gitignore bỏ qua các tệp khóa) và 19c381f7 (#394: kiểm thử của trò chơi, nội dung trùng với d82ab0d1). PR nâng số chưa được gộp khi viết dòng này; GitHub Release v0.12.4 chỉ có sau khi lượt Release chạy với publish = true. Phần lõi đổi (serde_json 1.0.154 → 1.0.157 trong Cargo.lock, #396), nên phần web và phần lõi cùng lên 0.12.4; web-update.json sẽ ghi minNative 0.12.4, nên ứng dụng 0.12.3 cài từ GitHub sẽ được báo cần tải bộ cài mới. Bản Android (#397: ký bản release; bản release kết nối được tới máy chủ phòng của SimLab 3D trên 127.0.0.1) chưa phát hành ở đâu. Microsoft Store không thuộc bản này.",
+      "channel": "github",
+      "dates": {
+        "devStart": "2026-12-03T08:41:17Z",
+        "firstCommit": "2026-12-03T15:47:28+07:00",
+        "lastCommit": "2026-12-08T17:57:49+07:00",
+        "merged": null,
+        "built": null,
+        "released": null,
+        "tagged": null
+      },
+      "evidence": [
+        "devStart: GitHub Release v0.12.3 published_at 2026-12-03T08:41:17Z, target 37e62396 (gh api repos/…/releases/tags/v0.12.3)",
+        "firstCommit: 9c4f4f64 2026-12-03T15:47:28+07:00 (#388), commit sớm nhất theo giờ commit trong git log --no-merges v0.12.3..origin/main",
+        "lastCommit: 19c381f7 2026-12-08T17:57:49+07:00 (#394, kiểm thử của trò chơi), commit mới nhất theo giờ commit trong git log --no-merges v0.12.3..release/0.12.4 ngoài commit nâng số a7ade0f3 (2026-12-08T18:23:50+07:00); trên main, commit mới nhất là d82ab0d1 2026-12-08T17:22:14+07:00 (sửa sau duyệt trong #398)",
+        "PR gộp vào main sau v0.12.3 (git log --first-parent v0.12.3..origin/main, gh pr view): #388 (2026-12-03T09:20:06Z), #389 (2026-12-03T15:19:49Z), #396 (2026-12-08T10:43:09Z), #398 (2026-12-08T11:16:02Z, đoàn tàu gộp #396, #394, #397, #395 và d82ab0d1)",
+        "#394, #395, #397: commit của chúng vào main qua #398 (c0318028); gh pr view còn ghi OPEN vì nhánh của chúng có thêm commit sau đoàn tàu (3741e7c4, 19c381f7; 04ba48db; 25833f55, 793855f3), đã gộp vào nhánh release/0.12.4",
+        "#387 (bản nộp Store 9) gộp 37e62396, chính là đích của tag v0.12.3, nên thuộc 0.12.3 (đã ghi ở mục 0.12.3), không thuộc bản này",
+        "Chỉ tài liệu: #388 (ghi 0.12.3 đã phát hành). Chỉ kiểm thử: #389 (playwright.config.ts, tests/e2e/nav.ts, studio.spec.ts, studio-biology.spec.ts, post198-ui.spec.ts, CLAUDE.md) (git show --stat)",
+        "Thay đổi phần lõi: git diff --stat v0.12.3 origin/main -- src-tauri: Cargo.lock (serde_json 1.0.154 → 1.0.157, RUSTSEC-2026-0649 và RUSTSEC-2026-0650, #396) và cấu hình Android trong gen/android (build.gradle.kts, AndroidManifest.xml, hai network_security_config.xml, #397); mã Rust không đổi",
+        "minNative: scripts/release/web-bundle.mjs lấy minNative từ version trong tauri.conf.json; webupdate.rs evaluate() báo needs_installer khi minNative mới hơn phần lõi đang chạy",
+        "Nhánh release/0.12.4 (git log origin/main..release/0.12.4, chưa có trên GitHub theo git ls-remote): a7ade0f3 nâng số ở package.json, package-lock.json, tauri.conf.json, Cargo.toml, Cargo.lock; gộp thêm nhánh của #394, #395, #397. git diff origin/main release/0.12.4: ngoài số phiên bản chỉ có .gitignore và gen/android/app/build.gradle.kts (793855f3); kiểm thử trò chơi của 19c381f7 trùng với d82ab0d1 nên không đổi tệp nào",
+        "Chưa có PR nâng số, tag hay GitHub Release v0.12.4 (gh pr list --head release/0.12.4 --state all rỗng; git ls-remote origin refs/tags/v0.12.4 rỗng; gh api repos/…/releases: bản mới nhất là v0.12.3, 08/12/2026)",
+        "Ghi chú công khai đối chiếu với mô tả PR (gh pr view 394–398) và diff (git diff v0.12.3 origin/main): FileMenu.tsx và layout.css (@media (max-width: 959px) and (any-pointer: coarse), (max-width: 799px); khối (orientation: landscape) and (max-height: 520px) cho cửa sổ compact dưới 1100 px), chat.css, teacher.css, bio.css (thanh m3d của bảy bài Sinh học 3D), chem.css (chuẩn độ), src/ui/pointer.ts (pointerHint ở 7 khung nhìn 3D), src/ui/ui.css, game/src/persistence/settings.ts (DEFAULT_FRAME_CAP 60), game/docs/game-core.md, game/src/platform/ui/*.css và settings.ts (hộp hỏi trước khi bật Cao hoặc Ultra), game/src/content/**",
+        "Chữ trò chơi (#395): bỏ dấu thanh ở bản trước và sau rồi so sánh, 7 tệp đổi (game/src/content/**, data/game_guide.json) chỉ khác vị trí dấu"
+      ],
+      "tests": [
+        "#398 (đoàn tàu #396, #394, #397, #395): CI và Security checks 9 kiểm tra đạt trên a1c2fe1e (gh pr checks 398); main c0318028: Security checks và Pages đạt, CI đang chạy khi viết dòng này (gh run list --branch main)",
+        "Trò chơi, nhánh đoàn tàu, máy A 08/12/2026: Playwright e2e/settings.spec.ts \"FPS limit\" 2 đạt, tsc --noEmit, eslint và prettier trên các tệp đã sửa đạt",
+        "Nhánh release/0.12.4, máy A 08/12/2026: npm run test:slow 2/2 đạt; npm run check: Vitest 6023 đạt, 3 lỗi chỉ vì mục 0.12.4 và data/app_guide.json chưa cập nhật lúc chạy; sau khi thêm: tests/release-notes, app-guide, versions, whatsnew, spelling 55 đạt",
+        "Ghi chú công khai: một agent viết, hai agent đối chiếu độc lập với mã và với quy tắc định dạng (schema zod, chính tả); bản dùng là bản đối chiếu với mã, cộng cách viết \"xoay ngang\""
+      ],
+      "refs": {
+        "tag": null,
+        "tagSha": null,
+        "releaseUrl": null,
+        "prs": [388, 389, 394, 395, 396, 397, 398],
+        "commits": ["9c4f4f64", "19c381f7"],
+        "branches": [
+          "docs/0.12.3-released",
+          "fix/studio-biology-e2e-flaky",
+          "fix/serde-json-rustsec",
+          "fix/phone-ui",
+          "feat/android-release-signing",
+          "fix/game-spelling-hoa",
+          "train/merge-394-395-396-397",
+          "release/0.12.4"
+        ]
+      },
+      "publicNotes": {
+        "summary": {
+          "vi": "Bản 0.12.4: SimLab và trò chơi SimLab 3D gọn hơn trên màn hình thấp (như điện thoại xoay ngang) và trong cửa sổ hẹp, SimLab 3D mặc định giới hạn 60 khung hình mỗi giây, chữ tiếng Việt trong trò chơi đặt dấu giống ứng dụng, kèm một bản vá bảo mật.",
+          "en": "Version 0.12.4: SimLab and the SimLab 3D game are more compact on short screens (like a phone turned sideways) and in narrow windows, SimLab 3D is capped at 60 frames per second by default, the game's Vietnamese texts place tone marks like the app, and a security fix."
+        },
+        "added": [],
+        "improved": [
+          {
+            "vi": "Màn hình thấp (cao không quá 520 px, rộng dưới 1100 px, như điện thoại xoay ngang): ngăn Thư viện rộng hơn, phần đầu xếp gọn để danh sách bài hiện ra ngay; thanh thời gian gọn lại; nút chuyển 3D / 2D chuyển xuống góc dưới sân khấu nên không bị chữ che; ở các bài Sinh học 3D, các nút giai đoạn không còn tràn lên thanh phát; ở bài chuẩn độ, phần số đo (pH, thanh trượt thể tích) nằm cạnh bình thay vì bị đẩy xuống khuất.",
+            "en": "Short screens (at most 520 px tall and under 1100 px wide, like a phone turned sideways): the Library drawer is wider and its top is laid out tighter, so the list of lessons shows at once; the timeline is more compact; the 3D / 2D switch moves to the stage's bottom corner, where text cannot cover it; in the Biology 3D lessons, the phase buttons no longer spill over the play bar; in the titration lesson, the readout (pH, volume slider) stays beside the flask instead of being pushed out of sight.",
+            "area": "ui"
+          },
+          {
+            "vi": "Cửa sổ hẹp (dưới 800 px, hoặc dưới 960 px trên máy có màn hình cảm ứng): Tìm nhanh, Hoàn tác, Làm lại, Đổi giao diện sáng / tối và Chế độ trình chiếu chuyển từ thanh trên cùng vào menu \"Tệp\", nên nút \"Tệp\" và \"Cài đặt\" không còn bị đẩy ra ngoài màn hình khi đang mở một bài học.",
+            "en": "Narrow windows (under 800 px, or under 960 px on a device with a touch screen): Quick search, Undo, Redo, Switch light / dark theme and Presentation mode move from the top bar into the \"File\" menu, so \"File\" and \"Settings\" are no longer pushed off the screen while a lesson is open.",
+            "area": "ui"
+          },
+          {
+            "vi": "Màn hình thấp như điện thoại xoay ngang (rộng dưới 1100 px): khung trò chuyện mở cạnh bài học hẹp lại để mô phỏng vẫn có chỗ, ô nhập câu hỏi và các nút nằm trên một hàng khi đủ chỗ; trang AI Teacher đặt quả cầu bên cạnh khung trò chuyện (và bảng, khi mở bảng), cả trang cuộn được và các nút yêu cầu nhanh (\"Giải thích lại\", \"Chậm hơn\"…) nằm trên một hàng cuộn ngang.",
+            "en": "Short screens like a phone turned sideways (under 1100 px wide): the chat opened beside a lesson is narrower so the simulation keeps its room, and the question box and its buttons sit on one row when there is space; AI Teacher's page puts the orb beside the chat (and the board, when it is open), the whole page scrolls and the quick requests (\"Explain again\", \"Slower\"…) sit on one row that scrolls sideways.",
+            "area": "teacher"
+          },
+          {
+            "vi": "Khi điều khiển bằng ngón tay (điện thoại, máy tính bảng), lời hướng dẫn của bảy mô hình 3D (sáu bài Sinh học và bài Alkane, alkene, alkyne, arene) nói \"chụm hai ngón để phóng to\" thay cho \"cuộn để phóng to\". Trên màn hình cảm ứng, các ô nhập số cao ít nhất 40 px để dễ chạm.",
+            "en": "When a finger is the main pointer (phones, tablets), the hints of seven 3D models (six Biology lessons and the Alkanes, alkenes, alkynes, arenes lesson) say \"pinch to zoom\" instead of \"scroll to zoom\". On touch screens, number boxes are at least 40 px tall, easy to tap.",
+            "area": "ui"
+          },
+          {
+            "vi": "SimLab 3D trên màn hình thấp (cao không quá 520 px, như điện thoại xoay ngang): menu chính đặt tên trò chơi ở góc trên bên trái và xếp các nút thành hai cột, nút \"Về SimLab\" không còn bị đẩy ra ngoài màn hình; các trang của menu gọn hơn; khi chơi, bảng nhiệm vụ hẹp hơn, trên điện thoại và máy tính bảng thì nằm gọn phía trên thanh vật phẩm; trên điện thoại, chữ trên các nút chạm hiện đủ, không còn bị cắt.",
+            "en": "SimLab 3D on short screens (at most 520 px tall, like a phone turned sideways): the main menu puts the game's name at the top left and its buttons in two columns, and \"Back to SimLab\" is no longer pushed off the screen; the menu's pages are more compact; in play, the task plate is narrower and, on phones and tablets, stays above the hotbar; on phones, the labels of the touch buttons show in full instead of being cut.",
+            "area": "ui"
+          }
+        ],
+        "fixed": [
+          {
+            "vi": "SimLab 3D trên màn hình thấp (như điện thoại xoay ngang): các hộp hỏi trước khi bật đồ họa Cao hoặc Ultra cuộn được bên trong và luôn giữ các nút chọn ở đáy hộp, nên người chơi bằng cảm ứng (không có phím Esc) không còn bị kẹt ở hộp này.",
+            "en": "SimLab 3D on short screens (like a phone turned sideways): the dialogs shown before turning on High or Ultra graphics scroll inside and keep their buttons at the bottom, so touch players (who have no Esc key) are no longer stuck in them.",
+            "area": "ui"
+          }
+        ],
+        "security": [
+          {
+            "vi": "Cập nhật một thư viện của phần lõi để vá hai lỗi bảo mật mới được công bố.",
+            "en": "A library of the core part is updated to fix two newly published security issues.",
+            "area": "security"
+          }
+        ],
+        "performance": [],
+        "changed": [
+          {
+            "vi": "SimLab 3D mặc định giới hạn 60 khung hình mỗi giây (trước đây mặc định không giới hạn, chạy theo tần số quét của màn hình), để máy đỡ nóng trên màn hình 90–120 Hz. Mức đã tự chọn trước đó được giữ nguyên; đổi trong Cài đặt → Đồ họa → Giới hạn FPS của trò chơi. Thí nghiệm và kết quả không phụ thuộc vào mức này.",
+            "en": "SimLab 3D is capped at 60 frames per second by default (before, the default was no cap, following the display's refresh rate), so devices with 90–120 Hz screens run cooler. A limit chosen earlier is kept; change it in the game's Settings → Graphics → FPS limit. Experiments and their results do not depend on this limit.",
+            "area": "performance"
+          },
+          {
+            "vi": "Chữ tiếng Việt trong SimLab 3D đặt dấu như phần còn lại của ứng dụng: \"đồ họa\", \"xóa\", \"hủy\", \"oxi hóa\"… Chỉ đổi vị trí dấu, nội dung giữ nguyên.",
+            "en": "SimLab 3D's Vietnamese texts place tone marks the same way as the rest of the app (\"đồ họa\", \"xóa\", \"hủy\", \"oxi hóa\"…). Only the mark's position changed, not the wording.",
+            "area": "ui"
+          }
+        ],
+        "deprecated": [],
+        "knownIssues": []
+      },
+      "notesReady": true,
+      "learnerHighlights": [
+        {
+          "area": "ui",
+          "vi": "Cửa sổ hẹp và điện thoại xoay ngang: SimLab gọn hơn, nút Tệp và Cài đặt không còn bị đẩy ra ngoài.",
+          "en": "Narrow windows and phones turned sideways: SimLab is more compact; File and Settings are no longer pushed off the screen."
+        },
+        {
+          "area": "teacher",
+          "vi": "Khung trò chuyện và trang AI Teacher gọn hơn trên điện thoại xoay ngang.",
+          "en": "The chat and AI Teacher's page are more compact on phones turned sideways."
+        },
+        {
+          "area": "ui",
+          "vi": "SimLab 3D: menu, các trang của menu và bảng nhiệm vụ gọn hơn trên màn hình thấp.",
+          "en": "SimLab 3D: the menu, its pages and the task plate are more compact on short screens."
+        },
+        {
+          "area": "performance",
+          "vi": "SimLab 3D mặc định giới hạn 60 khung hình mỗi giây; đổi được trong Cài đặt của trò chơi.",
+          "en": "SimLab 3D is capped at 60 frames per second by default; change it in the game's Settings."
+        },
+        {
+          "area": "security",
+          "vi": "Vá lỗi bảo mật trong một thư viện của phần lõi.",
+          "en": "A security fix in a core library."
+        }
+      ]
+    },
     {
       "version": "0.12.3",
       "status": "released",
