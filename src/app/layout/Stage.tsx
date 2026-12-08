@@ -32,6 +32,7 @@ import { fmtQty } from '@/physics/common/tex';
 import { EmptyState } from '@/ui/EmptyState';
 import { Skeleton } from '@/ui/Skeleton';
 import { IconButton } from '@/ui/IconButton';
+import { useScrollCue } from '@/ui/useScrollCue';
 import { StageAnnouncer } from './StageAnnouncer';
 import type { Bio3DLesson } from '@/biology/view3d/prefs';
 import { useShow3d } from '@/biology/view3d/support';
@@ -101,6 +102,8 @@ export const Stage = memo(function Stage() {
   const in3d = sim.scene?.view3d !== undefined && show3d;
   const SubjectIcon = SUBJECT_ICON[subject];
   const disabled = !hasSimulation;
+  // On a short stage the tool column scrolls: a fade says more tools are below.
+  const cue = useScrollCue();
 
   if (mod.active || mod.loading || mod.error) {
     const View = mod.active?.view.Stage;
@@ -135,7 +138,12 @@ export const Stage = memo(function Stage() {
 
       {/* The canvas tools; a scene shown in 3D has its own controls (#302). */}
       {!in3d && (
-        <div className="stage__toolbar" role="toolbar" aria-label={t('stage.toolbarLabel')}>
+        <div
+          ref={cue}
+          className="stage__toolbar scroll-cue"
+          role="toolbar"
+          aria-label={t('stage.toolbarLabel')}
+        >
           {MODES.filter((m) => shown(m.basic, activeTool === m.id)).map((m) => {
             const label = t(`stage.tools.${m.id}`);
             const off = disabled && m.id !== 'select';

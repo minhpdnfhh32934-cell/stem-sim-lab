@@ -115,7 +115,7 @@
    "source": "game/src/content/responders.json",
    "vi": {
     "title": "Cháy và gọi cứu hỏa",
-    "text": "Lấy điện thoại ra hoặc cất đi (gọi 114 khi có cháy)\nSố 114: Lính cứu hoả tới Sảnh SIMLAB.\nSố 113, 911: Cảnh sát tới Sảnh SIMLAB.\nKhi nào cháy: mạch điện bị quá tải hoặc chập (dây, điện trở, bóng đèn, pin bốc khói, đứt cầu chì, cháy bóng hoặc bốc cháy). Em có thể ngắt nguồn điện và dập lửa bằng Bình chữa cháy CO₂ ngay tại chỗ, hoặc nhấn P lấy điện thoại gọi 114 (4 lính cứu hỏa đu dây xuống qua giếng trời Sảnh SIMLAB để dập lửa) hay 113 (4 cảnh sát); số 911 cũng đổi sang 113. Bảng mạch hoặc linh kiện hỏng thay bằng đồ mới trong Tủ linh kiện điện. Gọi báo động giả nhiều lần sẽ bị nhắc nhở."
+    "text": "Lấy điện thoại ra hoặc cất đi (gọi 114 khi có cháy)\nSố 114: Lính cứu hỏa tới Sảnh SIMLAB.\nSố 113, 911: Cảnh sát tới Sảnh SIMLAB.\nKhi nào cháy: mạch điện bị quá tải hoặc chập (dây, điện trở, bóng đèn, pin bốc khói, đứt cầu chì, cháy bóng hoặc bốc cháy). Em có thể ngắt nguồn điện và dập lửa bằng Bình chữa cháy CO₂ ngay tại chỗ, hoặc nhấn P lấy điện thoại gọi 114 (4 lính cứu hỏa đu dây xuống qua giếng trời Sảnh SIMLAB để dập lửa) hay 113 (4 cảnh sát); số 911 cũng đổi sang 113. Bảng mạch hoặc linh kiện hỏng thay bằng đồ mới trong Tủ linh kiện điện. Gọi báo động giả nhiều lần sẽ bị nhắc nhở."
    },
    "en": {
     "title": "Fire and calling the fire brigade",

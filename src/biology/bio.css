@@ -497,6 +497,35 @@
     justify-self: end;
   }
 }
+/* A phone in landscape (08/12/2026): the scrolling top row (.chem-overlay) got no height, so the
+   stage buttons spilled over the play bar. Both top rows keep their height; the bottom bar
+   scrolls and its stage buttons stay on one line that scrolls sideways; a picked part's card
+   becomes a sheet over the bottom bar (the info row has no height left). */
+@media (orientation: landscape) and (max-height: 520px) {
+  .shell[data-compact] .m3d__hud {
+    grid-template-rows: max-content max-content minmax(0, 1fr) auto;
+  }
+  .shell[data-compact] .m3d__bottom {
+    overflow-y: auto;
+  }
+  .shell[data-compact] .m3d__bottom > * {
+    flex: none;
+  }
+  .shell[data-compact] .m3d__bottom > .m3d__stages {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .shell[data-compact] .m3d__stages-break {
+    display: none;
+  }
+  .shell[data-compact] .m3d__hud .m3d__info-slot {
+    grid-row: info-start / bottom-end;
+    z-index: 1;
+  }
+  .shell[data-compact] .m3d__info {
+    width: min(22rem, 100%);
+  }
+}
 /* Touch screens and pens: the biology controls grow to >= 40px too (shared ones: layout.css,
    ui.css). A table row's button fills its cell so the whole row height can be tapped. */
 @media (any-pointer: coarse) {

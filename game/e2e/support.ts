@@ -67,12 +67,14 @@ export async function captureAt(page: Page, at: { x: number; y: number }) {
 }
 
 /**
- * Waits until the game has run a frame. Every display frame is one unless a frame-rate cap
- * (Settings, P3.3) is set: then frames come every 1000/cap ms, so two of those intervals pass.
+ * Waits until the game has run a frame. Frames come every 1000/cap ms under the frame-rate cap
+ * (Settings, P3.3; 60 FPS when none is stored), so two of those intervals pass; with no cap (0)
+ * every display frame is one.
  */
 export async function gameFrame(page: Page) {
   await afterFrame(page);
-  const cap = Number(await page.evaluate(() => localStorage.getItem('simlab.settings.frameCap')));
+  const stored = await page.evaluate(() => localStorage.getItem('simlab.settings.frameCap'));
+  const cap = stored === null ? 60 : Number(stored);
   if (cap > 0) await page.waitForTimeout((2 * 1000) / cap);
 }
 

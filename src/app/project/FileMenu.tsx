@@ -5,21 +5,31 @@ import {
   CloudDownload,
   FolderOpen,
   ImageDown,
+  Maximize2,
   Menu,
   MonitorCog,
+  Moon,
+  Redo2,
   Save,
+  Search,
   Sparkles,
+  Sun,
+  Undo2,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useCommandPalette } from '@/app/command/commands';
 import { useT } from '@/app/i18n';
+import { useLayoutStore } from '@/app/layout/layoutStore';
 import { useSettingsStore } from '@/app/settings/settingsStore';
-import { openLab } from '@/app/topics';
+import { useResolvedTheme } from '@/app/theme/useApplyTheme';
+import { openLab, useIsTeacher } from '@/app/topics';
 import { checkForUpdate, updatesSupported } from '@/app/update/updater';
 import { openWhatsNew, useWhatsNewStore } from '@/app/whatsnew/whatsNewStore';
 import { IconButton } from '@/ui/IconButton';
 import { toast } from '@/ui/toast';
 import { exportPng, openProject, saveProject } from './actions';
+import { redo, undo, useUndoStore } from './undo';
 import { MachineInfoDialog } from './MachineInfo';
 import { openPrivacy } from '@/safety/safetyStore';
 import { startTour, useProjectUi } from './uiStore';
@@ -30,11 +40,16 @@ interface Item {
   label: string;
   hint?: string;
   run: () => void;
+  disabled?: boolean;
+  /** Shown only where the top bar hides its optional buttons (layout.css, `.topbar__optional`). */
+  narrow?: boolean;
 }
 
 /**
  * "Tệp" menu: open / save `.stemsim`, export PNG, sources page, quick tour — and "Có gì mới"
  * (with a dot on the button) while the notes of an update are unseen, e.g. after "Để sau".
+ * On a narrow window it also holds the top bar's optional buttons (search, undo / redo, theme,
+ * presentation), which the bar hides there: a phone has no Ctrl+K, Ctrl+Z or F5.
  */
 export function FileMenu() {
   const t = useT();
@@ -43,6 +58,10 @@ export function FileMenu() {
   const [infoOpen, setInfoOpen] = useState(false);
   const advanced = useSettingsStore((s) => s.uiMode === 'advanced');
   const unseen = useWhatsNewStore((s) => s.pending.length > 0);
+  const teacher = useIsTeacher();
+  const theme = useResolvedTheme();
+  const canUndo = useUndoStore((s) => s.canUndo);
+  const canRedo = useUndoStore((s) => s.canRedo);
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -64,6 +83,37 @@ export function FileMenu() {
 
   const items: Item[] = [
     ...(unseen ? [{ icon: Sparkles, label: t('whatsnew.menu'), run: openWhatsNew }] : []),
+    {
+      icon: Search,
+      label: t('command.title'),
+      narrow: true,
+      run: () => {
+        useCommandPalette.getState().setOpen(true);
+      },
+    },
+    // Undo / redo belong to the lab, as in the top bar.
+    ...(teacher
+      ? []
+      : [
+          { icon: Undo2, label: t('shortcuts.undo'), narrow: true, disabled: !canUndo, run: undo },
+          { icon: Redo2, label: t('shortcuts.redo'), narrow: true, disabled: !canRedo, run: redo },
+        ]),
+    {
+      icon: theme === 'dark' ? Sun : Moon,
+      label: t('command.theme'),
+      narrow: true,
+      run: () => {
+        useSettingsStore.getState().toggleTheme(theme);
+      },
+    },
+    {
+      icon: Maximize2,
+      label: t('command.presentation'),
+      narrow: true,
+      run: () => {
+        useLayoutStore.getState().setPresentation(true);
+      },
+    },
     {
       icon: FolderOpen,
       label: t(touchFirst() ? 'project.openTouch' : 'project.open'),
@@ -133,12 +183,13 @@ export function FileMenu() {
           aria-label={t('project.file')}
           data-surface="paper"
         >
-          {items.map(({ icon: Icon, label, run }) => (
+          {items.map(({ icon: Icon, label, run, disabled, narrow }) => (
             <button
               key={label}
               type="button"
               role="menuitem"
-              className="file-menu__item"
+              className={narrow ? 'file-menu__item file-menu__item--narrow' : 'file-menu__item'}
+              disabled={disabled}
               onClick={() => {
                 setOpen(false);
                 run();
@@ -174,6 +225,6 @@ export function FileMenu() {
 /** The menu's items on screen. */
 function menuItems(root: HTMLElement | null): HTMLButtonElement[] {
   return [...(root?.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]') ?? [])].filter(
-    (b) => getComputedStyle(b).display !== 'none',
+    (b) => !b.disabled && getComputedStyle(b).display !== 'none',
   );
 }

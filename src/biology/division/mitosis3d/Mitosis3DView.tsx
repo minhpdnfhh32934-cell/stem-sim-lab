@@ -50,6 +50,7 @@ import { STAGES_3D, type CellType, type Stage3D, type Timeline, type Vec3 } from
 import { Mitosis3DSwitch } from './Mitosis3DSwitch';
 import '../../bio.css';
 import { useDimRest } from '../../view3d/dimRest';
+import { pointerHint } from '@/ui/pointer';
 
 export type { RendererFactory, RendererLike };
 
@@ -796,9 +797,11 @@ export function Mitosis3DView({
               {atEnd
                 ? Lz(L('Hết — bấm Phát để xem lại.', 'Done — press Play to watch again.'))
                 : Lz(
-                    L(
-                      'Kéo để xoay, cuộn để phóng to; bấm vào một bộ phận để xem tên và chức năng.',
-                      'Drag to rotate, scroll to zoom; click a part to see its name and function.',
+                    pointerHint(
+                      L(
+                        'Kéo để xoay, cuộn để phóng to; bấm vào một bộ phận để xem tên và chức năng.',
+                        'Drag to rotate, scroll to zoom; click a part to see its name and function.',
+                      ),
                     ),
                   )}
             </span>

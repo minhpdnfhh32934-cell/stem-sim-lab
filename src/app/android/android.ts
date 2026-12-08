@@ -21,8 +21,10 @@ export function goBack(): boolean {
     if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();
     return true;
   }
-  const closers = document.querySelectorAll<HTMLElement>('[data-back-close]');
-  const closer = closers[closers.length - 1];
+  // The last one on screen: a chat waiting behind a compact drawer keeps its close button.
+  const closer = [...document.querySelectorAll<HTMLElement>('[data-back-close]')]
+    .reverse()
+    .find((el) => !('checkVisibility' in el) || el.checkVisibility());
   if (closer) {
     closer.click();
     return true;

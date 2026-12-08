@@ -79,7 +79,7 @@ async function fpsLine(page: Page) {
   return { fps: Number(m[1]), cap: m[2], graphics: m[3] };
 }
 
-test('FPS limit: no limit by default, kept on reload apart from the language, the same field in the pause menu', async ({
+test('FPS limit: 60 FPS by default, kept on reload apart from the language, the same field in the pause menu', async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -93,7 +93,7 @@ test('FPS limit: no limit by default, kept on reload apart from the language, th
   const limit = page.getByRole('group', { name: 'FPS limit' });
   const cap = (name: string) => limit.getByRole('radio', { name });
   await openSettings(page, 'graphics');
-  await expect(cap('No limit')).toBeChecked(); // no limit at first
+  await expect(cap('60 FPS')).toBeChecked(); // 60 FPS at first (08/12/2026)
   await expect(limit.locator('label')).toHaveText([
     '30 FPS',
     '60 FPS',
@@ -104,8 +104,8 @@ test('FPS limit: no limit by default, kept on reload apart from the language, th
   await expect(limit).toHaveAccessibleDescription(
     'Limits the frame rate to balance smoothness, power use and system load.',
   );
-  const free = await fpsLine(page);
-  expect(free.cap).toBe('none');
+  const start = await fpsLine(page);
+  expect(start.cap).toBe('60');
 
   // 30 FPS: applies at once, measured on the frames that run (the panel counts them).
   await cap('30 FPS').check();
@@ -116,7 +116,7 @@ test('FPS limit: no limit by default, kept on reload apart from the language, th
     .toBeLessThanOrEqual(31);
   test.info().annotations.push({
     type: 'measured',
-    description: `menu FPS with no limit ${free.fps}, at 30 FPS ${(await fpsLine(page)).fps}`,
+    description: `menu FPS at 60 FPS ${start.fps}, at 30 FPS ${(await fpsLine(page)).fps}`,
   });
 
   // Kept on reload; the language is its own setting, untouched.
@@ -155,11 +155,11 @@ test('FPS limit: no limit by default, kept on reload apart from the language, th
   await page.getByRole('button', { name: 'Back' }).click();
   await expectDebug(page, 'Phase', 'playing · paused');
 
-  // A value this version does not offer falls back to no limit.
+  // A value this version does not offer falls back to the default, 60 FPS.
   await page.evaluate((key) => localStorage.setItem(key, '45'), CAP_KEY);
   await page.reload();
   await openSettings(page, 'graphics');
-  await expect(cap('No limit')).toBeChecked();
+  await expect(cap('60 FPS')).toBeChecked();
   expect(errors).toEqual([]);
 });
 
@@ -305,7 +305,7 @@ test('graphics quality: Low by default on a software renderer (Medium on a GPU),
   await page.getByLabel('Tiếng Việt').check();
   await settingsSection(page, 'graphics');
   await expect(
-    page.getByRole('group', { name: 'Chất lượng đồ hoạ' }).getByLabel('Trung bình'),
+    page.getByRole('group', { name: 'Chất lượng đồ họa' }).getByLabel('Trung bình'),
   ).toBeChecked();
   await settingsSection(page, 'general');
   await page.getByLabel('English').check();
@@ -386,7 +386,7 @@ test('High and Ultra ask first, with the minimum against this computer; below it
   await settingsSection(page, 'general');
   await page.getByLabel('Tiếng Việt').check();
   await settingsSection(page, 'graphics');
-  await page.getByRole('group', { name: 'Chất lượng đồ hoạ' }).getByLabel('Ultra').click();
+  await page.getByRole('group', { name: 'Chất lượng đồ họa' }).getByLabel('Ultra').click();
   const vi = page.getByRole('dialog', { name: 'Bật đồ họa Ultra?' });
   await expect(vi).toBeVisible();
   await vi.getByRole('button', { name: 'Bật Ultra' }).click();

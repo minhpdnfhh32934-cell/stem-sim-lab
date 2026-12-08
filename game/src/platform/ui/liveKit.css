@@ -749,3 +749,61 @@ body.live-ui .menu-dialog-backdrop .menu-dialog-title {
   color: var(--l-text);
   font-weight: 700;
 }
+
+/* ---- 15. A short, wide screen (a phone held sideways): the pages' heads and labels smaller ---- */
+@media (height <= 520px) and (width >= 600px) {
+  .menu.live .play-stage .stage-title {
+    font-size: 28px;
+    -webkit-text-stroke-width: 2px;
+    text-shadow: 3px 3px 0 var(--l-shadow);
+  }
+
+  .menu.live .stage-eyebrow {
+    padding: 2px 10px;
+    box-shadow: 3px 3px 0 var(--l-shadow);
+  }
+
+  .menu.live .stage-lead {
+    padding: 4px 10px;
+  }
+
+  .menu.live .stage-back {
+    min-height: 40px;
+    padding: 0 14px;
+  }
+
+  .menu.live .settings-selector-arrow {
+    width: 40px;
+    height: 40px;
+    margin: 2px;
+  }
+
+  .menu-catalog .menu-back {
+    min-height: 40px;
+  }
+
+  /* The catalog is long: its head (Back) stays at the top while the list scrolls under it. */
+  .menu-catalog-head {
+    position: sticky;
+    top: -10px; /* over the menu's own top padding on this screen (styles.css) */
+    z-index: 1;
+    margin: -8px calc(-1 * var(--space-5)) 0;
+    padding: 8px var(--space-5);
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+  }
+
+  /* The delete question on the glass: in the page's ink, not pale red. */
+  .menu.live .play-row-warn {
+    color: var(--l-text-strong);
+    font-weight: 700;
+  }
+
+  .menu.live .controls-head {
+    padding: 8px var(--space-4);
+  }
+
+  .controls-close {
+    min-height: 40px;
+  }
+}

@@ -251,16 +251,24 @@ panels: a module's `Stage` / `Panel` / `Bottom`, the Inspector, the bottom panel
   puts `data-compact` on `.shell`; the stage takes the whole width and the library and the
   Inspector open one at a time as drawers over it from two top-bar toggles
   (`layoutStore.compactPanel`, never persisted), closed by Esc, a click on the scrim or a new
-  topic; the round "Hỏi thầy" button hides while one is open, and a short landscape window keeps
+  topic; the round "Hỏi thầy" button (and an open chat, its draft kept) hides while one is open, and a short landscape window keeps
   a right-hand column for it instead of the bottom strip (`layout.css`). A short landscape window
   (a phone, `max-height: 520px`) also puts the bottom panel beside the stage at full height (tabs
   show the open one's name, the others their icon; graphs put their legend under the plot), keeps
   a module stage's `.chem-overlay` on one scrolling line, fits the periodic table's 18 columns,
-  and shortens the launch page, the lab home, the grade step and dialogs; `--text-xs` is 12 px on
+  and shortens the launch page, the lab home, the grade step and dialogs (08/12/2026: the library
+  drawer is 560 px wide with its head in two columns so a topic shows on opening, the 3D lessons'
+  play bar and the titration readout stay in view, the chat panel and AI Teacher's page fit the
+  height); `.shell` clips (`overflow: clip`) so nothing can widen the page; `--text-xs` is 12 px on
   compact windows. Touch screens (`touchFirst()`, `src/ui/pointer.ts`) get texts without keys or
-  mouse words (`*Touch` i18n keys). Below 640 px the top bar takes two rows (problem box below) and drops undo / redo,
-  theme, presentation and Ctrl+K (`.topbar__optional`). E2E `tests/e2e/viewport.spec.ts`
-  (390×844, 844×390, 820×1180, and 1366×768 without toggles).
+  mouse words (`*Touch` i18n keys). Below 640 px the top bar takes two rows (problem box below).
+  Below 960 px by touch (800 px by mouse) undo / redo, theme, presentation and Ctrl+K
+  (`.topbar__optional`) move from the bar into the Tệp menu (`file-menu__item--narrow`, the same
+  media query): with 40 px touch targets the full bar needs ~840 px once a lesson is open, and a
+  748 px phone lost Tệp and Settings off the screen (08/12/2026). 3D hints use `pointerHint`
+  ("chụm hai ngón để phóng to" by touch). E2E
+  `tests/e2e/viewport.spec.ts` (390×844, 844×390, 820×1180, 748×360 by touch, and 1366×768
+  without toggles).
   "Khôi phục bố cục mặc định" is in Settings → Giao diện. `stemsim.layout` stays version 1: the
   bench's saved fields (`trayFolded`, `trayWidth`, `notebookWidth`, `notebookTabBySubject`,
   `challengeSeen`) are ignored on load and dropped at the next save; never bump the version (an
@@ -1011,6 +1019,12 @@ Progress log: `docs/PROGRESS.md`.
   and pads for the cutout and the keyboard. Back (`android.ts` `goBack`, `onBackButtonPress`)
   closes the top dialog, a `data-back-close` overlay, a drawer, then goes topic → lab home →
   launch page, and exits only from there. Do not add portrait layouts for the APK.
+  **APKPure (user decision 08/12/2026):** the APK is published there by the user, like the Store.
+  Release builds are signed with the user's own key, named in the git-ignored
+  `gen/android/keystore.properties` (never create, read or commit it; without it a release stays
+  unsigned). Release allows plain HTTP to `127.0.0.1` only (`app/src/release/res/xml/`, for
+  SimLab 3D's room server). Steps, APKPure rules: `docs/ANDROID.md` "Release APK for APKPure";
+  terms: `docs/LEGAL_COMPLIANCE.md` §2k; `site/privacy.html` covers Android.
 - Full procedure: `docs/RELEASE.md`. Windows installers are built by GitHub Actions on
   `windows-latest` (no cross-compiling from Linux). Actions → Release → Run workflow (publish=true)
   or a tag `v<package.json version>` → published GitHub Release (installers + signed web update).
