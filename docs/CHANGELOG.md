@@ -2,6 +2,33 @@
 
 Mọi thay đổi đáng chú ý của SimLab (tên cũ: STEM Sim Lab), bản mới nhất ở trên. Định dạng theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), số phiên bản dạng `x.y.z`. Tệp này được tạo từ `release-notes/versions.json` bằng `npm run release-notes`. Đừng sửa tay. Lịch sử đầy đủ kèm bằng chứng: [VERSION\_HISTORY.md](VERSION_HISTORY.md).
 
+## 0.12.4 - Đã gộp, chưa phát hành
+
+_Chưa phát hành. Thay đổi đã gộp vào main (c0318028): #388, #389, #396 và đoàn tàu #398 (#396, #394, #397, #395 cùng các sửa sau duyệt d82ab0d1). Nhánh release/0.12.4 nâng số 0.12.3 → 0.12.4 (package.json, package-lock.json, tauri.conf.json, Cargo.toml, Cargo.lock) và gộp thêm hai commit chưa có trên main: 793855f3 (#397: bản Android chỉ được ký khi keystore.properties ghi storeFile; .gitignore bỏ qua các tệp khóa) và 19c381f7 (#394: kiểm thử của trò chơi, nội dung trùng với d82ab0d1). PR nâng số chưa được gộp khi viết dòng này; GitHub Release v0.12.4 chỉ có sau khi lượt Release chạy với publish = true. Phần lõi đổi (serde\_json 1.0.154 → 1.0.157 trong Cargo.lock, #396), nên phần web và phần lõi cùng lên 0.12.4; web-update.json sẽ ghi minNative 0.12.4, nên ứng dụng 0.12.3 cài từ GitHub sẽ được báo cần tải bộ cài mới. Bản Android (#397: ký bản release; bản release kết nối được tới máy chủ phòng của SimLab 3D trên 127.0.0.1) chưa phát hành ở đâu. Microsoft Store không thuộc bản này._
+
+Bản 0.12.4: SimLab và trò chơi SimLab 3D gọn hơn trên màn hình thấp (như điện thoại xoay ngang) và trong cửa sổ hẹp, SimLab 3D mặc định giới hạn 60 khung hình mỗi giây, chữ tiếng Việt trong trò chơi đặt dấu giống ứng dụng, kèm một bản vá bảo mật.
+
+### Improved
+
+- Màn hình thấp (cao không quá 520 px, rộng dưới 1100 px, như điện thoại xoay ngang): ngăn Thư viện rộng hơn, phần đầu xếp gọn để danh sách bài hiện ra ngay; thanh thời gian gọn lại; nút chuyển 3D / 2D chuyển xuống góc dưới sân khấu nên không bị chữ che; ở các bài Sinh học 3D, các nút giai đoạn không còn tràn lên thanh phát; ở bài chuẩn độ, phần số đo (pH, thanh trượt thể tích) nằm cạnh bình thay vì bị đẩy xuống khuất.
+- Cửa sổ hẹp (dưới 800 px, hoặc dưới 960 px trên máy có màn hình cảm ứng): Tìm nhanh, Hoàn tác, Làm lại, Đổi giao diện sáng / tối và Chế độ trình chiếu chuyển từ thanh trên cùng vào menu "Tệp", nên nút "Tệp" và "Cài đặt" không còn bị đẩy ra ngoài màn hình khi đang mở một bài học.
+- Màn hình thấp như điện thoại xoay ngang (rộng dưới 1100 px): khung trò chuyện mở cạnh bài học hẹp lại để mô phỏng vẫn có chỗ, ô nhập câu hỏi và các nút nằm trên một hàng khi đủ chỗ; trang AI Teacher đặt quả cầu bên cạnh khung trò chuyện (và bảng, khi mở bảng), cả trang cuộn được và các nút yêu cầu nhanh ("Giải thích lại", "Chậm hơn"…) nằm trên một hàng cuộn ngang.
+- Khi điều khiển bằng ngón tay (điện thoại, máy tính bảng), lời hướng dẫn của bảy mô hình 3D (sáu bài Sinh học và bài Alkane, alkene, alkyne, arene) nói "chụm hai ngón để phóng to" thay cho "cuộn để phóng to". Trên màn hình cảm ứng, các ô nhập số cao ít nhất 40 px để dễ chạm.
+- SimLab 3D trên màn hình thấp (cao không quá 520 px, như điện thoại xoay ngang): menu chính đặt tên trò chơi ở góc trên bên trái và xếp các nút thành hai cột, nút "Về SimLab" không còn bị đẩy ra ngoài màn hình; các trang của menu gọn hơn; khi chơi, bảng nhiệm vụ hẹp hơn, trên điện thoại và máy tính bảng thì nằm gọn phía trên thanh vật phẩm; trên điện thoại, chữ trên các nút chạm hiện đủ, không còn bị cắt.
+
+### Fixed
+
+- SimLab 3D trên màn hình thấp (như điện thoại xoay ngang): các hộp hỏi trước khi bật đồ họa Cao hoặc Ultra cuộn được bên trong và luôn giữ các nút chọn ở đáy hộp, nên người chơi bằng cảm ứng (không có phím Esc) không còn bị kẹt ở hộp này.
+
+### Security
+
+- Cập nhật một thư viện của phần lõi để vá hai lỗi bảo mật mới được công bố.
+
+### Changed
+
+- SimLab 3D mặc định giới hạn 60 khung hình mỗi giây (trước đây mặc định không giới hạn, chạy theo tần số quét của màn hình), để máy đỡ nóng trên màn hình 90–120 Hz. Mức đã tự chọn trước đó được giữ nguyên; đổi trong Cài đặt → Đồ họa → Giới hạn FPS của trò chơi. Thí nghiệm và kết quả không phụ thuộc vào mức này.
+- Chữ tiếng Việt trong SimLab 3D đặt dấu như phần còn lại của ứng dụng: "đồ họa", "xóa", "hủy", "oxi hóa"… Chỉ đổi vị trí dấu, nội dung giữ nguyên.
+
 ## [0.12.3] - 2026-12-03
 
 _Phát hành 03/12/2026 lúc 15:41 giờ Việt Nam (08:41 UTC) từ main @ 37e62396 (lượt Release 47066080695, người dùng chạy với publish = true). Người dùng yêu cầu ngày 03/12/2026: "kiểm tra lại toàn bộ rồi up bản mới lên ms store". Gói Microsoft Store 0.12.3.0 dựng từ lượt Release 47045189988 trên main @ ea4574a0 (bản nộp 9, docs/STORE.md), đang chờ Store duyệt khi viết dòng này. Phần lõi đổi (rusqlite 0.41.1 → 0.43.0 trong #374; pin-project-lite 0.2.17 → 0.2.19 trong #378 vì bản cũ bị rút khỏi crates.io; kênh android trong channel.rs và ai/mod.rs của #367), nên phần web và phần lõi cùng lên 0.12.3; web-update.json sẽ ghi minNative 0.12.3. Phần Android (#367) mới chỉ được dựng thử trong CI, chưa phát hành._
