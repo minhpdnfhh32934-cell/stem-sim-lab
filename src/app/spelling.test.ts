@@ -14,6 +14,9 @@ const SOURCES = import.meta.glob<string>(
     '!/src/teacher/chat/{knowledge,missingData,tools,topicLink,turnKind}.ts',
     '!/src/teacher/voice/vietnameseText.ts',
     '!/src/safety/moderation.ts',
+    // The SimLab 3D game's code and content (its menus, books, characters).
+    '/game/src/**/*.{ts,tsx,json}',
+    '!/game/src/**/*.test.{ts,tsx}',
   ],
   { query: '?raw', import: 'default', eager: true },
 );

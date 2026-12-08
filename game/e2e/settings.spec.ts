@@ -305,7 +305,7 @@ test('graphics quality: Low by default on a software renderer (Medium on a GPU),
   await page.getByLabel('Tiếng Việt').check();
   await settingsSection(page, 'graphics');
   await expect(
-    page.getByRole('group', { name: 'Chất lượng đồ hoạ' }).getByLabel('Trung bình'),
+    page.getByRole('group', { name: 'Chất lượng đồ họa' }).getByLabel('Trung bình'),
   ).toBeChecked();
   await settingsSection(page, 'general');
   await page.getByLabel('English').check();
@@ -386,7 +386,7 @@ test('High and Ultra ask first, with the minimum against this computer; below it
   await settingsSection(page, 'general');
   await page.getByLabel('Tiếng Việt').check();
   await settingsSection(page, 'graphics');
-  await page.getByRole('group', { name: 'Chất lượng đồ hoạ' }).getByLabel('Ultra').click();
+  await page.getByRole('group', { name: 'Chất lượng đồ họa' }).getByLabel('Ultra').click();
   const vi = page.getByRole('dialog', { name: 'Bật đồ họa Ultra?' });
   await expect(vi).toBeVisible();
   await vi.getByRole('button', { name: 'Bật Ultra' }).click();
