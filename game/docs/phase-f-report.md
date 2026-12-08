@@ -149,7 +149,9 @@ fitted to the machine as on a computer).
 **Phone held sideways (2026-12-08).** Screenshots from a real phone showed the menu's character
 chooser over the title, Play over the tagline, the task plate under the hotbar and over the notice
 card, and cut touch labels. Every fix is CSS inside `@media (height <= 520px) and (width >= 600px)`
-(or `height <= 520px` / `350px` for the HUD), so a computer window is unchanged: the menu's buttons
+(or `height <= 520px` / `350px` for the HUD), so a computer window of usual height is unchanged
+(a computer window under 520 px tall gets the smaller HUD, but its task plate is never cut or
+shortened: that part is for phones and tablets only): the menu's buttons
 in two columns below the name, the wheel hint hidden on phones and tablets (only a mouse wheel
 turns that view); page heads on one row, the Play cards and Single player side by side, the High
 graphics dialog scrolling with its buttons always on screen, the catalog head sticky; the plate

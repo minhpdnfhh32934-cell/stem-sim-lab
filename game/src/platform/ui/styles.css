@@ -4828,11 +4828,16 @@ html[data-device='tablet'] .hud-hint {
   .hud-objective {
     top: 8px;
     left: max(8px, env(safe-area-inset-left));
-    max-height: calc(40% - 16px);
-    overflow: hidden;
     padding: 8px 10px;
     font-size: var(--text-sm);
     line-height: 1.3;
+  }
+
+  /* Phones and tablets only: a computer's short window (a laptop at 150 % scale) keeps the whole
+     plate, since nothing could scroll it there. */
+  html:not([data-device='computer']) .hud-objective {
+    max-height: calc(40% - 16px);
+    overflow: hidden;
   }
 
   .protocol-head {
@@ -4852,8 +4857,9 @@ html[data-device='tablet'] .hud-hint {
     margin: 2px 0 4px;
   }
 
-  .protocol-step[data-state='done']:not(:has(.protocol-detail)),
-  .hud-objective.docked
+  html:not([data-device='computer']) .protocol-step[data-state='done']:not(:has(.protocol-detail)),
+  html:not([data-device='computer'])
+    .hud-objective.docked
     .protocol-step:has(.protocol-detail)
     ~ .protocol-step
     ~ .protocol-step

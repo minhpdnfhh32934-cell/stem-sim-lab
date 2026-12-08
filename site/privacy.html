@@ -70,7 +70,8 @@
       <p>
         Gỡ bản cài từ GitHub (tệp .exe) chỉ xóa các dữ liệu này khi bạn đánh dấu ô “Delete the
         application data” trong trình gỡ cài đặt (ô này mặc định không được đánh dấu); gỡ bản .msi
-        không xóa chúng. Khóa API vẫn nằm trong Credential Manager của Windows cho tới khi bạn xóa
+        không xóa chúng. Gỡ bản từ Microsoft Store thì xóa chúng, vì gói Store lưu chúng trong thư
+        mục riêng của gói. Khóa API vẫn nằm trong Credential Manager của Windows cho tới khi bạn xóa
         (trong Cài đặt → Kết nối AI, hoặc trong Credential Manager). Trên Android, gỡ app xóa vùng
         lưu trữ riêng của app, nhưng bản sao lưu trong tài khoản Google có thể còn (xem mục “Trên
         Android”).
@@ -294,9 +295,11 @@
           saves and experiment runs, and a safety log with only the kind and time of each incident.
           Uninstalling the installer from GitHub (.exe) removes this data only if you tick “Delete
           the application data” in the uninstaller (it starts unticked); uninstalling the .msi
-          removes none of it. API keys stay in Windows Credential Manager until you delete them
-          (Settings → Kết nối AI, or Credential Manager). On Android, uninstalling clears the app's
-          private storage, but a backup copy in your Google account may remain (see “On Android”).
+          removes none of it. Uninstalling the Microsoft Store copy removes it, since the Store
+          package keeps it in the package's own folder. API keys stay in Windows Credential Manager
+          until you delete them (Settings → Kết nối AI, or Credential Manager). On Android,
+          uninstalling clears the app's private storage, but a backup copy in your Google account
+          may remain (see “On Android”).
         </p>
         <h2>Sent only when you use it</h2>
         <ul>
