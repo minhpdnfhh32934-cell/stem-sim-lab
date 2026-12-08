@@ -64,7 +64,8 @@ One-time setup:
 3. `rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android`.
 4. **Windows Developer Mode on** (Settings → System → For developers): Tauri links the built
    library into `gen/android` with a symlink, which Windows allows without admin only in
-   Developer Mode. This is the user's own setting.
+   Developer Mode. This is the user's own setting. Without it, use the copy route in "Release
+   APK for APKPure" below.
 
 Each build, in the shell that runs it (nothing is stored in the system):
 
@@ -77,9 +78,8 @@ npm run tauri android build -- --apk --debug --target aarch64
 The APK lands in `src-tauri/gen/android/app/build/outputs/apk/`. Install it on a phone with USB
 debugging on: `adb install -r <file>.apk`.
 
-A debug APK is signed with the Android debug key and is for testing only. A release APK needs a
-signing key kept outside the repository (like the web-update key): ask the user before creating
-one.
+A debug APK is signed with the Android debug key and is for testing only (APKPure declines it). A
+release APK is signed with the user's own key: see "Release APK for APKPure" below.
 
 **Launcher icon (01/12/2026).** `tauri android init` leaves Tauri's own logo in `gen/android`; the
 first test APKs showed it. The SimLab logo is now in `app/src/main/res`:
@@ -105,3 +105,121 @@ about 2 GB of free memory on the PC, Android's own services stop answering and a
 take longer than Tauri's 10 s wait for the WebView version (`wry` then aborts; upstream, not
 SimLab). A Google APIs image without the Play Store is lighter than the Play image. Playwright's
 `_android` API drives the debug APK's WebView (`device.webView({ pkg: 'vn.stemsimlab.desktop' })`).
+
+## Release APK for APKPure
+
+User decision 08/12/2026 ("sau khi fix xong lỗi giao diện điện thoại thì up bản điện thoại lên
+apkpure"): once the phone layout fixes are in, the Android app is published on APKPure, the way
+the Windows app goes to the Microsoft Store. The APKPure account, accepting its agreement, the listing and the Publish button
+are the user's; Claude prepares the APK, the texts and the pictures. The listing (vi + en) links
+`https://minhpdnfhh32934-cell.github.io/stem-sim-lab/privacy.html` (`site/privacy.html`), which
+covers the Android app since 08/12/2026: keep it in line with what the APK sends. Terms, sources
+and the points the user confirms: `docs/LEGAL_COMPLIANCE.md` §2k.
+
+**Signing key (the user's).** The user creates the release key and its password and keeps both;
+Claude never sees the password. The key file stays outside the repository, for example with
+Tauri's command ([Tauri: Android code signing](https://v2.tauri.app/distribute/sign/android/)).
+`keytool` is in the JDK's `bin` folder, which is not on `PATH` on this machine, so call it there:
+
+```powershell
+& 'C:\Program Files\Java\jdk-21.0.12.1\bin\keytool.exe' -genkeypair -v -keystore "$env:USERPROFILE\simlab-release.p12" -storetype PKCS12 -keyalg RSA -keysize 4096 -validity 10000 -alias simlab
+```
+
+Keep a backup of the file and of the password in two places. Android installs an update over the
+app only when it carries the same signature
+([app signing](https://developer.android.com/studio/publish/app-signing)), and APKPure accepts a new
+version only with the original signature ([APKPure FAQ](https://apkpure.net/faq-safe.html)): losing
+the key or its password means no update can be published with the same signature.
+
+`src-tauri/gen/android/keystore.properties` names the key. The user writes it; it is git-ignored
+(`gen/android/.gitignore`), never committed, and Claude does not open it:
+
+```properties
+password=<the password>
+keyAlias=simlab
+storeFile=C:/Users/<name>/simlab-release.p12
+```
+
+It is a Java properties file: write `storeFile` with forward slashes (a backslash starts an escape
+there). `app/build.gradle.kts` signs release builds only when the file exists, with `password` for
+both the keystore and the key (a PKCS12 keystore uses one password for both); without it a release build stays unsigned,
+so debug builds and CI need nothing.
+
+**Building on Windows without Developer Mode.** `tauri android build` compiles the Rust library,
+then fails at the step that links it into `gen/android` with a symlink (Developer Mode is off; it
+is the user's setting). Copy the library by hand and run Gradle without its Rust step:
+
+```sh
+export JAVA_HOME='C:/Program Files/Java/jdk-21.0.12.1'
+export ANDROID_HOME='D:/Android'
+export NDK_HOME="$ANDROID_HOME/ndk/27.3.13750724"
+npm run tauri android build -- --apk --target aarch64   # builds the .so, then fails at the symlink
+mkdir -p src-tauri/gen/android/app/src/main/jniLibs/arm64-v8a
+cp src-tauri/target/aarch64-linux-android/release/libstem_sim_lab_lib.so \
+  src-tauri/gen/android/app/src/main/jniLibs/arm64-v8a/
+cd src-tauri/gen/android
+./gradlew.bat assembleArm64Release -x rustBuildArm64Release
+```
+
+Folder and task names per ABI: `arm64-v8a` → `Arm64` (target `aarch64`, phones), `x86_64` →
+`X86_64` (the emulator), `armeabi-v7a` → `Arm`, `x86` → `X86`. The copied `.so` is git-ignored;
+copy it again after every Rust build, since Gradle packs whatever library is in `jniLibs`. The APK
+is `app/build/outputs/apk/arm64/release/app-arm64-release.apk`; a name ending in `-unsigned.apk`
+means `keystore.properties` was not found.
+
+**Plain HTTP in release builds.** Release builds refuse cleartext traffic (`usesCleartextTraffic`
+false), which also blocked SimLab 3D's own room server (`http://127.0.0.1:5189`,
+`src-tauri/src/rooms/`): Multiplayer said "Máy chủ phòng chưa chạy" in the first release test
+(08/12/2026, `net::ERR_CLEARTEXT_NOT_PERMITTED`). `app/src/release/res/xml/network_security_config.xml`
+allows plain HTTP to `127.0.0.1` only; `app/src/debug/res/xml/` keeps it open to any host for the
+dev server. Room traffic to other devices goes through Rust sockets, which this setting does not
+govern.
+
+**versionCode.** Raise the version code before every upload, so existing users receive the update
+([APKPure console](https://developer.apkpure.com/static/js/app.96c475478ffc09d4c2f2.js): "Make sure
+to update your app's version code before uploading to APKPure Console so that existing users will
+receive your update"). Whether APKPure rejects a version code that is not higher is not confirmed.
+The code is in `app/tauri.properties`, which `tauri android build` writes; check that file before
+running Gradle. By default Tauri derives it from `version` in `src-tauri/tauri.conf.json`
+(major × 1000000 + minor × 1000 + patch: 0.12.3 → 12003). It can also be set on its own with
+`bundle > android > versionCode` in `tauri.conf.json` (or `autoIncrementVersionCode`), which leaves
+`version` unchanged. Raising `version` instead also raises the Windows web update's `minNative`
+(`scripts/release/web-bundle.mjs`, `docs/RELEASE.md`), so older Windows installs are told to
+reinstall. Which way to go is the user's choice.
+
+**Checking the signature.**
+
+```sh
+"$ANDROID_HOME/build-tools/36.0.0/apksigner.bat" verify --print-certs app/build/outputs/apk/arm64/release/app-arm64-release.apk
+```
+
+It must print the user's certificate, not `CN=Android Debug`
+([apksigner](https://developer.android.com/tools/apksigner)). Keep the certificate's SHA-256
+digest: after publishing, the same command on the APK downloaded from APKPure shows whether it
+still carries that signature. Before the first upload, run the phone checks of "Checking a build"
+on the signed APK.
+
+**What APKPure asks of a release** (read 08/12/2026 from APKPure's console and pages; details and
+the terms in `docs/LEGAL_COMPLIANCE.md` §2k):
+
+- `.apk` or `.xapk` only, no AAB, at most 2 GB
+  ([console upload form](https://developer.apkpure.com/static/js/1.afee15e128a21e79248e.js)).
+- Every APK is reviewed by hand (same source); expect an answer within seven working days
+  ([review guidelines](https://developer.apkpure.com/static/js/11.306866ea19f64cb1ff33.js)).
+- APKs with a debug certificate are declined, and every new version must match the original
+  signature ([APKPure FAQ](https://apkpure.net/faq-safe.html)).
+- Listing assets ([store-listing guidelines](https://developer.apkpure.com/static/js/15.f675613a4e55de6228d3.js);
+  screenshot count and sizes also in the
+  [console](https://developer.apkpure.com/static/js/app.96c475478ffc09d4c2f2.js)): icon 512 × 512
+  px, 32-bit PNG with alpha, at most 1024 KB; at least two screenshots, JPEG or 24-bit PNG without
+  alpha, 320 to 3840 px, the long side at most twice the short side, no ranking, price or
+  promotional text; feature graphic 1024 × 500 px, JPEG or 24-bit PNG without alpha.
+- Required fields include the privacy-policy URL, a short description (80 characters at most) and
+  a description (4000 at most) ([console upload form](https://developer.apkpure.com/static/js/1.afee15e128a21e79248e.js)).
+
+The console's script names change whenever APKPure redeploys; the texts were read from them because
+`apkpure.com` pages answered 403.
+
+**Known gap (not fixed).** On Android the update dialog (phase `apk`,
+`src/app/update/UpdateDialog.tsx`) and Settings → Lịch sử phiên bản open the GitHub releases page,
+not APKPure.
