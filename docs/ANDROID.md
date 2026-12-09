@@ -16,17 +16,20 @@ fold the library and the Inspector so the stage is as large as possible).
   age gate, the simulations, the samples and manual mode work as on the desktop. Gemma and the
   on-device MMS voice are switched off on Android (plan #402, decision Q4: phones only have
   integrated graphics, where Gemma is never run): Settings disables their download and says
-  "chưa có trên điện thoại", and `localVoice.ts` refuses the voice there. The built-in Qwen cannot
+  "chưa có trên điện thoại", and `localVoice.ts` refuses to read with the voice there (a voice an
+  older APK stored still shows "Xóa giọng", so it can be deleted). The built-in Qwen cannot
   start there either (the bundled `llama-server` is a Windows build). AI Teacher's ways in stay on
   screen but locked, saying "AI Teacher chưa có trên điện thoại" (`teacherBlock`, the same rule as
   "under 18", decision Q1 (a)); there is no first-run "Kết nối AI" step, "Tự dựng cảnh" is the
-  problem box's main button, and there is no "AI diễn giải" or camera button.
+  problem box's main button (the top bar shows icons only on a phone, so the manual mode it opens
+  says "Phân tích đề bằng AI chưa có trên điện thoại"), and there is no "AI diễn giải" or camera
+  button.
 - **What the page shows on a phone** follows one rule, `isAndroid()` / `useIsAndroid()`
   (`src/app/android/platform.ts`, plan #402): the WebView's user agent until `app_info` answers
-  (the first-run steps are chosen before it does), then `channel === 'android'` (`useAndroid`). It
-  only chooses what is shown; Rust stays the real gate. The E2E browser has a desktop user agent
-  and no native channel, so it never sees the Android texts: they are checked by unit tests (which
-  set `usePlatformStore`) and by hand on the APK.
+  (the first-run steps are chosen before it does), then `channel === 'android'` (`useAndroid`; a
+  failed `app_info` keeps the guess). It only chooses what is shown; Rust stays the real gate. The
+  E2E browser has a desktop user agent and no native channel, so it never sees the Android texts:
+  they are checked by unit tests (which set `usePlatformStore`) and by hand on the APK.
 - Small screens use the compact layout (below 1100 px wide): the library and the Inspector open as
   drawers from the two top-bar buttons (PR #366). On a phone in landscape the "Hỏi thầy" button
   keeps a column on the right instead of a strip at the bottom (`layout.css`), which would take a
