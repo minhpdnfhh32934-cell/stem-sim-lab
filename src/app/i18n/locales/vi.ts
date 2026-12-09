@@ -847,7 +847,7 @@ const vi = {
     readAgain: 'Đọc lại bằng AI',
     pipeline: {
       title: 'Cách SimLab xử lý đề này ({n} bước)',
-      note: 'AI chỉ đọc đề và lấy số liệu. Mọi con số khác do SimLab tính bằng công thức, và chỉ chạy sau khi bạn xác nhận.',
+      note: 'AI chỉ đọc đề, lấy số liệu và (nếu bạn mở) giải thích kết quả bằng lời. Mọi con số khác do SimLab tính bằng công thức, và chỉ chạy sau khi bạn xác nhận.',
       step: {
         problem: 'Đề bài',
         safety: 'Kiểm tra an toàn nội dung',

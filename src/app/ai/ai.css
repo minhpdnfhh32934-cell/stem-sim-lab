@@ -545,8 +545,7 @@
   font-size: var(--text-xs);
 }
 .pipeline__actor--simlab {
-  border-color: var(--conf-exact);
-  color: var(--conf-exact);
+  border-color: var(--text);
 }
 .pipeline__actor--learner {
   border-color: var(--accent);

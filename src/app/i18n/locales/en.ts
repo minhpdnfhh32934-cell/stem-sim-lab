@@ -846,7 +846,7 @@ const en: Messages = {
     readAgain: 'Read again with AI',
     pipeline: {
       title: 'How SimLab handles this problem ({n} steps)',
-      note: 'The AI only reads the problem and picks out the data. Every other number is computed by SimLab with formulas, and only after you confirm.',
+      note: 'The AI only reads the problem, picks out the data and (if you open it) explains the results in words. Every other number is computed by SimLab with formulas, and only after you confirm.',
       step: {
         problem: 'Problem',
         safety: 'Content safety check',

@@ -152,7 +152,7 @@ export function buildAppGuide() {
       title: 'Đọc đề bằng AI và Tự dựng cảnh',
       text: [
         'Dán hoặc gõ đề vào ô đề bài rồi bấm "Phân tích đề" (hoặc Ctrl+Enter). Có thể chụp ảnh đề bằng camera, nhưng cần mô hình đọc được ảnh (ví dụ Gemma 4 E2B hoặc một mô hình có thị giác qua API).',
-        'Trước khi chạy, SimLab hiện hộp "Tôi hiểu đề như sau" để em kiểm tra: mỗi tham số ghi rõ nguồn là "đề bài", "mặc định" hay "đã chỉnh"; chỗ thiếu ghi "Cần nhập". Đề đã phân tích được nhớ trong bộ đệm 100 đề gần nhất. Phần "Cách SimLab xử lý đề này" trong hộp đó kể 9 bước, ai làm từng bước (AI, SimLab hay em) và trạng thái của nó: AI chỉ nhận ra chủ đề và lấy số liệu; SimLab kiểm số liệu, tính và kiểm tra chéo; em xác nhận trước khi chạy.',
+        'Trước khi chạy, SimLab hiện hộp "Tôi hiểu đề như sau" để em kiểm tra: mỗi tham số ghi rõ nguồn là "đề bài", "mặc định" hay "đã chỉnh"; chỗ thiếu ghi "Cần nhập". Đề đã phân tích được nhớ trong bộ đệm 100 đề gần nhất. Phần "Cách SimLab xử lý đề này" trong hộp đó kể 9 bước, ai làm từng bước (AI, SimLab hay em) và trạng thái của nó: AI chỉ nhận ra chủ đề và lấy số liệu (và có thể giải thích kết quả bằng lời); SimLab kiểm số liệu, tính và kiểm tra chéo; em xác nhận trước khi chạy.',
         'Khung "AI diễn giải" giải thích kết quả và đối chiếu từng con số với trạng thái mô phỏng. "Tự dựng cảnh" cho em dựng cảnh bằng tay, hoạt động cả khi không có AI.',
       ].join('\n'),
     },
@@ -160,7 +160,7 @@ export function buildAppGuide() {
       title: 'Reading problems with AI and the manual scene builder',
       text: [
         'Paste or type a problem in the problem box and press "Phân tích đề" (Analyse the problem, or Ctrl+Enter). You can photograph a problem with the camera, which needs a model that can read images (for example Gemma 4 E2B, or a vision model through an API).',
-        'Before it runs, SimLab shows the "Tôi hiểu đề như sau" (I understand the problem as follows) box to check: each parameter says whether it came from the problem ("đề bài"), is a default ("mặc định") or was edited ("đã chỉnh"); a missing one says "Cần nhập" (needs input). Analysed problems are kept in a cache of the latest 100. Its "Cách SimLab xử lý đề này" (how SimLab handles this problem) part lists the 9 steps, who does each one (AI, SimLab or you) and its state: the AI only recognises the topic and picks out the data; SimLab checks the data, computes and cross-checks; you confirm before it runs.',
+        'Before it runs, SimLab shows the "Tôi hiểu đề như sau" (I understand the problem as follows) box to check: each parameter says whether it came from the problem ("đề bài"), is a default ("mặc định") or was edited ("đã chỉnh"); a missing one says "Cần nhập" (needs input). Analysed problems are kept in a cache of the latest 100. Its "Cách SimLab xử lý đề này" (how SimLab handles this problem) part lists the 9 steps, who does each one (AI, SimLab or you) and its state: the AI only recognises the topic and picks out the data (and may explain the results in words); SimLab checks the data, computes and cross-checks; you confirm before it runs.',
         'The "AI diễn giải" (AI explanation) panel explains the result and checks every number against the simulation state. "Tự dựng cảnh" (manual scene builder) lets you build a scene by hand and works without any AI.',
       ].join('\n'),
     },

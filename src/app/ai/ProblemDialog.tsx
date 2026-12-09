@@ -286,7 +286,7 @@ function DraftReview({ draft, scene }: { draft: Draft; scene: PhysicsScene }) {
             </blockquote>
             <PipelineStrip
               cached={cached}
-              needsFix={blocking.length > 0 || missing.length > 0 || signToCheck.size > 0}
+              needsFix={missing.length > 0 || signToCheck.size > 0 || validation.length > 0}
             />
           </>
         )}

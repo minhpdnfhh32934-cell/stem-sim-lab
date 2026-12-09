@@ -45,8 +45,8 @@ Sau đó (tùy chọn) AI giải thích kết quả **bằng lời**; lời gi�
 (`src/ai/explain.ts`). Mọi chữ AI viết đi qua bộ lọc đầu ra (`outputIsSafe`) và có nhãn "AI hỗ trợ"
 kèm nút báo lỗi (`src/safety/AiContentBar.tsx`).
 
-**Vòng sửa và kiểm tra lại:** trạm 5 báo "Cần sửa" / "Cần nhập" → người học sửa ô → bảng kiểm lại
-ngay; "Đọc lại bằng AI" chạy lại từ trạm 3. Phía Rust (`src-tauri/src/ai/mod.rs`): thử lại tối đa 3
+**Vòng sửa và kiểm tra lại:** trạm 5 báo "Cần sửa" / "Cần nhập" → người học sửa ô → ô thiếu, dấu
+và giới hạn được kiểm lại ngay (các lỗi đọc đề khác ở lại danh sách "Vấn đề"); "Đọc lại bằng AI" chạy lại từ trạm 3. Phía Rust (`src-tauri/src/ai/mod.rs`): thử lại tối đa 3
 lần khi lỗi 429/5xx, hết giờ, hủy (`ai_cancel`), giới hạn lượt/ngày, nhà cung cấp dự phòng chỉ khi
 hết lượt.
 
@@ -76,7 +76,8 @@ Máy Lead `/sl-plan` viết kế hoạch → **người dùng gắn `approved`**
 `changes-requested` (vòng sửa và kiểm tra lại) → CI chạy đủ kiểm thử → **chủ dự án gộp** (bàn giao)
 → phát hành do người dùng quyết. Bộ điều phối là `scripts/agents/watch.ps1` (đọc nhãn GitHub);
 "kỹ năng" nằm trong `.claude/skills/` và `.claude/commands/`; có tác tử chuyên duyệt khoa học
-(`.claude/agents/science-reviewer.md`). Chi tiết: `docs/TWO_MACHINE_WORKFLOW.md`.
+(`.claude/agents/science-reviewer.md`). Chi tiết: `docs/TWO_MACHINE_WORKFLOW.md`. Từ 11/11/2026 chỉ còn một máy chạy: cùng một phiên lập kế hoạch, làm,
+cho tác tử khác duyệt độc lập, rồi chủ dự án gộp.
 
 ## 3. Bảng so sánh
 
@@ -85,7 +86,7 @@ Máy Lead `/sl-plan` viết kế hoạch → **người dùng gắn `approved`**
 | Ai làm ra mô phỏng / con số             | AI ("GPT Dựng mô phỏng")   | Mã tất định, có kiểm thử so với nghiệm đúng                                                                  | Khác có chủ ý — điểm mạnh của SimLab                   |
 | Điều phối                               | Một AI điều phối           | Mã điều khiển cố định (`analyze.ts`, `chatService`), không để AI quyết luồng                                 | AI không thể tự bỏ qua bước kiểm                       |
 | Chuyên môn hóa                          | Mỗi AI một vai, có kỹ năng | Mỗi chủ đề một bộ máy tính (`src/physics/registry.ts`, `src/modules/registry.ts`); AI có công cụ và thư viện | Tương đương, nhưng phần "chuyên môn" là mã             |
-| Cổng duyệt của người                    | "Cần duyệt" ở vài trạm     | Người học duyệt **mỗi lần chạy**; giáo viên duyệt dữ liệu; cổng 18+ trong Rust                               | SimLab chặt hơn                                        |
+| Cổng duyệt của người                    | "Cần duyệt" ở vài trạm     | Người học duyệt **mỗi đề do AI đọc** trước khi chạy; giáo viên duyệt dữ liệu; cổng 18+ trong Rust            | SimLab chặt hơn                                        |
 | Kiểm tra                                | AI kiểm AI                 | Mã kiểm: số có trong đề, kiểm tra chéo 10⁻⁸, bộ lọc nội dung, bộ đề vàng, E2E                                | Kiểm bằng mã thì lặp lại được, không "ảo giác"         |
 | Vòng sửa                                | "Sửa và kiểm tra lại"      | Cần sửa / Cần nhập → sửa → kiểm lại; Think; `changes-requested`                                              | Có, nay hiện trong app                                 |
 | Trạm tùy chọn                           | Công tắc trên thẻ          | Think, Wikipedia, giọng đọc, Cơ bản/Nâng cao                                                                 | Có, nằm rải ở Cài đặt và khung chat                    |
@@ -99,7 +100,7 @@ Máy Lead `/sl-plan` viết kế hoạch → **người dùng gắn `approved`**
 1. **Không có con số nào do AI tính.** Trạm "Dựng mô phỏng" trong hình là AI; ở SimLab trạm đó là
    bộ máy tính đã kiểm thử, mỗi chủ đề vật lí có kiểm thử so với nghiệm giải tích và bộ giải
    DOPRI5 (`src/physics/registry.test.ts`, `tests/`).
-2. **Người học là cổng duyệt bắt buộc** trước mỗi lần chạy, và thấy nguồn của từng số.
+2. **Người học là cổng duyệt bắt buộc** trước khi chạy một đề do AI đọc, và thấy nguồn của từng số.
 3. **Kiểm tra bằng mã, không bằng AI khác:** AI kiểm AI có thể cùng sai; mã kiểm cho cùng một kết
    quả mỗi lần.
 4. **Trung thực khi không chắc:** phần chưa hỗ trợ được nói ra; dữ liệu chưa duyệt ghi "chờ giáo viên
@@ -125,7 +126,7 @@ Máy Lead `/sl-plan` viết kế hoạch → **người dùng gắn `approved`**
   kiểm. Khi làm phần mềm thì có bộ điều phối nhiều tác tử (mục 2d).
 - **"Ai duyệt sản phẩm của AI?"** — Người học duyệt bảng số liệu mỗi lần (mở hộp "Tôi hiểu đề như
   sau", phần "Cách SimLab xử lý đề này" cho thấy cổng "Cần bạn duyệt"); giáo viên duyệt dữ liệu.
-- **"Làm sao biết mô phỏng đúng?"** — Mỗi chủ đề có kiểm thử so với nghiệm đúng và một cách tính thứ
+- **"Làm sao biết mô phỏng đúng?"** — Mỗi chủ đề vật lí có kiểm thử so với nghiệm đúng và một cách tính thứ
   hai; app hiện "khớp" khi hai cách cho cùng kết quả; Thẻ Khoa học nói mô hình, giả định, giới hạn.
 - **"Nếu bước kiểm không đạt thì sao?"** — Trạm "Kiểm số liệu" chuyển "Cần sửa", bảng chỉ chỗ sai,
   người học sửa rồi chạy; số AI tự thêm vào thì bị chặn hoặc gắn chip cảnh báo.
@@ -183,7 +184,7 @@ flowchart LR
     C2 --> V{Kiểm số liệu · SimLab}
     V -- Cần sửa --> OK{{Xác nhận · Bạn}}
     V -- Xong --> OK
-    OK -- sửa ô --> V
+    OK -- sửa ô: kiểm lại ô thiếu, dấu, giới hạn --> OK
     OK --> EN[Tính · SimLab] --> X[Kiểm tra chéo · SimLab] --> SC[Thẻ Khoa học · SimLab]
     SC -. tùy chọn .-> EX[Giải thích bằng lời · AI, số lạ bị ẩn]
   end
