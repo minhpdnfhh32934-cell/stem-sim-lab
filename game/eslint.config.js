@@ -40,6 +40,10 @@ export default tseslint.config(
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/no-confusing-void-expression': ['error', { ignoreArrowShorthand: true }],
       eqeqeq: ['error', 'always'],
+      // Added to strictTypeChecked in typescript-eslint 8.74 (as in SimLab's own eslint.config.js):
+      // it flags three.js's usual downcasts (Object3D → Mesh) and the tests' fakes. The code passed
+      // lint before the bump.
+      '@typescript-eslint/no-unsafe-class-instance-assignment': 'off',
       'no-console': 'error',
     },
   },
