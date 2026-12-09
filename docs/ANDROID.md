@@ -17,7 +17,10 @@ fold the library and the Inspector so the stage is as large as possible).
   on-device MMS voice are switched off on Android (plan #402, decision Q4: phones only have
   integrated graphics, where Gemma is never run): Settings disables their download and says
   "chưa có trên điện thoại", and `localVoice.ts` refuses the voice there. The built-in Qwen cannot
-  start there either (the bundled `llama-server` is a Windows build).
+  start there either (the bundled `llama-server` is a Windows build). AI Teacher's ways in stay on
+  screen but locked, saying "AI Teacher chưa có trên điện thoại" (`teacherBlock`, the same rule as
+  "under 18", decision Q1 (a)); there is no first-run "Kết nối AI" step, "Tự dựng cảnh" is the
+  problem box's main button, and there is no "AI diễn giải" or camera button.
 - **What the page shows on a phone** follows one rule, `isAndroid()` / `useIsAndroid()`
   (`src/app/android/platform.ts`, plan #402): the WebView's user agent until `app_info` answers
   (the first-run steps are chosen before it does), then `channel === 'android'` (`useAndroid`). It

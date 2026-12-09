@@ -700,13 +700,16 @@ Progress log: `docs/PROGRESS.md`.
   `ai_set_key` needs the 18+ confirmation. Never move the gate into the web page only. Bump
   `TERMS_VERSION` (Rust **and** `src/safety/safety.ts`) when the
   terms change.
-- **One age rule for AI Teacher (#246):** `teacherLocked` (`src/safety/safetyStore.ts`: the
-  learner answered "under 18") is the one rule for every way into AI Teacher. It is read by Ctrl+K,
-  the 3D lessons' "Hỏi thầy" and `openTeacher` / `openTeacherWithQuestion` themselves, so the launch
-  card and the home button are disabled then and say why (`teacher.ageLocked`), and
-  `ChatBubble` drops its "open the page" button; the AI itself is refused by `chatService.ts` and
-  Rust. A new way in uses
-  the same function, never a new condition.
+- **One rule for AI Teacher (#246; the phone reason since #402, user decision 09/12/2026, Q1 (a)):**
+  `teacherBlock` / `useTeacherBlock` (`src/safety/safetyStore.ts`) is the one rule for every way
+  into AI Teacher. It gives the reason: `'phone'` on the Android copy (`isAndroid()`, said first)
+  or `'age'` (`teacherLocked`: the learner answered "under 18"), each with its own sentence
+  (`TEACHER_BLOCK_TEXT`: `teacher.phoneLocked`, `teacher.ageLocked`). It is read at exactly seven
+  places: Ctrl+K, the home and launch cards, the mitosis and meiosis 3D "Hỏi thầy", `ChatBubble`
+  and `openTeacher` / `openTeacherWithQuestion` themselves (`safetyStore.test.ts` checks the list),
+  so the launch card and the home button stay visible, disabled, and say why, and `ChatBubble`
+  shows a lock card instead of the chat; the AI itself is refused by `chatService.ts` and Rust. A
+  new way in uses the same function, never a new condition.
 - Web side `src/safety/`: AgeGate, SafetySettings, AiContentBar (label + report — put it on every
   new AI output), CrisisCard, PrivacyDialog, `moderation.ts` (`checkInput` before every AI call,
   `outputIsSafe` on every AI text). The incident log stores **kind + time only**.
@@ -1012,7 +1015,12 @@ Progress log: `docs/PROGRESS.md`.
   `site/privacy.html` on GitHub Pages — keep it in line with what the app sends.
 - **Android (#364, `docs/ANDROID.md`):** an APK from `src-tauri/gen/android/` (Tauri 2). Channel
   `android` (`channel.rs`): no web update (`updates_itself()`), a new APK instead; no API key is
-  stored on a phone (`require_key_permission`), so AI is off there in the first version.
+  stored on a phone (`require_key_permission`), so AI is off there in the first version. The page
+  says so through one display rule, `isAndroid()` / `useIsAndroid()` (`src/app/android/platform.ts`,
+  #402: the user agent until `app_info` answers, then the channel; display only, Rust stays the
+  gate): no "Kết nối AI" first-run step, "Tự dựng cảnh" is the problem box's main button, the AI
+  pill and Kết nối AI say "chưa có trên điện thoại", no "AI diễn giải" or camera button, Gemma and
+  the MMS voice are off (decision Q4), AI Teacher is locked with the phone reason (above).
   **Landscape only (user decision 30/11/2026: "luôn là màn hình ngang"):** the manifest locks
   `sensorLandscape`; Android 16+ ignores that on tablets, so `RotateNotice` (`src/app/android/`)
   covers the page there in portrait. `MainActivity.kt` hides the system bars (swipe shows them)

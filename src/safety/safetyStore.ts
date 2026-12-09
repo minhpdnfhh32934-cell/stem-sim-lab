@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isAndroid, useIsAndroid } from '@/app/android/platform';
 import { getSafety, type IncidentKind, type SafetyStatus } from './safety';
 
 export interface SafetyUiState {
@@ -31,13 +32,38 @@ export function setSafetyStatus(status: SafetyStatus): void {
 }
 
 /**
- * AI Teacher's door is locked: the learner answered "under 18" (the AI stays off; the gate in Rust
- * refuses every AI call). The one rule every way into AI Teacher follows: the launch card, the
- * notebook's "Hỏi AI" tab, Ctrl+K, "Hỏi thầy" in the 3D lessons and `openTeacher` itself.
+ * The learner answered "under 18": the AI stays off (the gate in Rust refuses every AI call).
+ * Ways into AI Teacher read `teacherBlock`, which adds the phone reason.
  */
 export function teacherLocked(s: SafetyUiState): boolean {
   return s.status?.minor === true;
 }
+
+/** Why AI Teacher's door is locked, or null while it is open. */
+export type TeacherBlock = 'phone' | 'age' | null;
+
+/**
+ * The one rule every way into AI Teacher follows (#246; the phone reason since plan #402): the
+ * launch card, the home card, the chat bubble, Ctrl+K, "Hỏi thầy" in the 3D lessons and
+ * `openTeacher` itself. The Android copy has no AI yet (said first: turning 18 would not open it
+ * there); otherwise the learner answered "under 18". Both stay visible and say why.
+ */
+export function teacherBlock(s: SafetyUiState, android = isAndroid()): TeacherBlock {
+  if (android) return 'phone';
+  return teacherLocked(s) ? 'age' : null;
+}
+
+/** `teacherBlock` for components: follows the safety store and the platform. */
+export function useTeacherBlock(): TeacherBlock {
+  const android = useIsAndroid();
+  return useSafetyStore((s) => teacherBlock(s, android));
+}
+
+/** The sentence that says why AI Teacher is locked. */
+export const TEACHER_BLOCK_TEXT = {
+  phone: 'teacher.phoneLocked',
+  age: 'teacher.ageLocked',
+} as const;
 
 /** Should the first-run gate be on screen? */
 export function gateVisible(s: SafetyUiState): boolean {

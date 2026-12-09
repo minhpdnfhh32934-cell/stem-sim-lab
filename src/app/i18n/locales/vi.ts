@@ -2899,6 +2899,7 @@ const vi = {
     askMeiosisPartHiddenQuestion:
       'Thầy ơi, ở giai đoạn “{stage}” (mô phỏng giảm phân, tế bào động vật) em không thấy rõ bộ phận “{part}”. Lúc đó nó có không, và nó xuất hiện hay biến mất khi nào ạ?',
     ageLocked: 'AI Teacher cần bạn đủ 18 tuổi',
+    phoneLocked: 'AI Teacher chưa có trên điện thoại',
   },
   // AI Teacher's Advanced tabs (#234 step 5): plain words, real numbers only.
   teacherViews: {

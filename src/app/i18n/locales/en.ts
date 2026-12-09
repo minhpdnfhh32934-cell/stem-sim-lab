@@ -2909,6 +2909,7 @@ const en: Messages = {
     askMeiosisPartHiddenQuestion:
       'At the “{stage}” stage (meiosis model, animal cell) I can’t clearly see the “{part}”. Is it there at that point, and when does it appear or disappear?',
     ageLocked: 'AI Teacher needs you to be 18 or older',
+    phoneLocked: 'AI Teacher is not available on the phone yet',
   },
   // AI Teacher's Advanced tabs (#234 step 5): plain words, real numbers only.
   teacherViews: {

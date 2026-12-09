@@ -5,6 +5,7 @@ import { CATALOG } from '@/app/catalog';
 import { CURRICULUM } from '@/app/curriculum';
 import { LeftSidebar } from '@/app/layout/LeftSidebar';
 import { HomeScreen } from '@/app/learner/HomeScreen';
+import { LandingScreen } from '@/app/learner/LandingScreen';
 import { availableCount, chaptersFor, suggestions } from '@/app/levels';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { basicSplit, BASIC_PARAM_COUNT } from '@/app/sim/basicParams';
@@ -252,6 +253,18 @@ describe('home on the Android copy (plan #402)', () => {
       'btn--accent',
     );
     expect(screen.getByText('Phân tích đề bằng AI chưa có trên điện thoại')).toBeVisible();
+  });
+
+  it('AI Teacher stays visible on the home and launch cards, off, saying why', () => {
+    usePlatformStore.setState({ android: true });
+    const home = render(<HomeScreen />);
+    expect(screen.getByRole('button', { name: 'Mở AI Teacher' })).toBeDisabled();
+    expect(screen.getByText('AI Teacher chưa có trên điện thoại')).toBeVisible();
+    home.unmount();
+    render(<LandingScreen />);
+    expect(
+      screen.getByRole('button', { name: /AI Teacher chưa có trên điện thoại/ }),
+    ).toBeDisabled();
   });
 
   it('has no camera button: no AI reads a photo there', async () => {
