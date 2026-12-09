@@ -48,6 +48,19 @@ describe('the game inside SimLab: room server and chat checks (#339)', () => {
     expect((await load(true)).simlabGame()).toBeNull();
   });
 
+  it("SimLab's Android copy is known only from the flag SimLab gives (#402)", async () => {
+    const back = vi.fn();
+    vi.resetModules();
+    vi.stubEnv('VITE_SIMLAB_EMBED', '1');
+    vi.stubGlobal('window', { parent: { simlabGame: { back, android: true } } });
+    expect((await import('./simlabHost')).onSimlabAndroid()).toBe(true);
+    vi.resetModules();
+    vi.stubGlobal('window', { parent: { simlabGame: { back, android: false } } });
+    expect((await import('./simlabHost')).onSimlabAndroid()).toBe(false);
+    expect((await load(true)).onSimlabAndroid()).toBe(false);
+    expect((await load(false)).onSimlabAndroid()).toBe(false);
+  });
+
   it('the game on its own is unchanged', async () => {
     const host = await load(false);
     expect(host.EMBEDDED).toBe(false);

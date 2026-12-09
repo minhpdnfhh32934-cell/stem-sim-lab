@@ -34,6 +34,8 @@ function host(): SimlabRooms | null {
 export interface SimlabGame {
   /** Closes the game and shows SimLab again. */
   back(): void;
+  /** SimLab's Android copy (#402): its APK leaves the trailer out. */
+  readonly android?: boolean;
 }
 
 /** SimLab's way back, or null outside SimLab (or when SimLab did not give one). */
@@ -44,6 +46,11 @@ export function simlabGame(): SimlabGame | null {
   } catch {
     return null;
   }
+}
+
+/** In SimLab's Android copy (user decision 09/12/2026); the game on its own never is. */
+export function onSimlabAndroid(): boolean {
+  return simlabGame()?.android === true;
 }
 
 /** Inside SimLab without its checks, nothing is sent or shown (closed, never open). */

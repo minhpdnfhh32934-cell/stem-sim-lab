@@ -7,7 +7,10 @@ import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-export const ANDROID_PRUNE = [];
+export const ANDROID_PRUNE = [
+  // The SimLab 3D trailer (59 MB, two thirds of the APK): the game hides its button there.
+  'game/video',
+];
 
 /** What `pattern` names under `dist`, as full paths (none when nothing matches). */
 export function matches(dist, pattern) {
