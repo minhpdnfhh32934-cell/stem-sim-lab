@@ -30,6 +30,51 @@ màn hình 1366×768, Windows 10.
 | 2026-11-13 | 0.8.1 #234 | RTX 4080 (ANGLE D3D11), như trên                                      | Quả cầu lúc "đang suy nghĩ" (vẽ mọi khung): khung trang p50 / p95, khung quả cầu mỗi giây, heap JS                                                         | Medium 16,7 / 16,7 ms, 60,2 khung/s, 51 MB; High 16,7 / 16,7 ms, 60,2 khung/s, 48 MB                                                                        |
 | —          | 0.8.1 #234 | Card đồ hoạ tích hợp                                                  | Quả cầu                                                                                                                                                    | **Chưa đo.** Lúc "đang nói" với giọng thật cũng chưa đo. Không chạy Gemma trên card tích hợp (AUDIT 2026-10-13); các số đo quả cầu ở trên không dùng Gemma. |
 
+### Điện thoại (Android, #402)
+
+Đo theo giao thức "Testing on a real phone" trong `docs/ANDROID.md`: chỉ lấy số từ **APK phát
+hành đã ký**, không lấy từ máy ảo (vẽ bằng CPU), không chạy Gemma. Mỗi số FPS hoặc thời gian khung
+ghi kèm **renderer WebGL** (dòng "GPU" của Tệp → Thông tin máy, chế độ Nâng cao). Ô nào chưa đo
+thì ghi "Chưa đo"; không ước đoán.
+
+**Máy đã đo**
+
+| Mục                                                    | Máy 1   |
+| ------------------------------------------------------ | ------- |
+| Model, chip                                            | Chưa đo |
+| Bản Android                                            | Chưa đo |
+| RAM                                                    | Chưa đo |
+| Bản Android System WebView                             | Chưa đo |
+| Tần số màn hình (Hz)                                   | Chưa đo |
+| Cỡ chữ / cỡ hiển thị                                   | Chưa đo |
+| Tiết kiệm pin                                          | Chưa đo |
+| APK (phiên bản; phát hành hay debug)                   | Chưa đo |
+| renderer WebGL                                         | Chưa đo |
+| Điểm đo lúc mở lần đầu (CPU, vẽ 2D, luồng) và mức chọn | Chưa đo |
+| Tỉ lệ điểm ảnh (DPR) và giới hạn của mức               | Chưa đo |
+| Tần số khung hình đếm được (Thông tin máy)             | Chưa đo |
+
+**Kết quả** (mỗi kịch bản 5 phút; sau Nhóm 4 của #402 thêm một dòng mới cho cùng kịch bản, giữ
+dòng cũ để so sánh trước/sau)
+
+| Kịch bản                              | Lần đo (ngày, bản APK) | renderer WebGL | FPS (thanh trạng thái) | Khung giật (`gfxinfo`) | CPU / bộ nhớ (`top`, `meminfo`) | Nhiệt (`thermalservice`) | Thông báo quá tải | Ghi chú |
+| ------------------------------------- | ---------------------- | -------------- | ---------------------- | ---------------------- | ------------------------------- | ------------------------ | ----------------- | ------- |
+| Trang mở đầu, nền tối, để yên         | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| Ném xiên, đang dừng                   | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| Ném xiên, đang chạy                   | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| Con lắc đơn 3D, đang chạy             | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| Sóng điện từ 3D                       | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| Nguyên phân 3D, đang chạy             | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| Phân tử 3D, xoay và chạm 20 nguyên tử | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| Bài 3D, ra nền 2 phút rồi quay lại    | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| SimLab 3D: thời gian mở menu          | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| SimLab 3D: phòng chuẩn bị             | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| SimLab 3D: sảnh                       | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| SimLab 3D: phòng Vật lý               | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+
+SimLab 3D không có bộ đếm khung trên màn hình: cột FPS của các dòng game ghi số đọc từ `dumpsys
+gfxinfo` và nói rõ cách đọc ở cột "Ghi chú".
+
 ## Chọn mức chất lượng tự động (Giai đoạn 1)
 
 Lần đầu mở app, app đo nhanh cấu hình máy trong khoảng 1,2 giây (`src/perf/benchmark.ts`):
