@@ -32,6 +32,9 @@ const en: Messages = {
   },
   ai: {
     notAllowed: 'AI: not enabled',
+    notOnPhone: 'AI: not on the phone yet',
+    notOnPhoneHint:
+      'The Android copy has no AI yet, neither online nor on the phone. Simulations, samples and Build a scene work as usual.',
     notAllowedHint:
       'AI is not enabled on this computer yet (18+ not confirmed). Simulations work as usual.',
     offline: 'AI: offline',

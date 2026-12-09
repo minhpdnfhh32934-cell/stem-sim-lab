@@ -8,6 +8,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
+import { useIsAndroid } from '@/app/android/platform';
 import { useT } from '@/app/i18n';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { SettingsSection } from '@/app/workspaceStore';
@@ -50,6 +51,16 @@ export function useAiStatusView(): AiStatusView {
   // The safety gate closes every AI, on this computer too (the gates live in Rust). It is read
   // here as well: with the API off, `ai.status` never asks the gate (it is just "offline").
   const gateClosed = useSafetyStore((s) => s.status !== null && !s.status.aiAllowed);
+  // The Android copy has no AI yet, online or on the phone (plan #402): said before anything else.
+  if (useIsAndroid()) {
+    return {
+      kind: 'offline',
+      label: t('ai.notOnPhone'),
+      hint: t('ai.notOnPhoneHint'),
+      Icon: CloudOff,
+      section: 'ai',
+    };
+  }
   if (ai.status === 'notAllowed' || gateClosed) {
     return {
       kind: 'warn',

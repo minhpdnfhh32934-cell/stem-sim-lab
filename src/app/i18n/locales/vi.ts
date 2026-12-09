@@ -34,6 +34,9 @@ const vi = {
   },
   ai: {
     notAllowed: 'AI: chưa mở',
+    notOnPhone: 'AI: chưa có trên điện thoại',
+    notOnPhoneHint:
+      'Bản Android chưa có AI, cả AI trực tuyến lẫn AI chạy trên máy. Mô phỏng, bài mẫu và Tự dựng cảnh vẫn dùng bình thường.',
     notAllowedHint:
       'AI chưa được mở cho máy này (chưa xác nhận đủ 18 tuổi). Mô phỏng vẫn dùng bình thường.',
     offline: 'AI: ngoại tuyến',
