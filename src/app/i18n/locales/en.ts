@@ -2154,6 +2154,7 @@ const en: Messages = {
     deleteModel: 'Delete Gemma',
     downloading: 'Downloading the model. It can be large; keep the app open until it completes.',
     webgpuRequired: 'This browser or device has no WebGPU support, so Gemma cannot run on it.',
+    gemmaNotOnPhone: 'Gemma is not available on the phone yet.',
     openRepo: 'Open the model page',
     recommended: 'Recommended',
     progressPreparing: 'Preparing model download…',
@@ -2680,6 +2681,7 @@ const en: Messages = {
     localLicence:
       "Meta's MMS-TTS Vietnamese model ({size}), licence {licence}: non-commercial use only, with attribution.",
     localReady: 'Downloaded and ready.',
+    localNotOnPhone: 'The on-device voice is not available on the phone yet.',
     localDelete: 'Delete voice',
     localDownload: 'Download voice ({size})',
     localDownloading: 'Downloading…',

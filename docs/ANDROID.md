@@ -13,9 +13,11 @@ fold the library and the Inspector so the stage is as large as possible).
   APK. The update dialog says so (phase `apk`) and opens the releases page.
 - **No AI in the first version.** Android has no system key store that the `keyring` crate can
   use, so `ai_set_key` refuses on Android (`NotAllowed("android")`) and Kết nối AI says why. The
-  age gate, the simulations, the samples and manual mode work as on the desktop. Gemma (WebGPU)
-  and the built-in Qwen have not been tried on a phone yet (the bundled `llama-server` is a
-  Windows build, so the built-in Qwen cannot start there).
+  age gate, the simulations, the samples and manual mode work as on the desktop. Gemma and the
+  on-device MMS voice are switched off on Android (plan #402, decision Q4: phones only have
+  integrated graphics, where Gemma is never run): Settings disables their download and says
+  "chưa có trên điện thoại", and `localVoice.ts` refuses the voice there. The built-in Qwen cannot
+  start there either (the bundled `llama-server` is a Windows build).
 - **What the page shows on a phone** follows one rule, `isAndroid()` / `useIsAndroid()`
   (`src/app/android/platform.ts`, plan #402): the WebView's user agent until `app_info` answers
   (the first-run steps are chosen before it does), then `channel === 'android'` (`useAndroid`). It

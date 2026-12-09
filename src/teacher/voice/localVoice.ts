@@ -16,6 +16,7 @@ import {
 } from '@/ai/gpuSafety';
 import { deleteRepo, opfsAvailable, repoStored } from '@/ai/modelStore';
 import { ortPaths, webGPUStatus } from '@/ai/webGemma';
+import { isAndroid } from '@/app/android/platform';
 import { isSilent, type Pcm } from './audio';
 import { VITS_CONTROLS, clampProsody, type VitsControl, type VitsProsody } from './vitsControls';
 
@@ -42,6 +43,9 @@ export type LocalVoiceDevicePreference = 'auto' | 'wasm';
 
 /** Ready = the download finished (flag) and the weights are still stored. */
 export async function localVoiceStatus(): Promise<LocalVoiceStatus> {
+  // The Android copy carries no on-device voice (plan #402, decision Q4): never ready there, so
+  // speak.ts falls back to the system voice.
+  if (isAndroid()) return 'missing';
   let flagged = false;
   try {
     flagged = localStorage.getItem(FLAG) === LOCAL_VOICE.repo;
@@ -375,6 +379,7 @@ export async function downloadLocalVoice(
   progress: (loaded: number, total: number | null) => void,
   signal?: AbortSignal,
 ): Promise<void> {
+  if (isAndroid()) throw new Error('voice-model-android');
   await load(progress, signal);
   // Never report "ready" for weights that would have to be downloaded again.
   if (opfsAvailable() && !(await repoStored(LOCAL_VOICE.repo))) {

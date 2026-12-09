@@ -2141,6 +2141,7 @@ const vi = {
     downloading: 'Đang tải mô hình. Tệp có thể khá lớn; giữ ứng dụng mở đến khi hoàn tất.',
     webgpuRequired:
       'Trình duyệt hoặc máy này không hỗ trợ WebGPU nên chưa chạy được Gemma ngay trên máy.',
+    gemmaNotOnPhone: 'Gemma chưa có trên điện thoại.',
     openRepo: 'Mở trang model',
     recommended: 'Khuyên dùng',
     progressPreparing: 'Đang chuẩn bị tải mô hình…',
@@ -2664,6 +2665,7 @@ const vi = {
     localLicence:
       'Mô hình MMS-TTS tiếng Việt của Meta ({size}), giấy phép {licence}: chỉ dùng cho mục đích phi thương mại và phải ghi nguồn.',
     localReady: 'Đã tải, sẵn sàng đọc.',
+    localNotOnPhone: 'Giọng đọc chạy trên máy chưa có trên điện thoại.',
     localDelete: 'Xóa giọng',
     localDownload: 'Tải giọng ({size})',
     localDownloading: 'Đang tải…',
