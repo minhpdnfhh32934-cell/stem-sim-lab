@@ -44,12 +44,15 @@ export function KnowledgeSettings() {
         fileInput.current?.click();
         return;
       }
+      const filterName = t('chatSettings.fileFilter');
       const opened = await invoke<{ name: string; text: string } | null>('open_text_file', {
-        filterName: t('chatSettings.fileFilter'),
+        filterName,
         extensions: EXTENSIONS,
       });
       if (!opened) return;
-      checkExtension(opened.name);
+      // Android may not tell the file's name: Rust then answers with the filter's label
+      // (files.rs `display_name`), and it has already read the file as UTF-8 text.
+      if (opened.name !== filterName) checkExtension(opened.name);
       addDocument(opened.name, opened.text);
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
