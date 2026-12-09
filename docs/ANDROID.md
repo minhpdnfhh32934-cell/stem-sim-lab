@@ -118,7 +118,9 @@ saves a screenshot of the device screen with the logcat lines since the previous
 crash buffer (`crash.log`), in `test-results/android-smoke/` (Vite does not watch that folder).
 Then it opens every lesson of the library, subject by subject, from the drawer, as a learner
 does: one screenshot and one stretch of log per lesson (about 160; `--topics=<n>` keeps the
-first n of each subject for a quick run). It exits with 1 on a page error, a crash, a lesson or
+first n of each subject for a quick run). Last, it presses Android's Back up to the launch page
+(never once more: Back there closes the app), checks that SimLab still runs, opens SimLab 3D
+from the library drawer and presses Back until the game is closed. It exits with 1 on a page error, a crash, a lesson or
 step that never came or an app that stopped. Start
 the emulator first with `-gpu swiftshader_indirect` and about 2 GB of free memory (see above).
 On a machine where several agents work, take the emulator's lock folder in `.agent-logs/` first,

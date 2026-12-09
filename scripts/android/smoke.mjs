@@ -1,7 +1,8 @@
 // Smoke test of the Android debug APK on the emulator (plan #402, docs/ANDROID.md "Smoke test on
 // the emulator"): installs the x86_64 debug APK, opens SimLab, answers the age gate "Tôi chưa đủ
 // 18 tuổi" and keeps the screenshots and logcat in test-results/android-smoke/ (Vite does not
-// watch it), then opens every lesson of the library, one screenshot and one stretch of log each.
+// watch it), then opens every lesson of the library, one screenshot and one stretch of log each,
+// goes back to the launch page with Android's Back button and opens SimLab 3D once.
 // Playwright's _android API drives the app's WebView: debug APKs only, a release WebView cannot be
 // inspected. Nothing here measures speed: the emulator draws in software.
 //
@@ -107,6 +108,42 @@ async function everyTopic(device, page) {
 
 const running = async (device) => String(await device.shell(`pidof ${PKG}`)).trim() !== '';
 
+/** Android's Back, layer by layer, up to the launch page (Back there would close the app). */
+async function backToLaunch(device, page) {
+  const launch = page.locator('.launch-card--lab');
+  for (let i = 0; i < 5 && !(await launch.isVisible()); i += 1) {
+    await device.input.press('Back');
+    await page.waitForTimeout(1500);
+    if (!(await running(device))) {
+      problems.push('Back closed SimLab before the launch page');
+      return;
+    }
+  }
+  if (!(await launch.isVisible())) problems.push('Back did not reach the launch page');
+  await record(device, 'back to the launch page');
+}
+
+/** SimLab 3D once, from the library drawer, then Back until it is closed. */
+async function openGame(device, page) {
+  await page.locator('.launch-card--lab').click();
+  await page.getByRole('button', { name: 'Thư viện chủ đề' }).click();
+  await page
+    .getByRole('complementary', { name: 'Thư viện chủ đề' })
+    .getByRole('button', { name: /^SimLab 3D/ })
+    .click();
+  const game = page.getByRole('dialog', { name: 'SimLab 3D' });
+  await game.waitFor({ timeout: 30_000 });
+  // The game loads its own files and draws its menu in software on the emulator.
+  await page.waitForTimeout(20_000);
+  await record(device, 'SimLab 3D');
+  for (let i = 0; i < 6 && (await game.isVisible()); i += 1) {
+    await device.input.press('Back');
+    await page.waitForTimeout(1500);
+  }
+  if (await game.isVisible()) problems.push('Back did not close SimLab 3D');
+  await record(device, 'after SimLab 3D');
+}
+
 /** First run: the profile steps, the age gate ("under 18": AI off), the AI step, the tour. */
 async function firstRun(page) {
   const answers = ['Tôi chưa đủ 18 tuổi', 'Bỏ qua', 'Để sau', 'Xong'];
@@ -158,6 +195,8 @@ try {
   await page.locator('.launch-card--lab').click();
   await firstRun(page);
   await everyTopic(device, page);
+  await backToLaunch(device, page);
+  if (await running(device)) await openGame(device, page);
 } catch (e) {
   problems.push(String(e));
 } finally {
