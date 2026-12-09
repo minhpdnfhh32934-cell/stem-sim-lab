@@ -1,0 +1,116 @@
+// Smoke test of the Android debug APK on the emulator (plan #402, docs/ANDROID.md "Smoke test on
+// the emulator"): installs the x86_64 debug APK, opens SimLab, answers the age gate "Tôi chưa đủ
+// 18 tuổi" and keeps the screenshots and logcat in test-results/android-smoke/ (Vite does not
+// watch it). Playwright's _android API drives the app's WebView: debug APKs only, a release
+// WebView cannot be inspected. Nothing here measures speed: the emulator draws in software.
+//
+//   npm run android:smoke -- [<apk>] [--no-install]
+//
+// The emulator must already run (`emulator -avd <name> -gpu swiftshader_indirect`). Installing
+// first uninstalls the app, so the emulator copy's progress and settings are erased.
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { _android as android } from '@playwright/test';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const out = join(root, 'test-results', 'android-smoke');
+const PKG = 'vn.stemsimlab.desktop';
+const DEFAULT_APK = join(
+  root,
+  'src-tauri/gen/android/app/build/outputs/apk/x86_64/debug/app-x86_64-debug.apk',
+);
+
+const args = process.argv.slice(2);
+const install = !args.includes('--no-install');
+const apk = resolve(args.find((a) => !a.startsWith('--')) ?? DEFAULT_APK);
+
+/** What went wrong; the script exits with 1 when it is not empty. */
+const problems = [];
+let shots = 0;
+
+const slug = (text) =>
+  text
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .replace(/[^a-z0-9]+/gi, '-')
+    .replace(/^-|-$/g, '')
+    .toLowerCase()
+    .slice(0, 60);
+
+/** A screenshot of the whole device screen and the log since the last one, under one name. */
+async function record(device, name) {
+  shots += 1;
+  const base = join(out, `${String(shots).padStart(3, '0')}-${slug(name)}`);
+  await device.screenshot({ path: `${base}.png` });
+  writeFileSync(`${base}.log`, String(await device.shell('logcat -d -v time')));
+  await device.shell('logcat -c');
+  console.log(`  ${name}`);
+}
+
+const running = async (device) => String(await device.shell(`pidof ${PKG}`)).trim() !== '';
+
+/** First run: the profile steps, the age gate ("under 18": AI off), the AI step, the tour. */
+async function firstRun(page) {
+  const answers = ['Tôi chưa đủ 18 tuổi', 'Bỏ qua', 'Để sau', 'Xong'];
+  for (let i = 0; i < 12; i += 1) {
+    let answered = false;
+    for (const name of answers) {
+      const button = page.getByRole('button', { name, exact: true }).first();
+      if (await button.isVisible()) {
+        await button.click();
+        answered = true;
+        break;
+      }
+    }
+    if (!answered) return;
+    await page.waitForTimeout(500);
+  }
+}
+
+rmSync(out, { recursive: true, force: true });
+mkdirSync(out, { recursive: true });
+
+const devices = await android.devices().catch(() => []);
+const device = devices[0];
+if (!device) {
+  console.error('No Android device: start the emulator first (docs/ANDROID.md).');
+  process.exit(1);
+}
+console.log(`Device ${device.model()} (${device.serial()}), output in ${out}`);
+
+try {
+  if (install) {
+    console.log(`Installing ${apk}`);
+    await device.shell(`pm uninstall ${PKG}`);
+    await device.installApk(apk, { timeout: 300_000 });
+  }
+  await device.shell(`am force-stop ${PKG}`);
+  await device.shell('logcat -b all -c');
+  await device.shell(`am start -W -n ${PKG}/.MainActivity`);
+  const webView = await device.webView({ pkg: PKG }, { timeout: 120_000 });
+  const page = await webView.page();
+  page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+  // A first start benchmarks the device and may wait for the WebView: give it time.
+  await page.locator('.launch-card--lab, dialog[open]').first().waitFor({ timeout: 120_000 });
+  await record(device, 'start');
+  await firstRun(page);
+  await page.locator('.launch-card--lab').waitFor({ timeout: 30_000 });
+  await record(device, 'launch page');
+} catch (e) {
+  problems.push(String(e));
+} finally {
+  // The crash buffer was emptied before the start: anything in it is from this run.
+  const crashes = String(await device.shell('logcat -b crash -d'));
+  writeFileSync(join(out, 'crash.log'), crashes);
+  if (crashes.trim() !== '') problems.push('a crash was logged: see crash.log');
+  if (!(await running(device))) problems.push('SimLab is not running at the end');
+  await device.close();
+}
+
+if (problems.length > 0) {
+  console.error(`\n${String(problems.length)} problem(s):\n- ${problems.join('\n- ')}`);
+  process.exit(1);
+}
+console.log('\nSmoke test passed.');
