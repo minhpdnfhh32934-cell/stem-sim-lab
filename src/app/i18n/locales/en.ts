@@ -1025,7 +1025,7 @@ const en: Messages = {
       unavailable:
         'The version history could not be read. Simulations and everything else still work.',
       listLabel: 'Versions, newest first',
-      releasesPage: 'Open the releases page on GitHub',
+      releasesPage: 'Open the releases page',
       showWhatsNew: 'Show the "What\'s new" box again',
     },
   },
