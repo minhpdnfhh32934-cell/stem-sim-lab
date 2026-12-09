@@ -253,6 +253,19 @@ describe('home on the Android copy (plan #402)', () => {
     );
     expect(screen.getByText('Phân tích đề bằng AI chưa có trên điện thoại')).toBeVisible();
   });
+
+  it('has no camera button: no AI reads a photo there', async () => {
+    await act(async () => {
+      await loadSafety();
+    });
+    const { unmount } = render(<HomeScreen />);
+    // The desktop copy, the age gate open: the button is there.
+    expect(screen.getByRole('button', { name: 'Chụp đề bài' })).toBeVisible();
+    unmount();
+    usePlatformStore.setState({ android: true });
+    render(<HomeScreen />);
+    expect(screen.queryByRole('button', { name: 'Chụp đề bài' })).toBeNull();
+  });
 });
 
 describe('first-run onboarding', () => {
