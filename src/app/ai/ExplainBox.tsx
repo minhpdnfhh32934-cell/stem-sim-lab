@@ -1,5 +1,6 @@
 import { CircleCheck, LoaderCircle, Settings2, Sparkles, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useIsAndroid } from '@/app/android/platform';
 import { formatNumber, useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -54,6 +55,7 @@ export function ExplainBox({
   const engine = useAnalysisEngine();
   const openSettingsAt = useWorkspaceStore((s) => s.openSettingsAt);
   const aiAllowed = useSafetyStore((s) => s.status?.aiAllowed ?? false);
+  const android = useIsAndroid();
   // The explanation belongs to one solution: a new solution shows the button again.
   const [entry, setEntry] = useState<{ solution: Solution; state: State } | null>(null);
   const state: State = entry?.solution === solution ? entry.state : { kind: 'idle' };
@@ -69,9 +71,9 @@ export function ExplainBox({
     [solution],
   );
 
-  // The online AI off (and no AI on this computer chosen), or the safety gates closed (age /
-  // consent): no AI button at all.
-  if ((provider === 'off' && engine === 'cloud') || !aiAllowed) return null;
+  // The online AI off (and no AI on this computer chosen), the safety gates closed (age /
+  // consent), or the Android copy, which has no AI yet (plan #402): no AI button at all.
+  if ((provider === 'off' && engine === 'cloud') || !aiAllowed || android) return null;
 
   const run = async () => {
     abort.current?.abort();
