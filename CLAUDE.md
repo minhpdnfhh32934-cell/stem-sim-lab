@@ -504,7 +504,8 @@ Progress log: `docs/PROGRESS.md`.
   the end of the last (C5). `npm run test:slow` (10⁵ s, RK4 energy) runs before every release
   (`docs/RELEASE.md`). After Pause the runtime keeps `pausedAt`: a frame the worker ran past it is
   not shown and the engine is sent back (`seek`, #230). **A paused run sleeps (#402, battery):**
-  once a paused frame without a step is shown (panels updated in full), `sim.tick` asks the
+  once a paused frame without a step, asked for after the last `sim.wake()`, is shown (panels
+  updated in full; an older one, answered late, may miss a Step or an input), `sim.tick` asks the
   worker for nothing and `StageCanvas` / the 3D engine clock stop their frame loops until
   `sim.wake()` (open, reset, a parameter, `input`, Step, Play/Pause, leaving a replay) or, for the
   canvas, a change in what `render` reads (lesson stores, theme, language, text size, tier, size,
@@ -938,8 +939,9 @@ Progress log: `docs/PROGRESS.md`.
     `obliqueProjectile` (one `Throw3DView`), `uniformCircularMotion`, `keplerOrbit`,
     `simplePendulum`, `springPendulum`; moving arrows: `addMovingArrow` in `view3d/arrow.ts`):
     `view3d` is a `lazy()` component made once in the scene's file. `src/app/sim/SceneStage.tsx`
-    shows it instead of `StageCanvas`, keeps the engine running (`sim.tick` every frame) and puts
-    the 3D / 2D switch under the HUD; the canvas tool column is hidden in 3D. The view reads
+    shows it instead of `StageCanvas`, advances the engine (`sim.tick`) every frame while it plays
+    or a frame is owed (paused, it sleeps until `sim.wake()`: a view that redraws by itself listens
+    to `sim.onWake`) and puts the 3D / 2D switch under the HUD; the canvas tool column is hidden in 3D. The view reads
     `useSimStore` params and `sim.renderState` (moving parts through `setTime` / `tick`, never
     rebuilt; nothing allocated per frame).
   - E2E `tests/e2e/em-phys3d.spec.ts`, `electric-phys3d.spec.ts`, `waves-phys3d.spec.ts`,
