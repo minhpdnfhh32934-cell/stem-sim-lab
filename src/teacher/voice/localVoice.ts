@@ -41,11 +41,12 @@ export type LocalVoiceStatus = 'ready' | 'missing';
 export type LocalVoiceDevice = 'webgpu' | 'wasm';
 export type LocalVoiceDevicePreference = 'auto' | 'wasm';
 
-/** Ready = the download finished (flag) and the weights are still stored. */
+/**
+ * Ready = the download finished (flag) and the weights are still stored. Also on the Android copy,
+ * which never uses it (`synthesizeLocal`, `canSpeakOnDevice`): Settings can still delete a voice
+ * an older APK downloaded.
+ */
 export async function localVoiceStatus(): Promise<LocalVoiceStatus> {
-  // The Android copy carries no on-device voice (plan #402, decision Q4): never ready there, so
-  // speak.ts falls back to the system voice.
-  if (isAndroid()) return 'missing';
   let flagged = false;
   try {
     flagged = localStorage.getItem(FLAG) === LOCAL_VOICE.repo;
@@ -492,7 +493,9 @@ export async function synthesizeLocal(
   if (!words) return { samples: new Float32Array(0), sampleRate: 16000, applied: [] };
   if (signal.aborted) throw new Error('cancelled');
   const generation = deletions;
-  if ((await localVoiceStatus()) !== 'ready') throw new Error('voice-model-missing');
+  // The Android copy carries no on-device voice (plan #402, decision Q4): speak.ts falls back to
+  // the system voice.
+  if (isAndroid() || (await localVoiceStatus()) !== 'ready') throw new Error('voice-model-missing');
   // A graphics-card failure during this call, as recorded (localVoiceGpuFault): the phrase fails
   // with that same message (Settings: "moved to the CPU") and the next load runs on the CPU.
   const faultBefore = gpuFailedHere;

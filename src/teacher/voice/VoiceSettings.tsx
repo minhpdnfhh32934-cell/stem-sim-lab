@@ -491,10 +491,13 @@ function LocalVoice() {
       <div className="settings-actions">
         {status === 'ready' ? (
           <>
-            <span className="voice-status is-ok">
-              <CircleCheck size={14} aria-hidden="true" />
-              {t('voice.localReady')}
-            </span>
+            {/* On Android a voice an older APK downloaded is stored but never read: delete only. */}
+            {!android && (
+              <span className="voice-status is-ok">
+                <CircleCheck size={14} aria-hidden="true" />
+                {t('voice.localReady')}
+              </span>
+            )}
             <button type="button" className="btn" disabled={busy} onClick={() => void remove()}>
               <Trash2 size={14} />
               {t('voice.localDelete')}

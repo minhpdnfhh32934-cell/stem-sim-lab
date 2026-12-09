@@ -295,8 +295,9 @@ describe('on-device voice: not on the Android copy (plan #402, decision Q4)', ()
     vi.unstubAllGlobals();
   });
 
-  it('is never ready, cannot be downloaded and starts no worker', async () => {
-    expect(await voice.localVoiceStatus()).toBe('missing');
+  it('never reads, cannot be downloaded and starts no worker; a stored voice can be deleted', async () => {
+    // Stored by an older APK: said truthfully, so Settings offers "Xóa giọng".
+    expect(await voice.localVoiceStatus()).toBe('ready');
     await expect(voice.downloadLocalVoice(() => undefined)).rejects.toThrow('voice-model-android');
     await expect(voice.synthesizeLocal('xin chào', new AbortController().signal)).rejects.toThrow(
       'voice-model-missing',

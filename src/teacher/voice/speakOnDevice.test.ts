@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setTransportForTests, type LlmTransport } from '@/ai/transport';
+import { usePlatformStore } from '@/app/android/platform';
 import { LOCAL_VOICE } from './localVoice';
 import { useVoiceStore } from './voiceStore';
 
@@ -152,6 +153,18 @@ describe('speak(…, { onDevice: true })', () => {
     expect(await canSpeakOnDevice()).toBe(false);
     fakeSystemVoice([HOAIMY, AN]);
     expect(await canSpeakOnDevice()).toBe(true);
+  });
+
+  it('on the Android copy a stored on-device voice never counts (plan #402)', async () => {
+    useVoiceStore.setState({ engine: 'local' });
+    localStorage.setItem('stemsim.voice-model', LOCAL_VOICE.repo);
+    fakeSystemVoice([HOAIMY]);
+    usePlatformStore.setState({ android: true });
+    try {
+      expect(await canSpeakOnDevice()).toBe(false);
+    } finally {
+      usePlatformStore.setState({ android: false });
+    }
   });
 
   it('the on-device voice reads it; when it fails, only a Windows voice that reads here goes on', async () => {
