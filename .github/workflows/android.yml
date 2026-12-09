@@ -1,12 +1,18 @@
 name: Android
 
 # Debug APKs for testing (#364, docs/ANDROID.md): arm64 for phones, x86_64 for the emulator. Built on Linux: Tauri links the Rust
-# library into gen/android with a symlink, which Windows allows only in Developer Mode.
+# library into gen/android with a symlink, which Windows allows only in Developer Mode. Also on
+# the web parts the APK build reads or checks (plan #402): the Android page code, the Android
+# scripts, package.json and the built game.
 on:
   pull_request:
     paths:
       - 'src-tauri/**'
       - '.github/workflows/android.yml'
+      - 'src/app/android/**'
+      - 'scripts/android/**'
+      - 'package.json'
+      - 'public/game/**'
   workflow_dispatch:
 
 # Read-only token: this workflow never writes to the repository.
