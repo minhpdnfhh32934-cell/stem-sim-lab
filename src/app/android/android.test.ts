@@ -9,6 +9,7 @@ const app = vi.hoisted(() => ({
   unregister: vi.fn(() => Promise.resolve()),
   exit: vi.fn(() => Promise.resolve()),
   channel: 'android',
+  native: true,
 }));
 vi.mock('@tauri-apps/api/app', () => ({
   exit: app.exit,
@@ -18,7 +19,8 @@ vi.mock('@tauri-apps/api/app', () => ({
   },
 }));
 vi.mock('@/app/tauri', () => ({
-  getAppInfo: () => Promise.resolve({ channel: app.channel, native: true }),
+  getAppInfo: () =>
+    Promise.resolve(app.native ? { channel: app.channel, native: true } : { native: false }),
 }));
 
 const { goBack, useAndroid } = await import('./android');
@@ -33,6 +35,7 @@ afterEach(() => {
   document.body.innerHTML = '';
   delete document.documentElement.dataset.platform;
   usePlatformStore.setState({ android: false });
+  app.native = true;
   app.handler = null;
   vi.clearAllMocks();
 });
@@ -157,6 +160,16 @@ describe('useAndroid', () => {
     expect(app.handler).toBeNull();
     expect(document.documentElement.dataset.platform).toBeUndefined();
     expect(isAndroid()).toBe(false);
+  });
+
+  it('a failed app_info (no channel) keeps the user agent guess', async () => {
+    app.native = false;
+    usePlatformStore.setState({ android: true });
+    renderHook(() => {
+      useAndroid();
+    });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(isAndroid()).toBe(true);
   });
 });
 
