@@ -127,6 +127,12 @@ On a machine where several agents work, take the emulator's lock folder in `.age
 one step per call, as for the Playwright E2E runs. The emulator draws in software: its
 screenshots show the layout, never the speed; numbers come from a real phone only.
 
+On GitHub: Actions → Android → Run workflow also runs the job `smoke` after the APK build: an
+API 36 emulator (KVM, software GPU) runs the x86_64 APK through the script and keeps its folder
+and the emulator's log as the artifact `android-smoke` (7 days). It runs by hand only (about
+25–40 minutes more) until the user decides whether pull requests should run it (plan #402,
+question 6); `tests/workflows.test.ts` pins that.
+
 ## Release APK for APKPure
 
 User decision 08/12/2026 ("sau khi fix xong lỗi giao diện điện thoại thì up bản điện thoại lên

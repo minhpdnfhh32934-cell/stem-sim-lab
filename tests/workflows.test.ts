@@ -641,3 +641,18 @@ describe('Qwen in the app (#190)', () => {
     );
   });
 });
+
+describe('Android emulator smoke test (plan #402)', () => {
+  it('runs by hand only, after the APK is built (until plan question 6 says otherwise)', () => {
+    const smoke = job(read('android.yml'), 'smoke');
+    expect(smoke).toMatch(/^ {4}needs: apk$/m);
+    expect(smoke).toMatch(/^ {4}if: github\.event_name == 'workflow_dispatch'$/m);
+    expect(smoke).toContain('npm run android:smoke');
+  });
+
+  it("runs the game's own checks when game/ changes", () => {
+    const game = job(read('ci.yml'), 'game');
+    expect(game).toContain('git diff --quiet "$BASE" HEAD -- game/');
+    expect(game).toMatch(/run: npm run check\n {8}working-directory: game$/m);
+  });
+});
