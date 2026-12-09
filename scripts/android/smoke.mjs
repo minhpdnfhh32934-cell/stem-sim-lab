@@ -1,10 +1,13 @@
 // Smoke test of the Android debug APK on the emulator (plan #402, docs/ANDROID.md "Smoke test on
 // the emulator"): installs the x86_64 debug APK, opens SimLab, answers the age gate "Tôi chưa đủ
 // 18 tuổi" and keeps the screenshots and logcat in test-results/android-smoke/ (Vite does not
-// watch it). Playwright's _android API drives the app's WebView: debug APKs only, a release
-// WebView cannot be inspected. Nothing here measures speed: the emulator draws in software.
+// watch it), then opens every lesson of the library, one screenshot and one stretch of log each.
+// Playwright's _android API drives the app's WebView: debug APKs only, a release WebView cannot be
+// inspected. Nothing here measures speed: the emulator draws in software.
 //
-//   npm run android:smoke -- [<apk>] [--no-install]
+//   npm run android:smoke -- [<apk>] [--no-install] [--topics=<n>]
+//
+// --topics=<n> opens only the first n lessons of each subject (0: none), for a quick run.
 //
 // The emulator must already run (`emulator -avd <name> -gpu swiftshader_indirect`). Installing
 // first uninstalls the app, so the emulator copy's progress and settings are erased.
@@ -24,6 +27,9 @@ const DEFAULT_APK = join(
 const args = process.argv.slice(2);
 const install = !args.includes('--no-install');
 const apk = resolve(args.find((a) => !a.startsWith('--')) ?? DEFAULT_APK);
+const topicsArg = args.find((a) => a.startsWith('--topics='));
+const topicLimit = topicsArg ? Number(topicsArg.slice('--topics='.length)) : Infinity;
+const SUBJECTS = ['Vật lý', 'Hóa học', 'Sinh học'];
 
 /** What went wrong; the script exits with 1 when it is not empty. */
 const problems = [];
@@ -47,6 +53,56 @@ async function record(device, name) {
   writeFileSync(`${base}.log`, String(await device.shell('logcat -d -v time')));
   await device.shell('logcat -c');
   console.log(`  ${name}`);
+}
+
+/** 'ready', or what the stage shows instead (the same reading as tests/e2e/phone.ts). */
+const stageState = (page) =>
+  page.evaluate(() => {
+    const stage = document.querySelector('.stage');
+    if (!stage) return 'no stage';
+    const problem = stage.querySelector(':scope > .stage__message, :scope > .stage__empty');
+    if (problem) return `problem: ${problem.textContent.trim()}`;
+    if (stage.querySelector(':scope > .stage__skeleton')) return 'loading';
+    if (stage.classList.contains('stage--module')) return stage.children.length ? 'ready' : 'empty';
+    return stage.querySelector('.stage__hud-title') ? 'ready' : 'loading';
+  });
+
+/** Waits until the stage shows the lesson; the last state when it does not within `timeout`. */
+async function stageReady(page, timeout) {
+  const end = Date.now() + timeout;
+  let state = await stageState(page);
+  while (state !== 'ready' && !state.startsWith('problem') && Date.now() < end) {
+    await page.waitForTimeout(500);
+    state = await stageState(page);
+  }
+  return state;
+}
+
+/** Every lesson of the library, subject by subject, from the drawer as a learner opens it. */
+async function everyTopic(device, page) {
+  const toggle = page.getByRole('button', { name: 'Thư viện chủ đề' });
+  const library = page.getByRole('complementary', { name: 'Thư viện chủ đề' });
+  for (const subject of SUBJECTS) {
+    await page.getByRole('radio', { name: subject }).click();
+    await toggle.click();
+    const names = (await library.locator('.tree__topic-title').allInnerTexts()).slice(
+      0,
+      topicLimit,
+    );
+    await toggle.click();
+    console.log(`${subject}: ${String(names.length)} lessons`);
+    for (const name of names) {
+      await toggle.click();
+      const exact = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+      const title = page.locator('.tree__topic-title', { hasText: exact });
+      await library.locator('.tree__topic--button').filter({ has: title }).click();
+      // The emulator compiles and draws in software: a lesson may take a while.
+      const state = await stageReady(page, 60_000);
+      if (state !== 'ready') problems.push(`${subject} › ${name}: ${state}`);
+      await page.waitForTimeout(500);
+      await record(device, `${subject} ${name}`);
+    }
+  }
 }
 
 const running = async (device) => String(await device.shell(`pidof ${PKG}`)).trim() !== '';
@@ -98,6 +154,10 @@ try {
   await firstRun(page);
   await page.locator('.launch-card--lab').waitFor({ timeout: 30_000 });
   await record(device, 'launch page');
+
+  await page.locator('.launch-card--lab').click();
+  await firstRun(page);
+  await everyTopic(device, page);
 } catch (e) {
   problems.push(String(e));
 } finally {

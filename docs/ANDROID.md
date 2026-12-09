@@ -108,14 +108,18 @@ SimLab). A Google APIs image without the Play Store is lighter than the Play ima
 
 ### Smoke test on the emulator
 
-`npm run android:smoke -- [<apk>] [--no-install]` (`scripts/android/smoke.mjs`, plan #402) opens a
+`npm run android:smoke -- [<apk>] [--no-install] [--topics=<n>]` (`scripts/android/smoke.mjs`,
+plan #402) opens a
 debug APK on the emulator that is already running and records what it sees: it uninstalls the
 app (the emulator copy's progress and settings go with it), installs the APK (by default the
 local x86_64 debug build, `src-tauri/gen/android/app/build/outputs/apk/x86_64/debug/`), starts
 it, answers the first-run steps (the age gate with "Tôi chưa đủ 18 tuổi", so AI stays off) and
 saves a screenshot of the device screen with the logcat lines since the previous one, plus the
 crash buffer (`crash.log`), in `test-results/android-smoke/` (Vite does not watch that folder).
-It exits with 1 on a page error, a crash, a step that never came or an app that stopped. Start
+Then it opens every lesson of the library, subject by subject, from the drawer, as a learner
+does: one screenshot and one stretch of log per lesson (about 160; `--topics=<n>` keeps the
+first n of each subject for a quick run). It exits with 1 on a page error, a crash, a lesson or
+step that never came or an app that stopped. Start
 the emulator first with `-gpu swiftshader_indirect` and about 2 GB of free memory (see above).
 On a machine where several agents work, take the emulator's lock folder in `.agent-logs/` first,
 one step per call, as for the Playwright E2E runs. The emulator draws in software: its
