@@ -61,6 +61,12 @@ class SimRuntime {
    * back to this frame, so the time stays where "Tạm dừng" was pressed (#205: it moved one step).
    */
   private pausedAt: Frame | null = null;
+  /**
+   * Whether the screen is still owed a frame (#402: battery). While paused, `tick` asks the worker
+   * for nothing once a paused frame (no step) has been shown, until something changes again.
+   */
+  private needsFrame = true;
+  private readonly wakeListeners = new Set<() => void>();
 
   get scene(): PhysicsScene | null {
     return useSimStore.getState().scene;
@@ -149,7 +155,31 @@ class SimRuntime {
     this.history.setWindowed(scene.endless === true);
     this.renderState = new Float64Array(info.stateSize);
     // Prime the first frame so the scene is drawn before playing.
+    this.wake();
     host.requestFrame(0, 1, true);
+  }
+
+  /** True while the animation loops must call `tick`: playing, or a frame still owed. */
+  get awake(): boolean {
+    return this.host !== null && (this.needsFrame || useWorkspaceStore.getState().playing);
+  }
+
+  /** Calls `cb` when the loops must run again or a new frame came (a paused view redraws). */
+  onWake(cb: () => void): () => void {
+    this.wakeListeners.add(cb);
+    return () => {
+      this.wakeListeners.delete(cb);
+    };
+  }
+
+  /** Something changed: the engine owes the screen a frame again. */
+  wake(): void {
+    this.needsFrame = true;
+    this.notify();
+  }
+
+  private notify(): void {
+    for (const cb of this.wakeListeners) cb();
   }
 
   /** How many opens and shutdowns so far: a caller can tell whether its own open is the last. */
@@ -193,6 +223,7 @@ class SimRuntime {
     const paused = this.pausedAt;
     if (paused && f.stats.steps > 0 && !useWorkspaceStore.getState().playing) {
       this.host?.seek(paused.curr, paused.t);
+      this.wake();
       return;
     }
     this.latest = f;
@@ -213,7 +244,10 @@ class SimRuntime {
     if (f.stats.finished && useWorkspaceStore.getState().playing) {
       useWorkspaceStore.setState({ playing: false });
     }
+    // A paused frame without a step is the last one owed: always shown in full, then `tick` sleeps.
+    const settled = f.stats.steps === 0 && !useWorkspaceStore.getState().playing;
     if (
+      settled ||
       now - this.lastUi > 1000 / UI_HZ ||
       intervenedChanged ||
       driftChanged ||
@@ -240,6 +274,8 @@ class SimRuntime {
       }
       if (intervenedChanged || driftChanged) this.updateCard();
     }
+    if (settled) this.needsFrame = false;
+    this.notify();
   }
 
   /** Called once per animation frame by the stage canvas. */
@@ -251,6 +287,8 @@ class SimRuntime {
     if (scrubTime !== null && !playing) {
       const s = this.history.stateAt(scrubTime);
       if (s) this.renderState = s;
+      // A replayed moment comes from the history: nothing to ask the engine.
+      this.needsFrame = false;
       return;
     }
     if (this.stepping) {
@@ -258,6 +296,7 @@ class SimRuntime {
       host.requestFrame(1 / 240, 1, false);
       return;
     }
+    if (!playing && !this.needsFrame) return;
     host.requestFrame(frameSeconds, speed, !playing);
   }
 
@@ -287,6 +326,7 @@ class SimRuntime {
       this.pausedAt = null;
       this.host.seek(state, t);
       this.history.truncateAfter(t);
+      this.wake();
     }
     useSimStore.setState({ scrubTime: null, finished: false });
   }
@@ -298,6 +338,7 @@ class SimRuntime {
     useWorkspaceStore.setState({ playing: false });
     this.pausedAt = null;
     this.stepping = true;
+    this.wake();
   }
 
   reset(): void {
@@ -316,6 +357,7 @@ class SimRuntime {
     });
     usePerfStore.getState().setTimeScale(1);
     useWorkspaceStore.setState({ playing: false, simTime: 0 });
+    this.wake();
     this.host.requestFrame(0, 1, true);
     this.updateCard();
   }
@@ -323,6 +365,8 @@ class SimRuntime {
   scrub(t: number): void {
     const { start, duration } = this.history;
     const at = Math.max(start, Math.min(duration, t));
+    // Set before the stores change: a 3D view reads it when the shown time changes.
+    this.renderState = this.history.stateAt(at) ?? this.renderState;
     useWorkspaceStore.setState({ playing: false, simTime: at });
     useSimStore.setState({ scrubTime: at });
   }
@@ -356,6 +400,7 @@ class SimRuntime {
       const ep = scene.engineParams?.(params) ?? params;
       for (const k of keys)
         this.host?.input({ kind: 'setParam', name: k, value: ep[k] ?? values[k] ?? 0 });
+      this.wake();
       this.updateCard();
     } else {
       this.reset();
@@ -375,6 +420,7 @@ class SimRuntime {
   input(msg: EngineInput): void {
     if (useSimStore.getState().scrubTime !== null) this.resumeFromScrub();
     this.host?.input(msg);
+    this.wake();
     if (msg.kind === 'dragStart') useSimStore.setState({ finished: false });
   }
 
@@ -406,6 +452,11 @@ export const sim = new SimRuntime();
 // "Sổ ghi" (#195): every stop of a run (its end, a pause, a scrub, a reset, leaving the topic)
 // adds a row with the lesson's own answers. The last frame says whether the mouse changed the run:
 // a reset clears the store's flag before it stops the run.
+// Playing or pausing, from wherever: the loops run again (a pause still owes its last frame).
+useWorkspaceStore.subscribe((s, prev) => {
+  if (s.playing !== prev.playing) sim.wake();
+});
+
 useWorkspaceStore.subscribe((s, prev) => {
   if (!prev.playing || s.playing) return;
   const { scene, params, sources, intervened } = useSimStore.getState();
