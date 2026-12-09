@@ -1,0 +1,50 @@
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { ANDROID_PRUNE, matches, prune } from '../scripts/android/prune-dist.mjs';
+
+const made: string[] = [];
+afterEach(() => {
+  for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+function fakeDist(files: string[]): string {
+  const dist = mkdtempSync(join(tmpdir(), 'prune-dist-'));
+  made.push(dist);
+  for (const file of files) {
+    mkdirSync(join(dist, file, '..'), { recursive: true });
+    writeFileSync(join(dist, file), '');
+  }
+  return dist;
+}
+
+describe('the Android APK leaves out what the phone does not use (#402)', () => {
+  it('removes a folder, a file and a hashed name, and nothing else', () => {
+    const dist = fakeDist([
+      'index.html',
+      'game/index.html',
+      'game/video/trailer.mp4',
+      'assets/run-AbC12.wasm',
+      'assets/support-M_ujOium.js',
+    ]);
+    const removed = prune(dist, ['game/video', 'assets/run-*.wasm']);
+    expect(removed).toHaveLength(2);
+    expect(existsSync(join(dist, 'game/video'))).toBe(false);
+    expect(readdirSync(join(dist, 'assets'))).toEqual(['support-M_ujOium.js']);
+    expect(existsSync(join(dist, 'game/index.html'))).toBe(true);
+  });
+
+  it('fails, removing nothing, when a pattern matches nothing (a renamed file)', () => {
+    const dist = fakeDist(['game/video/trailer.mp4']);
+    expect(() => prune(dist, ['game/video', 'ort'])).toThrow(/ort/);
+    expect(existsSync(join(dist, 'game/video/trailer.mp4'))).toBe(true);
+    expect(matches(dist, 'assets/x-*.wasm')).toEqual([]);
+  });
+
+  it('names only paths whose sources exist (hashed names exist only after a build)', () => {
+    for (const pattern of ANDROID_PRUNE.filter((p) => !p.includes('*'))) {
+      expect(existsSync(join('public', pattern)), pattern).toBe(true);
+    }
+  });
+});
