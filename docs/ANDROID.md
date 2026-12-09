@@ -16,6 +16,12 @@ fold the library and the Inspector so the stage is as large as possible).
   age gate, the simulations, the samples and manual mode work as on the desktop. Gemma (WebGPU)
   and the built-in Qwen have not been tried on a phone yet (the bundled `llama-server` is a
   Windows build, so the built-in Qwen cannot start there).
+- **What the page shows on a phone** follows one rule, `isAndroid()` / `useIsAndroid()`
+  (`src/app/android/platform.ts`, plan #402): the WebView's user agent until `app_info` answers
+  (the first-run steps are chosen before it does), then `channel === 'android'` (`useAndroid`). It
+  only chooses what is shown; Rust stays the real gate. The E2E browser has a desktop user agent
+  and no native channel, so it never sees the Android texts: they are checked by unit tests (which
+  set `usePlatformStore`) and by hand on the APK.
 - Small screens use the compact layout (below 1100 px wide): the library and the Inspector open as
   drawers from the two top-bar buttons (PR #366). On a phone in landscape the "Hỏi thầy" button
   keeps a column on the right instead of a strip at the bottom (`layout.css`), which would take a

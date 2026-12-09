@@ -22,6 +22,7 @@ vi.mock('@/app/tauri', () => ({
 }));
 
 const { goBack, useAndroid } = await import('./android');
+const { isAndroid, usePlatformStore } = await import('./platform');
 
 beforeEach(() => {
   useNavigationStore.setState({ screen: 'lab', previousScreen: null });
@@ -31,6 +32,7 @@ beforeEach(() => {
 afterEach(() => {
   document.body.innerHTML = '';
   delete document.documentElement.dataset.platform;
+  usePlatformStore.setState({ android: false });
   app.handler = null;
   vi.clearAllMocks();
 });
@@ -108,6 +110,7 @@ describe('useAndroid', () => {
       expect(app.handler).not.toBeNull();
     });
     expect(document.documentElement.dataset.platform).toBe('android');
+    expect(isAndroid()).toBe(true);
     useNavigationStore.setState({ screen: 'home' });
     app.handler?.();
     expect(app.exit).toHaveBeenCalledWith(0);
@@ -145,11 +148,33 @@ describe('useAndroid', () => {
 
   it('elsewhere: leaves the Back button and the page alone', async () => {
     app.channel = 'github';
+    // The native channel wins over a user agent that guessed Android.
+    usePlatformStore.setState({ android: true });
     renderHook(() => {
       useAndroid();
     });
     await new Promise((r) => setTimeout(r, 0));
     expect(app.handler).toBeNull();
     expect(document.documentElement.dataset.platform).toBeUndefined();
+    expect(isAndroid()).toBe(false);
+  });
+});
+
+describe('isAndroid before app_info answers (plan #402)', () => {
+  const load = async (agent: string) => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(agent);
+    vi.resetModules();
+    const platform = await import('./platform');
+    vi.restoreAllMocks();
+    return platform.isAndroid();
+  };
+
+  it("reads the WebView's user agent", async () => {
+    expect(
+      await load('Mozilla/5.0 (Linux; Android 15; Pixel 8 Build/AP3A; wv) Chrome/131.0 Mobile'),
+    ).toBe(true);
+    expect(await load('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Edg/131.0')).toBe(
+      false,
+    );
   });
 });
