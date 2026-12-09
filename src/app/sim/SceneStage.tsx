@@ -12,7 +12,10 @@ import type { PhysicsScene } from '@/physics/types';
 import { sim } from './runtime';
 import { StageCanvas } from './StageCanvas';
 
-/** Advances the engine every animation frame (what `StageCanvas`'s loop does, minus drawing). */
+/**
+ * Advances the engine every animation frame (what `StageCanvas`'s loop does, minus drawing) while
+ * the run plays or a frame is owed; paused, it sleeps until the runtime wakes it (#402).
+ */
 function useEngineClock(on: boolean): void {
   useEffect(() => {
     if (!on) return;
@@ -21,10 +24,17 @@ function useEngineClock(on: boolean): void {
     const loop = (now: number) => {
       sim.tick((now - last) / 1000);
       last = now;
+      raf = sim.awake ? requestAnimationFrame(loop) : 0;
+    };
+    const wake = () => {
+      if (raf) return;
+      last = performance.now();
       raf = requestAnimationFrame(loop);
     };
-    raf = requestAnimationFrame(loop);
+    wake();
+    const off = sim.onWake(wake);
     return () => {
+      off();
       cancelAnimationFrame(raf);
     };
   }, [on]);
