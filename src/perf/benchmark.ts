@@ -82,7 +82,10 @@ export function drawProbe(budgetMs: number): number {
 export function hasWebGL2(): boolean {
   if (typeof document === 'undefined') return false;
   try {
-    return Boolean(document.createElement('canvas').getContext('webgl2'));
+    const gl = document.createElement('canvas').getContext('webgl2');
+    // The probe's context is handed back at once instead of waiting for garbage collection.
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return gl !== null;
   } catch {
     return false;
   }
