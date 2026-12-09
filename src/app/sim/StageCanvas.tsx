@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useT } from '@/app/i18n';
 import { formatNumber } from '@/app/i18n';
+import { useLayoutStore } from '@/app/layout/layoutStore';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { focusUnlessTyping } from '@/app/shortcuts/shortcuts';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
@@ -25,7 +26,8 @@ type Measure = {
 
 /**
  * The 2D simulation canvas: owns the animation loop, camera, pointer interaction
- * (select, drag with spring constraint, pan, zoom) and measuring tools.
+ * (select, drag with spring constraint, pan, zoom) and measuring tools. It draws every frame while
+ * the run plays; paused, only when something it draws changed (#402: battery).
  */
 export function StageCanvas({ scene }: { scene: PhysicsScene }) {
   const t = useT();
@@ -38,14 +40,21 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
   const fitRequest = useSimStore((s) => s.fitRequest);
   const tool = useWorkspaceStore((s) => s.activeTool);
   const toolRef = useRef(tool);
+  // Asks the loop for one more picture (set by the loop's effect).
+  const wakeRef = useRef(() => {});
+  // Canvas labels follow the language and the text size (`--font-scale`, set before this effect).
+  const locale = useSettingsStore((s) => s.locale);
+  const fontScale = useSettingsStore((s) => s.fontScale);
+  const presentation = useLayoutStore((s) => s.presentation);
   useEffect(() => {
     toolRef.current = tool;
   }, [tool]);
 
-  // Theme colors (re-read when the theme changes).
+  // Theme colors (re-read when the theme changes); a paused picture is drawn again.
   useEffect(() => {
     colorsRef.current = readThemeColors();
-  }, [theme]);
+    wakeRef.current();
+  }, [theme, locale, fontScale, presentation]);
 
   // Focus the canvas when a scene opens so Space/R work immediately (not while typing a problem).
   useEffect(() => {
@@ -60,6 +69,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
     const r = canvas.getBoundingClientRect();
     cam.resize(r.width, r.height);
     cam.fit(scene.view(useSimStore.getState().params));
+    wakeRef.current();
   }, [scene, fitRequest]);
 
   // Resize + render loop.
@@ -84,14 +94,12 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       if (first) cam.fit(scene.view(useSimStore.getState().params));
     };
     resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(canvas);
-    if (tools) ro.observe(tools);
 
     const monitor = new FrameMonitor(1 / 60);
     let last = performance.now();
     let lastFpsPush = 0;
     let raf = 0;
+    let dirty = true;
     const loop = (now: number) => {
       const dt = (now - last) / 1000;
       last = now;
@@ -104,14 +112,38 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
         }
       }
       sim.tick(dt);
-      render(ctx, dpr);
-      if (now - lastFpsPush > 400) {
+      if (playing || dirty) {
+        dirty = false;
+        render(ctx, dpr);
+      }
+      if (!playing || now - lastFpsPush > 400) {
         lastFpsPush = now;
         usePerfStore.getState().setFps(playing ? monitor.fps : null);
       }
+      // Paused with nothing owed: no frame until a change wakes the loop.
+      raf = playing || sim.awake ? requestAnimationFrame(loop) : 0;
+    };
+    const wake = () => {
+      dirty = true;
+      if (raf) return;
+      last = performance.now();
       raf = requestAnimationFrame(loop);
     };
-    raf = requestAnimationFrame(loop);
+    wakeRef.current = wake;
+    wake();
+    const ro = new ResizeObserver(() => {
+      resize();
+      wake();
+    });
+    ro.observe(canvas);
+    if (tools) ro.observe(tools);
+    // What `render` reads: the run's frames, the lesson's stores (a paused picture never stays
+    // behind its numbers).
+    const unsubscribe = [
+      sim.onWake(wake),
+      useSimStore.subscribe(wake),
+      useCompareStore.subscribe(wake),
+    ];
 
     const render = (c: CanvasRenderingContext2D, ratio: number) => {
       const colors = colorsRef.current ?? readThemeColors();
@@ -217,6 +249,8 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      for (const off of unsubscribe) off();
+      wakeRef.current = () => {};
       usePerfStore.getState().setFps(null);
     };
   }, [scene, tier]);
@@ -245,7 +279,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       return pickBody(scene.bodies, state, p, (x, y) => cam.toScreen(x, y), cam.scale, sx, sy);
     };
 
-    const down = (e: PointerEvent) => {
+    const press = (e: PointerEvent) => {
       const { sx, sy } = local(e);
       lastX = sx;
       lastY = sy;
@@ -283,6 +317,10 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       }
       mode = 'pan';
     };
+    const down = (e: PointerEvent) => {
+      press(e);
+      wakeRef.current();
+    };
 
     const move = (e: PointerEvent) => {
       const { sx, sy } = local(e);
@@ -310,6 +348,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       }
       lastX = sx;
       lastY = sy;
+      if (mode !== 'none') wakeRef.current();
     };
 
     const up = (e: PointerEvent) => {
@@ -319,12 +358,14 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       paramBody = null;
       mode = 'none';
       if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+      wakeRef.current();
     };
 
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
       const { sx, sy } = local(e);
       cam.zoomAt(sx, sy, Math.exp(-e.deltaY * 0.0015));
+      wakeRef.current();
     };
 
     canvas.addEventListener('pointerdown', down);
@@ -344,6 +385,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
   // Clear measurements when the tool changes away from measuring.
   useEffect(() => {
     if (tool !== 'ruler' && tool !== 'protractor') measureRef.current = null;
+    wakeRef.current();
   }, [tool]);
 
   return (
