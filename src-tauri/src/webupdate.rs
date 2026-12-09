@@ -612,8 +612,8 @@ pub fn app_restart(app: AppHandle) {
 }
 
 /// The page "Cập nhật" and "Lịch sử phiên bản" open: APKPure on Android, else GitHub.
-fn releases_page() -> &'static str {
-    if cfg!(target_os = "android") {
+fn releases_page(android: bool) -> &'static str {
+    if android {
         APKPURE_PAGE
     } else {
         RELEASES_PAGE
@@ -624,7 +624,7 @@ fn releases_page() -> &'static str {
 pub fn open_releases_page(app: AppHandle) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
     app.opener()
-        .open_url(releases_page(), None::<&str>)
+        .open_url(releases_page(cfg!(target_os = "android")), None::<&str>)
         .map_err(|e| e.to_string())
 }
 
@@ -645,12 +645,8 @@ mod tests {
             serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
         let id = conf["identifier"].as_str().unwrap();
         assert_eq!(APKPURE_PAGE, format!("https://apkpure.com/p/{id}"));
-        let expected = if cfg!(target_os = "android") {
-            APKPURE_PAGE
-        } else {
-            RELEASES_PAGE
-        };
-        assert_eq!(releases_page(), expected);
+        assert_eq!(releases_page(true), APKPURE_PAGE);
+        assert_eq!(releases_page(false), RELEASES_PAGE);
     }
 
     fn signed(key: &SigningKey, version: &str, url: &str) -> Manifest {

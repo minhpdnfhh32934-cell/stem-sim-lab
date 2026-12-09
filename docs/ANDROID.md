@@ -239,7 +239,3 @@ the terms in `docs/LEGAL_COMPLIANCE.md` §2k):
 
 The console's script names change whenever APKPure redeploys; the texts were read from them because
 `apkpure.com` pages answered 403.
-
-**Known gap (not fixed).** On Android the update dialog (phase `apk`,
-`src/app/update/UpdateDialog.tsx`) and Settings → Lịch sử phiên bản open the GitHub releases page,
-not APKPure.
