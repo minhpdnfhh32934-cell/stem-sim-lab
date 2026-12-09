@@ -503,7 +503,13 @@ Progress log: `docs/PROGRESS.md`.
   (predator–prey, logistic, diffusion / osmosis) run on in joined segments, each one computed from
   the end of the last (C5). `npm run test:slow` (10⁵ s, RK4 energy) runs before every release
   (`docs/RELEASE.md`). After Pause the runtime keeps `pausedAt`: a frame the worker ran past it is
-  not shown and the engine is sent back (`seek`, #230).
+  not shown and the engine is sent back (`seek`, #230). **A paused run sleeps (#402, battery):**
+  once a paused frame without a step is shown (panels updated in full), `sim.tick` asks the
+  worker for nothing and `StageCanvas` / the 3D engine clock stop their frame loops until
+  `sim.wake()` (open, reset, a parameter, `input`, Step, Play/Pause, leaving a replay) or, for the
+  canvas, a change in what `render` reads (lesson stores, theme, language, text size, tier, size,
+  pointer). Something new drawn while paused needs its trigger and a test in
+  `StageCanvas.test.tsx`: a stale picture next to new numbers breaks the supreme rule.
 - **Unit groups (0.8.0):** `UnitDef.group` `'angular'` (rad/s) / `'cycle'` (Hz, rev/s = vòng/s,
   rev/min = vòng/phút): `convert()` throws across groups, `allowedUnits()` keeps a field's own group
   (an ω field never takes Hz). New units of the same dimension that must not mix get a group.
