@@ -449,14 +449,14 @@ class SimRuntime {
 
 export const sim = new SimRuntime();
 
-// "Sổ ghi" (#195): every stop of a run (its end, a pause, a scrub, a reset, leaving the topic)
-// adds a row with the lesson's own answers. The last frame says whether the mouse changed the run:
-// a reset clears the store's flag before it stops the run.
 // Playing or pausing, from wherever: the loops run again (a pause still owes its last frame).
 useWorkspaceStore.subscribe((s, prev) => {
   if (s.playing !== prev.playing) sim.wake();
 });
 
+// "Sổ ghi" (#195): every stop of a run (its end, a pause, a scrub, a reset, leaving the topic)
+// adds a row with the lesson's own answers. The last frame says whether the mouse changed the run:
+// a reset clears the store's flag before it stops the run.
 useWorkspaceStore.subscribe((s, prev) => {
   if (!prev.playing || s.playing) return;
   const { scene, params, sources, intervened } = useSimStore.getState();
