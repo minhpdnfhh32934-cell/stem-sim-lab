@@ -66,6 +66,9 @@ class SimRuntime {
    * for nothing once a paused frame (no step) has been shown, until something changes again.
    */
   private needsFrame = true;
+  /** Wakes so far, and how many had come when the engine was last asked for a frame. */
+  private wakes = 0;
+  private askedAt = 0;
   private readonly wakeListeners = new Set<() => void>();
 
   get scene(): PhysicsScene | null {
@@ -156,7 +159,7 @@ class SimRuntime {
     this.renderState = new Float64Array(info.stateSize);
     // Prime the first frame so the scene is drawn before playing.
     this.wake();
-    host.requestFrame(0, 1, true);
+    this.ask(host, 0, 1, true);
   }
 
   /** True while the animation loops must call `tick`: playing, or a frame still owed. */
@@ -175,6 +178,7 @@ class SimRuntime {
   /** Something changed: the engine owes the screen a frame again. */
   wake(): void {
     this.needsFrame = true;
+    this.wakes++;
     this.notify();
   }
 
@@ -274,7 +278,9 @@ class SimRuntime {
       }
       if (intervenedChanged || driftChanged) this.updateCard();
     }
-    if (settled) this.needsFrame = false;
+    // Only a paused frame asked for after the last wake settles the run: the worker answers late, so
+    // an older one misses a Step or an input sent since, and a Step still owes a paused frame.
+    this.needsFrame = !settled || this.askedAt !== this.wakes;
     this.notify();
   }
 
@@ -293,11 +299,16 @@ class SimRuntime {
     }
     if (this.stepping) {
       this.stepping = false;
-      host.requestFrame(1 / 240, 1, false);
+      this.ask(host, 1 / 240, 1, false);
       return;
     }
     if (!playing && !this.needsFrame) return;
-    host.requestFrame(frameSeconds, speed, !playing);
+    this.ask(host, frameSeconds, speed, !playing);
+  }
+
+  private ask(host: SimulationHost, frameSeconds: number, speed: number, paused: boolean): void {
+    this.askedAt = this.wakes;
+    host.requestFrame(frameSeconds, speed, paused);
   }
 
   togglePlay(): void {
@@ -358,7 +369,7 @@ class SimRuntime {
     usePerfStore.getState().setTimeScale(1);
     useWorkspaceStore.setState({ playing: false, simTime: 0 });
     this.wake();
-    this.host.requestFrame(0, 1, true);
+    this.ask(this.host, 0, 1, true);
     this.updateCard();
   }
 
