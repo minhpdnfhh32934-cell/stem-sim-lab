@@ -96,12 +96,14 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
     resize();
 
     const monitor = new FrameMonitor(1 / 60);
-    let last = performance.now();
+    // -1: the loop has just (re)started; its first frame only reads the clock (`dt` 0), so a run
+    // started from rest steps in time with the screen's frames, as with a loop that never stopped.
+    let last = -1;
     let lastFpsPush = 0;
     let raf = 0;
     let dirty = true;
     const loop = (now: number) => {
-      const dt = (now - last) / 1000;
+      const dt = last < 0 ? 0 : (now - last) / 1000;
       last = now;
       const playing = useWorkspaceStore.getState().playing;
       if (playing) {
@@ -126,7 +128,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
     const wake = () => {
       dirty = true;
       if (raf) return;
-      last = performance.now();
+      last = -1;
       raf = requestAnimationFrame(loop);
     };
     wakeRef.current = wake;

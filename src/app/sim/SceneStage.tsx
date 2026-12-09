@@ -19,16 +19,17 @@ import { StageCanvas } from './StageCanvas';
 function useEngineClock(on: boolean): void {
   useEffect(() => {
     if (!on) return;
-    let last = performance.now();
+    // -1: just (re)started, the first frame only reads the clock (as in `StageCanvas`).
+    let last = -1;
     let raf = 0;
     const loop = (now: number) => {
-      sim.tick((now - last) / 1000);
+      sim.tick(last < 0 ? 0 : (now - last) / 1000);
       last = now;
       raf = sim.awake ? requestAnimationFrame(loop) : 0;
     };
     const wake = () => {
       if (raf) return;
-      last = performance.now();
+      last = -1;
       raf = requestAnimationFrame(loop);
     };
     wake();
