@@ -10,6 +10,7 @@ import { useWorkspaceStore } from '@/app/workspaceStore';
 import { basicSplit, BASIC_PARAM_COUNT } from '@/app/sim/basicParams';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useAiStore } from '@/ai/aiStore';
+import { usePlatformStore } from '@/app/android/platform';
 import { loadSafety } from '@/safety/safetyStore';
 import { Onboarding } from './Onboarding';
 import { useProfileStore } from './profileStore';
@@ -234,6 +235,23 @@ describe('library grade switch', () => {
       `${availableCount(12, 'biology')} chủ đề lớp 12`,
     );
     expect(screen.getByRole('button', { name: 'ADN → mARN → Protein · Sinh học' })).toBeVisible();
+  });
+});
+
+describe('home on the Android copy (plan #402)', () => {
+  afterEach(() => {
+    usePlatformStore.setState({ android: false });
+  });
+
+  it('"Tự dựng cảnh" is the main button and says AI analysis is not on the phone', () => {
+    usePlatformStore.setState({ android: true });
+    useAiStore.setState({ provider: 'gemini', status: 'noKey' });
+    render(<HomeScreen />);
+    expect(screen.queryByRole('button', { name: /Phân tích đề|Kết nối AI/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Tự dựng cảnh (không dùng AI)' })).toHaveClass(
+      'btn--accent',
+    );
+    expect(screen.getByText('Phân tích đề bằng AI chưa có trên điện thoại')).toBeVisible();
   });
 });
 

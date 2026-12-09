@@ -27,6 +27,7 @@ const vi = {
     analyzeNeedsKey: 'Kết nối AI để dùng tính năng này (bấm để mở Kết nối AI)',
     cancelAnalyze: 'Hủy phân tích',
     manual: 'Tự dựng cảnh (không dùng AI)',
+    analyzeNotOnPhone: 'Phân tích đề bằng AI chưa có trên điện thoại',
     undo: 'Hoàn tác (Ctrl+Z)',
     redo: 'Làm lại (Ctrl+Y)',
     settings: 'Cài đặt',
@@ -914,6 +915,8 @@ const vi = {
     problemTitle: 'Nhập đề bài',
     problemBody:
       'Dán đề Vật lý rồi bấm Phân tích đề: AI đọc đề, bạn kiểm tra bảng "Tôi hiểu đề như sau" trước khi chạy. Không có AI vẫn dùng được nút Tự dựng cảnh.',
+    problemBodyAndroid:
+      'Dán đề Vật lý rồi bấm Tự dựng cảnh: bạn chọn chủ đề và tự nhập số liệu của đề. Phân tích đề bằng AI chưa có trên điện thoại.',
     stageTitle: 'Khung mô phỏng',
     stageBody:
       'Space để chạy/dừng, R để đặt lại. Kéo vật bằng chuột để can thiệp (Thẻ Khoa học sẽ chuyển sang "gần đúng").',

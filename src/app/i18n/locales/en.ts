@@ -25,6 +25,7 @@ const en: Messages = {
     analyzeNeedsKey: 'Connect AI to use this feature (click to open Connect AI)',
     cancelAnalyze: 'Cancel analysis',
     manual: 'Build a scene (no AI)',
+    analyzeNotOnPhone: 'AI problem analysis is not available on the phone yet',
     undo: 'Undo (Ctrl+Z)',
     redo: 'Redo (Ctrl+Y)',
     settings: 'Settings',
@@ -914,6 +915,8 @@ const en: Messages = {
     problemTitle: 'Type a problem',
     problemBody:
       'Paste a physics problem and click Analyze: the AI reads it and you check the "I understood the problem as" table before running. Without AI, use Build manually.',
+    problemBodyAndroid:
+      "Paste a physics problem and tap Build a scene: you pick the topic and enter the problem's values yourself. AI problem analysis is not available on the phone yet.",
     stageTitle: 'Simulation stage',
     stageBody:
       'Space to run/pause, R to reset. Drag objects to intervene (the Science Card then switches to "approximate").',

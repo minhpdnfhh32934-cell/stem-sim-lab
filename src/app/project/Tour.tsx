@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { isAndroid } from '@/app/android/platform';
 import { useT, type MessageKey } from '@/app/i18n';
 import { useOnboardingPhase } from '@/app/learner/onboardingPhase';
 import { useNavigationStore } from '@/app/navigationStore';
@@ -15,6 +16,8 @@ export interface TourStep {
   body: MessageKey;
   /** The text on a touch screen, when the body speaks of keys or the mouse. */
   touchBody?: MessageKey;
+  /** The text on the Android copy, when the body promises what a phone does not have (AI). */
+  androidBody?: MessageKey;
 }
 
 const STEPS: TourStep[] = [
@@ -25,7 +28,12 @@ const STEPS: TourStep[] = [
     title: 'tour.libraryTitle',
     body: 'tour.libraryBody',
   },
-  { target: '[data-tour="problem"]', title: 'tour.problemTitle', body: 'tour.problemBody' },
+  {
+    target: '[data-tour="problem"]',
+    title: 'tour.problemTitle',
+    body: 'tour.problemBody',
+    androidBody: 'tour.problemBodyAndroid',
+  },
   {
     target: '.stage',
     title: 'tour.stageTitle',
@@ -199,7 +207,13 @@ export function TourOverlay({
       <div ref={cardRef} className="tour__card" style={{ top, left, width: CARD_W }}>
         <p className="tour__counter mono">{t('tour.counter', { i: step + 1, n: steps.length })}</p>
         <h2 id={titleId}>{t(current.title)}</h2>
-        <p id={bodyId}>{t(touchFirst() && current.touchBody ? current.touchBody : current.body)}</p>
+        <p id={bodyId}>
+          {t(
+            (isAndroid() && current.androidBody) ||
+              (touchFirst() && current.touchBody) ||
+              current.body,
+          )}
+        </p>
         <div className="tour__actions">
           {/* Android's Back presses it (src/app/android/android.ts), like Esc. */}
           <button type="button" className="btn btn--ghost" onClick={onEnd} data-back-close>
