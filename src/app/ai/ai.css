@@ -502,3 +502,74 @@
 .qty-card__badge {
   margin-left: auto;
 }
+
+/* "Cách SimLab xử lý đề này": the analysis stations, who did each one and its state. */
+.pipeline {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+}
+.pipeline > summary {
+  min-height: var(--target);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+.pipeline__steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: pipeline;
+}
+.pipeline__step {
+  counter-increment: pipeline;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.pipeline__name::before {
+  content: counter(pipeline) '. ';
+  color: var(--text-muted);
+}
+.pipeline__actor {
+  align-self: flex-start;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-strong);
+  font-size: var(--text-xs);
+}
+.pipeline__actor--simlab {
+  border-color: var(--conf-exact);
+  color: var(--conf-exact);
+}
+.pipeline__actor--learner {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.pipeline__status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-muted);
+}
+.pipeline__step--fix {
+  border-color: var(--warning);
+}
+.pipeline__step--fix .pipeline__status {
+  color: var(--warning);
+}
+.pipeline__step--review {
+  border-color: var(--accent);
+}
+.pipeline__step--review .pipeline__status {
+  color: var(--accent);
+}
+.pipeline__step--pending {
+  border-style: dashed;
+}

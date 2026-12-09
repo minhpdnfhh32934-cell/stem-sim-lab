@@ -845,6 +845,29 @@ const vi = {
     cached:
       'Đề này đã được đọc và xác nhận trước đây nên không cần gọi AI lại. Hãy kiểm tra bảng số liệu như thường lệ.',
     readAgain: 'Đọc lại bằng AI',
+    pipeline: {
+      title: 'Cách SimLab xử lý đề này ({n} bước)',
+      note: 'AI chỉ đọc đề và lấy số liệu. Mọi con số khác do SimLab tính bằng công thức, và chỉ chạy sau khi bạn xác nhận.',
+      step: {
+        problem: 'Đề bài',
+        safety: 'Kiểm tra an toàn nội dung',
+        read: 'Nhận ra chủ đề',
+        extract: 'Lấy số liệu và câu hỏi',
+        check: 'Kiểm số liệu: số phải có trong đề, giá trị mặc định do máy điền',
+        confirm: 'Xác nhận bảng số liệu',
+        compute: 'Tính bằng công thức và bộ giải số',
+        crossCheck: 'Kiểm tra chéo bằng cách tính thứ hai (khi chủ đề có)',
+        card: 'Thẻ Khoa học: mô hình, giả định, nguồn',
+      },
+      actor: { ai: 'AI', simlab: 'SimLab', learner: 'Bạn' },
+      status: {
+        done: 'Xong',
+        cached: 'Lấy lại bài đã xác nhận',
+        fix: 'Cần sửa',
+        review: 'Cần bạn duyệt',
+        pending: 'Đang chờ',
+      },
+    },
     signHint: 'Kiểm tra dấu (+ hoặc −) của điện tích này so với đề.',
   },
   project: {
