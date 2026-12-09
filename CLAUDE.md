@@ -1019,6 +1019,10 @@ Progress log: `docs/PROGRESS.md`.
   and pads for the cutout and the keyboard. Back (`android.ts` `goBack`, `onBackButtonPress`)
   closes the top dialog, a `data-back-close` overlay, a drawer, then goes topic → lab home →
   launch page, and exits only from there. Do not add portrait layouts for the APK.
+  **Files (#402):** Tệp, Studio reports and lessons, and knowledge files work on Android:
+  `files.rs` opens the dialog's `content://` URIs through `tauri-plugin-fs`, an Android-only
+  dependency registered under `cfg(target_os = "android")`; the page gets no `fs:` permission
+  (`tests/tauri-config.test.ts`), and a file is shown by its name, never by its URI.
   **APKPure (user decision 08/12/2026):** the APK is published there by the user, like the Store.
   Release builds are signed with the user's own key, named in the git-ignored
   `gen/android/keystore.properties` (never create, read or commit it; without it a release stays
