@@ -112,7 +112,16 @@ describe('capabilities (#402)', () => {
     });
     expect(ids).toContain('core:default');
     expect(ids.filter((id) => id.startsWith('fs:'))).toEqual([]);
-    expect('capabilities' in conf.app.security).toBe(false);
+    // Nor inline ones in a config, the platform ones included (Tauri merges
+    // tauri.android.conf.json into the Android build only).
+    const confs = readdirSync('src-tauri').filter((f) => /^tauri(\..+)?\.conf\.json$/.test(f));
+    expect(confs).toContain('tauri.android.conf.json');
+    for (const file of confs) {
+      const c = JSON.parse(readFileSync(`src-tauri/${file}`, 'utf8')) as {
+        app?: { security?: Record<string, unknown> };
+      };
+      expect(c.app?.security?.capabilities, file).toBeUndefined();
+    }
   });
 });
 
