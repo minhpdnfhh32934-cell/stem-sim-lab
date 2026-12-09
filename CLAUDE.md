@@ -1023,6 +1023,8 @@ Progress log: `docs/PROGRESS.md`.
   `files.rs` opens the dialog's `content://` URIs through `tauri-plugin-fs`, an Android-only
   dependency registered under `cfg(target_os = "android")`; the page gets no `fs:` permission
   (`tests/tauri-config.test.ts`), and a file is shown by its name, never by its URI.
+  `open_releases_page` ("Cập nhật", "Lịch sử phiên bản") opens SimLab's APKPure page there
+  (`webupdate.rs` `releases_page`, #402 decision Q9).
   **APKPure (user decision 08/12/2026):** the APK is published there by the user, like the Store.
   Release builds are signed with the user's own key, named in the git-ignored
   `gen/android/keystore.properties` (never create, read or commit it; without it a release stays

@@ -37,6 +37,8 @@ pub const MANIFEST_URL: &str =
     "https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/latest/download/web-update.json";
 pub const RELEASES_PAGE: &str =
     "https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/latest";
+/// SimLab's page on APKPure, where the Android copy's new APKs come from (#402, decision Q9).
+pub const APKPURE_PAGE: &str = "https://apkpure.com/p/vn.stemsimlab.desktop";
 /// Ed25519 public key of the release signing key (private key: GitHub secret
 /// `WEB_UPDATE_SIGNING_KEY`, used by `scripts/release/web-bundle.mjs`).
 const PUBLIC_KEY_B64: &str = "vjX/dG4Nz3ksc+5a7980uLhoZ4OfZ1F7F3lQu5XKJgg=";
@@ -609,11 +611,20 @@ pub fn app_restart(app: AppHandle) {
     app.restart();
 }
 
+/// The page "Cập nhật" and "Lịch sử phiên bản" open: APKPure on Android, else GitHub.
+fn releases_page() -> &'static str {
+    if cfg!(target_os = "android") {
+        APKPURE_PAGE
+    } else {
+        RELEASES_PAGE
+    }
+}
+
 #[tauri::command]
 pub fn open_releases_page(app: AppHandle) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
     app.opener()
-        .open_url(RELEASES_PAGE, None::<&str>)
+        .open_url(releases_page(), None::<&str>)
         .map_err(|e| e.to_string())
 }
 
@@ -626,6 +637,21 @@ mod tests {
     use super::*;
     use ed25519_dalek::{Signer, SigningKey};
     use std::io::Write;
+
+    #[test]
+    fn android_opens_simlab_on_apkpure() {
+        // The APKPure page is named by the package id, which is the app identifier.
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let id = conf["identifier"].as_str().unwrap();
+        assert_eq!(APKPURE_PAGE, format!("https://apkpure.com/p/{id}"));
+        let expected = if cfg!(target_os = "android") {
+            APKPURE_PAGE
+        } else {
+            RELEASES_PAGE
+        };
+        assert_eq!(releases_page(), expected);
+    }
 
     fn signed(key: &SigningKey, version: &str, url: &str) -> Manifest {
         let mut m = Manifest {

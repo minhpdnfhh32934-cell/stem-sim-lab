@@ -10,7 +10,9 @@ fold the library and the Inspector so the stage is as large as possible).
   the desktop app; minSdk 24, permission `INTERNET` only).
 - `channel.rs` reports `android`. Like the Microsoft Store copy, it **never** checks, downloads or
   serves a web update (`updates_itself()` is true only for the GitHub copy): a new version is a new
-  APK. The update dialog says so (phase `apk`) and opens the releases page.
+  APK. The update dialog says so (phase `apk`); its button and "Lịch sử phiên bản" open SimLab's
+  page on APKPure (`open_releases_page` → `APKPURE_PAGE` in `webupdate.rs`, #402), where the
+  Android copy is published, instead of the GitHub releases page.
 - **No AI in the first version.** Android has no system key store that the `keyring` crate can
   use, so `ai_set_key` refuses on Android (`NotAllowed("android")`) and Kết nối AI says why. The
   age gate, the simulations, the samples and manual mode work as on the desktop. Gemma (WebGPU)
