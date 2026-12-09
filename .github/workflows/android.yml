@@ -61,7 +61,7 @@ jobs:
             unzip -l "$apk" 'lib/*/*.so'
             if unzip -l "$apk" | grep -q 'llama-server'; then echo "llama-server is in $apk"; exit 1; fi
             rm -rf apk-lib && unzip -q "$apk" 'lib/*/*.so' -d apk-lib
-            for path in /game/video/; do
+            for path in /game/video/ /ort/ort-wasm /assets/ort-wasm-simd-threaded.asyncify-; do
               if grep -a -q -F "$path" apk-lib/lib/*/*.so; then echo "$path is in $apk"; exit 1; fi
             done
           done

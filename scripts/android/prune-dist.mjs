@@ -10,6 +10,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 export const ANDROID_PRUNE = [
   // The SimLab 3D trailer (59 MB, two thirds of the APK): the game hides its button there.
   'game/video',
+  // ONNX Runtime, which only Gemma and the MMS voice use: neither runs on a phone (#402).
+  'ort',
+  // Vite's own copy of the same runtime. Step 38 of #402 (PR 5b) takes it out of every build:
+  // this line goes with it, or the Android build fails here.
+  'assets/ort-wasm-simd-threaded.asyncify-*.wasm',
 ];
 
 /** What `pattern` names under `dist`, as full paths (none when nothing matches). */
