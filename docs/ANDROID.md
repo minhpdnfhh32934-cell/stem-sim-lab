@@ -48,8 +48,11 @@ fold the library and the Inspector so the stage is as large as possible).
   dependency in `Cargo.toml`, registered in `lib.rs` under `cfg(target_os = "android")`; the
   Windows build does not have it). The page gets no `fs:` permission
   (`tests/tauri-config.test.ts`): only Rust's `save_file` and `open_text_file` use the plugin,
-  with the same 20 MB limit for opening. A message names the file (the file the descriptor
-  points to, else the address's last part, else the suggested name), never the `content://`
+  with the same 20 MB limit for opening. The Open dialog shows every file there: the dialog
+  plugin turns extensions into MIME types and drops the ones Android does not know, so a
+  `.stemsim` filter would grey out the files SimLab saves; the page checks what it reads. A
+  message names the file (the file the descriptor points to, else the address's last part, else
+  the suggested name when saving, the dialog's label when opening), never the `content://`
   address.
 
 ## Getting a test APK without a local build

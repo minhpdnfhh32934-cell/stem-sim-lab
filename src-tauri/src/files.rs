@@ -171,12 +171,16 @@ pub async fn open_text_file(
 ) -> Result<Option<OpenedFile>, String> {
     let (tx, rx) = oneshot::channel();
     let exts: Vec<&str> = extensions.iter().map(String::as_str).collect();
-    app.dialog()
-        .file()
-        .add_filter(&filter_name, &exts)
-        .pick_file(move |p| {
-            let _ = tx.send(p);
-        });
+    let mut dialog = app.dialog().file();
+    // Android turns extensions into MIME types and drops the ones it does not know, so a
+    // ".stemsim" filter greys out the very files SimLab saves (#402): show every file there;
+    // the page checks what it reads.
+    if !cfg!(target_os = "android") {
+        dialog = dialog.add_filter(&filter_name, &exts);
+    }
+    dialog.pick_file(move |p| {
+        let _ = tx.send(p);
+    });
     let Some(picked) = rx.await.map_err(|e| e.to_string())? else {
         return Ok(None);
     };
