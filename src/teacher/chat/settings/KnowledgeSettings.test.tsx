@@ -28,7 +28,9 @@ describe('KnowledgeSettings, native Open dialog', () => {
 
   it('adds a file with a supported extension', async () => {
     await pick({ name: 'notes.md', text: '# Ghi chú' });
-    await waitFor(() => expect(useChatStore.getState().documents).toHaveLength(1));
+    await waitFor(() => {
+      expect(useChatStore.getState().documents).toHaveLength(1);
+    });
     expect(useChatStore.getState().documents[0]?.name).toBe('notes.md');
   });
 
@@ -40,7 +42,9 @@ describe('KnowledgeSettings, native Open dialog', () => {
 
   it('adds a file whose name Android could not tell (Rust answers with the label, #402)', async () => {
     await pick({ name: tr('chatSettings.fileFilter'), text: 'Ghi chú' });
-    await waitFor(() => expect(useChatStore.getState().documents).toHaveLength(1));
+    await waitFor(() => {
+      expect(useChatStore.getState().documents).toHaveLength(1);
+    });
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });
