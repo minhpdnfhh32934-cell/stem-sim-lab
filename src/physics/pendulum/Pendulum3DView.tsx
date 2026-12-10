@@ -25,6 +25,7 @@ export default function Pendulum3DView() {
   const locale = useSettingsStore((s) => s.locale);
   const params = useSimStore((s) => s.params);
   const scrub = useSimStore((s) => s.scrubTime);
+  const frame = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   const q = pendulumInput(params);
@@ -51,6 +52,7 @@ export default function Pendulum3DView() {
         buildKey: JSON.stringify([q, showSmall, locale]),
         label: Lz(L(`Con lắc đơn trong 3D: ${header}`, `Simple pendulum in 3D: ${header}`)),
         time: scrub ?? simTime,
+        frame,
         running: playing,
         viewDir: [0.35, 0.15, 1],
       }}

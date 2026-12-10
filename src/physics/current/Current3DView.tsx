@@ -24,6 +24,7 @@ export default function Current3DView() {
   const locale = useSettingsStore((s) => s.locale);
   const params = useSimStore((s) => s.params);
   const scrub = useSimStore((s) => s.scrubTime);
+  const frame = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   const w = wireInput(params);
@@ -47,6 +48,7 @@ export default function Current3DView() {
           ),
         ),
         time: scrub ?? simTime,
+        frame,
         running: playing,
       }}
       top={<span className="chem-chip mono">{`v = ${v}`}</span>}

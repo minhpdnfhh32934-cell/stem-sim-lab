@@ -25,6 +25,7 @@ export default function Potential3DView() {
   const locale = useSettingsStore((s) => s.locale);
   const params = useSimStore((s) => s.params);
   const scrub = useSimStore((s) => s.scrubTime);
+  const frame = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   const model = useMemo(() => potential3d(params), [params]);
@@ -56,6 +57,7 @@ export default function Potential3DView() {
         buildKey: JSON.stringify([params, locale]),
         label,
         time: scrub ?? simTime,
+        frame,
         running: playing,
         viewDir: POTENTIAL_VIEW,
       }}

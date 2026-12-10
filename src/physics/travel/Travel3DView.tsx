@@ -33,6 +33,7 @@ export default function Travel3DView() {
   const locale = useSettingsStore((s) => s.locale);
   const params = useSimStore((s) => s.params);
   const scrub = useSimStore((s) => s.scrubTime);
+  const frame = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   const q = travelInput(params);
@@ -72,6 +73,7 @@ export default function Travel3DView() {
               ),
         ),
         time: scrub ?? simTime,
+        frame,
         running: playing,
         viewDir: [0.35, 0.55, 1],
       }}

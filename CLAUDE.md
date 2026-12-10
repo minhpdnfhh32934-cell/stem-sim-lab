@@ -503,7 +503,14 @@ Progress log: `docs/PROGRESS.md`.
   (predator–prey, logistic, diffusion / osmosis) run on in joined segments, each one computed from
   the end of the last (C5). `npm run test:slow` (10⁵ s, RK4 energy) runs before every release
   (`docs/RELEASE.md`). After Pause the runtime keeps `pausedAt`: a frame the worker ran past it is
-  not shown and the engine is sent back (`seek`, #230).
+  not shown and the engine is sent back (`seek`, #230). **A paused run sleeps (#402, battery):**
+  once a paused frame without a step, asked for after the last `sim.wake()`, is shown (panels
+  updated in full; an older one, answered late, may miss a Step or an input), `sim.tick` asks the
+  worker for nothing and `StageCanvas` / the 3D engine clock stop their frame loops until
+  `sim.wake()` (open, reset, a parameter, `input`, Step, Play/Pause, leaving a replay) or, for the
+  canvas, a change in what `render` reads (lesson stores, theme, language, text size, tier, size,
+  pointer). Something new drawn while paused needs its trigger and a test in
+  `StageCanvas.test.tsx`: a stale picture next to new numbers breaks the supreme rule.
 - **Unit groups (0.8.0):** `UnitDef.group` `'angular'` (rad/s) / `'cycle'` (Hz, rev/s = vòng/s,
   rev/min = vòng/phút): `convert()` throws across groups, `allowedUnits()` keeps a field's own group
   (an ω field never takes Hz). New units of the same dimension that must not mix get a group.
@@ -935,10 +942,12 @@ Progress log: `docs/PROGRESS.md`.
     `obliqueProjectile` (one `Throw3DView`), `uniformCircularMotion`, `keplerOrbit`,
     `simplePendulum`, `springPendulum`; moving arrows: `addMovingArrow` in `view3d/arrow.ts`):
     `view3d` is a `lazy()` component made once in the scene's file. `src/app/sim/SceneStage.tsx`
-    shows it instead of `StageCanvas`, keeps the engine running (`sim.tick` every frame) and puts
-    the 3D / 2D switch under the HUD; the canvas tool column is hidden in 3D. The view reads
-    `useSimStore` params and `sim.renderState` (moving parts through `setTime` / `tick`, never
-    rebuilt; nothing allocated per frame).
+    shows it instead of `StageCanvas`, advances the engine (`sim.tick`) every frame while it plays
+    or a frame is owed (paused, it sleeps until `sim.wake()`) and puts the 3D / 2D switch under the
+    HUD; the canvas tool column is hidden in 3D. The view reads `useSimStore` params and
+    `sim.renderState` (moving parts through `setTime` / `tick`, never rebuilt; nothing allocated
+    per frame) and passes `frame: useSimStore tick`: a paused run's new frame keeps its time, and
+    only `frame` makes the scene read it again (`SceneStage.test.tsx` checks every such view).
   - E2E `tests/e2e/em-phys3d.spec.ts`, `electric-phys3d.spec.ts`, `waves-phys3d.spec.ts`,
     `thermo-phys3d.spec.ts`, `nuclear-phys3d.spec.ts`, `orbital-phys3d.spec.ts`,
     `mechanics-phys3d.spec.ts` (`phys3d` in `HEAVY_3D`); every test sets `stemsim.perf` itself (a

@@ -356,6 +356,8 @@ export function MechanismViewer({ mechanism, t, showArrows, labels, ariaLabel }:
         d.dispose();
       });
       renderer.dispose();
+      // Hand the WebGL context back now (browsers cap live contexts; a phone has few to spare).
+      renderer.forceContextLoss();
       renderer.domElement.remove();
       labelHost.replaceChildren();
     };

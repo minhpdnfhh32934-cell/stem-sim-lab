@@ -63,12 +63,20 @@ const introSeen = (page: Page) =>
     () => (window as unknown as { __fxIntro?: { word: string; moving: string[] } }).__fxIntro,
   );
 
+/** The launch page's glow blobs (drawn in dark mode only): which animation each one runs. */
+const blobAnimations = (page: Page) =>
+  page
+    .locator('.launch__blob')
+    .evaluateAll((els) => els.map((el) => getComputedStyle(el).animationName));
+
 test('without ?fx=1 an automated browser gets none of them', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Chào mừng đến với SimLab' })).toBeVisible();
   await expect(intro(page)).toHaveCount(0);
   await expect(page.locator('html')).toHaveAttribute('data-fx', 'off');
   await expect(page.locator('.launch__drift')).toBeHidden();
+  // The glow blobs stand still too (the Low tier and phones: #402, battery).
+  expect(await blobAnimations(page)).toEqual(['none', 'none', 'none', 'none']);
 });
 
 test('the opening plays, then the launch page; the lab opens at once', async ({ page }) => {
@@ -82,6 +90,7 @@ test('the opening plays, then the launch page; the lab opens at once', async ({ 
   expect(seen?.moving).toEqual(expect.arrayContaining(['fx-pop', 'fx-orbit-in', 'fx-rise']));
   await expect(page.locator('html')).toHaveAttribute('data-fx', 'on');
   await expect(page.locator('.launch__drift')).toBeVisible();
+  expect(await blobAnimations(page)).toEqual(Array(4).fill('launch-blob-drift'));
 
   await countTransitions(page);
   await page.getByRole('button', { name: /Virtual Lab/ }).click();

@@ -34,7 +34,11 @@
   border-radius: 50%;
   opacity: 0.5;
   filter: blur(70px);
-  animation: launch-blob-drift 26s ease-in-out infinite alternate;
+  animation: none 26s ease-in-out infinite alternate;
+}
+/* They drift only with the effects on: still on the Low tier (phones, #402: battery). */
+:root[data-fx='on']:not([data-motion='reduce']) .launch__blob {
+  animation-name: launch-blob-drift;
 }
 .launch__blob--1 {
   top: -14vmax;
@@ -72,9 +76,6 @@
   to {
     transform: translate3d(-3vmax, 7vmax, 0) scale(0.94);
   }
-}
-:root[data-motion='reduce'] .launch__blob {
-  animation: none;
 }
 .launch__inner {
   position: relative;

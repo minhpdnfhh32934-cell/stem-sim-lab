@@ -27,6 +27,7 @@ export default function Standing3DView() {
   const locale = useSettingsStore((s) => s.locale);
   const params = useSimStore((s) => s.params);
   const scrub = useSimStore((s) => s.scrubTime);
+  const frame = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   const q = standingInput(params);
@@ -54,6 +55,7 @@ export default function Standing3DView() {
         buildKey: JSON.stringify([q, locale]),
         label: Lz(L(`Sóng dừng trên dây: ${header}`, `Standing wave on a string: ${header}`)),
         time: scrub ?? simTime,
+        frame,
         running: playing,
         viewDir: [0.3, 0.45, 1],
       }}
