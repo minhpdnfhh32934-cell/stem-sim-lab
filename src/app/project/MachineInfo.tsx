@@ -7,9 +7,13 @@ import { TIERS } from '@/perf/tiers';
 import { IconButton } from '@/ui/IconButton';
 import { detectGpuRenderer, gpuClass } from '@/ui/three/gpuInfo';
 
-/** The Chrome version in a user agent (desktop WebView2 and Android WebView both carry one). */
+/**
+ * The Chrome version in a user agent (desktop WebView2 and Android WebView both carry one). A
+ * reduced user agent gives only the major number ("142.0.0.0"): then only that is shown.
+ */
 function chromeVersion(userAgent: string): string | null {
-  return /Chrome\/([\d.]+)/.exec(userAgent)?.[1] ?? null;
+  const v = /Chrome\/([\d.]+)/.exec(userAgent)?.[1];
+  return v?.replace(/\.0\.0\.0$/, '') ?? null;
 }
 
 /** Animation frames per second, counted over each second while the caller is mounted. */

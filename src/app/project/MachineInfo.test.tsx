@@ -93,7 +93,7 @@ describe('Chrome / WebView row', () => {
     return v;
   };
 
-  it('reads Android WebView and desktop WebView2 user agents', () => {
+  it('reads Android WebView and desktop WebView2 user agents (a reduced one: major only)', () => {
     expect(
       versionFor(
         'Mozilla/5.0 (Linux; Android 14; Pixel 7 Build/UQ1A.240205.004; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.39 Mobile Safari/537.36',
@@ -103,6 +103,6 @@ describe('Chrome / WebView row', () => {
       versionFor(
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36 Edg/142.0.0.0',
       ),
-    ).toBe('142.0.0.0');
+    ).toBe('142');
   });
 });
