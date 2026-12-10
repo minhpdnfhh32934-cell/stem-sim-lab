@@ -72,8 +72,15 @@ dòng cũ để so sánh trước/sau)
 | SimLab 3D: sảnh                       | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
 | SimLab 3D: phòng Vật lý               | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
 
-SimLab 3D không có bộ đếm khung trên màn hình: cột FPS của các dòng game ghi số đọc từ `dumpsys
-gfxinfo` và nói rõ cách đọc ở cột "Ghi chú".
+Cột "FPS (thanh trạng thái)" chỉ có số ở các bài tự báo FPS (khung 2D của bài vật lí khi đang
+chạy, hình 3D của bộ 3D dùng chung khi đang chuyển động). Trang mở đầu, Ném xiên đang dừng và Phân
+tử 3D (chỉ vẽ khi có thay đổi) luôn hiện "—": ghi "—" và lấy số khung từ `dumpsys gfxinfo`. Nếu
+mức chất lượng là Thấp, các bài 3D hiện hình 2D kèm thông báo: ghi vào "Ghi chú" (hoặc đặt Cài
+đặt → Chất lượng hiển thị = Trung bình và ghi rõ).
+
+SimLab 3D: FPS đọc ở bảng F3 của game (FPS, thời gian khung, tần số màn hình, giới hạn khung, mức
+đồ họa, GPU), bấm F3 bằng bàn phím cắm USB hoặc Bluetooth; không có bàn phím thì đọc từ `dumpsys
+gfxinfo`. Cột "Ghi chú" nói rõ số đọc theo cách nào.
 
 ## Chọn mức chất lượng tự động (Giai đoạn 1)
 

@@ -127,18 +127,23 @@ of `docs/USER_TESTING.md`. Write down only what was seen; a step not done stays 
 
 **The phone.** Write down: model; Android version; RAM; the Android System WebView version (the
 WebView is the browser inside the app that draws all of SimLab; Settings → Apps → Android System
-WebView, or the "Chrome / WebView" row of "Thông tin máy"); the screen's refresh rate (Hz); font
+WebView gives the full version, the "Chrome / WebView" row of "Thông tin máy" only the major
+number when the WebView sends a reduced user agent); the screen's refresh rate (Hz); font
 size and display size (Settings → Display); battery saver on or off; release or debug APK, and
 the app version.
 
 **"Thông tin máy".** A new install starts in Basic mode, and Tệp → Thông tin máy is in Advanced
 only: first switch to **Nâng cao** (Settings → Giao diện, or the Cơ bản / Nâng cao switch in the
 header of the Inspector drawer), then open Tệp → Thông tin máy. It shows the quality tier, the FPS
-of the lesson behind it (2D and 3D lessons), the memory, the start-up benchmark (CPU and 2D
-drawing scores, WebGL2, threads), the GPU kind and its renderer string, the device pixel ratio
-with the cap of the current tier, the screen's frame rate (counted while the dialog is open), the
-Chrome / WebView version and the window size. Nothing in it leaves the phone. The status bar
-shows the same FPS in Advanced while a lesson plays.
+of the lesson behind it, the memory, the start-up benchmark (CPU and 2D drawing scores, WebGL2,
+threads), the GPU kind and its renderer string, the device pixel ratio with the cap of the current
+tier, the screen's frame rate (counted while the dialog is open), the Chrome / WebView version and
+the window size. Nothing in it leaves the phone. The status bar shows the same FPS in Advanced.
+Only two kinds of picture publish an FPS: a physics lesson's 2D stage while it plays, and a 3D
+view of the shared 3D kit while it moves (the 3D physics and biology lessons). Everywhere else the
+FPS is a dash, which is expected, not a failed measurement: the launch page, a paused lesson, the
+2D pages of the chemistry and biology lessons, and the molecule viewer (Phân tử 3D draws only
+when something changes).
 
 **Functional checks** (note pass / fail and what was seen):
 
@@ -156,7 +161,11 @@ shows the same FPS in Advanced while a lesson plays.
 
 **Performance scenarios**, 5 minutes each, release APK, Advanced mode: write the FPS (status
 bar), the renderer, whether a slow-motion or lower-quality notice appeared, and the `adb`
-readings below.
+readings below. Scenarios 1, 2 and 7 have no FPS in the status bar (a dash): their frame numbers
+come from `dumpsys gfxinfo` only. If the quality tier is Low (chosen by the start-up benchmark, or
+lowered by the app after an overload), the 3D scenarios (4, 5, 6, 8) show the 2D picture with a
+notice: write that in "Ghi chú"; to measure the 3D view anyway, set Settings → Chất lượng hiển thị
+to Trung bình and say so.
 
 1. The launch page in the dark theme, left alone.
 2. Ném xiên, paused.
@@ -171,8 +180,13 @@ readings below.
 **SimLab 3D.** The time from the tap until its menu shows; the frame rate in its three rooms
 (preparation room, hall, Physics room); Back inside the game; whether the intro video plays; the
 app sent to the background and brought back; opening the game while a physics lesson plays
-behind it. The game has no on-screen frame counter: read it from `dumpsys gfxinfo` (reset, play
-a timed minute, read the frames) and say in the table how it was read.
+behind it. Read the frame rate from the game's own overlay: **F3** shows the FPS, the frame
+times (mean and slowest), the display rate the browser offers, the frame cap, the graphics preset
+and the GPU (copy the GPU line next to the numbers). On a phone, press F3 on a keyboard plugged
+in by USB or paired by Bluetooth. `adb shell input keyevent KEYCODE_F3` is not tried yet and may
+not work: it sends the key without a scan code, and the game reads the key's position
+(`KeyboardEvent.code`). Without a keyboard, use `dumpsys gfxinfo` (reset, play a timed minute,
+read the frames) as a second source; say in the table how each number was read.
 
 **`adb` readings** (`adb` is in the Android SDK's `platform-tools`; USB debugging on):
 
