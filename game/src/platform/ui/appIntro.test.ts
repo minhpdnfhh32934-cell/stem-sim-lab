@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { flipOffset } from './AppIntro';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AppIntro, flipOffset } from './AppIntro';
 
 // translate(t) scale(s) about the element's top-left `box` maps p to box + t + s·(p − box).
 const apply = (
@@ -29,5 +29,24 @@ describe('the opening logo flies onto the menu’s', () => {
       x: 40,
       y: -15,
     });
+  });
+});
+
+describe('the rocket prologue (#402, user decision Q7)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('is left out on phones and tablets, which open at Low; asked for, it still plays', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    for (const device of ['phone', 'tablet']) {
+      vi.stubGlobal('location', { search: `?device=${device}` });
+      expect(AppIntro.rocketWanted()).toBe(false);
+    }
+    vi.stubGlobal('location', { search: '?device=phone&intro=rocket' });
+    expect(AppIntro.rocketWanted()).toBe(true);
+    // A computer keeps it (default settings: live background, not Low).
+    vi.stubGlobal('location', { search: '?device=computer' });
+    expect(AppIntro.rocketWanted()).toBe(true);
   });
 });

@@ -61,6 +61,9 @@ async function start(app: HTMLElement, opening: IntroPhases): Promise<void> {
       debug: { enabled: import.meta.env.DEV, logLevel: import.meta.env.DEV ? 'debug' : 'info' },
     },
     platformSystems: (g) => {
+      // Phones and tablets open at Low (#402, user decision Q7): no 3D city behind the menu. A
+      // preset the player picked wins, and this one is not saved.
+      if (device !== 'computer') g.preferGraphicsQuality('low', `a ${device}`);
       const input = new BrowserInput(viewport, g, device !== 'computer');
       const enterWorld = () => {
         input.lockPointer().catch(() => undefined); // may need a fresh click; the HUD says so
