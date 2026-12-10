@@ -1,5 +1,7 @@
-import { act, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FRAME_ACTIVITY } from '@/learn/useBreakReminder';
+import { toast, useToastStore } from '@/ui/toast';
 import { GameDialog } from './GameDialog';
 import type { SimlabGame } from './gameBridge';
 import { closeGame, openGame, useGameStore } from './gameStore';
@@ -40,6 +42,29 @@ describe('SimLab 3D window (docs/GAME.md)', () => {
     expect(useGameStore.getState().open).toBe(false);
     expect(document.querySelector('iframe')).toBeNull();
     expect(w.simlabGame).toBeUndefined();
+  });
+
+  it('playing counts for the break reminder, and toasts show over the game (A4.1)', () => {
+    render(<GameDialog />);
+    act(() => {
+      openGame('vi');
+    });
+    const frame = screen.getByTitle<HTMLIFrameElement>('Trò chơi SimLab 3D');
+    fireEvent.load(frame);
+    const seen = vi.fn();
+    window.addEventListener(FRAME_ACTIVITY, seen);
+    frame.contentWindow?.dispatchEvent(new Event('pointerdown'));
+    window.removeEventListener(FRAME_ACTIVITY, seen);
+    expect(seen).toHaveBeenCalledOnce();
+    // The modal is in the top layer: a toast must be inside it to be seen.
+    act(() => {
+      toast('Nghỉ mắt vài phút nhé');
+    });
+    const dialog = screen.getByRole('dialog', { name: 'SimLab 3D', hidden: true });
+    expect(within(dialog).getByText('Nghỉ mắt vài phút nhé')).toBeInTheDocument();
+    act(() => {
+      useToastStore.setState({ toasts: [] });
+    });
   });
 
   it('the game starts in the app language once; a choice made in the game stays', () => {

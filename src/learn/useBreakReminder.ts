@@ -5,6 +5,20 @@ import { toast } from '@/ui/toast';
 import { BreakTimer } from './breakReminder';
 
 const CHECK_MS = 30_000;
+const EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const;
+
+/** Input inside a frame of the same origin (SimLab 3D, GameDialog), passed on to this window. */
+export const FRAME_ACTIVITY = 'simlab:activity';
+
+/**
+ * A frame's input never reaches this window, so without this the reminder takes a learner playing
+ * SimLab 3D for idle. Listens in the capture phase (a game that stops an event still counts it);
+ * no undo: the listeners go with the frame's document.
+ */
+export function forwardFrameActivity(frame: Window): void {
+  const pass = () => window.dispatchEvent(new Event(FRAME_ACTIVITY));
+  for (const e of EVENTS) frame.addEventListener(e, pass, { capture: true, passive: true });
+}
 
 /** Shows "Bạn đã học khoảng 45 phút liên tục…" once per 45 minutes of continuous use. */
 export function useBreakReminder(): void {
@@ -33,7 +47,7 @@ export function useBreakReminder(): void {
         document.visibilityState === 'visible' && useWorkspaceStore.getState().playing;
       if (watching ? timer.activity(now) : timer.check(now)) remind();
     };
-    const events = ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const;
+    const events = [...EVENTS, FRAME_ACTIVITY];
     for (const e of events) window.addEventListener(e, onActivity, { passive: true });
     const id = window.setInterval(tick, CHECK_MS);
     return () => {
