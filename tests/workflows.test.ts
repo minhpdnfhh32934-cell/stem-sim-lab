@@ -657,6 +657,17 @@ describe('Android emulator smoke test (plan #402)', () => {
     expect(clears).toEqual(['-b main -b system', '-b all']);
   });
 
+  it('refuses a --topics count that is not a whole number', () => {
+    for (const bad of ['--topics=two', '--topics=1x', '--topics=', '--topics=-1']) {
+      const run = spawnSync(process.execPath, ['scripts/android/smoke.mjs', '--no-install', bad], {
+        cwd: root,
+        encoding: 'utf8',
+      });
+      expect(run.status).toBe(1);
+      expect(run.stderr).toContain('--topics=<n> needs a whole number');
+    }
+  });
+
   it("runs the game's own checks when game/ changes", () => {
     const game = job(read('ci.yml'), 'game');
     expect(game).toContain('git diff --quiet "$BASE" HEAD -- game/');

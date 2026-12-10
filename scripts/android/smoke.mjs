@@ -28,8 +28,13 @@ const DEFAULT_APK = join(
 const args = process.argv.slice(2);
 const install = !args.includes('--no-install');
 const apk = resolve(args.find((a) => !a.startsWith('--')) ?? DEFAULT_APK);
-const topicsArg = args.find((a) => a.startsWith('--topics='));
-const topicLimit = topicsArg ? Number(topicsArg.slice('--topics='.length)) : Infinity;
+const topicsArg = args.find((a) => a.startsWith('--topics='))?.slice('--topics='.length);
+// A mistyped count would open no lesson at all and still pass.
+if (topicsArg !== undefined && !/^\d+$/.test(topicsArg)) {
+  console.error(`--topics=<n> needs a whole number (0 or more), not "${topicsArg}".`);
+  process.exit(1);
+}
+const topicLimit = topicsArg === undefined ? Infinity : Number(topicsArg);
 const SUBJECTS = ['Vật lý', 'Hóa học', 'Sinh học'];
 
 /** What went wrong; the script exits with 1 when it is not empty. */
