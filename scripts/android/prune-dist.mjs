@@ -12,10 +12,12 @@ export const ANDROID_PRUNE = [
   'game/video',
   // ONNX Runtime, which only Gemma and the MMS voice use: neither runs on a phone (#402).
   'ort',
-  // Vite's own copy of the same runtime. Step 38 of #402 (PR 5b) takes it out of every build:
-  // this line goes with it, or the Android build fails here.
-  'assets/ort-wasm-simd-threaded.asyncify-*.wasm',
 ];
+
+// Removed when present, never a failure when absent: Vite's own copy of the same runtime, which
+// step 38 of #402 (PR 5b) stops emitting in every build. The APK check in android.yml still fails
+// on any `/assets/ort-wasm` file that reaches the APK, renamed or not.
+export const ANDROID_PRUNE_IF_PRESENT = ['assets/ort-wasm-simd-threaded.asyncify-*.wasm'];
 
 /** What `pattern` names under `dist`, as full paths (none when nothing matches). */
 export function matches(dist, pattern) {
@@ -30,14 +32,15 @@ export function matches(dist, pattern) {
     .map((file) => join(dir, file));
 }
 
-/** Removes every match; throws, removing nothing, when a pattern matches nothing. */
-export function prune(dist, patterns = ANDROID_PRUNE) {
+/** Removes every match; throws, removing nothing, when a pattern of `patterns` matches nothing. */
+export function prune(dist, patterns = ANDROID_PRUNE, ifPresent = ANDROID_PRUNE_IF_PRESENT) {
   const found = patterns.map((pattern) => ({ pattern, paths: matches(dist, pattern) }));
   const missing = found.filter((f) => f.paths.length === 0).map((f) => f.pattern);
   if (missing.length > 0) {
     throw new Error(`[prune-dist] nothing in ${dist} matches: ${missing.join(', ')}`);
   }
-  const removed = found.flatMap((f) => f.paths);
+  const optional = ifPresent.flatMap((pattern) => matches(dist, pattern));
+  const removed = [...found.flatMap((f) => f.paths), ...optional];
   for (const path of removed) rmSync(path, { recursive: true });
   return removed;
 }

@@ -42,8 +42,17 @@ describe('the Android APK leaves out what the phone does not use (#402)', () => 
     expect(matches(dist, 'assets/x-*.wasm')).toEqual([]);
   });
 
-  it('names only paths whose sources exist (hashed names exist only after a build)', () => {
-    for (const pattern of ANDROID_PRUNE.filter((p) => !p.includes('*'))) {
+  it("removes Vite's ORT copy when present and builds without it (PR 5b drops it)", () => {
+    const built = ['game/video/trailer.mp4', 'ort/ort-wasm-simd-threaded.asyncify.wasm'];
+    const withCopy = fakeDist([...built, 'assets/ort-wasm-simd-threaded.asyncify-CxOG5pUO.wasm']);
+    expect(prune(withCopy)).toHaveLength(3);
+    expect(readdirSync(join(withCopy, 'assets'))).toEqual([]);
+    expect(prune(fakeDist(built))).toHaveLength(2);
+  });
+
+  // A hashed name exists only after a build, which another PR can change unseen: only if present.
+  it('requires only paths whose sources exist', () => {
+    for (const pattern of ANDROID_PRUNE) {
       expect(existsSync(join('public', pattern)), pattern).toBe(true);
     }
   });
