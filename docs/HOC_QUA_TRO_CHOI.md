@@ -11,33 +11,45 @@ phải** lý thuyết trò chơi của toán học (cân bằng Nash, chiến l�
 - `docs/KY_THUAT_SIMLAB3D_MOBILE.md`: phần kỹ thuật của SimLab 3D và bản Android. Tài liệu này
   không nhắc lại phần đó.
 
-**Cách đọc số liệu:** hệ số trong các nghiên cứu được chép **nguyên văn** như bài báo in (dấu chấm
-thập phân kiểu tiếng Anh, ví dụ d = 0.29). Cột "Đã đọc" cho biết nhóm đã đọc toàn văn hay chỉ phần
-tóm tắt; mọi nguồn đã được kiểm là có thật qua DOI, trang nhà xuất bản hoặc hồ sơ thư viện (mục 9). Số liệu về
-SimLab chỉ lấy từ kho mã; số liệu khảo sát lấy từ báo cáo của đội (mục 6).
+**Cách đọc:**
+
+- Số liệu về SimLab chỉ lấy từ kho mã. Số liệu khảo sát lấy từ báo cáo dự thi của đội (mục 6).
+- Mọi nguồn ở mục 9 đã được kiểm là có thật (DOI, trang nhà xuất bản hoặc hồ sơ thư viện). Ghi chú
+  trong ngoặc cuối mỗi nguồn cho biết đội đã đọc tới đâu: toàn văn, tóm tắt, vài trang, hay chỉ
+  thông tin xuất bản. Tài liệu chỉ dùng những gì đã đọc được.
+- Hệ số trong các nghiên cứu được chép **nguyên văn** như bài báo (dấu chấm thập phân kiểu tiếng
+  Anh, ví dụ d = 0.29).
+
+**Đọc số trong nghiên cứu:** d, g, ḡ là **độ lớn hiệu quả**: nhóm học bằng trò chơi hơn nhóm kia
+bao nhiêu, tính bằng số "độ lệch chuẩn" (d = 0.29 nghĩa là hơn khoảng 0,3 độ lệch chuẩn; số âm là
+kém hơn). k là số nghiên cứu hoặc số phép so sánh được gộp; N là số người tham gia. 95% CI là khoảng
+tin cậy: nếu khoảng này chứa 0 thì chưa chắc có hiệu quả. p < .05 nghĩa là có ý nghĩa thống kê; p >
+.05 là không.
 
 ## 1. Ba khái niệm hay bị nhầm
 
-| Khái niệm                                  | Nghĩa (theo nguồn)                                                                                                                                                                                                                                         | Ví dụ dễ hiểu                                                      |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| **Học qua trò chơi** (game-based learning) | Chơi một trò chơi có **kết quả học tập xác định** ("a type of game play with defined learning outcomes", Plass, Homer & Kinzer, 2015, tr. 259)                                                                                                             | Thiết kế lại bài tập thành trò chơi có luật, có thử thách          |
-| **Trò chơi nghiêm túc** (serious game)     | Trò chơi có "mục đích giáo dục rõ ràng, được suy nghĩ kỹ" và không làm ra chủ yếu để giải trí; nhưng điều đó "không có nghĩa là trò chơi nghiêm túc không, hoặc không nên, vui" (Abt, 1970, trích theo Djaouti và cộng sự, 2011)                           | Trò chơi mô phỏng phòng thí nghiệm, trò chơi huấn luyện            |
-| **Trò chơi hóa** (gamification)            | "Dùng các yếu tố thiết kế trò chơi trong bối cảnh không phải trò chơi" ("the use of game design elements in non-game contexts", Deterding và cộng sự, 2011). Plass và cộng sự (2015) thêm: thường là gắn hệ thống phần thưởng vào một việc sẵn có, dễ chán | Cho điểm, sao, huy hiệu, bảng xếp hạng khi làm xong bài tập có sẵn |
+| Khái niệm                                  | Nghĩa (theo nguồn)                                                                                                                                                                                                                                                 | Ví dụ dễ hiểu                                                      |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| **Học qua trò chơi** (game-based learning) | Theo Plass, Homer & Kinzer (2015, tr. 259), các định nghĩa thường nhấn mạnh đây là "a type of game play with defined learning outcomes": chơi một trò chơi có **kết quả học tập xác định**                                                                         | Thiết kế lại bài tập thành trò chơi có luật, có thử thách          |
+| **Trò chơi nghiêm túc** (serious game)     | Trò chơi có "mục đích giáo dục rõ ràng, được suy nghĩ kỹ" và không làm ra chủ yếu để giải trí; nhưng điều đó "không có nghĩa là trò chơi nghiêm túc không, hoặc không nên, vui" (Abt, 1970, trích theo Djaouti và cộng sự, 2011)                                   | Trò chơi mô phỏng phòng thí nghiệm, trò chơi huấn luyện            |
+| **Trò chơi hóa** (gamification)            | "The use of game design elements in non-game contexts": dùng yếu tố thiết kế trò chơi trong bối cảnh không phải trò chơi (Deterding và cộng sự, 2011). Plass và cộng sự (2015) thêm: thường là gắn hệ thống phần thưởng vào một việc sẵn có mà người học thấy chán | Cho điểm, sao, huy hiệu, bảng xếp hạng khi làm xong bài tập có sẵn |
 
-Plass và cộng sự (2015, tr. 259) phân biệt bằng ví dụ bài tập toán: trò chơi hóa là "cho điểm và
-sao" khi làm xong bài cũ; học qua trò chơi là **thiết kế lại chính hoạt động** với xung đột và luật
-chơi. Hai cách có thể cùng có điểm và sao; khác nhau ở chỗ cái vui nằm trong hoạt động hay dán bên
+Plass và cộng sự (2015, tr. 259) phân biệt bằng ví dụ bài tập toán: trò chơi hóa là cho điểm và sao
+khi làm xong bài cũ; học qua trò chơi là **thiết kế lại chính hoạt động** với xung đột và luật chơi.
+Cả hai đều có thể có điểm và sao; khác nhau ở chỗ cái hấp dẫn nằm trong hoạt động hay được dán bên
 ngoài.
 
 **SimLab nằm ở đâu:**
 
 - **SimLab 3D** là trò chơi nghiêm túc, theo kiểu học qua trò chơi: hành động chơi **chính là** làm
   thí nghiệm (chuẩn bị, đo, so với lý thuyết, làm bài kiểm tra của thầy Quang).
-- **"Thử thách nhỏ"** trong Virtual Lab và **Dự đoán – Quan sát – Giải thích** (Predict–Observe–
-  Explain, POE) là hoạt động học có mục tiêu, thử lại và phản hồi, nhưng không có điểm. POE là một
-  phương pháp dạy học (mục 2.6), không phải trò chơi.
-- Yếu tố trò chơi hóa duy nhất trong app là **huy hiệu** (6 loại, chỉ lưu trên máy) và hiệu ứng
-  chúc mừng ngắn (mục 5). SimLab không có điểm, chuỗi ngày hay bảng xếp hạng.
+- **"Thử thách"** trong Virtual Lab và **Dự đoán – Quan sát – Giải thích** (Predict–Observe–Explain,
+  POE) là hoạt động học có mục tiêu, thử lại và phản hồi, không có điểm. POE là một phương pháp dạy
+  học (mục 2.6), không phải trò chơi.
+- **Yếu tố trò chơi hóa:** trong Virtual Lab có huy hiệu (6 loại), dấu tiến độ trên thư viện và hiệu
+  ứng chúc mừng ngắn; trong SimLab 3D có điểm bài kiểm tra trên thang 10 và bảng tiến độ của chính
+  người chơi. SimLab **không có** điểm thưởng, chuỗi ngày (streak) hay bảng xếp hạng. Chi tiết và
+  những chỗ còn chưa ổn: mục 5.
 
 ## 2. Cơ sở lý thuyết
 
@@ -47,54 +59,59 @@ Mỗi lý thuyết: nói gì, nghĩa gì cho SimLab, và giới hạn của nó.
 
 - **Nói gì:** con người có ba nhu cầu tâm lý: **năng lực** (competence), **tự chủ** (autonomy) và
   **gắn kết** (relatedness). Được đáp ứng thì động lực tự thân tăng (Ryan & Deci, 2000). Thử thách
-  vừa sức, phản hồi giúp thấy mình tiến bộ và không bị đánh giá hạ thấp làm tăng động lực tự thân
-  (tr. 70); nhưng năng lực chỉ giúp khi đi cùng cảm giác tự chủ. Ngược lại, phần thưởng vật chất
-  được hứa trước, đe dọa, hạn chót, đánh giá gây áp lực và mục tiêu áp đặt làm giảm động lực tự thân
-  (tr. 70).
-- **Với trò chơi:** Ryan, Rigby & Przybylski (2006), bốn nghiên cứu: cảm giác tự chủ và năng lực
-  trong game gắn với mức thích chơi; điều khiển dễ hiểu làm tăng cảm giác năng lực.
-- **Nghĩa cho SimLab:** cho chọn thí nghiệm và thứ tự; thử thách vừa sức; phản hồi nói rõ đúng sai
-  và vì sao; không đếm ngược, không ép.
+  vừa sức, phản hồi giúp thấy mình làm được (effectance-promoting feedback) và không bị đánh giá hạ
+  thấp làm tăng động lực tự thân; nhưng cảm giác năng lực chỉ giúp khi đi cùng cảm giác tự chủ.
+  Ngược lại, phần thưởng vật chất được hứa trước, đe dọa, hạn chót, chỉ thị, đánh giá gây áp lực và
+  mục tiêu áp đặt làm giảm động lực tự thân (tr. 70).
+- **Với trò chơi:** trong bốn nghiên cứu của Ryan, Rigby & Przybylski (2006), cảm giác tự chủ và năng
+  lực trong game gắn với mức thích chơi; người chơi thấy điều khiển dễ hiểu thì cũng báo cảm giác
+  năng lực và tự chủ cao hơn (đây là tương quan, không phải thí nghiệm).
+- **Nghĩa cho SimLab:** cho tự chọn thí nghiệm và thứ tự; thử thách vừa sức; phản hồi nói rõ đúng
+  sai và vì sao; không đếm ngược, không ép.
 - **Giới hạn:** bài năm 2000 là bài tổng quan của chính người lập thuyết, không có số liệu mới. Các
-  nghiên cứu năm 2006 nhỏ (89, 50, 58 sinh viên; nghiên cứu 4 khảo sát trực tuyến 730 người chơi),
-  đo **mức thích chơi**, không đo việc học.
+  nghiên cứu năm 2006 nhỏ (89, 50, 58 sinh viên; nghiên cứu thứ tư khảo sát trực tuyến 730 người
+  chơi), đo **mức thích chơi**, không đo việc học.
 
 ### 2.2. Phần thưởng bên ngoài có thể làm giảm hứng thú tự thân
 
-- **Nói gì:** phân tích gộp 128 thí nghiệm (Deci, Koestner & Ryan, 1999). Nguyên văn tóm tắt:
-  phần thưởng cho việc tham gia, cho việc làm xong và cho kết quả tốt "significantly undermined
-  free-choice intrinsic motivation (d = -0.40, -0.36, and -0.28, respectively)". Còn **lời khen
-  cụ thể** (positive feedback) "enhanced both free-choice behavior (d = 0.33) and self-reported
-  interest (d = 0.31)". Với sinh viên đại học, lời khen có d = 0.43; với trẻ em thì không có ý
-  nghĩa thống kê (d = 0.11).
-- **Nghĩa cho SimLab:** không phát điểm hay quà chỉ vì mở hoặc làm xong một thí nghiệm; phản hồi
-  nên là thông tin (đúng chỗ nào, cần học gì), không phải "tiền công".
-- **Giới hạn:** tác giả là người lập thuyết; cùng số tạp chí có hai bài phản biện (Eisenberger,
-  Pierce & Cameron, 1999; Lepper, Henderlong & Gingras, 1999). Đây là thí nghiệm ngắn trong phòng
-  thí nghiệm với việc vốn đã thú vị, không phải dùng game lâu dài trong lớp. Phần thưởng bất ngờ
-  không có tác động.
+- **Nói gì:** phân tích gộp 128 thí nghiệm (Deci, Koestner & Ryan, 1999). Nguyên văn phần tóm tắt:
+  phần thưởng **vật chất** (tangible) cho việc tham gia, cho việc làm xong và cho kết quả tốt
+  "significantly undermined free-choice intrinsic motivation (d = -0.40, -0.36, and -0.28,
+  respectively)". Bài xếp cả phần thưởng tượng trưng như giấy khen "người chơi giỏi" vào nhóm phần
+  thưởng vật chất. Còn **lời khen** (phản hồi tích cực bằng lời, positive feedback) "enhanced both
+  free-choice behavior (d = 0.33) and self-reported interest (d = 0.31)". Đo bằng hành vi tự chọn,
+  lời khen có d = 0.43 với sinh viên đại học, còn với trẻ em thì không có ý nghĩa thống kê (d =
+  0.11). Lời khen mang tính kiểm soát cũng có thể làm giảm động lực.
+- **Nghĩa cho SimLab:** hạn chế phần thưởng hứa trước cho việc mở hay làm xong một bài; phản hồi nên
+  là thông tin (đúng chỗ nào, cần học gì), không phải "tiền công".
+- **Giới hạn:** tác giả là người lập thuyết. Cùng số tạp chí có hai bài bình luận: bài của
+  Eisenberger, Pierce & Cameron (1999), nhan đề nói tác động của phần thưởng có thể "âm, trung tính
+  và dương"; bài của Lepper, Henderlong & Gingras (1999) cho rằng bài của Deci và cộng sự phản ánh
+  tài liệu đúng hơn một phân tích gộp trước đó, nhưng cảnh báo việc dùng phân tích gộp một cách máy
+  móc. Đây là thí nghiệm ngắn với việc vốn đã thú vị, không phải dùng game lâu dài trong lớp. Phần
+  thưởng bất ngờ không có tác động.
 
 ### 2.3. Điều gì làm việc học tự thân hấp dẫn (Malone, 1981)
 
 - **Nói gì:** từ các nghiên cứu về điều làm trò chơi máy tính vui, Malone đề xuất ba nhóm: **thử
-  thách** (mục tiêu có kết quả không chắc chắn), **tưởng tượng** (tốt nhất là tưởng tượng gắn chặt
-  với chính kỹ năng cần học) và **tò mò** (làm người học thấy hiểu biết của mình còn thiếu, mâu
-  thuẫn).
+  thách** (mục tiêu có kết quả không chắc chắn), **tưởng tượng** (Malone phân biệt tưởng tượng "bên
+  ngoài", ít liên quan tới kỹ năng, với tưởng tượng "bên trong", gắn chặt với kỹ năng cần học) và
+  **tò mò** (làm người học tin rằng hiểu biết của mình còn thiếu, mâu thuẫn hoặc rườm rà).
 - **Nghĩa cho SimLab:** kỹ năng khoa học phải là hành động chơi; kết quả thí nghiệm nên làm người
   học bất ngờ so với dự đoán (khớp với POE).
-- **Giới hạn:** nhóm chỉ đọc phần tóm tắt; yếu tố thứ tư "kiểm soát" là của bài sau (Malone &
-  Lepper, 1987), không phải bài 1981. Nghiên cứu làm với trẻ em đầu thập niên 1980.
+- **Giới hạn:** đội chỉ đọc phần tóm tắt, nên không nêu chi tiết mẫu nghiên cứu. Bài 1981 nêu đúng
+  ba nhóm; danh sách bốn yếu tố (thêm "kiểm soát") hay gặp trên mạng không phải của bài này.
 
 ### 2.4. Dòng chảy (flow)
 
 - **Nói gì:** Csikszentmihalyi (1990) mô tả trạng thái say mê hoàn toàn vào việc đang làm. Sweetser
   & Wyeth (2005) đưa ý này vào trò chơi thành mô hình GameFlow tám yếu tố: tập trung, thử thách, kỹ
   năng, kiểm soát, mục tiêu rõ, phản hồi, nhập tâm, tương tác xã hội.
-- **Nghĩa cho SimLab:** mỗi thí nghiệm có mục tiêu rõ, phản hồi ngay, độ khó theo trình độ; tám
-  yếu tố dùng làm danh sách tự rà khi thiết kế.
-- **Giới hạn:** nhóm chưa đọc sách gốc của Csikszentmihalyi, nên không trích điều kiện cụ thể từ
-  sách. GameFlow chỉ được kiểm bằng chuyên gia đánh giá hai trò chơi chiến thuật, không có dữ liệu
-  người chơi và không đo việc học.
+- **Nghĩa cho SimLab:** mỗi thí nghiệm có mục tiêu rõ, phản hồi ngay, độ khó theo trình độ; tám yếu
+  tố dùng làm danh sách tự rà khi thiết kế.
+- **Giới hạn:** đội chưa đọc sách gốc của Csikszentmihalyi, nên không trích điều kiện cụ thể từ
+  sách. Trong bài năm 2005, GameFlow mới được kiểm bằng cách chuyên gia đánh giá hai trò chơi chiến
+  thuật thời gian thực, không có dữ liệu người chơi và không đo việc học.
 
 ### 2.5. Học qua trải nghiệm (Kolb, 1984)
 
@@ -111,225 +128,291 @@ Mỗi lý thuyết: nói gì, nghĩa gì cho SimLab, và giới hạn của nó.
 ### 2.6. Kiến tạo và Dự đoán – Quan sát – Giải thích (POE)
 
 - **Nói gì:** White & Gunstone (1992, chương 3, tr. 44) mô tả POE như một cách thăm dò hiểu biết:
-  người học **dự đoán** kết quả và nêu lý do, **mô tả** điều thấy, rồi **giải quyết mâu thuẫn**
-  giữa dự đoán và quan sát. POE hay được dùng trong lớp học theo hướng kiến tạo xã hội, kể cả với
-  video và máy tính (Kearney, 2004).
+  người học **dự đoán** kết quả và nêu lý do, **mô tả** điều thấy, rồi **giải quyết mâu thuẫn** giữa
+  dự đoán và quan sát. Kearney (2004) dùng POE trên máy tính, với video thí nghiệm thật, cho hai lớp
+  cuối cấp theo góc nhìn kiến tạo xã hội: học sinh thảo luận theo cặp ở các bước dự đoán, lập luận
+  và quan sát; ông cũng ghi rằng nghiên cứu về POE trên máy tính còn ít.
 - **Nghĩa cho SimLab:** khóa dự đoán trước khi chạy; kết quả do máy tính đúng; người học tự viết lời
   giải thích.
-- **Giới hạn:** White & Gunstone là người mô tả và đặt tên POE, không phải người nghĩ ra: theo
-  Kearney (2004), cách làm này bắt đầu ở Đại học Pittsburgh với tên DOE (Champagne, Klopfer &
-  Anderson, 1980). Sách là sách về cách thăm dò, không có số đo hiệu quả.
+- **Giới hạn:** White & Gunstone là người phổ biến POE (Kearney: "promoted by"), không phải người
+  nghĩ ra: theo Kearney (2004), cách làm này bắt đầu ở Đại học Pittsburgh với tên DOE (Champagne,
+  Klopfer & Anderson, 1980). Sách là sách về cách thăm dò hiểu biết, không có số đo hiệu quả.
 
-### 2.7. Nguyên tắc học trong trò chơi tốt (Gee, 2003)
+### 2.7. Nguyên tắc học trong trò chơi tốt (Gee, 2003a)
 
-Sách của Gee liệt kê 36 nguyên tắc học (phụ lục). Bốn nguyên tắc gần SimLab nhất (tên chép nguyên
-văn):
+Sách của Gee liệt kê 36 nguyên tắc học (phụ lục). Bốn nguyên tắc gần SimLab nhất (tên tiếng Anh
+chép nguyên văn):
 
-| Nguyên tắc                                                    | Nói gì                                                                                                 |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| 6. "Psychosocial Moratorium" Principle                        | Người học dám thử vì hậu quả ngoài đời được giảm nhẹ (khái niệm gốc của Erikson)                       |
-| 14. "Regime of Competence" Principle                          | Luôn ở sát mép năng lực: thấy khó nhưng "không phải không làm được" (Gee dựa vào diSessa)              |
-| 15. Probing Principle                                         | Học là vòng: thử tác động lên thế giới → suy ngẫm → đặt giả thuyết → thử lại → chấp nhận hoặc nghĩ lại |
-| 27. Explicit Information On-Demand and Just-in-Time Principle | Thông tin được đưa khi người học cần, đúng lúc cần                                                     |
+| Nguyên tắc                                                                                          | Nói gì                                                                                                                    |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 6. Tạm gác hậu quả ("Psychosocial Moratorium" Principle)                                            | Người học dám thử vì hậu quả ngoài đời được giảm nhẹ (khái niệm gốc của Erikson)                                          |
+| 14. Vùng vừa sức ("Regime of Competence" Principle)                                                 | Có nhiều cơ hội làm ở sát mép năng lực: thấy khó nhưng "không phải không làm được" (Gee dẫn diSessa, và nối với Vygotsky) |
+| 15. Thăm dò (Probing Principle)                                                                     | Học là vòng: thử tác động lên thế giới → suy ngẫm → đặt giả thuyết → thử lại → chấp nhận hoặc nghĩ lại                    |
+| 27. Thông tin rõ ràng khi cần, đúng lúc (Explicit Information On-Demand and Just-in-Time Principle) | Thông tin được đưa khi người học cần, đúng lúc cần                                                                        |
 
+- **Nghĩa cho SimLab:** sai trong game không bị phạt; thử thách ở sát mép năng lực; vòng thử → xem →
+  sửa; thầy Quang giảng ngay tại bàn thí nghiệm.
 - **Giới hạn:** đây là lập luận của tác giả từ trải nghiệm chơi và khoa học nhận thức, không phải
-  thực nghiệm có đối chứng. Bài báo cùng tên (Gee, 2003, Computers in Entertainment) là bài tóm tắt
-  ngắn, không dùng các tên nguyên tắc trên; tên nguyên tắc phải dẫn từ sách.
+  thực nghiệm có đối chứng. Bài báo cùng tên (Gee, 2003b) là bài ngắn khoảng 4 trang: có nói ý
+  "on demand", "just in time" và "sát mép năng lực" nhưng không dùng tên hay số thứ tự nguyên tắc;
+  tên nguyên tắc phải dẫn từ sách.
 
 ### 2.8. Tải nhận thức và mức hướng dẫn
 
-- **Nói gì:** bộ nhớ làm việc có hạn; người mới giải bài bằng cách mò (phân tích mục tiêu – phương
-  tiện) tốn nhiều sức nên khó hình thành "lược đồ" kiến thức (Sweller, 1988). Kirschner, Sweller &
-  Clark (2006) lập luận rằng với người mới và người học trung bình, dạy có hướng dẫn mạnh hiệu quả
-  hơn để tự khám phá gần như không hướng dẫn; khi người học đã giỏi thì bớt hướng dẫn được.
-- **Nghĩa cho SimLab:** một phòng thí nghiệm 3D tự do là **chưa đủ** cho người mới. Cần nhiệm vụ có
-  bước, gợi ý từng bước, ví dụ giải mẫu, chế độ Cơ bản ít thông số.
-- **Giới hạn:** bài 2006 là bài tổng quan có tranh cãi: Hmelo-Silver, Duncan & Chinn (2007) phản
-  bác rằng học theo vấn đề và học khám phá có giàn giáo (scaffolding) không phải là "không hướng dẫn".
-  Hai bên thật ra cùng đồng ý một điều SimLab dùng: **khám phá phải có giàn giáo**.
+- **Nói gì:** khả năng xử lý của trí nhớ làm việc có hạn. Người mới thường giải bài theo cách thông
+  thường là phân tích mục tiêu – phương tiện (so chỗ đang đứng với đích rồi tìm bước thu hẹp khoảng
+  cách). Cách này tốn nhiều sức xử lý, nên còn ít sức để hình thành "lược đồ" kiến thức (Sweller,
+  1988). Kirschner, Sweller & Clark (2006) lập luận rằng với người mới và người học trung bình, dạy
+  có hướng dẫn mạnh hiệu quả hơn để tự khám phá gần như không hướng dẫn; khi người học đã giỏi thì
+  bớt hướng dẫn được.
+- **Nghĩa cho SimLab:** một phòng thí nghiệm 3D tự do là **chưa đủ** cho người mới. Cần các bước
+  làm, ví dụ giải mẫu, lời giảng tại chỗ, gợi ý từng bước, chế độ Cơ bản ít thông số.
+- **Giới hạn:** bài 2006 có tranh cãi. Hmelo-Silver, Duncan & Chinn (2007) phản bác rằng học theo
+  vấn đề (problem-based learning) và học theo tìm tòi (inquiry learning) đều có giàn giáo
+  (scaffolding) dày đặc, nên không thể gộp chung với học khám phá không hướng dẫn. Hai bên đều đồng ý
+  rằng người mới cần được hướng dẫn; họ khác nhau ở chỗ giàn giáo trong các cách học đó đã đủ hay
+  chưa. SimLab chọn cách an toàn: hướng dẫn rõ trước (ví dụ giải mẫu, giảng tại bàn), khám phá sau.
 
 ## 3. Bằng chứng nghiên cứu: trò chơi có giúp học tốt hơn không?
 
 ### 3.1. Các phân tích gộp chính
 
-| Nghiên cứu                                                    | So sánh                                                                         | Kết quả (nguyên văn)                                                                                                                                                                    | Điều cần nói kèm                                                                                                                                                                                                                                                               |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Wouters và cộng sự (2013), 39 nghiên cứu                      | Trò chơi nghiêm túc với dạy thông thường                                        | "more effective in terms of learning (d = 0.29, p < .01) and retention (d = 0.36, p < .01), but they were not more motivating (d = 0.26, p > .05)"; học: k = 77 phép so sánh, N = 5,547 | **Không** tạo thêm động lực có ý nghĩa thống kê. Nghiên cứu có phân nhóm ngẫu nhiên và chỉ chơi một buổi: không hơn dạy thường. Hiệu quả cao hơn khi kết hợp với cách dạy khác, chơi nhiều buổi, chơi theo nhóm, hình ảnh giản lược. Người lớn trên 25 tuổi: không thấy ưu thế |
-| Clark, Tanner-Smith & Killingsworth (2016), 69 mẫu nghiên cứu | Trò chơi số với không dùng trò chơi; trò chơi thiết kế thêm với bản gốc         | Có/không trò chơi: ḡ = 0.33, 95% CI [0.19, 0.48], k = 57, n = 209. Thiết kế thêm: ḡ = 0.34, 95% CI [0.17, 0.51], k = 20, n = 40                                                         | Chơi một buổi kém hơn nhiều buổi; giàn giáo do giáo viên tốt hơn chỉ báo đúng/sai/điểm. Hình ảnh thật: ḡ = −0.01; góc nhìn thứ nhất: ḡ = 0.12 (cả hai không có ý nghĩa). Chỉ giữ nghiên cứu chất lượng cao nhất (2–4 nghiên cứu) thì hiệu quả không còn ý nghĩa                |
-| Sailer & Homner (2020), 40 thí nghiệm                         | Trò chơi hóa (điểm, huy hiệu, bảng xếp hạng, cốt truyện) với không trò chơi hóa | Nhận thức g = .49, 95% CI [0.30, 0.69]; động lực g = .36, 95% CI [0.18, 0.54]; hành vi g = .25, 95% CI [0.04, 0.46]                                                                     | Chỉ hiệu quả **nhận thức** còn vững ở nghiên cứu chặt chẽ (g = .42). Động lực (g = .22, p = .20) và hành vi (g = .27, p = .22) không còn ý nghĩa. Cạnh tranh kèm hợp tác tốt hơn chỉ cạnh tranh                                                                                |
+| Nghiên cứu                                                                                        | So sánh                                                                          | Kết quả (nguyên văn)                                                                                                                                                                       | Điều cần nói kèm                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wouters và cộng sự (2013): 39 nghiên cứu                                                          | Trò chơi nghiêm túc với dạy thông thường                                         | "more effective in terms of learning (d = 0.29, p < .01) and retention (d = 0.36, p < .01), but they were not more motivating (d = 0.26, p > .05)"; phần học: 77 phép so sánh, 5 547 người | **Không** tạo thêm động lực có ý nghĩa thống kê. Ở nghiên cứu có phân nhóm ngẫu nhiên, trò chơi không hơn dạy thường (d = 0.08); chỉ chơi một buổi cũng không hơn (d = 0.10); chơi nhiều buổi thì hơn rõ (d = 0.54). Hiệu quả cao hơn khi kết hợp với cách dạy khác và khi chơi theo nhóm. Trò chơi hình giản lược hoặc chỉ có chữ hơn dạy thường (d = 0.46); trò chơi hình hoạt hình hay giống thật thì không. Sinh viên 18–24 tuổi: d = 0.23; người trên 25 tuổi chỉ có 2 phép so sánh, chưa đủ để kết luận |
+| Clark, Tanner-Smith & Killingsworth (2016): 69 mẫu nghiên cứu, 6 868 người, tuổi trung bình 12–13 | Trò chơi số với không dùng trò chơi; trò chơi thiết kế thêm với bản gốc          | Có/không trò chơi: ḡ = 0.33, 95% CI [0.19, 0.48], k = 57, n = 209. Thiết kế thêm: ḡ = 0.34, 95% CI [0.17, 0.51], k = 20, n = 40 (k = số mẫu nghiên cứu, n = số hệ số hiệu quả)             | Chơi một buổi kém hơn nhiều buổi; giàn giáo do giáo viên tốt hơn chỉ báo đúng/sai/điểm. Hình ảnh giống thật: ḡ = −0.01; góc nhìn thứ nhất: ḡ = 0.12 (cả hai không có ý nghĩa). Ở phần có/không trò chơi, chỉ giữ 4 hoặc 2 nghiên cứu chất lượng cao nhất thì ḡ = 0.02 và ḡ = −0.11, đều không có ý nghĩa; tác giả dặn phải diễn giải hết sức thận trọng vì quá ít nghiên cứu                                                                                                                                  |
+| Sailer & Homner (2020): 40 thí nghiệm                                                             | Trò chơi hóa (điểm, huy hiệu, bảng xếp hạng, cốt truyện…) với không trò chơi hóa | Nhận thức g = .49, 95% CI [0.30, 0.69]; động lực g = .36, 95% CI [0.18, 0.54]; hành vi g = .25, 95% CI [0.04, 0.46]                                                                        | Đây là trò chơi hóa, không phải trò chơi. Chỉ hiệu quả **nhận thức** còn vững ở nghiên cứu chặt chẽ (g = .42). Động lực (g = .22, p = .20) và hành vi (g = .27, p = .22) không còn ý nghĩa. Với hành vi và động lực, cạnh tranh kèm hợp tác tốt hơn chỉ cạnh tranh; với nhận thức, các kiểu tương tác không khác nhau                                                                                                                                                                                         |
 
 Ba nguồn tổng quan khác:
 
 - **Mayer (2019):** chia nghiên cứu thành ba loại: "giá trị gia tăng" (cùng một trò chơi, thêm một
-  tính năng), "hệ quả nhận thức" và "so sánh phương tiện". Nghiên cứu giá trị gia tăng gợi ý năm
-  tính năng: **giọng nói thay chữ trên màn hình** (modality), **lời lẽ thân mật** (personalization),
-  **học trước khái niệm chính** (pretraining), **hướng dẫn** (coaching) và **tự giải thích**
-  (self-explanation). So sánh phương tiện cho thấy triển vọng ở khoa học, toán và ngoại ngữ. Mayer
-  kêu gọi kiểm các lời hứa về trò chơi bằng nghiên cứu nghiêm ngặt.
+  tính năng), "hệ quả nhận thức" và "so sánh phương tiện". Nghiên cứu giá trị gia tăng gợi ý năm tính
+  năng: **dùng lời nói** (modality), **lời lẽ kiểu trò chuyện** (personalization), **giới thiệu khái
+  niệm chính trước khi chơi** (pretraining), **lời khuyên và phản hồi giải thích trong lúc chơi**
+  (coaching) và **nhắc người chơi tự giải thích, suy ngẫm** (self-explanation; tác dụng mạnh hơn ở
+  sinh viên đại học). So sánh phương tiện cho thấy triển vọng ở khoa học, toán và ngoại ngữ. Mayer
+  cũng viết rằng hình ảnh giống thật thêm vào chỉ để giống thật "is not a promising game feature", và
+  bằng chứng chưa đủ để thêm hợp tác hay cốt truyện khi mục tiêu là tăng mạnh việc học.
 - **Rutten, van Joolingen & van der Veen (2012):** tổng quan 51 công bố về **mô phỏng máy tính**
   trong dạy khoa học (người học 12–20 tuổi). Mô phỏng thay thế hoặc bổ sung tốt cho bài giảng và
-  chuẩn bị trước giờ thực hành. Nhưng: "no study found a big effect for immersion as such" (không
-  nghiên cứu nào thấy hiệu quả lớn của riêng sự nhập vai 3D), và chỉ hai nghiên cứu tập trung vào
-  trò chơi. Đây không phải phân tích gộp: con số "up to 1.5" là giá trị lớn nhất, không phải trung
-  bình.
+  chuẩn bị trước giờ thực hành. Về mức đắm chìm: "no study found a big effect for immersion as such"
+  (ở đây "immersion" là xem mô phỏng qua kính lập thể hoặc kính thực tế ảo thay vì màn hình, trong
+  rất ít nghiên cứu). Chỉ hai nghiên cứu tập trung vào trò chơi. Đây không phải phân tích gộp: "up
+  to 1.5" là hệ số lớn nhất trong các nghiên cứu, không phải trung bình.
 - **Hamari, Koivisto & Sarsa (2014):** tổng quan 24 nghiên cứu thực nghiệm về trò chơi hóa: có tác
   động tích cực nhưng phụ thuộc mạnh vào bối cảnh và người dùng; "Only two studies found all of the
   tests positive"; nhiều nghiên cứu ngắn nên có thể chỉ là hiệu ứng mới lạ.
 
 ### 3.2. Kết quả trái chiều về huy hiệu và bảng xếp hạng
 
-- **Hanus & Fox (2015):** một học kỳ, hai lớp đại học, lớp có bảng xếp hạng và huy hiệu cho thấy
-  động lực, sự hài lòng giảm dần theo thời gian và điểm thi cuối kỳ thấp hơn, thông qua động lực
-  tự thân giảm. Đây là một nghiên cứu bán thực nghiệm, không phân nhóm ngẫu nhiên.
-- **Balci, Secaur & Morris (2022):** hai thí nghiệm trong lớp vật lí trực tuyến (N = 102 và N = 88):
-  huy hiệu và bảng xếp hạng "did not affect participants' academic performance", và (trái với Hanus
-  & Fox) không làm giảm động lực.
-- **Plass và cộng sự (2015, tr. 276):** bảng xếp hạng chỉ ghi điểm có thể khiến người chơi nghĩ "I'll
-  never be able to get to that level!" và thấy cô đơn; tác giả khuyên nếu có bảng thì nên cho thấy
-  **sự tiến bộ của chính mình** theo thời gian.
+- **Hanus & Fox (2015):** hai lớp đại học trong một học kỳ 16 tuần, đo bốn lần. Lớp có bảng xếp
+  hạng và huy hiệu có động lực, sự hài lòng và cảm giác được trao quyền thấp hơn lớp không trò chơi
+  hóa theo thời gian, và điểm thi cuối kỳ thấp hơn, qua trung gian là động lực tự thân. Hai lớp là
+  hai lớp nguyên vẹn, không chia ngẫu nhiên từng sinh viên. Bài có một đính chính năm 2018 mà đội
+  chưa đọc được.
+- **Balci, Secaur & Morris (2022):** hai thí nghiệm trong lớp vật lý trực tuyến (N = 102 và N = 88):
+  huy hiệu và bảng xếp hạng "did not affect participants' academic performance"; sinh viên tự báo là
+  thích chúng và thấy có động lực, và (trái với Hanus & Fox) động lực không giảm, theo phiếu tự đánh
+  giá cuối khóa.
+- **Plass và cộng sự (2015, tr. 276):** bảng xếp hạng chỉ ghi điểm có thể khiến người chơi nghĩ
+  "I'll never be able to get to that level!" và thấy cô đơn. Tác giả gợi ý bảng cho thấy **người
+  dẫn đầu đã tiến bộ thế nào theo thời gian**, để người khác nghĩ "mình cũng làm được".
 
 ### 3.3. Kết luận trung thực cho SimLab
 
-1. Trò chơi và mô phỏng **có thể** giúp học, với hiệu quả **nhỏ đến vừa**, rất phụ thuộc vào thiết
-   kế. Thiết kế quan trọng hơn bản thân "trò chơi".
-2. **Không có bằng chứng** rằng trò chơi tự nó làm người học có động lực hơn dạy thường (Wouters
-   2013; Sailer & Homner 2020 ở nghiên cứu chặt chẽ). SimLab không hứa điều đó.
-3. **Không có bằng chứng** rằng 3D, nhập vai, hình ảnh giống thật hay góc nhìn thứ nhất tự làm học
-   tốt hơn (Clark 2016; Rutten 2012). 3D của SimLab có lý do khác: thấy được thứ mắt thường không
-   thấy (mục 4) và thay phòng thí nghiệm thật khi trường thiếu dụng cụ (mục 6, khảo sát).
-4. Những thứ có bằng chứng tốt hơn: **giàn giáo và hướng dẫn**, **nhiều buổi**, **kết hợp với dạy
-   học khác**, **tự giải thích**, **hợp tác thay vì chỉ cạnh tranh**. Mục 4 cho thấy SimLab làm
-   những điều này ở đâu.
+1. Trò chơi và mô phỏng **có thể** giúp học, nhưng hiệu quả **không lớn** (khoảng 0,3 độ lệch
+   chuẩn) và rất phụ thuộc vào thiết kế. Thiết kế quan trọng hơn bản thân "trò chơi".
+2. Bằng chứng về **động lực** yếu và không vững: trò chơi không hơn dạy thường một cách có ý nghĩa
+   (Wouters và cộng sự, 2013: d = 0.26, p > .05); với trò chơi hóa, hiệu quả lên động lực mất ý
+   nghĩa ở các nghiên cứu chặt chẽ (Sailer & Homner, 2020: g = .22, p = .20). SimLab không hứa tăng
+   động lực.
+3. Các tổng quan đội đọc **không so sánh thẳng 3D với 2D**. Những yếu tố gần nhất (hình ảnh giống
+   thật, góc nhìn thứ nhất, kính đắm chìm) không cho thấy lợi thế (Clark và cộng sự, 2016; Rutten và
+   cộng sự, 2012; Mayer, 2019). 3D của SimLab có lý do khác: thấy được cấu trúc không gian và quá
+   trình bên trong (các bài 3D sinh học, hóa học trong Virtual Lab), và **bổ sung**, chuẩn bị trước
+   cho thực hành khi thiếu dụng cụ (mục 6, khảo sát). Không thay được thực hành thật.
+4. Những thứ có bằng chứng tốt hơn: **giàn giáo và hướng dẫn**, **phản hồi giải thích**, **tự giải
+   thích** (SimLab làm, mục 4); **nhiều buổi** và **kết hợp với dạy học khác** (phụ thuộc cách giáo
+   viên dùng; SimLab chỉ hỗ trợ bằng cách lưu tiến độ); **tránh cạnh tranh cá nhân**. Riêng việc
+   chơi chung, hợp tác thì chưa có bằng chứng vững (Mayer, 2019).
 
 ## 4. SimLab áp dụng từng nguyên tắc ra sao
 
-Mọi tính năng dưới đây đều có trong mã (đường dẫn tính từ gốc kho). SimLab 3D có 79 thí nghiệm
-(37 Vật lí, 21 Hóa học, 21 Sinh học; mỗi thí nghiệm một tệp trong `game/src/content/experiments/`)
-và 79 ngân hàng câu hỏi, tổng 1580 câu (`game/src/content/questions/`, `data/game_guide.json`).
+Bảng này là **đối chiếu lại sau khi làm**: một phần nguyên tắc có từ đầu dự án (luật A4.1 trong
+PROMPT_PHAN_2: POE, thử thách, gợi ý từng bước, động lực lành mạnh, nhắc nghỉ), phần còn lại là đội
+đối chiếu khi viết tài liệu này. Mọi tính năng đều có trong mã (đường dẫn tính từ gốc kho). SimLab 3D
+có 79 thí nghiệm (37 Vật lý, 21 Hóa học, 21 Sinh học; mỗi thí nghiệm một tệp trong
+`game/src/content/experiments/`) và 79 ngân hàng câu hỏi, tổng 1.580 câu
+(`game/src/content/questions/`, `data/game_guide.json`).
 
-| Nguyên tắc (nguồn)                                                                   | SimLab làm gì                                                                                                                                                                                                                                               | Ở đâu trong mã                                                                                                                       |
-| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Hành động chơi chính là kỹ năng cần học (Malone 1981; Plass 2015)                    | Trong SimLab 3D, người chơi chuẩn bị (năm bước vào phòng sạch), đi tới phòng Vật lí, Hóa học, Sinh học và tự làm thí nghiệm ở bàn thí nghiệm                                                                                                                | `game/src/content/rooms.json`, `procedures.json`, `experiments/`                                                                     |
-| Phản hồi phải đúng (luật cao nhất; Ryan & Deci 2000: phản hồi về năng lực)           | Kết quả thí nghiệm trong game do mô hình số tất định tính, số đo không bị chỉnh hay bịa; trong app, mọi số do mã tính và kiểm chéo (`docs/KIEN_TRUC_SO_SANH.md`)                                                                                            | `game/src/simulation/models/`, `game/CLAUDE.md`                                                                                      |
-| Phản hồi thông tin, không phải phần thưởng (Deci 1999; Ryan & Deci 2000)             | Bảng kết quả đặt **số đo cạnh số lý thuyết** và sai số tương đối; báo độ không chắc chắn do vạch chia u = d/√12; khớp đường thẳng qua các lần đo. "Kiểm tra đáp án" chỉ nói đúng hay chưa đúng, không lộ đáp án                                             | `game/src/platform/ui/ResultsPanel.ts`, `results.ts`, `game/src/simulation/measurement.ts`, `fit.ts`                                 |
-| Vòng trải nghiệm, vòng thăm dò (Kolb 1984; Gee 2003, nguyên tắc 15)                  | Làm thí nghiệm → xem số đo, đồ thị → so sánh tối đa 4 lần chạy của chính mình → đổi thông số chạy lại. Science Studio: Dự đoán → Thao tác → Quan sát → Giải thích → Kết luận → Báo cáo                                                                      | `game/src/platform/ui/results.ts`, `src/studio/scenario.ts` (`FLOW_STEPS`)                                                           |
-| POE (White & Gunstone 1992; Malone 1981: tò mò)                                      | Mỗi chủ đề vật lí có một câu dự đoán "nếu nhân X lên k lần thì Y thế nào?"; đáp án đúng do `solve()` tính trước và sau khi đổi, không gõ tay. Lời giải thích người học tự viết, **không lưu, không gửi đi**. Lần dự đoán đầu được giữ, thử lại không ghi đè | `src/learn/poe.ts`, `src/learn/ChallengePanel.tsx`, `src/learn/progressStore.ts`                                                     |
-| Thử thách vừa sức (Ryan & Deci 2000; Gee 2003, nguyên tắc 14)                        | 32 "Thử thách nhỏ" (đạt một giá trị, hoặc tìm cực đại), kiểm bằng chính `solve()` của bài; test chứng minh mỗi thử thách giải được trong khoảng thanh trượt với g = 9,81; 9,8 và 10                                                                         | `src/learn/challenges.ts`, `src/learn/challenges.test.ts`                                                                            |
-| Giàn giáo, giảm tải nhận thức (Sweller 1988; Kirschner 2006; Clark 2016)             | Gợi ý từng bước (Gợi ý 1, 2… rồi Lời giải đầy đủ); chế độ Cơ bản chỉ hiện 5 thông số đầu; 6 nhiệm vụ hướng dẫn từng bước trong phòng Hóa học của game; thầy Quang viết **ví dụ giải mẫu** lên bảng, mỗi bước kiểm với dự đoán của mô hình                   | `src/app/sim/SolutionPanel.tsx`, `src/app/sim/basicParams.ts`, `game/src/content/tasks.json`, `game/src/simulation/workedExample.ts` |
-| Thông tin đúng lúc cần (Gee 2003, nguyên tắc 27; Mayer 2019: coaching)               | Thầy Quang đi theo người chơi tới bàn thí nghiệm và giảng ngay tại đó (thí nghiệm trong một câu, từng bộ phận, nguyên lý từng bước); AI Teacher trả lời câu hỏi về game từ "Hướng dẫn SimLab 3D" sinh từ dữ liệu game                                       | `game/src/gameplay/npc/NpcSystem.ts`, `data/game_guide.json`, `src/teacher/chat/gameGuide.ts`                                        |
-| Dám thử, sai không bị phạt (Gee 2003, nguyên tắc 6)                                  | Bài kiểm tra của thầy Quang **không giới hạn thời gian**, sửa đáp án được tới khi nộp; thí nghiệm chạy lại thoải mái; chập mạch, cháy trong game chỉ là tình huống minh họa, không gây hại thật (không phải quy trình an toàn được chứng nhận)              | `game/src/gameplay/papers/PaperSystem.ts`                                                                                            |
-| Phản hồi chỉ ra chỗ cần học (Ryan & Deci 2000; Mayer 2019)                           | Bài đã chấm thống kê theo từng kỹ năng (đúng bao nhiêu câu) và hiện **lời khuyên cách học** cho mỗi kỹ năng còn hổng                                                                                                                                        | `game/src/platform/ui/PaperView.ts`, `game/src/content/questions/`                                                                   |
-| Tự chủ (Ryan & Deci 2000)                                                            | Tự chọn phòng, thí nghiệm, thứ tự; tự chọn thí nghiệm, số câu (tối đa 40), dạng câu và mức độ cho bài kiểm tra; trong app tự chọn chủ đề, Cơ bản / Nâng cao                                                                                                 | `game/src/gameplay/papers/PaperSystem.ts`, `src/app/layout/LeftSidebar.tsx`                                                          |
-| Gắn kết, hợp tác không xếp hạng (Ryan & Deci 2000; Clark 2016; Sailer & Homner 2020) | Chơi chung qua mạng LAN: thấy nhau di chuyển, nhắn tin (qua bộ lọc nội dung). Không có tin nhắn nào mang điểm hay tiến độ, nên không có so sánh giữa người chơi                                                                                             | `game/src/multiplayer/protocol.ts`, `docs/GAME.md` ("Chơi chung qua LAN")                                                            |
-| Bằng chứng có nguồn gốc (tự giải thích, Mayer 2019)                                  | Science Studio ghi riêng nguồn của từng bằng chứng: máy tính, người học, AI; chỉ bản ghi của máy tính được chứa số đo. Người học tự viết phần giải thích và kết luận                                                                                        | `src/studio/session.ts`, `src/studio/flow/types.ts`                                                                                  |
-| Trung thực về mô hình (luật cao nhất)                                                | Thẻ Khoa học ghi mô hình, giả định, độ tin cậy; khi người học can thiệp bằng chuột thì hạ độ tin cậy và ghi "Đã có can thiệp — kết quả là mô phỏng số."                                                                                                     | `src/science-card/types.ts` (`withIntervention`)                                                                                     |
-| Nghỉ ngơi lành mạnh (A4; ICO 2020, chuẩn 5 và 13)                                    | Sau khoảng 45 phút dùng liên tục, một lời nhắc nghỉ mắt nhẹ, không chặn màn hình (5 phút không dùng thì đếm lại)                                                                                                                                            | `src/learn/breakReminder.ts`, `src/learn/useBreakReminder.ts`                                                                        |
+| Nguyên tắc (nguồn)                                                                                | SimLab làm gì                                                                                                                                                                                                                                                                                                                                                                                             | Ở đâu trong mã                                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hành động chơi chính là kỹ năng cần học (Malone, 1981; Plass và cộng sự, 2015)                    | Trong SimLab 3D, người chơi chuẩn bị (năm bước vào phòng sạch), đi tới phòng Vật lý, Hóa học, Sinh học và tự làm thí nghiệm ở bàn thí nghiệm                                                                                                                                                                                                                                                              | `game/src/content/rooms.json`, `procedures.json`, `experiments/`                                                                                                      |
+| Phản hồi phải đúng (luật cao nhất; Ryan & Deci, 2000: phản hồi về năng lực)                       | Kết quả thí nghiệm trong game do mô hình số tất định tính, số đo không bị chỉnh hay bịa. Trong app, mọi số do mã tính; chủ đề nào có cách tính thứ hai thì kiểm chéo (`docs/KIEN_TRUC_SO_SANH.md`)                                                                                                                                                                                                        | `game/src/simulation/models/`, `game/CLAUDE.md`                                                                                                                       |
+| Phản hồi là thông tin, không phải phần thưởng (Deci và cộng sự, 1999; Ryan & Deci, 2000)          | Bảng kết quả đặt **số đo cạnh số lý thuyết** và sai số tương đối; báo độ không chắc chắn do vạch chia u = d/√12; khớp đường thẳng qua các lần đo. "Kiểm tra đáp án" chỉ nói đúng hay chưa đúng, không lộ đáp án. Hai thí nghiệm cố ý ẩn số lý thuyết vì người chơi phải tự tìm ẩn số (chuẩn độ; đánh dấu – bắt lại)                                                                                       | `game/src/platform/ui/ResultsPanel.ts`, `results.ts`, `game/src/simulation/measurement.ts`, `fit.ts`                                                                  |
+| Vòng trải nghiệm, vòng thăm dò (Kolb, 1984; Gee, 2003a, nguyên tắc 15)                            | Làm thí nghiệm → xem số đo, đồ thị → so sánh tối đa 4 lần chạy của chính mình → đổi thông số chạy lại. Science Studio: Dự đoán → Thí nghiệm → Quan sát → Giải thích → Kết luận → Báo cáo                                                                                                                                                                                                                  | `game/src/platform/ui/results.ts`, `src/studio/scenario.ts` (`FLOW_STEPS`)                                                                                            |
+| POE (White & Gunstone, 1992; Malone, 1981: tò mò)                                                 | 31 chủ đề vật lý dựng bằng cảnh mô phỏng, mỗi chủ đề có một câu dự đoán "nếu nhân X lên k lần thì Y thế nào?". Đáp án đúng do `solve()` tính trước và sau khi đổi, không gõ tay. Người học chọn dự đoán, cho chạy thật, rồi được mời tự viết lời giải thích (không bắt buộc, **không lưu, không gửi đi**). Lần dự đoán đầu được giữ. Đây là bản rút gọn: chưa hỏi lý do lúc dự đoán                       | `src/learn/poe.ts`, `src/learn/ChallengePanel.tsx`, `src/learn/progressStore.ts`                                                                                      |
+| Thử thách vừa sức (Ryan & Deci, 2000; Gee, 2003a, nguyên tắc 14)                                  | 32 "Thử thách" cho 31 chủ đề đó (đạt một giá trị, hoặc tìm cực đại), kiểm bằng chính `solve()` của bài; test chứng minh mỗi thử thách giải được trong khoảng thanh trượt với g = 9,81; 9,8 và 10                                                                                                                                                                                                          | `src/learn/challenges.ts`, `src/learn/challenges.test.ts`                                                                                                             |
+| Giàn giáo, giảm tải nhận thức (Sweller, 1988; Kirschner và cộng sự, 2006; Clark và cộng sự, 2016) | **Trong game:** cả 79 thí nghiệm có các bước làm; 75 thí nghiệm có ví dụ giải mẫu thầy Quang viết lên bảng, mỗi bước kiểm với dự đoán của mô hình; phòng Hóa học có 6 nhiệm vụ hướng dẫn từng bước. **Trong Virtual Lab:** với đề được AI đọc, gợi ý từng bước (Gợi ý 1, 2… rồi Lời giải đầy đủ); chế độ Cơ bản hiện trước 5 thông số chính (cộng các số lấy từ đề), phần còn lại sau nút "Thêm thông số" | `game/src/content/experiments/`, `game/src/simulation/workedExample.ts`, `game/src/content/tasks.json`, `src/app/sim/SolutionPanel.tsx`, `src/app/sim/basicParams.ts` |
+| Thông tin đúng lúc cần (Gee, 2003a, nguyên tắc 27; Mayer, 2019: coaching)                         | Thầy Quang đi theo người chơi tới bàn thí nghiệm và giảng ngay tại đó (thí nghiệm trong một câu, từng bộ phận, nguyên lý từng bước); AI Teacher trả lời câu hỏi về game từ một bản hướng dẫn sinh tự động từ dữ liệu game                                                                                                                                                                                 | `game/src/gameplay/npc/NpcSystem.ts`, `data/game_guide.json`, `src/teacher/chat/gameGuide.ts`                                                                         |
+| Dám thử, sai không bị phạt (Gee, 2003a, nguyên tắc 6)                                             | Bài kiểm tra của thầy Quang **không giới hạn thời gian**, sửa đáp án được tới khi nộp; thí nghiệm chạy lại thoải mái; chập mạch, cháy trong game chỉ là tình huống minh họa, không gây hại thật (không phải quy trình an toàn được chứng nhận)                                                                                                                                                            | `game/src/gameplay/papers/PaperSystem.ts`                                                                                                                             |
+| Phản hồi chỉ ra chỗ cần học (Ryan & Deci, 2000; Mayer, 2019)                                      | Bài đã chấm thống kê theo từng kỹ năng (đúng bao nhiêu câu) và hiện **lời khuyên cách học** cho kỹ năng còn sai                                                                                                                                                                                                                                                                                           | `game/src/platform/ui/PaperView.ts`, `game/src/content/questions/`                                                                                                    |
+| Tự chủ (Ryan & Deci, 2000)                                                                        | Tự chọn phòng, thí nghiệm, thứ tự; tự chọn thí nghiệm, số câu (tối đa 40), dạng câu và mức độ cho bài kiểm tra; trong app tự chọn chủ đề và chế độ Cơ bản / Nâng cao                                                                                                                                                                                                                                      | `game/src/gameplay/papers/PaperSystem.ts`, `src/app/layout/LeftSidebar.tsx`, `src/app/learner/ModeSwitch.tsx`                                                         |
+| Gắn kết, chơi chung không xếp hạng (Ryan & Deci, 2000)                                            | Chơi chung qua mạng LAN: thấy nhau di chuyển, nhắn tin bằng chữ (mỗi tin qua bộ lọc an toàn của SimLab; có nút Báo cáo). Dữ liệu gửi qua mạng không có trường điểm hay tiến độ, nhưng lời thầy Quang nói (kể cả câu đọc điểm) được chia cho người đứng gần (mục 5). Chưa có nhiệm vụ hợp tác                                                                                                              | `game/src/multiplayer/protocol.ts`, `game/src/platform/net/LanRooms.ts`, `game/src/platform/net/simlabHost.ts`, `docs/GAME.md` ("Chơi chung qua LAN")                 |
+| Tự giải thích, bằng chứng có nguồn gốc (Mayer, 2019)                                              | Science Studio ghi riêng nguồn của từng bằng chứng: máy tính, người học, AI; chỉ bản ghi của máy tính được chứa số đo. Người học tự viết phần giải thích và kết luận                                                                                                                                                                                                                                      | `src/studio/session.ts`, `src/studio/flow/types.ts`                                                                                                                   |
+| Trung thực về mô hình (luật cao nhất)                                                             | Thẻ Khoa học ghi mô hình, giả định, độ tin cậy; khi người học can thiệp bằng chuột thì hạ mức "chính xác" xuống "gần đúng" và ghi "Đã có can thiệp — kết quả là mô phỏng số."                                                                                                                                                                                                                             | `src/science-card/types.ts` (`withIntervention`), `src/app/i18n/locales/vi.ts` (`intervened`)                                                                         |
+| Nghỉ ngơi lành mạnh (luật A4.1; ICO, 2020, chuẩn 5 và 13)                                         | Trong Virtual Lab, sau khoảng 45 phút dùng liên tục có một lời nhắc nghỉ mắt nhẹ, không chặn màn hình (5 phút không dùng thì đếm lại). **SimLab 3D chưa có lời nhắc này**                                                                                                                                                                                                                                 | `src/learn/breakReminder.ts`, `src/learn/useBreakReminder.ts`                                                                                                         |
 
 ## 5. Những điều SimLab cố ý không làm
 
-Luật thiết kế của dự án (PROMPT_PHAN_2, mục A4.1), nguyên văn: "**Không dùng** chuỗi ngày (streak)
-gây áp lực, bảng xếp hạng so sánh, thông báo dồn dập hay cơ chế gây nghiện. Nhắc nghỉ mắt sau ~45
-phút liên tục." `CLAUDE.md` nhắc lại luật này.
+Luật thiết kế của dự án (PROMPT_PHAN_2, mục A4.1), nguyên văn: "Động lực lành mạnh: thanh tiến độ
+theo chủ đề, huy hiệu khi hoàn thành, lời khen cụ thể. **Không dùng** chuỗi ngày (streak) gây áp
+lực, bảng xếp hạng so sánh, thông báo dồn dập hay cơ chế gây nghiện. Nhắc nghỉ mắt sau ~45 phút liên
+tục." `CLAUDE.md` nhắc lại luật này. Luật không nói về điểm thưởng; đội tự bỏ điểm thưởng vì lý do ở
+mục 2.2.
 
-| SimLab không làm                                          | Vì sao                                                                                                                                                                                                                                                                                                             |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Điểm hay phần thưởng cho việc mở, tham gia, làm xong      | Phần thưởng hứa trước cho tham gia và cho làm xong làm giảm động lực tự thân (Deci, Koestner & Ryan, 1999: d = -0.40 và -0.36); lời khen cụ thể thì giúp (d = 0.33)                                                                                                                                                |
-| Bảng xếp hạng so sánh người học                           | Kết quả trái chiều: có nghiên cứu thấy giảm động lực và điểm thi (Hanus & Fox, 2015), có nghiên cứu thấy không có tác dụng gì (Balci và cộng sự, 2022). Bảng chỉ ghi điểm có thể làm người học nản (Plass và cộng sự, 2015). Cạnh tranh chỉ cho lợi rõ khi đi cùng hợp tác (Sailer & Homner, 2020)                 |
-| Cạnh tranh một chọi một                                   | Chơi cạnh tranh từng người cho hiệu quả thấp hơn chơi không cạnh tranh hoặc cạnh tranh theo đội có hợp tác (Clark 2016; Sailer & Homner 2020)                                                                                                                                                                      |
-| Chuỗi ngày (streak), quà đăng nhập hằng ngày              | Zagal, Björk & Lewis (2013) gọi việc bắt người chơi chơi theo giờ do game đặt ("Playing by Appointment") và cày lặp lại ("Grinding") là mẫu thiết kế tối (dark pattern). Bài không dùng chữ "streak"; xếp streak vào "Playing by Appointment" là suy luận của nhóm                                                 |
-| Thưởng theo thời gian dùng, cơ chế kéo dài thời gian dùng | Bộ quy tắc thiết kế cho trẻ em của Vương quốc Anh (ICO, 2020, chuẩn 5) nêu các tính năng "dính" như vòng thưởng, thông báo, tự phát tiếp; khuyên cho người dùng tự chọn và có nút tạm dừng không mất tiến độ. SimLab dành cho người 18+ và ở Việt Nam, nên đây là **chuẩn tham khảo**, không phải nghĩa vụ pháp lý |
-| Đếm ngược thời gian khi làm bài                           | Hạn chót và đánh giá gây áp lực làm giảm động lực tự thân (Ryan & Deci, 2000, tr. 70)                                                                                                                                                                                                                              |
+| SimLab không làm                                                               | Vì sao                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Điểm thưởng, phần thưởng đổi được hay cộng dồn cho việc mở, tham gia, làm xong | Phần thưởng hứa trước cho tham gia và cho làm xong làm giảm động lực tự thân (Deci và cộng sự, 1999: d = -0.40 và -0.36); lời khen (phản hồi tích cực) thì giúp (d = 0.33). SimLab vẫn có huy hiệu: xem dưới                                                                                                                                                                                                                                                                                                                                      |
+| Bảng xếp hạng so sánh người học                                                | Kết quả trái chiều: có nghiên cứu thấy động lực và điểm thi giảm (Hanus & Fox, 2015); có nghiên cứu thấy không ảnh hưởng tới điểm số, dù sinh viên tự báo là thích (Balci và cộng sự, 2022). Bảng chỉ ghi điểm có thể làm người học nản (Plass và cộng sự, 2015). Với trò chơi hóa, cạnh tranh kèm hợp tác tốt hơn chỉ cạnh tranh về hành vi và động lực (Sailer & Homner, 2020)                                                                                                                                                                  |
+| Cạnh tranh một chọi một                                                        | Khi kiểm soát các đặc điểm khác của trò chơi, chơi một mình có cạnh tranh cho hiệu quả thấp hơn chơi một mình không cạnh tranh và cạnh tranh theo đội có hợp tác (Clark và cộng sự, 2016)                                                                                                                                                                                                                                                                                                                                                         |
+| Chuỗi ngày (streak), quà đăng nhập hằng ngày                                   | Zagal, Björk & Lewis (2013) gọi việc bắt người chơi chơi theo giờ do game đặt ("Playing by Appointment") và cày lặp lại để kéo dài thời gian chơi ("Grinding") là mẫu thiết kế tối (dark pattern). Bài không dùng chữ "streak"; xếp streak vào "Playing by Appointment" là suy luận của đội                                                                                                                                                                                                                                                       |
+| Thưởng theo thời gian dùng, cơ chế kéo dài thời gian dùng                      | Bộ quy tắc thiết kế cho trẻ em của Vương quốc Anh (ICO, 2020, chuẩn 5) nêu các tính năng "dính" như vòng thưởng, thông báo, tự phát tiếp khi chúng dùng dữ liệu cá nhân của trẻ; khuyên để người dùng chủ động chọn và có nút tạm dừng không mất tiến độ. Chuẩn 13 gợi ý "đẩy" nhẹ về phía nghỉ ngơi. Đội dùng bộ quy tắc này làm **chuẩn tham khảo**, vì người dưới 18 tuổi vẫn dùng được mô phỏng và SimLab 3D (chỉ AI bị tắt); nó có ràng buộc SimLab hay không là điểm pháp lý người có chuyên môn phải xác nhận (`docs/LEGAL_COMPLIANCE.md`) |
+| Đếm ngược thời gian khi làm bài                                                | Hạn chót và đánh giá gây áp lực làm giảm động lực tự thân (Ryan & Deci, 2000, tr. 70)                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
-**Những thứ giống trò chơi mà SimLab có (nói thẳng để giám khảo không bắt lỗi):**
+**Những thứ giống trò chơi mà SimLab có, và chỗ còn chưa ổn (nói thẳng để giám khảo không bắt lỗi):**
 
 - **Bài kiểm tra trong SimLab 3D có điểm trên thang 10**, chấm theo cách tính điểm THPT 2025 (0,25
-  điểm mỗi câu trắc nghiệm; câu đúng/sai được 0,1 / 0,25 / 0,5 / 1 khi đúng 1 / 2 / 3 / 4 ý). Điểm
-  chỉ lưu trong bản lưu của chính người chơi, không gửi qua LAN, không so với ai, và luôn kèm thống
-  kê theo kỹ năng cùng lời khuyên cách học. Đây là phản hồi kiểu bài kiểm tra ở trường, không phải
-  điểm thưởng (`game/src/simulation/paper.ts`, `game/src/gameplay/papers/PaperSystem.ts`).
-- **Huy hiệu trong app: 6 loại** (mở chủ đề đầu tiên, mở 10 chủ đề, có chủ đề ở cả ba môn, dự đoán
-  ở 5 chủ đề, xong một thử thách, xong mọi thử thách của một chương). Mã ghi chúng "reward trying
-  and finishing, never speed or rank"; chỉ lưu trên máy (`src/learn/progress.ts`,
-  `src/app/learner/Badges.tsx`). Huy hiệu dự đoán tính cả dự đoán sai ("đúng hay sai đều đáng
-  giá"). Hai huy hiệu đầu thưởng cho việc **mở** chủ đề, gần với loại "phần thưởng cho tham gia"
-  trong mục 2.2; nhưng huy hiệu là biểu tượng, không phải phần thưởng vật chất. Nên đánh giá lại khi
-  có dữ liệu (mục 6).
-- **Hiệu ứng chúc mừng** (`src/ui/Celebrate.tsx`): một vòng sáng dưới một giây, "no sound, no
-  score", chỉ khi dự đoán đúng hoặc xong một thử thách.
-- **Tiến độ:** thư viện đánh dấu chủ đề đã học; game có "Bảng Tiến độ học tập" ở Sảnh (đã làm bao
-  nhiêu thí nghiệm, chủ đề). Đều là tiến độ của chính mình, lưu trên máy.
+  điểm mỗi câu trắc nghiệm; câu đúng/sai được 0,1 / 0,25 / 0,5 / 1 khi đúng 1 / 2 / 3 / 4 ý), kèm
+  thống kê theo kỹ năng và lời khuyên cho kỹ năng còn sai. Điểm lưu trong bản lưu của chính người
+  chơi; dữ liệu gửi qua LAN không có trường điểm. **Nhưng** khi chơi chung, câu thầy Quang đọc điểm
+  ("Em được … trên 10 điểm") được chia như mọi câu thầy nói: người đứng gần (trong 12 m) thấy câu đó
+  trên màn hình kèm tên người được chấm và nghe đọc to. Đây là một kiểu so sánh mà tài liệu này
+  khuyên tránh; cách sửa đề xuất: không chia câu đọc điểm khi chơi LAN
+  (`game/src/simulation/paper.ts`, `game/src/gameplay/papers/PaperSystem.ts`,
+  `game/src/platform/net/LanRooms.ts`, `game/src/platform/ui/OverheardView.ts`).
+- **Bảng "Tiến độ học tập" ở Sảnh của game:** số thí nghiệm đã làm theo môn, chủ đề đã học, nhiệm vụ
+  hướng dẫn đã làm, bước tiếp theo, và biểu đồ điểm kiểm tra (10 bài gần nhất, điểm trung bình, điểm
+  cao nhất). Bảng chỉ đọc bản lưu của chính người chơi (`game/src/platform/render/progressBoard.ts`,
+  `game/src/game/progressSummary.ts`).
+- **Huy hiệu trong Virtual Lab: 6 loại** (mở chủ đề đầu tiên, mở 10 chủ đề, có chủ đề ở cả ba môn,
+  dự đoán ở 5 chủ đề, xong một thử thách, xong mọi thử thách của một chương), chỉ lưu trên máy. Mã
+  ghi chúng chỉ thưởng việc thử và làm xong, không thưởng tốc độ hay thứ hạng ("reward trying and
+  finishing, never speed or rank", `src/learn/progress.ts`, `src/app/learner/Badges.tsx`). Huy hiệu
+  dự đoán tính cả dự đoán sai ("đúng hay sai đều đáng giá"). **Chỗ chưa ổn:** ba huy hiệu đầu thưởng
+  cho việc **mở** chủ đề và được báo trước ("Mở một chủ đề… để nhận huy hiệu đầu tiên"), nên thuộc
+  đúng loại "phần thưởng hứa trước cho tham gia" ở mục 2.2; Deci và cộng sự (1999) xếp cả phần
+  thưởng tượng trưng vào nhóm này. Luật A4.1 chỉ yêu cầu "huy hiệu khi hoàn thành". Đề xuất: bỏ ba
+  huy hiệu "mở chủ đề" hoặc thôi báo trước, và đánh giá lại khi có dữ liệu.
+- **Hiệu ứng chúc mừng** (`src/ui/Celebrate.tsx`): một vòng sáng dưới một giây, không âm thanh,
+  không điểm ("no sound, no score"), chỉ hiện khi dự đoán đúng hoặc xong một thử thách. Như vậy nó
+  thưởng việc **đoán đúng**; nên cân nhắc ghi nhận cả khi đoán sai rồi tự giải thích.
+- **Dấu tiến độ** trên thư viện: chủ đề đã học, còn mấy bước, đã hoàn thành (`src/learn/progress.ts`).
 - **XP, cấp độ, thành tích:** **không có.** Chỉ còn một dòng chú thích kế hoạch cũ trong
-  `game/src/gameplay/ProgressionSystem.ts`; nếu có ai muốn thêm, phải theo luật A4 và mục này.
+  `game/src/gameplay/ProgressionSystem.ts`; nếu muốn thêm, phải theo luật A4.1 và mục này.
 
 ## 6. Giới hạn: nói thật với giám khảo
 
 1. **Chưa có nghiên cứu có đối chứng nào đo việc học bằng SimLab**, kể cả SimLab 3D. Mọi lý lẽ ở
    mục 2–3 là "thiết kế theo nghiên cứu", không phải "đã chứng minh SimLab hiệu quả".
-2. **Khảo sát của đội** (số liệu từ báo cáo của đội, bản PDF ngoài kho mã; người dùng xác nhận
-   ngày 08/12/2026 là số liệu thật) đều là **tự đánh giá**, không có nhóm đối chứng, không có bài
-   kiểm tra kiến thức:
-   - **Phiếu 1** (thực trạng và nhu cầu, trước khi dùng SimLab, 156 học sinh THPT): 54,5% thường
-     xuyên hoặc rất thường xuyên "Khó hình dung hiện tượng không quan sát trực tiếp" (điểm trung
-     bình 3,59/5); 53,2% "Thiếu dụng cụ hoặc điều kiện thực hành"; 46,8% "Khó hình dung cấu trúc không
-     gian hoặc mô hình 3D". Chỉ 12,2% thường xuyên "Thực hành thí nghiệm" và 11,5% thường xuyên "Sử
-     dụng phần mềm mô phỏng". Đây là bằng chứng về **nhu cầu**, không phải về hiệu quả.
-   - **Phiếu 2** (sau khi dùng thử, 120 học sinh THPT, mỗi câu có từ 70 đến 120 người trả lời): ở
-     câu chọn nhiều đáp án về điều SimLab đã hỗ trợ, 53/120 (44,2%) chọn "Hứng thú hơn khi học các môn
-     khoa học" và 21/120 (17,5%) chọn "Chưa nhận thấy lợi ích rõ ràng". Câu "thay đổi so với trước"
-     được hỏi **sau** khi dùng, không có số đo trước.
-   - Phiếu 2 **không có câu nào về SimLab 3D**, và báo cáo không ghi ngày khảo sát hay phiên bản app
-     đã dùng; SimLab 3D chỉ có trong app từ bản 0.8.1 (13/11/2026, `docs/GAME.md`). Vì vậy **không
-     có số liệu khảo sát nào về trò chơi**.
-   - Người được khảo sát là học sinh THPT, còn SimLab hướng tới sinh viên 18+ (PROMPT_PHAN_2), nên
-     kết quả chỉ chuyển sang được một phần.
-3. **Nội dung khoa học trong SimLab 3D đang chờ giáo viên duyệt** (`docs/DATA_REVIEW.md`: `GAME-1`
-   cho các thí nghiệm và cách đọc số đo, `GAME-2` cho bản cập nhật 19/11/2026, `GAME-3` cho "Hướng
-   dẫn SimLab 3D" của AI Teacher). Mô hình tính là mã tất định, nhưng câu chữ, ngân hàng câu hỏi và
-   cách trình bày chưa được giáo viên kiểm.
-4. **SimLab 3D có góc nhìn thứ nhất và hình ảnh khá thật**, trong khi nghiên cứu không ủng hộ hai
-   điều này như lợi thế học tập (Clark 2016; trong Wouters 2013 chỉ trò chơi hình giản lược mới hơn dạy thường). Lý do giữ:
-   tạo cảm giác "vào phòng thí nghiệm" cho nơi thiếu dụng cụ; mỗi mức đồ họa cho cùng một kết quả
-   thí nghiệm. Đây là giả thuyết cần kiểm, chưa phải ưu điểm đã chứng minh.
-5. **Bằng chứng chung còn yếu ở người lớn:** Wouters (2013) không thấy ưu thế ở người trên 25 tuổi;
-   phần lớn nghiên cứu ở mục 3 là học sinh, sinh viên trong một vài buổi.
-6. **Một số nguồn chỉ đọc phần tóm tắt** (Malone 1981, Sweller 1988, Mayer 2019, Hanus & Fox 2015,
-   Hmelo-Silver 2007, Bergsteiner 2010, Seaman 2008, Kolb 1984, White & Gunstone 1992 qua bản số
-   hóa) và **một nguồn chỉ kiểm thông tin xuất bản** (sách Flow của Csikszentmihalyi). Tài liệu chỉ
-   dùng những gì đã đọc được.
-7. **Kế hoạch đo thật** (đề xuất, chưa làm): hai lớp có đối chứng, kiểm tra trước và sau bằng cùng
-   một đề, nhiều buổi; đo riêng SimLab 3D với bài học thường; theo dõi cả tác động tiêu cực.
+2. **Khảo sát của đội** (báo cáo dự thi của đội, bản PDF ngoài kho mã: Phiếu 1 ở mục 2.2, Bảng
+   2.2–2.3; Phiếu 2 ở mục 4.2; người dùng xác nhận ngày 08/12/2026 là số liệu thật) đều là **tự đánh
+   giá**, không có nhóm đối chứng, không có bài kiểm tra kiến thức:
+   - **Phiếu 1** (khảo sát ban đầu về thực trạng và nhu cầu, 156 học sinh THPT, chủ yếu lớp 10–12):
+     54,5% thường xuyên hoặc rất thường xuyên "Khó hình dung hiện tượng không quan sát trực tiếp"
+     (điểm trung bình 3,59/5); 53,2% "Thiếu dụng cụ hoặc điều kiện thực hành"; 46,8% "Khó hình dung
+     cấu trúc không gian hoặc mô hình 3D". Chỉ 12,2% thường xuyên hoặc rất thường xuyên "Thực hành
+     thí nghiệm" và 11,5% "Sử dụng phần mềm mô phỏng". Cùng phiếu, 62,8% lo rằng mô phỏng không thể
+     thay thế hoàn toàn thí nghiệm thực tế. Đây là bằng chứng về **nhu cầu**, không phải về hiệu quả.
+   - **Phiếu 2** (sau khi dùng thử; 120 người trả lời theo các bảng của báo cáo, báo cáo gọi là học
+     sinh THPT nhưng không mô tả cách chọn mẫu; mỗi câu có từ 70 đến 120 người trả lời): ở câu chọn
+     nhiều đáp án về điều SimLab đã hỗ trợ (Câu 10), 53/120 (44,2%) chọn "Hứng thú hơn khi học các
+     môn khoa học" và 21/120 (17,5%) chọn "Chưa nhận thấy lợi ích rõ ràng". Câu 9 "Thay đổi cảm nhận
+     so với trước trải nghiệm" được hỏi **sau** khi dùng; không có số đo trước trên chính các học
+     sinh này.
+   - Trong các câu của Phiếu 2 mà báo cáo trình bày, **không có câu nào về SimLab 3D** hay trò chơi;
+     báo cáo không kèm toàn văn phiếu, không ghi ngày khảo sát hay phiên bản app đã dùng (phần lịch
+     sử phiên bản của báo cáo dừng ở 0.7.1, 22/10/2026). SimLab 3D chỉ có trong app từ bản 0.8.1
+     (phát hành 13/11/2026, `release-notes/versions.json`, `docs/GAME.md`). Vì vậy **không có số
+     liệu khảo sát nào về trò chơi**.
+3. **Đối tượng chưa khớp:** người dùng chính của SimLab là sinh viên 18+ (PROMPT_PHAN_2), học sinh
+   THPT dùng trong các buổi thử nghiệm; người dưới 18 vẫn dùng được mô phỏng nhưng không có AI. Thư
+   viện xếp bài theo mục lục SGK KNTT lớp 10–12 (`data/curriculum_kntt.json`, chờ giáo viên duyệt),
+   bài kiểm tra trong game chấm theo cách THPT, và cả hai khảo sát là học sinh THPT. Vì vậy kết quả
+   khảo sát chỉ chuyển sang người dùng 18+ được một phần.
+4. **Nội dung khoa học trong SimLab 3D đang chờ giáo viên duyệt** (`docs/DATA_REVIEW.md`: `GAME-1`
+   cho 5 thí nghiệm vật lý đầu tiên và cách đọc số đo, `GAME-2` cho bản cập nhật 19/11/2026 với các
+   thí nghiệm mới, `GAME-3` cho phần hướng dẫn về game của AI Teacher). Mô hình là mã tất định, nhưng
+   công thức, đơn vị và câu chữ vẫn chờ giáo viên đối chiếu. **Ngân hàng 1.580 câu hỏi** và phần lớn
+   ví dụ giải mẫu do trợ lý AI lập trình soạn nháp theo luật của game: mọi con số lấy từ mô hình và
+   được kiểm tự động, nhưng câu chữ và các ý khái niệm mới chỉ được đọc theo mẫu, chưa ai đọc hết
+   (`game/docs/phase-y-report.md`). Ngân hàng câu hỏi chưa có mục riêng trong `docs/DATA_REVIEW.md`.
+5. **SimLab 3D có góc nhìn thứ nhất và hình ảnh khá thật**, trong khi nghiên cứu không ủng hộ hai
+   điều này như lợi thế học tập (Clark và cộng sự, 2016; Mayer, 2019; trong Wouters và cộng sự, 2013,
+   chỉ trò chơi hình giản lược hoặc chỉ có chữ mới hơn dạy thường). Lý do giữ: tạo cảm giác "vào
+   phòng thí nghiệm" khi thiếu dụng cụ; mọi mức đồ họa cho cùng một kết quả thí nghiệm. Đây là giả
+   thuyết cần kiểm, chưa phải ưu điểm đã chứng minh.
+6. **Bằng chứng chung còn mỏng ở người lớn:** Wouters và cộng sự (2013) chỉ có 2 phép so sánh ở
+   người trên 25 tuổi; nhóm gần SimLab nhất là sinh viên 18–24 tuổi (d = 0.23). Clark và cộng sự
+   (2016) chỉ gồm học sinh, sinh viên, tuổi trung bình 12–13.
+7. **Mức đã đọc khác nhau** (ghi ở cuối mỗi nguồn, mục 9): chỉ đọc tóm tắt: Bergsteiner 2010,
+   Deterding 2011, Hanus & Fox 2015, Hmelo-Silver 2007, Lepper 1999, Malone 1981, Seaman 2008,
+   Sweetser & Wyeth 2005, Sweller 1988; đọc một phần: Balci 2022, Kearney 2004, Kolb 1984, White &
+   Gunstone 1992, sách của Gee; chỉ kiểm thông tin xuất bản: Abt 1970, Champagne 1980,
+   Csikszentmihalyi 1990, Eisenberger 1999.
+8. **Chỗ chưa khớp tìm ra khi viết tài liệu này** (chưa sửa; việc cần làm): câu đọc điểm được chia
+   qua LAN (mục 5); ba huy hiệu "mở chủ đề" (mục 5); SimLab 3D chưa có lời nhắc nghỉ; nhiệm vụ hướng
+   dẫn từng bước mới có ở phòng Hóa học; POE trong app chưa hỏi lý do lúc dự đoán; 14 chủ đề vật lý
+   (dạng module hoặc bài hướng dẫn) chưa có POE và thử thách; các trình xem phân tử, cơ chế phản ứng
+   và tinh thể của Hóa học chỉ có 3D, không có bản 2D.
+9. **Kế hoạch đo thật** (chưa làm): theo mục 4.3 báo cáo của đội, hai lớp nguyên vẹn khối 10 hoặc
+   11 (không chia ngẫu nhiên), một chủ đề Vật lý trong 3–4 tuần, bài kiểm tra trước và một bài tương
+   đương sau. Hạn chế đã biết: với hai lớp nguyên vẹn, không tách được ảnh hưởng của lớp hay giáo
+   viên khỏi ảnh hưởng của SimLab. Nên mở rộng: nhiều lớp, chia ngẫu nhiên nếu được, đề do giáo viên
+   duyệt, nhiều buổi, thêm một nhánh đo riêng SimLab 3D, theo dõi cả tác động tiêu cực.
 
 ## 7. Câu hỏi giám khảo có thể hỏi
 
 - **"Lý thuyết trò chơi các em dùng là gì, có phải Nash không?"** — Không. Là học qua trò chơi:
   thuyết tự quyết (Ryan & Deci), học qua trải nghiệm (Kolb), POE (White & Gunstone), nguyên tắc học
   của Gee, và tải nhận thức (Sweller) để biết khi nào cần hướng dẫn.
-- **"Có bằng chứng trò chơi giúp học tốt hơn không?"** — Có, nhưng nhỏ đến vừa và phụ thuộc thiết
-  kế: Wouters 2013 (d = 0.29), Clark 2016 (ḡ = 0.33). Nghiên cứu chặt chẽ nhất thì hiệu quả yếu đi,
-  nên SimLab đặt cược vào thiết kế đã có bằng chứng: hướng dẫn, nhiều buổi, tự giải thích.
-- **"Game của các em có làm học sinh có động lực hơn không?"** — Chưa đo, và nhóm không hứa:
-  Wouters 2013 thấy trò chơi không tạo thêm động lực có ý nghĩa thống kê. Khảo sát sau dùng thử có
-  44,2% chọn "hứng thú hơn", nhưng đó là tự đánh giá, chưa hỏi riêng về game.
-- **"Sao không có bảng xếp hạng, chuỗi ngày, điểm thưởng như nhiều ứng dụng học tập?"** — Vì phần thưởng hứa
-  trước cho tham gia làm giảm hứng thú tự thân (Deci 1999), bảng xếp hạng có kết quả trái chiều và
-  không cải thiện điểm (Balci 2022), chuỗi ngày gần với "mẫu thiết kế tối". Luật A4 của dự án cấm
-  chúng.
-- **"Vậy sao game lại chấm điểm trên 10?"** — Đó là bài kiểm tra kiểu THPT để người học tự biết
-  mình, kèm lời khuyên theo từng kỹ năng; điểm không so với ai, không đổi được gì, không có giờ ép.
-- **"Thả học sinh vào phòng 3D tự do có phải học khám phá không hướng dẫn không?"** — Không. Có
-  nhiệm vụ từng bước, thầy Quang giảng tại bàn, ví dụ giải mẫu trên bảng, gợi ý từng bước và chế độ
-  Cơ bản (Sweller 1988; Kirschner 2006).
-- **"Làm sao biết kết quả trong game đúng?"** — Kết quả do mô hình số tất định tính, số đo không bị
-  chỉnh; app đặt số đo cạnh số lý thuyết. Nhưng nội dung game vẫn đang chờ giáo viên duyệt
-  (`GAME-1`), nhóm nói rõ điều này.
-- **"3D có giúp học tốt hơn 2D không?"** — Nghiên cứu không cho thấy riêng 3D hay nhập vai làm học
-  tốt hơn (Rutten 2012; Clark 2016). SimLab dùng 3D khi nó giúp **thấy** điều khó thấy (cấu trúc
-  không gian, quá trình bên trong tế bào), và các bài 3D trong Virtual Lab đều có bản 2D.
-- **"POE trong app khác gì một câu trắc nghiệm?"** — Đáp án do máy tính tính từ chính mô phỏng
-  trước và sau khi đổi; người học phải tự viết lời giải thích (không lưu, không gửi đi), rồi xem
-  kết quả chạy thật.
-- **"Các em sẽ chứng minh hiệu quả thế nào?"** — Nghiên cứu hai lớp có đối chứng, kiểm tra trước –
-  sau, nhiều buổi, sau khi giáo viên duyệt nội dung (mục 6, ý 7).
+- **"Có bằng chứng trò chơi giúp học và tạo động lực không?"** — Giúp học: có, nhưng không lớn
+  (Wouters và cộng sự, 2013: d = 0.29; Clark và cộng sự, 2016: ḡ = 0.33) và yếu đi ở nghiên cứu chặt
+  chẽ nhất. Động lực: chưa có bằng chứng vững (d = 0.26, không có ý nghĩa). Vì vậy SimLab đặt cược
+  vào thiết kế có bằng chứng tốt hơn: giàn giáo, phản hồi giải thích, tự giải thích. Khảo sát sau
+  dùng thử có 44,2% chọn "Hứng thú hơn khi học các môn khoa học" và 17,5% chọn "Chưa nhận thấy lợi
+  ích rõ ràng", nhưng đó là tự đánh giá và không có câu nào hỏi về game.
+- **"Sao không có bảng xếp hạng, chuỗi ngày, điểm thưởng như nhiều ứng dụng học tập?"** — Luật A4.1
+  của dự án cấm chuỗi ngày và bảng xếp hạng so sánh. Điểm thưởng thì đội tự bỏ: phần thưởng hứa trước
+  cho tham gia làm giảm hứng thú tự thân (Deci và cộng sự, 1999); bảng xếp hạng có kết quả trái chiều
+  và không làm điểm số tốt hơn (Balci và cộng sự, 2022); chuỗi ngày gần với "mẫu thiết kế tối".
+- **"Vậy sao game lại chấm điểm trên 10, và sao lại có huy hiệu?"** — Điểm là bài kiểm tra kiểu THPT
+  để người học tự biết mình, kèm lời khuyên theo kỹ năng; không đổi được gì, không có giờ ép. Đội
+  biết hai chỗ chưa ổn và đã ghi lại: câu thầy đọc điểm còn được người chơi gần đó nghe khi chơi LAN,
+  và ba huy hiệu thưởng cho việc chỉ mở chủ đề (mục 5).
+- **"Thả học sinh vào phòng 3D tự do có phải học khám phá không hướng dẫn không?"** — Không hoàn toàn
+  tự do: cả 79 thí nghiệm có các bước làm, thầy Quang giảng tại bàn, 75 thí nghiệm có ví dụ giải mẫu
+  trên bảng, phòng Hóa học có 6 nhiệm vụ từng bước (Sweller, 1988; Kirschner và cộng sự, 2006). Phòng
+  Vật lý và Sinh học chưa có nhiệm vụ từng bước: đây là chỗ cần làm thêm.
+- **"Làm sao biết kết quả và câu hỏi trong game đúng?"** — Kết quả do mô hình số tất định tính, số đo
+  không bị chỉnh; bảng kết quả đặt số đo cạnh số lý thuyết. Ngân hàng câu hỏi do trợ lý AI lập trình
+  soạn nháp, nhưng mọi con số lấy từ mô hình và được kiểm tự động. Câu chữ và nội dung khoa học vẫn
+  đang chờ giáo viên duyệt (`GAME-1`, `GAME-2`), đội nói rõ điều này.
+- **"3D có giúp học tốt hơn 2D không?"** — Các tổng quan không so sánh thẳng 3D với 2D; những yếu tố
+  gần nhất (hình ảnh giống thật, góc nhìn thứ nhất, kính đắm chìm) không cho thấy lợi thế (Clark và
+  cộng sự, 2016; Rutten và cộng sự, 2012). SimLab dùng 3D để **thấy** điều khó thấy (cấu trúc không
+  gian, quá trình bên trong tế bào). Các bài 3D sinh học và vật lý có bản 2D (tự chuyển sang 2D trên
+  máy yếu); các trình xem phân tử, cơ chế phản ứng và tinh thể của Hóa học hiện chỉ có 3D.
+- **"POE trong app khác gì một câu trắc nghiệm?"** — Đáp án do máy tính tính từ chính mô phỏng trước
+  và sau khi đổi; người học chọn dự đoán, cho chạy thật để xem kết quả, rồi được mời tự viết lời giải
+  thích (không bắt buộc, không lưu, không gửi đi). Bản hiện tại chưa hỏi lý do lúc dự đoán.
+- **"App cho người 18+ sao lại theo SGK THPT và khảo sát học sinh THPT?"** — Người dùng chính là sinh
+  viên 18+; học sinh THPT dùng trong buổi thử nghiệm và vẫn dùng được mô phỏng (AI tắt với người dưới
+  18). Thư viện xếp theo mục lục SGK KNTT lớp 10–12. Vì thế khảo sát học sinh THPT chỉ là bằng chứng
+  một phần cho người dùng 18+; đội nói rõ ở mục 6.
+- **"Các em sẽ chứng minh hiệu quả thế nào?"** — Bắt đầu từ kế hoạch hai lớp có đối chứng ở báo cáo
+  của đội, sau khi giáo viên duyệt nội dung; biết rõ hạn chế của hai lớp nguyên vẹn nên sẽ mở rộng ra
+  nhiều lớp, nhiều buổi, đo riêng SimLab 3D (mục 6, ý 9).
 
 ## 8. Tóm tắt cho 1–2 slide
 
@@ -337,113 +420,119 @@ phút liên tục." `CLAUDE.md` nhắc lại luật này.
 
 - Học qua trò chơi ≠ lý thuyết trò chơi (Nash) ≠ trò chơi hóa (điểm, huy hiệu)
 - SimLab 3D: trò chơi nghiêm túc, làm thí nghiệm **chính là** cách chơi (79 thí nghiệm, 3 môn)
-- Thuyết tự quyết: tự chọn, thử thách vừa sức, phản hồi đúng; POE: dự đoán → chạy → tự giải thích
-- Có giàn giáo: thầy Quang giảng tại bàn, ví dụ giải mẫu, gợi ý từng bước, chế độ Cơ bản
-- Mọi số đo do mô hình tính, đặt cạnh lý thuyết: phản hồi luôn đúng
+- Thuyết tự quyết: tự chọn, thử thách vừa sức, phản hồi đúng; POE: dự đoán → chạy thật → tự giải
+  thích
+- Có giàn giáo: các bước làm, thầy Quang giảng tại bàn, ví dụ giải mẫu, gợi ý từng bước
+- Số đo do mô hình tất định tính (không do AI), đặt cạnh lý thuyết; nội dung đang chờ giáo viên duyệt
 
 **Slide 2: Trung thực với bằng chứng**
 
-- Nghiên cứu: trò chơi giúp học ở mức nhỏ đến vừa (d = 0.29; ḡ = 0.33), **không** chắc tăng động
-  lực
-- Nên SimLab **không** có bảng xếp hạng, chuỗi ngày, điểm thưởng; có nhắc nghỉ sau 45 phút
-- Khảo sát 156 học sinh: 54,5% khó hình dung hiện tượng không thấy được (nhu cầu thật)
-- Chưa có nghiên cứu đối chứng; nội dung game đang chờ giáo viên duyệt
-- Bước tiếp: thử nghiệm hai lớp có đối chứng, nhiều buổi
+- Nghiên cứu: trò chơi giúp học ở mức không lớn (d = 0.29; ḡ = 0.33), **chưa chắc** tăng động lực
+- Nên SimLab **không** có bảng xếp hạng, chuỗi ngày, điểm thưởng; Virtual Lab nhắc nghỉ sau 45 phút
+- Khảo sát ban đầu 156 học sinh THPT (tự đánh giá): 54,5% thường xuyên "Khó hình dung hiện tượng
+  không quan sát trực tiếp" — dấu hiệu về nhu cầu, chưa phải bằng chứng hiệu quả
+- Chưa có nghiên cứu đối chứng; chưa có số liệu khảo sát nào về SimLab 3D
+- Bước tiếp: thử nghiệm có đối chứng, nhiều buổi, sau khi giáo viên duyệt nội dung
 
 ## 9. Tài liệu tham khảo
 
-Cột cuối: mức nhóm đã đọc (toàn văn / tóm tắt / chỉ thông tin xuất bản).
+Xếp theo APA 7 (tên tác giả, A–Z). Ghi chú trong ngoặc cuối mỗi mục: đội đã đọc tới đâu.
 
-1. Abt, C. C. (1970). _Serious games_. Viking Press. ISBN 0670634905. (Chỉ thông tin xuất bản; định
-   nghĩa trích theo Djaouti và cộng sự, 2011.)
-2. Balci, S., Secaur, J. M., & Morris, B. J. (2022). Comparing the effectiveness of badges and
-   leaderboards on academic performance and motivation of students in fully versus partially
-   gamified online physics classes. _Education and Information Technologies, 27_(6), 8669–8704.
-   https://doi.org/10.1007/s10639-022-10983-z (Tóm tắt và một phần toàn văn.)
-3. Bergsteiner, H., Avery, G. C., & Neumann, R. (2010). Kolb's experiential learning model:
-   Critique from a modelling perspective. _Studies in Continuing Education, 32_(1), 29–46.
-   https://doi.org/10.1080/01580370903534355 (Tóm tắt.)
-4. Champagne, A. B., Klopfer, L. E., & Anderson, J. H. (1980). Factors influencing the learning of
-   classical mechanics. _American Journal of Physics, 48_(12), 1074–1079.
-   https://doi.org/10.1119/1.12290 (Chỉ thông tin xuất bản; dẫn theo Kearney, 2004.)
-5. Clark, D. B., Tanner-Smith, E. E., & Killingsworth, S. S. (2016). Digital games, design, and
-   learning: A systematic review and meta-analysis. _Review of Educational Research, 86_(1),
-   79–122. https://doi.org/10.3102/0034654315582065 (Toàn văn.)
-6. Csikszentmihalyi, M. (1990). _Flow: The psychology of optimal experience_. Harper & Row. ISBN 0060162538. (Chỉ thông tin xuất bản.)
-7. Deci, E. L., Koestner, R., & Ryan, R. M. (1999). A meta-analytic review of experiments examining
-   the effects of extrinsic rewards on intrinsic motivation. _Psychological Bulletin, 125_(6),
-   627–668. https://doi.org/10.1037/0033-2909.125.6.627 (Toàn văn.)
-8. Deterding, S., Dixon, D., Khaled, R., & Nacke, L. (2011). From game design elements to
-   gamefulness: Defining "gamification". In _Proceedings of the 15th International Academic
-   MindTrek Conference: Envisioning Future Media Environments_ (pp. 9–15). ACM.
-   https://doi.org/10.1145/2181037.2181040 (Tóm tắt.)
-9. Djaouti, D., Alvarez, J., Jessel, J.-P., & Rampnoux, O. (2011). Origins of serious games. In M.
-   Ma, A. Oikonomou, & L. C. Jain (Eds.), _Serious games and edutainment applications_ (pp.
-   25–43). Springer. https://doi.org/10.1007/978-1-4471-2161-9_3 (Toàn văn, bản tác giả trên HAL.)
-10. Eisenberger, R., Pierce, W. D., & Cameron, J. (1999). Effects of reward on intrinsic
-    motivation—Negative, neutral, and positive: Comment on Deci, Koestner, and Ryan (1999).
-    _Psychological Bulletin, 125_(6), 677–691. https://doi.org/10.1037/0033-2909.125.6.677 (Chỉ
-    thông tin xuất bản.)
-11. Gee, J. P. (2003). _What video games have to teach us about learning and literacy_. Palgrave
-    Macmillan. (Đọc qua bản số hóa: tên và câu mở đầu các nguyên tắc.)
-12. Gee, J. P. (2003). What video games have to teach us about learning and literacy. _Computers in
-    Entertainment, 1_(1), 20. https://doi.org/10.1145/950566.950595 (Toàn văn.)
-13. Hamari, J., Koivisto, J., & Sarsa, H. (2014). Does gamification work? — A literature review of
-    empirical studies on gamification. In _Proceedings of the 47th Hawaii International Conference
-    on System Sciences_ (pp. 3025–3034). IEEE. https://doi.org/10.1109/HICSS.2014.377 (Toàn văn.)
-14. Hanus, M. D., & Fox, J. (2015). Assessing the effects of gamification in the classroom: A
-    longitudinal study on intrinsic motivation, social comparison, satisfaction, effort, and
-    academic performance. _Computers & Education, 80_, 152–161.
-    https://doi.org/10.1016/j.compedu.2014.08.019 (Tóm tắt.)
-15. Hmelo-Silver, C. E., Duncan, R. G., & Chinn, C. A. (2007). Scaffolding and achievement in
-    problem-based and inquiry learning: A response to Kirschner, Sweller, and Clark (2006).
-    _Educational Psychologist, 42_(2), 99–107. https://doi.org/10.1080/00461520701263368 (Tóm tắt.)
-16. Information Commissioner's Office. (2020). _Age appropriate design: A code of practice for
-    online services_ (Standard 5: Detrimental use of data; Standard 13: Nudge techniques).
-    https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/childrens-information/childrens-code-guidance-and-resources/age-appropriate-design-a-code-of-practice-for-online-services/
-    (Toàn văn trang web, đọc ngày 10/12/2026.)
-17. Kearney, M. (2004). Classroom use of multimedia-supported predict–observe–explain tasks in a
-    social constructivist learning environment. _Research in Science Education, 34_(4), 427–453.
-    https://doi.org/10.1007/s11165-004-8795-y (Phần mở đầu, bản tác giả.)
-18. Kirschner, P. A., Sweller, J., & Clark, R. E. (2006). Why minimal guidance during instruction
-    does not work: An analysis of the failure of constructivist, discovery, problem-based,
-    experiential, and inquiry-based teaching. _Educational Psychologist, 41_(2), 75–86.
-    https://doi.org/10.1207/s15326985ep4102_1 (Toàn văn.)
-19. Kolb, D. A. (1984). _Experiential learning: Experience as the source of learning and
-    development_. Prentice-Hall. (Đọc qua bản số hóa: tr. 21, 30, 38.)
-20. Lepper, M. R., Henderlong, J., & Gingras, I. (1999). Understanding the effects of extrinsic
-    rewards on intrinsic motivation—Uses and abuses of meta-analysis: Comment on Deci, Koestner,
-    and Ryan (1999). _Psychological Bulletin, 125_(6), 669–676.
-    https://doi.org/10.1037/0033-2909.125.6.669 (Chỉ thông tin xuất bản.)
-21. Malone, T. W. (1981). Toward a theory of intrinsically motivating instruction. _Cognitive
-    Science, 5_(4), 333–369. https://doi.org/10.1207/s15516709cog0504_2 (Tóm tắt.)
-22. Mayer, R. E. (2019). Computer games in education. _Annual Review of Psychology, 70_, 531–549.
-    https://doi.org/10.1146/annurev-psych-010418-102744 (Tóm tắt.)
-23. Plass, J. L., Homer, B. D., & Kinzer, C. K. (2015). Foundations of game-based learning.
-    _Educational Psychologist, 50_(4), 258–283. https://doi.org/10.1080/00461520.2015.1122533
-    (Toàn văn.)
-24. Rutten, N., van Joolingen, W. R., & van der Veen, J. T. (2012). The learning effects of
-    computer simulations in science education. _Computers & Education, 58_(1), 136–153.
-    https://doi.org/10.1016/j.compedu.2011.07.017 (Toàn văn.)
-25. Ryan, R. M., & Deci, E. L. (2000). Self-determination theory and the facilitation of intrinsic
-    motivation, social development, and well-being. _American Psychologist, 55_(1), 68–78.
-    https://doi.org/10.1037/0003-066X.55.1.68 (Toàn văn.)
-26. Ryan, R. M., Rigby, C. S., & Przybylski, A. (2006). The motivational pull of video games: A
-    self-determination theory approach. _Motivation and Emotion, 30_(4), 344–360.
-    https://doi.org/10.1007/s11031-006-9051-8 (Toàn văn.)
-27. Sailer, M., & Homner, L. (2020). The gamification of learning: A meta-analysis. _Educational
-    Psychology Review, 32_(1), 77–112. https://doi.org/10.1007/s10648-019-09498-w (Toàn văn.)
-28. Seaman, J. (2008). Experience, reflect, critique: The end of the "learning cycles" era. _Journal
-    of Experiential Education, 31_(1), 3–18. https://doi.org/10.1177/105382590803100103 (Tóm tắt.)
-29. Sweetser, P., & Wyeth, P. (2005). GameFlow: A model for evaluating player enjoyment in games.
-    _Computers in Entertainment, 3_(3), Article 3. https://doi.org/10.1145/1077246.1077253 (Tóm
-    tắt.)
-30. Sweller, J. (1988). Cognitive load during problem solving: Effects on learning. _Cognitive
-    Science, 12_(2), 257–285. https://doi.org/10.1207/s15516709cog1202_4 (Tóm tắt.)
-31. White, R., & Gunstone, R. (1992). _Probing understanding_. Falmer Press. (Đọc qua bản số hóa:
-    chương 3, tr. 44.)
-32. Wouters, P., van Nimwegen, C., van Oostendorp, H., & van der Spek, E. D. (2013). A
-    meta-analysis of the cognitive and motivational effects of serious games. _Journal of
-    Educational Psychology, 105_(2), 249–265. https://doi.org/10.1037/a0031311 (Toàn văn.)
-33. Zagal, J. P., Björk, S., & Lewis, C. (2013). Dark patterns in the design of games. In
-    _Proceedings of the 8th International Conference on the Foundations of Digital Games (FDG 2013)_ (pp. 39–46). Society for the Advancement of the Science of Digital Games. (Toàn văn.)
+- Abt, C. C. (1970). _Serious games_. Viking Press. (Chỉ thông tin xuất bản; định nghĩa trích theo
+  Djaouti và cộng sự, 2011.)
+- Balci, S., Secaur, J. M., & Morris, B. J. (2022). Comparing the effectiveness of badges and
+  leaderboards on academic performance and motivation of students in fully versus partially gamified
+  online physics classes. _Education and Information Technologies, 27_(6), 8669–8704.
+  https://doi.org/10.1007/s10639-022-10983-z (Tóm tắt và một phần toàn văn.)
+- Bergsteiner, H., Avery, G. C., & Neumann, R. (2010). Kolb's experiential learning model: Critique
+  from a modelling perspective. _Studies in Continuing Education, 32_(1), 29–46.
+  https://doi.org/10.1080/01580370903534355 (Tóm tắt.)
+- Champagne, A. B., Klopfer, L. E., & Anderson, J. H. (1980). Factors influencing the learning of
+  classical mechanics. _American Journal of Physics, 48_(12), 1074–1079.
+  https://doi.org/10.1119/1.12290 (Chỉ thông tin xuất bản; dẫn theo Kearney, 2004.)
+- Clark, D. B., Tanner-Smith, E. E., & Killingsworth, S. S. (2016). Digital games, design, and
+  learning: A systematic review and meta-analysis. _Review of Educational Research, 86_(1), 79–122.
+  https://doi.org/10.3102/0034654315582065 (Toàn văn.)
+- Csikszentmihalyi, M. (1990). _Flow: The psychology of optimal experience_. Harper & Row. (Chỉ thông
+  tin xuất bản.)
+- Deci, E. L., Koestner, R., & Ryan, R. M. (1999). A meta-analytic review of experiments examining
+  the effects of extrinsic rewards on intrinsic motivation. _Psychological Bulletin, 125_(6),
+  627–668. https://doi.org/10.1037/0033-2909.125.6.627 (Toàn văn.)
+- Deterding, S., Dixon, D., Khaled, R., & Nacke, L. (2011). From game design elements to
+  gamefulness: Defining "gamification". In _Proceedings of the 15th International Academic MindTrek
+  Conference: Envisioning Future Media Environments_ (pp. 9–15). ACM.
+  https://doi.org/10.1145/2181037.2181040 (Tóm tắt.)
+- Djaouti, D., Alvarez, J., Jessel, J.-P., & Rampnoux, O. (2011). Origins of serious games. In M. Ma,
+  A. Oikonomou, & L. C. Jain (Eds.), _Serious games and edutainment applications_ (pp. 25–43).
+  Springer. https://doi.org/10.1007/978-1-4471-2161-9_3 (Toàn văn, bản tác giả trên HAL.)
+- Eisenberger, R., Pierce, W. D., & Cameron, J. (1999). Effects of reward on intrinsic motivation—
+  Negative, neutral, and positive: Comment on Deci, Koestner, and Ryan (1999). _Psychological
+  Bulletin, 125_(6), 677–691. https://doi.org/10.1037/0033-2909.125.6.677 (Chỉ thông tin xuất bản.)
+- Gee, J. P. (2003a). _What video games have to teach us about learning and literacy_. Palgrave
+  Macmillan. (Đọc qua bản số hóa: danh sách nguyên tắc ở phụ lục và chú thích chương 3.)
+- Gee, J. P. (2003b). What video games have to teach us about learning and literacy. _Computers in
+  Entertainment, 1_(1), 20. https://doi.org/10.1145/950566.950595 (Toàn văn.)
+- Hamari, J., Koivisto, J., & Sarsa, H. (2014). Does gamification work? — A literature review of
+  empirical studies on gamification. In _Proceedings of the 47th Hawaii International Conference on
+  System Sciences_ (pp. 3025–3034). IEEE. https://doi.org/10.1109/HICSS.2014.377 (Toàn văn.)
+- Hanus, M. D., & Fox, J. (2015). Assessing the effects of gamification in the classroom: A
+  longitudinal study on intrinsic motivation, social comparison, satisfaction, effort, and academic
+  performance. _Computers & Education, 80_, 152–161. https://doi.org/10.1016/j.compedu.2014.08.019
+  (Tóm tắt, qua bản hiển thị của các trang chỉ mục. Đính chính: _Computers & Education, 127_, 298,
+  2018, https://doi.org/10.1016/j.compedu.2018.09.019; đội chưa đọc được nội dung đính chính.)
+- Hmelo-Silver, C. E., Duncan, R. G., & Chinn, C. A. (2007). Scaffolding and achievement in
+  problem-based and inquiry learning: A response to Kirschner, Sweller, and Clark (2006).
+  _Educational Psychologist, 42_(2), 99–107. https://doi.org/10.1080/00461520701263368 (Tóm tắt.)
+- Information Commissioner's Office. (2020). _Age appropriate design: A code of practice for online
+  services_ (Standard 5: Detrimental use of data; Standard 13: Nudge techniques).
+  https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/childrens-information/childrens-code-guidance-and-resources/age-appropriate-design-a-code-of-practice-for-online-services/
+  (Toàn văn trang web, đọc ngày 10/12/2026.)
+- Kearney, M. (2004). Classroom use of multimedia-supported predict–observe–explain tasks in a social
+  constructivist learning environment. _Research in Science Education, 34_(4), 427–453.
+  https://doi.org/10.1007/s11165-004-8795-y (Đọc một phần, bản tác giả.)
+- Kirschner, P. A., Sweller, J., & Clark, R. E. (2006). Why minimal guidance during instruction does
+  not work: An analysis of the failure of constructivist, discovery, problem-based, experiential,
+  and inquiry-based teaching. _Educational Psychologist, 41_(2), 75–86.
+  https://doi.org/10.1207/s15326985ep4102_1 (Toàn văn.)
+- Kolb, D. A. (1984). _Experiential learning: Experience as the source of learning and development_.
+  Prentice-Hall. (Đọc qua bản số hóa chương 2: tr. 21, 38.)
+- Lepper, M. R., Henderlong, J., & Gingras, I. (1999). Understanding the effects of extrinsic rewards
+  on intrinsic motivation—Uses and abuses of meta-analysis: Comment on Deci, Koestner, and Ryan
+  (1999). _Psychological Bulletin, 125_(6), 669–676. https://doi.org/10.1037/0033-2909.125.6.669
+  (Tóm tắt.)
+- Malone, T. W. (1981). Toward a theory of intrinsically motivating instruction. _Cognitive Science,
+  5_(4), 333–369. https://doi.org/10.1207/s15516709cog0504_2 (Tóm tắt.)
+- Mayer, R. E. (2019). Computer games in education. _Annual Review of Psychology, 70_, 531–549.
+  https://doi.org/10.1146/annurev-psych-010418-102744 (Toàn văn, miễn phí trên trang Annual
+  Reviews.)
+- Plass, J. L., Homer, B. D., & Kinzer, C. K. (2015). Foundations of game-based learning.
+  _Educational Psychologist, 50_(4), 258–283. https://doi.org/10.1080/00461520.2015.1122533 (Toàn
+  văn.)
+- Rutten, N., van Joolingen, W. R., & van der Veen, J. T. (2012). The learning effects of computer
+  simulations in science education. _Computers & Education, 58_(1), 136–153.
+  https://doi.org/10.1016/j.compedu.2011.07.017 (Toàn văn qua bản in lại trong luận án của Rutten,
+  2014, chương 2, kho Đại học Twente.)
+- Ryan, R. M., & Deci, E. L. (2000). Self-determination theory and the facilitation of intrinsic
+  motivation, social development, and well-being. _American Psychologist, 55_(1), 68–78.
+  https://doi.org/10.1037/0003-066X.55.1.68 (Toàn văn.)
+- Ryan, R. M., Rigby, C. S., & Przybylski, A. (2006). The motivational pull of video games: A
+  self-determination theory approach. _Motivation and Emotion, 30_(4), 344–360.
+  https://doi.org/10.1007/s11031-006-9051-8 (Toàn văn.)
+- Sailer, M., & Homner, L. (2020). The gamification of learning: A meta-analysis. _Educational
+  Psychology Review, 32_(1), 77–112. https://doi.org/10.1007/s10648-019-09498-w (Toàn văn.)
+- Seaman, J. (2008). Experience, reflect, critique: The end of the "learning cycles" era. _Journal of
+  Experiential Education, 31_(1), 3–18. https://doi.org/10.1177/105382590803100103 (Tóm tắt.)
+- Sweetser, P., & Wyeth, P. (2005). GameFlow: A model for evaluating player enjoyment in games.
+  _Computers in Entertainment, 3_(3), Article 3. https://doi.org/10.1145/1077246.1077253 (Tóm tắt.)
+- Sweller, J. (1988). Cognitive load during problem solving: Effects on learning. _Cognitive
+  Science, 12_(2), 257–285. https://doi.org/10.1207/s15516709cog1202_4 (Tóm tắt.)
+- White, R. T., & Gunstone, R. F. (1992). _Probing understanding_. Falmer Press. (Đọc qua bản số hóa:
+  chương 3, tr. 44.)
+- Wouters, P., van Nimwegen, C., van Oostendorp, H., & van der Spek, E. D. (2013). A meta-analysis
+  of the cognitive and motivational effects of serious games. _Journal of Educational Psychology,
+  105_(2), 249–265. https://doi.org/10.1037/a0031311 (Toàn văn.)
+- Zagal, J. P., Björk, S., & Lewis, C. (2013). Dark patterns in the design of games. In G. N.
+  Yannakakis, E. Aarseth, K. Jørgensen, & J. C. Lester (Eds.), _Proceedings of the 8th International
+  Conference on the Foundations of Digital Games (FDG 2013)_ (pp. 39–46). Society for the
+  Advancement of the Science of Digital Games.
+  http://www.fdg2013.org/program/papers/paper06_zagal_etal.pdf (Toàn văn.)
