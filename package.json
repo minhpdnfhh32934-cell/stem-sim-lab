@@ -22,6 +22,7 @@
     "test:slow": "vitest run --mode slow src/physics/endless.slow.test.ts",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test",
     "test:e2e": "playwright test",
+    "android:smoke": "node scripts/android/smoke.mjs",
     "golden:llm": "vitest run --config vitest.llm.config.ts",
     "build:game": "node scripts/game/build.mjs",
     "game-guide": "node scripts/game/gen-game-guide.mjs",

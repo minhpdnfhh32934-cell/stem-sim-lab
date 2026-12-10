@@ -89,7 +89,7 @@ const ContainerSchema = z.object({
       rateMlPerS: z.number().positive(),
     })
     .refine((p) => p.fullTiltDeg > p.minTiltDeg, {
-      message: 'fullTiltDeg must be above minTiltDeg',
+      error: 'fullTiltDeg must be above minTiltDeg',
       path: ['fullTiltDeg'],
     })
     .optional(),
@@ -511,12 +511,12 @@ export const ItemDefinitionSchema = z
         ({ shape, size: [w, h, d] }) =>
           shape === 'box' || (shape === 'sphere' ? w === h && w === d : w === d),
         {
-          message: 'sphere needs equal size on every axis; cylinder needs equal x and z',
+          error: 'sphere needs equal size on every axis; cylinder needs equal x and z',
           path: ['size'],
         },
       )
       .refine(({ prop, model }) => !(prop && model), {
-        message: 'a prop or a control model, not both',
+        error: 'a prop or a control model, not both',
         path: ['prop'],
       }),
   })

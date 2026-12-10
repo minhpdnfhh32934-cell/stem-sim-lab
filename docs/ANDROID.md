@@ -124,6 +124,35 @@ take longer than Tauri's 10 s wait for the WebView version (`wry` then aborts; u
 SimLab). A Google APIs image without the Play Store is lighter than the Play image. Playwright's
 `_android` API drives the debug APK's WebView (`device.webView({ pkg: 'vn.stemsimlab.desktop' })`).
 
+### Smoke test on the emulator
+
+`npm run android:smoke -- [<apk>] [--no-install] [--topics=<n>]` (`scripts/android/smoke.mjs`,
+plan #402) opens a
+debug APK on the emulator that is already running (an emulator only, never a plugged-in phone)
+and records what it sees: it uninstalls the
+app (the emulator copy's progress and settings go with it), installs the APK (by default the
+local x86_64 debug build, `src-tauri/gen/android/app/build/outputs/apk/x86_64/debug/`), starts
+it, answers the first-run steps (the age gate with "Tôi chưa đủ 18 tuổi", so AI stays off) and
+saves a screenshot of the device screen with the main and system logcat lines since the previous
+one, plus the crash buffer of the whole run (`crash.log`), in `test-results/android-smoke/` (Vite
+does not watch that folder).
+Then it opens every lesson of the library, subject by subject, from the drawer, as a learner
+does: one screenshot and one stretch of log per lesson (about 160; `--topics=<n>` keeps the
+first n of each subject for a quick run). Last, it presses Android's Back up to the launch page
+(never once more: Back there closes the app), checks that SimLab still runs, opens SimLab 3D
+from the library drawer and presses Back until the game is closed. It exits with 1 on a page error, a crash, a lesson or
+step that never came or an app that stopped. Start
+the emulator first with `-gpu swiftshader_indirect` and about 2 GB of free memory (see above).
+On a machine where several agents work, take the emulator's lock folder in `.agent-logs/` first,
+one step per call, as for the Playwright E2E runs. The emulator draws in software: its
+screenshots show the layout, never the speed; numbers come from a real phone only.
+
+On GitHub: Actions → Android → Run workflow also runs the job `smoke` after the APK build: an
+API 36 emulator (KVM, software GPU) runs the x86_64 APK through the script and keeps its folder
+and the emulator's log as the artifact `android-smoke` (7 days). It runs by hand only (about
+25–40 minutes more) until the user decides whether pull requests should run it (plan #402,
+question 6); `tests/workflows.test.ts` pins that.
+
 ## Testing on a real phone
 
 ("Thử trên điện thoại thật", #402 group 0.) Until #402 no SimLab build had been tried on a real

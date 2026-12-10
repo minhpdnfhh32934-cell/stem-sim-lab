@@ -63,6 +63,38 @@ jobs:
           path: test-results/
           retention-days: 7
 
+  game:
+    name: SimLab 3D game (typecheck · lint · format · test)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Only when game/ changed (plan #402): against the pull request's base or the commit before
+      # the push. When that commit cannot be fetched, the checks run.
+      - name: Did game/ change?
+        id: game
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if git fetch --quiet --depth=1 origin "$BASE" && git diff --quiet "$BASE" HEAD -- game/; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.game.outputs.changed == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: game/package-lock.json
+      - if: steps.game.outputs.changed == 'true'
+        run: npm ci --ignore-scripts
+        working-directory: game
+      - if: steps.game.outputs.changed == 'true'
+        run: npm run check
+        working-directory: game
+
   rust:
     name: Rust (fmt · clippy · test) — ${{ matrix.os }}
     strategy:
