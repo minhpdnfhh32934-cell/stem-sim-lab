@@ -940,10 +940,11 @@ Progress log: `docs/PROGRESS.md`.
     `simplePendulum`, `springPendulum`; moving arrows: `addMovingArrow` in `view3d/arrow.ts`):
     `view3d` is a `lazy()` component made once in the scene's file. `src/app/sim/SceneStage.tsx`
     shows it instead of `StageCanvas`, advances the engine (`sim.tick`) every frame while it plays
-    or a frame is owed (paused, it sleeps until `sim.wake()`: a view that redraws by itself listens
-    to `sim.onWake`) and puts the 3D / 2D switch under the HUD; the canvas tool column is hidden in 3D. The view reads
-    `useSimStore` params and `sim.renderState` (moving parts through `setTime` / `tick`, never
-    rebuilt; nothing allocated per frame).
+    or a frame is owed (paused, it sleeps until `sim.wake()`) and puts the 3D / 2D switch under the
+    HUD; the canvas tool column is hidden in 3D. The view reads `useSimStore` params and
+    `sim.renderState` (moving parts through `setTime` / `tick`, never rebuilt; nothing allocated
+    per frame) and passes `frame: useSimStore tick`: a paused run's new frame keeps its time, and
+    only `frame` makes the scene read it again (`SceneStage.test.tsx` checks every such view).
   - E2E `tests/e2e/em-phys3d.spec.ts`, `electric-phys3d.spec.ts`, `waves-phys3d.spec.ts`,
     `thermo-phys3d.spec.ts`, `nuclear-phys3d.spec.ts`, `orbital-phys3d.spec.ts`,
     `mechanics-phys3d.spec.ts` (`phys3d` in `HEAVY_3D`); every test sets `stemsim.perf` itself (a

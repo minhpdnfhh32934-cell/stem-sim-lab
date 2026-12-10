@@ -30,6 +30,7 @@ export default function Capacitor3DView() {
   const locale = useSettingsStore((s) => s.locale);
   const params = useSimStore((s) => s.params);
   const scrub = useSimStore((s) => s.scrubTime);
+  const frame = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   const bank = bankInput(params);
@@ -48,6 +49,7 @@ export default function Capacitor3DView() {
         buildKey: JSON.stringify([bank, locale]),
         label: Lz(L(`${mode}: điện dung của bộ tụ ${C}`, `${mode}: the bank's capacitance ${C}`)),
         time: scrub ?? simTime,
+        frame,
         running: playing,
         // A chain along x is seen from the front; capacitors side by side (along z) from a corner, so
         // both the gaps and the row show.

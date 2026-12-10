@@ -28,6 +28,8 @@ export interface SceneSpec {
   /** What the picture shows now (accessible name). */
   label: string;
   time?: number;
+  /** A new engine frame (`Bio3DCanvasProps.frame`): the scene is moved again at the same time. */
+  frame?: number;
   running?: boolean;
   viewDir?: Vec3;
   aspect?: number;

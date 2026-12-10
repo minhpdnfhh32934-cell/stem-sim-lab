@@ -28,7 +28,10 @@ function frames(n: number) {
   });
 }
 
-/** The frames a 3D view saw: it reads the engine's frame when the lesson's store changes. */
+/**
+ * The frames a 3D view saw: like the real views, it renders again on every new frame (`tick`).
+ * The real path (scene moved, chip redrawn) is tested in `Pendulum3DView.test.tsx`.
+ */
 let seen: (Frame | null)[] = [];
 function View3D() {
   useSimStore((s) => s.tick);
@@ -109,5 +112,26 @@ describe('the engine clock of a physics 3D view (#402)', () => {
     requests.mockClear();
     frames(100);
     expect(requests).not.toHaveBeenCalled();
+  });
+});
+
+/** Physics 3D views that draw the engine's state (`sim.renderState`). */
+const VIEWS = import.meta.glob<string>('/src/physics/**/*3DView.tsx', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+describe('physics 3D views (#402)', () => {
+  it('every view that draws the engine state moves its scene on each new frame', () => {
+    const drawState = Object.entries(VIEWS).filter(([, src]) => src.includes('sim.renderState'));
+    expect(drawState.length).toBeGreaterThan(10);
+    for (const [file, src] of drawState) {
+      // A paused run's new frame keeps its time: only `frame` makes the scene read it again.
+      expect([
+        file,
+        /useSimStore\(\(s\) => s\.tick\)/.test(src) && /^\s+frame,$/m.test(src),
+      ]).toEqual([file, true]);
+    }
   });
 });

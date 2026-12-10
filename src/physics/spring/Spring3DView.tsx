@@ -31,6 +31,7 @@ export default function Spring3DView() {
   const locale = useSettingsStore((s) => s.locale);
   const params = useSimStore((s) => s.params);
   const scrub = useSimStore((s) => s.scrubTime);
+  const frame = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   const q = springInput(params);
@@ -61,6 +62,7 @@ export default function Spring3DView() {
           L(`Con lắc lò xo trong 3D: ${header}`, `Spring–mass oscillator in 3D: ${header}`),
         ),
         time: scrub ?? simTime,
+        frame,
         running: playing,
         viewDir: q.vertical ? [0.45, 0.15, 1] : [0.3, 0.35, 1],
       }}
