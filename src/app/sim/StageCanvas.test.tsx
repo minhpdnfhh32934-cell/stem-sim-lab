@@ -185,16 +185,30 @@ describe('StageCanvas while the run is paused (#402)', () => {
     expect(drawnBy(() => fireEvent.wheel(canvas, { deltaY: 120 }))).toBe(1);
   });
 
+  /** One press, two moves and the release: each step is drawn on its own. */
+  function dragDrawn(): number[] {
+    return [
+      drawnBy(() => fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 300, clientY: 300 })),
+      drawnBy(() => fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 340, clientY: 330 })),
+      drawnBy(() => fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 380, clientY: 300 })),
+      drawnBy(() => fireEvent.pointerUp(canvas, { pointerId: 1 })),
+    ];
+  }
+
   it('panning by pointer or touch', () => {
-    expect(
-      drawnBy(() => {
-        fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 300, clientY: 300 });
-        fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 340, clientY: 330 });
-      }),
-    ).toBe(1);
-    expect(drawnBy(() => fireEvent.pointerUp(canvas, { pointerId: 1 }))).toBe(1);
+    expect(dragDrawn()).toEqual([1, 1, 1, 1]);
     // Hovering changes only the cursor.
     expect(drawnBy(() => fireEvent.pointerMove(canvas, { clientX: 350, clientY: 330 }))).toBe(0);
+  });
+
+  it('measuring with the ruler or the protractor (the line follows the pointer)', () => {
+    for (const tool of ['ruler', 'protractor'] as const) {
+      act(() => {
+        useWorkspaceStore.setState({ activeTool: tool });
+      });
+      frames(3);
+      expect([tool, ...dragDrawn()]).toEqual([tool, 1, 1, 1, 1]);
+    }
   });
 
   it('"fit view"', () => {
