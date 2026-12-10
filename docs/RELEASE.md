@@ -48,6 +48,21 @@ bản chỉ đổi phần web vẫn đến tay người dùng GitHub ngay, còn 
 Workflow Release tạo gói (artifact `simlab-store`); bản Store được **nộp tay** trong Partner Center
 (`docs/STORE.md`, mục "Nộp bản cập nhật").
 
+## Bản Android (APKPure)
+
+APK Android do anh tự ký và tự tải lên APKPure (`docs/ANDROID.md`, mục "Release APK for
+APKPure"). **Trước mỗi lần tải lên**, kiểm tra trên APK arm64 phát hành đã ký:
+
+- [ ] `apksigner verify --print-certs` in ra chứng chỉ của anh (không phải `CN=Android Debug`),
+      SHA-256 trùng với lần trước (`docs/ANDROID.md`, "Checking the signature").
+- [ ] versionCode cao hơn bản đang có trên APKPure (`docs/ANDROID.md`, "versionCode").
+- [ ] `npm run test:slow` xanh (như mọi bản, mục "Phát hành (GitHub)" bên dưới).
+- [ ] Cài APK lên một điện thoại thật, đè lên bản cũ: chạy phần "Functional checks" của "Testing
+      on a real phone" (`docs/ANDROID.md`); tiến độ học vẫn còn.
+- [ ] Ghi kích thước APK; số đo hiệu năng (nếu đo) vào bảng "Điện thoại" của
+      `docs/PERFORMANCE.md`, kèm renderer WebGL.
+- [ ] `site/privacy.html` và mô tả trên APKPure vẫn khớp với những gì APK làm và gửi đi.
+
 ## Phát hành (GitHub)
 
 **Chỉ mã đã có trên `main`** mới được phát hành (từ 13/10/2026, audit SEC-01): workflow dừng nếu

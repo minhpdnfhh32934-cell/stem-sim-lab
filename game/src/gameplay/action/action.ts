@@ -51,7 +51,7 @@ const OnSchema = z
     below: z.number().positive().optional(),
   })
   .refine(({ action, released }) => (action === undefined) !== (released === undefined), {
-    message: 'an action or a release, one of them',
+    error: 'an action or a release, one of them',
   });
 
 export const ActionSequenceSchema = z

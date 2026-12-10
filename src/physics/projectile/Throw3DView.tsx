@@ -29,6 +29,7 @@ export default function Throw3DView() {
   const params = useSimStore((s) => s.params);
   const intervened = useSimStore((s) => s.intervened);
   const scrub = useSimStore((s) => s.scrubTime);
+  const frame = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   if (!scene) return null;
@@ -76,6 +77,7 @@ export default function Throw3DView() {
           L(`${Lz(scene.title)} trong 3D: ${header}`, `${Lz(scene.title)} in 3D: ${header}`),
         ),
         time: t,
+        frame,
         running: playing,
         viewDir: [0.25, 0.25, 1],
       }}

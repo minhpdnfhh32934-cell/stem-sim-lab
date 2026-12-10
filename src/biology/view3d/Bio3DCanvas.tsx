@@ -74,6 +74,11 @@ export interface Bio3DCanvasProps {
   label: string;
   /** The lesson's time (s): the scene is moved there, not rebuilt. */
   time?: number;
+  /**
+   * Changes with every new frame of the lesson's engine: the scene is moved again even at the same
+   * time (a paused run whose parameter changed, #402).
+   */
+  frame?: number;
   /** Illustrative motion runs (scene.tick every frame). */
   running?: boolean;
   viewDir?: Vec3;
@@ -108,6 +113,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     buildKey,
     label,
     time,
+    frame: engineFrame,
     running = false,
     viewDir = DEFAULT_VIEW,
     aspect = 1.4,
@@ -457,7 +463,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     if (!s || time === undefined) return;
     s.setTime?.(time);
     hostRt.current?.request();
-  }, [time, hostRt]);
+  }, [time, engineFrame, hostRt]);
 
   // The picked part: the scene marks it; its card (a `data-inset` box) may have come or gone.
   useEffect(() => {

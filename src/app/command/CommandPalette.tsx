@@ -29,7 +29,7 @@ import { useResolvedTheme } from '@/app/theme/useApplyTheme';
 import { goHome, openLab, openStudio, openTopic } from '@/app/topics';
 import { checkForUpdate, updatesSupported } from '@/app/update/updater';
 import { SETTINGS_SECTIONS, SUBJECTS, useWorkspaceStore } from '@/app/workspaceStore';
-import { teacherLocked, useSafetyStore } from '@/safety/safetyStore';
+import { useTeacherBlock } from '@/safety/safetyStore';
 import { openTeacher, openTeacherOn } from '@/teacher/teacherStore';
 import { cx } from '@/ui/cx';
 import { touchFirst } from '@/ui/pointer';
@@ -45,8 +45,8 @@ export function CommandPalette() {
   const uiMode = useSettingsStore((s) => s.uiMode);
   const locale = useSettingsStore((s) => s.locale);
   const hasSimulation = useWorkspaceStore((s) => s.hasSimulation);
-  // Under 18 AI Teacher's door is locked (launch page): no command opens it either.
-  const teacherOff = useSafetyStore(teacherLocked);
+  // Under 18 or on a phone AI Teacher's door is locked (launch page): no command opens it either.
+  const teacherOff = useTeacherBlock() !== null;
   const ref = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);

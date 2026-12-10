@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { createElement, useEffect, useMemo, useRef, useState } from 'react';
+import { useIsAndroid } from '@/app/android/platform';
 import { useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -107,30 +108,35 @@ export function ProblemDialog() {
 /** Topic picker of the manual mode: every available topic, grouped by subject. */
 function TopicSelect({ value }: { value: string }) {
   const t = useT();
+  // The phone's top bar shows icons only: the manual mode it opens says why there is no AI.
+  const android = useIsAndroid();
   return (
-    <label className="problem-review__topic">
-      <span>{t('analyze.topic')}</span>
-      <select
-        value={value}
-        onChange={(e) => {
-          void openManual(e.target.value);
-        }}
-      >
-        {SUBJECTS.map((subject) => (
-          <optgroup key={subject} label={t(`subjects.${subject}`)}>
-            {CATALOG[subject].flatMap((chapter) =>
-              chapter.topics
-                .filter((topic) => isManualTopic(topic.id))
-                .map((topic) => (
-                  <option key={topic.id} value={topic.id}>
-                    {t(topic.titleKey)}
-                  </option>
-                )),
-            )}
-          </optgroup>
-        ))}
-      </select>
-    </label>
+    <>
+      {android && <p className="muted">{t('topbar.analyzeNotOnPhone')}</p>}
+      <label className="problem-review__topic">
+        <span>{t('analyze.topic')}</span>
+        <select
+          value={value}
+          onChange={(e) => {
+            void openManual(e.target.value);
+          }}
+        >
+          {SUBJECTS.map((subject) => (
+            <optgroup key={subject} label={t(`subjects.${subject}`)}>
+              {CATALOG[subject].flatMap((chapter) =>
+                chapter.topics
+                  .filter((topic) => isManualTopic(topic.id))
+                  .map((topic) => (
+                    <option key={topic.id} value={topic.id}>
+                      {t(topic.titleKey)}
+                    </option>
+                  )),
+              )}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+    </>
   );
 }
 

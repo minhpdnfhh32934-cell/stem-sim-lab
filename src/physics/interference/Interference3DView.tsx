@@ -33,6 +33,7 @@ export default function Interference3DView() {
   const locale = useSettingsStore((s) => s.locale);
   const params = useSimStore((s) => s.params);
   const scrub = useSimStore((s) => s.scrubTime);
+  const frame = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   const q = interferenceInput(params);
@@ -58,6 +59,7 @@ export default function Interference3DView() {
         buildKey: JSON.stringify([q, locale]),
         label: Lz(L(`Mặt nước giao thoa: ${header}`, `Interfering water surface: ${header}`)),
         time: scrub ?? simTime,
+        frame,
         running: playing,
         viewDir: [0.3, 0.75, 1],
       }}

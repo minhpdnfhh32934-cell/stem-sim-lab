@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { EngineRunner } from '@/core/sim/runner';
+import { EngineRunner, type Frame } from '@/core/sim/runner';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import type { SimulationHost } from '@/workers/host';
 import { sim } from './runtime';
@@ -152,6 +152,213 @@ describe('pausing', () => {
     sim.step();
     sim.tick(1 / 60);
     expect(sim.latest?.t ?? 0).toBeGreaterThan(t);
+  });
+});
+
+describe('a paused run asks the engine for nothing until something changes (#402)', () => {
+  /** Counts the frames `tick` asks the engine for from now on. */
+  function countRequests() {
+    const host = Reflect.get(sim, 'host') as SimulationHost;
+    return vi.spyOn(host, 'requestFrame');
+  }
+
+  it('a hundred paused ticks send no frame and leave the panels alone', async () => {
+    await sim.open('obliqueProjectile');
+    play(0.5);
+    sim.togglePlay();
+    sim.tick(1 / 60); // the paused frame owed to the screen
+    const t = sim.latest?.t ?? 0;
+    const requests = countRequests();
+    const data = useSimStore.getState().dataVersion;
+    for (let i = 0; i < 100; i++) sim.tick(1 / 60);
+    expect(requests).not.toHaveBeenCalled();
+    expect(useSimStore.getState().dataVersion).toBe(data);
+    expect(sim.awake).toBe(false);
+    // The screen shows where the run stopped.
+    expect(sim.latest?.t).toBe(t);
+    expect(useWorkspaceStore.getState().simTime).toBe(t);
+    vi.restoreAllMocks();
+  });
+
+  it('the last paused frame is shown in full, even within the 10 Hz panel throttle', async () => {
+    await sim.open('obliqueProjectile');
+    play(0.5);
+    sim.togglePlay();
+    const tick = useSimStore.getState().tick;
+    sim.tick(1 / 60);
+    expect(useSimStore.getState().tick).toBe(tick + 1);
+    expect(useSimStore.getState().duration).toBe(sim.history.duration);
+  });
+
+  it('input() while paused sends exactly one frame, which shows the intervention', async () => {
+    await sim.open('obliqueProjectile');
+    play(0.5);
+    sim.togglePlay();
+    sim.tick(1 / 60);
+    const requests = countRequests();
+    const t = sim.latest?.t ?? 0;
+    sim.input({ kind: 'setParam', name: 'g', value: 20 });
+    expect(sim.awake).toBe(true);
+    for (let i = 0; i < 100; i++) sim.tick(1 / 60);
+    expect(requests).toHaveBeenCalledTimes(1);
+    expect(useSimStore.getState().intervened).toBe(true);
+    expect(useWorkspaceStore.getState().scienceCard?.confidence).toBe('approx');
+    expect(sim.latest?.t).toBe(t);
+    vi.restoreAllMocks();
+  });
+
+  it('reset() while paused sends exactly one frame, which shows t = 0', async () => {
+    await sim.open('obliqueProjectile');
+    play(0.5);
+    sim.togglePlay();
+    sim.tick(1 / 60);
+    const requests = countRequests();
+    sim.reset();
+    for (let i = 0; i < 100; i++) sim.tick(1 / 60);
+    expect(requests).toHaveBeenCalledTimes(1);
+    expect(sim.latest?.t).toBe(0);
+    expect(useWorkspaceStore.getState().simTime).toBe(0);
+    expect(useSimStore.getState().duration).toBe(0);
+  });
+
+  it('a frame the worker ran past the pause is sent back, then the paused frame settles (#230)', async () => {
+    await sim.open('interference');
+    play(0.5);
+    sim.togglePlay();
+    const t = sim.latest?.t ?? 0;
+    const host = Reflect.get(sim, 'host') as SimulationHost;
+    host.requestFrame(1 / 60, 1, false);
+    expect(sim.awake).toBe(true);
+    const requests = countRequests();
+    for (let i = 0; i < 100; i++) sim.tick(1 / 60);
+    expect(requests).toHaveBeenCalledTimes(1);
+    expect(sim.latest?.t).toBe(t);
+    expect(useWorkspaceStore.getState().simTime).toBe(t);
+    vi.restoreAllMocks();
+  });
+
+  it('wakes on a parameter change, Step, Play and a replay; runs as before while playing', async () => {
+    await sim.open('obliqueProjectile');
+    sim.tick(1 / 60);
+    expect(sim.awake).toBe(false);
+    const woken = vi.fn();
+    const off = sim.onWake(woken);
+    sim.setParam('v0', 15);
+    expect(woken).toHaveBeenCalled();
+    sim.step();
+    expect(sim.awake).toBe(true);
+    sim.tick(1 / 60);
+    sim.tick(1 / 60);
+    expect(sim.awake).toBe(false);
+    const requests = countRequests();
+    play(0.5);
+    // Playing: one frame per tick, as before.
+    expect(requests).toHaveBeenCalledTimes(30);
+    sim.togglePlay();
+    sim.tick(1 / 60);
+    sim.scrub(0.2);
+    expect(sim.renderState).toEqual(sim.history.stateAt(0.2));
+    sim.tick(1 / 60);
+    expect(sim.awake).toBe(false);
+    off();
+    vi.restoreAllMocks();
+  });
+
+  /**
+   * Makes the open run's host answer like the worker (#405 review): a frame is computed when it is
+   * sent and delivered only on `deliver()`; asks made meanwhile are merged and sent after it. The
+   * clock is frozen, so a frame outside the 10 Hz panel throttle is never shown in full by chance.
+   */
+  function lateHost() {
+    vi.spyOn(performance, 'now').mockReturnValue(1e9);
+    const host = Reflect.get(sim, 'host') as SimulationHost;
+    const runner = Reflect.get(host, 'runner') as EngineRunner;
+    const frames = Reflect.get(host, 'frames') as { emit(f: Frame): void };
+    let inFlight: Frame | null = null;
+    let queued: [number, number, boolean] | null = null;
+    const send = (seconds: number, speed: number, paused: boolean) => {
+      const out = runner.frame(seconds, speed, paused);
+      if ('code' in out) throw new Error(out.code);
+      inFlight = out;
+    };
+    vi.spyOn(host, 'requestFrame').mockImplementation((seconds, speed, paused) => {
+      if (inFlight) queued = [(queued?.[0] ?? 0) + seconds, speed, paused];
+      else send(seconds, speed, paused);
+    });
+    return {
+      deliver() {
+        const f = inFlight;
+        if (!f) return;
+        inFlight = null;
+        frames.emit(f);
+        const q = queued;
+        queued = null;
+        if (q) send(...q);
+      },
+    };
+  }
+
+  /** Ticks and delivers until the run sleeps (the loops stop calling `tick` then). */
+  function settle(late: { deliver(): void }) {
+    for (let i = 0; i < 20; i++) {
+      sim.tick(1 / 60);
+      late.deliver();
+    }
+  }
+
+  it('a Step pressed while a paused frame is on its way is shown in full before the run sleeps', async () => {
+    await sim.open('springPendulum');
+    sim.tick(1 / 60);
+    const late = lateHost();
+    sim.step();
+    sim.tick(1 / 60);
+    late.deliver();
+    sim.tick(1 / 60); // a paused frame is sent ...
+    sim.step(); // ... and a second Step comes before it is back
+    late.deliver();
+    settle(late);
+    expect(sim.latest?.t).toBeCloseTo(2 / 240, 12);
+    expect(useWorkspaceStore.getState().simTime).toBe(sim.latest?.t);
+    expect(useSimStore.getState().duration).toBe(sim.history.duration);
+    expect(sim.awake).toBe(false);
+    vi.restoreAllMocks();
+  });
+
+  it('a Step that waits behind a paused frame is still followed by a paused frame', async () => {
+    await sim.open('springPendulum');
+    sim.tick(1 / 60);
+    const late = lateHost();
+    sim.step();
+    sim.tick(1 / 60);
+    late.deliver();
+    sim.tick(1 / 60); // a paused frame is sent ...
+    sim.step();
+    sim.tick(1 / 60); // ... and the second Step is merged behind it, as the worker host does
+    late.deliver();
+    settle(late);
+    expect(sim.latest?.t).toBeCloseTo(2 / 240, 12);
+    expect(useWorkspaceStore.getState().simTime).toBe(sim.latest?.t);
+    expect(sim.awake).toBe(false);
+    vi.restoreAllMocks();
+  });
+
+  it('a live parameter changed while a paused frame is on its way still marks the run intervened', async () => {
+    await sim.open('obliqueProjectile');
+    play(0.2);
+    sim.togglePlay();
+    sim.tick(1 / 60);
+    const late = lateHost();
+    sim.step();
+    sim.tick(1 / 60);
+    late.deliver();
+    sim.tick(1 / 60); // a paused frame is sent ...
+    sim.setParam('g', 20); // ... and g changes before it is back
+    late.deliver();
+    settle(late);
+    expect(useSimStore.getState().intervened).toBe(true);
+    expect(useWorkspaceStore.getState().scienceCard?.confidence).toBe('approx');
+    expect(sim.awake).toBe(false);
+    vi.restoreAllMocks();
   });
 });
 

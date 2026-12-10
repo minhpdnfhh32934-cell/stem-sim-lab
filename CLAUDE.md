@@ -503,7 +503,14 @@ Progress log: `docs/PROGRESS.md`.
   (predator–prey, logistic, diffusion / osmosis) run on in joined segments, each one computed from
   the end of the last (C5). `npm run test:slow` (10⁵ s, RK4 energy) runs before every release
   (`docs/RELEASE.md`). After Pause the runtime keeps `pausedAt`: a frame the worker ran past it is
-  not shown and the engine is sent back (`seek`, #230).
+  not shown and the engine is sent back (`seek`, #230). **A paused run sleeps (#402, battery):**
+  once a paused frame without a step, asked for after the last `sim.wake()`, is shown (panels
+  updated in full; an older one, answered late, may miss a Step or an input), `sim.tick` asks the
+  worker for nothing and `StageCanvas` / the 3D engine clock stop their frame loops until
+  `sim.wake()` (open, reset, a parameter, `input`, Step, Play/Pause, leaving a replay) or, for the
+  canvas, a change in what `render` reads (lesson stores, theme, language, text size, tier, size,
+  pointer). Something new drawn while paused needs its trigger and a test in
+  `StageCanvas.test.tsx`: a stale picture next to new numbers breaks the supreme rule.
 - **Unit groups (0.8.0):** `UnitDef.group` `'angular'` (rad/s) / `'cycle'` (Hz, rev/s = vòng/s,
   rev/min = vòng/phút): `convert()` throws across groups, `allowedUnits()` keeps a field's own group
   (an ω field never takes Hz). New units of the same dimension that must not mix get a group.
@@ -700,13 +707,16 @@ Progress log: `docs/PROGRESS.md`.
   `ai_set_key` needs the 18+ confirmation. Never move the gate into the web page only. Bump
   `TERMS_VERSION` (Rust **and** `src/safety/safety.ts`) when the
   terms change.
-- **One age rule for AI Teacher (#246):** `teacherLocked` (`src/safety/safetyStore.ts`: the
-  learner answered "under 18") is the one rule for every way into AI Teacher. It is read by Ctrl+K,
-  the 3D lessons' "Hỏi thầy" and `openTeacher` / `openTeacherWithQuestion` themselves, so the launch
-  card and the home button are disabled then and say why (`teacher.ageLocked`), and
-  `ChatBubble` drops its "open the page" button; the AI itself is refused by `chatService.ts` and
-  Rust. A new way in uses
-  the same function, never a new condition.
+- **One rule for AI Teacher (#246; the phone reason since #402, user decision 09/12/2026, Q1 (a)):**
+  `teacherBlock` / `useTeacherBlock` (`src/safety/safetyStore.ts`) is the one rule for every way
+  into AI Teacher. It gives the reason: `'phone'` on the Android copy (`isAndroid()`, said first)
+  or `'age'` (`teacherLocked`: the learner answered "under 18"), each with its own sentence
+  (`TEACHER_BLOCK_TEXT`: `teacher.phoneLocked`, `teacher.ageLocked`). It is read at exactly seven
+  places: Ctrl+K, the home and launch cards, the mitosis and meiosis 3D "Hỏi thầy", `ChatBubble`
+  and `openTeacher` / `openTeacherWithQuestion` themselves (`safetyStore.test.ts` checks the list),
+  so the launch card and the home button stay visible, disabled, and say why, and `ChatBubble`
+  shows a lock card instead of the chat; the AI itself is refused by `chatService.ts` and Rust. A
+  new way in uses the same function, never a new condition.
 - Web side `src/safety/`: AgeGate, SafetySettings, AiContentBar (label + report — put it on every
   new AI output), CrisisCard, PrivacyDialog, `moderation.ts` (`checkInput` before every AI call,
   `outputIsSafe` on every AI text). The incident log stores **kind + time only**.
@@ -932,10 +942,12 @@ Progress log: `docs/PROGRESS.md`.
     `obliqueProjectile` (one `Throw3DView`), `uniformCircularMotion`, `keplerOrbit`,
     `simplePendulum`, `springPendulum`; moving arrows: `addMovingArrow` in `view3d/arrow.ts`):
     `view3d` is a `lazy()` component made once in the scene's file. `src/app/sim/SceneStage.tsx`
-    shows it instead of `StageCanvas`, keeps the engine running (`sim.tick` every frame) and puts
-    the 3D / 2D switch under the HUD; the canvas tool column is hidden in 3D. The view reads
-    `useSimStore` params and `sim.renderState` (moving parts through `setTime` / `tick`, never
-    rebuilt; nothing allocated per frame).
+    shows it instead of `StageCanvas`, advances the engine (`sim.tick`) every frame while it plays
+    or a frame is owed (paused, it sleeps until `sim.wake()`) and puts the 3D / 2D switch under the
+    HUD; the canvas tool column is hidden in 3D. The view reads `useSimStore` params and
+    `sim.renderState` (moving parts through `setTime` / `tick`, never rebuilt; nothing allocated
+    per frame) and passes `frame: useSimStore tick`: a paused run's new frame keeps its time, and
+    only `frame` makes the scene read it again (`SceneStage.test.tsx` checks every such view).
   - E2E `tests/e2e/em-phys3d.spec.ts`, `electric-phys3d.spec.ts`, `waves-phys3d.spec.ts`,
     `thermo-phys3d.spec.ts`, `nuclear-phys3d.spec.ts`, `orbital-phys3d.spec.ts`,
     `mechanics-phys3d.spec.ts` (`phys3d` in `HEAVY_3D`); every test sets `stemsim.perf` itself (a
@@ -1012,13 +1024,24 @@ Progress log: `docs/PROGRESS.md`.
   `site/privacy.html` on GitHub Pages — keep it in line with what the app sends.
 - **Android (#364, `docs/ANDROID.md`):** an APK from `src-tauri/gen/android/` (Tauri 2). Channel
   `android` (`channel.rs`): no web update (`updates_itself()`), a new APK instead; no API key is
-  stored on a phone (`require_key_permission`), so AI is off there in the first version.
+  stored on a phone (`require_key_permission`), so AI is off there in the first version. The page
+  says so through one display rule, `isAndroid()` / `useIsAndroid()` (`src/app/android/platform.ts`,
+  #402: the user agent until `app_info` answers, then the channel; display only, Rust stays the
+  gate): no "Kết nối AI" first-run step, "Tự dựng cảnh" is the problem box's main button, the AI
+  pill and Kết nối AI say "chưa có trên điện thoại", no "AI diễn giải" or camera button, Gemma and
+  the MMS voice are off (decision Q4), AI Teacher is locked with the phone reason (above).
   **Landscape only (user decision 30/11/2026: "luôn là màn hình ngang"):** the manifest locks
   `sensorLandscape`; Android 16+ ignores that on tablets, so `RotateNotice` (`src/app/android/`)
   covers the page there in portrait. `MainActivity.kt` hides the system bars (swipe shows them)
   and pads for the cutout and the keyboard. Back (`android.ts` `goBack`, `onBackButtonPress`)
   closes the top dialog, a `data-back-close` overlay, a drawer, then goes topic → lab home →
   launch page, and exits only from there. Do not add portrait layouts for the APK.
+  **Files (#402):** Tệp, Studio reports and lessons, and knowledge files work on Android:
+  `files.rs` opens the dialog's `content://` URIs through `tauri-plugin-fs`, an Android-only
+  dependency registered under `cfg(target_os = "android")`; the page gets no `fs:` permission
+  (`tests/tauri-config.test.ts`), and a file is shown by its name, never by its URI.
+  `open_releases_page` ("Cập nhật", "Lịch sử phiên bản") opens SimLab's APKPure page there
+  (`webupdate.rs` `releases_page`, #402 decision Q9).
   **APKPure (user decision 08/12/2026):** the APK is published there by the user, like the Store.
   Release builds are signed with the user's own key, named in the git-ignored
   `gen/android/keystore.properties` (never create, read or commit it; without it a release stays

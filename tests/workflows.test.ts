@@ -641,3 +641,36 @@ describe('Qwen in the app (#190)', () => {
     );
   });
 });
+
+describe('Android emulator smoke test (plan #402)', () => {
+  it('runs by hand only, after the APK is built (until plan question 6 says otherwise)', () => {
+    const smoke = job(read('android.yml'), 'smoke');
+    expect(smoke).toMatch(/^ {4}needs: apk$/m);
+    expect(smoke).toMatch(/^ {4}if: github\.event_name == 'workflow_dispatch'$/m);
+    expect(smoke).toContain('npm run android:smoke');
+  });
+
+  it('keeps the crash buffer whole for crash.log: only the start clears it', () => {
+    const script = readFileSync(resolve(root, 'scripts/android/smoke.mjs'), 'utf8');
+    // logcat's default set is main, system and crash: a bare `logcat -c` would empty crash.log.
+    const clears = [...script.matchAll(/'logcat ([^']*)-c'/g)].map((m) => m[1]?.trim());
+    expect(clears).toEqual(['-b main -b system', '-b all']);
+  });
+
+  it('refuses a --topics count that is not a whole number', () => {
+    for (const bad of ['--topics=two', '--topics=1x', '--topics=', '--topics=-1']) {
+      const run = spawnSync(process.execPath, ['scripts/android/smoke.mjs', '--no-install', bad], {
+        cwd: root,
+        encoding: 'utf8',
+      });
+      expect(run.status).toBe(1);
+      expect(run.stderr).toContain('--topics=<n> needs a whole number');
+    }
+  });
+
+  it("runs the game's own checks when game/ changes", () => {
+    const game = job(read('ci.yml'), 'game');
+    expect(game).toContain('git diff --quiet "$BASE" HEAD -- game/');
+    expect(game).toMatch(/run: npm run check\n {8}working-directory: game$/m);
+  });
+});

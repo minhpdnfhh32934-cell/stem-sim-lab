@@ -1,4 +1,7 @@
 {
+  "build": {
+    "beforeBuildCommand": "npm run build && node scripts/android/prune-dist.mjs"
+  },
   "bundle": {
     "resources": null
   }

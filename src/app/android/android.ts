@@ -6,6 +6,7 @@ import { useNavigationStore } from '@/app/navigationStore';
 import { getAppInfo } from '@/app/tauri';
 import { closeTopic, goHome, isTopicOpen, openLab } from '@/app/topics';
 import { closeTeacher } from '@/teacher/teacherStore';
+import { usePlatformStore } from './platform';
 
 /**
  * What Android's Back button does (plan #364): it closes the top layer first (a dialog, then an
@@ -75,6 +76,9 @@ export function useAndroid(): void {
       }
     };
     const listening = getAppInfo().then((info): Promise<PluginListener> | undefined => {
+      // The native channel, once known, replaces the user agent's guess (platform.ts); a failed
+      // `app_info` (no channel) keeps the guess.
+      if (info.native) usePlatformStore.setState({ android: info.channel === 'android' });
       if (info.channel !== 'android') return undefined;
       document.documentElement.dataset.platform = 'android';
       onResize();

@@ -1,4 +1,5 @@
 import { useAiStore } from '@/ai/aiStore';
+import { isAndroid } from '@/app/android/platform';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { analysisEngine } from './engineChoice';
 import { analyze, showCrisisIfNeeded, useAnalyzeStore } from './analyze';
@@ -6,7 +7,8 @@ import { analyze, showCrisisIfNeeded, useAnalyzeStore } from './analyze';
 /** What the "Phân tích đề" button does now (shared by the top bar and the home screen). */
 export function analyzeAction(text: string): 'off' | 'connect' | 'empty' | 'busy' | 'analyze' {
   const ai = useAiStore.getState();
-  if (ai.provider === 'off') return 'off';
+  // The Android copy has no AI to read a problem (plan #402): nothing to connect there.
+  if (ai.provider === 'off' || isAndroid()) return 'off';
   // No key yet: the button leads to "Kết nối AI" instead (PROMPT_PHAN_2 A2).
   if (ai.status === 'noKey') return 'connect';
   if (useAnalyzeStore.getState().phase === 'running') return 'busy';
@@ -20,6 +22,8 @@ export function analyzeAction(text: string): 'off' | 'connect' | 'empty' | 'busy
  */
 export async function submitProblem(text: string): Promise<void> {
   if (showCrisisIfNeeded(text)) return;
+  // Nor Gemma or a runtime on the phone: "Tự dựng cảnh" is the main button there.
+  if (isAndroid()) return;
   const engine = await analysisEngine();
   if (engine !== 'cloud') {
     if (useAnalyzeStore.getState().phase === 'running') return;

@@ -28,6 +28,8 @@ vi.mock('./localVoice', async (importOriginal) => ({
 }));
 
 const { speak, stopSpeaking } = await import('./speak');
+const { localVoiceStatus } = await import('./localVoice');
+const { usePlatformStore } = await import('@/app/android/platform');
 const { pauseLesson } = await import('@/teacher/board/lesson');
 const { VoiceSettings } = await import('./VoiceSettings');
 
@@ -80,5 +82,22 @@ describe('Settings → Giọng nói: the preview stops only itself (0.7 fix)', (
     fireEvent.click(previewButton());
     expect(pauseLesson).toHaveBeenCalledTimes(1);
     expect(speak).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Settings → Giọng nói on the Android copy (plan #402)', () => {
+  afterEach(() => {
+    usePlatformStore.setState({ android: false });
+    useVoiceStore.setState({ engine: 'system' });
+  });
+
+  it('a voice an older APK downloaded can still be deleted, never shown as ready to read', async () => {
+    usePlatformStore.setState({ android: true });
+    useVoiceStore.setState({ engine: 'local' });
+    vi.mocked(localVoiceStatus).mockResolvedValueOnce('ready');
+    render(<VoiceSettings />);
+    expect(await screen.findByRole('button', { name: 'Xóa giọng' })).toBeEnabled();
+    expect(screen.queryByText('Đã tải, sẵn sàng đọc.')).toBeNull();
+    expect(screen.getByText('Giọng đọc chạy trên máy chưa có trên điện thoại.')).toBeVisible();
   });
 });

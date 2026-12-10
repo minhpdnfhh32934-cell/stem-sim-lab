@@ -14,7 +14,7 @@ import { EnterTransition } from './EnterTransition';
 import type { SaveSlot } from '../../persistence/saveSlots';
 import type { RoomSummary } from '../../multiplayer/protocol';
 import type { LanRooms } from '../net/LanRooms';
-import { EMBEDDED, simlabGame } from '../net/simlabHost';
+import { EMBEDDED, onSimlabAndroid, simlabGame } from '../net/simlabHost';
 import { emblem, meteors } from './menuArt';
 import { cssAnimationsIn, SteppedMotion } from './steppedMotion';
 import { avatar, portraitKey } from './characterPage/avatar';
@@ -658,6 +658,8 @@ export class MainMenu implements GameSystem {
     if (this.settingsPage) this.settingsPanel.mount(this.settingsPage.body);
     if (this.catalog?.open) void this.catalog.refresh(); // else it reads the save when it opens
     this.simlabBackButton.classList.toggle('hidden', simlabGame() === null);
+    // The Android APK has no trailer (#402): no button that would open an empty player.
+    this.promoButton.classList.toggle('hidden', onSimlabAndroid());
     this.render();
     this.show(this.message, () =>
       this.storageBlocked

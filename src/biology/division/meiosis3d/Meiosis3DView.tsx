@@ -16,7 +16,7 @@ import { formatNumber, useT } from '@/app/i18n';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
 import { effectiveTier, usePerfStore, useTierConfig } from '@/perf/perfStore';
-import { teacherLocked, useSafetyStore } from '@/safety/safetyStore';
+import { useTeacherBlock } from '@/safety/safetyStore';
 import { openTeacherWithQuestion } from '@/teacher/teacherStore';
 import { prefersReducedMotion } from '@/ui/three/availability';
 import { measureInsets } from '@/ui/three/insets';
@@ -198,8 +198,8 @@ function PartInfo({
   const cardRef = useRef<HTMLElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
   useCardHeadFit(slotRef, cardRef, headRef);
-  // Under 18 AI Teacher's door is locked: no "Hỏi thầy" button that leads nowhere.
-  const teacherOff = useSafetyStore(teacherLocked);
+  // Under 18 or on a phone AI Teacher's door is locked: no "Hỏi thầy" button that leads nowhere.
+  const teacherOff = useTeacherBlock() !== null;
   const askTeacher = () => {
     openTeacherWithQuestion(
       t(visible ? 'teacher.askMeiosisPartQuestion' : 'teacher.askMeiosisPartHiddenQuestion', {

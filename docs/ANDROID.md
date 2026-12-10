@@ -10,12 +10,42 @@ fold the library and the Inspector so the stage is as large as possible).
   the desktop app; minSdk 24, permission `INTERNET` only).
 - `channel.rs` reports `android`. Like the Microsoft Store copy, it **never** checks, downloads or
   serves a web update (`updates_itself()` is true only for the GitHub copy): a new version is a new
-  APK. The update dialog says so (phase `apk`) and opens the releases page.
+  APK. The update dialog says so (phase `apk`); its button and "Lịch sử phiên bản" open SimLab's
+  page on APKPure (`open_releases_page` → `APKPURE_PAGE` in `webupdate.rs`, #402), where the
+  Android copy is published, instead of the GitHub releases page.
 - **No AI in the first version.** Android has no system key store that the `keyring` crate can
   use, so `ai_set_key` refuses on Android (`NotAllowed("android")`) and Kết nối AI says why. The
-  age gate, the simulations, the samples and manual mode work as on the desktop. Gemma (WebGPU)
-  and the built-in Qwen have not been tried on a phone yet (the bundled `llama-server` is a
-  Windows build, so the built-in Qwen cannot start there).
+  age gate, the simulations, the samples and manual mode work as on the desktop. Gemma and the
+  on-device MMS voice are switched off on Android (plan #402, decision Q4: phones only have
+  integrated graphics, where Gemma is never run): Settings disables their download and says
+  "chưa có trên điện thoại", and `localVoice.ts` refuses to read with the voice there (a voice an
+  older APK stored still shows "Xóa giọng", so it can be deleted). The built-in Qwen cannot
+  start there either (the bundled `llama-server` is a Windows build). AI Teacher's ways in stay on
+  screen but locked, saying "AI Teacher chưa có trên điện thoại" (`teacherBlock`, the same rule as
+  "under 18", decision Q1 (a)); there is no first-run "Kết nối AI" step, "Tự dựng cảnh" is the
+  problem box's main button (the top bar shows icons only on a phone, so the manual mode it opens
+  says "Phân tích đề bằng AI chưa có trên điện thoại"), and there is no "AI diễn giải" or camera
+  button.
+- **A smaller APK** (#402, user decisions 09/12/2026). In the Android build only,
+  `src-tauri/tauri.android.conf.json` runs `scripts/android/prune-dist.mjs` after `npm run build`
+  (`beforeBuildCommand`). It removes from `dist/` the SimLab 3D trailer (`game/video`, 59 MB, about
+  two thirds of the 0.12.4 APK) and ONNX Runtime (`ort/` and Vite's own copy
+  `assets/ort-wasm-simd-threaded.asyncify-*.wasm`), which only Gemma and the MMS voice use; neither
+  runs on a phone. The game hides its trailer button there: SimLab tells it through
+  `window.simlabGame.android` (`src/app/game/gameBridge.ts`, read by the game's `simlabHost.ts`),
+  and the game on its own never counts as Android. A pattern that matches nothing fails the build,
+  so a renamed file cannot slip into the APK unnoticed; only Vite's ORT copy is removed when
+  present (`ANDROID_PRUNE_IF_PRESENT`), since #402 step 38 stops Vite emitting it in every build
+  and the APK check below still fails on any `/assets/ort-wasm` file. The desktop build runs plain
+  `npm run build`, which makes `dist/` anew, so the installer keeps everything
+  (`tests/tauri-config.test.ts` pins both commands). On a real build `dist/` went from 152 MB to
+  45 MB; the APK's size is known only once it is built (the workflow prints it).
+- **What the page shows on a phone** follows one rule, `isAndroid()` / `useIsAndroid()`
+  (`src/app/android/platform.ts`, plan #402): the WebView's user agent until `app_info` answers
+  (the first-run steps are chosen before it does), then `channel === 'android'` (`useAndroid`; a
+  failed `app_info` keeps the guess). It only chooses what is shown; Rust stays the real gate. The
+  E2E browser has a desktop user agent and no native channel, so it never sees the Android texts:
+  they are checked by unit tests (which set `usePlatformStore`) and by hand on the APK.
 - Small screens use the compact layout (below 1100 px wide): the library and the Inspector open as
   drawers from the two top-bar buttons (PR #366). On a phone in landscape the "Hỏi thầy" button
   keeps a column on the right instead of a strip at the bottom (`layout.css`), which would take a
@@ -41,12 +71,28 @@ fold the library and the Inspector so the stage is as large as possible).
   goes one screen back (topic → "Hôm nay học gì?" → launch page, AI Teacher → where it was
   opened, Science Studio → the lab). Only on the launch page does it close the app
   (`core:app:allow-exit`, `src-tauri/capabilities/android.json`).
+- **Files** (#402): Android's file dialog answers with a `content://` address, not a path, so
+  `src-tauri/src/files.rs` opens it through `tauri-plugin-fs` (on Android only: an Android target
+  dependency in `Cargo.toml`, registered in `lib.rs` under `cfg(target_os = "android")`; the
+  Windows build does not have it). The page gets no `fs:` permission
+  (`tests/tauri-config.test.ts`): only Rust's `save_file` and `open_text_file` use the plugin,
+  with the same 20 MB limit for opening. The Open dialog shows every file there: the dialog
+  plugin turns extensions into MIME types and drops the ones Android does not know, so a
+  `.stemsim` filter would grey out the files SimLab saves; the page checks what it reads. A
+  message names the file (the file the descriptor points to, else the address's last part, else
+  the suggested name when saving, the dialog's label when opening), never the `content://`
+  address. A knowledge file without a readable name skips the extension check and is kept
+  under that label, numbered "(2)", "(3)"… (`KnowledgeSettings.tsx`): a same name would replace
+  the earlier document.
 
 ## Getting a test APK without a local build
 
 The workflow `.github/workflows/android.yml` builds debug APKs (arm64 for phones, x86_64 for the emulator) on Linux for every pull
 request that touches `src-tauri/` (and on demand), checks that no `llama-server` file is inside
-(`src-tauri/tauri.android.conf.json` drops the Windows resources), and uploads it as the artifact
+(`src-tauri/tauri.android.conf.json` drops the Windows resources) and that the web part embedded in
+the Rust library (`lib/*/*.so`, each file stored under its path in plain text) names no file
+the prune removes (`/game/video/`, `/ort/ort-wasm`, `/assets/ort-wasm`), prints the size of that
+library, and uploads it as the artifact
 `simlab-android-debug` (kept 7 days). Download it from the run's page (GitHub sign-in needed),
 unzip it, copy the `.apk` to the phone (cable, Drive, chat) and open it there; the phone asks to
 allow installs from that app once. No Developer Mode and no adb needed. Each run signs with a
@@ -95,9 +141,14 @@ white adaptive background.
 ## Checking a build
 
 `cargo check --lib --target aarch64-linux-android` (with the NDK's clang as `CC`/linker for that
-target) checks the Rust core without Gradle. On a phone: open Ném xiên, Nguyên phân and Chuẩn độ,
-answer the age gate, check that the screen stays landscape, open both drawers, press Back from a
-drawer, a lesson and the launch page, and open SimLab 3D.
+target) checks the Rust core without Gradle. On a phone: follow "Testing on a real phone" below.
+
+Files on a phone (#402), once in Download and once in another folder: Tệp → "Lưu mô phỏng
+(.stemsim)", then Tệp → "Mở tệp .stemsim" on the same file (the lesson comes back; both messages
+name the file, never a `content://` address); Tệp → "Xuất ảnh PNG" (the picture opens in the
+phone's gallery or file app); "Xuất CSV" from a graph; a Science Studio report ("Lưu báo cáo
+(.md)"); Soạn bài → "Xuất JSON", then "Nhập tệp JSON" on that file; Cài đặt → Thư viện kiến thức
+→ "Thêm tệp kiến thức" with a `.md` or `.txt` file. Cancelling a dialog changes nothing.
 
 Without a phone: the Android emulator (`emulator -avd <name> -gpu swiftshader_indirect`, never
 the AMD integrated card) runs the x86_64 APK from the same artifact. Give it room: with less than
@@ -105,6 +156,136 @@ about 2 GB of free memory on the PC, Android's own services stop answering and a
 take longer than Tauri's 10 s wait for the WebView version (`wry` then aborts; upstream, not
 SimLab). A Google APIs image without the Play Store is lighter than the Play image. Playwright's
 `_android` API drives the debug APK's WebView (`device.webView({ pkg: 'vn.stemsimlab.desktop' })`).
+
+### Smoke test on the emulator
+
+`npm run android:smoke -- [<apk>] [--no-install] [--topics=<n>]` (`scripts/android/smoke.mjs`,
+plan #402) opens a
+debug APK on the emulator that is already running (an emulator only, never a plugged-in phone)
+and records what it sees: it uninstalls the
+app (the emulator copy's progress and settings go with it), installs the APK (by default the
+local x86_64 debug build, `src-tauri/gen/android/app/build/outputs/apk/x86_64/debug/`), starts
+it, answers the first-run steps (the age gate with "Tôi chưa đủ 18 tuổi", so AI stays off) and
+saves a screenshot of the device screen with the main and system logcat lines since the previous
+one, plus the crash buffer of the whole run (`crash.log`), in `test-results/android-smoke/` (Vite
+does not watch that folder).
+Then it opens every lesson of the library, subject by subject, from the drawer, as a learner
+does: one screenshot and one stretch of log per lesson (about 160; `--topics=<n>` keeps the
+first n of each subject for a quick run). Last, it presses Android's Back up to the launch page
+(never once more: Back there closes the app), checks that SimLab still runs, opens SimLab 3D
+from the library drawer and presses Back until the game is closed. It exits with 1 on a page error, a crash, a lesson or
+step that never came or an app that stopped. Start
+the emulator first with `-gpu swiftshader_indirect` and about 2 GB of free memory (see above).
+On a machine where several agents work, take the emulator's lock folder in `.agent-logs/` first,
+one step per call, as for the Playwright E2E runs. The emulator draws in software: its
+screenshots show the layout, never the speed; numbers come from a real phone only.
+
+On GitHub: Actions → Android → Run workflow also runs the job `smoke` after the APK build: an
+API 36 emulator (KVM, software GPU) runs the x86_64 APK through the script and keeps its folder
+and the emulator's log as the artifact `android-smoke` (7 days). It runs by hand only (about
+25–40 minutes more) until the user decides whether pull requests should run it (plan #402,
+question 6); `tests/workflows.test.ts` pins that.
+
+## Testing on a real phone
+
+("Thử trên điện thoại thật", #402 group 0.) Until #402 no SimLab build had been tried on a real
+phone (#366, #367 and #394 say so). This protocol gives the first baseline; run it again, on the
+same phone and the same kind of APK, after each change made for phones. Numbers go into the
+"Điện thoại" table of `docs/PERFORMANCE.md`, what people did and said into the "Điện thoại" part
+of `docs/USER_TESTING.md`. Write down only what was seen; a step not done stays "Chưa đo".
+
+**Rules for numbers.**
+
+- Performance numbers come only from the **signed release APK** ("Release APK for APKPure"). A
+  debug APK has unminified JavaScript and source maps (`vite.config.ts`): use it only to read
+  errors through `chrome://inspect` and to compare before/after on the same debug build. A debug
+  APK carries another signature, so the APKPure copy must be uninstalled first, and the learning
+  progress on that phone is lost.
+- Never take numbers from the emulator: it draws with the CPU (SwiftShader).
+- Every FPS or frame time names the WebGL renderer the WebView reports (`game/CLAUDE.md`,
+  "Honesty"): the "GPU" row of "Thông tin máy", in the table's "renderer WebGL" column.
+- Never run Gemma or any other WebGPU model: every phone GPU is an integrated GPU
+  (`docs/AUDIT_2026-10-13.md`).
+
+**The phone.** Write down: model; Android version; RAM; the Android System WebView version (the
+WebView is the browser inside the app that draws all of SimLab; Settings → Apps → Android System
+WebView gives the full version, the "Chrome / WebView" row of "Thông tin máy" only the major
+number when the WebView sends a reduced user agent); the screen's refresh rate (Hz); font
+size and display size (Settings → Display); battery saver on or off; release or debug APK, and
+the app version.
+
+**"Thông tin máy".** A new install starts in Basic mode, and Tệp → Thông tin máy is in Advanced
+only: first switch to **Nâng cao** (Settings → Giao diện, or the Cơ bản / Nâng cao switch in the
+header of the Inspector drawer), then open Tệp → Thông tin máy. It shows the quality tier, the FPS
+of the lesson behind it, the memory, the start-up benchmark (CPU and 2D drawing scores, WebGL2,
+threads), the GPU kind and its renderer string, the device pixel ratio with the cap of the current
+tier, the screen's frame rate (counted while the dialog is open), the Chrome / WebView version and
+the window size. Nothing in it leaves the phone. The status bar shows the same FPS in Advanced.
+Only two kinds of picture publish an FPS: a physics lesson's 2D stage while it plays, and a 3D
+view of the shared 3D kit while it moves (the 3D physics and biology lessons). Everywhere else the
+FPS is a dash, which is expected, not a failed measurement: the launch page, a paused lesson, the
+2D pages of the chemistry and biology lessons, and the molecule viewer (Phân tử 3D draws only
+when something changes).
+
+**Functional checks** (note pass / fail and what was seen):
+
+1. The age gate on first start (both answers, on two installs or after clearing the app's data).
+2. The screen stays landscape when the phone is held upright.
+3. Both drawers (library, Inspector) open from the top bar and close with Back and the scrim.
+4. Five lessons open, play and pause: Ném xiên, Con lắc đơn in 3D (it opens in 2D: switch to 3D),
+   Nguyên phân 3D, Chuẩn độ acid – base, Bảng tuần hoàn.
+5. Typing numbers with the on-screen keyboard, also a decimal comma ("0,5"); the field stays in
+   view above the keyboard.
+6. Back: from a drawer, a dialog, a lesson, the lab home and the launch page (only there does it
+   leave the app).
+7. SimLab 3D: open it from the library and play for 60 s.
+8. Installing a newer APK over the older one keeps the progress (opened topics, settings).
+
+**Performance scenarios**, 5 minutes each, release APK, Advanced mode: write the FPS (status
+bar), the renderer, whether a slow-motion or lower-quality notice appeared, and the `adb`
+readings below. Scenarios 1, 2 and 7 have no FPS in the status bar (a dash): their frame numbers
+come from `dumpsys gfxinfo` only. If the quality tier is Low (chosen by the start-up benchmark, or
+lowered by the app after an overload), the 3D scenarios (4, 5, 6, 8) show the 2D picture with a
+notice: write that in "Ghi chú"; to measure the 3D view anyway, set Settings → Chất lượng hiển thị
+to Trung bình and say so.
+
+1. The launch page in the dark theme, left alone.
+2. Ném xiên, paused.
+3. Ném xiên, playing.
+4. Con lắc đơn in 3D, playing.
+5. Sóng điện từ in 3D.
+6. Nguyên phân 3D, playing.
+7. Phân tử 3D: rotate and tap 20 atoms.
+8. A 3D lesson playing, the app sent to the background for 2 minutes, then brought back: does the
+   picture come back, or does the lesson fall back to its 2D picture?
+
+**SimLab 3D.** The time from the tap until its menu shows; the frame rate in its three rooms
+(preparation room, hall, Physics room); Back inside the game (the APK has no trailer, so the
+menu shows no trailer button); the app sent to the background and brought back; opening the game
+from a playing physics lesson (the lesson should be paused when you come back, and stay paused). Read the frame rate from the game's own overlay: **F3** shows the FPS, the frame
+times (mean and slowest), the display rate the browser offers, the frame cap, the graphics preset
+and the GPU (copy the GPU line next to the numbers). On a phone, press F3 on a keyboard plugged
+in by USB or paired by Bluetooth. `adb shell input keyevent KEYCODE_F3` is not tried yet and may
+not work: it sends the key without a scan code, and the game reads the key's position
+(`KeyboardEvent.code`). Without a keyboard, use `dumpsys gfxinfo` (reset, play a timed minute,
+read the frames) as a second source; say in the table how each number was read.
+
+**`adb` readings** (`adb` is in the Android SDK's `platform-tools`; USB debugging on):
+
+```sh
+adb shell dumpsys gfxinfo vn.stemsimlab.desktop reset   # before a scenario
+adb shell dumpsys gfxinfo vn.stemsimlab.desktop         # after: frames, janky frames, percentiles
+adb shell top -b -n 1 -m 15                             # CPU of the app and of the WebView
+adb shell dumpsys meminfo vn.stemsimlab.desktop         # the app's memory
+adb shell dumpsys meminfo | grep -i sandboxed_process   # the WebView's renderer process
+adb shell dumpsys thermalservice                        # temperatures and throttling status
+adb shell dumpsys batterystats --reset                  # before; unplug for the scenario
+adb shell dumpsys batterystats vn.stemsimlab.desktop    # after, plugged in again
+adb logcat -b crash -d                                  # crashes since the phone started
+```
+
+The phone charges over USB, so battery readings need the scenario to run unplugged (or `adb`
+over Wi-Fi).
 
 ## Release APK for APKPure
 
@@ -196,8 +377,8 @@ reinstall. Which way to go is the user's choice.
 It must print the user's certificate, not `CN=Android Debug`
 ([apksigner](https://developer.android.com/tools/apksigner)). Keep the certificate's SHA-256
 digest: after publishing, the same command on the APK downloaded from APKPure shows whether it
-still carries that signature. Before the first upload, run the phone checks of "Checking a build"
-on the signed APK.
+still carries that signature. Before the first upload, run the functional checks of "Testing on a
+real phone" on the signed APK.
 
 **What APKPure asks of a release** (read 08/12/2026 from APKPure's console and pages; details and
 the terms in `docs/LEGAL_COMPLIANCE.md` §2k):
@@ -219,7 +400,3 @@ the terms in `docs/LEGAL_COMPLIANCE.md` §2k):
 
 The console's script names change whenever APKPure redeploys; the texts were read from them because
 `apkpure.com` pages answered 403.
-
-**Known gap (not fixed).** On Android the update dialog (phase `apk`,
-`src/app/update/UpdateDialog.tsx`) and Settings → Lịch sử phiên bản open the GitHub releases page,
-not APKPure.

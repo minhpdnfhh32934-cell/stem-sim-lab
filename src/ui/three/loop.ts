@@ -3,22 +3,27 @@
  * moves (playback, illustrative motion); frame times feed the overload ladder (`FrameMonitor` →
  * `reportOverload`: the app lowers the quality tier by itself before it ever lowers accuracy).
  * A frame never advances more than 0.1 s (no jump after a pause), and frames of a hidden tab are
- * not measured.
+ * not measured. While a loop runs it publishes its frame rate like the 2D stage does (`setFps`:
+ * the Advanced status bar and Tệp → "Thông tin máy"); null again once it stops.
  */
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import { FrameMonitor } from '@/perf/frameMonitor';
-import { reportOverload } from '@/perf/perfStore';
+import { reportOverload, usePerfStore } from '@/perf/perfStore';
 
 export { prefersReducedMotion } from './availability';
 
 /** Longest step one frame may take (s). */
 export const MAX_FRAME_STEP = 0.1;
 
+/** How often a running loop publishes its frame rate (ms; the 2D stage's rhythm). */
+const FPS_PUSH_MS = 400;
+
 /**
  * Calls `onFrame(dt)` every animation frame while `running` (dt in seconds, at most 0.1).
  * `onFrame` returning false stops the loop until `running` changes. Raw frame times go to a
- * `FrameMonitor` (30 fps budget) while the page is visible.
+ * `FrameMonitor` (30 fps budget) while the page is visible, and its smoothed rate to the perf
+ * store every `FPS_PUSH_MS`; the store's fps goes back to null when the loop stops or unmounts.
  */
 export function useFrameLoop(running: boolean, onFrame: (dt: number) => unknown): void {
   const ref = useRef(onFrame);
@@ -29,7 +34,11 @@ export function useFrameLoop(running: boolean, onFrame: (dt: number) => unknown)
     if (!running) return;
     let raf = 0;
     let prev = performance.now();
+    let lastFpsPush = prev;
     const monitor = new FrameMonitor(1 / 30);
+    const stopFps = () => {
+      usePerfStore.getState().setFps(null);
+    };
     const step = (now: number) => {
       const elapsed = Math.max(0, (now - prev) / 1000);
       prev = now;
@@ -40,13 +49,21 @@ export function useFrameLoop(running: boolean, onFrame: (dt: number) => unknown)
           reportOverload();
           monitor.resetOverload();
         }
+        if (now - lastFpsPush > FPS_PUSH_MS) {
+          lastFpsPush = now;
+          usePerfStore.getState().setFps(monitor.fps);
+        }
       }
-      if (ref.current(Math.min(MAX_FRAME_STEP, elapsed)) === false) return;
+      if (ref.current(Math.min(MAX_FRAME_STEP, elapsed)) === false) {
+        stopFps();
+        return;
+      }
       raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
     return () => {
       cancelAnimationFrame(raf);
+      stopFps();
     };
   }, [running]);
 }

@@ -27,12 +27,16 @@ const vi = {
     analyzeNeedsKey: 'Kết nối AI để dùng tính năng này (bấm để mở Kết nối AI)',
     cancelAnalyze: 'Hủy phân tích',
     manual: 'Tự dựng cảnh (không dùng AI)',
+    analyzeNotOnPhone: 'Phân tích đề bằng AI chưa có trên điện thoại',
     undo: 'Hoàn tác (Ctrl+Z)',
     redo: 'Làm lại (Ctrl+Y)',
     settings: 'Cài đặt',
   },
   ai: {
     notAllowed: 'AI: chưa mở',
+    notOnPhone: 'AI: chưa có trên điện thoại',
+    notOnPhoneHint:
+      'Bản Android chưa có AI, cả AI trực tuyến lẫn AI chạy trên máy. Mô phỏng, bài mẫu và Tự dựng cảnh vẫn dùng bình thường.',
     notAllowedHint:
       'AI chưa được mở cho máy này (chưa xác nhận đủ 18 tuổi). Mô phỏng vẫn dùng bình thường.',
     offline: 'AI: ngoại tuyến',
@@ -883,6 +887,21 @@ const vi = {
     machineInfo: 'Thông tin máy',
     machineInfoMeasured: 'đo lúc {when}',
     machineInfoClose: 'Đóng',
+    machineInfoBenchmark: 'Điểm đo hiệu năng',
+    machineInfoGpu: 'GPU',
+    machineInfoGpuKind: {
+      software: 'vẽ bằng CPU',
+      integrated: 'GPU tích hợp',
+      discrete: 'card đồ họa rời',
+      unknown: 'chưa rõ loại',
+    },
+    machineInfoPixelRatio: 'Tỉ lệ điểm ảnh',
+    machineInfoPixelRatioCap: 'mức này vẽ tối đa {cap}',
+    machineInfoRefresh: 'Tần số vẽ màn hình',
+    machineInfoRefreshValue: '{hz} Hz',
+    machineInfoBrowser: 'Chrome / WebView',
+    machineInfoWindow: 'Cửa sổ',
+    machineInfoWindowValue: '{width} × {height} px',
     dismiss: 'Đóng thông báo',
     nothingToSave: 'Chưa mở chủ đề nào để lưu.',
     saved: 'Đã lưu: {name}',
@@ -937,6 +956,8 @@ const vi = {
     problemTitle: 'Nhập đề bài',
     problemBody:
       'Dán đề Vật lý rồi bấm Phân tích đề: AI đọc đề, bạn kiểm tra bảng "Tôi hiểu đề như sau" trước khi chạy. Không có AI vẫn dùng được nút Tự dựng cảnh.',
+    problemBodyAndroid:
+      'Dán đề Vật lý rồi bấm Tự dựng cảnh: bạn chọn chủ đề và tự nhập số liệu của đề. Phân tích đề bằng AI chưa có trên điện thoại.',
     stageTitle: 'Khung mô phỏng',
     stageBody:
       'Space để chạy/dừng, R để đặt lại. Kéo vật bằng chuột để can thiệp (Thẻ Khoa học sẽ chuyển sang "gần đúng").',
@@ -1048,7 +1069,7 @@ const vi = {
       unavailable:
         'Chưa đọc được lịch sử phiên bản. Mô phỏng và các tính năng khác vẫn dùng bình thường.',
       listLabel: 'Các phiên bản, mới nhất ở trên',
-      releasesPage: 'Mở trang phát hành trên GitHub',
+      releasesPage: 'Mở trang phát hành',
       showWhatsNew: 'Xem lại hộp "Có gì mới"',
     },
   },
@@ -2158,6 +2179,7 @@ const vi = {
     downloading: 'Đang tải mô hình. Tệp có thể khá lớn; giữ ứng dụng mở đến khi hoàn tất.',
     webgpuRequired:
       'Trình duyệt hoặc máy này không hỗ trợ WebGPU nên chưa chạy được Gemma ngay trên máy.',
+    gemmaNotOnPhone: 'Gemma chưa có trên điện thoại.',
     openRepo: 'Mở trang model',
     recommended: 'Khuyên dùng',
     progressPreparing: 'Đang chuẩn bị tải mô hình…',
@@ -2681,6 +2703,7 @@ const vi = {
     localLicence:
       'Mô hình MMS-TTS tiếng Việt của Meta ({size}), giấy phép {licence}: chỉ dùng cho mục đích phi thương mại và phải ghi nguồn.',
     localReady: 'Đã tải, sẵn sàng đọc.',
+    localNotOnPhone: 'Giọng đọc chạy trên máy chưa có trên điện thoại.',
     localDelete: 'Xóa giọng',
     localDownload: 'Tải giọng ({size})',
     localDownloading: 'Đang tải…',
@@ -2914,6 +2937,7 @@ const vi = {
     askMeiosisPartHiddenQuestion:
       'Thầy ơi, ở giai đoạn “{stage}” (mô phỏng giảm phân, tế bào động vật) em không thấy rõ bộ phận “{part}”. Lúc đó nó có không, và nó xuất hiện hay biến mất khi nào ạ?',
     ageLocked: 'AI Teacher cần bạn đủ 18 tuổi',
+    phoneLocked: 'AI Teacher chưa có trên điện thoại',
   },
   // AI Teacher's Advanced tabs (#234 step 5): plain words, real numbers only.
   teacherViews: {

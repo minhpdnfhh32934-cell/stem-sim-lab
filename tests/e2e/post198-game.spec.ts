@@ -45,6 +45,8 @@ test('SimLab 3D opens over the lab, rooms without voice, and closes back to the 
   await expect(game.getByRole('button', { name: 'Chơi', exact: true })).toBeVisible({
     timeout: 30_000,
   });
+  // The desktop copy keeps the trailer (#402: only the APK leaves it out).
+  await expect(game.getByRole('button', { name: /Xem video giới thiệu/ })).toBeVisible();
   await game.getByRole('button', { name: 'Chơi', exact: true }).click();
   await expect(game.getByText('Chơi đơn').first()).toBeVisible();
   // LAN rooms inside SimLab (#339): the Multiplayer card is back, chat only (no voice). In a
@@ -62,5 +64,32 @@ test('SimLab 3D opens over the lab, rooms without voice, and closes back to the 
   await expect(page.locator('iframe[title="Trò chơi SimLab 3D"]')).toHaveCount(0);
   // Back in the lab: its home page is still there under the closed game.
   await expect(page.getByRole('heading', { name: 'Hôm nay học gì?' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('the Android copy has no trailer, so the game hides its button (#402)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    localStorage.setItem('simlab.settings.menuBackground', 'default');
+  });
+  await openLab(page);
+  // What android.ts marks on the APK: a browser never reports the Android channel.
+  await page.evaluate(() => {
+    document.documentElement.dataset.platform = 'android';
+  });
+  await page
+    .getByRole('complementary', { name: 'Thư viện chủ đề' })
+    .getByRole('button', { name: /^SimLab 3D/ })
+    .click();
+  const game = page.frameLocator('iframe[title="Trò chơi SimLab 3D"]');
+  await expect(game.getByRole('button', { name: 'Chơi', exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(game.getByRole('button', { name: 'Về SimLab' })).toBeVisible();
+  // The button is still built, only hidden (its dialog never opens an empty player).
+  const trailer = game.locator('.menu-promo-open');
+  await expect(trailer).toHaveCount(1);
+  await expect(trailer).toBeHidden();
   expect(errors).toEqual([]);
 });

@@ -5,11 +5,13 @@ import { CATALOG } from '@/app/catalog';
 import { CURRICULUM } from '@/app/curriculum';
 import { LeftSidebar } from '@/app/layout/LeftSidebar';
 import { HomeScreen } from '@/app/learner/HomeScreen';
+import { LandingScreen } from '@/app/learner/LandingScreen';
 import { availableCount, chaptersFor, suggestions } from '@/app/levels';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { basicSplit, BASIC_PARAM_COUNT } from '@/app/sim/basicParams';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useAiStore } from '@/ai/aiStore';
+import { usePlatformStore } from '@/app/android/platform';
 import { loadSafety } from '@/safety/safetyStore';
 import { Onboarding } from './Onboarding';
 import { useProfileStore } from './profileStore';
@@ -234,6 +236,48 @@ describe('library grade switch', () => {
       `${availableCount(12, 'biology')} chủ đề lớp 12`,
     );
     expect(screen.getByRole('button', { name: 'ADN → mARN → Protein · Sinh học' })).toBeVisible();
+  });
+});
+
+describe('home on the Android copy (plan #402)', () => {
+  afterEach(() => {
+    usePlatformStore.setState({ android: false });
+  });
+
+  it('"Tự dựng cảnh" is the main button and says AI analysis is not on the phone', () => {
+    usePlatformStore.setState({ android: true });
+    useAiStore.setState({ provider: 'gemini', status: 'noKey' });
+    render(<HomeScreen />);
+    expect(screen.queryByRole('button', { name: /Phân tích đề|Kết nối AI/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Tự dựng cảnh (không dùng AI)' })).toHaveClass(
+      'btn--accent',
+    );
+    expect(screen.getByText('Phân tích đề bằng AI chưa có trên điện thoại')).toBeVisible();
+  });
+
+  it('AI Teacher stays visible on the home and launch cards, off, saying why', () => {
+    usePlatformStore.setState({ android: true });
+    const home = render(<HomeScreen />);
+    expect(screen.getByRole('button', { name: 'Mở AI Teacher' })).toBeDisabled();
+    expect(screen.getByText('AI Teacher chưa có trên điện thoại')).toBeVisible();
+    home.unmount();
+    render(<LandingScreen />);
+    expect(
+      screen.getByRole('button', { name: /AI Teacher chưa có trên điện thoại/ }),
+    ).toBeDisabled();
+  });
+
+  it('has no camera button: no AI reads a photo there', async () => {
+    await act(async () => {
+      await loadSafety();
+    });
+    const { unmount } = render(<HomeScreen />);
+    // The desktop copy, the age gate open: the button is there.
+    expect(screen.getByRole('button', { name: 'Chụp đề bài' })).toBeVisible();
+    unmount();
+    usePlatformStore.setState({ android: true });
+    render(<HomeScreen />);
+    expect(screen.queryByRole('button', { name: 'Chụp đề bài' })).toBeNull();
   });
 });
 

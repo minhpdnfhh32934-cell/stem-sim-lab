@@ -18,6 +18,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useIsAndroid } from '@/app/android/platform';
 import { useT } from '@/app/i18n';
 import { DEFAULT_MODELS, PROVIDERS, modelFor, useAiStore, type ProviderChoice } from '@/ai/aiStore';
 import { clearReadings, readingCount } from '@/ai/cache';
@@ -54,6 +55,19 @@ export function AiSettings() {
   const ai = useAiStore();
   const desktop = isTauri();
   const on = ai.provider !== 'off';
+
+  // A phone cannot store a key (Rust refuses, plan #364): no key box, no guide to get one.
+  if (useIsAndroid()) {
+    return (
+      <fieldset className="settings-group">
+        <legend>
+          <Bot size={15} strokeWidth={1.75} aria-hidden="true" />
+          {t('settings.aiProviderCard')}
+        </legend>
+        <p className="muted">{t('settings.keyNotOnAndroid')}</p>
+      </fieldset>
+    );
+  }
 
   return (
     <>

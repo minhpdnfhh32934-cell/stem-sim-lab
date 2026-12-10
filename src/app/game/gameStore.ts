@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { sim } from '@/app/sim/runtime';
+import { useWorkspaceStore } from '@/app/workspaceStore';
 
 /** "SimLab 3D", the 3D lab game, shown over the app in a window of its own (docs/GAME.md). */
 interface GameState {
@@ -19,6 +21,9 @@ export function openGame(locale: 'vi' | 'en'): void {
   } catch {
     // No storage (private window): the game starts in English, still playable.
   }
+  // The game covers the app: a lesson left playing behind it only spends the battery (#402).
+  // Closing the game does not play it again: the learner does.
+  if (useWorkspaceStore.getState().playing) sim.togglePlay();
   useGameStore.setState({ open: true });
 }
 

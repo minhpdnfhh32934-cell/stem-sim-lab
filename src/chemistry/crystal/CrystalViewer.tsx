@@ -161,6 +161,8 @@ export function CrystalViewer({
       for (const m of materials.values()) m.dispose();
       disposeLightRig(rig);
       renderer.dispose();
+      // Hand the WebGL context back now (browsers cap live contexts; a phone has few to spare).
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     };
   }, [cell, tier, theme]);

@@ -281,6 +281,31 @@ describe('on-device voice: where it runs', () => {
   });
 });
 
+describe('on-device voice: not on the Android copy (plan #402, decision Q4)', () => {
+  beforeEach(async () => {
+    vi.resetModules();
+    vi.stubGlobal('Worker', FakeWorker);
+    FakeWorker.all = [];
+    FakeWorker.onLoad = 'loaded';
+    localStorage.setItem('stemsim.voice-model', 'Xenova/mms-tts-vie');
+    voice = await import('./localVoice');
+    (await import('@/app/android/platform')).usePlatformStore.setState({ android: true });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('never reads, cannot be downloaded and starts no worker; a stored voice can be deleted', async () => {
+    // Stored by an older APK: said truthfully, so Settings offers "Xóa giọng".
+    expect(await voice.localVoiceStatus()).toBe('ready');
+    await expect(voice.downloadLocalVoice(() => undefined)).rejects.toThrow('voice-model-android');
+    await expect(voice.synthesizeLocal('xin chào', new AbortController().signal)).rejects.toThrow(
+      'voice-model-missing',
+    );
+    expect(FakeWorker.all).toHaveLength(0);
+  });
+});
+
 describe('on-device voice: a phrase never hangs', () => {
   beforeEach(async () => {
     vi.resetModules();
