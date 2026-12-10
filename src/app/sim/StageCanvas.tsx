@@ -14,9 +14,13 @@ import type { PhysicsScene, ThemeColors } from '@/physics/types';
 import { useCompareStore } from './compare';
 import { measureSegment } from './measure';
 import { pickBody } from './pick';
+import { pinchStep, type Point } from './pinch';
 import { sim } from './runtime';
 import { useSimStore } from './simStore';
 import { readThemeColors } from './themeColors';
+
+/** How far a finger moves before it drags, pans or measures (a tap or a pinch stays a view change). */
+const TOUCH_SLOP_PX = 8;
 
 type Measure = {
   kind: 'ruler' | 'protractor';
@@ -26,7 +30,7 @@ type Measure = {
 
 /**
  * The 2D simulation canvas: owns the animation loop, camera, pointer interaction
- * (select, drag with spring constraint, pan, zoom) and measuring tools. It draws every frame while
+ * (select, drag with spring constraint, pan, zoom; two fingers pinch) and measuring tools. It draws every frame while
  * the run plays; paused, only when something it draws changed (#402: battery).
  */
 export function StageCanvas({ scene }: { scene: PhysicsScene }) {
@@ -262,12 +266,15 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const cam = camRef.current;
-    let mode: 'none' | 'pan' | 'drag' | 'param' | 'measure' = 'none';
+    // 'finger': one finger down that has not moved yet (it may still become a tap or a pinch).
+    let mode: 'none' | 'pan' | 'drag' | 'param' | 'measure' | 'finger' | 'pinch' = 'none';
     // A body dragged through its parameters (`dragTo`) and whether the run was playing.
     let paramBody: PhysicsScene['bodies'][number] | null = null;
     let wasPlaying = false;
     let lastX = 0;
     let lastY = 0;
+    // The fingers in use (at most two; another one is ignored): pointer id → last screen point.
+    const fingers = new Map<number, Point>();
 
     const local = (e: PointerEvent | WheelEvent) => {
       const r = canvas.getBoundingClientRect();
@@ -280,13 +287,19 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       const p = useSimStore.getState().params;
       return pickBody(scene.bodies, state, p, (x, y) => cam.toScreen(x, y), cam.scale, sx, sy);
     };
+    const measuring = () => toolRef.current === 'ruler' || toolRef.current === 'protractor';
+    const select = (sx: number, sy: number) => {
+      const hit = pick(sx, sy);
+      if (hit) useSimStore.setState({ selected: hit.id });
+      else if (toolRef.current === 'select') useSimStore.setState({ selected: null });
+      return hit;
+    };
 
-    const press = (e: PointerEvent) => {
-      const { sx, sy } = local(e);
+    /** What a press starts: a mouse at once, a finger only once it has moved (`move`). */
+    const press = (sx: number, sy: number, button: number) => {
       lastX = sx;
       lastY = sy;
-      canvas.setPointerCapture(e.pointerId);
-      if (e.button === 1) {
+      if (button === 1) {
         mode = 'pan';
         return;
       }
@@ -297,9 +310,8 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
         mode = 'measure';
         return;
       }
-      const hit = pick(sx, sy);
+      const hit = select(sx, sy);
       if (hit) {
-        useSimStore.setState({ selected: hit.id });
         const body = scene.bodies[hit.index];
         if (body?.dragTo) {
           mode = 'param';
@@ -314,18 +326,54 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
           if (!useWorkspaceStore.getState().playing) sim.togglePlay();
           return;
         }
-      } else if (mode0 === 'select') {
-        useSimStore.setState({ selected: null });
       }
       mode = 'pan';
     };
     const down = (e: PointerEvent) => {
-      press(e);
+      const { sx, sy } = local(e);
+      canvas.setPointerCapture(e.pointerId);
+      if (e.pointerType === 'touch') {
+        if (fingers.size >= 2) return;
+        if (fingers.size === 1) {
+          // A second finger before the first moved (or while it pans) zooms the view only: no
+          // input, no intervention mark, no run started. A drag or a measure keeps its one finger.
+          if (mode !== 'finger' && mode !== 'pan' && mode !== 'pinch') return;
+          mode = 'pinch';
+        } else {
+          mode = 'finger';
+          lastX = sx;
+          lastY = sy;
+        }
+        fingers.set(e.pointerId, { x: sx, y: sy });
+        return;
+      }
+      press(sx, sy, e.button);
       wakeRef.current();
     };
 
     const move = (e: PointerEvent) => {
       const { sx, sy } = local(e);
+      if (e.pointerType === 'touch') {
+        const from = fingers.get(e.pointerId);
+        if (!from) return;
+        if (mode === 'pinch') {
+          const [a0, b0] = [...fingers.values()];
+          fingers.set(e.pointerId, { x: sx, y: sy });
+          const [a1, b1] = [...fingers.values()];
+          // One finger left after a pinch does nothing until every finger is up.
+          if (!a0 || !b0 || !a1 || !b1) return;
+          const step = pinchStep(a0, b0, a1, b1);
+          cam.panPixels(step.pan.x, step.pan.y);
+          cam.zoomAt(step.at.x, step.at.y, step.factor);
+          wakeRef.current();
+          return;
+        }
+        fingers.set(e.pointerId, { x: sx, y: sy });
+        if (mode === 'finger') {
+          if (Math.hypot(sx - lastX, sy - lastY) < TOUCH_SLOP_PX) return;
+          press(lastX, lastY, 0);
+        }
+      }
       const w = cam.toWorld(sx, sy);
       if (mode === 'pan') {
         cam.panPixels(sx - lastX, sy - lastY);
@@ -342,7 +390,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
         const draggable = hit && scene.bodies[hit.index]?.draggable;
         canvas.style.cursor = draggable
           ? 'grab'
-          : toolRef.current === 'ruler' || toolRef.current === 'protractor'
+          : measuring()
             ? 'crosshair'
             : hit
               ? 'pointer'
@@ -354,12 +402,21 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
     };
 
     const up = (e: PointerEvent) => {
+      if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+      if (e.pointerType === 'touch') {
+        if (!fingers.delete(e.pointerId)) return;
+        if (mode === 'pinch') {
+          if (fingers.size === 0) mode = 'none';
+          return;
+        }
+        // A tap (a finger that never moved) only selects.
+        if (mode === 'finger' && e.type === 'pointerup' && !measuring()) select(lastX, lastY);
+      }
       if (mode === 'drag') sim.input({ kind: 'dragEnd' });
       // Each move restarted the run (paused): a run that was playing plays on.
       if (mode === 'param' && wasPlaying && !useWorkspaceStore.getState().playing) sim.togglePlay();
       paramBody = null;
       mode = 'none';
-      if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
       wakeRef.current();
     };
 
