@@ -67,7 +67,9 @@ test('SimLab 3D opens over the lab, rooms without voice, and closes back to the 
   expect(errors).toEqual([]);
 });
 
-test('the Android copy has no trailer, so the game hides its button (#402)', async ({ page }) => {
+test('the Android copy: no trailer button; Back steps back in the game, then closes it (#402)', async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
@@ -91,5 +93,19 @@ test('the Android copy has no trailer, so the game hides its button (#402)', asy
   const trailer = game.locator('.menu-promo-open');
   await expect(trailer).toHaveCount(1);
   await expect(trailer).toBeHidden();
+  // Android's Back (user decision Q8): goBack sends the top dialog a cancel, as here. The game
+  // steps back one layer first (its Play page closes), and only its main menu closes it.
+  const back = () =>
+    page.locator('dialog.game-dialog').evaluate((dialog) => {
+      dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    });
+  await game.getByRole('button', { name: 'Chơi', exact: true }).click();
+  await expect(game.getByRole('button', { name: /Chơi đơn/ })).toBeVisible();
+  await back();
+  await expect(game.getByRole('button', { name: /Chơi đơn/ })).toBeHidden();
+  await expect(page.getByRole('dialog', { name: 'SimLab 3D' })).toBeVisible();
+  await back();
+  await expect(page.locator('iframe[title="Trò chơi SimLab 3D"]')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Hôm nay học gì?' })).toBeVisible();
   expect(errors).toEqual([]);
 });

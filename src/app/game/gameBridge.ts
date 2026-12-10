@@ -61,6 +61,20 @@ const simlabGame: SimlabGame = {
   },
 };
 
+/**
+ * Esc on SimLab's side and Android's Back (#402, user decision Q8): the game steps back one layer
+ * first (`window.simlabBack` on its frame's window, game/src/platform/net/simlabHost.ts). True
+ * when it did, so the game stays open; false on its main menu, or before it is ready.
+ */
+export function gameStepsBack(frame: HTMLIFrameElement | null): boolean {
+  try {
+    const game = frame?.contentWindow as { simlabBack?: () => boolean } | null | undefined;
+    return game?.simlabBack?.() === true;
+  } catch {
+    return false; // a game that fails here must not keep the learner in it
+  }
+}
+
 /** Puts the checks and the way back where the game's frame finds them; returns the undo. */
 export function installGameBridge(): () => void {
   const w = window as unknown as { simlabRooms?: SimlabRooms; simlabGame?: SimlabGame };
