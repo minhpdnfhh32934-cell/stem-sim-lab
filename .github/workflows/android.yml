@@ -55,14 +55,21 @@ jobs:
       - run: npm ci
       - name: Build the APK
         run: npm run tauri android build -- --apk --debug --split-per-abi --target aarch64 --target x86_64
-      # tauri.android.conf.json leaves the Windows llama-server (and its licence) out of the APK.
+      # tauri.android.conf.json leaves the Windows llama-server (and its licence) out of the APK, and
+      # scripts/android/prune-dist.mjs what the phone does not use (#402). The web part is embedded
+      # in the Rust library (.so), each file under its path in plain text: those paths must be gone.
       - name: Check the APK
         run: |
           apks=$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk')
           test "$(echo "$apks" | wc -l)" -eq 2
           for apk in $apks; do
             ls -l "$apk"
+            unzip -l "$apk" 'lib/*/*.so'
             if unzip -l "$apk" | grep -q 'llama-server'; then echo "llama-server is in $apk"; exit 1; fi
+            rm -rf apk-lib && unzip -q "$apk" 'lib/*/*.so' -d apk-lib
+            for path in /game/video/ /ort/ort-wasm /assets/ort-wasm; do
+              if grep -a -q -F "$path" apk-lib/lib/*/*.so; then echo "$path is in $apk"; exit 1; fi
+            done
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

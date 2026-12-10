@@ -18,6 +18,20 @@ fold the library and the Inspector so the stage is as large as possible).
   age gate, the simulations, the samples and manual mode work as on the desktop. Gemma (WebGPU)
   and the built-in Qwen have not been tried on a phone yet (the bundled `llama-server` is a
   Windows build, so the built-in Qwen cannot start there).
+- **A smaller APK** (#402, user decisions 09/12/2026). In the Android build only,
+  `src-tauri/tauri.android.conf.json` runs `scripts/android/prune-dist.mjs` after `npm run build`
+  (`beforeBuildCommand`). It removes from `dist/` the SimLab 3D trailer (`game/video`, 59 MB, about
+  two thirds of the 0.12.4 APK) and ONNX Runtime (`ort/` and Vite's own copy
+  `assets/ort-wasm-simd-threaded.asyncify-*.wasm`), which only Gemma and the MMS voice use; neither
+  runs on a phone. The game hides its trailer button there: SimLab tells it through
+  `window.simlabGame.android` (`src/app/game/gameBridge.ts`, read by the game's `simlabHost.ts`),
+  and the game on its own never counts as Android. A pattern that matches nothing fails the build,
+  so a renamed file cannot slip into the APK unnoticed; only Vite's ORT copy is removed when
+  present (`ANDROID_PRUNE_IF_PRESENT`), since #402 step 38 stops Vite emitting it in every build
+  and the APK check below still fails on any `/assets/ort-wasm` file. The desktop build runs plain
+  `npm run build`, which makes `dist/` anew, so the installer keeps everything
+  (`tests/tauri-config.test.ts` pins both commands). On a real build `dist/` went from 152 MB to
+  45 MB; the APK's size is known only once it is built (the workflow prints it).
 - Small screens use the compact layout (below 1100 px wide): the library and the Inspector open as
   drawers from the two top-bar buttons (PR #366). On a phone in landscape the "Hỏi thầy" button
   keeps a column on the right instead of a strip at the bottom (`layout.css`), which would take a
@@ -59,7 +73,10 @@ fold the library and the Inspector so the stage is as large as possible).
 
 The workflow `.github/workflows/android.yml` builds debug APKs (arm64 for phones, x86_64 for the emulator) on Linux for every pull
 request that touches `src-tauri/` (and on demand), checks that no `llama-server` file is inside
-(`src-tauri/tauri.android.conf.json` drops the Windows resources), and uploads it as the artifact
+(`src-tauri/tauri.android.conf.json` drops the Windows resources) and that the web part embedded in
+the Rust library (`lib/*/*.so`, each file stored under its path in plain text) names no file
+the prune removes (`/game/video/`, `/ort/ort-wasm`, `/assets/ort-wasm`), prints the size of that
+library, and uploads it as the artifact
 `simlab-android-debug` (kept 7 days). Download it from the run's page (GitHub sign-in needed),
 unzip it, copy the `.apk` to the phone (cable, Drive, chat) and open it there; the phone asks to
 allow installs from that app once. No Developer Mode and no adb needed. Each run signs with a

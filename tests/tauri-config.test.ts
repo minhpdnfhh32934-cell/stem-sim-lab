@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import pkg from '../package.json';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import conf from '../src-tauri/tauri.conf.json';
+import android from '../src-tauri/tauri.android.conf.json';
 
 describe('one edition: SimLab (the high-school pilot was removed 2026-10-12)', () => {
   it('ships one installer named SimLab and keeps the identifier (data, keys, updates)', () => {
@@ -131,5 +132,16 @@ describe('tauri.conf.json bundled files (#190)', () => {
     // <resource dir>/llama-server/llama-server.exe. No sidecar, no other resource.
     expect(conf.bundle.resources).toEqual({ 'binaries/llama-server/': 'llama-server/' });
     expect('externalBin' in conf.bundle).toBe(false);
+  });
+});
+
+describe('tauri.android.conf.json (#364, #402)', () => {
+  it('drops the Windows resources and prunes dist/ after the same web build', () => {
+    expect(android.bundle.resources).toBeNull();
+    // The desktop build keeps the plain web build; only the APK leaves files out.
+    expect(conf.build.beforeBuildCommand).toBe('npm run build');
+    expect(android.build.beforeBuildCommand).toBe(
+      'npm run build && node scripts/android/prune-dist.mjs',
+    );
   });
 });

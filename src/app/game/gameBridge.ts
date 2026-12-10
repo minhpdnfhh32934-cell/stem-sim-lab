@@ -46,9 +46,20 @@ export const simlabRooms: SimlabRooms = {
  */
 export interface SimlabGame {
   back(): void;
+  /**
+   * SimLab's Android copy (#402, user decision 09/12/2026): its APK leaves the trailer out, so the
+   * game hides the button. The game reads this flag and never SimLab's page.
+   */
+  readonly android: boolean;
 }
 
-const simlabGame: SimlabGame = { back: closeGame };
+const simlabGame: SimlabGame = {
+  back: closeGame,
+  // Read when the game asks: useAndroid has marked <html> long before a learner opens the game.
+  get android() {
+    return document.documentElement.dataset.platform === 'android';
+  },
+};
 
 /** Puts the checks and the way back where the game's frame finds them; returns the undo. */
 export function installGameBridge(): () => void {
