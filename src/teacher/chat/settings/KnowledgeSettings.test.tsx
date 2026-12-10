@@ -47,4 +47,20 @@ describe('KnowledgeSettings, native Open dialog', () => {
     });
     expect(screen.queryByRole('alert')).toBeNull();
   });
+
+  it('keeps two files whose names Android could not tell (a same name replaces a document)', async () => {
+    const label = tr('chatSettings.fileFilter');
+    await pick({ name: label, text: 'Ghi chú một' });
+    await waitFor(() => {
+      expect(useChatStore.getState().documents).toHaveLength(1);
+    });
+    opened.file = { name: label, text: 'Ghi chú hai' };
+    await userEvent.click(screen.getByRole('button', { name: tr('chatSettings.addFile') }));
+    await waitFor(() => {
+      expect(useChatStore.getState().documents).toHaveLength(2);
+    });
+    const docs = useChatStore.getState().documents;
+    expect(docs.map((d) => d.text)).toEqual(['Ghi chú một', 'Ghi chú hai']);
+    expect(docs.map((d) => d.name)).toEqual([label, `${label} (2)`]);
+  });
 });
