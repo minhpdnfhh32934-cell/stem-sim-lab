@@ -320,6 +320,11 @@
   margin: 0;
   text-align: right;
 }
+.el-card__note {
+  margin-top: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
 .el-card__source {
   margin-top: var(--space-2);
   color: var(--text-faint);

@@ -2,6 +2,7 @@ import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import raw from '../../../data/elements.json';
 import { ElementDetails } from './ElementDetails';
+import { usePeriodicStore } from './store';
 
 afterEach(() => {
   cleanup();
@@ -16,5 +17,24 @@ describe('ElementDetails source line (#192)', () => {
     const { container } = render(<ElementDetails />);
     const line = container.querySelector('.el-card__source')?.textContent ?? '';
     expect(line).toContain(`mendeleev ${version ?? ''} `);
+  });
+});
+
+describe('ElementDetails Aufbau exception (#402: a finger has no hover)', () => {
+  afterEach(() => {
+    usePeriodicStore.setState({ selected: 6 });
+  });
+
+  it('writes the note out for chromium, not only in a tooltip', () => {
+    usePeriodicStore.setState({ selected: 24 });
+    const { container } = render(<ElementDetails />);
+    expect(container.querySelector('.el-card__note')?.textContent).toContain(
+      'Cấu hình thực nghiệm khác với dự đoán theo quy tắc Aufbau',
+    );
+  });
+
+  it('has no note for carbon', () => {
+    const { container } = render(<ElementDetails />);
+    expect(container.querySelector('.el-card__note')).toBeNull();
   });
 });
