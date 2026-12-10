@@ -146,7 +146,8 @@ flowchart TD
 
 - `npm run build:game` (`scripts/game/build.mjs`) dựng game với cờ `VITE_SIMLAB_EMBED=1` vào
   `public/game/` (thư mục này có trong kho). Sau đó lệnh xóa `ultra/` (ảnh vật liệu, 111.922.731
-  byte) và `max/` (người thật, vải, vết mòn, 97.278.425 byte) để bộ cài không quá nặng.
+  byte), `max/` (người thật, vải, vết mòn, 97.278.425 byte) và `models/` (mô hình MediaPipe) để bộ cài
+  không quá nặng.
 - Bản nhúng **không có**: dựng khuôn mặt từ ảnh (camera, MediaPipe), trò chuyện bằng giọng, mức đồ
   họa Ultra.
 - Bản nhúng **thêm** ba thứ, nối qua `game/src/platform/net/simlabHost.ts`: nối phòng LAN với máy
@@ -565,7 +566,8 @@ kho khóa hệ thống mà thư viện `keyring` dùng được. Vì vậy `requ
 `src-tauri/src/ai/mod.rs`) từ chối `ai_set_key` với lý do `android`, trước cả bước kiểm 18+. Không có
 khóa thì không gọi được AI trên mạng.
 
-**AI chạy trên máy (Gemma, giọng đọc MMS) tắt theo quyết định Q4 của #402.** Lý do:
+**AI chạy trên máy (Gemma, giọng đọc MMS) tắt theo quyết định Q4 của #402**, trong mã đã gộp; APK
+0.12.4 đang có vẫn cho tải Gemma và giọng MMS (mục B7). Lý do:
 
 - chưa từng thử Gemma hay giọng MMS trên điện thoại;
 - điện thoại chỉ có GPU tích hợp. Trên máy tính, Gemma có chạy trên card tích hợp, nhưng chỉ với
@@ -653,7 +655,7 @@ lại (mục B9).
 - Android trả địa chỉ `content://` thay vì đường dẫn tệp, nên `src-tauri/src/files.rs` mở và ghi qua
   `tauri-plugin-fs`. Plugin này chỉ có trong bản Android; trang web không có quyền `fs:` nào (test
   ghim).
-- Giới hạn 20 MB khi mở; thông báo nêu tên tệp, không bao giờ nêu địa chỉ `content://`.
+- Giới hạn 20 MiB khi mở; thông báo nêu tên tệp, không bao giờ nêu địa chỉ `content://`.
 - Áp dụng cho Tệp (`.stemsim`, PNG, CSV), báo cáo Science Studio, xuất / nhập JSON của Soạn bài và tệp
   kiến thức.
 - **Chưa thử** trên máy ảo hay điện thoại thật: mới kiểm bằng `cargo check` / `clippy` cho Android,
@@ -662,7 +664,8 @@ lại (mục B9).
 **CI và smoke test.**
 
 - Job Android chỉ chạy khi PR đổi phần Android. Nó đã chạy và qua trên nhánh của nhóm 1, 2 và 5a.
-  Nhóm 0, 3, 4 và 5b không đổi tệp mà job này theo dõi, nên job không chạy với chúng.
+  Nhóm 0, 4 và 5b không đổi tệp mà job này theo dõi. Nhóm 3 có đổi `src/app/android/`, nhưng lúc đó
+  bộ lọc trên `main` chỉ theo dõi `src-tauri/` (nhóm 1 mới thêm thư mục này), nên job cũng không chạy.
 - Trên nhánh gộp #411, job này lỗi hai lần vì máy chủ `repo.maven.apache.org` từ chối tải thư viện
   Kotlin (lỗi 429: quá nhiều yêu cầu). Sau khi gộp, một PR Dependabot dựng trên `main` `dd300e73` đã
   qua job này (run 48466780477).
@@ -796,8 +799,8 @@ Ghi chú:
    để chọn cái hiển thị. Rust chặn AI trên mạng (không cho lưu khóa API); các phần khác (khóa AI
    Teacher, tắt Gemma và giọng MMS) do trang chặn.
 7. **"Sao điện thoại không có AI?"** — AI trên mạng cần khóa API, mà Android không có kho khóa thư
-   viện dùng được, nên Rust từ chối lưu khóa. AI chạy trên máy (Gemma, giọng MMS) bị tắt theo quyết
-   định của chủ dự án: chưa từng thử trên điện thoại, điện thoại chỉ có GPU tích hợp, bỏ đi thì APK nhẹ
+   viện dùng được, nên Rust chặn từ gốc: không cho lưu khóa. AI chạy trên máy (Gemma, giọng MMS) thì
+   trang tắt, trong mã đã gộp, theo quyết định của chủ dự án (APK 0.12.4 đang có vẫn cho tải): chưa từng thử trên điện thoại, điện thoại chỉ có GPU tích hợp, bỏ đi thì APK nhẹ
    hơn (theo ước tính của kế hoạch #402, khoảng 9,4 MB, chưa đo), và không còn câu hỏi giấy phép của
    giọng MMS. Qwen trong app cần card rời trên Windows. Riêng đường "AI trên máy khác" chưa bị chặn;
    nhóm sẽ đóng nốt. Trong mã đã gộp, trang nói rõ "AI Teacher chưa có trên điện thoại"; APK 0.12.4
@@ -827,14 +830,14 @@ Ghi chú:
   u = d/√12
 - 1.580 câu hỏi dạng đề THPT; phương án có biểu thức kiểm được kiểm tự động với mô hình
 - Chơi chung qua LAN: máy chủ Rust trong app, không ra Internet, chat có lọc (chưa thử giữa hai máy)
-- 4.241 test của game chạy trên CI; nội dung khoa học đang chờ giáo viên duyệt
+- 4.241 test của game chạy trên CI khi `game/` đổi; nội dung khoa học đang chờ giáo viên duyệt
 
 **Slide 2: SimLab trên điện thoại (Android)**
 
 - Một mã nguồn (Tauri 2: React + Rust) thành bộ cài Windows và APK
 - Màn hình ngang, ngăn kéo cho Thư viện / Inspector, chữ dành cho cảm ứng, nút Back theo từng lớp
-- AI trên mạng, Gemma và giọng MMS tắt trên điện thoại (không lưu khóa API; Gemma, MMS chưa thử trên
-  điện thoại); trang nói rõ lý do
+- AI trên mạng tắt trên điện thoại (Rust không lưu khóa API); trong mã đã gộp, Gemma và giọng MMS cũng
+  tắt (chưa thử trên điện thoại) và trang nói rõ lý do. APK 0.12.4 đang có vẫn cho tải Gemma và MMS
 - Đợt 1 (#402, đã gộp vào mã): bài vật lý dừng thì ngừng vẽ, bỏ video 59 MB khỏi bản Android, Lưu /
   Mở tệp trên Android. Chưa có APK phát hành chứa đợt 1; pin chưa đo; Lưu / Mở chưa thử trên điện
   thoại
