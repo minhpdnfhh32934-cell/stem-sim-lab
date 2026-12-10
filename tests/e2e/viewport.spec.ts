@@ -205,6 +205,23 @@ test.describe('the rotate notice', () => {
     await expect(notice(page)).toBeVisible();
   });
 
+  test('stays above an open modal dialog (Settings) on the Android copy held upright', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openLab(page);
+    await barEnds(page)[1]?.click();
+    await expect(page.getByRole('dialog', { name: 'Cài đặt' })).toBeVisible();
+    await android(page);
+    await expect(notice(page)).toBeVisible();
+    // Visible is not enough (a dialog in the top layer would cover it), and the modal dialog makes
+    // the notice inert, so no hit test finds it: the screen must look the same without the dialog.
+    const withDialog = await page.screenshot();
+    await page.evaluate(() => document.querySelector<HTMLDialogElement>('dialog[open]')?.close());
+    await expect(page.getByRole('dialog', { name: 'Cài đặt' })).toBeHidden();
+    expect((await page.screenshot()).equals(withDialog)).toBe(true);
+  });
+
   test('stays hidden on the Android copy in landscape (844×390)', async ({ page }) => {
     await page.setViewportSize({ width: 844, height: 390 });
     await page.goto('/');
