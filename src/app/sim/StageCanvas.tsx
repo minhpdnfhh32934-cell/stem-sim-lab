@@ -4,6 +4,7 @@ import { formatNumber } from '@/app/i18n';
 import { useLayoutStore } from '@/app/layout/layoutStore';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { focusUnlessTyping } from '@/app/shortcuts/shortcuts';
+import { touchFirst } from '@/ui/pointer';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { FrameMonitor } from '@/perf/frameMonitor';
@@ -13,7 +14,7 @@ import { drawGrid, line, polyline, text } from '@/physics/render/draw';
 import type { PhysicsScene, ThemeColors } from '@/physics/types';
 import { useCompareStore } from './compare';
 import { measureSegment } from './measure';
-import { pickBody } from './pick';
+import { PICK_MIN_PX, TOUCH_PICK_MIN_PX, pickBody } from './pick';
 import { pinchStep, type Point } from './pinch';
 import { sim } from './runtime';
 import { useSimStore } from './simStore';
@@ -281,22 +282,23 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       return { sx: e.clientX - r.left, sy: e.clientY - r.top };
     };
 
-    const pick = (sx: number, sy: number) => {
+    const pick = (sx: number, sy: number, touch: boolean) => {
       const state = sim.renderState;
       if (!state) return null;
       const p = useSimStore.getState().params;
-      return pickBody(scene.bodies, state, p, (x, y) => cam.toScreen(x, y), cam.scale, sx, sy);
+      const min = touch ? TOUCH_PICK_MIN_PX : PICK_MIN_PX;
+      return pickBody(scene.bodies, state, p, (x, y) => cam.toScreen(x, y), cam.scale, sx, sy, min);
     };
     const measuring = () => toolRef.current === 'ruler' || toolRef.current === 'protractor';
-    const select = (sx: number, sy: number) => {
-      const hit = pick(sx, sy);
+    const select = (sx: number, sy: number, touch: boolean) => {
+      const hit = pick(sx, sy, touch);
       if (hit) useSimStore.setState({ selected: hit.id });
       else if (toolRef.current === 'select') useSimStore.setState({ selected: null });
       return hit;
     };
 
     /** What a press starts: a mouse at once, a finger only once it has moved (`move`). */
-    const press = (sx: number, sy: number, button: number) => {
+    const press = (sx: number, sy: number, button: number, touch: boolean) => {
       lastX = sx;
       lastY = sy;
       if (button === 1) {
@@ -310,7 +312,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
         mode = 'measure';
         return;
       }
-      const hit = select(sx, sy);
+      const hit = select(sx, sy, touch);
       if (hit) {
         const body = scene.bodies[hit.index];
         if (body?.dragTo) {
@@ -347,7 +349,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
         fingers.set(e.pointerId, { x: sx, y: sy });
         return;
       }
-      press(sx, sy, e.button);
+      press(sx, sy, e.button, false);
       wakeRef.current();
     };
 
@@ -371,7 +373,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
         fingers.set(e.pointerId, { x: sx, y: sy });
         if (mode === 'finger') {
           if (Math.hypot(sx - lastX, sy - lastY) < TOUCH_SLOP_PX) return;
-          press(lastX, lastY, 0);
+          press(lastX, lastY, 0, true);
         }
       }
       const w = cam.toWorld(sx, sy);
@@ -386,7 +388,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       } else if (mode === 'measure' && measureRef.current) {
         measureRef.current = { ...measureRef.current, b: w };
       } else {
-        const hit = pick(sx, sy);
+        const hit = pick(sx, sy, false);
         const draggable = hit && scene.bodies[hit.index]?.draggable;
         canvas.style.cursor = draggable
           ? 'grab'
@@ -410,7 +412,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
           return;
         }
         // A tap (a finger that never moved) only selects.
-        if (mode === 'finger' && e.type === 'pointerup' && !measuring()) select(lastX, lastY);
+        if (mode === 'finger' && e.type === 'pointerup' && !measuring()) select(lastX, lastY, true);
       }
       if (mode === 'drag') sim.input({ kind: 'dragEnd' });
       // Each move restarted the run (paused): a run that was playing plays on.
@@ -452,7 +454,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       ref={canvasRef}
       className="stage__canvas"
       role="img"
-      aria-label={t('stage.canvasLabel')}
+      aria-label={t(touchFirst() ? 'stage.canvasLabelTouch' : 'stage.canvasLabel')}
       tabIndex={0}
     />
   );

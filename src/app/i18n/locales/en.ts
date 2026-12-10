@@ -315,6 +315,8 @@ const en: Messages = {
     loading: 'Loading simulation…',
     canvasLabel:
       'Simulation canvas. Drag objects with the mouse, scroll to zoom, drag the background to pan.',
+    canvasLabelTouch:
+      'Simulation canvas. Drag objects with a finger, pinch to zoom, drag the background to pan.',
     tools: {
       select: 'Select (V)',
       drag: 'Drag / throw object (H)',
