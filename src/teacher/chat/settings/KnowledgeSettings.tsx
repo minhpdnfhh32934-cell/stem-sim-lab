@@ -50,10 +50,18 @@ export function KnowledgeSettings() {
         extensions: EXTENSIONS,
       });
       if (!opened) return;
+      if (opened.name !== filterName) {
+        checkExtension(opened.name);
+        addDocument(opened.name, opened.text);
+        return;
+      }
       // Android may not tell the file's name: Rust then answers with the filter's label
-      // (files.rs `display_name`), and it has already read the file as UTF-8 text.
-      if (opened.name !== filterName) checkExtension(opened.name);
-      addDocument(opened.name, opened.text);
+      // (files.rs `display_name`), and it has already read the file as UTF-8 text. A same
+      // name replaces a document, so each such file gets a free "label (n)" instead.
+      const taken = new Set(chat.documents.map((d) => d.name));
+      let name = filterName;
+      for (let n = 2; taken.has(name); n++) name = `${filterName} (${formatNumber(locale, n)})`;
+      addDocument(name, opened.text);
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       // The native dialog filter is advisory: it still reports very large or binary files.

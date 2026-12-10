@@ -81,7 +81,9 @@ fold the library and the Inspector so the stage is as large as possible).
   `.stemsim` filter would grey out the files SimLab saves; the page checks what it reads. A
   message names the file (the file the descriptor points to, else the address's last part, else
   the suggested name when saving, the dialog's label when opening), never the `content://`
-  address.
+  address. A knowledge file without a readable name skips the extension check and is kept
+  under that label, numbered "(2)", "(3)"… (`KnowledgeSettings.tsx`): a same name would replace
+  the earlier document.
 
 ## Getting a test APK without a local build
 
