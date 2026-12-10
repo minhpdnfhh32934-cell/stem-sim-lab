@@ -66,7 +66,9 @@ fold the library and the Inspector so the stage is as large as possible).
   and the round "Hỏi thầy" button hides: it sat on the right end of a number box, where the
   digits are.
 - **Back button** (`src/app/android/android.ts`): closes the top dialog (as Esc would; the age
-  question cannot be dismissed), then an overlay whose close button carries `data-back-close`
+  question cannot be dismissed; in SimLab 3D the game steps back one layer first, #402: an open
+  panel closes, play pauses, the pause menu goes to the main menu, and only the game's main menu
+  closes it, `gameStepsBack` in `src/app/game/gameBridge.ts`), then an overlay whose close button carries `data-back-close`
   (the tour's "Bỏ qua", the chat's close button), then a drawer or presentation mode; then it
   goes one screen back (topic → "Hôm nay học gì?" → launch page, AI Teacher → where it was
   opened, Science Studio → the lab). Only on the launch page does it close the app
@@ -260,8 +262,9 @@ to Trung bình and say so.
    picture come back, or does the lesson fall back to its 2D picture?
 
 **SimLab 3D.** The time from the tap until its menu shows; the frame rate in its three rooms
-(preparation room, hall, Physics room); Back inside the game (the APK has no trailer, so the
-menu shows no trailer button); the app sent to the background and brought back; opening the game
+(preparation room, hall, Physics room); Back inside the game, one layer at a time (a panel, play, the pause menu, the main menu, then
+SimLab; the APK has no trailer, so the menu shows no trailer button); the menu at Low graphics
+with the short opening (phones and tablets open at Low unless the player chose a preset); the app sent to the background and brought back; opening the game
 from a playing physics lesson (the lesson should be paused when you come back, and stay paused). Read the frame rate from the game's own overlay: **F3** shows the FPS, the frame
 times (mean and slowest), the display rate the browser offers, the frame cap, the graphics preset
 and the GPU (copy the GPU line next to the numbers). On a phone, press F3 on a keyboard plugged
