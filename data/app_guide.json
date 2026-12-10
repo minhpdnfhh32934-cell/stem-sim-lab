@@ -83,7 +83,7 @@
    },
    "en": {
     "title": "The Science Card, confidence labels and Learn by exploring",
-    "text": "The Science Card carries a confidence label: \"Định lượng chính xác\" (exact quantitative, green), \"Định lượng gần đúng\" (approximate quantitative, yellow), \"Định tính / minh họa\" (qualitative or illustrative, blue); an \"Đã có can thiệp\" (intervened) label appears when you drag an object with the mouse; and a warning when energy drifts by more than 1e-9. Basic mode hides detail and Advanced mode shows everything (Parameter sweep, the Memory and Usage tabs). Learn by exploring has a \"Thử thách\" (challenge) tab: \"Dự đoán trước\" (predict first), challenges, \"Gợi ý từng bước\" (step hints), ✓ Learned / Completed marks, badges and an eye-break reminder after 45 minutes. Every Library topic carries a 2D or 3D mark: 3D means the topic has a 3D view (a slow computer shows the 2D picture)."
+    "text": "The Science Card carries a confidence label: \"Định lượng chính xác\" (exact quantitative, green), \"Định lượng gần đúng\" (approximate quantitative, yellow), \"Định tính / minh họa\" (qualitative or illustrative, blue); an \"Đã có can thiệp\" (intervened) label appears when you drag an object with the mouse; and a warning when energy drifts by more than 1e-9. Basic mode hides detail and Advanced mode shows everything (Parameter sweep, the Memory and Usage tabs). Learn by exploring has a \"Thử thách\" (challenge) tab: \"Dự đoán trước\" (predict first), challenges, \"Gợi ý từng bước\" (step hints), ✓ Opened / Completed marks, badges and an eye-break reminder after 45 minutes. Every Library topic carries a 2D or 3D mark: 3D means the topic has a 3D view (a slow computer shows the 2D picture)."
    }
   },
   {
