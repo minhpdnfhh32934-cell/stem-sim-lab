@@ -43,6 +43,7 @@ import {
 } from './analyze';
 import { cx } from '@/ui/cx';
 import { quantityIcon } from './quantityIcon';
+import { PipelineStrip } from './PipelineStrip';
 import './ai.css';
 
 const isDialogPhase = (p: AnalyzePhase) => p === 'review' || p === 'unsupported' || p === 'error';
@@ -283,6 +284,10 @@ function DraftReview({ draft, scene }: { draft: Draft; scene: PhysicsScene }) {
             <blockquote className="problem-review__text" aria-label={t('analyze.problem')}>
               {draft.problemText}
             </blockquote>
+            <PipelineStrip
+              cached={cached}
+              needsFix={missing.length > 0 || signToCheck.size > 0 || validation.length > 0}
+            />
           </>
         )}
 
