@@ -575,7 +575,11 @@ export class LanRooms implements GameSystem {
               answer: b.answer,
             };
       this.boardSent = b.version;
-      const say = npcs.talkingWith?.id === id ? (npcs.say?.text.slice(0, 600) ?? null) : null;
+      // A personal line (a test's score) stays with the player it is said to.
+      const say =
+        npcs.talkingWith?.id === id && !npcs.script?.personal
+          ? (npcs.say?.text.slice(0, 600) ?? null)
+          : null;
       const shared = RoomEventSchema.safeParse({ k: 'npc', npc: id, view: snapshot, say, board });
       if (shared.success) this.event(shared.data);
     }
