@@ -31,7 +31,7 @@ import { SettingsPanel } from './platform/ui/settings';
 import { WorkspaceLoader } from './platform/ui/workspace/WorkspaceLoader';
 import { LanRooms } from './platform/net/LanRooms';
 import { VoiceChat } from './platform/net/VoiceChat';
-import { EMBEDDED, simlabGame } from './platform/net/simlabHost';
+import { EMBEDDED, installSimlabBack, simlabGame } from './platform/net/simlabHost';
 import { ChatView } from './platform/ui/ChatView';
 
 /** Longest frame step; after a stall (tab hidden, breakpoint) the game slows instead of jumping. */
@@ -155,6 +155,8 @@ async function start(app: HTMLElement, opening: IntroPhases): Promise<void> {
   });
   if (!persistent) game.log.warn('This browser blocks storage: progress will not be saved.');
   window.addEventListener('pagehide', () => game.save());
+  // Until here SimLab's Back closes the game; from now on it steps back one layer.
+  installSimlabBack();
 
   const frame = (now: number) => {
     const dt = clock.tick(now, game.frameCap);

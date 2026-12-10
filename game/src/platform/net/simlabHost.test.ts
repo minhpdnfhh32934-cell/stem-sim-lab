@@ -69,3 +69,57 @@ describe('the game inside SimLab: room server and chat checks (#339)', () => {
     expect(host.chatShown('anything')).toBe(true);
   });
 });
+
+describe("SimLab's Back steps back one layer (#402, user decision Q8)", () => {
+  class FakeKey extends Event {
+    readonly key: string;
+    readonly code: string;
+    constructor(type: string, init: EventInit & { key: string; code: string }) {
+      super(type, init);
+      this.key = init.key;
+      this.code = init.code;
+    }
+  }
+
+  async function install(dialog: { close: () => void } | null, focus: EventTarget) {
+    vi.resetModules();
+    vi.stubEnv('VITE_SIMLAB_EMBED', '1');
+    const w: { parent: object; simlabBack?: () => boolean } = { parent: {} };
+    vi.stubGlobal('window', w);
+    vi.stubGlobal('KeyboardEvent', FakeKey);
+    vi.stubGlobal('document', { querySelector: () => dialog, activeElement: focus });
+    const host = await import('./simlabHost');
+    host.installSimlabBack();
+    return { back: w.simlabBack, host };
+  }
+
+  it('closes an open dialog first', async () => {
+    const dialog = { close: vi.fn() };
+    const { back } = await install(dialog, new EventTarget());
+    expect(back?.()).toBe(true);
+    expect(dialog.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('else sends the game an Escape marked as Back: true only when the game took it', async () => {
+    const focus = new EventTarget();
+    const { back, host } = await install(null, focus);
+    expect(back?.()).toBe(false); // the main menu: SimLab closes the game
+    const seen: string[] = [];
+    focus.addEventListener('keydown', (event) => {
+      const key = event as FakeKey;
+      seen.push(`${key.key}/${key.code}`);
+      event.preventDefault();
+    });
+    expect(back?.()).toBe(true);
+    expect(seen).toEqual([`Escape/${host.BACK_CODE}`]);
+  });
+
+  it('the game on its own has none', async () => {
+    const w: { parent: object; simlabBack?: () => boolean } = { parent: {} };
+    vi.resetModules();
+    vi.stubEnv('VITE_SIMLAB_EMBED', '');
+    vi.stubGlobal('window', w);
+    (await import('./simlabHost')).installSimlabBack();
+    expect(w.simlabBack).toBeUndefined();
+  });
+});
