@@ -115,8 +115,9 @@ and records what it sees: it uninstalls the
 app (the emulator copy's progress and settings go with it), installs the APK (by default the
 local x86_64 debug build, `src-tauri/gen/android/app/build/outputs/apk/x86_64/debug/`), starts
 it, answers the first-run steps (the age gate with "Tôi chưa đủ 18 tuổi", so AI stays off) and
-saves a screenshot of the device screen with the logcat lines since the previous one, plus the
-crash buffer (`crash.log`), in `test-results/android-smoke/` (Vite does not watch that folder).
+saves a screenshot of the device screen with the main and system logcat lines since the previous
+one, plus the crash buffer of the whole run (`crash.log`), in `test-results/android-smoke/` (Vite
+does not watch that folder).
 Then it opens every lesson of the library, subject by subject, from the drawer, as a learner
 does: one screenshot and one stretch of log per lesson (about 160; `--topics=<n>` keeps the
 first n of each subject for a quick run). Last, it presses Android's Back up to the launch page

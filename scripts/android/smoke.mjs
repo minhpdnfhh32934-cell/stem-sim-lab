@@ -46,13 +46,17 @@ const slug = (text) =>
     .toLowerCase()
     .slice(0, 60);
 
-/** A screenshot of the whole device screen and the log since the last one, under one name. */
+/**
+ * A screenshot of the whole device screen and the log since the last one, under one name. Only
+ * main and system: logcat's default set also holds the crash buffer, which must stay whole for
+ * crash.log at the end.
+ */
 async function record(device, name) {
   shots += 1;
   const base = join(out, `${String(shots).padStart(3, '0')}-${slug(name)}`);
   await device.screenshot({ path: `${base}.png` });
-  writeFileSync(`${base}.log`, String(await device.shell('logcat -d -v time')));
-  await device.shell('logcat -c');
+  writeFileSync(`${base}.log`, String(await device.shell('logcat -b main -b system -d -v time')));
+  await device.shell('logcat -b main -b system -c');
   console.log(`  ${name}`);
 }
 
@@ -204,8 +208,8 @@ try {
 } catch (e) {
   problems.push(String(e));
 } finally {
-  // The crash buffer was emptied before the start: anything in it is from this run.
-  const crashes = String(await device.shell('logcat -b crash -d'));
+  // The crash buffer was emptied before the start and never since: it holds the whole run.
+  const crashes = String(await device.shell('logcat -b crash -d -v time'));
   writeFileSync(join(out, 'crash.log'), crashes);
   if (crashes.trim() !== '') problems.push('a crash was logged: see crash.log');
   if (!(await running(device))) problems.push('SimLab is not running at the end');

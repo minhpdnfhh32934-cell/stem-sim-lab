@@ -650,6 +650,13 @@ describe('Android emulator smoke test (plan #402)', () => {
     expect(smoke).toContain('npm run android:smoke');
   });
 
+  it('keeps the crash buffer whole for crash.log: only the start clears it', () => {
+    const script = readFileSync(resolve(root, 'scripts/android/smoke.mjs'), 'utf8');
+    // logcat's default set is main, system and crash: a bare `logcat -c` would empty crash.log.
+    const clears = [...script.matchAll(/'logcat ([^']*)-c'/g)].map((m) => m[1]?.trim());
+    expect(clears).toEqual(['-b main -b system', '-b all']);
+  });
+
   it("runs the game's own checks when game/ changes", () => {
     const game = job(read('ci.yml'), 'game');
     expect(game).toContain('git diff --quiet "$BASE" HEAD -- game/');
