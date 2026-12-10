@@ -22,6 +22,7 @@ export function GameDialog() {
   const t = useT();
   const open = useGameStore((s) => s.open);
   const ref = useRef<HTMLDialogElement>(null);
+  const frameRef = useRef<HTMLIFrameElement>(null);
   const opener = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -62,6 +63,7 @@ export function GameDialog() {
     >
       {open && (
         <iframe
+          ref={frameRef}
           className="game-dialog__frame"
           src={GAME_URL}
           title={t('game.frameTitle')}
@@ -72,7 +74,16 @@ export function GameDialog() {
           }}
         />
       )}
-      {open && <Toaster />}
+      {open && (
+        // A click on a toast (its close button) would leave the game without the keyboard.
+        <div
+          onClick={() => {
+            frameRef.current?.focus();
+          }}
+        >
+          <Toaster />
+        </div>
+      )}
     </dialog>
   );
 }

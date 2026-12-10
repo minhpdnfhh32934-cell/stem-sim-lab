@@ -17,7 +17,11 @@ export const FRAME_ACTIVITY = 'simlab:activity';
  */
 export function forwardFrameActivity(frame: Window): void {
   const pass = () => window.dispatchEvent(new Event(FRAME_ACTIVITY));
-  for (const e of EVENTS) frame.addEventListener(e, pass, { capture: true, passive: true });
+  try {
+    for (const e of EVENTS) frame.addEventListener(e, pass, { capture: true, passive: true });
+  } catch {
+    // A frame that left for another origin cannot be read: its input is not counted.
+  }
 }
 
 /** Shows "Bạn đã học khoảng 45 phút liên tục…" once per 45 minutes of continuous use. */

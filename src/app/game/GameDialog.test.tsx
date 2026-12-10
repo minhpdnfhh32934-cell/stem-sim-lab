@@ -62,9 +62,10 @@ describe('SimLab 3D window (docs/GAME.md)', () => {
     });
     const dialog = screen.getByRole('dialog', { name: 'SimLab 3D', hidden: true });
     expect(within(dialog).getByText('Nghỉ mắt vài phút nhé')).toBeInTheDocument();
-    act(() => {
-      useToastStore.setState({ toasts: [] });
-    });
+    // Closing it gives the keyboard back to the game.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng thông báo', hidden: true }));
+    expect(useToastStore.getState().toasts).toHaveLength(0);
+    expect(document.activeElement).toBe(frame);
   });
 
   it('the game starts in the app language once; a choice made in the game stays', () => {
