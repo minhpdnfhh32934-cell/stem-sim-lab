@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import pkg from '../package.json';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import conf from '../src-tauri/tauri.conf.json';
 
 describe('one edition: SimLab (the high-school pilot was removed 2026-10-12)', () => {
@@ -98,6 +98,30 @@ describe('tauri.conf.json security', () => {
     // (seen in WebKitGTK; WebView2 behaves the same).
     expect(sec.csp).toContain("style-src 'self' 'unsafe-inline'");
     expect(sec.dangerousDisableAssetCspModification).toContain('style-src');
+  });
+});
+
+describe('capabilities (#402)', () => {
+  it('give the page no fs: permission (the Android fs plugin is for Rust only)', () => {
+    const dir = 'src-tauri/capabilities';
+    const ids = readdirSync(dir).flatMap((file) => {
+      const cap = JSON.parse(readFileSync(`${dir}/${file}`, 'utf8')) as {
+        permissions: (string | { identifier: string })[];
+      };
+      return cap.permissions.map((p) => (typeof p === 'string' ? p : p.identifier));
+    });
+    expect(ids).toContain('core:default');
+    expect(ids.filter((id) => id.startsWith('fs:'))).toEqual([]);
+    // Nor inline ones in a config, the platform ones included (Tauri merges
+    // tauri.android.conf.json into the Android build only).
+    const confs = readdirSync('src-tauri').filter((f) => /^tauri(\..+)?\.conf\.json$/.test(f));
+    expect(confs).toContain('tauri.android.conf.json');
+    for (const file of confs) {
+      const c = JSON.parse(readFileSync(`src-tauri/${file}`, 'utf8')) as {
+        app?: { security?: Record<string, unknown> };
+      };
+      expect(c.app?.security?.capabilities, file).toBeUndefined();
+    }
   });
 });
 

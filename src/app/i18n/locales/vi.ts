@@ -1048,7 +1048,7 @@ const vi = {
       unavailable:
         'Chưa đọc được lịch sử phiên bản. Mô phỏng và các tính năng khác vẫn dùng bình thường.',
       listLabel: 'Các phiên bản, mới nhất ở trên',
-      releasesPage: 'Mở trang phát hành trên GitHub',
+      releasesPage: 'Mở trang phát hành',
       showWhatsNew: 'Xem lại hộp "Có gì mới"',
     },
   },

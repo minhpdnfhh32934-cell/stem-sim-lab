@@ -45,7 +45,11 @@ pub fn run() {
     let web = webupdate::install(&mut context);
     // Before any window exists: WebView2 reads its GPU switch only when it starts.
     let gpu = gpu::prepare(&mut context);
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Android only (#402): Save / Open read the dialog's `content://` URIs through it (`files.rs`).
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(tauri_plugin_fs::init());
+    builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(navigation::init())

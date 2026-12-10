@@ -10,7 +10,9 @@ fold the library and the Inspector so the stage is as large as possible).
   the desktop app; minSdk 24, permission `INTERNET` only).
 - `channel.rs` reports `android`. Like the Microsoft Store copy, it **never** checks, downloads or
   serves a web update (`updates_itself()` is true only for the GitHub copy): a new version is a new
-  APK. The update dialog says so (phase `apk`) and opens the releases page.
+  APK. The update dialog says so (phase `apk`); its button and "Lịch sử phiên bản" open SimLab's
+  page on APKPure (`open_releases_page` → `APKPURE_PAGE` in `webupdate.rs`, #402), where the
+  Android copy is published, instead of the GitHub releases page.
 - **No AI in the first version.** Android has no system key store that the `keyring` crate can
   use, so `ai_set_key` refuses on Android (`NotAllowed("android")`) and Kết nối AI says why. The
   age gate, the simulations, the samples and manual mode work as on the desktop. Gemma (WebGPU)
@@ -41,6 +43,17 @@ fold the library and the Inspector so the stage is as large as possible).
   goes one screen back (topic → "Hôm nay học gì?" → launch page, AI Teacher → where it was
   opened, Science Studio → the lab). Only on the launch page does it close the app
   (`core:app:allow-exit`, `src-tauri/capabilities/android.json`).
+- **Files** (#402): Android's file dialog answers with a `content://` address, not a path, so
+  `src-tauri/src/files.rs` opens it through `tauri-plugin-fs` (on Android only: an Android target
+  dependency in `Cargo.toml`, registered in `lib.rs` under `cfg(target_os = "android")`; the
+  Windows build does not have it). The page gets no `fs:` permission
+  (`tests/tauri-config.test.ts`): only Rust's `save_file` and `open_text_file` use the plugin,
+  with the same 20 MB limit for opening. The Open dialog shows every file there: the dialog
+  plugin turns extensions into MIME types and drops the ones Android does not know, so a
+  `.stemsim` filter would grey out the files SimLab saves; the page checks what it reads. A
+  message names the file (the file the descriptor points to, else the address's last part, else
+  the suggested name when saving, the dialog's label when opening), never the `content://`
+  address.
 
 ## Getting a test APK without a local build
 
@@ -98,6 +111,13 @@ white adaptive background.
 target) checks the Rust core without Gradle. On a phone: open Ném xiên, Nguyên phân and Chuẩn độ,
 answer the age gate, check that the screen stays landscape, open both drawers, press Back from a
 drawer, a lesson and the launch page, and open SimLab 3D.
+
+Files on a phone (#402), once in Download and once in another folder: Tệp → "Lưu mô phỏng
+(.stemsim)", then Tệp → "Mở tệp .stemsim" on the same file (the lesson comes back; both messages
+name the file, never a `content://` address); Tệp → "Xuất ảnh PNG" (the picture opens in the
+phone's gallery or file app); "Xuất CSV" from a graph; a Science Studio report ("Lưu báo cáo
+(.md)"); Soạn bài → "Xuất JSON", then "Nhập tệp JSON" on that file; Cài đặt → Thư viện kiến thức
+→ "Thêm tệp kiến thức" with a `.md` or `.txt` file. Cancelling a dialog changes nothing.
 
 Without a phone: the Android emulator (`emulator -avd <name> -gpu swiftshader_indirect`, never
 the AMD integrated card) runs the x86_64 APK from the same artifact. Give it room: with less than
@@ -219,7 +239,3 @@ the terms in `docs/LEGAL_COMPLIANCE.md` §2k):
 
 The console's script names change whenever APKPure redeploys; the texts were read from them because
 `apkpure.com` pages answered 403.
-
-**Known gap (not fixed).** On Android the update dialog (phase `apk`,
-`src/app/update/UpdateDialog.tsx`) and Settings → Lịch sử phiên bản open the GitHub releases page,
-not APKPure.
