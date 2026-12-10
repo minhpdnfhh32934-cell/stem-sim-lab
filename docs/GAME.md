@@ -67,7 +67,7 @@ Cờ đọc lúc dựng (`import.meta.env.VITE_SIMLAB_EMBED === '1'`). Bản đ�
 
 Ngoài ra bản nhúng chỉ **thêm** ba chỗ, cùng ở `game/src/platform/net/simlabHost.ts`: phần nối phòng LAN với SimLab (mục "Chơi chung qua LAN"), nút **"Về SimLab"** ở menu chính (`MainMenu.ts`, `simlabGame()`; mục "Cách mở trong SimLab"), và cờ **bản Android** (`onSimlabAndroid()`, #402). Bản độc lập không có nút này và không bao giờ coi mình là bản Android.
 
-Trên điện thoại và máy tính bảng (`detectDevice() !== 'computer'`, #402, câu hỏi 7) game mở ở đồ họa **Thấp**, nên menu không dựng thành phố 3D, và xem đoạn mở đầu ngắn (logo) thay cho tên lửa (`AppIntro.rocketWanted()`). Mức người chơi đã tự chọn vẫn được giữ, và mức Thấp này không được lưu lại (`Game.preferGraphicsQuality`). Máy tính không đổi.
+Trên điện thoại và máy tính bảng (`detectDevice() !== 'computer'`, #402, câu hỏi 7) game mở ở đồ họa **Thấp**, nên menu không dựng thành phố 3D, và xem đoạn mở đầu ngắn (logo) thay cho tên lửa (`AppIntro.rocketWanted()`). Mức người chơi đã tự chọn vẫn được giữ, và mức Thấp này không được lưu lại (`Game.preferGraphicsQuality`). Khi app ra nền (`visibilitychange`, `game/src/main.ts`), game lưu bài chơi; trên điện thoại và máy tính bảng nó còn tạm dừng. Máy tính không đổi.
 
 Bản Android (APK) không có video giới thiệu (người dùng chọn ngày 09/12/2026, #402): `scripts/android/prune-dist.mjs` xóa `game/video` khỏi `dist/` chỉ khi build cho Android (`docs/ANDROID.md`). SimLab đặt cờ `android` trên `window.simlabGame` (`src/app/game/gameBridge.ts`, theo dấu `<html data-platform="android">` của `src/app/android/android.ts`); game đọc cờ qua `simlabHost.ts`, không đọc trang của SimLab, và ẩn nút xem video (`MainMenu.ts`). `public/game` vẫn là một bản dựng chung cho máy tính và Android.
 

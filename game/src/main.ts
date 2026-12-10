@@ -155,6 +155,13 @@ async function start(app: HTMLElement, opening: IntroPhases): Promise<void> {
   });
   if (!persistent) game.log.warn('This browser blocks storage: progress will not be saved.');
   window.addEventListener('pagehide', () => game.save());
+  // The app sent to the background (#402): saved at once (Android may stop it there without a
+  // pagehide); a phone or tablet also pauses, a computer's hidden tab goes on as before.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'hidden') return;
+    game.save();
+    if (device !== 'computer') game.pause();
+  });
   // Until here SimLab's Back closes the game; from now on it steps back one layer.
   installSimlabBack();
 
