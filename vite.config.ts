@@ -1,7 +1,7 @@
 /// <reference types="vitest/config" />
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
-import { defineConfig } from 'vite';
+import { defaultClientConditions, defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 // Tauri sets TAURI_ENV_* variables while running `tauri dev` / `tauri build`.
@@ -42,6 +42,10 @@ export default defineConfig({
   ],
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   resolve: {
+    // ONNX Runtime's own switch: the build without its loader inlined. The app always points
+    // ONNX Runtime at public/ort/ (ortPaths()), so the inlined loader was never used, and it made
+    // Vite copy a second 27 MB .wasm into assets/ for every installer and web update.
+    conditions: ['onnxruntime-web-use-extern-wasm', ...defaultClientConditions],
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
       '@data': fileURLToPath(new URL('./data', import.meta.url)),

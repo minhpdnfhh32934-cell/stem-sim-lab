@@ -299,8 +299,10 @@ draft request and then asks a second, different provider to review and rewrite t
 Gemma runs inside the app with **Transformers.js + ONNX Runtime Web on WebGPU** in a Web Worker
 (`src/ai/webGemma.ts`, `src/ai/webGemmaWorker.ts`). No Ollama, no server, no API key. The
 onnxruntime "asyncify" build (WebGPU-capable) — **both** its `.mjs` loader and `.wasm` binary — is
-copied into `public/ort/` by `npm install` (postinstall), so the engine itself needs no CDN. The
-worker asks for `device: 'webgpu'` explicitly (Transformers.js would otherwise use the CPU).
+copied into `public/ort/` by `npm install` (postinstall), so the engine itself needs no CDN. Vite
+bundles ONNX Runtime's `onnxruntime-web-use-extern-wasm` build (`vite.config.ts`, #402): the default
+build inlines a loader the app never uses and made Vite copy the 27 MB `.wasm` a second time into
+`assets/` (`tests/ort-files.test.ts`). The worker asks for `device: 'webgpu'` explicitly (Transformers.js would otherwise use the CPU).
 
 **Where the model is stored: OPFS** (`src/ai/modelStore.ts`, plugged in as Transformers.js
 `env.customCache`). Chromium — and so WebView2 — refuses a single Cache Storage entry of ~300 MB
