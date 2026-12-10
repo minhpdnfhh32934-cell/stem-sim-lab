@@ -126,8 +126,8 @@ pub fn decode_contents(contents: &str, base64: bool) -> Result<Vec<u8>, String> 
     }
 }
 
-/// Shows a "Save as" dialog and writes the file. Returns the chosen path, or `None` when
-/// the user cancelled.
+/// Shows a "Save as" dialog and writes the file. Returns the chosen path (on Android only a
+/// name to show, never a path or URI), or `None` when the user cancelled.
 #[tauri::command]
 pub async fn save_file(
     app: AppHandle,
