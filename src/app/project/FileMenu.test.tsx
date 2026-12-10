@@ -104,6 +104,8 @@ describe('"Thông tin máy" in Tệp: quality, FPS and RAM for Advanced (#201)',
     fireEvent.click(screen.getByRole('menuitem', { name: 'Thông tin máy' }));
     const dialog = screen.getByRole('dialog', { name: 'Thông tin máy' });
     expect(dialog).toHaveTextContent('chưa đo');
-    expect(within(dialog).getAllByText('—')).toHaveLength(2);
+    // FPS, memory, and the phone-testing rows (#402) jsdom has nothing for: benchmark, GPU
+    // renderer, screen frame rate (not counted yet), Chrome / WebView version.
+    expect(within(dialog).getAllByText('—')).toHaveLength(6);
   });
 });

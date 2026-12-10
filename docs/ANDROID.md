@@ -108,9 +108,7 @@ white adaptive background.
 ## Checking a build
 
 `cargo check --lib --target aarch64-linux-android` (with the NDK's clang as `CC`/linker for that
-target) checks the Rust core without Gradle. On a phone: open Ném xiên, Nguyên phân and Chuẩn độ,
-answer the age gate, check that the screen stays landscape, open both drawers, press Back from a
-drawer, a lesson and the launch page, and open SimLab 3D.
+target) checks the Rust core without Gradle. On a phone: follow "Testing on a real phone" below.
 
 Files on a phone (#402), once in Download and once in another folder: Tệp → "Lưu mô phỏng
 (.stemsim)", then Tệp → "Mở tệp .stemsim" on the same file (the lesson comes back; both messages
@@ -125,6 +123,107 @@ about 2 GB of free memory on the PC, Android's own services stop answering and a
 take longer than Tauri's 10 s wait for the WebView version (`wry` then aborts; upstream, not
 SimLab). A Google APIs image without the Play Store is lighter than the Play image. Playwright's
 `_android` API drives the debug APK's WebView (`device.webView({ pkg: 'vn.stemsimlab.desktop' })`).
+
+## Testing on a real phone
+
+("Thử trên điện thoại thật", #402 group 0.) Until #402 no SimLab build had been tried on a real
+phone (#366, #367 and #394 say so). This protocol gives the first baseline; run it again, on the
+same phone and the same kind of APK, after each change made for phones. Numbers go into the
+"Điện thoại" table of `docs/PERFORMANCE.md`, what people did and said into the "Điện thoại" part
+of `docs/USER_TESTING.md`. Write down only what was seen; a step not done stays "Chưa đo".
+
+**Rules for numbers.**
+
+- Performance numbers come only from the **signed release APK** ("Release APK for APKPure"). A
+  debug APK has unminified JavaScript and source maps (`vite.config.ts`): use it only to read
+  errors through `chrome://inspect` and to compare before/after on the same debug build. A debug
+  APK carries another signature, so the APKPure copy must be uninstalled first, and the learning
+  progress on that phone is lost.
+- Never take numbers from the emulator: it draws with the CPU (SwiftShader).
+- Every FPS or frame time names the WebGL renderer the WebView reports (`game/CLAUDE.md`,
+  "Honesty"): the "GPU" row of "Thông tin máy", in the table's "renderer WebGL" column.
+- Never run Gemma or any other WebGPU model: every phone GPU is an integrated GPU
+  (`docs/AUDIT_2026-10-13.md`).
+
+**The phone.** Write down: model; Android version; RAM; the Android System WebView version (the
+WebView is the browser inside the app that draws all of SimLab; Settings → Apps → Android System
+WebView gives the full version, the "Chrome / WebView" row of "Thông tin máy" only the major
+number when the WebView sends a reduced user agent); the screen's refresh rate (Hz); font
+size and display size (Settings → Display); battery saver on or off; release or debug APK, and
+the app version.
+
+**"Thông tin máy".** A new install starts in Basic mode, and Tệp → Thông tin máy is in Advanced
+only: first switch to **Nâng cao** (Settings → Giao diện, or the Cơ bản / Nâng cao switch in the
+header of the Inspector drawer), then open Tệp → Thông tin máy. It shows the quality tier, the FPS
+of the lesson behind it, the memory, the start-up benchmark (CPU and 2D drawing scores, WebGL2,
+threads), the GPU kind and its renderer string, the device pixel ratio with the cap of the current
+tier, the screen's frame rate (counted while the dialog is open), the Chrome / WebView version and
+the window size. Nothing in it leaves the phone. The status bar shows the same FPS in Advanced.
+Only two kinds of picture publish an FPS: a physics lesson's 2D stage while it plays, and a 3D
+view of the shared 3D kit while it moves (the 3D physics and biology lessons). Everywhere else the
+FPS is a dash, which is expected, not a failed measurement: the launch page, a paused lesson, the
+2D pages of the chemistry and biology lessons, and the molecule viewer (Phân tử 3D draws only
+when something changes).
+
+**Functional checks** (note pass / fail and what was seen):
+
+1. The age gate on first start (both answers, on two installs or after clearing the app's data).
+2. The screen stays landscape when the phone is held upright.
+3. Both drawers (library, Inspector) open from the top bar and close with Back and the scrim.
+4. Five lessons open, play and pause: Ném xiên, Con lắc đơn in 3D (it opens in 2D: switch to 3D),
+   Nguyên phân 3D, Chuẩn độ acid – base, Bảng tuần hoàn.
+5. Typing numbers with the on-screen keyboard, also a decimal comma ("0,5"); the field stays in
+   view above the keyboard.
+6. Back: from a drawer, a dialog, a lesson, the lab home and the launch page (only there does it
+   leave the app).
+7. SimLab 3D: open it from the library and play for 60 s.
+8. Installing a newer APK over the older one keeps the progress (opened topics, settings).
+
+**Performance scenarios**, 5 minutes each, release APK, Advanced mode: write the FPS (status
+bar), the renderer, whether a slow-motion or lower-quality notice appeared, and the `adb`
+readings below. Scenarios 1, 2 and 7 have no FPS in the status bar (a dash): their frame numbers
+come from `dumpsys gfxinfo` only. If the quality tier is Low (chosen by the start-up benchmark, or
+lowered by the app after an overload), the 3D scenarios (4, 5, 6, 8) show the 2D picture with a
+notice: write that in "Ghi chú"; to measure the 3D view anyway, set Settings → Chất lượng hiển thị
+to Trung bình and say so.
+
+1. The launch page in the dark theme, left alone.
+2. Ném xiên, paused.
+3. Ném xiên, playing.
+4. Con lắc đơn in 3D, playing.
+5. Sóng điện từ in 3D.
+6. Nguyên phân 3D, playing.
+7. Phân tử 3D: rotate and tap 20 atoms.
+8. A 3D lesson playing, the app sent to the background for 2 minutes, then brought back: does the
+   picture come back, or does the lesson fall back to its 2D picture?
+
+**SimLab 3D.** The time from the tap until its menu shows; the frame rate in its three rooms
+(preparation room, hall, Physics room); Back inside the game; whether the intro video plays; the
+app sent to the background and brought back; opening the game while a physics lesson plays
+behind it. Read the frame rate from the game's own overlay: **F3** shows the FPS, the frame
+times (mean and slowest), the display rate the browser offers, the frame cap, the graphics preset
+and the GPU (copy the GPU line next to the numbers). On a phone, press F3 on a keyboard plugged
+in by USB or paired by Bluetooth. `adb shell input keyevent KEYCODE_F3` is not tried yet and may
+not work: it sends the key without a scan code, and the game reads the key's position
+(`KeyboardEvent.code`). Without a keyboard, use `dumpsys gfxinfo` (reset, play a timed minute,
+read the frames) as a second source; say in the table how each number was read.
+
+**`adb` readings** (`adb` is in the Android SDK's `platform-tools`; USB debugging on):
+
+```sh
+adb shell dumpsys gfxinfo vn.stemsimlab.desktop reset   # before a scenario
+adb shell dumpsys gfxinfo vn.stemsimlab.desktop         # after: frames, janky frames, percentiles
+adb shell top -b -n 1 -m 15                             # CPU of the app and of the WebView
+adb shell dumpsys meminfo vn.stemsimlab.desktop         # the app's memory
+adb shell dumpsys meminfo | grep -i sandboxed_process   # the WebView's renderer process
+adb shell dumpsys thermalservice                        # temperatures and throttling status
+adb shell dumpsys batterystats --reset                  # before; unplug for the scenario
+adb shell dumpsys batterystats vn.stemsimlab.desktop    # after, plugged in again
+adb logcat -b crash -d                                  # crashes since the phone started
+```
+
+The phone charges over USB, so battery readings need the scenario to run unplugged (or `adb`
+over Wi-Fi).
 
 ## Release APK for APKPure
 
@@ -216,8 +315,8 @@ reinstall. Which way to go is the user's choice.
 It must print the user's certificate, not `CN=Android Debug`
 ([apksigner](https://developer.android.com/tools/apksigner)). Keep the certificate's SHA-256
 digest: after publishing, the same command on the APK downloaded from APKPure shows whether it
-still carries that signature. Before the first upload, run the phone checks of "Checking a build"
-on the signed APK.
+still carries that signature. Before the first upload, run the functional checks of "Testing on a
+real phone" on the signed APK.
 
 **What APKPure asks of a release** (read 08/12/2026 from APKPure's console and pages; details and
 the terms in `docs/LEGAL_COMPLIANCE.md` §2k):

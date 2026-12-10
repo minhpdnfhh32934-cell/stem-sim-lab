@@ -61,26 +61,33 @@ function devOverride(): GpuClass | null {
   return v === 'on' ? 'discrete' : v === 'off' ? 'integrated' : null;
 }
 
-let cached: GpuClass | null = null;
+interface Probe {
+  cls: GpuClass;
+  /** The renderer string the class came from ('' when there is none). */
+  renderer: string;
+}
+
+let cached: Probe | null = null;
 
 /**
  * The GPU the 3D views will use, probed once with the views' own context settings (low-power
  * preference, so a laptop reports the GPU it really draws on). jsdom and browsers without WebGL 2
  * give 'unknown'.
  */
-function probe(): GpuClass {
-  if (typeof document === 'undefined' || typeof navigator === 'undefined') return 'unknown';
+function probe(): Probe {
+  const none: Probe = { cls: 'unknown', renderer: '' };
+  if (typeof document === 'undefined' || typeof navigator === 'undefined') return none;
   // jsdom has no WebGL (and reports every canvas context as "not implemented").
-  if (/jsdom/i.test(navigator.userAgent)) return 'unknown';
+  if (/jsdom/i.test(navigator.userAgent)) return none;
   try {
     const canvas = document.createElement('canvas');
     const gl = canvas.getContext('webgl2', { powerPreference: 'low-power' });
-    if (!gl) return 'unknown';
-    const cls = gpuClass(rendererString(gl));
+    if (!gl) return none;
+    const renderer = rendererString(gl);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return cls;
+    return { cls: gpuClass(renderer), renderer };
   } catch {
-    return 'unknown';
+    return none;
   }
 }
 
@@ -89,7 +96,13 @@ export function detectGpuClass(): GpuClass {
   const forced = devOverride();
   if (forced) return forced;
   cached ??= probe();
-  return cached;
+  return cached.cls;
+}
+
+/** The renderer string of the same cached probe ('' when there is none), for "Thông tin máy". */
+export function detectGpuRenderer(): string {
+  cached ??= probe();
+  return cached.renderer;
 }
 
 /** For tests: forget the cached probe. */
