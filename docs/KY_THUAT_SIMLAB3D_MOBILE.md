@@ -2,8 +2,11 @@
 
 Tài liệu cho đội FPT Nova-Simlab trả lời ban giám khảo (viết ngày 10/12/2026). Mọi điều bên dưới
 đã đối chiếu với mã trên `main` ở commit `dd300e73`, tức là đã gồm PR #411 (đợt 1 của kế hoạch
-#402 cho điện thoại, gộp ngày 10/12/2026). Mỗi con số có nguồn (mục C). Số nào chưa đo thì ghi
-**chưa đo**; việc nào chưa thử thật thì ghi **chưa thử**. Không có số ước đoán.
+#402 cho điện thoại, gộp ngày 10/12/2026).
+
+- Các con số chính có nguồn ở mục C; số khác ghi nguồn ngay tại chỗ.
+- Số nào chưa đo thì ghi **chưa đo**; việc nào chưa thử thật thì ghi **chưa thử**; số nào là ước tính
+  thì ghi rõ chữ "ước tính".
 
 Đọc kèm:
 
@@ -16,16 +19,26 @@ Tài liệu cho đội FPT Nova-Simlab trả lời ban giám khảo (viết ngà
 ### Từ khó
 
 - **Tất định:** cùng đầu vào thì luôn ra cùng kết quả.
+- **PR:** đề nghị gộp một thay đổi vào nhánh chính `main`.
 - **CI:** máy của GitHub tự chạy test khi có PR và khi gộp vào `main`.
 - **E2E:** test mở app thật trong trình duyệt và bấm như người học.
+- **Smoke test:** thử nhanh xem app mở được và không lỗi.
+- **Zod:** thư viện kiểm dữ liệu có đúng dạng không.
+- **IndexedDB:** kho lưu dữ liệu có sẵn trong trình duyệt.
+- **Worker:** luồng chạy riêng để tính toán, không làm đứng giao diện.
+- **IPC:** kênh nói chuyện giữa trang và phần Rust của app.
 - **CSP:** danh sách địa chỉ mà trang trong app được phép kết nối; địa chỉ ngoài danh sách bị chặn.
 - **Loopback (`127.0.0.1`):** địa chỉ chỉ trỏ về chính máy này; máy khác không gọi tới được.
 - **Địa chỉ mạng riêng:** địa chỉ trong mạng LAN của trường hay nhà (ví dụ `192.168.x.x`), không
   phải địa chỉ trên Internet.
 - **SSE (Server-Sent Events):** máy chủ đẩy tin xuống trang qua một kết nối HTTP mở sẵn.
 - **WebAssembly (WASM):** mã đã biên dịch, chạy nhanh trong trình duyệt.
+- **ONNX Runtime:** bộ chạy mô hình AI ngay trên máy (Gemma, giọng đọc MMS).
+- **User agent:** chuỗi chữ trình duyệt dùng để tự giới thiệu mình.
 - **fps:** số khung hình mỗi giây. **1 % chậm nhất:** tốc độ của 1 % khung hình chậm nhất, cho biết
-  hình có bị giật không.
+  hình có bị giật không. **Trung vị:** giá trị nằm giữa khi xếp các số từ nhỏ đến lớn.
+- **MB và MiB:** 1 MB = 1.000.000 byte; 1 MiB = 1.048.576 byte. Windows ghi "MB" nhưng thật ra tính
+  bằng MiB.
 - **minSdk 24:** APK cài được từ Android 7.0 trở lên.
 - **versionCode:** số thứ tự của bản APK; bản sau phải lớn hơn bản trước.
 - **APK debug / release:** bản debug để thử, ký bằng khóa thử; bản release để phát hành, ký bằng
@@ -75,13 +88,19 @@ Các lớp trong `game/src/`:
 | `physics`     | Thế giới Rapier: va chạm, cầm đồ, cửa, người chơi (hình viên nang)                                                                                                           | `PhysicsSystem.ts`, `rapier.ts`                     |
 | `simulation`  | Định nghĩa thí nghiệm, bộ chạy, và **mô hình tất định** trong `simulation/models`                                                                                            | `experiment.ts`, `models/freeFall.ts`               |
 | `persistence` | Bản lưu có số phiên bản và bước chuyển đổi, cài đặt, lược đồ lịch sử các lần chạy (phần ghi vào IndexedDB ở `platform/runHistoryDb.ts`)                                      | `SaveSystem.ts`                                     |
-| `multiplayer` | Giao thức phòng LAN; mọi tin được kiểm bằng Zod cả hai chiều                                                                                                                 | `protocol.ts`                                       |
+| `multiplayer` | Giao thức phòng LAN. Tin được kiểm cả hai chiều: bằng Zod trong game; trong SimLab, máy chủ Rust kiểm lại theo cùng luật (`src-tauri/src/rooms/protocol.rs`)                 | `protocol.ts`                                       |
 | `game`        | Gốc lắp ráp: `Game.ts` tạo các hệ thống logic với phụ thuộc ghi rõ; các hệ thống báo nhau qua sự kiện khai báo trong `GameEvents.ts`                                         | `Game.ts`, `labPack.ts`                             |
 | `platform`    | Phần chạy trong trình duyệt: vẽ three.js, giao diện, âm thanh Web Audio, mạng, IndexedDB                                                                                     | `platform/render`, `platform/audio`, `platform/net` |
 | `main.ts`     | Tạo các hệ thống của trình duyệt (vẽ, giao diện, âm thanh, mạng), giao cho `Game`, chạy vòng lặp khung hình                                                                  |                                                     |
 
-Chiều phụ thuộc (A → B nghĩa là A dùng B): `main.ts` → `platform` → `game` → `gameplay` / `world` /
-`physics` / `simulation` / `persistence` / `multiplayer` / `content` → `core`.
+Chiều phụ thuộc chính (A → B nghĩa là A dùng B): `main.ts` → `platform` → `game` → `gameplay` /
+`world` / `physics` / `simulation` / `persistence` / `multiplayer` / `content` → `core`.
+
+Hình dưới chỉ vẽ các mũi tên chính. Trong mã thật:
+
+- `platform` còn dùng thẳng `gameplay`, `simulation`, `world` và `content`;
+- các lớp giữa dùng lẫn nhau, ví dụ `gameplay` → `simulation`, `physics` → `gameplay`;
+- các lớp giữa nhập kiểu `GameState`, `GameEvents` từ `game` (chỉ kiểu, không nhập mã chạy).
 
 Luật nào có máy kiểm, luật nào là quy ước:
 
@@ -93,8 +112,8 @@ Luật nào có máy kiểm, luật nào là quy ước:
   4. `core` không được nhập `game`, `gameplay`, `world`, `simulation`, `physics`, `persistence`.
 - ESLint còn kiểm một luật về tải: gói thí nghiệm, các mô hình và bảng kết quả chỉ được tải bằng
   `import()` khi cần, để menu mở nhanh.
-- Phần còn lại là **quy ước**, chưa có máy kiểm: lớp giữa không gọi mã của `game`; `core` không nhập
-  `content` hay `multiplayer`.
+- Phần còn lại là **quy ước**, chưa có máy kiểm: lớp giữa chỉ nhập kiểu từ `game`, không nhập mã
+  chạy; `core` không nhập `content` hay `multiplayer`.
 - CI chạy ESLint này mỗi khi `game/` thay đổi.
 
 ```mermaid
@@ -141,7 +160,9 @@ flowchart TD
   (lọc chat, báo cáo) lên cửa sổ của mình (`src/app/game/gameBridge.ts`); game đọc chúng qua
   `window.parent`.
 - Lần đầu mở game, SimLab ghi ngôn ngữ đang dùng vào khóa `simlab.settings.language` của game (chỉ
-  khi khóa này chưa có), và dừng bài vật lý đang chạy phía sau (`src/app/game/gameStore.ts`).
+  khi khóa này chưa có).
+- Mỗi lần mở game, SimLab dừng bài vật lý đang chạy phía sau; đóng game thì bài không tự chạy lại
+  (`src/app/game/gameStore.ts`).
 - Game lưu dưới khóa `simlab.*`, không đụng khóa `stemsim.*` của SimLab. Game không tải gì từ
   Internet.
 
@@ -214,8 +235,9 @@ Có 74 tệp test mô hình: 73 tệp mô hình có tệp test cùng tên đi c�
 - Câu hỏi dùng số của mô hình thì lấy số từ `predict`. Phương án nào có biểu thức kiểm thì khi nạp,
   mã kiểm phương án đúng phải khớp và phương án sai phải lệch. Có biểu thức kiểm: 2.026 trong 4.192
   phương án nhiều lựa chọn, 899 trong 2.128 mệnh đề đúng / sai.
-- Phần còn lại (câu khái niệm, vài số tra bảng) không có máy kiểm; chỉ người duyệt mới kiểm được, mà
-  việc duyệt chưa làm (xem dưới).
+- Phần còn lại **không có máy kiểm**. Phần này gồm câu khái niệm, số tra bảng, và cả phương án có số
+  tính bằng một công thức viết tay ngay trong chữ của phương án (ví dụ câu `find-b` của máy phát điện
+  xoay chiều). Chỉ người duyệt mới kiểm được phần này, mà việc duyệt chưa làm (xem dưới).
 
 **Phần minh họa.**
 
@@ -226,8 +248,9 @@ Có 74 tệp test mô hình: 73 tệp mô hình có tệp test cùng tên đi c�
   (mục A8).
 
 **Chỗ còn thiếu so với Virtual Lab:** game chưa có Thẻ Khoa học, mức tin cậy (xanh lá / vàng / xanh
-dương), nguồn trích dẫn riêng cho từng thí nghiệm, hay trạng thái duyệt (`review_status`) cho từng
-mục. Bảng kết quả và ghi chú là chỗ thay thế; việc duyệt được theo dõi chung trong
+dương), hay trạng thái duyệt (`review_status`) cho từng mục. Game cũng chưa có ô ghi nguồn riêng cho
+từng thí nghiệm; một số thí nghiệm ghi nguồn ngay trong ghi chú (ví dụ CRC Handbook ở thí nghiệm lực
+đẩy Archimedes). Bảng kết quả và ghi chú là chỗ thay thế; việc duyệt được theo dõi chung trong
 `docs/DATA_REVIEW.md`.
 
 **Chưa được giáo viên duyệt.** Ba mục trong `docs/DATA_REVIEW.md` đều còn **pending** (chờ duyệt):
@@ -239,8 +262,9 @@ mục. Bảng kết quả và ghi chú là chỗ thay thế; việc duyệt đư
 - `GAME-3`: "Hướng dẫn SimLab 3D" cho AI Teacher.
 
 Việc bỏ nhãn "Bản thử nghiệm" ngày 13/11/2026 không có nghĩa là nội dung đã được duyệt. Khi trình
-bày, nói: "mô hình đã được kiểm bằng test so với công thức hoặc lời giải tham chiếu; phần lớn ví dụ
-và đáp án có số được máy kiểm khi nạp; nội dung đang chờ giáo viên duyệt".
+bày, nói: "mỗi mô hình có test: so với công thức hoặc lời giải tham chiếu, mô hình định tính thì so
+với bảng dữ liệu; phần lớn ví dụ và đáp án có số được máy kiểm khi nạp; nội dung đang chờ giáo viên
+duyệt".
 
 ### A4. Dây chuyền nội dung và AI Teacher
 
@@ -250,7 +274,8 @@ flowchart LR
   J["content/experiments: 79 thí nghiệm, 35 chủ đề"] -- "Zod + kiểm chéo" --> LP["Gói thí nghiệm (tải khi cần)"]
   M["simulation/models: 79 mô hình + test"] --> LP
   Q["79 bộ câu hỏi, 1.580 câu"] -- "kiểm các phương án có biểu thức kiểm" --> QB["Gói câu hỏi (tải khi cần)"]
-  J -- "npm run game-guide" --> GG["data/game_guide.json: 145 mục, pending"]
+  R -- "npm run game-guide" --> GG["data/game_guide.json: 145 mục, pending"]
+  J -- "npm run game-guide" --> GG
   GG -- "chỉ khi là câu hỏi về game" --> AT["AI Teacher"]
 ```
 
@@ -267,8 +292,9 @@ flowchart LR
    (145 mục: 12 mục chung, 13 phòng, 35 chủ đề, 6 nhiệm vụ, 79 thí nghiệm; `reviewStatus` là
    `pending`).
    - Số đếm, tên, thông số và các bước lấy từ dữ liệu game. Một số đoạn giải thích chung (ví dụ cách
-     chơi LAN, menu và bản lưu) viết sẵn trong script, theo `docs/GAME.md`; vì vậy hướng dẫn vẫn chờ
-     duyệt (`GAME-3`).
+     chơi LAN, menu và bản lưu) viết sẵn trong script, theo `docs/GAME.md`.
+   - Hướng dẫn chờ duyệt (`GAME-3`), cả vì các đoạn viết sẵn này, cả vì nội dung khoa học của game
+     chưa được duyệt (`GAME-1`, `GAME-2`).
    - Không ai sửa tay tệp JSON này. `tests/game-guide.test.ts` báo lỗi khi tệp cũ hơn game. Ngày
      10/12/2026, sinh lại thì ra đúng tệp trong kho.
 5. **Khi nào AI Teacher đọc hướng dẫn.** Chỉ khi `isGameQuestion` / `continuesGame`
@@ -279,9 +305,10 @@ flowchart LR
    - chữ "LAN" một mình không tính, vì dễ lẫn với "phong lan";
    - câu hỏi có dấu thì so có dấu, để "thầy Quang" (nhân vật) không lẫn với "thấy quang phổ"; câu gõ
      không dấu thì so không dấu.
-6. **Dòng "chưa duyệt".** Với AI trên mạng (Gemini, Claude, Groq), mỗi đoạn hướng dẫn gửi đi kèm dòng
-   "nội dung khoa học của game chưa được giáo viên duyệt". Prompt rút gọn cho AI chạy trên máy (Gemma,
-   runtime cục bộ có ngữ cảnh nhỏ) chỉ lấy vài câu hợp nhất và **bỏ dòng này**.
+6. **Dòng "chưa duyệt".** Prompt đầy đủ (AI trên mạng như Gemini, Claude, Groq; hoặc AI trên máy có
+   ngữ cảnh từ 16.384 token) gửi mỗi đoạn hướng dẫn kèm dòng "nội dung khoa học của game chưa được
+   giáo viên duyệt". Prompt rút gọn (Gemma, Qwen trong app, runtime có ngữ cảnh nhỏ hoặc chưa rõ) chỉ
+   lấy vài câu hợp nhất và **bỏ dòng này**.
 7. **Câu hỏi khác.** Câu hỏi về chính app SimLab có hướng dẫn riêng (`data/app_guide.json`). Câu hỏi
    không về game cũng không về app thì prompt giữ nguyên như cũ. Test bảo đảm không câu nào trong các
    bộ đánh giá là câu hỏi về game.
@@ -302,11 +329,11 @@ game (viết lại bằng serde). Máy chủ bật khi mở game (`rooms_start`)
 
 - TCP **`127.0.0.1:5189`**, đường `/simlab-rooms`: HTTP thường, tin xuống bằng SSE, tin lên bằng POST.
 - UDP **5188**: nghe trên mọi mạng từ lúc mở game, để thấy phòng của máy khác.
-- Chỉ khi một phòng được tạo trên máy này, máy chủ mới phát tín hiệu UDP mỗi 2 giây và nghe thêm
-  TCP 5189 ở các địa chỉ mạng riêng của máy.
+- Chỉ khi có người chơi trên chính máy này đang ở trong một phòng của máy chủ này, máy chủ mới phát
+  tín hiệu UDP mỗi 2 giây và nghe thêm TCP 5189 ở các địa chỉ mạng riêng của máy.
 
 **Tín hiệu UDP** mang tên "SimLab" (không phải tên máy tính) và danh sách phòng: tên phòng, tên người
-tạo phòng, số người. Hai tên này **không qua bộ lọc** (chỉ chat được lọc; mục A8).
+tạo phòng, số người.
 
 **Đường đi của trang game:**
 
@@ -316,15 +343,17 @@ tạo phòng, số người. Hai tên này **không qua bộ lọc** (chỉ chat
   một proxy mở.
 
 **Giới hạn:** 8 người mỗi phòng, 32 phòng mỗi máy chủ, tên người chơi 20 ký tự, tên phòng 32 ký tự,
-dòng chat 200 ký tự, 80 tin mỗi giây mỗi kết nối. Máy chủ chỉ nhận kết nối từ chính máy này hoặc từ
-địa chỉ mạng riêng, và kiểm `Origin`.
+dòng chat 200 ký tự, 80 tin mỗi giây mỗi kết nối (`src-tauri/src/rooms/protocol.rs`). Máy chủ chỉ
+nhận kết nối từ chính máy này hoặc từ địa chỉ mạng riêng, và kiểm `Origin`.
 
-**Chat được lọc.**
+**Chat được lọc, tên thì chưa.**
 
-- Mỗi dòng qua bộ lọc của SimLab qua `window.simlabRooms`: `checkInput` trước khi gửi; `outputIsSafe`
-  và `checkInput` trước khi hiện. Không có bộ lọc thì không gửi, không hiện.
+- Mỗi dòng chat qua bộ lọc của SimLab qua `window.simlabRooms`: `checkInput` trước khi gửi;
+  `outputIsSafe` và `checkInput` trước khi hiện. Không có bộ lọc thì không gửi, không hiện.
 - Có nút Báo cáo; nhật ký sự cố chỉ ghi loại và giờ.
 - Máy chủ chỉ chuyển dòng chat tới người trong phòng, không ghi ra đĩa.
+- Tên phòng và tên của mọi người chơi (trong danh sách phòng, trên đầu nhân vật, cạnh dòng chat)
+  **không qua bộ lọc**; chỉ nội dung chat được lọc (mục A8).
 
 **Ngoại lệ CSP.** `http://127.0.0.1:5189` là địa chỉ `http://` duy nhất, ngoài IPC, trong CSP bản
 phát hành; `tests/tauri-config.test.ts` ghim điều này. Trên Android, bản release chỉ cho phép HTTP
@@ -371,9 +400,9 @@ nghiệm.
 **Tự chọn mức.**
 
 - Khi tải bộ vẽ 3D (ngay trước cảnh 3D đầu tiên, không phải lúc ở menu), game đọc tên bộ vẽ WebGL.
-- Vẽ bằng CPU (SwiftShader, llvmpipe…), card tích hợp đời cũ (Intel HD / UHD / Iris, AMD Radeon
-  Graphics / Vega) hoặc GPU điện thoại Mali, Adreno, PowerVR thì chọn **Thấp**, trừ khi người chơi đã
-  tự chọn mức.
+- Vẽ bằng CPU (SwiftShader, llvmpipe…), card tích hợp trong CPU (Intel HD / UHD / Iris, kể cả Iris
+  Xe; AMD Radeon(TM) Graphics / Vega) hoặc GPU điện thoại Mali, Adreno, PowerVR thì chọn **Thấp**, trừ
+  khi người chơi đã tự chọn mức.
 - Intel Arc và AMD Radeon 680M / 780M cố ý giữ mức Trung bình.
 - GPU điện thoại Samsung Xclipse và ARM Immortalis không khớp mẫu tên, nên bắt đầu ở Trung bình. Cách
   chọn này **chưa thử** trên điện thoại thật.
@@ -386,17 +415,21 @@ chơi chưa tự chọn mức và không tự đặt giới hạn 30 fps.
 90–120 Hz); chọn được 30 / 60 / 90 / 120 / không giới hạn.
 
 **Tải khi cần.** Rapier (khoảng 4,3 MB, có sẵn WebAssembly bên trong) chỉ tải khi vào cảnh 3D đầu
-tiên; bộ vẽ, gói thí nghiệm, câu hỏi và âm thanh đều tải sau menu.
+tiên. Bộ vẽ, gói thí nghiệm và câu hỏi tải sau menu. Âm thanh tải khi người chơi bấm phím hoặc chuột
+lần đầu.
 
 **Số đo thật** chỉ có trên một máy mạnh, và là của bản game riêng, không phải bản trong SimLab:
 
 - Máy: card rời NVIDIA GeForce RTX 5070 Laptop, bộ vẽ ANGLE D3D11, Edge chạy không cửa sổ, độ phân
   giải 2560×1600, ngày 19/11/2026 (`game/docs/phase-max-report.md`).
-- Mức Cao: 114–153 fps tùy phòng. Nhưng 1 % khung chậm nhất có lúc chỉ 2–42 fps; báo cáo cho là do
-  trình duyệt chạy không cửa sổ, và **chưa đo lại** trong cửa sổ thật.
-- Mức Ultra: 93–115 fps.
-- Số khoảng 300 fps trong tài liệu cũ đo ngày 01/11/2026, ở mức khi đó tên là "Cao" (nay là Trung
-  bình), khi game còn nhỏ hơn, và bị khóa theo màn hình 300 Hz. Không dùng số này cho game hôm nay.
+- Mức Cao: 114–153 fps tùy phòng; 1 % khung chậm nhất có lúc chỉ 2–42 fps.
+- Mức Ultra: 93–115 fps; 1 % khung chậm nhất 1–36 fps.
+- Báo cáo cho rằng các khung chậm nhất là do trình duyệt chạy không cửa sổ, và **chưa đo lại** trong
+  cửa sổ thật. Riêng ở kính hiển vi (phòng Sinh) có khung dài 70–1.400 ms do script; báo cáo ghi lỗi
+  này có từ trước.
+- Số khoảng 300 fps trong `game/README.md` và `game/docs/render-quality-audit.md` (đo ngày
+  01/11/2026, ở mức khi đó tên là "Cao", nay là Trung bình) bị khóa theo màn hình 300 Hz, khi game còn
+  nhỏ hơn. Không dùng số này cho game hôm nay.
 - **Chưa đo** trên card tích hợp và trên điện thoại. Luật của game: số FPS nào cũng phải ghi tên bộ
   vẽ WebGL; số từ E2E (vẽ bằng CPU) không được trình bày như số của GPU.
 
@@ -413,9 +446,11 @@ Phần Virtual Lab ngoài game có cách chọn mức và xử lý quá tải ri
 - **Nội dung:** test nạp toàn bộ nội dung; ví dụ và câu hỏi có biểu thức kiểm được kiểm với mô hình
   (mục A3).
 - **E2E riêng của game:** 64 tệp spec (Playwright, vẽ bằng CPU), **không chạy trong CI**.
-  - Đã có những lần chạy đạt hết (94/94 ngày 03/11/2026, khi game còn ở kho riêng).
-  - Các lần chạy đầy đủ có ghi lại sau đó (04/11 đến khoảng 10/11/2026) đều còn vài test lỗi hoặc
-    chập chờn. Ví dụ ngày 09/11/2026: 158 đạt, 2 lỗi, 3 không chạy (`game/docs/phase-y-report.md`).
+  - Đã có những lần chạy đạt hết. Lần cuối có ghi lại là 95/95 ngày 04/11/2026, khi game còn ở kho
+    riêng (`game/docs/phase-labs-report.md`, mục 18.2).
+  - Các lần chạy đầy đủ ghi lại sau đó (cuối ngày 04/11 đến 08/11/2026) đều còn vài test lỗi hoặc
+    chập chờn. Ví dụ ngày 08/11: 144 đạt, 15 lỗi, 4 không chạy; chạy lại một luồng: 154 đạt, 4 lỗi
+    (`game/docs/phase-x-report.md`).
   - Chưa thấy ghi lại lần chạy toàn bộ nào từ khi game vào kho SimLab (13/11/2026).
 - **Phía SimLab:**
   - `src/app/game/GameDialog.test.tsx`, `game/src/platform/net/simlabHost.test.ts`,
@@ -430,7 +465,7 @@ Phần Virtual Lab ngoài game có cách chọn mức và xử lý quá tải ri
 Chưa sửa; ghi ra để nói thật và để làm sau:
 
 - Mức Cao trong SimLab không có bề mặt thật vì thiếu thư mục `ultra/` (mục A6).
-- Tên phòng và tên người tạo phòng đi qua mạng LAN mà không qua bộ lọc (mục A5).
+- Tên phòng và tên của mọi người chơi đi qua mạng LAN mà không qua bộ lọc (mục A5).
 - Tình huống cháy chưa có nhãn "minh họa" trên màn hình (mục A3).
 - 40 bước ví dụ giải mẫu và khoảng một nửa số phương án câu hỏi không có biểu thức kiểm (mục A3).
 - Ghi chú `GAME-1` trong `docs/DATA_REVIEW.md` và danh sách "Game là gì" trong `docs/GAME.md` chưa
@@ -443,7 +478,8 @@ Chưa sửa; ghi ra để nói thật và để làm sau:
 - **Tauri 2:** phần giao diện (React + TypeScript) chỉ có một; phần lõi Rust được biên dịch cho
   Windows và cho Android.
 - Dự án Android (Gradle) do `tauri android init` tạo ở `src-tauri/gen/android/`: gói
-  `vn.stemsimlab.desktop`, minSdk 24 (Android 7.0; nhóm nhắm và chỉ thử Android 10 trở lên).
+  `vn.stemsimlab.desktop`, minSdk 24 (Android 7.0). Nhóm nhắm Android 10 trở lên; app đã chạy trên
+  máy ảo Android và trên BlueStacks (Android 9).
 - Quyền: app chỉ xin quyền `INTERNET`. Thư viện AndroidX tự thêm một quyền nội bộ của chính app
   (`DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`), người dùng không thấy.
 - Phần web được nhúng vào thư viện Rust (`.so`) bên trong APK, nên app chạy không cần mạng.
@@ -495,17 +531,19 @@ flowchart TD
 - Màn ngang thấp (điện thoại, cao không quá 520 px): bảng dưới nằm cạnh sân khấu, bảng tuần hoàn đủ
   18 cột, nút "Hỏi thầy" ở cột bên phải thay vì dải dưới đáy.
 - Dưới 960 px khi dùng cảm ứng (dưới 800 px khi dùng chuột): các nút phụ (hoàn tác / làm lại, sáng /
-  tối, trình chiếu, Ctrl+K) chuyển vào menu Tệp. Lý do: với nút cảm ứng cao 40 px, cả thanh trên cần
-  khoảng 840 px, và trên điện thoại 748 px nút Tệp và Cài đặt từng bị đẩy ra khỏi màn hình.
+  tối, trình chiếu, Ctrl+K) chuyển vào menu Tệp. Lý do: khi đang mở một bài, với nút cảm ứng cao
+  40 px, cả thanh trên cần khoảng 840 px, và trên điện thoại 748 px nút Tệp và Cài đặt từng bị đẩy ra
+  khỏi màn hình.
 - `touchFirst()` (`src/ui/pointer.ts`, khi con trỏ là ngón tay) chọn các câu chữ `*Touch` không nhắc
   tới phím hay chuột; gợi ý trong cảnh 3D nói "chụm hai ngón để phóng to".
 - E2E ở cỡ điện thoại:
   - `tests/e2e/viewport.spec.ts`: 390×844, 844×390, 820×1180; bằng cảm ứng 748×360, 915×412,
     1280×800; và 1366×768;
-  - `phone-topics.spec.ts` và `phone-biology.spec.ts` mở **mọi bài** ở cỡ 748×360 bằng cảm ứng.
-- Giới hạn của các E2E này: chúng chạy trong Chromium trên máy tính, giả cỡ màn và cảm ứng điện thoại,
-  không phải trên điện thoại thật. Chúng chạy ở mức Thấp, nên bài 3D hiện hình 2D. Chữ nhỏ và nút nhỏ
-  chỉ được ghi vào báo cáo, không làm test lỗi.
+  - `phone-topics.spec.ts` và `phone-biology.spec.ts` mở **mọi bài** ở cỡ 748×360 bằng cảm ứng. Hai
+    tệp này chạy ở mức Thấp, nên bài 3D hiện hình 2D. Chữ nhỏ và nút nhỏ chỉ được ghi vào báo cáo,
+    không làm test lỗi.
+- Các E2E này chạy trong Chromium trên máy tính, giả cỡ màn và cảm ứng điện thoại, không phải trên
+  điện thoại thật.
 
 ### B4. Nút Back
 
@@ -533,22 +571,25 @@ khóa thì không gọi được AI trên mạng.
 - điện thoại chỉ có GPU tích hợp. Trên máy tính, Gemma có chạy trên card tích hợp, nhưng chỉ với
   prompt ngắn và tự tắt sau một lỗi GPU (`src/ai/gpuSafety.ts`). Luật "không chạy Gemma trên card
   tích hợp" chỉ áp cho test và đo tốc độ, vì từng làm sập một máy (`docs/AUDIT_2026-10-13.md`);
-- bỏ ONNX Runtime mà hai thứ này cần thì APK nhẹ thêm khoảng 9,4 MB (ước tính trong #402);
-- giọng MMS theo giấy phép CC BY-NC 4.0 (chỉ phi thương mại); APKPure có thể hiện quảng cáo, nên điều
-  kiện này cần chủ dự án xác nhận.
+- bỏ ONNX Runtime mà hai thứ này cần thì APK nhẹ hơn: theo **ước tính** trong kế hoạch #402, khoảng
+  9,4 MB (chưa đo);
+- giọng MMS theo giấy phép CC BY-NC 4.0 (chỉ phi thương mại), mà APKPure có thể hiện quảng cáo. Bỏ
+  giọng này khỏi APK thì không còn câu hỏi giấy phép này nữa.
 
 **Qwen trong app** cần `llama-server` bản Windows và card rời có ít nhất 8 GB bộ nhớ riêng, nên không
 có trên điện thoại.
 
-**Trang nói thật** (#402, nhóm 3):
+**Trang nói thật** (#402, nhóm 3; đã vào mã, nhưng APK 0.12.4 đang có chưa có phần này, xem B7):
 
 - AI Teacher vẫn hiện nhưng bị khóa với dòng "AI Teacher chưa có trên điện thoại" (`teacherBlock`,
   cùng quy tắc với "chưa đủ 18 tuổi");
 - không có bước "Kết nối AI" lúc mở lần đầu; "Tự dựng cảnh" là nút chính của hộp đề;
 - không có "AI diễn giải" và nút camera.
 
-Mô phỏng, bài mẫu, chế độ tự dựng cảnh và SimLab 3D vẫn chạy đủ, đúng như
-[KIEN_TRUC_SO_SANH.md](KIEN_TRUC_SO_SANH.md) mục 4: SimLab dùng được khi không có AI.
+Mô phỏng, bài mẫu và chế độ tự dựng cảnh vẫn chạy mà không cần AI, đúng như
+[KIEN_TRUC_SO_SANH.md](KIEN_TRUC_SO_SANH.md) mục 4: SimLab dùng được khi không có AI. SimLab 3D cũng
+không cần AI, nhưng trên Android mới mở thử trên máy ảo; chơi chung qua LAN trên điện thoại chưa thử
+lại (mục B9).
 
 ### B6. Không cập nhật qua web
 
@@ -570,18 +611,25 @@ Mô phỏng, bài mẫu, chế độ tự dựng cảnh và SimLab 3D vẫn ch�
 | 5a   | APK nhỏ hơn: bỏ video giới thiệu game và ONNX Runtime khỏi bản Android          | #407 |
 | 5b   | Bỏ ảnh kệ bài và bản ONNX Runtime thừa khỏi mọi bản build                       | #410 |
 
-**Quan trọng: chưa có APK nào chứa đợt 1.** APK đang có là 0.12.4 (versionCode 12004), dựng ngày
-08/12/2026, **trước** #402. Bản đó vẫn có video giới thiệu, chưa có Lưu / Mở tệp trên Android, vẫn cho
-tải Gemma và giọng MMS, và nút "Cập nhật" vẫn mở GitHub. Các PR của #402 chưa tăng số phiên bản.
+**Quan trọng: chưa có APK phát hành (release, đã ký) nào chứa đợt 1.**
+
+- APK release đang có là 0.12.4 (versionCode 12004), dựng ngày 08/12/2026, **trước** #402.
+- Bản đó vẫn có video giới thiệu, chưa có Lưu / Mở tệp trên Android, vẫn cho tải Gemma và giọng MMS,
+  chưa có dòng "AI Teacher chưa có trên điện thoại" và các câu báo AI tắt, và nút "Cập nhật" vẫn mở
+  GitHub.
+- CI có dựng APK debug từ mã đợt 1 để kiểm, nhưng APK debug không dùng để phát hành hay đo.
+- Các PR của #402 chưa tăng số phiên bản.
 
 **Pin.**
 
-- Bài vật lý đang dừng thì "ngủ": khi khung hình dừng cuối đã vẽ xong, app không hỏi worker nữa, và
-  sân khấu vẽ (2D `StageCanvas`, 3D của bài vật lý, khí hạt) ngừng vòng vẽ.
+- Bài vật lý có thanh Chạy / Dừng thì "ngủ" khi dừng: khi khung hình dừng cuối đã vẽ xong, app không
+  hỏi worker nữa, và sân khấu 2D (`StageCanvas`) hay 3D của bài đó ngừng vòng vẽ.
 - Vòng vẽ chạy lại khi có thay đổi: `sim.wake()` (mở bài, đổi thông số, bấm Chạy…), hoặc với sân khấu
   2D, đổi kích thước, giao diện, ngôn ngữ, hay chạm, kéo trên hình.
-- Mở SimLab 3D thì bài vật lý đang chạy phía sau tự dừng; đóng game không tự chạy lại. Các bài 3D
-  sinh học có nút chạy riêng, không nằm trong hai điều này.
+- Bài khí dạng hạt (hóa học) có nút Chạy riêng; dừng thì cũng ngừng vẽ.
+- Mở SimLab 3D thì chỉ bài vật lý có thanh Chạy / Dừng tự dừng; đóng game không tự chạy lại.
+- Chưa đổi: vài bài vật lý dạng module không có nút dừng (sóng điện từ, khí lý tưởng 3D, nhiệt 3D)
+  vẫn vẽ liên tục; các bài 3D sinh học cũng chưa đổi.
 - Áp dụng cho mọi bản, không riêng Android. Pin tiết kiệm được bao nhiêu: **chưa đo**.
 
 **APK nhỏ hơn.**
@@ -593,11 +641,12 @@ tải Gemma và giọng MMS, và nút "Cập nhật" vẫn mở GitHub. Các PR 
 - Vite không còn chép bản ONNX Runtime thứ hai vào `assets/` ở mọi bản build
   (`tests/ort-files.test.ts`).
 - Một lần dựng ở PR #407, trước #410: `dist/` từ 152 MB còn 45 MB. PR #410 sau đó làm `dist/` của bản
-  máy tính từ 157.365.524 còn 128.258.257 byte.
+  máy tính từ 157.365.524 còn 128.258.257 byte. Đây là hai lần dựng khác nhau, đo theo hai cách khác
+  nhau; đừng trừ hai số này cho nhau.
 - Game ẩn nút xem video khi biết mình chạy trên Android (`window.simlabGame.android`).
 - Workflow Android trên CI kiểm rằng APK không có `llama-server`, `/game/video/` hay tệp `ort-wasm`.
-- Kích thước APK release sau khi cắt: **chưa đo**. APK debug do CI dựng (234.006.805 byte) chứa mã
-  chưa tối ưu, không so được với bản release.
+- Kích thước APK release sau khi cắt: **chưa đo**. APK debug do CI dựng (mục C) chứa mã chưa tối ưu,
+  không so được với bản release.
 
 **Lưu / Mở tệp.**
 
@@ -612,11 +661,14 @@ tải Gemma và giọng MMS, và nút "Cập nhật" vẫn mở GitHub. Các PR 
 
 **CI và smoke test.**
 
-- Job Android trên nhánh gộp #411 lỗi vì mạng: không tải được thư viện Kotlin từ
-  `repo.maven.apache.org`. Các nhánh con của từng nhóm đều qua job này.
+- Job Android chỉ chạy khi PR đổi phần Android. Nó đã chạy và qua trên nhánh của nhóm 1, 2 và 5a.
+  Nhóm 0, 3, 4 và 5b không đổi tệp mà job này theo dõi, nên job không chạy với chúng.
+- Trên nhánh gộp #411, job này lỗi hai lần vì máy chủ `repo.maven.apache.org` từ chối tải thư viện
+  Kotlin (lỗi 429: quá nhiều yêu cầu). Sau khi gộp, một PR Dependabot dựng trên `main` `dd300e73` đã
+  qua job này (run 48466780477).
 - Smoke test trên máy ảo (`npm run android:smoke`) chỉ chạy trên CI khi bấm tay (Câu hỏi 6 của #402
-  lấy phương án mặc định khi duyệt), và chưa lần nào chạy trên GitHub. Script mới thử trên máy của
-  nhóm, với APK cũ 0.12.3.
+  lấy phương án mặc định khi duyệt), và chưa lần nào chạy trên GitHub. Script mới thử trên máy ảo
+  Android ở máy tính của nhóm, với APK debug cũ 0.12.3.
 
 ### B8. Ký và phát hành
 
@@ -658,7 +710,7 @@ tải Gemma và giọng MMS, và nút "Cập nhật" vẫn mở GitHub. Các PR 
 
 - Chưa đo gì trên điện thoại thật (FPS, pin, nhiệt, bộ nhớ, thời gian mở game): bảng "Điện thoại"
   trong `docs/PERFORMANCE.md` toàn "Chưa đo". Máy ảo vẽ bằng CPU nên không dùng để đo tốc độ.
-- Chưa có APK chứa đợt 1, nên kích thước APK sau khi cắt chưa đo (mục B7).
+- Chưa có APK release chứa đợt 1, nên kích thước APK sau khi cắt chưa đo (mục B7).
 - Lưu / Mở tệp trên Android chưa thử trên máy ảo hay điện thoại thật.
 - Phòng LAN trên điện thoại: lần thử APK release đầu (08/12/2026) thấy máy chủ phòng bị chặn HTTP;
   đã sửa cấu hình nhưng chưa thử lại, và chưa thử chơi giữa hai máy.
@@ -669,40 +721,42 @@ tải Gemma và giọng MMS, và nút "Cập nhật" vẫn mở GitHub. Các PR 
 
 Ngày đo hoặc đếm là 10/12/2026, ở commit `dd300e73`, trừ khi ghi khác.
 
-| Mục                                              | Giá trị                                                                                      | Nguồn                                                                                                      |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Phiên bản SimLab (phần web / phần gốc)           | 0.12.4 / 0.12.4                                                                              | `package.json`, `src-tauri/tauri.conf.json`                                                                |
-| Phòng thí nghiệm chính / phòng trong game        | 3 / 13                                                                                       | đếm `game/src/content/laboratories.json`, `rooms.json` bằng node                                           |
-| Thí nghiệm                                       | 79 (Vật lý 37, Hóa học 21, Sinh học 21)                                                      | đếm `game/src/content/experiments/*.json` theo `laboratories.json`                                         |
-| Chủ đề / nhiệm vụ hướng dẫn                      | 35 / 6                                                                                       | đếm `topics.json`, `tasks.json`                                                                            |
-| Bộ câu hỏi / số câu                              | 79 / 1.580 (1.048 nhiều lựa chọn, 532 đúng / sai)                                            | đếm `game/src/content/questions/*.json` bằng node                                                          |
-| Phương án / mệnh đề có biểu thức kiểm            | 2.026 / 4.192 phương án; 899 / 2.128 mệnh đề                                                 | đếm trường `check` trong `game/src/content/questions/*.json` bằng node                                     |
-| Bước ví dụ giải mẫu có biểu thức kiểm            | 312 / 352                                                                                    | đếm trường `check` trong `examples` của `game/src/content/experiments/*.json` bằng node                    |
-| Tệp mô hình / mô hình / tệp test mô hình         | 75 / 79 / 74                                                                                 | `git ls-files game/src/simulation/models` (không kể `index.ts`); `BUILT_IN_MODELS` trong `models/index.ts` |
-| Mã game (không kể test)                          | 516 tệp `.ts`, 144.606 dòng                                                                  | `git ls-files game/src` rồi `wc -l`                                                                        |
-| Test của game                                    | 346 tệp, 4.241 test, đạt hết                                                                 | CI trên `main`, run 48466493992, job "SimLab 3D game"                                                      |
-| Test đơn vị của app                              | 540 tệp, 6.126 test: 6.123 đạt; 3 cố ý không chạy trên CI (2 test chậm, 1 test cần GPU thật) | cùng run CI, job Frontend                                                                                  |
-| E2E của app                                      | 555 test, đạt hết                                                                            | cùng run CI, job End-to-end                                                                                |
-| Test Rust                                        | 295 (Ubuntu) / 296 (Windows), đạt hết                                                        | cùng run CI, job Rust                                                                                      |
-| Test Rust của máy chủ phòng                      | 43 hàm test                                                                                  | đếm `#[test]` trong `src-tauri/src/rooms/*.rs`                                                             |
-| Tệp E2E (spec)                                   | 88 của app, 64 của game                                                                      | `git ls-files 'tests/e2e/*.spec.ts'`, `git ls-files 'game/e2e/*.spec.ts'`                                  |
-| Một lần chạy E2E đầy đủ của game, 09/11/2026     | 158 đạt, 2 lỗi, 3 không chạy                                                                 | `game/docs/phase-y-report.md`                                                                              |
-| `data/game_guide.json`                           | 902.848 byte, 145 mục, `pending`                                                             | `wc -c`; đọc bằng node                                                                                     |
-| Bản game trong app (`public/game/`)              | 123 tệp, 83.473.383 byte; trong đó video giới thiệu 58.967.435 byte                          | `git ls-tree -r -l HEAD public/game`                                                                       |
-| Thư mục bản nhúng xóa: `ultra/` / `max/`         | 111.922.731 byte / 97.278.425 byte                                                           | `git ls-tree -r -l HEAD game/public/ultra`, `game/public/max`                                              |
-| Phần Rapier đã dựng                              | 4.332.821 byte                                                                               | `ls -l public/game/assets`                                                                                 |
-| Cổng máy chủ phòng                               | TCP 5189 (127.0.0.1; thêm địa chỉ mạng riêng khi đang có phòng), UDP 5188 (tìm nhau)         | `src-tauri/src/rooms/http.rs`, `discovery.rs`                                                              |
-| Giới hạn phòng                                   | 8 người / phòng, 32 phòng / máy chủ, chat 200 ký tự, 80 tin / giây                           | `src-tauri/src/rooms/protocol.rs`                                                                          |
-| `dist/` trước / sau khi cắt cho Android          | 152 MB / 45 MB                                                                               | một lần dựng ở PR #407, trước PR #410                                                                      |
-| `dist/` bản máy tính trước / sau PR #410         | 157.365.524 / 128.258.257 byte                                                               | mô tả PR #410                                                                                              |
-| APK release 0.12.4 arm64 (trước đợt 1 của #402)  | 90.055.202 byte (khoảng 85,9 MiB)                                                            | kích thước tệp APK release dựng ngày 08/12/2026 trên máy của nhóm                                          |
-| APK debug do CI dựng (không so được với release) | 234.006.805 byte                                                                             | workflow Android, run 48466780477, bước "Check the APK"                                                    |
-| APK release **sau** đợt 1                        | **chưa đo** (chưa dựng)                                                                      | `docs/ANDROID.md`: chỉ biết khi dựng                                                                       |
-| FPS game, mức Cao, RTX 5070 Laptop (máy mạnh)    | 114–153 fps; 1 % chậm nhất 2–42 fps (chưa đo lại trong cửa sổ thật)                          | `game/docs/phase-max-report.md`, 19/11/2026, ANGLE D3D11, Edge không cửa sổ, 2560×1600, bản game riêng     |
-| FPS game, mức Ultra, cùng máy                    | 93–115 fps                                                                                   | cùng nguồn                                                                                                 |
-| FPS game, card tích hợp                          | **chưa đo**                                                                                  | `game/docs/render-quality-audit.md`, `docs/PERFORMANCE.md`                                                 |
-| FPS, pin, nhiệt, bộ nhớ trên điện thoại thật     | **chưa đo**                                                                                  | `docs/PERFORMANCE.md`, bảng "Điện thoại"                                                                   |
-| Android                                          | minSdk 24 (Android 7.0; nhóm nhắm Android 10 trở lên), quyền `INTERNET`                      | `src-tauri/gen/android/app/build.gradle.kts`, `AndroidManifest.xml`, `docs/ANDROID.md`                     |
+| Mục                                               | Giá trị                                                                                      | Nguồn                                                                                                      |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Phiên bản SimLab (phần web / phần gốc)            | 0.12.4 / 0.12.4                                                                              | `package.json`, `src-tauri/tauri.conf.json`                                                                |
+| Phòng thí nghiệm chính / phòng trong game         | 3 / 13                                                                                       | đếm `game/src/content/laboratories.json`, `rooms.json` bằng node                                           |
+| Thí nghiệm                                        | 79 (Vật lý 37, Hóa học 21, Sinh học 21)                                                      | đếm `game/src/content/experiments/*.json` theo `laboratories.json`                                         |
+| Chủ đề / nhiệm vụ hướng dẫn                       | 35 / 6                                                                                       | đếm `topics.json`, `tasks.json`                                                                            |
+| Bộ câu hỏi / số câu                               | 79 / 1.580 (1.048 nhiều lựa chọn, 532 đúng / sai)                                            | đếm `game/src/content/questions/*.json` bằng node                                                          |
+| Phương án / mệnh đề có biểu thức kiểm             | 2.026 / 4.192 phương án; 899 / 2.128 mệnh đề                                                 | đếm trường `check` trong `game/src/content/questions/*.json` bằng node                                     |
+| Bước ví dụ giải mẫu có biểu thức kiểm             | 312 / 352                                                                                    | đếm trường `check` trong `examples` của `game/src/content/experiments/*.json` bằng node                    |
+| Tệp mô hình / mô hình / tệp test mô hình          | 75 / 79 / 74                                                                                 | `git ls-files game/src/simulation/models` (không kể `index.ts`); `BUILT_IN_MODELS` trong `models/index.ts` |
+| Mã game (không kể test)                           | 516 tệp `.ts`, 144.606 dòng                                                                  | `git ls-files game/src` rồi `wc -l`                                                                        |
+| Test của game                                     | 346 tệp, 4.241 test, đạt hết                                                                 | CI trên `main`, run 48466493992, job "SimLab 3D game"                                                      |
+| Test đơn vị của app                               | 540 tệp, 6.126 test: 6.123 đạt; 3 cố ý không chạy trên CI (2 test chậm, 1 test cần GPU thật) | cùng run CI, job Frontend                                                                                  |
+| E2E của app                                       | 555 test, đạt hết                                                                            | cùng run CI, job End-to-end                                                                                |
+| Test Rust                                         | 295 (Ubuntu) / 296 (Windows), đạt hết                                                        | cùng run CI, job Rust                                                                                      |
+| Test Rust của máy chủ phòng                       | 43 hàm test                                                                                  | đếm `#[test]` trong `src-tauri/src/rooms/*.rs`                                                             |
+| Tệp E2E (spec)                                    | 88 của app, 64 của game                                                                      | `git ls-files 'tests/e2e/*.spec.ts'`, `git ls-files 'game/e2e/*.spec.ts'`                                  |
+| E2E của game: lần đạt hết cuối có ghi lại         | 95/95, ngày 04/11/2026 (khi game còn ở kho riêng)                                            | `game/docs/phase-labs-report.md`, mục 18.2                                                                 |
+| E2E của game: một lần chạy đầy đủ sau đó          | 08/11/2026: 144 đạt, 15 lỗi, 4 không chạy; chạy lại một luồng: 154 đạt, 4 lỗi                | `game/docs/phase-x-report.md`                                                                              |
+| `data/game_guide.json`                            | 902.848 byte, 145 mục, `pending`                                                             | `wc -c`; đọc bằng node                                                                                     |
+| Bản game trong app (`public/game/`)               | 123 tệp, 83.473.383 byte; trong đó video giới thiệu 58.967.435 byte                          | `git ls-tree -r -l HEAD public/game`                                                                       |
+| Thư mục bản nhúng xóa: `ultra/` / `max/`          | 111.922.731 byte / 97.278.425 byte                                                           | `git ls-tree -r -l HEAD game/public/ultra`, `game/public/max`                                              |
+| Phần Rapier đã dựng                               | 4.332.821 byte                                                                               | `ls -l public/game/assets`                                                                                 |
+| Cổng máy chủ phòng                                | TCP 5189 (127.0.0.1; thêm địa chỉ mạng riêng khi đang có phòng), UDP 5188 (tìm nhau)         | `src-tauri/src/rooms/http.rs`, `discovery.rs`                                                              |
+| Giới hạn phòng                                    | 8 người / phòng, 32 phòng / máy chủ, chat 200 ký tự, 80 tin / giây                           | `src-tauri/src/rooms/protocol.rs`                                                                          |
+| `dist/` trước / sau khi cắt cho Android           | 152 MB / 45 MB                                                                               | một lần dựng ở PR #407, trước PR #410                                                                      |
+| `dist/` bản máy tính trước / sau PR #410          | 157.365.524 / 128.258.257 byte                                                               | mô tả PR #410                                                                                              |
+| APK release 0.12.4 (trước đợt 1 của #402)         | 90.055.202 byte (khoảng 90 MB)                                                               | issue #402, mục "Nhóm 5" (APK release dựng ngày 08/12/2026)                                                |
+| APK debug arm64 do CI dựng (không so với release) | 234.006.805 byte                                                                             | workflow Android, run 48466780477 (PR Dependabot dựng trên `dd300e73`), bước "Check the APK"               |
+| APK release **sau** đợt 1                         | **chưa đo** (chưa dựng)                                                                      | `docs/ANDROID.md`: chỉ biết khi dựng                                                                       |
+| Bỏ ONNX Runtime khỏi APK                          | khoảng 9,4 MB (**ước tính**, chưa đo)                                                        | issue #402, Câu hỏi 4                                                                                      |
+| FPS game, mức Cao, RTX 5070 Laptop (máy mạnh)     | 114–153 fps; 1 % chậm nhất 2–42 fps (chưa đo lại trong cửa sổ thật)                          | `game/docs/phase-max-report.md`, 19/11/2026, ANGLE D3D11, Edge không cửa sổ, 2560×1600, bản game riêng     |
+| FPS game, mức Ultra, cùng máy                     | 93–115 fps; 1 % chậm nhất 1–36 fps                                                           | cùng nguồn                                                                                                 |
+| FPS game, card tích hợp                           | **chưa đo**                                                                                  | `game/docs/render-quality-audit.md`, `docs/PERFORMANCE.md`                                                 |
+| FPS, pin, nhiệt, bộ nhớ trên điện thoại thật      | **chưa đo**                                                                                  | `docs/PERFORMANCE.md`, bảng "Điện thoại"                                                                   |
+| Android                                           | minSdk 24 (Android 7.0; nhóm nhắm Android 10 trở lên), quyền `INTERNET`                      | `src-tauri/gen/android/app/build.gradle.kts`, `AndroidManifest.xml`, `docs/ANDROID.md`                     |
 
 Ghi chú:
 
@@ -713,19 +767,22 @@ Ghi chú:
 
 ## D. Câu hỏi giám khảo có thể hỏi
 
-1. **"Số liệu trong game có đúng không? Ai kiểm?"** — Mỗi số đo do một mô hình tất định tính, có test
-   so với công thức viết riêng hoặc lời giải tham chiếu. Ngoài ra có số tra bảng (bảng tuần hoàn theo
-   PubChem) và phần minh họa có ghi nhãn. Ví dụ giải mẫu và đáp án có biểu thức kiểm thì được máy kiểm
-   khi nạp (312 trong 352 bước; khoảng một nửa số phương án); phần còn lại cần người duyệt. Toàn bộ
-   nội dung vẫn chờ giáo viên duyệt (`GAME-1`, `GAME-2`, `GAME-3`), và bọn em nói rõ điều đó.
+1. **"Số liệu trong game có đúng không? Ai kiểm?"** — Mỗi số đo do một mô hình tất định tính. Mô hình
+   nào cũng có test: so với công thức hoặc lời giải tham chiếu; mô hình định tính thì so với bảng dữ
+   liệu. Ngoài ra có số tra bảng (bảng tuần hoàn theo PubChem) và phần minh họa có ghi nhãn. Ví dụ
+   giải mẫu và đáp án có biểu thức kiểm thì được máy kiểm khi nạp (312 trong 352 bước; khoảng một nửa
+   số phương án); phần còn lại cần người duyệt. Toàn bộ nội dung vẫn chờ giáo viên duyệt (`GAME-1`,
+   `GAME-2`, `GAME-3`), và bọn em nói rõ điều đó.
 2. **"Game dùng Rapier, vậy vật lý trò chơi có làm sai kết quả thí nghiệm không?"** — Không. Rapier chỉ
    lo đi lại, va chạm, cầm đồ và mở cửa. Khi một lần chạy bắt đầu, vật thí nghiệm được lấy ra khỏi
    Rapier và đặt theo mô hình; quả lắc và bóng rơi tự do không có thân Rapier. ESLint cấm mọi lớp ngoài
    `physics` nhập Rapier, nên mô hình không thể dùng nó.
-3. **"Có gì trong game là AI làm ra không?"** — Khi game chạy: không con số nào do AI. AI Teacher chỉ
-   đọc "Hướng dẫn SimLab 3D", tệp sinh bằng script từ dữ liệu game, và chỉ khi câu hỏi là về game.
-   Nói thật: mã và nhiều câu chữ của game được viết với công cụ AI lập trình, rồi kiểm bằng test
-   ([KIEN_TRUC_SO_SANH.md](KIEN_TRUC_SO_SANH.md) mục 2d); nội dung khoa học vẫn chờ giáo viên duyệt.
+3. **"Có gì trong game là AI làm ra không?"** — Khi game chạy, không số nào do AI tính. AI Teacher chỉ
+   đọc "Hướng dẫn SimLab 3D", tệp sinh bằng script từ dữ liệu game, và chỉ khi câu hỏi là về game. Nói
+   thật: mã và nội dung của game được viết cùng công cụ AI lập trình
+   ([KIEN_TRUC_SO_SANH.md](KIEN_TRUC_SO_SANH.md) mục 2d). Mô hình có test. Ví dụ và đáp án có biểu
+   thức kiểm thì được máy kiểm khi nạp. Phần còn lại, gồm vài số gõ tay trong 40 bước ví dụ, chưa được
+   máy kiểm và đang chờ giáo viên duyệt.
 4. **"Máy yếu ở trường có chạy nổi không?"** — Game tự chọn mức Thấp trên các card tích hợp phổ biến
    (Intel HD / UHD / Iris, AMD Radeon Graphics / Vega) và tự hạ một mức khi khung hình dưới 40 fps
    trong 5 giây (nếu người chơi chưa tự chọn mức), có báo trên màn hình; mặc định giới hạn 60 fps.
@@ -741,29 +798,31 @@ Ghi chú:
 7. **"Sao điện thoại không có AI?"** — AI trên mạng cần khóa API, mà Android không có kho khóa thư
    viện dùng được, nên Rust từ chối lưu khóa. AI chạy trên máy (Gemma, giọng MMS) bị tắt theo quyết
    định của chủ dự án: chưa từng thử trên điện thoại, điện thoại chỉ có GPU tích hợp, bỏ đi thì APK nhẹ
-   hơn khoảng 9,4 MB, và giấy phép của giọng MMS cần xem lại. Qwen trong app cần card rời trên
-   Windows. Trang nói rõ "AI Teacher chưa có trên điện thoại"; mô phỏng và game vẫn chạy đủ.
+   hơn (theo ước tính của kế hoạch #402, khoảng 9,4 MB, chưa đo), và không còn câu hỏi giấy phép của
+   giọng MMS. Qwen trong app cần card rời trên Windows. Riêng đường "AI trên máy khác" chưa bị chặn;
+   nhóm sẽ đóng nốt. Trong mã đã gộp, trang nói rõ "AI Teacher chưa có trên điện thoại"; APK 0.12.4
+   đang có chưa có dòng này.
 8. **"APK nặng bao nhiêu, cập nhật thế nào, tải ở đâu?"** — APK release 0.12.4 (dựng 08/12/2026, trước
-   đợt 1) nặng 90.055.202 byte, khoảng 86 MB. Đợt 1 bỏ video giới thiệu (59 MB) và ONNX Runtime khỏi
-   bản Android, nhưng **chưa có APK nào chứa đợt 1**, nên kích thước mới là chưa đo. Không cập nhật qua
-   web: bản mới là APK mới, ký cùng khóa, đăng trên APKPure (trạng thái duyệt: nhóm tự kiểm trước buổi
-   thi).
-9. **"Có tốn pin không?"** — Bài vật lý đang dừng thì ngừng vẽ; mở game thì bài vật lý phía sau tự
-   dừng; game mặc định giới hạn 60 fps. Mức tiết kiệm pin thật thì **chưa đo**; đã có giao thức đo
-   trên điện thoại thật.
+   đợt 1) nặng 90.055.202 byte, khoảng 90 MB. Đợt 1 bỏ video giới thiệu (59 MB) và ONNX Runtime khỏi
+   bản Android, nhưng **chưa có APK phát hành nào chứa đợt 1**, nên kích thước mới là chưa đo. Không
+   cập nhật qua web: bản mới là APK mới, ký cùng khóa, đăng trên APKPure (trạng thái duyệt: nhóm tự
+   kiểm trước buổi thi).
+9. **"Có tốn pin không?"** — Bài vật lý có thanh Chạy / Dừng thì ngừng vẽ khi dừng; mở game thì bài đó
+   tự dừng; game mặc định giới hạn 60 fps. Vài bài khác chưa đổi (mục B7). Mức tiết kiệm pin thật thì
+   **chưa đo**; đã có giao thức đo trên điện thoại thật.
 10. **"Các em kiểm thử thế nào?"** — Mỗi PR và mỗi lần gộp vào `main`, CI chạy hơn 6.100 test đơn vị,
     555 E2E và gần 300 test Rust; khi `game/` đổi thì thêm 4.241 test của game. Lần chạy trên `main`
     ngày 10/12/2026 đạt hết. E2E ở cỡ điện thoại chạy trong Chromium giả cỡ màn và cảm ứng, không phải
-    trên điện thoại thật. E2E riêng của game (64 tệp spec) không chạy trong CI, và các lần chạy đầy đủ có
-    ghi lại vẫn còn vài test lỗi.
+    trên điện thoại thật. E2E riêng của game (64 tệp spec) không chạy trong CI, và các lần chạy có ghi
+    lại sau ngày 04/11/2026 vẫn còn vài test lỗi.
 
 ## E. Tóm tắt cho slide
 
 **Slide 1: SimLab 3D, phòng thí nghiệm 3D trong SimLab**
 
 - Trò chơi 3D góc nhìn thứ nhất: chuẩn bị, vào phòng Lý / Hóa / Sinh, tự làm 79 thí nghiệm
-- Mọi số đo do 79 mô hình tất định tính, có test so với công thức hoặc lời giải tham chiếu; vật lý
-  trò chơi (Rapier) không bao giờ thay mô hình
+- Mọi số đo do 79 mô hình tất định tính; mỗi mô hình có test (công thức, lời giải tham chiếu, hoặc
+  bảng dữ liệu); vật lý trò chơi (Rapier) không bao giờ thay mô hình
 - Bảng Lý thuyết / Mô phỏng / Chênh lệch; số đọc theo độ phân giải d, độ không đảm bảo chuẩn
   u = d/√12
 - 1.580 câu hỏi dạng đề THPT; phương án có biểu thức kiểm được kiểm tự động với mô hình
@@ -774,10 +833,11 @@ Ghi chú:
 
 - Một mã nguồn (Tauri 2: React + Rust) thành bộ cài Windows và APK
 - Màn hình ngang, ngăn kéo cho Thư viện / Inspector, chữ dành cho cảm ứng, nút Back theo từng lớp
-- Không AI trên điện thoại: không lưu khóa API, Gemma và giọng MMS chưa thử trên điện thoại; nói rõ
-  trên màn hình
-- Đợt 1 (#402, đã gộp vào mã): bài dừng thì ngừng vẽ, bỏ video 59 MB khỏi bản Android, Lưu / Mở tệp
-  trên Android. Chưa có APK chứa đợt 1; pin chưa đo; Lưu / Mở chưa thử trên điện thoại
+- AI trên mạng, Gemma và giọng MMS tắt trên điện thoại (không lưu khóa API; Gemma, MMS chưa thử trên
+  điện thoại); trang nói rõ lý do
+- Đợt 1 (#402, đã gộp vào mã): bài vật lý dừng thì ngừng vẽ, bỏ video 59 MB khỏi bản Android, Lưu /
+  Mở tệp trên Android. Chưa có APK phát hành chứa đợt 1; pin chưa đo; Lưu / Mở chưa thử trên điện
+  thoại
 - Ký bằng khóa riêng, đăng trên APKPure (trạng thái: nhóm tự kiểm); cập nhật bằng APK mới
 - Còn làm: đợt 2 (SimLab 3D trên điện thoại, cảm ứng trong SimLab), đo FPS và pin trên điện thoại
   thật
