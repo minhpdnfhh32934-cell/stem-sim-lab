@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import type uPlotType from 'uplot';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -22,13 +22,23 @@ const chart = (
   <XYChart x={[0, 1, 2]} series={[{ label: 'N', y: [1, 2, 4] }]} xLabel="t" yLabel="N" />
 );
 
+/** The fake plots made, with the cursor positions they were sent. */
+let made: { over: HTMLElement; cursor: { left: number; top: number }[] }[] = [];
+
 /** Renders a chart with a fake uPlot and returns the options it was built with. */
 async function optionsOf(element: ReactElement): Promise<uPlotType.Options> {
   const captured: uPlotType.Options[] = [];
+  made = [];
   class FakePlot {
     root = document.createElement('div');
+    over = document.createElement('div');
+    cursor: { left: number; top: number }[] = [];
     constructor(opts: uPlotType.Options) {
       captured.push(opts);
+      made.push(this);
+    }
+    setCursor(c: { left: number; top: number }) {
+      this.cursor.push(c);
     }
     setSize() {}
     setData() {}
@@ -115,5 +125,21 @@ describe('XYChart axes', () => {
     expect(opts.series[1]).toMatchObject({ width: 2, points: { show: true } });
     const plain = await optionsOf(chart);
     expect(plain.axes?.[0]?.splits).toBeUndefined();
+  });
+});
+
+describe('XYChart by touch (#402)', () => {
+  it('a finger pressed and dragged on the plot moves the cursor; a mouse is left to uPlot', async () => {
+    await optionsOf(chart);
+    const over = made[0]?.over;
+    if (!over) throw new Error('no plot area');
+    over.getBoundingClientRect = () => DOMRect.fromRect({ x: 40, y: 10, width: 300, height: 200 });
+    fireEvent.pointerDown(over, { pointerType: 'touch', clientX: 100, clientY: 60 });
+    fireEvent.pointerMove(over, { pointerType: 'touch', clientX: 150, clientY: 70 });
+    fireEvent.pointerMove(over, { pointerType: 'mouse', clientX: 200, clientY: 70 });
+    expect(made[0]?.cursor).toEqual([
+      { left: 60, top: 50 },
+      { left: 110, top: 60 },
+    ]);
   });
 });

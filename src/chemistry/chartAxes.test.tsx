@@ -27,6 +27,7 @@ async function axisTitles(element: ReactElement): Promise<[string, string]> {
   const captured: uPlotType.Options[] = [];
   class FakePlot {
     root = document.createElement('div');
+    over = document.createElement('div');
     constructor(opts: uPlotType.Options) {
       captured.push(opts);
     }
