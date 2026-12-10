@@ -110,7 +110,8 @@ SimLab). A Google APIs image without the Play Store is lighter than the Play ima
 
 `npm run android:smoke -- [<apk>] [--no-install] [--topics=<n>]` (`scripts/android/smoke.mjs`,
 plan #402) opens a
-debug APK on the emulator that is already running and records what it sees: it uninstalls the
+debug APK on the emulator that is already running (an emulator only, never a plugged-in phone)
+and records what it sees: it uninstalls the
 app (the emulator copy's progress and settings go with it), installs the APK (by default the
 local x86_64 debug build, `src-tauri/gen/android/app/build/outputs/apk/x86_64/debug/`), starts
 it, answers the first-run steps (the age gate with "Tôi chưa đủ 18 tuổi", so AI stays off) and

@@ -169,9 +169,10 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
 const devices = await android.devices().catch(() => []);
-const device = devices[0];
+// An emulator only: installing uninstalls the app first, and a plugged-in phone would lose its data.
+const device = devices.find((d) => d.serial().startsWith('emulator-'));
 if (!device) {
-  console.error('No Android device: start the emulator first (docs/ANDROID.md).');
+  console.error('No Android emulator: start it first (docs/ANDROID.md).');
   process.exit(1);
 }
 console.log(`Device ${device.model()} (${device.serial()}), output in ${out}`);
