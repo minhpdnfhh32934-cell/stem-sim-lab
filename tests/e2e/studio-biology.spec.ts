@@ -61,7 +61,7 @@ async function expectSoftwareWebGL(page: Page): Promise<void> {
 
 async function openMitosisTopic(page: Page): Promise<void> {
   await page.getByRole('radio', { name: 'Sinh học' }).click();
-  // The topic's "Đã học" mark is the button's description; the pattern also allows a suffix.
+  // The topic's "Đã mở" mark is the button's description; the pattern also allows a suffix.
   await page
     .getByRole('list', { name: 'Sinh học' })
     .getByRole('button', { name: /^Nguyên phân( |$)/ })

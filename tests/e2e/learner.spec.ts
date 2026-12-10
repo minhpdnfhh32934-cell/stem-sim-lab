@@ -195,12 +195,12 @@ test('learn by exploring: predict → observe, a challenge solved, progress and 
   const library = page.getByRole('complementary', { name: 'Thư viện chủ đề' });
   const topic = library.getByRole('button', { name: 'Ném ngang', exact: true });
   await topic.click();
-  // Opened → "Đã học" at once, in every subject; physics adds the steps still to do. The row's
+  // Opened → "Đã mở" at once, in every subject; physics adds the steps still to do. The row's
   // "3D" mark is said first.
   await expect(topic).toHaveAccessibleDescription(
-    'Có hình 3D. Đã học — xong 1/3 bước, còn: Dự đoán trước, 1 thử thách',
+    'Có hình 3D. Đã mở — xong 1/3 bước, còn: Dự đoán trước, 1 thử thách',
   );
-  await expect(library.getByLabel('1/5 chủ đề đã học')).toHaveText('1/5');
+  await expect(library.getByLabel('1/5 chủ đề đã mở')).toHaveText('1/5');
   // The visible tick and step count, not only the hidden description.
   await expect(library.locator('.tree__mark[data-state="opened"] svg')).toHaveCount(1);
   await expect(topic.locator('.tree__steps')).toHaveText('1/3');
@@ -236,7 +236,8 @@ test('learn by exploring: predict → observe, a challenge solved, progress and 
   await expect(page.getByRole('button', { name: /AI Teacher/ }).first()).toBeVisible();
   await enterLab(page);
   await expect(page.getByText('Vượt thử thách')).toBeVisible();
-  await expect(page.getByText('Bước đầu tiên')).toBeVisible();
+  // Opening a topic earns no badge of its own (user decision 10/12/2026).
+  await expect(page.getByText('Bước đầu tiên')).toHaveCount(0);
 });
 
 test('a reminder to rest the eyes after ~45 minutes of continuous use', async ({ page }) => {

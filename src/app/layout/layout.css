@@ -1102,7 +1102,7 @@ body[data-resizing] .splitter {
   color: var(--conf-exact);
   font-weight: 600;
 }
-/* Topic mark: tick "Đã học" (+ "1/3" while steps are left), a different icon once complete. */
+/* Topic mark: tick "Đã mở" (+ "1/3" while steps are left), a different icon once complete. */
 .tree__mark {
   flex: none;
   display: inline-flex;

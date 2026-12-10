@@ -15,26 +15,26 @@ beforeEach(() => {
 });
 
 describe('library marks: learned, steps left, complete', () => {
-  it('an opened topic is "Đã học" in every subject; physics also shows the steps left', () => {
+  it('an opened topic is "Đã mở" in every subject; physics also shows the steps left', () => {
     useProgressStore.setState({ visited: { freeFall: true, periodicTable: true, mitosis: true } });
     render(<LeftSidebar />);
     // The marks are a description: the button keeps the topic's name.
     const freeFall = screen.getByRole('button', { name: 'Rơi tự do' });
     expect(freeFall).toHaveAccessibleDescription(
-      'Có hình 3D. Đã học — xong 1/3 bước, còn: Dự đoán trước, 1 thử thách',
+      'Có hình 3D. Đã mở — xong 1/3 bước, còn: Dự đoán trước, 1 thử thách',
     );
     // The visible count itself (the hidden description also contains "1/3").
     expect(freeFall.querySelector('.tree__steps')).toHaveTextContent('1/3');
     // The same text on hover and keyboard focus of the whole row.
     expect(freeFall).toHaveAttribute(
       'data-tip',
-      'Đã học — xong 1/3 bước, còn: Dự đoán trước, 1 thử thách',
+      'Đã mở — xong 1/3 bước, còn: Dự đoán trước, 1 thử thách',
     );
     // A topic not opened yet is described by its 2D / 3D mark only.
     expect(screen.getByRole('button', { name: 'Ném ngang' })).toHaveAccessibleDescription(
       'Có hình 3D.',
     );
-    expect(screen.getByLabelText('1/5 chủ đề đã học')).toHaveTextContent('1/5');
+    expect(screen.getByLabelText('1/5 chủ đề đã mở')).toHaveTextContent('1/5');
 
     for (const [subject, topic, view] of [
       ['chemistry', 'Bảng tuần hoàn', 'Hình 2D.'],
@@ -44,7 +44,7 @@ describe('library marks: learned, steps left, complete', () => {
         useWorkspaceStore.getState().setSubject(subject);
       });
       expect(screen.getByRole('button', { name: topic })).toHaveAccessibleDescription(
-        `${view} Đã học`,
+        `${view} Đã mở`,
       );
     }
   });
@@ -55,7 +55,7 @@ describe('library marks: learned, steps left, complete', () => {
     fireEvent.change(screen.getByRole('searchbox', { name: 'Tìm chủ đề…' }), {
       target: { value: 'rơi' },
     });
-    expect(screen.queryByLabelText(/chủ đề đã học/)).toBeNull();
+    expect(screen.queryByLabelText(/chủ đề đã mở/)).toBeNull();
     expect(screen.getByRole('button', { name: /Động học/ })).toHaveTextContent(/1$/);
   });
 

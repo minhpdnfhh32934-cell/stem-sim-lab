@@ -258,7 +258,7 @@ function statusText(s: TopicStatus, t: TFunction): string {
 }
 
 /**
- * A topic of the library. Opened → tick "Đã học" (every subject); a topic with steps left adds
+ * A topic of the library. Opened → tick "Đã mở" (every subject); a topic with steps left adds
  * "1/3"; every step done → a different "Hoàn thành" mark. The mark is the button's description,
  * so the button keeps the topic's name.
  */

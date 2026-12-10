@@ -247,7 +247,7 @@ export function buildAppGuide() {
     'docs/USER_GUIDE.md',
     {
       title: 'Thẻ Khoa học, độ tin cậy và Học bằng khám phá',
-      text: 'Thẻ Khoa học có nhãn độ tin cậy: "Định lượng chính xác" (xanh lá), "Định lượng gần đúng" (vàng), "Định tính / minh họa" (xanh dương); nhãn "Đã có can thiệp" hiện khi em kéo vật bằng chuột; cảnh báo khi năng lượng lệch quá 1e-9. Chế độ Cơ bản ẩn bớt chi tiết, chế độ Nâng cao hiện đủ (Quét tham số, thẻ Ghi nhớ, Lượt dùng). Học bằng khám phá có thẻ "Thử thách": "Dự đoán trước", các thử thách, "Gợi ý từng bước", dấu ✓ Đã học / Hoàn thành, huy hiệu và nhắc nghỉ mắt sau 45 phút. Mỗi chủ đề trong Thư viện có nhãn 2D hoặc 3D: nhãn 3D là chủ đề có hình 3D (máy yếu sẽ hiện hình 2D).',
+      text: 'Thẻ Khoa học có nhãn độ tin cậy: "Định lượng chính xác" (xanh lá), "Định lượng gần đúng" (vàng), "Định tính / minh họa" (xanh dương); nhãn "Đã có can thiệp" hiện khi em kéo vật bằng chuột; cảnh báo khi năng lượng lệch quá 1e-9. Chế độ Cơ bản ẩn bớt chi tiết, chế độ Nâng cao hiện đủ (Quét tham số, thẻ Ghi nhớ, Lượt dùng). Học bằng khám phá có thẻ "Thử thách": "Dự đoán trước", các thử thách, "Gợi ý từng bước", dấu ✓ Đã mở / Hoàn thành, huy hiệu và nhắc nghỉ mắt sau 45 phút. Mỗi chủ đề trong Thư viện có nhãn 2D hoặc 3D: nhãn 3D là chủ đề có hình 3D (máy yếu sẽ hiện hình 2D).',
     },
     {
       title: 'The Science Card, confidence labels and Learn by exploring',
