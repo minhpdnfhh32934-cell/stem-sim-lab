@@ -844,6 +844,30 @@ const en: Messages = {
     cached:
       'This problem was read and confirmed before, so the AI is not called again. Check the table as usual.',
     readAgain: 'Read again with AI',
+    pipeline: {
+      title: 'How SimLab handles this problem ({n} steps)',
+      note: 'The AI only reads the problem, picks out the data and (if you open it) explains the results in words. Every other number is computed by SimLab with formulas, and only after you confirm.',
+      step: {
+        problem: 'Problem',
+        safety: 'Content safety check',
+        read: 'Recognise the topic',
+        extract: 'Pick out the data and the questions',
+        check:
+          'Check the data: every number must be in the problem, defaults are filled in by code',
+        confirm: 'Confirm the data table',
+        compute: 'Compute with formulas and a numerical solver',
+        crossCheck: 'Cross-check with a second method (where the topic has one)',
+        card: 'Science Card: model, assumptions, sources',
+      },
+      actor: { ai: 'AI', simlab: 'SimLab', learner: 'You' },
+      status: {
+        done: 'Done',
+        cached: 'Reused a confirmed reading',
+        fix: 'Needs fixing',
+        review: 'Needs your review',
+        pending: 'Waiting',
+      },
+    },
     signHint: 'Check the sign (+ or −) of this charge against the problem.',
   },
   project: {
