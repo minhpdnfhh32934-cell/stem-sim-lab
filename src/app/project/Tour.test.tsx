@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { usePlatformStore } from '@/app/android/platform';
 import { useProfileStore } from '@/app/learner/profileStore';
 import { useNavigationStore } from '@/app/navigationStore';
 import { loadSafety } from '@/safety/safetyStore';
@@ -15,6 +16,9 @@ const esc = () => {
 };
 
 describe('first-run tour', () => {
+  afterEach(() => {
+    usePlatformStore.setState({ android: false });
+  });
   beforeEach(async () => {
     useProfileStore.setState({ onboarded: true, connectSeen: true });
     await loadSafety();
@@ -29,6 +33,17 @@ describe('first-run tour', () => {
       useNavigationStore.setState({ screen: 'lab' });
     });
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('on the Android copy the problem step promises no AI (plan #402)', async () => {
+    useNavigationStore.setState({ screen: 'lab' });
+    usePlatformStore.setState({ android: true });
+    const user = userEvent.setup();
+    render(<Tour />);
+    for (let i = 0; i < 3; i++) await user.click(screen.getByRole('button', { name: 'Tiếp' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent(
+      'Phân tích đề bằng AI chưa có trên điện thoại',
+    );
   });
 
   it('Esc pressed elsewhere while it waits does not end it unseen', () => {

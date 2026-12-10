@@ -25,12 +25,16 @@ const en: Messages = {
     analyzeNeedsKey: 'Connect AI to use this feature (click to open Connect AI)',
     cancelAnalyze: 'Cancel analysis',
     manual: 'Build a scene (no AI)',
+    analyzeNotOnPhone: 'AI problem analysis is not available on the phone yet',
     undo: 'Undo (Ctrl+Z)',
     redo: 'Redo (Ctrl+Y)',
     settings: 'Settings',
   },
   ai: {
     notAllowed: 'AI: not enabled',
+    notOnPhone: 'AI: not on the phone yet',
+    notOnPhoneHint:
+      'The Android copy has no AI yet, neither online nor on the phone. Simulations, samples and Build a scene work as usual.',
     notAllowedHint:
       'AI is not enabled on this computer yet (18+ not confirmed). Simulations work as usual.',
     offline: 'AI: offline',
@@ -953,6 +957,8 @@ const en: Messages = {
     problemTitle: 'Type a problem',
     problemBody:
       'Paste a physics problem and click Analyze: the AI reads it and you check the "I understood the problem as" table before running. Without AI, use Build manually.',
+    problemBodyAndroid:
+      "Paste a physics problem and tap Build a scene: you pick the topic and enter the problem's values yourself. AI problem analysis is not available on the phone yet.",
     stageTitle: 'Simulation stage',
     stageBody:
       'Space to run/pause, R to reset. Drag objects to intervene (the Science Card then switches to "approximate").',
@@ -2187,6 +2193,7 @@ const en: Messages = {
     deleteModel: 'Delete Gemma',
     downloading: 'Downloading the model. It can be large; keep the app open until it completes.',
     webgpuRequired: 'This browser or device has no WebGPU support, so Gemma cannot run on it.',
+    gemmaNotOnPhone: 'Gemma is not available on the phone yet.',
     openRepo: 'Open the model page',
     recommended: 'Recommended',
     progressPreparing: 'Preparing model download…',
@@ -2713,6 +2720,7 @@ const en: Messages = {
     localLicence:
       "Meta's MMS-TTS Vietnamese model ({size}), licence {licence}: non-commercial use only, with attribution.",
     localReady: 'Downloaded and ready.',
+    localNotOnPhone: 'The on-device voice is not available on the phone yet.',
     localDelete: 'Delete voice',
     localDownload: 'Download voice ({size})',
     localDownloading: 'Downloading…',
@@ -2940,6 +2948,7 @@ const en: Messages = {
     askMeiosisPartHiddenQuestion:
       'At the “{stage}” stage (meiosis model, animal cell) I can’t clearly see the “{part}”. Is it there at that point, and when does it appear or disappear?',
     ageLocked: 'AI Teacher needs you to be 18 or older',
+    phoneLocked: 'AI Teacher is not available on the phone yet',
   },
   // AI Teacher's Advanced tabs (#234 step 5): plain words, real numbers only.
   teacherViews: {

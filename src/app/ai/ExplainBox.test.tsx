@@ -7,6 +7,7 @@ import { useLocalAiStore } from '@/ai/local/localAiStore';
 import type { LocalRuntimeClient } from '@/ai/local/types';
 import { setTransportForTests, type LlmTransport } from '@/ai/transport';
 import { AiError, type ChatRequest } from '@/ai/types';
+import { usePlatformStore } from '@/app/android/platform';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import type { PhysicsScene, Solution } from '@/physics/types';
 import { useSafetyStore } from '@/safety/safetyStore';
@@ -195,5 +196,24 @@ describe('"AI diễn giải" with the AI on this computer', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/chưa chọn chương trình và mô hình/);
     expect(local.chat).not.toHaveBeenCalled();
     expect(cloudCalls).toHaveLength(0);
+  });
+});
+
+describe('"AI diễn giải" on the Android copy (plan #402)', () => {
+  afterEach(() => {
+    usePlatformStore.setState({ android: false });
+  });
+
+  it('is not shown: the phone has no AI yet, the online one included', () => {
+    useSafetyStore.setState({ status: statusOf({ adultTerms: TERMS_VERSION }) });
+    useAiStore.setState({ provider: 'gemini', status: 'ok' });
+    useChatStore.setState({ engine: 'cloud', engineChosen: true });
+    const { unmount } = render(<ExplainBox scene={scene} solution={solution} problemText="" />);
+    // The desktop copy is unchanged.
+    expect(screen.getByRole('button', { name: /AI diễn giải/ })).toBeVisible();
+    unmount();
+    usePlatformStore.setState({ android: true });
+    render(<ExplainBox scene={scene} solution={solution} problemText="" />);
+    expect(screen.queryByRole('button', { name: /AI diễn giải/ })).toBeNull();
   });
 });

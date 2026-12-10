@@ -1,4 +1,5 @@
 import { useAiStore } from '@/ai/aiStore';
+import { useIsAndroid } from '@/app/android/platform';
 import { useProjectUi } from '@/app/project/uiStore';
 import { useGateVisible, useSafetyStore } from '@/safety/safetyStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
@@ -19,11 +20,13 @@ export function useOnboardingPhase(): OnboardingPhase {
   const gate = useGateVisible();
   // Only when AI is allowed but has no key (not for "under 18" or an already saved key).
   const noKey = useAiStore((s) => s.status === 'noKey' && s.provider !== 'off');
+  // Never on the Android copy: a phone cannot store a key (plan #402), the step would lead nowhere.
+  const android = useIsAndroid();
   const tour = useProjectUi((s) => s.tourStep !== null);
   if (!onboarded) return 'profile';
   if (!loaded) return 'loading';
   if (gate) return 'gate';
-  if (!connectSeen && noKey) return 'connect';
+  if (!connectSeen && noKey && !android) return 'connect';
   return tour ? 'tour' : 'done';
 }
 

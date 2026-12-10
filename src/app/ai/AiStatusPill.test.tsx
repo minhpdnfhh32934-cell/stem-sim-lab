@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { usePlatformStore } from '@/app/android/platform';
 import { useAiStore } from '@/ai/aiStore';
 import { useLocalAiStore } from '@/ai/local/localAiStore';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -35,6 +36,20 @@ describe('AI status pill', () => {
     useAiStore.setState({ provider: 'gemini', status: 'ok' });
     useChatStore.setState({ engine: 'cloud', engineChosen: true, gemmaModel: 'gemma3-1b' });
     useLocalAiStore.setState({ selected: null });
+  });
+
+  afterEach(() => {
+    usePlatformStore.setState({ android: false });
+  });
+
+  it('the Android copy: no AI on the phone, whatever was chosen (plan #402)', async () => {
+    const user = userEvent.setup();
+    usePlatformStore.setState({ android: true });
+    useAiStore.setState({ provider: 'gemini', status: 'noKey' });
+    const { button, onClick } = pill();
+    expect(button).toHaveAccessibleName(/^AI: chưa có trên điện thoại\. .*Tự dựng cảnh/);
+    await user.click(button);
+    expect(onClick).toHaveBeenCalledWith('ai');
   });
 
   it('the API engine: connected to the provider, the problem goes to its servers', () => {

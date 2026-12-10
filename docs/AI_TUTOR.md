@@ -925,11 +925,13 @@ token of their own (the fallback rings keep the B4 `--teacher-warm` / `--teacher
   dropped with the station look (18/11/2026); the room never repeats "Chưa kết nối AI" (#205 B5).
 - **Answers** are the app's chat cards (`chat.css`, as in the lab's bubble), opaque on every tier,
   never a `backdrop-filter`.
-- **Age lock:** `teacherLocked` (`src/safety/safetyStore.ts`: the learner answered "under 18")
-  hides the Ctrl+K commands and the "Hỏi thầy" button of the 3D mitosis and meiosis lessons, and
+- **Age and phone lock:** `teacherBlock` (`src/safety/safetyStore.ts`) gives `'age'` when the
+  learner answered "under 18" and `'phone'` on the Android copy (plan #402). Either hides the
+  Ctrl+K commands and the "Hỏi thầy" button of the 3D mitosis and meiosis lessons, and
   `openTeacher` refuses. The classic launch card and the home screen's "Mở AI Teacher" are then
-  disabled and say "AI Teacher cần bạn đủ 18 tuổi" (`bench.teacherLocked`), and the chat bubble
-  has no "open the page" button. The AI itself is refused by `chatService.ts` and Rust.
+  disabled and say why ("AI Teacher cần bạn đủ 18 tuổi" / "AI Teacher chưa có trên điện
+  thoại", `TEACHER_BLOCK_TEXT`), and the chat bubble opens a lock card instead of the chat. The
+  AI itself is refused by `chatService.ts` and Rust.
 - **Tests:** `src/teacher/orb/*.test.ts(x)`, `voiceLevel.test.ts`, `glide.test.ts`,
   `MemoryView.test.tsx`, `UsageView.test.tsx`, `teacherGate.test.ts`; E2E
   `tests/e2e/teacher.spec.ts` (the page) and `tests/e2e/post198-teacher.spec.ts` (the age rule,

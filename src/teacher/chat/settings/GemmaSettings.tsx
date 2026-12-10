@@ -11,6 +11,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { deleteWebGemma, downloadWebGemma, webGPUStatus, webGemmaStatus } from '@/ai/webGemma';
 import { WEB_GEMMA_MODELS } from '@/ai/webGemmaModels';
+import { useIsAndroid } from '@/app/android/platform';
 import { useT, type MessageKey } from '@/app/i18n';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useChatStore } from '../chatStore';
@@ -122,6 +123,14 @@ export function GemmaSettings() {
   const [gemmaWorking, setGemmaWorking] = useState<string | null>(null);
   const [downloadProgress, setDownloadProgress] = useState<WebDownloadProgress | null>(null);
   const downloadAbort = useRef<AbortController | null>(null);
+  // The Android copy carries no on-device AI (plan #402, decision Q4): nothing to pick or get,
+  // as without WebGPU. Phones only have integrated graphics, where Gemma is never run.
+  const android = useIsAndroid();
+  const noGemma = android
+    ? t('chatSettings.gemmaNotOnPhone')
+    : gpu === false
+      ? t('chatSettings.webgpuRequired')
+      : null;
 
   const refreshModels = useCallback(async () => {
     setCheckingModels(true);
@@ -244,7 +253,7 @@ export function GemmaSettings() {
                     name="gemma-model"
                     value={item.id}
                     checked={selected}
-                    disabled={gemmaWorking !== null}
+                    disabled={gemmaWorking !== null || android}
                     onChange={() => {
                       setGemmaModel(item.id);
                     }}
@@ -276,9 +285,9 @@ export function GemmaSettings() {
                     <button
                       type="button"
                       className="btn btn--accent"
-                      disabled={gemmaWorking !== null || gpu === false}
+                      disabled={gemmaWorking !== null || noGemma !== null}
                       onClick={() => void pullModel(item.id)}
-                      title={gpu === false ? t('chatSettings.webgpuRequired') : undefined}
+                      title={noGemma ?? undefined}
                     >
                       {busy ? <LoaderCircle className="spin" size={15} /> : <Download size={15} />}
                       {busy ? t('chatSettings.downloadingShort') : t('chatSettings.download')}
@@ -306,16 +315,18 @@ export function GemmaSettings() {
           })}
         </div>
         <p className="muted small" role="status">
-          {checkingModels
-            ? t('chatSettings.checking')
-            : gpu === false
-              ? t('chatSettings.webgpuRequired')
-              : readyMap[gemmaModel]
-                ? t('chatSettings.modelReady')
-                : // Never "not downloaded" while it is being downloaded (machine B's sweep 19/11).
-                  gemmaWorking === gemmaModel
-                  ? t('chatSettings.downloading')
-                  : t('chatSettings.modelMissing')}
+          {android
+            ? t('chatSettings.gemmaNotOnPhone')
+            : checkingModels
+              ? t('chatSettings.checking')
+              : gpu === false
+                ? t('chatSettings.webgpuRequired')
+                : readyMap[gemmaModel]
+                  ? t('chatSettings.modelReady')
+                  : // Never "not downloaded" while it is being downloaded (machine B's sweep 19/11).
+                    gemmaWorking === gemmaModel
+                    ? t('chatSettings.downloading')
+                    : t('chatSettings.modelMissing')}
         </p>
       </fieldset>
 

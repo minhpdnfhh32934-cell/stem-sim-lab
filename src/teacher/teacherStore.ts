@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { useNavigationStore } from '@/app/navigationStore';
-import { teacherLocked, useSafetyStore } from '@/safety/safetyStore';
+import { teacherBlock, useSafetyStore } from '@/safety/safetyStore';
 import { stopSpeaking } from './voice/speak';
 import { useChatStore } from './chat/chatStore';
 
@@ -40,8 +40,9 @@ export const useTeacherStore = create<TeacherState>()((set) => ({
 
 /** Opens AI Teacher on `layout` with `draft` in the box. */
 function showTeacher(layout: TeacherLayout, draft: string | null): void {
-  // Under 18 the door stays locked whichever way it is asked (#245 follow-up: Ctrl+K opened it).
-  if (teacherLocked(useSafetyStore.getState())) return;
+  // Under 18 or on a phone the door stays locked whichever way it is asked (#245 follow-up:
+  // Ctrl+K opened it).
+  if (teacherBlock(useSafetyStore.getState())) return;
   useChatStore.getState().setIncludeScreen(false);
   useNavigationStore.getState().setScreen('teacher');
   useTeacherStore.setState({ open: true, layout, draft });

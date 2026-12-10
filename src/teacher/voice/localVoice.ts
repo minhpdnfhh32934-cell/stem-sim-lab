@@ -16,6 +16,7 @@ import {
 } from '@/ai/gpuSafety';
 import { deleteRepo, opfsAvailable, repoStored } from '@/ai/modelStore';
 import { ortPaths, webGPUStatus } from '@/ai/webGemma';
+import { isAndroid } from '@/app/android/platform';
 import { isSilent, type Pcm } from './audio';
 import { VITS_CONTROLS, clampProsody, type VitsControl, type VitsProsody } from './vitsControls';
 
@@ -40,7 +41,11 @@ export type LocalVoiceStatus = 'ready' | 'missing';
 export type LocalVoiceDevice = 'webgpu' | 'wasm';
 export type LocalVoiceDevicePreference = 'auto' | 'wasm';
 
-/** Ready = the download finished (flag) and the weights are still stored. */
+/**
+ * Ready = the download finished (flag) and the weights are still stored. Also on the Android copy,
+ * which never uses it (`synthesizeLocal`, `canSpeakOnDevice`): Settings can still delete a voice
+ * an older APK downloaded.
+ */
 export async function localVoiceStatus(): Promise<LocalVoiceStatus> {
   let flagged = false;
   try {
@@ -375,6 +380,7 @@ export async function downloadLocalVoice(
   progress: (loaded: number, total: number | null) => void,
   signal?: AbortSignal,
 ): Promise<void> {
+  if (isAndroid()) throw new Error('voice-model-android');
   await load(progress, signal);
   // Never report "ready" for weights that would have to be downloaded again.
   if (opfsAvailable() && !(await repoStored(LOCAL_VOICE.repo))) {
@@ -487,7 +493,9 @@ export async function synthesizeLocal(
   if (!words) return { samples: new Float32Array(0), sampleRate: 16000, applied: [] };
   if (signal.aborted) throw new Error('cancelled');
   const generation = deletions;
-  if ((await localVoiceStatus()) !== 'ready') throw new Error('voice-model-missing');
+  // The Android copy carries no on-device voice (plan #402, decision Q4): speak.ts falls back to
+  // the system voice.
+  if (isAndroid() || (await localVoiceStatus()) !== 'ready') throw new Error('voice-model-missing');
   // A graphics-card failure during this call, as recorded (localVoiceGpuFault): the phrase fails
   // with that same message (Settings: "moved to the CPU") and the next load runs on the CPU.
   const faultBefore = gpuFailedHere;

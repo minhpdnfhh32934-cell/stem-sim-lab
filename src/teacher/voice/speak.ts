@@ -10,6 +10,7 @@ import { newRequestId, getTransport } from '@/ai/transport';
 import { useAiStore } from '@/ai/aiStore';
 import { isQuotaError } from '@/ai/fallback';
 import { AiError } from '@/ai/types';
+import { isAndroid } from '@/app/android/platform';
 import { decodeAudio, isSilent, pause, playPcm, stopAudio, type Pcm } from './audio';
 import { markWord } from './voiceLevel';
 import { localVoiceStatus } from './localVoice';
@@ -132,7 +133,7 @@ export function onDeviceSystemVoice(
  */
 export async function canSpeakOnDevice(): Promise<boolean> {
   const { engine, voiceURI } = useVoiceStore.getState();
-  if (engine === 'local' && (await localVoiceStatus()) === 'ready') return true;
+  if (engine === 'local' && !isAndroid() && (await localVoiceStatus()) === 'ready') return true;
   if ((engine !== 'system' && engine !== 'local') || !speechSupported()) return false;
   return onDeviceSystemVoice(await voicesWhenLoaded(), voiceURI) !== null;
 }
