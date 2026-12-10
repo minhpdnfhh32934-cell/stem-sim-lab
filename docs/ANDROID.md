@@ -260,9 +260,9 @@ to Trung bình and say so.
    picture come back, or does the lesson fall back to its 2D picture?
 
 **SimLab 3D.** The time from the tap until its menu shows; the frame rate in its three rooms
-(preparation room, hall, Physics room); Back inside the game; whether the intro video plays; the
-app sent to the background and brought back; opening the game while a physics lesson plays
-behind it. Read the frame rate from the game's own overlay: **F3** shows the FPS, the frame
+(preparation room, hall, Physics room); Back inside the game (the APK has no trailer, so the
+menu shows no trailer button); the app sent to the background and brought back; opening the game
+from a playing physics lesson (the lesson should be paused when you come back, and stay paused). Read the frame rate from the game's own overlay: **F3** shows the FPS, the frame
 times (mean and slowest), the display rate the browser offers, the frame cap, the graphics preset
 and the GPU (copy the GPU line next to the numbers). On a phone, press F3 on a keyboard plugged
 in by USB or paired by Bluetooth. `adb shell input keyevent KEYCODE_F3` is not tried yet and may
