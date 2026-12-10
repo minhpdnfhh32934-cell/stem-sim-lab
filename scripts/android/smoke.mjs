@@ -106,13 +106,16 @@ async function everyTopic(device, page) {
   }
 }
 
+// Through adb: `device.input` needs Playwright's driver APK on the device, this does not.
+const back = (device) => device.shell('input keyevent KEYCODE_BACK');
+
 const running = async (device) => String(await device.shell(`pidof ${PKG}`)).trim() !== '';
 
 /** Android's Back, layer by layer, up to the launch page (Back there would close the app). */
 async function backToLaunch(device, page) {
   const launch = page.locator('.launch-card--lab');
   for (let i = 0; i < 5 && !(await launch.isVisible()); i += 1) {
-    await device.input.press('Back');
+    await back(device);
     await page.waitForTimeout(1500);
     if (!(await running(device))) {
       problems.push('Back closed SimLab before the launch page');
@@ -137,7 +140,7 @@ async function openGame(device, page) {
   await page.waitForTimeout(20_000);
   await record(device, 'SimLab 3D');
   for (let i = 0; i < 6 && (await game.isVisible()); i += 1) {
-    await device.input.press('Back');
+    await back(device);
     await page.waitForTimeout(1500);
   }
   if (await game.isVisible()) problems.push('Back did not close SimLab 3D');
