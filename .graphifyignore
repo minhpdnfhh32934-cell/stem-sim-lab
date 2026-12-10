@@ -2,7 +2,6 @@
 # Built or vendored files would crowd out the project's own code in `graphify query`.
 public/game/
 public/ort/
-public/shelf/
 game/dist/
 dist/
 src-tauri/target/
