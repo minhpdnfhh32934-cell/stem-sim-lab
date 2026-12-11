@@ -97,12 +97,14 @@ Người dùng báo giao diện lỗi sau khi cài 0.12.0. Ba chỗ sửa trong 
   `docs/LEGAL_COMPLIANCE.md` mục 2j.
 - Trong trình duyệt thường (`npm run dev`, E2E) không có máy chủ: thẻ "Chơi nhiều người" ghi "Máy chủ
   phòng chưa chạy".
+- Điểm bài kiểm tra là của riêng người làm bài: câu thầy Quang đọc điểm (`NpcScript.personal`) không bao giờ gửi lên phòng, các câu khác của thầy vẫn chung (`LanRooms.ts`, test `LanRooms.test.ts`).
 
 ## Cách mở trong SimLab
 
 - Virtual Lab → cột Thư viện bên trái → nút **SimLab 3D** (ngay dưới nút Science Studio).
 - Game mở trong một `<dialog>` toàn màn hình (`src/app/game/GameDialog.tsx`, tên hộp "SimLab 3D"). Game chạy trong một `<iframe>` cùng nguồn và chiếm cả hộp: **không có thanh nào phía trên** (người dùng quyết ngày 02/12/2026, bỏ thanh "← Về SimLab | SimLab 3D").
 - Đường về là nút **"Về SimLab"** trong menu chính của game (dưới "Cài đặt"; đang chơi: Esc → "Về màn hình chính" → "Về SimLab"). Nút gọi `window.simlabGame.back()` mà SimLab đặt lên cửa sổ của mình khi mở game (`src/app/game/gameBridge.ts`, giống `window.simlabRooms`); không có thì nút ẩn. Màn báo lỗi khởi động của game cũng có nút "Back to SimLab". Esc khi con trỏ đang ở phía SimLab và nút Back của Android vẫn đóng hộp.
+- **Nhắc nghỉ mắt (A4.1):** chơi cũng tính là dùng liên tục. Thao tác trong iframe không tới cửa sổ của SimLab, nên `GameDialog` chuyển phím, chuột, chạm và cuộn trong khung lên `useBreakReminder` (`forwardFrameActivity`, sự kiện `simlab:activity`; không sửa game); 5 phút không thao tác vẫn bắt đầu lại. Hộp game có `Toaster` riêng (thông báo của SimLab nằm dưới lớp trên cùng của hộp), nên lời nhắc hiện trên game, không dừng game và không chặn thao tác; bấm vào thông báo thì bàn phím trở lại game. Chỉ chơi bằng tay cầm (gamepad) thì chưa được tính: tay cầm không phát sự kiện nào.
 - Đóng hộp thì gỡ iframe, nên ngữ cảnh WebGL của game được giải phóng.
 - Lần mở đầu, game theo ngôn ngữ của app: ghi `simlab.settings.language`, khoá riêng của game. Nếu người học đã đổi ngôn ngữ trong game thì lựa chọn đó được giữ.
 - Game lưu bài chơi trong `localStorage` với tiền tố `simlab.*`, không đụng khoá `stemsim.*` của SimLab.
@@ -143,6 +145,6 @@ Xem `docs/THIRD_PARTY.md`.
 
 ## Kiểm thử
 
-- `src/app/game/GameDialog.test.tsx`: mở và đóng, không có nút của SimLab, `window.simlabGame.back()` đóng hộp và gỡ iframe, ngôn ngữ lần đầu.
+- `src/app/game/GameDialog.test.tsx`: mở và đóng, không có nút của SimLab, `window.simlabGame.back()` đóng hộp và gỡ iframe, ngôn ngữ lần đầu, thao tác trong khung tới lời nhắc nghỉ và thông báo hiện trong hộp; `src/learn/useBreakReminder.test.tsx`: chơi 45 phút thì nhắc, 5 phút không thao tác thì đếm lại.
 - `game/src/platform/net/simlabHost.test.ts`: `simlabGame()` chỉ có trong bản nhúng.
 - `tests/e2e/post198-game.spec.ts` (WebGL phần mềm): mở từ Virtual Lab, không có thanh, menu game tiếng Việt, "Chơi đơn" và "Chơi nhiều người", rồi "Quay lại" và "Về SimLab" trong menu của game đóng lại, không lỗi trang.

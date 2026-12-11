@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useT } from '@/app/i18n';
+import { forwardFrameActivity } from '@/learn/useBreakReminder';
+import { Toaster } from '@/ui/Toaster';
 import { installGameBridge, startRooms, stopRooms } from './gameBridge';
 import { closeGame, useGameStore } from './gameStore';
 import './game.css';
@@ -12,12 +14,15 @@ const GAME_URL = `${import.meta.env.BASE_URL}game/index.html`;
  * sound and saves stay inside it). The way back is the game's own "Về SimLab" in its main menu
  * (`window.simlabGame`, gameBridge.ts; user decision 02/12/2026: no bar above the game); Esc while
  * the focus is on SimLab's side and Android's Back close it too. Closing removes the frame, so
- * the game's GPU context is freed; the focus goes back to the button that opened it.
+ * the game's GPU context is freed; the focus goes back to the button that opened it. Playing counts
+ * as use for the break reminder (A4.1): the frame's input is passed on, and toasts show inside the
+ * dialog, since the app's own toaster sits under the modal's top layer.
  */
 export function GameDialog() {
   const t = useT();
   const open = useGameStore((s) => s.open);
   const ref = useRef<HTMLDialogElement>(null);
+  const frameRef = useRef<HTMLIFrameElement>(null);
   const opener = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -58,11 +63,26 @@ export function GameDialog() {
     >
       {open && (
         <iframe
+          ref={frameRef}
           className="game-dialog__frame"
           src={GAME_URL}
           title={t('game.frameTitle')}
           allow="fullscreen; gamepad"
+          onLoad={(e) => {
+            const frame = e.currentTarget.contentWindow;
+            if (frame) forwardFrameActivity(frame);
+          }}
         />
+      )}
+      {open && (
+        // A click on a toast (its close button) would leave the game without the keyboard.
+        <div
+          onClick={() => {
+            frameRef.current?.focus();
+          }}
+        >
+          <Toaster />
+        </div>
       )}
     </dialog>
   );
