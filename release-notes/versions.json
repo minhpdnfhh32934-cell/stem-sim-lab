@@ -181,6 +181,132 @@
   ],
   "versions": [
     {
+      "version": "0.12.5",
+      "status": "in-review",
+      "statusNote": "Bản Android: APK arm64 0.12.5 (versionCode 12005) dựng từ nhánh release/0.12.5, ký bằng khóa của người dùng, để tải lên APKPure theo yêu cầu của người dùng ngày 10/12/2026 (\"cố gắng đóng gói nhanh nhất có thể rồi up lên apkpure\"); sau khi tải lên, APKPure duyệt bằng tay. Chưa có GitHub Release hay bản Microsoft Store cho 0.12.5 khi viết dòng này. Phần lõi đổi (tauri-plugin-fs chỉ cho Android, serde 1.0.230), nên phần web và phần lõi cùng lên 0.12.5. Đợt 2 của #402 (SimLab 3D trên điện thoại, thao tác chạm) không có trong bản này.",
+      "channel": "none",
+      "dates": {
+        "devStart": "2026-12-08T12:51:29Z",
+        "firstCommit": "2026-12-08T19:54:31+07:00",
+        "lastCommit": "2026-12-10T17:44:35+07:00",
+        "merged": "2026-12-10T12:12:37Z",
+        "built": null,
+        "released": null,
+        "tagged": null
+      },
+      "evidence": [
+        "devStart: GitHub Release v0.12.4 published_at 2026-12-08T12:51:29Z (mục 0.12.4)",
+        "firstCommit: ea8e2dfe 2026-12-08T19:54:31+07:00, lastCommit: 35c0f843 2026-12-10T17:44:35+07:00 (git log --no-merges v0.12.4..origin/main)",
+        "merged: #414 2026-12-10T12:12:37Z, PR cuối gộp vào main trước nhánh release/0.12.5 (gh pr list --state merged)",
+        "PR gộp vào main sau v0.12.4 (git log --first-parent v0.12.4..da4593c1): #401, #408, #411 (đoàn tàu đợt 1 của #402: #403, #404, #405, #406, #407, #409, #410), #415, #414"
+      ],
+      "tests": [
+        "#408 và #411 được tự gộp sau khi các kiểm tra bắt buộc trên GitHub đạt (CI, Security checks, Android)",
+        "Đoàn tàu #411, máy A 10/12/2026: Vitest 6122 đạt, Rust 296 đạt, trò chơi 4241 đạt, E2E Playwright 247 đạt"
+      ],
+      "refs": {
+        "tag": null,
+        "tagSha": null,
+        "releaseUrl": null,
+        "prs": [401, 403, 404, 405, 406, 407, 408, 409, 410, 411, 414, 415],
+        "commits": ["ea8e2dfe", "35c0f843"],
+        "branches": [
+          "feat/arch-pipeline-view",
+          "feat/402-0-measure",
+          "feat/402-1-phone-tests",
+          "feat/402-2-android-files",
+          "feat/402-3-ai-honest",
+          "feat/402-4-battery",
+          "feat/402-5a-apk-size",
+          "feat/402-5b-unused-files",
+          "train/402-wave1",
+          "release/0.12.5"
+        ]
+      },
+      "publicNotes": {
+        "summary": {
+          "vi": "Bản 0.12.5: trên điện thoại Android, menu Tệp lưu và mở được tệp, các nút AI nói rõ là chưa có trên điện thoại, bài học đang dừng đỡ tốn pin và APK nhẹ hơn; hộp \"Tôi hiểu đề như sau\" cho thấy từng bước SimLab xử lý một đề bài.",
+          "en": "Version 0.12.5: on Android phones, the File menu saves and opens files, the AI buttons say plainly that AI is not on phones yet, a paused lesson uses less battery and the APK is lighter; the \"Here is how I read the problem\" box shows each step SimLab takes with a problem."
+        },
+        "added": [
+          {
+            "vi": "Hộp \"Tôi hiểu đề như sau\" có thêm phần \"Cách SimLab xử lý đề này\": các bước từ đọc đề đến chạy mô phỏng, mỗi bước ghi ai làm (AI, SimLab hay bạn) và đang ở trạng thái nào. AI chỉ đọc đề; mọi con số do SimLab tính. Ở chế độ Cơ bản phần này gập lại.",
+            "en": "The \"Here is how I read the problem\" box has a new part, \"How SimLab handles this problem\": the steps from reading the problem to running the simulation, each naming who does it (AI, SimLab or you) and its state. The AI only reads the problem; every number is computed by SimLab. In Basic mode this part is folded.",
+            "area": "ui"
+          }
+        ],
+        "improved": [
+          {
+            "vi": "Tệp → Thông tin máy (chế độ Nâng cao) cho biết thêm về màn hình và trình duyệt của máy, để đo SimLab trên điện thoại; các bài 3D cũng báo số khung hình mỗi giây khi hình đang chuyển động.",
+            "en": "File → Machine info (Advanced mode) tells more about the screen and the browser of the device, to measure SimLab on phones; the 3D lessons also report frames per second while the picture moves.",
+            "area": "performance"
+          }
+        ],
+        "fixed": [
+          {
+            "vi": "Trên điện thoại Android, menu Tệp chạy được: lưu và mở tệp .stemsim, xuất ảnh PNG và CSV, lưu báo cáo của Science Studio, xuất và nhập bài soạn, thêm tệp vào thư viện kiến thức. Thông báo ghi tên tệp.",
+            "en": "On Android phones the File menu works: saving and opening .stemsim files, exporting PNG pictures and CSV, saving Science Studio reports, exporting and importing authored lessons, adding files to the knowledge library. Messages name the file.",
+            "area": "ui"
+          }
+        ],
+        "security": [],
+        "performance": [
+          {
+            "vi": "Bài học đang dừng không vẽ lại liên tục nữa: hình chỉ vẽ lại khi có gì thay đổi (đổi thông số, bấm Bước, đổi giao diện…), nên máy đỡ tốn pin. Mở SimLab 3D thì bài đang chạy tự dừng.",
+            "en": "A paused lesson no longer redraws all the time: the picture is drawn again only when something changes (a parameter, Step, the theme…), so the device uses less battery. Opening SimLab 3D pauses a running lesson.",
+            "area": "performance"
+          },
+          {
+            "vi": "APK cho điện thoại nhẹ hơn: không còn video giới thiệu SimLab 3D (nút xem video ẩn trên điện thoại) và không còn phần chạy AI trên máy. Bộ cài máy tính bỏ một tệp trùng.",
+            "en": "The phone APK is lighter: it no longer carries the SimLab 3D intro video (its button is hidden on phones) or the on-device AI runtime. The desktop installer drops a duplicate file.",
+            "area": "performance"
+          }
+        ],
+        "changed": [
+          {
+            "vi": "Trên điện thoại Android, AI Teacher, Kết nối AI, Gemma và giọng đọc trên máy hiện rõ \"chưa có trên điện thoại\" thay vì báo lỗi; \"Tự dựng cảnh\" là nút chính của ô đề bài. Các mô phỏng vẫn dùng đầy đủ.",
+            "en": "On Android phones, AI Teacher, Connect AI, Gemma and the on-device voice say plainly that they are not on phones yet instead of showing an error; \"Build a scene (no AI)\" is the problem box's main button. Every simulation still works.",
+            "area": "teacher"
+          },
+          {
+            "vi": "Trên điện thoại Android, \"Cập nhật\" và \"Lịch sử phiên bản\" mở trang SimLab trên APKPure.",
+            "en": "On Android phones, \"Update\" and \"Version history\" open SimLab's page on APKPure.",
+            "area": "ui"
+          }
+        ],
+        "deprecated": [],
+        "knownIssues": []
+      },
+      "notesReady": true,
+      "learnerHighlights": [
+        {
+          "area": "ui",
+          "vi": "Điện thoại: menu Tệp lưu, mở và xuất tệp được trên Android.",
+          "en": "Phones: the File menu saves, opens and exports files on Android."
+        },
+        {
+          "area": "teacher",
+          "vi": "Điện thoại: các nút AI nói rõ \"chưa có trên điện thoại\" thay vì báo lỗi.",
+          "en": "Phones: the AI buttons say they are not on phones yet instead of showing an error."
+        },
+        {
+          "area": "performance",
+          "vi": "Bài học đang dừng không vẽ lại liên tục nữa, máy đỡ tốn pin.",
+          "en": "A paused lesson no longer redraws all the time, saving battery."
+        },
+        {
+          "area": "performance",
+          "vi": "APK nhẹ hơn: bỏ video giới thiệu SimLab 3D và phần chạy AI trên máy.",
+          "en": "A lighter APK: no SimLab 3D intro video and no on-device AI runtime."
+        },
+        {
+          "area": "ui",
+          "vi": "Hộp \"Tôi hiểu đề như sau\" cho thấy từng bước SimLab xử lý đề, và ai làm bước đó.",
+          "en": "The \"Here is how I read the problem\" box shows each step SimLab takes, and who does it."
+        }
+      ]
+    },
+    {
       "version": "0.12.4",
       "status": "released",
       "statusNote": "Phát hành 08/12/2026 lúc 19:51 giờ Việt Nam (12:51 UTC) từ main @ b245036d (lượt Release 48059996339, chạy với publish = true theo yêu cầu của người dùng ngày 08/12/2026: \"Tiếp tục cho đến khi hoàn thành toàn bộ không có lỗi và phát hành chính thức\"). PR nâng số #400 gộp nhánh release/0.12.4 (nâng số, ghi chú, và phần cuối của #394, #395, #397), nên cả ba PR được GitHub ghi đã gộp. Phần lõi đổi (serde_json 1.0.154 → 1.0.157 trong Cargo.lock, #396), nên phần web và phần lõi cùng lên 0.12.4; web-update.json ghi minNative 0.12.4, nên ứng dụng 0.12.3 cài từ GitHub được báo cần tải bộ cài mới. Bản Android: APK arm64 0.12.4 (versionCode 12004) đã dựng từ b245036d và ký bằng khóa của người dùng, chờ người dùng tải lên APKPure; chưa phát hành ở đâu khi viết dòng này. Microsoft Store không thuộc bản này.",
