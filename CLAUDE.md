@@ -657,9 +657,10 @@ Progress log: `docs/PROGRESS.md`.
 - `poe.ts`: one "Dự đoán trước" per physics topic; the right choice is computed from `solve()`
   before/after (`observe`). The learner writes the explanation (never stored or sent).
 - `progressStore` (`stemsim.progress`, local only), `progress.ts` (topic/chapter progress, badges —
-  no streaks or ranks; `topicStatus`: the library marks every opened topic "Đã học", a topic with
+  no streaks or ranks; `topicStatus`: the library marks every opened topic "Đã mở", a topic with
   steps left adds "1/3" (its tooltip lists what is left), all done → the "Đã hoàn thành chủ đề"
-  mark; badges keep the "complete" rule),
+  mark; badges keep the "complete" rule; user decision 10/12/2026: no badge for merely opening
+  topics, the three "opened" badges were removed — do not add them back),
   `breakReminder.ts` + `useBreakReminder` (~45 min of continuous use).
 - SolutionPanel: a typed-in problem shows hints first (Gợi ý n → Lời giải đầy đủ, "Xem lời giải ngay").
 - New physics scene → add a challenge and a POE item, or the tests fail.

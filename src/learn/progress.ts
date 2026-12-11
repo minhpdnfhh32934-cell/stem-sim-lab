@@ -1,6 +1,5 @@
 import { CATALOG } from '@/app/catalog';
 import type { MessageKey } from '@/app/i18n';
-import { SUBJECTS } from '@/app/workspaceStore';
 import { challengesFor } from './challenges';
 import { poeFor } from './poe';
 import type { ProgressState } from './progressStore';
@@ -27,7 +26,7 @@ export function topicProgress(topic: string, p: Progress): TopicProgress {
 
 export interface TopicStatus extends TopicProgress {
   /**
-   * `opened` = learned ("Đã học"); `complete` only when a topic that has activities (prediction,
+   * `opened` ("Đã mở"); `complete` only when a topic that has activities (prediction,
    * challenges) has them all done — opening a topic without activities stays `opened`.
    */
   state: 'new' | 'opened' | 'complete';
@@ -53,7 +52,7 @@ export function topicStatus(topic: string, p: Progress): TopicStatus {
   };
 }
 
-/** Topics of a chapter that were opened ("đã học"), out of the available ones. */
+/** Topics of a chapter that were opened ("đã mở"), out of the available ones. */
 export function chapterProgress(topics: readonly { id: string; status: string }[], p: Progress) {
   const available = topics.filter((t) => t.status === 'available');
   return {
@@ -70,31 +69,12 @@ export interface Badge {
   params?: Record<string, string | number>;
 }
 
-/** Badges earned so far. They reward trying and finishing, never speed or rank. */
+/**
+ * Badges earned so far. They reward trying and finishing, never speed or rank — and never merely
+ * opening topics (user decision 10/12/2026: the three "opened" badges were removed).
+ */
 export function earnedBadges(p: Progress): Badge[] {
   const out: Badge[] = [];
-  const visited = Object.keys(p.visited);
-  if (visited.length >= 1)
-    out.push({
-      id: 'firstSteps',
-      title: 'learn.badges.firstSteps',
-      desc: 'learn.badges.firstStepsDesc',
-    });
-  if (visited.length >= 10)
-    out.push({
-      id: 'explorer',
-      title: 'learn.badges.explorer',
-      desc: 'learn.badges.explorerDesc',
-      params: { count: 10 },
-    });
-  const inSubject = (s: (typeof SUBJECTS)[number]) =>
-    CATALOG[s].some((c) => c.topics.some((t) => p.visited[t.id]));
-  if (SUBJECTS.every(inSubject))
-    out.push({
-      id: 'allSubjects',
-      title: 'learn.badges.allSubjects',
-      desc: 'learn.badges.allSubjectsDesc',
-    });
   if (Object.keys(p.predictions).length >= 5)
     out.push({
       id: 'predictor',
