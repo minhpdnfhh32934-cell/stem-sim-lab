@@ -160,6 +160,8 @@ export interface NpcScript {
   readonly seconds?: number;
   readonly then?: () => void;
   readonly pick?: (choiceId: string) => string | null;
+  /** The player's own (a test's score): never sent to the others in a LAN room. */
+  readonly personal?: boolean;
 }
 
 /**

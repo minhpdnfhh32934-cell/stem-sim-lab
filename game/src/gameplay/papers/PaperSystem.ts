@@ -537,7 +537,8 @@ export class PaperSystem implements GameSystem {
     const text = paper.marked
       ? fill(t.of(lines.result, 'text'), { score: this.score(paper.marked.score) })
       : t.of(lines.give, 'text');
-    this.deps.npcs.speak(npcId, { text });
+    // The mark is said to this player only (no social comparison, PROMPT_PHAN_2 A4.1).
+    this.deps.npcs.speak(npcId, { text, personal: paper.marked !== null });
     this.restore();
   }
 
