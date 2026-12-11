@@ -925,7 +925,7 @@ body,
 
 .results-graphs text {
   fill: var(--ink-dim);
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .results-graphs .graph-title {
@@ -4742,7 +4742,7 @@ label.test-setup-field {
 
 .touch-label {
   margin-top: 2px;
-  font-size: 10px;
+  font-size: var(--text-xs);
   line-height: 1.1;
   max-width: 100%;
   overflow: hidden;

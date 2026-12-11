@@ -2,6 +2,7 @@ import { Disposables } from '../../core/EventBus';
 import { describeError, type GameSystem } from '../../core/SystemRunner';
 import type { Game } from '../../game/Game';
 import { listen } from '../BrowserInput';
+import { BACK_CODE } from '../net/simlabHost';
 import { controlGroups } from './ControlsPanel';
 import { el } from './dom';
 import type { SettingsPanel } from './settings';
@@ -16,8 +17,9 @@ type View = 'menu' | 'settings' | 'confirm';
  * results’ run list, the inventory). While it shows, `Game` is paused: every system gets dt 0, so
  * physics, experiments and timers stand still and game keys are ignored. A click on the scene,
  * Resume, or Esc from the menu resumes; Esc from Settings or the confirmation goes back to the
- * menu. Leaving saves first; when that would end a run still running (it is not recorded) or the
- * save fails, it asks before leaving.
+ * menu; SimLab's Back from the menu leaves for the main menu (#402). Leaving saves first; when
+ * that would end a run still running (it is not recorded) or the save fails, it asks before
+ * leaving.
  */
 export class PauseMenu implements GameSystem {
   readonly id = 'pause-menu';
@@ -127,8 +129,10 @@ export class PauseMenu implements GameSystem {
       if (event.key !== 'Escape') return;
       if (this.game.state.session.paused) {
         event.preventDefault();
-        if (this.view === 'menu') this.game.resume();
-        else this.show('menu');
+        if (this.view !== 'menu') this.show('menu');
+        // SimLab's Back (#402) goes on to the main menu; Esc resumes.
+        else if (event.code === BACK_CODE) this.askToLeave();
+        else this.game.resume();
       } else if (this.playing()) {
         event.preventDefault();
         this.game.pause();

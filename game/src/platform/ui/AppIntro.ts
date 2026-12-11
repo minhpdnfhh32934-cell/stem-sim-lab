@@ -1,6 +1,7 @@
 import { Logger } from '../../core/Logger';
 import { loadGraphicsQuality, loadMenuBackground } from '../../persistence/settings';
 import { type OpeningSound, playOpening } from '../audio/opening';
+import { detectDevice } from '../device';
 import { createBrowserStorage } from '../storage';
 import { el, svg } from './dom';
 import { EMBLEM } from './emblemShape';
@@ -176,13 +177,20 @@ export class AppIntro {
   }
 
   /**
-   * The rocket's when the menu's background is live (not at Low), with motion allowed;
+   * The rocket's when the menu's background is live (not at Low), with motion allowed, on a
+   * computer: phones and tablets open at Low (#402, user decision Q7), so they get the emblem;
    * `?intro=rocket` or `?intro=emblem` asks for one.
    */
   static rocketWanted(): boolean {
     const asked = new URLSearchParams(location.search).get('intro');
     if (asked === 'rocket') return true;
-    if (asked === 'emblem' || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    if (
+      asked === 'emblem' ||
+      detectDevice() !== 'computer' ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return false;
+    }
     const { storage } = createBrowserStorage();
     const log = Logger.create('warn').child('opening');
     return (

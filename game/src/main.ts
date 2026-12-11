@@ -31,7 +31,7 @@ import { SettingsPanel } from './platform/ui/settings';
 import { WorkspaceLoader } from './platform/ui/workspace/WorkspaceLoader';
 import { LanRooms } from './platform/net/LanRooms';
 import { VoiceChat } from './platform/net/VoiceChat';
-import { EMBEDDED, simlabGame } from './platform/net/simlabHost';
+import { EMBEDDED, installSimlabBack, simlabGame } from './platform/net/simlabHost';
 import { ChatView } from './platform/ui/ChatView';
 
 /** Longest frame step; after a stall (tab hidden, breakpoint) the game slows instead of jumping. */
@@ -61,6 +61,9 @@ async function start(app: HTMLElement, opening: IntroPhases): Promise<void> {
       debug: { enabled: import.meta.env.DEV, logLevel: import.meta.env.DEV ? 'debug' : 'info' },
     },
     platformSystems: (g) => {
+      // Phones and tablets open at Low (#402, user decision Q7): no 3D city behind the menu. A
+      // preset the player picked wins, and this one is not saved.
+      if (device !== 'computer') g.preferGraphicsQuality('low', `a ${device}`);
       const input = new BrowserInput(viewport, g, device !== 'computer');
       const enterWorld = () => {
         input.lockPointer().catch(() => undefined); // may need a fresh click; the HUD says so
@@ -152,6 +155,15 @@ async function start(app: HTMLElement, opening: IntroPhases): Promise<void> {
   });
   if (!persistent) game.log.warn('This browser blocks storage: progress will not be saved.');
   window.addEventListener('pagehide', () => game.save());
+  // The app sent to the background (#402): saved at once (Android may stop it there without a
+  // pagehide); a phone or tablet also pauses, a computer's hidden tab goes on as before.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'hidden') return;
+    game.save();
+    if (device !== 'computer') game.pause();
+  });
+  // Until here SimLab's Back closes the game; from now on it steps back one layer.
+  installSimlabBack();
 
   const frame = (now: number) => {
     const dt = clock.tick(now, game.frameCap);

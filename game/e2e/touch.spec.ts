@@ -115,6 +115,20 @@ test.describe('on a phone', () => {
     expect(turned).toBeGreaterThan(8); // ~16° (30°/s for 11 gaps of ~50 ms), the timers' slack
     expect(turned).toBeLessThan(30);
 
+    // The app sent to the background (#402): the game is saved at once, and paused on a phone.
+    const save = () => page.evaluate(() => localStorage.getItem('simlab.save.slot-1'));
+    const saved = await save();
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      // Back to the browser's own (the page is still shown).
+      delete (document as unknown as { visibilityState?: unknown }).visibilityState;
+    });
+    await expectDebug(page, 'Phase', 'playing · paused');
+    expect(await save()).not.toBe(saved); // the walk above is in it
+    await page.locator('.pause').getByRole('button', { name: 'Resume' }).click();
+    await expectDebug(page, 'Phase', 'playing');
+
     // Pause: the controls step aside for the pause menu.
     await controls.getByRole('button', { name: 'Pause' }).click();
     await expectDebug(page, 'Phase', 'playing');

@@ -1035,7 +1035,10 @@ Progress log: `docs/PROGRESS.md`.
   covers the page there in portrait. `MainActivity.kt` hides the system bars (swipe shows them)
   and pads for the cutout and the keyboard. Back (`android.ts` `goBack`, `onBackButtonPress`)
   closes the top dialog, a `data-back-close` overlay, a drawer, then goes topic → lab home →
-  launch page, and exits only from there. Do not add portrait layouts for the APK.
+  launch page, and exits only from there. In SimLab 3D, Back and SimLab's Esc step back one layer
+  in the game first (panel → pause → main menu → SimLab, #402 Q8): `GameDialog`'s cancel asks
+  the game's `window.simlabBack()` (`gameStepsBack`) and closes the game only when it answers
+  false or has none. Do not add portrait layouts for the APK.
   **Files (#402):** Tệp, Studio reports and lessons, and knowledge files work on Android:
   `files.rs` opens the dialog's `content://` URIs through `tauri-plugin-fs`, an Android-only
   dependency registered under `cfg(target_os = "android")`; the page gets no `fs:` permission

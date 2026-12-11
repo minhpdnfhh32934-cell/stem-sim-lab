@@ -1,5 +1,8 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, render, renderHook, waitFor } from '@testing-library/react';
+import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GameDialog } from '@/app/game/GameDialog';
+import { closeGame, openGame, useGameStore } from '@/app/game/gameStore';
 import { useLayoutStore } from '@/app/layout/layoutStore';
 import { useNavigationStore } from '@/app/navigationStore';
 import { useModuleStore } from '@/modules/moduleStore';
@@ -100,6 +103,30 @@ describe('goBack (Android Back button)', () => {
     useNavigationStore.setState({ screen: 'studio' });
     expect(goBack()).toBe(true);
     expect(useNavigationStore.getState().screen).toBe('lab');
+  });
+
+  it('in SimLab 3D: the game steps back first; from its main menu Back closes it (#402)', () => {
+    render(createElement(GameDialog));
+    act(() => {
+      openGame('vi');
+    });
+    const frame = document.querySelector('iframe');
+    const game = frame?.contentWindow as unknown as { simlabBack?: () => boolean };
+    game.simlabBack = vi.fn(() => true);
+    act(() => {
+      expect(goBack()).toBe(true);
+    });
+    expect(useGameStore.getState().open).toBe(true);
+    game.simlabBack = vi.fn(() => false);
+    act(() => {
+      expect(goBack()).toBe(true);
+    });
+    expect(useGameStore.getState().open).toBe(false);
+    expect(useNavigationStore.getState().screen).toBe('lab'); // only the game closed
+    act(() => {
+      closeGame();
+    });
+    localStorage.removeItem('simlab.settings.language');
   });
 });
 

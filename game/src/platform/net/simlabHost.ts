@@ -53,6 +53,37 @@ export function onSimlabAndroid(): boolean {
   return simlabGame()?.android === true;
 }
 
+/** The code of the Escape that SimLab's Back sends (`installSimlabBack`). */
+export const BACK_CODE = 'BrowserBack';
+
+/**
+ * SimLab's Esc and Android's Back step back one layer (#402, user decision Q8): an open dialog
+ * closes; else the game gets an Escape, which closes a panel, pauses play, leaves a page of a
+ * menu, and goes from the pause menu to the main menu (`BACK_CODE`). SimLab calls
+ * `window.simlabBack()` on this frame's window: true when the game took the step, false on the
+ * main menu, where SimLab closes the game.
+ */
+export function installSimlabBack(): void {
+  if (!EMBEDDED) return;
+  (window as unknown as { simlabBack?: () => boolean }).simlabBack = () => {
+    const dialog = document.querySelector<HTMLDialogElement>('dialog[open]');
+    if (dialog) {
+      dialog.close();
+      return true;
+    }
+    const escape = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      code: BACK_CODE,
+      bubbles: true,
+      cancelable: true,
+    });
+    // shortcut: sent where the focus is (the body when none), so a main-menu page whose focus
+    // was lost does not step back (SimLab closes the game); upgrade if real phones show it.
+    (document.activeElement ?? document.body).dispatchEvent(escape);
+    return escape.defaultPrevented;
+  };
+}
+
 /** Inside SimLab without its checks, nothing is sent or shown (closed, never open). */
 export function chatAllowed(text: string): boolean {
   if (!EMBEDDED) return true;

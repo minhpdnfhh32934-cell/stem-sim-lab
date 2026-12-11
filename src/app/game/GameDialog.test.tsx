@@ -1,5 +1,5 @@
-import { act, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GameDialog } from './GameDialog';
 import type { SimlabGame } from './gameBridge';
 import { closeGame, openGame, useGameStore } from './gameStore';
@@ -40,6 +40,36 @@ describe('SimLab 3D window (docs/GAME.md)', () => {
     expect(useGameStore.getState().open).toBe(false);
     expect(document.querySelector('iframe')).toBeNull();
     expect(w.simlabGame).toBeUndefined();
+  });
+
+  it("Esc and Android's Back step back in the game first; its main menu closes it (#402)", () => {
+    render(<GameDialog />);
+    act(() => {
+      openGame('vi');
+    });
+    const dialog = screen.getByRole('dialog', { name: 'SimLab 3D', hidden: true });
+    const game = screen.getByTitle<HTMLIFrameElement>('Trò chơi SimLab 3D');
+    const w = game.contentWindow as unknown as { simlabBack?: () => boolean };
+    const cancel = () => {
+      act(() => {
+        fireEvent(dialog, new Event('cancel', { cancelable: true }));
+      });
+    };
+    // A panel, play, a pause menu: the game took the step and stays open.
+    w.simlabBack = vi.fn(() => true);
+    cancel();
+    expect(w.simlabBack).toHaveBeenCalledTimes(1);
+    expect(useGameStore.getState().open).toBe(true);
+    // The game's main menu: back to SimLab.
+    w.simlabBack = vi.fn(() => false);
+    cancel();
+    expect(useGameStore.getState().open).toBe(false);
+    // A game not ready yet (no simlabBack) closes at once.
+    act(() => {
+      openGame('vi');
+    });
+    cancel();
+    expect(useGameStore.getState().open).toBe(false);
   });
 
   it('the game starts in the app language once; a choice made in the game stays', () => {

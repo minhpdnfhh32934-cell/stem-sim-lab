@@ -39,6 +39,13 @@ async function frames(page: Page, n: number) {
 
 const resumed = (page: Page) => expect(page.locator('.debug-text')).not.toContainText('· paused');
 
+/** SimLab's Back (#402, simlabHost.ts `installSimlabBack`): an Escape marked Back, at the focus. */
+const back = (page: Page) =>
+  page.evaluate(() => {
+    const init = { key: 'Escape', code: 'BrowserBack', bubbles: true, cancelable: true };
+    (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', init));
+  });
+
 test('pause: Esc stops the simulation, Settings and back, resume, back to the main menu', async ({
   page,
 }) => {
@@ -100,6 +107,13 @@ test('pause: Esc stops the simulation, Settings and back, resume, back to the ma
   await expect(pause).toContainText('The 1 run(s) still running are not');
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('button', { name: 'Back to the main menu' })).toBeFocused();
+  // SimLab's Back from the pause menu heads for the main menu (Esc resumes): it asks first too,
+  // and Back again steps back from the question.
+  await back(page);
+  await expect(pause.locator('h2')).toHaveText('Back to the main menu?');
+  await back(page);
+  await expect(pause.locator('h2')).toHaveText('Paused');
+  await expectDebug(page, 'Phase', 'playing · paused');
   await page.getByRole('button', { name: 'Back to the main menu' }).click();
   await page.getByRole('button', { name: 'Save and go to the main menu' }).click();
 
