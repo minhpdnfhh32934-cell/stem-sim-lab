@@ -97,6 +97,7 @@ Người dùng báo giao diện lỗi sau khi cài 0.12.0. Ba chỗ sửa trong 
   `docs/LEGAL_COMPLIANCE.md` mục 2j.
 - Trong trình duyệt thường (`npm run dev`, E2E) không có máy chủ: thẻ "Chơi nhiều người" ghi "Máy chủ
   phòng chưa chạy".
+- Điểm bài kiểm tra là của riêng người làm bài: câu thầy Quang đọc điểm (`NpcScript.personal`) không bao giờ gửi lên phòng, các câu khác của thầy vẫn chung (`LanRooms.ts`, test `LanRooms.test.ts`).
 
 ## Cách mở trong SimLab
 
