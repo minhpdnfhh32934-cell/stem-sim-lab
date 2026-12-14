@@ -439,8 +439,8 @@ Progress log: `docs/PROGRESS.md`.
 - Two Claude Code instances (two Windows machines, two Claude accounts) share work only through
   GitHub: **Lead** `/sl-plan` → issue (label `plan`) → user adds `approved` → **Builder**
   `/sl-implement <issue>` → branch `feat/<n>-…` + PR (`needs-review`) → **Lead** `/sl-review <pr>`
-  → user merges. Commands in `.claude/commands/`, shared permissions in `.claude/settings.json`
-  (merge, release and pushes to `main` denied). Setup guide: `docs/TWO_MACHINE_WORKFLOW.md`.
+  → merge (rule below). Commands in `.claude/commands/`, permissions in `.claude/settings.json`
+  (whatever it allows, Claude never pushes to `main`, force-pushes, releases or reads `.env`). Setup guide: `docs/TWO_MACHINE_WORKFLOW.md`.
 - One issue = one branch = one machine. The Lead never commits to the Builder's branch.
 - **Every PR targets `main`** (user decision 13/11/2026): never open a PR on another PR's branch.
   When work needs a change that is not on `main` yet, wait for that PR to merge, then merge `main`
@@ -456,10 +456,25 @@ Progress log: `docs/PROGRESS.md`.
   `scripts/agents/setup-labels.ps1`. Per-machine setup prompts: `docs/agents/lead/` and `docs/agents/builder/`.
   Temporary files and logs go to `.agent-logs/` (git-ignored). Keep the scripts PowerShell 5.1
   compatible and saved as UTF-8 with BOM.
-- Each machine uses its own GitHub account (both collaborators). `main` (user decision 2026-10-13):
-  2 approvals required, admins not bound. The owner account (admin, machine A) may merge alone with
-  "bypass branch protections"; machine B's account (write) cannot. With only two accounts a PR
-  never reaches 2 approvals, so the owner merges every PR. Claude never merges (`gh pr merge` denied).
+- Each machine uses its own GitHub account (both collaborators). `main` today: a PR with the 8
+  required CI checks (strict), 0 approvals, admins not bound (the 2 approvals of 2026-10-13 were
+  dropped).
+- **Merging (user decision 14/12/2026, replaces "Claude never merges"):** Claude may merge a PR
+  itself with `gh pr merge <n> --merge` when all of these hold: (1) every required check passed on
+  the PR's current head; (2) a reviewer of another model family than the author (`AGENTS.md`
+  "Roles") reviewed that same head (a commit added after the review gets its own cross review,
+  a short one on that commit is enough); Claude's own `/sl-review` never counts as the cross
+  review of a PR Claude wrote; (3) every must-fix point is fixed and re-checked by Claude; (4) no
+  merge order is left unmet, whether it is written in the PR, its linked issue or by the user
+  ("Gộp sau #423"); (5) the PR does not touch `site/**` (merging it publishes the Pages site:
+  the user approves that merge first). Never `--admin` or a bypass of branch protection, never past
+  a failing or pending check, never a release (tags, `gh release`, the Release workflow stay with
+  the user). After a merge:
+  `git pull --ff-only` and `graphify update .` in the main checkout. agy and Codex never merge.
+- **Máy B stopped for good (11/11/2026):** one machine plans, builds and reviews. **Other coding
+  agents (user decision 14/12/2026):** Antigravity (`agy`) builds and Codex reviews, each in its
+  own worktree, started only by `scripts/agents/delegate.mjs` (`/sl-delegate`); only Claude
+  commits, pushes and opens PRs. Rules: `AGENTS.md` "Roles"; how: `docs/agents/README.md`.
 - Work done in Claude Cowork arrives as `docs/HANDOFF.md` (prompt: `docs/COWORK_HANDOFF_PROMPT.md`).
   Read it before planning or implementing; it records facts and decisions, not approvals.
 - **Session log (both machines, every session):** at the end of every work session — including

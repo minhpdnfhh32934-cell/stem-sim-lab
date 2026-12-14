@@ -1,5 +1,18 @@
 # Hai Claude Code trên hai máy Windows: lập kế hoạch → triển khai → review
 
+> **Cập nhật 14/12/2026.**
+>
+> - Máy B đã ngừng hẳn từ 11/11/2026. Từ đó, một máy tự lập kế hoạch, viết mã và review.
+> - `main` hiện cần 8 kiểm tra CI và **0** phê duyệt (không còn 2 như mục 6.3 bên dưới).
+> - **Gộp PR:** từ 14/12/2026, Claude được tự gộp khi đủ mọi điều kiện ở `CLAUDE.md`, mục
+>   "Merging" (CI xanh, AI khác dòng đã review đúng commit cuối, không còn thứ tự phải chờ, không
+>   đụng `site/**`). Các đoạn bên dưới nói "bạn bấm Merge", "lệnh merge bị chặn" hay tích ô
+>   "bypass branch protections" là cách cũ. Không ai dùng cách bỏ qua bảo vệ nhánh.
+> - Các AI khác (Antigravity viết mã, Codex review) làm việc theo `AGENTS.md`, mục "Roles". Cách
+>   dùng xem ở `docs/agents/README.md`.
+>
+> Phần còn lại của file là lịch sử thiết lập hai máy.
+
 Hướng dẫn cho người mới. Làm lần lượt từng bước, mỗi bước có phần **Kiểm tra**: đạt kết quả như
 mô tả thì mới làm bước tiếp theo.
 
@@ -24,8 +37,8 @@ Bạn    bấm Merge trên GitHub                                     ← chốt
 
 "Bán tự động" ở đây có nghĩa là Claude tự đọc code, sửa code và chạy test. Còn những việc **đưa
 ra ngoài** (tạo issue, mở PR, đăng review) thì Claude luôn hỏi trước và bạn bấm đồng ý. Không
-Claude nào được merge, push thẳng lên `main` hay phát hành bản mới: các lệnh này bị chặn trong
-`.claude/settings.json`.
+Claude nào được push thẳng lên `main` hay phát hành bản mới; gộp PR chỉ theo `CLAUDE.md`, mục
+"Merging".
 
 **Quy tắc vàng:** mỗi issue chỉ có **một** nhánh, và nhánh đó chỉ do **một** máy (Builder) sửa.
 Máy Lead chỉ đọc nhánh đó để review, không commit vào.
@@ -197,7 +210,8 @@ Trên GitHub: repo → **Settings → Branches → Add classic branch protection
 
 1. _Branch name pattern_: `main`
 2. Tích **Require a pull request before merging**.
-   - _Required approvals_ = **2** (người duyệt không thể là người mở PR). Để **trống** ô _Do not
+   - _Required approvals_ = **2** lúc có hai máy. Từ khi Máy B ngừng, đặt **0** (người duyệt
+     không thể là người mở PR). Để **trống** ô _Do not
      allow bypassing the above settings_, để chủ repo vẫn tự gộp được (xem mục 4).
    - Tích **Dismiss stale pull request approvals when new commits are pushed**, để khi Builder
      push bản sửa thì Lead phải review lại.
@@ -387,15 +401,15 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 ## 10. Gỡ rối
 
-| Hiện tượng                                     | Cách xử lý                                                                                                      |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Không thấy lệnh `/sl-*`                        | Chưa mở Claude trong thư mục repo, hoặc `main` chưa có `.claude/commands` (bước 6.1, `git pull`).               |
-| `gh: To get started with GitHub CLI...`        | Chạy lại `gh auth login` (bước 4).                                                                              |
-| `npm run check` báo lỗi Prettier trên mọi file | Repo đã có `.gitattributes` (LF). Chạy `git add --renormalize .` rồi `git status`; hỏi Claude nếu còn lỗi.      |
-| Review báo không thể "request changes"         | Hai máy dùng cùng tài khoản GitHub. Bình thường, review sẽ được đăng dạng bình luận.                            |
-| Hai máy cùng sửa một nhánh, bị xung đột        | Trái quy tắc vàng. Để máy B giữ nhánh; máy A chạy `git switch main` và không commit vào nhánh đó.               |
-| Hết lượt dùng Claude trên một máy              | Đợi đến khi lượt được làm mới. Không đăng nhập tài khoản của máy kia để làm tiếp.                               |
-| Claude hỏi quyền quá nhiều                     | Chỉ thêm lệnh **chỉ đọc** vào `allow` trong `.claude/settings.json`. Không thêm `gh pr merge`, push lên `main`. |
+| Hiện tượng                                     | Cách xử lý                                                                                                                                          |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Không thấy lệnh `/sl-*`                        | Chưa mở Claude trong thư mục repo, hoặc `main` chưa có `.claude/commands` (bước 6.1, `git pull`).                                                   |
+| `gh: To get started with GitHub CLI...`        | Chạy lại `gh auth login` (bước 4).                                                                                                                  |
+| `npm run check` báo lỗi Prettier trên mọi file | Repo đã có `.gitattributes` (LF). Chạy `git add --renormalize .` rồi `git status`; hỏi Claude nếu còn lỗi.                                          |
+| Review báo không thể "request changes"         | Hai máy dùng cùng tài khoản GitHub. Bình thường, review sẽ được đăng dạng bình luận.                                                                |
+| Hai máy cùng sửa một nhánh, bị xung đột        | Trái quy tắc vàng. Để máy B giữ nhánh; máy A chạy `git switch main` và không commit vào nhánh đó.                                                   |
+| Hết lượt dùng Claude trên một máy              | Đợi đến khi lượt được làm mới. Không đăng nhập tài khoản của máy kia để làm tiếp.                                                                   |
+| Claude hỏi quyền quá nhiều                     | Chỉ thêm lệnh **chỉ đọc** vào `allow` trong `.claude/settings.json`. Không thêm push lên `main`; `gh pr merge` chỉ dùng theo `CLAUDE.md` "Merging". |
 
 ## 11. Chuyển công việc từ Cowork sang (`docs/HANDOFF.md`)
 
