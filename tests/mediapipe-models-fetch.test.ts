@@ -1,9 +1,35 @@
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { DEST, MODELS, checkModel, isCurrent } from '../scripts/mediapipe/fetch-models.mjs';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  DEST,
+  MODELS,
+  checkModel,
+  fetchModels,
+  isCurrent,
+} from '../scripts/mediapipe/fetch-models.mjs';
+
+function pinOf(bytes: Buffer) {
+  return {
+    file: 'x.task',
+    url: 'https://example.test/x.task',
+    size: bytes.length,
+    sha256: createHash('sha256').update(bytes).digest('hex'),
+  };
+}
+
+/** Runs `body` in a fresh folder that holds an older copy of x.task. */
+async function withOldCopy(body: (dir: string) => Promise<void>) {
+  const dir = mkdtempSync(join(tmpdir(), 'mediapipe-'));
+  try {
+    writeFileSync(join(dir, 'x.task'), 'older pin');
+    await body(dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 
 describe('pinned MediaPipe models for hand and arm control by webcam', () => {
   it("pins the hand and lite pose models, float16, from Google's model storage only", () => {
@@ -60,6 +86,30 @@ describe('pinned MediaPipe models for hand and arm control by webcam', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it('writes a verified download under its name, and leaves a current one alone', async () => {
+    const bytes = Buffer.from('model bytes');
+    await withOldCopy(async (dir) => {
+      const get = vi.fn(() => Promise.resolve(new Response(bytes)));
+      await fetchModels(dir, [pinOf(bytes)], get);
+      expect(readFileSync(join(dir, 'x.task'))).toEqual(bytes);
+      expect(readdirSync(dir)).toEqual(['x.task']);
+      await fetchModels(dir, [pinOf(bytes)], get);
+      expect(get).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('keeps the older copy, and writes nothing, on an HTTP error or a cut download', async () => {
+    const bytes = Buffer.from('model bytes');
+    await withOldCopy(async (dir) => {
+      const failed = () => Promise.resolve(new Response('busy', { status: 503 }));
+      await expect(fetchModels(dir, [pinOf(bytes)], failed)).rejects.toThrow(/HTTP 503/);
+      const cut = () => Promise.resolve(new Response(bytes.subarray(0, 5)));
+      await expect(fetchModels(dir, [pinOf(bytes)], cut)).rejects.toThrow(/5 bytes, expected 11/);
+      expect(readFileSync(join(dir, 'x.task'), 'utf8')).toBe('older pin');
+      expect(existsSync(join(dir, 'x.task.partial'))).toBe(false);
+    });
   });
 
   it('writes into public/, which git ignores, beside the Apache-2.0 licence that ships with them', () => {

@@ -8,7 +8,7 @@
  * A model already there with this pin is kept. Run it before `npm run build` / `npx tauri build`.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -56,25 +56,28 @@ export function isCurrent(dir, model) {
   }
 }
 
-async function main() {
-  for (const model of MODELS) {
-    if (isCurrent(DEST, model)) {
-      console.log(`${model.file}: already in ${DEST}`);
+/** Fetches every model of `models` that `dir` does not hold yet; `get` is `fetch` (tests pass their own). */
+export async function fetchModels(dir = DEST, models = MODELS, get = fetch) {
+  for (const model of models) {
+    if (isCurrent(dir, model)) {
+      console.log(`${model.file}: already in ${dir}`);
       continue;
     }
-    const res = await fetch(model.url);
+    const res = await get(model.url);
     if (!res.ok) throw new Error(`${model.url}: HTTP ${String(res.status)}`);
     const bytes = Buffer.from(await res.arrayBuffer());
-    // Checked before writing: a file in DEST is either verified or left from an older pin.
+    // Checked before writing, renamed once written: a model file is never a partial download.
     checkModel(bytes, model);
-    mkdirSync(DEST, { recursive: true });
-    writeFileSync(join(DEST, model.file), bytes);
-    console.log(`${model.file}: ${String(bytes.length)} bytes in ${DEST}`);
+    mkdirSync(dir, { recursive: true });
+    const path = join(dir, model.file);
+    writeFileSync(`${path}.partial`, bytes);
+    renameSync(`${path}.partial`, path);
+    console.log(`${model.file}: ${String(bytes.length)} bytes in ${dir}`);
   }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().catch((e) => {
+  fetchModels().catch((e) => {
     console.error(e instanceof Error ? e.message : e);
     process.exit(1);
   });

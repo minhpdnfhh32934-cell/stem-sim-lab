@@ -27,6 +27,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -90,9 +91,12 @@ const llama = join(root, 'src-tauri', 'binaries', 'llama-server');
 if (!existsSync(join(llama, 'llama-server.exe'))) {
   fail(`${llama} has no llama-server.exe — run "node scripts/llama/fetch-llama-server.mjs" first`);
 }
-// shortcut: checks public/, not the exe built from it; a stale exe needs a rebuild after the fetch.
 if (!MODELS.every((m) => isCurrent(MEDIAPIPE, m))) {
   fail(`${MEDIAPIPE} lacks the pinned models — run "npm run fetch-models", then "npx tauri build"`);
+}
+// The exe embeds dist/: built before the models were fetched, it lacks them.
+if (MODELS.some((m) => statSync(join(MEDIAPIPE, m.file)).mtimeMs > statSync(exe).mtimeMs)) {
+  fail(`${exe} is older than the MediaPipe models in ${MEDIAPIPE} — run "npx tauri build" again`);
 }
 const makeappx = findMakeappx();
 if (!makeappx) fail('makeappx.exe not found: install the Windows SDK or set MAKEAPPX');
