@@ -1,0 +1,29 @@
+import { create } from 'zustand';
+
+export interface VirtualPointerState {
+  /** Who moves the pointer; null when nobody does (nothing is drawn, a drag in progress ends). */
+  source: 'hand' | null;
+  /** Position on the stage canvas, 0..1 from its top-left corner. */
+  x: number;
+  y: number;
+  pressed: boolean;
+}
+
+/**
+ * A pointer that is not the mouse (webcam hand control): `StageCanvas` draws it and sends its
+ * moves and presses down the same drag paths as a mouse.
+ */
+export const useVirtualPointer = create<
+  VirtualPointerState & { set: (p: VirtualPointerState) => void; clear: () => void }
+>((set) => ({
+  source: null,
+  x: 0,
+  y: 0,
+  pressed: false,
+  set: (p) => {
+    set(p);
+  },
+  clear: () => {
+    set({ source: null, pressed: false });
+  },
+}));
