@@ -45,7 +45,10 @@ export function createPinch(o?: { on?: number; off?: number }): {
 
   return {
     update(ratio: number): boolean {
-      if (ratio < on) {
+      // No usable reading: let go rather than keep a grab that may never end.
+      if (!Number.isFinite(ratio)) {
+        pressed = false;
+      } else if (ratio < on) {
         pressed = true;
       } else if (ratio > off) {
         pressed = false;
@@ -78,6 +81,21 @@ export function fingerExtended(world: Point3[], tip: number, pip: number): boole
 export function classifyHand(world: Point3[], pressed: boolean): HandPose {
   if (pressed) {
     return 'pinch';
+  }
+  const needed: number[] = [
+    HAND.WRIST,
+    HAND.INDEX_TIP,
+    HAND.INDEX_PIP,
+    HAND.MIDDLE_TIP,
+    HAND.MIDDLE_PIP,
+    HAND.RING_TIP,
+    HAND.RING_PIP,
+    HAND.PINKY_TIP,
+    HAND.PINKY_PIP,
+  ];
+  // Missing landmarks read as folded fingers, which would look like a grab.
+  if (needed.some((i) => !world[i])) {
+    return 'none';
   }
 
   const index = fingerExtended(world, HAND.INDEX_TIP, HAND.INDEX_PIP);

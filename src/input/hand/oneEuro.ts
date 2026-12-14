@@ -23,14 +23,20 @@ export function createOneEuro(o?: OneEuroOptions): {
   let initialized = false;
   let prevTime = 0;
   let xHat = 0;
+  let xPrev = 0;
   let dxHat = 0;
 
   return {
     filter(x: number, tSeconds: number): number {
+      // A non-finite sample would poison xHat for good: skip it.
+      if (!Number.isFinite(x) || !Number.isFinite(tSeconds)) {
+        return initialized ? xHat : Number.NaN;
+      }
       if (!initialized) {
         initialized = true;
         prevTime = tSeconds;
         xHat = x;
+        xPrev = x;
         dxHat = 0;
         return x;
       }
@@ -40,7 +46,9 @@ export function createOneEuro(o?: OneEuroOptions): {
         return xHat;
       }
 
-      const dx = (x - xHat) / te;
+      // Speed from the raw samples, as in the authors' reference implementation.
+      const dx = (x - xPrev) / te;
+      xPrev = x;
       dxHat = dxHat + alpha(dCutoff, te) * (dx - dxHat);
       const fc = minCutoff + beta * Math.abs(dxHat);
       xHat = xHat + alpha(fc, te) * (x - xHat);
@@ -52,6 +60,7 @@ export function createOneEuro(o?: OneEuroOptions): {
       initialized = false;
       prevTime = 0;
       xHat = 0;
+      xPrev = 0;
       dxHat = 0;
     },
   };

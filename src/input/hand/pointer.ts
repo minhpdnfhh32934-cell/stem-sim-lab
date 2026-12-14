@@ -53,6 +53,10 @@ export function createHandPointer(o?: {
         x: (thumbTip.x + indexTip.x) / 2,
         y: (thumbTip.y + indexTip.y) / 2,
       };
+      if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) {
+        reset();
+        return { pointer: null, pose: 'none', arm: null };
+      }
       const box = (pose ? boxFromShoulders(pose, aspect, o?.scale) : null) ?? DEFAULT_BOX;
       const mapped = toCanvas(point, box, true);
 

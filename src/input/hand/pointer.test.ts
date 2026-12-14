@@ -59,4 +59,13 @@ describe('createHandPointer', () => {
     expect(next.pointer).toEqual({ x: 0.5, y: 1, pressed: false });
     expect(next.pose).toBe('open');
   });
+
+  it('gives no pointer for a non-finite fingertip and recovers afterwards (Codex review)', () => {
+    const hp = createHandPointer();
+    const hand = makeOpenHand({ center: { x: 0.5, y: 0.5 } });
+    const bad = { ...hand, image: hand.image.map((p) => ({ ...p, x: Number.NaN })) };
+    expect(hp.update(bad, null, 0.1, 1).pointer).toBeNull();
+    const good = hp.update(hand, null, 0.2, 1).pointer;
+    expect(good && Number.isFinite(good.x) && Number.isFinite(good.y)).toBe(true);
+  });
 });

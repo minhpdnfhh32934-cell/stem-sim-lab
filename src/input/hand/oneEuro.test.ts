@@ -68,4 +68,33 @@ describe('createOneEuro', () => {
     f.reset();
     expect(f.filter(10, 0.05)).toBe(10);
   });
+
+  it('estimates speed from the raw samples, not the filtered value (Codex review)', () => {
+    const o = { minCutoff: 1, beta: 2, dCutoff: 1 };
+    const f = createOneEuro(o);
+    const a = (fc: number, te: number) => 1 / (1 + 1 / (2 * Math.PI * fc) / te);
+    // Reference 1€ steps by hand: speed = (x_i - x_{i-1}) / Te on raw samples.
+    let xHat = 0;
+    let dxHat = 0;
+    let xPrev = 0;
+    f.filter(0, 0);
+    for (const [x, t] of [
+      [1, 0.1],
+      [1, 0.2],
+    ] as const) {
+      const dx = (x - xPrev) / 0.1;
+      xPrev = x;
+      dxHat += a(o.dCutoff, 0.1) * (dx - dxHat);
+      xHat += a(o.minCutoff + o.beta * Math.abs(dxHat), 0.1) * (x - xHat);
+      expect(f.filter(x, t)).toBeCloseTo(xHat, 12);
+    }
+  });
+
+  it('skips a non-finite sample instead of keeping NaN for good', () => {
+    const f = createOneEuro();
+    expect(f.filter(1, 0)).toBe(1);
+    expect(f.filter(Number.NaN, 0.1)).toBe(1);
+    expect(Number.isFinite(f.filter(2, 0.2))).toBe(true);
+    expect(Number.isNaN(createOneEuro().filter(Number.NaN, 0))).toBe(true);
+  });
 });

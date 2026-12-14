@@ -94,4 +94,19 @@ describe('fingerExtended and classifyHand', () => {
     expect(classifyHand(point.world, false)).toBe('point');
     expect(classifyHand(twoFingers.world, false)).toBe('none');
   });
+
+  describe('bad landmark data (Codex review)', () => {
+    it('lets go of a pinch on a non-finite ratio', () => {
+      const p = createPinch();
+      expect(p.update(0.1)).toBe(true);
+      expect(p.update(Number.NaN)).toBe(false);
+    });
+
+    it('never reads missing world landmarks as a grab', () => {
+      expect(classifyHand([], false)).toBe('none');
+      const fist = makeFistHand().world.slice();
+      fist.length = HAND.PINKY_PIP; // drops the pinky landmarks
+      expect(classifyHand(fist, false)).toBe('none');
+    });
+  });
 });
