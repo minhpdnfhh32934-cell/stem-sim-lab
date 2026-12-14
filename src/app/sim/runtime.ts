@@ -50,6 +50,7 @@ class SimRuntime {
   private host: SimulationHost | null = null;
   private unsubscribers: (() => void)[] = [];
   private openSeq = 0;
+  private runSeq = 0;
   readonly history = new History();
   latest: Frame | null = null;
   renderState: Float64Array | null = null;
@@ -75,9 +76,18 @@ class SimRuntime {
     return useSimStore.getState().scene;
   }
 
+  /**
+   * Changes with every `open` and explicit `reset`, not with the restart a parameter change makes
+   * (a drag through parameters): a drag ends, or restores play, only in the run it started in.
+   */
+  get runId(): number {
+    return this.runSeq;
+  }
+
   /** Opens a topic with its defaults (optionally overridden by a problem / the user). */
   async open(topicId: string, opts: OpenOptions = {}): Promise<void> {
     const seq = ++this.openSeq;
+    this.runSeq++;
     closeModule();
     this.close();
     useSimStore.setState({ loading: true, error: null });
@@ -352,7 +362,13 @@ class SimRuntime {
     this.wake();
   }
 
+  /** Reset (button, R), undo / redo, Play after the end: a new run for a drag in progress. */
   reset(): void {
+    this.runSeq++;
+    this.restart();
+  }
+
+  private restart(): void {
     if (!this.host) return;
     this.pausedAt = null;
     this.host.reset(this.engineParams());
@@ -414,7 +430,7 @@ class SimRuntime {
       this.wake();
       this.updateCard();
     } else {
-      this.reset();
+      this.restart();
       if (fit) useSimStore.setState({ fitRequest: useSimStore.getState().fitRequest + 1 });
     }
   }
