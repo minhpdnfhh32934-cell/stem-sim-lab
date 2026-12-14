@@ -290,6 +290,18 @@ describe('createHandControl', () => {
     s.control.stop();
   });
 
+  it('a camera that never sends a first frame is given up on', async () => {
+    const s = setup();
+    s.video.readyState = 0;
+    await startReady(s);
+    for (let i = 0; i < 60 && useHandStore.getState().status === 'on'; i++) {
+      s.advance(250);
+      await vi.advanceTimersByTimeAsync(40);
+    }
+    expect(useHandStore.getState()).toMatchObject({ status: 'error', error: 'lost' });
+    expect(s.track.stopped).toBe(true);
+  });
+
   it('a worker that cannot be created releases the camera', async () => {
     const s = setup({
       createWorker: () => {

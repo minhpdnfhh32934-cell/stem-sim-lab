@@ -45,6 +45,8 @@ export interface VideoSource {
 
 /** A picture that has not changed for this long means the camera stopped sending frames. */
 export const STALE_MS = 1500;
+/** A camera that has not sent its first frame by then is treated as lost. */
+export const FIRST_FRAME_MS = 10_000;
 /** Errors in a row before the tracker gives up and turns the camera off. */
 const MAX_FRAME_ERRORS = 5;
 /** How long `close` may take before the worker is ended anyway. */
@@ -217,6 +219,7 @@ export function createHandControl(deps: HandDeps): {
     video = v;
     let lastTime = v.currentTime;
     let lastChange = deps.now();
+    const firstFrameBy = lastChange + FIRST_FRAME_MS;
     const rate = createRate(deps.tier());
     const makePointer = () =>
       createHandPointer({ scale: BOX_SCALE / useHandStore.getState().sensitivity });
@@ -237,6 +240,10 @@ export function createHandControl(deps: HandDeps): {
       const now = deps.now();
       // The frozen-picture clock starts with the first frame: a camera may be slow to deliver it.
       if (v.readyState < HAVE_CURRENT_DATA) {
+        if (now > firstFrameBy) {
+          stop('lost');
+          return;
+        }
         lastChange = now;
         schedule();
         return;
