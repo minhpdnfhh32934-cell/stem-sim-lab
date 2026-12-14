@@ -61,7 +61,7 @@ function setup(over: Partial<HandDeps> = {}) {
   let pageHidden = false;
   let tierFn: ((t: QualityTier) => void) | null = null;
   let clock = 0;
-  const video: VideoSource & { stopped: boolean; frozen: boolean } = {
+  const video: VideoSource & { stopped: boolean; frozen: boolean; readyState: number } = {
     videoWidth: 640,
     videoHeight: 480,
     readyState: 4,
@@ -269,6 +269,25 @@ describe('createHandControl', () => {
     }
     expect(useHandStore.getState()).toMatchObject({ status: 'error', error: 'lost' });
     expect(useVirtualPointer.getState().pressed).toBe(false);
+  });
+
+  it('a camera slow to send its first frame is not taken for a lost one', async () => {
+    const s = setup();
+    s.video.readyState = 0;
+    s.video.frozen = true;
+    await startReady(s);
+    for (let i = 0; i < 15; i++) {
+      s.advance(200);
+      await vi.advanceTimersByTimeAsync(40);
+    }
+    expect(useHandStore.getState().status).toBe('on');
+    s.video.readyState = 4;
+    s.video.frozen = false;
+    s.advance(40);
+    await vi.advanceTimersByTimeAsync(40);
+    expect(useHandStore.getState().status).toBe('on');
+    expect(s.workers[0]?.frames().length).toBeGreaterThan(0);
+    s.control.stop();
   });
 
   it('a worker that cannot be created releases the camera', async () => {

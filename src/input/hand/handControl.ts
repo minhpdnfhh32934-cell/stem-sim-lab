@@ -235,6 +235,12 @@ export function createHandControl(deps: HandDeps): {
       timer = null;
       if (mine !== run) return;
       const now = deps.now();
+      // The frozen-picture clock starts with the first frame: a camera may be slow to deliver it.
+      if (v.readyState < HAVE_CURRENT_DATA) {
+        lastChange = now;
+        schedule();
+        return;
+      }
       if (v.currentTime !== lastTime) {
         lastTime = v.currentTime;
         lastChange = now;
@@ -242,7 +248,7 @@ export function createHandControl(deps: HandDeps): {
         stop('lost');
         return;
       }
-      if (busy || v.readyState < HAVE_CURRENT_DATA) {
+      if (busy) {
         schedule();
         return;
       }
