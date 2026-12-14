@@ -27,12 +27,14 @@
     "build:game": "node scripts/game/build.mjs",
     "game-guide": "node scripts/game/gen-game-guide.mjs",
     "app-guide": "node scripts/data/gen-app-guide.mjs",
+    "fetch-models": "node scripts/mediapipe/fetch-models.mjs",
     "release-notes": "node scripts/release-notes/build.mjs"
   },
   "dependencies": {
     "@fontsource/pangolin": "5.3.0",
     "@fontsource/patrick-hand": "5.3.0",
     "@huggingface/transformers": "^4.3.2",
+    "@mediapipe/tasks-vision": "^1.2.3",
     "@rdkit/rdkit": "^2026.9.2",
     "@tauri-apps/api": "^2.12.5",
     "katex": "^0.19.1",
