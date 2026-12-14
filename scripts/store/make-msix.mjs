@@ -12,7 +12,8 @@
  *                  then be registered on this PC for a try-out; it cannot go to the Store)
  *
  * The package also holds src-tauri/binaries/llama-server/ (Qwen in the app, #190), fetched first
- * with `node scripts/llama/fetch-llama-server.mjs`.
+ * with `node scripts/llama/fetch-llama-server.mjs`. The MediaPipe models for hand and arm control
+ * are embedded in the exe (dist/): run `npm run fetch-models` before `npx tauri build`.
  *
  * The package is not signed: Microsoft signs it after Store certification. Needs makeappx.exe
  * from the Windows SDK (found automatically, or set MAKEAPPX). Steps: docs/STORE.md.
@@ -30,6 +31,7 @@ import {
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DEST as MEDIAPIPE, MODELS, isCurrent } from '../mediapipe/fetch-models.mjs';
 import { ASSETS, buildManifest, checkIdentity, msixVersion } from './manifest.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -87,6 +89,10 @@ if (!existsSync(exe)) fail(`${exe} not found — run "npx tauri build --no-bundl
 const llama = join(root, 'src-tauri', 'binaries', 'llama-server');
 if (!existsSync(join(llama, 'llama-server.exe'))) {
   fail(`${llama} has no llama-server.exe — run "node scripts/llama/fetch-llama-server.mjs" first`);
+}
+// shortcut: checks public/, not the exe built from it; a stale exe needs a rebuild after the fetch.
+if (!MODELS.every((m) => isCurrent(MEDIAPIPE, m))) {
+  fail(`${MEDIAPIPE} lacks the pinned models — run "npm run fetch-models", then "npx tauri build"`);
 }
 const makeappx = findMakeappx();
 if (!makeappx) fail('makeappx.exe not found: install the Windows SDK or set MAKEAPPX');

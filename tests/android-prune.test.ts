@@ -50,6 +50,22 @@ describe('the Android APK leaves out what the phone does not use (#402)', () => 
     expect(prune(fakeDist(built))).toHaveLength(2);
   });
 
+  it('removes the MediaPipe models and wasm when present (no webcam control on Android)', () => {
+    const built = ['game/video/trailer.mp4', 'ort/ort-wasm-simd-threaded.asyncify.wasm'];
+    const dist = fakeDist([
+      ...built,
+      'mediapipe/hand_landmarker.task',
+      'mediapipe/pose_landmarker_lite.task',
+      'assets/vision_wasm_internal-B1x2.wasm',
+      'assets/vision_wasm_internal-C3y4.js',
+      'assets/vision_wasm_module_internal-D5z6.wasm',
+      'assets/app-E7w8.js',
+    ]);
+    expect(prune(dist)).toHaveLength(6);
+    expect(existsSync(join(dist, 'mediapipe'))).toBe(false);
+    expect(readdirSync(join(dist, 'assets'))).toEqual(['app-E7w8.js']);
+  });
+
   // A hashed name exists only after a build, which another PR can change unseen: only if present.
   it('requires only paths whose sources exist', () => {
     for (const pattern of ANDROID_PRUNE) {

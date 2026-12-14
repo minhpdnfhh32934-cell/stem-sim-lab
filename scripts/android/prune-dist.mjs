@@ -17,7 +17,13 @@ export const ANDROID_PRUNE = [
 // Removed when present, never a failure when absent: Vite's own copy of the same runtime, which
 // step 38 of #402 (PR 5b) stops emitting in every build. The APK check in android.yml still fails
 // on any `/assets/ort-wasm` file that reaches the APK, renamed or not.
-export const ANDROID_PRUNE_IF_PRESENT = ['assets/ort-wasm-simd-threaded.asyncify-*.wasm'];
+// Hand and arm control by webcam is not on Android (user decision 14/12/2026): its models, which
+// the Android build does not fetch, and the MediaPipe wasm runtime Vite emits for `?url` imports.
+export const ANDROID_PRUNE_IF_PRESENT = [
+  'assets/ort-wasm-simd-threaded.asyncify-*.wasm',
+  'mediapipe',
+  'assets/vision_wasm_*',
+];
 
 /** What `pattern` names under `dist`, as full paths (none when nothing matches). */
 export function matches(dist, pattern) {
