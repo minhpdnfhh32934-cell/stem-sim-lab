@@ -1,5 +1,14 @@
 # Hai Claude Code trên hai máy Windows: lập kế hoạch → triển khai → review
 
+> **Cập nhật 14/12/2026.**
+>
+> - Máy B đã ngừng hẳn từ 11/11/2026. Từ đó, một máy tự lập kế hoạch, viết mã và review.
+> - `main` hiện cần 8 kiểm tra CI và **0** phê duyệt (không còn 2 như mục 6.3 bên dưới).
+> - Các AI khác (Antigravity viết mã, Codex review) làm việc theo `AGENTS.md`, mục "Roles". Cách
+>   dùng xem ở `docs/agents/README.md`.
+>
+> Phần còn lại của file là lịch sử thiết lập hai máy.
+
 Hướng dẫn cho người mới. Làm lần lượt từng bước, mỗi bước có phần **Kiểm tra**: đạt kết quả như
 mô tả thì mới làm bước tiếp theo.
 
@@ -197,7 +206,8 @@ Trên GitHub: repo → **Settings → Branches → Add classic branch protection
 
 1. _Branch name pattern_: `main`
 2. Tích **Require a pull request before merging**.
-   - _Required approvals_ = **2** (người duyệt không thể là người mở PR). Để **trống** ô _Do not
+   - _Required approvals_ = **2** lúc có hai máy. Từ khi Máy B ngừng, đặt **0** (người duyệt
+     không thể là người mở PR). Để **trống** ô _Do not
      allow bypassing the above settings_, để chủ repo vẫn tự gộp được (xem mục 4).
    - Tích **Dismiss stale pull request approvals when new commits are pushed**, để khi Builder
      push bản sửa thì Lead phải review lại.
