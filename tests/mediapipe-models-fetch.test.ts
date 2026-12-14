@@ -62,8 +62,15 @@ describe('pinned MediaPipe models for hand and arm control by webcam', () => {
     }
   });
 
-  it('writes into public/, which git ignores, so the app serves them itself', () => {
+  it('writes into public/, which git ignores, beside the Apache-2.0 licence that ships with them', () => {
     expect(DEST.replaceAll('\\', '/')).toMatch(/\/public\/mediapipe$/);
-    expect(readFileSync('.gitignore', 'utf8')).toContain('public/mediapipe/');
+    const ignore = readFileSync('.gitignore', 'utf8');
+    expect(ignore).toContain('public/mediapipe/*');
+    expect(ignore).toContain('!public/mediapipe/LICENSE-MediaPipe.txt');
+    // The npm package has no LICENSE file of its own.
+    const licence = readFileSync(join(DEST, 'LICENSE-MediaPipe.txt'), 'utf8');
+    expect(licence).toContain('Apache License');
+    expect(licence).toContain('Version 2.0, January 2004');
+    for (const m of MODELS) expect(licence).toContain(m.file);
   });
 });
