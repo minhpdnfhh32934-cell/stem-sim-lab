@@ -1251,7 +1251,7 @@ const en: Messages = {
       sensitivityHint: 'Higher means a smaller hand movement moves the body further.',
       privacyTitle: 'Privacy',
       privacy:
-        'The camera turns on only when you press the button, and turns off when you press "Turn the camera off", leave the lesson or switch to another window. Pictures are turned into hand-joint coordinates on this computer and then dropped: SimLab stores and sends no picture, video or coordinates anywhere, and it also blocks the usage statistics the MediaPipe library would send to Google.',
+        'The camera turns on only when you press the button, and turns off when you press "Turn the camera off", leave the lesson, or when the window is minimised or hidden. Pictures are turned into hand-joint coordinates on this computer and then dropped: SimLab stores and sends no picture, video or coordinates anywhere, and it also blocks the usage statistics the MediaPipe library would send to Google.',
     },
   },
   camera: {

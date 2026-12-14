@@ -394,8 +394,9 @@ Quyết định của người dùng ngày 14/12/2026 (Q5–Q8, CLAUDE.md "Hand 
 điều khiển SimLab bằng tay và cánh tay trước camera, trước hết để kéo vật trong các bài vật lý. Hai
 mô hình MediaPipe (Hand Landmarker, Pose Landmarker lite) được đóng gói và chạy ngay trên máy. Tính
 năng mở cho **mọi người dùng, không có cổng 18+**; người dùng hoặc nhà trường tự xác nhận phần thông
-báo và đồng ý. Dữ liệu để train bộ nhận cử chỉ chỉ do 4 thành viên nhóm tự ghi, có phiếu đồng ý của
-học sinh và phụ huynh. Làm cho Windows trước, không có trên Android. Mục này chỉ liệt kê, **không
+báo và đồng ý. Dữ liệu để train bộ nhận cử chỉ do 4 thành viên nhóm tự ghi, có phiếu đồng ý của
+học sinh và phụ huynh; ngày 14/12/2026 người dùng quyết định thêm 1–2 người lớn tình nguyện (giáo
+viên, người thân), mỗi người tự ký phiếu đồng ý, để giảm phần dữ liệu của người dưới 18 tuổi. Làm cho Windows trước, không có trên Android. Mục này chỉ liệt kê, **không
 phải kết luận pháp lí**.
 
 Thiết kế đã chốt (mã làm ở các PR sau; mã khác thiết kế này thì sửa mục này):
@@ -535,12 +536,13 @@ Người dùng / nhà trường cần tự xác nhận (bổ sung vào mục 6, 
   thức được khoanh đi kèm câu hỏi tới AI đang chọn (trên mạng nếu chọn API; cả AI rà soát khi bật Think); ảnh vùng khoanh chỉ
   được tạo khi không có chữ, và chỉ gửi cho mô hình đọc ảnh trên máy (Gemma trong app hoặc chương
   trình trên máy), không bao giờ lên mạng.
-- Camera điều khiển bằng tay (mục 2l, thiết kế đã chốt 2026-12-14, mã ở các PR sau): chỉ bật khi
+- Camera điều khiển bằng tay (mục 2l, thiết kế đã chốt 2026-12-14, mã trong `src/input/hand/`): chỉ bật khi
   người học bấm nút, có dấu "camera đang bật" và nút tắt; chỉ trên Windows. Khung hình được hai mô
   hình MediaPipe đọc ngay trên máy thành tọa độ khớp, chỉ dùng để điều khiển con trỏ; không lưu ảnh,
   video hay tọa độ, không gửi đi. Số đo hiệu năng mà MediaPipe tự gửi về Google bị CSP chặn, và worker nhận dạng cũng chặn trong mã. Không
-  có cổng 18+. Dữ liệu train (chỉ tọa độ) chỉ do 4 thành viên nhóm ghi ở bản dev, có phiếu đồng ý
-  của học sinh và phụ huynh.
+  có cổng 18+. Dữ liệu train (chỉ tọa độ) chỉ ghi ở bản dev, do 4 thành viên nhóm (có phiếu đồng ý
+  của học sinh và phụ huynh) và 1–2 người lớn tình nguyện (giáo viên, người thân; có phiếu đồng ý
+  của chính họ) ghi.
 - Gửi cho nhà cung cấp AI: nội dung đề bài và kết quả đã tính. Đề có dấu hiệu thông tin cá nhân,
   nội dung không phù hợp, hoặc dấu hiệu khủng hoảng **không được gửi** (`src/safety/moderation.ts`).
 - Khóa API: kho khóa của hệ điều hành (Rust), trang web không bao giờ thấy khóa.

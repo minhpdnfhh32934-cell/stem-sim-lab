@@ -225,17 +225,30 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
 - **MediaPipe's web tasks post usage metrics to Google** (`https://odml.pa.googleapis.com/v1/log`,
   every 60 s, from `vision_bundle.mjs`; MediaPipe privacy notice). The app's CSP blocks it: never
   add that host (`tests/tauri-config.test.ts` pins the hosts). The tracker worker also blocks it in
-  code, since `npm run dev` and E2E in a plain browser have no Tauri CSP; the runtime PR adds a
-  browser-context test that no request reaches that host.
+  code (`src/input/hand/netGuard.ts`: only the app's own origin, blob: and data:), since
+  `npm run dev` and E2E in a plain browser have no Tauri CSP; `tests/e2e/hand-camera.spec.ts`
+  checks that no request reaches that host (it fails with the guard removed).
 - Mouse and touch always keep working. The hand is one more pointer on the same path, so dragging
   a body turns the Science Card to "Đã có can thiệp" through `withIntervention`, as with the mouse.
 - **No 18+ gate** (Q8): the 18+ gate is for the AI / API features only; the simulations, and hand
   control with them, stay open to everyone (as "under 18 keeps the simulations, AI off"). The user
   or the school confirms the notice / consent duties (§2l). Windows first; **never on Android**
   (the APK asks for no camera permission).
-- Training data (Q7): recorded only by the 4 team members, joint coordinates only (no frames), on
-  the device only, codes (P1–P4) instead of names, each with a consent form signed by the student
-  **and** a parent.
+- **Runtime:** `src/input/hand/` — `tracker.worker.ts` (MediaPipe in a module worker, CPU
+  delegate, `vision_wasm_module_internal` files, models from `public/mediapipe/`), `protocol.ts`,
+  `convert.ts`, `handControl.ts` (camera → frames → `createHandPointer` → `useVirtualPointer`;
+  stops on off, a hidden page, a fault; one frame in flight), `rate.ts` (30 / 20 / 10 Hz by tier;
+  it lowers its own rate, never the stage's tier, and sets `handStore.slowed`, said by the
+  `StatusBar` and `PerfNotes` as `hand.slowed`), `handStore.ts` (`stemsim.hand`: camera
+  `deviceId`, preview, sensitivity; status and stream in memory only), `CameraSettings.tsx`
+  (Settings page `camera`). Stage: `src/app/sim/HandStage.tsx` (toolbar `HandToggle`,
+  `HandPanel`: camera-on mark, off button, hint, mirrored preview; unmounting it — another
+  lesson, the 3D view, leaving the lab — turns the camera off) and `handOffered.ts` (2D physics
+  scene with a draggable body, not Android).
+- Training data (Q7, Q9): recorded by the 4 team members, each with a consent form signed by the
+  student **and** a parent, and by 1–2 adult volunteers (a teacher or relatives; user decision
+  14/12/2026), each with their own signed consent; joint coordinates only (no frames), on the
+  device only, codes (P1, P2, …) instead of names.
 
 ## Giao diện: the classic window (the bench was removed)
 

@@ -1247,7 +1247,7 @@ const vi = {
       sensitivityHint: 'Càng cao thì tay di chuyển ít hơn mà vật đi xa hơn.',
       privacyTitle: 'Quyền riêng tư',
       privacy:
-        'Camera chỉ bật khi bạn bấm nút và tắt khi bạn bấm "Tắt camera", rời bài học hoặc chuyển sang cửa sổ khác. Hình ảnh chỉ được đổi thành tọa độ các khớp tay ngay trên máy này rồi bỏ đi: SimLab không lưu và không gửi hình, video hay tọa độ đi đâu cả, và chặn cả số liệu thống kê mà thư viện MediaPipe định gửi về Google.',
+        'Camera chỉ bật khi bạn bấm nút và tắt khi bạn bấm "Tắt camera", rời bài học, hoặc khi cửa sổ bị thu nhỏ hay ẩn đi. Hình ảnh chỉ được đổi thành tọa độ các khớp tay ngay trên máy này rồi bỏ đi: SimLab không lưu và không gửi hình, video hay tọa độ đi đâu cả, và chặn cả số liệu thống kê mà thư viện MediaPipe định gửi về Google.',
     },
   },
   camera: {

@@ -945,6 +945,8 @@ validates it with the same code checks as the cloud path (numbers must appear in
 failures fall back to manual scene building. The camera button reads a photographed problem with a
 vision-capable cloud API (browser key for Gemini/Groq) or the `gemma4-e2b` model, and puts the text
 in the problem box for the learner to review first.
+Hand control by camera (`src/input/hand/`, CLAUDE.md "Hand control by camera") is a separate
+input, not AI: it never uses this camera path, reaches no model provider and sends nothing.
 
 **A picture for a local runtime** (Ollama, LM Studio, llama.cpp server, other OpenAI-compatible
 servers; `check_vision` in `src-tauri/src/ai/local/mod.rs`, `visionOf` in
