@@ -1,0 +1,51 @@
+export interface Point3 {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface PoseLandmark extends Point3 {
+  visibility?: number;
+}
+
+export interface HandFrame {
+  image: Point3[];
+  world: Point3[];
+  handedness: 'Left' | 'Right';
+}
+
+export interface PoseFrame {
+  image: PoseLandmark[];
+}
+
+export interface HandPointer {
+  x: number;
+  y: number;
+  pressed: boolean;
+}
+
+export type HandPose = 'pinch' | 'grab' | 'point' | 'open' | 'none';
+
+export const HAND = {
+  WRIST: 0,
+  THUMB_TIP: 4,
+  INDEX_MCP: 5,
+  INDEX_PIP: 6,
+  INDEX_TIP: 8,
+  MIDDLE_MCP: 9,
+  MIDDLE_PIP: 10,
+  MIDDLE_TIP: 12,
+  RING_PIP: 14,
+  RING_TIP: 16,
+  PINKY_PIP: 18,
+  PINKY_TIP: 20,
+} as const;
+
+export const POSE = {
+  LEFT_SHOULDER: 11,
+  RIGHT_SHOULDER: 12,
+  LEFT_ELBOW: 13,
+  RIGHT_ELBOW: 14,
+  LEFT_WRIST: 15,
+  RIGHT_WRIST: 16,
+} as const;
