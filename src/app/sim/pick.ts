@@ -3,6 +3,10 @@ import type { BodyDef, Params } from '@/physics/types';
 /** A body is part of the scene unless its `active` predicate says otherwise. */
 export const bodyActive = (b: BodyDef, p: Params): boolean => b.active?.(p) ?? true;
 
+/** Smallest pick radius in px: a mouse, and a finger (a 44 px circle, #402 step 47). */
+export const PICK_MIN_PX = 14;
+export const TOUCH_PICK_MIN_PX = 22;
+
 export interface PickHit {
   id: string;
   index: number;
@@ -21,6 +25,7 @@ export function pickBody(
   scale: number,
   sx: number,
   sy: number,
+  minRadius = PICK_MIN_PX,
 ): PickHit | null {
   let best: PickHit | null = null;
   bodies.forEach((b, index) => {
@@ -28,7 +33,7 @@ export function pickBody(
     const pos = b.position(state, p);
     const s = toScreen(pos.x, pos.y);
     const d = Math.hypot(s.sx - sx, s.sy - sy);
-    const r = Math.max(14, b.radius(p) * scale + 6);
+    const r = Math.max(minRadius, b.radius(p) * scale + 6);
     if (d <= r && (!best || d < best.d)) best = { id: b.id, index, d };
   });
   return best;

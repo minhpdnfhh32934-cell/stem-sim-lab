@@ -318,6 +318,8 @@ const vi = {
     loading: 'Đang tải mô phỏng…',
     canvasLabel:
       'Khung vẽ mô phỏng. Kéo vật bằng chuột, lăn chuột để phóng to, kéo nền để di chuyển.',
+    canvasLabelTouch:
+      'Khung vẽ mô phỏng. Kéo vật bằng ngón tay, chụm hai ngón để phóng to, kéo nền để di chuyển.',
     tools: {
       select: 'Chọn (V)',
       drag: 'Kéo / ném vật (H)',

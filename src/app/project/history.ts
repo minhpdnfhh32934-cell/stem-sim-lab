@@ -116,6 +116,8 @@ export async function clearHistory(): Promise<void> {
 let currentId: number | null = null;
 let currentIdentity: unknown = null;
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
+/** The save waiting for its timer, if any. */
+let pendingSave: (() => void) | null = null;
 const SAVE_DELAY_MS = 1500;
 
 function identity(): unknown {
@@ -128,7 +130,7 @@ async function onTopicChanged() {
   if (who === currentIdentity) return;
   currentIdentity = who;
   currentId = null;
-  clearTimeout(saveTimer);
+  cancelSave();
   if (!id) return;
   const snap = takeSnapshot();
   if (!snap) return;
@@ -145,11 +147,23 @@ async function onTopicChanged() {
   }
 }
 
+function cancelSave() {
+  clearTimeout(saveTimer);
+  pendingSave = null;
+}
+
+/** Runs the waiting save now (also when the page is being hidden). */
+function flushSave() {
+  const save = pendingSave;
+  cancelSave();
+  save?.();
+}
+
 function scheduleSave() {
   if (currentId === null) return;
   clearTimeout(saveTimer);
   const id = currentId;
-  saveTimer = setTimeout(() => {
+  pendingSave = () => {
     const snap = takeSnapshot();
     if (!snap || snap.topicId !== activeTopicId()) return;
     void historyBackend
@@ -158,7 +172,13 @@ function scheduleSave() {
       .catch((e: unknown) => {
         console.error('history', e);
       });
-  }, SAVE_DELAY_MS);
+  };
+  saveTimer = setTimeout(flushSave, SAVE_DELAY_MS);
+}
+
+/** A phone may close an app put away without warning: what waits is saved when it is hidden. */
+function onHidden() {
+  if (document.visibilityState === 'hidden') flushSave();
 }
 
 /** Starts recording. Returns a cleanup function. */
@@ -179,9 +199,13 @@ export function initHistory(): () => void {
       else if (s.params !== prev.params) scheduleSave();
     }),
   ];
+  document.addEventListener('visibilitychange', onHidden);
+  window.addEventListener('pagehide', flushSave);
   return () => {
     for (const off of offs) off();
     offBinding?.();
-    clearTimeout(saveTimer);
+    cancelSave();
+    document.removeEventListener('visibilitychange', onHidden);
+    window.removeEventListener('pagehide', flushSave);
   };
 }

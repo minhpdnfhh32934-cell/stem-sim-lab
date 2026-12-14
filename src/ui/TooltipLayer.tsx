@@ -23,6 +23,8 @@ const EDGE = 6;
  * WCAG 1.4.13: Esc hides it (a hover bubble takes that Esc for itself), and a bubble shown by
  * hover stays while the pointer is on it or crossing the gap to it. The bubble never takes the pointer (`pointer-events: none`), so
  * that is judged from the pointer's position, and a click always reaches what lies under it.
+ * A finger has no hover: its long press (the browser's `contextmenu`) shows the bubble and the next
+ * touch hides it (#402); a right click keeps its menu.
  */
 export function TooltipLayer() {
   const [tip, setTip] = useState<TipState | null>(null);
@@ -136,6 +138,20 @@ export function TooltipLayer() {
       e.preventDefault();
       e.stopPropagation();
     };
+    // Whether the last press was a finger (a `contextmenu` that is no PointerEvent says nothing).
+    let touch = false;
+    const onDown = (e: PointerEvent) => {
+      touch = e.pointerType === 'touch';
+      hide();
+    };
+    const onLongPress = (e: MouseEvent) => {
+      const finger = e instanceof PointerEvent ? e.pointerType === 'touch' : touch;
+      const el = finger ? findTarget(e.target) : null;
+      if (!el) return;
+      // The bubble answers the long press: no text selection, no menu.
+      e.preventDefault();
+      show(el, true);
+    };
     const onFocus = (e: FocusEvent) => {
       const el = findTarget(e.target);
       if (el && el.matches(':focus-visible')) show(el, true);
@@ -145,7 +161,8 @@ export function TooltipLayer() {
     document.addEventListener('pointermove', onMove);
     document.addEventListener('focusin', onFocus);
     document.addEventListener('focusout', hide);
-    document.addEventListener('pointerdown', hide);
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('contextmenu', onLongPress);
     document.addEventListener('keydown', onKey, true);
     window.addEventListener('blur', hide);
     return () => {
@@ -154,7 +171,8 @@ export function TooltipLayer() {
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('focusin', onFocus);
       document.removeEventListener('focusout', hide);
-      document.removeEventListener('pointerdown', hide);
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('contextmenu', onLongPress);
       document.removeEventListener('keydown', onKey, true);
       window.removeEventListener('blur', hide);
     };

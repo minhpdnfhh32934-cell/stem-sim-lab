@@ -321,6 +321,12 @@
   position: absolute;
   inset: 0;
 }
+/* A finger dragged sideways on a chart moves its cursor (XYChart); an upright swipe still scrolls. */
+@media (any-pointer: coarse) {
+  .u-over {
+    touch-action: pan-y;
+  }
+}
 /* Inside uPlot's plot area (`.u-over`), so it never covers the axes' numbers. */
 .chart__empty {
   position: absolute;
