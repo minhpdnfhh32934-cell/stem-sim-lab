@@ -208,6 +208,52 @@ release-notes` generates `docs/VERSION_HISTORY.md`, `docs/CHANGELOG.md` and
   (`stemsim.whatsnew`). A version has at most 5 `learnerHighlights` (the parser rejects a sixth):
   merge or drop a line to add one. Procedure: `release-notes/README.md`.
 
+## Hand control by camera (user decisions 2026-12-14)
+
+The learner may drive SimLab with a hand and arm in front of the camera (Q5–Q8; first use: physics
+lessons with draggable bodies; VR later). **An exception to "No other model may be bundled or run
+inside the app without asking" (above):** MediaPipe `HandLandmarker` + `PoseLandmarker` lite
+(`@mediapipe/tasks-vision`, the version in `game/package.json`; models `hand_landmarker.task`,
+`pose_landmarker_lite.task`; all Apache-2.0, `docs/THIRD_PARTY.md`) are bundled and run on the
+device. It is an input device, **not a chat AI**: no AI label, no daily cap, no provider.
+Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
+
+- Camera only after the learner presses a button; while it runs a visible "camera on" mark and an
+  off button (≥ 40 px); tracks stop on off, on leaving the lesson and when the page is hidden.
+  Frames are read on the device into joint coordinates and never sent or stored (no picture, no
+  video, no coordinates outside the dev recording page below).
+- **MediaPipe's web tasks post usage metrics to Google** (`https://odml.pa.googleapis.com/v1/log`,
+  every 60 s, from `vision_bundle.mjs`; MediaPipe privacy notice). The app's CSP blocks it: never
+  add that host (`tests/tauri-config.test.ts` pins the hosts). The tracker worker also blocks it in
+  code (`src/input/hand/netGuard.ts`: GET or HEAD of the exact MediaPipe wasm and model files on the app's own origin, plus blob: and data:), since
+  `npm run dev` and E2E in a plain browser have no Tauri CSP; `tests/e2e/hand-camera.spec.ts`
+  checks that no request reaches that host (it fails with the guard removed).
+- Mouse and touch always keep working. The hand is one more pointer on the same path, so dragging
+  a body turns the Science Card to "Đã có can thiệp" through `withIntervention`, as with the mouse.
+- **No 18+ gate** (Q8): the 18+ gate is for the AI / API features only; the simulations, and hand
+  control with them, stay open to everyone (as "under 18 keeps the simulations, AI off"). The user
+  or the school confirms the notice / consent duties (§2l). Windows first; **never on Android**
+  (the APK asks for no camera permission).
+- **Runtime:** `src/input/hand/` — `tracker.worker.ts` (MediaPipe in a module worker,
+  inference on the CPU delegate; MediaPipe 1.2.3 still converts each frame through a small WebGL
+  context in the worker, the only input path it has; `vision_wasm_module_internal` files, models
+  from `public/mediapipe/`, `npm run fetch-models`, also in CI's E2E job), `protocol.ts`,
+  `convert.ts`, `handControl.ts` (camera → frames → `createHandPointer` → `useVirtualPointer`;
+  stops on off, a hidden page or minimised Tauri window — WebView2 does not report a minimised
+  window as hidden, so `onResized` + `isMinimized` — a camera track that ends, repeated frame
+  errors; one frame in flight), `rate.ts` (30 / 20 / 10 Hz by tier;
+  it lowers its own rate, never the stage's tier, and sets `handStore.slowed`, said by the
+  `StatusBar` and `PerfNotes` as `hand.slowed`), `handStore.ts` (`stemsim.hand`: camera
+  `deviceId`, preview, sensitivity; status and stream in memory only), `CameraSettings.tsx`
+  (Settings page `camera`). Stage: `src/app/sim/HandStage.tsx` (toolbar `HandToggle`,
+  `HandPanel`: camera-on mark, off button, hint, mirrored preview; unmounting it — another
+  lesson, the 3D view, leaving the lab — turns the camera off) and `handOffered.ts` (2D physics
+  scene with a draggable body, not Android).
+- Training data (Q7, Q9): recorded by the 4 team members, each with a consent form signed by the
+  student **and** a parent, and by 1–2 adult volunteers (a teacher or relatives; user decision
+  14/12/2026), each with their own signed consent; joint coordinates only (no frames), on the
+  device only, codes (P1, P2, …) instead of names.
+
 ## Giao diện: the classic window (the bench was removed)
 
 **User decisions 15/11/2026 (#263) and 18/11/2026:** the classic window (`AppShell`: TopBar,

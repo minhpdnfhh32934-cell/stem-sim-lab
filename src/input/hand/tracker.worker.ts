@@ -1,0 +1,82 @@
+/// <reference lib="webworker" />
+/**
+ * Hand and arm tracking off the main thread: MediaPipe HandLandmarker + PoseLandmarker lite in
+ * VIDEO mode. Inference runs on the CPU (XNNPACK; never the GPU delegate: an integrated card can
+ * crash the machine, see docs/AUDIT_2026-10-13.md). MediaPipe still uploads each frame through a
+ * small WebGL context in this worker to convert it (no other input path in 1.2.3); without WebGL
+ * every frame fails and the camera turns off with an error. Frames arrive as ImageBitmaps, are
+ * read and closed at once; only joint coordinates go back. Nothing is stored. The network guard
+ * runs before MediaPipe loads.
+ */
+import type { HandLandmarker, PoseLandmarker } from '@mediapipe/tasks-vision';
+import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_module_internal.js?url';
+import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_module_internal.wasm?url';
+import { handFrameOf, poseFrameOf } from './convert';
+import { guardNetwork } from './netGuard';
+import { MODEL_FILES, type TrackerIn, type TrackerOut } from './protocol';
+
+guardNetwork(self, [
+  wasmLoaderPath,
+  wasmBinaryPath,
+  `${import.meta.env.BASE_URL}${MODEL_FILES.hand}`,
+  `${import.meta.env.BASE_URL}${MODEL_FILES.pose}`,
+]);
+
+let hand: HandLandmarker | null = null;
+let pose: PoseLandmarker | null = null;
+
+function post(out: TrackerOut): void {
+  self.postMessage(out);
+}
+
+async function init(base: string): Promise<void> {
+  const { HandLandmarker, PoseLandmarker } = await import('@mediapipe/tasks-vision');
+  const files = { wasmLoaderPath, wasmBinaryPath };
+  const options = (file: string) => ({
+    baseOptions: { modelAssetPath: `${base}${file}`, delegate: 'CPU' as const },
+    runningMode: 'VIDEO' as const,
+  });
+  [hand, pose] = await Promise.all([
+    HandLandmarker.createFromOptions(files, { ...options(MODEL_FILES.hand), numHands: 1 }),
+    PoseLandmarker.createFromOptions(files, { ...options(MODEL_FILES.pose), numPoses: 1 }),
+  ]);
+}
+
+function close(): void {
+  // close() flushes MediaPipe's metrics: the guard refuses that request.
+  hand?.close();
+  pose?.close();
+  hand = null;
+  pose = null;
+}
+
+self.onmessage = (event: MessageEvent<TrackerIn>) => {
+  const msg = event.data;
+  if (msg.kind === 'init') {
+    init(msg.base).then(
+      () => {
+        post({ kind: 'ready' });
+      },
+      (e: unknown) => {
+        post({ kind: 'error', id: -1, message: String(e) });
+      },
+    );
+    return;
+  }
+  if (msg.kind === 'close') {
+    close();
+    post({ kind: 'closed' });
+    return;
+  }
+  const { id, bitmap, t } = msg;
+  try {
+    if (!hand || !pose) throw new Error('tracker not ready');
+    const h = hand.detectForVideo(bitmap, t);
+    const p = pose.detectForVideo(bitmap, t);
+    post({ kind: 'result', id, hand: handFrameOf(h), pose: poseFrameOf(p) });
+  } catch (e) {
+    post({ kind: 'error', id, message: String(e) });
+  } finally {
+    bitmap.close();
+  }
+};
