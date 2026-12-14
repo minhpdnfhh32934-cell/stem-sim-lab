@@ -441,7 +441,9 @@ Thiết kế đã chốt (mã làm ở các PR sau; mã khác thiết kế này 
   các số đếm, thời gian; chưa giải mã hết nội dung, chưa bắt gói mạng để kiểm); gửi lỗi một lần thì
   bộ ghi dừng. CSP của SimLab (bản phát hành và `tauri dev`) không có địa chỉ này nên lần gửi bị
   chặn; `tests/tauri-config.test.ts` giữ đúng danh sách địa chỉ. Chạy giao diện trong trình duyệt
-  thường (`npm run dev`, E2E) thì không có CSP của Tauri: mã các bước sau phải tự chặn ở đó.
+  thường (`npm run dev`, E2E) thì không có CSP của Tauri, nên worker nhận dạng cũng chặn địa chỉ
+  này ngay trong mã; PR làm phần chạy (runtime) thêm một test trong trình duyệt để chắc không có
+  yêu cầu nào tới đó.
 - **Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15** (Công báo số 971 + 972 ngày 24/7/2025,
   https://congbaocdn.chinhphu.vn/CongBaoCP/VanBan/2025/6/45578/57730-1-2025971-97291-2025-qh15.pdf;
   thông qua 26/6/2025, hiệu lực 01/01/2026 theo Điều 38 khoản 1), nguyên văn:
@@ -536,7 +538,7 @@ Người dùng / nhà trường cần tự xác nhận (bổ sung vào mục 6, 
 - Camera điều khiển bằng tay (mục 2l, thiết kế đã chốt 2026-12-14, mã ở các PR sau): chỉ bật khi
   người học bấm nút, có dấu "camera đang bật" và nút tắt; chỉ trên Windows. Khung hình được hai mô
   hình MediaPipe đọc ngay trên máy thành tọa độ khớp, chỉ dùng để điều khiển con trỏ; không lưu ảnh,
-  video hay tọa độ, không gửi đi. Số đo hiệu năng mà MediaPipe tự gửi về Google bị CSP chặn. Không
+  video hay tọa độ, không gửi đi. Số đo hiệu năng mà MediaPipe tự gửi về Google bị CSP chặn, và worker nhận dạng cũng chặn trong mã. Không
   có cổng 18+. Dữ liệu train (chỉ tọa độ) chỉ do 4 thành viên nhóm ghi ở bản dev, có phiếu đồng ý
   của học sinh và phụ huynh.
 - Gửi cho nhà cung cấp AI: nội dung đề bài và kết quả đã tính. Đề có dấu hiệu thông tin cá nhân,

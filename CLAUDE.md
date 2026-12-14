@@ -223,13 +223,16 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   Frames are read on the device into joint coordinates and never sent or stored (no picture, no
   video, no coordinates outside the dev recording page below).
 - **MediaPipe's web tasks post usage metrics to Google** (`https://odml.pa.googleapis.com/v1/log`,
-  every 60 s, from `vision_bundle.mjs`; MediaPipe privacy notice). The CSP blocks it: never add
-  that host (`tests/tauri-config.test.ts` pins the hosts). `npm run dev` and E2E in a plain browser
-  have no Tauri CSP: block it there too before claiming "nothing is sent".
+  every 60 s, from `vision_bundle.mjs`; MediaPipe privacy notice). The app's CSP blocks it: never
+  add that host (`tests/tauri-config.test.ts` pins the hosts). The tracker worker also blocks it in
+  code, since `npm run dev` and E2E in a plain browser have no Tauri CSP; the runtime PR adds a
+  browser-context test that no request reaches that host.
 - Mouse and touch always keep working. The hand is one more pointer on the same path, so dragging
   a body turns the Science Card to "Đã có can thiệp" through `withIntervention`, as with the mouse.
-- **No 18+ gate** (Q8): open to every user; the user or the school confirms the notice / consent
-  duties (§2l). Windows first; **never on Android** (the APK asks for no camera permission).
+- **No 18+ gate** (Q8): the 18+ gate is for the AI / API features only; the simulations, and hand
+  control with them, stay open to everyone (as "under 18 keeps the simulations, AI off"). The user
+  or the school confirms the notice / consent duties (§2l). Windows first; **never on Android**
+  (the APK asks for no camera permission).
 - Training data (Q7): recorded only by the 4 team members, joint coordinates only (no frames), on
   the device only, codes (P1–P4) instead of names, each with a consent form signed by the student
   **and** a parent.

@@ -252,9 +252,11 @@
         cũng có thể bật camera để kéo vật trong bài bằng tay và cánh tay. Camera chỉ bật khi bạn bấm
         nút, có dấu “camera đang bật” và nút tắt. Hình từ camera chỉ được xử lý ngay trên máy:
         SimLab chỉ lấy vị trí bàn tay và cánh tay để điều khiển con trỏ, không gửi hình hay vị trí
-        đó đi đâu và không lưu ảnh hay video. Camera dừng khi bạn tắt nó hoặc rời bài. Thư viện nhận
-        dạng (MediaPipe của Google) tự gửi số đo hiệu năng về Google; SimLab chặn việc gửi này.
-        Chuột và cảm ứng vẫn dùng được như cũ.
+        đó đi đâu và không lưu ảnh, video hay vị trí tay. Chỉ có một trang ghi dữ liệu luyện mô
+        hình, ở bản dành cho nhóm phát triển, lưu vị trí tay trên chính máy đó; nhóm chỉ dùng nó khi
+        người được ghi đã đồng ý. Camera dừng khi bạn tắt nó, khi rời bài, hoặc khi cửa sổ hay thẻ
+        bị ẩn. Thư viện nhận dạng (MediaPipe của Google) tự gửi số đo hiệu năng về Google; SimLab
+        chặn việc gửi này. Chuột và cảm ứng vẫn dùng được như cũ.
       </p>
 
       <h2>Liên hệ</h2>
@@ -367,7 +369,9 @@
           when you press the button, with a “camera on” mark and an off button. Camera images are
           processed on the computer only: SimLab takes just the position of your hand and arm to
           move the pointer, sends neither the images nor those positions anywhere, and stores no
-          picture or video. The camera stops when you turn it off or leave the lesson. The
+          picture, video or hand positions. Only a training recorder in the developers' build, used
+          by the team with the recorded person's consent, saves hand positions on that computer. The
+          camera stops when you turn it off, leave the lesson, or the window or tab is hidden. The
           recognition library (Google's MediaPipe) sends performance metrics to Google on its own;
           SimLab blocks this. The mouse and touch keep working as before.
         </p>
