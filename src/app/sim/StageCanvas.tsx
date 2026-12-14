@@ -308,8 +308,11 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       let wasPlaying = false;
       let lastX = 0;
       let lastY = 0;
+      // The run the press started in (`sim.openId`): a reopened lesson has a new engine.
+      let run = 0;
 
       const press = (sx: number, sy: number, button: number) => {
+        run = sim.openId;
         lastX = sx;
         lastY = sy;
         if (button === 1) {
@@ -365,10 +368,12 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       };
 
       const up = () => {
-        if (mode === 'drag') sim.input({ kind: 'dragEnd' });
-        // Each move restarted the run (paused): a run that was playing plays on.
-        if (mode === 'param' && wasPlaying && !useWorkspaceStore.getState().playing)
-          sim.togglePlay();
+        if (run === sim.openId) {
+          if (mode === 'drag') sim.input({ kind: 'dragEnd' });
+          // Each move restarted the run (paused): a run that was playing plays on.
+          if (mode === 'param' && wasPlaying && !useWorkspaceStore.getState().playing)
+            sim.togglePlay();
+        }
         paramBody = null;
         mode = 'none';
         wakeRef.current();
@@ -431,12 +436,9 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
     canvas.addEventListener('wheel', wheel, { passive: false });
     return () => {
       offHand();
-      // A drag in progress ends with the canvas (the 3D view replaces it while the clock runs);
-      // a newly opened lesson has a new engine, which a `dragEnd` would mark as intervened.
-      if (useSimStore.getState().scene?.id === scene.id) {
-        mouse.up();
-        hand.up();
-      }
+      // A drag in progress ends with the canvas (the 3D view replaces it while the clock runs).
+      mouse.up();
+      hand.up();
       canvas.removeEventListener('pointerdown', down);
       canvas.removeEventListener('pointermove', hover);
       canvas.removeEventListener('pointerup', release);

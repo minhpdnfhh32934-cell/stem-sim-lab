@@ -375,6 +375,35 @@ describe('StageCanvas virtual pointer (webcam hand)', () => {
     expect(kinds(input)).toEqual(['dragStart']);
   });
 
+  it('a reopened lesson (new engine) gets no dragEnd and keeps its play state', async () => {
+    unmount();
+    mount([body({ draggable: true })]);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    // Released after the reopen.
+    hand(0.5, 0.5, true);
+    await act(() => sim.open('obliqueProjectile'));
+    hand(0.5, 0.5, false);
+    // Unmounted after the reopen.
+    hand(0.5, 0.5, true);
+    await act(() => sim.open('obliqueProjectile'));
+    unmount();
+    expect(kinds(input)).toEqual(['dragStart', 'dragStart']);
+    // A parameter drag of a playing run: the new run stays paused.
+    mount([body({ dragTo: () => ({ v0: 13 }) })]);
+    hand(0.5, 0.5, false);
+    vi.spyOn(sim, 'setParams').mockImplementation(() => {});
+    act(() => {
+      sim.togglePlay();
+    });
+    hand(0.5, 0.5, true);
+    hand(0.6, 0.5, true);
+    await act(() => sim.open('obliqueProjectile'));
+    const toggle = vi.spyOn(sim, 'togglePlay');
+    unmount();
+    expect(toggle).not.toHaveBeenCalled();
+    expect(useWorkspaceStore.getState().playing).toBe(false);
+  });
+
   it('a pinch on the pendulum bob marks the run intervened (the real engine)', async () => {
     unmount();
     await act(() => sim.open('simplePendulum'));

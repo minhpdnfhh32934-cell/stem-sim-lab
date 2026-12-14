@@ -76,6 +76,11 @@ class SimRuntime {
   }
 
   /** Opens a topic with its defaults (optionally overridden by a problem / the user). */
+  /** Changes with every `open` (a new engine): a drag ends only in the run it started in. */
+  get openId(): number {
+    return this.openSeq;
+  }
+
   async open(topicId: string, opts: OpenOptions = {}): Promise<void> {
     const seq = ++this.openSeq;
     closeModule();
