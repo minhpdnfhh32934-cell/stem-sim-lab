@@ -404,6 +404,47 @@ describe('StageCanvas virtual pointer (webcam hand)', () => {
     expect(useWorkspaceStore.getState().playing).toBe(false);
   });
 
+  it('a Reset during a drag is a new run: no dragEnd, no play restored', () => {
+    unmount();
+    mount([body({ draggable: true })]);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    hand(0.5, 0.5, true);
+    act(() => {
+      sim.reset();
+    });
+    hand(0.5, 0.5, false);
+    expect(kinds(input)).toEqual(['dragStart']);
+    expect(useWorkspaceStore.getState().playing).toBe(false);
+    // A parameter drag of a playing run.
+    unmount();
+    mount([body({ dragTo: () => ({ v0: 13 }) })]);
+    act(() => {
+      sim.togglePlay();
+    });
+    hand(0.5, 0.5, true);
+    act(() => {
+      sim.reset();
+    });
+    hand(0.5, 0.5, false);
+    expect(useWorkspaceStore.getState().playing).toBe(false);
+  });
+
+  it('a parameter drag of a playing run plays on after its own restarts', () => {
+    unmount();
+    mount([body({ dragTo: () => ({ v0: 13 }) })]);
+    act(() => {
+      sim.togglePlay();
+    });
+    frames(3);
+    hand(0.5, 0.5, true);
+    hand(0.6, 0.5, true);
+    expect(useSimStore.getState().params.v0).toBe(13);
+    // The new run starts paused.
+    expect(useWorkspaceStore.getState().playing).toBe(false);
+    hand(0.6, 0.5, false);
+    expect(useWorkspaceStore.getState().playing).toBe(true);
+  });
+
   it('a pinch on the pendulum bob marks the run intervened (the real engine)', async () => {
     unmount();
     await act(() => sim.open('simplePendulum'));

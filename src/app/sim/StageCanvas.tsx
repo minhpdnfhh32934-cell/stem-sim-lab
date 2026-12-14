@@ -308,11 +308,11 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       let wasPlaying = false;
       let lastX = 0;
       let lastY = 0;
-      // The run the press started in (`sim.openId`): a reopened lesson has a new engine.
+      // The run the press started in: a reopened lesson or a Reset is a new run.
       let run = 0;
 
       const press = (sx: number, sy: number, button: number) => {
-        run = sim.openId;
+        run = sim.runId;
         lastX = sx;
         lastY = sy;
         if (button === 1) {
@@ -368,7 +368,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       };
 
       const up = () => {
-        if (run === sim.openId) {
+        if (run === sim.runId) {
           if (mode === 'drag') sim.input({ kind: 'dragEnd' });
           // Each move restarted the run (paused): a run that was playing plays on.
           if (mode === 'param' && wasPlaying && !useWorkspaceStore.getState().playing)
