@@ -1209,8 +1209,7 @@ const vi = {
     retry: 'Thử lại',
     openSettings: 'Mở cài đặt camera',
     dismiss: 'Đóng',
-    hidePreview: 'Ẩn hình camera',
-    showPreview: 'Hiện hình camera',
+    showPreview: 'Hình camera nhỏ',
     pose: {
       pinch: 'Đang chụm tay: kéo để di chuyển vật.',
       grab: 'Đang nắm tay. Chụm ngón cái và ngón trỏ để cầm vật.',
@@ -1222,6 +1221,7 @@ const vi = {
       denied: 'Mình chưa được phép dùng camera. Hãy cho phép camera trong Windows rồi thử lại.',
       noCamera: 'Mình chưa tìm thấy camera. Hãy cắm camera hoặc chọn camera khác trong cài đặt.',
       unsupported: 'Trình duyệt này chưa cho dùng camera.',
+      lost: 'Camera vừa bị ngắt hoặc bị ứng dụng khác dùng. Hãy kiểm tra camera rồi thử lại.',
       failed: 'Mình chưa bật được nhận dạng tay. Hãy thử lại.',
     },
     settings: {

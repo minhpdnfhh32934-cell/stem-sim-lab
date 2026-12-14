@@ -234,10 +234,14 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   control with them, stay open to everyone (as "under 18 keeps the simulations, AI off"). The user
   or the school confirms the notice / consent duties (§2l). Windows first; **never on Android**
   (the APK asks for no camera permission).
-- **Runtime:** `src/input/hand/` — `tracker.worker.ts` (MediaPipe in a module worker, CPU
-  delegate, `vision_wasm_module_internal` files, models from `public/mediapipe/`), `protocol.ts`,
+- **Runtime:** `src/input/hand/` — `tracker.worker.ts` (MediaPipe in a module worker,
+  inference on the CPU delegate; MediaPipe 1.2.3 still converts each frame through a small WebGL
+  context in the worker, the only input path it has; `vision_wasm_module_internal` files, models
+  from `public/mediapipe/`, `npm run fetch-models`, also in CI's E2E job), `protocol.ts`,
   `convert.ts`, `handControl.ts` (camera → frames → `createHandPointer` → `useVirtualPointer`;
-  stops on off, a hidden page, a fault; one frame in flight), `rate.ts` (30 / 20 / 10 Hz by tier;
+  stops on off, a hidden page or minimised Tauri window — WebView2 does not report a minimised
+  window as hidden, so `onResized` + `isMinimized` — a camera track that ends, repeated frame
+  errors; one frame in flight), `rate.ts` (30 / 20 / 10 Hz by tier;
   it lowers its own rate, never the stage's tier, and sets `handStore.slowed`, said by the
   `StatusBar` and `PerfNotes` as `hand.slowed`), `handStore.ts` (`stemsim.hand`: camera
   `deviceId`, preview, sensitivity; status and stream in memory only), `CameraSettings.tsx`

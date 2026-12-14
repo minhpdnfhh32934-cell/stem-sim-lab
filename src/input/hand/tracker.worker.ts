@@ -1,9 +1,12 @@
 /// <reference lib="webworker" />
 /**
  * Hand and arm tracking off the main thread: MediaPipe HandLandmarker + PoseLandmarker lite in
- * VIDEO mode on the CPU (never a GPU delegate: an integrated card can crash the machine, see
- * docs/AUDIT_2026-10-13.md). Frames arrive as ImageBitmaps, are read and closed at once; only
- * joint coordinates go back. Nothing is stored. The network guard runs before MediaPipe loads.
+ * VIDEO mode. Inference runs on the CPU (XNNPACK; never the GPU delegate: an integrated card can
+ * crash the machine, see docs/AUDIT_2026-10-13.md). MediaPipe still uploads each frame through a
+ * small WebGL context in this worker to convert it (no other input path in 1.2.3); without WebGL
+ * every frame fails and the camera turns off with an error. Frames arrive as ImageBitmaps, are
+ * read and closed at once; only joint coordinates go back. Nothing is stored. The network guard
+ * runs before MediaPipe loads.
  */
 import type { HandLandmarker, PoseLandmarker } from '@mediapipe/tasks-vision';
 import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_module_internal.js?url';

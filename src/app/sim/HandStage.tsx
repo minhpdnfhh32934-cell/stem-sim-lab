@@ -12,7 +12,8 @@ export function HandToggle({ disabled }: { disabled: boolean }) {
   const t = useT();
   const status = useHandStore((s) => s.status);
   const on = status === 'on' || status === 'starting';
-  const label = t(on ? 'hand.stop' : 'hand.start');
+  // One name and a pressed state (aria-pressed), never a name that flips with the state.
+  const label = t('hand.start');
   return (
     <IconButton
       icon={HandGrab}
@@ -140,8 +141,8 @@ export function HandPanel() {
         </button>
         {live && (
           <IconButton
-            icon={preview ? VideoOff : Video}
-            label={t(preview ? 'hand.hidePreview' : 'hand.showPreview')}
+            icon={Video}
+            label={t('hand.showPreview')}
             active={preview}
             onClick={() => {
               setPreview(!preview);

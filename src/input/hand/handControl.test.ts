@@ -32,8 +32,19 @@ class FakeWorker implements TrackerPort {
 
 class FakeTrack {
   stopped = false;
+  private ended: (() => void)[] = [];
   stop(): void {
     this.stopped = true;
+  }
+  addEventListener(_type: 'ended', fn: () => void): void {
+    this.ended.push(fn);
+  }
+  removeEventListener(_type: 'ended', fn: () => void): void {
+    this.ended = this.ended.filter((f) => f !== fn);
+  }
+  /** The camera went away (unplugged, switched off, taken by another app). */
+  end(): void {
+    for (const fn of this.ended) fn();
   }
 }
 
@@ -42,6 +53,7 @@ function setup(over: Partial<HandDeps> = {}) {
   const stream = { getTracks: () => [track] } as unknown as MediaStream;
   const workers: FakeWorker[] = [];
   let hidden: (() => void) | null = null;
+  let pageHidden = false;
   let tierFn: ((t: QualityTier) => void) | null = null;
   let clock = 0;
   const video: VideoSource & { stopped: boolean } = {
@@ -77,6 +89,7 @@ function setup(over: Partial<HandDeps> = {}) {
         hidden = null;
       };
     },
+    hidden: () => pageHidden,
     base: '/',
     ...over,
   };
@@ -86,7 +99,13 @@ function setup(over: Partial<HandDeps> = {}) {
     video,
     workers,
     getUserMedia,
-    hide: () => hidden?.(),
+    hide: () => {
+      pageHidden = true;
+      hidden?.();
+    },
+    setPageHidden: (h: boolean) => {
+      pageHidden = h;
+    },
     hasHidden: () => hidden !== null,
     tier: (t: QualityTier) => tierFn?.(t),
     advance: (ms: number) => {
@@ -190,6 +209,43 @@ describe('createHandControl', () => {
     s.hide();
     expect(useHandStore.getState().status).toBe('off');
     expect(s.track.stopped).toBe(true);
+  });
+
+  it('a page hidden during the model load never ends up with the camera on', async () => {
+    const s = setup();
+    const p = s.control.start();
+    await flush();
+    s.hide();
+    s.workers[0]?.reply({ kind: 'ready' });
+    await p;
+    expect(useHandStore.getState().status).toBe('off');
+    expect(s.track.stopped).toBe(true);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(s.workers[0]?.frames()).toHaveLength(0);
+  });
+
+  it('does not start on a page that is already hidden', async () => {
+    const s = setup();
+    s.setPageHidden(true);
+    await s.control.start();
+    expect(s.getUserMedia).not.toHaveBeenCalled();
+    expect(useHandStore.getState().status).toBe('off');
+  });
+
+  it('a camera that goes away turns hand control off and says so', async () => {
+    const s = setup();
+    await startReady(s);
+    useVirtualPointer.getState().set({ source: 'hand', x: 0.5, y: 0.5, pressed: true });
+    s.track.end();
+    expect(useHandStore.getState()).toMatchObject({ status: 'error', error: 'lost' });
+    expect(useVirtualPointer.getState().pressed).toBe(false);
+  });
+
+  it('frames that cannot be copied count as errors', async () => {
+    const s = setup({ grab: () => Promise.reject(new Error('no frame')) });
+    await startReady(s);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(useHandStore.getState()).toMatchObject({ status: 'error', error: 'failed' });
   });
 
   it('names a refused camera, a missing camera and no camera API', async () => {

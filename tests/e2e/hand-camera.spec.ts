@@ -2,10 +2,18 @@ import { expect, test } from '@playwright/test';
 import { openTopic } from './nav';
 
 // Chromium's fake camera (a moving test pattern): the real MediaPipe worker loads and runs, it
-// finds no hand, and the camera can be turned on and off like a learner would.
+// finds no hand, and the camera can be turned on and off like a learner would. MediaPipe hands
+// each frame to WebGL in the worker: software WebGL (SwiftShader), never the GPU. The models come
+// from `npm run fetch-models` (CI runs it before the E2E job).
 test.use({
   launchOptions: {
-    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+    args: [
+      '--use-fake-device-for-media-stream',
+      '--use-fake-ui-for-media-stream',
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+    ],
+    ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}),
   },
   permissions: ['camera'],
 });

@@ -1212,8 +1212,7 @@ const en: Messages = {
     retry: 'Try again',
     openSettings: 'Open camera settings',
     dismiss: 'Close',
-    hidePreview: 'Hide the camera picture',
-    showPreview: 'Show the camera picture',
+    showPreview: 'Small camera picture',
     pose: {
       pinch: 'Pinching: move your hand to move the body.',
       grab: 'Fist. Pinch your thumb and index finger to pick up a body.',
@@ -1226,6 +1225,7 @@ const en: Messages = {
         'I am not allowed to use the camera yet. Allow the camera in Windows, then try again.',
       noCamera: 'I could not find a camera. Plug one in or choose another camera in Settings.',
       unsupported: 'This browser does not let the app use a camera.',
+      lost: 'The camera was disconnected or taken by another app. Check the camera, then try again.',
       failed: 'I could not start hand tracking. Please try again.',
     },
     settings: {

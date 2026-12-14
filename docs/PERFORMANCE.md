@@ -115,7 +115,8 @@ Nguyên tắc: hy sinh độ mượt trước, **không bao giờ âm thầm gi�
 | 6   | Giới hạn cứng                                                                | Thanh trượt giới hạn số hạt (khí ≤ 800, khuếch tán ≤ 400) theo mức chất lượng                                                               | —                                                                  |
 
 **Điều khiển bằng tay qua camera (`src/input/hand/rate.ts`, 14/12/2026).** Nhận dạng tay chạy trong
-worker riêng, trên CPU, mỗi lần chỉ một khung hình. Tần số theo mức chất lượng: Cao 30, Vừa 20,
+worker riêng, mỗi lần chỉ một khung hình; phần suy luận chạy trên CPU, còn mỗi khung hình được
+MediaPipe đưa qua một ngữ cảnh WebGL nhỏ để đổi định dạng (thư viện bản 1.2.3 không có cách khác). Tần số theo mức chất lượng: Cao 30, Vừa 20,
 Thấp 10 khung hình/giây. Khi 8 khung liên tiếp trả lời chậm hơn khoảng thời gian của nó, tracker tự hạ
 tần số một bậc (30 → 20 → 10). Nó **không** hạ mức chất lượng của sân khấu và không đụng tới mô
 phỏng; thanh trạng thái (và `PerfNotes` khi trình chiếu) nói "Nhận dạng tay chậm lại để máy chạy

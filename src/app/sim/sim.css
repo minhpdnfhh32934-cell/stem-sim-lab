@@ -748,8 +748,9 @@
 }
 
 /* Hand control by camera (HandStage.tsx): the "camera on" mark, the off button, the hint and the
-   small mirrored picture, at the stage's bottom right (the other corners hold the stopwatch, the
-   comparison legend and the 3D switch). */
+   small mirrored picture, at the stage's bottom right (the other corners hold the stopwatch and
+   the comparison legend; the 3D switch is at the top right, and moves to the bottom right on
+   compact windows, so the panel then sits above it). */
 .hand-panel {
   position: absolute;
   right: var(--space-3);
@@ -758,7 +759,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  max-width: min(18rem, 45%);
+  max-width: min(14rem, 40%);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-md);
@@ -790,6 +791,10 @@
 .hand-panel__dot[data-live='true'] {
   background: var(--danger);
 }
+.hand-panel__actions .icon-btn {
+  width: var(--target);
+  height: var(--target);
+}
 .hand-panel__actions {
   display: flex;
   flex-wrap: wrap;
@@ -799,6 +804,7 @@
 /* Mirrored like a mirror, so moving the right hand moves the picture's right side. */
 .hand-panel__preview {
   width: 100%;
+  max-height: 7rem;
   aspect-ratio: 4 / 3;
   object-fit: cover;
   border-radius: var(--radius-sm);
@@ -808,4 +814,7 @@
 .hand-settings__gestures {
   margin: 0;
   padding-left: 1.2em;
+}
+.shell[data-compact] .stage:has(.stage__view-switch) .hand-panel {
+  bottom: calc(var(--space-3) + var(--target) + var(--space-2));
 }

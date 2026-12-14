@@ -4,7 +4,7 @@ import type { HandPose } from './types';
 
 export type HandStatus = 'off' | 'starting' | 'on' | 'error';
 /** Why the camera did not start (shown in words, never as a code). */
-export type HandError = 'denied' | 'noCamera' | 'unsupported' | 'failed';
+export type HandError = 'denied' | 'noCamera' | 'unsupported' | 'lost' | 'failed';
 
 export const SENSITIVITY = { min: 0.5, max: 2, step: 0.1, initial: 1 } as const;
 

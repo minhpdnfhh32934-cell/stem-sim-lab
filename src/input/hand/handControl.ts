@@ -1,3 +1,4 @@
+import { isTauri } from '@tauri-apps/api/core';
 import { useVirtualPointer } from '@/app/sim/virtualPointer';
 import { effectiveTier, usePerfStore } from '@/perf/perfStore';
 import type { QualityTier } from '@/perf/tiers';
@@ -18,7 +19,10 @@ export interface HandDeps {
   now: () => number;
   tier: () => QualityTier;
   onTierChange: (fn: (tier: QualityTier) => void) => () => void;
+  /** Calls `fn` when the page is hidden or the window minimised; returns the unsubscribe. */
   onHidden: (fn: () => void) => () => void;
+  /** The page is hidden right now. */
+  hidden: () => boolean;
   /** Where public/ is served (Vite BASE_URL). */
   base: string;
 }
@@ -66,9 +70,13 @@ export function createHandControl(deps: HandDeps): {
   let stream: MediaStream | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let offs: (() => void)[] = [];
+  /** Ends a start that waits for the worker's `ready`: stop() takes over the worker's messages. */
+  let cancelReady: (() => void) | null = null;
 
   const stop = (error?: HandError): void => {
     run++;
+    cancelReady?.();
+    cancelReady = null;
     if (timer !== null) clearTimeout(timer);
     timer = null;
     for (const off of offs) off();
@@ -110,6 +118,17 @@ export function createHandControl(deps: HandDeps): {
     }
     const mine = ++run;
     useHandStore.setState({ status: 'starting', error: null });
+    // Watched from the first moment: a window hidden during the camera prompt or the model load
+    // must not end up with the camera on.
+    offs.push(
+      deps.onHidden(() => {
+        stop();
+      }),
+    );
+    if (deps.hidden()) {
+      stop();
+      return;
+    }
 
     const { deviceId } = useHandStore.getState();
     let media: MediaStream;
@@ -127,10 +146,23 @@ export function createHandControl(deps: HandDeps): {
       return;
     }
     stream = media;
+    // A camera unplugged, switched off in Windows or taken by another app ends its track: say so
+    // and let go, rather than tracking a frozen picture (a held body would stay held).
+    const ended = (): void => {
+      if (mine === run) stop('lost');
+    };
+    const tracks = media.getTracks();
+    for (const track of tracks) track.addEventListener('ended', ended);
+    offs.push(() => {
+      for (const track of tracks) track.removeEventListener('ended', ended);
+    });
 
     const port = deps.createWorker();
     worker = port;
     const ready = new Promise<boolean>((resolve) => {
+      cancelReady = () => {
+        resolve(false);
+      };
       port.onmessage = (e) => {
         if (e.data.kind === 'ready') resolve(true);
         if (e.data.kind === 'error' && e.data.id === -1) resolve(false);
@@ -141,6 +173,7 @@ export function createHandControl(deps: HandDeps): {
       };
     });
     port.postMessage({ kind: 'init', base: deps.base });
+    // Not cleared here: a newer start may own it already; a resolved promise ignores a 2nd call.
     const ok = await ready;
     if (mine !== run) return;
     if (!ok) {
@@ -184,6 +217,7 @@ export function createHandControl(deps: HandDeps): {
         },
         () => {
           busy = false;
+          if (mine === run && ++errors >= MAX_FRAME_ERRORS) stop('failed');
         },
       );
       schedule();
@@ -221,9 +255,6 @@ export function createHandControl(deps: HandDeps): {
     };
 
     offs.push(
-      deps.onHidden(() => {
-        stop();
-      }),
       deps.onTierChange((tier) => {
         rate.setTier(tier);
       }),
@@ -282,10 +313,37 @@ function browserDeps(): HandDeps {
         if (document.visibilityState === 'hidden') fn();
       };
       document.addEventListener('visibilitychange', h);
+      // WebView2 in Tauri does not report a minimised window as hidden: ask the window itself.
+      let unlisten: (() => void) | null = null;
+      let gone = false;
+      if (isTauri()) {
+        import('@tauri-apps/api/window')
+          .then(({ getCurrentWindow }) => {
+            const win = getCurrentWindow();
+            return win.onResized(() => {
+              win.isMinimized().then(
+                (minimised) => {
+                  if (minimised) fn();
+                },
+                () => undefined,
+              );
+            });
+          })
+          .then(
+            (un) => {
+              if (gone) un();
+              else unlisten = un;
+            },
+            () => undefined,
+          );
+      }
       return () => {
+        gone = true;
         document.removeEventListener('visibilitychange', h);
+        unlisten?.();
       };
     },
+    hidden: () => document.visibilityState === 'hidden',
     base: import.meta.env.BASE_URL,
   };
 }
