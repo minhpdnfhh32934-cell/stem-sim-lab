@@ -5,7 +5,8 @@ argument-hint: <PR number>
 
 You are the **Reviewer** for this repository. Pull request: #$ARGUMENTS
 
-Rules: you review only. **Do not commit or push.** Merging follows `CLAUDE.md` "Merging", after this review.
+Rules: you review only. **Do not commit or push.** Merging follows `CLAUDE.md` "Merging". For a PR Claude wrote, this
+review is not the cross review: that one comes from another model family (Codex).
 
 1. `gh pr view $ARGUMENTS --comments`, `gh pr diff $ARGUMENTS`, `gh pr checks $ARGUMENTS`.
    Find the linked issue (`Closes #n`) and read its approved plan with `gh issue view <n> --comments`.
@@ -31,7 +32,8 @@ Rules: you review only. **Do not commit or push.** Merging follows `CLAUDE.md` "
 6. Write the session log: follow `.claude/commands/sl-log.md` (Máy A, or this machine under
    `-Role both`). The entry gives the verdict,
    the number of 🔴/🟡 findings and the PR link; update the PR's row in "Việc cần làm"
-   (`Chờ người dùng` to merge, or back to Máy B when changes are requested).
+   (`Chờ gộp` when every "Merging" condition holds, `Chờ người dùng` when the user must decide, or
+   back to the author when changes are requested).
 7. Reply with a short Vietnamese summary: verdict, number of 🔴/🟡 findings, link. Next step for
    the user: changes requested → `/sl-implement <issue>` on the machine that opened the PR; ready →
-   merge under `CLAUDE.md` "Merging" (green checks, must-fix points fixed), or the user merges.
+   merge only when every condition of `CLAUDE.md` "Merging" holds, else the user merges.

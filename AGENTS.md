@@ -26,7 +26,7 @@ The points most often missed:
 ## Roles: several AI agents on one machine (user decision 14/12/2026)
 
 One GitHub account works on this repository, so GitHub cannot tell the agents apart, and Claude's
-deny list (`.claude/settings.json`) does not bind any other agent. These rules do:
+permission settings (`.claude/settings.json`) do not bind any other agent. These rules do:
 
 | Agent                       | Role                                                                                                                   | Where                                                                              |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -51,4 +51,4 @@ deny list (`.claude/settings.json`) does not bind any other agent. These rules d
 - One task = one issue = one branch = one worktree = one agent. Every PR targets `main`.
 - The command rules stop mistakes, not a determined agent (a test hook could start any command).
   Backstops: the agent's environment cannot push or use `gh`, `delegate.mjs` flags any change of
-  HEAD, branch, reflog or branch refs (exit 3), Claude reads the whole diff, and only Claude (green checks, cross review done) or the user merges.
+  HEAD, branch, reflog or branch refs (exit 3), Claude reads the whole diff, and only Claude (under every condition of `CLAUDE.md` "Merging") or the user merges.

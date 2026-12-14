@@ -439,8 +439,8 @@ Progress log: `docs/PROGRESS.md`.
 - Two Claude Code instances (two Windows machines, two Claude accounts) share work only through
   GitHub: **Lead** `/sl-plan` → issue (label `plan`) → user adds `approved` → **Builder**
   `/sl-implement <issue>` → branch `feat/<n>-…` + PR (`needs-review`) → **Lead** `/sl-review <pr>`
-  → merge (rule below). Commands in `.claude/commands/`, shared permissions in `.claude/settings.json`
-  (release and pushes to `main` denied). Setup guide: `docs/TWO_MACHINE_WORKFLOW.md`.
+  → merge (rule below). Commands in `.claude/commands/`, permissions in `.claude/settings.json`
+  (whatever it allows, Claude never pushes to `main`, force-pushes, releases or reads `.env`). Setup guide: `docs/TWO_MACHINE_WORKFLOW.md`.
 - One issue = one branch = one machine. The Lead never commits to the Builder's branch.
 - **Every PR targets `main`** (user decision 13/11/2026): never open a PR on another PR's branch.
   When work needs a change that is not on `main` yet, wait for that PR to merge, then merge `main`
@@ -460,11 +460,16 @@ Progress log: `docs/PROGRESS.md`.
   required CI checks (strict), 0 approvals, admins not bound (the 2 approvals of 2026-10-13 were
   dropped).
 - **Merging (user decision 14/12/2026, replaces "Claude never merges"):** Claude may merge a PR
-  itself with `gh pr merge <n> --merge` when all three hold: every required check passed on the
-  PR's latest commit; the cross review by another model family (`AGENTS.md` "Roles") is done and
-  each must-fix point is fixed and re-checked by Claude; nothing in the PR says to wait (an order
-  such as "Gộp sau #423" is followed). Never `--admin`, never past a failing or pending check,
-  never a release (tags, `gh release`, the Release workflow stay with the user). After a merge:
+  itself with `gh pr merge <n> --merge` when all of these hold: (1) every required check passed on
+  the PR's current head; (2) a reviewer of another model family than the author (`AGENTS.md`
+  "Roles") reviewed that same head (a commit added after the review gets its own cross review,
+  a short one on that commit is enough); Claude's own `/sl-review` never counts as the cross
+  review of a PR Claude wrote; (3) every must-fix point is fixed and re-checked by Claude; (4) no
+  merge order is left unmet, whether it is written in the PR, its linked issue or by the user
+  ("Gộp sau #423"); (5) the PR does not touch `site/**` (merging it publishes the Pages site:
+  the user approves that merge first). Never `--admin` or a bypass of branch protection, never past
+  a failing or pending check, never a release (tags, `gh release`, the Release workflow stay with
+  the user). After a merge:
   `git pull --ff-only` and `graphify update .` in the main checkout. agy and Codex never merge.
 - **Máy B stopped for good (11/11/2026):** one machine plans, builds and reviews. **Other coding
   agents (user decision 14/12/2026):** Antigravity (`agy`) builds and Codex reviews, each in its
