@@ -49,3 +49,6 @@ deny list (`.claude/settings.json`) does not bind any other agent. These rules d
   agy's and Codex's by Claude (and by Codex too when it touches security, privacy or the camera).
   Claude checks every finding before posting it: a reviewer's report is information, not proof.
 - One task = one issue = one branch = one worktree = one agent. Every PR targets `main`.
+- The command rules stop mistakes, not a determined agent (a test hook could start any command).
+  Backstops: the agent's environment cannot push or use `gh`, `delegate.mjs` flags any change of
+  HEAD, branch, reflog or branch refs (exit 3), Claude reads the whole diff, only the user merges.

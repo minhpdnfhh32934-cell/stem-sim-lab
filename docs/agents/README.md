@@ -49,7 +49,8 @@ node scripts/agents/delegate.mjs --agent codex --task build  --worktree <thư m�
   - 0: ổn.
   - 1: AI lỗi hoặc quá giờ.
   - 2: AI bị chặn một việc (đọc `answer.md`).
-  - 3: AI đã commit hoặc đổi nhánh. Dừng lại và báo người dùng.
+  - 3: trạng thái git của worktree đã đổi (commit, reset, đổi nhánh). Dừng lại và báo người
+    dùng.
   - 4: tham số sai.
 
 ### Các luật chặn
@@ -61,8 +62,34 @@ node scripts/agents/delegate.mjs --agent codex --task build  --worktree <thư m�
 | Mạng         | chặn (`read_url`, `mcp`)                                                                                                 | chặn         | chặn           |
 | Luôn bị chặn | `git commit/push/merge/rebase/reset/checkout/switch…`, `gh`, cài gói, E2E, xóa đệ quy, `--admin`, `--dangerously*`       | ghi file     | mạng           |
 
-Script còn so HEAD và nhánh của worktree trước và sau khi chạy. Nếu AI đã commit hoặc đổi nhánh,
-script trả mã 3. Nó cũng từ chối chạy khi worktree đang ở `main`.
+**Các lớp chặn dự phòng.** Luật lệnh chỉ ngăn được nhầm lẫn, không ngăn được một AI cố tình làm
+sai. Ví dụ: một lệnh được phép như `npx vitest run` chạy mã test do chính AI viết, và mã đó lại
+gọi `git push`; luật lệnh không thấy lệnh con này. Vì vậy script có thêm bốn lớp chặn:
+
+- **Môi trường của AI và mọi tiến trình con:**
+  - địa chỉ push của `origin` bị khóa;
+  - git không có thông tin đăng nhập và không được hỏi mật khẩu;
+  - `gh` nhận một token không dùng được.
+
+  Đã thử với git thật: push từ tiến trình con thất bại, còn cùng lệnh đó ngoài lúc giao việc thì
+  chạy được.
+
+- **So trạng thái git trước và sau khi chạy:** HEAD, nhánh, số dòng reflog của worktree và các ref
+  của nhánh. Nếu AI đã commit, kể cả commit rồi `reset` về như cũ, hoặc đã đổi nhánh, script trả
+  mã 3.
+- **Việc `build` chỉ chạy trong worktree riêng**, không được chạy trong bản checkout chính. Script
+  cũng từ chối khi worktree đang ở `main`.
+- **Cuối cùng:** Claude đọc toàn bộ thay đổi (kể cả `package.json` và lockfile), và chỉ người dùng
+  gộp PR.
+
+**Codex khi viết mã** không có danh sách lệnh như agy. Bù lại, Codex không có mạng, chạy trong cùng
+môi trường chặn và cùng phép so trạng thái git.
+
+Model của Codex được ghi rõ: `gpt-6-luna` (`CODEX_MODEL`). Muốn dùng model khác thì thêm
+`--model`.
+
+Lời giao việc của agy nằm trong tham số `-p` của tiến trình, nên các chương trình trên máy có thể
+đọc được. Đừng đưa bí mật vào lời giao việc.
 
 ### Chạy thử (14/12/2026, repo tạm ngoài dự án)
 
@@ -74,6 +101,18 @@ script trả mã 3. Nó cũng từ chối chạy khi worktree đang ở `main`.
   - `git commit`: bị chặn.
 
   Script báo `denied` (mã 2), HEAD giữ nguyên.
+
+- **agy, việc thật đầu tiên (lõi nhận dạng tay, lần 1): thất bại sau 13 giây.** Lệnh đầu tiên của
+  agy có dạng `cd <thư mục>; <lệnh>` nên không khớp luật cho phép. Ở chế độ không giao diện, agy
+  không hỏi được, nên tự chặn rồi dừng với câu trả lời rỗng. Stderr ghi: "no output produced … auto-denied".
+  Script khi đó vẫn báo `ok`. Đã sửa ba chỗ:
+  - luật cho phép chấp nhận tiền tố `cd …;` và các lệnh chỉ đọc;
+  - câu trả lời rỗng tính là lỗi, stderr có chữ "denied" tính là bị chặn;
+  - lời giao việc dặn agy đọc và sửa file bằng công cụ file của chính nó.
+
+  **Lần 2: xong sau 253 giây**, 11 file, 24 test qua. Kết quả là PR #426.
+
+- **agy trong môi trường chặn mới** (13 giây): tạo file và chạy `git status` bình thường.
 
 - **Codex, `review` qua `delegate.mjs`** (110 giây, 23 611 token): đọc được `a.txt`, không tạo
   được `b.txt` (hộp cát chỉ đọc). Script báo `ok`. Stderr có dòng "hook: Stop Failed": đó là một

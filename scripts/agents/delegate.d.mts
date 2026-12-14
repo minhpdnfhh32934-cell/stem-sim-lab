@@ -16,8 +16,18 @@ export function codexArgs(o: {
   out: string;
   model?: string | undefined;
 }): string[];
-export function judgeAgy(stdout: string): { verdict: 'ok' | 'denied' | 'failed'; answer: string };
-export function moved(
-  a: { head: string; branch: string },
-  b: { head: string; branch: string },
-): boolean;
+export function judgeAgy(
+  stdout: string,
+  stderr?: string,
+): { verdict: 'ok' | 'denied' | 'failed'; answer: string };
+export interface GitState {
+  head: string;
+  branch: string;
+  reflog: number;
+  refs: string;
+}
+export function moved(a: GitState, b: GitState): boolean;
+export function gitState(dir: string): GitState;
+export function isLinkedWorktree(dir: string): boolean;
+export const CODEX_MODEL: string;
+export function guardEnv(base?: NodeJS.ProcessEnv): NodeJS.ProcessEnv;

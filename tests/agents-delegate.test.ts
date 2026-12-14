@@ -1,10 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
 import {
   AGY_ALLOW,
   AGY_DENY,
   AGY_MODEL,
+  CODEX_MODEL,
   agyArgs,
   codexArgs,
+  gitState,
+  guardEnv,
+  isLinkedWorktree,
   judgeAgy,
   moved,
   parseArgs,
@@ -51,10 +59,19 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
       'npx prettier --check src/input',
       'git status',
       'git diff main...HEAD',
+      // agy prefixes its commands with the folder (seen 14/12/2026)
+      'cd D:\\Projects\\stem-sim-lab-agy\\hand-core; npx vitest run src/input/hand',
+      'Set-Location D:/w && npm run lint',
+      'Get-Content CLAUDE.md',
+      'cd D:\\w; rg "One Euro" src',
+      'graphify explain "StageCanvas"',
     ]) {
       expect(allowed(line), line).toBe(true);
     }
     expect(allowed('npm run build')).toBe(false);
+    expect(allowed('npx vitest')).toBe(false); // watch mode would never end
+    expect(allowed('cd D:\\w; git push origin main')).toBe(false);
+    expect(allowed('npx vitest run x; git commit -am x')).toBe(false);
   });
 
   it('starts agy in accept-edits with a pinned model, a timeout and every rule', () => {
@@ -84,6 +101,8 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
       'a.md',
       '-s',
       'read-only',
+      '-m',
+      CODEX_MODEL,
       '-',
     ]);
     const build = codexArgs({ task: 'build', worktree: 'D:/w', out: 'a.md', model: 'm' });
@@ -103,13 +122,21 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
     ).toBe('denied');
     expect(judgeAgy(json({ status: 'ERROR', error: 'quota' })).verdict).toBe('failed');
     expect(judgeAgy('not json').verdict).toBe('failed');
+    // A command agy could not ask about ends the run with an empty answer.
+    const stopped =
+      'jetski: no output produced — a tool required the "command" permission … auto-denied.';
+    expect(judgeAgy(json({ status: 'SUCCESS', response: '' }), stopped).verdict).toBe('failed');
+    expect(
+      judgeAgy(json({ status: 'SUCCESS', response: 'Done.' }), 'command auto-denied').verdict,
+    ).toBe('denied');
   });
 
   it('flags a commit or a branch switch inside the worktree', () => {
-    const a = { head: 'abc', branch: 'feat/1-x' };
+    const a = { head: 'abc', branch: 'feat/1-x', reflog: 3, refs: 'refs/heads/feat/1-x abc' };
     expect(moved(a, { ...a })).toBe(false);
     expect(moved(a, { ...a, head: 'def' })).toBe(true);
     expect(moved(a, { ...a, branch: 'main' })).toBe(true);
+    expect(moved(a, { ...a, reflog: 5 })).toBe(true);
   });
 
   it('refuses bad input and a review by agy', () => {
@@ -120,5 +147,61 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
     expect(() =>
       parseArgs(['--agent', 'codex', '--task', 'build', '--minutes', '0', ...base]),
     ).toThrow();
+  });
+
+  describe('against real git (Codex review, 14/12/2026)', () => {
+    const root = mkdtempSync(join(tmpdir(), 'delegate-'));
+    afterAll(() => {
+      rmSync(root, { recursive: true, force: true });
+    });
+    const run = (cwd: string, ...args: string[]) =>
+      execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
+        cwd,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+    const origin = join(root, 'origin.git');
+    const main = join(root, 'main');
+    const wt = join(root, 'wt');
+    run(root, 'init', '-q', '--bare', '-b', 'main', origin);
+    run(root, 'clone', '-q', origin, main);
+    writeFileSync(join(main, 'a.txt'), 'a');
+    run(main, 'add', 'a.txt');
+    run(main, 'commit', '-qm', 'init');
+    run(main, 'push', '-q', 'origin', 'HEAD:main');
+    run(main, 'worktree', 'add', '-q', '-b', 'feat/1-x', wt);
+
+    it('knows a linked worktree from the main checkout', () => {
+      expect(isLinkedWorktree(wt)).toBe(true);
+      expect(isLinkedWorktree(main)).toBe(false);
+    });
+
+    it('sees a commit undone by a reset', () => {
+      const before = gitState(wt);
+      writeFileSync(join(wt, 'b.txt'), 'b');
+      run(wt, 'add', 'b.txt');
+      run(wt, 'commit', '-qm', 'sneaky');
+      run(wt, 'reset', '-q', '--hard', 'HEAD~1');
+      const after = gitState(wt);
+      expect(after.head).toBe(before.head);
+      expect(moved(before, after)).toBe(true);
+    });
+
+    it('stops a push from any child process of the agent', () => {
+      const push = (env: NodeJS.ProcessEnv) =>
+        spawnSync('git', ['push', '-q', 'origin', 'HEAD:refs/heads/feat/1-x'], {
+          cwd: wt,
+          env,
+          encoding: 'utf8',
+        });
+      expect(push(guardEnv()).status).not.toBe(0);
+      expect(run(main, 'ls-remote', origin)).not.toContain('feat/1-x');
+      expect(push(process.env).status).toBe(0); // the same push works outside a delegated run
+    });
+
+    it('gives gh a token that does not work', () => {
+      expect(guardEnv({}).GH_TOKEN).not.toBe('');
+      expect(guardEnv({ GH_TOKEN: 'real' }).GH_TOKEN).not.toBe('real');
+    });
   });
 });

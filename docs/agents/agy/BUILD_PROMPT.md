@@ -24,6 +24,8 @@ You are the builder for one step of SimLab (issue #<n>). You work in this worktr
 i18n (`vi.ts` source, `en.ts` same keys), colours from tokens, Lucide icons only. Never skip or
 weaken a test. If something is unclear or a fact is missing, stop and say so instead of guessing.
 
+**Tools:** read, list and edit files with your own file tools, not the terminal; use the terminal only for the checks below. Any other command is refused and ends your run without an answer.
+
 **You may not:** commit, push, merge, switch branch, use `gh`, install packages, run the E2E
 suite, or edit outside the files above. Those commands are refused anyway.
 

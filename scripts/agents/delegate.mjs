@@ -8,7 +8,13 @@
  *
  * Writes .agent-logs/delegate/<time>-<agent>-<task>/ (command, answer, stderr, verdict.json).
  * Exit 0 ok · 1 the agent failed or timed out · 2 it was denied something (read the answer) ·
- * 3 the worktree's HEAD or branch moved (an agent must never commit or switch) · 4 bad input.
+ * 3 the worktree's git state moved (HEAD, branch, reflog or its refs: an agent never commits,
+ * resets or switches, not even and back) · 4 bad input.
+ *
+ * The command rules stop mistakes, not a determined agent: a command an allowed one starts (a
+ * test hook, say) is not checked by them. Backstops: the agent's environment has no GitHub
+ * credential and a blocked push URL (`guardEnv`, inherited by every child process), the git
+ * state check above, Claude's reading of the whole diff, and only the user merges.
  * Usage and the dry runs: docs/agents/README.md.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -19,12 +25,21 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 /** agy's default is "Orchestrator (Neon)": always pin the model. */
 export const AGY_MODEL = 'gemini-4-hydrogen-high';
 
-/** Commands agy may run in a build (accept-edits mode soft-denies everything else). */
-export const AGY_ALLOW = [
-  String.raw`command(regex:^\s*npx\s+(vitest\s+run|eslint|prettier|tsc)\b.*)`,
-  String.raw`command(regex:^\s*npm\s+run\s+(lint|typecheck|test|check|format|format:check)\s*$)`,
-  String.raw`command(regex:^\s*git\s+(status|diff|log|show)\b.*)`,
+/** agy runs its commands as `cd <worktree>; <command>` (seen 14/12/2026): accept that prefix. */
+const CD = String.raw`^\s*((cd|Set-Location|pushd)\s+[^;&|]+\s*(;|&&)\s*)?`;
+const SAFE = [
+  String.raw`npx\s+(vitest\s+run|eslint|prettier|tsc)\b.*`,
+  String.raw`npm\s+(run\s+(lint|typecheck|test|check|format|format:check)|test)\b.*`,
+  String.raw`git\s+(status|diff|log|show)\b.*`,
+  String.raw`(ls|dir|Get-ChildItem|gci|cat|type|Get-Content|gc|Select-String|sls|rg|findstr|Test-Path|pwd|Get-Location)\b.*`,
+  String.raw`graphify\s+(explain|query|path)\b.*`,
 ];
+/**
+ * Commands agy may run in a build: headless agy cannot ask, so any other command is refused and
+ * the run stops with no answer. shortcut: only the first command of a chain is checked here, the
+ * deny list below is matched against the whole line; tighten if agy starts chaining writes.
+ */
+export const AGY_ALLOW = [`command(regex:${CD}(${SAFE.join('|')}))`];
 
 /** Never allowed, whatever agy's own settings say (deny beats allow in every mode). */
 export const AGY_DENY = [
@@ -40,7 +55,34 @@ export const AGY_DENY = [
 
 /** A Windows command line holds 32 767 characters; agy gets the prompt as one argument. */
 const MAX_AGY_PROMPT = 24000;
-const DENIED = /permission denied|was denied|denied by a user-configured|blocked from/i;
+/** Broad on purpose: a false alarm only means "read the answer" (exit 2). */
+const DENIED = /permission|denied|refused|not allowed|blocked/i;
+
+/** The model in the user's Codex config on 14/12/2026; pinned so every machine runs the same. */
+export const CODEX_MODEL = 'gpt-6-luna';
+
+/**
+ * Environment for the agent and everything it starts: pushes to `origin` go to a dead URL, git
+ * has no credential helper and may not prompt, and `gh` gets a token that does not work.
+ * @param {NodeJS.ProcessEnv} [base]
+ */
+export function guardEnv(base = process.env) {
+  const blocked = 'delegate-run-has-no-github-access';
+  return {
+    ...base,
+    GIT_CONFIG_COUNT: '2',
+    GIT_CONFIG_KEY_0: 'remote.origin.pushurl',
+    GIT_CONFIG_VALUE_0: 'blocked://delegate-run-may-not-push',
+    // An empty helper resets the list, so Git Credential Manager is not asked either.
+    GIT_CONFIG_KEY_1: 'credential.helper',
+    GIT_CONFIG_VALUE_1: '',
+    GIT_TERMINAL_PROMPT: '0',
+    GCM_INTERACTIVE: 'never',
+    GH_TOKEN: blocked,
+    GITHUB_TOKEN: blocked,
+    DELEGATE_RUN: '1',
+  };
+}
 
 /** @param {string[]} argv */
 export function parseArgs(argv) {
@@ -99,17 +141,18 @@ export function codexArgs(o) {
   const args = ['exec', '-C', o.worktree, '--ephemeral', '-o', o.out];
   if (o.task === 'review') args.push('-s', 'read-only');
   else args.push('-s', 'workspace-write', '-c', 'sandbox_workspace_write.network_access=false');
-  if (o.model) args.push('-m', o.model);
-  args.push('-');
+  args.push('-m', o.model ?? CODEX_MODEL, '-');
   return args;
 }
 
 /**
- * agy exits 0 even when an action was soft-denied, so the answer is read too.
+ * agy exits 0 even when an action was soft-denied, and a command it could not ask about ends the
+ * run with an empty answer (stderr: "no output produced … auto-denied"): read both.
  * @param {string} stdout
+ * @param {string} [stderr]
  * @returns {{ verdict: 'ok' | 'denied' | 'failed', answer: string }}
  */
-export function judgeAgy(stdout) {
+export function judgeAgy(stdout, stderr = '') {
   const start = stdout.indexOf('{');
   const end = stdout.lastIndexOf('}');
   /** @type {{ status?: string, response?: unknown, error?: unknown }} */
@@ -121,18 +164,47 @@ export function judgeAgy(stdout) {
   }
   const answer =
     typeof r.response === 'string' ? r.response : JSON.stringify(r.response ?? r.error ?? '');
-  if (r.status !== 'SUCCESS') return { verdict: 'failed', answer };
-  return { verdict: DENIED.test(answer) ? 'denied' : 'ok', answer };
+  if (r.status !== 'SUCCESS' || !answer.trim()) return { verdict: 'failed', answer };
+  return { verdict: DENIED.test(answer) || /denied/i.test(stderr) ? 'denied' : 'ok', answer };
 }
 
-/** @param {{ head: string, branch: string }} a @param {{ head: string, branch: string }} b */
-export const moved = (a, b) => a.head !== b.head || a.branch !== b.branch;
+/** @typedef {{ head: string, branch: string, reflog: number, refs: string }} GitState */
 
+/** @param {GitState} a @param {GitState} b */
+export const moved = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
+
+/** @param {string} dir @param {string[]} args */
+const git = (dir, ...args) =>
+  execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' }).trim();
+
+/**
+ * HEAD, branch, the worktree's own HEAD reflog length (a commit undone by a reset still adds
+ * entries) and the refs an agent could touch. Not origin/main: a fetch elsewhere changes it.
+ * @param {string} dir
+ * @returns {GitState}
+ */
+export function gitState(dir) {
+  const branch = git(dir, 'rev-parse', '--abbrev-ref', 'HEAD');
+  const reflog = git(dir, 'reflog', 'show', '--format=%H', 'HEAD').split('\n').filter(Boolean);
+  const refs = git(
+    dir,
+    'for-each-ref',
+    '--format=%(refname) %(objectname)',
+    `refs/heads/${branch}`,
+    `refs/remotes/origin/${branch}`,
+    'refs/heads/main',
+    'refs/tags',
+    'refs/stash',
+  );
+  return { head: git(dir, 'rev-parse', 'HEAD'), branch, reflog: reflog.length, refs };
+}
+
+/** A linked worktree has its own git dir; the main checkout's is the shared one. */
 /** @param {string} dir */
-function gitState(dir) {
-  const git = (/** @type {string[]} */ ...a) =>
-    execFileSync('git', ['-C', dir, ...a], { encoding: 'utf8' }).trim();
-  return { head: git('rev-parse', 'HEAD'), branch: git('rev-parse', '--abbrev-ref', 'HEAD') };
+export function isLinkedWorktree(dir) {
+  const own = resolve(git(dir, 'rev-parse', '--absolute-git-dir'));
+  const common = resolve(dir, git(dir, 'rev-parse', '--git-common-dir'));
+  return own !== common;
 }
 
 /** CODEX_BIN, else the newest copy the Codex app keeps, else `codex` on PATH (npm's .cmd). */
@@ -158,6 +230,11 @@ function main() {
   if (before.branch === 'main' || before.branch === 'HEAD') {
     throw new Error(`${o.worktree} is on "${before.branch}": agents work only on a feature branch`);
   }
+  if (o.task === 'build' && !isLinkedWorktree(o.worktree)) {
+    throw new Error(
+      `${o.worktree} is not a linked worktree: a build gets its own (git worktree add)`,
+    );
+  }
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const logDir = join(root, '.agent-logs', 'delegate', `${stamp}-${o.agent}-${o.task}`);
@@ -176,6 +253,7 @@ function main() {
   const t0 = Date.now();
   const r = spawnSync(run.cmd, run.args, {
     cwd: o.worktree,
+    env: guardEnv(),
     input: run.input,
     encoding: 'utf8',
     shell: run.shell,
@@ -185,6 +263,7 @@ function main() {
   const shown = run.args.map((a) => (a === text ? '<prompt>' : a));
   writeFileSync(join(logDir, 'command.txt'), [run.cmd, ...shown].join('\n'));
   writeFileSync(join(logDir, 'stderr.txt'), r.stderr ?? '');
+  writeFileSync(join(logDir, 'stdout.txt'), r.stdout ?? '');
 
   /** @type {'ok' | 'failed' | 'denied' | 'moved'} */
   let verdict;
@@ -192,7 +271,7 @@ function main() {
     verdict = 'failed';
     writeFileSync(answerFile, `${r.error?.message ?? ''}\n${r.stdout ?? ''}`);
   } else if (o.agent === 'agy') {
-    const j = judgeAgy(r.stdout ?? '');
+    const j = judgeAgy(r.stdout ?? '', r.stderr ?? '');
     verdict = j.verdict;
     writeFileSync(answerFile, j.answer);
   } else {
