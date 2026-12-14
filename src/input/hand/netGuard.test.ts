@@ -11,6 +11,13 @@ describe('allowedUrl', () => {
     expect(allowedUrl('data:application/octet-stream;base64,AA==', ORIGIN)).toBe(true);
   });
 
+  it("refuses a same-origin path that is not one of MediaPipe's files", () => {
+    expect(allowedUrl('/api/log', ORIGIN)).toBe(false);
+    expect(allowedUrl(`${ORIGIN}/`, ORIGIN)).toBe(false);
+    expect(allowedUrl('/mediapipe/x.task', ORIGIN)).toBe(true);
+    expect(allowedUrl('/node_modules/@mediapipe/tasks-vision/wasm/x.wasm?v=1', ORIGIN)).toBe(true);
+  });
+
   it('refuses the metrics host and any other host', () => {
     expect(allowedUrl('https://odml.pa.googleapis.com/v1/log', ORIGIN)).toBe(false);
     expect(allowedUrl('https://storage.googleapis.com/mediapipe-models/x.task', ORIGIN)).toBe(
@@ -37,6 +44,19 @@ describe('guardNetwork', () => {
     expect(real).not.toHaveBeenCalled();
   });
 
+  it('refuses any write, even to an own file', async () => {
+    const real = vi.fn(() => Promise.resolve(new Response('ok')));
+    const scope = scopeWith(real);
+    guardNetwork(scope);
+    await expect(
+      scope.fetch('/mediapipe/hand_landmarker.task', { method: 'POST', body: 'x' }),
+    ).rejects.toThrow(TypeError);
+    await expect(
+      scope.fetch(new Request(`${ORIGIN}/assets/a.js`, { method: 'PUT', body: 'x' })),
+    ).rejects.toThrow(TypeError);
+    expect(real).not.toHaveBeenCalled();
+  });
+
   it('passes own files through to the real fetch', async () => {
     const real = vi.fn(() => Promise.resolve(new Response('ok')));
     const scope = scopeWith(real);
@@ -58,7 +78,8 @@ describe('guardNetwork', () => {
     expect(scope.fetch).toBe(wrapped);
     const proto = scope.XMLHttpRequest?.prototype;
     expect(() => proto?.open('POST', 'https://odml.pa.googleapis.com/v1/log')).toThrow(TypeError);
-    proto?.open('GET', '/mediapipe/x');
+    expect(() => proto?.open('POST', '/mediapipe/x.task')).toThrow(TypeError);
+    proto?.open('GET', '/mediapipe/x.task');
     expect(open).toHaveBeenCalledTimes(1);
   });
 });

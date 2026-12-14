@@ -32,19 +32,24 @@ class FakeWorker implements TrackerPort {
 
 class FakeTrack {
   stopped = false;
-  private ended: (() => void)[] = [];
+  muted = false;
+  readyState: 'live' | 'ended' = 'live';
+  private listeners: { type: string; fn: () => void }[] = [];
   stop(): void {
     this.stopped = true;
   }
-  addEventListener(_type: 'ended', fn: () => void): void {
-    this.ended.push(fn);
+  addEventListener(type: string, fn: () => void): void {
+    this.listeners.push({ type, fn });
   }
-  removeEventListener(_type: 'ended', fn: () => void): void {
-    this.ended = this.ended.filter((f) => f !== fn);
+  removeEventListener(type: string, fn: () => void): void {
+    this.listeners = this.listeners.filter((l) => l.type !== type || l.fn !== fn);
+  }
+  fire(type: 'ended' | 'mute'): void {
+    for (const l of this.listeners) if (l.type === type) l.fn();
   }
   /** The camera went away (unplugged, switched off, taken by another app). */
   end(): void {
-    for (const fn of this.ended) fn();
+    this.fire('ended');
   }
 }
 
@@ -56,11 +61,16 @@ function setup(over: Partial<HandDeps> = {}) {
   let pageHidden = false;
   let tierFn: ((t: QualityTier) => void) | null = null;
   let clock = 0;
-  const video: VideoSource & { stopped: boolean } = {
+  const video: VideoSource & { stopped: boolean; frozen: boolean } = {
     videoWidth: 640,
     videoHeight: 480,
     readyState: 4,
     stopped: false,
+    frozen: false,
+    // A live camera's picture moves on with the clock; a frozen one does not.
+    get currentTime() {
+      return this.frozen ? 0 : clock / 1000;
+    },
     stop() {
       this.stopped = true;
     },
@@ -239,6 +249,37 @@ describe('createHandControl', () => {
     s.track.end();
     expect(useHandStore.getState()).toMatchObject({ status: 'error', error: 'lost' });
     expect(useVirtualPointer.getState().pressed).toBe(false);
+  });
+
+  it('a muted camera track is treated as a lost camera', async () => {
+    const s = setup();
+    await startReady(s);
+    s.track.fire('mute');
+    expect(useHandStore.getState()).toMatchObject({ status: 'error', error: 'lost' });
+  });
+
+  it('a picture that stops changing turns the camera off and lets go', async () => {
+    const s = setup();
+    await startReady(s);
+    s.video.frozen = true;
+    useVirtualPointer.getState().set({ source: 'hand', x: 0.5, y: 0.5, pressed: true });
+    for (let i = 0; i < 20 && useHandStore.getState().status === 'on'; i++) {
+      s.advance(200);
+      await vi.advanceTimersByTimeAsync(40);
+    }
+    expect(useHandStore.getState()).toMatchObject({ status: 'error', error: 'lost' });
+    expect(useVirtualPointer.getState().pressed).toBe(false);
+  });
+
+  it('a worker that cannot be created releases the camera', async () => {
+    const s = setup({
+      createWorker: () => {
+        throw new Error('no workers');
+      },
+    });
+    await s.control.start();
+    expect(useHandStore.getState()).toMatchObject({ status: 'error', error: 'failed' });
+    expect(s.track.stopped).toBe(true);
   });
 
   it('frames that cannot be copied count as errors', async () => {

@@ -38,9 +38,13 @@ export interface VideoSource {
   readonly videoWidth: number;
   readonly videoHeight: number;
   readonly readyState: number;
+  /** Seconds of video played; it stops moving when the camera stops sending frames. */
+  readonly currentTime: number;
   stop(): void;
 }
 
+/** A picture that has not changed for this long means the camera stopped sending frames. */
+export const STALE_MS = 1500;
 /** Errors in a row before the tracker gives up and turns the camera off. */
 const MAX_FRAME_ERRORS = 5;
 /** How long `close` may take before the worker is ended anyway. */
@@ -146,18 +150,35 @@ export function createHandControl(deps: HandDeps): {
       return;
     }
     stream = media;
-    // A camera unplugged, switched off in Windows or taken by another app ends its track: say so
-    // and let go, rather than tracking a frozen picture (a held body would stay held).
-    const ended = (): void => {
+    // A camera unplugged, switched off in Windows or taken by another app ends or mutes its
+    // track: say so and let go, rather than tracking a frozen picture (a held body would stay
+    // held). Fail closed: a mute is treated like an end.
+    const lost = (): void => {
       if (mine === run) stop('lost');
     };
     const tracks = media.getTracks();
-    for (const track of tracks) track.addEventListener('ended', ended);
+    for (const track of tracks) {
+      track.addEventListener('ended', lost);
+      track.addEventListener('mute', lost);
+    }
     offs.push(() => {
-      for (const track of tracks) track.removeEventListener('ended', ended);
+      for (const track of tracks) {
+        track.removeEventListener('ended', lost);
+        track.removeEventListener('mute', lost);
+      }
     });
+    if (tracks.some((track) => track.readyState === 'ended' || track.muted)) {
+      lost();
+      return;
+    }
 
-    const port = deps.createWorker();
+    let port: TrackerPort;
+    try {
+      port = deps.createWorker();
+    } catch {
+      stop('failed');
+      return;
+    }
     worker = port;
     const ready = new Promise<boolean>((resolve) => {
       cancelReady = () => {
@@ -172,7 +193,12 @@ export function createHandControl(deps: HandDeps): {
         resolve(false);
       };
     });
-    port.postMessage({ kind: 'init', base: deps.base });
+    try {
+      port.postMessage({ kind: 'init', base: deps.base });
+    } catch {
+      stop('failed');
+      return;
+    }
     // Not cleared here: a newer start may own it already; a resolved promise ignores a 2nd call.
     const ok = await ready;
     if (mine !== run) return;
@@ -181,8 +207,16 @@ export function createHandControl(deps: HandDeps): {
       return;
     }
 
-    const v = deps.makeVideo(media);
+    let v: VideoSource;
+    try {
+      v = deps.makeVideo(media);
+    } catch {
+      stop('failed');
+      return;
+    }
     video = v;
+    let lastTime = v.currentTime;
+    let lastChange = deps.now();
     const rate = createRate(deps.tier());
     const makePointer = () =>
       createHandPointer({ scale: BOX_SCALE / useHandStore.getState().sensitivity });
@@ -200,6 +234,14 @@ export function createHandControl(deps: HandDeps): {
     const tick = (): void => {
       timer = null;
       if (mine !== run) return;
+      const now = deps.now();
+      if (v.currentTime !== lastTime) {
+        lastTime = v.currentTime;
+        lastChange = now;
+      } else if (now - lastChange > STALE_MS) {
+        stop('lost');
+        return;
+      }
       if (busy || v.readyState < HAVE_CURRENT_DATA) {
         schedule();
         return;
@@ -293,6 +335,9 @@ function browserDeps(): HandDeps {
         get readyState() {
           return el.readyState;
         },
+        get currentTime() {
+          return el.currentTime;
+        },
         stop: () => {
           el.pause();
           el.srcObject = null;
@@ -331,8 +376,20 @@ function browserDeps(): HandDeps {
           })
           .then(
             (un) => {
-              if (gone) un();
-              else unlisten = un;
+              if (gone) {
+                un();
+                return;
+              }
+              unlisten = un;
+              // Minimised before the listener existed: no resize event will come.
+              import('@tauri-apps/api/window')
+                .then(({ getCurrentWindow }) => getCurrentWindow().isMinimized())
+                .then(
+                  (minimised) => {
+                    if (minimised && !gone) fn();
+                  },
+                  () => undefined,
+                );
             },
             () => undefined,
           );

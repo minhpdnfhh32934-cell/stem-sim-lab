@@ -10,7 +10,13 @@ export interface NetScope {
   XMLHttpRequest?: { prototype: { open: (method: string, url: string | URL) => void } };
 }
 
-/** True for a URL the worker may load: the page's own origin, or a blob:/data: URL. */
+/** The files MediaPipe reads: its loader script, its wasm, the two models. */
+const ASSET = /\.(?:m?js|wasm|task|tflite|data|binarypb)$/;
+
+/**
+ * True for a URL the worker may load: a blob:/data: URL, or one of MediaPipe's own files on the
+ * page's origin (by extension; never a route that could take data).
+ */
 export function allowedUrl(url: string, origin: string): boolean {
   let parsed: URL;
   try {
@@ -19,7 +25,13 @@ export function allowedUrl(url: string, origin: string): boolean {
     return false;
   }
   if (parsed.protocol === 'blob:' || parsed.protocol === 'data:') return true;
-  return parsed.origin === origin;
+  return parsed.origin === origin && ASSET.test(parsed.pathname);
+}
+
+/** Only reads: the worker never writes anywhere, even to its own origin. */
+export function allowedMethod(method: string | undefined): boolean {
+  const m = (method ?? 'GET').toUpperCase();
+  return m === 'GET' || m === 'HEAD';
 }
 
 function urlOf(input: RequestInfo | URL): string {
@@ -37,7 +49,8 @@ export function guardNetwork(scope: NetScope): void {
   const realFetch = scope.fetch.bind(scope);
   scope.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
     const url = urlOf(input);
-    if (!allowedUrl(url, origin)) {
+    const method = init?.method ?? (input instanceof Request ? input.method : undefined);
+    if (!allowedUrl(url, origin) || !allowedMethod(method)) {
       return Promise.reject(
         new TypeError(`SimLab blocked a request to ${new URL(url, origin).host}`),
       );
@@ -49,7 +62,9 @@ export function guardNetwork(scope: NetScope): void {
     const realOpen = xhr.open;
     xhr.open = function (this: unknown, method: string, url: string | URL, ...rest: unknown[]) {
       const href = typeof url === 'string' ? url : url.href;
-      if (!allowedUrl(href, origin)) throw new TypeError('SimLab blocked a request');
+      if (!allowedUrl(href, origin) || !allowedMethod(method)) {
+        throw new TypeError('SimLab blocked a request');
+      }
       (realOpen as (...a: unknown[]) => void).call(this, method, url, ...rest);
     };
   }

@@ -37,6 +37,9 @@ test('hand control turns the camera on and off and never calls MediaPipe home', 
   // The worker compiles MediaPipe's wasm and loads both models the first time.
   await expect(page.getByText('Camera đang bật')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText('Đưa một bàn tay vào khung hình.')).toBeVisible();
+  // A live camera keeps sending frames: the frozen-picture check must not turn it off.
+  await page.waitForTimeout(4000);
+  await expect(page.getByText('Camera đang bật')).toBeVisible();
 
   const off = page.locator('.hand-panel').getByRole('button', { name: 'Tắt camera' });
   const box = await off.boundingBox();
