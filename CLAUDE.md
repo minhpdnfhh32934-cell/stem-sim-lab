@@ -208,6 +208,32 @@ release-notes` generates `docs/VERSION_HISTORY.md`, `docs/CHANGELOG.md` and
   (`stemsim.whatsnew`). A version has at most 5 `learnerHighlights` (the parser rejects a sixth):
   merge or drop a line to add one. Procedure: `release-notes/README.md`.
 
+## Hand control by camera (user decisions 2026-12-14)
+
+The learner may drive SimLab with a hand and arm in front of the camera (Q5–Q8; first use: physics
+lessons with draggable bodies; VR later). **An exception to "No other model may be bundled or run
+inside the app without asking" (above):** MediaPipe `HandLandmarker` + `PoseLandmarker` lite
+(`@mediapipe/tasks-vision`, the version in `game/package.json`; models `hand_landmarker.task`,
+`pose_landmarker_lite.task`; all Apache-2.0, `docs/THIRD_PARTY.md`) are bundled and run on the
+device. It is an input device, **not a chat AI**: no AI label, no daily cap, no provider.
+Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
+
+- Camera only after the learner presses a button; while it runs a visible "camera on" mark and an
+  off button (≥ 40 px); tracks stop on off, on leaving the lesson and when the page is hidden.
+  Frames are read on the device into joint coordinates and never sent or stored (no picture, no
+  video, no coordinates outside the dev recording page below).
+- **MediaPipe's web tasks post usage metrics to Google** (`https://odml.pa.googleapis.com/v1/log`,
+  every 60 s, from `vision_bundle.mjs`; MediaPipe privacy notice). The CSP blocks it: never add
+  that host (`tests/tauri-config.test.ts` pins the hosts). `npm run dev` and E2E in a plain browser
+  have no Tauri CSP: block it there too before claiming "nothing is sent".
+- Mouse and touch always keep working. The hand is one more pointer on the same path, so dragging
+  a body turns the Science Card to "Đã có can thiệp" through `withIntervention`, as with the mouse.
+- **No 18+ gate** (Q8): open to every user; the user or the school confirms the notice / consent
+  duties (§2l). Windows first; **never on Android** (the APK asks for no camera permission).
+- Training data (Q7): recorded only by the 4 team members, joint coordinates only (no frames), on
+  the device only, codes (P1–P4) instead of names, each with a consent form signed by the student
+  **and** a parent.
+
 ## Giao diện: the classic window (the bench was removed)
 
 **User decisions 15/11/2026 (#263) and 18/11/2026:** the classic window (`AppShell`: TopBar,
