@@ -43,7 +43,7 @@ export const AGY_ALLOW = [`command(regex:${CD}(${SAFE.join('|')}))`];
 
 /** Never allowed, whatever agy's own settings say (deny beats allow in every mode). */
 export const AGY_DENY = [
-  String.raw`command(regex:.*\bgit\b.*\b(push|commit|merge|rebase|reset|checkout|switch|tag|remote|config|worktree|branch|stash|cherry-pick)\b.*)`,
+  String.raw`command(regex:.*\bgit\b.*\b(push|commit|merge|rebase|reset|checkout|switch|tag|remote|config|worktree|branch|stash|cherry-pick|update-ref|symbolic-ref|replace|notes|filter-branch)\b.*)`,
   String.raw`command(regex:.*\bgh\b.*)`,
   String.raw`command(regex:.*(--admin|--dangerously|--no-verify).*)`,
   String.raw`command(regex:.*\b(npm|npx|pnpm|yarn)\b.*\b(install|add|i|ci|uninstall|remove|publish|update)\b.*)`,
@@ -56,7 +56,7 @@ export const AGY_DENY = [
 /** A Windows command line holds 32 767 characters; agy gets the prompt as one argument. */
 const MAX_AGY_PROMPT = 24000;
 /** Broad on purpose: a false alarm only means "read the answer" (exit 2). */
-const DENIED = /permission|denied|refused|not allowed|blocked/i;
+const DENIED = /permission|denied|refused|not allowed|blocked|approval/i;
 
 /** The model in the user's Codex config on 14/12/2026; pinned so every machine runs the same. */
 export const CODEX_MODEL = 'gpt-6-luna';
@@ -179,7 +179,8 @@ const git = (dir, ...args) =>
 
 /**
  * HEAD, branch, the worktree's own HEAD reflog length (a commit undone by a reset still adds
- * entries) and the refs an agent could touch. Not origin/main: a fetch elsewhere changes it.
+ * entries) and the local refs an agent could touch. No remote-tracking ref: a fetch elsewhere
+ * changes those, and pushes are blocked by `guardEnv` anyway.
  * @param {string} dir
  * @returns {GitState}
  */
@@ -191,7 +192,6 @@ export function gitState(dir) {
     'for-each-ref',
     '--format=%(refname) %(objectname)',
     `refs/heads/${branch}`,
-    `refs/remotes/origin/${branch}`,
     'refs/heads/main',
     'refs/tags',
     'refs/stash',

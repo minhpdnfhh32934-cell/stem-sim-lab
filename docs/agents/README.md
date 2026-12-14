@@ -82,6 +82,13 @@ gọi `git push`; luật lệnh không thấy lệnh con này. Vì vậy script 
 - **Cuối cùng:** Claude đọc toàn bộ thay đổi (kể cả `package.json` và lockfile), và chỉ người dùng
   gộp PR.
 
+**Giới hạn còn lại** (Codex review lại lần hai, 14/12/2026, đã xác nhận):
+
+- Mã test do AI viết vẫn có thể gọi mạng.
+- Phép so trạng thái git chỉ xét các ref địa phương của nhánh, `main`, tag và stash. Nó bỏ qua các
+  ref khác và ref từ xa, vì `fetch` ở nơi khác sẽ làm chúng đổi và gây báo nhầm.
+- Lời báo bị chặn được nhận ra bằng cách dò chữ, nên vẫn có thể sót.
+
 **Codex khi viết mã** không có danh sách lệnh như agy. Bù lại, Codex không có mạng, chạy trong cùng
 môi trường chặn và cùng phép so trạng thái git.
 
