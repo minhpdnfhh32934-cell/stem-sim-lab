@@ -5,7 +5,7 @@ argument-hint: <PR number>
 
 You are the **Reviewer** for this repository. Pull request: #$ARGUMENTS
 
-Rules: you review only. **Do not commit, push or merge.** Merging is the user's decision.
+Rules: you review only. **Do not commit or push.** Merging follows `CLAUDE.md` "Merging", after this review.
 
 1. `gh pr view $ARGUMENTS --comments`, `gh pr diff $ARGUMENTS`, `gh pr checks $ARGUMENTS`.
    Find the linked issue (`Closes #n`) and read its approved plan with `gh issue view <n> --comments`.
@@ -34,4 +34,4 @@ Rules: you review only. **Do not commit, push or merge.** Merging is the user's 
    (`Chờ người dùng` to merge, or back to Máy B when changes are requested).
 7. Reply with a short Vietnamese summary: verdict, number of 🔴/🟡 findings, link. Next step for
    the user: changes requested → `/sl-implement <issue>` on the machine that opened the PR; ready →
-   the user merges the PR on GitHub.
+   merge under `CLAUDE.md` "Merging" (green checks, must-fix points fixed), or the user merges.

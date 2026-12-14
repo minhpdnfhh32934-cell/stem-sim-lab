@@ -439,8 +439,8 @@ Progress log: `docs/PROGRESS.md`.
 - Two Claude Code instances (two Windows machines, two Claude accounts) share work only through
   GitHub: **Lead** `/sl-plan` → issue (label `plan`) → user adds `approved` → **Builder**
   `/sl-implement <issue>` → branch `feat/<n>-…` + PR (`needs-review`) → **Lead** `/sl-review <pr>`
-  → user merges. Commands in `.claude/commands/`, shared permissions in `.claude/settings.json`
-  (merge, release and pushes to `main` denied). Setup guide: `docs/TWO_MACHINE_WORKFLOW.md`.
+  → merge (rule below). Commands in `.claude/commands/`, shared permissions in `.claude/settings.json`
+  (release and pushes to `main` denied). Setup guide: `docs/TWO_MACHINE_WORKFLOW.md`.
 - One issue = one branch = one machine. The Lead never commits to the Builder's branch.
 - **Every PR targets `main`** (user decision 13/11/2026): never open a PR on another PR's branch.
   When work needs a change that is not on `main` yet, wait for that PR to merge, then merge `main`
@@ -458,7 +458,14 @@ Progress log: `docs/PROGRESS.md`.
   compatible and saved as UTF-8 with BOM.
 - Each machine uses its own GitHub account (both collaborators). `main` today: a PR with the 8
   required CI checks (strict), 0 approvals, admins not bound (the 2 approvals of 2026-10-13 were
-  dropped). The owner merges every PR. Claude never merges (`gh pr merge` denied).
+  dropped).
+- **Merging (user decision 14/12/2026, replaces "Claude never merges"):** Claude may merge a PR
+  itself with `gh pr merge <n> --merge` when all three hold: every required check passed on the
+  PR's latest commit; the cross review by another model family (`AGENTS.md` "Roles") is done and
+  each must-fix point is fixed and re-checked by Claude; nothing in the PR says to wait (an order
+  such as "Gộp sau #423" is followed). Never `--admin`, never past a failing or pending check,
+  never a release (tags, `gh release`, the Release workflow stay with the user). After a merge:
+  `git pull --ff-only` and `graphify update .` in the main checkout. agy and Codex never merge.
 - **Máy B stopped for good (11/11/2026):** one machine plans, builds and reviews. **Other coding
   agents (user decision 14/12/2026):** Antigravity (`agy`) builds and Codex reviews, each in its
   own worktree, started only by `scripts/agents/delegate.mjs` (`/sl-delegate`); only Claude

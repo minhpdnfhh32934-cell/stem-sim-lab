@@ -19,8 +19,8 @@ The points most often missed:
   Game knowledge goes through the SimLab 3D guide (`src/teacher/chat/gameGuide.ts`), never into
   the science library (`knowledge.ts` `STARTER`).
 - **Tests**: never skip or disable a failing test; fix the code or report the problem.
-- **Git**: one task = one branch = one agent; every PR targets `main`; never merge, never push to
-  `main`, never work on a branch another agent is using.
+- **Git**: one task = one branch = one agent; every PR targets `main`; never push to `main`; only Claude
+  merges, under the rule in `CLAUDE.md` "Merging" (user decision 14/12/2026); never work on a branch another agent is using.
 - **Text**: every user-visible string through i18n (`vi.ts` is the source, `en.ts` same keys).
 
 ## Roles: several AI agents on one machine (user decision 14/12/2026)
@@ -33,7 +33,7 @@ deny list (`.claude/settings.json`) does not bind any other agent. These rules d
 | Claude Code                 | lead: plans, splits work, writes prompts, creates worktrees, runs the checks, commits, pushes, opens PRs, reviews last | main checkout `D:\Projects\stem-sim-lab` and its worktrees                         |
 | Antigravity (`agy`, Gemini) | builder for well-specified work: pure modules with tests, dev tools, scripts, docs                                     | its own worktree `D:\Projects\stem-sim-lab-agy\<issue>` on `feat/<issue>-…`        |
 | Codex (`codex`, GPT)        | second reviewer (another model family) and security / privacy critic; builder when Claude asks                         | the PR's worktree, read-only to review, `workspace-write` without network to build |
-| The user                    | approves plans (label `approved`), merges every PR                                                                     | GitHub                                                                             |
+| The user                    | approves plans (label `approved`), may merge any PR, owns releases                                                     | GitHub                                                                             |
 
 - Claude starts the other agents only through `node scripts/agents/delegate.mjs` (pinned model,
   mode and timeout, deny rules, log in `.agent-logs/delegate/`); how: `docs/agents/README.md`,
@@ -51,4 +51,4 @@ deny list (`.claude/settings.json`) does not bind any other agent. These rules d
 - One task = one issue = one branch = one worktree = one agent. Every PR targets `main`.
 - The command rules stop mistakes, not a determined agent (a test hook could start any command).
   Backstops: the agent's environment cannot push or use `gh`, `delegate.mjs` flags any change of
-  HEAD, branch, reflog or branch refs (exit 3), Claude reads the whole diff, only the user merges.
+  HEAD, branch, reflog or branch refs (exit 3), Claude reads the whole diff, and only Claude (green checks, cross review done) or the user merges.

@@ -5,8 +5,8 @@ argument-hint: <issue number> <agy|codex> [step summary]
 
 You are the **Lead** handing one step to another coding agent: $ARGUMENTS
 
-Rules: `AGENTS.md` "Roles" and `CLAUDE.md`. Only you commit, push and open the PR; nobody but the
-user merges. Never skip or weaken a test.
+Rules: `AGENTS.md` "Roles" and `CLAUDE.md`. Only you commit, push and open the PR; merging follows
+`CLAUDE.md` "Merging". Never skip or weaken a test.
 
 1. `gh issue view <n> --comments`: the issue must have the label `approved`; else stop and say so.
    The step must be well specified (files, facts, tests); else do it yourself or ask the user.
