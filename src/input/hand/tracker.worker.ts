@@ -15,7 +15,12 @@ import { handFrameOf, poseFrameOf } from './convert';
 import { guardNetwork } from './netGuard';
 import { MODEL_FILES, type TrackerIn, type TrackerOut } from './protocol';
 
-guardNetwork(self);
+guardNetwork(self, [
+  wasmLoaderPath,
+  wasmBinaryPath,
+  `${import.meta.env.BASE_URL}${MODEL_FILES.hand}`,
+  `${import.meta.env.BASE_URL}${MODEL_FILES.pose}`,
+]);
 
 let hand: HandLandmarker | null = null;
 let pose: PoseLandmarker | null = null;

@@ -225,7 +225,7 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
 - **MediaPipe's web tasks post usage metrics to Google** (`https://odml.pa.googleapis.com/v1/log`,
   every 60 s, from `vision_bundle.mjs`; MediaPipe privacy notice). The app's CSP blocks it: never
   add that host (`tests/tauri-config.test.ts` pins the hosts). The tracker worker also blocks it in
-  code (`src/input/hand/netGuard.ts`: only the app's own origin, blob: and data:), since
+  code (`src/input/hand/netGuard.ts`: GET or HEAD of the exact MediaPipe wasm and model files on the app's own origin, plus blob: and data:), since
   `npm run dev` and E2E in a plain browser have no Tauri CSP; `tests/e2e/hand-camera.spec.ts`
   checks that no request reaches that host (it fails with the guard removed).
 - Mouse and touch always keep working. The hand is one more pointer on the same path, so dragging

@@ -1,5 +1,6 @@
 /**
- * The tracker worker may only fetch SimLab's own files (the MediaPipe wasm and models it serves).
+ * The tracker worker may only read the exact files MediaPipe needs (its wasm and the two models),
+ * from the page's own origin.
  * MediaPipe 1.2.3 POSTs usage metrics to odml.pa.googleapis.com with plain `fetch` every 60 s;
  * the production CSP already blocks that, and this guard blocks it in code too (dev server,
  * browsers without the CSP). A refused metrics call makes MediaPipe stop its timer for good.
@@ -10,22 +11,24 @@ export interface NetScope {
   XMLHttpRequest?: { prototype: { open: (method: string, url: string | URL) => void } };
 }
 
-/** The files MediaPipe reads: its loader script, its wasm, the two models. */
-const ASSET = /\.(?:m?js|wasm|task|tflite|data|binarypb)$/;
+/** The path of `url` on `origin`, or null for another origin or a bad URL. */
+function ownPath(url: string, origin: string): string | null {
+  try {
+    const parsed = new URL(url, origin);
+    return parsed.origin === origin ? parsed.pathname : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
- * True for a URL the worker may load: a blob:/data: URL, or one of MediaPipe's own files on the
- * page's origin (by extension; never a route that could take data).
+ * True for a URL the worker may load: a blob:/data: URL (in memory), or exactly one of `files`
+ * on the page's origin (its query is ignored: those paths are static files, not routes).
  */
-export function allowedUrl(url: string, origin: string): boolean {
-  let parsed: URL;
-  try {
-    parsed = new URL(url, origin);
-  } catch {
-    return false;
-  }
-  if (parsed.protocol === 'blob:' || parsed.protocol === 'data:') return true;
-  return parsed.origin === origin && ASSET.test(parsed.pathname);
+export function allowedUrl(url: string, origin: string, files: readonly string[]): boolean {
+  if (url.startsWith('blob:') || url.startsWith('data:')) return true;
+  const path = ownPath(url, origin);
+  return path !== null && files.some((f) => ownPath(f, origin) === path);
 }
 
 /** Only reads: the worker never writes anywhere, even to its own origin. */
@@ -40,8 +43,8 @@ function urlOf(input: RequestInfo | URL): string {
   return input.url;
 }
 
-/** Replaces the scope's network calls by ones that refuse every other host. Idempotent. */
-export function guardNetwork(scope: NetScope): void {
+/** Replaces the scope's network calls by ones that read only `files`. Idempotent. */
+export function guardNetwork(scope: NetScope, files: readonly string[]): void {
   const marked = scope as NetScope & { __simlabNetGuard?: true };
   if (marked.__simlabNetGuard) return;
   marked.__simlabNetGuard = true;
@@ -50,7 +53,7 @@ export function guardNetwork(scope: NetScope): void {
   scope.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
     const url = urlOf(input);
     const method = init?.method ?? (input instanceof Request ? input.method : undefined);
-    if (!allowedUrl(url, origin) || !allowedMethod(method)) {
+    if (!allowedUrl(url, origin, files) || !allowedMethod(method)) {
       return Promise.reject(
         new TypeError(`SimLab blocked a request to ${new URL(url, origin).host}`),
       );
@@ -62,7 +65,7 @@ export function guardNetwork(scope: NetScope): void {
     const realOpen = xhr.open;
     xhr.open = function (this: unknown, method: string, url: string | URL, ...rest: unknown[]) {
       const href = typeof url === 'string' ? url : url.href;
-      if (!allowedUrl(href, origin) || !allowedMethod(method)) {
+      if (!allowedUrl(href, origin, files) || !allowedMethod(method)) {
         throw new TypeError('SimLab blocked a request');
       }
       (realOpen as (...a: unknown[]) => void).call(this, method, url, ...rest);
