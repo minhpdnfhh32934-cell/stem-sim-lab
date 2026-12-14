@@ -43,11 +43,32 @@ describe('the Android APK leaves out what the phone does not use (#402)', () => 
   });
 
   it("removes Vite's ORT copy when present and builds without it (PR 5b drops it)", () => {
-    const built = ['game/video/trailer.mp4', 'ort/ort-wasm-simd-threaded.asyncify.wasm'];
+    const built = [
+      'game/video/trailer.mp4',
+      'ort/ort-wasm-simd-threaded.asyncify.wasm',
+      'mediapipe/LICENSE-MediaPipe.txt',
+    ];
     const withCopy = fakeDist([...built, 'assets/ort-wasm-simd-threaded.asyncify-CxOG5pUO.wasm']);
-    expect(prune(withCopy)).toHaveLength(3);
+    expect(prune(withCopy)).toHaveLength(4);
     expect(readdirSync(join(withCopy, 'assets'))).toEqual([]);
-    expect(prune(fakeDist(built))).toHaveLength(2);
+    expect(prune(fakeDist(built))).toHaveLength(3);
+  });
+
+  it('removes the MediaPipe models, their licence and the wasm (no webcam control on Android)', () => {
+    const dist = fakeDist([
+      'game/video/trailer.mp4',
+      'ort/ort-wasm-simd-threaded.asyncify.wasm',
+      'mediapipe/LICENSE-MediaPipe.txt',
+      'mediapipe/hand_landmarker.task',
+      'mediapipe/pose_landmarker_lite.task',
+      'assets/vision_wasm_internal-B1x2.wasm',
+      'assets/vision_wasm_internal-C3y4.js',
+      'assets/vision_wasm_module_internal-D5z6.wasm',
+      'assets/app-E7w8.js',
+    ]);
+    expect(prune(dist)).toHaveLength(6);
+    expect(existsSync(join(dist, 'mediapipe'))).toBe(false);
+    expect(readdirSync(join(dist, 'assets'))).toEqual(['app-E7w8.js']);
   });
 
   // A hashed name exists only after a build, which another PR can change unseen: only if present.

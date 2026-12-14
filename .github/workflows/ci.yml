@@ -36,6 +36,9 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      # Hand and arm control by webcam: checks the pinned MediaPipe models (size, SHA-256) on every
+      # push; the build copies them into dist/.
+      - run: npm run fetch-models
       - run: npm run build
 
   e2e:
