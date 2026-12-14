@@ -281,7 +281,8 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
     };
   }, [scene, tier]);
 
-  // Pointer interaction: the mouse (or touch) and the virtual pointer each drag on their own.
+  // Pointer interaction: the mouse (or touch) and the virtual pointer each keep their own drag;
+  // the engine has one drag, so a press is ignored while the other pointer is busy.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -377,7 +378,9 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
     };
 
     const mouse = pointer();
+    const hand = pointer();
     const down = (e: PointerEvent) => {
+      if (!hand.idle()) return;
       const { sx, sy } = local(e);
       canvas.setPointerCapture(e.pointerId);
       mouse.press(sx, sy, e.button);
@@ -404,14 +407,13 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
     };
 
     // The virtual pointer (canvas fractions → pixels); its source leaving ends a drag cleanly.
-    const hand = pointer();
     const offHand = useVirtualPointer.subscribe((v, prev) => {
       const sx = v.x * cam.width;
       const sy = v.y * cam.height;
       const was = prev.source !== null && prev.pressed;
       const is = v.source !== null && v.pressed;
       if (v.source !== null && (v.x !== prev.x || v.y !== prev.y)) hand.move(sx, sy);
-      if (is && !was) hand.press(sx, sy, 0);
+      if (is && !was && mouse.idle()) hand.press(sx, sy, 0);
       else if (was && !is) hand.up();
     });
 
@@ -429,6 +431,12 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
     canvas.addEventListener('wheel', wheel, { passive: false });
     return () => {
       offHand();
+      // A drag in progress ends with the canvas (the 3D view replaces it while the clock runs);
+      // a newly opened lesson has a new engine, which a `dragEnd` would mark as intervened.
+      if (useSimStore.getState().scene?.id === scene.id) {
+        mouse.up();
+        hand.up();
+      }
       canvas.removeEventListener('pointerdown', down);
       canvas.removeEventListener('pointermove', hover);
       canvas.removeEventListener('pointerup', release);

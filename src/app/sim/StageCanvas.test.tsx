@@ -331,6 +331,62 @@ describe('StageCanvas virtual pointer (webcam hand)', () => {
     expect(kinds(input)).toEqual(['dragStart', 'dragEnd']);
   });
 
+  it('one pointer at a time: a press while the other one drags is ignored (both orders)', () => {
+    unmount();
+    mount([body({ draggable: true })]);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    // Mouse first: the hand's pinch and release leave the mouse drag alone.
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 300, clientY: 300 });
+    hand(0.5, 0.5, true);
+    hand(0.5, 0.5, false);
+    expect(kinds(input)).toEqual(['dragStart']);
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+    expect(kinds(input)).toEqual(['dragStart', 'dragEnd']);
+    // Hand first: the mouse's press and release leave the hand drag alone.
+    input.mockClear();
+    hand(0.5, 0.5, true);
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 300, clientY: 300 });
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+    expect(kinds(input)).toEqual(['dragStart']);
+    hand(0.5, 0.5, false);
+    expect(kinds(input)).toEqual(['dragStart', 'dragEnd']);
+  });
+
+  it('a drag ends when the canvas goes (3D view), never in a newly opened lesson', async () => {
+    unmount();
+    mount([body({ draggable: true })]);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    hand(0.5, 0.5, true);
+    unmount();
+    expect(kinds(input)).toEqual(['dragStart', 'dragEnd']);
+    // The mouse's drag too.
+    mount([body({ draggable: true })]);
+    hand(0.5, 0.5, false);
+    input.mockClear();
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 300, clientY: 300 });
+    unmount();
+    expect(kinds(input)).toEqual(['dragStart', 'dragEnd']);
+    // Another lesson opened: its new engine gets no `dragEnd`.
+    mount([body({ draggable: true })]);
+    input.mockClear();
+    hand(0.5, 0.5, true);
+    await act(() => sim.open('simplePendulum'));
+    unmount();
+    expect(kinds(input)).toEqual(['dragStart']);
+  });
+
+  it('a pinch on the pendulum bob marks the run intervened (the real engine)', async () => {
+    unmount();
+    await act(() => sim.open('simplePendulum'));
+    mount([body({ draggable: true })]);
+    expect(useSimStore.getState().intervened).toBe(false);
+    hand(0.5, 0.5, true);
+    hand(0.6, 0.6, true);
+    frames(3);
+    expect(useSimStore.getState().intervened).toBe(true);
+    hand(0.6, 0.6, false);
+  });
+
   it('draws a ring while open, a dot while pressed, nothing without a hand', () => {
     hand(0.5, 0.5, false);
     frames(2);
