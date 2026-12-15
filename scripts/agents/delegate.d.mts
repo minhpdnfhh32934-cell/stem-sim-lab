@@ -10,7 +10,7 @@ export function parseArgs(argv: string[]): {
   model: string | undefined;
 };
 export function agyReadAllow(worktree: string, packages?: string | null): string[];
-export function linkedPackages(worktree: string): string | null;
+export function linkedPackages(worktree: string, expected?: string | null): string | null;
 export function agyArgs(o: {
   text: string;
   minutes: number;

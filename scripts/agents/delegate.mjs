@@ -54,21 +54,45 @@ export const AGY_ALLOW = [`command(regex:${CD}(${SAFE.join('|')}))`];
  * so reads are allowed inside the run's own worktree only, never elsewhere on the disk.
  */
 export function agyReadAllow(worktree, packages = linkedPackages(worktree)) {
-  // agy matches a folder rule by prefix (its own example: read_file(/Users/alice/notes)); Windows
-  // paths may reach it with either slash, so both spellings of each folder are listed.
+  // agy matches a folder rule by prefix (its own example: read_file(/Users/alice/notes)), so each
+  // rule ends with a separator: D:/w/ never matches D:/w-evil. Windows paths may reach agy with
+  // either slash, so both spellings of each folder are listed.
   const both = (/** @type {string} */ dir) => {
     const root = dir.replace(/[\\/]+$/, '');
-    return [`read_file(${root.replace(/\\/g, '/')})`, `read_file(${root.replace(/\//g, '\\')})`];
+    return [`read_file(${root.replace(/\\/g, '/')}/)`, `read_file(${root.replace(/\//g, '\\')}\\)`];
   };
   return [...both(worktree), ...(packages ? both(packages) : [])];
 }
 
-/** A worktree's node_modules is often a junction to the main checkout's: agy reads its real path. */
-export function linkedPackages(worktree) {
+/**
+ * A worktree's node_modules is often a junction to the main checkout's, and agy reads its real
+ * path. Only that exact target is trusted (`expected`, the main checkout's node_modules); a link
+ * that points anywhere else adds no read rule.
+ */
+export function linkedPackages(worktree, expected = mainPackages(worktree)) {
   const link = join(worktree, 'node_modules');
-  if (!existsSync(link)) return null;
-  const real = realpathSync(link);
-  return resolve(real) === resolve(link) ? null : real;
+  if (!expected || !existsSync(link)) return null;
+  let real;
+  try {
+    real = realpathSync(link);
+  } catch {
+    return null;
+  }
+  const same = (/** @type {string} */ a, /** @type {string} */ b) =>
+    resolve(a).toLowerCase() === resolve(b).toLowerCase();
+  return !same(real, link) && same(real, expected) ? real : null;
+}
+
+/** The main checkout's node_modules, from the worktree's shared git dir; null outside git. */
+function mainPackages(/** @type {string} */ worktree) {
+  try {
+    return join(
+      dirname(resolve(worktree, git(worktree, 'rev-parse', '--git-common-dir'))),
+      'node_modules',
+    );
+  } catch {
+    return null;
+  }
 }
 
 /** Never allowed, whatever agy's own settings say (deny beats allow in every mode). */

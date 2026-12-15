@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -91,28 +91,54 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
     expect(settings.permissions.deny).toEqual(AGY_DENY);
     expect(settings.permissions.allow).toEqual([
       ...AGY_ALLOW,
-      'read_file(D:/w/gesture-core)',
-      'read_file(D:\\w\\gesture-core)',
+      'read_file(D:/w/gesture-core/)',
+      'read_file(D:\\w\\gesture-core\\)',
     ]);
     expect(() => agyArgs({ text: 'x'.repeat(30000), minutes: 5, worktree: 'D:/w' })).toThrow(
       /prompt over/,
     );
   });
 
-  it('lets agy read files only inside its own worktree', () => {
+  it('lets agy read files only inside its own worktree, never a sibling folder', () => {
+    expect(agyReadAllow('D:/Projects/stem-sim-lab-agy/x', null)).toEqual([
+      'read_file(D:/Projects/stem-sim-lab-agy/x/)',
+      'read_file(D:\\Projects\\stem-sim-lab-agy\\x\\)',
+    ]);
+    expect(agyReadAllow('D:\\a\\b\\', null)).toEqual([
+      'read_file(D:/a/b/)',
+      'read_file(D:\\a\\b\\)',
+    ]);
     expect(agyReadAllow('D:/a', 'D:\\main\\node_modules')).toEqual([
-      'read_file(D:/a)',
-      'read_file(D:\\a)',
-      'read_file(D:/main/node_modules)',
-      'read_file(D:\\main\\node_modules)',
+      'read_file(D:/a/)',
+      'read_file(D:\\a\\)',
+      'read_file(D:/main/node_modules/)',
+      'read_file(D:\\main\\node_modules\\)',
     ]);
-    expect(linkedPackages('D:/no/such/worktree')).toBeNull();
-    expect(agyReadAllow('D:/Projects/stem-sim-lab-agy/x')).toEqual([
-      'read_file(D:/Projects/stem-sim-lab-agy/x)',
-      'read_file(D:\\Projects\\stem-sim-lab-agy\\x)',
-    ]);
-    expect(agyReadAllow('D:\\a\\b\\')).toEqual(['read_file(D:/a/b)', 'read_file(D:\\a\\b)']);
-    expect(agyReadAllow('D:/a').join()).not.toMatch(/read_file\(\*\)/);
+    // A rule for D:/w ends at a separator, so it cannot cover D:/w-evil.
+    for (const rule of agyReadAllow('D:/w', null)) expect(rule).toMatch(/[\\/]\)$/);
+    expect(agyReadAllow('D:/a', null).join()).not.toMatch(/read_file\(\*\)/);
+  });
+
+  it('trusts a node_modules link only when it points at the main checkout packages', () => {
+    const root = mkdtempSync(join(tmpdir(), 'agy-read-'));
+    try {
+      const main = join(root, 'main', 'node_modules');
+      const other = join(root, 'secrets');
+      mkdirSync(main, { recursive: true });
+      mkdirSync(other);
+      const wtGood = join(root, 'good');
+      const wtBad = join(root, 'bad');
+      mkdirSync(wtGood);
+      mkdirSync(wtBad);
+      symlinkSync(main, join(wtGood, 'node_modules'), 'junction');
+      symlinkSync(other, join(wtBad, 'node_modules'), 'junction');
+      expect(linkedPackages(wtGood, main)).toBe(realpathSync(main));
+      expect(linkedPackages(wtBad, main)).toBeNull();
+      expect(linkedPackages(wtGood, null)).toBeNull();
+      expect(linkedPackages(join(root, 'none'), main)).toBeNull();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it('reviews with Codex read-only and builds without network, prompt on stdin', () => {
