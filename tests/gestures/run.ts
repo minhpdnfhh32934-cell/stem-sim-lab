@@ -11,7 +11,7 @@ import {
   SEEDS,
 } from '../../src/input/hand/learn/evaluate';
 import { buildGestureModel } from '../../src/input/hand/learn/exportModel';
-import { addConfusions, macroF1, median } from '../../src/input/hand/learn/metrics';
+import { median, pooledMacroF1 } from '../../src/input/hand/learn/metrics';
 import { PLAN_PEOPLE } from '../../src/input/hand/learn/plan';
 import { buildMotionSamples, buildPoseSamples } from '../../src/input/hand/learn/samples';
 import type { LoadedTorchExport } from '../../src/input/hand/learn/torchFold';
@@ -253,7 +253,7 @@ export function runGestureEval(repoRoot: string) {
       latencyMedianMs: result.latencyMedianMs,
       stabilityMacroF1: result.stability.map(({ name, people }) => ({
         name,
-        macroF1: macroF1(addConfusions(Object.values(people).map((score) => score.confusion))),
+        macroF1: pooledMacroF1(Object.values(people).map((score) => score.confusion)),
       })),
       runtimeSeconds: Math.round(runtimeSeconds),
     };

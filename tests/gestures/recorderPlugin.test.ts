@@ -166,7 +166,7 @@ describe('what may be saved', () => {
 
   it.each([
     'raw/../S1',
-    'raw/P1/S4',
+    'raw/P1/S3',
     'raw/P10/S1',
     'raw/P1/S1/..',
     'raw/P1\\S1',
@@ -246,12 +246,13 @@ describe('the order of lines', () => {
     expect(lines()).toHaveLength(1);
   });
 
-  it('refuses to discard an older take: another window went on in the same file', async () => {
+  it('refuses an older number, take or discard: another window went on in the same file', async () => {
     await send(header);
     await send(take(1));
-    await send(take(2));
+    await send(take(3));
+    expect((await send(take(2))).body.error).toBe('number');
     expect((await send({ kind: 'discard', n: 1 })).body.error).toBe('number');
-    expect((await send({ kind: 'discard', n: 2 })).status).toBe(201);
+    expect((await send({ kind: 'discard', n: 3 })).status).toBe(201);
     expect(lines()).toHaveLength(4);
   });
 

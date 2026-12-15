@@ -15,8 +15,8 @@ Recording (the consent form approved and signed first): once, `npm run fetch-mod
 arm models; without them the camera does not start). Then `npm run dev` in the main checkout, then
 `http://localhost:1420/?dev=gestures` in Chrome or Edge. The page asks for the kind of session (trial →
 `pilot/`, real → `raw/`) and every code, and chooses nothing by itself. A linked worktree refuses to
-save. After a page reload, choose the same codes again: the page says how many takes the file already
-has and waits for "Ghi tiếp" (is it the same person?), then records the ones still missing.
+save. After a page reload, choose the same codes again: the page says that the file already has
+takes and waits for "Ghi tiếp" (is it the same person?), then records the ones still missing.
 
 Rules:
 
@@ -36,7 +36,8 @@ Rules:
 
 Commands (main checkout only; they print totals of everybody, never a code or one person's result):
 
-1. `npm run gestures:trial`: checks the pilot recordings.
+1. `npm run gestures:trial`: checks the pilot recordings. What it prints is about the one adult:
+   never paste it anywhere.
 2. `npm run gestures:prepare`: writes the training rows of the five folds and of everybody. Needs a
    committed `docs/gesture-eval/plan-v<n>.md`.
 3. Run `npm run gestures:pytest` before `npm run gestures:torch`; `gestures:torch` uses an NVIDIA

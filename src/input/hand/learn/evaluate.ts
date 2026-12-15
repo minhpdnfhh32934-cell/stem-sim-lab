@@ -16,10 +16,9 @@ import {
 } from './candidates';
 import { decide, NOT_ENOUGH_DATA, type Decision } from './decide';
 import {
-  addConfusions,
-  macroF1,
   median,
   motionMetrics,
+  pooledMacroF1,
   poseMetrics,
   type CandidateMetrics,
   type PersonMetrics,
@@ -41,9 +40,14 @@ export interface EvaluationResult extends Decision {
   motion: CandidateMetrics[];
   /** Seeds 2 and 3 of every trained candidate; they never take part in the decision. */
   stability: CandidateMetrics[];
-  handSideMacroF1: Array<{ candidate: string; mainHand: number; otherHand: number }>;
+  handSideMacroF1: Array<{
+    candidate: string;
+    mainHand: number | null;
+    otherHand: number | null;
+  }>;
   classifierMsPerFrame: { pose: number; motion: number };
-  latencyMedianMs: number;
+  /** Null without enough people: it could be one person's. */
+  latencyMedianMs: number | null;
 }
 
 export interface EvaluateInput {
@@ -116,7 +120,6 @@ export function evaluateLopo(
   const dataHash = hashLines(rawLines);
   const takesOf = (participant: string) => takes.filter((take) => take.participant === participant);
   const registered = { dataHash, planFile, planCommit };
-  const latencyMedianMs = median(eligible.flatMap(takesOf).map((take) => take.latencyMs));
   if (eligible.length < plan.minPeople) {
     return {
       ...registered,
@@ -126,7 +129,7 @@ export function evaluateLopo(
       stability: [],
       handSideMacroF1: [],
       classifierMsPerFrame: { pose: 0, motion: 0 },
-      latencyMedianMs,
+      latencyMedianMs: null,
     };
   }
   if (eligible.length > PLAN_PEOPLE) {
@@ -190,10 +193,10 @@ export function evaluateLopo(
     stability: stability.list(),
     handSideMacroF1: [...poseScores, ...motionScores].map(({ name, people }) => ({
       candidate: name,
-      mainHand: macroF1(addConfusions(Object.values(people).map((score) => score.mainHand))),
-      otherHand: macroF1(addConfusions(Object.values(people).map((score) => score.otherHand))),
+      mainHand: pooledMacroF1(Object.values(people).map((score) => score.mainHand)),
+      otherHand: pooledMacroF1(Object.values(people).map((score) => score.otherHand)),
     })),
     classifierMsPerFrame: { pose: poseWatch.mean(), motion: motionWatch.mean() },
-    latencyMedianMs,
+    latencyMedianMs: median(eligible.flatMap(takesOf).map((take) => take.latencyMs)),
   };
 }

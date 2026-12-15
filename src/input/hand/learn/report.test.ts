@@ -5,7 +5,7 @@ import { decisionBlock, decisionIn, generateGestureReport } from './report';
 
 const confusion = [
   [30, 0, 0, 10, 0],
-  [0, 0, 0, 0, 0],
+  [0, 4, 0, 0, 0],
   [0, 0, 7, 0, 0],
   [0, 0, 0, 1, 2],
   [0, 0, 0, 0, 5],
@@ -53,9 +53,9 @@ describe('gesture report', () => {
       'Verdict: synthetic.',
       '- Invalid sessions left out: 2',
       '- Run time: 62 s',
-      '| pose.mlp.ts | 0.57 | ≤ 1 | 0.75 | 0.13 |',
+      '| pose.mlp.ts | 0.77 | ≤ 1 | 0.75 | 0.13 |',
       '| motion.rule | 0.86 | ≤ 1 | — | — |',
-      '| pose.mlp.ts.seed2 | 0.57 | ≤ 1 | 0.75 | 0.13 |',
+      '| pose.mlp.ts.seed2 | 0.77 | ≤ 1 | 0.75 | 0.13 |',
       '| pose.mlp.ts | 0.850 | 0.650 |',
       'pose 0.0123 ms a frame, motion 0.0456 ms a frame',
       '- The tuned pinch rules do not clear the pose bar',
@@ -69,7 +69,7 @@ describe('gesture report', () => {
 
   test('confusions are shares of everybody together, never counts', () => {
     expect(report).toContain('| pinch | 0.75 | 0.00 | 0.00 | 0.25 | 0.00 |');
-    expect(report).toContain('| grab | — | — | — | — | — |');
+    expect(report).toContain('| grab | 0.00 | 1.00 | 0.00 | 0.00 | 0.00 |');
     expect(report).toContain('| open | 0.00 | 0.00 | 0.00 | 0.33 | 0.67 |');
     const [, motion = ''] = report.split('### motion.rule');
     expect(motion).toMatch(/\| 0\.75 \| 0\.00 \| 0\.00 \| 0\.00 \| 0\.00 \| 0\.25 \|/);
@@ -83,6 +83,17 @@ describe('gesture report', () => {
     // Two people with different scores: neither of the two is there, only what they make together.
     expect(report).not.toMatch(/0\.80|0\.90/);
     expect(report).not.toMatch(/Person|\| [0-4A-E] \|/);
+  });
+
+  test('what somebody recorded nothing of is a dash, not the result of the others', () => {
+    const skipped = { ...score(0.8), confusion: [[0, 0, 0, 0, 0], ...confusion.slice(1)] };
+    const pose = [{ name: 'p', people: { 0: score(0.8), 1: skipped } }];
+    const handSideMacroF1 = [{ candidate: 'p', mainHand: 0.5, otherHand: null }];
+    const text = generateGestureReport({ ...result, pose, handSideMacroF1 }, run);
+    expect(text).toContain('| p | — | ≤ 1 | — | 0.13 |');
+    expect(text).toContain('| pinch | — | — | — | — | — |');
+    expect(text).toContain('| grab | 0.00 | 1.00 | 0.00 | 0.00 | 0.00 |');
+    expect(text).toContain('| p | 0.500 | — |');
   });
 
   test('false events are whole numbers rounded up, so that a bar of 1 a minute can be read', () => {

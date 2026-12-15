@@ -2,7 +2,15 @@ import { describe, expect, test } from 'vitest';
 import { rulesClassifier } from '../classifier';
 import { makeFistHand, makeOpenHand, makePinchedHand } from '../testing';
 import { motionClassifier } from './candidates';
-import { macroF1, median, motionMetrics, motionTakePrediction, poseMetrics } from './metrics';
+import {
+  macroF1,
+  median,
+  motionMetrics,
+  motionTakePrediction,
+  pooledConfusion,
+  pooledMacroF1,
+  poseMetrics,
+} from './metrics';
 import { handFrames, handWithPinchRatio, makeTake, motionFrames } from './testData';
 
 describe('macro-F1 and median', () => {
@@ -14,6 +22,25 @@ describe('macro-F1 and median', () => {
       [0, 0, 0],
     ];
     expect(macroF1(confusion)).toBeCloseTo(4 / 9, 12);
+  });
+
+  test('a pooled row needs everybody, and the pooled macro-F1 every row', () => {
+    const both = [
+      [3, 1],
+      [0, 2],
+    ];
+    const one = [
+      [1, 1],
+      [0, 0],
+    ];
+    expect(pooledConfusion([both, both])).toEqual([
+      [6, 2],
+      [0, 4],
+    ]);
+    expect(pooledMacroF1([both, both])).toBe(macroF1(both));
+    expect(pooledConfusion([both, one])).toEqual([[4, 2], null]);
+    expect(pooledMacroF1([both, one])).toBeNull();
+    expect(pooledMacroF1([])).toBeNull();
   });
 
   test('the median is the middle value, or the mean of the two in the middle', () => {

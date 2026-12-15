@@ -127,6 +127,7 @@ describe('leave-one-person-out evaluation', () => {
       adopted: { pose: false, motion: false },
       pose: [],
       motion: [],
+      latencyMedianMs: null,
     });
     expect(pose).not.toHaveBeenCalled();
   });

@@ -64,6 +64,22 @@ export function macroF1(confusion: Confusion): number {
   return ratio(sum(scores), scores.length);
 }
 
+/**
+ * Everybody's confusion together, for what is shown. A row that somebody has nothing in is null: it
+ * would be the result of the others, in the end of one person.
+ */
+export function pooledConfusion(people: readonly Confusion[]): (number[] | null)[] {
+  return addConfusions(people).map((row, actual) =>
+    people.every((confusion) => sum(confusion[actual] ?? []) > 0) ? row : null,
+  );
+}
+
+/** Null when a row is not everybody's. */
+export function pooledMacroF1(people: readonly Confusion[]): number | null {
+  const rows = pooledConfusion(people).filter((row) => row !== null);
+  return rows.length > 0 && rows.length === people[0]?.length ? macroF1(rows) : null;
+}
+
 export function takeMinutes(takes: readonly Take[]): number {
   return sum(takes.map((take) => take.durationMs)) / 60_000;
 }

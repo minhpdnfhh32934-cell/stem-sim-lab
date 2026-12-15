@@ -15,7 +15,7 @@ const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 /** A fixed list, never derived from `Host`: a rebound host name must not pass. */
 const ORIGINS = new Set(['http://localhost:1420', 'http://127.0.0.1:1420']);
 /** Which session file a line belongs to ("raw/P1/S2"; a trial: "pilot/P1/S1"). */
-const FILE = /^(raw|pilot)\/(P[1-9])\/S([1-3])$/;
+const FILE = /^(raw|pilot)\/(P[1-9])\/S([12])$/;
 
 interface Answer {
   status: number;
@@ -117,8 +117,7 @@ export function saveLine(root: string, code: string, line: GestureLine): Answer 
   if (lines.length === 0) return refuse(409, 'noHeader');
   // A retry after a lost answer: the line is already there.
   if (lines.some(same)) return { status: 200, body: { duplicate: true } };
-  const known = takes.some((t) => t.n === line.n);
-  if (line.kind === 'take' && known) return refuse(409, 'number');
+  if (line.kind === 'take' && line.n <= lastN) return refuse(409, 'number');
   // Only the last take can be recorded again: an older one means that another window went on.
   if (line.kind === 'discard' && line.n !== lastN) return refuse(409, 'number');
   appendFileSync(file, `${text}\n`);

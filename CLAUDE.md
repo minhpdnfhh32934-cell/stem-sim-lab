@@ -268,8 +268,8 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   (venv `D:\Projects\simlab-gesture-env`, never the AMD iGPU, never in CI); one TypeScript
   evaluator decides on held-out people against a bar written before recording. A model that
   clears it may be committed and shipped; only results pooled over the five people are
-  published or printed, never one person's, not even under a letter (user decision 15/12/2026,
-  replaces the anonymised A–E table). Rules (`gestures.ts`) stay the default and the fallback. Generated
+  published, never one person's, not even under a letter (user decision 15/12/2026, replaces the
+  anonymised A–E table); what `gestures:trial` prints about the adult's trial stays on the screen. Rules (`gestures.ts`) stay the default and the fallback. Generated
   files: `data/gesture_model.json` ← `tests/gestures/export.gestures.ts`,
   `tests/fixtures/gestures/torch-golden.json` ← `scripts/gestures/make_torch_fixture.py`.
 

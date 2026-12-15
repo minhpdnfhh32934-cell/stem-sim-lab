@@ -51,7 +51,8 @@ const post: Post = async (file, line) => {
 };
 
 const PARTICIPANTS = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9'] as const;
-const SESSIONS = [1, 2, 3] as const;
+/** Two, as the consent form says. */
+const SESSIONS = [1, 2] as const;
 const PLACES = ['raw', 'pilot'] as const;
 const LIGHTING = ['bright', 'normal', 'dim'] as const;
 const HANDS = ['right', 'left'] as const;
