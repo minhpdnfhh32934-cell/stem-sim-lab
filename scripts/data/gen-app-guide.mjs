@@ -87,6 +87,7 @@ const ACTIONS = {
 const SETTINGS = {
   appearance: ['Giao diện', 'Appearance'],
   simulation: ['Mô phỏng', 'Simulation'],
+  camera: ['Camera và cử chỉ', 'Camera and gestures'],
   ai: ['Kết nối AI', 'AI connection'],
   teacher: ['AI Teacher', 'AI Teacher'],
   local: ['AI trong SimLab', 'AI inside SimLab'],
@@ -162,6 +163,27 @@ export function buildAppGuide() {
         'Paste or type a problem in the problem box and press "Phân tích đề" (Analyse the problem, or Ctrl+Enter). You can photograph a problem with the camera, which needs a model that can read images (for example Gemma 4 E2B, or a vision model through an API).',
         'Before it runs, SimLab shows the "Tôi hiểu đề như sau" (I understand the problem as follows) box to check: each parameter says whether it came from the problem ("đề bài"), is a default ("mặc định") or was edited ("đã chỉnh"); a missing one says "Cần nhập" (needs input). Analysed problems are kept in a cache of the latest 100. Its "Cách SimLab xử lý đề này" (how SimLab handles this problem) part lists the 9 steps, who does each one (AI, SimLab or you) and its state: the AI only recognises the topic and picks out the data (and may explain the results in words); SimLab checks the data, computes and cross-checks; you confirm before it runs.',
         'The "AI diễn giải" (AI explanation) panel explains the result and checks every number against the simulation state. "Tự dựng cảnh" (manual scene builder) lets you build a scene by hand and works without any AI.',
+      ].join('\n'),
+    },
+  );
+
+  add(
+    'app-hand-camera',
+    'docs/USER_GUIDE.md · CLAUDE.md "Hand control by camera"',
+    {
+      title: 'Điều khiển bằng tay qua camera',
+      text: [
+        'Trong bài vật lý có vật kéo được (chế độ 2D, trên Windows), nút "Dùng tay (camera)" trên thanh công cụ của khung mô phỏng bật camera. Chụm ngón cái và ngón trỏ ở vật để cầm, giữ chụm rồi di chuyển tay để kéo, mở hai ngón để thả. Chuột và cảm ứng vẫn dùng được.',
+        'Khi camera bật, góc dưới bên phải khung mô phỏng có dấu "Camera đang bật", nút "Tắt camera" và hình camera nhỏ lật như gương. Camera tắt khi bấm nút đó, khi rời bài, khi chuyển sang 3D hoặc khi cửa sổ bị thu nhỏ. Hình chỉ được đổi thành tọa độ khớp tay trên máy rồi bỏ đi, không lưu và không gửi đi đâu. Kéo vật bằng tay cũng làm Thẻ Khoa học ghi "Đã có can thiệp".',
+        'Cài đặt → "Camera và cử chỉ": chọn camera (có thể là camera rời), bật hay tắt hình camera nhỏ, độ nhạy. Tính năng này chưa có trên điện thoại.',
+      ].join('\n'),
+    },
+    {
+      title: 'Hand control by camera',
+      text: [
+        'In a physics lesson with a body you can drag (2D view, on Windows), the "Dùng tay (camera)" (use your hand) button on the simulation toolbar turns the camera on. Pinch your thumb and index finger on a body to pick it up, keep pinching and move your hand to drag it, open the two fingers to let go. The mouse and touch keep working.',
+        'While the camera is on, the bottom right of the stage shows "Camera đang bật" (camera on), a "Tắt camera" (turn the camera off) button and a small mirrored camera picture. The camera turns off with that button, when you leave the lesson, switch to 3D or minimise the window. Pictures only become hand-joint coordinates on the computer and are then dropped: nothing is stored or sent. Dragging by hand also makes the Science Card say "Đã có can thiệp" (intervened).',
+        'Settings → "Camera và cử chỉ" (camera and gestures): choose the camera (an external one too), show or hide the small picture, sensitivity. Not available on phones yet.',
       ].join('\n'),
     },
   );

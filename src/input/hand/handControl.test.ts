@@ -1,0 +1,395 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useVirtualPointer } from '@/app/sim/virtualPointer';
+import type { QualityTier } from '@/perf/tiers';
+import {
+  createHandControl,
+  type HandDeps,
+  type TrackerPort,
+  type VideoSource,
+} from './handControl';
+import { resetHandRuntime, useHandStore } from './handStore';
+import type { TrackerIn, TrackerOut } from './protocol';
+import { HAND, type HandFrame } from './types';
+
+class FakeWorker implements TrackerPort {
+  sent: TrackerIn[] = [];
+  terminated = false;
+  onmessage: ((e: MessageEvent<TrackerOut>) => void) | null = null;
+  onerror: ((e: Event) => void) | null = null;
+  postMessage(msg: TrackerIn): void {
+    this.sent.push(msg);
+  }
+  terminate(): void {
+    this.terminated = true;
+  }
+  reply(out: TrackerOut): void {
+    this.onmessage?.({ data: out } as MessageEvent<TrackerOut>);
+  }
+  frames(): Extract<TrackerIn, { kind: 'frame' }>[] {
+    return this.sent.filter((m): m is Extract<TrackerIn, { kind: 'frame' }> => m.kind === 'frame');
+  }
+}
+
+class FakeTrack {
+  stopped = false;
+  muted = false;
+  readyState: 'live' | 'ended' = 'live';
+  private listeners: { type: string; fn: () => void }[] = [];
+  stop(): void {
+    this.stopped = true;
+  }
+  addEventListener(type: string, fn: () => void): void {
+    this.listeners.push({ type, fn });
+  }
+  removeEventListener(type: string, fn: () => void): void {
+    this.listeners = this.listeners.filter((l) => l.type !== type || l.fn !== fn);
+  }
+  fire(type: 'ended' | 'mute'): void {
+    for (const l of this.listeners) if (l.type === type) l.fn();
+  }
+  /** The camera went away (unplugged, switched off, taken by another app). */
+  end(): void {
+    this.fire('ended');
+  }
+}
+
+function setup(over: Partial<HandDeps> = {}) {
+  const track = new FakeTrack();
+  const stream = { getTracks: () => [track] } as unknown as MediaStream;
+  const workers: FakeWorker[] = [];
+  let hidden: (() => void) | null = null;
+  let pageHidden = false;
+  let tierFn: ((t: QualityTier) => void) | null = null;
+  let clock = 0;
+  const video: VideoSource & { stopped: boolean; frozen: boolean; readyState: number } = {
+    videoWidth: 640,
+    videoHeight: 480,
+    readyState: 4,
+    stopped: false,
+    frozen: false,
+    // A live camera's picture moves on with the clock; a frozen one does not.
+    get currentTime() {
+      return this.frozen ? 0 : clock / 1000;
+    },
+    stop() {
+      this.stopped = true;
+    },
+  };
+  const getUserMedia = vi.fn(() => Promise.resolve(stream));
+  const deps: HandDeps = {
+    getUserMedia,
+    createWorker: () => {
+      const w = new FakeWorker();
+      workers.push(w);
+      return w;
+    },
+    makeVideo: () => video,
+    grab: () => Promise.resolve({ close: vi.fn() } as unknown as ImageBitmap),
+    now: () => clock,
+    tier: () => 'high',
+    onTierChange: (fn) => {
+      tierFn = fn;
+      return () => {
+        tierFn = null;
+      };
+    },
+    onHidden: (fn) => {
+      hidden = fn;
+      return () => {
+        hidden = null;
+      };
+    },
+    hidden: () => pageHidden,
+    base: '/',
+    ...over,
+  };
+  return {
+    control: createHandControl(deps),
+    track,
+    video,
+    workers,
+    getUserMedia,
+    hide: () => {
+      pageHidden = true;
+      hidden?.();
+    },
+    setPageHidden: (h: boolean) => {
+      pageHidden = h;
+    },
+    hasHidden: () => hidden !== null,
+    tier: (t: QualityTier) => tierFn?.(t),
+    advance: (ms: number) => {
+      clock += ms;
+    },
+  };
+}
+
+/** A right hand with thumb and index tips together (a pinch) in the middle of the picture. */
+function pinchingHand(): HandFrame {
+  const p = Array.from({ length: 21 }, () => ({ x: 0.5, y: 0.5, z: 0 }));
+  const world = Array.from({ length: 21 }, (_, i) => ({ x: 0, y: -0.01 * i, z: 0 }));
+  world[HAND.WRIST] = { x: 0, y: 0, z: 0 };
+  world[HAND.MIDDLE_MCP] = { x: 0, y: -0.09, z: 0 };
+  world[HAND.THUMB_TIP] = { x: 0.001, y: -0.1, z: 0 };
+  world[HAND.INDEX_TIP] = { x: 0, y: -0.1, z: 0 };
+  return { image: p, world, handedness: 'Right' };
+}
+
+async function flush(): Promise<void> {
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+}
+
+async function startReady(s: ReturnType<typeof setup>): Promise<FakeWorker> {
+  const p = s.control.start();
+  await flush();
+  const w = s.workers[0];
+  if (!w) throw new Error('no worker');
+  w.reply({ kind: 'ready' });
+  await p;
+  return w;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  resetHandRuntime();
+  useVirtualPointer.getState().clear();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('createHandControl', () => {
+  it('starts the camera, the worker and the frame loop, then sends frames', async () => {
+    const s = setup();
+    const w = await startReady(s);
+    expect(useHandStore.getState().status).toBe('on');
+    expect(w.sent[0]).toEqual({ kind: 'init', base: '/' });
+    await vi.advanceTimersByTimeAsync(1000 / 30 + 1);
+    expect(w.frames()).toHaveLength(1);
+    s.control.stop();
+  });
+
+  it('turns a result into the virtual pointer and clears it when the hand leaves', async () => {
+    const s = setup();
+    const w = await startReady(s);
+    await vi.advanceTimersByTimeAsync(40);
+    const id = w.frames()[0]?.id ?? 0;
+    s.advance(10);
+    w.reply({ kind: 'result', id, hand: pinchingHand(), pose: null });
+    expect(useVirtualPointer.getState()).toMatchObject({ source: 'hand', pressed: true });
+    expect(useHandStore.getState().seen).toBe(true);
+    await vi.advanceTimersByTimeAsync(40);
+    w.reply({ kind: 'result', id: id + 1, hand: null, pose: null });
+    expect(useVirtualPointer.getState().source).toBeNull();
+    expect(useHandStore.getState().seen).toBe(false);
+    s.control.stop();
+  });
+
+  it('stop ends everything: tracks, video, worker, pointer, listeners', async () => {
+    const s = setup();
+    const w = await startReady(s);
+    useVirtualPointer.getState().set({ source: 'hand', x: 0.5, y: 0.5, pressed: true });
+    s.control.stop();
+    expect(s.track.stopped).toBe(true);
+    expect(s.video.stopped).toBe(true);
+    expect(w.sent.at(-1)).toEqual({ kind: 'close' });
+    w.reply({ kind: 'closed' });
+    expect(w.terminated).toBe(true);
+    expect(useVirtualPointer.getState()).toMatchObject({ source: null, pressed: false });
+    expect(useHandStore.getState()).toMatchObject({ status: 'off', stream: null });
+    expect(s.hasHidden()).toBe(false);
+    const before = w.frames().length;
+    await vi.advanceTimersByTimeAsync(500);
+    expect(w.frames()).toHaveLength(before);
+  });
+
+  it('a worker that never answers close is ended anyway', async () => {
+    const s = setup();
+    const w = await startReady(s);
+    s.control.stop();
+    expect(w.terminated).toBe(false);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(w.terminated).toBe(true);
+  });
+
+  it('stops when the page is hidden', async () => {
+    const s = setup();
+    await startReady(s);
+    s.hide();
+    expect(useHandStore.getState().status).toBe('off');
+    expect(s.track.stopped).toBe(true);
+  });
+
+  it('a page hidden during the model load never ends up with the camera on', async () => {
+    const s = setup();
+    const p = s.control.start();
+    await flush();
+    s.hide();
+    s.workers[0]?.reply({ kind: 'ready' });
+    await p;
+    expect(useHandStore.getState().status).toBe('off');
+    expect(s.track.stopped).toBe(true);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(s.workers[0]?.frames()).toHaveLength(0);
+  });
+
+  it('does not start on a page that is already hidden', async () => {
+    const s = setup();
+    s.setPageHidden(true);
+    await s.control.start();
+    expect(s.getUserMedia).not.toHaveBeenCalled();
+    expect(useHandStore.getState().status).toBe('off');
+  });
+
+  it('a camera that goes away turns hand control off and says so', async () => {
+    const s = setup();
+    await startReady(s);
+    useVirtualPointer.getState().set({ source: 'hand', x: 0.5, y: 0.5, pressed: true });
+    s.track.end();
+    expect(useHandStore.getState()).toMatchObject({ status: 'error', error: 'lost' });
+    expect(useVirtualPointer.getState().pressed).toBe(false);
+  });
+
+  it('a muted camera track is treated as a lost camera', async () => {
+    const s = setup();
+    await startReady(s);
+    s.track.fire('mute');
+    expect(useHandStore.getState()).toMatchObject({ status: 'error', error: 'lost' });
+  });
+
+  it('a picture that stops changing turns the camera off and lets go', async () => {
+    const s = setup();
+    await startReady(s);
+    s.video.frozen = true;
+    useVirtualPointer.getState().set({ source: 'hand', x: 0.5, y: 0.5, pressed: true });
+    for (let i = 0; i < 20 && useHandStore.getState().status === 'on'; i++) {
+      s.advance(200);
+      await vi.advanceTimersByTimeAsync(40);
+    }
+    expect(useHandStore.getState()).toMatchObject({ status: 'error', error: 'lost' });
+    expect(useVirtualPointer.getState().pressed).toBe(false);
+  });
+
+  it('a camera slow to send its first frame is not taken for a lost one', async () => {
+    const s = setup();
+    s.video.readyState = 0;
+    s.video.frozen = true;
+    await startReady(s);
+    for (let i = 0; i < 15; i++) {
+      s.advance(200);
+      await vi.advanceTimersByTimeAsync(40);
+    }
+    expect(useHandStore.getState().status).toBe('on');
+    s.video.readyState = 4;
+    s.video.frozen = false;
+    s.advance(40);
+    await vi.advanceTimersByTimeAsync(40);
+    expect(useHandStore.getState().status).toBe('on');
+    expect(s.workers[0]?.frames().length).toBeGreaterThan(0);
+    s.control.stop();
+  });
+
+  it('a camera that never sends a first frame is given up on', async () => {
+    const s = setup();
+    s.video.readyState = 0;
+    await startReady(s);
+    for (let i = 0; i < 60 && useHandStore.getState().status === 'on'; i++) {
+      s.advance(250);
+      await vi.advanceTimersByTimeAsync(40);
+    }
+    expect(useHandStore.getState()).toMatchObject({ status: 'error', error: 'lost' });
+    expect(s.track.stopped).toBe(true);
+  });
+
+  it('a worker that cannot be created releases the camera', async () => {
+    const s = setup({
+      createWorker: () => {
+        throw new Error('no workers');
+      },
+    });
+    await s.control.start();
+    expect(useHandStore.getState()).toMatchObject({ status: 'error', error: 'failed' });
+    expect(s.track.stopped).toBe(true);
+  });
+
+  it('frames that cannot be copied count as errors', async () => {
+    const s = setup({ grab: () => Promise.reject(new Error('no frame')) });
+    await startReady(s);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(useHandStore.getState()).toMatchObject({ status: 'error', error: 'failed' });
+  });
+
+  it('names a refused camera, a missing camera and no camera API', async () => {
+    const denied = setup({
+      getUserMedia: () => Promise.reject(new DOMException('no', 'NotAllowedError')),
+    });
+    await denied.control.start();
+    expect(useHandStore.getState()).toMatchObject({ status: 'error', error: 'denied' });
+
+    const missing = setup({
+      getUserMedia: () => Promise.reject(new DOMException('no', 'NotFoundError')),
+    });
+    await missing.control.start();
+    expect(useHandStore.getState().error).toBe('noCamera');
+
+    const none = setup({ getUserMedia: null });
+    await none.control.start();
+    expect(useHandStore.getState().error).toBe('unsupported');
+  });
+
+  it('a stop during the camera prompt releases the late stream and starts no worker', async () => {
+    let resolve: (m: MediaStream) => void = () => undefined;
+    const track = new FakeTrack();
+    const s = setup({
+      getUserMedia: () =>
+        new Promise<MediaStream>((r) => {
+          resolve = r;
+        }),
+    });
+    const p = s.control.start();
+    s.control.stop();
+    resolve({ getTracks: () => [track] } as unknown as MediaStream);
+    await p;
+    expect(track.stopped).toBe(true);
+    expect(s.workers).toHaveLength(0);
+    expect(useHandStore.getState().status).toBe('off');
+  });
+
+  it('a tracker that fails to load turns the camera off with an error', async () => {
+    const s = setup();
+    const p = s.control.start();
+    await flush();
+    s.workers[0]?.reply({ kind: 'error', id: -1, message: 'wasm' });
+    await p;
+    expect(useHandStore.getState()).toMatchObject({ status: 'error', error: 'failed' });
+    expect(s.track.stopped).toBe(true);
+  });
+
+  it('gives up after repeated frame errors', async () => {
+    const s = setup();
+    const w = await startReady(s);
+    for (let i = 1; i <= 5; i++) w.reply({ kind: 'error', id: i, message: 'x' });
+    expect(useHandStore.getState().error).toBe('failed');
+  });
+
+  it('marks slowed when frames come back late, and asks the same camera again', async () => {
+    useHandStore.setState({ deviceId: 'cam-2' });
+    const s = setup();
+    const w = await startReady(s);
+    expect(s.getUserMedia).toHaveBeenCalledWith({
+      video: { deviceId: { exact: 'cam-2' } },
+      audio: false,
+    });
+    for (let i = 0; i < 8; i++) {
+      await vi.advanceTimersByTimeAsync(50);
+      const id = w.frames().at(-1)?.id ?? 0;
+      s.advance(100);
+      w.reply({ kind: 'result', id, hand: null, pose: null });
+    }
+    expect(useHandStore.getState().slowed).toBe(true);
+    s.tier('low');
+    s.control.stop();
+    useHandStore.setState({ deviceId: null });
+  });
+});

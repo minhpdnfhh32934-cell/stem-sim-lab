@@ -1,6 +1,7 @@
 import {
   CircleCheck,
   CloudDownload,
+  HandGrab,
   Gauge,
   MemoryStick,
   MonitorCog,
@@ -13,6 +14,7 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import { effectiveTier, usePerfStore } from '@/perf/perfStore';
 import { getAppInfo, type AppInfo } from '@/app/tauri';
 import { useUpdateStore } from '@/app/update/updater';
+import { useHandStore } from '@/input/hand/handStore';
 
 export const StatusBar = memo(function StatusBar() {
   const t = useT();
@@ -26,6 +28,7 @@ export const StatusBar = memo(function StatusBar() {
   const timeScale = usePerfStore((s) => s.timeScale);
   const degraded = usePerfStore((s) => s.degraded);
   const memoryMB = usePerfStore((s) => s.memoryMB);
+  const handSlowed = useHandStore((s) => s.slowed);
   // Quality tier, FPS and RAM are for Advanced mode; warnings (slow motion, lower quality)
   // always show, because they change what the learner sees.
   const advanced = useSettingsStore((s) => s.uiMode === 'advanced');
@@ -83,6 +86,12 @@ export const StatusBar = memo(function StatusBar() {
         <span className="statusbar__item statusbar__item--warn" role="status">
           <MonitorDown size={12} strokeWidth={2} aria-hidden="true" />
           {t('perf.degraded')}
+        </span>
+      )}
+      {handSlowed && (
+        <span className="statusbar__item statusbar__item--warn" role="status">
+          <HandGrab size={12} strokeWidth={2} aria-hidden="true" />
+          {t('hand.slowed')}
         </span>
       )}
       <span className="statusbar__spacer" />

@@ -1,0 +1,43 @@
+import { renderHook, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { resetHandRuntime, useHandStore } from '@/input/hand/handStore';
+import type { BodyDef, PhysicsScene } from '@/physics/types';
+import { HandPanel } from './HandStage';
+import { useHandOffered } from './handOffered';
+
+const sceneWith = (draggable: boolean[]): PhysicsScene =>
+  ({ bodies: draggable.map((d) => ({ draggable: d }) as BodyDef) }) as PhysicsScene;
+
+afterEach(() => {
+  resetHandRuntime();
+});
+
+describe('useHandOffered', () => {
+  it('needs a scene with at least one draggable body', () => {
+    expect(renderHook(() => useHandOffered(null)).result.current).toBe(false);
+    expect(renderHook(() => useHandOffered(sceneWith([false]))).result.current).toBe(false);
+    expect(renderHook(() => useHandOffered(sceneWith([false, true]))).result.current).toBe(true);
+  });
+});
+
+describe('HandPanel', () => {
+  it('shows nothing while off', () => {
+    const { container } = render(<HandPanel />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('shows the camera-on mark and the off button while on, and turns off when unmounted', () => {
+    useHandStore.setState({ status: 'on', seen: false });
+    const view = render(<HandPanel />);
+    expect(screen.getByText('Camera đang bật')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tắt camera' })).toBeInTheDocument();
+    view.unmount();
+    expect(useHandStore.getState().status).toBe('off');
+  });
+
+  it('names the reason when the camera was refused', () => {
+    useHandStore.setState({ status: 'error', error: 'denied' });
+    render(<HandPanel />);
+    expect(screen.getByRole('alert')).toHaveTextContent('chưa được phép dùng camera');
+  });
+});

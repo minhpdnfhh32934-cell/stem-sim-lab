@@ -1,0 +1,155 @@
+import { CameraOff, HandGrab, Settings, Video, VideoOff } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { useT, type MessageKey } from '@/app/i18n';
+import { useWorkspaceStore } from '@/app/workspaceStore';
+import { handControl } from '@/input/hand/handControl';
+import { useHandStore } from '@/input/hand/handStore';
+import type { HandPose } from '@/input/hand/types';
+import { IconButton } from '@/ui/IconButton';
+
+/** The stage toolbar's "Dùng tay" switch. */
+export function HandToggle({ disabled }: { disabled: boolean }) {
+  const t = useT();
+  const status = useHandStore((s) => s.status);
+  const on = status === 'on' || status === 'starting';
+  // One name and a pressed state (aria-pressed), never a name that flips with the state.
+  const label = t('hand.start');
+  return (
+    <IconButton
+      icon={HandGrab}
+      label={disabled ? `${label} — ${t('stage.toolUnavailable')}` : label}
+      tooltipSide="right"
+      active={on}
+      disabled={disabled}
+      onClick={() => {
+        if (on) handControl().stop();
+        else void handControl().start();
+      }}
+    />
+  );
+}
+
+const POSE_KEY: Record<HandPose, MessageKey> = {
+  pinch: 'hand.pose.pinch',
+  grab: 'hand.pose.grab',
+  point: 'hand.pose.point',
+  open: 'hand.pose.open',
+  none: 'hand.pose.none',
+};
+
+/**
+ * While the camera is on: the "camera on" mark, the off button (a full-size target), what the
+ * hand is doing and the small mirrored picture. Unmounting it (another lesson, the 3D view,
+ * leaving the lab) turns the camera off.
+ */
+export function HandPanel() {
+  const t = useT();
+  const status = useHandStore((s) => s.status);
+  const error = useHandStore((s) => s.error);
+  const stream = useHandStore((s) => s.stream);
+  const preview = useHandStore((s) => s.preview);
+  const seen = useHandStore((s) => s.seen);
+  const pose = useHandStore((s) => s.pose);
+  const setPreview = useHandStore((s) => s.setPreview);
+  const video = useRef<HTMLVideoElement>(null);
+
+  useEffect(
+    () => () => {
+      handControl().stop();
+      useHandStore.setState({ status: 'off', error: null });
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const el = video.current;
+    if (!el) return;
+    el.srcObject = stream;
+    if (stream) void el.play().catch(() => undefined);
+    return () => {
+      el.srcObject = null;
+    };
+  }, [stream, preview]);
+
+  if (status === 'off') return null;
+
+  if (status === 'error') {
+    return (
+      <div className="hand-panel" role="alert">
+        <p className="hand-panel__line">
+          <CameraOff size={16} strokeWidth={1.75} aria-hidden="true" />
+          {t(`hand.error.${error ?? 'failed'}`)}
+        </p>
+        <div className="hand-panel__actions">
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              void handControl().start();
+            }}
+          >
+            {t('hand.retry')}
+          </button>
+          <IconButton
+            icon={Settings}
+            label={t('hand.openSettings')}
+            onClick={() => {
+              useWorkspaceStore.getState().openSettingsAt('camera');
+            }}
+          />
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              useHandStore.setState({ status: 'off', error: null });
+            }}
+          >
+            {t('hand.dismiss')}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const live = status === 'on';
+  return (
+    <div className="hand-panel" aria-label={t('hand.panel')}>
+      {live && preview && stream && (
+        <video
+          ref={video}
+          className="hand-panel__preview"
+          muted
+          playsInline
+          aria-label={t('hand.previewLabel')}
+        />
+      )}
+      <p className="hand-panel__line" role="status">
+        <span className="hand-panel__dot" data-live={live} aria-hidden="true" />
+        {t(live ? 'hand.on' : 'hand.starting')}
+      </p>
+      {live && <p className="hand-panel__hint">{seen ? t(POSE_KEY[pose]) : t('hand.noHand')}</p>}
+      <div className="hand-panel__actions">
+        <button
+          type="button"
+          className="btn btn--danger"
+          onClick={() => {
+            handControl().stop();
+          }}
+        >
+          <VideoOff size={16} strokeWidth={1.75} aria-hidden="true" />
+          {t('hand.stop')}
+        </button>
+        {live && (
+          <IconButton
+            icon={Video}
+            label={t('hand.showPreview')}
+            active={preview}
+            onClick={() => {
+              setPreview(!preview);
+            }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}

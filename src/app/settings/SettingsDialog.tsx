@@ -12,6 +12,7 @@ import { MemorySettings } from '@/teacher/chat/settings/MemorySettings';
 import { TeacherSettings } from '@/teacher/chat/settings/TeacherSettings';
 import { VoiceSettings } from '@/teacher/voice/VoiceSettings';
 import { VersionHistory } from '@/app/whatsnew/VersionHistory';
+import { CameraSettings } from '@/input/hand/CameraSettings';
 import { IconButton } from '@/ui/IconButton';
 import { AppearanceSettings, ShortcutSettings, SimulationSettings } from './GeneralSettings';
 import { SECTIONS, type SectionMeta } from './sectionMeta';
@@ -21,6 +22,7 @@ import './settings.css';
 const BODIES: Record<SettingsSection, ComponentType> = {
   appearance: AppearanceSettings,
   simulation: SimulationSettings,
+  camera: CameraSettings,
   ai: AiSettings,
   teacher: TeacherSettings,
   local: GemmaSettings,

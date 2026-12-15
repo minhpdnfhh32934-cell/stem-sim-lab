@@ -620,6 +620,15 @@ huấn luyện AI**; nếu tài khoản có tùy chọn "Zero Data Retention", n
 
 ## An toàn và quyền riêng tư
 
+**Điều khiển bằng tay qua camera (chỉ trên Windows).** Trong bài vật lý có vật kéo được, nút "Dùng
+tay (camera)" trên thanh công cụ của khung mô phỏng bật camera. Chụm ngón cái và ngón trỏ ở vật để
+cầm, giữ chụm rồi di chuyển tay để kéo, mở hai ngón để thả. Khi camera bật, góc dưới bên phải có dấu
+"Camera đang bật", nút "Tắt camera" và hình camera nhỏ lật như gương. Camera tắt khi bấm nút đó, khi
+rời bài, khi chuyển sang chế độ 3D, hoặc khi cửa sổ bị thu nhỏ. Hình chỉ được đổi thành tọa độ các
+khớp tay ngay trên máy rồi bỏ đi; SimLab không lưu và không gửi hình, video hay tọa độ, và chặn số
+liệu thống kê mà thư viện MediaPipe định gửi về Google. Tính năng này không phải AI trò chuyện và mở
+cho mọi người dùng. Kéo vật bằng tay cũng như bằng chuột: Thẻ Khoa học ghi "Đã có can thiệp".
+
 **Lần đầu mở app** sẽ có câu hỏi **"Trước khi bắt đầu"**:
 
 - Đánh dấu "Tôi đã đọc… và đồng ý", bấm **Tôi đủ 18 tuổi — bật AI**. Nếu bấm **Tôi chưa đủ 18
@@ -869,6 +878,8 @@ tên lên/xuống để chuyển trang). Mỗi trang gồm vài ô nhỏ.
 - **Mô phỏng & hiệu năng:** chất lượng hiển thị (Tự động / Thấp / Trung bình / Cao, nút Đo lại — chỉ
   ảnh hưởng hình ảnh, không ảnh hưởng số liệu); g mặc định (9,80665 / 9,81 / 9,8 / 10 m/s², chỉ dùng
   khi đề không cho g).
+- **Camera và cử chỉ:** cách dùng tay; chọn camera (camera mặc định hoặc camera rời cắm thêm, nút
+  Tìm lại camera); hiện hay ẩn hình camera nhỏ; độ nhạy (càng cao thì tay đi ít mà vật đi xa).
 - **Phím tắt:** danh sách đầy đủ.
 - **Kết nối AI:** ô "Nhà cung cấp và khóa API" (Gemini khuyên dùng, Claude, Groq miễn phí hoặc tắt;
   hướng dẫn lấy khóa; mô hình; nút Kiểm tra key), ô "Thời gian chờ và giới hạn mỗi ngày" và ô "Dự
