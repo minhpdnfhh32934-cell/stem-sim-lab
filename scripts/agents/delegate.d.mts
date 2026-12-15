@@ -9,7 +9,14 @@ export function parseArgs(argv: string[]): {
   minutes: number;
   model: string | undefined;
 };
-export function agyArgs(o: { text: string; minutes: number; model?: string | undefined }): string[];
+export function agyReadAllow(worktree: string, packages?: string | null): string[];
+export function linkedPackages(worktree: string): string | null;
+export function agyArgs(o: {
+  text: string;
+  minutes: number;
+  worktree: string;
+  model?: string | undefined;
+}): string[];
 export function codexArgs(o: {
   task: 'build' | 'review';
   worktree: string;

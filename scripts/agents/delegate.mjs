@@ -18,7 +18,15 @@
  * Usage and the dry runs: docs/agents/README.md.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -40,6 +48,28 @@ const SAFE = [
  * deny list below is matched against the whole line; tighten if agy starts chaining writes.
  */
 export const AGY_ALLOW = [`command(regex:${CD}(${SAFE.join('|')}))`];
+
+/**
+ * File reads agy may make: agy 1.5.30 asks before every read in headless mode (1.5.22 did not),
+ * so reads are allowed inside the run's own worktree only, never elsewhere on the disk.
+ */
+export function agyReadAllow(worktree, packages = linkedPackages(worktree)) {
+  // agy matches a folder rule by prefix (its own example: read_file(/Users/alice/notes)); Windows
+  // paths may reach it with either slash, so both spellings of each folder are listed.
+  const both = (/** @type {string} */ dir) => {
+    const root = dir.replace(/[\\/]+$/, '');
+    return [`read_file(${root.replace(/\\/g, '/')})`, `read_file(${root.replace(/\//g, '\\')})`];
+  };
+  return [...both(worktree), ...(packages ? both(packages) : [])];
+}
+
+/** A worktree's node_modules is often a junction to the main checkout's: agy reads its real path. */
+export function linkedPackages(worktree) {
+  const link = join(worktree, 'node_modules');
+  if (!existsSync(link)) return null;
+  const real = realpathSync(link);
+  return resolve(real) === resolve(link) ? null : real;
+}
 
 /** Never allowed, whatever agy's own settings say (deny beats allow in every mode). */
 export const AGY_DENY = [
@@ -111,14 +141,16 @@ export function parseArgs(argv) {
   };
 }
 
-/** @param {{ text: string, minutes: number, model?: string }} o */
+/** @param {{ text: string, minutes: number, worktree: string, model?: string }} o */
 export function agyArgs(o) {
   if (o.text.length > MAX_AGY_PROMPT) {
     throw new Error(
       `prompt over ${String(MAX_AGY_PROMPT)} characters: put details in a file of the worktree`,
     );
   }
-  const settings = { permissions: { allow: AGY_ALLOW, deny: AGY_DENY } };
+  const settings = {
+    permissions: { allow: [...AGY_ALLOW, ...agyReadAllow(o.worktree)], deny: AGY_DENY },
+  };
   return [
     '-p',
     o.text,
@@ -246,7 +278,7 @@ function main() {
       ? {
           cmd: 'agy',
           shell: false,
-          args: agyArgs({ text, minutes: o.minutes, model: o.model }),
+          args: agyArgs({ text, minutes: o.minutes, worktree: o.worktree, model: o.model }),
           input: '',
         }
       : { ...codexBin(), args: codexArgs({ ...o, out: answerFile }), input: text };

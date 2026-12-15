@@ -9,6 +9,8 @@ import {
   AGY_MODEL,
   CODEX_MODEL,
   agyArgs,
+  agyReadAllow,
+  linkedPackages,
   codexArgs,
   gitState,
   guardEnv,
@@ -76,7 +78,7 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
   });
 
   it('starts agy in accept-edits with a pinned model, a timeout and every rule', () => {
-    const args = agyArgs({ text: 'Do X.', minutes: 20 });
+    const args = agyArgs({ text: 'Do X.', minutes: 20, worktree: 'D:\\w\\gesture-core\\' });
     const at = (flag: string) => args[args.indexOf(flag) + 1];
     expect(at('-p')).toBe('Do X.');
     expect(at('--mode')).toBe('accept-edits');
@@ -87,8 +89,30 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
       permissions: { allow: string[]; deny: string[] };
     };
     expect(settings.permissions.deny).toEqual(AGY_DENY);
-    expect(settings.permissions.allow).toEqual(AGY_ALLOW);
-    expect(() => agyArgs({ text: 'x'.repeat(30000), minutes: 5 })).toThrow(/prompt over/);
+    expect(settings.permissions.allow).toEqual([
+      ...AGY_ALLOW,
+      'read_file(D:/w/gesture-core)',
+      'read_file(D:\\w\\gesture-core)',
+    ]);
+    expect(() => agyArgs({ text: 'x'.repeat(30000), minutes: 5, worktree: 'D:/w' })).toThrow(
+      /prompt over/,
+    );
+  });
+
+  it('lets agy read files only inside its own worktree', () => {
+    expect(agyReadAllow('D:/a', 'D:\\main\\node_modules')).toEqual([
+      'read_file(D:/a)',
+      'read_file(D:\\a)',
+      'read_file(D:/main/node_modules)',
+      'read_file(D:\\main\\node_modules)',
+    ]);
+    expect(linkedPackages('D:/no/such/worktree')).toBeNull();
+    expect(agyReadAllow('D:/Projects/stem-sim-lab-agy/x')).toEqual([
+      'read_file(D:/Projects/stem-sim-lab-agy/x)',
+      'read_file(D:\\Projects\\stem-sim-lab-agy\\x)',
+    ]);
+    expect(agyReadAllow('D:\\a\\b\\')).toEqual(['read_file(D:/a/b)', 'read_file(D:\\a\\b)']);
+    expect(agyReadAllow('D:/a').join()).not.toMatch(/read_file\(\*\)/);
   });
 
   it('reviews with Codex read-only and builds without network, prompt on stdin', () => {
