@@ -8,13 +8,14 @@ classifier (CLAUDE.md "Hand control by camera" → "Gesture training"). Everythi
   spec, "On-disk data format"). One file per person and session; append-only.
 - `derived/`: arrays and per-fold weights computed from `raw/` by the gesture npm scripts. It is
   personal data exactly like `raw/`.
-- `pilot/`: the adult volunteer's trial session; deleted after the pilot checks.
+- `pilot/<P#>/`: the adult volunteer's trial session. Right after its checks:
+  `node scripts/gestures/forget.mjs pilot`.
 
 Recording (the consent form approved and signed first): `npm run dev` in the main checkout, then
-`http://localhost:1420/?dev=gestures` in Chrome or Edge. For the pilot, start the dev server with
-`SIMLAB_GESTURE_DIR=scripts/data/gesture_training/pilot` (only `raw/` and `pilot/` are accepted). A
-linked worktree refuses to save. After a page reload, choose the same codes again: the page goes on
-with the takes the file does not have yet.
+`http://localhost:1420/?dev=gestures` in Chrome or Edge. The page asks for the kind of session (trial →
+`pilot/`, real → `raw/`) and every code, and chooses nothing by itself. A linked worktree refuses to
+save. After a page reload, choose the same codes again: the page says how many takes the file already
+has and waits for "Ghi tiếp" (is it the same person?), then records the ones still missing.
 
 Rules:
 
@@ -23,9 +24,11 @@ Rules:
   the project owner; never in this repository, a chat, a log or a picture.
 - Never commit, copy, upload or send anything from this folder. Coding agents (Claude, agy, Codex)
   never open, list or print it; only the gesture npm scripts read it, and they print aggregates.
-- To withdraw a person: `node scripts/gestures/forget.mjs P<n>` deletes their `raw/` folder and all of
-  `derived/`. It prints what is left to do by hand: the pilot folder, and an uncommitted report or
-  model (delete them before the next `gestures:eval`, which archives the old report). Then retrain.
+- To withdraw a person: `node scripts/gestures/forget.mjs P<n>` deletes their real and trial
+  recordings and all of `derived/`. Close their recording page first. It prints what is left to do by
+  hand: an uncommitted report or model (delete them before the next `gestures:eval`, which archives
+  the old report). Then retrain; the evaluation needs five people, so with four left no trained model
+  ships and the rules stay, until a new person is recorded.
   A model already committed stays in git history (the consent form says so).
 
 Commands (main checkout only; they print totals and letters A to E, never a code):

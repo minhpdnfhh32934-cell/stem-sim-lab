@@ -81,6 +81,11 @@ describe('gesture report', () => {
     expect(pooled).toMatch(/\| 0\.75 \| 0\.00 \| 0\.00 \| 0\.00 \| 0\.00 \| 0\.25 \|/);
   });
 
+  test('pose confusions are pooled: an empty row would show who skipped a pose', () => {
+    expect(report).toContain('### pose.mlp.ts · everybody');
+    expect(report).not.toMatch(/### .* · [A-E]\n/);
+  });
+
   test('false events are whole numbers rounded up, so that a bar of 1 a minute can be read', () => {
     const rows = [0, 0.08, 1, 1.01].map((falsePerMinute) => {
       const people = { A: { ...score(0.8), falsePerMinute } };

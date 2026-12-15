@@ -12,6 +12,9 @@ export type SessionChoice = Pick<
   'participant' | 'session' | 'lighting' | 'mainHand'
 >;
 
+/** `raw` trains and scores the classifier; `pilot` is the trial, deleted after its checks. */
+export type Place = 'raw' | 'pilot';
+
 /**
  * The save route's answer; null = no answer (the dev server is gone). For a header: the next free
  * take number and the items the file already has.
@@ -31,6 +34,10 @@ export type Phase = 'countdown' | 'running' | 'saving' | 'failed' | 'conflict' |
 
 export interface RecorderState {
   step: Step;
+  /** Whose session is open, shown on every step: a wrong code mixes two people. */
+  open: { place: Place; participant: string; session: number } | null;
+  /** Takes the file already had; the first countdown then waits for "go on". 0 = a new file. */
+  resumed: number;
   phase: Phase;
   /** What is still to record in this session. */
   plan: PlanItem[];
@@ -67,6 +74,8 @@ const CUE_TOLERANCE_MS = 150;
 
 const START: RecorderState = {
   step: 'consent',
+  open: null,
+  resumed: 0,
   phase: 'paused',
   plan: [],
   index: 0,
@@ -151,7 +160,7 @@ export function createRecorder({
       set({ phase: 'paused' });
       return;
     }
-    set({ phase: 'countdown', count: COUNTDOWN, elapsedMs: 0, cue: false });
+    set({ phase: 'countdown', count: COUNTDOWN, elapsedMs: 0, cue: false, resumed: 0 });
     for (let i = 1; i < COUNTDOWN; i++) {
       after(i * 1000, () => {
         set({ count: COUNTDOWN - i });
@@ -311,8 +320,8 @@ export function createRecorder({
       };
     },
     /** The consent box is ticked and the codes are chosen: on to the camera. */
-    open: (choice: SessionChoice): void => {
-      file = `${choice.participant}/S${String(choice.session)}`;
+    open: (choice: SessionChoice, place: Place): void => {
+      file = `${place}/${choice.participant}/S${String(choice.session)}`;
       header = {
         kind: 'session',
         format: 'simlab-gestures',
@@ -324,13 +333,14 @@ export function createRecorder({
         motionLabels: [...MOTION_LABELS],
         consent: true,
       };
-      set({ step: 'camera', header: 'idle' });
+      const { participant, session } = choice;
+      set({ step: 'camera', header: 'idle', open: { place, participant, session } });
       void hand.start();
     },
     back: (): void => {
       header = null;
       hand.stop();
-      set({ step: 'consent', header: 'idle' });
+      set({ step: 'consent', header: 'idle', open: null });
     },
     /** The camera sees the hand and both shoulders: save the header, then record. */
     record: async (): Promise<void> => {
@@ -346,9 +356,11 @@ export function createRecorder({
         return;
       }
       nextN = answer.nextN;
-      const left = remainingPlan(plan, answer.done ?? []);
+      const done = answer.done ?? [];
+      const left = remainingPlan(plan, done);
       set({ step: 'record', header: 'idle', plan: left, saved: plan.length - left.length });
-      begin();
+      if (done.length > 0 && left.length > 0) set({ phase: 'paused', resumed: done.length });
+      else begin();
     },
     pause: abandon,
     resume: (): void => {

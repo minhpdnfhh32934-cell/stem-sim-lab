@@ -7,15 +7,15 @@ import { MAX_BODY } from '../../src/input/hand/gestureProtocol';
 
 /**
  * Dev server only: the gesture recording page (`?dev=gestures`) saves its lines here. It appends
- * joint coordinates to `<root>/<P#>/S<n>.jsonl` and has no route that reads, lists or deletes.
+ * joint coordinates to `<root>/<raw|pilot>/<P#>/S<n>.jsonl` and has no route that reads, lists or deletes.
  */
 const ROUTE = '/__simlab/gestures';
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 /** A fixed list, never derived from `Host`: a rebound host name must not pass. */
 const ORIGINS = new Set(['http://localhost:1420', 'http://127.0.0.1:1420']);
-/** Which session file a take or discard line belongs to ("P1/S2"): the line itself has no code. */
-const FILE = /^(P[1-9])\/S([1-3])$/;
+/** Which session file a line belongs to ("raw/P1/S2"; a trial: "pilot/P1/S1"). */
+const FILE = /^(raw|pilot)\/(P[1-9])\/S([1-3])$/;
 
 interface Answer {
   status: number;
@@ -26,25 +26,18 @@ const refuse = (status: number, error: string): Answer => ({ status, body: { err
 /**
  * Where recordings go, or null when they must not be saved here: a linked worktree (`.git` is a
  * file there) is opened by other coding agents and deleted with its branch, so people's
- * coordinates are only ever written in the main checkout. SIMLAB_GESTURE_DIR chooses between its
- * git-ignored `raw/` and `pilot/` folders; any other place (`public/`, say) is refused.
+ * coordinates are only ever written in the main checkout, in a git-ignored folder.
  */
-export function dataRoot(
-  projectRoot: string,
-  override = process.env.SIMLAB_GESTURE_DIR,
-): string | null {
+export function dataRoot(projectRoot: string): string | null {
   const git = join(projectRoot, '.git');
   if (!existsSync(git) || !statSync(git).isDirectory()) return null;
-  const data = join(projectRoot, 'scripts', 'data', 'gesture_training');
-  const allowed = [join(data, 'raw'), join(data, 'pilot')];
-  const root = override ? resolve(projectRoot, override) : join(data, 'raw');
-  return allowed.includes(root) ? root : null;
+  return join(projectRoot, 'scripts', 'data', 'gesture_training');
 }
 
 export function targetPath(root: string, participant: string, session: number): string {
   const base = resolve(root);
   const file = resolve(base, participant, `S${String(session)}.jsonl`);
-  if (!FILE.test(`${participant}/S${String(session)}`) || !file.startsWith(base + sep)) {
+  if (!/^P[1-9]$/.test(participant) || !file.startsWith(base + sep)) {
     throw new Error('path outside the recordings folder');
   }
   return file;
@@ -98,10 +91,10 @@ function doneItems(lines: GestureLine[]): string[] {
 /** Applies the sequence rules and appends at most one line. Synchronous, so no two requests mix. */
 export function saveLine(root: string, code: string, line: GestureLine): Answer {
   const m = FILE.exec(code);
-  if (!m?.[1] || !m[2]) return refuse(400, 'file');
-  const participant = m[1];
-  const session = Number(m[2]);
-  const file = targetPath(root, participant, session);
+  if (!m?.[1] || !m[2] || !m[3]) return refuse(400, 'file');
+  const participant = m[2];
+  const session = Number(m[3]);
+  const file = targetPath(join(root, m[1]), participant, session);
   const text = JSON.stringify(line);
   if (leadsElsewhere(file)) return refuse(409, 'link');
   const lines = existsSync(file) ? readLines(file, participant, session) : [];

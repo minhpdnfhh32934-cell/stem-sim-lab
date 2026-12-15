@@ -76,7 +76,7 @@ const GOOD = {
   host: 'localhost:1420',
   origin: 'http://localhost:1420',
   'x-simlab-dev': 'gestures',
-  'x-simlab-file': 'P1/S1',
+  'x-simlab-file': 'raw/P1/S1',
   'content-type': 'application/json',
 };
 /** node:http, not fetch: fetch does not let a test set `Origin`. */
@@ -105,7 +105,7 @@ function send(
     req.end(typeof body === 'string' ? body : JSON.stringify(body));
   });
 }
-const file = () => join(dir, 'P1', 'S1.jsonl');
+const file = () => join(dir, 'raw', 'P1', 'S1.jsonl');
 const lines = () => readFileSync(file(), 'utf8').trimEnd().split('\n');
 
 describe('who may save', () => {
@@ -164,22 +164,34 @@ describe('what may be saved', () => {
     expect((await send('x'.repeat(MAX_BODY + 1))).status).toBe(413);
   });
 
-  it.each(['../S1', 'P1/S4', 'P10/S1', 'P1/S1/..', 'P1\\S1', ''])(
-    'refuses the file code "%s"',
-    async (code) => {
-      expect((await send(header, { 'x-simlab-file': code })).status).toBe(400);
-      expect(existsSync(file())).toBe(false);
-    },
-  );
+  it.each([
+    'raw/../S1',
+    'raw/P1/S4',
+    'raw/P10/S1',
+    'raw/P1/S1/..',
+    'raw/P1\\S1',
+    'P1/S1',
+    'derived/P1/S1',
+    '',
+  ])('refuses the file code "%s"', async (code) => {
+    expect((await send(header, { 'x-simlab-file': code })).status).toBe(400);
+    expect(existsSync(file())).toBe(false);
+  });
 
   it('refuses a header for another file than the one named', async () => {
-    expect((await send(header, { 'x-simlab-file': 'P2/S1' })).status).toBe(400);
-    expect(existsSync(join(dir, 'P2'))).toBe(false);
+    expect((await send(header, { 'x-simlab-file': 'raw/P2/S1' })).status).toBe(400);
+    expect(existsSync(join(dir, 'raw', 'P2'))).toBe(false);
+  });
+
+  it('keeps a trial apart from the recordings that train', async () => {
+    expect((await send(header, { 'x-simlab-file': 'pilot/P1/S1' })).status).toBe(201);
+    expect(existsSync(join(dir, 'pilot', 'P1', 'S1.jsonl'))).toBe(true);
+    expect(existsSync(file())).toBe(false);
   });
 
   it('targetPath refuses to leave the folder', () => {
-    expect(() => targetPath(dir, '..', 1)).toThrow();
-    expect(targetPath(dir, 'P1', 1)).toBe(file());
+    expect(() => targetPath(join(dir, 'raw'), '..', 1)).toThrow();
+    expect(targetPath(join(dir, 'raw'), 'P1', 1)).toBe(file());
   });
 });
 
@@ -250,7 +262,7 @@ describe('a file that is not what it should be', () => {
     ["with another person's header", [{ ...header, participant: 'P2' }]],
     ['with two headers', [header, header]],
   ])('refuses to append to one %s', async (_name, content) => {
-    mkdirSync(join(dir, 'P1'));
+    mkdirSync(join(dir, 'raw', 'P1'), { recursive: true });
     const text = content.map((l) => `${JSON.stringify(l)}\n`).join('');
     writeFileSync(file(), text);
     expect((await send(take(2))).body.error).toBe('damaged');
@@ -269,8 +281,8 @@ describe('a file that is not what it should be', () => {
     const real = join(dir, 'real');
     mkdirSync(join(real, 'gesture_training', 'raw'), { recursive: true });
     symlinkSync(real, join(dir, 'data'), 'junction');
-    const root = join(dir, 'data', 'gesture_training', 'raw');
-    expect(saveLine(root, 'P1/S1', header as unknown as GestureLine).body.error).toBe('link');
+    const root = join(dir, 'data', 'gesture_training');
+    expect(saveLine(root, 'raw/P1/S1', header as unknown as GestureLine).body.error).toBe('link');
     expect(existsSync(join(real, 'gesture_training', 'raw', 'P1'))).toBe(false);
     rmSync(join(dir, 'data'));
   });
@@ -278,30 +290,25 @@ describe('a file that is not what it should be', () => {
   it('refuses a participant folder that leads somewhere else', async () => {
     const elsewhere = mkdtempSync(join(tmpdir(), 'simlab-elsewhere-'));
     try {
-      symlinkSync(elsewhere, join(dir, 'P1'), 'junction');
+      mkdirSync(join(dir, 'raw'));
+      symlinkSync(elsewhere, join(dir, 'raw', 'P1'), 'junction');
       expect((await send(header)).body.error).toBe('link');
       expect(existsSync(join(elsewhere, 'S1.jsonl'))).toBe(false);
     } finally {
-      rmSync(join(dir, 'P1'));
+      rmSync(join(dir, 'raw', 'P1'));
       rmSync(elsewhere, { recursive: true, force: true });
     }
   });
 });
 
 describe('dataRoot', () => {
-  it('is raw/ or pilot/ of a main checkout, nothing anywhere else', () => {
+  it('is the data folder of a main checkout, nothing in a linked one', () => {
     const main = join(dir, 'main');
-    const data = join(main, 'scripts', 'data', 'gesture_training');
     mkdirSync(join(main, '.git'), { recursive: true });
-    expect(dataRoot(main, '')).toBe(join(data, 'raw'));
-    expect(dataRoot(main, 'scripts/data/gesture_training/pilot')).toBe(join(data, 'pilot'));
-    expect(dataRoot(main, join(data, 'pilot'))).toBe(join(data, 'pilot'));
-    expect(dataRoot(main, 'public')).toBeNull();
-    expect(dataRoot(main, join(data, 'raw', '..', '..'))).toBeNull();
+    expect(dataRoot(main)).toBe(join(main, 'scripts', 'data', 'gesture_training'));
     const linked = join(dir, 'linked');
     mkdirSync(linked);
     writeFileSync(join(linked, '.git'), 'gitdir: elsewhere\n');
-    expect(dataRoot(linked, '')).toBeNull();
-    expect(dataRoot(linked, 'scripts/data/gesture_training/raw')).toBeNull();
+    expect(dataRoot(linked)).toBeNull();
   });
 });

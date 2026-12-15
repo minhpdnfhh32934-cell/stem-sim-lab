@@ -19,9 +19,23 @@ beforeEach(() => {
   useSettingsStore.setState({ locale: 'vi' });
 });
 
+/** A trial of P1: every choice made but `except`, the consent box not yet. */
+function choose(except?: string) {
+  for (const [label, value] of [
+    ['Loại buổi', 'pilot'],
+    ['Mã người ghi', 'P1'],
+    ['Buổi ghi', '2'],
+    ['Ánh sáng', 'normal'],
+    ['Tay thuận', 'right'],
+  ] as const) {
+    if (label !== except) fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
+}
+
 describe('RecordPage', () => {
   it('starts nothing until the consent box is ticked', () => {
     render(<RecordPage />);
+    choose();
     const start = screen.getByRole('button', { name: 'Bắt đầu (bật camera)' });
     expect(start).toBeDisabled();
     fireEvent.submit(start.closest('form') as HTMLFormElement);
@@ -29,10 +43,26 @@ describe('RecordPage', () => {
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(start);
     expect(control.start).toHaveBeenCalledOnce();
+    expect(screen.getByText('Buổi thử (sẽ xóa) · Mã P1 · Buổi ghi 2')).toBeInTheDocument();
   });
+
+  it.each(['Loại buổi', 'Mã người ghi', 'Buổi ghi', 'Ánh sáng', 'Tay thuận'])(
+    'chooses nothing by itself: "%s" must be chosen',
+    (label) => {
+      render(<RecordPage />);
+      for (const select of screen.getAllByRole('combobox')) expect(select).toHaveValue('');
+      choose(label);
+      fireEvent.click(screen.getByRole('checkbox'));
+      const start = screen.getByRole('button', { name: 'Bắt đầu (bật camera)' });
+      expect(start).toBeDisabled();
+      fireEvent.submit(start.closest('form') as HTMLFormElement);
+      expect(control.start).not.toHaveBeenCalled();
+    },
+  );
 
   it('asks for consent again when the participant changes', () => {
     render(<RecordPage />);
+    choose();
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.change(screen.getByLabelText('Mã người ghi'), { target: { value: 'P2' } });
     expect(screen.getByRole('checkbox')).not.toBeChecked();

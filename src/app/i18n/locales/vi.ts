@@ -1258,6 +1258,11 @@ const vi = {
       label: 'Người ghi đã ký phiếu đồng ý (dưới 18 tuổi: cả học sinh và phụ huynh).',
       required: 'Đánh dấu ô này thì mới bắt đầu được.',
     },
+    choose: 'Chọn…',
+    place: { label: 'Loại buổi', raw: 'Buổi thật (dùng để train)', pilot: 'Buổi thử (sẽ xóa)' },
+    open: '{place} · Mã {participant} · Buổi ghi {session}',
+    resumed:
+      'Tệp của mã và buổi này đã có {count} lượt từ trước. Đúng người này thì bấm "Ghi tiếp"; nếu không, tải lại trang và chọn đúng mã.',
     participant: 'Mã người ghi',
     session: 'Buổi ghi',
     lighting: { label: 'Ánh sáng', bright: 'Sáng', normal: 'Bình thường', dim: 'Hơi tối' },

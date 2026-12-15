@@ -1262,6 +1262,15 @@ const en: Messages = {
       label: 'The person has signed the consent form (under 18: both the student and a parent).',
       required: 'Tick this box to be able to start.',
     },
+    choose: 'Choose…',
+    place: {
+      label: 'Kind of session',
+      raw: 'Real session (used for training)',
+      pilot: 'Trial (will be deleted)',
+    },
+    open: '{place} · Code {participant} · Session {session}',
+    resumed:
+      'The file of this code and session already has {count} takes. If this is the same person, press "Go on"; if not, reload the page and choose the right code.',
     participant: 'Participant code',
     session: 'Session',
     lighting: { label: 'Lighting', bright: 'Bright', normal: 'Normal', dim: 'Rather dark' },

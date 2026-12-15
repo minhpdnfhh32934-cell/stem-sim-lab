@@ -28,6 +28,14 @@
   gap: var(--space-3);
   margin: 0;
 }
+/* The "camera on" mark and the off button stay in view while the page scrolls. */
+.gesture-rec__camera {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--space-2) 0;
+  background: var(--bg-app);
+}
 .gesture-rec__camera p {
   margin: 0;
 }

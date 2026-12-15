@@ -56,7 +56,10 @@ function confusionTables(
   );
 }
 
-/** Motion takes are few: even the shares of one person would tell how many they recorded. */
+/**
+ * Motion takes are few: even the shares of one person would tell how many they recorded. And a pose
+ * that one person skipped is an empty row, which those who were there would recognise.
+ */
 function everybodyPooled(candidates: Scores): Scores {
   return candidates.map(({ name, people }) => {
     const scores = Object.values(people);
@@ -114,9 +117,9 @@ function scoreSections(result: EvaluationResult): string[] {
         otherHand.toFixed(3),
       ]),
     ),
-    '## Pose confusion (share of each row)',
+    '## Pose confusion (share of each row, everybody pooled)',
     '',
-    ...confusionTables(result.pose, POSE_LABELS, POSE_LABELS),
+    ...confusionTables(everybodyPooled(result.pose), POSE_LABELS, POSE_LABELS),
     '## Motion confusion (share of each row, everybody pooled)',
     '',
     ...confusionTables(everybodyPooled(result.motion), MOTION_TASK_LABELS, MOTION_LABELS),

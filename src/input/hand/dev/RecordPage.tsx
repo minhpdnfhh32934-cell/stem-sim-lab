@@ -16,7 +16,13 @@ import { ProgressBar } from '@/ui/ProgressBar';
 import { handControl } from '../handControl';
 import { useHandStore } from '../handStore';
 import type { PlanItem } from './plan';
-import { createRecorder, type Post, type Recorder, type SessionChoice } from './recorder';
+import {
+  createRecorder,
+  type Place,
+  type Post,
+  type Recorder,
+  type SessionChoice,
+} from './recorder';
 import './record.css';
 
 /** The dev server's save route (scripts/gestures/recorderPlugin.ts). */
@@ -46,6 +52,7 @@ const post: Post = async (file, line) => {
 
 const PARTICIPANTS = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9'] as const;
 const SESSIONS = [1, 2, 3] as const;
+const PLACES = ['raw', 'pilot'] as const;
 const LIGHTING = ['bright', 'normal', 'dim'] as const;
 const HANDS = ['right', 'left'] as const;
 
@@ -65,6 +72,7 @@ export function RecordPage() {
   const t = useT();
   const [recorder] = useState(() => createRecorder({ hand: handControl(), post }));
   const step = useStore(recorder.store, (s) => s.step);
+  const open = useStore(recorder.store, (s) => s.open);
   useEffect(() => recorder.attach(), [recorder]);
 
   return (
@@ -74,6 +82,15 @@ export function RecordPage() {
         <p className="muted">{t('gestureRec.devOnly')}</p>
         <p className="gesture-rec__notice">{t('gestureRec.noImages')}</p>
       </header>
+      {open && (
+        <p className="gesture-rec__notice">
+          {t('gestureRec.open', {
+            place: t(`gestureRec.place.${open.place}`),
+            participant: open.participant,
+            session: open.session,
+          })}
+        </p>
+      )}
       <CameraBar showStart={step === 'camera' || step === 'record'} />
       {step === 'consent' && <ConsentStep onStart={recorder.open} />}
       {step === 'camera' && <CameraStep recorder={recorder} />}
@@ -159,34 +176,56 @@ function Choice({ label, children }: { label: string; children: (id: string) => 
   );
 }
 
-function ConsentStep({ onStart }: { onStart: (choice: SessionChoice) => void }) {
+function ConsentStep({ onStart }: { onStart: Recorder['open'] }) {
   const t = useT();
   const [consent, setConsent] = useState(false);
-  const [choice, setChoice] = useState<SessionChoice>({
-    participant: 'P1',
-    session: 1,
-    lighting: 'normal',
-    mainHand: 'right',
-  });
+  // Nothing is chosen beforehand: a code left as it was would add to another person's file.
+  const [place, setPlace] = useState<Place>();
+  const [choice, setChoice] = useState<Partial<SessionChoice>>({});
+  const { participant, session, lighting, mainHand } = choice;
+  const ready = consent && place && participant && session && lighting && mainHand;
   return (
     <form
       className="gesture-rec__card"
       onSubmit={(e) => {
         e.preventDefault();
-        if (consent) onStart(choice);
+        if (ready) onStart({ participant, session, lighting, mainHand }, place);
       }}
     >
+      <Choice label={t('gestureRec.place.label')}>
+        {(id) => (
+          <select
+            id={id}
+            value={place ?? ''}
+            onChange={(e) => {
+              setPlace(PLACES.find((p) => p === e.target.value));
+            }}
+          >
+            <option value="" disabled>
+              {t('gestureRec.choose')}
+            </option>
+            {PLACES.map((p) => (
+              <option key={p} value={p}>
+                {t(`gestureRec.place.${p}`)}
+              </option>
+            ))}
+          </select>
+        )}
+      </Choice>
       <Choice label={t('gestureRec.participant')}>
         {(id) => (
           <select
             id={id}
-            value={choice.participant}
+            value={participant ?? ''}
             onChange={(e) => {
               // Another person: their own consent is asked for.
               setConsent(false);
               setChoice({ ...choice, participant: e.target.value });
             }}
           >
+            <option value="" disabled>
+              {t('gestureRec.choose')}
+            </option>
             {PARTICIPANTS.map((p) => (
               <option key={p}>{p}</option>
             ))}
@@ -197,11 +236,14 @@ function ConsentStep({ onStart }: { onStart: (choice: SessionChoice) => void }) 
         {(id) => (
           <select
             id={id}
-            value={choice.session}
+            value={session ?? ''}
             onChange={(e) => {
               setChoice({ ...choice, session: Number(e.target.value) });
             }}
           >
+            <option value="" disabled>
+              {t('gestureRec.choose')}
+            </option>
             {SESSIONS.map((s) => (
               <option key={s}>{s}</option>
             ))}
@@ -212,12 +254,15 @@ function ConsentStep({ onStart }: { onStart: (choice: SessionChoice) => void }) 
         {(id) => (
           <select
             id={id}
-            value={choice.lighting}
+            value={lighting ?? ''}
             onChange={(e) => {
               const lighting = LIGHTING.find((l) => l === e.target.value);
               if (lighting) setChoice({ ...choice, lighting });
             }}
           >
+            <option value="" disabled>
+              {t('gestureRec.choose')}
+            </option>
             {LIGHTING.map((l) => (
               <option key={l} value={l}>
                 {t(`gestureRec.lighting.${l}`)}
@@ -230,12 +275,15 @@ function ConsentStep({ onStart }: { onStart: (choice: SessionChoice) => void }) 
         {(id) => (
           <select
             id={id}
-            value={choice.mainHand}
+            value={mainHand ?? ''}
             onChange={(e) => {
               const mainHand = HANDS.find((h) => h === e.target.value);
               if (mainHand) setChoice({ ...choice, mainHand });
             }}
           >
+            <option value="" disabled>
+              {t('gestureRec.choose')}
+            </option>
             {HANDS.map((h) => (
               <option key={h} value={h}>
                 {t(`gestureRec.mainHand.${h}`)}
@@ -255,7 +303,7 @@ function ConsentStep({ onStart }: { onStart: (choice: SessionChoice) => void }) 
         {t('gestureRec.consent.label')}
       </label>
       {!consent && <p className="muted">{t('gestureRec.consent.required')}</p>}
-      <button type="submit" className="btn btn--accent" disabled={!consent}>
+      <button type="submit" className="btn btn--accent" disabled={!ready}>
         <Camera size={16} strokeWidth={1.75} aria-hidden="true" />
         {t('gestureRec.start')}
       </button>
@@ -333,6 +381,7 @@ function RecordStep({ recorder }: { recorder: Recorder }) {
       <ProgressBar value={(100 * s.elapsedMs) / item.durationMs} label={t('gestureRec.progress')} />
       <LiveChips recorder={recorder} />
 
+      {s.resumed > 0 && <p role="alert">{t('gestureRec.resumed', { count: s.resumed })}</p>}
       {s.abandoned && <p role="status">{t('gestureRec.abandoned')}</p>}
       {s.canRedo && busy && (
         <p className="gesture-rec__line">

@@ -405,21 +405,30 @@ describe('gesture file I/O', () => {
     await mkdir(join(base, 'raw', 'P1'), { recursive: true });
     await mkdir(join(base, 'raw', 'P2'), { recursive: true });
     await mkdir(join(base, 'derived'), { recursive: true });
-    await mkdir(join(base, 'pilot'), { recursive: true });
+    await mkdir(join(base, 'pilot', 'P1'), { recursive: true });
+    await mkdir(join(base, 'pilot', 'P2'), { recursive: true });
     await writeFile(join(base, 'raw', 'P1', 'S1.jsonl'), sessionText());
     await writeFile(join(base, 'raw', 'P2', 'S1.jsonl'), sessionText('P2'));
-    await writeFile(join(base, 'pilot', 'note.txt'), 'synthetic');
+    for (const code of ['P1', 'P2']) {
+      await writeFile(join(base, 'pilot', code, 'S1.jsonl'), sessionText(code));
+    }
     await writeFile(join(base, 'derived', 'note.txt'), 'synthetic');
     expect(await forgetParticipant(folder, 'P1')).toBe(true);
     await expect(readFile(join(base, 'raw', 'P1', 'S1.jsonl'))).rejects.toThrow();
     expect(await readFile(join(base, 'raw', 'P2', 'S1.jsonl'), 'utf8')).toContain('P2');
-    expect(await readFile(join(base, 'pilot', 'note.txt'), 'utf8')).toBe('synthetic');
+    expect(await readdir(join(base, 'pilot'))).toEqual(['P2']);
     await expect(readFile(join(base, 'derived', 'note.txt'))).rejects.toThrow();
     // Nothing under that code: the caller must be able to say so (a mistyped code).
     expect(await forgetParticipant(folder, 'P1')).toBe(false);
     await mkdir(join(base, 'raw', 'P1'));
     expect(await forgetParticipant(folder, 'P1')).toBe(false);
-    for (const wrong of ['P10', 'P0', '..', '']) {
+    // After the trial's checks: every trial goes, the recordings and the derived files stay.
+    await mkdir(join(base, 'derived'));
+    expect(await forgetParticipant(folder, 'pilot')).toBe(true);
+    expect(await forgetParticipant(folder, 'pilot')).toBe(false);
+    expect((await readdir(base)).sort()).toEqual(['derived', 'raw']);
+    expect(await readdir(join(base, 'raw'))).toContain('P2');
+    for (const wrong of ['P10', 'P0', '..', '', 'raw', 'derived']) {
       await expect(forgetParticipant(folder, wrong)).rejects.toThrow(
         'exactly one participant code',
       );

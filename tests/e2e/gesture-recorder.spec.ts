@@ -32,6 +32,12 @@ test('the recording page asks for consent first and lets the camera go', async (
   const start = page.getByRole('button', { name: 'Bắt đầu (bật camera)' });
   await expect(start).toBeVisible({ timeout: 20_000 });
   await expect(start).toBeDisabled();
+  await page.getByLabel('Loại buổi').selectOption('pilot');
+  await page.getByLabel('Mã người ghi').selectOption('P1');
+  await page.getByLabel('Buổi ghi').selectOption('1');
+  await page.getByLabel('Ánh sáng').selectOption('normal');
+  await page.getByLabel('Tay thuận').selectOption('right');
+  await expect(start).toBeDisabled();
   await page.getByRole('checkbox').check();
   await start.click();
 
@@ -40,6 +46,13 @@ test('the recording page asks for consent first and lets the camera go', async (
   await expect(page.getByRole('button', { name: 'Tiếp', exact: true })).toBeDisabled();
   const off = page.getByRole('button', { name: 'Tắt camera' });
   expect((await off.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(40);
+  // The off button stays in view on a short window scrolled to its end.
+  await page.setViewportSize({ width: 800, height: 420 });
+  const scrolled = await page
+    .getByTestId('simlab-gesture-recorder')
+    .evaluate((el) => (el.scrollTo(0, el.scrollHeight), el.scrollTop));
+  expect(scrolled).toBeGreaterThan(0);
+  await expect(off).toBeInViewport({ ratio: 1 });
   const scroll = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
