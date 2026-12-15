@@ -104,6 +104,7 @@ function validateCommon(json: Record<string, unknown>, meta: FoldMeta): TorchExp
     !/^\d+\.\d+\.\d+(\+\w+)?$/.test(json.torch) ||
     typeof json.device !== 'string' ||
     !/^NVIDIA( [\w()-]+)+$/.test(json.device) ||
+    /\bP[1-9]\b/.test(`${json.torch} ${json.device}`) ||
     !Number.isFinite(json.epochs) ||
     !Number.isFinite(json.trainLoss) ||
     (json.trainLoss as number) < 0

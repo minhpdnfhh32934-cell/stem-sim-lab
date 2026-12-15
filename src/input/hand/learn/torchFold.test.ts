@@ -105,7 +105,9 @@ describe('torch fold export loader', () => {
     for (const changed of [
       { torch: 'P3' },
       { torch: '2.14.1 D:/data/P3' },
+      { torch: '2.14.1+P3' },
       { device: 'cuda' },
+      { device: 'NVIDIA RTX 5060 (P3)' },
       { device: 'NVIDIA RTX 5060 D:/data/P3' },
     ]) {
       expect(() => loadPose(poseExport(changed))).toThrow('training metadata is invalid');

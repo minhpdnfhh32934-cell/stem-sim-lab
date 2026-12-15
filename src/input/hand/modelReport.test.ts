@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { decisionIn } from './learn/report';
 
 const models = import.meta.glob<string>('../../../data/gesture_model.json', {
   eager: true,
@@ -27,9 +28,7 @@ describe('generated gesture model report tie', () => {
     };
     const reportText = Object.values(reports)[0];
     expect(reportText).toBeDefined();
-    const block = /```json\s*([\s\S]*?)```/.exec(reportText ?? '')?.[1];
-    expect(block).toBeDefined();
-    const decision = JSON.parse(block ?? '') as {
+    const decision = decisionIn(reportText ?? '') as {
       planCommit: string;
       dataHash: string;
       adopted: unknown;

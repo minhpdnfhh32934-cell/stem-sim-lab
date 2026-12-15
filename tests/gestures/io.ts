@@ -17,7 +17,11 @@ import {
   validatePlanRegistration,
   type GesturePlan,
 } from '../../src/input/hand/learn/plan';
-import { generateGestureReport, type RunFacts } from '../../src/input/hand/learn/report';
+import {
+  decisionIn,
+  generateGestureReport,
+  type RunFacts,
+} from '../../src/input/hand/learn/report';
 import {
   loadTorchExport,
   type LoadedTorchExport,
@@ -320,8 +324,7 @@ export async function writeEvaluationReport(
 export async function readEvaluationDecision(repoRoot: string): Promise<ExportDecision> {
   let value: unknown;
   try {
-    const report = await readFile(join(repoRoot, 'docs', 'GESTURE_EVAL.md'), 'utf8');
-    value = JSON.parse(/```json\s*([\s\S]*?)```/.exec(report)?.[1] ?? '') as unknown;
+    value = decisionIn(await readFile(join(repoRoot, 'docs', 'GESTURE_EVAL.md'), 'utf8'));
   } catch {
     throw safeFsError('Gesture evaluation result is missing or invalid.');
   }

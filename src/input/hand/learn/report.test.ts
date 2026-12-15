@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { EvaluationResult } from './evaluate';
 import type { PoseMetrics } from './metrics';
-import { decisionBlock, generateGestureReport } from './report';
+import { decisionBlock, decisionIn, generateGestureReport } from './report';
 
 const confusion = [
   [30, 0, 0, 10, 0],
@@ -53,9 +53,9 @@ describe('gesture report', () => {
       'Verdict: synthetic.',
       '- Invalid sessions left out: 2',
       '- Run time: 62 s',
-      '| pose.mlp.ts | A | 0.80 | 0.2 | 0.75 | 0.13 |',
-      '| motion.rule | A | 0.70 | 1.0 | — | — |',
-      '| pose.mlp.ts.seed2 | A | 0.79 | 0.2 | 0.75 | 0.13 |',
+      '| pose.mlp.ts | A | 0.80 | ≤ 1 | 0.75 | 0.13 |',
+      '| motion.rule | A | 0.70 | ≤ 1 | — | — |',
+      '| pose.mlp.ts.seed2 | A | 0.79 | ≤ 1 | 0.75 | 0.13 |',
       '| pose.mlp.ts | 0.850 | 0.650 |',
       'pose 0.0123 ms a frame, motion 0.0456 ms a frame',
       '- The tuned pinch rules do not clear the pose bar',
@@ -79,6 +79,28 @@ describe('gesture report', () => {
     expect(report).not.toMatch(/### motion\.rule · [A-E]\n/);
     const [, pooled = ''] = report.split('### motion.rule · everybody');
     expect(pooled).toMatch(/\| 0\.75 \| 0\.00 \| 0\.00 \| 0\.00 \| 0\.00 \| 0\.25 \|/);
+  });
+
+  test('false events are whole numbers rounded up, so that a bar of 1 a minute can be read', () => {
+    const rows = [0, 0.08, 1, 1.01].map((falsePerMinute) => {
+      const people = { A: { ...score(0.8), falsePerMinute } };
+      const text = generateGestureReport({ ...result, pose: [{ name: 'p', people }] }, run);
+      return /\| p \| A \| 0\.80 \| ([^|]+) \|/.exec(text)?.[1];
+    });
+    expect(rows).toEqual(['0', '≤ 1', '≤ 1', '≤ 2']);
+  });
+
+  test('a decision that differs from what the report shows is refused', () => {
+    expect(decisionIn(report)).toMatchObject({ winner: result.winner });
+    expect(decisionIn(report.replaceAll('\n', '\r\n'))).toMatchObject({ winner: result.winner });
+    const none = generateGestureReport({ ...result, winner: { pose: false, motion: false } }, run);
+    const swapped = none.replace('"pose": false', '"pose": "pose.mlp.ts"');
+    expect(swapped).not.toBe(none);
+    expect(() => decisionIn(swapped)).toThrow('other winners');
+    const block = `\`\`\`json\n${decisionBlock(result)}\n\`\`\`\n`;
+    for (const changed of [block + report, report + block, `${report}more\n`, '']) {
+      expect(() => decisionIn(changed)).toThrow('its one decision');
+    }
   });
 
   test('latency a person is for the console only', () => {

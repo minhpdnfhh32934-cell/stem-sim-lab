@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { link, mkdtemp, mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -170,7 +170,7 @@ describe('gesture file I/O', () => {
     await expect(assertNoLinks(folder)).rejects.toThrow('is a link');
   });
 
-  test('one gesture command at a time; the lock of a dead process does not stay', async () => {
+  test('one gesture command at a time, and the lock goes when it ends or fails', async () => {
     const lock = join(folder, 'running.lock');
     const nested = () => withGestureLock(folder, () => Promise.resolve('done'));
     await withGestureLock(folder, async () => {
@@ -181,11 +181,10 @@ describe('gesture file I/O', () => {
       withGestureLock(folder, () => Promise.reject(new Error('failed'))),
     ).rejects.toThrow('failed');
     expect(await readdir(folder)).toEqual([]);
-    const dead = spawnSync(process.execPath, ['--version']).pid;
-    await writeFile(lock, String(dead));
-    expect(await nested()).toBe('done');
-    await writeFile(lock, String(process.pid));
-    await expect(nested()).rejects.toThrow('Another gesture command is running');
+    // Left by a command that was killed: refused until a person deletes it.
+    await writeFile(lock, '');
+    await expect(nested()).rejects.toThrow('delete scripts/data/gesture_training/running.lock');
+    expect(await readdir(folder)).toEqual(['running.lock']);
   });
 
   test('nobody is forgotten while another command still holds their recordings', async () => {
@@ -354,7 +353,7 @@ describe('gesture file I/O', () => {
     const write = (changes: object) =>
       writeFile(
         join(folder, 'docs', 'GESTURE_EVAL.md'),
-        `\`\`\`json\n${JSON.stringify({ ...evaluation, ...changes })}\n\`\`\`\n`,
+        `\n- Pose: none\n- Motion: motion.rule\n\`\`\`json\n${JSON.stringify({ ...evaluation, ...changes })}\n\`\`\`\n`,
       );
     await write({ adopted: { pose: 'yes', motion: false } });
     await expect(readEvaluationDecision(folder)).rejects.toThrow('invalid adoption');

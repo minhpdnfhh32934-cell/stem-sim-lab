@@ -228,14 +228,21 @@ describe('gesture runners on a synthetic checkout', () => {
     const reportFile = join(root, 'docs', 'GESTURE_EVAL.md');
     const report = await readFile(reportFile, 'utf8');
     const block = /```json\n([\s\S]*?)\n```/.exec(report)?.[1] ?? '';
-    const decide = (changes: object) =>
+    const decide = (changes: {
+      adopted: object;
+      dataHash?: string;
+      winner: { pose: string | false; motion: string | false };
+    }) =>
       writeFile(
         reportFile,
-        report.replace(block, JSON.stringify({ ...(JSON.parse(block) as object), ...changes })),
+        report
+          .replace(block, JSON.stringify({ ...(JSON.parse(block) as object), ...changes }))
+          .replace(/^- Pose: .*$/m, `- Pose: ${changes.winner.pose || 'none'}`)
+          .replace(/^- Motion: .*$/m, `- Motion: ${changes.winner.motion || 'none'}`),
       );
     const modelFile = join(root, 'data', 'gesture_model.json');
 
-    const none = { pose: false, motion: false };
+    const none = { pose: false, motion: false } as const;
     await decide({ adopted: none, winner: none });
     await expect(runGestureExport(root)).rejects.toThrow('No gesture candidate was adopted');
     const won = {

@@ -7,6 +7,9 @@ import {
   type PoseMetrics,
 } from './metrics';
 
+/** The next whole number, so that a bar of 1 a minute can still be read: "≤ 1" or "≤ 2". */
+const atMost = (rate: number): string => (rate > 0 ? `≤ ${Math.ceil(rate - 1e-9)}` : '0');
+
 type Scores = readonly CandidateMetrics<PersonMetrics | PoseMetrics>[];
 
 function table(header: readonly string[], rows: readonly (readonly string[])[]): string[] {
@@ -14,7 +17,7 @@ function table(header: readonly string[], rows: readonly (readonly string[])[]):
   return [line(header), line(header.map(() => '---')), ...rows.map(line), ''];
 }
 
-/** Coarse on purpose: "0.083 a minute" or "29 of 30" tells how many sessions a person recorded. */
+/** Coarse on purpose: a rate such as 0.1 a minute only fits a person who recorded three sessions. */
 function metricTable(candidates: Scores): string[] {
   return table(
     ['Candidate', 'Person', 'Macro-F1', 'False/min', 'Pinch recall', 'No-hand fraction'],
@@ -23,7 +26,7 @@ function metricTable(candidates: Scores): string[] {
         name,
         person,
         metrics.macroF1.toFixed(2),
-        metrics.falsePerMinute.toFixed(1),
+        atMost(metrics.falsePerMinute),
         'pinchRecall' in metrics ? metrics.pinchRecall.toFixed(2) : '—',
         'noHandFraction' in metrics ? metrics.noHandFraction.toFixed(2) : '—',
       ]),
@@ -77,6 +80,11 @@ export function decisionBlock({
 }: EvaluationResult): string {
   return JSON.stringify({ planFile, planCommit, dataHash, adopted, winner }, null, 2);
 }
+
+const winnerLines = (winner?: Partial<EvaluationResult['winner']>): string[] => [
+  `- Pose: ${winner?.pose || 'none'}`,
+  `- Motion: ${winner?.motion || 'none'}`,
+];
 
 export interface RunFacts {
   invalidSessions: number;
@@ -142,8 +150,7 @@ export function generateGestureReport(result: EvaluationResult, run: RunFacts): 
     ...(scored ? scoreSections(result) : []),
     '## Result',
     '',
-    `- Pose: ${result.winner.pose || 'none'}`,
-    `- Motion: ${result.winner.motion || 'none'}`,
+    ...winnerLines(result.winner),
     ...(scored ? scoreFacts(result) : []),
     '',
     '```json',
@@ -151,4 +158,21 @@ export function generateGestureReport(result: EvaluationResult, run: RunFacts): 
     '```',
     '',
   ].join('\n');
+}
+
+/**
+ * The decision a report ends with. A report that was changed by hand, so that people read one
+ * decision and the export another, is refused.
+ */
+export function decisionIn(report: string): unknown {
+  const text = report.replaceAll('\r\n', '\n');
+  const block = /```json\n([^`]*)\n```\n$/.exec(text)?.[1];
+  if (block === undefined || text.split('```').length !== 3) {
+    throw new RangeError('The gesture report does not end with its one decision.');
+  }
+  const decision = JSON.parse(block) as { winner?: Partial<EvaluationResult['winner']> };
+  if (!text.includes(`\n${winnerLines(decision.winner).join('\n')}\n`)) {
+    throw new RangeError('The gesture report shows other winners than its decision.');
+  }
+  return decision;
 }
