@@ -38,9 +38,10 @@ permission settings (`.claude/settings.json`) do not bind any other agent. These
 | Codex (`codex`, GPT)        | second reviewer (another model family) and security / privacy critic; builder when Claude asks                         | the PR's worktree, read-only to review, `workspace-write` without network to build |
 | The user                    | approves plans (label `approved`), may merge any PR, owns releases                                                     | GitHub                                                                             |
 
-- Claude starts the other agents only through `node scripts/agents/delegate.mjs` (pinned model,
-  mode and timeout, deny rules, log in `.agent-logs/delegate/`); how: `docs/agents/README.md`,
-  prompt templates in `docs/agents/agy/` and `docs/agents/codex/`, command `/sl-delegate`.
+- Claude starts the other agents through `node scripts/agents/delegate.mjs` (pinned model, mode and
+  timeout, deny rules, log in `.agent-logs/delegate/`); how: `docs/agents/README.md`, prompt
+  templates in `docs/agents/agy/` and `docs/agents/codex/`, command `/sl-delegate`. The Codex
+  plugin is only for a quick question, never a pre-merge review.
 - **If you are agy or Codex:** edit files only inside the worktree you were started in. Never
   `git commit / push / merge / rebase / reset / checkout / switch`, never `gh`, never install or
   remove packages, never run the E2E suite (Claude runs it under `.agent-logs/e2e.lock`), never use

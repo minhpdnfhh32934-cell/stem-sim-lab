@@ -22,6 +22,9 @@
     "vitest.llm.config.ts",
     "vitest.gestures.config.ts",
     "src/vite-env.d.ts",
-    "tests/gestures/**/*.ts"
+    "tests/gestures/**/*.ts",
+    "scripts/gestures/recorderPlugin.ts",
+    "src/input/hand/dev/schema.ts",
+    "src/input/hand/gestureProtocol.ts"
   ]
 }
