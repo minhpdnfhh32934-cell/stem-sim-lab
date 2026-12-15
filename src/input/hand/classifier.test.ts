@@ -18,6 +18,7 @@ import {
   type RuleMotionModel,
 } from './classifier';
 import type { ArmMotion, ArmSample } from './types';
+import torchGolden from '../../../tests/fixtures/gestures/torch-golden.json';
 
 function zeroMatrix(rows: number, columns: number): number[][] {
   return Array.from({ length: rows }, () => Array<number>(columns).fill(0));
@@ -244,6 +245,29 @@ describe('parseGestureModel', () => {
 });
 
 describe('model forward passes', () => {
+  it('computes what PyTorch computes, within 1e-9', () => {
+    const { mlp, gru } = torchGolden;
+    const scale = (size: number) => ({
+      mean: new Array<number>(size).fill(0),
+      std: new Array<number>(size).fill(1),
+    });
+    const pose = { ...poseModel(), ...scale(HAND_FEATURES_LENGTH), ...mlp.weights };
+    // Smaller than the app's 16 units, which is all the type allows.
+    const motion = {
+      ...scale(8),
+      ...gru.weights,
+      hidden: 4,
+    } as unknown as GruMotionModel;
+    const gaps = [
+      ...mlp.x.map((input, row) => ({ actual: mlpProbs(input, pose), expected: mlp.probs[row] })),
+      ...gru.x.map((input, row) => ({ actual: gruProbs(input, motion), expected: gru.probs[row] })),
+    ].flatMap(({ actual, expected }) =>
+      Array.from(actual, (value, index) => Math.abs(value - (expected?.[index] ?? Number.NaN))),
+    );
+    expect(gaps).toHaveLength(5 * 5 + 5 * 6);
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(1e-9);
+  });
+
   it('computes hand-built MLP probabilities', () => {
     const candidate = poseModel();
     candidate.b1[0] = Math.atanh(0.5);

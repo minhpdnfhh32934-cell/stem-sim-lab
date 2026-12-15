@@ -1,0 +1,3 @@
+# CUDA 13.0 wheels: https://download.pytorch.org/whl/cu130
+torch==2.14.1
+numpy==2.5.5

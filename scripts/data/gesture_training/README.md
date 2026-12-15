@@ -33,7 +33,8 @@ Commands (main checkout only; they print totals and letters A to E, never a code
 1. `npm run gestures:trial`: checks the pilot recordings.
 2. `npm run gestures:prepare`: writes the training rows of the five folds and of everybody. Needs a
    committed `docs/gesture-eval/plan-v<n>.md`.
-3. The PyTorch trainer fills `derived/torch/`.
+3. Run `npm run gestures:pytest` before `npm run gestures:torch`; `gestures:torch` uses an NVIDIA
+   card only and fills `derived/torch/`.
 4. `npm run gestures:eval`: trains, scores each person with models that never saw them, writes
    `docs/GESTURE_EVAL.md` (an estimate: over an hour).
 5. `npm run gestures:export`: writes `data/gesture_model.json`, only if something was adopted.

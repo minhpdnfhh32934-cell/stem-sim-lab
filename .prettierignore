@@ -11,6 +11,7 @@ data/*.json
 docs/GESTURE_EVAL.md
 docs/gesture-eval/run-*.md
 tests/golden/*.json
+tests/fixtures/gestures/torch-golden.json
 tests/teaching/results
 tests/voice/results
 # Generated from release-notes/versions.json by `npm run release-notes` (tests compare them)
