@@ -78,8 +78,10 @@ export function linkedPackages(worktree, expected = mainPackages(worktree)) {
   } catch {
     return null;
   }
-  const same = (/** @type {string} */ a, /** @type {string} */ b) =>
-    resolve(a).toLowerCase() === resolve(b).toLowerCase();
+  // Windows paths ignore case; elsewhere a case difference is a different folder.
+  const key = (/** @type {string} */ p) =>
+    process.platform === 'win32' ? resolve(p).toLowerCase() : resolve(p);
+  const same = (/** @type {string} */ a, /** @type {string} */ b) => key(a) === key(b);
   return !same(real, link) && same(real, expected) ? real : null;
 }
 
