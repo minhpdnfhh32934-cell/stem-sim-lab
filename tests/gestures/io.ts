@@ -2,23 +2,25 @@ import { execFileSync } from 'node:child_process';
 import { lstat, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, sep } from 'node:path';
 import { parseSessionDetailed, sessionValid } from '../../src/input/hand/learn/dataset';
-import {
-  parsePlanBlock,
-  validatePlanRegistration,
-  type GesturePlan,
-  type EvaluationResult,
-  type GestureModelFile,
-  type TrainingFoldData,
-} from '../../src/input/hand/learn/evaluate';
+import type { TrainingFold } from '../../src/input/hand/learn/candidates';
+import type { EvaluationResult } from '../../src/input/hand/learn/evaluate';
+import type { ExportDecision, GestureModelFile } from '../../src/input/hand/learn/exportModel';
 import {
   encodeFold,
   featuresHash,
   writeFold,
+  type FoldInput,
   type FoldMeta,
 } from '../../src/input/hand/learn/folds';
 import {
+  parsePlanBlock,
+  validatePlanRegistration,
+  type GesturePlan,
+} from '../../src/input/hand/learn/plan';
+import {
+  decisionBlock,
   generateGestureReport,
-  serializePublicEvaluation,
+  type RunFacts,
 } from '../../src/input/hand/learn/report';
 import {
   loadTorchExport,
@@ -29,7 +31,9 @@ import type { ParsedSession } from '../../src/input/hand/learn/dataset';
 
 export interface SessionFiles {
   sessions: ParsedSession[];
+  /** The lines of the valid sessions, the only ones used; what the data hash is made of. */
   rawLines: string[];
+  largestLineBytes: number;
   invalidLineCount: number;
   invalidSessionCount: number;
 }
@@ -58,7 +62,7 @@ export async function assertMainCheckout(repoRoot: string): Promise<string> {
 
 export async function readSessions(
   dataFolder: string,
-  source: 'raw' | 'pilot' = 'raw',
+  source: 'raw' | 'pilot',
 ): Promise<SessionFiles> {
   let participantEntries;
   try {
@@ -68,10 +72,15 @@ export async function readSessions(
   }
   const sessions: ParsedSession[] = [];
   const rawLines: string[] = [];
+  let largestLineBytes = 0;
   let invalidLineCount = 0;
   for (const participant of participantEntries
     .filter((entry) => entry.isDirectory())
     .sort((a, b) => a.name.localeCompare(b.name))) {
+    // A copied folder ("P3 - Copy") would bring a withdrawn person back after `gestures:forget`.
+    if (!/^P[1-9]$/.test(participant.name)) {
+      throw safeFsError('A gesture folder is not named after a participant code.');
+    }
     let files;
     try {
       files = await readdir(join(dataFolder, source, participant.name), { withFileTypes: true });
@@ -88,24 +97,32 @@ export async function readSessions(
         throw safeFsError('Unable to read gesture sessions.');
       }
       const lines = text.split(/\r?\n/).filter((line) => line.length > 0);
-      rawLines.push(...lines);
+      for (const line of lines) {
+        largestLineBytes = Math.max(largestLineBytes, Buffer.byteLength(line, 'utf8'));
+      }
       const parsed = parseSessionDetailed(text);
+      if (
+        parsed.header &&
+        (parsed.header.participant !== participant.name ||
+          `S${parsed.header.session}.jsonl` !== file.name)
+      ) {
+        throw safeFsError('A gesture session does not match its folder or file name.');
+      }
       invalidLineCount += parsed.invalidLines.length;
       sessions.push(parsed);
+      if (sessionValid(parsed)) rawLines.push(...lines);
     }
   }
   return {
     sessions,
     rawLines: rawLines.sort(),
+    largestLineBytes,
     invalidLineCount,
     invalidSessionCount: sessions.filter((session) => !sessionValid(session)).length,
   };
 }
 
-export async function writeFoldToData(
-  dataFolder: string,
-  fold: TrainingFoldData['input'],
-): Promise<FoldMeta> {
+export async function writeFoldToData(dataFolder: string, fold: FoldInput): Promise<FoldMeta> {
   try {
     return await writeFold(join(dataFolder, 'derived', 'features', `fold-${fold.fold}`), fold);
   } catch {
@@ -126,10 +143,7 @@ function isFoldMeta(value: unknown): value is FoldMeta {
   );
 }
 
-export async function checkPreparedFold(
-  dataFolder: string,
-  fold: TrainingFoldData,
-): Promise<FoldMeta> {
+export async function checkPreparedFold(dataFolder: string, fold: TrainingFold): Promise<FoldMeta> {
   let value: unknown;
   try {
     value = JSON.parse(
@@ -187,7 +201,7 @@ export async function readTorchExportFile(
 export async function readTorchExportsForFold(
   dataFolder: string,
   meta: FoldMeta,
-  fold: TrainingFoldData,
+  fold: TrainingFold,
 ): Promise<LoadedTorchExport[]> {
   const exports: LoadedTorchExport[] = [];
   for (const candidate of ['pose-mlp', 'motion-gru'] as const) {
@@ -251,7 +265,7 @@ export async function readRegisteredPlan(
   }
   let commit: string;
   try {
-    commit = validatePlanRegistration(name, plan, status, commits);
+    commit = validatePlanRegistration(status, commits);
   } catch {
     throw safeFsError('The registered gesture plan is not committed exactly once.');
   }
@@ -262,9 +276,9 @@ export async function writeEvaluationArtifacts(
   dataFolder: string,
   repoRoot: string,
   result: EvaluationResult,
+  run: RunFacts,
 ): Promise<void> {
-  const markdown = generateGestureReport(result);
-  const evaluation = serializePublicEvaluation(result);
+  const markdown = generateGestureReport(result, run);
   try {
     const docs = join(repoRoot, 'docs');
     const archive = join(docs, 'gesture-eval');
@@ -287,17 +301,13 @@ export async function writeEvaluationArtifacts(
       );
     }
     await mkdir(join(dataFolder, 'derived'), { recursive: true });
+    // First what `gestures:export` reads: if the second write fails, it must not find an old decision.
+    await writeFile(join(dataFolder, 'derived', 'eval.json'), `${decisionBlock(result)}\n`, 'utf8');
     await writeFile(previous, markdown, 'utf8');
-    await writeFile(join(dataFolder, 'derived', 'eval.json'), evaluation, 'utf8');
   } catch {
     throw safeFsError('Unable to write gesture evaluation results.');
   }
 }
-
-export type ExportDecision = Pick<
-  EvaluationResult,
-  'adopted' | 'winner' | 'dataHash' | 'planFile' | 'planCommit'
->;
 
 export async function readEvaluationDecision(dataFolder: string): Promise<ExportDecision> {
   let value: unknown;
@@ -353,8 +363,4 @@ export async function writeGestureModel(
   } catch {
     throw safeFsError('Unable to write the generated gesture model.');
   }
-}
-
-export async function readPilotSessions(dataFolder: string): Promise<SessionFiles> {
-  return readSessions(dataFolder, 'pilot');
 }

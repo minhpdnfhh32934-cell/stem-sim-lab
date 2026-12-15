@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs';
 import { lstat, rm } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,17 +40,29 @@ export async function forgetParticipant(repoRoot, participant) {
   } catch {
     throw new Error('Unable to delete the requested gesture data.');
   }
+  return raw !== null;
 }
 
 async function main() {
   const args = process.argv.slice(2);
   if (args.length !== 1)
     throw new Error('Provide exactly one participant code matching P1 through P9.');
-  await forgetParticipant(resolve(dirname(fileURLToPath(import.meta.url)), '../..'), args[0]);
-  process.stdout.write('Participant data and derived gesture files deleted.\n');
+  const found = await forgetParticipant(
+    resolve(dirname(fileURLToPath(import.meta.url)), '../..'),
+    args[0],
+  );
+  process.stdout.write(
+    `${found ? 'Recordings under that code deleted.' : 'NO recordings found under that code: check the code.'} All derived files deleted.
+Not touched, delete by hand if they come from this person:
+- scripts/data/gesture_training/pilot/
+- docs/GESTURE_EVAL.md, docs/gesture-eval/run-*.md and data/gesture_model.json, before the next
+  gestures:eval (it keeps a copy of the old report)
+`,
+  );
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// The real path: through a junction the two differ, and the script would do nothing and say nothing.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((error) => {
     process.stderr.write(
       `${error instanceof Error ? error.message : 'Gesture deletion failed.'}\n`,

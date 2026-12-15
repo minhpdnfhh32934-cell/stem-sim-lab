@@ -1,5 +1,6 @@
+import { execFileSync } from 'node:child_process';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { forgetParticipant } from '../../scripts/gestures/forget.mjs';
@@ -8,28 +9,20 @@ import {
   POSE_LABELS,
   MOTION_LABELS,
 } from '../../src/input/hand/gestureProtocol';
-import {
-  hashLines,
-  type EvaluationResult,
-  type GestureModelFile,
-  type TrainingFoldData,
-} from '../../src/input/hand/learn/evaluate';
-import { gruProbs, mlpProbs } from '../../src/input/hand/classifier';
-import type { FoldInput, FoldMeta } from '../../src/input/hand/learn/folds';
-import type { TorchCandidate } from '../../src/input/hand/learn/torchFold';
-import { anonymousSeed } from '../../src/input/hand/learn/report';
+import type { TrainingFold } from '../../src/input/hand/learn/candidates';
+import type { EvaluationResult } from '../../src/input/hand/learn/evaluate';
+import { PLAN, torchExport } from '../../src/input/hand/learn/testData';
+import type { FoldInput } from '../../src/input/hand/learn/folds';
 import {
   assertMainCheckout,
   checkPreparedFold,
   readEvaluationDecision,
-  readPilotSessions,
   readRegisteredPlan,
   readSessions,
   readTorchExportFile,
   readTorchExportsForFold,
   writeEvaluationArtifacts,
   writeFoldToData,
-  writeGestureModel,
 } from './io';
 
 let folder: string;
@@ -42,14 +35,14 @@ afterEach(async () => {
   await rm(folder, { recursive: true, force: true });
 });
 
-function sessionText(participant = 'P1'): string {
+function sessionText(participant = 'P1', session = 1): string {
   const header = {
     kind: 'session',
     format: 'simlab-gestures',
     version: 1,
     protocol: 1,
     participant,
-    session: 1,
+    session,
     lighting: 'normal',
     mainHand: 'right',
     mediapipe: MEDIAPIPE_VERSION,
@@ -107,12 +100,12 @@ function foldInput(): FoldInput {
   };
 }
 
-function trainingFold(input = foldInput()): TrainingFoldData {
+function trainingFold(input = foldInput()): TrainingFold {
   return {
     input,
     takes: [],
-    poseSamples: [],
-    motionSamples: [],
+    poseY: [],
+    motionY: [],
     poseStandardizer: { mean: new Array<number>(65).fill(0), std: new Array<number>(65).fill(1) },
     motionStandardizer: { mean: new Array<number>(17).fill(0), std: new Array<number>(17).fill(1) },
     sequenceStandardizer: { mean: new Array<number>(8).fill(0), std: new Array<number>(8).fill(1) },
@@ -122,93 +115,29 @@ function trainingFold(input = foldInput()): TrainingFoldData {
   };
 }
 
-function torchExport(
-  meta: FoldMeta,
-  candidate: TorchCandidate,
-  seed: number,
-  rows: readonly Float64Array[],
-) {
-  const goldenX = rows.slice(0, 8).map((row) => Array.from(row));
-  const common = {
-    format: 'simlab-gesture-torch' as const,
-    version: 1 as const,
-    fold: meta.fold,
-    seed,
-    featuresHash: meta.featuresHash,
-    featureVersion: 1 as const,
-    torch: 'synthetic',
-    device: 'synthetic',
-    epochs: candidate === 'pose-mlp' ? 400 : 300,
-    trainLoss: 0,
-  };
-  if (candidate === 'pose-mlp') {
-    const weights = {
-      W1: Array.from({ length: 32 }, () => new Array<number>(65).fill(0)),
-      b1: new Array<number>(32).fill(0),
-      W2: Array.from({ length: 5 }, () => new Array<number>(32).fill(0)),
-      b2: new Array<number>(5).fill(0),
-    };
-    const model = {
-      trainer: 'torch' as const,
-      mean: new Array<number>(65).fill(0),
-      std: new Array<number>(65).fill(1),
-      ...weights,
-      pinchOn: 0.7,
-      pinchOff: 0.3,
-    };
-    return {
-      ...common,
-      candidate,
-      weights,
-      golden: { x: goldenX, probs: goldenX.map((row) => Array.from(mlpProbs(row, model))) },
-    };
-  }
-  const weights = {
-    Wih: Array.from({ length: 48 }, () => new Array<number>(8).fill(0)),
-    Whh: Array.from({ length: 48 }, () => new Array<number>(16).fill(0)),
-    bih: new Array<number>(48).fill(0),
-    bhh: new Array<number>(48).fill(0),
-    Wo: Array.from({ length: 6 }, () => new Array<number>(16).fill(0)),
-    bo: new Array<number>(6).fill(0),
-  };
-  const model = {
-    kind: 'gru' as const,
-    trainer: 'torch' as const,
-    mean: new Array<number>(8).fill(0),
-    std: new Array<number>(8).fill(1),
-    hidden: 16 as const,
-    ...weights,
-    theta: 0.5,
-    consecutive: 3,
-    refractoryMs: 1000,
-  };
-  return {
-    ...common,
-    candidate,
-    weights,
-    golden: { x: goldenX, probs: goldenX.map((row) => Array.from(gruProbs(row, model))) },
-  };
-}
-
-function result(lines: string[]): EvaluationResult {
-  return {
-    verdict: 'synthetic',
-    dataHash: hashLines(lines),
-    planFile: 'docs/gesture-eval/plan-v1.md',
-    planCommit: 'a'.repeat(40),
-    adopted: { pose: false, motion: false },
-    winner: { pose: false, motion: false },
-    mapping: { P1: 'A' },
-    pose: [],
-    motion: [],
-    stability: [],
-    handSideMacroF1: [],
-    ruleChangeProposed: false,
-    classifierMsPerFrame: 0,
-    foldMeta: [],
-    invalidSessionCount: 0,
-  };
-}
+const evaluation: EvaluationResult = {
+  verdict: 'synthetic',
+  dataHash: 'd'.repeat(64),
+  planFile: 'docs/gesture-eval/plan-v1.md',
+  planCommit: 'a'.repeat(40),
+  adopted: { pose: false, motion: 'rule' },
+  winner: { pose: false, motion: 'motion.rule' },
+  ruleChangeProposed: false,
+  pose: [],
+  motion: [
+    {
+      name: 'motion.rule',
+      people: {
+        A: { macroF1: 0.8, falsePerMinute: 0.5, confusion: [], mainHand: [], otherHand: [] },
+      },
+    },
+  ],
+  stability: [],
+  handSideMacroF1: [],
+  classifierMsPerFrame: { pose: 0, motion: 0 },
+  latencyMedianMs: {},
+};
+const RUN = { invalidSessions: 0, runtimeSeconds: 1 };
 
 describe('gesture file I/O', () => {
   test('requires a real .git directory before choosing the data folder', async () => {
@@ -225,20 +154,37 @@ describe('gesture file I/O', () => {
     const dataFolder = join(folder, 'scripts', 'data', 'gesture_training');
     await mkdir(join(dataFolder, 'raw', 'P1'), { recursive: true });
     await writeFile(join(dataFolder, 'raw', 'P1', 'S1.jsonl'), sessionText());
-    const loaded = await readSessions(dataFolder);
+    const loaded = await readSessions(dataFolder, 'raw');
     expect(loaded.sessions).toHaveLength(1);
     expect(loaded.sessions[0]?.takes[0]?.label).toBe('open');
     expect(loaded.invalidSessionCount).toBe(1);
+    // An unfinished session is not used, so it must not change the data hash either.
+    expect(loaded.rawLines).toEqual([]);
+    expect(loaded.largestLineBytes).toBeGreaterThan(100);
     const missing = join(folder, 'missing-data-folder');
-    await expect(readSessions(missing)).rejects.toThrow('Unable to read gesture sessions.');
-    await expect(readSessions(missing)).rejects.not.toThrow(missing);
+    await expect(readSessions(missing, 'raw')).rejects.toThrow('Unable to read gesture sessions.');
+    await expect(readSessions(missing, 'raw')).rejects.not.toThrow(missing);
+  });
+
+  test.each([
+    ['a copied folder', 'P3 - Copy', 'S1.jsonl', 'no header'],
+    ['the file of another person', 'P4', 'S1.jsonl', sessionText('P3')],
+    ['the file of another session', 'P3', 'S2.jsonl', sessionText('P3', 1)],
+  ])('refuses %s without naming it', async (_, name, file, text) => {
+    const dataFolder = join(folder, 'data');
+    await mkdir(join(dataFolder, 'raw', name), { recursive: true });
+    await writeFile(join(dataFolder, 'raw', name, file), text);
+    const refusal = await readSessions(dataFolder, 'raw').catch((error: unknown) => error);
+    expect(refusal).toBeInstanceOf(RangeError);
+    expect(String(refusal)).toMatch(/not named after|does not match/);
+    expect(String(refusal)).not.toMatch(/P[1-9]/);
   });
 
   test('reads pilot data from a parameterized temporary folder', async () => {
     const dataFolder = join(folder, 'pilot-data');
     await mkdir(join(dataFolder, 'pilot', 'P1'), { recursive: true });
     await writeFile(join(dataFolder, 'pilot', 'P1', 'S1.jsonl'), sessionText());
-    expect((await readPilotSessions(dataFolder)).sessions).toHaveLength(1);
+    expect((await readSessions(dataFolder, 'pilot')).sessions).toHaveLength(1);
   });
 
   test('replaces a missing registered plan error with aggregate text', async () => {
@@ -259,6 +205,11 @@ describe('gesture file I/O', () => {
       JSON.stringify({ ...meta, featuresHash: 'stale' }),
     );
     await expect(checkPreparedFold(dataFolder, fold)).rejects.toThrow('hash is stale');
+    await writeFoldToData(dataFolder, fold.input);
+    for (const other of [{ dataHash: 'other data' }, { planCommit: 'other plan' }]) {
+      const changed = { ...fold, input: { ...fold.input, ...other } };
+      await expect(checkPreparedFold(dataFolder, changed)).rejects.toThrow('hash is stale');
+    }
   });
 
   test('refuses missing torch exports without exposing the path', async () => {
@@ -317,77 +268,77 @@ describe('gesture file I/O', () => {
     ).rejects.toThrow('does not match its file name');
   });
 
-  test('writes aggregate-only report, eval JSON, and generated model into temporary folders', async () => {
-    const lines = [sessionText()];
-    const seed = anonymousSeed(lines);
-    const evaluation = result(lines);
-    evaluation.pose = [
-      {
-        name: 'pose.rules.tuned',
-        people: {
-          P1: {
-            macroF1: 0.5,
-            falsePerMinute: 0,
-            pinchRecall: 0.5,
-            confusion: [],
-            minutes: 1,
-            trueSupport: [],
-          },
-        },
-      },
-    ];
-    await writeEvaluationArtifacts(join(folder, 'gesture-data'), folder, evaluation);
-    const report = await readFile(join(folder, 'docs', 'GESTURE_EVAL.md'), 'utf8');
-    const evalJson = await readFile(join(folder, 'gesture-data', 'derived', 'eval.json'), 'utf8');
-    expect(report).toContain('| pose.rules.tuned | A |');
-    expect(`${report}${evalJson}`).not.toMatch(/P[1-9]/);
-    expect(`${report}${evalJson}`).not.toContain(String(seed));
-    expect(`${report}${evalJson}`).not.toContain(seed.toString(16));
-    await writeEvaluationArtifacts(join(folder, 'gesture-data'), folder, evaluation);
-    expect(await readFile(join(folder, 'docs', 'gesture-eval', 'run-1.md'), 'utf8')).toBe(report);
-    await writeFile(
-      join(folder, 'gesture-data', 'derived', 'eval.json'),
-      `${JSON.stringify({
-        adopted: evaluation.adopted,
-        winner: evaluation.winner,
-        dataHash: evaluation.dataHash,
-        planFile: evaluation.planFile,
-        planCommit: evaluation.planCommit,
-      })}\n`,
-    );
-    expect((await readEvaluationDecision(join(folder, 'gesture-data'))).dataHash).toBe(
-      evaluation.dataHash,
-    );
-    const generatedModel = {
-      format: 'simlab-gesture-model',
-      version: 1,
-      generator: 'tests/gestures/export.gestures.ts',
-      review_status: 'pending',
-      featureVersion: 1,
-      handFeatures: 65,
-      motionFeatures: 17,
-      motionSteps: 11,
-      motionStepInputs: 8,
-      windowMs: 1000,
-      gridHz: 10,
-      poseLabels: POSE_LABELS,
-      motionLabels: MOTION_LABELS,
+  test('keeps the last report, and the export reads back the decision', async () => {
+    const dataFolder = join(folder, 'scripts', 'data', 'gesture_training');
+    const report = () => readFile(join(folder, 'docs', 'GESTURE_EVAL.md'), 'utf8');
+    const archived = (run: number) =>
+      readFile(join(folder, 'docs', 'gesture-eval', `run-${run}.md`), 'utf8');
+    await writeEvaluationArtifacts(dataFolder, folder, evaluation, RUN);
+    const first = await report();
+    await expect(archived(1)).rejects.toThrow();
+    const second = { ...evaluation, verdict: 'second' };
+    await writeEvaluationArtifacts(dataFolder, folder, second, RUN);
+    await writeEvaluationArtifacts(dataFolder, folder, evaluation, RUN);
+    expect(await archived(1)).toBe(first);
+    expect(await archived(2)).toContain('Verdict: second.');
+    expect(await report()).toBe(first);
+    expect(await readEvaluationDecision(dataFolder)).toEqual({
       adopted: evaluation.adopted,
-      pose: null,
-      motion: null,
-      golden: { hands: [], windows: [] },
+      winner: evaluation.winner,
       dataHash: evaluation.dataHash,
       planFile: evaluation.planFile,
       planCommit: evaluation.planCommit,
-      seed: 1,
-    } satisfies GestureModelFile;
-    await writeGestureModel(join(folder, 'scripts', 'data', 'gesture_training'), generatedModel);
-    const modelText = await readFile(join(folder, 'data', 'gesture_model.json'), 'utf8');
-    expect(modelText).toContain('simlab-gesture-model');
-    expect(modelText).not.toMatch(/P[1-9]/);
-    expect(modelText).not.toContain(String(seed));
-    expect(modelText).not.toContain(seed.toString(16));
+    });
   });
+
+  test('refuses an evaluation decision that is missing or damaged', async () => {
+    await expect(readEvaluationDecision(folder)).rejects.toThrow('missing or invalid');
+    await mkdir(join(folder, 'derived'));
+    const write = (changes: object) =>
+      writeFile(
+        join(folder, 'derived', 'eval.json'),
+        JSON.stringify({ ...evaluation, ...changes }),
+      );
+    await write({ adopted: { pose: 'yes', motion: false } });
+    await expect(readEvaluationDecision(folder)).rejects.toThrow('invalid adoption');
+    await write({ dataHash: undefined });
+    await expect(readEvaluationDecision(folder)).rejects.toThrow('missing required fields');
+  });
+
+  test('takes the newest registered plan, committed exactly once and unchanged', async () => {
+    const git = (...args: string[]) =>
+      execFileSync(
+        'git',
+        ['-c', 'user.name=test', '-c', 'user.email=test@example.invalid', ...args],
+        { cwd: folder, encoding: 'utf8' },
+      ).trim();
+    const plans = join(folder, 'docs', 'gesture-eval');
+    const write = (version: number, note = '') =>
+      writeFile(
+        join(plans, `plan-v${version}.md`),
+        `${note}\n\`\`\`json\n${JSON.stringify({ ...PLAN, planVersion: version })}\n\`\`\`\n`,
+      );
+    git('init', '--quiet');
+    git('commit', '--quiet', '--no-gpg-sign', '--allow-empty', '-m', 'start');
+    await mkdir(plans, { recursive: true });
+    await write(2);
+    await write(10);
+    await expect(readRegisteredPlan(folder)).rejects.toThrow('not committed exactly once');
+    git('add', '.');
+    git('commit', '--quiet', '--no-gpg-sign', '-m', 'plans');
+    const commit = git('rev-parse', 'HEAD');
+    expect(await readRegisteredPlan(folder)).toEqual({
+      file: 'docs/gesture-eval/plan-v10.md',
+      plan: { ...PLAN, planVersion: 10 },
+      commit,
+    });
+    await write(10, 'moved bar');
+    await expect(readRegisteredPlan(folder)).rejects.toThrow('not committed exactly once');
+    git('commit', '--quiet', '--no-gpg-sign', '-am', 'moved');
+    await expect(readRegisteredPlan(folder)).rejects.toThrow('not committed exactly once');
+    await writeFile(join(plans, 'plan-v11.md'), 'no block');
+    await expect(readRegisteredPlan(folder)).rejects.toThrow('plan is invalid');
+  }, 30_000);
 
   test('forgets only a requested synthetic participant and refuses linked paths', async () => {
     await mkdir(join(folder, '.git'));
@@ -400,12 +351,18 @@ describe('gesture file I/O', () => {
     await writeFile(join(base, 'raw', 'P2', 'S1.jsonl'), sessionText('P2'));
     await writeFile(join(base, 'pilot', 'note.txt'), 'synthetic');
     await writeFile(join(base, 'derived', 'note.txt'), 'synthetic');
-    await forgetParticipant(folder, 'P1');
+    expect(await forgetParticipant(folder, 'P1')).toBe(true);
     await expect(readFile(join(base, 'raw', 'P1', 'S1.jsonl'))).rejects.toThrow();
     expect(await readFile(join(base, 'raw', 'P2', 'S1.jsonl'), 'utf8')).toContain('P2');
     expect(await readFile(join(base, 'pilot', 'note.txt'), 'utf8')).toBe('synthetic');
     await expect(readFile(join(base, 'derived', 'note.txt'))).rejects.toThrow();
-    await expect(forgetParticipant(folder, 'P10')).rejects.toThrow('exactly one participant code');
+    // Nothing under that code: the caller must be able to say so (a mistyped code).
+    expect(await forgetParticipant(folder, 'P1')).toBe(false);
+    for (const wrong of ['P10', 'P0', '..', '']) {
+      await expect(forgetParticipant(folder, wrong)).rejects.toThrow(
+        'exactly one participant code',
+      );
+    }
   });
 
   test('refuses to delete through a symlink or junction', async () => {
@@ -418,5 +375,21 @@ describe('gesture file I/O', () => {
     await symlink(outside, join(base, 'raw', 'P1'), 'junction');
     await expect(forgetParticipant(folder, 'P1')).rejects.toThrow('path component');
     expect(await readFile(join(outside, 'S1.jsonl'), 'utf8')).toContain('P1');
+  });
+
+  test('refuses to delete in a linked worktree or through a linked derived folder', async () => {
+    const base = join(folder, 'scripts', 'data', 'gesture_training');
+    const outside = join(folder, 'synthetic-outside');
+    await mkdir(join(base, 'raw', 'P1'), { recursive: true });
+    await mkdir(outside);
+    await writeFile(join(outside, 'note.txt'), 'synthetic');
+    await writeFile(join(folder, '.git'), 'gitdir: elsewhere');
+    await expect(forgetParticipant(folder, 'P1')).rejects.toThrow('main checkout');
+    await rm(join(folder, '.git'));
+    await mkdir(join(folder, '.git'));
+    await symlink(outside, join(base, 'derived'), 'junction');
+    await expect(forgetParticipant(folder, 'P1')).rejects.toThrow('path component');
+    expect(await readdir(join(base, 'raw'))).toEqual(['P1']);
+    expect(await readFile(join(outside, 'note.txt'), 'utf8')).toBe('synthetic');
   });
 });
