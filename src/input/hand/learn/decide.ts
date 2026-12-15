@@ -96,6 +96,8 @@ export function decide(
     atLeast(plan.motion.maxFalseTriggersPerMin, score.falsePerMinute);
 
   const tunedRules = named(pose, 'pose.rules.tuned');
+  // Tuned on other people, the rules can come out worse than the shipped ones: a model must beat both.
+  const shippedRules = named(pose, 'pose.rules.shipped');
   const mlps = [named(pose, 'pose.mlp.ts'), named(pose, 'pose.mlp.torch')] as const;
   const trainersAgree = everyPerson(mlps[0], mlps[1], (ts, torch) =>
     atLeast(plan.trainerSanityMaxF1Gap, Math.abs(ts.macroF1 - torch.macroF1)),
@@ -103,7 +105,9 @@ export function decide(
   const poseWinner =
     trainersAgree &&
     simplestWinner(
-      mlps.filter((candidate) => everyPerson(candidate, tunedRules, clearsPoseBar)),
+      mlps.filter((candidate) =>
+        [tunedRules, shippedRules].every((rules) => everyPerson(candidate, rules, clearsPoseBar)),
+      ),
       plan,
     );
 
@@ -131,6 +135,6 @@ export function decide(
     verdict: trainersAgree ? 'ĐÁNH GIÁ HOÀN TẤT' : 'HAI TRÌNH HUẤN LUYỆN LỆCH NHAU',
     adopted: adoptionOf(winner),
     winner,
-    ruleChangeProposed: everyPerson(tunedRules, named(pose, 'pose.rules.shipped'), clearsPoseBar),
+    ruleChangeProposed: everyPerson(tunedRules, shippedRules, clearsPoseBar),
   };
 }

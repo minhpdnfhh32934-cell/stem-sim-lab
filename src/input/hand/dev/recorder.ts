@@ -12,6 +12,9 @@ export type SessionChoice = Pick<
   'participant' | 'session' | 'lighting' | 'mainHand'
 >;
 
+/** `raw` trains and scores the classifier; `pilot` is the trial, deleted after its checks. */
+export type Place = 'raw' | 'pilot';
+
 /**
  * The save route's answer; null = no answer (the dev server is gone). For a header: the next free
  * take number and the items the file already has.
@@ -26,11 +29,20 @@ export interface HandSource {
 }
 
 export type Step = 'consent' | 'camera' | 'record' | 'done';
-/** `conflict`: the file refuses this line and would refuse it again, so a retry cannot help. */
-export type Phase = 'countdown' | 'running' | 'saving' | 'failed' | 'conflict' | 'paused';
+/**
+ * `conflict`: the file refuses this line and would refuse it again, so a retry cannot help.
+ * `changed`: the file is no longer the one this page opened (a second window, perhaps with another
+ * person, or a deletion): nothing more is added to it until the page is loaded again.
+ */
+export type Phase =
+  'countdown' | 'running' | 'saving' | 'failed' | 'conflict' | 'changed' | 'paused';
 
 export interface RecorderState {
   step: Step;
+  /** Whose session is open, shown on every step: a wrong code mixes two people. */
+  open: { place: Place; participant: string; session: number } | null;
+  /** The file already had takes: the first countdown waits for "go on". */
+  resumed: boolean;
   phase: Phase;
   /** What is still to record in this session. */
   plan: PlanItem[];
@@ -67,6 +79,8 @@ const CUE_TOLERANCE_MS = 150;
 
 const START: RecorderState = {
   step: 'consent',
+  open: null,
+  resumed: false,
   phase: 'paused',
   plan: [],
   index: 0,
@@ -151,7 +165,7 @@ export function createRecorder({
       set({ phase: 'paused' });
       return;
     }
-    set({ phase: 'countdown', count: COUNTDOWN, elapsedMs: 0, cue: false });
+    set({ phase: 'countdown', count: COUNTDOWN, elapsedMs: 0, cue: false, resumed: false });
     for (let i = 1; i < COUNTDOWN; i++) {
       after(i * 1000, () => {
         set({ count: COUNTDOWN - i });
@@ -246,7 +260,9 @@ export function createRecorder({
       job.done();
       return;
     }
-    set({ phase: answer && answer.status >= 400 && answer.status < 500 ? 'conflict' : 'failed' });
+    if (answer?.status === 409) set({ phase: 'changed' });
+    else
+      set({ phase: answer && answer.status >= 400 && answer.status < 500 ? 'conflict' : 'failed' });
   };
   const save = (line: GestureLine, done: () => void): void => {
     clearTimers();
@@ -311,8 +327,8 @@ export function createRecorder({
       };
     },
     /** The consent box is ticked and the codes are chosen: on to the camera. */
-    open: (choice: SessionChoice): void => {
-      file = `${choice.participant}/S${String(choice.session)}`;
+    open: (choice: SessionChoice, place: Place): void => {
+      file = `${place}/${choice.participant}/S${String(choice.session)}`;
       header = {
         kind: 'session',
         format: 'simlab-gestures',
@@ -324,13 +340,14 @@ export function createRecorder({
         motionLabels: [...MOTION_LABELS],
         consent: true,
       };
-      set({ step: 'camera', header: 'idle' });
+      const { participant, session } = choice;
+      set({ step: 'camera', header: 'idle', open: { place, participant, session } });
       void hand.start();
     },
     back: (): void => {
       header = null;
       hand.stop();
-      set({ step: 'consent', header: 'idle' });
+      set({ step: 'consent', header: 'idle', open: null });
     },
     /** The camera sees the hand and both shoulders: save the header, then record. */
     record: async (): Promise<void> => {
@@ -348,7 +365,9 @@ export function createRecorder({
       nextN = answer.nextN;
       const left = remainingPlan(plan, answer.done ?? []);
       set({ step: 'record', header: 'idle', plan: left, saved: plan.length - left.length });
-      begin();
+      // Every take counts here, also the discarded ones: their coordinates are in the file.
+      if (nextN > 1 && left.length > 0) set({ phase: 'paused', resumed: true });
+      else begin();
     },
     pause: abandon,
     resume: (): void => {
@@ -363,7 +382,7 @@ export function createRecorder({
      */
     skip: (): void => {
       const { phase, index, skipped } = get();
-      if (phase === 'saving' || phase === 'failed') return;
+      if (phase === 'saving' || phase === 'failed' || phase === 'changed') return;
       const unsaved = pending?.line;
       pending = null;
       if (unsaved?.kind === 'take') nextN = unsaved.n + 1;
@@ -380,7 +399,7 @@ export function createRecorder({
     /** Discards the last saved take and records that item again under a new number. */
     redo: (): void => {
       const { phase } = get();
-      if (!last || phase === 'saving' || phase === 'failed' || phase === 'conflict') return;
+      if (!last || ['saving', 'failed', 'conflict', 'changed'].includes(phase)) return;
       const { index, n } = last;
       redoPaused = phase === 'paused';
       frames = [];

@@ -1262,6 +1262,15 @@ const en: Messages = {
       label: 'The person has signed the consent form (under 18: both the student and a parent).',
       required: 'Tick this box to be able to start.',
     },
+    choose: 'Choose…',
+    place: {
+      label: 'Kind of session',
+      raw: 'Real session (used for training)',
+      pilot: 'Trial (will be deleted)',
+    },
+    open: '{place} · Code {participant} · Session {session}',
+    resumed:
+      'The file of this code and session already has takes. If this is the same person, press "Go on"; if not, reload the page and choose the right code.',
     participant: 'Participant code',
     session: 'Session',
     lighting: { label: 'Lighting', bright: 'Bright', normal: 'Normal', dim: 'Rather dark' },
@@ -1294,7 +1303,9 @@ const en: Messages = {
     saved: 'The last take is saved.',
     saveFailed: 'This take is not saved yet. Check that the dev server is running, then try again.',
     conflict:
-      "This session's file does not accept the take. Check the code, session, lighting and main hand, and record only in the main project folder.",
+      "This session's file does not accept the take. Check the code, session, lighting and main hand, and record only in the Windows account kept for recording.",
+    changed:
+      "This session's file was changed outside this page (another window is recording, or it was deleted). The last take is not saved. Close the other window, reload the page and choose the codes again.",
     retry: 'Save again',
     abandoned: 'The last take was interrupted, so it was not saved. It will be recorded again.',
     done: 'This session is finished',

@@ -38,9 +38,10 @@ const decidePose = (
   ts: CandidateMetrics<PoseMetrics>,
   torch: CandidateMetrics<PoseMetrics>,
   rules = tuned,
+  today = shipped,
 ) =>
   decide(
-    [shipped, rules, ts, torch],
+    [today, rules, ts, torch],
     [
       motion('motion.rule', { f1: 0 }),
       motion('motion.logreg.ts', { f1: 0 }),
@@ -80,19 +81,33 @@ describe('pose decision', () => {
     expect(decision.adopted.pose).toBe(false);
   });
 
+  test('a model must also beat the rules in use today, not only the tuned ones', () => {
+    // Tuned on other people, the rules came out worse (0.5) than the shipped ones (0.6).
+    const worse = pose('pose.rules.tuned', { f1: 0.5 });
+    const winner = (e: number) =>
+      decidePose(
+        pose('pose.mlp.ts', { f1: 0.66 }, { f1: e }),
+        pose('pose.mlp.torch', { f1: 0.66 }, { f1: e }),
+        worse,
+      ).winner.pose;
+    expect(winner(0.64)).toBe(false);
+    expect(winner(0.66)).toBe('pose.mlp.ts');
+  });
+
   test('a pose that somebody never showed is no pass: 0 is "not worse" than 0', () => {
     const rules = pose('pose.rules.tuned', { f1: 0.6 }, { recall: 0 });
     const models = ['pose.mlp.ts', 'pose.mlp.torch'].map((name) =>
       pose(name, { f1: 0.8 }, { recall: 0 }),
     );
+    const today = pose('pose.rules.shipped', { f1: 0.6 }, { recall: 0 });
     const [ts, torch] = models;
     if (!ts || !torch) throw new Error('No models.');
-    expect(decidePose(ts, torch, rules).winner.pose).toBe('pose.mlp.ts');
+    expect(decidePose(ts, torch, rules, today).winner.pose).toBe('pose.mlp.ts');
     for (const model of models) {
       const last = model.people.E;
       if (last) last.confusion = [[1], [0]];
     }
-    expect(decidePose(ts, torch, rules).winner.pose).toBe(false);
+    expect(decidePose(ts, torch, rules, today).winner.pose).toBe(false);
   });
 
   test('a score exactly on a bar passes, whatever floating point makes of it', () => {

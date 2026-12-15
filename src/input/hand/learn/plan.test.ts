@@ -22,6 +22,9 @@ describe('registered evaluation plan', () => {
     ['one session', { ...PLAN, minSessionsPerPerson: 1 }],
     ['a missing pose bar', { ...PLAN, pose: { ...PLAN.pose, pinchRecallMaxDrop: undefined } }],
     ['a text as a motion bar', { ...PLAN, motion: { ...PLAN.motion, minMacroF1: '0.7' } }],
+    ['a pose margin of 0', { ...PLAN, pose: { ...PLAN.pose, f1GainOverTunedRules: 0 } }],
+    ['a motion margin below 0', { ...PLAN, motion: { ...PLAN.motion, modelGainOverRule: -0.1 } }],
+    ['a recall drop below 0', { ...PLAN, pose: { ...PLAN.pose, pinchRecallMaxDrop: -0.1 } }],
     ['no margin for a more complex model', { ...PLAN, complexMustBeatSimplerBy: null }],
   ])('refuses %s', (_, plan) => {
     expect(() => parsePlanBlock(FILE, markdown(plan))).toThrow('required values');

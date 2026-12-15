@@ -19,9 +19,13 @@ async function checkDirectoryChain(root, parts, allowMissing) {
   return current;
 }
 
+const USAGE =
+  'Provide exactly one participant code matching P1 through P9, or "pilot" for every trial recording.';
+
+/** A person's recordings, real and trial, and all derived files; or, for "pilot", the trials only. */
 export async function forgetParticipant(repoRoot, participant) {
-  if (typeof participant !== 'string' || !/^P[1-9]$/.test(participant)) {
-    throw new Error('Provide exactly one participant code matching P1 through P9.');
+  if (typeof participant !== 'string' || !/^(P[1-9]|pilot)$/.test(participant)) {
+    throw new Error(USAGE);
   }
   let gitEntry;
   try {
@@ -36,11 +40,22 @@ export async function forgetParticipant(repoRoot, participant) {
   const dataFolder = await checkDirectoryChain(repoRoot, prefix, true);
   if (!dataFolder) return false;
   return withGestureLock(dataFolder, async () => {
-    const raw = await checkDirectoryChain(repoRoot, [...prefix, 'raw', participant], true);
-    const derived = await checkDirectoryChain(repoRoot, [...prefix, 'derived'], true);
+    const recordings =
+      participant === 'pilot' ? [['pilot']] : ['raw', 'pilot'].map((place) => [place, participant]);
+    const folders = [];
+    for (const parts of recordings) {
+      const path = await checkDirectoryChain(repoRoot, [...prefix, ...parts], true);
+      if (path) folders.push(path);
+    }
+    const derived =
+      participant !== 'pilot' &&
+      (await checkDirectoryChain(repoRoot, [...prefix, 'derived'], true));
     try {
-      const found = raw !== null && (await readdir(raw)).length > 0;
-      if (raw) await rm(raw, { recursive: true, force: true });
+      let found = false;
+      for (const path of folders) {
+        found ||= (await readdir(path)).length > 0;
+        await rm(path, { recursive: true, force: true });
+      }
       if (derived) await rm(derived, { recursive: true, force: true });
       return found;
     } catch {
@@ -51,18 +66,24 @@ export async function forgetParticipant(repoRoot, participant) {
 
 async function main() {
   const args = process.argv.slice(2);
-  if (args.length !== 1)
-    throw new Error('Provide exactly one participant code matching P1 through P9.');
+  if (args.length !== 1) throw new Error(USAGE);
   const found = await forgetParticipant(
     resolve(dirname(fileURLToPath(import.meta.url)), '../..'),
     args[0],
   );
+  if (args[0] === 'pilot') {
+    process.stdout.write(
+      found ? 'Trial recordings deleted.\n' : 'There were no trial recordings.\n',
+    );
+    return;
+  }
   process.stdout.write(
     `${found ? 'Recordings under that code deleted.' : 'NO recordings found under that code: check the code.'} All derived files deleted.
-Not touched, delete by hand if they come from this person:
-- scripts/data/gesture_training/pilot/
+Close an open recording page of this person. Not touched, delete by hand if they come from this person:
+- a trial recorded under another code: node scripts/gestures/forget.mjs pilot
 - docs/GESTURE_EVAL.md, docs/gesture-eval/run-*.md and data/gesture_model.json, before the next
   gestures:eval (it keeps a copy of the old report)
+- commits with that report or model that are not pushed yet: a later push would publish them
 `,
   );
 }

@@ -1,7 +1,8 @@
 import { MOTION_LABELS, MOTION_TASK_LABELS, POSE_LABELS } from '../gestureProtocol';
 import type { EvaluationResult } from './evaluate';
 import {
-  addConfusions,
+  pooledConfusion,
+  pooledMacroF1,
   type CandidateMetrics,
   type PersonMetrics,
   type PoseMetrics,
@@ -10,6 +11,13 @@ import {
 /** The next whole number, so that a bar of 1 a minute can still be read: "≤ 1" or "≤ 2". */
 const atMost = (rate: number): string => (rate > 0 ? `≤ ${Math.ceil(rate - 1e-9)}` : '0');
 
+/** A dash for what is not everybody's. */
+const score = (value: number | null, digits: number): string => value?.toFixed(digits) ?? '—';
+
+/** The share of a row in one column. */
+const share = (row: readonly number[] | null | undefined, column: number): string =>
+  row ? ((row[column] ?? 0) / row.reduce((sum, value) => sum + value, 0)).toFixed(2) : '—';
+
 type Scores = readonly CandidateMetrics<PersonMetrics | PoseMetrics>[];
 
 function table(header: readonly string[], rows: readonly (readonly string[])[]): string[] {
@@ -17,56 +25,51 @@ function table(header: readonly string[], rows: readonly (readonly string[])[]):
   return [line(header), line(header.map(() => '---')), ...rows.map(line), ''];
 }
 
-/** Coarse on purpose: a rate such as 0.1 a minute only fits a person who recorded three sessions. */
+const mean = (values: readonly number[]): number =>
+  values.reduce((sum, value) => sum + value, 0) / values.length;
+
+/**
+ * One row a candidate, never a person: macro-F1 and pinch recall of everybody's frames or takes
+ * together, the two rates as the mean of the five people.
+ */
 function metricTable(candidates: Scores): string[] {
   return table(
-    ['Candidate', 'Person', 'Macro-F1', 'False/min', 'Pinch recall', 'No-hand fraction'],
-    candidates.flatMap(({ name, people }) =>
-      Object.entries(people).map(([person, metrics]) => [
+    ['Candidate', 'Macro-F1', 'False/min', 'Pinch recall', 'No-hand fraction'],
+    candidates.map(({ name, people }) => {
+      const scores = Object.values(people);
+      const confusions = scores.map((one) => one.confusion);
+      const poses = scores.filter((one) => 'pinchRecall' in one);
+      const pinch = POSE_LABELS.indexOf('pinch');
+      return [
         name,
-        person,
-        metrics.macroF1.toFixed(2),
-        atMost(metrics.falsePerMinute),
-        'pinchRecall' in metrics ? metrics.pinchRecall.toFixed(2) : '—',
-        'noHandFraction' in metrics ? metrics.noHandFraction.toFixed(2) : '—',
-      ]),
-    ),
+        score(pooledMacroF1(confusions), 2),
+        atMost(mean(scores.map((one) => one.falsePerMinute))),
+        poses.length > 0 ? share(pooledConfusion(confusions)[pinch], pinch) : '—',
+        poses.length > 0 ? mean(poses.map((one) => one.noHandFraction)).toFixed(2) : '—',
+      ];
+    }),
   );
 }
 
-/** Shares of each row, not counts: the counts tell how many sessions and takes a person recorded. */
+/** Shares of each row, not counts: the counts tell how much was recorded. */
 function confusionTables(
   candidates: Scores,
   actualLabels: readonly string[],
   predictedLabels: readonly string[],
 ): string[] {
-  return candidates.flatMap(({ name, people }) =>
-    Object.entries(people).flatMap(([person, { confusion }]) => [
-      `### ${name} · ${person}`,
+  return candidates.flatMap(({ name, people }) => {
+    const confusion = pooledConfusion(Object.values(people).map((one) => one.confusion));
+    return [
+      `### ${name}`,
       '',
       ...table(
         ['Actual \\ Predicted', ...predictedLabels],
         actualLabels.map((label, actual) => {
-          const row = confusion[actual] ?? [];
-          const total = row.reduce((sum, value) => sum + value, 0);
-          return [label, ...row.map((value) => (total ? (value / total).toFixed(2) : '—'))];
+          const row = confusion[actual];
+          return [label, ...predictedLabels.map((_, predicted) => share(row, predicted))];
         }),
       ),
-    ]),
-  );
-}
-
-/** Motion takes are few: even the shares of one person would tell how many they recorded. */
-function everybodyPooled(candidates: Scores): Scores {
-  return candidates.map(({ name, people }) => {
-    const scores = Object.values(people);
-    const confusion = addConfusions(scores.map((score) => score.confusion));
-    return {
-      name,
-      people: Object.fromEntries(
-        scores.slice(0, 1).map((score) => ['everybody', { ...score, confusion }]),
-      ),
-    };
+    ];
   });
 }
 
@@ -93,7 +96,7 @@ export interface RunFacts {
 
 function scoreSections(result: EvaluationResult): string[] {
   return [
-    'Scores are rounded; the decision uses the exact ones.',
+    'Scores are pooled over the five people and rounded; the decision uses the exact scores of each. A dash: the score does not exist for this candidate, or somebody recorded nothing of it, so it would not be a result of all five.',
     '',
     '## Pose',
     '',
@@ -104,22 +107,22 @@ function scoreSections(result: EvaluationResult): string[] {
     '## Stability (seeds 2 and 3, never used for the decision)',
     '',
     ...metricTable(result.stability),
-    '## Main hand and other hand, everybody pooled',
+    '## Main hand and other hand',
     '',
     ...table(
       ['Candidate', 'Main hand macro-F1', 'Other hand macro-F1'],
       result.handSideMacroF1.map(({ candidate, mainHand, otherHand }) => [
         candidate,
-        mainHand.toFixed(3),
-        otherHand.toFixed(3),
+        score(mainHand, 3),
+        score(otherHand, 3),
       ]),
     ),
     '## Pose confusion (share of each row)',
     '',
     ...confusionTables(result.pose, POSE_LABELS, POSE_LABELS),
-    '## Motion confusion (share of each row, everybody pooled)',
+    '## Motion confusion (share of each row)',
     '',
-    ...confusionTables(everybodyPooled(result.motion), MOTION_TASK_LABELS, MOTION_LABELS),
+    ...confusionTables(result.motion, MOTION_TASK_LABELS, MOTION_LABELS),
   ];
 }
 
@@ -144,7 +147,7 @@ export function generateGestureReport(result: EvaluationResult, run: RunFacts): 
     `- Invalid sessions left out: ${run.invalidSessions}`,
     `- Run time: ${run.runtimeSeconds.toFixed(0)} s`,
     '',
-    'Each person is scored by models that never saw them, and is shown as a letter. A candidate is adopted only when it clears every registered bar for every person. Several candidates mean several chances of a lucky pass: the every-person rule and the margin a more complex model needs are the guard.',
+    'Each person is scored by models that never saw them; no result of one person is shown. A candidate is adopted only when it clears every registered bar for every person. Several candidates mean several chances of a lucky pass: the every-person rule and the margin a more complex model needs are the guard.',
     '',
     // Without enough people nothing was replayed: an empty table or "0 ms" would read as a result.
     ...(scored ? scoreSections(result) : []),

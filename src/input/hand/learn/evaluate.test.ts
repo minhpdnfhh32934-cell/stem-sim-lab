@@ -3,7 +3,6 @@ import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { rulesClassifier } from '../classifier';
 import type { Take } from './dataset';
 import {
-  anonymizeParticipants,
   eligibleParticipants,
   evaluateLopo,
   hashLines,
@@ -17,7 +16,6 @@ import { makeTake, personTakes, pinchModel, PLAN, swipeModel, torchExport } from
 import type { LoadedTorchExport } from './torchFold';
 
 const PEOPLE = ['P2', 'P3', 'P5', 'P7', 'P9'];
-const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 const rawLines = ['synthetic line b', 'synthetic line a'];
 // Everybody differs: other wrong pose takes (an "open" one cannot be wrong), another latency.
 const takes = PEOPLE.flatMap((person, index) =>
@@ -96,23 +94,16 @@ describe('leave-one-person-out evaluation', () => {
     expect(result.classifierMsPerFrame.motion).toBeGreaterThan(0);
   });
 
-  test('people appear as letters, in letter order, each with their own scores', () => {
-    const letters = anonymizeParticipants(PEOPLE, rawLines);
-    // Otherwise this test could not see a list in the order of the codes.
-    expect([...letters].map(([, letter]) => letter)).not.toEqual(
-      PEOPLE.map((person) => letters.get(person)),
-    );
+  test('each person has their own scores, under the number of their fold and never their code', () => {
     for (const { people } of [...result.pose, ...result.motion, ...result.stability]) {
-      expect(Object.keys(people)).toEqual(LETTERS);
+      expect(Object.keys(people)).toEqual(['0', '1', '2', '3', '4']);
     }
-    expect(Object.keys(result.latencyMedianMs)).toEqual(LETTERS);
+    expect(result.latencyMedianMs).toBe(12);
     expect(JSON.stringify(result)).not.toMatch(/P[1-9]/);
     const shipped = result.pose[0]?.people ?? {};
     for (const [index, person] of PEOPLE.entries()) {
-      const letter = letters.get(person) ?? '';
-      expect(result.latencyMedianMs[letter]).toBe(10 + index);
       const own = takes.filter((take) => take.participant === person);
-      expect(shipped[letter]).toEqual(poseMetrics(own, rulesClassifier()));
+      expect(shipped[index]).toEqual(poseMetrics(own, rulesClassifier()));
     }
     expect(new Set(Object.values(shipped).map((score) => score.macroF1)).size).toBe(5);
   });
@@ -136,8 +127,8 @@ describe('leave-one-person-out evaluation', () => {
       adopted: { pose: false, motion: false },
       pose: [],
       motion: [],
+      latencyMedianMs: null,
     });
-    expect(Object.keys(few.latencyMedianMs)).toEqual(['A', 'B', 'C', 'D']);
     expect(pose).not.toHaveBeenCalled();
   });
 });
@@ -155,24 +146,6 @@ describe('participants', () => {
     );
     expect(eligibleParticipants(some, 2)).toEqual(['P4']);
     expect(eligibleParticipants(some, 1)).toEqual(['P1', 'P4']);
-  });
-
-  test('get letters from a permutation only the data gives', () => {
-    const first = anonymizeParticipants(PEOPLE, rawLines);
-    expect(anonymizeParticipants([...PEOPLE].reverse(), [...rawLines].reverse())).toEqual(first);
-    // Computed apart from this code (Python), from the seed sha256("anon:" + the sorted lines): a
-    // seed from the published data hash would give another order, and the letters away.
-    expect([...first]).toEqual([
-      ['P2', 'A'],
-      ['P3', 'B'],
-      ['P7', 'C'],
-      ['P5', 'D'],
-      ['P9', 'E'],
-    ]);
-    const orders = Array.from({ length: 20 }, (_, index) =>
-      [...anonymizeParticipants(PEOPLE, [`other ${index}`]).keys()].join(),
-    );
-    expect(new Set(orders).size).toBeGreaterThan(10);
   });
 
   test('the data hash is of the sorted lines', () => {

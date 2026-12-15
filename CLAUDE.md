@@ -255,20 +255,24 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   frames), on the device only, codes (P1–P9, drawn at random on paper) instead of names.
 - **Recording page:** `?dev=gestures` on the dev server only (`src/input/hand/dev/`, loaded behind
   `import.meta.env.DEV` in `main.tsx`); it saves through the dev-server plugin
-  `scripts/gestures/recorderPlugin.ts` (append only, loopback, main checkout only).
+  `scripts/gestures/recorderPlugin.ts` (append only, loopback, only a main checkout inside
+  the signed-in account's own profile).
   `scripts/ci/check-dev-pages.mjs` fails a build that holds either of them.
 - **Gesture training (user decisions 15/12/2026):** consent form `docs/GESTURE_DATA_CONSENT.md`
   (a draft the user and the school approve before any recording). Raw recordings and everything
-  derived from them live only in `scripts/data/gesture_training/` of the main checkout
-  (git-ignored except its `README.md`): **coding agents (Claude, agy, Codex) never open, list,
-  print or copy anything there**; only the gesture npm scripts read it and they print aggregates.
+  derived from them live only in `scripts/data/gesture_training/` of a clone inside a **separate
+  Windows account without coding agents** (user decision 15/12/2026,
+  `docs/GESTURE_RECORDING_ACCOUNT.md`; git-ignored except its `README.md`): **coding agents (Claude, agy, Codex) never open, list,
+  print or copy anything there**, never open that account's profile or ask for its password; only the gesture npm scripts
+  read it and they print aggregates.
   agy and Codex never run in the main checkout. No session log, work log, issue or PR links a
   participant code to a person, or says which codes are minors. Both trainers are kept and
   compared: TypeScript (the app's own `features.ts`) and Python + PyTorch on the RTX 5060 only
-  (venv `D:\Projects\simlab-gesture-env`, never the AMD iGPU, never in CI); one TypeScript
+  (venv `simlab-gesture-env` beside the clone, never the AMD iGPU, never in CI); one TypeScript
   evaluator decides on held-out people against a bar written before recording. A model that
-  clears it may be committed and shipped; per-person results are published anonymised (A–E, a
-  seed that is never written). Rules (`gestures.ts`) stay the default and the fallback. Generated
+  clears it may be committed and shipped; only results pooled over the five people are
+  published, never one person's, not even under a letter (user decision 15/12/2026, replaces the
+  anonymised A–E table); what `gestures:trial` prints about the adult's trial stays on the screen. Rules (`gestures.ts`) stay the default and the fallback. Generated
   files: `data/gesture_model.json` ← `tests/gestures/export.gestures.ts`,
   `tests/fixtures/gestures/torch-golden.json` ← `scripts/gestures/make_torch_fixture.py`.
 

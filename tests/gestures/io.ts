@@ -108,6 +108,8 @@ export async function readSessions(
   const rawLines: string[] = [];
   let largestLineBytes = 0;
   let invalidLineCount = 0;
+  // As the consent form says: two real sessions, one trial.
+  const sessionFile = source === 'raw' ? /^S[12]\.jsonl$/ : /^S1\.jsonl$/;
   for (const participant of participantEntries
     .filter((entry) => entry.isDirectory())
     .sort((a, b) => a.name.localeCompare(b.name))) {
@@ -122,7 +124,7 @@ export async function readSessions(
       throw safeFsError('Unable to read gesture sessions.');
     }
     for (const file of files
-      .filter((entry) => entry.isFile() && /^S[1-3]\.jsonl$/.test(entry.name))
+      .filter((entry) => entry.isFile() && sessionFile.test(entry.name))
       .sort((a, b) => a.name.localeCompare(b.name))) {
       let text;
       try {

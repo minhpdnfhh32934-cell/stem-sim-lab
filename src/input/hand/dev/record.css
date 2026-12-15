@@ -28,12 +28,21 @@
   gap: var(--space-3);
   margin: 0;
 }
+/* First on the page and sticky: the "camera on" mark and the off button are always in view. */
+.gesture-rec__camera {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--space-2) 0;
+  background: var(--bg-app);
+}
 .gesture-rec__camera p {
   margin: 0;
 }
-/* Mirrored like a mirror, as in the lesson's camera panel. */
+/* Mirrored like a mirror, as in the lesson's camera panel. Small on a short window, so that the off
+   button below it stays in view with large text too. */
 .gesture-rec__preview {
-  width: 12rem;
+  width: min(12rem, 30vh);
   aspect-ratio: 4 / 3;
   object-fit: cover;
   border-radius: var(--radius-sm);

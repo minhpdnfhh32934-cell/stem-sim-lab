@@ -1258,6 +1258,11 @@ const vi = {
       label: 'Người ghi đã ký phiếu đồng ý (dưới 18 tuổi: cả học sinh và phụ huynh).',
       required: 'Đánh dấu ô này thì mới bắt đầu được.',
     },
+    choose: 'Chọn…',
+    place: { label: 'Loại buổi', raw: 'Buổi thật (dùng để train)', pilot: 'Buổi thử (sẽ xóa)' },
+    open: '{place} · Mã {participant} · Buổi ghi {session}',
+    resumed:
+      'Tệp của mã và buổi này đã có lượt ghi từ trước. Đúng người này thì bấm "Ghi tiếp"; nếu không, tải lại trang và chọn đúng mã.',
     participant: 'Mã người ghi',
     session: 'Buổi ghi',
     lighting: { label: 'Ánh sáng', bright: 'Sáng', normal: 'Bình thường', dim: 'Hơi tối' },
@@ -1290,7 +1295,9 @@ const vi = {
     saved: 'Lượt trước đã lưu.',
     saveFailed: 'Lượt này chưa lưu được. Kiểm tra máy chủ dev còn chạy không rồi thử lại.',
     conflict:
-      'Tệp của buổi này không nhận lượt ghi. Kiểm tra lại mã, buổi, ánh sáng và tay thuận, và nhớ chỉ ghi ở thư mục dự án chính.',
+      'Tệp của buổi này không nhận lượt ghi. Kiểm tra lại mã, buổi, ánh sáng và tay thuận, và nhớ chỉ ghi trong tài khoản Windows dành riêng để ghi.',
+    changed:
+      'Tệp của buổi này vừa thay đổi ở ngoài trang này (một cửa sổ khác đang ghi, hoặc tệp đã bị xóa). Lượt vừa rồi chưa được lưu. Đóng cửa sổ kia, tải lại trang rồi chọn lại mã.',
     retry: 'Lưu lại',
     abandoned: 'Lượt vừa rồi bị ngắt nên không được lưu. Ta sẽ ghi lại lượt đó.',
     done: 'Đã ghi xong buổi này',

@@ -26,6 +26,9 @@ export type PlanCandidate = keyof typeof PLAN_CANDIDATES;
 /** Leave-one-person-out is defined for five people: folds 0 to 4, each with its PyTorch exports. */
 export const PLAN_PEOPLE = 5;
 
+const above = (value: unknown): boolean => Number.isFinite(value) && (value as number) > 0;
+const notNegative = (value: unknown): boolean => Number.isFinite(value) && (value as number) >= 0;
+
 const PLAN_FILE = /(?:^|[\\/])plan-v([1-9]\d*)\.md$/;
 
 export function parsePlanBlock(fileName: string, markdown: string): GesturePlan {
@@ -48,14 +51,15 @@ export function parsePlanBlock(fileName: string, markdown: string): GesturePlan 
     plan.minPeople === PLAN_PEOPLE &&
     Number.isInteger(plan.minSessionsPerPerson) &&
     (plan.minSessionsPerPerson ?? 0) >= 2 &&
-    Number.isFinite(plan.pose?.f1GainOverTunedRules) &&
+    // A margin of 0 or less would adopt a model that is no better.
+    above(plan.pose?.f1GainOverTunedRules) &&
     typeof plan.pose?.falsePressesPerMinNotWorse === 'boolean' &&
-    Number.isFinite(plan.pose.pinchRecallMaxDrop) &&
-    Number.isFinite(plan.motion?.minMacroF1) &&
-    Number.isFinite(plan.motion?.maxFalseTriggersPerMin) &&
-    Number.isFinite(plan.motion?.modelGainOverRule) &&
-    Number.isFinite(plan.trainerSanityMaxF1Gap) &&
-    Number.isFinite(plan.complexMustBeatSimplerBy);
+    notNegative(plan.pose.pinchRecallMaxDrop) &&
+    above(plan.motion?.minMacroF1) &&
+    notNegative(plan.motion?.maxFalseTriggersPerMin) &&
+    above(plan.motion?.modelGainOverRule) &&
+    notNegative(plan.trainerSanityMaxF1Gap) &&
+    above(plan.complexMustBeatSimplerBy);
   if (!valid) throw new RangeError('Plan version or required values are invalid.');
   // A misspelt name would silently take that candidate out of the decision.
   const order: unknown = plan.simplicityOrder;

@@ -24,9 +24,12 @@ liệu đó để "dạy" (train) một bộ nhận cử chỉ nhỏ.
 
 - **Có ghi:** tọa độ của các điểm khớp trên bàn tay (21 điểm) và trên cánh tay (vai, khuỷu tay, cổ
   tay), do phần mềm MediaPipe tính ngay trên máy từ hình camera; tỉ lệ khung hình camera; nhãn của
-  cử chỉ đang làm (ví dụ "chụm", "vuốt sang phải"); điều kiện ánh sáng; tay thuận.
+  cử chỉ đang làm (ví dụ "chụm", "vuốt sang phải"); điều kiện ánh sáng; tay thuận; mã người ghi và
+  số thứ tự buổi, lượt; thời điểm của mỗi lần đọc tính từ đầu lượt, số lần đọc mỗi giây và độ trễ
+  của máy; mức nhìn rõ cánh tay và việc máy nhận là tay trái hay tay phải.
 - **Không ghi:** ảnh, video, khuôn mặt, giọng nói, họ tên, tuổi, ngày giờ ghi, tên hay mã của
-  camera. Hình camera chỉ nằm trong bộ nhớ máy trong lúc ghi rồi bị bỏ đi.
+  camera. Hình camera chỉ nằm trong bộ nhớ máy trong lúc ghi rồi bị bỏ đi. (Riêng hệ điều hành tự
+  ghi ngày giờ tạo và sửa của mỗi tệp, như với mọi tệp trên máy.)
 - Mỗi người được gọi bằng một **mã** (P1, P2, …) bốc thăm ngẫu nhiên trên giấy ở buổi đầu tiên. Tên
   thật chỉ có trên danh sách giấy do nhà trường / người phụ trách giữ.
 
@@ -37,14 +40,19 @@ liệu đó để "dạy" (train) một bộ nhận cử chỉ nhỏ.
 - **2 buổi, vào 2 ngày khác nhau**, mỗi buổi khoảng **20 phút**: làm các tư thế tay (chụm, nắm,
   chỉ, xòe, thả lỏng), các chuyển động cánh tay (đẩy tới, kéo về, vuốt trái, vuốt phải, giơ tay) và
   vài đoạn ngồi tự nhiên (nói chuyện, gõ phím) để phần mềm học cả lúc "không làm cử chỉ".
-- Có thể dừng, bỏ qua hoặc nghỉ bất cứ lúc nào. Camera có nút tắt luôn hiện trên màn hình.
+- Có thể dừng, bỏ qua hoặc nghỉ bất cứ lúc nào. Camera có nút tắt luôn hiện trên màn hình khi đang
+  bật; nút "Tạm dừng" chỉ ngừng ghi, camera vẫn bật cho đến khi bấm tắt.
+- Lượt bị ngắt giữa chừng không được lưu. Lượt đã lưu rồi "ghi lại" thì lượt cũ được đánh dấu bỏ,
+  không dùng để train, nhưng vẫn nằm trong tệp cho đến khi dữ liệu được xóa.
 
 ### 4. Lưu ở đâu, ai xem được
 
-- Dữ liệu tọa độ chỉ lưu trên máy tính của nhóm, trong một thư mục **không đưa lên mạng** (không
+- Dữ liệu tọa độ chỉ lưu trên máy tính của nhóm, trong một **tài khoản Windows riêng** chỉ dùng cho
+  việc này, ở một thư mục **không đưa lên mạng** (không
   lên GitHub, không gửi qua tin nhắn, email hay dịch vụ lưu trữ trực tuyến).
 - Chỉ người phụ trách: …… được mở thư mục này, và chỉ qua các lệnh train / chấm điểm của phần mềm.
-  Các trợ lý AI lập trình (Claude, Antigravity, Codex) có quy định không được mở thư mục này.
+  Các trợ lý AI lập trình (Claude, Antigravity, Codex) không được cài trong tài khoản đó và có quy
+  định không được mở thư mục này.
 - Thời gian giữ dữ liệu tọa độ: đến ngày …… (hoặc đến khi dự án kết thúc), sau đó xóa.
 
 ### 5. Dữ liệu được dùng để làm gì
@@ -58,14 +66,16 @@ liệu đó để "dạy" (train) một bộ nhận cử chỉ nhỏ.
 
 - Nếu bộ nhận cử chỉ đạt ngưỡng, **bản thân mô hình** (các con số đã học được, không phải dữ liệu
   tọa độ gốc) **có thể được đưa lên kho mã công khai trên GitHub và vào bản phát hành của SimLab**.
-- Một bảng kết quả theo từng người cũng có thể được công khai, nhưng **ẩn danh**: mỗi người được
-  đổi thành một chữ cái A, B, C, D, E theo thứ tự ngẫu nhiên bí mật; bảng không ghi ai là học sinh,
-  ai là người lớn, không ghi tên hay mã P.
+- **Kết quả gộp của cả 5 người** (điểm số nhận đúng, nhận nhầm, tỉ lệ lúc máy không thấy bàn tay)
+  cũng có thể được công khai. Kết quả của riêng từng người **không** được công khai, kể cả khi đã đổi
+  tên; báo cáo không ghi tên hay mã P.
 - **Rút lại:**
   - **Trước khi mô hình được đưa lên GitHub:** có thể rút lại bất cứ lúc nào; dữ liệu của người đó
-    bị xóa và mô hình được train lại không có người đó.
-  - **Sau khi mô hình đã được đưa lên GitHub hoặc vào bản phát hành:** các bản sau sẽ được train lại
-    không có người đó, nhưng **bản mô hình và bảng kết quả đã công khai vẫn còn trong lịch sử của
+    bị xóa, mô hình và kết quả chưa công khai cũng bị xóa. Nhóm chỉ train lại khi còn đủ 5
+    người đồng ý; nếu không đủ, phần mềm giữ cách nhận cử chỉ hiện tại, không dùng mô hình.
+  - **Sau khi mô hình đã được đưa lên GitHub hoặc vào bản phát hành:** dữ liệu của người đó
+    bị xóa; các bản sau dùng mô hình train lại không có người đó (nếu còn đủ 5 người) hoặc bỏ mô
+    hình; nhưng **bản mô hình và kết quả đã công khai vẫn còn trong lịch sử của
     GitHub và trong các bản cài đặt người khác đã tải về, không thể thu hồi**.
 
 ### 7. Tự nguyện
@@ -84,7 +94,7 @@ Người phụ trách dữ liệu: …… (điện thoại / email: ……). Nh�
 - [ ] Tôi đã đọc và hiểu mục 1–8.
 - [ ] Đồng ý ghi tọa độ tay và cánh tay như mục 2–3.
 - [ ] Đồng ý dùng dữ liệu để train và chấm điểm bộ nhận cử chỉ như mục 5.
-- [ ] Đồng ý rằng mô hình học từ dữ liệu này và bảng kết quả ẩn danh **có thể được công khai** như
+- [ ] Đồng ý rằng mô hình học từ dữ liệu này và kết quả gộp của cả nhóm **có thể được công khai** như
       mục 6, và hiểu rằng sau khi công khai thì không thu hồi được.
 
 |                            | Học sinh | Cha mẹ / người giám hộ |
@@ -111,7 +121,7 @@ Nội dung mục 1–8 như Bản A, với các khác biệt sau:
 - [ ] Tôi đã đọc và hiểu mục 1–8 (Bản A) và các khác biệt ở trên.
 - [ ] Đồng ý ghi tọa độ tay và cánh tay, kể cả một buổi thử (sẽ bị xóa).
 - [ ] Đồng ý dùng dữ liệu để train và chấm điểm bộ nhận cử chỉ.
-- [ ] Đồng ý rằng mô hình học từ dữ liệu này và bảng kết quả ẩn danh **có thể được công khai**, và
+- [ ] Đồng ý rằng mô hình học từ dữ liệu này và kết quả gộp của cả nhóm **có thể được công khai**, và
       hiểu rằng sau khi công khai thì không thu hồi được.
 
 |        | Người tình nguyện |
