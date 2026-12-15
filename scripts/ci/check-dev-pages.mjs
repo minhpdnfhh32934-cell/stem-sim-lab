@@ -1,5 +1,6 @@
 // The gesture recording page and its save route exist on the dev server only. A build that holds
-// either marker would ship a page that records people's hand coordinates: fail it.
+// either marker would ship a page that records people's hand coordinates: fail it. It is part of
+// `npm run build`, so the Tauri, Android and CI builds all run it.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';

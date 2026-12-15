@@ -16,6 +16,17 @@ export type PlanItem = { hand: 'main' | 'other'; durationMs: number; cueMs: numb
   | { task: 'idle'; label: IdleLabel }
 );
 
+/** Without the takes the file already has ("pose/pinch/main" each), after a page reload. */
+export function remainingPlan(plan: PlanItem[], done: string[]): PlanItem[] {
+  const left = [...done];
+  return plan.filter((item) => {
+    const i = left.indexOf(`${item.task}/${item.label}/${item.hand}`);
+    if (i < 0) return true;
+    left.splice(i, 1);
+    return false;
+  });
+}
+
 /** Every take of one session in recording order; the motions are shuffled the same way each time. */
 export function buildPlan(): PlanItem[] {
   const { pose, motion, idle } = PROTOCOL_1;

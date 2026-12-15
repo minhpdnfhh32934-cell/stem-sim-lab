@@ -12,7 +12,9 @@ classifier (CLAUDE.md "Hand control by camera" → "Gesture training"). Everythi
 
 Recording (the consent form approved and signed first): `npm run dev` in the main checkout, then
 `http://localhost:1420/?dev=gestures` in Chrome or Edge. For the pilot, start the dev server with
-`SIMLAB_GESTURE_DIR` set to the `pilot/` folder. A linked worktree refuses to save.
+`SIMLAB_GESTURE_DIR=scripts/data/gesture_training/pilot` (only `raw/` and `pilot/` are accepted). A
+linked worktree refuses to save. After a page reload, choose the same codes again: the page goes on
+with the takes the file does not have yet.
 
 Rules:
 

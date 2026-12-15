@@ -33,10 +33,11 @@ const post: Post = async (file, line) => {
       },
       body: JSON.stringify(line),
     });
-    const body = (await res.json()) as { nextN?: unknown };
+    const body = (await res.json()) as { nextN?: unknown; done?: unknown };
     return {
       status: res.status,
       ...(typeof body.nextN === 'number' ? { nextN: body.nextN } : {}),
+      ...(Array.isArray(body.done) ? { done: body.done.map(String) } : {}),
     };
   } catch {
     return null;
@@ -312,14 +313,12 @@ function RecordStep({ recorder }: { recorder: Recorder }) {
   const t = useT();
   const s = useStore(recorder.store);
   const on = useHandStore((h) => h.status === 'on');
-  const item = recorder.plan[s.index];
+  const item = s.plan[s.index];
   if (!item) return null;
   const busy = s.phase === 'countdown' || s.phase === 'running';
   return (
     <section className="gesture-rec__card">
-      <p className="muted">
-        {t('gestureRec.take', { n: s.index + 1, total: recorder.plan.length })}
-      </p>
+      <p className="muted">{t('gestureRec.take', { n: s.index + 1, total: s.plan.length })}</p>
       <h2 className="gesture-rec__prompt">{t(promptKey(item))}</h2>
       {item.hand === 'other' && <p className="gesture-rec__text">{t('gestureRec.otherHand')}</p>}
 
@@ -377,7 +376,7 @@ function RecordStep({ recorder }: { recorder: Recorder }) {
         <button
           type="button"
           className="btn"
-          disabled={s.phase === 'saving'}
+          disabled={s.phase === 'saving' || s.phase === 'failed'}
           onClick={recorder.skip}
         >
           <SkipForward size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -390,11 +389,17 @@ function RecordStep({ recorder }: { recorder: Recorder }) {
 
 function DoneStep({ recorder }: { recorder: Recorder }) {
   const t = useT();
-  const { saved, redone, skipped } = useStore(recorder.store);
+  const { saved, redone, skipped, canRedo } = useStore(recorder.store);
   return (
     <section className="gesture-rec__card">
       <h2 className="gesture-rec__prompt">{t('gestureRec.done')}</h2>
       <p className="gesture-rec__text">{t('gestureRec.summary', { saved, redone, skipped })}</p>
+      {canRedo && (
+        <button type="button" className="btn" onClick={recorder.redo}>
+          <RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />
+          {t('gestureRec.redo')}
+        </button>
+      )}
     </section>
   );
 }

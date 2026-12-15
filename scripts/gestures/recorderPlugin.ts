@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { dirname, join, resolve, sep } from 'node:path';
 import type { Plugin } from 'vite';
@@ -26,16 +26,19 @@ const refuse = (status: number, error: string): Answer => ({ status, body: { err
 /**
  * Where recordings go, or null when they must not be saved here: a linked worktree (`.git` is a
  * file there) is opened by other coding agents and deleted with its branch, so people's
- * coordinates are only ever written in the main checkout, or where SIMLAB_GESTURE_DIR says.
+ * coordinates are only ever written in the main checkout. SIMLAB_GESTURE_DIR chooses between its
+ * git-ignored `raw/` and `pilot/` folders; any other place (`public/`, say) is refused.
  */
 export function dataRoot(
   projectRoot: string,
   override = process.env.SIMLAB_GESTURE_DIR,
 ): string | null {
-  if (override) return resolve(override);
   const git = join(projectRoot, '.git');
   if (!existsSync(git) || !statSync(git).isDirectory()) return null;
-  return join(projectRoot, 'scripts', 'data', 'gesture_training', 'raw');
+  const data = join(projectRoot, 'scripts', 'data', 'gesture_training');
+  const allowed = [join(data, 'raw'), join(data, 'pilot')];
+  const root = override ? resolve(projectRoot, override) : join(data, 'raw');
+  return allowed.includes(root) ? root : null;
 }
 
 export function targetPath(root: string, participant: string, session: number): string {
@@ -47,16 +50,40 @@ export function targetPath(root: string, participant: string, session: number): 
   return file;
 }
 
-/** The file's lines, or null when it is damaged (a half-written last line, not JSON). */
-function readLines(file: string): string[] | null {
+/** A symbolic link or a Windows junction: writing through it would leave the folder. */
+const isLink = (path: string): boolean =>
+  lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink() ?? false;
+
+/**
+ * The file's lines, or null when it is damaged: a half-written last line, not JSON, or not exactly
+ * one header, first, for this very file.
+ */
+function readLines(file: string, participant: string, session: number): GestureLine[] | null {
   const text = readFileSync(file, 'utf8');
   if (!text.endsWith('\n')) return null;
-  const lines = text.slice(0, -1).split('\n');
   try {
-    return lines.every((l) => validateLine(JSON.parse(l))) ? lines : null;
+    const lines = text
+      .slice(0, -1)
+      .split('\n')
+      .map((l) => JSON.parse(l) as GestureLine);
+    const ok = lines.every((l, i) =>
+      validateLine(l) && l.kind === 'session'
+        ? i === 0 && l.participant === participant && l.session === session
+        : i > 0 && validateLine(l),
+    );
+    return ok ? lines : null;
   } catch {
     return null;
   }
+}
+
+/** "pose/pinch/main" for every take that still counts, so a reloaded page asks for the rest. */
+function doneItems(lines: GestureLine[]): string[] {
+  const discarded = new Set(lines.filter((l) => l.kind === 'discard').map((l) => l.n));
+  return lines
+    .filter((l) => l.kind === 'take')
+    .filter((l) => !discarded.has(l.n))
+    .map((l) => `${l.task}/${l.label}/${l.hand}`);
 }
 
 /** Applies the sequence rules and appends at most one line. Synchronous, so no two requests mix. */
@@ -67,24 +94,27 @@ export function saveLine(root: string, code: string, line: GestureLine): Answer 
   const session = Number(m[2]);
   const file = targetPath(root, participant, session);
   const text = JSON.stringify(line);
-  const lines = existsSync(file) ? readLines(file) : [];
+  if ([dirname(root), root, dirname(file), file].some(isLink)) return refuse(409, 'link');
+  const lines = existsSync(file) ? readLines(file, participant, session) : [];
   if (lines === null) return refuse(409, 'damaged');
-  const takes = lines.map((l) => JSON.parse(l) as GestureLine).filter((l) => l.kind === 'take');
+  const same = (l: GestureLine | undefined): boolean => JSON.stringify(l) === text;
+  const takes = lines.filter((l) => l.kind === 'take');
 
   if (line.kind === 'session') {
     if (line.participant !== participant || line.session !== session) return refuse(400, 'file');
     if (lines.length > 0) {
-      if (lines[0] !== text) return refuse(409, 'header');
-      return { status: 200, body: { nextN: Math.max(0, ...takes.map((t) => t.n)) + 1 } };
+      if (!same(lines[0])) return refuse(409, 'header');
+      const nextN = Math.max(0, ...takes.map((t) => t.n)) + 1;
+      return { status: 200, body: { nextN, done: doneItems(lines) } };
     }
     mkdirSync(dirname(file), { recursive: true });
     appendFileSync(file, `${text}\n`);
-    return { status: 201, body: { nextN: 1 } };
+    return { status: 201, body: { nextN: 1, done: [] } };
   }
 
   if (lines.length === 0) return refuse(409, 'noHeader');
   // A retry after a lost answer: the line is already there.
-  if (lines.includes(text)) return { status: 200, body: { duplicate: true } };
+  if (lines.some(same)) return { status: 200, body: { duplicate: true } };
   const known = takes.some((t) => t.n === line.n);
   if (line.kind === 'take' && known) return refuse(409, 'number');
   if (line.kind === 'discard' && !known) return refuse(409, 'number');
@@ -96,7 +126,9 @@ export function saveLine(root: string, code: string, line: GestureLine): Answer 
 function refuseRequest(req: IncomingMessage): Answer | null {
   if (req.method !== 'POST') return refuse(405, 'method');
   if (!LOOPBACK.has(req.socket.remoteAddress ?? '')) return refuse(403, 'address');
-  if (!ORIGINS.has(req.headers.origin ?? '')) return refuse(403, 'origin');
+  // The page's own origin: `localhost` and `127.0.0.1` may be two different programs.
+  const { origin = '', host = '' } = req.headers;
+  if (!ORIGINS.has(origin) || origin !== `http://${host}`) return refuse(403, 'origin');
   if (req.headers['x-simlab-dev'] !== 'gestures') return refuse(403, 'header');
   if (!/^application\/json\s*(;|$)/i.test(req.headers['content-type'] ?? '')) {
     return refuse(415, 'type');

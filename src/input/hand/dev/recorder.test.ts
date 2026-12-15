@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetHandRuntime, useHandStore } from '../handStore';
 import { makeOpenHand, makePoseFrame } from '../testing';
 import type { TapFrame } from '../types';
-import { buildPlan, type PlanItem } from './plan';
+import { buildPlan, remainingPlan, type PlanItem } from './plan';
 import { createRecorder, type SaveAnswer } from './recorder';
 import { validateLine, type GestureLine } from './schema';
 
@@ -127,6 +127,13 @@ describe('buildPlan', () => {
   });
 });
 
+describe('remainingPlan', () => {
+  it('takes out one item for each take that is there', () => {
+    expect(remainingPlan([PINCH, PINCH, PUSH], ['pose/pinch/main'])).toEqual([PINCH, PUSH]);
+    expect(remainingPlan([PUSH], ['motion/push/main'])).toEqual([PUSH]);
+  });
+});
+
 describe('createRecorder', () => {
   it('waits for a hand and both shoulders for 2 s without a break', async () => {
     const s = setup();
@@ -207,7 +214,7 @@ describe('createRecorder', () => {
 
   it('does not save a take without a single frame', async () => {
     const s = await recording();
-    await vi.advanceTimersByTimeAsync(3000 + 8000 + 300);
+    await vi.advanceTimersByTimeAsync(3000 + 8000 + 1100);
     expect(s.takes()).toHaveLength(0);
     expect(s.state()).toMatchObject({ phase: 'paused', abandoned: true, index: 0 });
   });
@@ -224,9 +231,17 @@ describe('createRecorder', () => {
     expect(s.state()).toMatchObject({ index: 1, saved: 1 });
   });
 
-  it('never uses the number of an unsaved take for another one', async () => {
+  it('cannot skip a take whose save had no answer: it may be in the file', async () => {
     const s = await recording();
     s.answers.push(null);
+    await s.run(3000 + 8000 + 300);
+    s.recorder.skip();
+    expect(s.state()).toMatchObject({ phase: 'failed', index: 0, skipped: 0 });
+  });
+
+  it('never uses the number of a refused take for another one', async () => {
+    const s = await recording();
+    s.answers.push({ status: 409 });
     await s.run(3000 + 8000 + 300);
     s.recorder.skip();
     await s.run(3000 + 3000 + 300);
@@ -258,6 +273,95 @@ describe('createRecorder', () => {
     ]);
     expect(s.takes()[1]).toMatchObject({ label: 'pinch' });
     expect(s.state()).toMatchObject({ saved: 1, redone: 1, index: 1 });
+  });
+
+  it('the last take can be recorded again from the end', async () => {
+    const s = await recording([PUSH]);
+    await s.run(3000 + 3000 + 300);
+    expect(s.state()).toMatchObject({ step: 'done', canRedo: true });
+    s.recorder.redo();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(s.posts.at(-1)?.line).toEqual({ kind: 'discard', n: 1 });
+    // The camera went off at the end: it waits for it.
+    expect(s.state()).toMatchObject({ step: 'record', phase: 'paused', index: 0, saved: 0 });
+  });
+
+  it('a refused discard keeps the earlier take and goes on with the next', async () => {
+    const s = await recording();
+    await s.run(3000 + 8000 + 300);
+    s.answers.push({ status: 409 });
+    s.recorder.redo();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(s.state().phase).toBe('conflict');
+    s.recorder.skip();
+    expect(s.state()).toMatchObject({ index: 1, saved: 1, redone: 0, phase: 'countdown' });
+  });
+
+  it('a pause lasts over a skip', async () => {
+    const s = await recording();
+    s.recorder.pause();
+    s.recorder.skip();
+    await s.run(10_000);
+    expect(s.state()).toMatchObject({ phase: 'paused', index: 1 });
+    expect(s.takes()).toHaveLength(0);
+  });
+
+  it('drops a motion whose cue came late, because the page stalled', async () => {
+    const s = await recording([PUSH]);
+    await s.run(3000 + 1000);
+    // The clock goes on while no timer runs.
+    vi.setSystemTime(Date.now() + 1000);
+    const real = performance.now.bind(performance);
+    const late = vi.spyOn(performance, 'now').mockImplementation(() => real() + 1000);
+    await vi.advanceTimersByTimeAsync(300);
+    late.mockRestore();
+    expect(s.state()).toMatchObject({ phase: 'paused', abandoned: true });
+    expect(s.takes()).toHaveLength(0);
+  });
+
+  it('keeps a frame answered late, and a change after the end does not matter', async () => {
+    const s = await recording([PUSH]);
+    await s.run(3000);
+    const t0 = performance.now();
+    await s.run(2800);
+    await vi.advanceTimersByTimeAsync(600);
+    s.frame({ sentAt: t0 + 2990 });
+    s.frame({ aspect: 16 / 9 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(s.takes()[0]?.frames.at(-1)?.t).toBe(2990);
+  });
+
+  it('goes on with the takes the file does not have yet', async () => {
+    const s = setup([PINCH, PINCH, PUSH]);
+    s.recorder.open(choice);
+    await s.run(2100);
+    s.answers.push({ status: 200, nextN: 7, done: ['pose/pinch/main'] });
+    await s.recorder.record();
+    expect(s.state().plan).toEqual([PINCH, PUSH]);
+    await s.run(3000 + 8000 + 300);
+    expect(s.takes()).toMatchObject([{ n: 7, label: 'pinch' }]);
+  });
+
+  it("ignores the header answer of the person before, after 'back'", async () => {
+    const s = setup();
+    s.recorder.open(choice);
+    const old = s.recorder.record();
+    s.recorder.back();
+    s.recorder.open({ ...choice, participant: 'P3' });
+    await old;
+    expect(s.state()).toMatchObject({ step: 'camera', header: 'idle' });
+  });
+
+  it('an answer that comes after the page closed starts and stops nothing', async () => {
+    const s = await recording([PUSH]);
+    await s.run(3000 + 3000);
+    s.frame();
+    expect(s.state().phase).toBe('saving');
+    s.detach();
+    s.hand.stop.mockClear();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(s.state().step).toBe('record');
+    expect(s.hand.stop).not.toHaveBeenCalled();
   });
 
   it('a header the file refuses stops before any take', async () => {

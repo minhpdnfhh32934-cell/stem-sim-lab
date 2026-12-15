@@ -1,5 +1,13 @@
 // @vitest-environment node
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import {
   createServer,
   request,
@@ -58,6 +66,7 @@ afterEach(async () => {
 });
 
 const GOOD = {
+  host: 'localhost:1420',
   origin: 'http://localhost:1420',
   'x-simlab-dev': 'gestures',
   'x-simlab-file': 'P1/S1',
@@ -97,6 +106,7 @@ describe('who may save', () => {
     ['another site', { origin: 'https://evil.example' }, 403],
     ['a rebound host name', { origin: 'http://evil.example:1420', host: 'evil.example:1420' }, 403],
     ['another local port', { origin: 'http://localhost:3000' }, 403],
+    ['the other loopback name', { origin: 'http://127.0.0.1:1420' }, 403],
     ['no origin', { origin: undefined }, 403],
     ['no custom header', { 'x-simlab-dev': undefined }, 403],
     ['a form content type', { 'content-type': 'text/plain' }, 415],
@@ -168,7 +178,7 @@ describe('what may be saved', () => {
 
 describe('the order of lines', () => {
   it('writes header, takes and a discard, one JSON object per line', async () => {
-    expect(await send(header)).toEqual({ status: 201, body: { nextN: 1 } });
+    expect(await send(header)).toEqual({ status: 201, body: { nextN: 1, done: [] } });
     expect((await send(take(1))).status).toBe(201);
     expect((await send({ kind: 'discard', n: 1 })).status).toBe(201);
     expect((await send(take(2))).status).toBe(201);
@@ -180,12 +190,16 @@ describe('the order of lines', () => {
     ]);
   });
 
-  it('goes on after a reload with the same header, above the highest number used', async () => {
+  it('goes on after a reload: above the highest number, with the items that still count', async () => {
     await send(header);
     await send(take(1));
     await send(take(4));
-    expect(await send(header)).toEqual({ status: 200, body: { nextN: 5 } });
-    expect(lines()).toHaveLength(3);
+    await send({ kind: 'discard', n: 1 });
+    expect(await send(header)).toEqual({
+      status: 200,
+      body: { nextN: 5, done: ['pose/pinch/main'] },
+    });
+    expect(lines()).toHaveLength(4);
   });
 
   it('refuses another header in a file that has one', async () => {
@@ -223,15 +237,46 @@ describe('the order of lines', () => {
   });
 });
 
+describe('a file that is not what it should be', () => {
+  it.each([
+    ['without a header', [take(1)]],
+    ["with another person's header", [{ ...header, participant: 'P2' }]],
+    ['with two headers', [header, header]],
+  ])('refuses to append to one %s', async (_name, content) => {
+    mkdirSync(join(dir, 'P1'));
+    const text = content.map((l) => `${JSON.stringify(l)}\n`).join('');
+    writeFileSync(file(), text);
+    expect((await send(take(2))).body.error).toBe('damaged');
+    expect(readFileSync(file(), 'utf8')).toBe(text);
+  });
+
+  it('refuses a participant folder that leads somewhere else', async () => {
+    const elsewhere = mkdtempSync(join(tmpdir(), 'simlab-elsewhere-'));
+    try {
+      symlinkSync(elsewhere, join(dir, 'P1'), 'junction');
+      expect((await send(header)).body.error).toBe('link');
+      expect(existsSync(join(elsewhere, 'S1.jsonl'))).toBe(false);
+    } finally {
+      rmSync(join(dir, 'P1'));
+      rmSync(elsewhere, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('dataRoot', () => {
-  it('is the git-ignored folder of a main checkout, nothing in a linked worktree', () => {
+  it('is raw/ or pilot/ of a main checkout, nothing anywhere else', () => {
     const main = join(dir, 'main');
+    const data = join(main, 'scripts', 'data', 'gesture_training');
     mkdirSync(join(main, '.git'), { recursive: true });
-    expect(dataRoot(main, '')).toBe(join(main, 'scripts', 'data', 'gesture_training', 'raw'));
+    expect(dataRoot(main, '')).toBe(join(data, 'raw'));
+    expect(dataRoot(main, 'scripts/data/gesture_training/pilot')).toBe(join(data, 'pilot'));
+    expect(dataRoot(main, join(data, 'pilot'))).toBe(join(data, 'pilot'));
+    expect(dataRoot(main, 'public')).toBeNull();
+    expect(dataRoot(main, join(data, 'raw', '..', '..'))).toBeNull();
     const linked = join(dir, 'linked');
     mkdirSync(linked);
     writeFileSync(join(linked, '.git'), 'gitdir: elsewhere\n');
     expect(dataRoot(linked, '')).toBeNull();
-    expect(dataRoot(linked, dir)).toBe(dir);
+    expect(dataRoot(linked, 'scripts/data/gesture_training/raw')).toBeNull();
   });
 });
