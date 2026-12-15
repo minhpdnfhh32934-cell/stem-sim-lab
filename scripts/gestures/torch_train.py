@@ -37,22 +37,20 @@ class Refusal(Exception):
 
 
 def parse_seeds(value):
-    try:
-        seeds = [int(part) for part in value.split(',')]
-    except ValueError as error:
-        raise argparse.ArgumentTypeError('seeds must be comma-separated positive integers') from error
-    if not seeds or any(seed < 1 for seed in seeds) or len(set(seeds)) != len(seeds):
-        raise argparse.ArgumentTypeError('seeds must be unique positive integers')
+    seeds = [int(part) for part in value.split(',')]
+    if len(set(seeds)) != len(seeds) or not all(1 <= seed < 2**32 for seed in seeds):
+        raise ValueError
     return seeds
 
 
-class FriendlyParser(argparse.ArgumentParser):
+class Parser(argparse.ArgumentParser):
     def error(self, message):
-        raise Refusal(message)
+        # argparse's own message repeats what was typed, a participant code included.
+        raise Refusal('Use --fold 0..4, all or every, and --seeds with different positive integers.')
 
 
 def parse_args(argv):
-    parser = FriendlyParser(prog='torch_train.py', add_help=True)
+    parser = Parser(prog='torch_train.py')
     parser.add_argument('--fold', choices=('0', '1', '2', '3', '4', 'all', 'every'), default='every')
     parser.add_argument('--seeds', type=parse_seeds, default=[1, 2, 3])
     return parser.parse_args(argv)
@@ -119,11 +117,13 @@ def gesture_lock(folder):
     """The lock of scripts/gestures/lock.mjs: one gesture command at a time."""
     path = folder / 'running.lock'
     try:
-        path.open('x').close()
+        handle = path.open('x')
     except FileExistsError as error:
         raise Refusal(LOCK_ERROR) from error
     try:
-        yield
+        # Open until the end: Windows then refuses to delete the lock of a running command.
+        with handle:
+            yield
     finally:
         path.unlink(missing_ok=True)
 
@@ -303,8 +303,11 @@ def write_export(folder, meta, candidate, seed, device_name, model, loss, x, epo
     }, allow_nan=False)
     output = folder / f'{candidate}.seed{seed}.json'
     temporary = output.with_suffix('.tmp')
-    temporary.write_text(text, encoding='utf8')
-    os.replace(temporary, output)
+    try:
+        temporary.write_text(text, encoding='utf8')
+        os.replace(temporary, output)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def run(root, args, device_name):
@@ -326,7 +329,7 @@ def run(root, args, device_name):
 
 
 def main(argv=None, root=None):
-    root = Path(root if root is not None else Path(__file__).resolve().parents[2])
+    root = Path(root if root is not None else Path(__file__).absolute().parents[2])
     try:
         args = parse_args(sys.argv[1:] if argv is None else argv)
         device_name = check_device()

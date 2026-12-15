@@ -48,8 +48,8 @@ def make_checkout(root, fold=0, rows=12):
     digest = hashlib.sha256()
     for name in trainer.FILE_ORDER:
         digest.update(contents[name])
-    weights_pose = [1.0] * trainer.POSE_CLASSES
-    weights_motion = [1.0] * trainer.MOTION_CLASSES
+    weights_pose = [1.5, 1.25, 1.0, 0.75, 0.5]
+    weights_motion = [1.5, 1.5, 1.0, 1.0, 0.5, 0.5]
     meta = {
         'format': 'simlab-gesture-features', 'featureVersion': 1, 'fold': fold,
         'featuresHash': digest.hexdigest(), 'dataHash': 'synthetic-data-hash',
@@ -256,6 +256,56 @@ class ValidationTests(unittest.TestCase):
             with self.assertRaisesRegex(trainer.Refusal, 'hard-linked'):
                 trainer.check_folders(root)
 
+    def run_main(self, arguments, root):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            result = trainer.main(arguments, root)
+        return result, output.getvalue()
+
+    def test_a_refused_argument_is_not_repeated(self):
+        for arguments in (['--fold', 'P3'], ['--seeds', 'P3'], ['--seeds', '1,1'], ['--seeds', '0'],
+                          ['--seeds', '1,4294967296'], ['P3']):
+            with tempfile.TemporaryDirectory() as directory:
+                result, text = self.run_main(arguments, directory)
+            self.assertEqual(result, 1)
+            self.assertRegex(text, r'^Use --fold [^P]+$')
+
+    def test_main_refuses_a_linked_worktree(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            make_checkout(root)
+            (root / '.git').rmdir()
+            (root / '.git').write_text('gitdir: elsewhere', encoding='utf8')
+            result, text = self.run_main([], root)
+        self.assertEqual(result, 1)
+        self.assertIn('main checkout', text)
+
+    def test_the_lock_is_held_while_training_and_released_after_a_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder, _features, _meta = make_checkout(Path(directory))
+            lock = folder / 'running.lock'
+
+            def fail(*_arguments):
+                with self.assertRaises(PermissionError):
+                    lock.unlink()
+                raise KeyboardInterrupt
+
+            with mock.patch.object(trainer, 'run', fail), self.assertRaises(KeyboardInterrupt):
+                self.run_main([], directory)
+            self.assertFalse(lock.exists())
+
+    def test_a_failed_write_keeps_the_old_export_and_no_temporary_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            export = folder / 'pose-mlp.seed1.json'
+            export.write_text('old', encoding='utf8')
+            model = trainer.create_model('pose-mlp', 1)
+            meta = {'fold': 0, 'featuresHash': 'x'}
+            with mock.patch('torch_train.os.replace', side_effect=OSError), self.assertRaises(OSError):
+                trainer.write_export(folder, meta, 'pose-mlp', 1, 'NVIDIA', model, 1.0, np.zeros((8, 65)), 1)
+            self.assertEqual([path.name for path in folder.iterdir()], [export.name])
+            self.assertEqual(export.read_text(encoding='utf8'), 'old')
+
     def test_lock_from_another_command_is_left_in_place(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -305,6 +355,12 @@ class ValidationTests(unittest.TestCase):
                 source = {'pose-mlp': 'pose.x.f64', 'motion-gru': 'motionSeq.x.f64'}[candidate]
                 rows = np.fromfile(features / source, dtype='<f8').reshape(12, input_width)
                 self.assertEqual(data['golden']['x'], rows[:8].tolist())
+                _, datasets = trainer.read_fold(features, 0)
+                model, loss = trainer.train_candidate(candidate, *datasets[candidate], 1, 'cuda:0', 2)
+                self.assertEqual(data['trainLoss'], loss)
+                for key, name in trainer.EXPORTED[candidate].items():
+                    written = torch.tensor(data['weights'][key], device='cuda:0')
+                    self.assertTrue(torch.equal(written, model.state_dict()[name]), key)
                 if candidate == 'pose-mlp':
                     self.assertEqual((len(data['weights']['W1']), len(data['weights']['W1'][0])), (32, 65))
                     self.assertEqual((len(data['weights']['W2']), len(data['weights']['W2'][0])), (5, 32))
