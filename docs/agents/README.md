@@ -160,9 +160,11 @@ Gặp một trong hai lỗi thì gỡ plugin
 
 Từ 14/12/2026 plugin đã chạy được trên máy này (`/codex:setup` báo sẵn sàng). Cách chia việc:
 
-- **Review:** Claude gọi Codex qua plugin, nên người dùng xem được việc đang chạy bằng
-  `/codex:status`, kết quả bằng `/codex:result`, dừng bằng `/codex:cancel` (gõ lệnh không kèm chữ
-  nào phía sau; chữ phía sau được hiểu là mã một việc).
+- **Review trước khi gộp** (từ 15/12/2026): qua `delegate.mjs`, vì chỉ ở đó chọn được model
+  `gpt-6.3-astra`.
+- **Plugin:** dùng để hỏi nhanh. Người dùng xem việc đang chạy bằng `/codex:status`, kết quả bằng
+  `/codex:result`, dừng bằng `/codex:cancel` (gõ lệnh không kèm chữ nào phía sau; chữ phía sau
+  được hiểu là mã một việc).
 - **Codex viết mã:** vẫn qua `delegate.mjs`, vì chỉ script này tắt mạng, chặn push và so trạng thái
   git trước và sau. Các lần chạy qua `delegate.mjs` không hiện trong `/codex:status`: xem log
   trong `.agent-logs/delegate/`.
