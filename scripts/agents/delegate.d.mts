@@ -9,7 +9,14 @@ export function parseArgs(argv: string[]): {
   minutes: number;
   model: string | undefined;
 };
-export function agyArgs(o: { text: string; minutes: number; model?: string | undefined }): string[];
+export function agyReadAllow(worktree: string, packages?: string | null): string[];
+export function linkedPackages(worktree: string, expected?: string | null): string | null;
+export function agyArgs(o: {
+  text: string;
+  minutes: number;
+  worktree: string;
+  model?: string | undefined;
+}): string[];
 export function codexArgs(o: {
   task: 'build' | 'review';
   worktree: string;
@@ -29,5 +36,14 @@ export interface GitState {
 export function moved(a: GitState, b: GitState): boolean;
 export function gitState(dir: string): GitState;
 export function isLinkedWorktree(dir: string): boolean;
-export const CODEX_MODEL: string;
+export const CODEX_MODELS: { review: string; build: string };
+export const CODEX_BUILD_PREAMBLE: string;
+export function codexInput(task: string, text: string): string;
+export const GIT_LOCATION_VARS: string[];
+export function withoutGitLocation(base: NodeJS.ProcessEnv, platform?: string): NodeJS.ProcessEnv;
+export function buildPackagesProblem(o: {
+  agent: string;
+  task: string;
+  worktree: string;
+}): string | null;
 export function guardEnv(base?: NodeJS.ProcessEnv): NodeJS.ProcessEnv;

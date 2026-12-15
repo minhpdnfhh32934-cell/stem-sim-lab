@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -7,8 +7,13 @@ import {
   AGY_ALLOW,
   AGY_DENY,
   AGY_MODEL,
-  CODEX_MODEL,
+  CODEX_BUILD_PREAMBLE,
+  CODEX_MODELS,
   agyArgs,
+  codexInput,
+  agyReadAllow,
+  buildPackagesProblem,
+  linkedPackages,
   codexArgs,
   gitState,
   guardEnv,
@@ -16,6 +21,7 @@ import {
   judgeAgy,
   moved,
   parseArgs,
+  withoutGitLocation,
 } from '../scripts/agents/delegate.mjs';
 
 /** `command(regex:X)` → X as a JS RegExp (agy reads RE2; these patterns use the common subset). */
@@ -76,7 +82,7 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
   });
 
   it('starts agy in accept-edits with a pinned model, a timeout and every rule', () => {
-    const args = agyArgs({ text: 'Do X.', minutes: 20 });
+    const args = agyArgs({ text: 'Do X.', minutes: 20, worktree: 'D:\\w\\gesture-core\\' });
     const at = (flag: string) => args[args.indexOf(flag) + 1];
     expect(at('-p')).toBe('Do X.');
     expect(at('--mode')).toBe('accept-edits');
@@ -87,8 +93,56 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
       permissions: { allow: string[]; deny: string[] };
     };
     expect(settings.permissions.deny).toEqual(AGY_DENY);
-    expect(settings.permissions.allow).toEqual(AGY_ALLOW);
-    expect(() => agyArgs({ text: 'x'.repeat(30000), minutes: 5 })).toThrow(/prompt over/);
+    expect(settings.permissions.allow).toEqual([
+      ...AGY_ALLOW,
+      'read_file(D:/w/gesture-core/)',
+      'read_file(D:\\w\\gesture-core\\)',
+    ]);
+    expect(() => agyArgs({ text: 'x'.repeat(30000), minutes: 5, worktree: 'D:/w' })).toThrow(
+      /prompt over/,
+    );
+  });
+
+  it('lets agy read files only inside its own worktree, never a sibling folder', () => {
+    expect(agyReadAllow('D:/Projects/stem-sim-lab-agy/x', null)).toEqual([
+      'read_file(D:/Projects/stem-sim-lab-agy/x/)',
+      'read_file(D:\\Projects\\stem-sim-lab-agy\\x\\)',
+    ]);
+    expect(agyReadAllow('D:\\a\\b\\', null)).toEqual([
+      'read_file(D:/a/b/)',
+      'read_file(D:\\a\\b\\)',
+    ]);
+    expect(agyReadAllow('D:/a', 'D:\\main\\node_modules')).toEqual([
+      'read_file(D:/a/)',
+      'read_file(D:\\a\\)',
+      'read_file(D:/main/node_modules/)',
+      'read_file(D:\\main\\node_modules\\)',
+    ]);
+    // A rule for D:/w ends at a separator, so it cannot cover D:/w-evil.
+    for (const rule of agyReadAllow('D:/w', null)) expect(rule).toMatch(/[\\/]\)$/);
+    expect(agyReadAllow('D:/a', null).join()).not.toMatch(/read_file\(\*\)/);
+  });
+
+  it('trusts a node_modules link only when it points at the main checkout packages', () => {
+    const root = mkdtempSync(join(tmpdir(), 'agy-read-'));
+    try {
+      const main = join(root, 'main', 'node_modules');
+      const other = join(root, 'secrets');
+      mkdirSync(main, { recursive: true });
+      mkdirSync(other);
+      const wtGood = join(root, 'good');
+      const wtBad = join(root, 'bad');
+      mkdirSync(wtGood);
+      mkdirSync(wtBad);
+      symlinkSync(main, join(wtGood, 'node_modules'), 'junction');
+      symlinkSync(other, join(wtBad, 'node_modules'), 'junction');
+      expect(linkedPackages(wtGood, main)).toBe(realpathSync(main));
+      expect(linkedPackages(wtBad, main)).toBeNull();
+      expect(linkedPackages(wtGood, null)).toBeNull();
+      expect(linkedPackages(join(root, 'none'), main)).toBeNull();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it('reviews with Codex read-only and builds without network, prompt on stdin', () => {
@@ -103,7 +157,7 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
       '-s',
       'read-only',
       '-m',
-      CODEX_MODEL,
+      CODEX_MODELS.review,
       '-',
     ]);
     const build = codexArgs({ task: 'build', worktree: 'D:/w', out: 'a.md', model: 'm' });
@@ -111,6 +165,55 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
       expect.arrayContaining(['workspace-write', 'sandbox_workspace_write.network_access=false']),
     );
     expect(build.slice(-3)).toEqual(['-m', 'm', '-']);
+    expect(codexArgs({ task: 'build', worktree: 'D:/w', out: 'a.md' }).slice(-3)).toEqual([
+      '-m',
+      CODEX_MODELS.build,
+      '-',
+    ]);
+    // Reviews get the strongest model, builds the light one (user decision 15/12/2026).
+    expect(CODEX_MODELS).toEqual({ review: 'gpt-6.3-astra', build: 'gpt-6-luna' });
+    // PowerShell refuses the .ps1 shims; a build that cannot test must stop and say so.
+    expect(CODEX_BUILD_PREAMBLE).toMatch(/npx\.cmd/);
+    expect(CODEX_BUILD_PREAMBLE).toMatch(/stop at once/);
+    expect(codexInput('build', 'do X')).toBe(`${CODEX_BUILD_PREAMBLE}do X`);
+    expect(codexInput('review', 'look at Y')).toBe('look at Y');
+  });
+
+  it('drops git location variables whatever their case on Windows, exact case elsewhere', () => {
+    const base = { Git_Dir: 'x', GIT_WORK_TREE: 'y', git_common_dir: 'z', PATH: 'p' };
+    expect(withoutGitLocation(base, 'win32')).toEqual({ PATH: 'p' });
+    expect(withoutGitLocation(base, 'linux')).toEqual({
+      Git_Dir: 'x',
+      git_common_dir: 'z',
+      PATH: 'p',
+    });
+  });
+
+  it('refuses a Codex build whose node_modules is missing or a link', () => {
+    const root = mkdtempSync(join(tmpdir(), 'codex-pkgs-'));
+    try {
+      const real = join(root, 'real');
+      const linked = join(root, 'linked');
+      const none = join(root, 'none');
+      const target = join(root, 'main-node_modules');
+      for (const d of [real, linked, none, target]) mkdirSync(d);
+      mkdirSync(join(real, 'node_modules'));
+      symlinkSync(target, join(linked, 'node_modules'), 'junction');
+      const build = (worktree: string) =>
+        buildPackagesProblem({ agent: 'codex', task: 'build', worktree });
+      expect(build(real)).toBeNull();
+      expect(build(linked)).toMatch(/is a link/);
+      expect(build(none)).toMatch(/npm ci/);
+      const file = join(root, 'file');
+      mkdirSync(file);
+      writeFileSync(join(file, 'node_modules'), '');
+      expect(build(file)).toMatch(/not a folder/);
+      // Reviews and agy are not concerned: they run no tests in the sandbox.
+      expect(buildPackagesProblem({ agent: 'codex', task: 'review', worktree: none })).toBeNull();
+      expect(buildPackagesProblem({ agent: 'agy', task: 'build', worktree: linked })).toBeNull();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it('reads the answer, since agy exits 0 even when something was denied', () => {
@@ -146,6 +249,9 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
     expect(() => parseArgs(['--agent', 'agy', '--task', 'review', ...base])).toThrow(/builds only/);
     expect(() => parseArgs(['--agent', 'x', '--task', 'build', ...base])).toThrow();
     expect(() =>
+      parseArgs(['--agent', 'codex', '--task', 'review', ...base, '--model', '  ']),
+    ).toThrow(/blank/);
+    expect(() =>
       parseArgs(['--agent', 'codex', '--task', 'build', '--minutes', '0', ...base]),
     ).toThrow();
   });
@@ -175,6 +281,31 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
     it('knows a linked worktree from the main checkout', () => {
       expect(isLinkedWorktree(wt)).toBe(true);
       expect(isLinkedWorktree(main)).toBe(false);
+      // A sub-folder is not a worktree's top.
+      mkdirSync(join(wt, 'sub'), { recursive: true });
+      expect(isLinkedWorktree(join(wt, 'sub'))).toBe(false);
+    });
+
+    it('cannot be fooled by another spelling of the main checkout or by GIT_DIR', () => {
+      if (process.platform === 'win32') {
+        expect(isLinkedWorktree(main.toUpperCase())).toBe(false);
+        expect(isLinkedWorktree(main.toLowerCase())).toBe(false);
+        expect(isLinkedWorktree(wt.toUpperCase())).toBe(true);
+      }
+      const saved = { dir: process.env.GIT_DIR, tree: process.env.GIT_WORK_TREE };
+      try {
+        // Inherited, these would make git describe the linked worktree while --worktree is main.
+        process.env.GIT_DIR = run(wt, 'rev-parse', '--absolute-git-dir').trim();
+        process.env.GIT_WORK_TREE = wt;
+        expect(isLinkedWorktree(main)).toBe(false);
+        expect(guardEnv().GIT_DIR).toBeUndefined();
+        expect(guardEnv().GIT_WORK_TREE).toBeUndefined();
+      } finally {
+        if (saved.dir === undefined) delete process.env.GIT_DIR;
+        else process.env.GIT_DIR = saved.dir;
+        if (saved.tree === undefined) delete process.env.GIT_WORK_TREE;
+        else process.env.GIT_WORK_TREE = saved.tree;
+      }
     });
 
     it('sees a commit undone by a reset', () => {

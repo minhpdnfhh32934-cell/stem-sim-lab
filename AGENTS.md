@@ -22,6 +22,9 @@ The points most often missed:
 - **Git**: one task = one branch = one agent; every PR targets `main`; never push to `main`; only Claude
   merges, under the rule in `CLAUDE.md` "Merging" (user decision 14/12/2026); never work on a branch another agent is using.
 - **Text**: every user-visible string through i18n (`vi.ts` is the source, `en.ts` same keys).
+- **Gesture recordings** (`scripts/data/gesture_training/`, except its `README.md`): never open,
+  list, print or copy them, and never run in the checkout that holds them; they are people's
+  (partly minors') hand coordinates. Only the gesture npm scripts read them.
 
 ## Roles: several AI agents on one machine (user decision 14/12/2026)
 
@@ -48,6 +51,10 @@ permission settings (`.claude/settings.json`) do not bind any other agent. These
 - **Cross review:** code is reviewed by another model family than its writer: Claude's by Codex,
   agy's and Codex's by Claude (and by Codex too when it touches security, privacy or the camera).
   Claude checks every finding before posting it: a reviewer's report is information, not proof.
+- Codex models (user decision 15/12/2026, `CODEX_MODELS` in `delegate.mjs`): reviews and security /
+  privacy reviews on `gpt-6.3-astra`, builds on `gpt-6-luna`. One review per PR head (a fix commit
+  gets its own short review), no review loops. A Codex build needs a real `npm ci` `node_modules`
+  in its worktree, never a link (its sandbox cannot write elsewhere, so tests would not run).
 - One task = one issue = one branch = one worktree = one agent. Every PR targets `main`.
 - The command rules stop mistakes, not a determined agent (a test hook could start any command).
   Backstops: the agent's environment cannot push or use `gh`, `delegate.mjs` flags any change of

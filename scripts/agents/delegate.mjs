@@ -18,7 +18,16 @@
  * Usage and the dry runs: docs/agents/README.md.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -41,6 +50,51 @@ const SAFE = [
  */
 export const AGY_ALLOW = [`command(regex:${CD}(${SAFE.join('|')}))`];
 
+/**
+ * File reads agy may make: agy 1.5.30 asks before every read in headless mode (1.5.22 did not),
+ * so reads are allowed inside the run's own worktree only, never elsewhere on the disk.
+ */
+export function agyReadAllow(worktree, packages = linkedPackages(worktree)) {
+  // agy matches a folder rule by prefix (its own example: read_file(/Users/alice/notes)), so each
+  // rule ends with a separator: D:/w/ never matches D:/w-evil. Windows paths may reach agy with
+  // either slash, so both spellings of each folder are listed.
+  const both = (/** @type {string} */ dir) => {
+    const root = dir.replace(/[\\/]+$/, '');
+    return [`read_file(${root.replace(/\\/g, '/')}/)`, `read_file(${root.replace(/\//g, '\\')}\\)`];
+  };
+  return [...both(worktree), ...(packages ? both(packages) : [])];
+}
+
+/**
+ * A worktree's node_modules is often a junction to the main checkout's, and agy reads its real
+ * path. Only that exact target is trusted (`expected`, the main checkout's node_modules); a link
+ * that points anywhere else adds no read rule.
+ */
+export function linkedPackages(worktree, expected = mainPackages(worktree)) {
+  const link = join(worktree, 'node_modules');
+  try {
+    // Node reports a Windows junction as a symbolic link.
+    if (!expected || !lstatSync(link).isSymbolicLink()) return null;
+    // Both sides canonical (real case, links resolved), so one exact comparison fits every OS.
+    const real = realpathSync(link);
+    return real === realpathSync(expected) ? real : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The main checkout's node_modules, from the worktree's shared git dir; null outside git. */
+function mainPackages(/** @type {string} */ worktree) {
+  try {
+    return join(
+      dirname(resolve(worktree, git(worktree, 'rev-parse', '--git-common-dir'))),
+      'node_modules',
+    );
+  } catch {
+    return null;
+  }
+}
+
 /** Never allowed, whatever agy's own settings say (deny beats allow in every mode). */
 export const AGY_DENY = [
   String.raw`command(regex:.*\bgit\b.*\b(push|commit|merge|rebase|reset|checkout|switch|tag|remote|config|worktree|branch|stash|cherry-pick|update-ref|symbolic-ref|replace|notes|filter-branch)\b.*)`,
@@ -58,8 +112,22 @@ const MAX_AGY_PROMPT = 24000;
 /** Broad on purpose: a false alarm only means "read the answer" (exit 2). */
 const DENIED = /permission|denied|refused|not allowed|blocked|approval/i;
 
-/** The model in the user's Codex config on 14/12/2026; pinned so every machine runs the same. */
-export const CODEX_MODEL = 'gpt-6-luna';
+/**
+ * Codex model per task, pinned so every machine runs the same. Reviews use the strongest model
+ * (user decision 15/12/2026: worth its larger share of the ChatGPT allowance); builds keep the
+ * light one, since their work is checked by the tests and the review anyway.
+ */
+export const CODEX_MODELS = { review: 'gpt-6.3-astra', build: 'gpt-6-luna' };
+
+/**
+ * Put before every Codex build prompt: Codex runs commands in PowerShell, which refuses the npm
+ * .ps1 shims on this machine (15/12/2026), and a build that cannot test must say so, not go on.
+ */
+export const CODEX_BUILD_PREAMBLE = `Run npm and npx as npm.cmd and npx.cmd: PowerShell here blocks .ps1 scripts.
+Before writing code, run npx.cmd vitest run on one existing test file. If it cannot run (EPERM, a
+permission error), stop at once and report it instead of writing code blind.
+
+`;
 
 /**
  * Environment for the agent and everything it starts: pushes to `origin` go to a dead URL, git
@@ -69,7 +137,7 @@ export const CODEX_MODEL = 'gpt-6-luna';
 export function guardEnv(base = process.env) {
   const blocked = 'delegate-run-has-no-github-access';
   return {
-    ...base,
+    ...withoutGitLocation(base),
     GIT_CONFIG_COUNT: '2',
     GIT_CONFIG_KEY_0: 'remote.origin.pushurl',
     GIT_CONFIG_VALUE_0: 'blocked://delegate-run-may-not-push',
@@ -82,6 +150,32 @@ export function guardEnv(base = process.env) {
     GITHUB_TOKEN: blocked,
     DELEGATE_RUN: '1',
   };
+}
+
+/**
+ * Variables that point git at another repository or work tree: inherited, they would make the
+ * probes below (and the agent's own git) describe a different checkout than --worktree.
+ */
+export const GIT_LOCATION_VARS = [
+  'GIT_DIR',
+  'GIT_WORK_TREE',
+  'GIT_COMMON_DIR',
+  'GIT_INDEX_FILE',
+  'GIT_OBJECT_DIRECTORY',
+  'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+  'GIT_NAMESPACE',
+];
+
+/**
+ * Windows environment names ignore case (Git_Dir is GIT_DIR there), so they are matched in upper
+ * case on Windows; elsewhere a different case is a different variable.
+ * @param {NodeJS.ProcessEnv} base
+ * @param {string} [platform]
+ */
+export function withoutGitLocation(base, platform = process.platform) {
+  const key = (/** @type {string} */ k) => (platform === 'win32' ? k.toUpperCase() : k);
+  const drop = new Set(GIT_LOCATION_VARS);
+  return Object.fromEntries(Object.entries(base).filter(([k]) => !drop.has(key(k))));
 }
 
 /** @param {string[]} argv */
@@ -101,6 +195,7 @@ export function parseArgs(argv) {
   if (!worktree || !prompt) throw new Error('--worktree and --prompt are required');
   const minutes = Number(o.minutes ?? '30');
   if (!Number.isFinite(minutes) || minutes < 1 || minutes > 120) throw new Error('--minutes 1–120');
+  if (o.model !== undefined && !o.model.trim()) throw new Error('--model must not be blank');
   return {
     agent,
     task,
@@ -111,14 +206,16 @@ export function parseArgs(argv) {
   };
 }
 
-/** @param {{ text: string, minutes: number, model?: string }} o */
+/** @param {{ text: string, minutes: number, worktree: string, model?: string }} o */
 export function agyArgs(o) {
   if (o.text.length > MAX_AGY_PROMPT) {
     throw new Error(
       `prompt over ${String(MAX_AGY_PROMPT)} characters: put details in a file of the worktree`,
     );
   }
-  const settings = { permissions: { allow: AGY_ALLOW, deny: AGY_DENY } };
+  const settings = {
+    permissions: { allow: [...AGY_ALLOW, ...agyReadAllow(o.worktree)], deny: AGY_DENY },
+  };
   return [
     '-p',
     o.text,
@@ -141,7 +238,7 @@ export function codexArgs(o) {
   const args = ['exec', '-C', o.worktree, '--ephemeral', '-o', o.out];
   if (o.task === 'review') args.push('-s', 'read-only');
   else args.push('-s', 'workspace-write', '-c', 'sandbox_workspace_write.network_access=false');
-  args.push('-m', o.model ?? CODEX_MODEL, '-');
+  args.push('-m', o.model ?? CODEX_MODELS[o.task], '-');
   return args;
 }
 
@@ -175,7 +272,10 @@ export const moved = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
 
 /** @param {string} dir @param {string[]} args */
 const git = (dir, ...args) =>
-  execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' }).trim();
+  execFileSync('git', ['-C', dir, ...args], {
+    encoding: 'utf8',
+    env: withoutGitLocation(process.env),
+  }).trim();
 
 /**
  * HEAD, branch, the worktree's own HEAD reflog length (a commit undone by a reset still adds
@@ -199,12 +299,48 @@ export function gitState(dir) {
   return { head: git(dir, 'rev-parse', 'HEAD'), branch, reflog: reflog.length, refs };
 }
 
-/** A linked worktree has its own git dir; the main checkout's is the shared one. */
-/** @param {string} dir */
+/**
+ * A linked worktree has its own git dir; the main checkout's is the shared one. `dir` must be the
+ * worktree's top folder. Paths are compared in their real, canonical form, so a different letter
+ * case or spelling of the main checkout cannot pass for a linked worktree.
+ * @param {string} dir
+ */
 export function isLinkedWorktree(dir) {
-  const own = resolve(git(dir, 'rev-parse', '--absolute-git-dir'));
-  const common = resolve(dir, git(dir, 'rev-parse', '--git-common-dir'));
+  const real = (/** @type {string} */ p) => realpathSync.native(p);
+  if (real(git(dir, 'rev-parse', '--show-toplevel')) !== real(dir)) return false;
+  const own = real(git(dir, 'rev-parse', '--absolute-git-dir'));
+  const common = real(git(dir, 'rev-parse', '--path-format=absolute', '--git-common-dir'));
   return own !== common;
+}
+
+/**
+ * What Codex reads on stdin: builds get the preamble, reviews the prompt alone.
+ * @param {string} task
+ * @param {string} text
+ */
+export function codexInput(task, text) {
+  return task === 'build' ? CODEX_BUILD_PREAMBLE + text : text;
+}
+
+/**
+ * A Codex build must be able to run the tests: its sandbox writes only inside the worktree, so a
+ * node_modules that links elsewhere makes vitest and tsc fail on their caches (15/12/2026: a
+ * 45-minute build that could not test). Returns what is wrong, or null.
+ * @param {{ agent: string, task: string, worktree: string }} o
+ */
+export function buildPackagesProblem(o) {
+  if (o.agent !== 'codex' || o.task !== 'build') return null;
+  const dir = join(o.worktree, 'node_modules');
+  let stat;
+  try {
+    stat = lstatSync(dir);
+  } catch {
+    return `${dir} is missing: run npm ci in the worktree before a Codex build`;
+  }
+  if (stat.isSymbolicLink()) {
+    return `${dir} is a link: a Codex build needs its own packages (remove the link alone, then npm ci)`;
+  }
+  return stat.isDirectory() ? null : `${dir} is not a folder: run npm ci in the worktree`;
 }
 
 /** CODEX_BIN, else the newest copy the Codex app keeps, else `codex` on PATH (npm's .cmd). */
@@ -230,11 +366,12 @@ function main() {
   if (before.branch === 'main' || before.branch === 'HEAD') {
     throw new Error(`${o.worktree} is on "${before.branch}": agents work only on a feature branch`);
   }
-  if (o.task === 'build' && !isLinkedWorktree(o.worktree)) {
-    throw new Error(
-      `${o.worktree} is not a linked worktree: a build gets its own (git worktree add)`,
-    );
+  // Never the main checkout, even to read: it holds data no agent may see (AGENTS.md).
+  if (!isLinkedWorktree(o.worktree)) {
+    throw new Error(`${o.worktree} is not a linked worktree: agents work in one of their own`);
   }
+  const packages = buildPackagesProblem(o);
+  if (packages) throw new Error(packages);
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const logDir = join(root, '.agent-logs', 'delegate', `${stamp}-${o.agent}-${o.task}`);
@@ -246,10 +383,14 @@ function main() {
       ? {
           cmd: 'agy',
           shell: false,
-          args: agyArgs({ text, minutes: o.minutes, model: o.model }),
+          args: agyArgs({ text, minutes: o.minutes, worktree: o.worktree, model: o.model }),
           input: '',
         }
-      : { ...codexBin(), args: codexArgs({ ...o, out: answerFile }), input: text };
+      : {
+          ...codexBin(),
+          args: codexArgs({ ...o, out: answerFile }),
+          input: codexInput(o.task, text),
+        };
   const t0 = Date.now();
   const r = spawnSync(run.cmd, run.args, {
     cwd: o.worktree,

@@ -395,8 +395,11 @@ Quyết định của người dùng ngày 14/12/2026 (Q5–Q8, CLAUDE.md "Hand 
 mô hình MediaPipe (Hand Landmarker, Pose Landmarker lite) được đóng gói và chạy ngay trên máy. Tính
 năng mở cho **mọi người dùng, không có cổng 18+**; người dùng hoặc nhà trường tự xác nhận phần thông
 báo và đồng ý. Dữ liệu để train bộ nhận cử chỉ do 4 thành viên nhóm tự ghi, có phiếu đồng ý của
-học sinh và phụ huynh; ngày 14/12/2026 người dùng quyết định thêm 1–2 người lớn tình nguyện (giáo
-viên, người thân), mỗi người tự ký phiếu đồng ý, để giảm phần dữ liệu của người dưới 18 tuổi. Làm cho Windows trước, không có trên Android. Mục này chỉ liệt kê, **không
+học sinh và phụ huynh; ngày 14/12/2026 người dùng quyết định thêm người lớn tình nguyện (giáo
+viên, người thân), tự ký phiếu đồng ý, để giảm phần dữ liệu của người dưới 18 tuổi; ngày 15/12/2026
+chốt **1 người lớn** (tổng 5 người). Cũng ngày 15/12/2026: mô hình học từ dữ liệu này **được phép
+công khai** trên GitHub và trong bản phát hành nếu đạt ngưỡng đã chốt trước; bảng kết quả từng
+người công khai ở dạng **ẩn danh** (A–E, xáo theo một khóa không công bố, không ghi ai là học sinh). Làm cho Windows trước, không có trên Android. Mục này chỉ liệt kê, **không
 phải kết luận pháp lí**.
 
 Thiết kế đã chốt (mã làm ở các PR sau; mã khác thiết kế này thì sửa mục này):
@@ -411,8 +414,9 @@ Thiết kế đã chốt (mã làm ở các PR sau; mã khác thiết kế này 
 - Không phải AI trò chuyện, không gửi gì cho nhà cung cấp AI, không tính vào lượt dùng AI trong
   ngày.
 - Dữ liệu train (Q7): trang ghi chỉ có ở bản dev; chỉ ghi tọa độ (không ảnh), lưu trên máy, trong
-  thư mục không đưa lên git; người ghi dùng mã P1–P4 thay tên; có ô "đã có phiếu đồng ý". Mẫu phiếu
-  là một bước sau của kế hoạch.
+  thư mục không đưa lên git (`scripts/data/gesture_training/`); người ghi dùng mã P1–P9 bốc thăm
+  trên giấy thay tên; có ô "đã có phiếu đồng ý". Mẫu phiếu (bản nháp chờ duyệt):
+  `docs/GESTURE_DATA_CONSENT.md`.
 
 Điều tra được:
 
@@ -638,3 +642,15 @@ Người dùng / nhà trường cần tự xác nhận (bổ sung vào mục 6, 
 31. `site/privacy.html` nói camera không gửi gì đi: điều này chỉ đúng khi CSP chặn số đo mà
     MediaPipe tự gửi về Google (`odml.pa.googleapis.com`). Kiểm tra lại trên bản phát hành đầu tiên
     có tính năng này. Trang đó là mô tả kỹ thuật, **không phải ý kiến pháp lý**.
+32. Mô hình bộ nhận cử chỉ học từ tọa độ tay của học sinh dưới 18 tuổi, **công khai** trên GitHub
+    và trong bản phát hành (người dùng cho phép ngày 15/12/2026, nếu đạt ngưỡng): mô hình (vài nghìn
+    con số) có phải dữ liệu cá nhân hay "dữ liệu đã khử nhận dạng" (Điều 2 khoản 1 Luật 91/2025)
+    không; việc công khai có phải "công bố" cần đồng ý của trẻ **và** người đại diện (Điều 24 khoản 2)
+    không. Phiếu mẫu đã hỏi riêng ý này.
+33. Rút lại sự đồng ý sau khi mô hình đã công khai: mô hình và bảng kết quả đã đưa lên GitHub còn
+    trong lịch sử và trong các bản cài đã tải, không thu hồi được. Phiếu mẫu nói rõ điều này; cách
+    ghi như vậy có đủ để sự đồng ý "biết rõ" (Điều 9 khoản 2) không.
+34. Bảng kết quả từng người ẩn danh (A–E) với chỉ 5 người: người biết kết quả của một người từ
+    nguồn khác vẫn có thể đoán ra một dòng; có cần gộp số liệu thay vì công bố từng người không.
+35. Ai giữ phiếu đã ký và danh sách "mã ↔ tên" (nhà trường hay người dùng), giữ bao lâu, ai là bên
+    kiểm soát dữ liệu ghi trên phiếu (ô `……` trong `docs/GESTURE_DATA_CONSENT.md`).

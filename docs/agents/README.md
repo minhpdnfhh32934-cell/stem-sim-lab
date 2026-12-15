@@ -95,8 +95,24 @@ gọi `git push`; luật lệnh không thấy lệnh con này. Vì vậy script 
 **Codex khi viết mã** không có danh sách lệnh như agy. Bù lại, Codex không có mạng, chạy trong cùng
 môi trường chặn và cùng phép so trạng thái git.
 
-Model của Codex được ghi rõ: `gpt-6-luna` (`CODEX_MODEL`). Muốn dùng model khác thì thêm
-`--model`.
+Model của Codex được ghi rõ cho từng việc (`CODEX_MODELS`, quyết định của người dùng ngày 15/12/2026):
+
+- review và soát bảo mật dùng `gpt-6.3-astra`, model mạnh nhất. Mỗi lượt tốn nhiều hạn mức gói
+  ChatGPT hơn, nên mỗi commit chỉ review một lần, không review lặp;
+- viết mã dùng `gpt-6-luna`, vì test và lượt review sau đó đã kiểm lại.
+
+Muốn dùng model khác thì thêm `--model`. Lệnh review của plugin Codex (`/codex:review`) không nhận
+`--model` mà dùng model trong `~/.codex/config.toml`, nên review chính thức đi qua `delegate.mjs`.
+
+`delegate.mjs` chỉ chạy trong một worktree tạo bằng `git worktree add`, với đường dẫn là thư mục
+gốc của worktree đó. Nó từ chối bản checkout chính, kể cả chỉ để đọc, vì bản đó chứa dữ liệu mà
+không AI nào được xem. Nó cũng từ chối một bản clone riêng. Việc kiểm tra so đường dẫn thật (không
+phân biệt cách viết hoa/thường) và bỏ qua các biến `GIT_DIR`, `GIT_WORK_TREE` thừa hưởng. Khi Codex viết mã, worktree phải có `node_modules` thật (chạy `npm ci`), không
+được là đường liên kết. Sandbox của Codex chỉ ghi được trong worktree, nên nếu dùng đường liên kết
+thì vitest và tsc không ghi được bộ nhớ đệm, và Codex viết mã mà không chạy được test (ngày
+15/12/2026 đã mất 45 phút như vậy). Mỗi lời giao việc viết mã cho Codex đều được thêm sẵn hai lời dặn:
+gọi `npm.cmd` / `npx.cmd`, vì PowerShell trên máy chặn file `.ps1`; và chạy thử một file test trước
+khi viết, nếu không chạy được thì dừng ngay và báo.
 
 Lời giao việc của agy nằm trong tham số `-p` của tiến trình, nên các chương trình trên máy có thể
 đọc được. Đừng đưa bí mật vào lời giao việc.
@@ -144,9 +160,11 @@ Gặp một trong hai lỗi thì gỡ plugin
 
 Từ 14/12/2026 plugin đã chạy được trên máy này (`/codex:setup` báo sẵn sàng). Cách chia việc:
 
-- **Review:** Claude gọi Codex qua plugin, nên người dùng xem được việc đang chạy bằng
-  `/codex:status`, kết quả bằng `/codex:result`, dừng bằng `/codex:cancel` (gõ lệnh không kèm chữ
-  nào phía sau; chữ phía sau được hiểu là mã một việc).
+- **Review trước khi gộp** (từ 15/12/2026): qua `delegate.mjs`, vì chỉ ở đó chọn được model
+  `gpt-6.3-astra`.
+- **Plugin:** dùng để hỏi nhanh. Người dùng xem việc đang chạy bằng `/codex:status`, kết quả bằng
+  `/codex:result`, dừng bằng `/codex:cancel` (gõ lệnh không kèm chữ nào phía sau; chữ phía sau
+  được hiểu là mã một việc).
 - **Codex viết mã:** vẫn qua `delegate.mjs`, vì chỉ script này tắt mạng, chặn push và so trạng thái
   git trước và sau. Các lần chạy qua `delegate.mjs` không hiện trong `/codex:status`: xem log
   trong `.agent-logs/delegate/`.

@@ -52,3 +52,8 @@ src-tauri/binaries/llama-server/*
 # Apache-2.0 licence that ships beside them stays in git
 public/mediapipe/*
 !public/mediapipe/LICENSE-MediaPipe.txt
+
+# Gesture recordings: people's hand coordinates, never committed (CLAUDE.md "Gesture training")
+/scripts/data/gesture_training/*
+!/scripts/data/gesture_training/README.md
+__pycache__/
