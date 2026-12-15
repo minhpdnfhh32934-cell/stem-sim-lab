@@ -10,6 +10,7 @@ import {
   CODEX_BUILD_PREAMBLE,
   CODEX_MODELS,
   agyArgs,
+  codexInput,
   agyReadAllow,
   buildPackagesProblem,
   linkedPackages,
@@ -173,6 +174,8 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
     // PowerShell refuses the .ps1 shims; a build that cannot test must stop and say so.
     expect(CODEX_BUILD_PREAMBLE).toMatch(/npx\.cmd/);
     expect(CODEX_BUILD_PREAMBLE).toMatch(/stop at once/);
+    expect(codexInput('build', 'do X')).toBe(`${CODEX_BUILD_PREAMBLE}do X`);
+    expect(codexInput('review', 'look at Y')).toBe('look at Y');
   });
 
   it('refuses a Codex build whose node_modules is missing or a link', () => {
@@ -190,6 +193,10 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
       expect(build(real)).toBeNull();
       expect(build(linked)).toMatch(/is a link/);
       expect(build(none)).toMatch(/npm ci/);
+      const file = join(root, 'file');
+      mkdirSync(file);
+      writeFileSync(join(file, 'node_modules'), '');
+      expect(build(file)).toMatch(/not a folder/);
       // Reviews and agy are not concerned: they run no tests in the sandbox.
       expect(buildPackagesProblem({ agent: 'codex', task: 'review', worktree: none })).toBeNull();
       expect(buildPackagesProblem({ agent: 'agy', task: 'build', worktree: linked })).toBeNull();
@@ -231,6 +238,9 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
     expect(() => parseArgs(['--agent', 'agy', '--task', 'review', ...base])).toThrow(/builds only/);
     expect(() => parseArgs(['--agent', 'x', '--task', 'build', ...base])).toThrow();
     expect(() =>
+      parseArgs(['--agent', 'codex', '--task', 'review', ...base, '--model', '  ']),
+    ).toThrow(/blank/);
+    expect(() =>
       parseArgs(['--agent', 'codex', '--task', 'build', '--minutes', '0', ...base]),
     ).toThrow();
   });
@@ -260,6 +270,31 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
     it('knows a linked worktree from the main checkout', () => {
       expect(isLinkedWorktree(wt)).toBe(true);
       expect(isLinkedWorktree(main)).toBe(false);
+      // A sub-folder is not a worktree's top.
+      mkdirSync(join(wt, 'sub'), { recursive: true });
+      expect(isLinkedWorktree(join(wt, 'sub'))).toBe(false);
+    });
+
+    it('cannot be fooled by another spelling of the main checkout or by GIT_DIR', () => {
+      if (process.platform === 'win32') {
+        expect(isLinkedWorktree(main.toUpperCase())).toBe(false);
+        expect(isLinkedWorktree(main.toLowerCase())).toBe(false);
+        expect(isLinkedWorktree(wt.toUpperCase())).toBe(true);
+      }
+      const saved = { dir: process.env.GIT_DIR, tree: process.env.GIT_WORK_TREE };
+      try {
+        // Inherited, these would make git describe the linked worktree while --worktree is main.
+        process.env.GIT_DIR = run(wt, 'rev-parse', '--absolute-git-dir').trim();
+        process.env.GIT_WORK_TREE = wt;
+        expect(isLinkedWorktree(main)).toBe(false);
+        expect(guardEnv().GIT_DIR).toBeUndefined();
+        expect(guardEnv().GIT_WORK_TREE).toBeUndefined();
+      } finally {
+        if (saved.dir === undefined) delete process.env.GIT_DIR;
+        else process.env.GIT_DIR = saved.dir;
+        if (saved.tree === undefined) delete process.env.GIT_WORK_TREE;
+        else process.env.GIT_WORK_TREE = saved.tree;
+      }
     });
 
     it('sees a commit undone by a reset', () => {

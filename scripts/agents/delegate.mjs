@@ -137,7 +137,7 @@ permission error), stop at once and report it instead of writing code blind.
 export function guardEnv(base = process.env) {
   const blocked = 'delegate-run-has-no-github-access';
   return {
-    ...base,
+    ...withoutGitLocation(base),
     GIT_CONFIG_COUNT: '2',
     GIT_CONFIG_KEY_0: 'remote.origin.pushurl',
     GIT_CONFIG_VALUE_0: 'blocked://delegate-run-may-not-push',
@@ -150,6 +150,27 @@ export function guardEnv(base = process.env) {
     GITHUB_TOKEN: blocked,
     DELEGATE_RUN: '1',
   };
+}
+
+/**
+ * Variables that point git at another repository or work tree: inherited, they would make the
+ * probes below (and the agent's own git) describe a different checkout than --worktree.
+ */
+export const GIT_LOCATION_VARS = [
+  'GIT_DIR',
+  'GIT_WORK_TREE',
+  'GIT_COMMON_DIR',
+  'GIT_INDEX_FILE',
+  'GIT_OBJECT_DIRECTORY',
+  'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+  'GIT_NAMESPACE',
+];
+
+/** @param {NodeJS.ProcessEnv} base */
+export function withoutGitLocation(base) {
+  const env = { ...base };
+  for (const k of GIT_LOCATION_VARS) delete env[k];
+  return env;
 }
 
 /** @param {string[]} argv */
@@ -169,6 +190,7 @@ export function parseArgs(argv) {
   if (!worktree || !prompt) throw new Error('--worktree and --prompt are required');
   const minutes = Number(o.minutes ?? '30');
   if (!Number.isFinite(minutes) || minutes < 1 || minutes > 120) throw new Error('--minutes 1–120');
+  if (o.model !== undefined && !o.model.trim()) throw new Error('--model must not be blank');
   return {
     agent,
     task,
@@ -245,7 +267,10 @@ export const moved = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
 
 /** @param {string} dir @param {string[]} args */
 const git = (dir, ...args) =>
-  execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' }).trim();
+  execFileSync('git', ['-C', dir, ...args], {
+    encoding: 'utf8',
+    env: withoutGitLocation(process.env),
+  }).trim();
 
 /**
  * HEAD, branch, the worktree's own HEAD reflog length (a commit undone by a reset still adds
@@ -269,12 +294,27 @@ export function gitState(dir) {
   return { head: git(dir, 'rev-parse', 'HEAD'), branch, reflog: reflog.length, refs };
 }
 
-/** A linked worktree has its own git dir; the main checkout's is the shared one. */
-/** @param {string} dir */
+/**
+ * A linked worktree has its own git dir; the main checkout's is the shared one. `dir` must be the
+ * worktree's top folder. Paths are compared in their real, canonical form, so a different letter
+ * case or spelling of the main checkout cannot pass for a linked worktree.
+ * @param {string} dir
+ */
 export function isLinkedWorktree(dir) {
-  const own = resolve(git(dir, 'rev-parse', '--absolute-git-dir'));
-  const common = resolve(dir, git(dir, 'rev-parse', '--git-common-dir'));
+  const real = (/** @type {string} */ p) => realpathSync.native(p);
+  if (real(git(dir, 'rev-parse', '--show-toplevel')) !== real(dir)) return false;
+  const own = real(git(dir, 'rev-parse', '--absolute-git-dir'));
+  const common = real(git(dir, 'rev-parse', '--path-format=absolute', '--git-common-dir'));
   return own !== common;
+}
+
+/**
+ * What Codex reads on stdin: builds get the preamble, reviews the prompt alone.
+ * @param {string} task
+ * @param {string} text
+ */
+export function codexInput(task, text) {
+  return task === 'build' ? CODEX_BUILD_PREAMBLE + text : text;
 }
 
 /**
@@ -292,9 +332,10 @@ export function buildPackagesProblem(o) {
   } catch {
     return `${dir} is missing: run npm ci in the worktree before a Codex build`;
   }
-  return stat.isSymbolicLink()
-    ? `${dir} is a link: a Codex build needs its own packages (remove the link alone, then npm ci)`
-    : null;
+  if (stat.isSymbolicLink()) {
+    return `${dir} is a link: a Codex build needs its own packages (remove the link alone, then npm ci)`;
+  }
+  return stat.isDirectory() ? null : `${dir} is not a folder: run npm ci in the worktree`;
 }
 
 /** CODEX_BIN, else the newest copy the Codex app keeps, else `codex` on PATH (npm's .cmd). */
@@ -343,7 +384,7 @@ function main() {
       : {
           ...codexBin(),
           args: codexArgs({ ...o, out: answerFile }),
-          input: o.task === 'build' ? CODEX_BUILD_PREAMBLE + text : text,
+          input: codexInput(o.task, text),
         };
   const t0 = Date.now();
   const r = spawnSync(run.cmd, run.args, {

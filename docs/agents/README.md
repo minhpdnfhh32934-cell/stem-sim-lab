@@ -101,8 +101,10 @@ Model của Codex được ghi rõ cho từng việc (`CODEX_MODELS`, quyết đ
 Muốn dùng model khác thì thêm `--model`. Lệnh review của plugin Codex (`/codex:review`) không nhận
 `--model` mà dùng model trong `~/.codex/config.toml`, nên review chính thức đi qua `delegate.mjs`.
 
-`delegate.mjs` từ chối chạy trong bản checkout chính, kể cả chỉ để đọc, vì bản đó chứa dữ liệu mà
-không AI nào được xem. Khi Codex viết mã, worktree phải có `node_modules` thật (chạy `npm ci`), không
+`delegate.mjs` chỉ chạy trong một worktree tạo bằng `git worktree add`, với đường dẫn là thư mục
+gốc của worktree đó. Nó từ chối bản checkout chính, kể cả chỉ để đọc, vì bản đó chứa dữ liệu mà
+không AI nào được xem. Nó cũng từ chối một bản clone riêng. Việc kiểm tra so đường dẫn thật (không
+phân biệt cách viết hoa/thường) và bỏ qua các biến `GIT_DIR`, `GIT_WORK_TREE` thừa hưởng. Khi Codex viết mã, worktree phải có `node_modules` thật (chạy `npm ci`), không
 được là đường liên kết. Sandbox của Codex chỉ ghi được trong worktree, nên nếu dùng đường liên kết
 thì vitest và tsc không ghi được bộ nhớ đệm, và Codex viết mã mà không chạy được test (ngày
 15/12/2026 đã mất 45 phút như vậy). Mỗi lời giao việc viết mã cho Codex đều được thêm sẵn hai lời dặn:
