@@ -112,8 +112,22 @@ const MAX_AGY_PROMPT = 24000;
 /** Broad on purpose: a false alarm only means "read the answer" (exit 2). */
 const DENIED = /permission|denied|refused|not allowed|blocked|approval/i;
 
-/** The model in the user's Codex config on 14/12/2026; pinned so every machine runs the same. */
-export const CODEX_MODEL = 'gpt-6-luna';
+/**
+ * Codex model per task, pinned so every machine runs the same. Reviews use the strongest model
+ * (user decision 15/12/2026: worth its larger share of the ChatGPT allowance); builds keep the
+ * light one, since their work is checked by the tests and the review anyway.
+ */
+export const CODEX_MODELS = { review: 'gpt-6.3-astra', build: 'gpt-6-luna' };
+
+/**
+ * Put before every Codex build prompt: Codex runs commands in PowerShell, which refuses the npm
+ * .ps1 shims on this machine (15/12/2026), and a build that cannot test must say so, not go on.
+ */
+export const CODEX_BUILD_PREAMBLE = `Run npm and npx as npm.cmd and npx.cmd: PowerShell here blocks .ps1 scripts.
+Before writing code, run npx.cmd vitest run on one existing test file. If it cannot run (EPERM, a
+permission error), stop at once and report it instead of writing code blind.
+
+`;
 
 /**
  * Environment for the agent and everything it starts: pushes to `origin` go to a dead URL, git
@@ -197,7 +211,7 @@ export function codexArgs(o) {
   const args = ['exec', '-C', o.worktree, '--ephemeral', '-o', o.out];
   if (o.task === 'review') args.push('-s', 'read-only');
   else args.push('-s', 'workspace-write', '-c', 'sandbox_workspace_write.network_access=false');
-  args.push('-m', o.model ?? CODEX_MODEL, '-');
+  args.push('-m', o.model ?? CODEX_MODELS[o.task], '-');
   return args;
 }
 
@@ -263,6 +277,26 @@ export function isLinkedWorktree(dir) {
   return own !== common;
 }
 
+/**
+ * A Codex build must be able to run the tests: its sandbox writes only inside the worktree, so a
+ * node_modules that links elsewhere makes vitest and tsc fail on their caches (15/12/2026: a
+ * 45-minute build that could not test). Returns what is wrong, or null.
+ * @param {{ agent: string, task: string, worktree: string }} o
+ */
+export function buildPackagesProblem(o) {
+  if (o.agent !== 'codex' || o.task !== 'build') return null;
+  const dir = join(o.worktree, 'node_modules');
+  let stat;
+  try {
+    stat = lstatSync(dir);
+  } catch {
+    return `${dir} is missing: run npm ci in the worktree before a Codex build`;
+  }
+  return stat.isSymbolicLink()
+    ? `${dir} is a link: a Codex build needs its own packages (remove the link alone, then npm ci)`
+    : null;
+}
+
 /** CODEX_BIN, else the newest copy the Codex app keeps, else `codex` on PATH (npm's .cmd). */
 function codexBin() {
   if (process.env.CODEX_BIN) return { cmd: process.env.CODEX_BIN, shell: false };
@@ -286,11 +320,12 @@ function main() {
   if (before.branch === 'main' || before.branch === 'HEAD') {
     throw new Error(`${o.worktree} is on "${before.branch}": agents work only on a feature branch`);
   }
-  if (o.task === 'build' && !isLinkedWorktree(o.worktree)) {
-    throw new Error(
-      `${o.worktree} is not a linked worktree: a build gets its own (git worktree add)`,
-    );
+  // Never the main checkout, even to read: it holds data no agent may see (AGENTS.md).
+  if (!isLinkedWorktree(o.worktree)) {
+    throw new Error(`${o.worktree} is not a linked worktree: agents work in one of their own`);
   }
+  const packages = buildPackagesProblem(o);
+  if (packages) throw new Error(packages);
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const logDir = join(root, '.agent-logs', 'delegate', `${stamp}-${o.agent}-${o.task}`);
@@ -305,7 +340,11 @@ function main() {
           args: agyArgs({ text, minutes: o.minutes, worktree: o.worktree, model: o.model }),
           input: '',
         }
-      : { ...codexBin(), args: codexArgs({ ...o, out: answerFile }), input: text };
+      : {
+          ...codexBin(),
+          args: codexArgs({ ...o, out: answerFile }),
+          input: o.task === 'build' ? CODEX_BUILD_PREAMBLE + text : text,
+        };
   const t0 = Date.now();
   const r = spawnSync(run.cmd, run.args, {
     cwd: o.worktree,

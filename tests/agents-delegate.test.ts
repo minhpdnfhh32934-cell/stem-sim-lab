@@ -7,9 +7,11 @@ import {
   AGY_ALLOW,
   AGY_DENY,
   AGY_MODEL,
-  CODEX_MODEL,
+  CODEX_BUILD_PREAMBLE,
+  CODEX_MODELS,
   agyArgs,
   agyReadAllow,
+  buildPackagesProblem,
   linkedPackages,
   codexArgs,
   gitState,
@@ -153,7 +155,7 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
       '-s',
       'read-only',
       '-m',
-      CODEX_MODEL,
+      CODEX_MODELS.review,
       '-',
     ]);
     const build = codexArgs({ task: 'build', worktree: 'D:/w', out: 'a.md', model: 'm' });
@@ -161,6 +163,39 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
       expect.arrayContaining(['workspace-write', 'sandbox_workspace_write.network_access=false']),
     );
     expect(build.slice(-3)).toEqual(['-m', 'm', '-']);
+    expect(codexArgs({ task: 'build', worktree: 'D:/w', out: 'a.md' }).slice(-3)).toEqual([
+      '-m',
+      CODEX_MODELS.build,
+      '-',
+    ]);
+    // Reviews get the strongest model, builds the light one (user decision 15/12/2026).
+    expect(CODEX_MODELS).toEqual({ review: 'gpt-6.3-astra', build: 'gpt-6-luna' });
+    // PowerShell refuses the .ps1 shims; a build that cannot test must stop and say so.
+    expect(CODEX_BUILD_PREAMBLE).toMatch(/npx\.cmd/);
+    expect(CODEX_BUILD_PREAMBLE).toMatch(/stop at once/);
+  });
+
+  it('refuses a Codex build whose node_modules is missing or a link', () => {
+    const root = mkdtempSync(join(tmpdir(), 'codex-pkgs-'));
+    try {
+      const real = join(root, 'real');
+      const linked = join(root, 'linked');
+      const none = join(root, 'none');
+      const target = join(root, 'main-node_modules');
+      for (const d of [real, linked, none, target]) mkdirSync(d);
+      mkdirSync(join(real, 'node_modules'));
+      symlinkSync(target, join(linked, 'node_modules'), 'junction');
+      const build = (worktree: string) =>
+        buildPackagesProblem({ agent: 'codex', task: 'build', worktree });
+      expect(build(real)).toBeNull();
+      expect(build(linked)).toMatch(/is a link/);
+      expect(build(none)).toMatch(/npm ci/);
+      // Reviews and agy are not concerned: they run no tests in the sandbox.
+      expect(buildPackagesProblem({ agent: 'codex', task: 'review', worktree: none })).toBeNull();
+      expect(buildPackagesProblem({ agent: 'agy', task: 'build', worktree: linked })).toBeNull();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it('reads the answer, since agy exits 0 even when something was denied', () => {

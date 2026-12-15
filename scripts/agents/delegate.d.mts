@@ -36,5 +36,11 @@ export interface GitState {
 export function moved(a: GitState, b: GitState): boolean;
 export function gitState(dir: string): GitState;
 export function isLinkedWorktree(dir: string): boolean;
-export const CODEX_MODEL: string;
+export const CODEX_MODELS: { review: string; build: string };
+export const CODEX_BUILD_PREAMBLE: string;
+export function buildPackagesProblem(o: {
+  agent: string;
+  task: string;
+  worktree: string;
+}): string | null;
 export function guardEnv(base?: NodeJS.ProcessEnv): NodeJS.ProcessEnv;
