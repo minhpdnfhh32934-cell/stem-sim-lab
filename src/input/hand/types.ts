@@ -18,6 +18,26 @@ export interface PoseFrame {
   image: PoseLandmark[];
 }
 
+export interface ArmSample {
+  wx: number;
+  wy: number;
+  wz: number;
+  ex: number;
+  ey: number;
+  hs: number;
+  reach: number;
+}
+
+export type ArmMotion = 'push' | 'pull' | 'swipeLeft' | 'swipeRight' | 'raise';
+
+export type TapFrame = {
+  sentAt: number;
+  hand: HandFrame | null;
+  pose: PoseFrame | null;
+  aspect: number;
+  latencyMs: number;
+};
+
 export interface HandPointer {
   x: number;
   y: number;
