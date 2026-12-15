@@ -23,7 +23,7 @@ Rules:
   the project owner; never in this repository, a chat, a log or a picture.
 - Never commit, copy, upload or send anything from this folder. Coding agents (Claude, agy, Codex)
   never open, list or print it; only the gesture npm scripts read it, and they print aggregates.
-- To withdraw a person: `npm run gestures:forget -- P<n>` deletes their `raw/` folder and all of
+- To withdraw a person: `node scripts/gestures/forget.mjs P<n>` deletes their `raw/` folder and all of
   `derived/`. It prints what is left to do by hand: the pilot folder, and an uncommitted report or
   model (delete them before the next `gestures:eval`, which archives the old report). Then retrain.
   A model already committed stays in git history (the consent form says so).

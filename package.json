@@ -24,7 +24,6 @@
     "gestures:prepare": "vitest run --config vitest.gestures.config.ts tests/gestures/prepare.gestures.ts",
     "gestures:eval": "vitest run --config vitest.gestures.config.ts tests/gestures/eval.gestures.ts",
     "gestures:export": "vitest run --config vitest.gestures.config.ts tests/gestures/export.gestures.ts",
-    "gestures:forget": "node scripts/gestures/forget.mjs",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test",
     "test:e2e": "playwright test",
     "android:smoke": "node scripts/android/smoke.mjs",

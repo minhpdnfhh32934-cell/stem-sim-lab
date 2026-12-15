@@ -12,7 +12,7 @@ const confusion = [
 ];
 const score = (macroF1: number): PoseMetrics => ({
   macroF1,
-  falsePerMinute: 0.25,
+  falsePerMinute: 0.2467,
   confusion,
   pinchRecall: 0.75,
   noHandFraction: 0.125,
@@ -20,7 +20,13 @@ const score = (macroF1: number): PoseMetrics => ({
   otherHand: confusion,
 });
 
-const rule = { macroF1: 0.7, falsePerMinute: 1, confusion: [], mainHand: [], otherHand: [] };
+const ruleScore = (hits: number) => ({
+  macroF1: 0.7,
+  falsePerMinute: 1,
+  confusion: [[hits, 0, 0, 0, 0, 20 - hits]],
+  mainHand: [],
+  otherHand: [],
+});
 
 const result: EvaluationResult = {
   verdict: 'synthetic',
@@ -31,7 +37,7 @@ const result: EvaluationResult = {
   winner: { pose: 'pose.mlp.ts', motion: 'motion.rule' },
   ruleChangeProposed: false,
   pose: [{ name: 'pose.mlp.ts', people: { A: score(0.8), B: score(0.9) } }],
-  motion: [{ name: 'motion.rule', people: { A: rule } }],
+  motion: [{ name: 'motion.rule', people: { A: ruleScore(19), B: ruleScore(11) } }],
   stability: [{ name: 'pose.mlp.ts.seed2', people: { A: score(0.79) } }],
   handSideMacroF1: [{ candidate: 'pose.mlp.ts', mainHand: 0.85, otherHand: 0.65 }],
   classifierMsPerFrame: { pose: 0.0123, motion: 0.0456 },
@@ -47,9 +53,9 @@ describe('gesture report', () => {
       'Verdict: synthetic.',
       '- Invalid sessions left out: 2',
       '- Run time: 62 s',
-      '| pose.mlp.ts | A | 0.800 | 0.250 | 0.750 | 0.125 |',
-      '| motion.rule | A | 0.700 | 1.000 | — | — |',
-      '| pose.mlp.ts.seed2 | A | 0.790 | 0.250 | 0.750 | 0.125 |',
+      '| pose.mlp.ts | A | 0.80 | 0.2 | 0.75 | 0.13 |',
+      '| motion.rule | A | 0.70 | 1.0 | — | — |',
+      '| pose.mlp.ts.seed2 | A | 0.79 | 0.2 | 0.75 | 0.13 |',
       '| pose.mlp.ts | 0.850 | 0.650 |',
       'pose 0.0123 ms a frame, motion 0.0456 ms a frame',
       '- The tuned pinch rules do not clear the pose bar',
@@ -66,6 +72,13 @@ describe('gesture report', () => {
     expect(report).toContain('| grab | — | — | — | — | — |');
     expect(report).toContain('| open | 0.00 | 0.00 | 0.00 | 0.33 | 0.67 |');
     expect(report).not.toMatch(/\| (30|10|7) \|/);
+  });
+
+  test('motion confusions are pooled: the shares of few takes would tell how many there were', () => {
+    expect(report).toContain('### motion.rule · everybody');
+    expect(report).not.toMatch(/### motion\.rule · [A-E]\n/);
+    const [, pooled = ''] = report.split('### motion.rule · everybody');
+    expect(pooled).toMatch(/\| 0\.75 \| 0\.00 \| 0\.00 \| 0\.00 \| 0\.00 \| 0\.25 \|/);
   });
 
   test('latency a person is for the console only', () => {

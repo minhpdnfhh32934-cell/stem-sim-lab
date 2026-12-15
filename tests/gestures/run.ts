@@ -1,3 +1,4 @@
+import { withGestureLock } from '../../scripts/gestures/lock.mjs';
 import { armSample } from '../../src/input/hand/features';
 import { sideForHand } from '../../src/input/hand/arm';
 import { classifyHand, PINCH_ON, pinchRatio } from '../../src/input/hand/gestures';
@@ -17,12 +18,13 @@ import type { LoadedTorchExport } from '../../src/input/hand/learn/torchFold';
 import { POSE, type HandFrame, type PoseFrame } from '../../src/input/hand/types';
 import {
   assertMainCheckout,
+  assertNoLinks,
   checkPreparedFold,
   readEvaluationDecision,
   readRegisteredPlan,
   readSessions,
   readTorchExportsForFold,
-  writeEvaluationArtifacts,
+  writeEvaluationReport,
   writeFoldToData,
   writeGestureModel,
 } from './io';
@@ -40,6 +42,15 @@ export async function aggregatesOnly<T>(work: () => Promise<T>): Promise<T> {
     throw new Error('A gesture runner failed; the details were withheld.');
     /* eslint-enable preserve-caught-error */
   }
+}
+
+/** What every command starts with: the main checkout, no links, and no other gesture command. */
+function runner<T>(repoRoot: string, work: (dataFolder: string) => Promise<T>): Promise<T> {
+  return aggregatesOnly(async () => {
+    const dataFolder = await assertMainCheckout(repoRoot);
+    await assertNoLinks(repoRoot);
+    return withGestureLock(dataFolder, () => work(dataFolder));
+  });
 }
 
 const fraction = (part: number, whole: number): number => (whole === 0 ? 0 : part / whole);
@@ -110,8 +121,7 @@ function handSideFeatureDistance(takes: readonly Take[]): number {
 }
 
 export function runGesturePilot(repoRoot: string) {
-  return aggregatesOnly(async () => {
-    const dataFolder = await assertMainCheckout(repoRoot);
+  return runner(repoRoot, async (dataFolder) => {
     const loaded = await readSessions(dataFolder, 'pilot');
     const takes = loaded.sessions.flatMap((session) => session.takes);
     const frames = takes.flatMap((take) => take.frames.map((frame) => ({ take, ...frame })));
@@ -165,13 +175,11 @@ export function runGesturePilot(repoRoot: string) {
 }
 
 /** The registered plan first: without one, no recording is read. */
-async function loadRegistered(repoRoot: string) {
-  const dataFolder = await assertMainCheckout(repoRoot);
+async function loadRegistered(repoRoot: string, dataFolder: string) {
   const registered = await readRegisteredPlan(repoRoot);
   const loaded = await readSessions(dataFolder, 'raw');
   const takes = validSessions(loaded.sessions).flatMap((session) => session.takes);
   return {
-    dataFolder,
     registered,
     loaded,
     takes,
@@ -181,9 +189,11 @@ async function loadRegistered(repoRoot: string) {
 }
 
 export function runGesturePrepare(repoRoot: string) {
-  return aggregatesOnly(async () => {
-    const { dataFolder, registered, loaded, takes, participants, dataHash } =
-      await loadRegistered(repoRoot);
+  return runner(repoRoot, async (dataFolder) => {
+    const { registered, loaded, takes, participants, dataHash } = await loadRegistered(
+      repoRoot,
+      dataFolder,
+    );
     if (participants.length !== PLAN_PEOPLE) {
       throw new RangeError('Preparation requires five participants with enough valid sessions.');
     }
@@ -202,10 +212,12 @@ export function runGesturePrepare(repoRoot: string) {
 }
 
 export function runGestureEval(repoRoot: string) {
-  return aggregatesOnly(async () => {
+  return runner(repoRoot, async (dataFolder) => {
     const started = performance.now();
-    const { dataFolder, registered, loaded, takes, participants, dataHash } =
-      await loadRegistered(repoRoot);
+    const { registered, loaded, takes, participants, dataHash } = await loadRegistered(
+      repoRoot,
+      dataFolder,
+    );
     const torchByFold = new Map<number, LoadedTorchExport[]>();
     if (participants.length === PLAN_PEOPLE) {
       for (const index of participants.keys()) {
@@ -223,7 +235,7 @@ export function runGestureEval(repoRoot: string) {
       torchByFold,
     });
     const runtimeSeconds = (performance.now() - started) / 1000;
-    await writeEvaluationArtifacts(dataFolder, repoRoot, result, {
+    await writeEvaluationReport(repoRoot, result, {
       invalidSessions: loaded.invalidSessionCount,
       runtimeSeconds,
     });
@@ -251,11 +263,17 @@ export function runGestureEval(repoRoot: string) {
 }
 
 export function runGestureExport(repoRoot: string) {
-  return aggregatesOnly(async () => {
-    const { dataFolder, registered, takes, participants, dataHash } =
-      await loadRegistered(repoRoot);
-    const decision = await readEvaluationDecision(dataFolder);
-    if (decision.dataHash !== dataHash || decision.planCommit !== registered.commit) {
+  return runner(repoRoot, async (dataFolder) => {
+    const { registered, takes, participants, dataHash } = await loadRegistered(
+      repoRoot,
+      dataFolder,
+    );
+    const decision = await readEvaluationDecision(repoRoot);
+    if (
+      decision.dataHash !== dataHash ||
+      decision.planCommit !== registered.commit ||
+      decision.planFile !== registered.file
+    ) {
       throw new RangeError('The evaluation is stale for the current gesture data or plan.');
     }
     const all = buildTrainingFold(takes, participants, 'all', dataHash, registered.commit);
@@ -265,7 +283,7 @@ export function runGestureExport(repoRoot: string) {
     )
       ? await readTorchExportsForFold(dataFolder, meta, all)
       : [];
-    await writeGestureModel(dataFolder, buildGestureModel(decision, all, exports));
+    await writeGestureModel(repoRoot, buildGestureModel(decision, all, exports));
     return { adopted: decision.adopted, dataHash, planCommit: registered.commit };
   });
 }

@@ -1,13 +1,13 @@
 import { execFileSync } from 'node:child_process';
 import { lstat, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, join, relative, sep } from 'node:path';
+import { dirname, join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { parseSessionDetailed, sessionValid } from '../../src/input/hand/learn/dataset';
 import type { TrainingFold } from '../../src/input/hand/learn/candidates';
 import type { EvaluationResult } from '../../src/input/hand/learn/evaluate';
 import type { ExportDecision, GestureModelFile } from '../../src/input/hand/learn/exportModel';
 import {
-  encodeFold,
-  featuresHash,
+  describeFold,
   writeFold,
   type FoldInput,
   type FoldMeta,
@@ -17,11 +17,7 @@ import {
   validatePlanRegistration,
   type GesturePlan,
 } from '../../src/input/hand/learn/plan';
-import {
-  decisionBlock,
-  generateGestureReport,
-  type RunFacts,
-} from '../../src/input/hand/learn/report';
+import { generateGestureReport, type RunFacts } from '../../src/input/hand/learn/report';
 import {
   loadTorchExport,
   type LoadedTorchExport,
@@ -31,7 +27,10 @@ import type { ParsedSession } from '../../src/input/hand/learn/dataset';
 
 export interface SessionFiles {
   sessions: ParsedSession[];
-  /** The lines of the valid sessions, the only ones used; what the data hash is made of. */
+  /**
+   * What the data hash is made of: the lines of the valid sessions, the only ones used, each after
+   * its person and session, which a take line does not name. Never printed or written.
+   */
   rawLines: string[];
   largestLineBytes: number;
   invalidLineCount: number;
@@ -60,6 +59,37 @@ export async function assertMainCheckout(repoRoot: string): Promise<string> {
   return join(repoRoot, 'scripts', 'data', 'gesture_training');
 }
 
+/** Refuses a link, a junction or a file with a second name at `path`, and below it when `deep`. */
+async function refuseLinks(path: string, deep: boolean): Promise<void> {
+  let entry;
+  try {
+    entry = await lstat(path);
+  } catch (error) {
+    if (isMissingPath(error)) return;
+    throw error;
+  }
+  if (entry.isSymbolicLink() || (entry.isFile() && entry.nlink > 1)) {
+    throw safeFsError('A gesture file or folder is a link.');
+  }
+  if (!deep || !entry.isDirectory()) return;
+  for (const name of await readdir(path)) await refuseLinks(join(path, name), true);
+}
+
+/** Through a link, recordings would be copied into a public file or features written elsewhere. */
+export async function assertNoLinks(repoRoot: string): Promise<void> {
+  for (const path of ['docs', 'data', 'scripts', 'scripts/data']) {
+    await refuseLinks(join(repoRoot, path), false);
+  }
+  for (const path of [
+    'scripts/data/gesture_training',
+    'docs/gesture-eval',
+    'docs/GESTURE_EVAL.md',
+    'data/gesture_model.json',
+  ]) {
+    await refuseLinks(join(repoRoot, path), true);
+  }
+}
+
 export async function readSessions(
   dataFolder: string,
   source: 'raw' | 'pilot',
@@ -77,7 +107,7 @@ export async function readSessions(
   for (const participant of participantEntries
     .filter((entry) => entry.isDirectory())
     .sort((a, b) => a.name.localeCompare(b.name))) {
-    // A copied folder ("P3 - Copy") would bring a withdrawn person back after `gestures:forget`.
+    // A copied folder ("P3 - Copy") would bring a withdrawn person back after `forget.mjs`.
     if (!/^P[1-9]$/.test(participant.name)) {
       throw safeFsError('A gesture folder is not named after a participant code.');
     }
@@ -110,7 +140,9 @@ export async function readSessions(
       }
       invalidLineCount += parsed.invalidLines.length;
       sessions.push(parsed);
-      if (sessionValid(parsed)) rawLines.push(...lines);
+      if (sessionValid(parsed)) {
+        rawLines.push(...lines.map((line) => `${participant.name}/${file.name}:${line}`));
+      }
     }
   }
   return {
@@ -130,19 +162,6 @@ export async function writeFoldToData(dataFolder: string, fold: FoldInput): Prom
   }
 }
 
-function isFoldMeta(value: unknown): value is FoldMeta {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
-  const meta = value as Partial<FoldMeta>;
-  return (
-    meta.format === 'simlab-gesture-features' &&
-    meta.featureVersion === 1 &&
-    (typeof meta.fold === 'number' || meta.fold === 'all') &&
-    typeof meta.featuresHash === 'string' &&
-    typeof meta.dataHash === 'string' &&
-    typeof meta.planCommit === 'string'
-  );
-}
-
 export async function checkPreparedFold(dataFolder: string, fold: TrainingFold): Promise<FoldMeta> {
   let value: unknown;
   try {
@@ -155,16 +174,9 @@ export async function checkPreparedFold(dataFolder: string, fold: TrainingFold):
   } catch {
     throw safeFsError('Prepared gesture features are missing or invalid.');
   }
-  if (
-    !isFoldMeta(value) ||
-    value.fold !== fold.input.fold ||
-    value.featuresHash !== featuresHash(encodeFold(fold.input)) ||
-    value.dataHash !== fold.input.dataHash ||
-    value.planCommit !== fold.input.planCommit
-  ) {
-    throw safeFsError('Prepared gesture feature hash is stale.');
-  }
-  return value;
+  const { meta } = describeFold(fold.input);
+  if (!isDeepStrictEqual(value, meta)) throw safeFsError('Prepared gesture features are stale.');
+  return meta;
 }
 
 export async function readTorchExportFile(
@@ -245,11 +257,10 @@ export async function readRegisteredPlan(
   }
   let status: string;
   let commits: string[];
-  const path = relative(repoRoot, join(repoRoot, 'docs', 'gesture-eval', name))
-    .split(sep)
-    .join('/');
+  const path = `docs/gesture-eval/${name}`;
   try {
-    status = execFileSync('git', ['status', '--porcelain', '--', path], {
+    // Every plan, not only this one: with the newest deleted, an older bar would be chosen.
+    status = execFileSync('git', ['status', '--porcelain', '--', 'docs/gesture-eval/plan-v*'], {
       cwd: repoRoot,
       encoding: 'utf8',
     });
@@ -269,11 +280,10 @@ export async function readRegisteredPlan(
   } catch {
     throw safeFsError('The registered gesture plan is not committed exactly once.');
   }
-  return { file: `docs/gesture-eval/${name}`, plan, commit };
+  return { file: path, plan, commit };
 }
 
-export async function writeEvaluationArtifacts(
-  dataFolder: string,
+export async function writeEvaluationReport(
   repoRoot: string,
   result: EvaluationResult,
   run: RunFacts,
@@ -300,19 +310,18 @@ export async function writeEvaluationArtifacts(
         'utf8',
       );
     }
-    await mkdir(join(dataFolder, 'derived'), { recursive: true });
-    // First what `gestures:export` reads: if the second write fails, it must not find an old decision.
-    await writeFile(join(dataFolder, 'derived', 'eval.json'), `${decisionBlock(result)}\n`, 'utf8');
     await writeFile(previous, markdown, 'utf8');
   } catch {
     throw safeFsError('Unable to write gesture evaluation results.');
   }
 }
 
-export async function readEvaluationDecision(dataFolder: string): Promise<ExportDecision> {
+/** From the report itself: the model can only be built from the decision that people can read. */
+export async function readEvaluationDecision(repoRoot: string): Promise<ExportDecision> {
   let value: unknown;
   try {
-    value = JSON.parse(await readFile(join(dataFolder, 'derived', 'eval.json'), 'utf8')) as unknown;
+    const report = await readFile(join(repoRoot, 'docs', 'GESTURE_EVAL.md'), 'utf8');
+    value = JSON.parse(/```json\s*([\s\S]*?)```/.exec(report)?.[1] ?? '') as unknown;
   } catch {
     throw safeFsError('Gesture evaluation result is missing or invalid.');
   }
@@ -352,11 +361,8 @@ export async function readEvaluationDecision(dataFolder: string): Promise<Export
   };
 }
 
-export async function writeGestureModel(
-  dataFolder: string,
-  model: GestureModelFile,
-): Promise<void> {
-  const path = join(dataFolder, '..', '..', '..', 'data', 'gesture_model.json');
+export async function writeGestureModel(repoRoot: string, model: GestureModelFile): Promise<void> {
+  const path = join(repoRoot, 'data', 'gesture_model.json');
   try {
     await mkdir(dirname(path), { recursive: true });
     await writeFile(path, `${JSON.stringify(model, null, 2)}\n`, 'utf8');

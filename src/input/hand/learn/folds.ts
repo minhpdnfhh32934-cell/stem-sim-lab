@@ -164,7 +164,8 @@ export function encodeFold(fold: FoldInput): FoldBinaryFiles {
   };
 }
 
-export async function writeFold(dir: string, fold: FoldInput): Promise<FoldMeta> {
+/** The files of a fold and the metadata that describes them, as `writeFold` writes them. */
+export function describeFold(fold: FoldInput): { files: FoldBinaryFiles; meta: FoldMeta } {
   if (
     fold.motion17.classWeights.length !== fold.motionSeq.classWeights.length ||
     fold.motion17.classWeights.some(
@@ -216,6 +217,11 @@ export async function writeFold(dir: string, fold: FoldInput): Promise<FoldMeta>
       classWeights: [...fold.motionSeq.classWeights],
     },
   };
+  return { files, meta };
+}
+
+export async function writeFold(dir: string, fold: FoldInput): Promise<FoldMeta> {
+  const { files, meta } = describeFold(fold);
   await mkdir(dir, { recursive: true });
   await Promise.all(
     FOLD_BINARY_FILE_ORDER.map((filename) => writeFile(join(dir, filename), files[filename])),

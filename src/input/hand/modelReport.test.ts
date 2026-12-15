@@ -22,6 +22,8 @@ describe('generated gesture model report tie', () => {
       planCommit: string;
       dataHash: string;
       adopted: unknown;
+      pose: { trainer: string } | null;
+      motion: { kind: string; trainer?: string } | null;
     };
     const reportText = Object.values(reports)[0];
     expect(reportText).toBeDefined();
@@ -31,9 +33,15 @@ describe('generated gesture model report tie', () => {
       planCommit: string;
       dataHash: string;
       adopted: unknown;
+      winner: unknown;
     };
     expect(decision.planCommit).toBe(model.planCommit);
     expect(decision.dataHash).toBe(model.dataHash);
     expect(decision.adopted).toEqual(model.adopted);
+    const { pose, motion } = model;
+    expect(decision.winner).toEqual({
+      pose: pose ? `pose.mlp.${pose.trainer}` : false,
+      motion: motion ? ['motion', motion.kind, motion.trainer].filter(Boolean).join('.') : false,
+    });
   });
 });

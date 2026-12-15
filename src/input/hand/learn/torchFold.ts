@@ -99,10 +99,11 @@ function validateCommon(json: Record<string, unknown>, meta: FoldMeta): TorchExp
     (json.seed as number) < 1 ||
     json.featuresHash !== meta.featuresHash ||
     json.featureVersion !== meta.featureVersion ||
+    // Both are printed: nothing but a version and a card name may stand there.
     typeof json.torch !== 'string' ||
-    json.torch.length === 0 ||
+    !/^\d+\.\d+\.\d+(\+\w+)?$/.test(json.torch) ||
     typeof json.device !== 'string' ||
-    json.device.length === 0 ||
+    !/^NVIDIA( [\w()-]+)+$/.test(json.device) ||
     !Number.isFinite(json.epochs) ||
     !Number.isFinite(json.trainLoss) ||
     (json.trainLoss as number) < 0

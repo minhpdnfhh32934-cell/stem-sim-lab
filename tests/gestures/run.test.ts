@@ -1,4 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -17,6 +18,7 @@ import type { FoldMeta } from '../../src/input/hand/learn/folds';
 import { motionFrames, personTakes, PLAN, torchExport } from '../../src/input/hand/learn/testData';
 import { makeOpenHand, makePoseFrame } from '../../src/input/hand/testing';
 import { POSE, type Point3 } from '../../src/input/hand/types';
+import { readSessions } from './io';
 import {
   aggregatesOnly,
   runGestureEval,
@@ -189,8 +191,8 @@ describe('gesture runners on a synthetic checkout', () => {
       planFile: 'docs/gesture-eval/plan-v1.md',
       seeds: [1, 2, 3],
       invalidSessions: 1,
-      torchVersions: ['synthetic'],
-      devices: ['synthetic'],
+      torchVersions: ['2.14.1+cu130'],
+      devices: ['NVIDIA synthetic'],
     });
     expect(Object.keys(evaluated.latencyMedianMs)).toEqual(['A', 'B', 'C', 'D', 'E']);
     expect(Object.values(evaluated.latencyMedianMs).sort()).toEqual([10, 11, 12, 13, 14]);
@@ -201,20 +203,36 @@ describe('gesture runners on a synthetic checkout', () => {
     expect(report).toContain('| pose.mlp.ts | E |');
   });
 
-  test('no participant code is printed, reported or written into a decision', async () => {
+  test('no participant code and no seed of the letters is printed or written', async () => {
+    const metas = [0, 1, 2, 3, 4, 'all'].map((fold) =>
+      readFile(join(dataOf(root), 'derived', 'features', `fold-${fold}`, 'meta.json'), 'utf8'),
+    );
     const texts = [
       JSON.stringify([prepared, evaluated]),
       await readFile(join(root, 'docs', 'GESTURE_EVAL.md'), 'utf8'),
-      await readFile(join(dataOf(root), 'derived', 'eval.json'), 'utf8'),
+      ...(await Promise.all(metas)),
     ];
-    for (const text of texts) expect(text).not.toMatch(/P[1-9]/);
+    const { rawLines } = await readSessions(dataOf(root), 'raw');
+    const seed = createHash('sha256')
+      .update(`anon:${rawLines.join('\n')}`)
+      .digest('hex')
+      .slice(0, 8);
+    for (const text of texts) {
+      expect(text).not.toMatch(/P[1-9]/);
+      expect(text).not.toContain(seed);
+      expect(text).not.toContain(String(Number.parseInt(seed, 16)));
+    }
   });
 
   test('the export needs a decision of the same data, and writes a model the app reads', async () => {
-    const decisionFile = join(dataOf(root), 'derived', 'eval.json');
-    const decision = JSON.parse(await readFile(decisionFile, 'utf8')) as Record<string, unknown>;
+    const reportFile = join(root, 'docs', 'GESTURE_EVAL.md');
+    const report = await readFile(reportFile, 'utf8');
+    const block = /```json\n([\s\S]*?)\n```/.exec(report)?.[1] ?? '';
     const decide = (changes: object) =>
-      writeFile(decisionFile, JSON.stringify({ ...decision, ...changes }));
+      writeFile(
+        reportFile,
+        report.replace(block, JSON.stringify({ ...(JSON.parse(block) as object), ...changes })),
+      );
     const modelFile = join(root, 'data', 'gesture_model.json');
 
     const none = { pose: false, motion: false };
@@ -224,7 +242,11 @@ describe('gesture runners on a synthetic checkout', () => {
       adopted: { pose: true, motion: 'model' },
       winner: { pose: 'pose.mlp.torch', motion: 'motion.gru.torch' },
     };
-    for (const stale of [{ dataHash: 'other' }, { planCommit: 'other' }]) {
+    for (const stale of [
+      { dataHash: 'other' },
+      { planCommit: 'other' },
+      { planFile: 'D:/raw/P3/S1.jsonl' },
+    ]) {
       await decide({ ...won, ...stale });
       await expect(runGestureExport(root)).rejects.toThrow('evaluation is stale');
     }
@@ -245,7 +267,7 @@ describe('gesture runners on a synthetic checkout', () => {
     const file = join(dataOf(copy), 'raw', 'P2', 'S1.jsonl');
     const text = await readFile(file, 'utf8');
     await writeFile(file, text.replace('"latencyMs":10', '"latencyMs":11'));
-    await expect(runGestureEval(copy)).rejects.toThrow('hash is stale');
+    await expect(runGestureEval(copy)).rejects.toThrow('are stale');
     await rm(join(dataOf(copy), 'raw', 'P9'), { recursive: true });
     await expect(runGesturePrepare(copy)).rejects.toThrow('requires five participants');
     const few = await runGestureEval(copy);
@@ -329,6 +351,18 @@ describe('what a runner may print', () => {
     expect(`${leak.message}${leak.stack}${String(leak.cause)}`).not.toContain('P3');
   });
 
+  test('every runner refuses links, and a checkout where another command runs', async () => {
+    const root = await makeFolder();
+    const outside = await makeFolder();
+    await mkdir(join(root, '.git'));
+    await mkdir(dataOf(root), { recursive: true });
+    const runners = [runGesturePilot, runGesturePrepare, runGestureEval, runGestureExport];
+    await writeFile(join(dataOf(root), 'running.lock'), String(process.pid));
+    for (const run of runners) await expect(run(root)).rejects.toThrow('is running');
+    await symlink(outside, join(dataOf(root), 'derived'), 'junction');
+    for (const run of runners) await expect(run(root)).rejects.toThrow('is a link');
+  });
+
   test('every runner refuses a linked worktree', async () => {
     const root = await makeFolder();
     await writeFile(join(root, '.git'), 'gitdir: elsewhere');
@@ -338,7 +372,28 @@ describe('what a runner may print', () => {
   });
 });
 
-test('gestures:forget says what it deleted and what it did not, also through a junction', async () => {
+test('two people who swap their takes change the data hash', async () => {
+  const root = await makeFolder();
+  const bodies = ['P2', 'P3'].map((person) => sessionLines(person, 1).split('\n').slice(1));
+  const linesOf = async (...order: number[]) => {
+    for (const [index, person] of ['P2', 'P3'].entries()) {
+      await mkdir(join(dataOf(root), 'raw', person), { recursive: true });
+      await writeFile(
+        join(dataOf(root), 'raw', person, 'S1.jsonl'),
+        [headerLine(person, 1), ...(bodies[order[index] ?? 0] ?? [])].join('\n'),
+      );
+    }
+    return (await readSessions(dataOf(root), 'raw')).rawLines;
+  };
+  const before = await linesOf(0, 1);
+  const after = await linesOf(1, 0);
+  const withoutOwner = (lines: string[]) =>
+    lines.map((line) => line.slice(line.indexOf(':') + 1)).sort();
+  expect(withoutOwner(after)).toEqual(withoutOwner(before));
+  expect(after).not.toEqual(before);
+});
+
+test('forget.mjs says what it deleted and what it did not, also through a junction', async () => {
   const root = await makeFolder();
   await mkdir(join(root, '.git'));
   await mkdir(join(root, 'scripts', 'gestures'), { recursive: true });
@@ -346,7 +401,12 @@ test('gestures:forget says what it deleted and what it did not, also through a j
     join(import.meta.dirname, '..', '..', 'scripts', 'gestures', 'forget.mjs'),
     join(root, 'scripts', 'gestures', 'forget.mjs'),
   );
+  await cp(
+    join(import.meta.dirname, '..', '..', 'scripts', 'gestures', 'lock.mjs'),
+    join(root, 'scripts', 'gestures', 'lock.mjs'),
+  );
   await mkdir(join(dataOf(root), 'raw', 'P6'), { recursive: true });
+  await writeFile(join(dataOf(root), 'raw', 'P6', 'S1.jsonl'), headerLine('P6', 1));
   const linked = join(await makeFolder(), 'link');
   await symlink(root, linked, 'junction');
   const forget = (code: string) =>

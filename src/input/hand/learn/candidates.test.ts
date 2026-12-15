@@ -103,12 +103,15 @@ describe('threshold tuning on the training people', () => {
     const pinches = [0.47, 0.1].map((ratio) => poseTake('pinch', handWithPinchRatio(ratio)));
     const idle = idleTake(handFrames([handWithPinchRatio(0.45)], 0));
     const model = pinchModel();
-    const free = tunePose(foldOf(...pinches, idle), model, 4);
+    const longIdle = { ...idle, durationMs: 60_000 };
+    const free = tunePose(foldOf(...pinches, longIdle), model, 1);
     expect(free.setting.pinchOn).toBeLessThanOrEqual(0.6);
-    const limited = tunePose(foldOf(...pinches, idle), model, 3.9);
+    const limited = tunePose(foldOf(...pinches, longIdle), model, 0.9);
     expect(limited).toMatchObject({ withinLimit: true, falsePerMinute: 0 });
     expect(limited.setting.pinchOn).toBeGreaterThanOrEqual(0.8);
     expect(limited.setting.W1).toBe(model.W1);
+    // Rules that press four times a minute do not allow the model the same.
+    expect(tunePose(foldOf(...pinches, idle), model, 4)).toMatchObject({ falsePerMinute: 0 });
   });
 
   test('motion rule: swipe, raise and push get thresholds of their own', () => {

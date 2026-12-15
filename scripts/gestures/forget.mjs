@@ -1,7 +1,8 @@
 import { realpathSync } from 'node:fs';
-import { lstat, rm } from 'node:fs/promises';
+import { lstat, readdir, rm } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withGestureLock } from './lock.mjs';
 
 async function checkDirectoryChain(root, parts, allowMissing) {
   let current = root;
@@ -32,15 +33,20 @@ export async function forgetParticipant(repoRoot, participant) {
     throw new Error('Gesture deletion requires a main checkout.');
   }
   const prefix = ['scripts', 'data', 'gesture_training'];
-  const raw = await checkDirectoryChain(repoRoot, [...prefix, 'raw', participant], true);
-  const derived = await checkDirectoryChain(repoRoot, [...prefix, 'derived'], true);
-  try {
-    if (raw) await rm(raw, { recursive: true, force: true });
-    if (derived) await rm(derived, { recursive: true, force: true });
-  } catch {
-    throw new Error('Unable to delete the requested gesture data.');
-  }
-  return raw !== null;
+  const dataFolder = await checkDirectoryChain(repoRoot, prefix, true);
+  if (!dataFolder) return false;
+  return withGestureLock(dataFolder, async () => {
+    const raw = await checkDirectoryChain(repoRoot, [...prefix, 'raw', participant], true);
+    const derived = await checkDirectoryChain(repoRoot, [...prefix, 'derived'], true);
+    try {
+      const found = raw !== null && (await readdir(raw)).length > 0;
+      if (raw) await rm(raw, { recursive: true, force: true });
+      if (derived) await rm(derived, { recursive: true, force: true });
+      return found;
+    } catch {
+      throw new Error('Unable to delete the requested gesture data.');
+    }
+  });
 }
 
 async function main() {

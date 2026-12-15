@@ -24,6 +24,16 @@ function named<M extends PersonMetrics>(
   return found;
 }
 
+/** The bars are inclusive, and 0.65 + 0.05 is a hair over 0.7 in floating point. */
+const atLeast = (value: number, bar: number): boolean => value >= bar - 1e-9;
+
+export function adoptionOf(winner: Decision['winner']): Decision['adopted'] {
+  return {
+    pose: winner.pose !== false,
+    motion: winner.motion === false ? false : winner.motion === 'motion.rule' ? 'rule' : 'model',
+  };
+}
+
 /** Every person of both candidates must be scored and meet the check: one failure is a failure. */
 function everyPerson<M extends PersonMetrics>(
   candidate: CandidateMetrics<M>,
@@ -33,6 +43,7 @@ function everyPerson<M extends PersonMetrics>(
   const people = Object.entries(reference.people);
   return (
     people.length > 0 &&
+    people.length === Object.keys(candidate.people).length &&
     people.every(([person, base]) => {
       const score = candidate.people[person];
       return score !== undefined && check(score, base);
@@ -58,8 +69,8 @@ function simplestWinner<M extends PersonMetrics>(
         next,
         winner,
         (score, simpler) =>
-          score.macroF1 >= simpler.macroF1 + plan.complexMustBeatSimplerBy &&
-          score.falsePerMinute <= simpler.falsePerMinute,
+          atLeast(score.macroF1, simpler.macroF1 + plan.complexMustBeatSimplerBy) &&
+          atLeast(simpler.falsePerMinute, score.falsePerMinute),
       )
     ) {
       winner = next;
@@ -75,19 +86,19 @@ export function decide(
   plan: GesturePlan,
 ): Decision {
   const clearsPoseBar = (score: PoseMetrics, base: PoseMetrics): boolean =>
-    score.macroF1 >= base.macroF1 + plan.pose.f1GainOverTunedRules &&
-    (!plan.pose.falsePressesPerMinNotWorse || score.falsePerMinute <= base.falsePerMinute) &&
-    score.pinchRecall >= base.pinchRecall - plan.pose.pinchRecallMaxDrop;
+    // A pose with no frame at all scores 0 for everybody, and 0 is "not worse" than 0.
+    score.confusion.every((row) => row.some((frames) => frames > 0)) &&
+    atLeast(score.macroF1, base.macroF1 + plan.pose.f1GainOverTunedRules) &&
+    (!plan.pose.falsePressesPerMinNotWorse || atLeast(base.falsePerMinute, score.falsePerMinute)) &&
+    atLeast(score.pinchRecall, base.pinchRecall - plan.pose.pinchRecallMaxDrop);
   const meetsMotionMinimum = (score: PersonMetrics): boolean =>
-    score.macroF1 >= plan.motion.minMacroF1 &&
-    score.falsePerMinute <= plan.motion.maxFalseTriggersPerMin;
+    atLeast(score.macroF1, plan.motion.minMacroF1) &&
+    atLeast(plan.motion.maxFalseTriggersPerMin, score.falsePerMinute);
 
   const tunedRules = named(pose, 'pose.rules.tuned');
   const mlps = [named(pose, 'pose.mlp.ts'), named(pose, 'pose.mlp.torch')] as const;
-  const trainersAgree = everyPerson(
-    mlps[0],
-    mlps[1],
-    (ts, torch) => Math.abs(ts.macroF1 - torch.macroF1) <= plan.trainerSanityMaxF1Gap,
+  const trainersAgree = everyPerson(mlps[0], mlps[1], (ts, torch) =>
+    atLeast(plan.trainerSanityMaxF1Gap, Math.abs(ts.macroF1 - torch.macroF1)),
   );
   const poseWinner =
     trainersAgree &&
@@ -108,20 +119,18 @@ export function decide(
             rule,
             (score, base) =>
               meetsMotionMinimum(score) &&
-              score.macroF1 >= base.macroF1 + plan.motion.modelGainOverRule,
+              atLeast(score.macroF1, base.macroF1 + plan.motion.modelGainOverRule),
           ),
       ),
     ],
     plan,
   );
 
+  const winner = { pose: poseWinner, motion: motionWinner };
   return {
     verdict: trainersAgree ? 'ĐÁNH GIÁ HOÀN TẤT' : 'HAI TRÌNH HUẤN LUYỆN LỆCH NHAU',
-    adopted: {
-      pose: poseWinner !== false,
-      motion: motionWinner === false ? false : motionWinner === rule.name ? 'rule' : 'model',
-    },
-    winner: { pose: poseWinner, motion: motionWinner },
+    adopted: adoptionOf(winner),
+    winner,
     ruleChangeProposed: everyPerson(tunedRules, named(pose, 'pose.rules.shipped'), clearsPoseBar),
   };
 }

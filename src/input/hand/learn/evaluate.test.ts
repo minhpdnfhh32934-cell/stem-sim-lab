@@ -160,8 +160,15 @@ describe('participants', () => {
   test('get letters from a permutation only the data gives', () => {
     const first = anonymizeParticipants(PEOPLE, rawLines);
     expect(anonymizeParticipants([...PEOPLE].reverse(), [...rawLines].reverse())).toEqual(first);
-    expect([...first.keys()].sort()).toEqual(PEOPLE);
-    expect([...first.values()].sort()).toEqual(LETTERS);
+    // Computed apart from this code (Python), from the seed sha256("anon:" + the sorted lines): a
+    // seed from the published data hash would give another order, and the letters away.
+    expect([...first]).toEqual([
+      ['P2', 'A'],
+      ['P3', 'B'],
+      ['P7', 'C'],
+      ['P5', 'D'],
+      ['P9', 'E'],
+    ]);
     const orders = Array.from({ length: 20 }, (_, index) =>
       [...anonymizeParticipants(PEOPLE, [`other ${index}`]).keys()].join(),
     );

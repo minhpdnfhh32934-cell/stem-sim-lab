@@ -19,7 +19,7 @@ function pose(name: string, score: Score, e: Partial<Score> = {}): CandidateMetr
             macroF1: own.f1,
             falsePerMinute: own.false,
             pinchRecall: own.recall,
-            confusion: [],
+            confusion: [[1]],
             noHandFraction: 0,
             mainHand: [],
             otherHand: [],
@@ -80,6 +80,36 @@ describe('pose decision', () => {
     expect(decision.adopted.pose).toBe(false);
   });
 
+  test('a pose that somebody never showed is no pass: 0 is "not worse" than 0', () => {
+    const rules = pose('pose.rules.tuned', { f1: 0.6 }, { recall: 0 });
+    const models = ['pose.mlp.ts', 'pose.mlp.torch'].map((name) =>
+      pose(name, { f1: 0.8 }, { recall: 0 }),
+    );
+    const [ts, torch] = models;
+    if (!ts || !torch) throw new Error('No models.');
+    expect(decidePose(ts, torch, rules).winner.pose).toBe('pose.mlp.ts');
+    for (const model of models) {
+      const last = model.people.E;
+      if (last) last.confusion = [[1], [0]];
+    }
+    expect(decidePose(ts, torch, rules).winner.pose).toBe(false);
+  });
+
+  test('a score exactly on a bar passes, whatever floating point makes of it', () => {
+    // 0.8 - 0.75 and 0.65 + 0.05 both come out a hair too large.
+    const close = decidePose(
+      pose('pose.mlp.ts', { f1: 0.8 }),
+      pose('pose.mlp.torch', { f1: 0.8 }, { f1: 0.75 }),
+    );
+    expect(close.winner.pose).toBe('pose.mlp.ts');
+    const gain = decideMotion(
+      motion('motion.rule', { f1: 0.65 }),
+      motion('motion.logreg.ts', { f1: 0.7 }),
+      motion('motion.gru.torch', { f1: 0.1 }),
+    );
+    expect(gain.winner.motion).toBe('motion.logreg.ts');
+  });
+
   test('two trainers more than 0.05 apart for one person veto both models', () => {
     const apart = decidePose(
       pose('pose.mlp.ts', { f1: 0.8 }),
@@ -115,6 +145,9 @@ describe('pose decision', () => {
     const ts = pose('pose.mlp.ts', { f1: 0.8 });
     delete ts.people.E;
     expect(decidePose(ts, pose('pose.mlp.torch', { f1: 0.8 })).winner.pose).toBe(false);
+    const torch = pose('pose.mlp.torch', { f1: 0.8 });
+    delete torch.people.E;
+    expect(decidePose(pose('pose.mlp.ts', { f1: 0.8 }), torch).winner.pose).toBe(false);
   });
 
   test('tuned rules that clear the pose bar are proposed, never adopted', () => {

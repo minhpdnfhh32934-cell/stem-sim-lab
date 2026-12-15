@@ -198,8 +198,8 @@ export function torchExport(
     seed,
     featuresHash: meta.featuresHash,
     featureVersion: 1 as const,
-    torch: 'synthetic',
-    device: 'synthetic',
+    torch: '2.14.1+cu130',
+    device: 'NVIDIA synthetic',
     trainLoss: 0,
   };
   if (candidate === 'pose-mlp') {

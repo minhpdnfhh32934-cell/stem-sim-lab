@@ -302,7 +302,10 @@ export function tunePoseRules(fold: TrainingFold): Tuned<{ on: number; off: numb
   );
 }
 
-/** `limit`: the tuned rules' false presses a minute on the same people. */
+/**
+ * `limit`: the tuned rules' false presses a minute on the same people. Rules that cannot meet the
+ * common limit do not loosen it for the model.
+ */
 export function tunePose(
   fold: TrainingFold,
   model: PoseMlpModel,
@@ -312,7 +315,7 @@ export function tunePose(
     MODEL_PINCH_GRID.map((thresholds) => ({ ...model, ...thresholds })),
     (setting) => poseMetrics(fold.takes, poseClassifier(setting)),
     (metrics) => metrics.pinchRecall,
-    limit,
+    Math.min(limit, FALSE_PER_MINUTE_LIMIT),
   );
 }
 

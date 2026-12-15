@@ -3,6 +3,7 @@ import { gruProbs, logregProbs, mlpProbs, parseGestureModel } from '../classifie
 import { createMotionBuffer, handFeatures, motionFeatures, motionSequence } from '../features';
 import { buildTrainingFold, type TrainingFold } from './candidates';
 import type { Take } from './dataset';
+import { adoptionOf } from './decide';
 import type { Trainers } from './evaluate';
 import { buildGestureModel, type ExportDecision } from './exportModel';
 import {
@@ -20,13 +21,9 @@ import type { LoadedTorchExport } from './torchFold';
 const PEOPLE = ['P1', 'P2', 'P3', 'P4', 'P5'];
 const trainers: Trainers = { pose: () => pinchModel(), motion: () => swipeModel() };
 
-function decision(
-  pose: string | false,
-  motion: string | false,
-  adoptedMotion: 'model' | 'rule' | false = motion === false ? false : 'model',
-): ExportDecision {
+function decision(pose: string | false, motion: string | false): ExportDecision {
   return {
-    adopted: { pose: pose !== false, motion: adoptedMotion },
+    adopted: adoptionOf({ pose, motion }),
     winner: { pose, motion },
     dataHash: 'synthetic',
     planFile: 'docs/gesture-eval/plan-v1.md',
@@ -60,7 +57,7 @@ describe('gesture model export', () => {
   ] as const)(
     'pose %s and motion %s: the app can read the file, and its golden cases hold',
     (pose, motion, adopted) => {
-      const file = buildGestureModel(decision(pose, motion, adopted), fold, exports, trainers);
+      const file = buildGestureModel(decision(pose, motion), fold, exports, trainers);
       const text = JSON.stringify(file);
       expect(text).not.toMatch(/P[1-9]/);
       const model = parseGestureModel(JSON.parse(text));
@@ -119,6 +116,15 @@ describe('gesture model export', () => {
     expect(build(decision(false, 'pose.mlp.ts'))).toThrow('motion candidate is unknown');
   });
 
+  test.each([
+    ['nothing', { pose: false, motion: false }],
+    ['a rule', { pose: false, motion: 'rule' }],
+    ['a pose model', { pose: true, motion: 'model' }],
+  ] as const)('winners are refused when %s was adopted instead', (_, adopted) => {
+    const changed = { ...decision(false, 'motion.gru.torch'), adopted };
+    expect(() => buildGestureModel(changed, fold, exports, trainers)).toThrow('do not agree');
+  });
+
   test('a winner that no threshold keeps quiet is not exported', () => {
     const swipes = makeTake({
       task: 'idle',
@@ -133,9 +139,9 @@ describe('gesture model export', () => {
     });
     const noisy = { ...fold, takes: [...fold.takes, ...new Array<Take>(6).fill(swipes)] };
     for (const winner of ['motion.rule', 'motion.logreg.ts']) {
-      expect(() =>
-        buildGestureModel(decision(false, winner, 'model'), noisy, exports, trainers),
-      ).toThrow('false-event limit');
+      expect(() => buildGestureModel(decision(false, winner), noisy, exports, trainers)).toThrow(
+        'false-event limit',
+      );
     }
     const loud = { ...pinchModel(), b1: [1, ...new Array<number>(31).fill(0)] };
     expect(() =>

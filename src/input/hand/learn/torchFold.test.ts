@@ -101,6 +101,17 @@ describe('torch fold export loader', () => {
     expect(loadGru(gruExport()).weights).toEqual(gruWeights);
   });
 
+  it('refuses a version or device that is more than one: both are printed', () => {
+    for (const changed of [
+      { torch: 'P3' },
+      { torch: '2.14.1 D:/data/P3' },
+      { device: 'cuda' },
+      { device: 'NVIDIA RTX 5060 D:/data/P3' },
+    ]) {
+      expect(() => loadPose(poseExport(changed))).toThrow('training metadata is invalid');
+    }
+  });
+
   it('refuses a wrong weight shape or non-finite weight', () => {
     const { W1, b1 } = poseWeights;
     for (const wrong of [{ W1: W1.slice(1) }, { b1: [Number.NaN, ...b1.slice(1)] }]) {

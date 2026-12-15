@@ -37,6 +37,7 @@ import {
   type TrainingFold,
   type Tuned,
 } from './candidates';
+import { adoptionOf } from './decide';
 import type { EvaluationResult, Trainers } from './evaluate';
 import type { LoadedTorchExport } from './torchFold';
 
@@ -162,6 +163,10 @@ export function buildGestureModel(
 ) {
   if (winner.pose === false && winner.motion === false) {
     throw new RangeError('No gesture candidate was adopted.');
+  }
+  const expected = adoptionOf(winner);
+  if (adopted.pose !== expected.pose || adopted.motion !== expected.motion) {
+    throw new RangeError('The adopted gesture candidates and the winners do not agree.');
   }
   const pose = finalPose(winner.pose, fold, exports, trainers);
   const motion = finalMotion(winner.motion, fold, exports, trainers);

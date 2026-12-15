@@ -1,9 +1,10 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { mkdtemp, mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { link, mkdtemp, mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { forgetParticipant } from '../../scripts/gestures/forget.mjs';
+import { withGestureLock } from '../../scripts/gestures/lock.mjs';
 import {
   MEDIAPIPE_VERSION,
   POSE_LABELS,
@@ -15,13 +16,14 @@ import { PLAN, torchExport } from '../../src/input/hand/learn/testData';
 import type { FoldInput } from '../../src/input/hand/learn/folds';
 import {
   assertMainCheckout,
+  assertNoLinks,
   checkPreparedFold,
   readEvaluationDecision,
   readRegisteredPlan,
   readSessions,
   readTorchExportFile,
   readTorchExportsForFold,
-  writeEvaluationArtifacts,
+  writeEvaluationReport,
   writeFoldToData,
 } from './io';
 
@@ -150,6 +152,53 @@ describe('gesture file I/O', () => {
     );
   });
 
+  test.each([
+    ['a linked prepared folder', 'scripts/data/gesture_training/derived', 'junction'],
+    ['a linked participant', 'scripts/data/gesture_training/raw/P1', 'junction'],
+    ['a linked archive', 'docs/gesture-eval', 'junction'],
+    ['a report that is a second name of another file', 'docs/GESTURE_EVAL.md', 'file'],
+    ['a model that is a second name of another file', 'data/gesture_model.json', 'file'],
+  ])('refuses %s', async (_, path, kind) => {
+    const outside = join(folder, 'outside');
+    await mkdir(outside);
+    await writeFile(join(outside, 'note.txt'), 'synthetic');
+    const target = join(folder, ...path.split('/'));
+    await mkdir(join(target, '..'), { recursive: true });
+    await expect(assertNoLinks(folder)).resolves.toBeUndefined();
+    if (kind === 'file') await link(join(outside, 'note.txt'), target);
+    else await symlink(outside, target, 'junction');
+    await expect(assertNoLinks(folder)).rejects.toThrow('is a link');
+  });
+
+  test('one gesture command at a time; the lock of a dead process does not stay', async () => {
+    const lock = join(folder, 'running.lock');
+    const nested = () => withGestureLock(folder, () => Promise.resolve('done'));
+    await withGestureLock(folder, async () => {
+      await expect(nested()).rejects.toThrow('Another gesture command is running');
+    });
+    expect(await nested()).toBe('done');
+    await expect(
+      withGestureLock(folder, () => Promise.reject(new Error('failed'))),
+    ).rejects.toThrow('failed');
+    expect(await readdir(folder)).toEqual([]);
+    const dead = spawnSync(process.execPath, ['--version']).pid;
+    await writeFile(lock, String(dead));
+    expect(await nested()).toBe('done');
+    await writeFile(lock, String(process.pid));
+    await expect(nested()).rejects.toThrow('Another gesture command is running');
+  });
+
+  test('nobody is forgotten while another command still holds their recordings', async () => {
+    const base = join(folder, 'scripts', 'data', 'gesture_training');
+    await mkdir(join(folder, '.git'));
+    await mkdir(join(base, 'raw', 'P1'), { recursive: true });
+    await writeFile(join(base, 'raw', 'P1', 'S1.jsonl'), sessionText());
+    await withGestureLock(base, async () => {
+      await expect(forgetParticipant(folder, 'P1')).rejects.toThrow('is running');
+    });
+    expect(await readdir(join(base, 'raw', 'P1'))).toEqual(['S1.jsonl']);
+  });
+
   test('reads synthetic sessions and replaces path-bearing read failures', async () => {
     const dataFolder = join(folder, 'scripts', 'data', 'gesture_training');
     await mkdir(join(dataFolder, 'raw', 'P1'), { recursive: true });
@@ -204,11 +253,20 @@ describe('gesture file I/O', () => {
       join(dataFolder, 'derived', 'features', 'fold-all', 'meta.json'),
       JSON.stringify({ ...meta, featuresHash: 'stale' }),
     );
-    await expect(checkPreparedFold(dataFolder, fold)).rejects.toThrow('hash is stale');
+    await expect(checkPreparedFold(dataFolder, fold)).rejects.toThrow('are stale');
+    // The hash covers the binary files only: PyTorch also reads the class weights and sizes.
+    const pose = { ...meta.pose, classWeights: [9, 1, 1, 1, 1] };
+    for (const changed of [{ pose }, { motion17: { ...meta.motion17, n: 1 } }]) {
+      await writeFile(
+        join(dataFolder, 'derived', 'features', 'fold-all', 'meta.json'),
+        JSON.stringify({ ...meta, ...changed }),
+      );
+      await expect(checkPreparedFold(dataFolder, fold)).rejects.toThrow('are stale');
+    }
     await writeFoldToData(dataFolder, fold.input);
     for (const other of [{ dataHash: 'other data' }, { planCommit: 'other plan' }]) {
       const changed = { ...fold, input: { ...fold.input, ...other } };
-      await expect(checkPreparedFold(dataFolder, changed)).rejects.toThrow('hash is stale');
+      await expect(checkPreparedFold(dataFolder, changed)).rejects.toThrow('are stale');
     }
   });
 
@@ -269,20 +327,19 @@ describe('gesture file I/O', () => {
   });
 
   test('keeps the last report, and the export reads back the decision', async () => {
-    const dataFolder = join(folder, 'scripts', 'data', 'gesture_training');
     const report = () => readFile(join(folder, 'docs', 'GESTURE_EVAL.md'), 'utf8');
     const archived = (run: number) =>
       readFile(join(folder, 'docs', 'gesture-eval', `run-${run}.md`), 'utf8');
-    await writeEvaluationArtifacts(dataFolder, folder, evaluation, RUN);
+    await writeEvaluationReport(folder, evaluation, RUN);
     const first = await report();
     await expect(archived(1)).rejects.toThrow();
     const second = { ...evaluation, verdict: 'second' };
-    await writeEvaluationArtifacts(dataFolder, folder, second, RUN);
-    await writeEvaluationArtifacts(dataFolder, folder, evaluation, RUN);
+    await writeEvaluationReport(folder, second, RUN);
+    await writeEvaluationReport(folder, evaluation, RUN);
     expect(await archived(1)).toBe(first);
     expect(await archived(2)).toContain('Verdict: second.');
     expect(await report()).toBe(first);
-    expect(await readEvaluationDecision(dataFolder)).toEqual({
+    expect(await readEvaluationDecision(folder)).toEqual({
       adopted: evaluation.adopted,
       winner: evaluation.winner,
       dataHash: evaluation.dataHash,
@@ -293,11 +350,11 @@ describe('gesture file I/O', () => {
 
   test('refuses an evaluation decision that is missing or damaged', async () => {
     await expect(readEvaluationDecision(folder)).rejects.toThrow('missing or invalid');
-    await mkdir(join(folder, 'derived'));
+    await mkdir(join(folder, 'docs'));
     const write = (changes: object) =>
       writeFile(
-        join(folder, 'derived', 'eval.json'),
-        JSON.stringify({ ...evaluation, ...changes }),
+        join(folder, 'docs', 'GESTURE_EVAL.md'),
+        `\`\`\`json\n${JSON.stringify({ ...evaluation, ...changes })}\n\`\`\`\n`,
       );
     await write({ adopted: { pose: 'yes', motion: false } });
     await expect(readEvaluationDecision(folder)).rejects.toThrow('invalid adoption');
@@ -332,6 +389,9 @@ describe('gesture file I/O', () => {
       plan: { ...PLAN, planVersion: 10 },
       commit,
     });
+    // Without v10, the older bar must not come back.
+    await rm(join(plans, 'plan-v10.md'));
+    await expect(readRegisteredPlan(folder)).rejects.toThrow('not committed exactly once');
     await write(10, 'moved bar');
     await expect(readRegisteredPlan(folder)).rejects.toThrow('not committed exactly once');
     git('commit', '--quiet', '--no-gpg-sign', '-am', 'moved');
@@ -357,6 +417,8 @@ describe('gesture file I/O', () => {
     expect(await readFile(join(base, 'pilot', 'note.txt'), 'utf8')).toBe('synthetic');
     await expect(readFile(join(base, 'derived', 'note.txt'))).rejects.toThrow();
     // Nothing under that code: the caller must be able to say so (a mistyped code).
+    expect(await forgetParticipant(folder, 'P1')).toBe(false);
+    await mkdir(join(base, 'raw', 'P1'));
     expect(await forgetParticipant(folder, 'P1')).toBe(false);
     for (const wrong of ['P10', 'P0', '..', '']) {
       await expect(forgetParticipant(folder, wrong)).rejects.toThrow(

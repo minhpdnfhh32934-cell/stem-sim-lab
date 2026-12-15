@@ -51,6 +51,18 @@ describe('pose replay', () => {
     expect(metrics.macroF1).toBeCloseTo(4 / 7 / 5, 12);
   });
 
+  test('a hand without features is "none" for the rules too, and resets the latch', () => {
+    const flat = handWithPinchRatio(0.2);
+    flat.world = flat.world.map(() => ({ x: 0, y: 0, z: 0 }));
+    const take = makeTake({
+      task: 'pose',
+      label: 'pinch',
+      frames: handFrames([handWithPinchRatio(0.2), flat, handWithPinchRatio(0.3)]),
+    });
+    const metrics = poseMetrics([take], rulesClassifier({ on: 0.25, off: 0.35 }));
+    expect(metrics.confusion[0]).toEqual([1, 0, 0, 0, 2]);
+  });
+
   test('the first 500 ms are replayed, so the latch is set, but not scored', () => {
     const take = makeTake({
       task: 'pose',

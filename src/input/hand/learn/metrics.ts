@@ -1,5 +1,5 @@
 import type { GestureClassifier } from '../classifier';
-import { armSample } from '../features';
+import { armSample, handFeatures } from '../features';
 import {
   MOTION_LABELS,
   MOTION_TASK_LABELS,
@@ -79,6 +79,7 @@ function orderedFrames(take: Take): Take['frames'] {
 
 /**
  * Replays the pose and idle takes frame by frame, as the app does: a lost hand resets the latch.
+ * A hand without features counts as lost for the rules too, so that everybody is scored alike.
  * The first 500 ms of a pose take are replayed but not scored.
  */
 export function poseMetrics(takes: readonly Take[], classifier: GestureClassifier): PoseMetrics {
@@ -94,8 +95,9 @@ export function poseMetrics(takes: readonly Take[], classifier: GestureClassifie
     let wasPressed = false;
     for (const { t, hand } of orderedFrames(take)) {
       let result: { pose: HandPose; pressed: boolean } = { pose: 'none', pressed: false };
-      if (hand) result = classifier.hand(hand.world, hand.handedness);
-      else classifier.reset();
+      if (hand && handFeatures(hand.world, hand.handedness)) {
+        result = classifier.hand(hand.world, hand.handedness);
+      } else classifier.reset();
       if (take.task === 'idle') {
         if (result.pressed && !wasPressed) falsePresses++;
         wasPressed = result.pressed;

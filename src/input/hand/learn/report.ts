@@ -1,6 +1,11 @@
 import { MOTION_LABELS, MOTION_TASK_LABELS, POSE_LABELS } from '../gestureProtocol';
 import type { EvaluationResult } from './evaluate';
-import type { CandidateMetrics, PersonMetrics, PoseMetrics } from './metrics';
+import {
+  addConfusions,
+  type CandidateMetrics,
+  type PersonMetrics,
+  type PoseMetrics,
+} from './metrics';
 
 type Scores = readonly CandidateMetrics<PersonMetrics | PoseMetrics>[];
 
@@ -9,6 +14,7 @@ function table(header: readonly string[], rows: readonly (readonly string[])[]):
   return [line(header), line(header.map(() => '---')), ...rows.map(line), ''];
 }
 
+/** Coarse on purpose: "0.083 a minute" or "29 of 30" tells how many sessions a person recorded. */
 function metricTable(candidates: Scores): string[] {
   return table(
     ['Candidate', 'Person', 'Macro-F1', 'False/min', 'Pinch recall', 'No-hand fraction'],
@@ -16,10 +22,10 @@ function metricTable(candidates: Scores): string[] {
       Object.entries(people).map(([person, metrics]) => [
         name,
         person,
-        metrics.macroF1.toFixed(3),
-        metrics.falsePerMinute.toFixed(3),
-        'pinchRecall' in metrics ? metrics.pinchRecall.toFixed(3) : '—',
-        'noHandFraction' in metrics ? metrics.noHandFraction.toFixed(3) : '—',
+        metrics.macroF1.toFixed(2),
+        metrics.falsePerMinute.toFixed(1),
+        'pinchRecall' in metrics ? metrics.pinchRecall.toFixed(2) : '—',
+        'noHandFraction' in metrics ? metrics.noHandFraction.toFixed(2) : '—',
       ]),
     ),
   );
@@ -47,7 +53,21 @@ function confusionTables(
   );
 }
 
-/** What the model file must agree with: the report ends with it and `eval.json` is only this. */
+/** Motion takes are few: even the shares of one person would tell how many they recorded. */
+function everybodyPooled(candidates: Scores): Scores {
+  return candidates.map(({ name, people }) => {
+    const scores = Object.values(people);
+    const confusion = addConfusions(scores.map((score) => score.confusion));
+    return {
+      name,
+      people: Object.fromEntries(
+        scores.slice(0, 1).map((score) => ['everybody', { ...score, confusion }]),
+      ),
+    };
+  });
+}
+
+/** The report ends with it; `gestures:export` reads it there and the model must agree with it. */
 export function decisionBlock({
   planFile,
   planCommit,
@@ -65,6 +85,8 @@ export interface RunFacts {
 
 function scoreSections(result: EvaluationResult): string[] {
   return [
+    'Scores are rounded; the decision uses the exact ones.',
+    '',
     '## Pose',
     '',
     ...metricTable(result.pose),
@@ -87,9 +109,9 @@ function scoreSections(result: EvaluationResult): string[] {
     '## Pose confusion (share of each row)',
     '',
     ...confusionTables(result.pose, POSE_LABELS, POSE_LABELS),
-    '## Motion confusion (share of each row)',
+    '## Motion confusion (share of each row, everybody pooled)',
     '',
-    ...confusionTables(result.motion, MOTION_TASK_LABELS, MOTION_LABELS),
+    ...confusionTables(everybodyPooled(result.motion), MOTION_TASK_LABELS, MOTION_LABELS),
   ];
 }
 
