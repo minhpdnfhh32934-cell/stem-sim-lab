@@ -331,7 +331,15 @@ describe('dataRoot', () => {
   it("is nothing outside the account's own folder, where another account could read it", () => {
     const main = join(dir, 'main');
     mkdirSync(join(main, '.git'), { recursive: true });
-    expect(dataRoot(main, join(dir, 'home'))).toBeNull();
+    const home = join(dir, 'home');
+    mkdirSync(home);
+    mkdirSync(join(dir, 'mai'));
+    expect(dataRoot(main, home)).toBeNull();
     expect(dataRoot(main, join(dir, 'mai'))).toBeNull();
+    // A junction in the account's folder leads out of it; a folder named "..lab" does not.
+    symlinkSync(main, join(home, 'clone'), 'junction');
+    expect(dataRoot(join(home, 'clone'), home)).toBeNull();
+    mkdirSync(join(home, '..lab', '.git'), { recursive: true });
+    expect(dataRoot(join(home, '..lab'), home)).not.toBeNull();
   });
 });

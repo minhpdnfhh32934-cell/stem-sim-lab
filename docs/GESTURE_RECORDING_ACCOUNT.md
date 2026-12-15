@@ -32,7 +32,7 @@ Git, Node.js và Chrome đã cài chung cho cả máy. Mở **Command Prompt** (
 khoản mới nó chặn lệnh `npm`) và chạy từng dòng, đợi dòng trước xong:
 
 ```bat
-cd %USERPROFILE%
+cd /d "%USERPROFILE%"
 git clone https://github.com/minhpdnfhh32934-cell/stem-sim-lab.git
 cd stem-sim-lab
 npm ci
@@ -43,7 +43,7 @@ Python chỉ cần cho bước train, có thể cài sau. Cài xong dòng đầu
 
 ```bat
 winget install --id Python.Python.3.13 --scope user
-cd %USERPROFILE%
+cd /d "%USERPROFILE%"
 py -3.13 -m venv simlab-gesture-env
 simlab-gesture-env\Scripts\python.exe -m pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu130
 simlab-gesture-env\Scripts\python.exe -m pip install -r stem-sim-lab\scripts\gestures\requirements.txt
@@ -59,7 +59,7 @@ Thư mục `simlab-gesture-env` phải nằm cạnh `stem-sim-lab` thì lệnh t
 2. Trong Command Prompt:
 
    ```bat
-   cd %USERPROFILE%\stem-sim-lab
+   cd /d "%USERPROFILE%\stem-sim-lab"
    npm run dev
    ```
 
@@ -68,7 +68,8 @@ Thư mục `simlab-gesture-env` phải nằm cạnh `stem-sim-lab` thì lệnh t
 4. Ghi xong: bấm tắt camera, đóng trang, bấm Ctrl+C trong Command Prompt, rồi **Sign out**.
 
 Trang chỉ lưu khi bản dự án nằm trong thư mục riêng của tài khoản đang đăng nhập. Chạy nhầm ở
-`D:\Projects\stem-sim-lab` thì trang từ chối lưu.
+`D:\Projects\stem-sim-lab` thì trang từ chối lưu. Trang không
+biết tài khoản nào là tài khoản ghi: đừng tải bản dự án vào thư mục riêng của tài khoản chính để ghi.
 
 ## Phần 4. Kiểm tra buổi thử, rồi train
 
@@ -87,11 +88,15 @@ copy docs\GESTURE_EVAL.md C:\Users\Public\
 copy data\gesture_model.json C:\Users\Public\
 ```
 
+Nếu không có mô hình nào đạt ngưỡng thì `gestures:export` báo lỗi và không tạo tệp mô hình: chỉ mang
+báo cáo sang.
+
 Sang tài khoản chính, nhờ Claude đưa hai tệp vào kho mã, rồi xóa chúng khỏi `C:\Users\Public`.
 
 ## Phần 5. Rút lại và kết thúc
 
-- Một người rút lại: `node scripts/gestures/forget.mjs P<n>` trong tài khoản ghi, rồi làm theo những gì
+- Một người rút lại: trong tài khoản ghi, chạy lệnh xóa với mã của người đó, ví dụ người mã P3:
+  `node scripts/gestures/forget.mjs P3`, rồi làm theo những gì
   lệnh in ra. Nếu hai tệp kết quả đã sang tài khoản chính mà chưa đưa lên GitHub thì xóa cả ở đó và
   trong `C:\Users\Public`.
 - Hết thời gian giữ dữ liệu ghi trên phiếu: xóa tài khoản ghi trong **Settings → Accounts → Other

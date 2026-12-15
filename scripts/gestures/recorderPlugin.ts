@@ -1,6 +1,14 @@
-import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+} from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { homedir } from 'node:os';
+import { userInfo } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import type { Plugin } from 'vite';
 import { validateLine, type GestureLine } from '../../src/input/hand/dev/schema';
@@ -31,9 +39,10 @@ const refuse = (status: number, error: string): Answer => ({ status, body: { err
  * the signed-in account's own profile, which Windows closes to the coding agents of another account
  * (docs/GESTURE_RECORDING_ACCOUNT.md).
  */
-export function dataRoot(projectRoot: string, home = homedir()): string | null {
-  const inside = relative(home, projectRoot);
-  if (!inside || inside.startsWith('..') || isAbsolute(inside)) return null;
+export function dataRoot(projectRoot: string, home = userInfo().homedir): string | null {
+  // The real folders: a junction in the profile may lead out of it.
+  const inside = relative(realpathSync.native(home), realpathSync.native(projectRoot));
+  if (!inside || inside.split(sep)[0] === '..' || isAbsolute(inside)) return null;
   const git = join(projectRoot, '.git');
   if (!existsSync(git) || !statSync(git).isDirectory()) return null;
   return join(projectRoot, 'scripts', 'data', 'gesture_training');
