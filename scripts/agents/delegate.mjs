@@ -20,6 +20,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   readFileSync,
   readdirSync,
@@ -71,18 +72,15 @@ export function agyReadAllow(worktree, packages = linkedPackages(worktree)) {
  */
 export function linkedPackages(worktree, expected = mainPackages(worktree)) {
   const link = join(worktree, 'node_modules');
-  if (!expected || !existsSync(link)) return null;
-  let real;
   try {
-    real = realpathSync(link);
+    // Node reports a Windows junction as a symbolic link.
+    if (!expected || !lstatSync(link).isSymbolicLink()) return null;
+    // Both sides canonical (real case, links resolved), so one exact comparison fits every OS.
+    const real = realpathSync(link);
+    return real === realpathSync(expected) ? real : null;
   } catch {
     return null;
   }
-  // Windows paths ignore case; elsewhere a case difference is a different folder.
-  const key = (/** @type {string} */ p) =>
-    process.platform === 'win32' ? resolve(p).toLowerCase() : resolve(p);
-  const same = (/** @type {string} */ a, /** @type {string} */ b) => key(a) === key(b);
-  return !same(real, link) && same(real, expected) ? real : null;
 }
 
 /** The main checkout's node_modules, from the worktree's shared git dir; null outside git. */
