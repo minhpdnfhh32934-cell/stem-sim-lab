@@ -166,11 +166,16 @@ export const GIT_LOCATION_VARS = [
   'GIT_NAMESPACE',
 ];
 
-/** @param {NodeJS.ProcessEnv} base */
-export function withoutGitLocation(base) {
-  const env = { ...base };
-  for (const k of GIT_LOCATION_VARS) delete env[k];
-  return env;
+/**
+ * Windows environment names ignore case (Git_Dir is GIT_DIR there), so they are matched in upper
+ * case on Windows; elsewhere a different case is a different variable.
+ * @param {NodeJS.ProcessEnv} base
+ * @param {string} [platform]
+ */
+export function withoutGitLocation(base, platform = process.platform) {
+  const key = (/** @type {string} */ k) => (platform === 'win32' ? k.toUpperCase() : k);
+  const drop = new Set(GIT_LOCATION_VARS);
+  return Object.fromEntries(Object.entries(base).filter(([k]) => !drop.has(key(k))));
 }
 
 /** @param {string[]} argv */

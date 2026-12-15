@@ -40,7 +40,7 @@ export const CODEX_MODELS: { review: string; build: string };
 export const CODEX_BUILD_PREAMBLE: string;
 export function codexInput(task: string, text: string): string;
 export const GIT_LOCATION_VARS: string[];
-export function withoutGitLocation(base: NodeJS.ProcessEnv): NodeJS.ProcessEnv;
+export function withoutGitLocation(base: NodeJS.ProcessEnv, platform?: string): NodeJS.ProcessEnv;
 export function buildPackagesProblem(o: {
   agent: string;
   task: string;

@@ -21,6 +21,7 @@ import {
   judgeAgy,
   moved,
   parseArgs,
+  withoutGitLocation,
 } from '../scripts/agents/delegate.mjs';
 
 /** `command(regex:X)` → X as a JS RegExp (agy reads RE2; these patterns use the common subset). */
@@ -176,6 +177,16 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
     expect(CODEX_BUILD_PREAMBLE).toMatch(/stop at once/);
     expect(codexInput('build', 'do X')).toBe(`${CODEX_BUILD_PREAMBLE}do X`);
     expect(codexInput('review', 'look at Y')).toBe('look at Y');
+  });
+
+  it('drops git location variables whatever their case on Windows, exact case elsewhere', () => {
+    const base = { Git_Dir: 'x', GIT_WORK_TREE: 'y', git_common_dir: 'z', PATH: 'p' };
+    expect(withoutGitLocation(base, 'win32')).toEqual({ PATH: 'p' });
+    expect(withoutGitLocation(base, 'linux')).toEqual({
+      Git_Dir: 'x',
+      git_common_dir: 'z',
+      PATH: 'p',
+    });
   });
 
   it('refuses a Codex build whose node_modules is missing or a link', () => {
