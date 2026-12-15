@@ -7,6 +7,7 @@ import { BOX_SCALE } from './mapping';
 import { createHandPointer } from './pointer';
 import type { TrackerIn, TrackerOut } from './protocol';
 import { createRate } from './rate';
+import type { TapFrame } from './types';
 
 /** What the controller needs from the browser; tests pass fakes. */
 export interface HandDeps {
@@ -68,6 +69,11 @@ function errorOf(e: unknown): HandError {
 export function createHandControl(deps: HandDeps): {
   start(): Promise<void>;
   stop(error?: HandError): void;
+  /**
+   * Reads every result (the dev recording page). It starts nothing, and a stop does not end it:
+   * the same listener goes on after the next start, until its own unsubscribe.
+   */
+  tap(fn: (frame: TapFrame) => void): () => void;
 } {
   /** Bumped by every stop: an older start that resumes after an await gives up. */
   let run = 0;
@@ -78,6 +84,7 @@ export function createHandControl(deps: HandDeps): {
   let offs: (() => void)[] = [];
   /** Ends a start that waits for the worker's `ready`: stop() takes over the worker's messages. */
   let cancelReady: (() => void) | null = null;
+  const taps = new Set<(frame: TapFrame) => void>();
 
   const stop = (error?: HandError): void => {
     run++;
@@ -226,6 +233,7 @@ export function createHandControl(deps: HandDeps): {
     let pointer = makePointer();
     let busy = false;
     let sentAt = 0;
+    let aspect = 4 / 3;
     let frameId = 0;
     let errors = 0;
 
@@ -261,6 +269,8 @@ export function createHandControl(deps: HandDeps): {
       }
       busy = true;
       sentAt = deps.now();
+      // With the frame, not its answer: the camera may change its picture in between.
+      aspect = v.videoHeight > 0 ? v.videoWidth / v.videoHeight : 4 / 3;
       const id = ++frameId;
       deps.grab(v).then(
         (bitmap) => {
@@ -291,7 +301,6 @@ export function createHandControl(deps: HandDeps): {
       errors = 0;
       const now = deps.now();
       rate.record(now - sentAt);
-      const aspect = v.videoHeight > 0 ? v.videoWidth / v.videoHeight : 4 / 3;
       const out = pointer.update(msg.hand, msg.pose, now / 1000, aspect);
       if (out.pointer) {
         useVirtualPointer.getState().set({ source: 'hand', ...out.pointer });
@@ -303,6 +312,9 @@ export function createHandControl(deps: HandDeps): {
       if (s.seen !== seen || s.pose !== out.pose || s.slowed !== rate.slowed()) {
         useHandStore.setState({ seen, pose: out.pose, slowed: rate.slowed() });
       }
+      // Last: a listener may stop the camera.
+      const frame = { sentAt, hand: msg.hand, pose: msg.pose, aspect, latencyMs: now - sentAt };
+      for (const fn of [...taps]) fn(frame);
     };
     port.onerror = (e) => {
       e.preventDefault();
@@ -321,7 +333,14 @@ export function createHandControl(deps: HandDeps): {
     schedule();
   };
 
-  return { start, stop };
+  const tap = (fn: (frame: TapFrame) => void): (() => void) => {
+    taps.add(fn);
+    return () => {
+      taps.delete(fn);
+    };
+  };
+
+  return { start, stop, tap };
 }
 
 function browserDeps(): HandDeps {

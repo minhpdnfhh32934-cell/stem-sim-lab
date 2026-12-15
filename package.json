@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/ci/check-dev-pages.mjs",
     "postinstall": "node scripts/copy-ort-wasm.mjs",
     "preview": "vite preview",
     "tauri": "tauri",

@@ -15,5 +15,13 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["vite.config.ts", "eslint.config.js", "playwright.config.ts", "vitest.llm.config.ts"]
+  "include": [
+    "vite.config.ts",
+    "eslint.config.js",
+    "playwright.config.ts",
+    "vitest.llm.config.ts",
+    "scripts/gestures/recorderPlugin.ts",
+    "src/input/hand/dev/schema.ts",
+    "src/input/hand/gestureProtocol.ts"
+  ]
 }

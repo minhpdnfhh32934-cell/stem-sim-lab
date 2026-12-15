@@ -98,7 +98,8 @@ môi trường chặn và cùng phép so trạng thái git.
 Model của Codex được ghi rõ cho từng việc (`CODEX_MODELS`, quyết định của người dùng ngày 15/12/2026):
 
 - review và soát bảo mật dùng `gpt-6.3-astra`, model mạnh nhất. Mỗi lượt tốn nhiều hạn mức gói
-  ChatGPT hơn, nên mỗi commit chỉ review một lần, không review lặp;
+  ChatGPT hơn, nên mỗi đầu PR chỉ review một lần, commit sửa lỗi sau đó được review ngắn,
+  không review lặp;
 - viết mã dùng `gpt-6-luna`, vì test và lượt review sau đó đã kiểm lại.
 
 Muốn dùng model khác thì thêm `--model`. Lệnh review của plugin Codex (`/codex:review`) không nhận

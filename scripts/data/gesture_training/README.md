@@ -10,6 +10,12 @@ classifier (CLAUDE.md "Hand control by camera" → "Gesture training"). Everythi
   personal data exactly like `raw/`.
 - `pilot/`: the adult volunteer's trial session; deleted after the pilot checks.
 
+Recording (the consent form approved and signed first): `npm run dev` in the main checkout, then
+`http://localhost:1420/?dev=gestures` in Chrome or Edge. For the pilot, start the dev server with
+`SIMLAB_GESTURE_DIR=scripts/data/gesture_training/pilot` (only `raw/` and `pilot/` are accepted). A
+linked worktree refuses to save. After a page reload, choose the same codes again: the page goes on
+with the takes the file does not have yet.
+
 Rules:
 
 - People are coded P1–P9, drawn at random on paper at their first session. The code-to-name list

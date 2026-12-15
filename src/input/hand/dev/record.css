@@ -1,0 +1,102 @@
+/* The gesture recording page (dev builds only). */
+.gesture-rec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 44rem;
+  height: 100%;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4);
+  overflow-y: auto;
+}
+.gesture-rec__head h1 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+.gesture-rec__head p {
+  margin: var(--space-1) 0 0;
+}
+.gesture-rec__notice {
+  font-weight: 600;
+}
+.gesture-rec__camera,
+.gesture-rec__actions,
+.gesture-rec__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+}
+.gesture-rec__camera p {
+  margin: 0;
+}
+/* Mirrored like a mirror, as in the lesson's camera panel. */
+.gesture-rec__preview {
+  width: 12rem;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  transform: scaleX(-1);
+}
+.gesture-rec__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-panel);
+}
+.gesture-rec__card > p {
+  margin: 0;
+}
+.gesture-rec__card > .btn {
+  align-self: flex-start;
+}
+.gesture-rec__field {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 16rem);
+  align-items: center;
+  gap: var(--space-3);
+}
+.gesture-rec__field select {
+  min-height: var(--target);
+}
+.gesture-rec__consent {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--target);
+  font-size: var(--text-content);
+}
+.gesture-rec__text {
+  font-size: var(--text-content);
+}
+.gesture-rec__prompt {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+/* Read from where the person stands, about 1 m away. */
+.gesture-rec__big {
+  min-height: 1.3em;
+  font-size: calc(2 * var(--text-xl));
+  font-weight: 700;
+}
+.gesture-rec__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gesture-rec__chips li {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+}
+.gesture-rec__chips li[data-ok='true'] {
+  border-color: var(--accent);
+}
