@@ -160,25 +160,33 @@ describe('validateLine', () => {
     expect(validateLine(motion(-1))).toBe(false);
   });
 
-  it("accepts only each task's protocol length: shorter, longer or another task's is rejected", () => {
-    const pose = PROTOCOL_1.pose.durationMs;
-    expect(validateLine(take({ durationMs: pose }))).toBe(true);
-    expect(validateLine(take({ durationMs: pose - 1 }))).toBe(false);
-    expect(validateLine(take({ durationMs: pose + 1 }))).toBe(false);
-    expect(validateLine(take({ durationMs: 1 }))).toBe(false);
-    // A pose take with the idle length, and a motion take with the pose length.
-    expect(validateLine(take({ durationMs: PROTOCOL_1.idle.durationMs }))).toBe(false);
-    expect(validateLine(take({ task: 'motion', label: MOTION_LABELS[0], durationMs: pose }))).toBe(
-      false,
-    );
-    expect(
-      validateLine(
-        take({ task: 'motion', label: MOTION_LABELS[0], durationMs: PROTOCOL_1.motion.durationMs }),
-      ),
-    ).toBe(true);
+  it("accepts only each task's protocol length, exactly", () => {
+    const first = { pose: POSE_LABELS[0], motion: MOTION_LABELS[0], idle: IDLE_LABELS[0] };
+    for (const task of ['pose', 'motion', 'idle'] as const) {
+      const length = PROTOCOL_1[task].durationMs;
+      const at = (durationMs: number) =>
+        validateLine(take({ task, label: first[task], durationMs, frames: [] }));
+      expect(at(length)).toBe(true);
+      expect(at(length - 1)).toBe(false);
+      expect(at(length + 1)).toBe(false);
+      expect(at(1)).toBe(false);
+      // Another task's length is not this task's.
+      for (const other of ['pose', 'motion', 'idle'] as const) {
+        if (PROTOCOL_1[other].durationMs !== length) {
+          expect(at(PROTOCOL_1[other].durationMs)).toBe(false);
+        }
+      }
+    }
   });
 
   it('requires labels to belong to their task', () => {
-    expect(validateLine(take({ task: 'motion', label: 'open' }))).toBe(false);
+    // Right length for a motion take, so only the label is wrong.
+    const motionLength = PROTOCOL_1.motion.durationMs;
+    expect(validateLine(take({ task: 'motion', label: 'open', durationMs: motionLength }))).toBe(
+      false,
+    );
+    expect(
+      validateLine(take({ task: 'motion', label: MOTION_LABELS[0], durationMs: motionLength })),
+    ).toBe(true);
   });
 });
