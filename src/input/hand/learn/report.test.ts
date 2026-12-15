@@ -97,6 +97,12 @@ describe('gesture report', () => {
     const swapped = none.replace('"pose": false', '"pose": "pose.mlp.ts"');
     expect(swapped).not.toBe(none);
     expect(() => decisionIn(swapped)).toThrow('other winners');
+    const shown = `- Pose: ${String(result.winner.pose)}\n- Motion: ${String(result.winner.motion)}\n`;
+    const hidden = report.replace(shown, `- Pose: none\n- Motion: none\n<!--\n${shown}-->\n`);
+    expect(hidden).not.toBe(report);
+    expect(() => decisionIn(hidden)).toThrow('other winners');
+    const twice = `<!--\n## Result\n\n${shown}-->\n${hidden}`;
+    expect(() => decisionIn(twice)).toThrow('other winners');
     const block = `\`\`\`json\n${decisionBlock(result)}\n\`\`\`\n`;
     for (const changed of [block + report, report + block, `${report}more\n`, '']) {
       expect(() => decisionIn(changed)).toThrow('its one decision');

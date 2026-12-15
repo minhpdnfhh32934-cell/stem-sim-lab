@@ -106,6 +106,7 @@ describe('torch fold export loader', () => {
       { torch: 'P3' },
       { torch: '2.14.1 D:/data/P3' },
       { torch: '2.14.1+P3' },
+      { torch: '2.14.1+cu130_P3' },
       { device: 'cuda' },
       { device: 'NVIDIA RTX 5060 (P3)' },
       { device: 'NVIDIA RTX 5060 D:/data/P3' },

@@ -171,7 +171,8 @@ export function decisionIn(report: string): unknown {
     throw new RangeError('The gesture report does not end with its one decision.');
   }
   const decision = JSON.parse(block) as { winner?: Partial<EvaluationResult['winner']> };
-  if (!text.includes(`\n${winnerLines(decision.winner).join('\n')}\n`)) {
+  const [, shown, ...more] = text.split('## Result\n\n');
+  if (more.length > 0 || !shown?.startsWith(`${winnerLines(decision.winner).join('\n')}\n`)) {
     throw new RangeError('The gesture report shows other winners than its decision.');
   }
   return decision;

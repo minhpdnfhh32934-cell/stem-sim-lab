@@ -353,7 +353,7 @@ describe('gesture file I/O', () => {
     const write = (changes: object) =>
       writeFile(
         join(folder, 'docs', 'GESTURE_EVAL.md'),
-        `\n- Pose: none\n- Motion: motion.rule\n\`\`\`json\n${JSON.stringify({ ...evaluation, ...changes })}\n\`\`\`\n`,
+        `## Result\n\n- Pose: none\n- Motion: motion.rule\n\`\`\`json\n${JSON.stringify({ ...evaluation, ...changes })}\n\`\`\`\n`,
       );
     await write({ adopted: { pose: 'yes', motion: false } });
     await expect(readEvaluationDecision(folder)).rejects.toThrow('invalid adoption');
