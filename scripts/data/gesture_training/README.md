@@ -23,5 +23,17 @@ Rules:
   the project owner; never in this repository, a chat, a log or a picture.
 - Never commit, copy, upload or send anything from this folder. Coding agents (Claude, agy, Codex)
   never open, list or print it; only the gesture npm scripts read it, and they print aggregates.
-- To withdraw a person: delete `raw/<P#>/` and `derived/`, then retrain. A model already committed
-  stays in git history (the consent form says so).
+- To withdraw a person: `node scripts/gestures/forget.mjs P<n>` deletes their `raw/` folder and all of
+  `derived/`. It prints what is left to do by hand: the pilot folder, and an uncommitted report or
+  model (delete them before the next `gestures:eval`, which archives the old report). Then retrain.
+  A model already committed stays in git history (the consent form says so).
+
+Commands (main checkout only; they print totals and letters A to E, never a code):
+
+1. `npm run gestures:trial`: checks the pilot recordings.
+2. `npm run gestures:prepare`: writes the training rows of the five folds and of everybody. Needs a
+   committed `docs/gesture-eval/plan-v<n>.md`.
+3. The PyTorch trainer fills `derived/torch/`.
+4. `npm run gestures:eval`: trains, scores each person with models that never saw them, writes
+   `docs/GESTURE_EVAL.md` (an estimate: over an hour).
+5. `npm run gestures:export`: writes `data/gesture_model.json`, only if something was adopted.
