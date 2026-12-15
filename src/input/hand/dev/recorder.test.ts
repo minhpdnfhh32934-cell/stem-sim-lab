@@ -367,10 +367,10 @@ describe('createRecorder', () => {
     expect(s.state()).toMatchObject({ plan: [PINCH, PUSH], saved: 1 });
     // The operator first says that it is the same person: nothing starts by itself.
     await s.run(10_000);
-    expect(s.state()).toMatchObject({ phase: 'paused', resumed: 6, index: 0 });
+    expect(s.state()).toMatchObject({ phase: 'paused', resumed: true, index: 0 });
     expect(s.takes()).toHaveLength(0);
     s.recorder.resume();
-    expect(s.state()).toMatchObject({ phase: 'countdown', resumed: 0 });
+    expect(s.state()).toMatchObject({ phase: 'countdown', resumed: false });
     await s.run(3000 + 8000 + 300);
     expect(s.takes()).toMatchObject([{ n: 7, label: 'pinch' }]);
   });
@@ -381,7 +381,7 @@ describe('createRecorder', () => {
     await s.run(2100);
     s.answers.push({ status: 200, nextN: 2, done: [] });
     await s.recorder.record();
-    expect(s.state()).toMatchObject({ phase: 'paused', resumed: 1, saved: 0 });
+    expect(s.state()).toMatchObject({ phase: 'paused', resumed: true, saved: 0 });
   });
 
   it('adds nothing more to a file that another window has changed', async () => {

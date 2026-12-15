@@ -36,12 +36,12 @@ const result: EvaluationResult = {
   adopted: { pose: true, motion: 'rule' },
   winner: { pose: 'pose.mlp.ts', motion: 'motion.rule' },
   ruleChangeProposed: false,
-  pose: [{ name: 'pose.mlp.ts', people: { A: score(0.8), B: score(0.9) } }],
-  motion: [{ name: 'motion.rule', people: { A: ruleScore(19), B: ruleScore(11) } }],
-  stability: [{ name: 'pose.mlp.ts.seed2', people: { A: score(0.79) } }],
+  pose: [{ name: 'pose.mlp.ts', people: { 0: score(0.8), 1: score(0.9) } }],
+  motion: [{ name: 'motion.rule', people: { 0: ruleScore(19), 1: ruleScore(11) } }],
+  stability: [{ name: 'pose.mlp.ts.seed2', people: { 0: score(0.79) } }],
   handSideMacroF1: [{ candidate: 'pose.mlp.ts', mainHand: 0.85, otherHand: 0.65 }],
   classifierMsPerFrame: { pose: 0.0123, motion: 0.0456 },
-  latencyMedianMs: { A: 31, B: 47 },
+  latencyMedianMs: 31,
 };
 const run = { invalidSessions: 2, runtimeSeconds: 61.6 };
 
@@ -53,9 +53,9 @@ describe('gesture report', () => {
       'Verdict: synthetic.',
       '- Invalid sessions left out: 2',
       '- Run time: 62 s',
-      '| pose.mlp.ts | A | 0.80 | ≤ 1 | 0.75 | 0.13 |',
-      '| motion.rule | A | 0.70 | ≤ 1 | — | — |',
-      '| pose.mlp.ts.seed2 | A | 0.79 | ≤ 1 | 0.75 | 0.13 |',
+      '| pose.mlp.ts | 0.57 | ≤ 1 | 0.75 | 0.13 |',
+      '| motion.rule | 0.86 | ≤ 1 | — | — |',
+      '| pose.mlp.ts.seed2 | 0.57 | ≤ 1 | 0.75 | 0.13 |',
       '| pose.mlp.ts | 0.850 | 0.650 |',
       'pose 0.0123 ms a frame, motion 0.0456 ms a frame',
       '- The tuned pinch rules do not clear the pose bar',
@@ -67,30 +67,29 @@ describe('gesture report', () => {
     );
   });
 
-  test('confusions are shares of a row, never the counts that tell what somebody recorded', () => {
+  test('confusions are shares of everybody together, never counts', () => {
     expect(report).toContain('| pinch | 0.75 | 0.00 | 0.00 | 0.25 | 0.00 |');
     expect(report).toContain('| grab | — | — | — | — | — |');
     expect(report).toContain('| open | 0.00 | 0.00 | 0.00 | 0.33 | 0.67 |');
-    expect(report).not.toMatch(/\| (30|10|7) \|/);
+    const [, motion = ''] = report.split('### motion.rule');
+    expect(motion).toMatch(/\| 0\.75 \| 0\.00 \| 0\.00 \| 0\.00 \| 0\.00 \| 0\.25 \|/);
+    expect(report).not.toMatch(/\| (60|30|20|10|14|7) \|/);
   });
 
-  test('motion confusions are pooled: the shares of few takes would tell how many there were', () => {
-    expect(report).toContain('### motion.rule · everybody');
-    expect(report).not.toMatch(/### motion\.rule · [A-E]\n/);
-    const [, pooled = ''] = report.split('### motion.rule · everybody');
-    expect(pooled).toMatch(/\| 0\.75 \| 0\.00 \| 0\.00 \| 0\.00 \| 0\.00 \| 0\.25 \|/);
-  });
-
-  test('pose confusions are pooled: an empty row would show who skipped a pose', () => {
-    expect(report).toContain('### pose.mlp.ts · everybody');
-    expect(report).not.toMatch(/### .* · [A-E]\n/);
+  test('no result of one person is shown: one row and one table a candidate', () => {
+    expect(report.match(/^\| pose\.mlp\.ts \|.*$/gm)).toHaveLength(2);
+    expect(report.match(/^\| motion\.rule \|.*$/gm)).toHaveLength(1);
+    expect(report.match(/^### .*$/gm)).toEqual(['### pose.mlp.ts', '### motion.rule']);
+    // Two people with different scores: neither of the two is there, only what they make together.
+    expect(report).not.toMatch(/0\.80|0\.90/);
+    expect(report).not.toMatch(/Person|\| [0-4A-E] \|/);
   });
 
   test('false events are whole numbers rounded up, so that a bar of 1 a minute can be read', () => {
     const rows = [0, 0.08, 1, 1.01].map((falsePerMinute) => {
-      const people = { A: { ...score(0.8), falsePerMinute } };
+      const people = { 0: { ...score(0.8), falsePerMinute }, 1: { ...score(0.8), falsePerMinute } };
       const text = generateGestureReport({ ...result, pose: [{ name: 'p', people }] }, run);
-      return /\| p \| A \| 0\.80 \| ([^|]+) \|/.exec(text)?.[1];
+      return /\| p \| [\d.]+ \| ([^|]+) \|/.exec(text)?.[1];
     });
     expect(rows).toEqual(['0', '≤ 1', '≤ 1', '≤ 2']);
   });
@@ -114,9 +113,9 @@ describe('gesture report', () => {
     }
   });
 
-  test('latency a person is for the console only', () => {
+  test('latency is for the console only', () => {
     expect(report).not.toMatch(/latency/i);
-    expect(report).not.toMatch(/\b(31|47)\b/);
+    expect(report).not.toMatch(/\b31\b/);
   });
 
   test('without enough data it claims no result', () => {

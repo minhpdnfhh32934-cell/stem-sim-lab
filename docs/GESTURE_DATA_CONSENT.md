@@ -64,18 +64,16 @@ liệu đó để "dạy" (train) một bộ nhận cử chỉ nhỏ.
 
 - Nếu bộ nhận cử chỉ đạt ngưỡng, **bản thân mô hình** (các con số đã học được, không phải dữ liệu
   tọa độ gốc) **có thể được đưa lên kho mã công khai trên GitHub và vào bản phát hành của SimLab**.
-- Một bảng kết quả theo từng người (điểm số nhận đúng, nhận nhầm, tỉ lệ lúc máy không
-  thấy bàn tay) cũng có thể được công khai, nhưng
-  **không ghi danh tính**: mỗi người được đổi thành một chữ cái A, B, C, D, E theo thứ tự ngẫu nhiên
-  bí mật; bảng không ghi ai là học sinh, ai là người lớn, không ghi tên hay mã P. Vì chỉ có 5 người,
-  **người quen biết nhóm vẫn có thể đoán được** một chữ cái là ai.
+- **Kết quả gộp của cả 5 người** (điểm số nhận đúng, nhận nhầm, tỉ lệ lúc máy không thấy bàn tay)
+  cũng có thể được công khai. Kết quả của riêng từng người **không** được công khai, kể cả khi đã đổi
+  tên; báo cáo không ghi tên hay mã P.
 - **Rút lại:**
   - **Trước khi mô hình được đưa lên GitHub:** có thể rút lại bất cứ lúc nào; dữ liệu của người đó
-    bị xóa, mô hình và bảng kết quả chưa công khai cũng bị xóa. Nhóm chỉ train lại khi còn đủ 5
+    bị xóa, mô hình và kết quả chưa công khai cũng bị xóa. Nhóm chỉ train lại khi còn đủ 5
     người đồng ý; nếu không đủ, phần mềm giữ cách nhận cử chỉ hiện tại, không dùng mô hình.
   - **Sau khi mô hình đã được đưa lên GitHub hoặc vào bản phát hành:** dữ liệu của người đó
     bị xóa; các bản sau dùng mô hình train lại không có người đó (nếu còn đủ 5 người) hoặc bỏ mô
-    hình; nhưng **bản mô hình và bảng kết quả đã công khai vẫn còn trong lịch sử của
+    hình; nhưng **bản mô hình và kết quả đã công khai vẫn còn trong lịch sử của
     GitHub và trong các bản cài đặt người khác đã tải về, không thể thu hồi**.
 
 ### 7. Tự nguyện
@@ -94,7 +92,7 @@ Người phụ trách dữ liệu: …… (điện thoại / email: ……). Nh�
 - [ ] Tôi đã đọc và hiểu mục 1–8.
 - [ ] Đồng ý ghi tọa độ tay và cánh tay như mục 2–3.
 - [ ] Đồng ý dùng dữ liệu để train và chấm điểm bộ nhận cử chỉ như mục 5.
-- [ ] Đồng ý rằng mô hình học từ dữ liệu này và bảng kết quả theo chữ cái A–E **có thể được công khai** như
+- [ ] Đồng ý rằng mô hình học từ dữ liệu này và kết quả gộp của cả nhóm **có thể được công khai** như
       mục 6, và hiểu rằng sau khi công khai thì không thu hồi được.
 
 |                            | Học sinh | Cha mẹ / người giám hộ |
@@ -121,7 +119,7 @@ Nội dung mục 1–8 như Bản A, với các khác biệt sau:
 - [ ] Tôi đã đọc và hiểu mục 1–8 (Bản A) và các khác biệt ở trên.
 - [ ] Đồng ý ghi tọa độ tay và cánh tay, kể cả một buổi thử (sẽ bị xóa).
 - [ ] Đồng ý dùng dữ liệu để train và chấm điểm bộ nhận cử chỉ.
-- [ ] Đồng ý rằng mô hình học từ dữ liệu này và bảng kết quả theo chữ cái A–E **có thể được công khai**, và
+- [ ] Đồng ý rằng mô hình học từ dữ liệu này và kết quả gộp của cả nhóm **có thể được công khai**, và
       hiểu rằng sau khi công khai thì không thu hồi được.
 
 |        | Người tình nguyện |

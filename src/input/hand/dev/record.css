@@ -39,9 +39,10 @@
 .gesture-rec__camera p {
   margin: 0;
 }
-/* Mirrored like a mirror, as in the lesson's camera panel. */
+/* Mirrored like a mirror, as in the lesson's camera panel. Small on a short window, so that the off
+   button below it stays in view with large text too. */
 .gesture-rec__preview {
-  width: 12rem;
+  width: min(12rem, 30vh);
   aspect-ratio: 4 / 3;
   object-fit: cover;
   border-radius: var(--radius-sm);

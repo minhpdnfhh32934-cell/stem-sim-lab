@@ -46,7 +46,11 @@ test('the recording page asks for consent first and lets the camera go', async (
   await expect(page.getByRole('button', { name: 'Tiếp', exact: true })).toBeDisabled();
   const off = page.getByRole('button', { name: 'Tắt camera' });
   expect((await off.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(40);
-  // The off button stays in view on a short window (800 x 420 at 200 % zoom), also at the end.
+  // The off button stays in view on a short window (800 x 420 at 200 % zoom) with the largest text,
+  // also at the end.
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty('--font-scale', '1.4');
+  });
   await page.setViewportSize({ width: 400, height: 210 });
   await expect(off).toBeInViewport({ ratio: 1 });
   const scrolled = await page

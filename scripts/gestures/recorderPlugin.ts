@@ -101,13 +101,13 @@ export function saveLine(root: string, code: string, line: GestureLine): Answer 
   if (lines === null) return refuse(409, 'damaged');
   const same = (l: GestureLine | undefined): boolean => JSON.stringify(l) === text;
   const takes = lines.filter((l) => l.kind === 'take');
+  const lastN = Math.max(0, ...takes.map((t) => t.n));
 
   if (line.kind === 'session') {
     if (line.participant !== participant || line.session !== session) return refuse(400, 'file');
     if (lines.length > 0) {
       if (!same(lines[0])) return refuse(409, 'header');
-      const nextN = Math.max(0, ...takes.map((t) => t.n)) + 1;
-      return { status: 200, body: { nextN, done: doneItems(lines) } };
+      return { status: 200, body: { nextN: lastN + 1, done: doneItems(lines) } };
     }
     mkdirSync(dirname(file), { recursive: true });
     appendFileSync(file, `${text}\n`);
@@ -119,7 +119,8 @@ export function saveLine(root: string, code: string, line: GestureLine): Answer 
   if (lines.some(same)) return { status: 200, body: { duplicate: true } };
   const known = takes.some((t) => t.n === line.n);
   if (line.kind === 'take' && known) return refuse(409, 'number');
-  if (line.kind === 'discard' && !known) return refuse(409, 'number');
+  // Only the last take can be recorded again: an older one means that another window went on.
+  if (line.kind === 'discard' && line.n !== lastN) return refuse(409, 'number');
   appendFileSync(file, `${text}\n`);
   return { status: 201, body: {} };
 }

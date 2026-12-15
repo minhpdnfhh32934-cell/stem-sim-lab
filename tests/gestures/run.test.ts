@@ -1,5 +1,4 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -194,16 +193,15 @@ describe('gesture runners on a synthetic checkout', () => {
       torchVersions: ['2.14.1+cu130'],
       devices: ['NVIDIA synthetic'],
     });
-    expect(Object.keys(evaluated.latencyMedianMs)).toEqual(['A', 'B', 'C', 'D', 'E']);
-    expect(Object.values(evaluated.latencyMedianMs).sort()).toEqual([10, 11, 12, 13, 14]);
+    expect(evaluated.latencyMedianMs).toBe(12);
     expect(evaluated.stabilityMacroF1).toHaveLength(8);
     const report = await readFile(join(root, 'docs', 'GESTURE_EVAL.md'), 'utf8');
     expect(report).toContain(`Verdict: ${evaluated.verdict}.`);
     expect(report).toContain('- Invalid sessions left out: 1');
-    expect(report).toContain('| pose.mlp.ts | E |');
+    expect(report.match(/^\| pose\.mlp\.ts \|/gm)).toHaveLength(2);
   });
 
-  test('no participant code and no seed of the letters is printed or written', async () => {
+  test('no participant code is printed or written', async () => {
     const metas = [0, 1, 2, 3, 4, 'all'].map((fold) =>
       readFile(join(dataOf(root), 'derived', 'features', `fold-${fold}`, 'meta.json'), 'utf8'),
     );
@@ -212,15 +210,8 @@ describe('gesture runners on a synthetic checkout', () => {
       await readFile(join(root, 'docs', 'GESTURE_EVAL.md'), 'utf8'),
       ...(await Promise.all(metas)),
     ];
-    const { rawLines } = await readSessions(dataOf(root), 'raw');
-    const seed = createHash('sha256')
-      .update(`anon:${rawLines.join('\n')}`)
-      .digest('hex')
-      .slice(0, 8);
     for (const text of texts) {
       expect(text).not.toMatch(/P[1-9]/);
-      expect(text).not.toContain(seed);
-      expect(text).not.toContain(String(Number.parseInt(seed, 16)));
     }
   });
 

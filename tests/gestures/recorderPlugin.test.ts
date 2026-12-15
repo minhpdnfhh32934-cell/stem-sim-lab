@@ -212,8 +212,8 @@ describe('the order of lines', () => {
   it('goes on after a reload: above the highest number, with the items that still count', async () => {
     await send(header);
     await send(take(1));
-    await send(take(4));
     await send({ kind: 'discard', n: 1 });
+    await send(take(4));
     expect(await send(header)).toEqual({
       status: 200,
       body: { nextN: 5, done: ['pose/pinch/main'] },
@@ -244,6 +244,15 @@ describe('the order of lines', () => {
     await send(header);
     expect((await send({ kind: 'discard', n: 1 })).status).toBe(409);
     expect(lines()).toHaveLength(1);
+  });
+
+  it('refuses to discard an older take: another window went on in the same file', async () => {
+    await send(header);
+    await send(take(1));
+    await send(take(2));
+    expect((await send({ kind: 'discard', n: 1 })).body.error).toBe('number');
+    expect((await send({ kind: 'discard', n: 2 })).status).toBe(201);
+    expect(lines()).toHaveLength(4);
   });
 
   it('refuses to append to a damaged file and leaves it as it is', async () => {

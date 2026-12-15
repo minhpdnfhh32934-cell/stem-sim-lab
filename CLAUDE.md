@@ -267,8 +267,9 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   compared: TypeScript (the app's own `features.ts`) and Python + PyTorch on the RTX 5060 only
   (venv `D:\Projects\simlab-gesture-env`, never the AMD iGPU, never in CI); one TypeScript
   evaluator decides on held-out people against a bar written before recording. A model that
-  clears it may be committed and shipped; per-person results are published anonymised (A–E, a
-  seed that is never written). Rules (`gestures.ts`) stay the default and the fallback. Generated
+  clears it may be committed and shipped; only results pooled over the five people are
+  published or printed, never one person's, not even under a letter (user decision 15/12/2026,
+  replaces the anonymised A–E table). Rules (`gestures.ts`) stay the default and the fallback. Generated
   files: `data/gesture_model.json` ← `tests/gestures/export.gestures.ts`,
   `tests/fixtures/gestures/torch-golden.json` ← `scripts/gestures/make_torch_fixture.py`.
 

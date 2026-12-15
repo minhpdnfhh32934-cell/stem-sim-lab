@@ -34,7 +34,7 @@ Rules:
   push would publish them, even with the files deleted). What is already on GitHub stays in its
   history (the consent form says so).
 
-Commands (main checkout only; they print totals and letters A to E, never a code):
+Commands (main checkout only; they print totals of everybody, never a code or one person's result):
 
 1. `npm run gestures:trial`: checks the pilot recordings.
 2. `npm run gestures:prepare`: writes the training rows of the five folds and of everybody. Needs a

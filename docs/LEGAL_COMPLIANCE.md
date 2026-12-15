@@ -398,8 +398,9 @@ báo và đồng ý. Dữ liệu để train bộ nhận cử chỉ do 4 thành 
 học sinh và phụ huynh; ngày 14/12/2026 người dùng quyết định thêm người lớn tình nguyện (giáo
 viên, người thân), tự ký phiếu đồng ý, để giảm phần dữ liệu của người dưới 18 tuổi; ngày 15/12/2026
 chốt **1 người lớn** (tổng 5 người). Cũng ngày 15/12/2026: mô hình học từ dữ liệu này **được phép
-công khai** trên GitHub và trong bản phát hành nếu đạt ngưỡng đã chốt trước; bảng kết quả từng
-người công khai ở dạng **ẩn danh** (A–E, xáo theo một khóa không công bố, không ghi ai là học sinh). Làm cho Windows trước, không có trên Android. Mục này chỉ liệt kê, **không
+công khai** trên GitHub và trong bản phát hành nếu đạt ngưỡng đã chốt trước; **chỉ công khai kết quả
+gộp của cả 5 người**, không có kết quả của từng người, kể cả dưới dạng chữ cái (thay cho quyết định
+trước đó trong ngày là bảng A–E). Làm cho Windows trước, không có trên Android. Mục này chỉ liệt kê, **không
 phải kết luận pháp lí**.
 
 Thiết kế đã chốt (mã làm ở các PR sau; mã khác thiết kế này thì sửa mục này):
@@ -650,7 +651,7 @@ Người dùng / nhà trường cần tự xác nhận (bổ sung vào mục 6, 
 33. Rút lại sự đồng ý sau khi mô hình đã công khai: mô hình và bảng kết quả đã đưa lên GitHub còn
     trong lịch sử và trong các bản cài đã tải, không thu hồi được. Phiếu mẫu nói rõ điều này; cách
     ghi như vậy có đủ để sự đồng ý "biết rõ" (Điều 9 khoản 2) không.
-34. Bảng kết quả từng người ẩn danh (A–E) với chỉ 5 người: người biết kết quả của một người từ
-    nguồn khác vẫn có thể đoán ra một dòng; có cần gộp số liệu thay vì công bố từng người không.
+34. Đã chọn chỉ công bố số liệu gộp của 5 người (không còn bảng từng người A–E). Số liệu gộp của một
+    nhóm nhỏ như vậy có còn được coi là dữ liệu cá nhân không.
 35. Ai giữ phiếu đã ký và danh sách "mã ↔ tên" (nhà trường hay người dùng), giữ bao lâu, ai là bên
     kiểm soát dữ liệu ghi trên phiếu (ô `……` trong `docs/GESTURE_DATA_CONSENT.md`).

@@ -1270,7 +1270,7 @@ const en: Messages = {
     },
     open: '{place} · Code {participant} · Session {session}',
     resumed:
-      'The file of this code and session already has {count} takes. If this is the same person, press "Go on"; if not, reload the page and choose the right code.',
+      'The file of this code and session already has takes. If this is the same person, press "Go on"; if not, reload the page and choose the right code.',
     participant: 'Participant code',
     session: 'Session',
     lighting: { label: 'Lighting', bright: 'Bright', normal: 'Normal', dim: 'Rather dark' },

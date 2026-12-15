@@ -130,14 +130,14 @@ const evaluation: EvaluationResult = {
     {
       name: 'motion.rule',
       people: {
-        A: { macroF1: 0.8, falsePerMinute: 0.5, confusion: [], mainHand: [], otherHand: [] },
+        0: { macroF1: 0.8, falsePerMinute: 0.5, confusion: [], mainHand: [], otherHand: [] },
       },
     },
   ],
   stability: [],
   handSideMacroF1: [],
   classifierMsPerFrame: { pose: 0, motion: 0 },
-  latencyMedianMs: {},
+  latencyMedianMs: 0,
 };
 const RUN = { invalidSessions: 0, runtimeSeconds: 1 };
 

@@ -41,8 +41,8 @@ export interface RecorderState {
   step: Step;
   /** Whose session is open, shown on every step: a wrong code mixes two people. */
   open: { place: Place; participant: string; session: number } | null;
-  /** Takes the file already had; the first countdown then waits for "go on". 0 = a new file. */
-  resumed: number;
+  /** The file already had takes: the first countdown waits for "go on". */
+  resumed: boolean;
   phase: Phase;
   /** What is still to record in this session. */
   plan: PlanItem[];
@@ -80,7 +80,7 @@ const CUE_TOLERANCE_MS = 150;
 const START: RecorderState = {
   step: 'consent',
   open: null,
-  resumed: 0,
+  resumed: false,
   phase: 'paused',
   plan: [],
   index: 0,
@@ -165,7 +165,7 @@ export function createRecorder({
       set({ phase: 'paused' });
       return;
     }
-    set({ phase: 'countdown', count: COUNTDOWN, elapsedMs: 0, cue: false, resumed: 0 });
+    set({ phase: 'countdown', count: COUNTDOWN, elapsedMs: 0, cue: false, resumed: false });
     for (let i = 1; i < COUNTDOWN; i++) {
       after(i * 1000, () => {
         set({ count: COUNTDOWN - i });
@@ -366,7 +366,7 @@ export function createRecorder({
       const left = remainingPlan(plan, answer.done ?? []);
       set({ step: 'record', header: 'idle', plan: left, saved: plan.length - left.length });
       // Every take counts here, also the discarded ones: their coordinates are in the file.
-      if (nextN > 1 && left.length > 0) set({ phase: 'paused', resumed: nextN - 1 });
+      if (nextN > 1 && left.length > 0) set({ phase: 'paused', resumed: true });
       else begin();
     },
     pause: abandon,

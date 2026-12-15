@@ -381,7 +381,7 @@ function RecordStep({ recorder }: { recorder: Recorder }) {
       <ProgressBar value={(100 * s.elapsedMs) / item.durationMs} label={t('gestureRec.progress')} />
       <LiveChips recorder={recorder} />
 
-      {s.resumed > 0 && <p role="alert">{t('gestureRec.resumed', { count: s.resumed })}</p>}
+      {s.resumed && <p role="alert">{t('gestureRec.resumed')}</p>}
       {s.abandoned && <p role="status">{t('gestureRec.abandoned')}</p>}
       {s.canRedo && busy && (
         <p className="gesture-rec__line">
