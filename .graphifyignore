@@ -10,5 +10,6 @@ test-results/
 playwright-report/
 tests/teaching/results/
 release-notes/google-docs.html
+scripts/data/gesture_training/
 *.min.js
 *.map
