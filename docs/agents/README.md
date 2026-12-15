@@ -23,13 +23,16 @@ Xong cả hai máy thì issue "Kiểm tra kết nối hai máy" phải có hai b
 
 Luật: `AGENTS.md`, mục "Roles". Tóm tắt: Claude lập kế hoạch, kiểm tra, commit và mở PR;
 Antigravity (`agy`) viết mã trong worktree riêng; Codex review (chỉ đọc) hoặc viết mã khi được giao.
-Chỉ người dùng gộp PR.
+Người dùng gộp được mọi PR; Claude chỉ gộp khi đủ các điều kiện của `CLAUDE.md` "Merging"; agy và
+Codex không bao giờ gộp.
 
 ### Cài một lần (người dùng tự làm)
 
-- **Codex:** đăng nhập bằng tài khoản ChatGPT: `codex login`. Lệnh `codex` chưa có trong PATH cũng
-  không sao: `delegate.mjs` tự tìm bản mà ứng dụng Codex cài trong
-  `%LOCALAPPDATA%\OpenAI\Codex\bin\`. Muốn chỉ định một bản khác thì đặt biến `CODEX_BIN`.
+- **Codex:** đăng nhập bằng tài khoản ChatGPT: `codex login`. Từ 14/12/2026 máy có thêm Codex CLI
+  bản npm (`npm install -g @openai/codex`), nên lệnh `codex` đã nằm trong PATH; plugin dùng bản
+  này. `delegate.mjs` vẫn ưu tiên bản mà ứng dụng Codex cài trong
+  `%LOCALAPPDATA%\OpenAI\Codex\bin\`, sau đó mới tới `codex` trong PATH. Muốn chỉ định một bản
+  khác thì đặt biến `CODEX_BIN`. Hai bản dùng chung một lần đăng nhập.
 - **Antigravity:** đăng nhập `agy` một lần. Mỗi lần chạy, `delegate.mjs` luôn ghi rõ model, chế
   độ `accept-edits`, thời gian tối đa và các luật cấm.
 
@@ -79,8 +82,8 @@ gọi `git push`; luật lệnh không thấy lệnh con này. Vì vậy script 
   mã 3.
 - **Việc `build` chỉ chạy trong worktree riêng**, không được chạy trong bản checkout chính. Script
   cũng từ chối khi worktree đang ở `main`.
-- **Cuối cùng:** Claude đọc toàn bộ thay đổi (kể cả `package.json` và lockfile), và chỉ người dùng
-  gộp PR.
+- **Cuối cùng:** Claude đọc toàn bộ thay đổi (kể cả `package.json` và lockfile). Chỉ người dùng,
+  hoặc Claude khi đủ điều kiện của `CLAUDE.md` "Merging", gộp PR.
 
 **Giới hạn còn lại** (Codex review lại lần hai, 14/12/2026, đã xác nhận):
 
@@ -138,3 +141,12 @@ Trên Windows, plugin có hai lỗi đã biết:
 
 Gặp một trong hai lỗi thì gỡ plugin
 (`claude plugin uninstall codex@openai-codex --scope local`) và chỉ dùng `delegate.mjs`.
+
+Từ 14/12/2026 plugin đã chạy được trên máy này (`/codex:setup` báo sẵn sàng). Cách chia việc:
+
+- **Review:** Claude gọi Codex qua plugin, nên người dùng xem được việc đang chạy bằng
+  `/codex:status`, kết quả bằng `/codex:result`, dừng bằng `/codex:cancel` (gõ lệnh không kèm chữ
+  nào phía sau; chữ phía sau được hiểu là mã một việc).
+- **Codex viết mã:** vẫn qua `delegate.mjs`, vì chỉ script này tắt mạng, chặn push và so trạng thái
+  git trước và sau. Các lần chạy qua `delegate.mjs` không hiện trong `/codex:status`: xem log
+  trong `.agent-logs/delegate/`.
