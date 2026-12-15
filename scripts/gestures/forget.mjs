@@ -83,6 +83,7 @@ Close an open recording page of this person. Not touched, delete by hand if they
 - a trial recorded under another code: node scripts/gestures/forget.mjs pilot
 - docs/GESTURE_EVAL.md, docs/gesture-eval/run-*.md and data/gesture_model.json, before the next
   gestures:eval (it keeps a copy of the old report)
+- commits with that report or model that are not pushed yet: a later push would publish them
 `,
   );
 }

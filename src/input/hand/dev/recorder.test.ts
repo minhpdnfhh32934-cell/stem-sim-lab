@@ -241,7 +241,7 @@ describe('createRecorder', () => {
 
   it('never uses the number of a refused take for another one', async () => {
     const s = await recording();
-    s.answers.push({ status: 409 });
+    s.answers.push({ status: 400 });
     await s.run(3000 + 8000 + 300);
     s.recorder.skip();
     await s.run(3000 + 3000 + 300);
@@ -253,7 +253,7 @@ describe('createRecorder', () => {
 
   it('a refused line is not offered for saving again', async () => {
     const s = await recording();
-    s.answers.push({ status: 409 });
+    s.answers.push({ status: 400 });
     await s.run(3000 + 8000 + 300);
     expect(s.state().phase).toBe('conflict');
     s.recorder.retry();
@@ -289,7 +289,7 @@ describe('createRecorder', () => {
   it('a refused discard keeps the earlier take and goes on with the next', async () => {
     const s = await recording();
     await s.run(3000 + 8000 + 300);
-    s.answers.push({ status: 409 });
+    s.answers.push({ status: 400 });
     s.recorder.redo();
     await vi.advanceTimersByTimeAsync(0);
     expect(s.state().phase).toBe('conflict');
@@ -307,16 +307,16 @@ describe('createRecorder', () => {
   });
 
   it('a pause lasts over "record again", saved or refused', async () => {
-    for (const status of [201, 409]) {
+    for (const status of [201, 400]) {
       const s = await recording();
       await s.run(3000 + 8000 + 300);
       s.recorder.pause();
       s.answers.push({ status });
       s.recorder.redo();
       await vi.advanceTimersByTimeAsync(0);
-      if (status === 409) s.recorder.skip();
+      if (status === 400) s.recorder.skip();
       await s.run(10_000);
-      expect(s.state()).toMatchObject({ phase: 'paused', index: status === 409 ? 1 : 0 });
+      expect(s.state()).toMatchObject({ phase: 'paused', index: status === 400 ? 1 : 0 });
       expect(s.takes()).toHaveLength(1);
       s.recorder.resume();
       expect(s.state().phase).toBe('countdown');
@@ -367,12 +367,35 @@ describe('createRecorder', () => {
     expect(s.state()).toMatchObject({ plan: [PINCH, PUSH], saved: 1 });
     // The operator first says that it is the same person: nothing starts by itself.
     await s.run(10_000);
-    expect(s.state()).toMatchObject({ phase: 'paused', resumed: 1, index: 0 });
+    expect(s.state()).toMatchObject({ phase: 'paused', resumed: 6, index: 0 });
     expect(s.takes()).toHaveLength(0);
     s.recorder.resume();
     expect(s.state()).toMatchObject({ phase: 'countdown', resumed: 0 });
     await s.run(3000 + 8000 + 300);
     expect(s.takes()).toMatchObject([{ n: 7, label: 'pinch' }]);
+  });
+
+  it('asks who it is also when every take in the file was discarded', async () => {
+    const s = setup();
+    s.recorder.open(choice, 'raw');
+    await s.run(2100);
+    s.answers.push({ status: 200, nextN: 2, done: [] });
+    await s.recorder.record();
+    expect(s.state()).toMatchObject({ phase: 'paused', resumed: 1, saved: 0 });
+  });
+
+  it('adds nothing more to a file that another window has changed', async () => {
+    const s = await recording();
+    s.answers.push({ status: 409 });
+    await s.run(3000 + 8000 + 300);
+    expect(s.state().phase).toBe('changed');
+    s.recorder.skip();
+    s.recorder.redo();
+    s.recorder.retry();
+    s.recorder.resume();
+    await s.run(20_000);
+    expect(s.state()).toMatchObject({ phase: 'changed', index: 0, saved: 0 });
+    expect(s.takes()).toHaveLength(1);
   });
 
   it("ignores the header answer of the person before, after 'back'", async () => {

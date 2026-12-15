@@ -1296,6 +1296,8 @@ const vi = {
     saveFailed: 'Lượt này chưa lưu được. Kiểm tra máy chủ dev còn chạy không rồi thử lại.',
     conflict:
       'Tệp của buổi này không nhận lượt ghi. Kiểm tra lại mã, buổi, ánh sáng và tay thuận, và nhớ chỉ ghi ở thư mục dự án chính.',
+    changed:
+      'Tệp của buổi này vừa thay đổi ở ngoài trang này (một cửa sổ khác đang ghi, hoặc tệp đã bị xóa). Lượt vừa rồi chưa được lưu. Đóng cửa sổ kia, tải lại trang rồi chọn lại mã.',
     retry: 'Lưu lại',
     abandoned: 'Lượt vừa rồi bị ngắt nên không được lưu. Ta sẽ ghi lại lượt đó.',
     done: 'Đã ghi xong buổi này',

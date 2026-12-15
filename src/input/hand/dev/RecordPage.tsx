@@ -77,6 +77,7 @@ export function RecordPage() {
 
   return (
     <main className="gesture-rec" data-testid="simlab-gesture-recorder">
+      <CameraBar showStart={step === 'camera' || step === 'record'} />
       <header className="gesture-rec__head">
         <h1>{t('gestureRec.title')}</h1>
         <p className="muted">{t('gestureRec.devOnly')}</p>
@@ -91,7 +92,6 @@ export function RecordPage() {
           })}
         </p>
       )}
-      <CameraBar showStart={step === 'camera' || step === 'record'} />
       {step === 'consent' && <ConsentStep onStart={recorder.open} />}
       {step === 'camera' && <CameraStep recorder={recorder} />}
       {step === 'record' && <RecordStep recorder={recorder} />}
@@ -391,6 +391,7 @@ function RecordStep({ recorder }: { recorder: Recorder }) {
       )}
       {s.phase === 'failed' && <p role="alert">{t('gestureRec.saveFailed')}</p>}
       {s.phase === 'conflict' && <p role="alert">{t('gestureRec.conflict')}</p>}
+      {s.phase === 'changed' && <p role="alert">{t('gestureRec.changed')}</p>}
 
       <div className="gesture-rec__actions">
         {busy && (
@@ -425,7 +426,7 @@ function RecordStep({ recorder }: { recorder: Recorder }) {
         <button
           type="button"
           className="btn"
-          disabled={s.phase === 'saving' || s.phase === 'failed'}
+          disabled={['saving', 'failed', 'changed'].includes(s.phase)}
           onClick={recorder.skip}
         >
           <SkipForward size={16} strokeWidth={1.75} aria-hidden="true" />

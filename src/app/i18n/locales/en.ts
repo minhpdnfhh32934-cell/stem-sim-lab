@@ -1304,6 +1304,8 @@ const en: Messages = {
     saveFailed: 'This take is not saved yet. Check that the dev server is running, then try again.',
     conflict:
       "This session's file does not accept the take. Check the code, session, lighting and main hand, and record only in the main project folder.",
+    changed:
+      "This session's file was changed outside this page (another window is recording, or it was deleted). The last take is not saved. Close the other window, reload the page and choose the codes again.",
     retry: 'Save again',
     abandoned: 'The last take was interrupted, so it was not saved. It will be recorded again.',
     done: 'This session is finished',

@@ -11,7 +11,8 @@ classifier (CLAUDE.md "Hand control by camera" → "Gesture training"). Everythi
 - `pilot/<P#>/`: the adult volunteer's trial session. Right after its checks:
   `node scripts/gestures/forget.mjs pilot`.
 
-Recording (the consent form approved and signed first): `npm run dev` in the main checkout, then
+Recording (the consent form approved and signed first): once, `npm run fetch-models` (the hand and
+arm models; without them the camera does not start). Then `npm run dev` in the main checkout, then
 `http://localhost:1420/?dev=gestures` in Chrome or Edge. The page asks for the kind of session (trial →
 `pilot/`, real → `raw/`) and every code, and chooses nothing by itself. A linked worktree refuses to
 save. After a page reload, choose the same codes again: the page says how many takes the file already
@@ -29,7 +30,9 @@ Rules:
   hand: an uncommitted report or model (delete them before the next `gestures:eval`, which archives
   the old report). Then retrain; the evaluation needs five people, so with four left no trained model
   ships and the rules stay, until a new person is recorded.
-  A model already committed stays in git history (the consent form says so).
+  Also take the report and the model out of every commit that is not pushed yet (ask Claude: a later
+  push would publish them, even with the files deleted). What is already on GitHub stays in its
+  history (the consent form says so).
 
 Commands (main checkout only; they print totals and letters A to E, never a code):
 

@@ -425,6 +425,7 @@ test('forget.mjs says what it deleted and what it did not, also through a juncti
   expect(first.stdout).toContain('Recordings under that code deleted.');
   expect(first.stdout).toContain('forget.mjs pilot');
   expect(first.stdout).toContain('data/gesture_model.json');
+  expect(first.stdout).toContain('not pushed yet');
   expect(await readdir(join(dataOf(root), 'raw'))).toEqual([]);
   expect(forget('P6').stdout).toContain('NO recordings found');
   const wrong = forget('P66');

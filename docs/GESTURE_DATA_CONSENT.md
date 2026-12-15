@@ -64,7 +64,8 @@ liệu đó để "dạy" (train) một bộ nhận cử chỉ nhỏ.
 
 - Nếu bộ nhận cử chỉ đạt ngưỡng, **bản thân mô hình** (các con số đã học được, không phải dữ liệu
   tọa độ gốc) **có thể được đưa lên kho mã công khai trên GitHub và vào bản phát hành của SimLab**.
-- Một bảng kết quả theo từng người (điểm số nhận đúng, nhận nhầm) cũng có thể được công khai, nhưng
+- Một bảng kết quả theo từng người (điểm số nhận đúng, nhận nhầm, tỉ lệ lúc máy không
+  thấy bàn tay) cũng có thể được công khai, nhưng
   **không ghi danh tính**: mỗi người được đổi thành một chữ cái A, B, C, D, E theo thứ tự ngẫu nhiên
   bí mật; bảng không ghi ai là học sinh, ai là người lớn, không ghi tên hay mã P. Vì chỉ có 5 người,
   **người quen biết nhóm vẫn có thể đoán được** một chữ cái là ai.
@@ -93,7 +94,7 @@ Người phụ trách dữ liệu: …… (điện thoại / email: ……). Nh�
 - [ ] Tôi đã đọc và hiểu mục 1–8.
 - [ ] Đồng ý ghi tọa độ tay và cánh tay như mục 2–3.
 - [ ] Đồng ý dùng dữ liệu để train và chấm điểm bộ nhận cử chỉ như mục 5.
-- [ ] Đồng ý rằng mô hình học từ dữ liệu này và bảng kết quả ẩn danh **có thể được công khai** như
+- [ ] Đồng ý rằng mô hình học từ dữ liệu này và bảng kết quả theo chữ cái A–E **có thể được công khai** như
       mục 6, và hiểu rằng sau khi công khai thì không thu hồi được.
 
 |                            | Học sinh | Cha mẹ / người giám hộ |
@@ -120,7 +121,7 @@ Nội dung mục 1–8 như Bản A, với các khác biệt sau:
 - [ ] Tôi đã đọc và hiểu mục 1–8 (Bản A) và các khác biệt ở trên.
 - [ ] Đồng ý ghi tọa độ tay và cánh tay, kể cả một buổi thử (sẽ bị xóa).
 - [ ] Đồng ý dùng dữ liệu để train và chấm điểm bộ nhận cử chỉ.
-- [ ] Đồng ý rằng mô hình học từ dữ liệu này và bảng kết quả ẩn danh **có thể được công khai**, và
+- [ ] Đồng ý rằng mô hình học từ dữ liệu này và bảng kết quả theo chữ cái A–E **có thể được công khai**, và
       hiểu rằng sau khi công khai thì không thu hồi được.
 
 |        | Người tình nguyện |

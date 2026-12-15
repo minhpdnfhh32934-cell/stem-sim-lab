@@ -29,8 +29,13 @@ export interface HandSource {
 }
 
 export type Step = 'consent' | 'camera' | 'record' | 'done';
-/** `conflict`: the file refuses this line and would refuse it again, so a retry cannot help. */
-export type Phase = 'countdown' | 'running' | 'saving' | 'failed' | 'conflict' | 'paused';
+/**
+ * `conflict`: the file refuses this line and would refuse it again, so a retry cannot help.
+ * `changed`: the file is no longer the one this page opened (a second window, perhaps with another
+ * person, or a deletion): nothing more is added to it until the page is loaded again.
+ */
+export type Phase =
+  'countdown' | 'running' | 'saving' | 'failed' | 'conflict' | 'changed' | 'paused';
 
 export interface RecorderState {
   step: Step;
@@ -255,7 +260,9 @@ export function createRecorder({
       job.done();
       return;
     }
-    set({ phase: answer && answer.status >= 400 && answer.status < 500 ? 'conflict' : 'failed' });
+    if (answer?.status === 409) set({ phase: 'changed' });
+    else
+      set({ phase: answer && answer.status >= 400 && answer.status < 500 ? 'conflict' : 'failed' });
   };
   const save = (line: GestureLine, done: () => void): void => {
     clearTimers();
@@ -356,10 +363,10 @@ export function createRecorder({
         return;
       }
       nextN = answer.nextN;
-      const done = answer.done ?? [];
-      const left = remainingPlan(plan, done);
+      const left = remainingPlan(plan, answer.done ?? []);
       set({ step: 'record', header: 'idle', plan: left, saved: plan.length - left.length });
-      if (done.length > 0 && left.length > 0) set({ phase: 'paused', resumed: done.length });
+      // Every take counts here, also the discarded ones: their coordinates are in the file.
+      if (nextN > 1 && left.length > 0) set({ phase: 'paused', resumed: nextN - 1 });
       else begin();
     },
     pause: abandon,
@@ -375,7 +382,7 @@ export function createRecorder({
      */
     skip: (): void => {
       const { phase, index, skipped } = get();
-      if (phase === 'saving' || phase === 'failed') return;
+      if (phase === 'saving' || phase === 'failed' || phase === 'changed') return;
       const unsaved = pending?.line;
       pending = null;
       if (unsaved?.kind === 'take') nextN = unsaved.n + 1;
@@ -392,7 +399,7 @@ export function createRecorder({
     /** Discards the last saved take and records that item again under a new number. */
     redo: (): void => {
       const { phase } = get();
-      if (!last || phase === 'saving' || phase === 'failed' || phase === 'conflict') return;
+      if (!last || ['saving', 'failed', 'conflict', 'changed'].includes(phase)) return;
       const { index, n } = last;
       redoPaused = phase === 'paused';
       frames = [];
