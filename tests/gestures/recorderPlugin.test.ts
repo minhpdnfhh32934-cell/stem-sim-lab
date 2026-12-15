@@ -167,7 +167,6 @@ describe('what may be saved', () => {
   it.each([
     'raw/../S1',
     'raw/P1/S3',
-    'pilot/P1/S2',
     'raw/P10/S1',
     'raw/P1/S1/..',
     'raw/P1\\S1',
@@ -177,6 +176,12 @@ describe('what may be saved', () => {
   ])('refuses the file code "%s"', async (code) => {
     expect((await send(header, { 'x-simlab-file': code })).status).toBe(400);
     expect(existsSync(file())).toBe(false);
+  });
+
+  it('refuses a second trial, whose header matches its file', async () => {
+    const second = await send({ ...header, session: 2 }, { 'x-simlab-file': 'pilot/P1/S2' });
+    expect(second.status).toBe(400);
+    expect(existsSync(join(dir, 'pilot'))).toBe(false);
   });
 
   it('refuses a header for another file than the one named', async () => {
@@ -316,10 +321,17 @@ describe('dataRoot', () => {
   it('is the data folder of a main checkout, nothing in a linked one', () => {
     const main = join(dir, 'main');
     mkdirSync(join(main, '.git'), { recursive: true });
-    expect(dataRoot(main)).toBe(join(main, 'scripts', 'data', 'gesture_training'));
+    expect(dataRoot(main, dir)).toBe(join(main, 'scripts', 'data', 'gesture_training'));
     const linked = join(dir, 'linked');
     mkdirSync(linked);
     writeFileSync(join(linked, '.git'), 'gitdir: elsewhere\n');
-    expect(dataRoot(linked)).toBeNull();
+    expect(dataRoot(linked, dir)).toBeNull();
+  });
+
+  it("is nothing outside the account's own folder, where another account could read it", () => {
+    const main = join(dir, 'main');
+    mkdirSync(join(main, '.git'), { recursive: true });
+    expect(dataRoot(main, join(dir, 'home'))).toBeNull();
+    expect(dataRoot(main, join(dir, 'mai'))).toBeNull();
   });
 });

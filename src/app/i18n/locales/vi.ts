@@ -1295,7 +1295,7 @@ const vi = {
     saved: 'Lượt trước đã lưu.',
     saveFailed: 'Lượt này chưa lưu được. Kiểm tra máy chủ dev còn chạy không rồi thử lại.',
     conflict:
-      'Tệp của buổi này không nhận lượt ghi. Kiểm tra lại mã, buổi, ánh sáng và tay thuận, và nhớ chỉ ghi ở thư mục dự án chính.',
+      'Tệp của buổi này không nhận lượt ghi. Kiểm tra lại mã, buổi, ánh sáng và tay thuận, và nhớ chỉ ghi trong tài khoản Windows dành riêng để ghi.',
     changed:
       'Tệp của buổi này vừa thay đổi ở ngoài trang này (một cửa sổ khác đang ghi, hoặc tệp đã bị xóa). Lượt vừa rồi chưa được lưu. Đóng cửa sổ kia, tải lại trang rồi chọn lại mã.',
     retry: 'Lưu lại',

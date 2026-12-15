@@ -2,7 +2,8 @@
 
 This folder holds the hand and arm **joint coordinates** recorded for training SimLab's gesture
 classifier (CLAUDE.md "Hand control by camera" → "Gesture training"). Everything here except this
-`README.md` is git-ignored. Only the main checkout `D:\Projects\stem-sim-lab` holds recordings.
+`README.md` is git-ignored. Recordings exist only in a clone inside a separate Windows
+account without coding agents (user decision 15/12/2026; how: `docs/GESTURE_RECORDING_ACCOUNT.md`).
 
 - `raw/<P#>/S<n>.jsonl`: recordings written by the dev-only recorder page (format: the gesture
   spec, "On-disk data format"). One file per person and session; append-only.
@@ -12,10 +13,10 @@ classifier (CLAUDE.md "Hand control by camera" → "Gesture training"). Everythi
   `node scripts/gestures/forget.mjs pilot`.
 
 Recording (the consent form approved and signed first): once, `npm run fetch-models` (the hand and
-arm models; without them the camera does not start). Then `npm run dev` in the main checkout, then
+arm models; without them the camera does not start). Then `npm run dev` in that account's clone, then
 `http://localhost:1420/?dev=gestures` in Chrome or Edge. The page asks for the kind of session (trial →
-`pilot/`, real → `raw/`) and every code, and chooses nothing by itself. A linked worktree refuses to
-save. After a page reload, choose the same codes again: the page says that the file already has
+`pilot/`, real → `raw/`) and every code, and chooses nothing by itself. A linked worktree, and a
+clone outside the signed-in account's own folder, refuse to save. After a page reload, choose the same codes again: the page says that the file already has
 takes and waits for "Ghi tiếp" (is it the same person?), then records the ones still missing.
 
 Rules:
@@ -34,7 +35,7 @@ Rules:
   push would publish them, even with the files deleted). What is already on GitHub stays in its
   history (the consent form says so).
 
-Commands (main checkout only; they print totals of everybody and never a code; only the trial's
+Commands (that clone only; they print totals of everybody and never a code; only the trial's
 checks are about one person):
 
 1. `npm run gestures:trial`: checks the pilot recordings. What it prints is about the one adult:

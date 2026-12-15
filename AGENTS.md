@@ -23,7 +23,7 @@ The points most often missed:
   merges, under the rule in `CLAUDE.md` "Merging" (user decision 14/12/2026); never work on a branch another agent is using.
 - **Text**: every user-visible string through i18n (`vi.ts` is the source, `en.ts` same keys).
 - **Gesture recordings** (`scripts/data/gesture_training/`, except its `README.md`): never open,
-  list, print or copy them, and never run in the checkout that holds them; they are people's
+  list, print or copy them, and never open the separate Windows account that holds them; they are people's
   (partly minors') hand coordinates. Only the gesture npm scripts read them.
 
 ## Roles: several AI agents on one machine (user decision 14/12/2026)

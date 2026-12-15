@@ -232,6 +232,8 @@ describe('gesture file I/O', () => {
     const dataFolder = join(folder, 'pilot-data');
     await mkdir(join(dataFolder, 'pilot', 'P1'), { recursive: true });
     await writeFile(join(dataFolder, 'pilot', 'P1', 'S1.jsonl'), sessionText());
+    // A second trial is not in the consent form: it is never read.
+    await writeFile(join(dataFolder, 'pilot', 'P1', 'S2.jsonl'), sessionText());
     expect((await readSessions(dataFolder, 'pilot')).sessions).toHaveLength(1);
   });
 

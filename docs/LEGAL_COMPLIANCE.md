@@ -415,7 +415,8 @@ Thiết kế đã chốt (mã làm ở các PR sau; mã khác thiết kế này 
 - Không phải AI trò chuyện, không gửi gì cho nhà cung cấp AI, không tính vào lượt dùng AI trong
   ngày.
 - Dữ liệu train (Q7): trang ghi chỉ có ở bản dev; chỉ ghi tọa độ (không ảnh), lưu trên máy, trong
-  thư mục không đưa lên git (`scripts/data/gesture_training/`); người ghi dùng mã P1–P9 bốc thăm
+  thư mục không đưa lên git (`scripts/data/gesture_training/`) của một tài khoản Windows riêng không
+  cài AI (người dùng chốt 15/12/2026, `docs/GESTURE_RECORDING_ACCOUNT.md`); người ghi dùng mã P1–P9 bốc thăm
   trên giấy thay tên; có ô "đã có phiếu đồng ý". Mẫu phiếu (bản nháp chờ duyệt):
   `docs/GESTURE_DATA_CONSENT.md`.
 
