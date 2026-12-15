@@ -381,6 +381,8 @@ describe('createHandControl', () => {
     s.advance(40);
     await vi.advanceTimersByTimeAsync(40);
     s.advance(15);
+    // A picture that changed after this frame was taken does not change the frame's shape.
+    Object.assign(s.video, { videoWidth: 1280, videoHeight: 720 });
     const hand = pinchingHand();
     w.reply({ kind: 'result', id: 1, hand, pose: null });
     expect(seen).toEqual([{ sentAt: 40, hand, pose: null, aspect: 640 / 480, latencyMs: 15 }]);

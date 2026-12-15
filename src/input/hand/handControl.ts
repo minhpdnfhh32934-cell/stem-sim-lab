@@ -233,6 +233,7 @@ export function createHandControl(deps: HandDeps): {
     let pointer = makePointer();
     let busy = false;
     let sentAt = 0;
+    let aspect = 4 / 3;
     let frameId = 0;
     let errors = 0;
 
@@ -268,6 +269,8 @@ export function createHandControl(deps: HandDeps): {
       }
       busy = true;
       sentAt = deps.now();
+      // With the frame, not its answer: the camera may change its picture in between.
+      aspect = v.videoHeight > 0 ? v.videoWidth / v.videoHeight : 4 / 3;
       const id = ++frameId;
       deps.grab(v).then(
         (bitmap) => {
@@ -298,7 +301,6 @@ export function createHandControl(deps: HandDeps): {
       errors = 0;
       const now = deps.now();
       rate.record(now - sentAt);
-      const aspect = v.videoHeight > 0 ? v.videoWidth / v.videoHeight : 4 / 3;
       const out = pointer.update(msg.hand, msg.pose, now / 1000, aspect);
       if (out.pointer) {
         useVirtualPointer.getState().set({ source: 'hand', ...out.pointer });

@@ -50,9 +50,18 @@ export function targetPath(root: string, participant: string, session: number): 
   return file;
 }
 
-/** A symbolic link or a Windows junction: writing through it would leave the folder. */
-const isLink = (path: string): boolean =>
-  lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink() ?? false;
+/**
+ * Would a write to the file land somewhere else: is it, or a folder above it up to `scripts/` of
+ * the checkout, a symbolic link or a Windows junction, or has the file a second name?
+ */
+function leadsElsewhere(file: string): boolean {
+  let path = file;
+  for (let level = 0; level < 6; level++, path = dirname(path)) {
+    const stat = lstatSync(path, { throwIfNoEntry: false });
+    if (stat?.isSymbolicLink() || (stat?.isFile() && stat.nlink > 1)) return true;
+  }
+  return false;
+}
 
 /**
  * The file's lines, or null when it is damaged: a half-written last line, not JSON, or not exactly
@@ -94,7 +103,7 @@ export function saveLine(root: string, code: string, line: GestureLine): Answer 
   const session = Number(m[2]);
   const file = targetPath(root, participant, session);
   const text = JSON.stringify(line);
-  if ([dirname(root), root, dirname(file), file].some(isLink)) return refuse(409, 'link');
+  if (leadsElsewhere(file)) return refuse(409, 'link');
   const lines = existsSync(file) ? readLines(file, participant, session) : [];
   if (lines === null) return refuse(409, 'damaged');
   const same = (l: GestureLine | undefined): boolean => JSON.stringify(l) === text;

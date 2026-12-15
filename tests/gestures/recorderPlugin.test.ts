@@ -1,6 +1,7 @@
 // @vitest-environment node
 import {
   existsSync,
+  linkSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -19,7 +20,13 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSaveHandler, dataRoot, targetPath } from '../../scripts/gestures/recorderPlugin';
+import {
+  createSaveHandler,
+  dataRoot,
+  saveLine,
+  targetPath,
+} from '../../scripts/gestures/recorderPlugin';
+import type { GestureLine } from '../../src/input/hand/dev/schema';
 import { MAX_BODY, MOTION_LABELS, POSE_LABELS } from '../../src/input/hand/gestureProtocol';
 
 const header = {
@@ -248,6 +255,24 @@ describe('a file that is not what it should be', () => {
     writeFileSync(file(), text);
     expect((await send(take(2))).body.error).toBe('damaged');
     expect(readFileSync(file(), 'utf8')).toBe(text);
+  });
+
+  it('refuses a file that has a second name', async () => {
+    await send(header);
+    const other = join(dir, 'other.jsonl');
+    linkSync(file(), other);
+    expect((await send(take(1))).body.error).toBe('link');
+    expect(readFileSync(other, 'utf8')).toBe(`${JSON.stringify(header)}\n`);
+  });
+
+  it('refuses a data folder reached through a link further up', () => {
+    const real = join(dir, 'real');
+    mkdirSync(join(real, 'gesture_training', 'raw'), { recursive: true });
+    symlinkSync(real, join(dir, 'data'), 'junction');
+    const root = join(dir, 'data', 'gesture_training', 'raw');
+    expect(saveLine(root, 'P1/S1', header as unknown as GestureLine).body.error).toBe('link');
+    expect(existsSync(join(real, 'gesture_training', 'raw', 'P1'))).toBe(false);
+    rmSync(join(dir, 'data'));
   });
 
   it('refuses a participant folder that leads somewhere else', async () => {

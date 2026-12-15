@@ -306,6 +306,33 @@ describe('createRecorder', () => {
     expect(s.takes()).toHaveLength(0);
   });
 
+  it('a pause lasts over "record again", saved or refused', async () => {
+    for (const status of [201, 409]) {
+      const s = await recording();
+      await s.run(3000 + 8000 + 300);
+      s.recorder.pause();
+      s.answers.push({ status });
+      s.recorder.redo();
+      await vi.advanceTimersByTimeAsync(0);
+      if (status === 409) s.recorder.skip();
+      await s.run(10_000);
+      expect(s.state()).toMatchObject({ phase: 'paused', index: status === 409 ? 1 : 0 });
+      expect(s.takes()).toHaveLength(1);
+      s.recorder.resume();
+      expect(s.state().phase).toBe('countdown');
+      s.detach();
+    }
+  });
+
+  it('drops a motion that ended before its cue was shown', async () => {
+    const s = await recording([PUSH]);
+    await s.run(3000 + 1000);
+    s.frame({ sentAt: performance.now() + 5000 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(s.state()).toMatchObject({ phase: 'paused', abandoned: true });
+    expect(s.takes()).toHaveLength(0);
+  });
+
   it('drops a motion whose cue came late, because the page stalled', async () => {
     const s = await recording([PUSH]);
     await s.run(3000 + 1000);
@@ -337,7 +364,7 @@ describe('createRecorder', () => {
     await s.run(2100);
     s.answers.push({ status: 200, nextN: 7, done: ['pose/pinch/main'] });
     await s.recorder.record();
-    expect(s.state().plan).toEqual([PINCH, PUSH]);
+    expect(s.state()).toMatchObject({ plan: [PINCH, PUSH], saved: 1 });
     await s.run(3000 + 8000 + 300);
     expect(s.takes()).toMatchObject([{ n: 7, label: 'pinch' }]);
   });

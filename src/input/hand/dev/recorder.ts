@@ -115,6 +115,8 @@ export function createRecorder({
   let last: { index: number; n: number } | null = null;
   /** The line being saved and what follows once it is in the file. */
   let pending: { line: GestureLine; done: () => void } | null = null;
+  /** The session was paused when "record again" was pressed. */
+  let redoPaused = false;
   let timers: ReturnType<typeof setTimeout>[] = [];
   let ticking: ReturnType<typeof setInterval> | null = null;
   let frames: TapFrame[] = [];
@@ -169,6 +171,13 @@ export function createRecorder({
     });
   };
 
+  /** The next take, or the end. A paused session stays paused: only "go on" starts a countdown. */
+  const proceed = (paused: boolean): void => {
+    const { index, plan: items } = get();
+    if (paused && index < items.length) set({ phase: 'paused', elapsedMs: 0, cue: false });
+    else begin();
+  };
+
   /** Drops the take that is counting down or running; nothing of it was posted. */
   const abandon = (): void => {
     const { step, phase } = get();
@@ -183,6 +192,11 @@ export function createRecorder({
     const { index } = get();
     const item = get().plan[index];
     if (!item || t0 === null) return;
+    // A stalled page can deliver the last frame before the cue's own timer.
+    if (item.cueMs !== null && !get().cue) {
+      abandon();
+      return;
+    }
     let line: TakeLine;
     try {
       const n = nextN;
@@ -332,7 +346,8 @@ export function createRecorder({
         return;
       }
       nextN = answer.nextN;
-      set({ step: 'record', header: 'idle', plan: remainingPlan(plan, answer.done ?? []) });
+      const left = remainingPlan(plan, answer.done ?? []);
+      set({ step: 'record', header: 'idle', plan: left, saved: plan.length - left.length });
       begin();
     },
     pause: abandon,
@@ -347,7 +362,7 @@ export function createRecorder({
      * while a save has no answer: the line may be in the file, so only a retry can settle it.
      */
     skip: (): void => {
-      const { phase, index, skipped, plan: items } = get();
+      const { phase, index, skipped } = get();
       if (phase === 'saving' || phase === 'failed') return;
       const unsaved = pending?.line;
       pending = null;
@@ -355,27 +370,26 @@ export function createRecorder({
       // Skipping a failed discard keeps the earlier take as it was saved.
       if (unsaved?.kind === 'discard') {
         set({ index: index + 1, canRedo: false });
-        begin();
+        proceed(redoPaused);
         return;
       }
       last = null;
       set({ index: index + 1, skipped: skipped + 1, canRedo: false, abandoned: false });
-      // A paused session stays paused; only "go on" starts the next countdown.
-      if (phase === 'paused' && index + 1 < items.length) clearTimers();
-      else begin();
+      proceed(phase === 'paused');
     },
     /** Discards the last saved take and records that item again under a new number. */
     redo: (): void => {
       const { phase } = get();
       if (!last || phase === 'saving' || phase === 'failed' || phase === 'conflict') return;
       const { index, n } = last;
+      redoPaused = phase === 'paused';
       frames = [];
       t0 = null;
       set({ step: 'record', index, abandoned: false });
       save({ kind: 'discard', n }, () => {
         last = null;
         set({ redone: get().redone + 1, saved: get().saved - 1, canRedo: false });
-        begin();
+        proceed(redoPaused);
       });
     },
   };
