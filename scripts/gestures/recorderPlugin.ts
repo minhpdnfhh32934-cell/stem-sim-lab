@@ -1,0 +1,161 @@
+import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { dirname, join, resolve, sep } from 'node:path';
+import type { Plugin } from 'vite';
+import { validateLine, type GestureLine } from '../../src/input/hand/dev/schema';
+import { MAX_BODY } from '../../src/input/hand/gestureProtocol';
+
+/**
+ * Dev server only: the gesture recording page (`?dev=gestures`) saves its lines here. It appends
+ * joint coordinates to `<root>/<P#>/S<n>.jsonl` and has no route that reads, lists or deletes.
+ */
+const ROUTE = '/__simlab/gestures';
+
+const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+/** A fixed list, never derived from `Host`: a rebound host name must not pass. */
+const ORIGINS = new Set(['http://localhost:1420', 'http://127.0.0.1:1420']);
+/** Which session file a take or discard line belongs to ("P1/S2"): the line itself has no code. */
+const FILE = /^(P[1-9])\/S([1-3])$/;
+
+interface Answer {
+  status: number;
+  body: Record<string, unknown>;
+}
+const refuse = (status: number, error: string): Answer => ({ status, body: { error } });
+
+/**
+ * Where recordings go, or null when they must not be saved here: a linked worktree (`.git` is a
+ * file there) is opened by other coding agents and deleted with its branch, so people's
+ * coordinates are only ever written in the main checkout, or where SIMLAB_GESTURE_DIR says.
+ */
+export function dataRoot(
+  projectRoot: string,
+  override = process.env.SIMLAB_GESTURE_DIR,
+): string | null {
+  if (override) return resolve(override);
+  const git = join(projectRoot, '.git');
+  if (!existsSync(git) || !statSync(git).isDirectory()) return null;
+  return join(projectRoot, 'scripts', 'data', 'gesture_training', 'raw');
+}
+
+export function targetPath(root: string, participant: string, session: number): string {
+  const base = resolve(root);
+  const file = resolve(base, participant, `S${String(session)}.jsonl`);
+  if (!FILE.test(`${participant}/S${String(session)}`) || !file.startsWith(base + sep)) {
+    throw new Error('path outside the recordings folder');
+  }
+  return file;
+}
+
+/** The file's lines, or null when it is damaged (a half-written last line, not JSON). */
+function readLines(file: string): string[] | null {
+  const text = readFileSync(file, 'utf8');
+  if (!text.endsWith('\n')) return null;
+  const lines = text.slice(0, -1).split('\n');
+  try {
+    return lines.every((l) => validateLine(JSON.parse(l))) ? lines : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Applies the sequence rules and appends at most one line. Synchronous, so no two requests mix. */
+export function saveLine(root: string, code: string, line: GestureLine): Answer {
+  const m = FILE.exec(code);
+  if (!m?.[1] || !m[2]) return refuse(400, 'file');
+  const participant = m[1];
+  const session = Number(m[2]);
+  const file = targetPath(root, participant, session);
+  const text = JSON.stringify(line);
+  const lines = existsSync(file) ? readLines(file) : [];
+  if (lines === null) return refuse(409, 'damaged');
+  const takes = lines.map((l) => JSON.parse(l) as GestureLine).filter((l) => l.kind === 'take');
+
+  if (line.kind === 'session') {
+    if (line.participant !== participant || line.session !== session) return refuse(400, 'file');
+    if (lines.length > 0) {
+      if (lines[0] !== text) return refuse(409, 'header');
+      return { status: 200, body: { nextN: Math.max(0, ...takes.map((t) => t.n)) + 1 } };
+    }
+    mkdirSync(dirname(file), { recursive: true });
+    appendFileSync(file, `${text}\n`);
+    return { status: 201, body: { nextN: 1 } };
+  }
+
+  if (lines.length === 0) return refuse(409, 'noHeader');
+  // A retry after a lost answer: the line is already there.
+  if (lines.includes(text)) return { status: 200, body: { duplicate: true } };
+  const known = takes.some((t) => t.n === line.n);
+  if (line.kind === 'take' && known) return refuse(409, 'number');
+  if (line.kind === 'discard' && !known) return refuse(409, 'number');
+  appendFileSync(file, `${text}\n`);
+  return { status: 201, body: {} };
+}
+
+/** What can be refused before the body is read. */
+function refuseRequest(req: IncomingMessage): Answer | null {
+  if (req.method !== 'POST') return refuse(405, 'method');
+  if (!LOOPBACK.has(req.socket.remoteAddress ?? '')) return refuse(403, 'address');
+  if (!ORIGINS.has(req.headers.origin ?? '')) return refuse(403, 'origin');
+  if (req.headers['x-simlab-dev'] !== 'gestures') return refuse(403, 'header');
+  if (!/^application\/json\s*(;|$)/i.test(req.headers['content-type'] ?? '')) {
+    return refuse(415, 'type');
+  }
+  return null;
+}
+
+export function createSaveHandler(root: string | null) {
+  return (req: IncomingMessage, res: ServerResponse): void => {
+    const answer = ({ status, body }: Answer): void => {
+      if (res.headersSent) return;
+      res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      res.end(JSON.stringify(body));
+    };
+    const refused = refuseRequest(req) ?? (root === null ? refuse(403, 'worktree') : null);
+    if (refused || root === null) {
+      req.resume();
+      answer(refused ?? refuse(403, 'worktree'));
+      return;
+    }
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on('data', (chunk: Buffer) => {
+      size += chunk.length;
+      if (size <= MAX_BODY) {
+        chunks.push(chunk);
+        return;
+      }
+      chunks.length = 0;
+      answer(refuse(413, 'size'));
+    });
+    req.on('end', () => {
+      if (size > MAX_BODY) return;
+      let json: unknown;
+      try {
+        json = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      } catch {
+        answer(refuse(400, 'json'));
+        return;
+      }
+      if (!validateLine(json)) {
+        answer(refuse(400, 'line'));
+        return;
+      }
+      try {
+        answer(saveLine(root, String(req.headers['x-simlab-file'] ?? ''), json));
+      } catch {
+        answer(refuse(500, 'write'));
+      }
+    });
+  };
+}
+
+export function gestureRecorderPlugin(): Plugin {
+  return {
+    name: 'simlab-gesture-save',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use(ROUTE, createSaveHandler(dataRoot(server.config.root)));
+    },
+  };
+}

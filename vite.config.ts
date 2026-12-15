@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 import { defaultClientConditions, defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { gestureRecorderPlugin } from './scripts/gestures/recorderPlugin';
 
 // Tauri sets TAURI_ENV_* variables while running `tauri dev` / `tauri build`.
 const host = process.env.TAURI_DEV_HOST;
@@ -29,6 +30,7 @@ export default defineConfig({
         });
       },
     },
+    gestureRecorderPlugin(),
     {
       // Version of the web part; the desktop app compares it with downloaded updates.
       name: 'stemsim-web-version',
@@ -59,7 +61,7 @@ export default defineConfig({
     strictPort: true,
     host: host ?? false,
     ...(host ? { ws: { protocol: 'ws', host, port: 1421 } } : {}),
-    watch: { ignored: ['**/src-tauri/**'] },
+    watch: { ignored: ['**/src-tauri/**', '**/scripts/data/gesture_training/**'] },
   },
   envPrefix: ['VITE_', 'TAURI_ENV_'],
 

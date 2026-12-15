@@ -40,6 +40,8 @@ jobs:
       # push; the build copies them into dist/.
       - run: npm run fetch-models
       - run: npm run build
+      # The gesture recording page is for the dev server only.
+      - run: node scripts/ci/check-dev-pages.mjs
 
   e2e:
     name: End-to-end (Playwright, mocked Gemini)

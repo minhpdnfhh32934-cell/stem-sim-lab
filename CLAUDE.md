@@ -253,6 +253,10 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   student **and** a parent, and by **1 adult volunteer** (user decision 15/12/2026; 5 people, the
   minimum the evaluation accepts), with their own signed consent; joint coordinates only (no
   frames), on the device only, codes (P1–P9, drawn at random on paper) instead of names.
+- **Recording page:** `?dev=gestures` on the dev server only (`src/input/hand/dev/`, loaded behind
+  `import.meta.env.DEV` in `main.tsx`); it saves through the dev-server plugin
+  `scripts/gestures/recorderPlugin.ts` (append only, loopback, main checkout only).
+  `scripts/ci/check-dev-pages.mjs` fails a build that holds either of them.
 - **Gesture training (user decisions 15/12/2026):** consent form `docs/GESTURE_DATA_CONSENT.md`
   (a draft the user and the school approve before any recording). Raw recordings and everything
   derived from them live only in `scripts/data/gesture_training/` of the main checkout

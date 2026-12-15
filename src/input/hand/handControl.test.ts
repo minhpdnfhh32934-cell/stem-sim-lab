@@ -373,6 +373,33 @@ describe('createHandControl', () => {
     expect(useHandStore.getState().error).toBe('failed');
   });
 
+  it('tap gives each result with its capture time, and goes on after a stop and a new start', async () => {
+    const s = setup();
+    const seen: unknown[] = [];
+    const off = s.control.tap((f) => seen.push(f));
+    const w = await startReady(s);
+    s.advance(40);
+    await vi.advanceTimersByTimeAsync(40);
+    s.advance(15);
+    const hand = pinchingHand();
+    w.reply({ kind: 'result', id: 1, hand, pose: null });
+    expect(seen).toEqual([{ sentAt: 40, hand, pose: null, aspect: 640 / 480, latencyMs: 15 }]);
+
+    s.control.stop();
+    const again = s.control.start();
+    await flush();
+    s.workers[1]?.reply({ kind: 'ready' });
+    await again;
+    await vi.advanceTimersByTimeAsync(40);
+    s.workers[1]?.reply({ kind: 'result', id: 1, hand: null, pose: null });
+    expect(seen).toHaveLength(2);
+    off();
+    await vi.advanceTimersByTimeAsync(40);
+    s.workers[1]?.reply({ kind: 'result', id: 2, hand: null, pose: null });
+    expect(seen).toHaveLength(2);
+    s.control.stop();
+  });
+
   it('marks slowed when frames come back late, and asks the same camera again', async () => {
     useHandStore.setState({ deviceId: 'cam-2' });
     const s = setup();
