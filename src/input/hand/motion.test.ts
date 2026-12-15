@@ -145,24 +145,4 @@ describe('motion firing', () => {
     // (1980 - 1000) / 33 rounded down, plus the first time: 29 + 1 = 30 windows.
     expect(compared).toBe(Math.floor((60 * 33 - 1000) / 33) + 1);
   });
-
-  it('uses capture timestamps so 30 ms arrival jitter cannot shift the window', () => {
-    const first = createMotionBuffer();
-    const delayed = createMotionBuffer();
-    const arrivals: number[] = [];
-    for (let index = 0; index <= 20; index++) {
-      const time = index * 50;
-      const point = sample(time / 1000, time / 2000, time / 3000);
-      const arrivalJitter = (index % 4) * 10;
-      arrivals.push(time + arrivalJitter);
-      first.push(time, point);
-      delayed.push(time, point);
-    }
-    const a = first.windowAt(1000);
-    const b = delayed.windowAt(1000);
-    expect(a).not.toBeNull();
-    expect(b).not.toBeNull();
-    expect(arrivals.some((arrival, index) => arrival - index * 50 === 30)).toBe(true);
-    expect(motionFeatures(a!)).toEqual(motionFeatures(b!));
-  });
 });

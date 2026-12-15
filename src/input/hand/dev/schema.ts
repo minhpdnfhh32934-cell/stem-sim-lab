@@ -8,12 +8,6 @@ import {
   PROTOCOL_1,
 } from '../gestureProtocol';
 
-const LONGEST_TAKE_MS = Math.max(
-  PROTOCOL_1.pose.durationMs,
-  PROTOCOL_1.motion.durationMs,
-  PROTOCOL_1.idle.durationMs,
-);
-
 const finiteNumber = z.number();
 const integer = finiteNumber.int();
 const pointArray = (length: number) => z.array(finiteNumber).length(length);
@@ -87,11 +81,12 @@ export const TAKE_SCHEMA = z
         message: 'Label does not belong to the task.',
       });
     }
-    if (take.durationMs > LONGEST_TAKE_MS) {
+    // Protocol 1 fixes each task's length; a shorter or swapped take is not a protocol take.
+    if (take.durationMs !== PROTOCOL_1[take.task].durationMs) {
       context.addIssue({
         code: 'custom',
         path: ['durationMs'],
-        message: 'Take is longer than the protocol allows.',
+        message: 'Take length is not the protocol length for its task.',
       });
     }
     if (take.cueMs !== null && (take.cueMs < 0 || take.cueMs >= take.durationMs)) {

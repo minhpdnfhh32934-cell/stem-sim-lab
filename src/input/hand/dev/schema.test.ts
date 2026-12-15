@@ -81,11 +81,14 @@ describe('validateLine', () => {
   });
 
   it('accepts the worst case: 30 Hz x the longest take x 1.1, longest printed numbers', () => {
-    const longestMs = Math.max(
-      PROTOCOL_1.pose.durationMs,
-      PROTOCOL_1.motion.durationMs,
-      PROTOCOL_1.idle.durationMs,
+    const tasks = ['pose', 'motion', 'idle'] as const;
+    const longestTask = tasks.reduce((a, b) =>
+      PROTOCOL_1[b].durationMs > PROTOCOL_1[a].durationMs ? b : a,
     );
+    const longestMs = PROTOCOL_1[longestTask].durationMs;
+    const longestLabel = { pose: POSE_LABELS, motion: MOTION_LABELS, idle: IDLE_LABELS }[
+      longestTask
+    ][0];
     // 30 * 15000 * 1.1 / 1000 = 495 frames.
     const count = Math.ceil((30 * longestMs * 1.1) / 1000);
     // -1.7976931348623157e+308: 24 characters, the longest a finite JSON number prints.
@@ -104,8 +107,8 @@ describe('validateLine', () => {
     };
     const candidate = take({
       n: Number.MAX_SAFE_INTEGER,
-      task: 'idle',
-      label: IDLE_LABELS[0],
+      task: longestTask,
+      label: longestLabel,
       durationMs: longestMs,
       cueMs: longestMs - 1,
       hz: Number.MAX_SAFE_INTEGER,
@@ -157,14 +160,22 @@ describe('validateLine', () => {
     expect(validateLine(motion(-1))).toBe(false);
   });
 
-  it('rejects a take longer than the longest protocol take', () => {
-    const longestMs = Math.max(
-      PROTOCOL_1.pose.durationMs,
-      PROTOCOL_1.motion.durationMs,
-      PROTOCOL_1.idle.durationMs,
+  it("accepts only each task's protocol length: shorter, longer or another task's is rejected", () => {
+    const pose = PROTOCOL_1.pose.durationMs;
+    expect(validateLine(take({ durationMs: pose }))).toBe(true);
+    expect(validateLine(take({ durationMs: pose - 1 }))).toBe(false);
+    expect(validateLine(take({ durationMs: pose + 1 }))).toBe(false);
+    expect(validateLine(take({ durationMs: 1 }))).toBe(false);
+    // A pose take with the idle length, and a motion take with the pose length.
+    expect(validateLine(take({ durationMs: PROTOCOL_1.idle.durationMs }))).toBe(false);
+    expect(validateLine(take({ task: 'motion', label: MOTION_LABELS[0], durationMs: pose }))).toBe(
+      false,
     );
-    expect(validateLine(take({ durationMs: longestMs }))).toBe(true);
-    expect(validateLine(take({ durationMs: longestMs + 1 }))).toBe(false);
+    expect(
+      validateLine(
+        take({ task: 'motion', label: MOTION_LABELS[0], durationMs: PROTOCOL_1.motion.durationMs }),
+      ),
+    ).toBe(true);
   });
 
   it('requires labels to belong to their task', () => {
