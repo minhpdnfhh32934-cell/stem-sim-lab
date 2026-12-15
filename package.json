@@ -20,7 +20,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:slow": "vitest run --mode slow src/physics/endless.slow.test.ts",
-    "gestures:pilot": "vitest run --config vitest.gestures.config.ts tests/gestures/pilot.gestures.ts",
+    "gestures:trial": "vitest run --config vitest.gestures.config.ts tests/gestures/pilot.gestures.ts",
     "gestures:prepare": "vitest run --config vitest.gestures.config.ts tests/gestures/prepare.gestures.ts",
     "gestures:eval": "vitest run --config vitest.gestures.config.ts tests/gestures/eval.gestures.ts",
     "gestures:export": "vitest run --config vitest.gestures.config.ts tests/gestures/export.gestures.ts",
