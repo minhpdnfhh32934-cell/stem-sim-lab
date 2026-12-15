@@ -167,6 +167,7 @@ describe('what may be saved', () => {
   it.each([
     'raw/../S1',
     'raw/P1/S3',
+    'pilot/P1/S2',
     'raw/P10/S1',
     'raw/P1/S1/..',
     'raw/P1\\S1',

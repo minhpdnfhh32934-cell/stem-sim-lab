@@ -51,8 +51,8 @@ const post: Post = async (file, line) => {
 };
 
 const PARTICIPANTS = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9'] as const;
-/** Two, as the consent form says. */
-const SESSIONS = [1, 2] as const;
+/** As the consent form says: two real sessions, one trial. */
+const SESSIONS = { raw: [1, 2], pilot: [1] } as const;
 const PLACES = ['raw', 'pilot'] as const;
 const LIGHTING = ['bright', 'normal', 'dim'] as const;
 const HANDS = ['right', 'left'] as const;
@@ -200,6 +200,9 @@ function ConsentStep({ onStart }: { onStart: Recorder['open'] }) {
             value={place ?? ''}
             onChange={(e) => {
               setPlace(PLACES.find((p) => p === e.target.value));
+              const others = { ...choice };
+              delete others.session;
+              setChoice(others);
             }}
           >
             <option value="" disabled>
@@ -245,7 +248,7 @@ function ConsentStep({ onStart }: { onStart: Recorder['open'] }) {
             <option value="" disabled>
               {t('gestureRec.choose')}
             </option>
-            {SESSIONS.map((s) => (
+            {SESSIONS[place ?? 'raw'].map((s) => (
               <option key={s}>{s}</option>
             ))}
           </select>

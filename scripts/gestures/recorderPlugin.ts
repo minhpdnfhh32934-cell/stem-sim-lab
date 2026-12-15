@@ -14,8 +14,8 @@ const ROUTE = '/__simlab/gestures';
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 /** A fixed list, never derived from `Host`: a rebound host name must not pass. */
 const ORIGINS = new Set(['http://localhost:1420', 'http://127.0.0.1:1420']);
-/** Which session file a line belongs to ("raw/P1/S2"; a trial: "pilot/P1/S1"). */
-const FILE = /^(raw|pilot)\/(P[1-9])\/S([12])$/;
+/** Which session file a line belongs to: two real sessions a person ("raw/P1/S2"), one trial. */
+const FILE = /^(?!pilot\/P\d\/S2)(raw|pilot)\/(P[1-9])\/S([12])$/;
 
 interface Answer {
   status: number;

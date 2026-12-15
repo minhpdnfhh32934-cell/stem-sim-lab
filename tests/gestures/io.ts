@@ -122,7 +122,7 @@ export async function readSessions(
       throw safeFsError('Unable to read gesture sessions.');
     }
     for (const file of files
-      .filter((entry) => entry.isFile() && /^S[1-3]\.jsonl$/.test(entry.name))
+      .filter((entry) => entry.isFile() && /^S[12]\.jsonl$/.test(entry.name))
       .sort((a, b) => a.name.localeCompare(b.name))) {
       let text;
       try {

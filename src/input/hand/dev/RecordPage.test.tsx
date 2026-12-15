@@ -24,7 +24,7 @@ function choose(except?: string) {
   for (const [label, value] of [
     ['Loại buổi', 'pilot'],
     ['Mã người ghi', 'P1'],
-    ['Buổi ghi', '2'],
+    ['Buổi ghi', '1'],
     ['Ánh sáng', 'normal'],
     ['Tay thuận', 'right'],
   ] as const) {
@@ -43,7 +43,7 @@ describe('RecordPage', () => {
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(start);
     expect(control.start).toHaveBeenCalledOnce();
-    expect(screen.getByText('Buổi thử (sẽ xóa) · Mã P1 · Buổi ghi 2')).toBeInTheDocument();
+    expect(screen.getByText('Buổi thử (sẽ xóa) · Mã P1 · Buổi ghi 1')).toBeInTheDocument();
   });
 
   it.each(['Loại buổi', 'Mã người ghi', 'Buổi ghi', 'Ánh sáng', 'Tay thuận'])(
@@ -59,6 +59,19 @@ describe('RecordPage', () => {
       expect(control.start).not.toHaveBeenCalled();
     },
   );
+
+  it('offers two real sessions and one trial, as the consent form says', () => {
+    render(<RecordPage />);
+    const sessions = () =>
+      [...screen.getByLabelText<HTMLSelectElement>('Buổi ghi').options].map((o) => o.value);
+    const place = screen.getByLabelText('Loại buổi');
+    fireEvent.change(place, { target: { value: 'raw' } });
+    expect(sessions()).toEqual(['', '1', '2']);
+    fireEvent.change(screen.getByLabelText('Buổi ghi'), { target: { value: '2' } });
+    fireEvent.change(place, { target: { value: 'pilot' } });
+    expect(sessions()).toEqual(['', '1']);
+    expect(screen.getByLabelText('Buổi ghi')).toHaveValue('');
+  });
 
   it('asks for consent again when the participant changes', () => {
     render(<RecordPage />);

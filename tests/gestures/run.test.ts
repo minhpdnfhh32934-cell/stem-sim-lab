@@ -177,7 +177,8 @@ describe('gesture runners on a synthetic checkout', () => {
       }
     }
     // A session that stopped early: counted and left out.
-    await writeFile(join(dataOf(root), 'raw', 'P2', 'S3.jsonl'), `${headerLine('P2', 3)}\n`);
+    await mkdir(join(dataOf(root), 'raw', 'P8'));
+    await writeFile(join(dataOf(root), 'raw', 'P8', 'S1.jsonl'), `${headerLine('P8', 1)}\n`);
     prepared = await runGesturePrepare(root);
     await expect(runGestureEval(root)).rejects.toThrow('PyTorch gesture export is missing');
     await writeTorchExports(root);

@@ -96,7 +96,7 @@ export interface RunFacts {
 
 function scoreSections(result: EvaluationResult): string[] {
   return [
-    'Scores are pooled over the five people and rounded; the decision uses the exact scores of each. A dash: somebody recorded nothing of it, so it would not be a result of all five.',
+    'Scores are pooled over the five people and rounded; the decision uses the exact scores of each. A dash: the score does not exist for this candidate, or somebody recorded nothing of it, so it would not be a result of all five.',
     '',
     '## Pose',
     '',
