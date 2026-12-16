@@ -1,15 +1,16 @@
+import type { HandCount } from './hands';
 import type { HandFrame, PoseFrame } from './types';
 
 /** Page → tracker worker. */
 export type TrackerIn =
-  | { kind: 'init'; base: string }
+  | { kind: 'init'; base: string; hands: HandCount }
   | { kind: 'frame'; id: number; bitmap: ImageBitmap; t: number }
   | { kind: 'close' };
 
 /** Tracker worker → page. `id` -1 answers `init`; a frame error answers on the frame's id. */
 export type TrackerOut =
   | { kind: 'ready' }
-  | { kind: 'result'; id: number; hand: HandFrame | null; pose: PoseFrame | null }
+  | { kind: 'result'; id: number; hands: HandFrame[]; pose: PoseFrame | null }
   | { kind: 'error'; id: number; message: string }
   | { kind: 'closed' };
 

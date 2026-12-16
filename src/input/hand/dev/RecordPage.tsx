@@ -8,11 +8,12 @@ import {
   RotateCcw,
   SkipForward,
 } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { useStore } from 'zustand';
 import { useT, type MessageKey } from '@/app/i18n';
 import { useApplyTheme } from '@/app/theme/useApplyTheme';
 import { ProgressBar } from '@/ui/ProgressBar';
+import { CameraPreview } from '../CameraPreview';
 import { handControl } from '../handControl';
 import { useHandStore } from '../handStore';
 import type { PlanItem } from './plan';
@@ -106,32 +107,12 @@ function CameraBar({ showStart }: { showStart: boolean }) {
   const t = useT();
   const status = useHandStore((s) => s.status);
   const error = useHandStore((s) => s.error);
-  const stream = useHandStore((s) => s.stream);
-  const video = useRef<HTMLVideoElement>(null);
-
-  useEffect(() => {
-    const el = video.current;
-    if (!el) return;
-    el.srcObject = stream;
-    if (stream) void el.play().catch(() => undefined);
-    return () => {
-      el.srcObject = null;
-    };
-  }, [stream]);
 
   const live = status === 'on';
   if (live || status === 'starting') {
     return (
       <section className="gesture-rec__camera">
-        {live && (
-          <video
-            ref={video}
-            className="gesture-rec__preview"
-            muted
-            playsInline
-            aria-label={t('hand.previewLabel')}
-          />
-        )}
+        {live && <CameraPreview className="gesture-rec__preview" />}
         <p className="gesture-rec__line" role="status">
           <span className="hand-panel__dot" data-live={live} aria-hidden="true" />
           {t(live ? 'hand.on' : 'hand.starting')}

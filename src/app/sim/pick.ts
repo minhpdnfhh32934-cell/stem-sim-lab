@@ -7,6 +7,8 @@ export interface PickHit {
   id: string;
   index: number;
   d: number;
+  /** A body in the same place that cannot be dragged: a click without a move selects it. */
+  under?: string;
 }
 
 /**
@@ -29,7 +31,11 @@ export function pickBody(
     const s = toScreen(pos.x, pos.y);
     const d = Math.hypot(s.sx - sx, s.sy - sy);
     const r = Math.max(14, b.radius(p) * scale + 6);
-    if (d <= r && (!best || d < best.d)) best = { id: b.id, index, d };
+    // Two bodies in the same place (a charge starting at M): the one that can be dragged.
+    const over = best && d === best.d && b.draggable && !bodies[best.index]?.draggable;
+    if (d > r) return;
+    if (best && over) best = { id: b.id, index, d, under: best.id };
+    else if (!best || d < best.d) best = { id: b.id, index, d };
   });
   return best;
 }

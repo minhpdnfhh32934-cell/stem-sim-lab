@@ -6,6 +6,7 @@ import { recordTakeFrames } from './takeRecorder';
 function tap(sentAt: number, latencyMs: number, nullFrame = false): TapFrame {
   return {
     sentAt,
+    hands: [],
     hand: nullFrame ? null : makeOpenHand(),
     pose: nullFrame ? null : makePoseFrame(),
     aspect: 16 / 9,

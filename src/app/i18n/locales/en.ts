@@ -1205,10 +1205,10 @@ const en: Messages = {
     stop: 'Turn the camera off',
     slowed: 'Hand tracking slowed down so this computer keeps up',
     panel: 'Hand control',
-    previewLabel: 'What the camera sees, mirrored',
+    previewLabel: 'The mirrored camera picture with the hand and arm bones it found',
     on: 'Camera on',
     starting: 'Turning the camera on…',
-    noHand: 'Hold one hand up in view.',
+    noHand: 'Hold one or both hands up in view.',
     retry: 'Try again',
     openSettings: 'Open camera settings',
     dismiss: 'Close',
@@ -1236,8 +1236,10 @@ const en: Messages = {
       howPinch: 'Pinch your thumb and index finger on a body: you pick it up.',
       howMove: 'Keep pinching and move your hand: the body follows.',
       howRelease: 'Open your two fingers: you let go.',
+      howTwo:
+        'Your two hands can hold two bodies at once where the lesson allows it: the two colliding disks, one wave source and point M, points M and N in the uniform electric field.',
       howIntervened:
-        'Dragging by hand is like dragging with the mouse: the Science Card says "Intervened" because the result is a numerical simulation. The mouse and touch keep working as before.',
+        'Dragging by hand is like dragging with the mouse: the Science Card says "Intervened" because the result is a numerical simulation. The wave sources and points M and N are different: dragging them changes a parameter and the run starts again. The mouse and touch keep working as before.',
       cameraTitle: 'Camera',
       camera: 'Camera to use',
       cameraDefault: "The computer's default camera",
@@ -1246,7 +1248,7 @@ const en: Messages = {
       cameraHint:
         'Camera names appear only after you have allowed the camera once. You can choose an external camera plugged into the computer.',
       preview: 'Show a small camera picture',
-      previewHint: 'Mirrored, so you can see where your hand is.',
+      previewHint: 'Mirrored, with the finger and arm bones the camera found.',
       sensitivity: 'Sensitivity',
       sensitivityHint: 'Higher means a smaller hand movement moves the body further.',
       privacyTitle: 'Privacy',

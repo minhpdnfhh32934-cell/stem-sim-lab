@@ -1,7 +1,8 @@
 import { CameraOff, HandGrab, Settings, Video, VideoOff } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { useT, type MessageKey } from '@/app/i18n';
 import { useWorkspaceStore } from '@/app/workspaceStore';
+import { CameraPreview } from '@/input/hand/CameraPreview';
 import { handControl } from '@/input/hand/handControl';
 import { useHandStore } from '@/input/hand/handStore';
 import type { HandPose } from '@/input/hand/types';
@@ -23,7 +24,7 @@ export function HandToggle({ disabled }: { disabled: boolean }) {
       disabled={disabled}
       onClick={() => {
         if (on) handControl().stop();
-        else void handControl().start();
+        else void handControl().start(2);
       }}
     />
   );
@@ -48,10 +49,8 @@ export function HandPanel() {
   const error = useHandStore((s) => s.error);
   const stream = useHandStore((s) => s.stream);
   const preview = useHandStore((s) => s.preview);
-  const seen = useHandStore((s) => s.seen);
-  const pose = useHandStore((s) => s.pose);
+  const poses = useHandStore((s) => s.poses);
   const setPreview = useHandStore((s) => s.setPreview);
-  const video = useRef<HTMLVideoElement>(null);
 
   useEffect(
     () => () => {
@@ -60,16 +59,6 @@ export function HandPanel() {
     },
     [],
   );
-
-  useEffect(() => {
-    const el = video.current;
-    if (!el) return;
-    el.srcObject = stream;
-    if (stream) void el.play().catch(() => undefined);
-    return () => {
-      el.srcObject = null;
-    };
-  }, [stream, preview]);
 
   if (status === 'off') return null;
 
@@ -85,7 +74,7 @@ export function HandPanel() {
             type="button"
             className="btn"
             onClick={() => {
-              void handControl().start();
+              void handControl().start(2);
             }}
           >
             {t('hand.retry')}
@@ -114,20 +103,19 @@ export function HandPanel() {
   const live = status === 'on';
   return (
     <div className="hand-panel" aria-label={t('hand.panel')}>
-      {live && preview && stream && (
-        <video
-          ref={video}
-          className="hand-panel__preview"
-          muted
-          playsInline
-          aria-label={t('hand.previewLabel')}
-        />
-      )}
+      {live && preview && stream && <CameraPreview className="hand-panel__preview" />}
       <p className="hand-panel__line" role="status">
         <span className="hand-panel__dot" data-live={live} aria-hidden="true" />
         {t(live ? 'hand.on' : 'hand.starting')}
       </p>
-      {live && <p className="hand-panel__hint">{seen ? t(POSE_KEY[pose]) : t('hand.noHand')}</p>}
+      {live && (
+        <p className="hand-panel__hint">
+          {poses.length === 0
+            ? t('hand.noHand')
+            : // Both hands the same: said once.
+              [...new Set(poses)].map((pose) => t(POSE_KEY[pose])).join(' ')}
+        </p>
+      )}
       <div className="hand-panel__actions">
         <button
           type="button"

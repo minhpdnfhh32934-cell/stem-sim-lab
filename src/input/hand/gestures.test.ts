@@ -39,6 +39,14 @@ describe('pinchRatio', () => {
 });
 
 describe('createPinch', () => {
+  it('starts no press it may not start, and keeps one that has started', () => {
+    const pinch = createPinch();
+    expect(pinch.update(0.1, false)).toBe(false);
+    expect(pinch.update(0.1)).toBe(true);
+    expect(pinch.update(0.1, false)).toBe(true);
+    expect(pinch.update(0.5, false)).toBe(false);
+  });
+
   it('applies hysteresis between on and off thresholds', () => {
     const pinch = createPinch({ on: 0.25, off: 0.35 });
 

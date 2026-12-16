@@ -69,10 +69,10 @@ describe('projectile engine', () => {
     engine.reset({ v0: 0, angle: 0, h0: 5, g: 9.81 });
     expect(engine.input({ kind: 'dragStart', body: 0, x: 0, y: 5 })).toBe(true);
     for (let i = 0; i < 60; i++) {
-      engine.input({ kind: 'dragMove', x: i * 0.05, y: 5 });
+      engine.input({ kind: 'dragMove', body: 0, x: i * 0.05, y: 5 });
       engine.step();
     }
-    engine.input({ kind: 'dragEnd' });
+    engine.input({ kind: 'dragEnd', body: 0 });
     const s = new Float64Array(7);
     engine.readState(s);
     expect(s[PS.vx]).toBeGreaterThan(1); // moving right with the pointer

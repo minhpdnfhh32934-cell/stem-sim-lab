@@ -259,3 +259,61 @@ describe('collisions on a rough table: the disks slow down and stop', () => {
     expect(collisions.scienceCard({ ...collisions.defaults, mu: 0 }).equations).toHaveLength(2);
   });
 });
+
+describe('two hands hold the two disks', () => {
+  const run = (params: Params, to: [number, number]) => {
+    const engine = new CollisionEngine();
+    engine.reset(params);
+    const s = new Float64Array(10);
+    engine.input({ kind: 'dragStart', body: 0, x: to[0], y: 0 });
+    engine.input({ kind: 'dragStart', body: 1, x: to[1], y: 0 });
+    for (let i = 0; i < 480; i++) {
+      engine.step();
+      engine.readState(s);
+      expect(s.every(Number.isFinite)).toBe(true);
+    }
+    return { engine, s };
+  };
+
+  it('each disk comes to its own hand; letting one go leaves the other held', () => {
+    // Friction can hold a disk a few millimetres from the hand: μg/ω².
+    const { engine, s } = run({ ...collisions.defaults, v1: 0, v2: 0 }, [-2, 2]);
+    expect(s[CS.x1]).toBeCloseTo(-2, 2);
+    expect(s[CS.x2]).toBeCloseTo(2, 2);
+    engine.input({ kind: 'dragEnd', body: 0 });
+    expect(engine.input({ kind: 'dragMove', body: 0, x: 0, y: 0 })).toBe(false);
+    expect(engine.input({ kind: 'dragMove', body: 1, x: 3, y: 0 })).toBe(true);
+    for (let i = 0; i < 480; i++) engine.step();
+    engine.readState(s);
+    expect(s[CS.x1]).toBeCloseTo(-2, 2);
+    expect(s[CS.x2]).toBeCloseTo(3, 2);
+    expect(engine.finished()).toBe(false);
+    engine.input({ kind: 'dragEnd', body: 1 });
+  });
+
+  it.each([1, 0.5, 0])('pressed together (e = %s) they stay bounded and do not overlap', (e) => {
+    const params = { ...collisions.defaults, v1: 0, v2: 0, e };
+    const { s } = run(params, [1, -1]);
+    const q = collisionInput(params);
+    expect(Math.abs(s[CS.x1] ?? 0)).toBeLessThan(5);
+    expect((s[CS.x2] ?? 0) - (s[CS.x1] ?? 0)).toBeGreaterThan(0.98 * (q.r1 + q.r2));
+  });
+
+  it('two stuck disks pulled apart equally do not drift', () => {
+    const engine = new CollisionEngine();
+    engine.reset({ ...collisions.defaults, m1: 1, m2: 1, v1: 1, v2: -1, e: 0, mu: 0 });
+    const s = new Float64Array(10);
+    for (let i = 0; i < 2000 && (s[CS.stuck] ?? 0) < 0.5; i++) {
+      engine.step();
+      engine.readState(s);
+    }
+    expect(s[CS.stuck]).toBe(1);
+    const [x1, x2] = [s[CS.x1] ?? 0, s[CS.x2] ?? 0];
+    engine.input({ kind: 'dragStart', body: 0, x: x1 - 0.3, y: 0 });
+    engine.input({ kind: 'dragStart', body: 1, x: x2 + 0.3, y: 0 });
+    for (let i = 0; i < 240; i++) engine.step();
+    engine.readState(s);
+    expect(s[CS.x1]).toBeCloseTo(x1, 9);
+    expect(s[CS.vx1]).toBeCloseTo(0, 9);
+  });
+});

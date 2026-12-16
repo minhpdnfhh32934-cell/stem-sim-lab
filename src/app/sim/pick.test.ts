@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { uniformAcceleration } from '@/physics/linear/scenes';
+import { electricPotential } from '@/physics/potential/scenes';
 import { pickBody } from './pick';
 
 describe('picking bodies on the stage', () => {
@@ -25,5 +26,23 @@ describe('picking bodies on the stage', () => {
       pickBody(uniformAcceleration.bodies, state, p, toScreen, scale, pos.x * scale, pos.y * scale)
         ?.id,
     ).toBe('carB');
+  });
+
+  it('where a fixed charge lies on point M, M is picked: it can be dragged', () => {
+    const p = { ...electricPotential.defaults };
+    const at = electricPotential.bodies.find((b) => b.id === 'pointM')?.position(state, p);
+    const { x, y } = at ?? { x: 0, y: 0 };
+    const started = new Float64Array(6);
+    started.set([x, y]);
+    const hit = pickBody(
+      electricPotential.bodies,
+      started,
+      p,
+      toScreen,
+      scale,
+      x * scale,
+      y * scale,
+    );
+    expect(hit).toMatchObject({ id: 'pointM', under: 'charge' });
   });
 });

@@ -59,6 +59,7 @@ function setup(plan: PlanItem[] = [PINCH, PUSH]) {
     listener?.({
       sentAt,
       hand: makeOpenHand(),
+      hands: [],
       pose: makePoseFrame(),
       aspect: 4 / 3,
       latencyMs: 20,

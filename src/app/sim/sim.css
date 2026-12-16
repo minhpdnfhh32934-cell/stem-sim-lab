@@ -806,7 +806,6 @@
   width: 100%;
   max-height: 7rem;
   aspect-ratio: 4 / 3;
-  object-fit: cover;
   border-radius: var(--radius-sm);
   background: var(--bg-sunken);
   transform: scaleX(-1);

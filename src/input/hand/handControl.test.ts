@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useVirtualPointer } from '@/app/sim/virtualPointer';
+import { clearVirtualPointers, VIRTUAL_POINTERS } from '@/app/sim/virtualPointer';
 import type { QualityTier } from '@/perf/tiers';
 import {
   createHandControl,
@@ -9,7 +9,10 @@ import {
 } from './handControl';
 import { resetHandRuntime, useHandStore } from './handStore';
 import type { TrackerIn, TrackerOut } from './protocol';
+import { makeSyntheticHand } from './testing';
 import { HAND, type HandFrame } from './types';
+
+const [useVirtualPointer, useSecondPointer] = VIRTUAL_POINTERS;
 
 class FakeWorker implements TrackerPort {
   sent: TrackerIn[] = [];
@@ -152,7 +155,7 @@ async function startReady(s: ReturnType<typeof setup>): Promise<FakeWorker> {
 beforeEach(() => {
   vi.useFakeTimers();
   resetHandRuntime();
-  useVirtualPointer.getState().clear();
+  clearVirtualPointers();
 });
 
 afterEach(() => {
@@ -164,7 +167,7 @@ describe('createHandControl', () => {
     const s = setup();
     const w = await startReady(s);
     expect(useHandStore.getState().status).toBe('on');
-    expect(w.sent[0]).toEqual({ kind: 'init', base: '/' });
+    expect(w.sent[0]).toEqual({ kind: 'init', base: '/', hands: 1 });
     await vi.advanceTimersByTimeAsync(1000 / 30 + 1);
     expect(w.frames()).toHaveLength(1);
     s.control.stop();
@@ -173,16 +176,126 @@ describe('createHandControl', () => {
   it('turns a result into the virtual pointer and clears it when the hand leaves', async () => {
     const s = setup();
     const w = await startReady(s);
-    await vi.advanceTimersByTimeAsync(40);
-    const id = w.frames()[0]?.id ?? 0;
-    s.advance(10);
-    w.reply({ kind: 'result', id, hand: pinchingHand(), pose: null });
+    const reply = async (hands: HandFrame[]) => {
+      await vi.advanceTimersByTimeAsync(40);
+      s.advance(10);
+      w.reply({ kind: 'result', id: w.frames().at(-1)?.id ?? 0, hands, pose: null });
+    };
+    await reply([pinchingHand()]);
+    // Its label may still be wrong: no hold in its first frame.
+    expect(useVirtualPointer.getState()).toMatchObject({ source: 'hand', pressed: false });
+    await reply([pinchingHand()]);
     expect(useVirtualPointer.getState()).toMatchObject({ source: 'hand', pressed: true });
-    expect(useHandStore.getState().seen).toBe(true);
-    await vi.advanceTimersByTimeAsync(40);
-    w.reply({ kind: 'result', id: id + 1, hand: null, pose: null });
+    expect(useHandStore.getState().poses).toEqual(['pinch']);
+    await reply([]);
     expect(useVirtualPointer.getState().source).toBeNull();
-    expect(useHandStore.getState().seen).toBe(false);
+    expect(useHandStore.getState().poses).toEqual([]);
+    s.control.stop();
+  });
+
+  it('two hands move two pointers, each keeps its own when the order swaps, and stop clears both', async () => {
+    const s = setup();
+    const p = s.control.start(2);
+    await flush();
+    const w = s.workers[0];
+    if (!w) throw new Error('no worker');
+    w.reply({ kind: 'ready' });
+    await p;
+    expect(w.sent[0]).toMatchObject({ kind: 'init', hands: 2 });
+    const at = (x: number, pinched: boolean) =>
+      makeSyntheticHand({ center: { x, y: 0.5 }, pinched });
+    const reply = async (hands: HandFrame[]) => {
+      await vi.advanceTimersByTimeAsync(40);
+      s.advance(40);
+      w.reply({ kind: 'result', id: w.frames().at(-1)?.id ?? 0, hands, pose: null });
+    };
+    await reply([at(0.3, true), at(0.7, false)]);
+    await reply([at(0.7, false), at(0.3, true)]);
+    expect(useVirtualPointer.getState()).toMatchObject({ source: 'hand', pressed: true });
+    expect(useSecondPointer.getState()).toMatchObject({ source: 'hand', pressed: false });
+    expect(useHandStore.getState().poses).toEqual(['pinch', 'open']);
+    // The first hand leaves: the second one does not take over what it held.
+    await reply([at(0.7, false)]);
+    expect(useVirtualPointer.getState().source).toBeNull();
+    expect(useSecondPointer.getState().source).toBe('hand');
+    s.control.stop();
+    expect(useSecondPointer.getState().source).toBeNull();
+  });
+
+  it('hands that are hidden in turn each come back to their own pointer', async () => {
+    const s = setup();
+    const w = await startReady(s);
+    const left = makeSyntheticHand({
+      center: { x: 0.45, y: 0.5 },
+      handedness: 'Left',
+      pinched: true,
+    });
+    const right = makeSyntheticHand({ center: { x: 0.55, y: 0.5 }, pinched: true });
+    const shown: (string | null)[][] = [];
+    for (const hands of [[left, right], [left], [right], [right, left]]) {
+      await vi.advanceTimersByTimeAsync(40);
+      s.advance(40);
+      w.reply({ kind: 'result', id: w.frames().at(-1)?.id ?? 0, hands, pose: null });
+      shown.push(VIRTUAL_POINTERS.map((pointer) => pointer.getState().source));
+    }
+    expect(shown).toEqual([
+      ['hand', 'hand'],
+      ['hand', null],
+      // For a moment it could be the same hand with a wrong label.
+      ['hand', null],
+      ['hand', 'hand'],
+    ]);
+    // The picture is mirrored: the left hand, on the picture's left, points further right.
+    const [a, b] = VIRTUAL_POINTERS.map((pointer) => pointer.getState().x);
+    expect(a).toBeGreaterThan(b ?? 1);
+    s.control.stop();
+  });
+
+  it('a hand that may be the other one takes no hold, so the right one inherits none', async () => {
+    const s = setup();
+    const w = await startReady(s);
+    const open = makeSyntheticHand({ center: { x: 0.45, y: 0.5 }, handedness: 'Left' });
+    const pinching = makeSyntheticHand({ center: { x: 0.5, y: 0.5 }, pinched: true });
+    const pressed: boolean[][] = [];
+    for (const hands of [[open], [open], [pinching], [open, pinching], [open, pinching]]) {
+      await vi.advanceTimersByTimeAsync(40);
+      s.advance(40);
+      w.reply({ kind: 'result', id: w.frames().at(-1)?.id ?? 0, hands, pose: null });
+      pressed.push(VIRTUAL_POINTERS.map((pointer) => pointer.getState().pressed));
+    }
+    expect(pressed).toEqual([
+      [false, false],
+      [false, false],
+      [false, false],
+      [false, false],
+      [false, true],
+    ]);
+    s.control.stop();
+  });
+
+  it('a hand that lets go is told first, so that the other can take hold in the same frame', async () => {
+    const s = setup();
+    const w = await startReady(s);
+    const at = (x: number, pinched: boolean) =>
+      makeSyntheticHand({ center: { x, y: 0.5 }, pinched });
+    const order: string[] = [];
+    const offs = VIRTUAL_POINTERS.map((pointer, i) =>
+      pointer.subscribe((v, prev) => {
+        if (v.pressed !== prev.pressed) order.push(`${i} ${v.pressed ? 'holds' : 'lets go'}`);
+      }),
+    );
+    for (const [a, b] of [
+      [false, true],
+      [false, true],
+      [true, false],
+    ] as const) {
+      await vi.advanceTimersByTimeAsync(40);
+      s.advance(40);
+      const id = w.frames().at(-1)?.id ?? 0;
+      w.reply({ kind: 'result', id, hands: [at(0.3, a), at(0.7, b)], pose: null });
+    }
+    for (const off of offs) off();
+    expect(order).toEqual(['1 holds', '1 lets go', '0 holds']);
     s.control.stop();
   });
 
@@ -384,8 +497,10 @@ describe('createHandControl', () => {
     // A picture that changed after this frame was taken does not change the frame's shape.
     Object.assign(s.video, { videoWidth: 1280, videoHeight: 720 });
     const hand = pinchingHand();
-    w.reply({ kind: 'result', id: 1, hand, pose: null });
-    expect(seen).toEqual([{ sentAt: 40, hand, pose: null, aspect: 640 / 480, latencyMs: 15 }]);
+    w.reply({ kind: 'result', id: 1, hands: [hand], pose: null });
+    expect(seen).toEqual([
+      { sentAt: 40, hand, hands: [hand], pose: null, aspect: 640 / 480, latencyMs: 15 },
+    ]);
 
     s.control.stop();
     const again = s.control.start();
@@ -393,11 +508,11 @@ describe('createHandControl', () => {
     s.workers[1]?.reply({ kind: 'ready' });
     await again;
     await vi.advanceTimersByTimeAsync(40);
-    s.workers[1]?.reply({ kind: 'result', id: 1, hand: null, pose: null });
+    s.workers[1]?.reply({ kind: 'result', id: 1, hands: [], pose: null });
     expect(seen).toHaveLength(2);
     off();
     await vi.advanceTimersByTimeAsync(40);
-    s.workers[1]?.reply({ kind: 'result', id: 2, hand: null, pose: null });
+    s.workers[1]?.reply({ kind: 'result', id: 2, hands: [], pose: null });
     expect(seen).toHaveLength(2);
     s.control.stop();
   });
@@ -414,7 +529,7 @@ describe('createHandControl', () => {
       await vi.advanceTimersByTimeAsync(50);
       const id = w.frames().at(-1)?.id ?? 0;
       s.advance(100);
-      w.reply({ kind: 'result', id, hand: null, pose: null });
+      w.reply({ kind: 'result', id, hands: [], pose: null });
     }
     expect(useHandStore.getState().slowed).toBe(true);
     s.tier('low');

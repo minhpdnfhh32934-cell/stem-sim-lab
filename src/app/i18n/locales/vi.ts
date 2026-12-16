@@ -1202,10 +1202,10 @@ const vi = {
     stop: 'Tắt camera',
     slowed: 'Nhận dạng tay chậm lại để máy chạy kịp',
     panel: 'Điều khiển bằng tay',
-    previewLabel: 'Hình camera đang thấy, lật như gương',
+    previewLabel: 'Hình camera lật như gương, có vẽ khung xương tay mà máy nhận ra',
     on: 'Camera đang bật',
     starting: 'Đang bật camera…',
-    noHand: 'Đưa một bàn tay vào khung hình.',
+    noHand: 'Đưa một hoặc hai bàn tay vào khung hình.',
     retry: 'Thử lại',
     openSettings: 'Mở cài đặt camera',
     dismiss: 'Đóng',
@@ -1232,8 +1232,10 @@ const vi = {
       howPinch: 'Chụm ngón cái và ngón trỏ ở vật: vật được cầm lên.',
       howMove: 'Giữ chụm rồi di chuyển tay: vật đi theo.',
       howRelease: 'Mở hai ngón ra: vật được thả.',
+      howTwo:
+        'Hai tay cầm được hai vật cùng lúc ở những bài cho phép: hai vật va chạm, một nguồn sóng và điểm M, hai điểm M và N trong điện trường đều.',
       howIntervened:
-        'Kéo vật bằng tay cũng như kéo bằng chuột: Thẻ Khoa học ghi "Đã có can thiệp" vì kết quả là mô phỏng số. Chuột và cảm ứng vẫn dùng được như cũ.',
+        'Kéo vật bằng tay cũng như kéo bằng chuột: Thẻ Khoa học ghi "Đã có can thiệp" vì kết quả là mô phỏng số. Nguồn sóng và các điểm M, N thì khác: kéo chúng là đổi thông số, bài chạy lại từ đầu. Chuột và cảm ứng vẫn dùng được như cũ.',
       cameraTitle: 'Camera',
       camera: 'Camera dùng',
       cameraDefault: 'Camera mặc định của máy',
@@ -1242,7 +1244,7 @@ const vi = {
       cameraHint:
         'Tên camera chỉ hiện sau khi bạn cho phép camera một lần. Có thể chọn một camera rời cắm thêm vào máy.',
       preview: 'Hiện hình camera nhỏ',
-      previewHint: 'Hình lật như gương, giúp bạn biết tay đang ở đâu.',
+      previewHint: 'Hình lật như gương, có vẽ xương các ngón tay và cánh tay mà máy nhận ra.',
       sensitivity: 'Độ nhạy',
       sensitivityHint: 'Càng cao thì tay di chuyển ít hơn mà vật đi xa hơn.',
       privacyTitle: 'Quyền riêng tư',

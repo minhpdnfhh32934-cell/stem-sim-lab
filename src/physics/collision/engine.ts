@@ -108,7 +108,8 @@ export class CollisionEngine implements SimulationEngine<Params> {
   private t = 0;
   private s = new Float64Array(10);
   private q: CollisionInput = collisionInput({});
-  private drag: { body: number; x: number; y: number } | null = null;
+  /** Where each held disk (0 or 1) is pulled to: one per hand. */
+  private drags = new Map<number, { x: number; y: number }>();
   private tEnd = 8;
   private a = 0;
 
@@ -119,7 +120,7 @@ export class CollisionEngine implements SimulationEngine<Params> {
     const { u1, u2 } = approach(this.q);
     this.s.set([p1.x, p1.y, u1, 0, p2.x, p2.y, u2, 0, 0, 0]);
     this.t = 0;
-    this.drag = null;
+    this.drags.clear();
     this.tEnd = p.tEnd ?? 8;
   }
 
@@ -202,17 +203,26 @@ export class CollisionEngine implements SimulationEngine<Params> {
     const s = this.s;
     let h = this.dt;
     this.t += h;
-    if (this.drag) {
-      const k = this.drag.body === 0 ? 0 : 4;
-      const ax = dragAccel(this.drag.x, s[k] ?? 0, s[k + 2] ?? 0);
-      const ay = dragAccel(this.drag.y, s[k + 1] ?? 0, s[k + 3] ?? 0);
-      s[k + 2] = (s[k + 2] ?? 0) + ax * h;
-      s[k + 3] = (s[k + 3] ?? 0) + ay * h;
-      if ((s[CS.stuck] ?? 0) > 0.5) {
-        // Stuck bodies move together.
-        const o = 4 - k;
-        s[o + 2] = s[k + 2] ?? 0;
-        s[o + 3] = s[k + 3] ?? 0;
+    const pulls = [...this.drags].map(([body, to]) => {
+      const k = body === 0 ? 0 : 4;
+      return {
+        k,
+        ax: dragAccel(to.x, s[k] ?? 0, s[k + 2] ?? 0),
+        ay: dragAccel(to.y, s[k + 1] ?? 0, s[k + 3] ?? 0),
+      };
+    });
+    const [first, second] = pulls;
+    if (first && (s[CS.stuck] ?? 0) > 0.5) {
+      // Stuck bodies move together: two hands pull the pair halfway between them.
+      const ax = second ? (first.ax + second.ax) / 2 : first.ax;
+      const ay = second ? (first.ay + second.ay) / 2 : first.ay;
+      const { k } = first;
+      s[CS.vx1] = s[CS.vx2] = (s[k + 2] ?? 0) + ax * h;
+      s[CS.vy1] = s[CS.vy2] = (s[k + 3] ?? 0) + ay * h;
+    } else {
+      for (const { k, ax, ay } of pulls) {
+        s[k + 2] = (s[k + 2] ?? 0) + ax * h;
+        s[k + 3] = (s[k + 3] ?? 0) + ay * h;
       }
     }
     for (let guard = 0; guard < 4 && h > 0; guard++) {
@@ -248,13 +258,14 @@ export class CollisionEngine implements SimulationEngine<Params> {
   input(msg: EngineInput): boolean {
     switch (msg.kind) {
       case 'dragStart':
-        this.drag = { body: msg.body, x: msg.x, y: msg.y };
+        this.drags.set(msg.body, { x: msg.x, y: msg.y });
         return true;
       case 'dragMove':
-        if (this.drag) this.drag = { ...this.drag, x: msg.x, y: msg.y };
-        return this.drag !== null;
+        if (!this.drags.has(msg.body)) return false;
+        this.drags.set(msg.body, { x: msg.x, y: msg.y });
+        return true;
       case 'dragEnd':
-        this.drag = null;
+        this.drags.delete(msg.body);
         return true;
       case 'setParam':
         return false;
@@ -262,6 +273,6 @@ export class CollisionEngine implements SimulationEngine<Params> {
   }
 
   finished(): boolean {
-    return this.drag === null && this.t >= this.tEnd;
+    return this.drags.size === 0 && this.t >= this.tEnd;
   }
 }
