@@ -76,7 +76,6 @@ export function createHandMatcher(): (
     };
 
     const [a, b] = hands;
-    // Two hands in view one frame after the other: their places tell them apart.
     const both = a && b && known[0]?.inView && known[1]?.inView;
     let got: [HandFrame | null, HandFrame | null] = [null, null];
     if (a && b) {
@@ -85,7 +84,11 @@ export function createHandMatcher(): (
         cost(hand, known[i], !both && known[i]?.doubts ? OTHER_HAND : LABEL_COST);
       const kept = fit(a, 0) + fit(b, 1);
       const swapped = fit(b, 0) + fit(a, 1);
-      got = swapped < kept ? [b, a] : [a, b];
+      // Two hands already in view: if they can only have moved one way, the labels say nothing.
+      const near = (hand: HandFrame, i: 0 | 1) => !known[i] || gap(hand, known[i]) <= STRIDE;
+      const keeps = near(a, 0) && near(b, 1);
+      const swaps = near(b, 0) && near(a, 1);
+      got = (both && keeps !== swaps ? swaps : swapped < kept) ? [b, a] : [a, b];
     } else if (a) got = lone(a) === 0 ? [a, null] : [null, a];
 
     // Two hands with the same label: one is wrong, so neither says anything new.

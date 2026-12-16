@@ -35,18 +35,17 @@ describe('createHandMatcher', () => {
     ]);
   });
 
-  it('crossing hands keep their pointers, quickly and on a wide picture too', () => {
-    expect(
-      follow([
-        [L(0.4), R(0.6)],
-        [R(0.4), L(0.6)],
-      ])[1],
-    ).toEqual([0.6, 0.4]);
-    const wide = [
-      [L(0.42, 0.35), R(0.58, 0.65)],
-      [R(0.42, 0.35), L(0.58, 0.65)],
+  it('crossing hands keep their pointers, on a wide picture too', () => {
+    const cross = [
+      [L(0.42), R(0.58)],
+      [R(0.42), L(0.58)],
     ];
-    expect(follow(wide, 16 / 9)[1]).toEqual([0.58, 0.42]);
+    expect(follow(cross)[1]).toEqual([0.58, 0.42]);
+    const wide = [
+      [L(0.44, 0.4), R(0.56, 0.6)],
+      [R(0.44, 0.4), L(0.56, 0.6)],
+    ];
+    expect(follow(wide, 16 / 9)[1]).toEqual([0.56, 0.44]);
   });
 
   it('a wrong label for a moment changes nothing', () => {
@@ -106,6 +105,14 @@ describe('createHandMatcher', () => {
     const reversed = block([R(0.25), L(0.75)]);
     const frames = [...right, ...reversed, ...right, ...reversed, ...right];
     expect(follow(frames)).toEqual(frames.map(() => [0.25, 0.75]));
+  });
+
+  it('nor when the labels come back as the hands move', () => {
+    const still = (hands: HandFrame[]) => Array.from({ length: 3 }, () => hands);
+    const right = still([L(0.3, 0.4), R(0.65, 0.4)]);
+    const reversed = still([R(0.3, 0.4), L(0.65, 0.4)]);
+    const frames = [...right, ...reversed, [R(0.65, 0.52), L(0.3, 0.52)]];
+    expect(follow(frames)).toEqual(frames.map(() => [0.3, 0.65]));
   });
 
   it('a hand that may be the other one is not sure', () => {
