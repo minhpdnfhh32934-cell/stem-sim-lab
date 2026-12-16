@@ -31,7 +31,7 @@ describe('createHandPointer', () => {
       const second = hp.update(closed, BOX, 0.1, true);
       expect(second).toMatchObject({ pose, pointer: { pressed: true } });
       hp.update(open(0.2, 0.2), BOX, 0.2, true);
-      const last = hp.update(open(0.2, 0.2), BOX, 0.35, true);
+      const last = hp.update(open(0.2, 0.2), BOX, 0.45, true);
       expect(last).toMatchObject({ pose: 'open', pointer: { pressed: false } });
     }
   });

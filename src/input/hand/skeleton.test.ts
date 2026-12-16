@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bonesOf, drawSkeleton } from './skeleton';
-import { makeSyntheticHand } from './testing';
+import { BOX, makeSyntheticHand } from './testing';
 import { POSE, type PoseLandmark, type TapFrame } from './types';
 
 const pose = (hidden: number[] = []) => ({
@@ -17,7 +17,7 @@ const frame = (over: Partial<TapFrame>): TapFrame => ({
   hands: [],
   tracked: [null, null],
   pose: null,
-  box: { cx: 0.5, cy: 0.5, w: 0.6, h: 0.5 },
+  boxes: [BOX, BOX],
   aspect: 4 / 3,
   latencyMs: 0,
   ...over,
@@ -38,7 +38,8 @@ describe('skeleton', () => {
     expect(bonesOf(frame({ pose: pose([POSE.LEFT_SHOULDER]) }))).toHaveLength(3);
   });
 
-  it('clears the last picture when nothing is seen', () => {
+  /** A canvas that only keeps what it is asked. */
+  const canvas = () => {
     const ctx = {
       canvas: { width: 640, height: 480 },
       clearRect: vi.fn(),
@@ -48,8 +49,29 @@ describe('skeleton', () => {
       arc: vi.fn(),
       stroke: vi.fn(),
       fill: vi.fn(),
+      setLineDash: vi.fn(),
+      strokeRect: vi.fn(),
     };
-    drawSkeleton(ctx as unknown as CanvasRenderingContext2D, frame({}), { line: '', halo: '' });
+    return { ctx, as2d: ctx as unknown as CanvasRenderingContext2D };
+  };
+
+  it('draws the box of reach of each hand in view, or the one the next hand gets', () => {
+    const side = { ...BOX, cx: 0.4 };
+    const hand = { hand: makeSyntheticHand(), sure: true };
+    const lefts = (tracked: TapFrame['tracked']) => {
+      const { ctx, as2d } = canvas();
+      const of = frame({ tracked, boxes: [BOX, side] });
+      drawSkeleton(as2d, of, { line: '', halo: '', reach: 'red' });
+      return ctx.strokeRect.mock.calls.map(([x]) => Math.round(x as number));
+    };
+    expect(lefts([null, null])).toEqual([128]);
+    expect(lefts([null, hand])).toEqual([64]);
+    expect(lefts([hand, hand])).toEqual([128, 64]);
+  });
+
+  it('clears the last picture when nothing is seen', () => {
+    const { ctx, as2d } = canvas();
+    drawSkeleton(as2d, frame({}), { line: '', halo: '' });
     expect(ctx.clearRect).toHaveBeenCalledWith(0, 0, 640, 480);
     expect(ctx.lineTo).not.toHaveBeenCalled();
   });

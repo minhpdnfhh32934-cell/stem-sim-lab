@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createReachBox, palmLength, type ReachBox, toCanvas } from './mapping';
+import { createReachBox, type ReachBox, toCanvas } from './mapping';
 import { makePoseFrame, makeSyntheticHand } from './testing';
-import { HAND, POSE, type PoseFrame } from './types';
+import { HAND, type HandFrame, POSE, type PoseFrame } from './types';
 
 /** A person whose shoulders are `wide` apart around (cx, cy). */
 const person = (wide: number, cx = 0.5, cy = 0.5, visibility = 1) =>
@@ -10,11 +10,31 @@ const person = (wide: number, cx = 0.5, cy = 0.5, visibility = 1) =>
     [POSE.RIGHT_SHOULDER]: { x: cx - wide / 2, y: cy, z: 0, visibility },
   });
 
+/** A hand at `x`, its palm so long (picture widths) and level. */
+const handOf = (palm: number, x = 0.5): HandFrame => {
+  const hand = makeSyntheticHand();
+  hand.image[HAND.WRIST] = { x: x - palm, y: 0.5, z: 0 };
+  hand.image[HAND.MIDDLE_MCP] = { x, y: 0.5, z: 0 };
+  return hand;
+};
+
 const IDLE = { holds: false, palm: 0, sensitivity: 1 };
+/** The box of the only hand, with a palm so long (0: no hand). */
+const oneHand = () => {
+  const reach = createReachBox();
+  return {
+    update: (pose: PoseFrame | null, t: number, aspect: number, by: typeof IDLE): ReachBox =>
+      reach.update(pose, t, aspect, {
+        hands: [by.palm > 0 ? handOf(by.palm) : null, null],
+        holds: [by.holds, false],
+        sensitivity: by.sensitivity,
+      })[0],
+  };
+};
 /** The box of reach at the first sight of somebody. */
 const boxOf = (pose: PoseFrame, aspect = 4 / 3, by: Partial<typeof IDLE> = {}) =>
-  createReachBox().update(pose, 0, aspect, { ...IDLE, ...by });
-const UNKNOWN = createReachBox().update(null, 0, 4 / 3, IDLE);
+  oneHand().update(pose, 0, aspect, { ...IDLE, ...by });
+const UNKNOWN = oneHand().update(null, 0, 4 / 3, IDLE);
 
 describe('createReachBox', () => {
   it('is around the shoulders of a person far away, as wide as a comfortable reach', () => {
@@ -44,7 +64,7 @@ describe('createReachBox', () => {
   it('has a middle of its own until the shoulders are seen, then keeps theirs', () => {
     expect(UNKNOWN).toMatchObject({ cx: 0.5, cy: 0.5, w: 0.6 });
     expect(UNKNOWN.h).toBeCloseTo(0.5, 10);
-    const reach = createReachBox();
+    const reach = oneHand();
     reach.update(null, 0, 4 / 3, IDLE);
     const seen = reach.update(person(0.3, 0.4), 0.1, 4 / 3, IDLE);
     expect(seen.cx).toBeCloseTo(0.4, 10);
@@ -62,7 +82,7 @@ describe('createReachBox', () => {
       missing,
     ]) {
       expect(boxOf(pose)).toEqual(UNKNOWN);
-      const reach = createReachBox();
+      const reach = oneHand();
       const seen = reach.update(person(0.3, 0.45), 0, 4 / 3, IDLE);
       expect(reach.update(pose, 0.1, 4 / 3, IDLE)).toEqual(seen);
     }
@@ -72,7 +92,7 @@ describe('createReachBox', () => {
     expect(boxOf(person(0.25, 0.4), 4 / 3, { palm: 0.19 })).toEqual(UNKNOWN);
     expect(boxOf(person(0.4, 0.4), 4 / 3, { palm: 0.19 }).w).toBeCloseTo(0.64, 10);
     // Nor when the hand is missed for a moment.
-    const reach = createReachBox();
+    const reach = oneHand();
     reach.update(null, 0, 4 / 3, { ...IDLE, palm: 0.19 });
     expect(reach.update(person(0.25, 0.4), 0.1, 4 / 3, IDLE)).toEqual(UNKNOWN);
     // Once it has been out of the picture for a while, the shoulders are read right.
@@ -80,15 +100,16 @@ describe('createReachBox', () => {
     expect(reach.update(person(0.25, 0.4), 30, 4 / 3, IDLE).cx).toBeCloseTo(0.4, 2);
     // A person far away has narrow shoulders and a small palm.
     expect(boxOf(person(0.2, 0.4), 4 / 3, { palm: 0.1 }).w).toBeCloseTo(0.32, 10);
-    const hand = makeSyntheticHand();
-    const at = (x: number, y: number) => ({ x, y, z: 0 });
-    hand.image[HAND.WRIST] = at(0.5, 0.5);
-    hand.image[HAND.MIDDLE_MCP] = at(0.53, 0.5 - 0.04 * 2);
-    expect(palmLength(hand, 2)).toBeCloseTo(0.05, 10);
+    // On a wide picture an upright palm is shorter in picture widths than in picture heights.
+    const upright = handOf(0);
+    upright.image[HAND.WRIST] = { x: 0.5, y: 0.88, z: 0 };
+    const by = { hands: [upright, null], holds: [false, false], sensitivity: 1 } as const;
+    expect(createReachBox().update(person(0.31, 0.4), 0, 2, by)[0].cx).toBeCloseTo(0.4, 10);
+    expect(createReachBox().update(person(0.3, 0.4), 0, 2, by)[0].cx).toBe(0.5);
   });
 
   it('glides on, however long the shoulders were not believed', () => {
-    const reach = createReachBox();
+    const reach = oneHand();
     const read = (t: number, cx: number, palm: number) =>
       reach.update(person(0.3, cx), t, 4 / 3, { ...IDLE, palm }).cx;
     const before = read(0, 0.4, 0);
@@ -100,7 +121,7 @@ describe('createReachBox', () => {
 
   it('is smaller when more sensitive, but not while a hand holds', () => {
     expect(boxOf(person(0.3), 1, { sensitivity: 2 }).w).toBeCloseTo(boxOf(person(0.3), 1).w / 2, 9);
-    const reach = createReachBox();
+    const reach = oneHand();
     const before = reach.update(person(0.3, 0.4), 0, 4 / 3, IDLE);
     const more = { ...IDLE, sensitivity: 2 };
     expect(reach.update(null, 0.1, 4 / 3, { ...more, holds: true })).toEqual(before);
@@ -110,7 +131,7 @@ describe('createReachBox', () => {
   });
 
   it('does not shake with the shoulders, follows the body, and waits while a hand holds', () => {
-    const reach = createReachBox();
+    const reach = oneHand();
     let t = 0;
     const read = (cx: number, holds = false) =>
       reach.update(person(0.3, cx), (t += 0.04), 4 / 3, { ...IDLE, holds }).cx;
@@ -123,6 +144,66 @@ describe('createReachBox', () => {
     expect(Math.abs(read(0.6) - before)).toBeLessThan(0.005);
     for (let i = 0; i < 300; i++) read(0.6);
     expect(read(0.6)).toBeCloseTo(0.6, 2);
+  });
+});
+
+describe('with two hands', () => {
+  const reaching = () => {
+    const reach = createReachBox();
+    let t = 0;
+    return (
+      a: number | null,
+      b: number | null,
+      holds: readonly [boolean, boolean] = [false, false],
+    ) =>
+      reach.update(person(0.3), (t += 0.04), 4 / 3, {
+        hands: [a === null ? null : handOf(0.1, a), b === null ? null : handOf(0.1, b)],
+        holds,
+        sensitivity: 1,
+      });
+  };
+  const ONE = boxOf(person(0.3));
+
+  it('each has a box on its own side, whichever pointer it has', () => {
+    for (const [a, b, side] of [
+      [0.3, 0.7, 1],
+      [0.7, 0.3, -1],
+    ] as const) {
+      const read = reaching();
+      const [p, q] = read(a, b);
+      // Pointing at the same place, the hands are this far apart in the picture.
+      expect(side * (q.cx - p.cx)).toBeCloseTo(0.2, 9);
+      for (const box of [p, q]) {
+        expect(box.w).toBeGreaterThan(0.4);
+        expect(box.cx - box.w / 2).toBeGreaterThanOrEqual(0.12 - 1e-9);
+        expect(box.cx + box.w / 2).toBeLessThanOrEqual(0.88 + 1e-9);
+      }
+      // They keep their sides when they cross.
+      expect(read(b, a)[0].cx).toBeCloseTo(p.cx, 9);
+    }
+  });
+
+  it('the first one glides there when the second one comes, but not while it holds', () => {
+    const read = reaching();
+    expect(read(0.4, null)[0]).toEqual(ONE);
+    const first = read(0.4, 0.7);
+    expect(ONE.cx - first[0].cx).toBeGreaterThan(0);
+    expect(ONE.cx - first[0].cx).toBeLessThan(0.03);
+    expect(first[1].cx - ONE.cx).toBeCloseTo(0.1, 9);
+    for (let i = 0; i < 50; i++) read(0.4, 0.7);
+    expect(ONE.cx - read(0.4, 0.7)[0].cx).toBeCloseTo(0.1, 3);
+
+    const holding = reaching();
+    holding(0.4, null);
+    for (let i = 0; i < 50; i++) expect(holding(0.4, 0.7, [true, false])[0]).toEqual(ONE);
+  });
+
+  it('a hand missed for a moment changes nothing; one that stays alone gets the whole box back', () => {
+    const read = reaching();
+    const [p] = read(0.3, 0.7);
+    for (let i = 0; i < 20; i++) expect(read(0.3, null)[0].cx).toBeCloseTo(p.cx, 9);
+    for (let i = 0; i < 80; i++) read(0.3, null);
+    expect(read(0.3, null)[0].cx).toBeCloseTo(ONE.cx, 3);
   });
 });
 

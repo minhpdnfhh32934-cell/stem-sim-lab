@@ -4,7 +4,7 @@ import { effectiveTier, usePerfStore } from '@/perf/perfStore';
 import type { QualityTier } from '@/perf/tiers';
 import { createHandMatcher, type HandCount } from './hands';
 import { type HandError, resetHandRuntime, useHandStore } from './handStore';
-import { createReachBox, palmLength } from './mapping';
+import { createReachBox } from './mapping';
 import { createHandPointer } from './pointer';
 import type { TrackerIn, TrackerOut } from './protocol';
 import { createRate } from './rate';
@@ -332,15 +332,14 @@ export function createHandControl(deps: HandDeps): {
         pointers[i].reset();
       });
       const t = sentAt / 1000;
-      const holds = VIRTUAL_POINTERS.some((virtual) => virtual.getState().pressed);
-      const box = reach.update(msg.pose, t, aspect, {
-        holds,
-        palm: Math.max(0, ...msg.hands.map((hand) => palmLength(hand, aspect))),
+      const boxes = reach.update(msg.pose, t, aspect, {
+        hands: [assigned[0]?.hand ?? null, assigned[1]?.hand ?? null],
+        holds: [VIRTUAL_POINTERS[0].getState().pressed, VIRTUAL_POINTERS[1].getState().pressed],
         sensitivity: useHandStore.getState().sensitivity,
       });
       const update = (i: 0 | 1) => {
         const { hand, sure } = assigned[i] ?? { hand: null, sure: true };
-        return pointers[i].update(hand, box, t, sure, (now - sentAt) / 1000);
+        return pointers[i].update(hand, boxes[i], t, sure, (now - sentAt) / 1000);
       };
       const outs = [update(0), update(1)] as const;
       // A hand that lets go comes before one that takes hold, or the taker would find it busy.
@@ -364,7 +363,7 @@ export function createHandControl(deps: HandDeps): {
         hands: msg.hands,
         tracked: assigned,
         pose: msg.pose,
-        box,
+        boxes,
         aspect,
         latencyMs: now - sentAt,
       };

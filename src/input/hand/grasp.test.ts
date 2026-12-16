@@ -69,14 +69,14 @@ describe('createGrasp', () => {
 
   it('keeps hold through a few open readings, then lets go', () => {
     expect(run([1.5, 0.2, 0.2, 1.1, 0.7, 0.2, 0.2])).toEqual(Array.from({ length: 7 }, () => true));
-    const opening = run([1.5, 0, 0, 0, 0, 0]);
-    expect(opening.indexOf(false)).toBe(5);
+    const opening = run([1.5, ...Array.from({ length: 10 }, () => 0)]);
+    expect(opening.indexOf(false) / 30).toBeCloseTo(0.25, 1);
     // As long in time when the hand is read less often.
-    expect(run([1.5, 0, 0, 0], 10)).toEqual([true, true, true, false]);
+    expect(run([1.5, 0, 0, 0, 0], 9)).toEqual([true, true, true, false, false]);
   });
 
   it('after a fist a loosely open hand lets go, after a light pinch it has to open more', () => {
-    const loose = [0.8, 0.8, 0.8, 0.8, 0.8];
+    const loose = Array.from({ length: 8 }, () => 0.8);
     expect(run([3, ...loose]).at(-1)).toBe(false);
     expect(run([1.3, ...loose]).at(-1)).toBe(true);
   });

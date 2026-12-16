@@ -10,7 +10,7 @@ import {
 import { resetHandRuntime, useHandStore } from './handStore';
 import { GRACE } from './pointer';
 import type { TrackerIn, TrackerOut } from './protocol';
-import { makeFistHand, makeSyntheticHand } from './testing';
+import { BOX, makeFistHand, makeSyntheticHand } from './testing';
 import { HAND, type HandFrame } from './types';
 
 const [useVirtualPointer, useSecondPointer] = VIRTUAL_POINTERS;
@@ -264,11 +264,11 @@ describe('createHandControl', () => {
     const s = setup();
     const w = await startReady(s);
     const left = makeSyntheticHand({
-      center: { x: 0.45, y: 0.5 },
+      center: { x: 0.38, y: 0.5 },
       handedness: 'Left',
       pinched: true,
     });
-    const right = makeSyntheticHand({ center: { x: 0.55, y: 0.5 }, pinched: true });
+    const right = makeSyntheticHand({ center: { x: 0.62, y: 0.5 }, pinched: true });
     const shown: number[][] = [];
     for (const hands of [[left, right], [left], [right], [right, left]]) {
       await vi.advanceTimersByTimeAsync(40);
@@ -366,11 +366,11 @@ describe('createHandControl', () => {
       }),
     );
     // The second hand opens as the first one closes.
-    for (let frame = 0; frame < 8; frame++) {
-      const a = frame >= 5;
+    for (let frame = 0; frame < 9; frame++) {
+      const a = frame >= 7;
       const b = frame < 2;
-      await vi.advanceTimersByTimeAsync(40);
-      s.advance(40);
+      await vi.advanceTimersByTimeAsync(45);
+      s.advance(45);
       const id = w.frames().at(-1)?.id ?? 0;
       w.reply({ kind: 'result', id, hands: [at(0.3, a), at(0.7, b)], pose: null });
     }
@@ -588,7 +588,7 @@ describe('createHandControl', () => {
         hands: [hand],
         tracked: [{ hand, sure: false }, null],
         pose: null,
-        box: { cx: 0.5, cy: 0.5, w: 0.6, h: expect.closeTo(0.5, 9) as number },
+        boxes: [0, 1].map(() => ({ ...BOX, h: expect.closeTo(0.5, 9) as number })),
         aspect: 640 / 480,
         latencyMs: 15,
       },

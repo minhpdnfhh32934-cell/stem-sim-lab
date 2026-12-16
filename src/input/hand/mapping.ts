@@ -26,6 +26,15 @@ const SEEN = { left: 0.12, right: 0.88, top: 0.2, bottom: 0.82 } as const;
 const SHOULDERS_IN_PALMS = 1.6;
 /** A hand missed for up to so long (s) may still be in the picture, and misplace the shoulders. */
 const PALM_KEPT = 1;
+/**
+ * Two hands that point at things side by side would cover each other in the picture, and MediaPipe
+ * then sees one of them or none. So with two hands in view each has a box of its own, moved to its
+ * side by this much (picture widths): pointing at the same place they are twice as far apart.
+ */
+const ASIDE = 0.1;
+/** Time (s) a box takes to glide there, and back once a hand has been alone for `ALONE`. */
+const GLIDE = 0.2;
+const ALONE = 1;
 /** The stage is about this much wider than high: equal moves of the hand look equal on it. */
 const STAGE = 1.6;
 /** As `armOf`: below this the tracker only guesses where the joint is. */
@@ -33,12 +42,16 @@ const MIN_VISIBILITY = 0.5;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-/** A box of width `w` around (cx, cy), moved and cut so that a hand in it is seen. */
-function fit(cx: number, cy: number, width: number, aspect: number): ReachBox {
-  const w = Math.min(width, SEEN.right - SEEN.left);
+/**
+ * A box of width `w` around (cx, cy), moved and cut so that a hand in it is seen; `aside`: how far
+ * it then lies beside its middle, with as much room for the other hand's box on the other side.
+ */
+function fit(cx: number, cy: number, width: number, aspect: number, aside: number): ReachBox {
+  const [left, right] = [SEEN.left + Math.abs(aside), SEEN.right - Math.abs(aside)];
+  const w = Math.min(width, right - left);
   const h = Math.min((w * aspect) / STAGE, SEEN.bottom - SEEN.top);
   return {
-    cx: clamp(cx, SEEN.left + w / 2, SEEN.right - w / 2),
+    cx: clamp(cx, left + w / 2, right - w / 2) + aside,
     cy: clamp(cy, SEEN.top + h / 2, SEEN.bottom - h / 2),
     w,
     h,
@@ -46,7 +59,7 @@ function fit(cx: number, cy: number, width: number, aspect: number): ReachBox {
 }
 
 /** Wrist to the middle finger's knuckle, in picture widths. */
-export function palmLength(hand: HandFrame, aspect: number): number {
+function palmLength(hand: HandFrame, aspect: number): number {
   const [p, q] = [hand.image[HAND.WRIST], hand.image[HAND.MIDDLE_MCP]];
   return p && q ? Math.hypot(p.x - q.x, (p.y - q.y) / aspect) : 0;
 }
@@ -74,15 +87,20 @@ function shouldersOf(pose: PoseFrame, palm: number): Shoulders | null {
 }
 
 /** The box of reach around the shoulders, or in the middle of the picture before they are seen. */
-function boxAround(body: Shoulders | null, aspect: number, sensitivity: number): ReachBox {
-  if (!body) return fit(0.5, 0.5, WIDTH.unknown / sensitivity, aspect);
-  return fit(body.cx, body.cy, clamp(REACH * body.w, WIDTH.min, WIDTH.max) / sensitivity, aspect);
+function boxAround(
+  body: Shoulders | null,
+  aspect: number,
+  sensitivity: number,
+  aside: number,
+): ReachBox {
+  const width = body ? clamp(REACH * body.w, WIDTH.min, WIDTH.max) : WIDTH.unknown;
+  return fit(body?.cx ?? 0.5, body?.cy ?? 0.5, width / sensitivity, aspect, aside);
 }
 
 /**
- * The box of reach from frame to frame. It belongs to the body, so both hands share it and a hand
- * missed for a moment does not move it. It follows the body slowly, not each reading of the
- * shoulders, and never under a hand that `holds` something: that hand has not moved.
+ * The box of reach of each pointer, from frame to frame. It belongs to the body, so a hand missed
+ * for a moment does not move it. It follows the body slowly, not each reading of the shoulders, and
+ * never under a hand that `holds` something: that hand has not moved.
  */
 export function createReachBox(): {
   update(
@@ -90,28 +108,49 @@ export function createReachBox(): {
     tSeconds: number,
     aspect: number,
     by: {
-      holds: boolean;
-      /** The longest palm in view, in picture widths (0: none). */
-      palm: number;
+      /** The hand of each pointer, and whether it holds. */
+      hands: readonly [HandFrame | null, HandFrame | null];
+      holds: readonly [boolean, boolean];
       sensitivity: number;
     },
-  ): ReachBox;
+  ): [ReachBox, ReachBox];
 } {
   const filter = () => createOneEuro({ minCutoff: 0.1, beta: 0 });
   const filters = { cx: filter(), cy: filter(), w: filter() };
   let body: Shoulders | null = null;
-  let box: ReachBox | null = null;
+  let boxes: [ReachBox, ReachBox] | null = null;
+  /** With two hands: the side of each in the picture (-1: left), as they were first seen. */
+  let sides: readonly [number, number] = [0, 0];
+  let bothAt = -Infinity;
+  const aside = [0, 0];
+  let before = { t: 0, seen: [false, false] };
   let last = { palm: 0, t: 0 };
   return {
-    update(pose, t, aspect, { holds, palm, sensitivity }) {
+    update(pose, t, aspect, { hands, holds, sensitivity }) {
+      const palm = Math.max(...hands.map((hand) => (hand ? palmLength(hand, aspect) : 0)));
       if (palm > 0 || t - last.t > PALM_KEPT) last = { palm, t };
       // Fed with their own place meanwhile, the shoulders glide on from there after the release,
       // or once they are believed again.
-      const next = holds ? body : ((pose && shouldersOf(pose, last.palm)) ?? body);
+      const next = holds.some(Boolean) ? body : ((pose && shouldersOf(pose, last.palm)) ?? body);
       const smooth = (key: keyof Shoulders, at: Shoulders) => filters[key].filter(at[key], t);
       if (next) body = { cx: smooth('cx', next), cy: smooth('cy', next), w: smooth('w', next) };
-      if (!holds || !box) box = boxAround(body, aspect, sensitivity);
-      return box;
+
+      const [a, b] = hands.map((hand) => hand?.image[HAND.MIDDLE_MCP]?.x);
+      if (a !== undefined && b !== undefined) {
+        if (!sides[0]) sides = a < b ? [-1, 1] : [1, -1];
+        bothAt = t;
+      } else if (t - bothAt > ALONE) sides = [0, 0];
+      const step = 1 - Math.exp(-Math.max(0, t - before.t) / GLIDE);
+      const boxOf = (i: 0 | 1): ReachBox => {
+        if (holds[i] && boxes) return boxes[i];
+        const [now, to] = [aside[i] ?? 0, ASIDE * sides[i]];
+        // A hand that comes into view starts in its place; one that points somewhere glides there.
+        aside[i] = hands[i] && before.seen[i] ? now + (to - now) * step : to;
+        return boxAround(body, aspect, sensitivity, aside[i]);
+      };
+      boxes = [boxOf(0), boxOf(1)];
+      before = { t, seen: hands.map(Boolean) };
+      return boxes;
     },
   };
 }

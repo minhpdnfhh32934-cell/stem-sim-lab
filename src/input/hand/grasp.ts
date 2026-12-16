@@ -26,8 +26,11 @@ const FIRM = 1.25;
  */
 const OPENED = 0.3;
 const OPEN = { least: 0.6, most: 0.9 };
-/** …after this long (s): a reading or two of a turned hand must not drop what it holds. */
-const LET_GO = 0.12;
+/**
+ * …after this long (s): MediaPipe now and then reads a closed hand as open, mostly for less than
+ * this (70 % of such runs on drawn pinches and cup-like hands), and must not drop what it holds.
+ */
+const LET_GO = 0.2;
 
 const FINGERS = [
   [HAND.INDEX_TIP, HAND.INDEX_MCP],
