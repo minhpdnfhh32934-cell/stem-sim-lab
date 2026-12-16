@@ -7,6 +7,9 @@ import {
   type PoseLandmark,
 } from './types';
 
+/** A box of reach in the middle of the picture. */
+export const BOX = { cx: 0.5, cy: 0.5, w: 0.6, h: 0.5 };
+
 function rayPoint(angleRad: number, distance: number): Point3 {
   return {
     x: Math.cos(angleRad) * distance,

@@ -117,7 +117,7 @@ Nguyên tắc: hy sinh độ mượt trước, **không bao giờ âm thầm gi�
 **Điều khiển bằng tay qua camera (`src/input/hand/rate.ts`, 14/12/2026; sửa độ trễ 16/12/2026).**
 Nhận dạng tay chạy trong worker riêng, mỗi lần chỉ một khung hình; phần suy luận chạy trên CPU, còn mỗi
 khung hình được MediaPipe đưa qua một ngữ cảnh WebGL nhỏ để đổi định dạng (thư viện bản 1.2.3 không có
-cách khác). Tần số tối đa theo mức chất lượng: Cao 30, Vừa 30, Thấp 10 khung hình/giây; tính xong một khung
+cách khác). Tần số tối đa theo mức chất lượng: Cao 30, Vừa 30, Thấp 20 khung hình/giây (trang ghi dữ liệu giữ Thấp 10 như trước); tính xong một khung
 thì gửi ngay ảnh mới nhất của camera, không chờ hết nhịp và không gửi một ảnh hai lần. Khi 8 khung liên
 tiếp chậm hơn 1,5 lần nhịp của nó, tracker tự hạ một bậc (30 → 20 → 10); 30 khung liên tiếp vừa với bậc
 trên thì lên lại. Nó **không** hạ mức chất lượng của sân khấu và không đụng tới mô phỏng; thanh trạng
@@ -142,6 +142,26 @@ Tính bằng mô phỏng (chuyển động với tay trơn, nhiễu ngẫu nhiê
 tốn như sau lần 1.
 
 Riêng từng mô hình: tìm hai tay 38 ms, một tay 22 ms, vai và cánh tay 17 ms mỗi khung.
+
+**Cầm vật, trước và sau ngày 16/12/2026** (báo lỗi "khó cầm đồ vật"). Một người **vẽ** bằng máy đưa tay tới vật
+theo sai lệch thấy trên màn hình, khép tay (chụm, khum như cầm cốc hoặc nắm; tay xoay ngẫu
+nhiên), tối đa 9–10 giây mỗi lượt; MediaPipe thật đọc hình vẽ đó. Chưa đo bằng tay người thật.
+
+|                                                 | Trước        | Sau     |
+| ----------------------------------------------- | ------------ | ------- |
+| Phòng thử 3D (`?dev=room`): cầm đúng vật        | 1 / 25       | 79 / 90 |
+| … rồi nhấc và mang đi 4 giây không rơi          | 1 / 25       | 52 / 90 |
+| Con lắc đơn: kéo được quả nặng                  | 0 / 12       | 22 / 24 |
+| Giao thoa sóng: kéo được điểm M                 | chưa đo được | 20 / 24 |
+| Thời gian tới lúc cầm được (trung vị, phòng 3D) | 6,6 s        | 1,3 s   |
+| Phòng 3D, hai tay hai vật: cả hai tay cầm được  | chưa đo      | 23 / 24 |
+| … và cả hai còn giữ vật tới cuối                | chưa đo      | 11 / 24 |
+
+Cột "Sau" gộp các lượt đo ngày 17/12/2026. Theo cách cầm (phòng 3D, một tay, mỗi cách 30 lượt): nắm tay cầm
+được 30 và giữ được 28; chụm 26 và 13; khum tay 23 và 11.
+Với hình vẽ này, MediaPipe đọc tay đang chụm hoặc khum thành tay mở trong khoảng 3 trên 10 khung hình, còn nắm
+tay thì không lần nào. Vì vậy chữ trong app mời nắm tay trước. Hai tay (chỉ đo nắm và khum): cả
+hai đều nắm thì giữ được 6 / 6 lượt.
 
 Ổn định số học: runner phát hiện NaN/Infinity → dừng, khôi phục trạng thái hợp lệ gần nhất và báo
 lỗi; hệ bảo toàn theo dõi sai lệch năng lượng (Giai đoạn 1–2); Lotka–Volterra hiển thị sai lệch của

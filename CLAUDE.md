@@ -241,13 +241,25 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   `convert.ts`, `handControl.ts` (camera → frames → one `createHandPointer` per hand → `VIRTUAL_POINTERS`;
   stops on off, a hidden page or minimised Tauri window — WebView2 does not report a minimised
   window as hidden, so `onResized` + `isMinimized` — a camera track that ends, repeated frame
-  errors; one frame in flight), `rate.ts` (at most 30 / 30 / 10 Hz by tier;
+  errors; one frame in flight), `rate.ts` (at most 30 / 30 / 20 Hz by tier, the recording page 10 on Low;
   it lowers its own rate and climbs back, never the stage's tier, and sets `handStore.slowed`, said
   by the `StatusBar` and `PerfNotes` as `hand.slowed`). **Lag (user report 16/12/2026):** the pointer's
   One Euro filter keeps its `beta` (without it: 150 ms behind), the box of reach has its own slow
   filter (the shoulders' reading shakes more than the hand), the next picture goes out as soon as an
   answer is in, lessons read the arm every 4th frame, one hand alone is followed by a tracker for
-  one (`handReader.ts`), and the pointer looks ahead by its picture's age (`docs/PERFORMANCE.md`), `handStore.ts` (`stemsim.hand`: camera
+  one (`handReader.ts`), and the pointer looks ahead by its picture's age (`docs/PERFORMANCE.md`).
+  **Holding (user report 16/12/2026, "khó cầm đồ vật"):** a fist, a pinch or a hand closed as around a
+  cup takes hold (`grasp.ts` `closureOf`, its own thresholds: those of `gestures.ts` are the baseline the
+  trained model is scored against, never tune them for the pointer); the pointer is the palm, which stays
+  still while the fingers close, and the box of reach always lies where a whole hand is seen
+  (`mapping.ts`), frozen while a hand holds; a hand missed for ≤ 0.35 s goes on holding (`pointer.ts`
+  `GRACE`) but never starts to, and readings that say "open" end a hold only after 0.2 s (`LET_GO`); the
+  matcher believes the joints before MediaPipe's left / right label (`hands.ts`). Shoulders nearer to each
+  other than 1.8 palms are a misreading (a hand before the chest) and do not move the box; with no hand
+  seen for 1 s, only shoulders suddenly under 0.7 of their last width are refused. On the stage
+  a hand takes a body from up to 36 px beside it, which keeps its place beside the hand, never pans the
+  view, and the body it would take has a dashed ring (`StageCanvas`). Texts say the fist first: the
+  pinch is misread from the front. Also there: `handStore.ts` (`stemsim.hand`: camera
   `deviceId`, preview, sensitivity; status and stream in memory only), `CameraSettings.tsx`
   (Settings page `camera`). Stage: `src/app/sim/HandStage.tsx` (toolbar `HandToggle`,
   `HandPanel`: camera-on mark, off button, hint, mirrored preview; unmounting it — another
@@ -255,7 +267,10 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   scene with a draggable body, not Android).
 - **Two hands (user request 16/12/2026):** the lessons look for two hands (`start(2)`), the recording
   page for one, so recordings keep their format. `hands.ts` `createHandMatcher` keeps each hand on its own
-  pointer when MediaPipe swaps their order or the hands cross. `CameraPreview.tsx` (lessons and recording
+  pointer when MediaPipe swaps their order or the hands cross. With both in view each has its own box of
+  reach, moved to its side (`mapping.ts` `ASIDE`): hands that nearly touch are seen as one or none. The
+  side is the hand's place in the picture, changed only after 1 s the other way round; one hand alone, or
+  a second one seen for an instant, keeps the whole box. `CameraPreview.tsx` (lessons and recording
   page) draws the finger and arm bones found over the picture (`skeleton.ts`), from memory only. Two
   hands hold two bodies at once only where both can move
   (`canHoldToo` in `StageCanvas`): `PhysicsScene.twoDrags` (the engine keeps one drag per body:
@@ -271,8 +286,9 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   `scripts/ci/check-dev-pages.mjs` fails a build that holds either of them.
 - **3D test room (user request 16/12/2026):** `?dev=room` on the dev server only
   (`src/input/hand/dev/room/`): a lab bench like SimLab 3D's with cubes, a ball, a beaker and a box under
-  Rapier (a dev dependency, the version `@types/three` already brings), to try hand control. A pinch or a
-  fist takes hold; towards the camera is further over the bench (`space.ts`); the mouse is a hand too.
+  Rapier (a dev dependency, the version `@types/three` already brings), to try hand control. A hand
+  takes what its line of sight points at, whatever its depth (a flat screen does not show depth); the
+  hand's distance to the camera only moves a thing already held (`lab.ts`, `space.ts`). The mouse is a hand too.
   It records nothing and is not a lesson: no Science Card, never in a build (same check).
 - **Gesture training (user decisions 15/12/2026):** consent form `docs/GESTURE_DATA_CONSENT.md`
   (a draft the user and the school approve before any recording). Raw recordings and everything

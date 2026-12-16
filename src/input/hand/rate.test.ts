@@ -50,12 +50,25 @@ describe('createRate', () => {
     // Too slow for 30 a second: it stays.
     for (let i = 0; i < 3 * FAST_PATIENCE; i++) r.record(45);
     expect(r.hz()).toBe(20);
-    for (let i = 0; i < 3 * FAST_PATIENCE; i++) r.record(30);
+    // A little over its slot: still more readings than at 20 a second.
+    for (let i = 0; i < 3 * FAST_PATIENCE; i++) r.record(40);
     expect(r.hz()).toBe(30);
     expect(r.slowed()).toBe(false);
     const low = createRate('low');
     for (let i = 0; i < 3 * FAST_PATIENCE; i++) low.record(5);
-    expect(low.hz()).toBe(10);
+    expect(low.hz()).toBe(20);
+  });
+
+  it('the recording page keeps its own rates', () => {
+    const r = createRate('low', true);
+    expect(r.hz()).toBe(10);
+    r.setTier('high');
+    slowFrames(r, SLOW_PATIENCE);
+    expect(r.hz()).toBe(20);
+    for (let i = 0; i < 3 * FAST_PATIENCE; i++) r.record(40);
+    expect(r.hz()).toBe(20);
+    for (let i = 0; i < FAST_PATIENCE; i++) r.record(33);
+    expect(r.hz()).toBe(30);
   });
 
   it('ignores bad timings and restarts the ladder on a tier change', () => {
@@ -65,7 +78,7 @@ describe('createRate', () => {
     slowFrames(r, SLOW_PATIENCE);
     expect(r.slowed()).toBe(true);
     r.setTier('low');
-    expect(r.hz()).toBe(10);
+    expect(r.hz()).toBe(TIER_HZ.low);
     expect(r.slowed()).toBe(false);
   });
 });

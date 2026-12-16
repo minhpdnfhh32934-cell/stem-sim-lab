@@ -1214,11 +1214,11 @@ const en: Messages = {
     dismiss: 'Close',
     showPreview: 'Small camera picture',
     pose: {
-      pinch: 'Pinching: move your hand to move the body.',
-      grab: 'Fist. Pinch your thumb and index finger to pick up a body.',
-      point: 'Pointing. Pinch your thumb and index finger to pick up a body.',
-      open: 'Open hand. Pinch your thumb and index finger to pick up a body.',
-      none: 'Pinch your thumb and index finger to pick up a body.',
+      pinch: 'Pinching. If you hold a body, move your hand to drag it.',
+      grab: 'Fist. If you hold a body, move your hand to drag it.',
+      point: 'Pointing. Make a fist on a body to pick it up.',
+      open: 'Open hand. Make a fist on a body to pick it up.',
+      none: 'Make a fist on a body to pick it up.',
     },
     error: {
       denied:
@@ -1233,9 +1233,10 @@ const en: Messages = {
       howTitle: 'How to use it',
       howIntro:
         'In a physics lesson with a body you can drag, press "Use your hand" on the simulation toolbar. Sit or stand so the camera sees your shoulders and your hand.',
-      howPinch: 'Pinch your thumb and index finger on a body: you pick it up.',
-      howMove: 'Keep pinching and move your hand: the body follows.',
-      howRelease: 'Open your two fingers: you let go.',
+      howPinch:
+        'Move your hand to a body until it has a ring around it, then make a fist (or pinch your thumb and index finger): you pick it up.',
+      howMove: 'Keep your hand closed and move it: the body follows.',
+      howRelease: 'Open your hand: you let go.',
       howTwo:
         'Your two hands can hold two bodies at once where the lesson allows it: the two colliding disks, one wave source and point M, points M and N in the uniform electric field.',
       howIntervened:
@@ -1264,7 +1265,7 @@ const en: Messages = {
     devOnly: 'A page for the development team; it is not in any release. Nothing is recorded.',
     reading: 'Hand read {rate} times/s · {ms} ms each',
     howHand:
-      'Pinch your thumb and index finger, or make a fist, to take the thing that glows. Move your hand towards the camera to reach further away.',
+      'Keep your hand in the dashed frame (with two hands, each has its own). Point at a thing until it glows, make a fist to take it, open your hand to let go. While you hold it, move your hand towards the camera to push it away.',
     howMouse:
       'Without the camera, use the mouse: hold the left button to take, turn the wheel to move further or nearer.',
     goal: {
@@ -1275,7 +1276,19 @@ const en: Messages = {
     },
     done: 'done',
     reset: 'Reset',
-    recentre: 'Set the middle again',
+    counts: 'Taken {taken} · closed on nothing {missed} · hand lost while holding {lost}',
+    thing: { cube: 'cube', ball: 'ball', beaker: 'beaker' },
+    hint: {
+      gone: 'No hand seen yet. Hold one in the dashed frame of the camera picture.',
+      edge: 'Your hand is at the edge. Move it to the middle.',
+      unsure: 'Not sure which hand this is. Open it and hold your hands further apart.',
+      free: 'Move your hand to a thing',
+      near: 'Make a fist to take the {thing}',
+      closing: 'Close a little tighter',
+      empty: 'Closed on nothing. Open your hand, then close it on a thing.',
+      taken: 'Your other hand has the {thing}',
+      holds: 'Holding the {thing}. Open your hand to let go.',
+    },
   },
   gestureRec: {
     title: 'Record gesture data',

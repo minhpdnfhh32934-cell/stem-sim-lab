@@ -13,8 +13,8 @@ test('the mouse lifts a cube in the hand test room, and "Đặt lại" starts ag
 
   const box = await view.boundingBox();
   if (!box) throw new Error('no view');
-  // The blue cube, at the mouse's own depth.
-  const x = box.x + 0.23 * box.width;
+  // The blue cube.
+  const x = box.x + 0.3 * box.width;
   const lifted = page.getByText('Nhấc một vật lên cao (đã xong)');
   await expect(async () => {
     await page.mouse.move(x, box.y + 0.66 * box.height);

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createHandReader, SECOND_EVERY } from './handReader';
+import { createHandReader, KEEP_TWO, SECOND_EVERY } from './handReader';
 import { makeOpenHand } from './testing';
 import type { HandFrame } from './types';
 
@@ -75,6 +75,32 @@ describe('createHandReader', () => {
     expect(s.read()).toEqual([left]);
   });
 
+  it('goes on looking for two for a while after one of them is missed', () => {
+    const s = setup();
+    s.show(right, left);
+    s.read();
+    s.show(right);
+    s.read();
+    s.show(right, left);
+    expect(s.read()).toEqual([right, left]);
+    s.show(right);
+    s.read();
+    s.one.mockClear();
+    for (let i = 0; i < KEEP_TWO; i++) s.read();
+    expect(s.one).not.toHaveBeenCalled();
+    s.read();
+    expect(s.one).toHaveBeenCalled();
+  });
+
+  it('a wrong label does not call for the slower tracker', () => {
+    const s = setup();
+    s.show(right);
+    s.read();
+    s.show({ ...right, handedness: 'Left' });
+    expect(s.read()).toHaveLength(1);
+    expect(s.two).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps a quick hand when another one appears where it was', () => {
     const s = setup();
     s.show(right);
@@ -105,7 +131,7 @@ describe('createHandReader', () => {
     const image = right.image.map((p, k) => (k === 0 ? { ...p, x: p.x - 0.16 } : p));
     const other = { ...right, image };
     s.one.mockImplementation(() => [other]);
-    expect(s.read()).toEqual([right]);
+    expect(s.read()).toEqual([other]);
     expect(s.one).toHaveBeenCalledTimes(1);
   });
 

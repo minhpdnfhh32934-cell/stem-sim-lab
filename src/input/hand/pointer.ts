@@ -1,136 +1,112 @@
-import { armOf, sideForHand, type Arm } from './arm';
-import { classifyHand, createPinch, pinchRatio } from './gestures';
-import { boxFromShoulders, DEFAULT_BOX, type ReachBox, toCanvas } from './mapping';
+import { classifyHand } from './gestures';
+import { closureOf, createGrasp } from './grasp';
+import { GRACE, type ReachBox, toCanvas } from './mapping';
 import { createOneEuro, type OneEuroOptions } from './oneEuro';
-import { HAND, type HandFrame, type HandPointer, type HandPose, type PoseFrame } from './types';
+import { HAND, type HandFrame, type HandPointer, type HandPose } from './types';
 
 /**
- * Smooth at rest, quick on the move: about 10 ms behind a reach of half the canvas in half a
+ * Smooth at rest, quick on the move: about 10 ms behind a reach of half the stage in half a
  * second. Without `beta` the filter stays at 1 Hz and the pointer trails by 150 ms.
  */
-const FILTER: OneEuroOptions = { minCutoff: 1, beta: 20 };
+const FILTER: OneEuroOptions = { minCutoff: 1, beta: 33 };
 
 /**
  * The pointer looks ahead by the age of its picture, but never further (s): a guess runs past a
- * stop. The speed is the wrist's, in picture sizes: closing or opening the fingers, or a new box of
- * reach, is not a move of the hand.
+ * stop.
  */
 const MAX_LEAD = 0.06;
-const WRIST_FILTER: OneEuroOptions = { minCutoff: 1, beta: 33 };
 
-/** The box of reach follows the body, not each reading of the shoulders. */
-const BOX_FILTER: OneEuroOptions = { minCutoff: 0.1, beta: 0 };
+/** Found again farther from its place than this (picture widths), it may be another hand. */
+const FAR = 0.25;
 
-/**
- * Stateful hand-and-pose processor that outputs a smoothed 0..1 canvas pointer, gesture, and arm.
- */
-export function createHandPointer(o?: {
-  filter?: OneEuroOptions;
-  pinch?: { on?: number; off?: number };
-  scale?: number;
-  box?: OneEuroOptions;
-}): {
+/** The palm: it stays where it is while the fingers close and open. */
+const PALM = [HAND.WRIST, HAND.INDEX_MCP, HAND.MIDDLE_MCP, HAND.RING_MCP, HAND.PINKY_MCP] as const;
+
+function palmOf(hand: HandFrame): { x: number; y: number } | null {
+  let [x, y] = [0, 0];
+  for (const joint of PALM) {
+    x += (hand.image[joint]?.x ?? Number.NaN) / PALM.length;
+    y += (hand.image[joint]?.y ?? Number.NaN) / PALM.length;
+  }
+  return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+}
+
+export interface PointerReading {
+  pointer: HandPointer | null;
+  pose: HandPose;
+  /** Not seen now, only not given up yet: it may go on holding, but nothing new starts from it. */
+  kept?: true;
+}
+const NONE: PointerReading = { pointer: null, pose: 'none' };
+
+/** One hand from frame to frame: where it points on the stage (0..1), and whether it holds. */
+export function createHandPointer(): {
   update(
     hand: HandFrame | null,
-    pose: PoseFrame | null,
+    /** The part of the picture that stands for the stage. */
+    box: ReachBox,
     tSeconds: number,
-    aspect: number,
     mayPress?: boolean,
     /** How old the picture of `tSeconds` is by now (s). */
     age?: number,
-  ): { pointer: HandPointer | null; pose: HandPose; arm: Arm | null };
+  ): PointerReading;
+  /** The next hand is another one: it inherits neither the hold nor the place. */
   reset(): void;
 } {
-  const filterX = createOneEuro(o?.filter ?? FILTER);
-  const filterY = createOneEuro(o?.filter ?? FILTER);
-  const wristX = createOneEuro(WRIST_FILTER);
-  const wristY = createOneEuro(WRIST_FILTER);
-  const pinch = createPinch(o?.pinch);
-  const boxFilter = () => createOneEuro(o?.box ?? BOX_FILTER);
-  const boxFilters = { cx: boxFilter(), cy: boxFilter(), w: boxFilter(), h: boxFilter() };
-
-  let box = DEFAULT_BOX;
-  let pressed = false;
-  /** The wrist in the last picture. */
+  const filters = { x: createOneEuro(FILTER), y: createOneEuro(FILTER) };
+  const grasp = createGrasp();
+  /** The palm when last seen. */
   let last: { x: number; y: number; t: number } | null = null;
+  let missed = false;
+  let out = NONE;
 
   const reset = (): void => {
-    box = DEFAULT_BOX;
-    pressed = false;
+    filters.x.reset();
+    filters.y.reset();
+    grasp.reset();
     last = null;
-    filterX.reset();
-    filterY.reset();
-    wristX.reset();
-    wristY.reset();
-    pinch.reset();
-    for (const f of Object.values(boxFilters)) f.reset();
+    out = NONE;
   };
 
   return {
-    update(
-      hand: HandFrame | null,
-      pose: PoseFrame | null,
-      tSeconds: number,
-      aspect: number,
-      mayPress = true,
-      age = 0,
-    ): { pointer: HandPointer | null; pose: HandPose; arm: Arm | null } {
-      if (!hand) {
-        reset();
-        return { pointer: null, pose: 'none', arm: null };
-      }
-
-      const thumbTip = hand.image[HAND.THUMB_TIP];
-      const indexTip = hand.image[HAND.INDEX_TIP];
-      const wrist = hand.image[HAND.WRIST];
-      if (!thumbTip || !indexTip || !wrist) {
-        reset();
-        return { pointer: null, pose: 'none', arm: null };
-      }
-
-      const point = {
-        x: (thumbTip.x + indexTip.x) / 2,
-        y: (thumbTip.y + indexTip.y) / 2,
-      };
-      if (![point.x, point.y, wrist.x, wrist.y].every(Number.isFinite)) {
-        reset();
-        return { pointer: null, pose: 'none', arm: null };
-      }
-      // Never under a held body: the hand has not moved. Fed with its own place meanwhile, the box
-      // glides on from there after the release.
-      const next = pressed ? box : pose && boxFromShoulders(pose, aspect, o?.scale);
-      if (next) {
-        const smooth = (key: keyof ReachBox) => boxFilters[key].filter(next[key], tSeconds);
-        box = { cx: smooth('cx'), cy: smooth('cy'), w: smooth('w'), h: smooth('h') };
-      }
-      const mapped = toCanvas(point, box, true);
-
-      const x = filterX.filter(mapped.x, tSeconds);
-      const y = filterY.filter(mapped.y, tSeconds);
-      const dt = last ? tSeconds - last.t : 0;
-      const lead = dt > 0 ? Math.min(age, MAX_LEAD) / dt : 0;
-      const wx = wristX.filter(wrist.x, tSeconds);
-      const wy = wristY.filter(wrist.y, tSeconds);
-      // At the edge the hand is outside the box, who knows how far: the pointer stays there.
-      const ahead = (now: number, move: number, at: number) =>
-        at <= 0 || at >= 1 ? at : Math.min(1, Math.max(0, now + move * lead));
-      // The canvas is mirrored.
-      const pointer = {
-        x: ahead(x, ((last?.x ?? wx) - wx) / box.w, mapped.x),
-        y: ahead(y, (wy - (last?.y ?? wy)) / box.h, mapped.y),
-      };
-      last = { x: wx, y: wy, t: tSeconds };
-      pressed = pinch.update(pinchRatio(hand.world), mayPress);
-      const handPose = classifyHand(hand.world, pressed);
-      const arm = pose ? armOf(pose, sideForHand(hand.handedness), aspect) : null;
-
-      return {
-        pointer: { ...pointer, pressed },
-        pose: handPose,
-        arm,
-      };
-    },
-
     reset,
+    update(hand, box, t, mayPress = true, age = 0) {
+      const palm = hand && palmOf(hand);
+      if (!hand || !palm) {
+        missed = true;
+        if (last && t - last.t > GRACE) reset();
+        return last ? { ...out, kept: true } : out;
+      }
+      const back = last && missed ? last : null;
+      missed = false;
+      // Back too late or too far away: it lets go in this frame, and may take hold from the next on.
+      const anew =
+        !!back && (t - back.t > GRACE || Math.hypot(palm.x - back.x, palm.y - back.y) > FAR);
+      if (anew) reset();
+
+      const now = { x: filters.x.filter(palm.x, t), y: filters.y.filter(palm.y, t), t };
+      const dt = last ? t - last.t : 0;
+      const lead = last && dt > 0 ? Math.min(age, MAX_LEAD) / dt : 0;
+      const at = toCanvas(palm, box);
+      const ahead = toCanvas(
+        {
+          x: now.x + (now.x - (last?.x ?? now.x)) * lead,
+          y: now.y + (now.y - (last?.y ?? now.y)) * lead,
+        },
+        box,
+      );
+      // At the edge the hand is outside the box, who knows how far: the pointer stays there.
+      const within = (edge: number, inside: number) => (edge <= 0 || edge >= 1 ? edge : inside);
+      last = now;
+
+      const closure = closureOf(hand.world);
+      const pressed = grasp.update(closure, t, mayPress && !anew);
+      const pose = classifyHand(hand.world, false);
+      out = {
+        pointer: { x: within(at.x, ahead.x), y: within(at.y, ahead.y), pressed, closure },
+        pose: pressed && pose !== 'grab' ? 'pinch' : pose,
+      };
+      return out;
+    },
   };
 }

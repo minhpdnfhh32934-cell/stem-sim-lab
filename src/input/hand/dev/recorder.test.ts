@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetHandRuntime, useHandStore } from '../handStore';
-import { makeOpenHand, makePoseFrame } from '../testing';
+import { BOX, makeOpenHand, makePoseFrame } from '../testing';
 import type { TapFrame } from '../types';
 import { buildPlan, remainingPlan, type PlanItem } from './plan';
 import { createRecorder, type SaveAnswer } from './recorder';
@@ -62,6 +62,7 @@ function setup(plan: PlanItem[] = [PINCH, PUSH]) {
       hands: [],
       tracked: [null, null],
       pose: makePoseFrame(),
+      boxes: [BOX],
       aspect: 4 / 3,
       latencyMs: 20,
       ...over,

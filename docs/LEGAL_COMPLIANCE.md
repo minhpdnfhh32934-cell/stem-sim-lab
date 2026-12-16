@@ -409,7 +409,7 @@ Thiết kế đã chốt (mã làm ở các PR sau; mã khác thiết kế này 
   "camera đang bật" và nút tắt. Camera tắt khi bấm tắt, khi rời bài và khi trang bị ẩn.
 - Khung hình chỉ nằm trong bộ nhớ. MediaPipe đọc nó ngay trên máy thành tọa độ khớp: 21 điểm mỗi
   bàn tay, vai, khuỷu, cổ tay. Không lưu ảnh hay video, không gửi khung hình đi đâu. Tọa độ chỉ để
-  điều khiển con trỏ (chụm là nhấn, di là kéo, nhả là thả) và không được lưu, trừ trang ghi dữ liệu
+  điều khiển con trỏ (nắm hoặc chụm là nhấn, di là kéo, xòe là thả) và không được lưu, trừ trang ghi dữ liệu
   train ở bản dev (bên dưới).
 - Chuột và cảm ứng vẫn dùng được. Kéo vật bằng tay cũng làm Thẻ Khoa học hiện "Đã có can thiệp".
 - Không phải AI trò chuyện, không gửi gì cho nhà cung cấp AI, không tính vào lượt dùng AI trong

@@ -7,6 +7,8 @@ export interface VirtualPointerState {
   x: number;
   y: number;
   pressed: boolean;
+  /** How closed the hand is: 0 open, 1 closed enough to take hold. */
+  closure?: number;
 }
 
 const createVirtualPointer = () =>
@@ -16,11 +18,12 @@ const createVirtualPointer = () =>
       x: 0,
       y: 0,
       pressed: false,
+      closure: 0,
       set: (p) => {
         set(p);
       },
       clear: () => {
-        set({ source: null, pressed: false });
+        set({ source: null, pressed: false, closure: 0 });
       },
     }),
   );
