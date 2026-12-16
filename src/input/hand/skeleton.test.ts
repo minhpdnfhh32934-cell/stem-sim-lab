@@ -17,7 +17,7 @@ const frame = (over: Partial<TapFrame>): TapFrame => ({
   hands: [],
   tracked: [null, null],
   pose: null,
-  boxes: [BOX, BOX],
+  boxes: [BOX],
   aspect: 4 / 3,
   latencyMs: 0,
   ...over,
@@ -55,18 +55,14 @@ describe('skeleton', () => {
     return { ctx, as2d: ctx as unknown as CanvasRenderingContext2D };
   };
 
-  it('draws the box of reach of each hand in view, or the one the next hand gets', () => {
-    const side = { ...BOX, cx: 0.4 };
-    const hand = { hand: makeSyntheticHand(), sure: true };
-    const lefts = (tracked: TapFrame['tracked']) => {
-      const { ctx, as2d } = canvas();
-      const of = frame({ tracked, boxes: [BOX, side] });
-      drawSkeleton(as2d, of, { line: '', halo: '', reach: 'red' });
-      return ctx.strokeRect.mock.calls.map(([x]) => Math.round(x as number));
-    };
-    expect(lefts([null, null])).toEqual([128]);
-    expect(lefts([null, hand])).toEqual([64]);
-    expect(lefts([hand, hand])).toEqual([128, 64]);
+  it('draws the boxes of reach, only where they are asked for', () => {
+    const boxes = [BOX, { ...BOX, cx: 0.4 }];
+    const { ctx, as2d } = canvas();
+    drawSkeleton(as2d, frame({ boxes }), { line: '', halo: '' });
+    expect(ctx.strokeRect).not.toHaveBeenCalled();
+    drawSkeleton(as2d, frame({ boxes }), { line: '', halo: '', reach: 'red' });
+    const lefts = ctx.strokeRect.mock.calls.map(([x]) => Math.round(x as number));
+    expect(lefts).toEqual([128, 64]);
   });
 
   it('clears the last picture when nothing is seen', () => {

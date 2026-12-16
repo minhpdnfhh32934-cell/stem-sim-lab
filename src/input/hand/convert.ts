@@ -35,30 +35,30 @@ function handFrameOf(r: RawHandResult, i: number): HandFrame | null {
  */
 export function sameHand(first: HandFrame, hand: HandFrame, aspect: number): boolean {
   // A joint that is no number: not proved to be another hand.
-  return !(apartInPalms(first, hand, aspect, { x: 0, y: 0 }) > 1 / 2);
+  return !(apartInPalms(first, hand, aspect) > 1 / 2);
 }
 
 /**
  * The same shape seen the same way, wherever it is: its joints, taken from the wrist, lie within a
- * quarter of a palm of the first one's. The other hand, its mirror image, does not.
+ * quarter of a palm of the first one's, and nearer than in a mirror: seen edge on, the other hand,
+ * its mirror image, looks much alike.
  */
 export function sameShape(first: HandFrame, hand: HandFrame, aspect: number): boolean {
   const [a, b] = [first.image[HAND.WRIST], hand.image[HAND.WRIST]];
   if (!a || !b) return false;
-  return apartInPalms(first, hand, aspect, { x: b.x - a.x, y: b.y - a.y }) < 1 / 4;
+  const apart = (side: 1 | -1) => {
+    const there = (p: Point3) => ({ x: a.x + side * (p.x - b.x), y: a.y + p.y - b.y, z: p.z });
+    return apartInPalms(first, { ...hand, image: hand.image.map(there) }, aspect);
+  };
+  return apart(1) < Math.min(1 / 4, apart(-1));
 }
 
-/** The mean distance of the joints, in palms of `first`, once `hand` is moved back by `by`. */
-function apartInPalms(
-  first: HandFrame,
-  hand: HandFrame,
-  aspect: number,
-  by: { x: number; y: number },
-): number {
-  const gap = (a: Point3 | undefined, b: Point3 | undefined, dx = 0, dy = 0) =>
-    a && b ? Math.hypot((a.x - b.x - dx) * aspect, a.y - b.y - dy) : 0;
+/** The mean distance of the joints, in palms of `first`. */
+function apartInPalms(first: HandFrame, hand: HandFrame, aspect: number): number {
+  const gap = (a: Point3 | undefined, b: Point3 | undefined) =>
+    a && b ? Math.hypot((a.x - b.x) * aspect, a.y - b.y) : 0;
   const palm = gap(first.image[HAND.WRIST], first.image[HAND.MIDDLE_MCP]);
-  const apart = hand.image.reduce((sum, p, k) => sum + gap(p, first.image[k], by.x, by.y), 0);
+  const apart = hand.image.reduce((sum, p, k) => sum + gap(p, first.image[k]), 0);
   return apart / hand.image.length / palm;
 }
 

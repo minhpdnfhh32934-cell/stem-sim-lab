@@ -1,6 +1,6 @@
 import { classifyHand } from './gestures';
 import { closureOf, createGrasp } from './grasp';
-import { type ReachBox, toCanvas } from './mapping';
+import { GRACE, type ReachBox, toCanvas } from './mapping';
 import { createOneEuro, type OneEuroOptions } from './oneEuro';
 import { HAND, type HandFrame, type HandPointer, type HandPose } from './types';
 
@@ -16,11 +16,6 @@ const FILTER: OneEuroOptions = { minCutoff: 1, beta: 33 };
  */
 const MAX_LEAD = 0.06;
 
-/**
- * A hand out of view for no longer than this (s) is taken as still there: the tracker misses a
- * turned or quick hand for a few frames, and each time the body it held fell.
- */
-export const GRACE = 0.35;
 /** Found again farther from its place than this (picture widths), it may be another hand. */
 const FAR = 0.25;
 

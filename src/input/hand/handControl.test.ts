@@ -8,10 +8,10 @@ import {
   type VideoSource,
 } from './handControl';
 import { resetHandRuntime, useHandStore } from './handStore';
-import { GRACE } from './pointer';
+import { GRACE, toCanvas } from './mapping';
 import type { TrackerIn, TrackerOut } from './protocol';
 import { BOX, makeFistHand, makeSyntheticHand } from './testing';
-import { HAND, type HandFrame } from './types';
+import { HAND, type HandFrame, type TapFrame } from './types';
 
 const [useVirtualPointer, useSecondPointer] = VIRTUAL_POINTERS;
 
@@ -588,7 +588,7 @@ describe('createHandControl', () => {
         hands: [hand],
         tracked: [{ hand, sure: false }, null],
         pose: null,
-        boxes: [0, 1].map(() => ({ ...BOX, h: expect.closeTo(0.5, 9) as number })),
+        boxes: [{ ...BOX, h: expect.closeTo(0.5, 9) as number }],
         aspect: 640 / 480,
         latencyMs: 15,
       },
@@ -606,6 +606,67 @@ describe('createHandControl', () => {
     await vi.advanceTimersByTimeAsync(40);
     s.workers[1]?.reply({ kind: 'result', id: 2, hands: [], pose: null });
     expect(seen).toHaveLength(2);
+    s.control.stop();
+  });
+
+  it('with two hands each pointer has its own box, still while it holds', async () => {
+    const s = setup();
+    const w = await startReady(s);
+    const at = (x: number, pinched: boolean) =>
+      makeSyntheticHand({ center: { x, y: 0.5 }, pinched });
+    const palmX = (hand: HandFrame) =>
+      [HAND.WRIST, HAND.INDEX_MCP, HAND.MIDDLE_MCP, HAND.RING_MCP, HAND.PINKY_MCP].reduce<number>(
+        (sum, joint) => sum + (hand.image[joint]?.x ?? 0) / 5,
+        0,
+      );
+    let last: TapFrame | null = null;
+    const off = s.control.tap((frame) => (last = frame));
+    const reply = async (hands: HandFrame[]): Promise<TapFrame> => {
+      await vi.advanceTimersByTimeAsync(40);
+      s.advance(40);
+      w.reply({ kind: 'result', id: w.frames().at(-1)?.id ?? 0, hands, pose: null });
+      if (!last) throw new Error('no frame');
+      return last;
+    };
+    const [holding, open] = [at(0.4, true), at(0.65, false)];
+    for (let i = 0; i < 4; i++) await reply([holding]);
+    expect(VIRTUAL_POINTERS[0].getState().pressed).toBe(true);
+    let frame = await reply([holding]);
+    expect(frame.boxes).toHaveLength(1);
+    // MediaPipe gives them in the other order.
+    for (let i = 0; i < 50; i++) frame = await reply([open, holding]);
+    const [first, second] = frame.boxes;
+    expect(first?.cx).toBe(0.5);
+    expect(second?.cx).toBeCloseTo(0.6, 3);
+    const { x, y } = VIRTUAL_POINTERS[1].getState();
+    expect(x).toBeCloseTo(toCanvas({ x: palmX(open), y: 0.5 }, second ?? BOX).x, 3);
+    expect(y).toBeGreaterThan(0);
+    // Missed for a moment it still holds, so its box is still drawn.
+    frame = await reply([open]);
+    expect(frame.boxes).toHaveLength(2);
+    expect(frame.boxes[0]).toEqual(first);
+    off();
+    s.control.stop();
+  });
+
+  it('a hand whose palm cannot be read is told as not seen', async () => {
+    const s = setup();
+    const w = await startReady(s);
+    const tracked: boolean[] = [];
+    const off = s.control.tap((frame) => tracked.push(frame.tracked[0] !== null));
+    const hand = pinchingHand();
+    const broken = {
+      ...hand,
+      image: hand.image.map((p, i) => (i === HAND.INDEX_MCP ? { ...p, x: NaN } : p)),
+    };
+    for (const each of [hand, hand, broken, hand]) {
+      await vi.advanceTimersByTimeAsync(40);
+      s.advance(40);
+      const id = w.frames().at(-1)?.id ?? 0;
+      w.reply({ kind: 'result', id, hands: [each], pose: null });
+    }
+    expect(tracked).toEqual([true, true, false, true]);
+    off();
     s.control.stop();
   });
 

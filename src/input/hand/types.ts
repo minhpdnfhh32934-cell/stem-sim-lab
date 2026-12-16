@@ -47,8 +47,8 @@ export type TapFrame = {
   /** The hand of each virtual pointer. */
   tracked: readonly [AssignedHand | null, AssignedHand | null];
   pose: PoseFrame | null;
-  /** The part of the picture that stands for the whole stage, for each virtual pointer. */
-  boxes: readonly [ReachBox, ReachBox];
+  /** The part of the picture that stands for the whole stage, for each hand in use; with none, for the next. */
+  boxes: readonly ReachBox[];
   aspect: number;
   latencyMs: number;
 };

@@ -537,11 +537,47 @@ describe('StageCanvas virtual pointer (webcam hand)', () => {
       hand(...beside(20), true);
       expect(input).not.toHaveBeenCalled();
       hand(...beside(20), false);
+      // Nor after a slider started the run over, or the mouse dragged something.
+      hand(...beside(200), true);
+      act(() => {
+        sim.setParams({ v0: 13 });
+      });
+      hand(...beside(20), true);
+      expect(input).not.toHaveBeenCalled();
+      hand(...beside(20), false);
+      hand(...beside(200), true);
+      fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 100, clientY: 80 });
+      fireEvent.pointerUp(canvas, { pointerId: 1 });
+      input.mockClear();
+      hand(...beside(20), true);
+      expect(input).not.toHaveBeenCalled();
+      hand(...beside(20), false);
       // A hand closed for longer is only passing by.
       hand(...beside(200), true);
       clock.mockReturnValue(2000);
       hand(...beside(20), true);
       expect(input).not.toHaveBeenCalled();
+    });
+
+    it('but a restart by what the other hand drags does not take the body from it', () => {
+      vi.spyOn(performance, 'now').mockReturnValue(1000);
+      unmount();
+      let v0 = 13;
+      const small = { radius: () => 1e-9 };
+      const there = { x: at.x + 30 * tenPixels, y: at.y };
+      mount([
+        body({ ...small, position: () => at, dragTo: () => ({ angle: 1 }) }),
+        body({ ...small, id: 'b', position: () => there, dragTo: () => ({ v0: v0++ }) }),
+      ]);
+      const setParams = vi.spyOn(sim, 'setParams');
+      hand(...beside(300), false, 1);
+      hand(...beside(300), true, 1);
+      hand(...beside(150), true);
+      hand(...beside(310), true, 1);
+      expect(setParams).toHaveBeenCalledTimes(1);
+      hand(...beside(20), true);
+      hand(...beside(30), true);
+      expect(setParams).toHaveBeenLastCalledWith({ angle: 1 }, 'user', false);
     });
   });
 
@@ -600,6 +636,22 @@ describe('StageCanvas virtual pointer (webcam hand)', () => {
       sim.togglePlay();
     });
     hand(0.5, 0.5, false);
+    expect(useWorkspaceStore.getState().playing).toBe(false);
+  });
+
+  it('nor when it moves the body after that Pause', () => {
+    unmount();
+    mount([body({ dragTo: () => ({ v0: 13 }) })]);
+    act(() => {
+      sim.togglePlay();
+    });
+    hand(0.5, 0.5, true);
+    act(() => {
+      sim.togglePlay();
+    });
+    hand(0.6, 0.5, true);
+    expect(useSimStore.getState().params.v0).toBe(13);
+    hand(0.6, 0.5, false);
     expect(useWorkspaceStore.getState().playing).toBe(false);
   });
 

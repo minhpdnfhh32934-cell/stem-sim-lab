@@ -144,7 +144,7 @@ tốn như sau lần 1.
 Riêng từng mô hình: tìm hai tay 38 ms, một tay 22 ms, vai và cánh tay 17 ms mỗi khung.
 
 **Cầm vật, trước và sau ngày 16/12/2026** (báo lỗi "khó cầm đồ vật"). Một người **vẽ** bằng máy đưa tay tới vật
-theo sai lệch thấy trên màn hình, khép tay (chụm, khum như cầm cốc hoặc nắm, chọn ngẫu nhiên, tay xoay ngẫu
+theo sai lệch thấy trên màn hình, khép tay (chụm, khum như cầm cốc hoặc nắm; tay xoay ngẫu
 nhiên), tối đa 9–10 giây mỗi lượt; MediaPipe thật đọc hình vẽ đó. Chưa đo bằng tay người thật.
 
 |                                                 | Trước        | Sau     |

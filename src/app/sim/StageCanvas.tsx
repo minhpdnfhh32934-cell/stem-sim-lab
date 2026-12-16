@@ -354,12 +354,13 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
     const measures = () => toolRef.current === 'ruler' || toolRef.current === 'protractor';
 
     // Bodies held through their parameters in the run `paramRun`, and whether it was playing
-    // before the first one.
+    // before a drag paused it, by changing a parameter.
     let paramHolds = 0;
     let paramRun = 0;
-    let wasPlaying = false;
-    /** The drag itself paused the run, by changing a parameter. */
     let stopped = false;
+    /** The restarts that drags made themselves. */
+    let ownRestarts = 0;
+    const otherRestarts = () => sim.restartId - ownRestarts;
 
     /** One pointer's press, move and release, in canvas pixels; `byHand`: a virtual pointer. */
     const pointer = (byHand = false) => {
@@ -421,10 +422,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
             held = hit.index;
             if (paramRun !== run) paramHolds = 0;
             paramRun = run;
-            if (paramHolds++ === 0) {
-              wasPlaying = useWorkspaceStore.getState().playing;
-              stopped = false;
-            }
+            if (paramHolds++ === 0) stopped = false;
             return;
           }
           if (body?.draggable) {
@@ -460,8 +458,11 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
           const next = dragTo(w.x, w.y, p, sources);
           if (Object.entries(next).some(([k, v]) => p[k] !== v)) {
             under = undefined;
-            stopped = true;
+            const played = useWorkspaceStore.getState().playing;
+            const restarts = sim.restartId;
             sim.setParams(next, 'user', false);
+            ownRestarts += sim.restartId - restarts;
+            stopped ||= played && !useWorkspaceStore.getState().playing;
           }
         } else if (mode === 'measure' && measureRef.current) {
           measureRef.current = { ...measureRef.current, b: w };
@@ -477,8 +478,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
           if (mode === 'drag' && busy()) sim.input({ kind: 'dragEnd', body: held });
           if (under) useSimStore.setState({ selected: under });
           // Each move restarted the run (paused): a run that was playing plays on.
-          if (lastParam && stopped && wasPlaying && !useWorkspaceStore.getState().playing)
-            sim.togglePlay();
+          if (lastParam && stopped && !useWorkspaceStore.getState().playing) sim.togglePlay();
         }
         held = -1;
         under = undefined;
@@ -520,12 +520,16 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       return !measures() && (!reach(sx, sy) || canHoldToo(sx, sy, other.held()));
     };
 
+    // A hand that closed just before it got there still takes the body: until then (for each hand),
+    // in this run, unless the mouse takes hold first.
+    const late = [-Infinity, -Infinity];
     // The finger (or mouse) that holds: a second finger neither takes over nor lets go.
     let finger = -1;
     const down = (e: PointerEvent) => {
       if (!mouse.idle() || !hands.every((hand) => hand.idle())) return;
       const { sx, sy } = local(e);
       finger = e.pointerId;
+      late.fill(-Infinity);
       canvas.setPointerCapture(e.pointerId);
       mouse.press(sx, sy, e.button);
       wakeRef.current();
@@ -553,9 +557,8 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
     // The virtual pointers (canvas fractions → pixels); a source leaving ends its drag cleanly.
     const offHands = VIRTUAL_POINTERS.map((virtual, i) => {
       const hand = hands[i === 0 ? 0 : 1];
-      // A hand that closed just before it got there still takes the body: until then, in this run.
-      let until = -Infinity;
       let run = 0;
+      let restarts = 0;
       return virtual.subscribe((v, prev) => {
         const sx = v.x * cam.width;
         const sy = v.y * cam.height;
@@ -565,14 +568,16 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
         const moved = v.x !== prev.x || v.y !== prev.y;
         if (v.source !== null && moved && (is || !was)) hand.move(sx, sy);
         if (is && !was) {
-          until = performance.now() + LATE_MS;
+          late[i] = performance.now() + LATE_MS;
           run = sim.runId;
+          restarts = otherRestarts();
         }
-        if (is && hand.idle() && run === sim.runId && performance.now() <= until) {
+        const sameRun = run === sim.runId && restarts === otherRestarts();
+        if (is && hand.idle() && sameRun && performance.now() <= (late[i] ?? 0)) {
           const free = isFree(i, sx, sy);
           if (free) hand.press(sx, sy, 0);
           // Once it has taken something, or found it taken, it has to open first.
-          if (!free || !hand.idle()) until = -Infinity;
+          if (!free || !hand.idle()) late[i] = -Infinity;
         } else if (was && !is) hand.up();
       });
     });

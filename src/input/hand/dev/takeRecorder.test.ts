@@ -10,7 +10,7 @@ function tap(sentAt: number, latencyMs: number, nullFrame = false): TapFrame {
     tracked: [null, null],
     hand: nullFrame ? null : makeOpenHand(),
     pose: nullFrame ? null : makePoseFrame(),
-    boxes: [BOX, BOX],
+    boxes: [BOX],
     aspect: 16 / 9,
     latencyMs,
   };

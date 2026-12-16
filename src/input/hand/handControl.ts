@@ -356,14 +356,17 @@ export function createHandControl(deps: HandDeps): {
       if (s.poses.join() !== poses.join() || s.slowed !== rate.slowed()) {
         useHandStore.setState({ poses, slowed: rate.slowed() });
       }
+      // A hand whose palm cannot be read counts as not seen.
+      const tracked = (i: 0 | 1) => (outs[i].kept ? null : (assigned[i] ?? null));
+      const used = boxes.filter((_, i) => VIRTUAL_POINTERS[i]?.getState().source === 'hand');
       // Last: a listener may stop the camera.
-      const frame = {
+      const frame: TapFrame = {
         sentAt,
         hand: msg.hands[0] ?? null,
         hands: msg.hands,
-        tracked: assigned,
+        tracked: [tracked(0), tracked(1)],
         pose: msg.pose,
-        boxes,
+        boxes: used.length > 0 ? used : [boxes[0]],
         aspect,
         latencyMs: now - sentAt,
       };

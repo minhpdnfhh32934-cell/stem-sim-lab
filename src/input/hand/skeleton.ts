@@ -52,11 +52,10 @@ export function drawSkeleton(
   const { width, height } = ctx.canvas;
   ctx.clearRect(0, 0, width, height);
   if (colors.reach) {
-    const used = frame.boxes.filter((_, i) => frame.tracked[i]);
     ctx.strokeStyle = colors.reach;
     ctx.lineWidth = 4;
     ctx.setLineDash([14, 10]);
-    for (const { cx, cy, w, h } of used.length > 0 ? used : [frame.boxes[0]]) {
+    for (const { cx, cy, w, h } of frame.boxes) {
       ctx.strokeRect((cx - w / 2) * width, (cy - h / 2) * height, w * width, h * height);
     }
     ctx.setLineDash([]);

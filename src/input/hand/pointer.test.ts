@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ReachBox } from './mapping';
-import { createHandPointer, GRACE } from './pointer';
+import { GRACE, type ReachBox } from './mapping';
+import { createHandPointer } from './pointer';
 import { makeFistHand, makeOpenHand, makePinchedHand, makeSyntheticHand } from './testing';
 import type { HandFrame } from './types';
 

@@ -255,7 +255,8 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   (`mapping.ts`), frozen while a hand holds; a hand missed for ≤ 0.35 s goes on holding (`pointer.ts`
   `GRACE`) but never starts to, and readings that say "open" end a hold only after 0.2 s (`LET_GO`); the
   matcher believes the joints before MediaPipe's left / right label (`hands.ts`). Shoulders nearer to each
-  other than 1.8 palms are a misreading (a hand before the chest) and never shrink the box. On the stage
+  other than 1.8 palms are a misreading (a hand before the chest) and do not move the box; with no hand
+  seen for 1 s, only shoulders suddenly under 0.7 of their last width are refused. On the stage
   a hand takes a body from up to 36 px beside it, which keeps its place beside the hand, never pans the
   view, and the body it would take has a dashed ring (`StageCanvas`). Texts say the fist first: the
   pinch is misread from the front. Also there: `handStore.ts` (`stemsim.hand`: camera
@@ -267,8 +268,9 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
 - **Two hands (user request 16/12/2026):** the lessons look for two hands (`start(2)`), the recording
   page for one, so recordings keep their format. `hands.ts` `createHandMatcher` keeps each hand on its own
   pointer when MediaPipe swaps their order or the hands cross. With both in view each has its own box of
-  reach, moved to its side (`mapping.ts` `ASIDE`): hands that nearly touch are seen as one or none; one
-  hand alone keeps the whole box. `CameraPreview.tsx` (lessons and recording
+  reach, moved to its side (`mapping.ts` `ASIDE`): hands that nearly touch are seen as one or none. The
+  side is the hand's place in the picture, changed only after 1 s the other way round; one hand alone, or
+  a second one seen for an instant, keeps the whole box. `CameraPreview.tsx` (lessons and recording
   page) draws the finger and arm bones found over the picture (`skeleton.ts`), from memory only. Two
   hands hold two bodies at once only where both can move
   (`canHoldToo` in `StageCanvas`): `PhysicsScene.twoDrags` (the engine keeps one drag per body:

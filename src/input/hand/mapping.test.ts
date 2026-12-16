@@ -236,8 +236,60 @@ describe('with two hands', () => {
   });
 
   it('a second hand seen for an instant now and then moves nothing', () => {
+    for (const [seen, every] of [
+      [4, 40],
+      [1, 10],
+      [1, 3],
+      [3, 8],
+    ] as const) {
+      const read = reaching();
+      for (let i = 0; i < 200; i++) {
+        expect(read(0.4, i % every < seen ? 0.7 : null)[0]).toEqual(ONE);
+      }
+    }
+  });
+
+  it('hands that stay the other way round get the other boxes, but not while one holds', () => {
     const read = reaching();
-    for (let i = 0; i < 200; i++) expect(read(0.4, i % 40 < 4 ? 0.7 : null)[0]).toEqual(ONE);
+    // The second hand comes up beyond the first one, then both go to their own sides.
+    const [p, q] = settled(read, 0.7, 0.66);
+    expect(p.cx).toBeGreaterThan(q.cx);
+    for (let i = 0; i < 50; i++) expect(read(0.35, 0.66, [true, false])[0]).toEqual(p);
+    for (let i = 0; i < 20; i++) expect(read(0.35, 0.66)[0].cx).toBeCloseTo(p.cx, 3);
+    const [a, b] = settled(read, 0.35, 0.66);
+    expect(b.cx - a.cx).toBeCloseTo(0.2, 2);
+  });
+
+  it('a hand missed for a moment as its box glides does not jump', () => {
+    for (const missed of [8, 9, 11]) {
+      const read = reaching();
+      let at = read(0.4, 0.7)[0].cx;
+      for (let i = 1; i < 60; i++) {
+        const { cx } = read(i === missed ? null : 0.4, 0.7)[0];
+        expect(Math.abs(cx - at)).toBeLessThan(0.03);
+        at = cx;
+      }
+    }
+  });
+
+  it('the box of a free hand follows the body while the other hand holds', () => {
+    const reach = createReachBox();
+    const read = (t: number, cx: number, holds: boolean) =>
+      reach.update(person(0.25, cx), t, 4 / 3, {
+        hands: [handOf(0.1, 0.3), handOf(0.1, 0.7)],
+        holds: [holds, false],
+        sensitivity: 1,
+      });
+    let t = 0;
+    while (t < 2) read((t += 0.04), 0.5, false);
+    const [p, q] = read((t += 0.04), 0.5, true);
+    while (t < 12) expect(read((t += 0.04), 0.54, true)[0]).toEqual(p);
+    const [held, free] = read((t += 0.04), 0.54, true);
+    expect(free.cx - q.cx).toBeCloseTo(0.04, 2);
+    // Let go, it glides after the body.
+    expect(read((t += 0.04), 0.54, false)[0].cx - held.cx).toBeLessThan(0.01);
+    while (t < 24) read((t += 0.04), 0.54, false);
+    expect(read(t + 0.04, 0.54, false)[0].cx - p.cx).toBeCloseTo(0.04, 2);
   });
 });
 

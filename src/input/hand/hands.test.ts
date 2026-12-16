@@ -190,6 +190,19 @@ describe('createHandMatcher', () => {
     expect(letGo).toEqual([0]);
   });
 
+  it('seen edge on too, where both hands look much alike', () => {
+    const narrow = (own: Side, at: number): HandFrame => {
+      const full = handAt(own, own, 0, 0.6, true);
+      return { ...full, image: full.image.map((p) => ({ ...p, x: at + 0.3 * p.x })) };
+    };
+    const match = createHandMatcher();
+    const letGo: number[] = [];
+    const frame = (own: Side, at: number) => match([narrow(own, at)], 4 / 3, (i) => letGo.push(i));
+    for (let i = 0; i < 4; i++) frame('Right', 0.35);
+    for (let i = 0; i < 4; i++) frame('Left', 0.45);
+    expect(letGo).toEqual([0]);
+  });
+
   it('two hands near each other stay apart while both labels are wrong', () => {
     const match = createHandMatcher();
     const frame = (i: number, right: 'Left' | 'Right', left: 'Left' | 'Right') =>
