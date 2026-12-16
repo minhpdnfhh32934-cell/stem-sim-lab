@@ -218,6 +218,31 @@ describe('createHandControl', () => {
     expect(useSecondPointer.getState().source).toBeNull();
   });
 
+  it('a hand that lets go is told first, so that the other can take hold in the same frame', async () => {
+    const s = setup();
+    const w = await startReady(s);
+    const at = (x: number, pinched: boolean) =>
+      makeSyntheticHand({ center: { x, y: 0.5 }, pinched });
+    const order: string[] = [];
+    const offs = VIRTUAL_POINTERS.map((pointer, i) =>
+      pointer.subscribe((v, prev) => {
+        if (v.pressed !== prev.pressed) order.push(`${i} ${v.pressed ? 'holds' : 'lets go'}`);
+      }),
+    );
+    for (const [a, b] of [
+      [false, true],
+      [true, false],
+    ] as const) {
+      await vi.advanceTimersByTimeAsync(40);
+      s.advance(40);
+      const id = w.frames().at(-1)?.id ?? 0;
+      w.reply({ kind: 'result', id, hands: [at(0.3, a), at(0.7, b)], pose: null });
+    }
+    for (const off of offs) off();
+    expect(order).toEqual(['1 holds', '1 lets go', '0 holds']);
+    s.control.stop();
+  });
+
   it('stop ends everything: tracks, video, worker, pointer, listeners', async () => {
     const s = setup();
     const w = await startReady(s);
@@ -417,7 +442,9 @@ describe('createHandControl', () => {
     Object.assign(s.video, { videoWidth: 1280, videoHeight: 720 });
     const hand = pinchingHand();
     w.reply({ kind: 'result', id: 1, hands: [hand], pose: null });
-    expect(seen).toEqual([{ sentAt: 40, hand, pose: null, aspect: 640 / 480, latencyMs: 15 }]);
+    expect(seen).toEqual([
+      { sentAt: 40, hand, hands: [hand], pose: null, aspect: 640 / 480, latencyMs: 15 },
+    ]);
 
     s.control.stop();
     const again = s.control.start();

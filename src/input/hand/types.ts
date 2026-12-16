@@ -32,7 +32,10 @@ export type ArmMotion = 'push' | 'pull' | 'swipeLeft' | 'swipeRight' | 'raise';
 
 export type TapFrame = {
   sentAt: number;
+  /** The first hand: the one the recording page keeps. */
   hand: HandFrame | null;
+  /** Every hand in view. */
+  hands: HandFrame[];
   pose: PoseFrame | null;
   aspect: number;
   latencyMs: number;

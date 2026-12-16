@@ -44,10 +44,15 @@
 .gesture-rec__preview {
   width: min(12rem, 30vh);
   aspect-ratio: 4 / 3;
-  object-fit: cover;
   border-radius: var(--radius-sm);
   background: var(--bg-sunken);
   transform: scaleX(-1);
+}
+/* Large enough to see the finger bones from about 1 m away. */
+@media (min-height: 640px) {
+  .gesture-rec__preview {
+    width: min(26rem, 40vh);
+  }
 }
 .gesture-rec__card {
   display: flex;

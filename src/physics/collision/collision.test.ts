@@ -298,4 +298,22 @@ describe('two hands hold the two disks', () => {
     expect(Math.abs(s[CS.x1] ?? 0)).toBeLessThan(5);
     expect((s[CS.x2] ?? 0) - (s[CS.x1] ?? 0)).toBeGreaterThan(0.98 * (q.r1 + q.r2));
   });
+
+  it('two stuck disks pulled apart equally do not drift', () => {
+    const engine = new CollisionEngine();
+    engine.reset({ ...collisions.defaults, m1: 1, m2: 1, v1: 1, v2: -1, e: 0, mu: 0 });
+    const s = new Float64Array(10);
+    for (let i = 0; i < 2000 && (s[CS.stuck] ?? 0) < 0.5; i++) {
+      engine.step();
+      engine.readState(s);
+    }
+    expect(s[CS.stuck]).toBe(1);
+    const [x1, x2] = [s[CS.x1] ?? 0, s[CS.x2] ?? 0];
+    engine.input({ kind: 'dragStart', body: 0, x: x1 - 0.3, y: 0 });
+    engine.input({ kind: 'dragStart', body: 1, x: x2 + 0.3, y: 0 });
+    for (let i = 0; i < 240; i++) engine.step();
+    engine.readState(s);
+    expect(s[CS.x1]).toBeCloseTo(x1, 9);
+    expect(s[CS.vx1]).toBeCloseTo(0, 9);
+  });
 });

@@ -203,19 +203,26 @@ export class CollisionEngine implements SimulationEngine<Params> {
     const s = this.s;
     let h = this.dt;
     this.t += h;
-    for (const body of [0, 1]) {
-      const to = this.drags.get(body);
-      if (!to) continue;
+    const pulls = [...this.drags].map(([body, to]) => {
       const k = body === 0 ? 0 : 4;
-      const ax = dragAccel(to.x, s[k] ?? 0, s[k + 2] ?? 0);
-      const ay = dragAccel(to.y, s[k + 1] ?? 0, s[k + 3] ?? 0);
-      s[k + 2] = (s[k + 2] ?? 0) + ax * h;
-      s[k + 3] = (s[k + 3] ?? 0) + ay * h;
-      if ((s[CS.stuck] ?? 0) > 0.5) {
-        // Stuck bodies move together.
-        const o = 4 - k;
-        s[o + 2] = s[k + 2] ?? 0;
-        s[o + 3] = s[k + 3] ?? 0;
+      return {
+        k,
+        ax: dragAccel(to.x, s[k] ?? 0, s[k + 2] ?? 0),
+        ay: dragAccel(to.y, s[k + 1] ?? 0, s[k + 3] ?? 0),
+      };
+    });
+    const [first, second] = pulls;
+    if (first && (s[CS.stuck] ?? 0) > 0.5) {
+      // Stuck bodies move together: two hands pull the pair halfway between them.
+      const ax = second ? (first.ax + second.ax) / 2 : first.ax;
+      const ay = second ? (first.ay + second.ay) / 2 : first.ay;
+      const { k } = first;
+      s[CS.vx1] = s[CS.vx2] = (s[k + 2] ?? 0) + ax * h;
+      s[CS.vy1] = s[CS.vy2] = (s[k + 3] ?? 0) + ay * h;
+    } else {
+      for (const { k, ax, ay } of pulls) {
+        s[k + 2] = (s[k + 2] ?? 0) + ax * h;
+        s[k + 3] = (s[k + 3] ?? 0) + ay * h;
       }
     }
     for (let guard = 0; guard < 4 && h > 0; guard++) {

@@ -379,6 +379,38 @@ describe('StageCanvas virtual pointer (webcam hand)', () => {
     expect(setParams).not.toHaveBeenCalled();
   });
 
+  it('a second finger neither takes over the body held nor lets go of it', () => {
+    pair({ draggable: true }, { draggable: true }, true);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 1, clientY: 300 });
+    fireEvent.pointerDown(canvas, { pointerId: 2, clientX: 700, clientY: 300 });
+    fireEvent.pointerMove(canvas, { pointerId: 2, clientX: 710, clientY: 300 });
+    fireEvent.pointerUp(canvas, { pointerId: 2 });
+    expect(kinds(input)).toEqual(['dragStart']);
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+    expect(kinds(input)).toEqual(['dragStart', 'dragEnd']);
+  });
+
+  it('a Reset lets go: the hand still closed changes nothing in the new run', () => {
+    pair({ dragTo: () => ({ v0: 13 }) }, { dragTo: () => ({ angle: 1 }) });
+    act(() => {
+      sim.togglePlay();
+    });
+    hand(0.01, 0.5, true, 0);
+    act(() => {
+      sim.reset();
+    });
+    const setParams = vi.spyOn(sim, 'setParams').mockImplementation(() => {});
+    hand(0.02, 0.5, true, 0);
+    expect(setParams).not.toHaveBeenCalled();
+    hand(0.99, 0.5, true, 1);
+    hand(0.98, 0.5, true, 1);
+    expect(setParams).toHaveBeenCalledWith({ angle: 1 }, 'user', false);
+    hand(0.02, 0.5, false, 0);
+    hand(0.98, 0.5, false, 1);
+    expect(useWorkspaceStore.getState().playing).toBe(false);
+  });
+
   it('a run that was playing plays on only after both hands let go', () => {
     pair({ dragTo: () => ({ v0: 13 }) }, { dragTo: () => ({ angle: 1 }) });
     act(() => {

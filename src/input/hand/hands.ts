@@ -3,33 +3,52 @@ import { HAND, type HandFrame } from './types';
 /** How many hands the tracker looks for: the lessons use both, the recording page one. */
 export type HandCount = 1 | 2;
 
-interface Wrist {
+/** Where a pointer's hand was in the last frame. */
+export interface HandPlace {
   x: number;
   y: number;
+  handedness: HandFrame['handedness'];
 }
 
-export const wristOf = (hand: HandFrame): Wrist => hand.image[HAND.WRIST] ?? { x: 0, y: 0 };
+/** What a changed left / right label counts for, as a distance in picture widths. */
+const LABEL_COST = 0.15;
+/** A lone hand this far from the last one, with the other label, is another hand. */
+const JUMP = 0.3;
 
-const distance = (a: Wrist, b: Wrist | null): number => (b ? Math.hypot(a.x - b.x, a.y - b.y) : 0);
+export const placeOf = (hand: HandFrame): HandPlace => ({
+  x: hand.image[HAND.WRIST]?.x ?? 0,
+  y: hand.image[HAND.WRIST]?.y ?? 0,
+  handedness: hand.handedness,
+});
+
+const gap = (a: HandPlace, b: HandPlace): number => Math.hypot(a.x - b.x, a.y - b.y);
+
+const cost = (a: HandPlace, b: HandPlace | null): number =>
+  b ? gap(a, b) + (a.handedness === b.handedness ? 0 : LABEL_COST) : 0;
 
 /**
- * Which pointer each hand of this frame moves: the one whose hand was nearest in the last frame
- * (null: no hand). MediaPipe's order and its left / right labels can swap between two frames, and
- * a swap would hand a held body over to the other hand.
+ * Which pointer each hand of this frame moves (null: no hand). MediaPipe's order can swap between
+ * two frames, and a swap would hand a held body over to the other hand. The nearest hand keeps the
+ * pointer; the left / right label decides when the hands are close (crossing), not when they are
+ * apart, since MediaPipe sometimes gets a label wrong.
  */
 export function assignHands(
   hands: readonly HandFrame[],
-  last: readonly [Wrist | null, Wrist | null],
+  last: readonly [HandPlace | null, HandPlace | null],
 ): [HandFrame | null, HandFrame | null] {
   const [a, b] = hands;
   if (!a) return [null, null];
-  const wrist = wristOf(a);
+  const place = placeOf(a);
   if (!b) {
-    const second = last[1] && (!last[0] || distance(wrist, last[1]) < distance(wrist, last[0]));
-    return second ? [null, a] : [a, null];
+    const [first, second] = last;
+    const another = (p: HandPlace) => p.handedness !== place.handedness && gap(p, place) > JUMP;
+    // Another hand took over in one frame: the free pointer, so that the body held is let go.
+    if (first && !second) return another(first) ? [null, a] : [a, null];
+    if (second && !first) return another(second) ? [a, null] : [null, a];
+    return cost(place, second) < cost(place, first) ? [null, a] : [a, null];
   }
-  const other = wristOf(b);
-  const kept = distance(wrist, last[0]) + distance(other, last[1]);
-  const swapped = distance(other, last[0]) + distance(wrist, last[1]);
+  const other = placeOf(b);
+  const kept = cost(place, last[0]) + cost(other, last[1]);
+  const swapped = cost(other, last[0]) + cost(place, last[1]);
   return swapped < kept ? [b, a] : [a, b];
 }

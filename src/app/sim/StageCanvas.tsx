@@ -304,8 +304,10 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       return pickBody(scene.bodies, state, p, (x, y) => cam.toScreen(x, y), cam.scale, sx, sy);
     };
 
-    // Bodies held through their parameters, and whether the run was playing before the first one.
+    // Bodies held through their parameters in the run `paramRun`, and whether it was playing
+    // before the first one.
     let paramHolds = 0;
+    let paramRun = 0;
     let wasPlaying = false;
 
     /** One pointer's press, move and release, in canvas pixels. */
@@ -318,8 +320,12 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       // The run the press started in: a reopened lesson or a Reset is a new run.
       let run = 0;
 
+      /** Busy; a body held in a run that is over is not: a Reset lets go of it. */
+      const busy = () => mode !== 'none' && (held < 0 || run === sim.runId);
+
       const press = (sx: number, sy: number, button: number) => {
         run = sim.runId;
+        held = -1;
         lastX = sx;
         lastY = sy;
         if (button === 1) {
@@ -340,6 +346,8 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
           if (body?.dragTo) {
             mode = 'param';
             held = hit.index;
+            if (paramRun !== run) paramHolds = 0;
+            paramRun = run;
             if (paramHolds++ === 0) wasPlaying = useWorkspaceStore.getState().playing;
             return;
           }
@@ -358,6 +366,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       };
 
       const move = (sx: number, sy: number) => {
+        if (!busy()) return;
         const w = cam.toWorld(sx, sy);
         const dragTo = scene.bodies[held]?.dragTo;
         if (mode === 'pan') {
@@ -373,12 +382,12 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
         }
         lastX = sx;
         lastY = sy;
-        if (mode !== 'none') wakeRef.current();
+        wakeRef.current();
       };
 
       const up = () => {
-        const lastParam = mode === 'param' && --paramHolds === 0;
         if (run === sim.runId) {
+          const lastParam = mode === 'param' && --paramHolds === 0;
           if (mode === 'drag') sim.input({ kind: 'dragEnd', body: held });
           // Each move restarted the run (paused): a run that was playing plays on.
           if (lastParam && wasPlaying && !useWorkspaceStore.getState().playing) sim.togglePlay();
@@ -388,7 +397,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
         wakeRef.current();
       };
 
-      return { press, move, up, idle: () => mode === 'none', held: () => held };
+      return { press, move, up, idle: () => !busy(), held: () => held };
     };
 
     const mouse = pointer();
@@ -414,9 +423,12 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       return keys[0] !== keys[1];
     };
 
+    // The finger (or mouse) that holds: a second finger neither takes over nor lets go.
+    let finger = -1;
     const down = (e: PointerEvent) => {
-      if (!hands.every((hand) => hand.idle())) return;
+      if (!mouse.idle() || !hands.every((hand) => hand.idle())) return;
       const { sx, sy } = local(e);
+      finger = e.pointerId;
       canvas.setPointerCapture(e.pointerId);
       mouse.press(sx, sy, e.button);
       wakeRef.current();
@@ -434,10 +446,10 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
               ? 'pointer'
               : 'default';
       }
-      mouse.move(sx, sy);
+      if (e.pointerId === finger) mouse.move(sx, sy);
     };
     const release = (e: PointerEvent) => {
-      mouse.up();
+      if (e.pointerId === finger) mouse.up();
       if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
     };
 

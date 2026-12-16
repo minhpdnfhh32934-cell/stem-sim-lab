@@ -251,7 +251,8 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   scene with a draggable body, not Android).
 - **Two hands (user request 16/12/2026):** the lessons look for two hands (`start(2)`), the recording
   page for one, so recordings keep their format. `hands.ts` `assignHands` keeps each hand on its own
-  pointer when MediaPipe swaps their order. Two hands hold two bodies at once only where both can move
+  pointer when MediaPipe swaps their order or the hands cross. `CameraPreview.tsx` (lessons and recording
+  page) draws the finger and arm bones found over the picture (`skeleton.ts`), from memory only. Two hands hold two bodies at once only where both can move
   (`canHoldToo` in `StageCanvas`): `PhysicsScene.twoDrags` (the engine keeps one drag per body:
   collisions) or two `dragTo` bodies that set different parameters (a source and M, M and N). `dragMove`
   / `dragEnd` carry the body.

@@ -1,7 +1,8 @@
 import { CameraOff, HandGrab, Settings, Video, VideoOff } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { useT, type MessageKey } from '@/app/i18n';
 import { useWorkspaceStore } from '@/app/workspaceStore';
+import { CameraPreview } from '@/input/hand/CameraPreview';
 import { handControl } from '@/input/hand/handControl';
 import { useHandStore } from '@/input/hand/handStore';
 import type { HandPose } from '@/input/hand/types';
@@ -50,7 +51,6 @@ export function HandPanel() {
   const preview = useHandStore((s) => s.preview);
   const poses = useHandStore((s) => s.poses);
   const setPreview = useHandStore((s) => s.setPreview);
-  const video = useRef<HTMLVideoElement>(null);
 
   useEffect(
     () => () => {
@@ -59,16 +59,6 @@ export function HandPanel() {
     },
     [],
   );
-
-  useEffect(() => {
-    const el = video.current;
-    if (!el) return;
-    el.srcObject = stream;
-    if (stream) void el.play().catch(() => undefined);
-    return () => {
-      el.srcObject = null;
-    };
-  }, [stream, preview]);
 
   if (status === 'off') return null;
 
@@ -113,15 +103,7 @@ export function HandPanel() {
   const live = status === 'on';
   return (
     <div className="hand-panel" aria-label={t('hand.panel')}>
-      {live && preview && stream && (
-        <video
-          ref={video}
-          className="hand-panel__preview"
-          muted
-          playsInline
-          aria-label={t('hand.previewLabel')}
-        />
-      )}
+      {live && preview && stream && <CameraPreview className="hand-panel__preview" />}
       <p className="hand-panel__line" role="status">
         <span className="hand-panel__dot" data-live={live} aria-hidden="true" />
         {t(live ? 'hand.on' : 'hand.starting')}

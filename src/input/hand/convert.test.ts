@@ -38,6 +38,16 @@ describe('handFramesOf', () => {
     };
     expect(handFramesOf(at(0.2, 0.8))).toHaveLength(2);
     expect(handFramesOf(at(0.5, 0.505))).toHaveLength(1);
+    // Crossed: one wrist in front of the other, the fingers apart.
+    const crossed = at(0.5, 0.5);
+    const wrist = crossed.landmarks[1]?.[0] ?? { x: 0, y: 0, z: 0 };
+    const turned = (crossed.landmarks[1] ?? []).map((p) => ({
+      ...p,
+      x: wrist.x + (p.y - wrist.y),
+      y: wrist.y + (p.x - wrist.x),
+    }));
+    const landmarks = [crossed.landmarks[0] ?? [], turned];
+    expect(handFramesOf({ ...crossed, landmarks })).toHaveLength(2);
   });
 });
 

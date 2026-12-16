@@ -2,7 +2,7 @@ import { isTauri } from '@tauri-apps/api/core';
 import { clearVirtualPointers, VIRTUAL_POINTERS } from '@/app/sim/virtualPointer';
 import { effectiveTier, usePerfStore } from '@/perf/perfStore';
 import type { QualityTier } from '@/perf/tiers';
-import { assignHands, type HandCount, wristOf } from './hands';
+import { assignHands, type HandCount, placeOf } from './hands';
 import { type HandError, resetHandRuntime, useHandStore } from './handStore';
 import { BOX_SCALE } from './mapping';
 import { createHandPointer } from './pointer';
@@ -233,7 +233,7 @@ export function createHandControl(deps: HandDeps): {
     const makePointer = () =>
       createHandPointer({ scale: BOX_SCALE / useHandStore.getState().sensitivity });
     let pointers = [makePointer(), makePointer()] as const;
-    let wrists: Parameters<typeof assignHands>[1] = [null, null];
+    let places: Parameters<typeof assignHands>[1] = [null, null];
     let busy = false;
     let sentAt = 0;
     let aspect = 4 / 3;
@@ -304,17 +304,18 @@ export function createHandControl(deps: HandDeps): {
       errors = 0;
       const now = deps.now();
       rate.record(now - sentAt);
-      const assigned = assignHands(msg.hands, wrists);
-      wrists = [assigned[0] && wristOf(assigned[0]), assigned[1] && wristOf(assigned[1])];
-      const poses: HandPose[] = [];
-      for (const i of [0, 1] as const) {
-        const out = pointers[i].update(assigned[i], msg.pose, now / 1000, aspect);
+      const assigned = assignHands(msg.hands, places);
+      places = [assigned[0] && placeOf(assigned[0]), assigned[1] && placeOf(assigned[1])];
+      const update = (i: 0 | 1) => pointers[i].update(assigned[i], msg.pose, now / 1000, aspect);
+      const outs = [update(0), update(1)] as const;
+      // A hand that lets go comes before one that takes hold, or the taker would find it busy.
+      for (const i of outs[0].pointer?.pressed ? ([1, 0] as const) : ([0, 1] as const)) {
         const virtual = VIRTUAL_POINTERS[i].getState();
-        if (out.pointer) {
-          virtual.set({ source: 'hand', ...out.pointer });
-          poses.push(out.pose);
-        } else if (virtual.source) virtual.clear();
+        const { pointer } = outs[i];
+        if (pointer) virtual.set({ source: 'hand', ...pointer });
+        else if (virtual.source) virtual.clear();
       }
+      const poses: HandPose[] = outs.flatMap((out) => (out.pointer ? [out.pose] : []));
       const s = useHandStore.getState();
       if (s.poses.join() !== poses.join() || s.slowed !== rate.slowed()) {
         useHandStore.setState({ poses, slowed: rate.slowed() });
@@ -323,6 +324,7 @@ export function createHandControl(deps: HandDeps): {
       const frame = {
         sentAt,
         hand: msg.hands[0] ?? null,
+        hands: msg.hands,
         pose: msg.pose,
         aspect,
         latencyMs: now - sentAt,
