@@ -149,17 +149,19 @@ nhiên), tối đa 9–10 giây mỗi lượt; MediaPipe thật đọc hình v�
 
 |                                                 | Trước        | Sau     |
 | ----------------------------------------------- | ------------ | ------- |
-| Phòng thử 3D (`?dev=room`): cầm đúng vật        | 1 / 25       | 53 / 60 |
-| … rồi nhấc và mang đi 4 giây không rơi          | 1 / 25       | 35 / 60 |
-| Con lắc đơn: kéo được quả nặng                  | 0 / 12       | 11 / 12 |
-| Giao thoa sóng: kéo được điểm M                 | chưa đo được | 10 / 12 |
+| Phòng thử 3D (`?dev=room`): cầm đúng vật        | 1 / 25       | 79 / 90 |
+| … rồi nhấc và mang đi 4 giây không rơi          | 1 / 25       | 52 / 90 |
+| Con lắc đơn: kéo được quả nặng                  | 0 / 12       | 22 / 24 |
+| Giao thoa sóng: kéo được điểm M                 | chưa đo được | 20 / 24 |
 | Thời gian tới lúc cầm được (trung vị, phòng 3D) | 6,6 s        | 1,3 s   |
-| Hai tay, hai vật cùng lúc: cả hai tay cầm được  | chưa đo      | 12 / 12 |
-| … và cả hai còn giữ vật tới cuối                | chưa đo      | 6 / 12  |
+| Phòng 3D, hai tay hai vật: cả hai tay cầm được  | chưa đo      | 23 / 24 |
+| … và cả hai còn giữ vật tới cuối                | chưa đo      | 11 / 24 |
 
-Theo cách cầm (phòng 3D, mỗi cách 20 lượt): nắm tay cầm được 20 và giữ được 18; chụm 19 và 10; khum tay 14 và 7.
+Cột "Sau" gộp các lượt đo ngày 17/12/2026. Theo cách cầm (phòng 3D, một tay, mỗi cách 30 lượt): nắm tay cầm
+được 30 và giữ được 28; chụm 26 và 13; khum tay 23 và 11.
 Với hình vẽ này, MediaPipe đọc tay đang chụm hoặc khum thành tay mở trong khoảng 3 trên 10 khung hình, còn nắm
-tay thì không lần nào. Vì vậy chữ trong app mời nắm tay trước. Hai tay: cả hai đều nắm thì giữ được 4 / 4 lượt.
+tay thì không lần nào. Vì vậy chữ trong app mời nắm tay trước. Hai tay (chỉ đo nắm và khum): cả
+hai đều nắm thì giữ được 6 / 6 lượt.
 
 Ổn định số học: runner phát hiện NaN/Infinity → dừng, khôi phục trạng thái hợp lệ gần nhất và báo
 lỗi; hệ bảo toàn theo dõi sai lệch năng lượng (Giai đoạn 1–2); Lotka–Volterra hiển thị sai lệch của
