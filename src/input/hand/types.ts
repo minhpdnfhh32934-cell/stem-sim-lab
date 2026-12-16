@@ -14,6 +14,12 @@ export interface HandFrame {
   handedness: 'Left' | 'Right';
 }
 
+/** A pointer's hand in this frame; not sure: new, or by its label it may be the other hand. */
+export interface AssignedHand {
+  hand: HandFrame;
+  sure: boolean;
+}
+
 export interface PoseFrame {
   image: PoseLandmark[];
 }
@@ -37,7 +43,7 @@ export type TapFrame = {
   /** Every hand in view. */
   hands: HandFrame[];
   /** The hand of each virtual pointer. */
-  tracked: readonly [HandFrame | null, HandFrame | null];
+  tracked: readonly [AssignedHand | null, AssignedHand | null];
   pose: PoseFrame | null;
   aspect: number;
   latencyMs: number;

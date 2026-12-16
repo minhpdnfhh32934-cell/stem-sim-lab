@@ -54,6 +54,14 @@ describe('the hand in the test room', () => {
     expect(hold(0.4)).toBeCloseTo(rest, 2);
   });
 
+  it('two still hands at different distances stay still from the first reading', () => {
+    const depth = createDepth();
+    for (let i = 0; i < 3 * CALIBRATION; i++) {
+      expect(depth.z(0, 0.45, i * 0.033)).toBeCloseTo(-0.08, 9);
+      expect(depth.z(1, 0.65, i * 0.033)).toBeCloseTo(-0.08, 9);
+    }
+  });
+
   it('puts the grip where the pointer is on the screen, within reach', () => {
     const camera = new THREE.PerspectiveCamera(ROOM.fov, 16 / 9, 0.05, 20);
     camera.position.set(...ROOM.eye);
@@ -85,14 +93,23 @@ describe('the hand in the test room', () => {
 
   it('grips with a pinch at once and with a fist after two frames; one bad frame does not let go', () => {
     const grip = createGrip();
-    expect(grip.update(true, 'pinch')).toBe(true);
-    expect(grip.update(false, 'open')).toBe(true);
-    expect(grip.update(false, 'open')).toBe(false);
-    expect(grip.update(false, 'grab')).toBe(false);
-    expect(grip.update(false, 'grab')).toBe(true);
-    expect(grip.update(false, 'none')).toBe(true);
-    expect(grip.update(false, 'grab')).toBe(true);
+    expect(grip.update(true, 'pinch', true)).toBe('closed');
+    // It waits where it is: the fingers move as they open.
+    expect(grip.update(false, 'open', true)).toBe('opening');
+    expect(grip.update(false, 'open', true)).toBe('open');
+    expect(grip.update(false, 'grab', true)).toBe('open');
+    expect(grip.update(false, 'grab', true)).toBe('closed');
+    expect(grip.update(false, 'none', true)).toBe('opening');
+    expect(grip.update(false, 'grab', true)).toBe('closed');
     grip.reset();
-    expect(grip.update(false, 'grab')).toBe(false);
+    expect(grip.update(false, 'grab', true)).toBe('open');
+  });
+
+  it('a fist that may be the other hand takes nothing, but keeps what it holds', () => {
+    const grip = createGrip();
+    for (let i = 0; i < 5; i++) expect(grip.update(false, 'grab', false)).toBe('open');
+    grip.update(false, 'grab', true);
+    expect(grip.update(false, 'grab', true)).toBe('closed');
+    for (let i = 0; i < 5; i++) expect(grip.update(false, 'grab', false)).toBe('closed');
   });
 });

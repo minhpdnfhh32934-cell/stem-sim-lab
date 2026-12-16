@@ -536,7 +536,7 @@ describe('createHandControl', () => {
         sentAt: 40,
         hand,
         hands: [hand],
-        tracked: [hand, null],
+        tracked: [{ hand, sure: false }, null],
         pose: null,
         aspect: 640 / 480,
         latencyMs: 15,

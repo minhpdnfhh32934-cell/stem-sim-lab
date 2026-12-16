@@ -1,13 +1,7 @@
-import { HAND, type HandFrame } from './types';
+import { type AssignedHand, HAND, type HandFrame } from './types';
 
 /** How many hands the tracker looks for: the lessons use both, the recording page one. */
 export type HandCount = 1 | 2;
-
-/** A pointer's hand in this frame; not sure: new, or by its label it may be the other hand. */
-export interface AssignedHand {
-  hand: HandFrame;
-  sure: boolean;
-}
 
 type Label = HandFrame['handedness'];
 

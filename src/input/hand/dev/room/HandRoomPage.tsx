@@ -101,7 +101,7 @@ export function HandRoomPage() {
     };
     const off = handControl().tap((frame) => {
       for (const i of [0, 1] as const) {
-        const hand = frame.tracked[i];
+        const { hand, sure } = frame.tracked[i] ?? {};
         const pointer = VIRTUAL_POINTERS[i].getState();
         if (!hand || pointer.source !== 'hand') {
           lose(i);
@@ -109,11 +109,15 @@ export function HandRoomPage() {
         }
         const state = hands[i];
         state.inView = true;
-        state.u = pointer.x;
-        state.v = pointer.y;
-        state.room.z = depth.z(i, distanceOf(hand, frame.aspect), frame.sentAt / 1000);
         const pose = classifyHand(hand.world, pointer.pressed);
-        state.room.grip = grips[i].update(pointer.pressed, pose);
+        const grip = grips[i].update(pointer.pressed, pose, !!sure);
+        const z = depth.z(i, distanceOf(hand, frame.aspect), frame.sentAt / 1000);
+        state.room.grip = grip !== 'open';
+        if (grip !== 'opening') {
+          state.u = pointer.x;
+          state.v = pointer.y;
+          state.room.z = z;
+        }
         jointsAround(hand, state.drawn.joints);
       }
       const now = performance.now();

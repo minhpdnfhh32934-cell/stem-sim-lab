@@ -353,7 +353,7 @@ export function createHandControl(deps: HandDeps): {
         sentAt,
         hand: msg.hands[0] ?? null,
         hands: msg.hands,
-        tracked: [assigned[0]?.hand ?? null, assigned[1]?.hand ?? null] as const,
+        tracked: assigned,
         pose: msg.pose,
         aspect,
         latencyMs: now - sentAt,

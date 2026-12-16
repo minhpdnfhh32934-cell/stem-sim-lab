@@ -10,8 +10,13 @@ import { HAND, type HandFrame, type HandPointer, type HandPose, type PoseFrame }
  */
 const FILTER: OneEuroOptions = { minCutoff: 1, beta: 20 };
 
-/** The pointer looks ahead by the age of its picture, but never further (s): a guess runs past a stop. */
+/**
+ * The pointer looks ahead by the age of its picture, but never further (s): a guess runs past a
+ * stop. The speed is the wrist's, in picture sizes: closing or opening the fingers, or a new box of
+ * reach, is not a move of the hand.
+ */
 const MAX_LEAD = 0.06;
+const WRIST_FILTER: OneEuroOptions = { minCutoff: 1, beta: 33 };
 
 /** The box of reach follows the body, not each reading of the shoulders. */
 const BOX_FILTER: OneEuroOptions = { minCutoff: 0.1, beta: 0 };
@@ -38,12 +43,15 @@ export function createHandPointer(o?: {
 } {
   const filterX = createOneEuro(o?.filter ?? FILTER);
   const filterY = createOneEuro(o?.filter ?? FILTER);
+  const wristX = createOneEuro(WRIST_FILTER);
+  const wristY = createOneEuro(WRIST_FILTER);
   const pinch = createPinch(o?.pinch);
   const boxFilter = () => createOneEuro(o?.box ?? BOX_FILTER);
   const boxFilters = { cx: boxFilter(), cy: boxFilter(), w: boxFilter(), h: boxFilter() };
 
   let box = DEFAULT_BOX;
   let pressed = false;
+  /** The wrist in the last picture. */
   let last: { x: number; y: number; t: number } | null = null;
 
   const reset = (): void => {
@@ -52,6 +60,8 @@ export function createHandPointer(o?: {
     last = null;
     filterX.reset();
     filterY.reset();
+    wristX.reset();
+    wristY.reset();
     pinch.reset();
     for (const f of Object.values(boxFilters)) f.reset();
   };
@@ -72,7 +82,8 @@ export function createHandPointer(o?: {
 
       const thumbTip = hand.image[HAND.THUMB_TIP];
       const indexTip = hand.image[HAND.INDEX_TIP];
-      if (!thumbTip || !indexTip) {
+      const wrist = hand.image[HAND.WRIST];
+      if (!thumbTip || !indexTip || !wrist) {
         reset();
         return { pointer: null, pose: 'none', arm: null };
       }
@@ -81,7 +92,7 @@ export function createHandPointer(o?: {
         x: (thumbTip.x + indexTip.x) / 2,
         y: (thumbTip.y + indexTip.y) / 2,
       };
-      if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) {
+      if (![point.x, point.y, wrist.x, wrist.y].every(Number.isFinite)) {
         reset();
         return { pointer: null, pose: 'none', arm: null };
       }
@@ -98,10 +109,15 @@ export function createHandPointer(o?: {
       const y = filterY.filter(mapped.y, tSeconds);
       const dt = last ? tSeconds - last.t : 0;
       const lead = dt > 0 ? Math.min(age, MAX_LEAD) / dt : 0;
-      const ahead = (now: number, before = now) =>
-        Math.min(1, Math.max(0, now + (now - before) * lead));
-      const pointer = { x: ahead(x, last?.x), y: ahead(y, last?.y) };
-      last = { x, y, t: tSeconds };
+      const wx = wristX.filter(wrist.x, tSeconds);
+      const wy = wristY.filter(wrist.y, tSeconds);
+      const ahead = (now: number, move: number) => Math.min(1, Math.max(0, now + move * lead));
+      // The canvas is mirrored.
+      const pointer = {
+        x: ahead(x, ((last?.x ?? wx) - wx) / box.w),
+        y: ahead(y, (wy - (last?.y ?? wy)) / box.h),
+      };
+      last = { x: wx, y: wy, t: tSeconds };
       pressed = pinch.update(pinchRatio(hand.world), mayPress);
       const handPose = classifyHand(hand.world, pressed);
       const arm = pose ? armOf(pose, sideForHand(hand.handedness), aspect) : null;

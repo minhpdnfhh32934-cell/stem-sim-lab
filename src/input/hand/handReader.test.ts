@@ -31,7 +31,7 @@ describe('createHandReader', () => {
     expect(s.two).toHaveBeenCalledTimes(1 + 10);
     s.show(right, left);
     let frames = 1;
-    while (s.read().length < 2) frames++;
+    while (s.read().length < 2 && frames <= SECOND_EVERY) frames++;
     expect(frames).toBeLessThanOrEqual(SECOND_EVERY);
     s.one.mockClear();
     for (let i = 0; i < 20; i++) expect(s.read()).toEqual([right, left]);
@@ -45,6 +45,33 @@ describe('createHandReader', () => {
     s.show(left);
     s.lose(true);
     for (let i = 0; i < 20; i++) expect(s.read()).toEqual([left]);
+  });
+
+  it('keeps a hand in view when the quick tracker goes back to the one that comes back', () => {
+    const s = setup();
+    s.show(left);
+    s.read();
+    s.read();
+    s.show(left, right);
+    for (let i = 0; i < SECOND_EVERY; i++) s.read();
+    s.show(right);
+    expect(s.read()).toEqual([right]);
+    // The quick tracker sees the left hand where it last followed it.
+    s.show(left, right);
+    for (let i = 0; i < 20; i++) expect(s.read()).toEqual([left, right]);
+  });
+
+  it('keeps a hand that the tracker for two misses', () => {
+    const s = setup();
+    s.show(right);
+    s.read();
+    s.two.mockImplementation(() => []);
+    for (let i = 0; i < 20; i++) expect(s.read()).toEqual([right]);
+    // Nor does another hand take its place.
+    s.two.mockImplementation(() => [left]);
+    let hands: HandFrame[] = [];
+    for (let i = 0; i < SECOND_EVERY && hands.length < 2; i++) hands = s.read();
+    expect(hands).toEqual([left, right]);
   });
 
   it('looks for both while no hand is in view', () => {

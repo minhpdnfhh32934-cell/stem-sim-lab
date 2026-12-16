@@ -101,10 +101,12 @@ describe('the bench of the hand test room', () => {
 
   it('a held thing does not go through the bench, and one off the bench comes back', () => {
     move(0, at('beaker'), true);
+    expect(lab.held(0)).toBe('beaker');
     move(0, { ...at('beaker'), y: -0.3 }, true);
     run(1);
     expect(at('beaker').y).toBeGreaterThan(0.05);
     move(0, { x: -1.3, y: 0.3, z: 0 }, true);
+    expect(at('beaker').x).toBeLessThan(-1);
     move(0, { x: -1.3, y: 0.3, z: 0 }, false);
     run(2);
     expect(at('beaker').x).toBeCloseTo(0.14, 1);

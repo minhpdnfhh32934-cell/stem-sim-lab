@@ -46,33 +46,37 @@ export const CALIBRATION = 12;
 
 /**
  * Turns the distance to the camera into a place over the bench: towards the camera is away from
- * the person. The distance at which the hands first appear is the middle, until `recentre()`.
+ * the person. The distance at which each hand first appears is its middle, until `recentre()`.
  */
 export function createDepth(): {
   /** The z of hand `i` at `t` seconds; null for `d` keeps the last one. */
-  z(i: number, d: number | null, t: number): number;
+  z(i: 0 | 1, d: number | null, t: number): number;
   /** Hand `i` is out of view: it comes back without gliding from its old place. */
-  lost(i: number): void;
+  lost(i: 0 | 1): void;
   recentre(): void;
 } {
-  const filters = [0, 1].map(() => createOneEuro({ minCutoff: 1.5, beta: 6 }));
-  const last = [MIDDLE_Z, MIDDLE_Z];
-  let first: number[] = [];
+  const filter = () => createOneEuro({ minCutoff: 1.5, beta: 6 });
+  const filters = [filter(), filter()] as const;
+  const last: [number, number] = [MIDDLE_Z, MIDDLE_Z];
+  const first: [number[], number[]] = [[], []];
   return {
     z(i, d, t) {
-      if (d === null) return last[i] ?? MIDDLE_Z;
-      if (first.length < CALIBRATION) first.push(d);
-      const rest = [...first].sort((a, b) => a - b)[first.length >> 1] ?? d;
-      const smooth = filters[i]?.filter(d, t) ?? d;
+      if (d === null) return last[i];
+      const own = first[i];
+      if (own.length < CALIBRATION) own.push(d);
+      const rest = [...own].sort((a, b) => a - b)[own.length >> 1] ?? d;
+      const smooth = filters[i].filter(d, t);
       const z = MIDDLE_Z + (smooth - rest) * DEPTH_GAIN;
       return (last[i] = Math.min(REACH.near, Math.max(REACH.far, z)));
     },
     lost(i) {
-      filters[i]?.reset();
+      filters[i].reset();
       last[i] = MIDDLE_Z;
+      if (first[i].length < CALIBRATION) first[i] = [];
     },
     recentre() {
-      first = [];
+      first[0] = [];
+      first[1] = [];
     },
   };
 }
@@ -117,19 +121,26 @@ export function jointsAround(hand: HandFrame, out: THREE.Vector3[]): void {
 /** Frames a fist must be seen to take hold, and not seen to let go. */
 const FIST_FRAMES = 2;
 
-/** A pinch holds as in the lessons; here a closed fist does too. */
-export function createGrip(): { update(pressed: boolean, pose: HandPose): boolean; reset(): void } {
+/** `opening`: perhaps letting go. A thing in the hand waits there, or the fingers would throw it. */
+export type Grip = 'open' | 'closed' | 'opening';
+
+/** A pinch holds as in the lessons; here a closed fist does too, once it is sure whose it is. */
+export function createGrip(): {
+  update(pressed: boolean, pose: HandPose, sure: boolean): Grip;
+  reset(): void;
+} {
   let fists = 0;
   let misses = 0;
   let on = false;
   return {
-    update(pressed, pose) {
+    update(pressed, pose, sure) {
       const fist = pose === 'grab';
-      fists = fist ? fists + 1 : 0;
+      fists = fist && sure ? fists + 1 : 0;
       misses = pressed || fist ? 0 : misses + 1;
       if (pressed || fists >= FIST_FRAMES) on = true;
       else if (misses >= FIST_FRAMES) on = false;
-      return on;
+      if (!on) return 'open';
+      return misses > 0 ? 'opening' : 'closed';
     },
     reset() {
       fists = 0;

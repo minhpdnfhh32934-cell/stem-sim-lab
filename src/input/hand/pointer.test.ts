@@ -68,6 +68,26 @@ describe('createHandPointer', () => {
     }
   });
 
+  it('does not look ahead when only the fingers move or the box of reach comes in', () => {
+    const run = (age: number) => {
+      const hp = createHandPointer();
+      const open = makeOpenHand({ center: { x: 0.45, y: 0.5 } });
+      // The fingers close 0.018 picture widths to the side; the wrist stays.
+      const shift = (k: number) => ({
+        ...open,
+        image: open.image.map((p, i) => (i === 0 ? p : { ...p, x: p.x - 0.018 * k })),
+      });
+      return Array.from({ length: 40 }, (_, i) => {
+        const hand = shift(Math.min(1, Math.max(0, (i - 10) / 2)));
+        const pose = i < 25 ? null : moved(0.1);
+        return hp.update(hand, pose, i / 30, 1, true, age).pointer?.x ?? 0;
+      });
+    };
+    run(0.03).forEach((x, i) => {
+      expect(x).toBeCloseTo(run(0)[i] ?? 9, 9);
+    });
+  });
+
   /** The shoulders moved sideways by `dx` picture widths. */
   const moved = (dx: number) => {
     const pose = makePoseFrame();
