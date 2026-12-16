@@ -79,8 +79,11 @@ export function createHandMatcher(): (
     const [a, b] = hands;
     let got: AssignedHands = [null, null];
     if (a && b) {
-      const kept = cost(a, known[0], LABEL_COST) + cost(b, known[1], LABEL_COST);
-      const swapped = cost(b, known[0], LABEL_COST) + cost(a, known[1], LABEL_COST);
+      // A pointer whose last label was the other one may have the wrong hand: the label decides.
+      const fit = (hand: HandFrame, i: 0 | 1) =>
+        cost(hand, known[i], known[i]?.doubts ? OTHER_HAND : LABEL_COST);
+      const kept = fit(a, 0) + fit(b, 1);
+      const swapped = fit(b, 0) + fit(a, 1);
       got = swapped < kept ? [b, a] : [a, b];
     } else if (a) got = lone(a) === 0 ? [a, null] : [null, a];
 

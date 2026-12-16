@@ -113,6 +113,15 @@ describe('createHandMatcher', () => {
     ]);
   });
 
+  it('nor when the hidden one comes back far from where it was', () => {
+    const held = Array.from({ length: 4 }, () => [L(0.4)]);
+    const both = [R(0.5), L(0.15)];
+    expect(follow([...held, [R(0.5)], both, both]).slice(5)).toEqual([
+      [0.15, 0.5],
+      [0.15, 0.5],
+    ]);
+  });
+
   it.each([
     { wrong: 0, room: 1, most: 0 },
     { wrong: 0, room: 0.3, most: 0 },
