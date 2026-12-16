@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { assignHands as assign, type HandPlace, placeOf } from './hands';
+import { assignHands as assign, type HandPlaces, placeOf, rememberHands } from './hands';
 import { makeSyntheticHand } from './testing';
 import type { HandFrame } from './types';
 
 const at = (x: number, handedness: 'Left' | 'Right' = 'Right') =>
   makeSyntheticHand({ center: { x, y: 0.5 }, handedness });
 const wrist = (x: number, side?: 'Left' | 'Right') => placeOf(at(x, side), 1);
-const assignHands = (
-  hands: readonly HandFrame[],
-  last: readonly [HandPlace | null, HandPlace | null],
-) => assign(hands, last, 1);
+const assignHands = (hands: readonly HandFrame[], last: HandPlaces) => assign(hands, last, 1);
 
 describe('assignHands', () => {
   const left = at(0.2);
@@ -85,5 +82,57 @@ describe('assignHands', () => {
     );
     const r = makeSyntheticHand({ center: { x: 0.5, y: 0.7 }, handedness: 'Right' });
     expect(assign([r], [last, null], wide)).toEqual([null, r]);
+  });
+
+  it('a hand that comes back far from the one just hidden takes its own pointer', () => {
+    const l = makeSyntheticHand({ center: { x: 0.6, y: 0.3 }, handedness: 'Left' });
+    const low = makeSyntheticHand({ center: { x: 0.6, y: 0.7 } });
+    const last = [placeOf(at(0.1, 'Left'), 4 / 3), placeOf(low, 4 / 3)] as const;
+    expect(assign([l], last, 4 / 3)).toEqual([l, null]);
+  });
+
+  it('hands in view never trade pointers, whatever comes and goes (random walks)', () => {
+    // A small fixed-seed generator: the same walks every time.
+    let seed = 1;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const sides = ['Left', 'Right'] as const;
+    let returned = 0;
+    let lost = 0;
+    for (let run = 0; run < 300; run++) {
+      const walk = sides.map(() => ({ x: random(), y: random() }));
+      let last: HandPlaces = [null, null];
+      let before: (number | null)[] = [null, null];
+      const own: (number | null)[] = [null, null];
+      for (let frame = 0; frame < 60; frame++) {
+        const seen = sides.flatMap((handedness, i) => {
+          const p = walk[i] ?? { x: 0, y: 0 };
+          const turn = 2 * Math.PI * random();
+          p.x = Math.min(1, Math.max(0, p.x + 0.15 * Math.cos(turn)));
+          p.y = Math.min(1, Math.max(0, p.y + 0.15 * Math.sin(turn)));
+          if (frame > 0 && random() < 0.2) return [];
+          return [{ image: [{ ...p, z: 0 }], world: [], handedness } satisfies HandFrame];
+        });
+        if (random() < 0.5) seen.reverse();
+        const got = assignHands(seen, last);
+        const now = sides.map((side) => {
+          const i = got.findIndex((hand) => hand?.handedness === side);
+          return i < 0 ? null : i;
+        });
+        for (const i of [0, 1]) {
+          const pointer = now[i] ?? null;
+          if (pointer === null) continue;
+          if (before[i] !== null) expect(pointer).toBe(before[i]);
+          else if (frame > 0) {
+            returned++;
+            if (pointer !== own[i]) lost++;
+          }
+          own[i] = pointer;
+        }
+        last = rememberHands(got, last, 1);
+        before = now;
+      }
+    }
+    // Only a hand coming back right where the other one vanished can be taken for it.
+    expect(lost / returned).toBeLessThan(0.01);
   });
 });
