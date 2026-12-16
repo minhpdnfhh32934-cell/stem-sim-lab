@@ -71,4 +71,19 @@ describe('assignHands', () => {
     const r = at(0.6, 'Left');
     expect(assignHands([r], [wrist(0.4, 'Left'), wrist(0.6)])).toEqual([null, r]);
   });
+
+  it('the hand that stays keeps its pointer when it moves to where the other one was', () => {
+    const r = at(0.3);
+    expect(assignHands([r], [wrist(0.3, 'Left'), wrist(0.15)])).toEqual([null, r]);
+  });
+
+  it('on a wide picture, another hand higher or lower does not inherit the pointer', () => {
+    const wide = 16 / 9;
+    const last = placeOf(
+      makeSyntheticHand({ center: { x: 0.5, y: 0.3 }, handedness: 'Left' }),
+      wide,
+    );
+    const r = makeSyntheticHand({ center: { x: 0.5, y: 0.7 }, handedness: 'Right' });
+    expect(assign([r], [last, null], wide)).toEqual([null, r]);
+  });
 });

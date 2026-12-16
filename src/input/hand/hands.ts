@@ -16,10 +16,11 @@ export interface HandPlace {
  * their speed if that is ever seen.
  */
 const LABEL_COST = 0.3;
-/** Less for a lone hand: a wrong label alone must not move it to the other pointer. */
-const LONE_LABEL_COST = 0.15;
-/** A lone hand this far from the last one, with the other label, is another hand. */
-const JUMP = 0.3;
+/**
+ * Farther than a hand usually moves between two frames (about 0.15). A lone hand is the one that
+ * was nearer than this, whatever its label says; farther away, the label decides.
+ */
+const STRIDE = 0.18;
 
 export const placeOf = (hand: HandFrame, aspect: number): HandPlace => ({
   x: hand.image[HAND.WRIST]?.x ?? 0,
@@ -48,11 +49,11 @@ export function assignHands(
   const place = placeOf(a, aspect);
   if (!b) {
     const [first, second] = last;
-    const another = (p: HandPlace) => p.handedness !== place.handedness && gap(p, place) > JUMP;
+    const another = (p: HandPlace) => p.handedness !== place.handedness && gap(p, place) > STRIDE;
     // Another hand took over in one frame: the free pointer, so that the body held is let go.
     if (first && !second) return another(first) ? [null, a] : [a, null];
     if (second && !first) return another(second) ? [a, null] : [null, a];
-    const nearer = cost(place, second, LONE_LABEL_COST) < cost(place, first, LONE_LABEL_COST);
+    const nearer = cost(place, second, STRIDE) < cost(place, first, STRIDE);
     return nearer ? [null, a] : [a, null];
   }
   const other = placeOf(b, aspect);
