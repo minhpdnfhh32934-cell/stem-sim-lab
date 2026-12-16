@@ -47,12 +47,12 @@ liệu đó để "dạy" (train) một bộ nhận cử chỉ nhỏ.
 
 ### 4. Lưu ở đâu, ai xem được
 
-- Dữ liệu tọa độ chỉ lưu trên máy tính của nhóm, trong một **tài khoản Windows riêng** chỉ dùng cho
-  việc này, ở một thư mục **không đưa lên mạng** (không
+- Dữ liệu tọa độ chỉ lưu trên máy tính của nhóm, trong một thư mục **không đưa lên mạng** (không
   lên GitHub, không gửi qua tin nhắn, email hay dịch vụ lưu trữ trực tuyến).
 - Chỉ người phụ trách: …… được mở thư mục này, và chỉ qua các lệnh train / chấm điểm của phần mềm.
-  Các trợ lý AI lập trình (Claude, Antigravity, Codex) không được cài trong tài khoản đó và có quy
-  định không được mở thư mục này.
+  Các trợ lý AI lập trình (Claude, Antigravity, Codex) có quy định không được mở thư mục này. Chúng
+  chạy trên cùng máy, cùng tài khoản Windows, nên đây là quy định phải tuân theo, không phải khóa kỹ
+  thuật.
 - Thời gian giữ dữ liệu tọa độ: đến ngày …… (hoặc đến khi dự án kết thúc), sau đó xóa.
 
 ### 5. Dữ liệu được dùng để làm gì

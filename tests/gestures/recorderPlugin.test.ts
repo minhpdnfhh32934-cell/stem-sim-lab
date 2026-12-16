@@ -321,25 +321,10 @@ describe('dataRoot', () => {
   it('is the data folder of a main checkout, nothing in a linked one', () => {
     const main = join(dir, 'main');
     mkdirSync(join(main, '.git'), { recursive: true });
-    expect(dataRoot(main, dir)).toBe(join(main, 'scripts', 'data', 'gesture_training'));
+    expect(dataRoot(main)).toBe(join(main, 'scripts', 'data', 'gesture_training'));
     const linked = join(dir, 'linked');
     mkdirSync(linked);
     writeFileSync(join(linked, '.git'), 'gitdir: elsewhere\n');
-    expect(dataRoot(linked, dir)).toBeNull();
-  });
-
-  it("is nothing outside the account's own folder, where another account could read it", () => {
-    const main = join(dir, 'main');
-    mkdirSync(join(main, '.git'), { recursive: true });
-    const home = join(dir, 'home');
-    mkdirSync(home);
-    mkdirSync(join(dir, 'mai'));
-    expect(dataRoot(main, home)).toBeNull();
-    expect(dataRoot(main, join(dir, 'mai'))).toBeNull();
-    // A junction in the account's folder leads out of it; a folder named "..lab" does not.
-    symlinkSync(main, join(home, 'clone'), 'junction');
-    expect(dataRoot(join(home, 'clone'), home)).toBeNull();
-    mkdirSync(join(home, '..lab', '.git'), { recursive: true });
-    expect(dataRoot(join(home, '..lab'), home)).not.toBeNull();
+    expect(dataRoot(linked)).toBeNull();
   });
 });

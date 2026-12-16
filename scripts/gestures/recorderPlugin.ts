@@ -1,15 +1,6 @@
-import {
-  appendFileSync,
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  readFileSync,
-  realpathSync,
-  statSync,
-} from 'node:fs';
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { userInfo } from 'node:os';
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import type { Plugin } from 'vite';
 import { validateLine, type GestureLine } from '../../src/input/hand/dev/schema';
 import { MAX_BODY } from '../../src/input/hand/gestureProtocol';
@@ -35,14 +26,9 @@ const refuse = (status: number, error: string): Answer => ({ status, body: { err
 /**
  * Where recordings go, or null when they must not be saved here: a linked worktree (`.git` is a
  * file there) is opened by other coding agents and deleted with its branch, so people's
- * coordinates are only ever written in a main checkout, in a git-ignored folder. It must also be in
- * the signed-in account's own profile, which Windows closes to the coding agents of another account
- * (docs/GESTURE_RECORDING_ACCOUNT.md).
+ * coordinates are only ever written in the main checkout, in a git-ignored folder.
  */
-export function dataRoot(projectRoot: string, home = userInfo().homedir): string | null {
-  // The real folders: a junction in the profile may lead out of it.
-  const inside = relative(realpathSync.native(home), realpathSync.native(projectRoot));
-  if (!inside || inside.split(sep)[0] === '..' || isAbsolute(inside)) return null;
+export function dataRoot(projectRoot: string): string | null {
   const git = join(projectRoot, '.git');
   if (!existsSync(git) || !statSync(git).isDirectory()) return null;
   return join(projectRoot, 'scripts', 'data', 'gesture_training');

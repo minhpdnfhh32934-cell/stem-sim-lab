@@ -255,20 +255,19 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   frames), on the device only, codes (P1–P9, drawn at random on paper) instead of names.
 - **Recording page:** `?dev=gestures` on the dev server only (`src/input/hand/dev/`, loaded behind
   `import.meta.env.DEV` in `main.tsx`); it saves through the dev-server plugin
-  `scripts/gestures/recorderPlugin.ts` (append only, loopback, only a main checkout inside
-  the signed-in account's own profile).
+  `scripts/gestures/recorderPlugin.ts` (append only, loopback, main checkout only).
   `scripts/ci/check-dev-pages.mjs` fails a build that holds either of them.
 - **Gesture training (user decisions 15/12/2026):** consent form `docs/GESTURE_DATA_CONSENT.md`
   (a draft the user and the school approve before any recording). Raw recordings and everything
-  derived from them live only in `scripts/data/gesture_training/` of a clone inside a **separate
-  Windows account without coding agents** (user decision 15/12/2026,
-  `docs/GESTURE_RECORDING_ACCOUNT.md`; git-ignored except its `README.md`): **coding agents (Claude, agy, Codex) never open, list,
-  print or copy anything there**, never open that account's profile or ask for its password; only the gesture npm scripts
-  read it and they print aggregates.
+  derived from them live only in `scripts/data/gesture_training/` of the main checkout
+  (git-ignored except its `README.md`): **coding agents (Claude, agy, Codex) never open, list,
+  print or copy anything there**; only the gesture npm scripts read it and they print aggregates.
+  The recordings stay in the everyday Windows account (user decision 16/12/2026: no separate
+  account), so this rule is all that keeps agents out; the consent form says so.
   agy and Codex never run in the main checkout. No session log, work log, issue or PR links a
   participant code to a person, or says which codes are minors. Both trainers are kept and
   compared: TypeScript (the app's own `features.ts`) and Python + PyTorch on the RTX 5060 only
-  (venv `simlab-gesture-env` beside the clone, never the AMD iGPU, never in CI); one TypeScript
+  (venv `D:\Projects\simlab-gesture-env`, never the AMD iGPU, never in CI); one TypeScript
   evaluator decides on held-out people against a bar written before recording. A model that
   clears it may be committed and shipped; only results pooled over the five people are
   published, never one person's, not even under a letter (user decision 15/12/2026, replaces the
