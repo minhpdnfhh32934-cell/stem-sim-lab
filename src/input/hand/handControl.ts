@@ -2,7 +2,7 @@ import { isTauri } from '@tauri-apps/api/core';
 import { clearVirtualPointers, VIRTUAL_POINTERS } from '@/app/sim/virtualPointer';
 import { effectiveTier, usePerfStore } from '@/perf/perfStore';
 import type { QualityTier } from '@/perf/tiers';
-import { assignHands, type HandCount, type HandPlaces, rememberHands } from './hands';
+import { createHandMatcher, type HandCount } from './hands';
 import { type HandError, resetHandRuntime, useHandStore } from './handStore';
 import { BOX_SCALE } from './mapping';
 import { createHandPointer } from './pointer';
@@ -233,7 +233,7 @@ export function createHandControl(deps: HandDeps): {
     const makePointer = () =>
       createHandPointer({ scale: BOX_SCALE / useHandStore.getState().sensitivity });
     let pointers = [makePointer(), makePointer()] as const;
-    let places: HandPlaces = [null, null];
+    const match = createHandMatcher();
     let busy = false;
     let sentAt = 0;
     let aspect = 4 / 3;
@@ -304,8 +304,7 @@ export function createHandControl(deps: HandDeps): {
       errors = 0;
       const now = deps.now();
       rate.record(now - sentAt);
-      const assigned = assignHands(msg.hands, places, aspect);
-      places = rememberHands(assigned, places, aspect);
+      const assigned = match(msg.hands, aspect);
       const update = (i: 0 | 1) => pointers[i].update(assigned[i], msg.pose, now / 1000, aspect);
       const outs = [update(0), update(1)] as const;
       // A hand that lets go comes before one that takes hold, or the taker would find it busy.

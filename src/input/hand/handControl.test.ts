@@ -237,7 +237,8 @@ describe('createHandControl', () => {
     expect(shown).toEqual([
       ['hand', 'hand'],
       ['hand', null],
-      [null, 'hand'],
+      // For a moment it could be the same hand with a wrong label.
+      ['hand', null],
       ['hand', 'hand'],
     ]);
     // The picture is mirrored: the left hand, on the picture's left, points further right.

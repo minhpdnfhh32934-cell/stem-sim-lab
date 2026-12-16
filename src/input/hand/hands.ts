@@ -3,89 +3,100 @@ import { HAND, type HandFrame } from './types';
 /** How many hands the tracker looks for: the lessons use both, the recording page one. */
 export type HandCount = 1 | 2;
 
-/** Where a pointer's hand was last seen, in picture widths. */
-export interface HandPlace {
+/** The hand of each pointer in this frame. */
+export type AssignedHands = [HandFrame | null, HandFrame | null];
+
+/** What is known of a pointer's hand. */
+interface Known {
+  /** Where its wrist was last seen, in picture widths. */
   x: number;
   y: number;
-  handedness: HandFrame['handedness'];
+  label: HandFrame['handedness'];
+  /** Frames in a row in which MediaPipe gave it the other label. */
+  doubts: number;
+  inView: boolean;
 }
 
-/**
- * What a changed left / right label counts for, as a distance in picture widths.
- * shortcut: hands that cross by more than this between two frames swap what they hold; follow
- * their speed if that is ever seen.
- */
+/** What another left / right label counts for with two hands in view, in picture widths. */
 const LABEL_COST = 0.3;
-/**
- * Farther than a hand usually moves between two frames (about 0.15). A lone hand is the one that
- * was nearer than this, whatever its label says; farther away, the label decides.
- */
+/** Farther than a hand usually moves between two frames (about 0.15 picture widths). */
 const STRIDE = 0.18;
-
-export const placeOf = (hand: HandFrame, aspect: number): HandPlace => ({
-  x: hand.image[HAND.WRIST]?.x ?? 0,
-  y: (hand.image[HAND.WRIST]?.y ?? 0) / aspect,
-  handedness: hand.handedness,
-});
-
-/** For each pointer, null while it has no known hand. */
-export type HandPlaces = readonly [HandPlace | null, HandPlace | null];
-
-const gap = (a: HandPlace, b: HandPlace): number => Math.hypot(a.x - b.x, a.y - b.y);
-
-const cost = (a: HandPlace, b: HandPlace | null): number =>
-  b ? gap(a, b) + (a.handedness === b.handedness ? 0 : LABEL_COST) : 0;
+/** MediaPipe gets a label wrong now and then: another one is believed after this many frames. */
+const BELIEVED = 3;
 
 /**
- * For a lone hand, from best to worst: its own label or a near place; a pointer that never had a
- * hand; another label far away (another hand, which must not inherit the body held).
+ * Keeps each hand on its own pointer from frame to frame. MediaPipe's order can swap between two
+ * frames, and a swap would hand a held body over to the other hand. A hand in view is followed by
+ * its place; the label decides when two hands are close (crossing), when a hand comes back, and
+ * when it stays different.
  */
-const loneCost = (a: HandPlace, b: HandPlace | null): number => {
-  if (!b) return 10;
-  const d = gap(a, b);
-  if (a.handedness === b.handedness) return d;
-  return d + (d > STRIDE ? 20 : STRIDE);
-};
-
-/**
- * Which pointer each hand of this frame moves (null: no hand); `last`: where each pointer's hand was
- * last seen (null: never). MediaPipe's order can swap between two frames, and a swap would hand a
- * held body over to the other hand. The nearest hand keeps the pointer; the left / right label
- * decides when the hands are close (crossing), not when they are apart, since MediaPipe sometimes
- * gets a label wrong.
- * shortcut: a hand that vanishes in the very frame the other one comes back next to it looks the same
- * as a wrong label, and hands over what it held; ask for a few frames if that is ever seen.
- */
-export function assignHands(
+export function createHandMatcher(): (
   hands: readonly HandFrame[],
-  last: HandPlaces,
   aspect: number,
-): [HandFrame | null, HandFrame | null] {
-  const [a, b] = hands;
-  if (!a) return [null, null];
-  const place = placeOf(a, aspect);
-  if (!b) {
-    return loneCost(place, last[1]) < loneCost(place, last[0]) ? [null, a] : [a, null];
-  }
-  const other = placeOf(b, aspect);
-  const kept = cost(place, last[0]) + cost(other, last[1]);
-  const swapped = cost(other, last[0]) + cost(place, last[1]);
-  return swapped < kept ? [b, a] : [a, b];
-}
+) => AssignedHands {
+  const known: [Known | null, Known | null] = [null, null];
 
-/**
- * Where each pointer's hand was last seen, after this frame. A hidden hand keeps its last place, so
- * that it is known again when it comes back, unless the hand in view bears its label: then it was
- * that same hand.
- */
-export function rememberHands(
-  assigned: readonly [HandFrame | null, HandFrame | null],
-  last: HandPlaces,
-  aspect: number,
-): HandPlaces {
-  const place = (i: 0 | 1, other: 0 | 1) => {
-    if (assigned[i]) return placeOf(assigned[i], aspect);
-    return last[i]?.handedness === assigned[other]?.handedness ? null : last[i];
+  return (hands, aspect) => {
+    const at = (hand: HandFrame) => ({
+      x: hand.image[HAND.WRIST]?.x ?? 0,
+      y: (hand.image[HAND.WRIST]?.y ?? 0) / aspect,
+    });
+    const gap = (hand: HandFrame, k: Known) => Math.hypot(at(hand).x - k.x, at(hand).y - k.y);
+    /** How badly a hand fits a pointer, another label counting for `label`. */
+    const cost = (hand: HandFrame, i: 0 | 1, label: number) => {
+      const k = known[i];
+      return k ? gap(hand, k) + (k.label === hand.handedness ? 0 : label) : 0;
+    };
+
+    /** The pointer of the only hand in view. */
+    const lone = (hand: HandFrame): 0 | 1 => {
+      const near = ([0, 1] as const)
+        .filter((i) => known[i]?.inView && gap(hand, known[i]) <= STRIDE)
+        .sort((i, j) => cost(hand, i, STRIDE) - cost(hand, j, STRIDE))[0];
+      if (near !== undefined) {
+        const k = known[near];
+        const far = near === 0 ? 1 : 0;
+        // The hidden hand took this one's place. If no pointer has that label, this one was
+        // wrong from the start: it is only corrected, below.
+        const other =
+          k?.label !== hand.handedness &&
+          known[far]?.label === hand.handedness &&
+          (k?.doubts ?? 0) + 1 >= BELIEVED;
+        return other ? far : near;
+      }
+      // A jump, or a hand that comes back: the pointer of its label, else one that has no hand.
+      const fit = (i: 0 | 1) => {
+        const k = known[i];
+        if (!k) return 10;
+        return gap(hand, k) + (k.label === hand.handedness ? 0 : 20);
+      };
+      return fit(1) < fit(0) ? 1 : 0;
+    };
+
+    const [a, b] = hands;
+    let got: AssignedHands = [null, null];
+    if (a && b) {
+      const kept = cost(a, 0, LABEL_COST) + cost(b, 1, LABEL_COST);
+      const swapped = cost(b, 0, LABEL_COST) + cost(a, 1, LABEL_COST);
+      got = swapped < kept ? [b, a] : [a, b];
+    } else if (a) got = lone(a) === 0 ? [a, null] : [null, a];
+
+    for (const i of [0, 1] as const) {
+      const hand = got[i];
+      const k = known[i];
+      if (!hand) {
+        if (k) k.inView = false;
+        continue;
+      }
+      const doubts = k && k.label !== hand.handedness ? k.doubts + 1 : 0;
+      const label = k && doubts < BELIEVED ? k.label : hand.handedness;
+      known[i] = {
+        ...at(hand),
+        label,
+        doubts: label === hand.handedness ? 0 : doubts,
+        inView: true,
+      };
+    }
+    return got;
   };
-  return [place(0, 1), place(1, 0)];
 }
