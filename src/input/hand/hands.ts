@@ -19,8 +19,10 @@ interface Known {
   label: Label;
   /** Seen near by with that label in two frames in a row: a first label may be wrong. */
   confirmed: boolean;
-  /** Frames in a row in which MediaPipe gave it the other label. */
+  /** Frames in which MediaPipe gave it the other label; twice its own in a row clears them. */
   doubts: number;
+  /** The label of its last frame. */
+  last: Label;
   inView: boolean;
 }
 
@@ -81,12 +83,17 @@ export function createHandMatcher(): (
     };
 
     const [a, b] = hands;
+    // Two hands with the same label: one is wrong, so neither says anything new.
+    const unclear = a && b && a.handedness === b.handedness;
     const both = a && b && known[0]?.inView && known[1]?.inView;
     let got: [HandFrame | null, HandFrame | null] = [null, null];
     if (a && b) {
       // A hand alone with the other label may be the other hand: now the label decides.
       const fit = (hand: HandFrame, i: 0 | 1) =>
-        cost(hand, known[i], !both && known[i]?.doubts ? OTHER_HAND : STRIDE);
+        // Where a hidden hand was says little: the one in view goes first.
+        unclear && !known[i]?.inView
+          ? 0
+          : cost(hand, known[i], !both && known[i]?.doubts ? OTHER_HAND : STRIDE);
       const kept = fit(a, 0) + fit(b, 1);
       const swapped = fit(b, 0) + fit(a, 1);
       // Two hands already in view: if they can only have moved one way, the labels say nothing.
@@ -96,8 +103,6 @@ export function createHandMatcher(): (
       got = (both && keeps !== swaps ? swaps : swapped < kept) ? [b, a] : [a, b];
     } else if (a) got = lone(a) === 0 ? [a, null] : [null, a];
 
-    // Two hands with the same label: one is wrong, so neither says anything new.
-    const unclear = a && b && a.handedness === b.handedness;
     const before = [known[0]?.label, known[1]?.label] as const;
     for (const i of [0, 1] as const) {
       const hand = got[i];
@@ -109,7 +114,7 @@ export function createHandMatcher(): (
       const seen = { ...at(hand), inView: true };
       const label = hand.handedness;
       const other = before[i === 0 ? 1 : 0];
-      const fresh = { ...seen, label, confirmed: false, doubts: 0 };
+      const fresh = { ...seen, label, confirmed: false, doubts: 0, last: label };
       if (!k?.inView) {
         known[i] =
           unclear && (k || other)
@@ -118,9 +123,11 @@ export function createHandMatcher(): (
       } else if (unclear) {
         // Two right hands, say: their places alone tell them apart.
         known[i] = { ...k, ...seen, confirmed: k.confirmed || (!!both && gap(hand, k) <= STRIDE) };
-      } else if (k.label === label) known[i] = { ...fresh, confirmed: gap(hand, k) <= STRIDE };
-      else if (k.confirmed && k.doubts + 1 < BELIEVED)
-        known[i] = { ...k, ...seen, doubts: k.doubts + 1 };
+      } else if (k.label === label) {
+        const doubts = k.last === label ? 0 : k.doubts;
+        known[i] = { ...fresh, confirmed: gap(hand, k) <= STRIDE, doubts };
+      } else if (k.confirmed && k.doubts + 1 < BELIEVED)
+        known[i] = { ...k, ...seen, doubts: k.doubts + 1, last: label };
       else if (both) known[i] = fresh;
       else {
         // Empty now, so the next hand comes to it by its label.

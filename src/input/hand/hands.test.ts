@@ -133,7 +133,8 @@ describe('createHandMatcher', () => {
       [false, null],
       [true, null],
       [false, null],
-      [true, false],
+      // Its own label twice in a row, to be believed again.
+      [false, false],
       [true, true],
     ]);
     // Far from the hand just hidden, with its label: new too.
@@ -156,6 +157,26 @@ describe('createHandMatcher', () => {
       [0.7, 0.3],
       [0.7, 0.3],
     ]);
+  });
+
+  it('a hand that comes back far away with a wrong label does not take the other pointer', () => {
+    const frames = [
+      ...[0, 1].map(() => [L(0.3), R(0.5)]),
+      ...[0.38, 0.46, 0.54].map((x) => [L(x)]),
+      [L(0.46), L(0.86)],
+      [L(0.46), R(0.86)],
+      [R(0.86), L(0.46)],
+    ];
+    expect(follow(frames).slice(5)).toEqual([
+      [0.46, 0.86],
+      [0.46, 0.86],
+      [0.46, 0.86],
+    ]);
+  });
+
+  it('one wrong label does not give a hand in doubt more time on the other pointer', () => {
+    const frames = [[L(0.35)], [L(0.35)], [R(0.48)], [R(0.61)], [L(0.74)], [R(0.74)]];
+    expect(follow(frames)[5]?.[0]).toBeNull();
   });
 
   it('a hand first seen where another one was last does not take its side', () => {
