@@ -14,8 +14,6 @@ interface Known {
   x: number;
   y: number;
   label: Label;
-  /** Frames in which MediaPipe gave it this label. */
-  agreed: number;
   /** Frames in a row in which MediaPipe gave it the other label. */
   doubts: number;
   inView: boolean;
@@ -36,7 +34,8 @@ const opposite = (label: Label): Label => (label === 'Left' ? 'Right' : 'Left');
  * Keeps each hand on its own pointer from frame to frame. MediaPipe's order can swap between two
  * frames, and a swap would hand a held body over to the other hand. A hand in view is followed by
  * its place; the label decides when two hands are close (crossing), when a hand comes back, and
- * when it stays different.
+ * when it stays different. A pointer that turns out to have the wrong hand, or a hand with
+ * the wrong label, is empty for one frame: what another hand held is let go.
  */
 export function createHandMatcher(): (
   hands: readonly HandFrame[],
@@ -64,12 +63,9 @@ export function createHandMatcher(): (
       const k = near === undefined ? null : known[near];
       if (near !== undefined && k) {
         const far = near === 0 ? 1 : 0;
-        // Another hand took this one's place, unless this one was mislabelled from the start.
-        const other =
-          k.label !== hand.handedness &&
-          k.doubts + 1 >= BELIEVED &&
-          (k.agreed >= BELIEVED || known[far]?.label === hand.handedness);
-        return other ? far : near;
+        // The hidden hand took this one's place.
+        const other = known[far]?.label === hand.handedness && k.label !== hand.handedness;
+        return other && k.doubts + 1 >= BELIEVED ? far : near;
       }
       // A jump, or a hand that comes back: the pointer of its label, else one that has no hand.
       const fit = (i: 0 | 1) => (known[i] ? cost(hand, known[i], OTHER_HAND) : OTHER_HAND / 2);
@@ -78,6 +74,7 @@ export function createHandMatcher(): (
 
     const [a, b] = hands;
     let got: AssignedHands = [null, null];
+    const wrong = [false, false];
     if (a && b) {
       // A pointer whose last label was the other one may have the wrong hand: the label decides.
       const fit = (hand: HandFrame, i: 0 | 1) =>
@@ -85,6 +82,11 @@ export function createHandMatcher(): (
       const kept = fit(a, 0) + fit(b, 1);
       const swapped = fit(b, 0) + fit(a, 1);
       got = swapped < kept ? [b, a] : [a, b];
+      for (const i of [0, 1] as const) {
+        const k = known[i];
+        const [mine, other] = got[i] === a ? [a, b] : [b, a];
+        if (k?.inView && k.doubts) wrong[i] = gap(other, k) < gap(mine, k);
+      }
     } else if (a) got = lone(a) === 0 ? [a, null] : [null, a];
 
     // Two hands with the same label: one is wrong, so neither says anything new.
@@ -102,20 +104,23 @@ export function createHandMatcher(): (
       const other = before[i === 0 ? 1 : 0];
       if (!k?.inView) {
         known[i] = unclear
-          ? { ...seen, label: k?.label ?? (other ? opposite(other) : label), agreed: 0, doubts: 0 }
-          : { ...seen, label, agreed: 1, doubts: 0 };
+          ? { ...seen, label: k?.label ?? (other ? opposite(other) : label), doubts: 0 }
+          : { ...seen, label, doubts: 0 };
       } else if (unclear) known[i] = { ...k, ...seen };
-      else if (k.label === label) known[i] = { ...k, ...seen, agreed: k.agreed + 1, doubts: 0 };
-      else if (k.doubts + 1 >= BELIEVED) known[i] = { ...seen, label, agreed: BELIEVED, doubts: 0 };
-      else known[i] = { ...k, ...seen, doubts: k.doubts + 1 };
+      else if (k.label === label) known[i] = { ...k, ...seen, doubts: 0 };
+      else if (k.doubts + 1 >= BELIEVED) {
+        // Empty now, so the next hand comes to it by its label.
+        known[i] = { ...seen, label, doubts: 0, inView: false };
+        wrong[i] = true;
+      } else known[i] = { ...k, ...seen, doubts: k.doubts + 1 };
     }
     // Never two pointers for the same side: clear labels of two hands settle it.
     if (a && b && !unclear && known[0]?.label === known[1]?.label) {
       for (const i of [0, 1] as const) {
         const k = known[i];
-        if (k && got[i]) known[i] = { ...k, label: got[i].handedness, agreed: 1, doubts: 0 };
+        if (k && got[i]) known[i] = { ...k, label: got[i].handedness, doubts: 0 };
       }
     }
-    return got;
+    return [wrong[0] ? null : got[0], wrong[1] ? null : got[1]];
   };
 }

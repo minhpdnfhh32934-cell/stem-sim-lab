@@ -76,11 +76,12 @@ describe('createHandMatcher', () => {
     expect(follow(away, 4 / 3)[2]).toEqual([0.6, null]);
   });
 
-  it('a label wrong from the start is corrected without changing the pointer', () => {
+  it('a label wrong from the start is corrected on the same pointer, empty for one frame', () => {
+    // It may be another hand, which must let go of what the first one held.
     const one = [[L(0.5)], [R(0.5)], [R(0.5)], [R(0.5)], [R(0.5)], [R(0.5)]];
-    expect(follow(one)).toEqual(one.map(() => [0.5, null]));
+    expect(follow(one)).toEqual(one.map((_, i) => [i === 3 ? null : 0.5, null]));
     const both = [[L(0.2), L(0.8)], ...Array.from({ length: 9 }, () => [R(0.8)])];
-    expect(follow(both).slice(1)).toEqual(both.slice(1).map(() => [null, 0.8]));
+    expect(follow(both)).toEqual(both.map((_, i) => [i === 0 ? 0.2 : null, i === 3 ? null : 0.8]));
   });
 
   it('the hidden hand at the same place is taken for the other one for two frames at most', () => {
@@ -94,8 +95,14 @@ describe('createHandMatcher', () => {
   });
 
   it('hands hidden in turn come back to their own pointers', () => {
-    const turns = [[L(0.45), R(0.55)], [L(0.45)], [R(0.55)], [R(0.55), L(0.45)]];
-    expect(follow(turns)[3]).toEqual([0.45, 0.55]);
+    const both = [R(0.55), L(0.45)];
+    const turns = [[L(0.45), R(0.55)], [L(0.45)], [R(0.55)], both, both];
+    // Empty first: the other hand may have taken hold with it.
+    expect(follow(turns).slice(2)).toEqual([
+      [0.55, null],
+      [null, 0.55],
+      [0.45, 0.55],
+    ]);
   });
 
   it('a hand first seen where another one was last does not take its side', () => {
@@ -106,10 +113,11 @@ describe('createHandMatcher', () => {
 
   it('a hand never seen before does not keep the pointer of the one it hides', () => {
     const held = Array.from({ length: 4 }, () => [L(0.45)]);
-    const frames = [...held, [R(0.55)], [R(0.55)], [R(0.55)], [R(0.55), L(0.45)]];
+    const frames = [...held, [R(0.55)], [R(0.55)], [R(0.55)], [R(0.55)], [R(0.55), L(0.45)]];
     expect(follow(frames).slice(6)).toEqual([
-      [null, 0.55],
-      [0.45, 0.55],
+      [null, null],
+      [0.55, null],
+      [0.55, 0.45],
     ]);
   });
 
@@ -117,7 +125,7 @@ describe('createHandMatcher', () => {
     const held = Array.from({ length: 4 }, () => [L(0.4)]);
     const both = [R(0.5), L(0.15)];
     expect(follow([...held, [R(0.5)], both, both]).slice(5)).toEqual([
-      [0.15, 0.5],
+      [null, 0.5],
       [0.15, 0.5],
     ]);
   });
@@ -126,7 +134,7 @@ describe('createHandMatcher', () => {
     { wrong: 0, room: 1, most: 0 },
     { wrong: 0, room: 0.3, most: 0 },
     { wrong: 0.05, room: 1, most: 0.02 },
-    { wrong: 0.05, room: 0.3, most: 0.02 },
+    { wrong: 0.05, room: 0.3, most: 0.04 },
   ])(
     'a hand in view keeps its own pointer (random walks: $wrong of the labels wrong, $room of the picture)',
     ({ wrong, room, most }) => {
@@ -136,29 +144,27 @@ describe('createHandMatcher', () => {
       const sides = ['Left', 'Right'] as const;
       let followed = 0;
       let changed = 0;
+      let dropped = 0;
       let inherited = 0;
-      for (let run = 0; run < 300; run++) {
+      for (let run = 0; run < 2000; run++) {
         const match = createHandMatcher();
-        const walk = sides.map(() => ({ x: room * random(), y: room * random() }));
+        const walk = sides.map(() => ({ x: room * random(), y: room * random(), turn: 0 }));
         const pointer = [-1, -1];
         const inView = [0, 0];
         // A hand may be out of view from the start.
         const hidden = sides.map(() => (random() < 0.5 ? Math.ceil(12 * random()) : 0));
-        /**
-         * Whose hand holds each pointer: the first one to have it for three frames since it was
-         * last empty, as a hand seen for less may still be a wrong label.
-         */
+        // Whose hand took hold with each pointer: the first one since it was last empty.
         const holder: (number | null)[] = [null, null];
-        const turns = [[] as number[], [] as number[]] as const;
         for (let frame = 0; frame < 60; frame++) {
           // Often one goes just as the other comes: the hardest case.
           if (random() < 0.1) hidden.reverse();
           const hands = sides.map((side, i): HandFrame | null => {
-            const p = walk[i] ?? { x: 0, y: 0 };
-            const turn = 2 * Math.PI * random();
+            const p = walk[i] ?? { x: 0, y: 0, turn: 0 };
+            // Half of the walks go nearly straight, so that a hidden hand comes back far away.
+            if (run % 2 === 0 || random() < 0.2) p.turn = 2 * Math.PI * random();
             const step = 0.15 * random();
-            p.x = Math.min(room, Math.max(0, p.x + step * Math.cos(turn)));
-            p.y = Math.min(room, Math.max(0, p.y + step * Math.sin(turn)));
+            p.x = Math.min(room, Math.max(0, p.x + step * Math.cos(p.turn)));
+            p.y = Math.min(room, Math.max(0, p.y + step * Math.sin(p.turn)));
             const label = random() < wrong ? (side === 'Left' ? 'Right' : 'Left') : side;
             const left = hidden[i] ?? 0;
             if (left > 0) {
@@ -173,12 +179,7 @@ describe('createHandMatcher', () => {
           const got = match(seen, 1);
           for (const i of [0, 1] as const) {
             const now = got[i] ? hands.indexOf(got[i]) : null;
-            const turn = turns[i];
-            if (now === null) turn.length = 0;
-            else turn.push(now);
-            const last = turn.slice(-3);
-            const steady = last.length === 3 && last.every((hand) => hand === now);
-            holder[i] = now === null ? null : (holder[i] ?? (steady ? now : null));
+            holder[i] = now === null ? null : (holder[i] ?? now);
           }
           hands.forEach((hand, i) => {
             if (!hand) {
@@ -189,16 +190,18 @@ describe('createHandMatcher', () => {
             // From its fourth frame in view: before, it may still be taken for the other hand.
             if ((inView[i] ?? 0) >= 3) {
               followed++;
-              if (now !== pointer[i]) changed++;
+              if (now < 0) dropped++;
+              else if (now !== pointer[i]) changed++;
               if ((holder[now] ?? i) !== i) inherited++;
             }
-            pointer[i] = now;
+            if (now >= 0) pointer[i] = now;
             inView[i] = (inView[i] ?? 0) + 1;
           });
         }
       }
       expect(followed).toBeGreaterThan(5000);
       expect(changed / followed).toBeLessThanOrEqual(most);
+      expect(dropped / followed).toBeLessThanOrEqual(most);
       expect(inherited / followed).toBeLessThanOrEqual(most);
     },
   );

@@ -228,7 +228,7 @@ describe('createHandControl', () => {
     });
     const right = makeSyntheticHand({ center: { x: 0.55, y: 0.5 }, pinched: true });
     const shown: (string | null)[][] = [];
-    for (const hands of [[left, right], [left], [right], [right, left]]) {
+    for (const hands of [[left, right], [left], [right], [right, left], [right, left]]) {
       await vi.advanceTimersByTimeAsync(40);
       s.advance(40);
       w.reply({ kind: 'result', id: w.frames().at(-1)?.id ?? 0, hands, pose: null });
@@ -237,8 +237,9 @@ describe('createHandControl', () => {
     expect(shown).toEqual([
       ['hand', 'hand'],
       ['hand', null],
-      // For a moment it could be the same hand with a wrong label.
+      // For a moment it could be the same hand with a wrong label, so then it lets go first.
       ['hand', null],
+      [null, 'hand'],
       ['hand', 'hand'],
     ]);
     // The picture is mirrored: the left hand, on the picture's left, points further right.
