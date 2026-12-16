@@ -1,13 +1,14 @@
 import { isTauri } from '@tauri-apps/api/core';
-import { useVirtualPointer } from '@/app/sim/virtualPointer';
+import { clearVirtualPointers, VIRTUAL_POINTERS } from '@/app/sim/virtualPointer';
 import { effectiveTier, usePerfStore } from '@/perf/perfStore';
 import type { QualityTier } from '@/perf/tiers';
+import { assignHands, type HandCount, wristOf } from './hands';
 import { type HandError, resetHandRuntime, useHandStore } from './handStore';
 import { BOX_SCALE } from './mapping';
 import { createHandPointer } from './pointer';
 import type { TrackerIn, TrackerOut } from './protocol';
 import { createRate } from './rate';
-import type { TapFrame } from './types';
+import type { HandPose, TapFrame } from './types';
 
 /** What the controller needs from the browser; tests pass fakes. */
 export interface HandDeps {
@@ -64,10 +65,11 @@ function errorOf(e: unknown): HandError {
 /**
  * Hand control by camera: starts only from `start()` (a button press), stops on `stop()`, on a
  * hidden page, on a fault, and wherever the caller stops it (leaving the lesson). Frames are read
- * in the worker and dropped; the page keeps only the pointer it sends to `useVirtualPointer`.
+ * in the worker and dropped; the page keeps only the pointers it sends to `VIRTUAL_POINTERS`, one per hand.
  */
 export function createHandControl(deps: HandDeps): {
-  start(): Promise<void>;
+  /** `hands`: how many to look for. The recording page keeps one; the lessons use both. */
+  start(hands?: HandCount): Promise<void>;
   stop(error?: HandError): void;
   /**
    * Reads every result (the dev recording page). It starts nothing, and a stop does not end it:
@@ -117,12 +119,12 @@ export function createHandControl(deps: HandDeps): {
     video = null;
     for (const track of stream?.getTracks() ?? []) track.stop();
     stream = null;
-    useVirtualPointer.getState().clear();
+    clearVirtualPointers();
     resetHandRuntime();
     if (error) useHandStore.setState({ status: 'error', error });
   };
 
-  const start = async (): Promise<void> => {
+  const start = async (hands: HandCount = 1): Promise<void> => {
     const { status } = useHandStore.getState();
     if (status === 'starting' || status === 'on') return;
     if (!deps.getUserMedia) {
@@ -203,7 +205,7 @@ export function createHandControl(deps: HandDeps): {
       };
     });
     try {
-      port.postMessage({ kind: 'init', base: deps.base });
+      port.postMessage({ kind: 'init', base: deps.base, hands });
     } catch {
       stop('failed');
       return;
@@ -230,7 +232,8 @@ export function createHandControl(deps: HandDeps): {
     const rate = createRate(deps.tier());
     const makePointer = () =>
       createHandPointer({ scale: BOX_SCALE / useHandStore.getState().sensitivity });
-    let pointer = makePointer();
+    let pointers = [makePointer(), makePointer()] as const;
+    let wrists: Parameters<typeof assignHands>[1] = [null, null];
     let busy = false;
     let sentAt = 0;
     let aspect = 4 / 3;
@@ -301,19 +304,29 @@ export function createHandControl(deps: HandDeps): {
       errors = 0;
       const now = deps.now();
       rate.record(now - sentAt);
-      const out = pointer.update(msg.hand, msg.pose, now / 1000, aspect);
-      if (out.pointer) {
-        useVirtualPointer.getState().set({ source: 'hand', ...out.pointer });
-      } else {
-        useVirtualPointer.getState().clear();
+      const assigned = assignHands(msg.hands, wrists);
+      wrists = [assigned[0] && wristOf(assigned[0]), assigned[1] && wristOf(assigned[1])];
+      const poses: HandPose[] = [];
+      for (const i of [0, 1] as const) {
+        const out = pointers[i].update(assigned[i], msg.pose, now / 1000, aspect);
+        const virtual = VIRTUAL_POINTERS[i].getState();
+        if (out.pointer) {
+          virtual.set({ source: 'hand', ...out.pointer });
+          poses.push(out.pose);
+        } else if (virtual.source) virtual.clear();
       }
       const s = useHandStore.getState();
-      const seen = out.pointer !== null;
-      if (s.seen !== seen || s.pose !== out.pose || s.slowed !== rate.slowed()) {
-        useHandStore.setState({ seen, pose: out.pose, slowed: rate.slowed() });
+      if (s.poses.join() !== poses.join() || s.slowed !== rate.slowed()) {
+        useHandStore.setState({ poses, slowed: rate.slowed() });
       }
       // Last: a listener may stop the camera.
-      const frame = { sentAt, hand: msg.hand, pose: msg.pose, aspect, latencyMs: now - sentAt };
+      const frame = {
+        sentAt,
+        hand: msg.hands[0] ?? null,
+        pose: msg.pose,
+        aspect,
+        latencyMs: now - sentAt,
+      };
       for (const fn of [...taps]) fn(frame);
     };
     port.onerror = (e) => {
@@ -326,7 +339,7 @@ export function createHandControl(deps: HandDeps): {
         rate.setTier(tier);
       }),
       useHandStore.subscribe((s, prev) => {
-        if (s.sensitivity !== prev.sensitivity) pointer = makePointer();
+        if (s.sensitivity !== prev.sensitivity) pointers = [makePointer(), makePointer()];
       }),
     );
     useHandStore.setState({ status: 'on', stream: media });

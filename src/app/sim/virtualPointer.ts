@@ -9,21 +9,28 @@ export interface VirtualPointerState {
   pressed: boolean;
 }
 
+const createVirtualPointer = () =>
+  create<VirtualPointerState & { set: (p: VirtualPointerState) => void; clear: () => void }>(
+    (set) => ({
+      source: null,
+      x: 0,
+      y: 0,
+      pressed: false,
+      set: (p) => {
+        set(p);
+      },
+      clear: () => {
+        set({ source: null, pressed: false });
+      },
+    }),
+  );
+
 /**
- * A pointer that is not the mouse (webcam hand control): `StageCanvas` draws it and sends its
- * moves and presses down the same drag paths as a mouse.
+ * Pointers that are not the mouse (webcam hand control, one per hand): `StageCanvas` draws them
+ * and sends their moves and presses down the same drag paths as a mouse.
  */
-export const useVirtualPointer = create<
-  VirtualPointerState & { set: (p: VirtualPointerState) => void; clear: () => void }
->((set) => ({
-  source: null,
-  x: 0,
-  y: 0,
-  pressed: false,
-  set: (p) => {
-    set(p);
-  },
-  clear: () => {
-    set({ source: null, pressed: false });
-  },
-}));
+export const VIRTUAL_POINTERS = [createVirtualPointer(), createVirtualPointer()] as const;
+
+export function clearVirtualPointers(): void {
+  for (const pointer of VIRTUAL_POINTERS) pointer.getState().clear();
+}

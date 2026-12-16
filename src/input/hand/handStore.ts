@@ -22,9 +22,8 @@ interface HandRuntime {
   error: HandError | null;
   /** The live camera stream while on, for the preview only. Never stored. */
   stream: MediaStream | null;
-  /** A hand is in view right now. */
-  seen: boolean;
-  pose: HandPose;
+  /** What each hand in view shows right now; empty with no hand. */
+  poses: HandPose[];
   /** The tracker reads the hand less often than the tier asks (StatusBar notice). */
   slowed: boolean;
 }
@@ -40,8 +39,7 @@ const RUNTIME: HandRuntime = {
   status: 'off',
   error: null,
   stream: null,
-  seen: false,
-  pose: 'none',
+  poses: [],
   slowed: false,
 };
 

@@ -23,7 +23,7 @@ export function HandToggle({ disabled }: { disabled: boolean }) {
       disabled={disabled}
       onClick={() => {
         if (on) handControl().stop();
-        else void handControl().start();
+        else void handControl().start(2);
       }}
     />
   );
@@ -48,8 +48,7 @@ export function HandPanel() {
   const error = useHandStore((s) => s.error);
   const stream = useHandStore((s) => s.stream);
   const preview = useHandStore((s) => s.preview);
-  const seen = useHandStore((s) => s.seen);
-  const pose = useHandStore((s) => s.pose);
+  const poses = useHandStore((s) => s.poses);
   const setPreview = useHandStore((s) => s.setPreview);
   const video = useRef<HTMLVideoElement>(null);
 
@@ -85,7 +84,7 @@ export function HandPanel() {
             type="button"
             className="btn"
             onClick={() => {
-              void handControl().start();
+              void handControl().start(2);
             }}
           >
             {t('hand.retry')}
@@ -127,7 +126,14 @@ export function HandPanel() {
         <span className="hand-panel__dot" data-live={live} aria-hidden="true" />
         {t(live ? 'hand.on' : 'hand.starting')}
       </p>
-      {live && <p className="hand-panel__hint">{seen ? t(POSE_KEY[pose]) : t('hand.noHand')}</p>}
+      {live && (
+        <p className="hand-panel__hint">
+          {poses.length === 0
+            ? t('hand.noHand')
+            : // Both hands the same: said once.
+              [...new Set(poses)].map((pose) => t(POSE_KEY[pose])).join(' ')}
+        </p>
+      )}
       <div className="hand-panel__actions">
         <button
           type="button"

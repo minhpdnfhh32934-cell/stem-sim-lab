@@ -1208,7 +1208,7 @@ const en: Messages = {
     previewLabel: 'What the camera sees, mirrored',
     on: 'Camera on',
     starting: 'Turning the camera on…',
-    noHand: 'Hold one hand up in view.',
+    noHand: 'Hold one or both hands up in view.',
     retry: 'Try again',
     openSettings: 'Open camera settings',
     dismiss: 'Close',
@@ -1236,6 +1236,8 @@ const en: Messages = {
       howPinch: 'Pinch your thumb and index finger on a body: you pick it up.',
       howMove: 'Keep pinching and move your hand: the body follows.',
       howRelease: 'Open your two fingers: you let go.',
+      howTwo:
+        'Your two hands can hold two bodies at once where the lesson allows it: the two colliding disks, one wave source and point M, points M and N in the uniform electric field.',
       howIntervened:
         'Dragging by hand is like dragging with the mouse: the Science Card says "Intervened" because the result is a numerical simulation. The mouse and touch keep working as before.',
       cameraTitle: 'Camera',

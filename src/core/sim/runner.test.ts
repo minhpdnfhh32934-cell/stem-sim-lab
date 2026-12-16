@@ -102,7 +102,7 @@ describe('EngineRunner', () => {
     const engine: SimulationEngine = new OscillatorEngine(params);
     engine.input = () => true;
     const runner = new EngineRunner(engine);
-    runner.input({ kind: 'dragEnd' });
+    runner.input({ kind: 'dragEnd', body: 0 });
     const f = runner.frame(0.05, 1);
     expect(!isRunnerError(f) && f.stats.intervened).toBe(true);
   });

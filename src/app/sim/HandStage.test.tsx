@@ -27,12 +27,22 @@ describe('HandPanel', () => {
   });
 
   it('shows the camera-on mark and the off button while on, and turns off when unmounted', () => {
-    useHandStore.setState({ status: 'on', seen: false });
+    useHandStore.setState({ status: 'on', poses: [] });
     const view = render(<HandPanel />);
     expect(screen.getByText('Camera đang bật')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tắt camera' })).toBeInTheDocument();
     view.unmount();
     expect(useHandStore.getState().status).toBe('off');
+  });
+
+  it('says what each hand does, once when both do the same', () => {
+    useHandStore.setState({ status: 'on', poses: ['pinch', 'open'] });
+    const view = render(<HandPanel />);
+    expect(screen.getByText(/^Đang chụm tay.* Tay đang xòe/)).toBeInTheDocument();
+    view.unmount();
+    useHandStore.setState({ status: 'on', poses: ['pinch', 'pinch'] });
+    render(<HandPanel />);
+    expect(screen.getByText('Đang chụm tay: kéo để di chuyển vật.')).toBeInTheDocument();
   });
 
   it('names the reason when the camera was refused', () => {

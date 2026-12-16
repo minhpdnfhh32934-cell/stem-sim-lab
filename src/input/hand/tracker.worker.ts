@@ -11,7 +11,8 @@
 import type { HandLandmarker, PoseLandmarker } from '@mediapipe/tasks-vision';
 import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_module_internal.js?url';
 import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_module_internal.wasm?url';
-import { handFrameOf, poseFrameOf } from './convert';
+import { handFramesOf, poseFrameOf } from './convert';
+import type { HandCount } from './hands';
 import { guardNetwork } from './netGuard';
 import { MODEL_FILES, type TrackerIn, type TrackerOut } from './protocol';
 
@@ -29,7 +30,7 @@ function post(out: TrackerOut): void {
   self.postMessage(out);
 }
 
-async function init(base: string): Promise<void> {
+async function init(base: string, hands: HandCount): Promise<void> {
   const { HandLandmarker, PoseLandmarker } = await import('@mediapipe/tasks-vision');
   const files = { wasmLoaderPath, wasmBinaryPath };
   const options = (file: string) => ({
@@ -37,7 +38,7 @@ async function init(base: string): Promise<void> {
     runningMode: 'VIDEO' as const,
   });
   [hand, pose] = await Promise.all([
-    HandLandmarker.createFromOptions(files, { ...options(MODEL_FILES.hand), numHands: 1 }),
+    HandLandmarker.createFromOptions(files, { ...options(MODEL_FILES.hand), numHands: hands }),
     PoseLandmarker.createFromOptions(files, { ...options(MODEL_FILES.pose), numPoses: 1 }),
   ]);
 }
@@ -53,7 +54,7 @@ function close(): void {
 self.onmessage = (event: MessageEvent<TrackerIn>) => {
   const msg = event.data;
   if (msg.kind === 'init') {
-    init(msg.base).then(
+    init(msg.base, msg.hands).then(
       () => {
         post({ kind: 'ready' });
       },
@@ -73,7 +74,7 @@ self.onmessage = (event: MessageEvent<TrackerIn>) => {
     if (!hand || !pose) throw new Error('tracker not ready');
     const h = hand.detectForVideo(bitmap, t);
     const p = pose.detectForVideo(bitmap, t);
-    post({ kind: 'result', id, hand: handFrameOf(h), pose: poseFrameOf(p) });
+    post({ kind: 'result', id, hands: handFramesOf(h), pose: poseFrameOf(p) });
   } catch (e) {
     post({ kind: 'error', id, message: String(e) });
   } finally {

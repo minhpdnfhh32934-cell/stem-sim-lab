@@ -62,6 +62,7 @@ export function CameraSettings() {
           <li>{t('hand.settings.howPinch')}</li>
           <li>{t('hand.settings.howMove')}</li>
           <li>{t('hand.settings.howRelease')}</li>
+          <li>{t('hand.settings.howTwo')}</li>
         </ul>
         <p className="muted">{t('hand.settings.howIntervened')}</p>
       </fieldset>

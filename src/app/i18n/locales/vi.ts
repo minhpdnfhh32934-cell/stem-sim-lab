@@ -1205,7 +1205,7 @@ const vi = {
     previewLabel: 'Hình camera đang thấy, lật như gương',
     on: 'Camera đang bật',
     starting: 'Đang bật camera…',
-    noHand: 'Đưa một bàn tay vào khung hình.',
+    noHand: 'Đưa một hoặc hai bàn tay vào khung hình.',
     retry: 'Thử lại',
     openSettings: 'Mở cài đặt camera',
     dismiss: 'Đóng',
@@ -1232,6 +1232,8 @@ const vi = {
       howPinch: 'Chụm ngón cái và ngón trỏ ở vật: vật được cầm lên.',
       howMove: 'Giữ chụm rồi di chuyển tay: vật đi theo.',
       howRelease: 'Mở hai ngón ra: vật được thả.',
+      howTwo:
+        'Hai tay cầm được hai vật cùng lúc ở những bài cho phép: hai vật va chạm, một nguồn sóng và điểm M, hai điểm M và N trong điện trường đều.',
       howIntervened:
         'Kéo vật bằng tay cũng như kéo bằng chuột: Thẻ Khoa học ghi "Đã có can thiệp" vì kết quả là mô phỏng số. Chuột và cảm ứng vẫn dùng được như cũ.',
       cameraTitle: 'Camera',

@@ -551,6 +551,7 @@ export const collisions: PhysicsScene = {
   id: 'collisions',
   required: ['m1', 'v1', 'm2', 'v2'],
   engineId: 'phys.collision',
+  twoDrags: true,
   title: L('Va chạm đàn hồi và va chạm mềm', 'Elastic and inelastic collisions'),
   // g sets the friction with the table (the collision itself does not depend on it).
   usesGravity: true,

@@ -238,7 +238,7 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   inference on the CPU delegate; MediaPipe 1.2.3 still converts each frame through a small WebGL
   context in the worker, the only input path it has; `vision_wasm_module_internal` files, models
   from `public/mediapipe/`, `npm run fetch-models`, also in CI's E2E job), `protocol.ts`,
-  `convert.ts`, `handControl.ts` (camera → frames → `createHandPointer` → `useVirtualPointer`;
+  `convert.ts`, `handControl.ts` (camera → frames → one `createHandPointer` per hand → `VIRTUAL_POINTERS`;
   stops on off, a hidden page or minimised Tauri window — WebView2 does not report a minimised
   window as hidden, so `onResized` + `isMinimized` — a camera track that ends, repeated frame
   errors; one frame in flight), `rate.ts` (30 / 20 / 10 Hz by tier;
@@ -249,6 +249,12 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   `HandPanel`: camera-on mark, off button, hint, mirrored preview; unmounting it — another
   lesson, the 3D view, leaving the lab — turns the camera off) and `handOffered.ts` (2D physics
   scene with a draggable body, not Android).
+- **Two hands (user request 16/12/2026):** the lessons look for two hands (`start(2)`), the recording
+  page for one, so recordings keep their format. `hands.ts` `assignHands` keeps each hand on its own
+  pointer when MediaPipe swaps their order. Two hands hold two bodies at once only where both can move
+  (`canHoldToo` in `StageCanvas`): `PhysicsScene.twoDrags` (the engine keeps one drag per body:
+  collisions) or two `dragTo` bodies that set different parameters (a source and M, M and N). `dragMove`
+  / `dragEnd` carry the body.
 - Training data (Q7, Q9): recorded by the 4 team members, each with a consent form signed by the
   student **and** a parent, and by **1 adult volunteer** (user decision 15/12/2026; 5 people, the
   minimum the evaluation accepts), with their own signed consent; joint coordinates only (no

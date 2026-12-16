@@ -17,7 +17,7 @@ import { pickBody } from './pick';
 import { sim } from './runtime';
 import { useSimStore } from './simStore';
 import { readThemeColors } from './themeColors';
-import { useVirtualPointer } from './virtualPointer';
+import { VIRTUAL_POINTERS, type VirtualPointerState } from './virtualPointer';
 
 type Measure = {
   kind: 'ruler' | 'protractor';
@@ -146,18 +146,21 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       sim.onWake(wake),
       useSimStore.subscribe(wake),
       useCompareStore.subscribe(wake),
-      useVirtualPointer.subscribe(wake),
+      ...VIRTUAL_POINTERS.map((pointer) => pointer.subscribe(wake)),
     ];
 
     const render = (c: CanvasRenderingContext2D, ratio: number) => {
       const colors = colorsRef.current ?? readThemeColors();
       drawScene(c, ratio, colors);
-      drawPointer(c, colors);
+      for (const pointer of VIRTUAL_POINTERS) drawPointer(c, colors, pointer.getState());
     };
 
-    // The virtual pointer (webcam hand) above the scene: a ring, a filled dot while pressed.
-    const drawPointer = (c: CanvasRenderingContext2D, colors: ThemeColors) => {
-      const v = useVirtualPointer.getState();
+    // A virtual pointer (webcam hand) above the scene: a ring, a filled dot while pressed.
+    const drawPointer = (
+      c: CanvasRenderingContext2D,
+      colors: ThemeColors,
+      v: VirtualPointerState,
+    ) => {
       if (!v.source) return;
       c.beginPath();
       c.arc(v.x * cam.width, v.y * cam.height, v.pressed ? 8 : 12, 0, 2 * Math.PI);
@@ -281,8 +284,9 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
     };
   }, [scene, tier]);
 
-  // Pointer interaction: the mouse (or touch) and the virtual pointer each keep their own drag;
-  // the engine has one drag, so a press is ignored while the other pointer is busy.
+  // Pointer interaction: the mouse (or touch) and each virtual pointer keep their own drag. A press
+  // is ignored while another pointer is busy, except that two hands may hold two bodies
+  // (`canHoldToo`).
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -300,12 +304,15 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       return pickBody(scene.bodies, state, p, (x, y) => cam.toScreen(x, y), cam.scale, sx, sy);
     };
 
+    // Bodies held through their parameters, and whether the run was playing before the first one.
+    let paramHolds = 0;
+    let wasPlaying = false;
+
     /** One pointer's press, move and release, in canvas pixels. */
     const pointer = () => {
       let mode: 'none' | 'pan' | 'drag' | 'param' | 'measure' = 'none';
-      // A body dragged through its parameters (`dragTo`) and whether the run was playing.
-      let paramBody: PhysicsScene['bodies'][number] | null = null;
-      let wasPlaying = false;
+      // The body held, pulled in the engine ('drag') or through its parameters ('param').
+      let held = -1;
       let lastX = 0;
       let lastY = 0;
       // The run the press started in: a reopened lesson or a Reset is a new run.
@@ -332,12 +339,13 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
           const body = scene.bodies[hit.index];
           if (body?.dragTo) {
             mode = 'param';
-            paramBody = body;
-            wasPlaying = useWorkspaceStore.getState().playing;
+            held = hit.index;
+            if (paramHolds++ === 0) wasPlaying = useWorkspaceStore.getState().playing;
             return;
           }
           if (body?.draggable) {
             mode = 'drag';
+            held = hit.index;
             sim.input({ kind: 'dragStart', body: hit.index, x: w.x, y: w.y });
             // The spring constraint needs the clock running to move the body.
             if (!useWorkspaceStore.getState().playing) sim.togglePlay();
@@ -351,13 +359,14 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
 
       const move = (sx: number, sy: number) => {
         const w = cam.toWorld(sx, sy);
+        const dragTo = scene.bodies[held]?.dragTo;
         if (mode === 'pan') {
           cam.panPixels(sx - lastX, sy - lastY);
         } else if (mode === 'drag') {
-          sim.input({ kind: 'dragMove', x: w.x, y: w.y });
-        } else if (mode === 'param' && paramBody?.dragTo) {
+          sim.input({ kind: 'dragMove', body: held, x: w.x, y: w.y });
+        } else if (mode === 'param' && dragTo) {
           const { params: p, sources } = useSimStore.getState();
-          const next = paramBody.dragTo(w.x, w.y, p, sources);
+          const next = dragTo(w.x, w.y, p, sources);
           if (Object.entries(next).some(([k, v]) => p[k] !== v)) sim.setParams(next, 'user', false);
         } else if (mode === 'measure' && measureRef.current) {
           measureRef.current = { ...measureRef.current, b: w };
@@ -368,24 +377,45 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       };
 
       const up = () => {
+        const lastParam = mode === 'param' && --paramHolds === 0;
         if (run === sim.runId) {
-          if (mode === 'drag') sim.input({ kind: 'dragEnd' });
+          if (mode === 'drag') sim.input({ kind: 'dragEnd', body: held });
           // Each move restarted the run (paused): a run that was playing plays on.
-          if (mode === 'param' && wasPlaying && !useWorkspaceStore.getState().playing)
-            sim.togglePlay();
+          if (lastParam && wasPlaying && !useWorkspaceStore.getState().playing) sim.togglePlay();
         }
-        paramBody = null;
+        held = -1;
         mode = 'none';
         wakeRef.current();
       };
 
-      return { press, move, up, idle: () => mode === 'none' };
+      return { press, move, up, idle: () => mode === 'none', held: () => held };
     };
 
     const mouse = pointer();
-    const hand = pointer();
+    const hands = [pointer(), pointer()] as const;
+
+    /** The second hand may hold another body than the first one's, if both can move at once. */
+    const canHoldToo = (sx: number, sy: number, first: number): boolean => {
+      const hit = pick(sx, sy);
+      const body = hit && scene.bodies[hit.index];
+      const other = scene.bodies[first];
+      if (!body || !other || hit.index === first) return false;
+      if (!body.dragTo || !other.dragTo) {
+        return body.draggable && !body.dragTo && !other.dragTo && scene.twoDrags === true;
+      }
+      // Two bodies that set the same parameters (the two sources: their distance) would fight.
+      const { params: p, sources } = useSimStore.getState();
+      const w = cam.toWorld(sx, sy);
+      const keys = [body, other].map((b) =>
+        Object.keys(b.dragTo?.(w.x, w.y, p, sources) ?? {})
+          .sort()
+          .join(),
+      );
+      return keys[0] !== keys[1];
+    };
+
     const down = (e: PointerEvent) => {
-      if (!hand.idle()) return;
+      if (!hands.every((hand) => hand.idle())) return;
       const { sx, sy } = local(e);
       canvas.setPointerCapture(e.pointerId);
       mouse.press(sx, sy, e.button);
@@ -411,15 +441,20 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
     };
 
-    // The virtual pointer (canvas fractions → pixels); its source leaving ends a drag cleanly.
-    const offHand = useVirtualPointer.subscribe((v, prev) => {
-      const sx = v.x * cam.width;
-      const sy = v.y * cam.height;
-      const was = prev.source !== null && prev.pressed;
-      const is = v.source !== null && v.pressed;
-      if (v.source !== null && (v.x !== prev.x || v.y !== prev.y)) hand.move(sx, sy);
-      if (is && !was && mouse.idle()) hand.press(sx, sy, 0);
-      else if (was && !is) hand.up();
+    // The virtual pointers (canvas fractions → pixels); a source leaving ends its drag cleanly.
+    const offHands = VIRTUAL_POINTERS.map((virtual, i) => {
+      const [hand, other] = i === 0 ? hands : [hands[1], hands[0]];
+      return virtual.subscribe((v, prev) => {
+        const sx = v.x * cam.width;
+        const sy = v.y * cam.height;
+        const was = prev.source !== null && prev.pressed;
+        const is = v.source !== null && v.pressed;
+        if (v.source !== null && (v.x !== prev.x || v.y !== prev.y)) hand.move(sx, sy);
+        if (is && !was) {
+          if (mouse.idle() && (other.idle() || canHoldToo(sx, sy, other.held())))
+            hand.press(sx, sy, 0);
+        } else if (was && !is) hand.up();
+      });
     });
 
     const wheel = (e: WheelEvent) => {
@@ -435,10 +470,10 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
     canvas.addEventListener('pointercancel', release);
     canvas.addEventListener('wheel', wheel, { passive: false });
     return () => {
-      offHand();
+      for (const off of offHands) off();
       // A drag in progress ends with the canvas (the 3D view replaces it while the clock runs).
       mouse.up();
-      hand.up();
+      for (const hand of hands) hand.up();
       canvas.removeEventListener('pointerdown', down);
       canvas.removeEventListener('pointermove', hover);
       canvas.removeEventListener('pointerup', release);
