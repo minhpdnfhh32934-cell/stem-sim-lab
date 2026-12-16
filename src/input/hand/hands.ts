@@ -52,6 +52,8 @@ export function createHandMatcher(): (
   aspect: number,
 ) => [AssignedHand | null, AssignedHand | null] {
   const known: [Known | null, Known | null] = [null, null];
+  /** Frames in a row with two hands of the same label. */
+  let alike = 0;
 
   return (hands, aspect) => {
     const at = (hand: HandFrame) => ({
@@ -85,6 +87,7 @@ export function createHandMatcher(): (
     const [a, b] = hands;
     // Two hands with the same label: one is wrong, so neither says anything new.
     const unclear = a && b && a.handedness === b.handedness;
+    alike = unclear ? alike + 1 : 0;
     const both = a && b && known[0]?.inView && known[1]?.inView;
     let got: [HandFrame | null, HandFrame | null] = [null, null];
     if (a && b) {
@@ -122,7 +125,10 @@ export function createHandMatcher(): (
             : fresh;
       } else if (unclear) {
         // Two right hands, say: their places alone tell them apart.
-        known[i] = { ...k, ...seen, confirmed: k.confirmed || (!!both && gap(hand, k) <= STRIDE) };
+        const placed = !!both && gap(hand, k) <= STRIDE;
+        const doubts = placed && alike >= BELIEVED ? 0 : k.doubts;
+        const last = opposite(k.label);
+        known[i] = { ...k, ...seen, confirmed: k.confirmed || placed, doubts, last };
       } else if (k.label === label) {
         const doubts = k.last === label ? 0 : k.doubts;
         known[i] = { ...fresh, confirmed: gap(hand, k) <= STRIDE, doubts };

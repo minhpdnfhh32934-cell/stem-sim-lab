@@ -179,6 +179,39 @@ describe('createHandMatcher', () => {
     expect(follow(frames)[5]?.[0]).toBeNull();
   });
 
+  it('a second right hand does not keep the first one, misread a moment ago, from taking hold', () => {
+    const match = createHandMatcher();
+    const alone = [R(0.2), R(0.2), L(0.2), R(0.2)].map((hand) => [hand]);
+    const two = Array.from({ length: 4 }, () => [R(0.2), R(0.8)]);
+    const got = [...alone, ...two].map((hands) => match(hands, 1));
+    expect(got.at(-1)?.map((g) => [g?.hand.image[0]?.x, g?.sure])).toEqual([
+      [0.2, true],
+      [0.8, true],
+    ]);
+  });
+
+  it('whatever was misread before, hands that stay in view can soon take hold and keep it', () => {
+    let seed = 5;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const ends = [[L(0.2)], [R(0.2)], [L(0.2), R(0.8)], [R(0.2), R(0.8)], [L(0.2), L(0.8)]];
+    for (const end of ends)
+      for (let run = 0; run < 2000; run++) {
+        const match = createHandMatcher();
+        for (let frame = Math.floor(12 * random()); frame > 0; frame--) {
+          const before = [0.2, 0.8].filter(() => random() < 0.7);
+          match(
+            before.map((x) => at(random() < 0.5 ? 'Left' : 'Right', x)),
+            1,
+          );
+        }
+        const got = Array.from({ length: 16 }, () => match(end, 1)).slice(8);
+        for (const now of got) {
+          expect(now).toEqual(got[0]);
+          expect(now.filter((g) => g?.sure)).toHaveLength(end.length);
+        }
+      }
+  });
+
   it('a hand first seen where another one was last does not take its side', () => {
     const frames = [[L(0.2)], [], [], [R(0.2), L(0.6)], [L(0.6)], [L(0.6)], [L(0.5), R(0.65)]];
     const got = follow(frames);
