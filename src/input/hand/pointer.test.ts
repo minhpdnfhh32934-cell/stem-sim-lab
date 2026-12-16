@@ -42,6 +42,32 @@ describe('createHandPointer', () => {
     expect(last).toBeGreaterThan(0.75 - 0.04);
   });
 
+  it('makes up for the age of the picture on the move, not at rest, and stays on the canvas', () => {
+    const reach = (age: number) => {
+      const hp = createHandPointer();
+      const at = (c: number, t: number) =>
+        hp.update(makeOpenHand({ center: { x: 0.8 - 0.6 * c, y: 0.5 } }), null, t, 1, true, age)
+          .pointer?.x ?? 0;
+      for (let t = 0; t < 1; t += 0.03) at(0.2, t);
+      let x = 0;
+      // The canvas in 1 s.
+      for (let t = 0; t < 0.5; t += 0.03) x = at(0.2 + t, 1 + t);
+      for (let t = 0; t < 1; t += 0.03) at(0.99, 2 + t);
+      return { x, rest: at(0.99, 3.1) };
+    };
+    const old = reach(0);
+    expect(reach(0.04).x - old.x).toBeCloseTo(0.04, 2);
+    // Never by more than 60 ms.
+    expect(reach(0.5).x - old.x).toBeCloseTo(0.06, 2);
+    expect(reach(0.04).rest).toBeCloseTo(0.99, 3);
+    const hp = createHandPointer();
+    for (let i = 0; i < 10; i++) {
+      const hand = makeOpenHand({ center: { x: 0.5 - i * 0.08, y: 0.5 } });
+      const x = hp.update(hand, null, i * 0.03, 1, true, 0.06).pointer?.x ?? 2;
+      expect(x).toBeLessThanOrEqual(1);
+    }
+  });
+
   /** The shoulders moved sideways by `dx` picture widths. */
   const moved = (dx: number) => {
     const pose = makePoseFrame();

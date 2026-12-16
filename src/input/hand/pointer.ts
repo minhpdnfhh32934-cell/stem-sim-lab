@@ -10,6 +10,9 @@ import { HAND, type HandFrame, type HandPointer, type HandPose, type PoseFrame }
  */
 const FILTER: OneEuroOptions = { minCutoff: 1, beta: 20 };
 
+/** The pointer looks ahead by the age of its picture, but never further (s): a guess runs past a stop. */
+const MAX_LEAD = 0.06;
+
 /** The box of reach follows the body, not each reading of the shoulders. */
 const BOX_FILTER: OneEuroOptions = { minCutoff: 0.1, beta: 0 };
 
@@ -28,6 +31,8 @@ export function createHandPointer(o?: {
     tSeconds: number,
     aspect: number,
     mayPress?: boolean,
+    /** How old the picture of `tSeconds` is by now (s). */
+    age?: number,
   ): { pointer: HandPointer | null; pose: HandPose; arm: Arm | null };
   reset(): void;
 } {
@@ -39,10 +44,12 @@ export function createHandPointer(o?: {
 
   let box = DEFAULT_BOX;
   let pressed = false;
+  let last: { x: number; y: number; t: number } | null = null;
 
   const reset = (): void => {
     box = DEFAULT_BOX;
     pressed = false;
+    last = null;
     filterX.reset();
     filterY.reset();
     pinch.reset();
@@ -56,6 +63,7 @@ export function createHandPointer(o?: {
       tSeconds: number,
       aspect: number,
       mayPress = true,
+      age = 0,
     ): { pointer: HandPointer | null; pose: HandPose; arm: Arm | null } {
       if (!hand) {
         reset();
@@ -88,12 +96,18 @@ export function createHandPointer(o?: {
 
       const x = filterX.filter(mapped.x, tSeconds);
       const y = filterY.filter(mapped.y, tSeconds);
+      const dt = last ? tSeconds - last.t : 0;
+      const lead = dt > 0 ? Math.min(age, MAX_LEAD) / dt : 0;
+      const ahead = (now: number, before = now) =>
+        Math.min(1, Math.max(0, now + (now - before) * lead));
+      const pointer = { x: ahead(x, last?.x), y: ahead(y, last?.y) };
+      last = { x, y, t: tSeconds };
       pressed = pinch.update(pinchRatio(hand.world), mayPress);
       const handPose = classifyHand(hand.world, pressed);
       const arm = pose ? armOf(pose, sideForHand(hand.handedness), aspect) : null;
 
       return {
-        pointer: { x, y, pressed },
+        pointer: { ...pointer, pressed },
         pose: handPose,
         arm,
       };
