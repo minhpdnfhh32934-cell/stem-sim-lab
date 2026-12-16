@@ -20,12 +20,16 @@ const WIDTH = { min: 0.3, max: 0.7, unknown: 0.6 } as const;
 const SEEN = { left: 0.12, right: 0.88, top: 0.2, bottom: 0.82 } as const;
 /**
  * Shoulders nearer to each other than this many palm lengths are misread: a raised hand can make
- * MediaPipe put both of them on one arm, and be sure of it. On the drawn person they are 1.9 to 2.7
- * palm lengths apart, and at most 1.4 when misread so.
+ * MediaPipe put both of them on one arm, and be sure of it. On a drawn person 98 % of the right
+ * readings are over 1.9 palm lengths wide, 90 % of the wrong ones under 1.6.
  */
-const SHOULDERS_IN_PALMS = 1.6;
-/** A hand missed for up to so long (s) may still be in the picture, and misplace the shoulders. */
+const SHOULDERS_IN_PALMS = 1.8;
+/**
+ * A hand missed for longer than this (s) tells nothing about the shoulders any more, yet it may still
+ * be in the picture: then they are believed only when they are not suddenly much narrower.
+ */
 const PALM_KEPT = 1;
+const NARROWER = 0.7;
 /**
  * Two hands that point at things side by side would cover each other in the picture, and MediaPipe
  * then sees one of them or none. So with two hands in view each has a box of its own, moved to its
@@ -71,8 +75,8 @@ interface Shoulders {
   w: number;
 }
 
-/** The shoulders, or null when they are not seen; `palm`: the longest palm in view. */
-function shouldersOf(pose: PoseFrame, palm: number): Shoulders | null {
+/** The shoulders, or null when they are not seen or nearer to each other than `least`. */
+function shouldersOf(pose: PoseFrame, least: number): Shoulders | null {
   const left = pose.image[POSE.LEFT_SHOULDER];
   const right = pose.image[POSE.RIGHT_SHOULDER];
   if (!left || !right) return null;
@@ -83,7 +87,7 @@ function shouldersOf(pose: PoseFrame, palm: number): Shoulders | null {
     w: Math.abs(left.x - right.x),
   };
   if (!Number.isFinite(at.cx + at.cy + at.w)) return null;
-  return at.w > 0 && at.w >= SHOULDERS_IN_PALMS * palm ? at : null;
+  return at.w >= least ? at : null;
 }
 
 /** The box of reach around the shoulders, or in the middle of the picture before they are seen. */
@@ -129,9 +133,13 @@ export function createReachBox(): {
     update(pose, t, aspect, { hands, holds, sensitivity }) {
       const palm = Math.max(...hands.map((hand) => (hand ? palmLength(hand, aspect) : 0)));
       if (palm > 0 || t - last.t > PALM_KEPT) last = { palm, t };
+      const least =
+        last.palm > 0
+          ? SHOULDERS_IN_PALMS * last.palm
+          : NARROWER * (body?.w ?? WIDTH.unknown / REACH);
       // Fed with their own place meanwhile, the shoulders glide on from there after the release,
       // or once they are believed again.
-      const next = holds.some(Boolean) ? body : ((pose && shouldersOf(pose, last.palm)) ?? body);
+      const next = holds.some(Boolean) ? body : ((pose && shouldersOf(pose, least)) ?? body);
       const smooth = (key: keyof Shoulders, at: Shoulders) => filters[key].filter(at[key], t);
       if (next) body = { cx: smooth('cx', next), cy: smooth('cy', next), w: smooth('w', next) };
 
