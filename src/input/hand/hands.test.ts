@@ -115,6 +115,12 @@ describe('createHandMatcher', () => {
     expect(follow(frames)).toEqual(frames.map(() => [0.3, 0.65]));
   });
 
+  it('nor when one of them jumps', () => {
+    const both = [L(0.3), R(0.66)];
+    const frames = [both, both, [R(0.3), L(0.66, 0.69)], [L(0.3, 0.64), R(0.66, 0.83)]];
+    expect(follow(frames)).toEqual(frames.map(() => [0.3, 0.66]));
+  });
+
   it('a hand that may be the other one is not sure', () => {
     const match = createHandMatcher();
     const sure = [[L(0.45)], [R(0.5)], [L(0.45), R(0.6)]].map((hands) =>

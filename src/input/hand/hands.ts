@@ -22,9 +22,10 @@ interface Known {
   inView: boolean;
 }
 
-/** What another left / right label counts for with two hands in view, in picture widths. */
-const LABEL_COST = 0.3;
-/** Farther than a hand usually moves between two frames (about 0.15 picture widths). */
+/**
+ * Farther than a hand usually moves between two frames (about 0.15 picture widths). Another label
+ * counts for as much, so it decides between two matches only where the hands are close.
+ */
 const STRIDE = 0.18;
 /** MediaPipe gets a label wrong now and then: it is believed after this many frames. */
 const BELIEVED = 3;
@@ -81,7 +82,7 @@ export function createHandMatcher(): (
     if (a && b) {
       // A hand alone with the other label may be the other hand: now the label decides.
       const fit = (hand: HandFrame, i: 0 | 1) =>
-        cost(hand, known[i], !both && known[i]?.doubts ? OTHER_HAND : LABEL_COST);
+        cost(hand, known[i], !both && known[i]?.doubts ? OTHER_HAND : STRIDE);
       const kept = fit(a, 0) + fit(b, 1);
       const swapped = fit(b, 0) + fit(a, 1);
       // Two hands already in view: if they can only have moved one way, the labels say nothing.
