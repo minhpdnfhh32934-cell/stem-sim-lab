@@ -405,6 +405,15 @@ describe('StageCanvas virtual pointer (webcam hand)', () => {
     expect(useSimStore.getState().selected).toBe('M');
   });
 
+  it('opening the fingers moves nothing: the body stays where the hand held it', () => {
+    pair({ draggable: true }, { draggable: true });
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    hand(0.01, 0.5, true);
+    hand(0.02, 0.5, true);
+    hand(0.03, 0.52, false);
+    expect(kinds(input)).toEqual(['dragStart', 'dragMove', 'dragEnd']);
+  });
+
   it('a Reset lets go: the hand still closed changes nothing in the new run', () => {
     pair({ dragTo: () => ({ v0: 13 }) }, { dragTo: () => ({ angle: 1 }) });
     act(() => {

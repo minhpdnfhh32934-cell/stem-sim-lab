@@ -471,7 +471,9 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
         const sy = v.y * cam.height;
         const was = prev.source !== null && prev.pressed;
         const is = v.source !== null && v.pressed;
-        if (v.source !== null && (v.x !== prev.x || v.y !== prev.y)) hand.move(sx, sy);
+        // Opening the fingers shifts the point between them: the release itself moves nothing.
+        const moved = v.x !== prev.x || v.y !== prev.y;
+        if (v.source !== null && moved && (is || !was)) hand.move(sx, sy);
         if (is && !was) {
           if (mouse.idle() && (other.idle() || canHoldToo(sx, sy, other.held())))
             hand.press(sx, sy, 0);

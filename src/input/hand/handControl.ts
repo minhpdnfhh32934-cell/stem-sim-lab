@@ -8,7 +8,7 @@ import { BOX_SCALE } from './mapping';
 import { createHandPointer } from './pointer';
 import type { TrackerIn, TrackerOut } from './protocol';
 import { createRate } from './rate';
-import type { HandPose, TapFrame } from './types';
+import type { HandFrame, HandPose, TapFrame } from './types';
 
 /** What the controller needs from the browser; tests pass fakes. */
 export interface HandDeps {
@@ -304,8 +304,9 @@ export function createHandControl(deps: HandDeps): {
       errors = 0;
       const now = deps.now();
       rate.record(now - sentAt);
-      const assigned = assignHands(msg.hands, places);
-      places = [assigned[0] && placeOf(assigned[0]), assigned[1] && placeOf(assigned[1])];
+      const assigned = assignHands(msg.hands, places, aspect);
+      const place = (hand: HandFrame | null) => hand && placeOf(hand, aspect);
+      places = [place(assigned[0]), place(assigned[1])];
       const update = (i: 0 | 1) => pointers[i].update(assigned[i], msg.pose, now / 1000, aspect);
       const outs = [update(0), update(1)] as const;
       // A hand that lets go comes before one that takes hold, or the taker would find it busy.

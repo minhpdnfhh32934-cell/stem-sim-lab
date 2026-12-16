@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { assignHands, placeOf } from './hands';
+import { assignHands as assign, type HandPlace, placeOf } from './hands';
 import { makeSyntheticHand } from './testing';
+import type { HandFrame } from './types';
 
 const at = (x: number, handedness: 'Left' | 'Right' = 'Right') =>
   makeSyntheticHand({ center: { x, y: 0.5 }, handedness });
-const wrist = (x: number, side?: 'Left' | 'Right') => placeOf(at(x, side));
+const wrist = (x: number, side?: 'Left' | 'Right') => placeOf(at(x, side), 1);
+const assignHands = (
+  hands: readonly HandFrame[],
+  last: readonly [HandPlace | null, HandPlace | null],
+) => assign(hands, last, 1);
 
 describe('assignHands', () => {
   const left = at(0.2);
@@ -48,5 +53,22 @@ describe('assignHands', () => {
     const l = at(0.2, 'Left');
     expect(assignHands([l], [wrist(0.8), null])).toEqual([null, l]);
     expect(assignHands([l], [null, wrist(0.8)])).toEqual([l, null]);
+  });
+
+  it('measures in picture widths: a crossing on a wide picture', () => {
+    const wide = 16 / 9;
+    const hand = (x: number, y: number, handedness: 'Left' | 'Right') =>
+      makeSyntheticHand({ center: { x, y }, handedness });
+    const last = [
+      placeOf(hand(0.42, 0.35, 'Left'), wide),
+      placeOf(hand(0.58, 0.65, 'Right'), wide),
+    ] as const;
+    const now = [hand(0.42, 0.35, 'Right'), hand(0.58, 0.65, 'Left')] as const;
+    expect(assign(now, last, wide)).toEqual([now[1], now[0]]);
+  });
+
+  it('the hand that stays keeps its pointer even when its label is wrong for a moment', () => {
+    const r = at(0.6, 'Left');
+    expect(assignHands([r], [wrist(0.4, 'Left'), wrist(0.6)])).toEqual([null, r]);
   });
 });
