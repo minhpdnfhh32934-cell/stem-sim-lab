@@ -176,14 +176,18 @@ describe('createHandControl', () => {
   it('turns a result into the virtual pointer and clears it when the hand leaves', async () => {
     const s = setup();
     const w = await startReady(s);
-    await vi.advanceTimersByTimeAsync(40);
-    const id = w.frames()[0]?.id ?? 0;
-    s.advance(10);
-    w.reply({ kind: 'result', id, hands: [pinchingHand()], pose: null });
+    const reply = async (hands: HandFrame[]) => {
+      await vi.advanceTimersByTimeAsync(40);
+      s.advance(10);
+      w.reply({ kind: 'result', id: w.frames().at(-1)?.id ?? 0, hands, pose: null });
+    };
+    await reply([pinchingHand()]);
+    // Its label may still be wrong: no hold in its first frame.
+    expect(useVirtualPointer.getState()).toMatchObject({ source: 'hand', pressed: false });
+    await reply([pinchingHand()]);
     expect(useVirtualPointer.getState()).toMatchObject({ source: 'hand', pressed: true });
     expect(useHandStore.getState().poses).toEqual(['pinch']);
-    await vi.advanceTimersByTimeAsync(40);
-    w.reply({ kind: 'result', id: id + 1, hands: [], pose: null });
+    await reply([]);
     expect(useVirtualPointer.getState().source).toBeNull();
     expect(useHandStore.getState().poses).toEqual([]);
     s.control.stop();
@@ -253,13 +257,15 @@ describe('createHandControl', () => {
     const open = makeSyntheticHand({ center: { x: 0.45, y: 0.5 }, handedness: 'Left' });
     const pinching = makeSyntheticHand({ center: { x: 0.5, y: 0.5 }, pinched: true });
     const pressed: boolean[][] = [];
-    for (const hands of [[open], [pinching], [open, pinching]]) {
+    for (const hands of [[open], [open], [pinching], [open, pinching], [open, pinching]]) {
       await vi.advanceTimersByTimeAsync(40);
       s.advance(40);
       w.reply({ kind: 'result', id: w.frames().at(-1)?.id ?? 0, hands, pose: null });
       pressed.push(VIRTUAL_POINTERS.map((pointer) => pointer.getState().pressed));
     }
     expect(pressed).toEqual([
+      [false, false],
+      [false, false],
       [false, false],
       [false, false],
       [false, true],
@@ -279,6 +285,7 @@ describe('createHandControl', () => {
       }),
     );
     for (const [a, b] of [
+      [false, true],
       [false, true],
       [true, false],
     ] as const) {

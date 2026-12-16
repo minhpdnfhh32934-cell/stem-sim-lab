@@ -78,10 +78,12 @@ describe('createHandMatcher', () => {
 
   it('a label wrong from the start is corrected on the same pointer, empty for one frame', () => {
     // It may be another hand, which must let go of what the first one held.
-    const one = [[L(0.5)], [R(0.5)], [R(0.5)], [R(0.5)], [R(0.5)], [R(0.5)]];
-    expect(follow(one)).toEqual(one.map((_, i) => [i === 3 ? null : 0.5, null]));
+    const one = [[L(0.5)], [R(0.5)], [R(0.5)], [R(0.5)]];
+    expect(follow(one)).toEqual(one.map((_, i) => [i === 1 ? null : 0.5, null]));
+    const later = [[L(0.5)], [L(0.5)], [R(0.5)], [R(0.5)], [R(0.5)], [R(0.5)]];
+    expect(follow(later)).toEqual(later.map((_, i) => [i === 4 ? null : 0.5, null]));
     const both = [[L(0.2), L(0.8)], ...Array.from({ length: 9 }, () => [R(0.8)])];
-    expect(follow(both)).toEqual(both.map((_, i) => [i === 0 ? 0.2 : null, i === 3 ? null : 0.8]));
+    expect(follow(both)).toEqual(both.map((_, i) => [i === 0 ? 0.2 : null, i === 1 ? null : 0.8]));
   });
 
   it('the hidden hand at the same place is taken for the other one for two frames at most', () => {
@@ -121,15 +123,38 @@ describe('createHandMatcher', () => {
     expect(follow(frames)).toEqual(frames.map(() => [0.3, 0.66]));
   });
 
-  it('a hand that may be the other one is not sure', () => {
-    const match = createHandMatcher();
-    const sure = [[L(0.45)], [R(0.5)], [L(0.45), R(0.6)]].map((hands) =>
-      match(hands, 1).map((got) => got?.sure ?? null),
-    );
-    expect(sure).toEqual([
+  it('a new hand, or one that may be the other one, is not sure', () => {
+    const sure = (frames: HandFrame[][]) => {
+      const match = createHandMatcher();
+      return frames.map((hands) => match(hands, 1).map((got) => got?.sure ?? null));
+    };
+    const both = [L(0.45), R(0.6)];
+    expect(sure([[L(0.45)], [L(0.45)], [R(0.5)], both, both])).toEqual([
+      [false, null],
       [true, null],
       [false, null],
+      [true, false],
       [true, true],
+    ]);
+    // Far from the hand just hidden, with its label: new too.
+    expect(sure([[L(0.2)], [L(0.2)], [L(0.8)], [L(0.8)]]).map(([first]) => first)).toEqual([
+      false,
+      true,
+      false,
+      true,
+    ]);
+    // The hands of two people.
+    const rights = [R(0.2), R(0.8)];
+    expect(sure([rights, rights])[1]).toEqual([true, true]);
+  });
+
+  it('a hand with a wrong label at first, then hidden, comes back to its own pointer', () => {
+    const frames = [[L(0.7), L(0.3)], [L(0.7)], [L(0.7), R(0.3)], [R(0.3), L(0.7)]];
+    expect(follow(frames)).toEqual([
+      [0.7, 0.3],
+      [0.7, null],
+      [0.7, 0.3],
+      [0.7, 0.3],
     ]);
   });
 
@@ -159,13 +184,15 @@ describe('createHandMatcher', () => {
   });
 
   it.each([
-    { wrong: 0, room: 1, most: 0 },
-    { wrong: 0, room: 0.3, most: 0 },
-    { wrong: 0.05, room: 1, most: 0.02 },
-    { wrong: 0.05, room: 0.3, most: 0.02 },
+    { wrong: 0, room: 1, step: 0.15, apart: 0, most: 0 },
+    { wrong: 0, room: 0.3, step: 0.15, apart: 0, most: 0 },
+    { wrong: 0.05, room: 1, step: 0.15, apart: 0, most: 0.02 },
+    { wrong: 0.05, room: 0.3, step: 0.15, apart: 0, most: 0.02 },
+    // Each hand on its own side, at an ordinary speed.
+    { wrong: 0.01, room: 0.3, step: 0.04, apart: 0.7, most: 0.0005 },
   ])(
-    'a hand in view keeps its own pointer (random walks: $wrong of the labels wrong, $room of the picture)',
-    ({ wrong, room, most }) => {
+    'a hand in view keeps its own pointer (random walks: $wrong of the labels wrong, $room of the picture, $apart apart)',
+    ({ wrong, room, step: longest, apart, most }) => {
       // A small fixed-seed generator: the same walks every time.
       let seed = 1;
       const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -193,7 +220,7 @@ describe('createHandMatcher', () => {
             const p = walk[i] ?? { x: 0, y: 0, turn: 0 };
             // Half of the walks go nearly straight, so that a hidden hand comes back far away.
             if (run % 2 === 0 || random() < 0.2) p.turn = 2 * Math.PI * random();
-            const step = 0.15 * random();
+            const step = longest * random();
             p.x = Math.min(room, Math.max(0, p.x + step * Math.cos(p.turn)));
             p.y = Math.min(room, Math.max(0, p.y + step * Math.sin(p.turn)));
             const label = random() < wrong ? (side === 'Left' ? 'Right' : 'Left') : side;
@@ -203,7 +230,7 @@ describe('createHandMatcher', () => {
               return null;
             }
             if (random() < 0.05) hidden[i] = Math.ceil(12 * random());
-            return at(label, p.x, p.y);
+            return at(label, p.x + i * apart, p.y);
           });
           const seen = hands.filter((hand) => hand !== null);
           if (random() < 0.5) seen.reverse();

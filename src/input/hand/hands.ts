@@ -3,7 +3,7 @@ import { HAND, type HandFrame } from './types';
 /** How many hands the tracker looks for: the lessons use both, the recording page one. */
 export type HandCount = 1 | 2;
 
-/** A pointer's hand in this frame; not sure: by its label it may be the other hand. */
+/** A pointer's hand in this frame; not sure: new, or by its label it may be the other hand. */
 export interface AssignedHand {
   hand: HandFrame;
   sure: boolean;
@@ -17,6 +17,8 @@ interface Known {
   x: number;
   y: number;
   label: Label;
+  /** Seen near by with that label in two frames in a row: a first label may be wrong. */
+  confirmed: boolean;
   /** Frames in a row in which MediaPipe gave it the other label. */
   doubts: number;
   inView: boolean;
@@ -39,7 +41,9 @@ const opposite = (label: Label): Label => (label === 'Left' ? 'Right' : 'Left');
  * frames, and a swap would hand a held body over to the other hand. A hand in view is followed by
  * its place; the label decides when two hands are close (crossing), when a hand comes back, and
  * when it stays different: then the pointer is empty for one frame, to let go of what the first
- * hand held. Until it is sure, a hand must not take hold (`sure`), or the right one would inherit it.
+ * hand held. Until it is sure, a hand must not take hold, or the right one would inherit it.
+ *
+ * Limit: a hand that moves more than a stride between two frames may be taken for the other one.
  */
 export function createHandMatcher(): (
   hands: readonly HandFrame[],
@@ -69,7 +73,7 @@ export function createHandMatcher(): (
         const far = near === 0 ? 1 : 0;
         // The hidden hand took this one's place.
         const other = known[far]?.label === hand.handedness && k.label !== hand.handedness;
-        return other && k.doubts + 1 >= BELIEVED ? far : near;
+        return other && (!k.confirmed || k.doubts + 1 >= BELIEVED) ? far : near;
       }
       // A jump, or a hand that comes back: the pointer of its label, else one that has no hand.
       const fit = (i: 0 | 1) => (known[i] ? cost(hand, known[i], OTHER_HAND) : OTHER_HAND / 2);
@@ -105,28 +109,35 @@ export function createHandMatcher(): (
       const seen = { ...at(hand), inView: true };
       const label = hand.handedness;
       const other = before[i === 0 ? 1 : 0];
+      const fresh = { ...seen, label, confirmed: false, doubts: 0 };
       if (!k?.inView) {
-        known[i] = unclear
-          ? { ...seen, label: k?.label ?? (other ? opposite(other) : label), doubts: 0 }
-          : { ...seen, label, doubts: 0 };
-      } else if (unclear) known[i] = { ...k, ...seen };
-      else if (k.label === label) known[i] = { ...k, ...seen, doubts: 0 };
-      else if (k.doubts + 1 < BELIEVED) known[i] = { ...k, ...seen, doubts: k.doubts + 1 };
-      else if (both) known[i] = { ...seen, label, doubts: 0 };
+        known[i] =
+          unclear && (k || other)
+            ? { ...fresh, label: k?.label ?? (other ? opposite(other) : label) }
+            : fresh;
+      } else if (unclear) {
+        // Two right hands, say: their places alone tell them apart.
+        known[i] = { ...k, ...seen, confirmed: k.confirmed || (!!both && gap(hand, k) <= STRIDE) };
+      } else if (k.label === label) known[i] = { ...fresh, confirmed: gap(hand, k) <= STRIDE };
+      else if (k.confirmed && k.doubts + 1 < BELIEVED)
+        known[i] = { ...k, ...seen, doubts: k.doubts + 1 };
+      else if (both) known[i] = fresh;
       else {
         // Empty now, so the next hand comes to it by its label.
-        known[i] = { ...seen, label, doubts: 0, inView: false };
+        known[i] = { ...fresh, inView: !k.confirmed };
         got[i] = null;
       }
     }
-    // Never two pointers for the same side: clear labels of two hands settle it.
-    if (a && b && !unclear && known[0]?.label === known[1]?.label) {
+    // Never two pointers for the same side: a clear label of one hand settles both.
+    if (a && !unclear && known[0]?.label === known[1]?.label) {
       for (const i of [0, 1] as const) {
         const k = known[i];
-        if (k && got[i]) known[i] = { ...k, label: got[i].handedness, doubts: 0 };
+        const label = got[i]?.handedness ?? opposite(a.handedness);
+        if (k) known[i] = { ...k, label, confirmed: k.confirmed && k.label === label, doubts: 0 };
       }
     }
-    const out = (i: 0 | 1) => (got[i] ? { hand: got[i], sure: !known[i]?.doubts } : null);
+    const out = (i: 0 | 1) =>
+      got[i] ? { hand: got[i], sure: !!known[i]?.confirmed && !known[i].doubts } : null;
     return [out(0), out(1)];
   };
 }
