@@ -246,7 +246,8 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   by the `StatusBar` and `PerfNotes` as `hand.slowed`). **Lag (user report 16/12/2026):** the pointer's
   One Euro filter keeps its `beta` (without it: 150 ms behind), the box of reach has its own slow
   filter (the shoulders' reading shakes more than the hand), the next picture goes out as soon as an
-  answer is in, and lessons read the arm every 4th frame (`docs/PERFORMANCE.md`), `handStore.ts` (`stemsim.hand`: camera
+  answer is in, lessons read the arm every 4th frame, one hand alone is followed by a tracker for
+  one (`handReader.ts`), and the pointer looks ahead by its picture's age (`docs/PERFORMANCE.md`), `handStore.ts` (`stemsim.hand`: camera
   `deviceId`, preview, sensitivity; status and stream in memory only), `CameraSettings.tsx`
   (Settings page `camera`). Stage: `src/app/sim/HandStage.tsx` (toolbar `HandToggle`,
   `HandPanel`: camera-on mark, off button, hint, mirrored preview; unmounting it — another
@@ -268,6 +269,11 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   `import.meta.env.DEV` in `main.tsx`); it saves through the dev-server plugin
   `scripts/gestures/recorderPlugin.ts` (append only, loopback, main checkout only).
   `scripts/ci/check-dev-pages.mjs` fails a build that holds either of them.
+- **3D test room (user request 16/12/2026):** `?dev=room` on the dev server only
+  (`src/input/hand/dev/room/`): a lab bench like SimLab 3D's with cubes, a ball, a beaker and a box under
+  Rapier (a dev dependency, the version `@types/three` already brings), to try hand control. A pinch or a
+  fist takes hold; towards the camera is further over the bench (`space.ts`); the mouse is a hand too.
+  It records nothing and is not a lesson: no Science Card, never in a build (same check).
 - **Gesture training (user decisions 15/12/2026):** consent form `docs/GESTURE_DATA_CONSENT.md`
   (a draft the user and the school approve before any recording). Raw recordings and everything
   derived from them live only in `scripts/data/gesture_training/` of the main checkout

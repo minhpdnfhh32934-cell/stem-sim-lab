@@ -1256,6 +1256,27 @@ const en: Messages = {
         'The camera turns on only when you press the button, and turns off when you press "Turn the camera off", leave the lesson, or when the window is minimised or hidden. Pictures are turned into hand-joint coordinates on this computer and then dropped: SimLab stores and sends no picture, video or coordinates anywhere, and it also blocks the usage statistics the MediaPipe library would send to Google.',
     },
   },
+  handRoom: {
+    title: '3D hand test room',
+    view: 'A 3D lab bench with three cubes, a ball, a beaker and a box',
+    loading: 'Setting up the room…',
+    failed: 'We could not set up the 3D room on this computer. Please reload the page.',
+    devOnly: 'A page for the development team; it is not in any release. Nothing is recorded.',
+    reading: 'Hand read {rate} times/s · {ms} ms each',
+    howHand:
+      'Pinch your thumb and index finger, or make a fist, to take the thing that glows. Move your hand towards the camera to reach further away.',
+    howMouse:
+      'Without the camera, use the mouse: hold the left button to take, turn the wheel to move further or nearer.',
+    goal: {
+      lift: 'Lift a thing up high',
+      stack: 'Put one cube on another',
+      box: 'Drop the ball into the box',
+      both: 'Hold two things with two hands',
+    },
+    done: 'done',
+    reset: 'Reset',
+    recentre: 'Set the middle again',
+  },
   gestureRec: {
     title: 'Record gesture data',
     devOnly: 'A page for the development team; it is not in any release.',

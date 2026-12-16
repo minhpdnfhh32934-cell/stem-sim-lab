@@ -15,6 +15,7 @@ const frame = (over: Partial<TapFrame>): TapFrame => ({
   sentAt: 0,
   hand: null,
   hands: [],
+  tracked: [null, null],
   pose: null,
   aspect: 4 / 3,
   latencyMs: 0,

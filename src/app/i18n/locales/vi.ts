@@ -1252,6 +1252,27 @@ const vi = {
         'Camera chỉ bật khi bạn bấm nút và tắt khi bạn bấm "Tắt camera", rời bài học, hoặc khi cửa sổ bị thu nhỏ hay ẩn đi. Hình ảnh chỉ được đổi thành tọa độ các khớp tay ngay trên máy này rồi bỏ đi: SimLab không lưu và không gửi hình, video hay tọa độ đi đâu cả, và chặn cả số liệu thống kê mà thư viện MediaPipe định gửi về Google.',
     },
   },
+  handRoom: {
+    title: 'Phòng thử tay 3D',
+    view: 'Bàn thí nghiệm 3D có ba khối, một quả bóng, một cốc và một cái hộp',
+    loading: 'Đang dựng phòng…',
+    failed: 'Mình chưa dựng được phòng 3D trên máy này. Bạn tải lại trang thử nhé.',
+    devOnly: 'Trang dành cho nhóm phát triển, không có trong bản phát hành. Không ghi lại gì.',
+    reading: 'Đọc tay {rate} lần/giây · xử lý {ms} ms',
+    howHand:
+      'Chụm ngón cái với ngón trỏ, hoặc nắm tay, để cầm vật đang sáng. Đưa tay tới gần camera thì tay trong phòng đi ra xa.',
+    howMouse:
+      'Chưa bật camera thì dùng chuột: giữ nút trái để cầm, lăn bánh xe để đưa ra xa hoặc lại gần.',
+    goal: {
+      lift: 'Nhấc một vật lên cao',
+      stack: 'Xếp hai khối chồng lên nhau',
+      box: 'Thả bóng vào hộp',
+      both: 'Cầm hai vật bằng hai tay',
+    },
+    done: 'đã xong',
+    reset: 'Đặt lại',
+    recentre: 'Lấy lại vị trí giữa',
+  },
   gestureRec: {
     title: 'Ghi dữ liệu cử chỉ',
     devOnly: 'Trang dành cho nhóm phát triển, không có trong bản phát hành.',

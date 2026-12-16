@@ -36,6 +36,8 @@ export type TapFrame = {
   hand: HandFrame | null;
   /** Every hand in view. */
   hands: HandFrame[];
+  /** The hand of each virtual pointer. */
+  tracked: readonly [HandFrame | null, HandFrame | null];
   pose: PoseFrame | null;
   aspect: number;
   latencyMs: number;
