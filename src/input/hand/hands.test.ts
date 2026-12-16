@@ -100,6 +100,14 @@ describe('createHandMatcher', () => {
     expect(follow(turns)[3]).toEqual([0.45, 0.55]);
   });
 
+  it.each([1, 2, 3, 8])('labels reversed for %i frames at a time change nothing', (times) => {
+    const block = (hands: HandFrame[]) => Array.from({ length: times }, () => hands);
+    const right = block([L(0.25), R(0.75)]);
+    const reversed = block([R(0.25), L(0.75)]);
+    const frames = [...right, ...reversed, ...right, ...reversed, ...right];
+    expect(follow(frames)).toEqual(frames.map(() => [0.25, 0.75]));
+  });
+
   it('a hand that may be the other one is not sure', () => {
     const match = createHandMatcher();
     const sure = [[L(0.45)], [R(0.5)], [L(0.45), R(0.6)]].map((hands) =>

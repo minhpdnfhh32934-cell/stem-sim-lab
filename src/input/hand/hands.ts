@@ -76,11 +76,13 @@ export function createHandMatcher(): (
     };
 
     const [a, b] = hands;
+    // Two hands in view one frame after the other: their places tell them apart.
+    const both = a && b && known[0]?.inView && known[1]?.inView;
     let got: [HandFrame | null, HandFrame | null] = [null, null];
     if (a && b) {
-      // A pointer whose last label was the other one may have the wrong hand: the label decides.
+      // A hand alone with the other label may be the other hand: now the label decides.
       const fit = (hand: HandFrame, i: 0 | 1) =>
-        cost(hand, known[i], known[i]?.doubts ? OTHER_HAND : LABEL_COST);
+        cost(hand, known[i], !both && known[i]?.doubts ? OTHER_HAND : LABEL_COST);
       const kept = fit(a, 0) + fit(b, 1);
       const swapped = fit(b, 0) + fit(a, 1);
       got = swapped < kept ? [b, a] : [a, b];
@@ -105,11 +107,13 @@ export function createHandMatcher(): (
           : { ...seen, label, doubts: 0 };
       } else if (unclear) known[i] = { ...k, ...seen };
       else if (k.label === label) known[i] = { ...k, ...seen, doubts: 0 };
-      else if (k.doubts + 1 >= BELIEVED) {
+      else if (k.doubts + 1 < BELIEVED) known[i] = { ...k, ...seen, doubts: k.doubts + 1 };
+      else if (both) known[i] = { ...seen, label, doubts: 0 };
+      else {
         // Empty now, so the next hand comes to it by its label.
         known[i] = { ...seen, label, doubts: 0, inView: false };
         got[i] = null;
-      } else known[i] = { ...k, ...seen, doubts: k.doubts + 1 };
+      }
     }
     // Never two pointers for the same side: clear labels of two hands settle it.
     if (a && b && !unclear && known[0]?.label === known[1]?.label) {
