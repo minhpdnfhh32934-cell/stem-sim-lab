@@ -13,6 +13,7 @@ import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_module_internal.
 import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_module_internal.wasm?url';
 import { createArmReader } from './armReader';
 import { handFramesOf, poseFrameOf } from './convert';
+import { createHandReader } from './handReader';
 import type { HandCount } from './hands';
 import { guardNetwork } from './netGuard';
 import { MODEL_FILES, type TrackerIn, type TrackerOut } from './protocol';
@@ -24,9 +25,12 @@ guardNetwork(self, [
   `${import.meta.env.BASE_URL}${MODEL_FILES.pose}`,
 ]);
 
+/** `one` follows a hand alone (`handReader.ts`); null when only one hand is looked for. */
 let hand: HandLandmarker | null = null;
+let one: HandLandmarker | null = null;
 let pose: PoseLandmarker | null = null;
 let arm = createArmReader(1);
+let readHands = createHandReader();
 
 function post(out: TrackerOut): void {
   self.postMessage(out);
@@ -39,8 +43,11 @@ async function init(base: string, hands: HandCount): Promise<void> {
     baseOptions: { modelAssetPath: `${base}${file}`, delegate: 'CPU' as const },
     runningMode: 'VIDEO' as const,
   });
-  [hand, pose] = await Promise.all([
-    HandLandmarker.createFromOptions(files, { ...options(MODEL_FILES.hand), numHands: hands }),
+  const landmarker = (numHands: HandCount) =>
+    HandLandmarker.createFromOptions(files, { ...options(MODEL_FILES.hand), numHands });
+  [hand, one, pose] = await Promise.all([
+    landmarker(hands),
+    hands === 2 ? landmarker(1) : null,
     PoseLandmarker.createFromOptions(files, { ...options(MODEL_FILES.pose), numPoses: 1 }),
   ]);
 }
@@ -48,8 +55,10 @@ async function init(base: string, hands: HandCount): Promise<void> {
 function close(): void {
   // close() flushes MediaPipe's metrics: the guard refuses that request.
   hand?.close();
+  one?.close();
   pose?.close();
   hand = null;
+  one = null;
   pose = null;
 }
 
@@ -57,6 +66,7 @@ self.onmessage = (event: MessageEvent<TrackerIn>) => {
   const msg = event.data;
   if (msg.kind === 'init') {
     arm = createArmReader(msg.armEvery);
+    readHands = createHandReader();
     init(msg.base, msg.hands).then(
       () => {
         post({ kind: 'ready' });
@@ -77,8 +87,10 @@ self.onmessage = (event: MessageEvent<TrackerIn>) => {
     if (!hand || !pose) throw new Error('tracker not ready');
     const body = pose;
     const readArm = () => poseFrameOf(body.detectForVideo(bitmap, t));
-    const h = hand.detectForVideo(bitmap, t);
-    const hands = handFramesOf(h, bitmap.width / bitmap.height);
+    const aspect = bitmap.width / bitmap.height;
+    const readBy = (tracker: HandLandmarker) => () =>
+      handFramesOf(tracker.detectForVideo(bitmap, t), aspect);
+    const hands = one ? readHands(readBy(one), readBy(hand), aspect) : readBy(hand)();
     post({ kind: 'result', id, hands, pose: arm.before(readArm) });
     // The pointer does not wait for the arm: it only places the box of reach.
     arm.after(readArm);

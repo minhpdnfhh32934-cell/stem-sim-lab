@@ -1,12 +1,13 @@
-// The gesture recording page and its save route exist on the dev server only. A build that holds
-// either marker would ship a page that records people's hand coordinates: fail it. It is part of
+// The gesture recording page, its save route and the hand test room exist on the dev server only.
+// A build that holds a marker would ship a page that records people's hand coordinates, or a
+// physics engine that no lesson uses: fail it. It is part of
 // `npm run build`, so the Tauri, Android and CI builds all run it.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
-export const MARKERS = ['simlab-gesture-recorder', '/__simlab/gestures'];
+export const MARKERS = ['simlab-gesture-recorder', '/__simlab/gestures', 'simlab-hand-room'];
 
 /**
  * @param {string} dir

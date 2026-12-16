@@ -1,0 +1,68 @@
+/* The hand test room (dev server only). */
+.hand-room {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+}
+/* Beside the panel, never under it: a hand reaches every corner. */
+.hand-room__view {
+  grid-area: 1 / 2;
+  min-height: 0;
+  overflow: hidden;
+  cursor: none;
+  touch-action: none;
+}
+.hand-room__view canvas {
+  display: block;
+}
+.hand-room__panel {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-height: 0;
+  padding: var(--space-3);
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+  background: var(--bg-panel);
+  font-size: var(--text-sm);
+}
+.hand-room__panel h1,
+.hand-room__panel p {
+  margin: 0;
+}
+.hand-room__panel h1 {
+  font-size: var(--text-lg);
+}
+/* Mirrored like a mirror, as in the lesson's camera panel. */
+.hand-room__preview {
+  width: 100%;
+  flex: none;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  transform: scaleX(-1);
+}
+.hand-room__reading {
+  font-variant-numeric: tabular-nums;
+}
+.hand-room__goals {
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-content);
+  list-style: none;
+}
+.hand-room__goals li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+}
+.hand-room__goals li svg {
+  flex: none;
+}
+.hand-room__goals li[data-ok='true'] {
+  font-weight: 600;
+}

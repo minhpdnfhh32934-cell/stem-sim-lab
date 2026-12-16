@@ -29,24 +29,25 @@ function handFrameOf(r: RawHandResult, i: number): HandFrame | null {
 }
 
 /**
- * The detected hands. Looking for two, MediaPipe can report one hand twice: a second hand whose
- * joints lie, on average, within half a palm of the first one's is that same hand (two crossing
- * hands share a wrist at most). `aspect` is the picture's width / height: x and y are fractions of
- * each.
+ * The same hand found twice in one picture: its joints lie, on average, within half a palm of the
+ * first one's (two crossing hands share a wrist at most). `aspect` is the picture's width / height:
+ * x and y are fractions of each.
  */
+export function sameHand(first: HandFrame, hand: HandFrame, aspect: number): boolean {
+  const gap = (a: Point3 | undefined, b: Point3 | undefined) =>
+    a && b ? Math.hypot((a.x - b.x) * aspect, a.y - b.y) : 0;
+  const palm = gap(first.image[HAND.WRIST], first.image[HAND.MIDDLE_MCP]);
+  const apart = hand.image.reduce((sum, p, k) => sum + gap(p, first.image[k]), 0);
+  // A joint that is no number: not proved to be another hand.
+  return !(apart / hand.image.length > palm / 2);
+}
+
+/** The detected hands. Looking for two, MediaPipe can report one hand twice. */
 export function handFramesOf(r: RawHandResult, aspect: number): HandFrame[] {
   const found = r.landmarks
     .map((_, i) => handFrameOf(r, i))
     .filter((hand): hand is HandFrame => hand !== null);
-  return found.filter((hand, i) => {
-    const first = found[0];
-    if (i === 0 || !first) return true;
-    const gap = (a: Point3 | undefined, b: Point3 | undefined) =>
-      a && b ? Math.hypot((a.x - b.x) * aspect, a.y - b.y) : 0;
-    const palm = gap(first.image[HAND.WRIST], first.image[HAND.MIDDLE_MCP]);
-    const apart = hand.image.reduce((sum, p, k) => sum + gap(p, first.image[k]), 0);
-    return apart / hand.image.length > palm / 2;
-  });
+  return found.filter((hand, i) => i === 0 || !found[0] || !sameHand(found[0], hand, aspect));
 }
 
 /** First detected body's 33 image landmarks, or null. */

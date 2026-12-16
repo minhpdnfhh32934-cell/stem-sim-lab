@@ -3,7 +3,7 @@ import { POSE, type PoseLandmark, type TapFrame } from './types';
 type Bone = readonly [number, number];
 
 /** The palm and the five fingers, between MediaPipe's 21 hand joints. */
-const HAND_BONES: readonly Bone[] = [
+export const HAND_BONES: readonly Bone[] = [
   ...[1, 5, 9, 13, 17].flatMap((base): Bone[] => [
     [base, base + 1],
     [base + 1, base + 2],

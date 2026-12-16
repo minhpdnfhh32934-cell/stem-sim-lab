@@ -332,7 +332,8 @@ export function createHandControl(deps: HandDeps): {
       const assigned = match(msg.hands, aspect);
       const update = (i: 0 | 1) => {
         const { hand, sure } = assigned[i] ?? { hand: null, sure: true };
-        return pointers[i].update(hand, msg.pose, now / 1000, aspect, sure);
+        const age = (now - sentAt) / 1000;
+        return pointers[i].update(hand, msg.pose, sentAt / 1000, aspect, sure, age);
       };
       const outs = [update(0), update(1)] as const;
       // A hand that lets go comes before one that takes hold, or the taker would find it busy.
@@ -352,6 +353,7 @@ export function createHandControl(deps: HandDeps): {
         sentAt,
         hand: msg.hands[0] ?? null,
         hands: msg.hands,
+        tracked: assigned,
         pose: msg.pose,
         aspect,
         latencyMs: now - sentAt,

@@ -124,15 +124,22 @@ trên thì lên lại. Nó **không** hạ mức chất lượng của sân kh�
 thái (và `PerfNotes` khi trình chiếu) nói "Nhận dạng tay chậm lại để máy chạy kịp". Trong bài học, vai và cánh
 tay được đọc sau mỗi 4 khung, sau khi đã trả lời vị trí tay; trang ghi dữ liệu vẫn đọc ở mọi khung.
 
-Đo ngày 16/12/2026 trên máy phát triển (16 luồng CPU, Chromium không giao diện, WebGL phần mềm, video **vẽ**
-một người giơ một tay; chưa đo bằng camera thật), dò hai tay:
+Dò hai tay mà chỉ thấy một, MediaPipe tìm lại trong cả khung hình ở mọi khung, tốn gần gấp đôi. Vì vậy khi có
+một tay, worker theo tay đó bằng bộ dò một tay và chỉ tìm tay thứ hai sau mỗi 6 khung (`handReader.ts`).
+Con trỏ còn nhìn trước đúng bằng tuổi của ảnh (tối đa 60 ms, `pointer.ts`).
 
-|                                                                            | Trước   | Sau    |
-| -------------------------------------------------------------------------- | ------- | ------ |
-| Từ lúc lấy ảnh tới lúc có kết quả (trung vị)                               | 58 ms   | 41 ms  |
-| Khoảng cách giữa hai lần đọc (trung vị)                                    | 110 ms  | 45 ms  |
-| Con trỏ trễ do bộ lọc chống rung (tính bằng mô phỏng)                      | ~150 ms | ~10 ms |
-| Con trỏ rung khi tay giữ yên (độ lệch chuẩn, phần nghìn bề ngang sân khấu) | 7,1     | 2,5    |
+Đo ngày 16/12/2026 trên máy phát triển (16 luồng CPU, Chromium không giao diện, WebGL phần mềm, video **vẽ**
+một người giơ một tay; chưa đo bằng camera thật), bài học dò hai tay:
+
+|                                              | Ban đầu | Sau lần 1 | Sau lần 2 |
+| -------------------------------------------- | ------- | --------- | --------- |
+| Từ lúc lấy ảnh tới lúc có kết quả (trung vị) | 58 ms   | 42 ms     | 29 ms     |
+| Khoảng cách giữa hai lần đọc (trung vị)      | 110 ms  | 46 ms     | 33 ms     |
+
+Tính bằng mô phỏng (chuyển động với tay trơn, nhiễu ngẫu nhiên): bộ lọc chống rung từng làm con trỏ trễ
+~150 ms, nay ~10 ms. Với tay qua nửa sân khấu trong 0,5 giây, sai lệch trung bình so với tay giảm từ 8,8%
+(sau lần 1) xuống 3,6% bề ngang (sau lần 2), vượt đích nhiều nhất 1,2%. Có **hai** tay trong hình thì mỗi khung vẫn
+tốn như sau lần 1.
 
 Riêng từng mô hình: tìm hai tay 38 ms, một tay 22 ms, vai và cánh tay 17 ms mỗi khung.
 

@@ -89,8 +89,9 @@ export default defineConfig({
 
   worker: { format: 'es' },
   // Pre-bundled at dev start: otherwise the Gemma worker's first import makes Vite re-optimize
-  // and reload the page in the middle of a model download (dev server only).
-  optimizeDeps: { include: ['@huggingface/transformers'] },
+  // and reload the page in the middle of a model download (dev server only). The hand test room's
+  // physics engine too: its page stayed empty the first time.
+  optimizeDeps: { include: ['@huggingface/transformers', '@dimforge/rapier3d-compat'] },
 
   test: {
     environment: 'jsdom',

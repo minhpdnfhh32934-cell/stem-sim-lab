@@ -532,7 +532,15 @@ describe('createHandControl', () => {
     const hand = pinchingHand();
     w.reply({ kind: 'result', id: 1, hands: [hand], pose: null });
     expect(seen).toEqual([
-      { sentAt: 40, hand, hands: [hand], pose: null, aspect: 640 / 480, latencyMs: 15 },
+      {
+        sentAt: 40,
+        hand,
+        hands: [hand],
+        tracked: [{ hand, sure: false }, null],
+        pose: null,
+        aspect: 640 / 480,
+        latencyMs: 15,
+      },
     ]);
 
     s.control.stop();
