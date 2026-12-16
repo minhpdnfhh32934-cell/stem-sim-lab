@@ -11,6 +11,7 @@
 import type { HandLandmarker, PoseLandmarker } from '@mediapipe/tasks-vision';
 import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_module_internal.js?url';
 import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_module_internal.wasm?url';
+import { createArmReader } from './armReader';
 import { handFramesOf, poseFrameOf } from './convert';
 import type { HandCount } from './hands';
 import { guardNetwork } from './netGuard';
@@ -25,6 +26,7 @@ guardNetwork(self, [
 
 let hand: HandLandmarker | null = null;
 let pose: PoseLandmarker | null = null;
+let arm = createArmReader(1);
 
 function post(out: TrackerOut): void {
   self.postMessage(out);
@@ -54,6 +56,7 @@ function close(): void {
 self.onmessage = (event: MessageEvent<TrackerIn>) => {
   const msg = event.data;
   if (msg.kind === 'init') {
+    arm = createArmReader(msg.armEvery);
     init(msg.base, msg.hands).then(
       () => {
         post({ kind: 'ready' });
@@ -72,10 +75,13 @@ self.onmessage = (event: MessageEvent<TrackerIn>) => {
   const { id, bitmap, t } = msg;
   try {
     if (!hand || !pose) throw new Error('tracker not ready');
+    const body = pose;
+    const readArm = () => poseFrameOf(body.detectForVideo(bitmap, t));
     const h = hand.detectForVideo(bitmap, t);
-    const p = pose.detectForVideo(bitmap, t);
     const hands = handFramesOf(h, bitmap.width / bitmap.height);
-    post({ kind: 'result', id, hands, pose: poseFrameOf(p) });
+    post({ kind: 'result', id, hands, pose: arm.before(readArm) });
+    // The pointer does not wait for the arm: it only places the box of reach.
+    arm.after(readArm);
   } catch (e) {
     post({ kind: 'error', id, message: String(e) });
   } finally {

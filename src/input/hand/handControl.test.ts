@@ -167,9 +167,39 @@ describe('createHandControl', () => {
     const s = setup();
     const w = await startReady(s);
     expect(useHandStore.getState().status).toBe('on');
-    expect(w.sent[0]).toEqual({ kind: 'init', base: '/', hands: 1 });
+    expect(w.sent[0]).toEqual({ kind: 'init', base: '/', hands: 1, armEvery: 1 });
     await vi.advanceTimersByTimeAsync(1000 / 30 + 1);
     expect(w.frames()).toHaveLength(1);
+    s.control.stop();
+  });
+
+  it('a slow answer is followed by the next picture at once, and no picture is sent twice', async () => {
+    const s = setup();
+    const w = await startReady(s);
+    const pass = async (ms: number) => {
+      for (let i = 0; i < ms; i += 4) {
+        s.advance(4);
+        await vi.advanceTimersByTimeAsync(4);
+      }
+    };
+    const answer = () => {
+      w.reply({ kind: 'result', id: w.frames().at(-1)?.id ?? 0, hands: [], pose: null });
+    };
+    await pass(8);
+    expect(w.frames()).toHaveLength(1);
+    // 44 ms: over its 33 ms slot.
+    await pass(44);
+    answer();
+    await pass(8);
+    expect(w.frames()).toHaveLength(2);
+    // The camera shows nothing new.
+    Object.defineProperty(s.video, 'currentTime', { value: s.video.currentTime });
+    answer();
+    await pass(100);
+    expect(w.frames()).toHaveLength(3);
+    answer();
+    await pass(100);
+    expect(w.frames()).toHaveLength(3);
     s.control.stop();
   });
 
@@ -201,7 +231,7 @@ describe('createHandControl', () => {
     if (!w) throw new Error('no worker');
     w.reply({ kind: 'ready' });
     await p;
-    expect(w.sent[0]).toMatchObject({ kind: 'init', hands: 2 });
+    expect(w.sent[0]).toMatchObject({ kind: 'init', hands: 2, armEvery: 4 });
     const at = (x: number, pinched: boolean) =>
       makeSyntheticHand({ center: { x, y: 0.5 }, pinched });
     const reply = async (hands: HandFrame[]) => {
@@ -429,7 +459,10 @@ describe('createHandControl', () => {
   it('frames that cannot be copied count as errors', async () => {
     const s = setup({ grab: () => Promise.reject(new Error('no frame')) });
     await startReady(s);
-    await vi.advanceTimersByTimeAsync(1000);
+    for (let i = 0; i < 10; i++) {
+      s.advance(40);
+      await vi.advanceTimersByTimeAsync(40);
+    }
     expect(useHandStore.getState()).toMatchObject({ status: 'error', error: 'failed' });
   });
 

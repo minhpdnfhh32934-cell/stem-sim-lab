@@ -3,7 +3,8 @@ import type { HandFrame, PoseFrame } from './types';
 
 /** Page → tracker worker. */
 export type TrackerIn =
-  | { kind: 'init'; base: string; hands: HandCount }
+  /** `armEvery`: 1 reads the arm with every frame; n, after every n-th answer (`pose` is then older). */
+  | { kind: 'init'; base: string; hands: HandCount; armEvery: number }
   | { kind: 'frame'; id: number; bitmap: ImageBitmap; t: number }
   | { kind: 'close' };
 

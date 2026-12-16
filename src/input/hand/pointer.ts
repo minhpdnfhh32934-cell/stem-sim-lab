@@ -1,8 +1,17 @@
 import { armOf, sideForHand, type Arm } from './arm';
 import { classifyHand, createPinch, pinchRatio } from './gestures';
-import { boxFromShoulders, DEFAULT_BOX, toCanvas } from './mapping';
+import { boxFromShoulders, DEFAULT_BOX, type ReachBox, toCanvas } from './mapping';
 import { createOneEuro, type OneEuroOptions } from './oneEuro';
 import { HAND, type HandFrame, type HandPointer, type HandPose, type PoseFrame } from './types';
+
+/**
+ * Smooth at rest, quick on the move: about 10 ms behind a reach of half the canvas in half a
+ * second. Without `beta` the filter stays at 1 Hz and the pointer trails by 150 ms.
+ */
+const FILTER: OneEuroOptions = { minCutoff: 1, beta: 20 };
+
+/** The box of reach follows the body, not each reading of the shoulders. */
+const BOX_FILTER: OneEuroOptions = { minCutoff: 0.1, beta: 0 };
 
 /**
  * Stateful hand-and-pose processor that outputs a smoothed 0..1 canvas pointer, gesture, and arm.
@@ -11,6 +20,7 @@ export function createHandPointer(o?: {
   filter?: OneEuroOptions;
   pinch?: { on?: number; off?: number };
   scale?: number;
+  box?: OneEuroOptions;
 }): {
   update(
     hand: HandFrame | null,
@@ -21,14 +31,22 @@ export function createHandPointer(o?: {
   ): { pointer: HandPointer | null; pose: HandPose; arm: Arm | null };
   reset(): void;
 } {
-  const filterX = createOneEuro(o?.filter);
-  const filterY = createOneEuro(o?.filter);
+  const filterX = createOneEuro(o?.filter ?? FILTER);
+  const filterY = createOneEuro(o?.filter ?? FILTER);
   const pinch = createPinch(o?.pinch);
+  const boxFilter = () => createOneEuro(o?.box ?? BOX_FILTER);
+  const boxFilters = { cx: boxFilter(), cy: boxFilter(), w: boxFilter(), h: boxFilter() };
+
+  let box = DEFAULT_BOX;
+  let pressed = false;
 
   const reset = (): void => {
+    box = DEFAULT_BOX;
+    pressed = false;
     filterX.reset();
     filterY.reset();
     pinch.reset();
+    for (const f of Object.values(boxFilters)) f.reset();
   };
 
   return {
@@ -59,12 +77,18 @@ export function createHandPointer(o?: {
         reset();
         return { pointer: null, pose: 'none', arm: null };
       }
-      const box = (pose ? boxFromShoulders(pose, aspect, o?.scale) : null) ?? DEFAULT_BOX;
+      // Never under a held body: the hand has not moved. Fed with its own place meanwhile, the box
+      // glides on from there after the release.
+      const next = pressed ? box : pose && boxFromShoulders(pose, aspect, o?.scale);
+      if (next) {
+        const smooth = (key: keyof ReachBox) => boxFilters[key].filter(next[key], tSeconds);
+        box = { cx: smooth('cx'), cy: smooth('cy'), w: smooth('w'), h: smooth('h') };
+      }
       const mapped = toCanvas(point, box, true);
 
       const x = filterX.filter(mapped.x, tSeconds);
       const y = filterY.filter(mapped.y, tSeconds);
-      const pressed = pinch.update(pinchRatio(hand.world), mayPress);
+      pressed = pinch.update(pinchRatio(hand.world), mayPress);
       const handPose = classifyHand(hand.world, pressed);
       const arm = pose ? armOf(pose, sideForHand(hand.handedness), aspect) : null;
 

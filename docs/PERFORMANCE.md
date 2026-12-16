@@ -114,14 +114,27 @@ Nguyên tắc: hy sinh độ mượt trước, **không bao giờ âm thầm gi�
 | 5   | Mô phỏng hạt                                                                 | Hạt chỉ minh họa; kết quả định lượng lấy từ phương trình (Fick, ODE cân bằng, Maxwell–Boltzmann)                                            | Thẻ Khoa học ghi rõ                                                |
 | 6   | Giới hạn cứng                                                                | Thanh trượt giới hạn số hạt (khí ≤ 800, khuếch tán ≤ 400) theo mức chất lượng                                                               | —                                                                  |
 
-**Điều khiển bằng tay qua camera (`src/input/hand/rate.ts`, 14/12/2026).** Nhận dạng tay chạy trong
-worker riêng, mỗi lần chỉ một khung hình; phần suy luận chạy trên CPU, còn mỗi khung hình được
-MediaPipe đưa qua một ngữ cảnh WebGL nhỏ để đổi định dạng (thư viện bản 1.2.3 không có cách khác). Tần số theo mức chất lượng: Cao 30, Vừa 20,
-Thấp 10 khung hình/giây. Khi 8 khung liên tiếp trả lời chậm hơn khoảng thời gian của nó, tracker tự hạ
-tần số một bậc (30 → 20 → 10). Nó **không** hạ mức chất lượng của sân khấu và không đụng tới mô
-phỏng; thanh trạng thái (và `PerfNotes` khi trình chiếu) nói "Nhận dạng tay chậm lại để máy chạy
-kịp". Chưa đo: chi phí thật của mỗi khung trên máy có camera thật (E2E chỉ dùng camera giả của
-Chromium); ghi vào "Kết quả đo" khi đo xong.
+**Điều khiển bằng tay qua camera (`src/input/hand/rate.ts`, 14/12/2026; sửa độ trễ 16/12/2026).**
+Nhận dạng tay chạy trong worker riêng, mỗi lần chỉ một khung hình; phần suy luận chạy trên CPU, còn mỗi
+khung hình được MediaPipe đưa qua một ngữ cảnh WebGL nhỏ để đổi định dạng (thư viện bản 1.2.3 không có
+cách khác). Tần số tối đa theo mức chất lượng: Cao 30, Vừa 30, Thấp 10 khung hình/giây; tính xong một khung
+thì gửi ngay ảnh mới nhất của camera, không chờ hết nhịp và không gửi một ảnh hai lần. Khi 8 khung liên
+tiếp chậm hơn 1,5 lần nhịp của nó, tracker tự hạ một bậc (30 → 20 → 10); 30 khung liên tiếp vừa với bậc
+trên thì lên lại. Nó **không** hạ mức chất lượng của sân khấu và không đụng tới mô phỏng; thanh trạng
+thái (và `PerfNotes` khi trình chiếu) nói "Nhận dạng tay chậm lại để máy chạy kịp". Trong bài học, vai và cánh
+tay được đọc sau mỗi 4 khung, sau khi đã trả lời vị trí tay; trang ghi dữ liệu vẫn đọc ở mọi khung.
+
+Đo ngày 16/12/2026 trên máy phát triển (16 luồng CPU, Chromium không giao diện, WebGL phần mềm, video **vẽ**
+một người giơ một tay; chưa đo bằng camera thật), dò hai tay:
+
+|                                                                            | Trước   | Sau    |
+| -------------------------------------------------------------------------- | ------- | ------ |
+| Từ lúc lấy ảnh tới lúc có kết quả (trung vị)                               | 58 ms   | 41 ms  |
+| Khoảng cách giữa hai lần đọc (trung vị)                                    | 110 ms  | 45 ms  |
+| Con trỏ trễ do bộ lọc chống rung (tính bằng mô phỏng)                      | ~150 ms | ~10 ms |
+| Con trỏ rung khi tay giữ yên (độ lệch chuẩn, phần nghìn bề ngang sân khấu) | 7,1     | 2,5    |
+
+Riêng từng mô hình: tìm hai tay 38 ms, một tay 22 ms, vai và cánh tay 17 ms mỗi khung.
 
 Ổn định số học: runner phát hiện NaN/Infinity → dừng, khôi phục trạng thái hợp lệ gần nhất và báo
 lỗi; hệ bảo toàn theo dõi sai lệch năng lượng (Giai đoạn 1–2); Lotka–Volterra hiển thị sai lệch của

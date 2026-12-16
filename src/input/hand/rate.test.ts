@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createRate, SLOW_PATIENCE, TIER_HZ } from './rate';
+import { createRate, FAST_PATIENCE, SLOW_PATIENCE, TIER_HZ } from './rate';
 
 const slowFrames = (r: ReturnType<typeof createRate>, n: number) => {
-  for (let i = 0; i < n; i++) r.record(1000 / r.hz() + 5);
+  for (let i = 0; i < n; i++) r.record(1500 / r.hz() + 5);
 };
 
 describe('createRate', () => {
@@ -32,7 +32,30 @@ describe('createRate', () => {
     slowFrames(r, SLOW_PATIENCE - 1);
     r.record(1);
     slowFrames(r, SLOW_PATIENCE - 1);
+    expect(r.hz()).toBe(30);
+  });
+
+  it('a frame a little over its slot does not lower the rate', () => {
+    const r = createRate('high');
+    for (let i = 0; i < 100; i++) r.record(45);
+    expect(r.hz()).toBe(30);
+  });
+
+  it('climbs back step by step once frames are quick again, never over the tier', () => {
+    const r = createRate('high');
+    slowFrames(r, 2 * SLOW_PATIENCE);
+    expect(r.hz()).toBe(10);
+    for (let i = 0; i < FAST_PATIENCE; i++) r.record(45);
     expect(r.hz()).toBe(20);
+    // Too slow for 30 a second: it stays.
+    for (let i = 0; i < 3 * FAST_PATIENCE; i++) r.record(45);
+    expect(r.hz()).toBe(20);
+    for (let i = 0; i < 3 * FAST_PATIENCE; i++) r.record(30);
+    expect(r.hz()).toBe(30);
+    expect(r.slowed()).toBe(false);
+    const low = createRate('low');
+    for (let i = 0; i < 3 * FAST_PATIENCE; i++) low.record(5);
+    expect(low.hz()).toBe(10);
   });
 
   it('ignores bad timings and restarts the ladder on a tier change', () => {

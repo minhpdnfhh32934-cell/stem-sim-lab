@@ -241,9 +241,12 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   `convert.ts`, `handControl.ts` (camera → frames → one `createHandPointer` per hand → `VIRTUAL_POINTERS`;
   stops on off, a hidden page or minimised Tauri window — WebView2 does not report a minimised
   window as hidden, so `onResized` + `isMinimized` — a camera track that ends, repeated frame
-  errors; one frame in flight), `rate.ts` (30 / 20 / 10 Hz by tier;
-  it lowers its own rate, never the stage's tier, and sets `handStore.slowed`, said by the
-  `StatusBar` and `PerfNotes` as `hand.slowed`), `handStore.ts` (`stemsim.hand`: camera
+  errors; one frame in flight), `rate.ts` (at most 30 / 30 / 10 Hz by tier;
+  it lowers its own rate and climbs back, never the stage's tier, and sets `handStore.slowed`, said
+  by the `StatusBar` and `PerfNotes` as `hand.slowed`). **Lag (user report 16/12/2026):** the pointer's
+  One Euro filter keeps its `beta` (without it: 150 ms behind), the box of reach has its own slow
+  filter (the shoulders' reading shakes more than the hand), the next picture goes out as soon as an
+  answer is in, and lessons read the arm every 4th frame (`docs/PERFORMANCE.md`), `handStore.ts` (`stemsim.hand`: camera
   `deviceId`, preview, sensitivity; status and stream in memory only), `CameraSettings.tsx`
   (Settings page `camera`). Stage: `src/app/sim/HandStage.tsx` (toolbar `HandToggle`,
   `HandPanel`: camera-on mark, off button, hint, mirrored preview; unmounting it — another
