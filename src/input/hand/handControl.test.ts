@@ -228,7 +228,7 @@ describe('createHandControl', () => {
     });
     const right = makeSyntheticHand({ center: { x: 0.55, y: 0.5 }, pinched: true });
     const shown: (string | null)[][] = [];
-    for (const hands of [[left, right], [left], [right], [right, left], [right, left]]) {
+    for (const hands of [[left, right], [left], [right], [right, left]]) {
       await vi.advanceTimersByTimeAsync(40);
       s.advance(40);
       w.reply({ kind: 'result', id: w.frames().at(-1)?.id ?? 0, hands, pose: null });
@@ -237,14 +237,33 @@ describe('createHandControl', () => {
     expect(shown).toEqual([
       ['hand', 'hand'],
       ['hand', null],
-      // For a moment it could be the same hand with a wrong label, so then it lets go first.
+      // For a moment it could be the same hand with a wrong label.
       ['hand', null],
-      [null, 'hand'],
       ['hand', 'hand'],
     ]);
     // The picture is mirrored: the left hand, on the picture's left, points further right.
     const [a, b] = VIRTUAL_POINTERS.map((pointer) => pointer.getState().x);
     expect(a).toBeGreaterThan(b ?? 1);
+    s.control.stop();
+  });
+
+  it('a hand that may be the other one takes no hold, so the right one inherits none', async () => {
+    const s = setup();
+    const w = await startReady(s);
+    const open = makeSyntheticHand({ center: { x: 0.45, y: 0.5 }, handedness: 'Left' });
+    const pinching = makeSyntheticHand({ center: { x: 0.5, y: 0.5 }, pinched: true });
+    const pressed: boolean[][] = [];
+    for (const hands of [[open], [pinching], [open, pinching]]) {
+      await vi.advanceTimersByTimeAsync(40);
+      s.advance(40);
+      w.reply({ kind: 'result', id: w.frames().at(-1)?.id ?? 0, hands, pose: null });
+      pressed.push(VIRTUAL_POINTERS.map((pointer) => pointer.getState().pressed));
+    }
+    expect(pressed).toEqual([
+      [false, false],
+      [false, false],
+      [false, true],
+    ]);
     s.control.stop();
   });
 

@@ -17,6 +17,7 @@ export function createHandPointer(o?: {
     pose: PoseFrame | null,
     tSeconds: number,
     aspect: number,
+    mayPress?: boolean,
   ): { pointer: HandPointer | null; pose: HandPose; arm: Arm | null };
   reset(): void;
 } {
@@ -36,6 +37,7 @@ export function createHandPointer(o?: {
       pose: PoseFrame | null,
       tSeconds: number,
       aspect: number,
+      mayPress = true,
     ): { pointer: HandPointer | null; pose: HandPose; arm: Arm | null } {
       if (!hand) {
         reset();
@@ -62,7 +64,7 @@ export function createHandPointer(o?: {
 
       const x = filterX.filter(mapped.x, tSeconds);
       const y = filterY.filter(mapped.y, tSeconds);
-      const pressed = pinch.update(pinchRatio(hand.world));
+      const pressed = pinch.update(pinchRatio(hand.world), mayPress);
       const handPose = classifyHand(hand.world, pressed);
       const arm = pose ? armOf(pose, sideForHand(hand.handedness), aspect) : null;
 

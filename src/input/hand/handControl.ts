@@ -305,7 +305,10 @@ export function createHandControl(deps: HandDeps): {
       const now = deps.now();
       rate.record(now - sentAt);
       const assigned = match(msg.hands, aspect);
-      const update = (i: 0 | 1) => pointers[i].update(assigned[i], msg.pose, now / 1000, aspect);
+      const update = (i: 0 | 1) => {
+        const { hand, sure } = assigned[i] ?? { hand: null, sure: true };
+        return pointers[i].update(hand, msg.pose, now / 1000, aspect, sure);
+      };
       const outs = [update(0), update(1)] as const;
       // A hand that lets go comes before one that takes hold, or the taker would find it busy.
       for (const i of outs[0].pointer?.pressed ? ([1, 0] as const) : ([0, 1] as const)) {

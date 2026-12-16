@@ -3,8 +3,11 @@ import { HAND, type HandFrame } from './types';
 /** How many hands the tracker looks for: the lessons use both, the recording page one. */
 export type HandCount = 1 | 2;
 
-/** The hand of each pointer in this frame. */
-export type AssignedHands = [HandFrame | null, HandFrame | null];
+/** A pointer's hand in this frame; not sure: by its label it may be the other hand. */
+export interface AssignedHand {
+  hand: HandFrame;
+  sure: boolean;
+}
 
 type Label = HandFrame['handedness'];
 
@@ -34,13 +37,13 @@ const opposite = (label: Label): Label => (label === 'Left' ? 'Right' : 'Left');
  * Keeps each hand on its own pointer from frame to frame. MediaPipe's order can swap between two
  * frames, and a swap would hand a held body over to the other hand. A hand in view is followed by
  * its place; the label decides when two hands are close (crossing), when a hand comes back, and
- * when it stays different. A pointer that turns out to have the wrong hand, or a hand with
- * the wrong label, is empty for one frame: what another hand held is let go.
+ * when it stays different: then the pointer is empty for one frame, to let go of what the first
+ * hand held. Until it is sure, a hand must not take hold (`sure`), or the right one would inherit it.
  */
 export function createHandMatcher(): (
   hands: readonly HandFrame[],
   aspect: number,
-) => AssignedHands {
+) => [AssignedHand | null, AssignedHand | null] {
   const known: [Known | null, Known | null] = [null, null];
 
   return (hands, aspect) => {
@@ -73,8 +76,7 @@ export function createHandMatcher(): (
     };
 
     const [a, b] = hands;
-    let got: AssignedHands = [null, null];
-    const wrong = [false, false];
+    let got: [HandFrame | null, HandFrame | null] = [null, null];
     if (a && b) {
       // A pointer whose last label was the other one may have the wrong hand: the label decides.
       const fit = (hand: HandFrame, i: 0 | 1) =>
@@ -82,11 +84,6 @@ export function createHandMatcher(): (
       const kept = fit(a, 0) + fit(b, 1);
       const swapped = fit(b, 0) + fit(a, 1);
       got = swapped < kept ? [b, a] : [a, b];
-      for (const i of [0, 1] as const) {
-        const k = known[i];
-        const [mine, other] = got[i] === a ? [a, b] : [b, a];
-        if (k?.inView && k.doubts) wrong[i] = gap(other, k) < gap(mine, k);
-      }
     } else if (a) got = lone(a) === 0 ? [a, null] : [null, a];
 
     // Two hands with the same label: one is wrong, so neither says anything new.
@@ -111,7 +108,7 @@ export function createHandMatcher(): (
       else if (k.doubts + 1 >= BELIEVED) {
         // Empty now, so the next hand comes to it by its label.
         known[i] = { ...seen, label, doubts: 0, inView: false };
-        wrong[i] = true;
+        got[i] = null;
       } else known[i] = { ...k, ...seen, doubts: k.doubts + 1 };
     }
     // Never two pointers for the same side: clear labels of two hands settle it.
@@ -121,6 +118,7 @@ export function createHandMatcher(): (
         if (k && got[i]) known[i] = { ...k, label: got[i].handedness, doubts: 0 };
       }
     }
-    return [wrong[0] ? null : got[0], wrong[1] ? null : got[1]];
+    const out = (i: 0 | 1) => (got[i] ? { hand: got[i], sure: !known[i]?.doubts } : null);
+    return [out(0), out(1)];
   };
 }

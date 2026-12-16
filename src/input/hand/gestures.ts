@@ -29,10 +29,10 @@ export function pinchRatio(world: Point3[]): number {
 }
 
 /**
- * Hysteresis latch for pinch detection: presses below `on`, releases above `off`.
+ * Hysteresis latch for pinch detection: presses below `on` (if it `mayStart`), releases above `off`.
  */
 export function createPinch(o?: { on?: number; off?: number }): {
-  update(ratio: number): boolean;
+  update(ratio: number, mayStart?: boolean): boolean;
   reset(): void;
 } {
   const on = o?.on ?? PINCH_ON;
@@ -44,12 +44,12 @@ export function createPinch(o?: { on?: number; off?: number }): {
   let pressed = false;
 
   return {
-    update(ratio: number): boolean {
+    update(ratio: number, mayStart = true): boolean {
       // No usable reading: let go rather than keep a grab that may never end.
       if (!Number.isFinite(ratio)) {
         pressed = false;
       } else if (ratio < on) {
-        pressed = true;
+        pressed ||= mayStart;
       } else if (ratio > off) {
         pressed = false;
       }

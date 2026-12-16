@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createPinch } from './gestures';
 import { createHandMatcher } from './hands';
 import type { HandFrame } from './types';
 
@@ -16,7 +17,7 @@ const R = (x: number, y?: number) => at('Right', x, y);
 /** The x of each pointer's hand (null: none), frame by frame. */
 const follow = (frames: HandFrame[][], aspect = 1): (number | null)[][] => {
   const match = createHandMatcher();
-  return frames.map((hands) => match(hands, aspect).map((hand) => hand?.image[0]?.x ?? null));
+  return frames.map((hands) => match(hands, aspect).map((got) => got?.hand.image[0]?.x ?? null));
 };
 
 describe('createHandMatcher', () => {
@@ -95,13 +96,19 @@ describe('createHandMatcher', () => {
   });
 
   it('hands hidden in turn come back to their own pointers', () => {
-    const both = [R(0.55), L(0.45)];
-    const turns = [[L(0.45), R(0.55)], [L(0.45)], [R(0.55)], both, both];
-    // Empty first: the other hand may have taken hold with it.
-    expect(follow(turns).slice(2)).toEqual([
-      [0.55, null],
-      [null, 0.55],
-      [0.45, 0.55],
+    const turns = [[L(0.45), R(0.55)], [L(0.45)], [R(0.55)], [R(0.55), L(0.45)]];
+    expect(follow(turns)[3]).toEqual([0.45, 0.55]);
+  });
+
+  it('a hand that may be the other one is not sure', () => {
+    const match = createHandMatcher();
+    const sure = [[L(0.45)], [R(0.5)], [L(0.45), R(0.6)]].map((hands) =>
+      match(hands, 1).map((got) => got?.sure ?? null),
+    );
+    expect(sure).toEqual([
+      [true, null],
+      [false, null],
+      [true, true],
     ]);
   });
 
@@ -125,7 +132,7 @@ describe('createHandMatcher', () => {
     const held = Array.from({ length: 4 }, () => [L(0.4)]);
     const both = [R(0.5), L(0.15)];
     expect(follow([...held, [R(0.5)], both, both]).slice(5)).toEqual([
-      [null, 0.5],
+      [0.15, 0.5],
       [0.15, 0.5],
     ]);
   });
@@ -134,7 +141,7 @@ describe('createHandMatcher', () => {
     { wrong: 0, room: 1, most: 0 },
     { wrong: 0, room: 0.3, most: 0 },
     { wrong: 0.05, room: 1, most: 0.02 },
-    { wrong: 0.05, room: 0.3, most: 0.04 },
+    { wrong: 0.05, room: 0.3, most: 0.02 },
   ])(
     'a hand in view keeps its own pointer (random walks: $wrong of the labels wrong, $room of the picture)',
     ({ wrong, room, most }) => {
@@ -144,7 +151,7 @@ describe('createHandMatcher', () => {
       const sides = ['Left', 'Right'] as const;
       let followed = 0;
       let changed = 0;
-      let dropped = 0;
+      let lost = 0;
       let inherited = 0;
       for (let run = 0; run < 2000; run++) {
         const match = createHandMatcher();
@@ -153,7 +160,10 @@ describe('createHandMatcher', () => {
         const inView = [0, 0];
         // A hand may be out of view from the start.
         const hidden = sides.map(() => (random() < 0.5 ? Math.ceil(12 * random()) : 0));
-        // Whose hand took hold with each pointer: the first one since it was last empty.
+        // Open, half closed (keeps a hold, starts none) or pinching.
+        const ratio = [0.5, 0.5];
+        const pinches = [createPinch(), createPinch()] as const;
+        /** The hand that took hold with each pointer. */
         const holder: (number | null)[] = [null, null];
         for (let frame = 0; frame < 60; frame++) {
           // Often one goes just as the other comes: the hardest case.
@@ -177,22 +187,28 @@ describe('createHandMatcher', () => {
           const seen = hands.filter((hand) => hand !== null);
           if (random() < 0.5) seen.reverse();
           const got = match(seen, 1);
+          const before = [...holder];
           for (const i of [0, 1] as const) {
-            const now = got[i] ? hands.indexOf(got[i]) : null;
-            holder[i] = now === null ? null : (holder[i] ?? now);
+            if (random() < 0.15) ratio[i] = [0.1, 0.3, 0.5][Math.floor(3 * random())] ?? 0.5;
+          }
+          for (const i of [0, 1] as const) {
+            const now = got[i] ? hands.indexOf(got[i].hand) : -1;
+            if (now < 0) pinches[i].reset();
+            const pressed = now >= 0 && pinches[i].update(ratio[now] ?? 1, got[i]?.sure);
+            holder[i] = pressed ? (holder[i] ?? now) : null;
           }
           hands.forEach((hand, i) => {
             if (!hand) {
               inView[i] = 0;
               return;
             }
-            const now = got.indexOf(hand);
+            const now = got.findIndex((g) => g?.hand === hand);
             // From its fourth frame in view: before, it may still be taken for the other hand.
             if ((inView[i] ?? 0) >= 3) {
               followed++;
-              if (now < 0) dropped++;
-              else if (now !== pointer[i]) changed++;
+              if (now !== pointer[i]) changed++;
               if ((holder[now] ?? i) !== i) inherited++;
+              if (before.includes(i) && !holder.includes(i) && (ratio[i] ?? 1) < 0.35) lost++;
             }
             if (now >= 0) pointer[i] = now;
             inView[i] = (inView[i] ?? 0) + 1;
@@ -201,7 +217,7 @@ describe('createHandMatcher', () => {
       }
       expect(followed).toBeGreaterThan(5000);
       expect(changed / followed).toBeLessThanOrEqual(most);
-      expect(dropped / followed).toBeLessThanOrEqual(most);
+      expect(lost / followed).toBeLessThanOrEqual(most);
       expect(inherited / followed).toBeLessThanOrEqual(most);
     },
   );
