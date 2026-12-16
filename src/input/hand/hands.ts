@@ -19,10 +19,10 @@ interface Known {
   label: Label;
   /** Seen near by with that label in two frames in a row: a first label may be wrong. */
   confirmed: boolean;
-  /** Frames in which MediaPipe gave it the other label; twice its own in a row clears them. */
+  /** Frames in which MediaPipe gave it the other label; `STEADY` frames without one clear them. */
   doubts: number;
-  /** The label of its last frame. */
-  last: Label;
+  /** Frames in a row, near its place, in which it was not given the other label. */
+  steady: number;
   inView: boolean;
 }
 
@@ -33,6 +33,8 @@ interface Known {
 const STRIDE = 0.18;
 /** MediaPipe gets a label wrong now and then: it is believed after this many frames. */
 const BELIEVED = 3;
+/** Frames without the other label after which a pointer's hand is no longer in doubt. */
+const STEADY = 2;
 /** More than any distance: a hidden hand comes back by its label, not by its place. */
 const OTHER_HAND = 20;
 
@@ -52,8 +54,6 @@ export function createHandMatcher(): (
   aspect: number,
 ) => [AssignedHand | null, AssignedHand | null] {
   const known: [Known | null, Known | null] = [null, null];
-  /** Frames in a row with two hands of the same label. */
-  let alike = 0;
 
   return (hands, aspect) => {
     const at = (hand: HandFrame) => ({
@@ -87,7 +87,6 @@ export function createHandMatcher(): (
     const [a, b] = hands;
     // Two hands with the same label: one is wrong, so neither says anything new.
     const unclear = a && b && a.handedness === b.handedness;
-    alike = unclear ? alike + 1 : 0;
     const both = a && b && known[0]?.inView && known[1]?.inView;
     let got: [HandFrame | null, HandFrame | null] = [null, null];
     if (a && b) {
@@ -117,23 +116,25 @@ export function createHandMatcher(): (
       const seen = { ...at(hand), inView: true };
       const label = hand.handedness;
       const other = before[i === 0 ? 1 : 0];
-      const fresh = { ...seen, label, confirmed: false, doubts: 0, last: label };
+      const fresh = { ...seen, label, confirmed: false, doubts: 0, steady: 0 };
       if (!k?.inView) {
         known[i] =
           unclear && (k || other)
             ? { ...fresh, label: k?.label ?? (other ? opposite(other) : label) }
             : fresh;
-      } else if (unclear) {
-        // Two right hands, say: their places alone tell them apart.
-        const placed = !!both && gap(hand, k) <= STRIDE;
-        const doubts = placed && alike >= BELIEVED ? 0 : k.doubts;
-        const last = opposite(k.label);
-        known[i] = { ...k, ...seen, confirmed: k.confirmed || placed, doubts, last };
-      } else if (k.label === label) {
-        const doubts = k.last === label ? 0 : k.doubts;
-        known[i] = { ...fresh, confirmed: gap(hand, k) <= STRIDE, doubts };
+      } else if (unclear || k.label === label) {
+        const near = gap(hand, k) <= STRIDE;
+        const steady = near ? k.steady + 1 : 0;
+        known[i] = {
+          ...k,
+          ...seen,
+          // Two right hands, say: their places alone tell them apart.
+          confirmed: unclear ? k.confirmed || (!!both && near) : near,
+          doubts: steady >= STEADY ? 0 : k.doubts,
+          steady,
+        };
       } else if (k.confirmed && k.doubts + 1 < BELIEVED)
-        known[i] = { ...k, ...seen, doubts: k.doubts + 1, last: label };
+        known[i] = { ...k, ...seen, doubts: k.doubts + 1, steady: 0 };
       else if (both) known[i] = fresh;
       else {
         // Empty now, so the next hand comes to it by its label.

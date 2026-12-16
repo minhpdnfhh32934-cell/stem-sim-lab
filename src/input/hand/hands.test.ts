@@ -190,26 +190,47 @@ describe('createHandMatcher', () => {
     ]);
   });
 
-  it('whatever was misread before, hands that stay in view can soon take hold and keep it', () => {
+  describe('whatever was misread before', () => {
     let seed = 5;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const ends = [[L(0.2)], [R(0.2)], [L(0.2), R(0.8)], [R(0.2), R(0.8)], [L(0.2), L(0.8)]];
-    for (const end of ends)
-      for (let run = 0; run < 2000; run++) {
-        const match = createHandMatcher();
-        for (let frame = Math.floor(12 * random()); frame > 0; frame--) {
-          const before = [0.2, 0.8].filter(() => random() < 0.7);
-          match(
-            before.map((x) => at(random() < 0.5 ? 'Left' : 'Right', x)),
-            1,
-          );
+    const any = (x: number) => at(random() < 0.5 ? 'Left' : 'Right', x);
+    /** A matcher that saw up to 11 frames of hands coming and going with any label. */
+    const confused = () => {
+      const match = createHandMatcher();
+      for (let frame = Math.floor(12 * random()); frame > 0; frame--)
+        match([0.2, 0.8].filter(() => random() < 0.7).map(any), 1);
+      return match;
+    };
+
+    it('hands that stay in view can soon take hold and keep it', () => {
+      const ends = [[L(0.2)], [R(0.2)], [L(0.2), R(0.8)], [R(0.2), R(0.8)], [L(0.2), L(0.8)]];
+      for (const end of ends)
+        for (let run = 0; run < 2000; run++) {
+          const match = confused();
+          const got = Array.from({ length: 16 }, () => match(end, 1)).slice(8);
+          for (const now of got) {
+            expect(now).toEqual(got[0]);
+            expect(now.filter((g) => g?.sure)).toHaveLength(end.length);
+          }
         }
-        const got = Array.from({ length: 16 }, () => match(end, 1)).slice(8);
-        for (const now of got) {
-          expect(now).toEqual(got[0]);
-          expect(now.filter((g) => g?.sure)).toHaveLength(end.length);
+    });
+
+    it('a second hand that flickers with any label does not keep the first one from it for good', () => {
+      for (const hand of [L(0.2), R(0.2)])
+        for (let run = 0; run < 2000; run++) {
+          const match = confused();
+          const often = random();
+          const got = Array.from({ length: 60 }, (_, frame) => {
+            const there = run % 2 ? frame % 2 === 0 : random() < often;
+            const second = run % 4 === 1 ? at(hand.handedness, 0.8) : any(0.8);
+            const hands = there ? [hand, second] : [hand];
+            if (random() < 0.5) hands.reverse();
+            return match(hands, 1).map((g) => (g?.hand === hand ? g.sure : null));
+          }).slice(40);
+          for (const now of got) expect(now).toEqual(got[0]);
+          expect(got[0]).toContain(true);
         }
-      }
+    });
   });
 
   it('a hand first seen where another one was last does not take its side', () => {
