@@ -98,52 +98,99 @@ describe('createHandMatcher', () => {
     expect(follow(turns)[3]).toEqual([0.45, 0.55]);
   });
 
-  it.each([
-    [0, 0],
-    [0.05, 0.01],
-  ])('a hand in view keeps its pointer (random walks, %s of the labels wrong)', (wrong, most) => {
-    // A small fixed-seed generator: the same walks every time.
-    let seed = 1;
-    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const sides = ['Left', 'Right'] as const;
-    let followed = 0;
-    let changed = 0;
-    for (let run = 0; run < 300; run++) {
-      const match = createHandMatcher();
-      const walk = sides.map(() => ({ x: random(), y: random() }));
-      const pointer = [-1, -1];
-      const inView = [0, 0];
-      for (let frame = 0; frame < 60; frame++) {
-        const hands = sides.map((side, i): HandFrame | null => {
-          const p = walk[i] ?? { x: 0, y: 0 };
-          const turn = 2 * Math.PI * random();
-          const step = 0.15 * random();
-          p.x = Math.min(1, Math.max(0, p.x + step * Math.cos(turn)));
-          p.y = Math.min(1, Math.max(0, p.y + step * Math.sin(turn)));
-          const hidden = frame > 0 && random() < 0.2;
-          const label = random() < wrong ? (side === 'Left' ? 'Right' : 'Left') : side;
-          return hidden ? null : at(label, p.x, p.y);
-        });
-        const seen = hands.filter((hand) => hand !== null);
-        if (random() < 0.5) seen.reverse();
-        const got = match(seen, 1);
-        hands.forEach((hand, i) => {
-          if (!hand) {
-            inView[i] = 0;
-            return;
-          }
-          const now = got.indexOf(hand);
-          // From its fourth frame in view: before, it may still be taken for the other hand.
-          if ((inView[i] ?? 0) >= 3) {
-            followed++;
-            if (now !== pointer[i]) changed++;
-          }
-          pointer[i] = now;
-          inView[i] = (inView[i] ?? 0) + 1;
-        });
-      }
-    }
-    expect(followed).toBeGreaterThan(5000);
-    expect(changed / followed).toBeLessThanOrEqual(most);
+  it('a hand first seen where another one was last does not take its side', () => {
+    const frames = [[L(0.2)], [], [], [R(0.2), L(0.6)], [L(0.6)], [L(0.6)], [L(0.5), R(0.65)]];
+    const got = follow(frames);
+    expect(got[6]).toEqual(got[5]?.[0] === 0.6 ? [0.5, 0.65] : [0.65, 0.5]);
   });
+
+  it('a hand never seen before does not keep the pointer of the one it hides', () => {
+    const held = Array.from({ length: 4 }, () => [L(0.45)]);
+    const frames = [...held, [R(0.55)], [R(0.55)], [R(0.55)], [R(0.55), L(0.45)]];
+    expect(follow(frames).slice(6)).toEqual([
+      [null, 0.55],
+      [0.45, 0.55],
+    ]);
+  });
+
+  it.each([
+    { wrong: 0, room: 1, most: 0 },
+    { wrong: 0, room: 0.3, most: 0 },
+    { wrong: 0.05, room: 1, most: 0.02 },
+    { wrong: 0.05, room: 0.3, most: 0.02 },
+  ])(
+    'a hand in view keeps its own pointer (random walks: $wrong of the labels wrong, $room of the picture)',
+    ({ wrong, room, most }) => {
+      // A small fixed-seed generator: the same walks every time.
+      let seed = 1;
+      const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const sides = ['Left', 'Right'] as const;
+      let followed = 0;
+      let changed = 0;
+      let inherited = 0;
+      for (let run = 0; run < 300; run++) {
+        const match = createHandMatcher();
+        const walk = sides.map(() => ({ x: room * random(), y: room * random() }));
+        const pointer = [-1, -1];
+        const inView = [0, 0];
+        // A hand may be out of view from the start.
+        const hidden = sides.map(() => (random() < 0.5 ? Math.ceil(12 * random()) : 0));
+        /**
+         * Whose hand holds each pointer: the first one to have it for three frames since it was
+         * last empty, as a hand seen for less may still be a wrong label.
+         */
+        const holder: (number | null)[] = [null, null];
+        const turns = [[] as number[], [] as number[]] as const;
+        for (let frame = 0; frame < 60; frame++) {
+          // Often one goes just as the other comes: the hardest case.
+          if (random() < 0.1) hidden.reverse();
+          const hands = sides.map((side, i): HandFrame | null => {
+            const p = walk[i] ?? { x: 0, y: 0 };
+            const turn = 2 * Math.PI * random();
+            const step = 0.15 * random();
+            p.x = Math.min(room, Math.max(0, p.x + step * Math.cos(turn)));
+            p.y = Math.min(room, Math.max(0, p.y + step * Math.sin(turn)));
+            const label = random() < wrong ? (side === 'Left' ? 'Right' : 'Left') : side;
+            const left = hidden[i] ?? 0;
+            if (left > 0) {
+              hidden[i] = left - 1;
+              return null;
+            }
+            if (random() < 0.05) hidden[i] = Math.ceil(12 * random());
+            return at(label, p.x, p.y);
+          });
+          const seen = hands.filter((hand) => hand !== null);
+          if (random() < 0.5) seen.reverse();
+          const got = match(seen, 1);
+          for (const i of [0, 1] as const) {
+            const now = got[i] ? hands.indexOf(got[i]) : null;
+            const turn = turns[i];
+            if (now === null) turn.length = 0;
+            else turn.push(now);
+            const last = turn.slice(-3);
+            const steady = last.length === 3 && last.every((hand) => hand === now);
+            holder[i] = now === null ? null : (holder[i] ?? (steady ? now : null));
+          }
+          hands.forEach((hand, i) => {
+            if (!hand) {
+              inView[i] = 0;
+              return;
+            }
+            const now = got.indexOf(hand);
+            // From its fourth frame in view: before, it may still be taken for the other hand.
+            if ((inView[i] ?? 0) >= 3) {
+              followed++;
+              if (now !== pointer[i]) changed++;
+              if ((holder[now] ?? i) !== i) inherited++;
+            }
+            pointer[i] = now;
+            inView[i] = (inView[i] ?? 0) + 1;
+          });
+        }
+      }
+      expect(followed).toBeGreaterThan(5000);
+      expect(changed / followed).toBeLessThanOrEqual(most);
+      expect(inherited / followed).toBeLessThanOrEqual(most);
+    },
+  );
 });

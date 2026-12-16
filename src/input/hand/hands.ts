@@ -6,12 +6,16 @@ export type HandCount = 1 | 2;
 /** The hand of each pointer in this frame. */
 export type AssignedHands = [HandFrame | null, HandFrame | null];
 
+type Label = HandFrame['handedness'];
+
 /** What is known of a pointer's hand. */
 interface Known {
   /** Where its wrist was last seen, in picture widths. */
   x: number;
   y: number;
-  label: HandFrame['handedness'];
+  label: Label;
+  /** Frames in which MediaPipe gave it this label. */
+  agreed: number;
   /** Frames in a row in which MediaPipe gave it the other label. */
   doubts: number;
   inView: boolean;
@@ -21,8 +25,12 @@ interface Known {
 const LABEL_COST = 0.3;
 /** Farther than a hand usually moves between two frames (about 0.15 picture widths). */
 const STRIDE = 0.18;
-/** MediaPipe gets a label wrong now and then: another one is believed after this many frames. */
+/** MediaPipe gets a label wrong now and then: it is believed after this many frames. */
 const BELIEVED = 3;
+/** More than any distance: a hidden hand comes back by its label, not by its place. */
+const OTHER_HAND = 20;
+
+const opposite = (label: Label): Label => (label === 'Left' ? 'Right' : 'Left');
 
 /**
  * Keeps each hand on its own pointer from frame to frame. MediaPipe's order can swap between two
@@ -42,45 +50,43 @@ export function createHandMatcher(): (
       y: (hand.image[HAND.WRIST]?.y ?? 0) / aspect,
     });
     const gap = (hand: HandFrame, k: Known) => Math.hypot(at(hand).x - k.x, at(hand).y - k.y);
-    /** How badly a hand fits a pointer, another label counting for `label`. */
-    const cost = (hand: HandFrame, i: 0 | 1, label: number) => {
-      const k = known[i];
-      return k ? gap(hand, k) + (k.label === hand.handedness ? 0 : label) : 0;
+    /** How badly a hand fits a pointer, another label counting for `label` while in view. */
+    const cost = (hand: HandFrame, k: Known | null, label: number) => {
+      if (!k) return 0;
+      return gap(hand, k) + (k.label === hand.handedness ? 0 : k.inView ? label : OTHER_HAND);
     };
 
     /** The pointer of the only hand in view. */
     const lone = (hand: HandFrame): 0 | 1 => {
       const near = ([0, 1] as const)
         .filter((i) => known[i]?.inView && gap(hand, known[i]) <= STRIDE)
-        .sort((i, j) => cost(hand, i, STRIDE) - cost(hand, j, STRIDE))[0];
-      if (near !== undefined) {
-        const k = known[near];
+        .sort((i, j) => cost(hand, known[i], STRIDE) - cost(hand, known[j], STRIDE))[0];
+      const k = near === undefined ? null : known[near];
+      if (near !== undefined && k) {
         const far = near === 0 ? 1 : 0;
-        // The hidden hand took this one's place. If no pointer has that label, this one was
-        // wrong from the start: it is only corrected, below.
+        // Another hand took this one's place, unless this one was mislabelled from the start.
         const other =
-          k?.label !== hand.handedness &&
-          known[far]?.label === hand.handedness &&
-          (k?.doubts ?? 0) + 1 >= BELIEVED;
+          k.label !== hand.handedness &&
+          k.doubts + 1 >= BELIEVED &&
+          (k.agreed >= BELIEVED || known[far]?.label === hand.handedness);
         return other ? far : near;
       }
       // A jump, or a hand that comes back: the pointer of its label, else one that has no hand.
-      const fit = (i: 0 | 1) => {
-        const k = known[i];
-        if (!k) return 10;
-        return gap(hand, k) + (k.label === hand.handedness ? 0 : 20);
-      };
+      const fit = (i: 0 | 1) => (known[i] ? cost(hand, known[i], OTHER_HAND) : OTHER_HAND / 2);
       return fit(1) < fit(0) ? 1 : 0;
     };
 
     const [a, b] = hands;
     let got: AssignedHands = [null, null];
     if (a && b) {
-      const kept = cost(a, 0, LABEL_COST) + cost(b, 1, LABEL_COST);
-      const swapped = cost(b, 0, LABEL_COST) + cost(a, 1, LABEL_COST);
+      const kept = cost(a, known[0], LABEL_COST) + cost(b, known[1], LABEL_COST);
+      const swapped = cost(b, known[0], LABEL_COST) + cost(a, known[1], LABEL_COST);
       got = swapped < kept ? [b, a] : [a, b];
     } else if (a) got = lone(a) === 0 ? [a, null] : [null, a];
 
+    // Two hands with the same label: one is wrong, so neither says anything new.
+    const unclear = a && b && a.handedness === b.handedness;
+    const before = [known[0]?.label, known[1]?.label] as const;
     for (const i of [0, 1] as const) {
       const hand = got[i];
       const k = known[i];
@@ -88,14 +94,24 @@ export function createHandMatcher(): (
         if (k) k.inView = false;
         continue;
       }
-      const doubts = k && k.label !== hand.handedness ? k.doubts + 1 : 0;
-      const label = k && doubts < BELIEVED ? k.label : hand.handedness;
-      known[i] = {
-        ...at(hand),
-        label,
-        doubts: label === hand.handedness ? 0 : doubts,
-        inView: true,
-      };
+      const seen = { ...at(hand), inView: true };
+      const label = hand.handedness;
+      const other = before[i === 0 ? 1 : 0];
+      if (!k?.inView) {
+        known[i] = unclear
+          ? { ...seen, label: k?.label ?? (other ? opposite(other) : label), agreed: 0, doubts: 0 }
+          : { ...seen, label, agreed: 1, doubts: 0 };
+      } else if (unclear) known[i] = { ...k, ...seen };
+      else if (k.label === label) known[i] = { ...k, ...seen, agreed: k.agreed + 1, doubts: 0 };
+      else if (k.doubts + 1 >= BELIEVED) known[i] = { ...seen, label, agreed: BELIEVED, doubts: 0 };
+      else known[i] = { ...k, ...seen, doubts: k.doubts + 1 };
+    }
+    // Never two pointers for the same side: clear labels of two hands settle it.
+    if (a && b && !unclear && known[0]?.label === known[1]?.label) {
+      for (const i of [0, 1] as const) {
+        const k = known[i];
+        if (k && got[i]) known[i] = { ...k, label: got[i].handedness, agreed: 1, doubts: 0 };
+      }
     }
     return got;
   };
