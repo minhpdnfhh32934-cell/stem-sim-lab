@@ -88,6 +88,17 @@ describe('createHandPointer', () => {
     });
   });
 
+  it('stays at the edge while the hand comes back from outside the box', () => {
+    const hp = createHandPointer();
+    const x = (at: number, i: number) =>
+      hp.update(makeOpenHand({ center: { x: at, y: 0.5 } }), null, i / 30, 1, true, 0.03).pointer
+        ?.x;
+    [0.09, 0.09, 0.12, 0.15, 0.18].forEach((at, i) => {
+      expect(x(at, i)).toBe(1);
+    });
+    expect(x(0.3, 5)).toBeLessThan(1);
+  });
+
   /** The shoulders moved sideways by `dx` picture widths. */
   const moved = (dx: number) => {
     const pose = makePoseFrame();

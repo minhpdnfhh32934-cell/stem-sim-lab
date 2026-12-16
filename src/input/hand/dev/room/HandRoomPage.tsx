@@ -113,6 +113,7 @@ export function HandRoomPage() {
         const grip = grips[i].update(pointer.pressed, pose, !!sure);
         const z = depth.z(i, distanceOf(hand, frame.aspect), frame.sentAt / 1000);
         state.room.grip = grip !== 'open';
+        state.room.unsure = !sure;
         if (grip !== 'opening') {
           state.u = pointer.x;
           state.v = pointer.y;

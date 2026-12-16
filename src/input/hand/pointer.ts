@@ -111,11 +111,13 @@ export function createHandPointer(o?: {
       const lead = dt > 0 ? Math.min(age, MAX_LEAD) / dt : 0;
       const wx = wristX.filter(wrist.x, tSeconds);
       const wy = wristY.filter(wrist.y, tSeconds);
-      const ahead = (now: number, move: number) => Math.min(1, Math.max(0, now + move * lead));
+      // At the edge the hand is outside the box, who knows how far: the pointer waits there.
+      const ahead = (now: number, move: number, at: number) =>
+        at <= 0 || at >= 1 ? now : Math.min(1, Math.max(0, now + move * lead));
       // The canvas is mirrored.
       const pointer = {
-        x: ahead(x, ((last?.x ?? wx) - wx) / box.w),
-        y: ahead(y, (wy - (last?.y ?? wy)) / box.h),
+        x: ahead(x, ((last?.x ?? wx) - wx) / box.w, mapped.x),
+        y: ahead(y, (wy - (last?.y ?? wy)) / box.h, mapped.y),
       };
       last = { x: wx, y: wy, t: tSeconds };
       pressed = pinch.update(pinchRatio(hand.world), mayPress);

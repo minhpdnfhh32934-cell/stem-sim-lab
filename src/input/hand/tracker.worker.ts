@@ -87,9 +87,10 @@ self.onmessage = (event: MessageEvent<TrackerIn>) => {
     if (!hand || !pose) throw new Error('tracker not ready');
     const body = pose;
     const readArm = () => poseFrameOf(body.detectForVideo(bitmap, t));
+    const aspect = bitmap.width / bitmap.height;
     const readBy = (tracker: HandLandmarker) => () =>
-      handFramesOf(tracker.detectForVideo(bitmap, t), bitmap.width / bitmap.height);
-    const hands = one ? readHands(readBy(one), readBy(hand)) : readBy(hand)();
+      handFramesOf(tracker.detectForVideo(bitmap, t), aspect);
+    const hands = one ? readHands(readBy(one), readBy(hand), aspect) : readBy(hand)();
     post({ kind: 'result', id, hands, pose: arm.before(readArm) });
     // The pointer does not wait for the arm: it only places the box of reach.
     arm.after(readArm);

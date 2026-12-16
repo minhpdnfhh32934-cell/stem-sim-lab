@@ -36,6 +36,8 @@ export interface RoomHand {
   y: number;
   z: number;
   grip: boolean;
+  /** Perhaps the other hand: it takes nothing, but keeps what it holds. */
+  unsure?: boolean;
 }
 
 /** One step of the physics (s), as in SimLab 3D. */
@@ -196,7 +198,7 @@ export async function createLab() {
         }
         closing[i] = wasGripping[i] ? (closing[i] ?? Infinity) + STEP : 0;
         wasGripping[i] = true;
-        if (!held[i] && (closing[i] ?? Infinity) <= LATE) {
+        if (!held[i] && !hand.unsure && (closing[i] ?? Infinity) <= LATE) {
           const item = inReach(hand);
           if (item) {
             const p = item.body.translation();

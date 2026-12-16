@@ -99,6 +99,21 @@ describe('the bench of the hand test room', () => {
     expect(at('cube1').y).toBeLessThan(0.05);
   });
 
+  it('a hand that may be the other one takes nothing, even just after it closed', () => {
+    hands[0] = { ...at('cube1'), y: 0.3, grip: true };
+    run(0.05);
+    hands[0] = { ...at('cube1'), grip: true, unsure: true };
+    run(0.1);
+    expect(lab.held(0)).toBeNull();
+    hands[0] = { ...at('cube1'), grip: false };
+    run(0.05);
+    hands[0] = { ...at('cube1'), grip: true };
+    run(0.05);
+    hands[0] = { ...hands[0], unsure: true };
+    run(0.5);
+    expect(lab.held(0)).toBe('cube1');
+  });
+
   it('a held thing does not go through the bench, and one off the bench comes back', () => {
     move(0, at('beaker'), true);
     expect(lab.held(0)).toBe('beaker');

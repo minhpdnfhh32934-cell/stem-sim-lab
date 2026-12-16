@@ -19,7 +19,7 @@ function setup() {
     show: (...hands: HandFrame[]) => (inView = hands),
     /** The tracker for one follows a place the hand has left. */
     lose: (l: boolean) => (lost = l),
-    read: () => read(one, two),
+    read: () => read(one, two, 1),
   };
 }
 
@@ -61,17 +61,65 @@ describe('createHandReader', () => {
     for (let i = 0; i < 20; i++) expect(s.read()).toEqual([left, right]);
   });
 
-  it('keeps a hand that the tracker for two misses', () => {
+  it('a hand in view is gone only when neither tracker sees it', () => {
     const s = setup();
     s.show(right);
     s.read();
     s.two.mockImplementation(() => []);
     for (let i = 0; i < 20; i++) expect(s.read()).toEqual([right]);
-    // Nor does another hand take its place.
+    // The trackers go on disagreeing.
     s.two.mockImplementation(() => [left]);
-    let hands: HandFrame[] = [];
-    for (let i = 0; i < SECOND_EVERY && hands.length < 2; i++) hands = s.read();
-    expect(hands).toEqual([left, right]);
+    for (let i = 0; i < SECOND_EVERY; i++) s.read();
+    for (let i = 0; i < 20; i++) expect(s.read()).toEqual([left, right]);
+    s.lose(true);
+    expect(s.read()).toEqual([left]);
+  });
+
+  it('keeps a quick hand when another one appears where it was', () => {
+    const s = setup();
+    s.show(right);
+    s.read();
+    const moved = makeOpenHand({ handedness: 'Right', center: { x: 0.46, y: 0.5 } });
+    const there = makeOpenHand({ handedness: 'Left', center: { x: 0.29, y: 0.5 } });
+    s.two.mockImplementation(() => [there]);
+    s.show(moved);
+    expect(s.read()).toEqual([there, moved]);
+  });
+
+  it('gives one hand once when the trackers differ on its wrist', () => {
+    const s = setup();
+    s.show(right);
+    s.read();
+    const image = right.image.map((p, k) => (k === 0 ? { ...p, x: p.x - 0.16 } : p));
+    const other = { ...right, image };
+    s.one.mockImplementation(() => [other]);
+    expect(s.read()).toEqual([right]);
+    expect(s.one).toHaveBeenCalledTimes(1);
+  });
+
+  it('loses no hand in view at random, and asks no tracker twice for one frame', () => {
+    let seed = 7;
+    const chance = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    const read = createHandReader();
+    let before: HandFrame[] = [];
+    let kept = 0;
+    for (let i = 0; i < 3000; i++) {
+      const seen = [left, right].filter(() => chance() < 0.7);
+      const single = [left, right].filter(() => chance() < 0.7).slice(chance() < 0.5 ? -1 : 0, 2);
+      const one = vi.fn(() => single.slice(0, 1));
+      const two = vi.fn(() => seen);
+      const hands = read(one, two, 1);
+      for (const hand of before) {
+        if (!seen.includes(hand) && single[0] !== hand) continue;
+        kept++;
+        expect(hands).toContain(hand);
+      }
+      expect(new Set(hands).size).toBe(hands.length);
+      expect(one.mock.calls.length).toBeLessThanOrEqual(1);
+      expect(two.mock.calls.length).toBeLessThanOrEqual(1);
+      before = hands;
+    }
+    expect(kept).toBeGreaterThan(1000);
   });
 
   it('looks for both while no hand is in view', () => {
