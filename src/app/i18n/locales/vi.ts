@@ -1261,7 +1261,7 @@ const vi = {
     devOnly: 'Trang dành cho nhóm phát triển, không có trong bản phát hành. Không ghi lại gì.',
     reading: 'Đọc tay {rate} lần/giây · xử lý {ms} ms',
     howHand:
-      'Giữ tay trong khung nét đứt. Chỉ tay vào một vật, vật sáng lên thì nắm tay lại để cầm, xòe tay để thả. Đang cầm mà đưa tay tới gần camera thì vật đi ra xa.',
+      'Giữ tay trong khung nét đứt (dùng hai tay thì mỗi tay có một khung). Chỉ tay vào một vật, vật sáng lên thì nắm tay lại để cầm, xòe tay để thả. Đang cầm mà đưa tay tới gần camera thì vật đi ra xa.',
     howMouse:
       'Chưa bật camera thì dùng chuột: giữ nút trái để cầm, lăn bánh xe để đưa ra xa hoặc lại gần.',
     goal: {

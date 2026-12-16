@@ -241,7 +241,7 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   `convert.ts`, `handControl.ts` (camera → frames → one `createHandPointer` per hand → `VIRTUAL_POINTERS`;
   stops on off, a hidden page or minimised Tauri window — WebView2 does not report a minimised
   window as hidden, so `onResized` + `isMinimized` — a camera track that ends, repeated frame
-  errors; one frame in flight), `rate.ts` (at most 30 / 30 / 20 Hz by tier;
+  errors; one frame in flight), `rate.ts` (at most 30 / 30 / 20 Hz by tier, the recording page 10 on Low;
   it lowers its own rate and climbs back, never the stage's tier, and sets `handStore.slowed`, said
   by the `StatusBar` and `PerfNotes` as `hand.slowed`). **Lag (user report 16/12/2026):** the pointer's
   One Euro filter keeps its `beta` (without it: 150 ms behind), the box of reach has its own slow
@@ -253,7 +253,9 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   trained model is scored against, never tune them for the pointer); the pointer is the palm, which stays
   still while the fingers close, and the box of reach always lies where a whole hand is seen
   (`mapping.ts`), frozen while a hand holds; a hand missed for ≤ 0.35 s goes on holding (`pointer.ts`
-  `GRACE`); the matcher believes the joints before MediaPipe's left / right label (`hands.ts`). On the stage
+  `GRACE`) but never starts to, and readings that say "open" end a hold only after 0.2 s (`LET_GO`); the
+  matcher believes the joints before MediaPipe's left / right label (`hands.ts`). Shoulders nearer to each
+  other than 1.8 palms are a misreading (a hand before the chest) and never shrink the box. On the stage
   a hand takes a body from up to 36 px beside it, which keeps its place beside the hand, never pans the
   view, and the body it would take has a dashed ring (`StageCanvas`). Texts say the fist first: the
   pinch is misread from the front. Also there: `handStore.ts` (`stemsim.hand`: camera
@@ -264,7 +266,9 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   scene with a draggable body, not Android).
 - **Two hands (user request 16/12/2026):** the lessons look for two hands (`start(2)`), the recording
   page for one, so recordings keep their format. `hands.ts` `createHandMatcher` keeps each hand on its own
-  pointer when MediaPipe swaps their order or the hands cross. `CameraPreview.tsx` (lessons and recording
+  pointer when MediaPipe swaps their order or the hands cross. With both in view each has its own box of
+  reach, moved to its side (`mapping.ts` `ASIDE`): hands that nearly touch are seen as one or none; one
+  hand alone keeps the whole box. `CameraPreview.tsx` (lessons and recording
   page) draws the finger and arm bones found over the picture (`skeleton.ts`), from memory only. Two
   hands hold two bodies at once only where both can move
   (`canHoldToo` in `StageCanvas`): `PhysicsScene.twoDrags` (the engine keeps one drag per body:

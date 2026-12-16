@@ -623,7 +623,7 @@ huấn luyện AI**; nếu tài khoản có tùy chọn "Zero Data Retention", n
 **Điều khiển bằng tay qua camera (chỉ trên Windows).** Trong bài vật lý có vật kéo được, nút "Dùng
 tay (camera)" trên thanh công cụ của khung mô phỏng bật camera. Đưa tay tới vật đến khi
 có vòng nét đứt quanh vật, nắm tay lại (hoặc chụm ngón cái và ngón trỏ) để cầm, giữ tay nắm rồi di
-chuyển để kéo, xòe tay để thả. Khung nét đứt trong hình camera là vùng ứng với cả khung mô phỏng. Khi camera bật, góc dưới bên phải có dấu
+chuyển để kéo, xòe tay để thả. Khung nét đứt trong hình camera là vùng ứng với cả khung mô phỏng; dùng hai tay thì mỗi tay có một khung riêng. Khi camera bật, góc dưới bên phải có dấu
 "Camera đang bật", nút "Tắt camera" và hình camera nhỏ lật như gương. Camera tắt khi bấm nút đó, khi
 rời bài, khi chuyển sang chế độ 3D, hoặc khi cửa sổ bị thu nhỏ. Hình chỉ được đổi thành tọa độ các
 khớp tay ngay trên máy rồi bỏ đi; SimLab không lưu và không gửi hình, video hay tọa độ, và chặn số

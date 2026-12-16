@@ -1265,7 +1265,7 @@ const en: Messages = {
     devOnly: 'A page for the development team; it is not in any release. Nothing is recorded.',
     reading: 'Hand read {rate} times/s · {ms} ms each',
     howHand:
-      'Keep your hand in the dashed frame. Point at a thing until it glows, make a fist to take it, open your hand to let go. While you hold it, move your hand towards the camera to push it away.',
+      'Keep your hand in the dashed frame (with two hands, each has its own). Point at a thing until it glows, make a fist to take it, open your hand to let go. While you hold it, move your hand towards the camera to push it away.',
     howMouse:
       'Without the camera, use the mouse: hold the left button to take, turn the wheel to move further or nearer.',
     goal: {

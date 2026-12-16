@@ -117,7 +117,7 @@ Nguyên tắc: hy sinh độ mượt trước, **không bao giờ âm thầm gi�
 **Điều khiển bằng tay qua camera (`src/input/hand/rate.ts`, 14/12/2026; sửa độ trễ 16/12/2026).**
 Nhận dạng tay chạy trong worker riêng, mỗi lần chỉ một khung hình; phần suy luận chạy trên CPU, còn mỗi
 khung hình được MediaPipe đưa qua một ngữ cảnh WebGL nhỏ để đổi định dạng (thư viện bản 1.2.3 không có
-cách khác). Tần số tối đa theo mức chất lượng: Cao 30, Vừa 30, Thấp 20 khung hình/giây; tính xong một khung
+cách khác). Tần số tối đa theo mức chất lượng: Cao 30, Vừa 30, Thấp 20 khung hình/giây (trang ghi dữ liệu giữ Thấp 10 như trước); tính xong một khung
 thì gửi ngay ảnh mới nhất của camera, không chờ hết nhịp và không gửi một ảnh hai lần. Khi 8 khung liên
 tiếp chậm hơn 1,5 lần nhịp của nó, tracker tự hạ một bậc (30 → 20 → 10); 30 khung liên tiếp vừa với bậc
 trên thì lên lại. Nó **không** hạ mức chất lượng của sân khấu và không đụng tới mô phỏng; thanh trạng

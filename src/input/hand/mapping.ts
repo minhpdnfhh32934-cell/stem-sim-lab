@@ -39,6 +39,8 @@ const ASIDE = 0.1;
 /** Time (s) a box takes to glide there, and back once a hand has been alone for `ALONE`. */
 const GLIDE = 0.2;
 const ALONE = 1;
+/** A second hand that MediaPipe sees for less than this (s) is not one, and moves no box. */
+const REAL = 0.2;
 /** The stage is about this much wider than high: equal moves of the hand look equal on it. */
 const STAGE = 1.6;
 /** As `armOf`: below this the tracker only guesses where the joint is. */
@@ -125,7 +127,7 @@ export function createReachBox(): {
   let boxes: [ReachBox, ReachBox] | null = null;
   /** With two hands: the side of each in the picture (-1: left), as they were first seen. */
   let sides: readonly [number, number] = [0, 0];
-  let bothAt = -Infinity;
+  let both = { since: 0, at: -Infinity };
   const aside = [0, 0];
   let before = { t: 0, seen: [false, false] };
   let last = { palm: 0, t: 0 };
@@ -145,14 +147,14 @@ export function createReachBox(): {
 
       const [a, b] = hands.map((hand) => hand?.image[HAND.MIDDLE_MCP]?.x);
       if (a !== undefined && b !== undefined) {
-        if (!sides[0]) sides = a < b ? [-1, 1] : [1, -1];
-        bothAt = t;
-      } else if (t - bothAt > ALONE) sides = [0, 0];
+        both = { since: t - both.at > ALONE ? t : both.since, at: t };
+        if (!sides[0] && t - both.since >= REAL) sides = a < b ? [-1, 1] : [1, -1];
+      } else if (t - both.at > ALONE) sides = [0, 0];
       const step = 1 - Math.exp(-Math.max(0, t - before.t) / GLIDE);
       const boxOf = (i: 0 | 1): ReachBox => {
         if (holds[i] && boxes) return boxes[i];
         const [now, to] = [aside[i] ?? 0, ASIDE * sides[i]];
-        // A hand that comes into view starts in its place; one that points somewhere glides there.
+        // A hand that comes back starts in its place; one that points somewhere glides there.
         aside[i] = hands[i] && before.seen[i] ? now + (to - now) * step : to;
         return boxAround(body, aspect, sensitivity, aside[i]);
       };

@@ -183,6 +183,11 @@ describe('with two hands', () => {
       });
   };
   const ONE = boxOf(person(0.3));
+  /** The boxes once both hands have been in view for two seconds. */
+  const settled = (read: ReturnType<typeof reaching>, a: number, b: number) => {
+    for (let i = 0; i < 50; i++) read(a, b);
+    return read(a, b);
+  };
 
   it('each has a box on its own side, whichever pointer it has', () => {
     for (const [a, b, side] of [
@@ -190,28 +195,30 @@ describe('with two hands', () => {
       [0.7, 0.3, -1],
     ] as const) {
       const read = reaching();
-      const [p, q] = read(a, b);
+      const [p, q] = settled(read, a, b);
       // Pointing at the same place, the hands are this far apart in the picture.
-      expect(side * (q.cx - p.cx)).toBeCloseTo(0.2, 9);
+      expect(side * (q.cx - p.cx)).toBeCloseTo(0.2, 3);
       for (const box of [p, q]) {
         expect(box.w).toBeGreaterThan(0.4);
         expect(box.cx - box.w / 2).toBeGreaterThanOrEqual(0.12 - 1e-9);
         expect(box.cx + box.w / 2).toBeLessThanOrEqual(0.88 + 1e-9);
       }
       // They keep their sides when they cross.
-      expect(read(b, a)[0].cx).toBeCloseTo(p.cx, 9);
+      expect(read(b, a)[0].cx).toBeCloseTo(p.cx, 4);
     }
   });
 
-  it('the first one glides there when the second one comes, but not while it holds', () => {
+  it('both glide there, but never under a hand that holds', () => {
     const read = reaching();
-    expect(read(0.4, null)[0]).toEqual(ONE);
-    const first = read(0.4, 0.7);
-    expect(ONE.cx - first[0].cx).toBeGreaterThan(0);
-    expect(ONE.cx - first[0].cx).toBeLessThan(0.03);
-    expect(first[1].cx - ONE.cx).toBeCloseTo(0.1, 9);
-    for (let i = 0; i < 50; i++) read(0.4, 0.7);
-    expect(ONE.cx - read(0.4, 0.7)[0].cx).toBeCloseTo(0.1, 3);
+    let at = read(0.4, null)[0].cx;
+    expect(at).toBe(ONE.cx);
+    for (let i = 0; i < 50; i++) {
+      const { cx } = read(0.4, 0.7)[0];
+      expect(at - cx).toBeGreaterThanOrEqual(0);
+      expect(at - cx).toBeLessThan(0.03);
+      at = cx;
+    }
+    expect(ONE.cx - at).toBeCloseTo(0.1, 3);
 
     const holding = reaching();
     holding(0.4, null);
@@ -220,10 +227,17 @@ describe('with two hands', () => {
 
   it('a hand missed for a moment changes nothing; one that stays alone gets the whole box back', () => {
     const read = reaching();
-    const [p] = read(0.3, 0.7);
-    for (let i = 0; i < 20; i++) expect(read(0.3, null)[0].cx).toBeCloseTo(p.cx, 9);
+    const [p, q] = settled(read, 0.3, 0.7);
+    for (let i = 0; i < 20; i++) expect(read(0.3, null)[0].cx).toBeCloseTo(p.cx, 4);
+    // It comes back to its own place at once.
+    expect(read(0.3, 0.7)[1].cx).toBeCloseTo(q.cx, 4);
     for (let i = 0; i < 80; i++) read(0.3, null);
     expect(read(0.3, null)[0].cx).toBeCloseTo(ONE.cx, 3);
+  });
+
+  it('a second hand seen for an instant now and then moves nothing', () => {
+    const read = reaching();
+    for (let i = 0; i < 200; i++) expect(read(0.4, i % 40 < 4 ? 0.7 : null)[0]).toEqual(ONE);
   });
 });
 
