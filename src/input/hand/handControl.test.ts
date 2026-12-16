@@ -231,7 +231,7 @@ describe('createHandControl', () => {
     if (!w) throw new Error('no worker');
     w.reply({ kind: 'ready' });
     await p;
-    expect(w.sent[0]).toMatchObject({ kind: 'init', hands: 2 });
+    expect(w.sent[0]).toMatchObject({ kind: 'init', hands: 2, armEvery: 4 });
     const at = (x: number, pinched: boolean) =>
       makeSyntheticHand({ center: { x, y: 0.5 }, pinched });
     const reply = async (hands: HandFrame[]) => {

@@ -37,9 +37,11 @@ export function createHandPointer(o?: {
   const boxFilters = [0, 1, 2].map(() => createOneEuro(o?.box ?? BOX_FILTER));
 
   let box = DEFAULT_BOX;
+  let pressed = false;
 
   const reset = (): void => {
     box = DEFAULT_BOX;
+    pressed = false;
     filterX.reset();
     filterY.reset();
     pinch.reset();
@@ -74,7 +76,8 @@ export function createHandPointer(o?: {
         reset();
         return { pointer: null, pose: 'none', arm: null };
       }
-      const shoulders = pose ? boxFromShoulders(pose, aspect, o?.scale) : null;
+      // Never under a held body: the hand has not moved.
+      const shoulders = pose && !pressed ? boxFromShoulders(pose, aspect, o?.scale) : null;
       if (shoulders) {
         const [cx, cy, w] = [shoulders.cx, shoulders.cy, shoulders.w].map(
           (v, i) => boxFilters[i]?.filter(v, tSeconds) ?? v,
@@ -85,7 +88,7 @@ export function createHandPointer(o?: {
 
       const x = filterX.filter(mapped.x, tSeconds);
       const y = filterY.filter(mapped.y, tSeconds);
-      const pressed = pinch.update(pinchRatio(hand.world), mayPress);
+      pressed = pinch.update(pinchRatio(hand.world), mayPress);
       const handPose = classifyHand(hand.world, pressed);
       const arm = pose ? armOf(pose, sideForHand(hand.handedness), aspect) : null;
 

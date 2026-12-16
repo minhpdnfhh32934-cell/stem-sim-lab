@@ -56,6 +56,8 @@ const CLOSE_WAIT_MS = 300;
 const HAVE_CURRENT_DATA = 2;
 /** How often to look for a new camera picture while one is due. */
 const LOOK_MS = 4;
+/** How often to look at the camera while a frame is being read (its answer looks at once). */
+const BUSY_LOOK_MS = 100;
 /** The lessons read the arm less often than the hands: it only places the box of reach. */
 const ARM_EVERY = 4;
 
@@ -255,7 +257,8 @@ export function createHandControl(deps: HandDeps): {
 
     const schedule = (): void => {
       if (mine !== run) return;
-      timer = setTimeout(tick, Math.max(LOOK_MS, dueAt - deps.now()));
+      if (timer !== null) clearTimeout(timer);
+      timer = setTimeout(tick, busy ? BUSY_LOOK_MS : Math.max(LOOK_MS, dueAt - deps.now()));
     };
 
     const tick = (): void => {
@@ -287,7 +290,9 @@ export function createHandControl(deps: HandDeps): {
       busy = true;
       sentAt = now;
       sentTime = v.currentTime;
-      dueAt = Math.max(dueAt + 1000 / rate.hz(), now);
+      // A late picture may be made up for, by half a slot at most.
+      const slot = 1000 / rate.hz();
+      dueAt = Math.max(dueAt, now - slot / 2) + slot;
       // With the frame, not its answer: the camera may change its picture in between.
       aspect = v.videoHeight > 0 ? v.videoWidth / v.videoHeight : 4 / 3;
       const id = ++frameId;
@@ -302,6 +307,7 @@ export function createHandControl(deps: HandDeps): {
         () => {
           busy = false;
           sentTime = -1;
+          schedule();
           if (mine === run && ++errors >= MAX_FRAME_ERRORS) stop('failed');
         },
       );
@@ -313,11 +319,13 @@ export function createHandControl(deps: HandDeps): {
       const msg = e.data;
       if (msg.kind === 'error' && msg.id > 0) {
         busy = false;
+        schedule();
         if (++errors >= MAX_FRAME_ERRORS) stop('failed');
         return;
       }
       if (msg.kind !== 'result') return;
       busy = false;
+      schedule();
       errors = 0;
       const now = deps.now();
       rate.record(now - sentAt);
