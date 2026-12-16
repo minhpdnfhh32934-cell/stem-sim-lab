@@ -15,6 +15,7 @@ import { handFramesOf, poseFrameOf } from './convert';
 import type { HandCount } from './hands';
 import { guardNetwork } from './netGuard';
 import { MODEL_FILES, type TrackerIn, type TrackerOut } from './protocol';
+import type { PoseFrame } from './types';
 
 guardNetwork(self, [
   wasmLoaderPath,
@@ -25,6 +26,9 @@ guardNetwork(self, [
 
 let hand: HandLandmarker | null = null;
 let pose: PoseLandmarker | null = null;
+let armEvery = 1;
+let frames = 0;
+let arm: PoseFrame | null = null;
 
 function post(out: TrackerOut): void {
   self.postMessage(out);
@@ -54,6 +58,7 @@ function close(): void {
 self.onmessage = (event: MessageEvent<TrackerIn>) => {
   const msg = event.data;
   if (msg.kind === 'init') {
+    armEvery = msg.armEvery;
     init(msg.base, msg.hands).then(
       () => {
         post({ kind: 'ready' });
@@ -73,9 +78,12 @@ self.onmessage = (event: MessageEvent<TrackerIn>) => {
   try {
     if (!hand || !pose) throw new Error('tracker not ready');
     const h = hand.detectForVideo(bitmap, t);
-    const p = pose.detectForVideo(bitmap, t);
     const hands = handFramesOf(h, bitmap.width / bitmap.height);
-    post({ kind: 'result', id, hands, pose: poseFrameOf(p) });
+    if (armEvery === 1) arm = poseFrameOf(pose.detectForVideo(bitmap, t));
+    post({ kind: 'result', id, hands, pose: arm });
+    // The pointer does not wait for the arm: it only places the box of reach.
+    if (armEvery > 1 && frames++ % armEvery === 0)
+      arm = poseFrameOf(pose.detectForVideo(bitmap, t));
   } catch (e) {
     post({ kind: 'error', id, message: String(e) });
   } finally {

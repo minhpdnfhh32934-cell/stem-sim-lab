@@ -5,12 +5,22 @@ import { createOneEuro, type OneEuroOptions } from './oneEuro';
 import { HAND, type HandFrame, type HandPointer, type HandPose, type PoseFrame } from './types';
 
 /**
+ * Smooth at rest, quick on the move: about 10 ms behind a reach of half the canvas in half a
+ * second. Without `beta` the filter stays at 1 Hz and the pointer trails by 150 ms.
+ */
+const FILTER: OneEuroOptions = { minCutoff: 1, beta: 20 };
+
+/** The box of reach follows the body, not each reading of the shoulders. */
+const BOX_FILTER: OneEuroOptions = { minCutoff: 0.1, beta: 0 };
+
+/**
  * Stateful hand-and-pose processor that outputs a smoothed 0..1 canvas pointer, gesture, and arm.
  */
 export function createHandPointer(o?: {
   filter?: OneEuroOptions;
   pinch?: { on?: number; off?: number };
   scale?: number;
+  box?: OneEuroOptions;
 }): {
   update(
     hand: HandFrame | null,
@@ -21,14 +31,19 @@ export function createHandPointer(o?: {
   ): { pointer: HandPointer | null; pose: HandPose; arm: Arm | null };
   reset(): void;
 } {
-  const filterX = createOneEuro(o?.filter);
-  const filterY = createOneEuro(o?.filter);
+  const filterX = createOneEuro(o?.filter ?? FILTER);
+  const filterY = createOneEuro(o?.filter ?? FILTER);
   const pinch = createPinch(o?.pinch);
+  const boxFilters = [0, 1, 2].map(() => createOneEuro(o?.box ?? BOX_FILTER));
+
+  let box = DEFAULT_BOX;
 
   const reset = (): void => {
+    box = DEFAULT_BOX;
     filterX.reset();
     filterY.reset();
     pinch.reset();
+    for (const f of boxFilters) f.reset();
   };
 
   return {
@@ -59,7 +74,13 @@ export function createHandPointer(o?: {
         reset();
         return { pointer: null, pose: 'none', arm: null };
       }
-      const box = (pose ? boxFromShoulders(pose, aspect, o?.scale) : null) ?? DEFAULT_BOX;
+      const shoulders = pose ? boxFromShoulders(pose, aspect, o?.scale) : null;
+      if (shoulders) {
+        const [cx, cy, w] = [shoulders.cx, shoulders.cy, shoulders.w].map(
+          (v, i) => boxFilters[i]?.filter(v, tSeconds) ?? v,
+        ) as [number, number, number];
+        box = { cx, cy, w, h: w * aspect };
+      }
       const mapped = toCanvas(point, box, true);
 
       const x = filterX.filter(mapped.x, tSeconds);

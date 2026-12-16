@@ -31,6 +31,36 @@ describe('createHandPointer', () => {
     expect(res3.pose).toBe('open');
   });
 
+  it('follows a quick reach closely', () => {
+    const hp = createHandPointer();
+    const at = (x: number) => makeOpenHand({ center: { x, y: 0.5 } });
+    let last = 0;
+    // 0.3 picture widths (half the canvas) in half a second, 25 readings a second.
+    for (let i = 0; i <= 12; i++)
+      last = hp.update(at(0.65 - 0.3 * (i / 12)), null, i * 0.04, 1).pointer?.x ?? 0;
+    // At this speed 0.04 of the canvas is 40 ms.
+    expect(last).toBeGreaterThan(0.75 - 0.04);
+  });
+
+  it('a still hand stays put while the reading of the shoulders shakes, and follows the body', () => {
+    const hp = createHandPointer();
+    const hand = makeOpenHand({ center: { x: 0.3, y: 0.5 } });
+    const moved = (dx: number) => {
+      const pose = makePoseFrame();
+      return { ...pose, image: pose.image.map((p) => ({ ...p, x: p.x + dx })) };
+    };
+    const xs = Array.from(
+      { length: 50 },
+      (_, i) => hp.update(hand, moved(i % 2 ? 0.01 : -0.01), i * 0.04, 1).pointer?.x ?? 0,
+    ).slice(25);
+    // 0.04 when each reading of the shoulders moves the box.
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(0.01);
+    let x = 0;
+    for (let i = 50; i < 300; i++) x = hp.update(hand, moved(0.1), i * 0.04, 1).pointer?.x ?? 0;
+    const there = createHandPointer().update(hand, moved(0.1), 0, 1).pointer?.x ?? 0;
+    expect(x).toBeCloseTo(there, 2);
+  });
+
   it('falls back to DEFAULT_BOX and null arm when pose is null', () => {
     const hp = createHandPointer();
     const leftEdgeX = DEFAULT_BOX.cx - DEFAULT_BOX.w / 2;

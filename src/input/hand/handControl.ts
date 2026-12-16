@@ -54,6 +54,10 @@ const MAX_FRAME_ERRORS = 5;
 /** How long `close` may take before the worker is ended anyway. */
 const CLOSE_WAIT_MS = 300;
 const HAVE_CURRENT_DATA = 2;
+/** How often to look for a new camera picture while one is due. */
+const LOOK_MS = 4;
+/** The lessons read the arm less often than the hands: it only places the box of reach. */
+const ARM_EVERY = 4;
 
 function errorOf(e: unknown): HandError {
   const name = e instanceof Error || e instanceof DOMException ? e.name : '';
@@ -205,7 +209,13 @@ export function createHandControl(deps: HandDeps): {
       };
     });
     try {
-      port.postMessage({ kind: 'init', base: deps.base, hands });
+      // The recording page (one hand) keeps the arm of every frame.
+      port.postMessage({
+        kind: 'init',
+        base: deps.base,
+        hands,
+        armEvery: hands === 1 ? 1 : ARM_EVERY,
+      });
     } catch {
       stop('failed');
       return;
@@ -236,13 +246,16 @@ export function createHandControl(deps: HandDeps): {
     const match = createHandMatcher();
     let busy = false;
     let sentAt = 0;
+    /** The video time of the last picture sent, and when the next one may go. */
+    let sentTime = -1;
+    let dueAt = 0;
     let aspect = 4 / 3;
     let frameId = 0;
     let errors = 0;
 
     const schedule = (): void => {
       if (mine !== run) return;
-      timer = setTimeout(tick, 1000 / rate.hz());
+      timer = setTimeout(tick, Math.max(LOOK_MS, dueAt - deps.now()));
     };
 
     const tick = (): void => {
@@ -266,12 +279,15 @@ export function createHandControl(deps: HandDeps): {
         stop('lost');
         return;
       }
-      if (busy) {
+      // The same picture again would tell nothing new: wait for the next one, then send it at once.
+      if (busy || now < dueAt - LOOK_MS || v.currentTime === sentTime) {
         schedule();
         return;
       }
       busy = true;
-      sentAt = deps.now();
+      sentAt = now;
+      sentTime = v.currentTime;
+      dueAt = Math.max(dueAt + 1000 / rate.hz(), now);
       // With the frame, not its answer: the camera may change its picture in between.
       aspect = v.videoHeight > 0 ? v.videoWidth / v.videoHeight : 4 / 3;
       const id = ++frameId;
@@ -285,6 +301,7 @@ export function createHandControl(deps: HandDeps): {
         },
         () => {
           busy = false;
+          sentTime = -1;
           if (mine === run && ++errors >= MAX_FRAME_ERRORS) stop('failed');
         },
       );
