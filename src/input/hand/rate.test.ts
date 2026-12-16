@@ -59,6 +59,18 @@ describe('createRate', () => {
     expect(low.hz()).toBe(20);
   });
 
+  it('the recording page keeps its own rates', () => {
+    const r = createRate('low', true);
+    expect(r.hz()).toBe(10);
+    r.setTier('high');
+    slowFrames(r, SLOW_PATIENCE);
+    expect(r.hz()).toBe(20);
+    for (let i = 0; i < 3 * FAST_PATIENCE; i++) r.record(40);
+    expect(r.hz()).toBe(20);
+    for (let i = 0; i < FAST_PATIENCE; i++) r.record(33);
+    expect(r.hz()).toBe(30);
+  });
+
   it('ignores bad timings and restarts the ladder on a tier change', () => {
     const r = createRate('high');
     r.record(Number.NaN);

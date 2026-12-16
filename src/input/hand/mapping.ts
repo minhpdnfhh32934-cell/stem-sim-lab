@@ -1,5 +1,5 @@
 import { createOneEuro } from './oneEuro';
-import { POSE, type PoseFrame } from './types';
+import { HAND, type HandFrame, POSE, type PoseFrame } from './types';
 
 /** The part of the camera's picture (fractions of it) that stands for the whole stage. */
 export interface ReachBox {
@@ -18,6 +18,12 @@ const WIDTH = { min: 0.3, max: 0.7, unknown: 0.6 } as const;
  * the stage.
  */
 const SEEN = { left: 0.12, right: 0.88, top: 0.2, bottom: 0.82 } as const;
+/**
+ * Shoulders nearer to each other than this many palm lengths are misread: a raised hand can make
+ * MediaPipe put both of them on one arm, and be sure of it. On the drawn person they are 1.9 to 2.7
+ * palm lengths apart, and at most 1.4 when misread so.
+ */
+const SHOULDERS_IN_PALMS = 1.6;
 /** The stage is about this much wider than high: equal moves of the hand look equal on it. */
 const STAGE = 1.6;
 /** As `armOf`: below this the tracker only guesses where the joint is. */
@@ -37,20 +43,38 @@ function fit(cx: number, cy: number, width: number, aspect: number): ReachBox {
   };
 }
 
-/** The box of reach of a person seen at the shoulders, or null when they are not seen. */
-export function boxFromShoulders(
-  pose: PoseFrame,
-  aspect: number,
-  sensitivity = 1,
-): ReachBox | null {
+/** Wrist to the middle finger's knuckle, in picture widths. */
+export function palmLength(hand: HandFrame, aspect: number): number {
+  const [p, q] = [hand.image[HAND.WRIST], hand.image[HAND.MIDDLE_MCP]];
+  return p && q ? Math.hypot(p.x - q.x, (p.y - q.y) / aspect) : 0;
+}
+
+/** The middle of the shoulders and their distance, in the picture. */
+interface Shoulders {
+  cx: number;
+  cy: number;
+  w: number;
+}
+
+/** The shoulders, or null when they are not seen; `palm`: the longest palm in view. */
+function shouldersOf(pose: PoseFrame, palm: number): Shoulders | null {
   const left = pose.image[POSE.LEFT_SHOULDER];
   const right = pose.image[POSE.RIGHT_SHOULDER];
   if (!left || !right) return null;
   if (Math.min(left.visibility ?? 1, right.visibility ?? 1) < MIN_VISIBILITY) return null;
-  const shoulders = Math.abs(left.x - right.x);
-  if (!(shoulders > 0)) return null;
-  const w = clamp(REACH * shoulders, WIDTH.min, WIDTH.max) / sensitivity;
-  return fit((left.x + right.x) / 2, (left.y + right.y) / 2, w, aspect);
+  const at = {
+    cx: (left.x + right.x) / 2,
+    cy: (left.y + right.y) / 2,
+    w: Math.abs(left.x - right.x),
+  };
+  if (!Number.isFinite(at.cx + at.cy + at.w)) return null;
+  return at.w > 0 && at.w >= SHOULDERS_IN_PALMS * palm ? at : null;
+}
+
+/** The box of reach around the shoulders, or in the middle of the picture before they are seen. */
+function boxAround(body: Shoulders | null, aspect: number, sensitivity: number): ReachBox {
+  if (!body) return fit(0.5, 0.5, WIDTH.unknown / sensitivity, aspect);
+  return fit(body.cx, body.cy, clamp(REACH * body.w, WIDTH.min, WIDTH.max) / sensitivity, aspect);
 }
 
 /**
@@ -58,20 +82,34 @@ export function boxFromShoulders(
  * missed for a moment does not move it. It follows the body slowly, not each reading of the
  * shoulders, and never under a hand that `holds` something: that hand has not moved.
  */
-export function createReachBox(sensitivity = 1): {
-  update(pose: PoseFrame | null, tSeconds: number, aspect: number, holds: boolean): ReachBox;
+export function createReachBox(): {
+  update(
+    pose: PoseFrame | null,
+    tSeconds: number,
+    aspect: number,
+    by: {
+      holds: boolean;
+      /** The longest palm in view, in picture widths (0: none). */
+      palm: number;
+      sensitivity: number;
+    },
+  ): ReachBox;
 } {
   const filter = () => createOneEuro({ minCutoff: 0.1, beta: 0 });
-  const filters = { cx: filter(), cy: filter(), w: filter(), h: filter() };
+  const filters = { cx: filter(), cy: filter(), w: filter() };
+  let body: Shoulders | null = null;
   let box: ReachBox | null = null;
+  // A hand missed in this frame may still be in the picture, and misplace the shoulders.
+  let lastPalm = 0;
   return {
-    update(pose, t, aspect, holds) {
-      const now = box ?? fit(0.5, 0.5, WIDTH.unknown / sensitivity, aspect);
-      // Fed with its own place meanwhile, the box glides on from there after the release.
-      const next = holds ? now : pose && boxFromShoulders(pose, aspect, sensitivity);
-      if (!next) return now;
-      const smooth = (key: keyof ReachBox) => filters[key].filter(next[key], t);
-      return (box = { cx: smooth('cx'), cy: smooth('cy'), w: smooth('w'), h: smooth('h') });
+    update(pose, t, aspect, { holds, palm, sensitivity }) {
+      if (palm > 0) lastPalm = palm;
+      // Fed with their own place meanwhile, the shoulders glide on from there after the release.
+      const next = holds ? body : pose && shouldersOf(pose, lastPalm);
+      const smooth = (key: keyof Shoulders, at: Shoulders) => filters[key].filter(at[key], t);
+      if (next) body = { cx: smooth('cx', next), cy: smooth('cy', next), w: smooth('w', next) };
+      if (!holds || !box) box = boxAround(body, aspect, sensitivity);
+      return box;
     },
   };
 }

@@ -1211,8 +1211,8 @@ const vi = {
     dismiss: 'Đóng',
     showPreview: 'Hình camera nhỏ',
     pose: {
-      pinch: 'Đang chụm tay: kéo để di chuyển vật.',
-      grab: 'Đang nắm tay: kéo để di chuyển vật.',
+      pinch: 'Thấy tay đang chụm. Nếu đã cầm vật thì di chuyển tay để kéo.',
+      grab: 'Thấy tay đang nắm. Nếu đã cầm vật thì di chuyển tay để kéo.',
       point: 'Đang chỉ tay. Nắm tay lại trên vật để cầm.',
       open: 'Tay đang xòe. Nắm tay lại trên vật để cầm.',
       none: 'Nắm tay lại trên vật để cầm.',

@@ -44,6 +44,7 @@ describe('picking bodies on the stage', () => {
     expect(pick(80, 20)).toBe('ball');
     expect(pick(10, 36)).toBe('fixed');
     expect(pick(10, 36, (b) => b.draggable)).toBe('ball');
+    expect(pick(Number.NaN, 36)).toBeUndefined();
   });
 
   it('where a fixed charge lies on point M, M is picked: it can be dragged', () => {

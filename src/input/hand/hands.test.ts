@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createPinch } from './gestures';
 import { createHandMatcher } from './hands';
-import { makeSyntheticHand } from './testing';
+import { createHandPointer } from './pointer';
+import { makeFistHand, makeOpenHand, makeSyntheticHand } from './testing';
 import type { HandFrame } from './types';
 
 type Side = HandFrame['handedness'];
@@ -13,6 +13,13 @@ type Side = HandFrame['handedness'];
 const at = (side: Side, x: number, y = 0.5): HandFrame => ({
   image: [{ x, y, z: 0 }],
   world: [],
+  handedness: side,
+});
+/** The same with fingers that can be read, open or in a fist. */
+const FINGERS = { open: makeOpenHand().world, shut: makeFistHand().world };
+const handAt = (side: Side, x: number, y: number, shut: boolean): HandFrame => ({
+  image: Array.from({ length: 21 }, () => ({ x, y, z: 0 })),
+  world: shut ? FINGERS.shut : FINGERS.open,
   handedness: side,
 });
 const L = (x: number, y?: number) => at('Left', x, y);
@@ -328,9 +335,8 @@ describe('createHandMatcher', () => {
         const inView = [0, 0];
         // A hand may be out of view from the start.
         const hidden = sides.map(() => (random() < 0.5 ? Math.ceil(12 * random()) : 0));
-        // Open, half closed (keeps a hold, starts none) or pinching.
-        const ratio = [0.5, 0.5];
-        const pinches = [createPinch(), createPinch()] as const;
+        const closed = [false, false];
+        const pointers = [createHandPointer(), createHandPointer()] as const;
         /** The hand that took hold with each pointer. */
         const holder: (number | null)[] = [null, null];
         for (let frame = 0; frame < 60; frame++) {
@@ -351,21 +357,26 @@ describe('createHandMatcher', () => {
             }
             if (random() < 0.05) hidden[i] = Math.ceil(12 * random());
             // Never both at exactly the same place, as in a corner.
-            return at(label, p.x + i * (apart + 1e-6), p.y);
+            return handAt(label, p.x + i * (apart + 1e-6), p.y, closed[i] ?? false);
           });
+          const shut = [...closed];
           const seen = hands.filter((hand) => hand !== null);
           if (random() < 0.5) seen.reverse();
-          const got = match(seen, 1);
+          const got = match(seen, 1, (i) => {
+            pointers[i].reset();
+          });
           const before = [...holder];
           for (const i of [0, 1] as const) {
-            if (random() < 0.15) ratio[i] = [0.1, 0.3, 0.5][Math.floor(3 * random())] ?? 0.5;
-          }
-          for (const i of [0, 1] as const) {
             const now = got[i] ? hands.indexOf(got[i].hand) : -1;
-            if (now < 0) pinches[i].reset();
-            const pressed = now >= 0 && pinches[i].update(ratio[now] ?? 1, got[i]?.sure);
-            holder[i] = pressed ? (holder[i] ?? now) : null;
+            const { pointer: out } = pointers[i].update(
+              got[i]?.hand ?? null,
+              { cx: 0.5, cy: 0.5, w: 1, h: 1 },
+              frame / 25,
+              got[i]?.sure,
+            );
+            holder[i] = out?.pressed ? (holder[i] ?? now) : null;
           }
+          for (const i of [0, 1] as const) if (random() < 0.1) closed[i] = !closed[i];
           hands.forEach((hand, i) => {
             if (!hand) {
               inView[i] = 0;
@@ -377,7 +388,7 @@ describe('createHandMatcher', () => {
               followed++;
               if (now !== pointer[i]) changed++;
               if ((holder[now] ?? i) !== i) inherited++;
-              if (before.includes(i) && !holder.includes(i) && (ratio[i] ?? 1) < 0.35) lost++;
+              if (before.includes(i) && !holder.includes(i) && shut[i]) lost++;
             }
             if (now >= 0) pointer[i] = now;
             inView[i] = (inView[i] ?? 0) + 1;

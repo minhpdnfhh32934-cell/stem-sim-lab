@@ -528,12 +528,94 @@ describe('StageCanvas virtual pointer (webcam hand)', () => {
       expect(kinds(input)).toEqual(['dragStart']);
       hand(...beside(20), false);
       input.mockClear();
+      // Nor does a hand that closed in the run before a Reset.
+      hand(...beside(200), true);
+      act(() => {
+        sim.reset();
+      });
+      input.mockClear();
+      hand(...beside(20), true);
+      expect(input).not.toHaveBeenCalled();
+      hand(...beside(20), false);
       // A hand closed for longer is only passing by.
       hand(...beside(200), true);
       clock.mockReturnValue(2000);
       hand(...beside(20), true);
       expect(input).not.toHaveBeenCalled();
     });
+  });
+
+  it('a hand still closed after a Reset starts nothing in the new run, and holds nothing', () => {
+    unmount();
+    mount([body({ draggable: true })]);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    hand(0.5, 0.5, true);
+    expect(kinds(input)).toEqual(['dragStart']);
+    act(() => {
+      sim.reset();
+    });
+    input.mockClear();
+    hand(0.51, 0.5, true);
+    expect(input).not.toHaveBeenCalled();
+    frames(2);
+    ctx.arc.mockClear();
+    hand(0.52, 0.5, true);
+    frames(1);
+    // The hand's own mark, no ring around the body.
+    expect(ctx.arc).toHaveBeenCalledTimes(1);
+    hand(0.52, 0.5, false);
+    hand(0.52, 0.5, true);
+    expect(kinds(input)).toEqual(['dragStart']);
+  });
+
+  it('a hand that closed on a body the mouse held does not take it from the mouse', () => {
+    unmount();
+    mount([body({ draggable: true })]);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 300, clientY: 300 });
+    hand(0.5, 0.5, true);
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+    hand(0.51, 0.5, true);
+    expect(kinds(input)).toEqual(['dragStart', 'dragEnd']);
+  });
+
+  it('a hand takes nothing that is not drawn, and has a ring with the drag tool too', () => {
+    unmount();
+    mount([body({ draggable: true })]);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    const marks = () => {
+      ctx.arc.mockClear();
+      hand(0.5 + Math.random() / 100, 0.5, false);
+      frames(1);
+      return ctx.arc.mock.calls.length;
+    };
+    act(() => {
+      useWorkspaceStore.setState({ activeTool: 'drag' });
+    });
+    frames(2);
+    expect(marks()).toBe(2);
+    act(() => {
+      useSimStore.setState({ validation: [{ vi: 'sai', en: 'wrong' }] as never });
+    });
+    frames(2);
+    expect(marks()).toBe(1);
+    hand(0.5, 0.5, true);
+    expect(input).not.toHaveBeenCalled();
+  });
+
+  it('the same reading again draws no new picture of a paused run', () => {
+    hand(0.4, 0.4, false);
+    frames(3);
+    expect(
+      drawnBy(() => {
+        hand(0.4, 0.4, false);
+      }),
+    ).toBe(0);
+    expect(
+      drawnBy(() => {
+        hand(0.41, 0.4, false);
+      }),
+    ).toBe(1);
   });
 
   it('losing the hand mid-drag ends the drag', () => {

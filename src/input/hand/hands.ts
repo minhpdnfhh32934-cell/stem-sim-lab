@@ -52,15 +52,19 @@ const opposite = (label: Label): Label => (label === 'Left' ? 'Right' : 'Left');
  * A hand whose joints all go on from the frame before, with no other hand near, is the same one
  * whatever its label: MediaPipe's wrong labels come in runs, and each run dropped what was held.
  *
+ * `onAnother` is called when pointer `i` no longer stands for the hand it had: what that hand held
+ * must be let go, however short the gap between the two.
+ *
  * Limit: a hand that moves more than a stride between two frames may be taken for the other one.
  */
 export function createHandMatcher(): (
   hands: readonly HandFrame[],
   aspect: number,
+  onAnother?: (i: 0 | 1) => void,
 ) => [AssignedHand | null, AssignedHand | null] {
   const known: [Known | null, Known | null] = [null, null];
 
-  return (hands, aspect) => {
+  return (hands, aspect, onAnother) => {
     const at = (hand: HandFrame) => ({
       x: hand.image[HAND.WRIST]?.x ?? 0,
       y: (hand.image[HAND.WRIST]?.y ?? 0) / aspect,
@@ -145,6 +149,10 @@ export function createHandMatcher(): (
       const label = hand.handedness;
       const other = before[i === 0 ? 1 : 0];
       const fresh = { ...seen, label, turned: 0, confirmed: false, doubts: 0, steady: 0 };
+      const another = () => {
+        known[i] = fresh;
+        onAnother?.(i);
+      };
       if (k && same[i]) {
         const turned = unclear || k.label === label ? 0 : k.turned + 1;
         known[i] = {
@@ -159,10 +167,10 @@ export function createHandMatcher(): (
         continue;
       }
       if (!k?.inView) {
-        known[i] =
-          unclear && (k || other)
-            ? { ...fresh, label: k?.label ?? (other ? opposite(other) : label) }
-            : fresh;
+        if (unclear && (k || other))
+          known[i] = { ...fresh, label: k?.label ?? (other ? opposite(other) : label) };
+        else if (k && k.label !== label) another();
+        else known[i] = fresh;
       } else if (unclear || k.label === label) {
         const near = gap(hand, k) <= STRIDE;
         const steady = near ? k.steady + 1 : 0;
@@ -176,9 +184,10 @@ export function createHandMatcher(): (
         };
       } else if (k.confirmed && k.doubts + 1 < BELIEVED)
         known[i] = { ...k, ...seen, doubts: k.doubts + 1, steady: 0 };
-      else if (both) known[i] = fresh;
+      else if (both) another();
       else {
         // Empty now, so the next hand comes to it by its label.
+        another();
         known[i] = { ...fresh, inView: !k.confirmed };
         got[i] = null;
       }

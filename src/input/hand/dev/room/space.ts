@@ -11,6 +11,18 @@ export const ROOM = {
 
 /** Where hands and things can go: the part of the bench that is seen on every screen. */
 export const REACH = { x: 0.56, top: 0.5, near: 0.15, far: -0.42 } as const;
+/** A thing in the front corner can be this far to the side (m). */
+const CORNER = REACH.x + 0.06;
+
+/** The camera's field of view (°, up and down) that shows the bench in reach from side to side. */
+export function fovOf(aspect: number): number {
+  const [, y, z] = ROOM.eye;
+  const ahead = new THREE.Vector3(...ROOM.lookAt).sub({ x: 0, y, z }).normalize();
+  const depth = ahead.dot({ x: 0, y: -y, z: REACH.near - z });
+  const least = 2 * Math.atan(CORNER / depth / aspect);
+  return Math.max(ROOM.fov, THREE.MathUtils.radToDeg(least));
+}
+
 /** How high an empty hand is over the bench, about half a thing. */
 const HOVER = 0.04;
 

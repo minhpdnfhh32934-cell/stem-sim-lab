@@ -4,7 +4,7 @@ import { effectiveTier, usePerfStore } from '@/perf/perfStore';
 import type { QualityTier } from '@/perf/tiers';
 import { createHandMatcher, type HandCount } from './hands';
 import { type HandError, resetHandRuntime, useHandStore } from './handStore';
-import { createReachBox } from './mapping';
+import { createReachBox, palmLength } from './mapping';
 import { createHandPointer } from './pointer';
 import type { TrackerIn, TrackerOut } from './protocol';
 import { createRate } from './rate';
@@ -241,9 +241,9 @@ export function createHandControl(deps: HandDeps): {
     let lastTime = v.currentTime;
     let lastChange = deps.now();
     const firstFrameBy = lastChange + FIRST_FRAME_MS;
-    const rate = createRate(deps.tier());
+    const rate = createRate(deps.tier(), hands === 1);
     const pointers = [createHandPointer(), createHandPointer()] as const;
-    let reach = createReachBox(useHandStore.getState().sensitivity);
+    const reach = createReachBox();
     const match = createHandMatcher();
     let busy = false;
     let sentAt = 0;
@@ -328,10 +328,16 @@ export function createHandControl(deps: HandDeps): {
       errors = 0;
       const now = deps.now();
       rate.record(now - sentAt);
-      const assigned = match(msg.hands, aspect);
+      const assigned = match(msg.hands, aspect, (i) => {
+        pointers[i].reset();
+      });
       const t = sentAt / 1000;
       const holds = VIRTUAL_POINTERS.some((virtual) => virtual.getState().pressed);
-      const box = reach.update(msg.pose, t, aspect, holds);
+      const box = reach.update(msg.pose, t, aspect, {
+        holds,
+        palm: Math.max(0, ...msg.hands.map((hand) => palmLength(hand, aspect))),
+        sensitivity: useHandStore.getState().sensitivity,
+      });
       const update = (i: 0 | 1) => {
         const { hand, sure } = assigned[i] ?? { hand: null, sure: true };
         return pointers[i].update(hand, box, t, sure, (now - sentAt) / 1000);
@@ -340,7 +346,9 @@ export function createHandControl(deps: HandDeps): {
       // A hand that lets go comes before one that takes hold, or the taker would find it busy.
       for (const i of outs[0].pointer?.pressed ? ([1, 0] as const) : ([0, 1] as const)) {
         const virtual = VIRTUAL_POINTERS[i].getState();
-        const { pointer } = outs[i];
+        const { pointer, kept } = outs[i];
+        // Told again, the place of a hand that is not seen could take what moves under it.
+        if (kept) continue;
         if (pointer) virtual.set({ source: 'hand', ...pointer });
         else if (virtual.source) virtual.clear();
       }
@@ -370,9 +378,6 @@ export function createHandControl(deps: HandDeps): {
     offs.push(
       deps.onTierChange((tier) => {
         rate.setTier(tier);
-      }),
-      useHandStore.subscribe((s, prev) => {
-        if (s.sensitivity !== prev.sensitivity) reach = createReachBox(s.sensitivity);
       }),
     );
     useHandStore.setState({ status: 'on', stream: media });

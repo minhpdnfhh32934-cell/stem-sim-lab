@@ -29,6 +29,8 @@ interface Hand {
   u: number;
   v: number;
   room: RoomHand;
+  /** When last seen, it might have been the other hand. */
+  unsure: boolean;
   joints: THREE.Vector3[];
   closure: number;
   /** The camera's distance shakes more than its picture does. */
@@ -40,6 +42,7 @@ const makeHand = (): Hand => ({
   u: 0,
   v: 0,
   room: { ray: new THREE.Ray(), depth: 0, grip: false },
+  unsure: false,
   joints: Array.from({ length: 21 }, () => new THREE.Vector3()),
   closure: 0,
   distance: createOneEuro({ minCutoff: 1.5, beta: 6 }),
@@ -49,10 +52,10 @@ type Hint = 'edge' | 'unsure' | 'free' | 'near' | 'closing' | 'empty' | 'taken' 
 type Counts = Lab['counts'];
 
 /** What to tell the person about a hand, beside the hand. */
-function hintOf({ u, v, room, closure }: Hand, state: ReturnType<Lab['view']>): Hint | null {
+function hintOf({ u, v, unsure, closure }: Hand, state: ReturnType<Lab['view']>): Hint | null {
   if (!state) return null;
   if (state.state === 'holds') return 'holds';
-  if (room.unsure) return 'unsure';
+  if (unsure) return 'unsure';
   if (Math.min(u, v, 1 - u, 1 - v) <= EDGE) return 'edge';
   return state.state === 'near' && closure >= CLOSING ? 'closing' : state.state;
 }
@@ -128,10 +131,11 @@ export function HandRoomPage() {
         hand.v = pointer.y;
         hand.closure = pointer.closure ?? 0;
         hand.room.grip = pointer.pressed;
-        // Missed for a moment, it stays as it was.
         const seen = frame.tracked[i];
+        hand.room.unsure = !seen?.sure;
+        // Missed for a moment, it stays as it was, and takes nothing.
         if (!seen) continue;
-        hand.room.unsure = !seen.sure;
+        hand.unsure = !seen.sure;
         const d = distanceOf(seen.hand, frame.aspect);
         if (d !== null) {
           hand.room.depth = DEPTH_GAIN * hand.distance.filter(d, frame.sentAt / 1000);
@@ -164,10 +168,9 @@ export function HandRoomPage() {
     const view = scene.current;
     if (!bench || !view) return;
     const hands = [right, other, mouse];
-    // With the camera on, the mouse counts only while its button is down.
-    const inRoom = hands.map(
-      (h) => h.inView && (h !== mouse || h.room.grip || useHandStore.getState().status !== 'on'),
-    );
+    // With the camera on, the mouse counts only while its button is down, and to let go.
+    const mouseIn = mouse.room.grip || !!bench.held(2) || useHandStore.getState().status !== 'on';
+    const inRoom = hands.map((h) => h.inView && (h !== mouse || mouseIn));
     for (const { inView, u, v, room } of hands) if (inView) rayAt(view.camera, u, v, room.ray);
     left.current = Math.min(left.current + dt, MAX_STEPS * STEP);
     for (; left.current >= STEP; left.current -= STEP) {

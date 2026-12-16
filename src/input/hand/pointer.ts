@@ -39,6 +39,8 @@ function palmOf(hand: HandFrame): { x: number; y: number } | null {
 export interface PointerReading {
   pointer: HandPointer | null;
   pose: HandPose;
+  /** Not seen now, only not given up yet: it may go on holding, but nothing new starts from it. */
+  kept?: true;
 }
 const NONE: PointerReading = { pointer: null, pose: 'none' };
 
@@ -53,6 +55,8 @@ export function createHandPointer(): {
     /** How old the picture of `tSeconds` is by now (s). */
     age?: number,
   ): PointerReading;
+  /** The next hand is another one: it inherits neither the hold nor the place. */
+  reset(): void;
 } {
   const filters = { x: createOneEuro(FILTER), y: createOneEuro(FILTER) };
   const grasp = createGrasp();
@@ -70,15 +74,20 @@ export function createHandPointer(): {
   };
 
   return {
+    reset,
     update(hand, box, t, mayPress = true, age = 0) {
       const palm = hand && palmOf(hand);
       if (!hand || !palm) {
         missed = true;
         if (last && t - last.t > GRACE) reset();
-        return out;
+        return last ? { ...out, kept: true } : out;
       }
-      if (last && missed && Math.hypot(palm.x - last.x, palm.y - last.y) > FAR) reset();
+      const back = last && missed ? last : null;
       missed = false;
+      // Back too late or too far away: it lets go in this frame, and may take hold from the next on.
+      const anew =
+        !!back && (t - back.t > GRACE || Math.hypot(palm.x - back.x, palm.y - back.y) > FAR);
+      if (anew) reset();
 
       const now = { x: filters.x.filter(palm.x, t), y: filters.y.filter(palm.y, t), t };
       const dt = last ? t - last.t : 0;
@@ -96,7 +105,7 @@ export function createHandPointer(): {
       last = now;
 
       const closure = closureOf(hand.world);
-      const pressed = grasp.update(closure, t, mayPress);
+      const pressed = grasp.update(closure, t, mayPress && !anew);
       const pose = classifyHand(hand.world, false);
       out = {
         pointer: { x: within(at.x, ahead.x), y: within(at.y, ahead.y), pressed, closure },

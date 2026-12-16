@@ -36,7 +36,8 @@ export function pickBody(
     const r = Math.max(14, b.radius(p) * scale + 6) + slack;
     // Two bodies in the same place (a charge starting at M): the one that can be dragged.
     const over = best && d === best.d && b.draggable && !bodies[best.index]?.draggable;
-    if (d > r) return;
+    // Not `d > r`: a place that is no number is near nothing.
+    if (!(d <= r)) return;
     if (best && over) best = { id: b.id, index, d, under: best.id };
     else if (!best || d < best.d) best = { id: b.id, index, d };
   });

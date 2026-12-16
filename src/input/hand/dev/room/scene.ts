@@ -4,7 +4,7 @@ import { webglRenderer } from '@/ui/three/renderer';
 import { StageKeeper } from '@/ui/three/stage';
 import { HAND_BONES } from '../../skeleton';
 import { BOX, WALLS, type HandState, type HandView, type Lab, type Thing } from './lab';
-import { ROOM } from './space';
+import { fovOf, ROOM } from './space';
 
 const FLOOR = -0.9;
 const JOINTS = 21;
@@ -241,6 +241,7 @@ export class RoomScene {
       this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
       this.renderer.setSize(w, h);
       this.camera.aspect = w / h;
+      this.camera.fov = fovOf(w / h);
       this.camera.updateProjectionMatrix();
       this.camera.updateMatrixWorld();
     };

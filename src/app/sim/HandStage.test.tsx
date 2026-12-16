@@ -38,11 +38,13 @@ describe('HandPanel', () => {
   it('says what each hand does, once when both do the same', () => {
     useHandStore.setState({ status: 'on', poses: ['pinch', 'open'] });
     const view = render(<HandPanel />);
-    expect(screen.getByText(/^Đang chụm tay.* Tay đang xòe/)).toBeInTheDocument();
+    expect(screen.getByText(/^Thấy tay đang chụm.* Tay đang xòe/)).toBeInTheDocument();
     view.unmount();
     useHandStore.setState({ status: 'on', poses: ['pinch', 'pinch'] });
     render(<HandPanel />);
-    expect(screen.getByText('Đang chụm tay: kéo để di chuyển vật.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Thấy tay đang chụm. Nếu đã cầm vật thì di chuyển tay để kéo.'),
+    ).toBeInTheDocument();
   });
 
   it('names the reason when the camera was refused', () => {

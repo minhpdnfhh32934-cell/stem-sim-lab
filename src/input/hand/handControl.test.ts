@@ -10,7 +10,7 @@ import {
 import { resetHandRuntime, useHandStore } from './handStore';
 import { GRACE } from './pointer';
 import type { TrackerIn, TrackerOut } from './protocol';
-import { makeSyntheticHand } from './testing';
+import { makeFistHand, makeSyntheticHand } from './testing';
 import { HAND, type HandFrame } from './types';
 
 const [useVirtualPointer, useSecondPointer] = VIRTUAL_POINTERS;
@@ -305,6 +305,50 @@ describe('createHandControl', () => {
       [false, false],
       [false, true],
     ]);
+    s.control.stop();
+  });
+
+  it('another hand at the place of one that held lets go before it takes hold', async () => {
+    const s = setup();
+    const w = await startReady(s);
+    const fistAt = (x: number, handedness: 'Left' | 'Right') => {
+      const hand = makeFistHand({ handedness });
+      const dx = x - (hand.image[HAND.WRIST]?.x ?? 0);
+      return { ...hand, image: hand.image.map((p) => ({ ...p, x: p.x + dx })) };
+    };
+    const held: number[] = [];
+    for (const hand of [
+      ...[0.4, 0.4, 0.4].map((x) => fistAt(x, 'Left')),
+      ...[0.5, 0.5, 0.5, 0.5, 0.5].map((x) => fistAt(x, 'Right')),
+    ]) {
+      await vi.advanceTimersByTimeAsync(40);
+      s.advance(40);
+      w.reply({ kind: 'result', id: w.frames().at(-1)?.id ?? 0, hands: [hand], pose: null });
+      held.push(VIRTUAL_POINTERS.filter((pointer) => pointer.getState().pressed).length);
+    }
+    expect(held.slice(0, 3)).toEqual([0, 1, 1]);
+    expect(held.slice(3)).toContain(0);
+    expect(held.at(-1)).toBe(1);
+    s.control.stop();
+  });
+
+  it('a hand that is missed for a moment says nothing new: no take may start from it', async () => {
+    const s = setup();
+    const w = await startReady(s);
+    const reply = async (hands: HandFrame[]) => {
+      await vi.advanceTimersByTimeAsync(40);
+      s.advance(40);
+      w.reply({ kind: 'result', id: w.frames().at(-1)?.id ?? 0, hands, pose: null });
+    };
+    await reply([pinchingHand()]);
+    await reply([pinchingHand()]);
+    const told = vi.fn();
+    const off = useVirtualPointer.subscribe(told);
+    await reply([]);
+    await reply([]);
+    expect(told).not.toHaveBeenCalled();
+    expect(useVirtualPointer.getState().pressed).toBe(true);
+    off();
     s.control.stop();
   });
 

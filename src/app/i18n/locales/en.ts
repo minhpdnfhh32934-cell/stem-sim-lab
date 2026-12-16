@@ -1214,8 +1214,8 @@ const en: Messages = {
     dismiss: 'Close',
     showPreview: 'Small camera picture',
     pose: {
-      pinch: 'Pinching: move your hand to move the body.',
-      grab: 'Fist: move your hand to move the body.',
+      pinch: 'Pinching. If you hold a body, move your hand to drag it.',
+      grab: 'Fist. If you hold a body, move your hand to drag it.',
       point: 'Pointing. Make a fist on a body to pick it up.',
       open: 'Open hand. Make a fist on a body to pick it up.',
       none: 'Make a fist on a body to pick it up.',

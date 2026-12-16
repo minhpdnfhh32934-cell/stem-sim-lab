@@ -155,7 +155,13 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       sim.onWake(wake),
       useSimStore.subscribe(wake),
       useCompareStore.subscribe(wake),
-      ...VIRTUAL_POINTERS.map((pointer) => pointer.subscribe(wake)),
+      ...VIRTUAL_POINTERS.map((pointer) =>
+        pointer.subscribe((v, prev) => {
+          // The same reading again is the same picture.
+          const keys = ['source', 'x', 'y', 'pressed', 'closure'] as const;
+          if (keys.some((key) => v[key] !== prev[key])) wake();
+        }),
+      ),
     ];
 
     const render = (c: CanvasRenderingContext2D, ratio: number) => {
@@ -340,9 +346,12 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       const toScreen = (x: number, y: number) => cam.toScreen(x, y);
       return pickBody(scene.bodies, state, p, toScreen, cam.scale, sx, sy, slack, only);
     };
-    /** The body a hand takes there: hands take only what can be pulled, also from near by. */
+    /** The body a hand takes there: hands take only what is drawn and can be pulled, also from near by. */
     const reach = (sx: number, sy: number) =>
-      pick(sx, sy, HAND_SLACK, (b) => b.draggable || b.dragTo !== undefined);
+      useSimStore.getState().validation.length > 0
+        ? null
+        : pick(sx, sy, HAND_SLACK, (b) => b.draggable || b.dragTo !== undefined);
+    const measures = () => toolRef.current === 'ruler' || toolRef.current === 'protractor';
 
     // Bodies held through their parameters in the run `paramRun`, and whether it was playing
     // before the first one.
@@ -464,7 +473,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
         wakeRef.current();
       };
 
-      return { press, move, up, idle: () => !busy(), held: () => held };
+      return { press, move, up, idle: () => !busy(), held: () => (busy() ? held : -1) };
     };
 
     const mouse = pointer();
@@ -490,6 +499,14 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       return keys[0] !== keys[1];
     };
 
+    /** Hand `i` may start here: nothing is there, or no one else holds it or what cannot move too. */
+    const isFree = (i: number, sx: number, sy: number): boolean => {
+      const other = hands[i === 0 ? 1 : 0];
+      if (!mouse.idle()) return false;
+      if (other.idle()) return true;
+      return !measures() && (!reach(sx, sy) || canHoldToo(sx, sy, other.held()));
+    };
+
     // The finger (or mouse) that holds: a second finger neither takes over nor lets go.
     let finger = -1;
     const down = (e: PointerEvent) => {
@@ -507,7 +524,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
         const draggable = hit && scene.bodies[hit.index]?.draggable;
         canvas.style.cursor = draggable
           ? 'grab'
-          : toolRef.current === 'ruler' || toolRef.current === 'protractor'
+          : measures()
             ? 'crosshair'
             : hit
               ? 'pointer'
@@ -522,8 +539,10 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
 
     // The virtual pointers (canvas fractions → pixels); a source leaving ends its drag cleanly.
     const offHands = VIRTUAL_POINTERS.map((virtual, i) => {
-      const [hand, other] = i === 0 ? hands : [hands[1], hands[0]];
-      let closedAt = -Infinity;
+      const hand = hands[i === 0 ? 0 : 1];
+      // A hand that closed just before it got there still takes the body: until then, in this run.
+      let until = -Infinity;
+      let run = 0;
       return virtual.subscribe((v, prev) => {
         const sx = v.x * cam.width;
         const sy = v.y * cam.height;
@@ -532,11 +551,15 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
         // Opening the fingers shifts the point between them: the release itself moves nothing.
         const moved = v.x !== prev.x || v.y !== prev.y;
         if (v.source !== null && moved && (is || !was)) hand.move(sx, sy);
-        if (is && !was) closedAt = performance.now();
-        // A hand that closes just before it gets there still takes the body.
-        if (is && hand.idle() && performance.now() - closedAt <= LATE_MS) {
-          if (mouse.idle() && (other.idle() || canHoldToo(sx, sy, other.held())))
-            hand.press(sx, sy, 0);
+        if (is && !was) {
+          until = performance.now() + LATE_MS;
+          run = sim.runId;
+        }
+        if (is && hand.idle() && run === sim.runId && performance.now() <= until) {
+          const free = isFree(i, sx, sy);
+          if (free) hand.press(sx, sy, 0);
+          // Once it has taken something, or found it taken, it has to open first.
+          if (!free || !hand.idle()) until = -Infinity;
         } else if (was && !is) hand.up();
       });
     });
@@ -545,10 +568,8 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       if (!v.source) return undefined;
       const held = scene.bodies[hands[i]?.held() ?? -1];
       const [sx, sy] = [v.x * cam.width, v.y * cam.height];
-      const other = hands[i === 0 ? 1 : 0];
-      const free = mouse.idle() && (other.idle() || canHoldToo(sx, sy, other.held()));
       // With a ruler in it, the hand measures.
-      const takes = !v.pressed && free && toolRef.current === 'select';
+      const takes = !v.pressed && !measures() && isFree(i, sx, sy);
       return held ?? (takes ? scene.bodies[reach(sx, sy)?.index ?? -1] : undefined);
     };
 

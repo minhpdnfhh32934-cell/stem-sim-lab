@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { makeOpenHand } from '../../testing';
 import type { HandFrame } from '../../types';
 import { BOX, THINGS } from './lab';
-import { atDepth, distanceOf, jointsAround, overBench, rayAt, REACH, ROOM } from './space';
+import { atDepth, distanceOf, fovOf, jointsAround, overBench, rayAt, REACH, ROOM } from './space';
 
 /** The picture a camera of focal length 0.87 takes of `hand` from `d` metres, turned by `turn`. */
 function seen(d: number, turn = 0, aspect = 4 / 3): HandFrame {
@@ -19,7 +19,7 @@ function seen(d: number, turn = 0, aspect = 4 / 3): HandFrame {
 }
 
 function cameraOf(aspect: number): THREE.PerspectiveCamera {
-  const camera = new THREE.PerspectiveCamera(ROOM.fov, aspect, 0.05, 20);
+  const camera = new THREE.PerspectiveCamera(fovOf(aspect), aspect, 0.05, 20);
   camera.position.set(...ROOM.eye);
   camera.lookAt(...ROOM.lookAt);
   camera.updateMatrixWorld();
@@ -50,6 +50,16 @@ describe('the hand in the test room', () => {
       expect(v).toBeGreaterThan(0.1);
       expect(v).toBeLessThan(0.8);
     }
+  });
+
+  it('every place in reach is seen, in a narrow window too', () => {
+    expect(fovOf(1.4)).toBe(ROOM.fov);
+    for (const aspect of [0.5, 628 / 768, 1.1, 1.6, 2.2])
+      for (const x of [-REACH.x - 0.06, REACH.x + 0.06])
+        for (const z of [REACH.near, REACH.far]) {
+          const { u, v } = onScreen(cameraOf(aspect), new THREE.Vector3(x, 0, z));
+          expect(Math.min(u, v, 1 - u, 1 - v)).toBeGreaterThan(-1e-9);
+        }
   });
 
   it('a hand is over the bench where the person looks', () => {
