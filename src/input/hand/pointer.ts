@@ -1,6 +1,6 @@
 import { armOf, sideForHand, type Arm } from './arm';
 import { classifyHand, createPinch, pinchRatio } from './gestures';
-import { boxFromShoulders, DEFAULT_BOX, toCanvas } from './mapping';
+import { boxFromShoulders, DEFAULT_BOX, type ReachBox, toCanvas } from './mapping';
 import { createOneEuro, type OneEuroOptions } from './oneEuro';
 import { HAND, type HandFrame, type HandPointer, type HandPose, type PoseFrame } from './types';
 
@@ -34,7 +34,8 @@ export function createHandPointer(o?: {
   const filterX = createOneEuro(o?.filter ?? FILTER);
   const filterY = createOneEuro(o?.filter ?? FILTER);
   const pinch = createPinch(o?.pinch);
-  const boxFilters = [0, 1, 2].map(() => createOneEuro(o?.box ?? BOX_FILTER));
+  const boxFilter = () => createOneEuro(o?.box ?? BOX_FILTER);
+  const boxFilters = { cx: boxFilter(), cy: boxFilter(), w: boxFilter(), h: boxFilter() };
 
   let box = DEFAULT_BOX;
   let pressed = false;
@@ -45,7 +46,7 @@ export function createHandPointer(o?: {
     filterX.reset();
     filterY.reset();
     pinch.reset();
-    for (const f of boxFilters) f.reset();
+    for (const f of Object.values(boxFilters)) f.reset();
   };
 
   return {
@@ -76,13 +77,12 @@ export function createHandPointer(o?: {
         reset();
         return { pointer: null, pose: 'none', arm: null };
       }
-      // Never under a held body: the hand has not moved.
-      const shoulders = pose && !pressed ? boxFromShoulders(pose, aspect, o?.scale) : null;
-      if (shoulders) {
-        const [cx, cy, w] = [shoulders.cx, shoulders.cy, shoulders.w].map(
-          (v, i) => boxFilters[i]?.filter(v, tSeconds) ?? v,
-        ) as [number, number, number];
-        box = { cx, cy, w, h: w * aspect };
+      // Never under a held body: the hand has not moved. Fed with its own place meanwhile, the box
+      // glides on from there after the release.
+      const next = pressed ? box : pose && boxFromShoulders(pose, aspect, o?.scale);
+      if (next) {
+        const smooth = (key: keyof ReachBox) => boxFilters[key].filter(next[key], tSeconds);
+        box = { cx: smooth('cx'), cy: smooth('cy'), w: smooth('w'), h: smooth('h') };
       }
       const mapped = toCanvas(point, box, true);
 

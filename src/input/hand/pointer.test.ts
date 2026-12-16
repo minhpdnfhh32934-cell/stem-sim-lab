@@ -65,15 +65,31 @@ describe('createHandPointer', () => {
     expect(x).toBeCloseTo(there, 2);
   });
 
-  it('a held body does not jump when the shoulders come into view or move', () => {
+  it('a still hand does not jump when the shoulders come into view or move in a hold, nor after', () => {
     const hp = createHandPointer();
-    const hand = makePinchedHand({ center: { x: 0.45, y: 0.5 } });
-    const first = hp.update(hand, null, 0, 1).pointer;
+    const center = { x: 0.45, y: 0.4 };
+    const at = (pinched: boolean, pose: ReturnType<typeof moved> | null, frame: number) => {
+      const hand = (pinched ? makePinchedHand : makeOpenHand)({ center });
+      return hp.update(hand, pose, frame / 30, 4 / 3).pointer;
+    };
+    const first = at(true, null, 0);
     expect(first?.pressed).toBe(true);
-    for (let i = 1; i < 20; i++) {
-      const held = hp.update(hand, moved(i < 10 ? 0 : 0.1), i * 0.05, 1).pointer;
+    for (let i = 1; i < 150; i++) {
+      const held = at(true, moved(i < 60 ? 0 : 0.1), i);
       expect(held?.x).toBeCloseTo(first?.x ?? 0, 6);
+      expect(held?.y).toBeCloseTo(first?.y ?? 0, 6);
     }
+    let last = first;
+    for (let i = 150; i < 900; i++) {
+      const now = at(false, moved(0.1), i);
+      expect(now?.pressed).toBe(false);
+      expect(Math.abs((now?.x ?? 0) - (last?.x ?? 0))).toBeLessThan(0.01);
+      expect(Math.abs((now?.y ?? 0) - (last?.y ?? 0))).toBeLessThan(0.01);
+      last = now;
+    }
+    const there = createHandPointer().update(makeOpenHand({ center }), moved(0.1), 0, 4 / 3);
+    expect(last?.x).toBeCloseTo(there.pointer?.x ?? 0, 2);
+    expect(last?.y).toBeCloseTo(there.pointer?.y ?? 0, 2);
   });
 
   it('falls back to DEFAULT_BOX and null arm when pose is null', () => {
