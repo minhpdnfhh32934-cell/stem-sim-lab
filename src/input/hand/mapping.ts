@@ -173,7 +173,7 @@ export function createReachBox(): {
   const boxes = [createBox(), createBox()] as const;
   /** The side of the first pointer in the picture (-1: left), the other one has the other; 0: none. */
   let side = 0;
-  /** How long (s) both hands have been seen the other way round. */
+  /** How long (s) both hands have been seen the other way round, since one was last lost. */
   let against = 0;
   /** When both were last in view, and the frames since. */
   let both = { at: -Infinity, missed: Infinity };
@@ -187,7 +187,8 @@ export function createReachBox(): {
       const x = (hand: HandFrame | null) => hand?.image[HAND.MIDDLE_MCP]?.x ?? NaN;
       const order = Math.sign(x(hands[0]) - x(hands[1]));
       if (order) {
-        if (order === side || (!side && both.missed > 1)) against = 0;
+        const lost = t - both.at > GRACE || (!side && both.missed > 1);
+        if (order === side || lost) against = 0;
         // What one hand drags may well pass the other one.
         else if (!side || !holds.some(Boolean)) against += Math.max(0, t - before);
         if (against >= (side ? ALONE : REAL)) {

@@ -260,6 +260,27 @@ describe('with two hands', () => {
     expect(b.cx - a.cx).toBeCloseTo(0.2, 2);
   });
 
+  it('nor when they are lost in between: only what is seen without a break counts', () => {
+    const read = reaching();
+    const [p] = settled(read, 0.3, 0.7);
+    for (let round = 0; round < 4; round++) {
+      for (let i = 0; i < 15; i++) expect(read(0.7, 0.3)[0].cx).toBeCloseTo(p.cx, 3);
+      for (let i = 0; i < 15; i++) read(0.7, null);
+    }
+    // A stall of the tracker is no observation either.
+    const reach = createReachBox();
+    const at = (t: number, a: number, b: number) =>
+      reach.update(person(0.3), t, 4 / 3, {
+        hands: [handOf(0.1, a), handOf(0.1, b)],
+        holds: [false, false],
+        sensitivity: 1,
+      })[0].cx;
+    let t = 0;
+    while (t < 2) at((t += 0.04), 0.3, 0.7);
+    const before = at((t += 0.04), 0.3, 0.7);
+    for (const after of [1.1, 1.14, 1.18]) expect(at(t + after, 0.7, 0.3)).toBeCloseTo(before, 3);
+  });
+
   it('a hand missed for a moment as its box glides does not jump', () => {
     for (const missed of [8, 9, 11]) {
       const read = reaching();

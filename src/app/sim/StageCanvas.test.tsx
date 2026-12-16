@@ -655,6 +655,36 @@ describe('StageCanvas virtual pointer (webcam hand)', () => {
     expect(useWorkspaceStore.getState().playing).toBe(false);
   });
 
+  it('nor once the learner has played, paused or started the run over while holding', () => {
+    const toggle = () => {
+      act(() => {
+        sim.togglePlay();
+      });
+    };
+    let v0 = 13;
+    for (const meanwhile of [
+      () => {
+        toggle();
+        toggle();
+      },
+      () => {
+        act(() => {
+          sim.setParams({ angle: 1 });
+        });
+      },
+    ]) {
+      unmount();
+      mount([body({ dragTo: () => ({ v0: v0++ }) })]);
+      toggle();
+      hand(0.5, 0.5, true);
+      hand(0.6, 0.5, true);
+      expect(useWorkspaceStore.getState().playing).toBe(false);
+      meanwhile();
+      hand(0.6, 0.5, false);
+      expect(useWorkspaceStore.getState().playing).toBe(false);
+    }
+  });
+
   it('a hand that closed on a body the mouse held does not take it from the mouse', () => {
     unmount();
     mount([body({ draggable: true })]);
