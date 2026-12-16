@@ -31,9 +31,10 @@ function handFrameOf(r: RawHandResult, i: number): HandFrame | null {
 /**
  * The detected hands. Looking for two, MediaPipe can report one hand twice: a second hand whose
  * joints lie, on average, within half a palm of the first one's is that same hand (two crossing
- * hands share a wrist at most).
+ * hands share a wrist at most). `aspect` is the picture's width / height: x and y are fractions of
+ * each.
  */
-export function handFramesOf(r: RawHandResult): HandFrame[] {
+export function handFramesOf(r: RawHandResult, aspect: number): HandFrame[] {
   const found = r.landmarks
     .map((_, i) => handFrameOf(r, i))
     .filter((hand): hand is HandFrame => hand !== null);
@@ -41,7 +42,7 @@ export function handFramesOf(r: RawHandResult): HandFrame[] {
     const first = found[0];
     if (i === 0 || !first) return true;
     const gap = (a: Point3 | undefined, b: Point3 | undefined) =>
-      a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+      a && b ? Math.hypot((a.x - b.x) * aspect, a.y - b.y) : 0;
     const palm = gap(first.image[HAND.WRIST], first.image[HAND.MIDDLE_MCP]);
     const apart = hand.image.reduce((sum, p, k) => sum + gap(p, first.image[k]), 0);
     return apart / hand.image.length > palm / 2;

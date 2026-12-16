@@ -32,6 +32,10 @@ describe('assignHands', () => {
     const l = at(0.54, 'Left');
     const r = at(0.46);
     expect(assignHands([r, l], [wrist(0.46, 'Left'), wrist(0.54)])).toEqual([l, r]);
+    // Quickly: from 0.4 / 0.6 to 0.6 / 0.4 in one frame.
+    const fast = [at(0.6, 'Left'), at(0.4)] as const;
+    expect(assignHands(fast, [wrist(0.4, 'Left'), wrist(0.6)])).toEqual([...fast]);
+    expect(assignHands([fast[1], fast[0]], [wrist(0.4, 'Left'), wrist(0.6)])).toEqual([...fast]);
   });
 
   it('hands far apart keep their pointers when the labels are wrong', () => {

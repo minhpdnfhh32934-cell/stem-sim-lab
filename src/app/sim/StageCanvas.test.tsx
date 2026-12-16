@@ -391,6 +391,20 @@ describe('StageCanvas virtual pointer (webcam hand)', () => {
     expect(kinds(input)).toEqual(['dragStart', 'dragEnd']);
   });
 
+  it('on a fixed body lying on a draggable one, a click selects the first, a drag the second', () => {
+    const setParams = vi.spyOn(sim, 'setParams').mockImplementation(() => {});
+    unmount();
+    mount([body({ id: 'charge' }), body({ id: 'M', dragTo: () => ({ v0: 13 }), draggable: true })]);
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 300, clientY: 300 });
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+    expect(useSimStore.getState().selected).toBe('charge');
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 300, clientY: 300 });
+    fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 340, clientY: 300 });
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+    expect(setParams).toHaveBeenCalled();
+    expect(useSimStore.getState().selected).toBe('M');
+  });
+
   it('a Reset lets go: the hand still closed changes nothing in the new run', () => {
     pair({ dragTo: () => ({ v0: 13 }) }, { dragTo: () => ({ angle: 1 }) });
     act(() => {

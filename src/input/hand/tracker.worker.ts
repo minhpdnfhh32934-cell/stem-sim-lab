@@ -74,7 +74,8 @@ self.onmessage = (event: MessageEvent<TrackerIn>) => {
     if (!hand || !pose) throw new Error('tracker not ready');
     const h = hand.detectForVideo(bitmap, t);
     const p = pose.detectForVideo(bitmap, t);
-    post({ kind: 'result', id, hands: handFramesOf(h), pose: poseFrameOf(p) });
+    const hands = handFramesOf(h, bitmap.width / bitmap.height);
+    post({ kind: 'result', id, hands, pose: poseFrameOf(p) });
   } catch (e) {
     post({ kind: 'error', id, message: String(e) });
   } finally {

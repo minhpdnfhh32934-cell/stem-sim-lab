@@ -13,7 +13,7 @@ const hand = (side = 'Right'): RawHandResult => ({
 
 describe('handFramesOf', () => {
   it('copies the first hand as plain points and keeps the side', () => {
-    const [f] = handFramesOf(hand('Left'));
+    const [f] = handFramesOf(hand('Left'), 4 / 3);
     expect(f?.handedness).toBe('Left');
     expect(f?.image).toHaveLength(21);
     expect(f?.world[3]).toEqual({ x: 3 / 21, y: 0.5, z: -0.03 });
@@ -22,9 +22,9 @@ describe('handFramesOf', () => {
   });
 
   it('is empty with no hand, a short list or an unknown side', () => {
-    expect(handFramesOf({ landmarks: [], worldLandmarks: [], handedness: [] })).toEqual([]);
-    expect(handFramesOf({ ...hand(), landmarks: [pts(20)] })).toEqual([]);
-    expect(handFramesOf(hand(''))).toEqual([]);
+    expect(handFramesOf({ landmarks: [], worldLandmarks: [], handedness: [] }, 4 / 3)).toEqual([]);
+    expect(handFramesOf({ ...hand(), landmarks: [pts(20)] }, 4 / 3)).toEqual([]);
+    expect(handFramesOf(hand(''), 4 / 3)).toEqual([]);
   });
 
   it('gives both hands, but one hand reported twice only once', () => {
@@ -36,8 +36,8 @@ describe('handFramesOf', () => {
         handedness: hands.map((h) => [{ categoryName: h.handedness }]),
       };
     };
-    expect(handFramesOf(at(0.2, 0.8))).toHaveLength(2);
-    expect(handFramesOf(at(0.5, 0.505))).toHaveLength(1);
+    expect(handFramesOf(at(0.2, 0.8), 4 / 3)).toHaveLength(2);
+    expect(handFramesOf(at(0.5, 0.505), 4 / 3)).toHaveLength(1);
     // Crossed: one wrist in front of the other, the fingers apart.
     const crossed = at(0.5, 0.5);
     const wrist = crossed.landmarks[1]?.[0] ?? { x: 0, y: 0, z: 0 };
@@ -47,7 +47,12 @@ describe('handFramesOf', () => {
       y: wrist.y + (p.x - wrist.x),
     }));
     const landmarks = [crossed.landmarks[0] ?? [], turned];
-    expect(handFramesOf({ ...crossed, landmarks })).toHaveLength(2);
+    expect(handFramesOf({ ...crossed, landmarks }, 4 / 3)).toHaveLength(2);
+    // Side by side on a wide picture: 60 pixels apart, a palm of 72 pixels.
+    const hands = [0, 60].map((x) =>
+      pts(21).map((_, i) => ({ x: (600 + x) / 1280, y: (400 - 8 * i) / 720, z: 0 })),
+    );
+    expect(handFramesOf({ ...crossed, landmarks: hands }, 1280 / 720)).toHaveLength(2);
   });
 });
 

@@ -10,8 +10,12 @@ export interface HandPlace {
   handedness: HandFrame['handedness'];
 }
 
-/** What a changed left / right label counts for, as a distance in picture widths. */
-const LABEL_COST = 0.15;
+/**
+ * What a changed left / right label counts for, as a distance in picture widths.
+ * shortcut: hands that cross by more than this between two frames swap what they hold; follow
+ * their speed if that is ever seen.
+ */
+const LABEL_COST = 0.3;
 /** A lone hand this far from the last one, with the other label, is another hand. */
 const JUMP = 0.3;
 

@@ -43,6 +43,6 @@ describe('picking bodies on the stage', () => {
       x * scale,
       y * scale,
     );
-    expect(hit?.id).toBe('pointM');
+    expect(hit).toMatchObject({ id: 'pointM', under: 'charge' });
   });
 });

@@ -315,6 +315,8 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       let mode: 'none' | 'pan' | 'drag' | 'param' | 'measure' = 'none';
       // The body held, pulled in the engine ('drag') or through its parameters ('param').
       let held = -1;
+      // What a click here selects if the body held is not moved (see `PickHit.under`).
+      let under: string | undefined;
       let lastX = 0;
       let lastY = 0;
       // The run the press started in: a reopened lesson or a Reset is a new run.
@@ -326,6 +328,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       const press = (sx: number, sy: number, button: number) => {
         run = sim.runId;
         held = -1;
+        under = undefined;
         lastX = sx;
         lastY = sy;
         if (button === 1) {
@@ -342,6 +345,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
         const hit = pick(sx, sy);
         if (hit) {
           useSimStore.setState({ selected: hit.id });
+          under = hit.under;
           const body = scene.bodies[hit.index];
           if (body?.dragTo) {
             mode = 'param';
@@ -372,11 +376,15 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
         if (mode === 'pan') {
           cam.panPixels(sx - lastX, sy - lastY);
         } else if (mode === 'drag') {
+          under = undefined;
           sim.input({ kind: 'dragMove', body: held, x: w.x, y: w.y });
         } else if (mode === 'param' && dragTo) {
           const { params: p, sources } = useSimStore.getState();
           const next = dragTo(w.x, w.y, p, sources);
-          if (Object.entries(next).some(([k, v]) => p[k] !== v)) sim.setParams(next, 'user', false);
+          if (Object.entries(next).some(([k, v]) => p[k] !== v)) {
+            under = undefined;
+            sim.setParams(next, 'user', false);
+          }
         } else if (mode === 'measure' && measureRef.current) {
           measureRef.current = { ...measureRef.current, b: w };
         }
@@ -389,10 +397,12 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
         if (run === sim.runId) {
           const lastParam = mode === 'param' && --paramHolds === 0;
           if (mode === 'drag') sim.input({ kind: 'dragEnd', body: held });
+          if (under) useSimStore.setState({ selected: under });
           // Each move restarted the run (paused): a run that was playing plays on.
           if (lastParam && wasPlaying && !useWorkspaceStore.getState().playing) sim.togglePlay();
         }
         held = -1;
+        under = undefined;
         mode = 'none';
         wakeRef.current();
       };
