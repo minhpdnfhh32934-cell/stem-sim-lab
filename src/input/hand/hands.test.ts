@@ -15,13 +15,20 @@ const at = (side: Side, x: number, y = 0.5): HandFrame => ({
   world: [],
   handedness: side,
 });
-/** The same with fingers that can be read, open or in a fist. */
-const FINGERS = { open: makeOpenHand().world, shut: makeFistHand().world };
-const handAt = (side: Side, x: number, y: number, shut: boolean): HandFrame => ({
-  image: Array.from({ length: 21 }, () => ({ x, y, z: 0 })),
-  world: shut ? FINGERS.shut : FINGERS.open,
-  handedness: side,
-});
+/**
+ * The learner's `own` hand with all its joints, open or in a fist, and MediaPipe's label for it. The
+ * left hand is the mirror image of the right one.
+ */
+const FINGERS = { open: makeOpenHand(), shut: makeFistHand() };
+const handAt = (own: Side, label: Side, x: number, y: number, shut: boolean): HandFrame => {
+  const { image, world } = shut ? FINGERS.shut : FINGERS.open;
+  const [wrist, side] = [image[0] ?? { x: 0, y: 0 }, own === 'Left' ? -1 : 1];
+  return {
+    image: image.map((p) => ({ x: x + side * (p.x - wrist.x), y: y + p.y - wrist.y, z: 0 })),
+    world,
+    handedness: label,
+  };
+};
 const L = (x: number, y?: number) => at('Left', x, y);
 const R = (x: number, y?: number) => at('Right', x, y);
 /** Where the first hand is. */
@@ -157,6 +164,30 @@ describe('createHandMatcher', () => {
       // Its first frame may be anyone's; from then on it can take hold at any time.
       expect(seen.filter(({ hand, got }) => hand && !got[0]?.sure)).toHaveLength(1);
     }
+  });
+
+  it('a hand alone keeps what it holds in a quick move with wrong labels', () => {
+    const match = createHandMatcher();
+    const letGo: number[] = [];
+    const frame = (label: Side, at: number) =>
+      match([handAt('Right', label, at, 0.6, true)], 4 / 3, (i) => letGo.push(i));
+    for (let i = 0; i < 4; i++) frame('Right', 0.3);
+    for (let i = 1; i <= 5; i++) {
+      const got = frame('Left', 0.3 + 0.1 * i);
+      expect(got[0]?.sure).toBe(true);
+      expect(got[1]).toBeNull();
+    }
+    expect(letGo).toEqual([]);
+  });
+
+  it('but the other hand at that place lets go of it', () => {
+    const match = createHandMatcher();
+    const letGo: number[] = [];
+    const frame = (own: Side, at: number) =>
+      match([handAt(own, own, at, 0.6, true)], 4 / 3, (i) => letGo.push(i));
+    for (let i = 0; i < 4; i++) frame('Right', 0.3);
+    for (let i = 0; i < 4; i++) frame('Left', 0.4);
+    expect(letGo).toEqual([0]);
   });
 
   it('two hands near each other stay apart while both labels are wrong', () => {
@@ -357,7 +388,7 @@ describe('createHandMatcher', () => {
             }
             if (random() < 0.05) hidden[i] = Math.ceil(12 * random());
             // Never both at exactly the same place, as in a corner.
-            return handAt(label, p.x + i * (apart + 1e-6), p.y, closed[i] ?? false);
+            return handAt(side, label, p.x + i * (apart + 1e-6), p.y, closed[i] ?? false);
           });
           const shut = [...closed];
           const seen = hands.filter((hand) => hand !== null);

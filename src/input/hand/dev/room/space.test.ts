@@ -101,6 +101,16 @@ describe('the hand in the test room', () => {
     expect(z).toBeGreaterThan(-0.1);
   });
 
+  it('nor does it jump to the far edge at the bottom of a very narrow window', () => {
+    const camera = cameraOf(0.3);
+    const p = new THREE.Vector3();
+    for (let v = 0.8; v <= 1; v += 0.02) {
+      atDepth(rayAt(camera, 0.6, v, new THREE.Ray()), -0.2, 0.04, p);
+      expect(p.y).toBeCloseTo(0.04, 9);
+      expect(p.x).toBeGreaterThan(0);
+    }
+  });
+
   it("shows a right hand with its thumb on the left and the wrist on the person's side", () => {
     const hand = seen(0.5);
     const joints = Array.from({ length: 21 }, () => new THREE.Vector3());

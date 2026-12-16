@@ -24,6 +24,8 @@ const SEEN = { left: 0.12, right: 0.88, top: 0.2, bottom: 0.82 } as const;
  * palm lengths apart, and at most 1.4 when misread so.
  */
 const SHOULDERS_IN_PALMS = 1.6;
+/** A hand missed for up to so long (s) may still be in the picture, and misplace the shoulders. */
+const PALM_KEPT = 1;
 /** The stage is about this much wider than high: equal moves of the hand look equal on it. */
 const STAGE = 1.6;
 /** As `armOf`: below this the tracker only guesses where the joint is. */
@@ -99,13 +101,13 @@ export function createReachBox(): {
   const filters = { cx: filter(), cy: filter(), w: filter() };
   let body: Shoulders | null = null;
   let box: ReachBox | null = null;
-  // A hand missed in this frame may still be in the picture, and misplace the shoulders.
-  let lastPalm = 0;
+  let last = { palm: 0, t: 0 };
   return {
     update(pose, t, aspect, { holds, palm, sensitivity }) {
-      if (palm > 0) lastPalm = palm;
-      // Fed with their own place meanwhile, the shoulders glide on from there after the release.
-      const next = holds ? body : pose && shouldersOf(pose, lastPalm);
+      if (palm > 0 || t - last.t > PALM_KEPT) last = { palm, t };
+      // Fed with their own place meanwhile, the shoulders glide on from there after the release,
+      // or once they are believed again.
+      const next = holds ? body : ((pose && shouldersOf(pose, last.palm)) ?? body);
       const smooth = (key: keyof Shoulders, at: Shoulders) => filters[key].filter(at[key], t);
       if (next) body = { cx: smooth('cx', next), cy: smooth('cy', next), w: smooth('w', next) };
       if (!holds || !box) box = boxAround(body, aspect, sensitivity);

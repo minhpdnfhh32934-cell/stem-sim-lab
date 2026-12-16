@@ -75,6 +75,9 @@ describe('createReachBox', () => {
     const reach = createReachBox();
     reach.update(null, 0, 4 / 3, { ...IDLE, palm: 0.19 });
     expect(reach.update(person(0.25, 0.4), 0.1, 4 / 3, IDLE)).toEqual(UNKNOWN);
+    // Once it has been out of the picture for a while, the shoulders are read right.
+    for (let t = 1; t < 30; t++) reach.update(person(0.25, 0.4), t, 4 / 3, IDLE);
+    expect(reach.update(person(0.25, 0.4), 30, 4 / 3, IDLE).cx).toBeCloseTo(0.4, 2);
     // A person far away has narrow shoulders and a small palm.
     expect(boxOf(person(0.2, 0.4), 4 / 3, { palm: 0.1 }).w).toBeCloseTo(0.32, 10);
     const hand = makeSyntheticHand();
@@ -82,6 +85,17 @@ describe('createReachBox', () => {
     hand.image[HAND.WRIST] = at(0.5, 0.5);
     hand.image[HAND.MIDDLE_MCP] = at(0.53, 0.5 - 0.04 * 2);
     expect(palmLength(hand, 2)).toBeCloseTo(0.05, 10);
+  });
+
+  it('glides on, however long the shoulders were not believed', () => {
+    const reach = createReachBox();
+    const read = (t: number, cx: number, palm: number) =>
+      reach.update(person(0.3, cx), t, 4 / 3, { ...IDLE, palm }).cx;
+    const before = read(0, 0.4, 0);
+    for (let t = 0.04; t < 5; t += 0.04) expect(read(t, 0.6, 0.2)).toBe(before);
+    const after = read(5.04, 0.6, 0.18);
+    expect(after).toBeGreaterThan(before);
+    expect(after - before).toBeLessThan(0.01);
   });
 
   it('is smaller when more sensitive, but not while a hand holds', () => {

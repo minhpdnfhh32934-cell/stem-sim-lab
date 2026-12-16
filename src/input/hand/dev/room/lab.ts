@@ -170,6 +170,10 @@ export async function createLab() {
 
   const seats = [makeSeat(), makeSeat(), makeSeat()];
   const counts = { taken: 0, missed: 0, lost: 0 };
+  /** The camera's hands are counted, not the mouse. */
+  const count = (seat: Seat, what: keyof typeof counts) => {
+    if (seat !== seats[2]) counts[what]++;
+  };
   const done = new Set<Goal>();
   // Reused: nothing is allocated per step.
   const spot = new THREE.Vector3();
@@ -228,7 +232,7 @@ export async function createLab() {
     seat.depth = hand.depth;
     seat.heldFor = 0;
     item.body.setGravityScale(0, true);
-    counts.taken++;
+    count(seat, 'taken');
   };
 
   /** How near to a place to put a thing down the hand must point: there, and to feel it (m). */
@@ -302,8 +306,8 @@ export async function createLab() {
       seat.closed = true;
       return true;
     }
-    if (!hand && seat.held) counts.lost++;
-    if (hand && seat.closed && !seat.took && !seat.mustOpen) counts.missed++;
+    if (!hand && seat.held) count(seat, 'lost');
+    if (hand && seat.closed && !seat.took && !seat.mustOpen) count(seat, 'missed');
     // A hand that is lost throws nothing: the thing drops where it is.
     letGo(seat, !!hand);
     seat.closed = false;
@@ -371,7 +375,7 @@ export async function createLab() {
   return {
     items,
     done: done as ReadonlySet<Goal>,
-    /** Since the room opened: holds, closings on nothing, and things dropped by a lost hand. */
+    /** Of the hands, since the room opened: holds, closings on nothing, and things dropped by a lost hand. */
     counts: counts as Readonly<typeof counts>,
     /** What each hand holds. */
     held: (i: number): string | null => seats[i]?.held?.thing.id ?? null,

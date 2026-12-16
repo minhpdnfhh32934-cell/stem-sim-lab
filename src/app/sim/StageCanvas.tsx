@@ -358,6 +358,8 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
     let paramHolds = 0;
     let paramRun = 0;
     let wasPlaying = false;
+    /** The drag itself paused the run, by changing a parameter. */
+    let stopped = false;
 
     /** One pointer's press, move and release, in canvas pixels; `byHand`: a virtual pointer. */
     const pointer = (byHand = false) => {
@@ -373,9 +375,14 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       let offY = 0;
       // The run the press started in: a reopened lesson or a Reset is a new run.
       let run = 0;
+      let restart = 0;
 
       /** Busy; a body held in a run that is over is not: a Reset lets go of it. */
-      const busy = () => mode !== 'none' && (held < 0 || run === sim.runId);
+      const busy = () =>
+        mode !== 'none' &&
+        (held < 0 || run === sim.runId) &&
+        // A parameter that starts the run over ends the pull in the engine too.
+        (mode !== 'drag' || restart === sim.restartId);
 
       const press = (sx: number, sy: number, button: number) => {
         run = sim.runId;
@@ -414,12 +421,16 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
             held = hit.index;
             if (paramRun !== run) paramHolds = 0;
             paramRun = run;
-            if (paramHolds++ === 0) wasPlaying = useWorkspaceStore.getState().playing;
+            if (paramHolds++ === 0) {
+              wasPlaying = useWorkspaceStore.getState().playing;
+              stopped = false;
+            }
             return;
           }
           if (body?.draggable) {
             mode = 'drag';
             held = hit.index;
+            restart = sim.restartId;
             sim.input({ kind: 'dragStart', body: hit.index, x: w.x, y: w.y });
             // The spring constraint needs the clock running to move the body.
             if (!useWorkspaceStore.getState().playing) sim.togglePlay();
@@ -449,6 +460,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
           const next = dragTo(w.x, w.y, p, sources);
           if (Object.entries(next).some(([k, v]) => p[k] !== v)) {
             under = undefined;
+            stopped = true;
             sim.setParams(next, 'user', false);
           }
         } else if (mode === 'measure' && measureRef.current) {
@@ -462,10 +474,11 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       const up = () => {
         if (run === sim.runId) {
           const lastParam = mode === 'param' && --paramHolds === 0;
-          if (mode === 'drag') sim.input({ kind: 'dragEnd', body: held });
+          if (mode === 'drag' && busy()) sim.input({ kind: 'dragEnd', body: held });
           if (under) useSimStore.setState({ selected: under });
           // Each move restarted the run (paused): a run that was playing plays on.
-          if (lastParam && wasPlaying && !useWorkspaceStore.getState().playing) sim.togglePlay();
+          if (lastParam && stopped && wasPlaying && !useWorkspaceStore.getState().playing)
+            sim.togglePlay();
         }
         held = -1;
         under = undefined;

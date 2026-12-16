@@ -33,6 +33,8 @@ interface Hand {
   unsure: boolean;
   joints: THREE.Vector3[];
   closure: number;
+  /** It was open since the last step. */
+  opened: boolean;
   /** The camera's distance shakes more than its picture does. */
   distance: ReturnType<typeof createOneEuro>;
 }
@@ -45,6 +47,7 @@ const makeHand = (): Hand => ({
   unsure: false,
   joints: Array.from({ length: 21 }, () => new THREE.Vector3()),
   closure: 0,
+  opened: false,
   distance: createOneEuro({ minCutoff: 1.5, beta: 6 }),
 });
 
@@ -131,6 +134,7 @@ export function HandRoomPage() {
         hand.v = pointer.y;
         hand.closure = pointer.closure ?? 0;
         hand.room.grip = pointer.pressed;
+        hand.opened ||= !pointer.pressed;
         const seen = frame.tracked[i];
         hand.room.unsure = !seen?.sure;
         // Missed for a moment, it stays as it was, and takes nothing.
@@ -168,13 +172,21 @@ export function HandRoomPage() {
     const view = scene.current;
     if (!bench || !view) return;
     const hands = [right, other, mouse];
-    // With the camera on, the mouse counts only while its button is down, and to let go.
-    const mouseIn = mouse.room.grip || !!bench.held(2) || useHandStore.getState().status !== 'on';
-    const inRoom = hands.map((h) => h.inView && (h !== mouse || mouseIn));
+    // The mouse counts while its button is down, and until it has let go, also outside the view.
+    // With the camera on, it counts only then.
+    const mouseIn =
+      mouse.room.grip ||
+      !!bench.held(2) ||
+      (mouse.inView && useHandStore.getState().status !== 'on');
+    const inRoom = hands.map((h) => (h === mouse ? mouseIn : h.inView));
     for (const { inView, u, v, room } of hands) if (inView) rayAt(view.camera, u, v, room.ray);
     left.current = Math.min(left.current + dt, MAX_STEPS * STEP);
     for (; left.current >= STEP; left.current -= STEP) {
-      bench.step(hands.map((h, i) => (inRoom[i] ? h.room : null)));
+      // A hand that opened since the last step lets go, though it may have closed again.
+      bench.step(
+        hands.map((h, i) => (inRoom[i] ? (h.opened ? { ...h.room, grip: false } : h.room) : null)),
+      );
+      for (const h of hands) h.opened = false;
     }
     view.draw(
       bench,
@@ -211,8 +223,8 @@ export function HandRoomPage() {
   const follow = (e: PointerEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
     mouse.inView = true;
-    mouse.u = (e.clientX - box.left) / box.width;
-    mouse.v = (e.clientY - box.top) / box.height;
+    mouse.u = THREE.MathUtils.clamp((e.clientX - box.left) / box.width, 0, 1);
+    mouse.v = THREE.MathUtils.clamp((e.clientY - box.top) / box.height, 0, 1);
   };
 
   return (

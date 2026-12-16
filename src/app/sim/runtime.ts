@@ -51,6 +51,7 @@ class SimRuntime {
   private unsubscribers: (() => void)[] = [];
   private openSeq = 0;
   private runSeq = 0;
+  private restarts = 0;
   readonly history = new History();
   latest: Frame | null = null;
   renderState: Float64Array | null = null;
@@ -82,6 +83,11 @@ class SimRuntime {
    */
   get runId(): number {
     return this.runSeq;
+  }
+
+  /** Also changes when a parameter starts the run over: the engine then has no drag any more. */
+  get restartId(): number {
+    return this.restarts;
   }
 
   /** Opens a topic with its defaults (optionally overridden by a problem / the user). */
@@ -369,6 +375,7 @@ class SimRuntime {
   }
 
   private restart(): void {
+    this.restarts++;
     if (!this.host) return;
     this.pausedAt = null;
     this.host.reset(this.engineParams());

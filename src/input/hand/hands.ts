@@ -1,4 +1,4 @@
-import { sameHand } from './convert';
+import { sameHand, sameShape } from './convert';
 import { type AssignedHand, HAND, type HandFrame } from './types';
 
 /** How many hands the tracker looks for: the lessons use both, the recording page one. */
@@ -107,7 +107,9 @@ export function createHandMatcher(): (
       if (other && other.gone <= RECENT && gap(hand, other) <= 2 * STRIDE) return false;
       if (k.gone > RECENT || (!k.inView && !k.confirmed)) return false;
       const back = !k.inView && k.label === hand.handedness && gap(hand, k) <= STRIDE;
-      return back || sameHand(k.hand, hand, aspect);
+      // In a quick move its joints are elsewhere, but its shape goes on: the other hand mirrors it.
+      const moved = k.inView && gap(hand, k) <= STRIDE && sameShape(k.hand, hand, aspect);
+      return back || moved || sameHand(k.hand, hand, aspect);
     };
     const keep = goesOn(a, 0) || goesOn(b, 1);
     const swap = goesOn(b, 0) || goesOn(a, 1);

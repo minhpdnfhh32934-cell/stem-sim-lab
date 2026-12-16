@@ -568,6 +568,41 @@ describe('StageCanvas virtual pointer (webcam hand)', () => {
     expect(kinds(input)).toEqual(['dragStart']);
   });
 
+  it('a slider that starts the run over ends the pull: no ring, no dragEnd in the new run', () => {
+    unmount();
+    mount([body({ draggable: true })]);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    hand(0.5, 0.5, true);
+    frames(2);
+    expect(kinds(input)).toEqual(['dragStart']);
+    act(() => {
+      sim.setParams({ v0: 13 });
+    });
+    input.mockClear();
+    frames(2);
+    ctx.arc.mockClear();
+    hand(0.52, 0.5, true);
+    frames(2);
+    // The hand's own dot only, no ring around the body.
+    expect(ctx.arc.mock.calls.filter(([, , r]) => (r as number) > 1e6)).toEqual([]);
+    hand(0.52, 0.5, false);
+    expect(input).not.toHaveBeenCalled();
+  });
+
+  it("a hand that moved nothing leaves the learner's Pause as it is", () => {
+    unmount();
+    mount([body({ dragTo: () => ({}) })]);
+    act(() => {
+      sim.togglePlay();
+    });
+    hand(0.5, 0.5, true);
+    act(() => {
+      sim.togglePlay();
+    });
+    hand(0.5, 0.5, false);
+    expect(useWorkspaceStore.getState().playing).toBe(false);
+  });
+
   it('a hand that closed on a body the mouse held does not take it from the mouse', () => {
     unmount();
     mount([body({ draggable: true })]);

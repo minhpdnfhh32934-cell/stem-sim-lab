@@ -313,8 +313,10 @@ describe('createHandControl', () => {
     const w = await startReady(s);
     const fistAt = (x: number, handedness: 'Left' | 'Right') => {
       const hand = makeFistHand({ handedness });
-      const dx = x - (hand.image[HAND.WRIST]?.x ?? 0);
-      return { ...hand, image: hand.image.map((p) => ({ ...p, x: p.x + dx })) };
+      const wrist = hand.image[HAND.WRIST]?.x ?? 0;
+      // The left hand is the mirror image of the right one.
+      const side = handedness === 'Left' ? -1 : 1;
+      return { ...hand, image: hand.image.map((p) => ({ ...p, x: x + side * (p.x - wrist) })) };
     };
     const held: number[] = [];
     for (const hand of [

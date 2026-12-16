@@ -71,7 +71,8 @@ function meet(ray: THREE.Ray, axis: 'y' | 'z', value: number, out: THREE.Vector3
 
 /**
  * The point on the line of sight at depth `z`. Where that is lower than `floor` it comes along the
- * bench towards the person, so that a thing held low still follows the hand.
+ * bench towards the person, so that a thing held low still follows the hand. So does a line of
+ * sight that points back at the person (the lowest ones of a very narrow window).
  */
 export function atDepth(
   ray: THREE.Ray,
@@ -80,7 +81,7 @@ export function atDepth(
   out: THREE.Vector3,
 ): THREE.Vector3 {
   meet(ray, 'z', z, out);
-  if (out.y < floor) meet(ray, 'y', floor, out);
+  if (ray.direction.z >= 0 || out.y < floor) meet(ray, 'y', floor, out);
   return out.set(
     THREE.MathUtils.clamp(out.x, -REACH.x, REACH.x),
     THREE.MathUtils.clamp(out.y, floor, Math.max(floor, REACH.top)),
