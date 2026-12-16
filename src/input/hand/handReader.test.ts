@@ -86,6 +86,18 @@ describe('createHandReader', () => {
     expect(s.read()).toEqual([there, moved]);
   });
 
+  it('keeps both hands when a wrong label makes one fit both', () => {
+    const at = (handedness: 'Left' | 'Right', x: number) =>
+      makeOpenHand({ handedness, center: { x, y: 0.5 } });
+    const s = setup();
+    s.show(at('Right', 0.4), at('Right', 0.51));
+    s.read();
+    const [a, b] = [at('Right', 0.4), at('Left', 0.51)];
+    s.two.mockImplementation(() => [a]);
+    s.one.mockImplementation(() => [b]);
+    expect(s.read()).toEqual([a, b]);
+  });
+
   it('gives one hand once when the trackers differ on its wrist', () => {
     const s = setup();
     s.show(right);

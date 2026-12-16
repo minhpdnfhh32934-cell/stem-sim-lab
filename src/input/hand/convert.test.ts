@@ -38,6 +38,11 @@ describe('handFramesOf', () => {
     };
     expect(handFramesOf(at(0.2, 0.8), 4 / 3)).toHaveLength(2);
     expect(handFramesOf(at(0.5, 0.505), 4 / 3)).toHaveLength(1);
+    const broken = at(0.2, 0.8);
+    const bad = (broken.landmarks[1] ?? []).map((p, k) => (k === 12 ? { ...p, x: Number.NaN } : p));
+    expect(
+      handFramesOf({ ...broken, landmarks: [broken.landmarks[0] ?? [], bad] }, 4 / 3),
+    ).toHaveLength(1);
     // Crossed: one wrist in front of the other, the fingers apart.
     const crossed = at(0.5, 0.5);
     const wrist = crossed.landmarks[1]?.[0] ?? { x: 0, y: 0, z: 0 };

@@ -88,6 +88,16 @@ describe('createHandPointer', () => {
     });
   });
 
+  it('does not come back from the edge while the hand goes on outward', () => {
+    const hp = createHandPointer();
+    const xs = [0.29, 0.25, 0.21, 0.17, 0.13, 0.13, 0.13].map((x, i) => {
+      const hand = makeOpenHand({ center: { x, y: 0.5 } });
+      return hp.update(hand, null, i / 30, 1, true, 0.03).pointer?.x ?? 0;
+    });
+    expect(xs).toEqual([...xs].sort((a, b) => a - b));
+    expect(xs.at(-1)).toBe(1);
+  });
+
   it('stays at the edge while the hand comes back from outside the box', () => {
     const hp = createHandPointer();
     const x = (at: number, i: number) =>

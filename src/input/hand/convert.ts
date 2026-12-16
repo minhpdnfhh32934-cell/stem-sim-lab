@@ -38,7 +38,8 @@ export function sameHand(first: HandFrame, hand: HandFrame, aspect: number): boo
     a && b ? Math.hypot((a.x - b.x) * aspect, a.y - b.y) : 0;
   const palm = gap(first.image[HAND.WRIST], first.image[HAND.MIDDLE_MCP]);
   const apart = hand.image.reduce((sum, p, k) => sum + gap(p, first.image[k]), 0);
-  return apart / hand.image.length <= palm / 2;
+  // A joint that is no number: not proved to be another hand.
+  return !(apart / hand.image.length > palm / 2);
 }
 
 /** The detected hands. Looking for two, MediaPipe can report one hand twice. */

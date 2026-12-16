@@ -30,7 +30,8 @@ export function createHandReader(): (
   let frames = 0;
   return (one, two, aspect) => {
     const missing = (hands: HandFrame[]) =>
-      before.some((was) => !hands.some((now) => follows(now, was)));
+      // By number too: a wrong label can make one hand fit both.
+      hands.length < before.length || before.some((was) => !hands.some((now) => follows(now, was)));
     let quick = before.length === 1 && ++frames % SECOND_EVERY !== 0 ? one() : null;
     let hands = quick ?? [];
     if (!quick || missing(quick)) {
