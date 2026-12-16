@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { uniformAcceleration } from '@/physics/linear/scenes';
 import { electricPotential } from '@/physics/potential/scenes';
+import type { BodyDef } from '@/physics/types';
 import { pickBody } from './pick';
 
 describe('picking bodies on the stage', () => {
@@ -26,6 +27,23 @@ describe('picking bodies on the stage', () => {
       pickBody(uniformAcceleration.bodies, state, p, toScreen, scale, pos.x * scale, pos.y * scale)
         ?.id,
     ).toBe('carB');
+  });
+
+  it('a hand picks from a little farther, and only what it can pull', () => {
+    const body = (id: string, x: number, draggable: boolean): BodyDef => ({
+      id,
+      label: { vi: id, en: id },
+      position: () => ({ x, y: 0 }),
+      radius: () => 0.1,
+      draggable,
+    });
+    const bodies = [body('fixed', 0, false), body('ball', 0.5, true)];
+    const pick = (sx: number, slack?: number, only?: (b: BodyDef) => boolean) =>
+      pickBody(bodies, state, {}, toScreen, scale, sx, 0, slack, only)?.id;
+    expect(pick(80)).toBeUndefined();
+    expect(pick(80, 20)).toBe('ball');
+    expect(pick(10, 36)).toBe('fixed');
+    expect(pick(10, 36, (b) => b.draggable)).toBe('ball');
   });
 
   it('where a fixed charge lies on point M, M is picked: it can be dragged', () => {

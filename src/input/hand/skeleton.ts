@@ -47,10 +47,18 @@ export function bonesOf(frame: TapFrame): [PoseLandmark, PoseLandmark][] {
 export function drawSkeleton(
   ctx: CanvasRenderingContext2D,
   frame: TapFrame,
-  colors: { line: string; halo: string },
+  colors: { line: string; halo: string; /** Draws the box of reach too. */ reach?: string },
 ): void {
   const { width, height } = ctx.canvas;
   ctx.clearRect(0, 0, width, height);
+  if (colors.reach) {
+    const { cx, cy, w, h } = frame.box;
+    ctx.strokeStyle = colors.reach;
+    ctx.lineWidth = 4;
+    ctx.setLineDash([14, 10]);
+    ctx.strokeRect((cx - w / 2) * width, (cy - h / 2) * height, w * width, h * height);
+    ctx.setLineDash([]);
+  }
   const bones = bonesOf(frame);
   ctx.lineCap = 'round';
   // The halo first, so that the bones stay readable on any picture.

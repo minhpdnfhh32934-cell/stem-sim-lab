@@ -1,5 +1,5 @@
 import { act, fireEvent, render } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { useLayoutStore } from '@/app/layout/layoutStore';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
@@ -447,6 +447,93 @@ describe('StageCanvas virtual pointer (webcam hand)', () => {
     expect(useWorkspaceStore.getState().playing).toBe(false);
     hand(0.98, 0.5, false, 1);
     expect(useWorkspaceStore.getState().playing).toBe(true);
+  });
+
+  describe('beside a small body', () => {
+    let input: MockInstance<typeof sim.input>;
+    /** How many places have a ring around them. */
+    const rings = () => new Set(ctx.arc.mock.calls.map(([x]) => x as number)).size;
+    /** Where the body is in metres, and the hand's place `px` pixels to its right. */
+    let at = { x: 0, y: 0 };
+    let tenPixels = 0;
+    let beside = (px: number): [number, number] => [px, 0];
+
+    beforeEach(() => {
+      unmount();
+      mount([body({ draggable: true })]);
+      input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+      fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 100, clientY: 80 });
+      fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 100, clientY: 80 });
+      fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 110, clientY: 80 });
+      fireEvent.pointerUp(canvas, { pointerId: 1 });
+      const [, one, two] = input.mock.calls.map(([sent]) => sent as { x: number; y: number });
+      at = { x: one?.x ?? 0, y: one?.y ?? 0 };
+      tenPixels = (two?.x ?? 0) - at.x;
+      // The hand's ring tells how many pixels the whole stage is.
+      ctx.arc.mockClear();
+      hand(1, 1, false);
+      frames(2);
+      const [w, h] = ctx.arc.mock.lastCall as [number, number];
+      beside = (px) => [(100 + px) / w, 80 / h];
+      unmount();
+      mount([body({ draggable: true, position: () => at, radius: () => 1e-9 })]);
+      input.mockClear();
+      ctx.arc.mockClear();
+    });
+
+    it('a hand takes the body, which keeps its place beside it', () => {
+      hand(...beside(40), false);
+      frames(2);
+      // A ring around the body it would take, and the hand's own.
+      expect(rings()).toBe(2);
+      hand(...beside(40), true);
+      hand(...beside(50), true);
+      const [start, move] = input.mock.calls.map(([sent]) => (sent as { x: number }).x);
+      expect(start).toBe(at.x);
+      expect(((move ?? 0) - at.x) / tenPixels).toBeCloseTo(1, 6);
+    });
+
+    it('no ring where the hand cannot take the body: measuring, or held by the other hand', () => {
+      act(() => {
+        useWorkspaceStore.setState({ activeTool: 'ruler' });
+      });
+      hand(...beside(40), false);
+      frames(2);
+      expect(rings()).toBe(1);
+      act(() => {
+        useWorkspaceStore.setState({ activeTool: 'select' });
+        useVirtualPointer.getState().clear();
+      });
+      hand(...beside(20), true, 0);
+      frames(2);
+      ctx.arc.mockClear();
+      hand(...beside(40), false, 1);
+      frames(2);
+      // In each picture one ring around the body, for the first hand, and the two hands' own.
+      const around = ctx.arc.mock.calls.filter(([x]) => Math.abs((x as number) - 100) < 1);
+      expect(around.length).toBeGreaterThan(0);
+      expect(ctx.arc.mock.calls).toHaveLength(3 * around.length);
+    });
+
+    it('a hand closing on nothing drags nothing along, but takes what it reaches at once', () => {
+      const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+      hand(...beside(200), false);
+      frames(2);
+      expect(rings()).toBe(1);
+      hand(...beside(200), true);
+      hand(...beside(150), true);
+      expect(input).not.toHaveBeenCalled();
+      clock.mockReturnValue(1200);
+      hand(...beside(20), true);
+      expect(kinds(input)).toEqual(['dragStart']);
+      hand(...beside(20), false);
+      input.mockClear();
+      // A hand closed for longer is only passing by.
+      hand(...beside(200), true);
+      clock.mockReturnValue(2000);
+      hand(...beside(20), true);
+      expect(input).not.toHaveBeenCalled();
+    });
   });
 
   it('losing the hand mid-drag ends the drag', () => {

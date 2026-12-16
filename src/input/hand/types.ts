@@ -1,3 +1,5 @@
+import type { ReachBox } from './mapping';
+
 export interface Point3 {
   x: number;
   y: number;
@@ -45,6 +47,8 @@ export type TapFrame = {
   /** The hand of each virtual pointer. */
   tracked: readonly [AssignedHand | null, AssignedHand | null];
   pose: PoseFrame | null;
+  /** The part of the picture that stands for the whole stage. */
+  box: ReachBox;
   aspect: number;
   latencyMs: number;
 };
@@ -53,6 +57,8 @@ export interface HandPointer {
   x: number;
   y: number;
   pressed: boolean;
+  /** How closed the hand is: 0 open, 1 closed enough to take hold. */
+  closure: number;
 }
 
 export type HandPose = 'pinch' | 'grab' | 'point' | 'open' | 'none';
@@ -66,8 +72,10 @@ export const HAND = {
   MIDDLE_MCP: 9,
   MIDDLE_PIP: 10,
   MIDDLE_TIP: 12,
+  RING_MCP: 13,
   RING_PIP: 14,
   RING_TIP: 16,
+  PINKY_MCP: 17,
   PINKY_PIP: 18,
   PINKY_TIP: 20,
 } as const;

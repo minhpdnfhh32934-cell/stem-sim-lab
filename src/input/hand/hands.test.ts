@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { createPinch } from './gestures';
 import { createHandMatcher } from './hands';
+import { makeSyntheticHand } from './testing';
 import type { HandFrame } from './types';
 
 type Side = HandFrame['handedness'];
 
-/** A hand with its wrist at (x, y) of the picture: only the wrist and the label are read. */
+/**
+ * A hand with its wrist at (x, y) of the picture. It has no other joint, so that it goes on "joint
+ * by joint" only at exactly the same place: elsewhere the place and the label decide.
+ */
 const at = (side: Side, x: number, y = 0.5): HandFrame => ({
   image: [{ x, y, z: 0 }],
   world: [],
@@ -13,6 +17,8 @@ const at = (side: Side, x: number, y = 0.5): HandFrame => ({
 });
 const L = (x: number, y?: number) => at('Left', x, y);
 const R = (x: number, y?: number) => at('Right', x, y);
+/** Where the first hand is. */
+const x = (hands: HandFrame[]) => hands[0]?.image[0]?.x;
 
 /** The x of each pointer's hand (null: none), frame by frame. */
 const follow = (frames: HandFrame[][], aspect = 1): (number | null)[][] => {
@@ -38,14 +44,14 @@ describe('createHandMatcher', () => {
   it('crossing hands keep their pointers, on a wide picture too', () => {
     const cross = [
       [L(0.42), R(0.58)],
-      [R(0.42), L(0.58)],
+      [R(0.43), L(0.57)],
     ];
-    expect(follow(cross)[1]).toEqual([0.58, 0.42]);
+    expect(follow(cross)[1]).toEqual([0.57, 0.43]);
     const wide = [
       [L(0.44, 0.4), R(0.56, 0.6)],
-      [R(0.44, 0.4), L(0.56, 0.6)],
+      [R(0.45, 0.4), L(0.55, 0.6)],
     ];
-    expect(follow(wide, 16 / 9)[1]).toEqual([0.56, 0.44]);
+    expect(follow(wide, 16 / 9)[1]).toEqual([0.55, 0.45]);
   });
 
   it('a wrong label for a moment changes nothing', () => {
@@ -78,21 +84,25 @@ describe('createHandMatcher', () => {
 
   it('a label wrong from the start is corrected on the same pointer, empty for one frame', () => {
     // It may be another hand, which must let go of what the first one held.
-    const one = [[L(0.5)], [R(0.5)], [R(0.5)], [R(0.5)]];
-    expect(follow(one)).toEqual(one.map((_, i) => [i === 1 ? null : 0.5, null]));
-    const later = [[L(0.5)], [L(0.5)], [R(0.5)], [R(0.5)], [R(0.5)], [R(0.5)]];
-    expect(follow(later)).toEqual(later.map((_, i) => [i === 4 ? null : 0.5, null]));
-    const both = [[L(0.2), L(0.8)], ...Array.from({ length: 9 }, () => [R(0.8)])];
-    expect(follow(both)).toEqual(both.map((_, i) => [i === 0 ? 0.2 : null, i === 1 ? null : 0.8]));
+    const one = [[L(0.5)], [R(0.51)], [R(0.51)], [R(0.51)]];
+    expect(follow(one)).toEqual(one.map((hands, i) => [i === 1 ? null : x(hands), null]));
+    const later = [[L(0.5)], [L(0.5)], [R(0.51)], [R(0.51)], [R(0.51)], [R(0.51)]];
+    expect(follow(later)).toEqual(later.map((hands, i) => [i === 4 ? null : x(hands), null]));
+    const both = [[L(0.2), L(0.8)], ...Array.from({ length: 9 }, () => [R(0.81)])];
+    expect(follow(both)).toEqual([
+      [0.2, 0.8],
+      [null, null],
+      ...both.slice(2).map(() => [null, 0.81]),
+    ]);
   });
 
   it('the hidden hand at the same place is taken for the other one for two frames at most', () => {
-    const turns = [[L(0.5), R(0.9)], [L(0.5)], [R(0.5)], [R(0.5)], [R(0.5)], [R(0.5)]];
+    const turns = [[L(0.5), R(0.9)], [L(0.5)], [R(0.51)], [R(0.51)], [R(0.51)], [R(0.51)]];
     expect(follow(turns).slice(2)).toEqual([
-      [0.5, null],
-      [0.5, null],
-      [null, 0.5],
-      [null, 0.5],
+      [0.51, null],
+      [0.51, null],
+      [null, 0.51],
+      [null, 0.51],
     ]);
   });
 
@@ -121,6 +131,41 @@ describe('createHandMatcher', () => {
     const both = [L(0.3), R(0.66)];
     const frames = [both, both, [R(0.3), L(0.66, 0.69)], [L(0.3, 0.64), R(0.66, 0.83)]];
     expect(follow(frames)).toEqual(frames.map(() => [0.3, 0.66]));
+  });
+
+  it('a hand alone is the same one whatever its label, while its joints go on', () => {
+    for (const run of [1, 3, 10]) {
+      const match = createHandMatcher();
+      const seen = Array.from({ length: 40 }, (_, i) => {
+        const handedness = Math.floor(i / run) % 2 ? 'Left' : 'Right';
+        const center = { x: 0.3 + 0.01 * i, y: 0.5 };
+        // Missed now and then.
+        const hands = i % 9 === 8 ? [] : [makeSyntheticHand({ handedness, center })];
+        return { hand: hands[0], got: match(hands, 4 / 3) };
+      });
+      for (const { hand, got } of seen) {
+        expect(got[0]?.hand).toBe(hand);
+        expect(got[1]).toBeNull();
+      }
+      // Its first frame may be anyone's; from then on it can take hold at any time.
+      expect(seen.filter(({ hand, got }) => hand && !got[0]?.sure)).toHaveLength(1);
+    }
+  });
+
+  it('two hands near each other stay apart while both labels are wrong', () => {
+    const match = createHandMatcher();
+    const frame = (i: number, right: 'Left' | 'Right', left: 'Left' | 'Right') =>
+      [
+        makeSyntheticHand({ handedness: right, center: { x: 0.4 + 0.005 * i, y: 0.5 } }),
+        makeSyntheticHand({ handedness: left, center: { x: 0.55 + 0.005 * i, y: 0.5 } }),
+      ] as const;
+    for (let i = 0; i < 20; i++) {
+      const wrong = i >= 5 && i < 12;
+      const [a, b] = wrong ? frame(i, 'Left', 'Right') : frame(i, 'Right', 'Left');
+      const got = match(i % 2 ? [a, b] : [b, a], 4 / 3);
+      expect(got.map((g) => g?.hand)).toEqual([b, a]);
+      if (i > 1) expect(got.map((g) => g?.sure)).toEqual([true, true]);
+    }
   });
 
   it('a new hand, or one that may be the other one, is not sure', () => {
@@ -305,7 +350,8 @@ describe('createHandMatcher', () => {
               return null;
             }
             if (random() < 0.05) hidden[i] = Math.ceil(12 * random());
-            return at(label, p.x + i * apart, p.y);
+            // Never both at exactly the same place, as in a corner.
+            return at(label, p.x + i * (apart + 1e-6), p.y);
           });
           const seen = hands.filter((hand) => hand !== null);
           if (random() < 0.5) seen.reverse();

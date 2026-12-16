@@ -103,7 +103,7 @@ export function HandPanel() {
   const live = status === 'on';
   return (
     <div className="hand-panel" aria-label={t('hand.panel')}>
-      {live && preview && stream && <CameraPreview className="hand-panel__preview" />}
+      {live && preview && stream && <CameraPreview className="hand-panel__preview" reach />}
       <p className="hand-panel__line" role="status">
         <span className="hand-panel__dot" data-live={live} aria-hidden="true" />
         {t(live ? 'hand.on' : 'hand.starting')}

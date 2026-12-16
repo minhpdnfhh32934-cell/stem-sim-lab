@@ -3,7 +3,7 @@ import { createEnvironment, disposeLightRig, fitShadow, lightRig } from '@/ui/th
 import { webglRenderer } from '@/ui/three/renderer';
 import { StageKeeper } from '@/ui/three/stage';
 import { HAND_BONES } from '../../skeleton';
-import { BOX, WALLS, type Lab, type Thing } from './lab';
+import { BOX, WALLS, type HandState, type HandView, type Lab, type Thing } from './lab';
 import { ROOM } from './space';
 
 const FLOOR = -0.9;
@@ -19,14 +19,15 @@ const COLORS: Record<string, string> = {
   ball: '--chart-4',
 };
 
-/** A hand as drawn: where it grips and its joints around that point. */
+/** A hand as drawn: its joints around its place, and how far it is closed (1: takes hold). */
 export interface DrawnHand {
-  grip: THREE.Vector3;
+  view: HandView;
   joints: THREE.Vector3[];
-  closed: boolean;
-  /** The thing it holds or would take now. */
-  target: string | null;
+  closure: number;
 }
+
+/** A hand that can take nothing now is faint. */
+const FAINT: Partial<Record<HandState, number>> = { empty: 0.4, taken: 0.4 };
 
 type Place = readonly [number, number, number];
 
@@ -127,9 +128,9 @@ function furnish(room: THREE.Object3D): void {
   for (const w of WALLS) solid(room, box(w.w, BOX.height, w.d), sides, [w.x, BOX.height / 2, w.z]);
 }
 
-/** Bones and joints in two instanced meshes, and a line down to the bench below the grip. */
+/** Bones and joints in two instanced meshes, and a ring on what is below. */
 class HandMesh {
-  private readonly skin = new THREE.MeshStandardMaterial({ roughness: 0.6 });
+  private readonly skin = new THREE.MeshStandardMaterial({ roughness: 0.6, transparent: true });
   private readonly bones = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(0.0085, 0.0085, 1, 12),
     this.skin,
@@ -140,8 +141,8 @@ class HandMesh {
     this.skin,
     JOINTS,
   );
-  private readonly plumb = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.0015, 0.0015, 1, 6),
+  private readonly ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.9, 1, 48).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: token('--stage-accent') }),
   );
   private readonly open = new THREE.Color(token('--bio3d-creature'));
@@ -166,16 +167,18 @@ class HandMesh {
   }
 
   private parts(): THREE.Mesh[] {
-    return [this.bones, this.joints, this.plumb];
+    return [this.bones, this.joints, this.ring];
   }
 
   update(hand: DrawnHand | null, glide: number): void {
     const back = !this.joints.visible;
     for (const m of this.parts()) m.visible = hand !== null;
     if (!hand) return;
-    this.skin.color.copy(hand.closed ? this.closed : this.open);
+    const { at, ring, state } = hand.view;
+    this.skin.color.copy(state === 'holds' ? this.closed : this.open);
+    this.skin.opacity = FAINT[state] ?? 1;
     this.shown.forEach((p, k) => {
-      this.a.copy(hand.grip);
+      this.a.copy(at);
       const joint = hand.joints[k];
       if (joint) this.a.add(joint);
       p.lerp(this.a, back ? 1 : glide);
@@ -196,9 +199,10 @@ class HandMesh {
     });
     this.bones.instanceMatrix.needsUpdate = true;
     this.joints.instanceMatrix.needsUpdate = true;
-    const { x, y, z } = hand.grip;
-    this.plumb.position.set(x, y / 2, z);
-    this.plumb.scale.set(1, Math.max(y, 1e-3), 1);
+    // Around a thing it narrows as the hand closes: it is taken when the ring is tight.
+    const wide = state === 'near' ? 1.7 - 0.7 * Math.min(1, hand.closure) : 1;
+    this.ring.position.set(ring.x, ring.y + 0.002, ring.z);
+    this.ring.scale.setScalar(ring.radius * wide);
   }
 }
 
@@ -248,7 +252,8 @@ export class RoomScene {
   private add(thing: Thing): void {
     const group = new THREE.Group();
     const skin = thing.shape === 'beaker' ? glassy() : paint(COLORS[thing.id] ?? '--chart-1', 0.45);
-    skin.emissive.set(token('--m3d-highlight'));
+    // Pointed at or held, it shines in its own colour.
+    skin.emissive.copy(skin.color);
     if (thing.shape === 'cube') solid(group, box(thing.side, thing.side, thing.side), skin);
     else if (thing.shape === 'ball')
       solid(group, new THREE.SphereGeometry(thing.radius, 32, 16), skin);
@@ -265,7 +270,7 @@ export class RoomScene {
       const q = body.rotation();
       drawn.group.position.set(p.x, p.y, p.z);
       drawn.group.quaternion.set(q.x, q.y, q.z, q.w);
-      drawn.skin.emissiveIntensity = hands.some((h) => h?.target === thing.id) ? 0.35 : 0;
+      drawn.skin.emissiveIntensity = hands.some((h) => h?.view.thing === thing) ? 0.35 : 0;
     }
     this.hands.forEach((mesh, i) => {
       mesh.update(hands[i] ?? null, 1 - Math.exp(-dt / GLIDE));

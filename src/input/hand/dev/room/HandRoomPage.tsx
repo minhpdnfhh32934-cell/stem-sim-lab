@@ -1,4 +1,4 @@
-import { Camera, CameraOff, Check, Circle, Move3d, RotateCcw } from 'lucide-react';
+import { Camera, CameraOff, Check, Circle, RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import * as THREE from 'three';
 import { useT } from '@/app/i18n';
@@ -6,41 +6,56 @@ import { VIRTUAL_POINTERS } from '@/app/sim/virtualPointer';
 import { useApplyTheme } from '@/app/theme/useApplyTheme';
 import { useFrameLoop } from '@/ui/three/loop';
 import { CameraPreview } from '../../CameraPreview';
-import { classifyHand } from '../../gestures';
 import { handControl } from '../../handControl';
 import { useHandStore } from '../../handStore';
+import { createOneEuro } from '../../oneEuro';
 import { createLab, GOALS, STEP, type Goal, type Lab, type RoomHand, THINGS } from './lab';
-import { RoomScene, type DrawnHand } from './scene';
-import { createDepth, createGrip, distanceOf, jointsAround, pointAt, REACH } from './space';
+import { RoomScene } from './scene';
+import { DEPTH_GAIN, distanceOf, jointsAround, rayAt } from './space';
 import './room.css';
 
-/** The mouse starts over the things in front; its wheel moves it in depth (m per pixel). */
-const MOUSE_Z = 0.02;
+/** The mouse wheel moves what the mouse holds in depth (m per pixel). */
 const WHEEL = 0.0004;
 /** Physics steps made up for after a slow frame, at most. */
 const MAX_STEPS = 5;
+/** From this far closed on, the person means to take the thing (1: it is taken). */
+const CLOSING = 0.5;
+/** How near to the edge of the view (0..1) the hand is told to come back. */
+const EDGE = 0.01;
 
-interface HandState {
+interface Hand {
   inView: boolean;
   /** Where it points on the screen, 0..1 from the top-left corner. */
   u: number;
   v: number;
   room: RoomHand;
-  drawn: DrawnHand;
+  joints: THREE.Vector3[];
+  closure: number;
+  /** The camera's distance shakes more than its picture does. */
+  distance: ReturnType<typeof createOneEuro>;
 }
 
-const makeHand = (): HandState => ({
+const makeHand = (): Hand => ({
   inView: false,
   u: 0,
   v: 0,
-  room: { x: 0, y: 0, z: MOUSE_Z, grip: false },
-  drawn: {
-    grip: new THREE.Vector3(),
-    joints: Array.from({ length: 21 }, () => new THREE.Vector3()),
-    closed: false,
-    target: null,
-  },
+  room: { ray: new THREE.Ray(), depth: 0, grip: false },
+  joints: Array.from({ length: 21 }, () => new THREE.Vector3()),
+  closure: 0,
+  distance: createOneEuro({ minCutoff: 1.5, beta: 6 }),
 });
+
+type Hint = 'edge' | 'unsure' | 'free' | 'near' | 'closing' | 'empty' | 'taken' | 'holds';
+type Counts = Lab['counts'];
+
+/** What to tell the person about a hand, beside the hand. */
+function hintOf({ u, v, room, closure }: Hand, state: ReturnType<Lab['view']>): Hint | null {
+  if (!state) return null;
+  if (state.state === 'holds') return 'holds';
+  if (room.unsure) return 'unsure';
+  if (Math.min(u, v, 1 - u, 1 - v) <= EDGE) return 'edge';
+  return state.state === 'near' && closure >= CLOSING ? 'closing' : state.state;
+}
 
 /**
  * Dev server only (`?dev=room`): a lab bench like SimLab 3D's, to try hand control by camera on
@@ -55,9 +70,12 @@ export function HandRoomPage() {
   /** Time not yet stepped (s). */
   const left = useRef(0);
   const [[right, other, mouse]] = useState(() => [makeHand(), makeHand(), makeHand()] as const);
-  const [depth] = useState(createDepth);
   const [ready, setReady] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [done, setDone] = useState<readonly Goal[]>([]);
+  const [counts, setCounts] = useState<Counts>({ taken: 0, missed: 0, lost: 0 });
+  const [hints, setHints] = useState<readonly { hint: Hint; shape: string }[]>([]);
+  /** The hints' boxes, moved along with the hands without a render. */
+  const chips = useRef<(HTMLParagraphElement | null)[]>([]);
   const [reading, setReading] = useState<{ rate: number; ms: number } | null>(null);
   const status = useHandStore((s) => s.status);
   const error = useHandStore((s) => s.error);
@@ -91,35 +109,34 @@ export function HandRoomPage() {
 
   useEffect(() => {
     const hands = [right, other] as const;
-    const grips = [createGrip(), createGrip()] as const;
     let recent: { at: number; ms: number }[] = [];
     let shownAt = 0;
-    const lose = (i: 0 | 1) => {
-      hands[i].inView = false;
-      depth.lost(i);
-      grips[i].reset();
+    const lose = (hand: Hand) => {
+      hand.inView = false;
+      hand.distance.reset();
     };
     const off = handControl().tap((frame) => {
       for (const i of [0, 1] as const) {
-        const { hand, sure } = frame.tracked[i] ?? {};
+        const hand = hands[i];
         const pointer = VIRTUAL_POINTERS[i].getState();
-        if (!hand || pointer.source !== 'hand') {
-          lose(i);
+        if (pointer.source !== 'hand') {
+          lose(hand);
           continue;
         }
-        const state = hands[i];
-        state.inView = true;
-        const pose = classifyHand(hand.world, pointer.pressed);
-        const grip = grips[i].update(pointer.pressed, pose, !!sure);
-        const z = depth.z(i, distanceOf(hand, frame.aspect), frame.sentAt / 1000);
-        state.room.grip = grip !== 'open';
-        state.room.unsure = !sure;
-        if (grip !== 'opening') {
-          state.u = pointer.x;
-          state.v = pointer.y;
-          state.room.z = z;
+        hand.inView = true;
+        hand.u = pointer.x;
+        hand.v = pointer.y;
+        hand.closure = pointer.closure ?? 0;
+        hand.room.grip = pointer.pressed;
+        // Missed for a moment, it stays as it was.
+        const seen = frame.tracked[i];
+        if (!seen) continue;
+        hand.room.unsure = !seen.sure;
+        const d = distanceOf(seen.hand, frame.aspect);
+        if (d !== null) {
+          hand.room.depth = DEPTH_GAIN * hand.distance.filter(d, frame.sentAt / 1000);
         }
-        jointsAround(hand, state.drawn.joints);
+        jointsAround(seen.hand, hand.joints);
       }
       const now = performance.now();
       recent = [...recent, { at: now, ms: frame.latencyMs }].filter((r) => now - r.at <= 2000);
@@ -132,9 +149,7 @@ export function HandRoomPage() {
     // A stopped camera sends no more frames: its hands must not stay in the room.
     const unsubscribe = useHandStore.subscribe((s) => {
       if (s.status === 'on') return;
-      lose(0);
-      lose(1);
-      depth.recentre();
+      hands.forEach(lose);
       recent = [];
       setReading(null);
     });
@@ -142,33 +157,52 @@ export function HandRoomPage() {
       off();
       unsubscribe();
     };
-  }, [right, other, depth]);
+  }, [right, other]);
 
   useFrameLoop(ready === 'ready', (dt) => {
     const bench = lab.current;
     const view = scene.current;
     if (!bench || !view) return;
     const hands = [right, other, mouse];
-    for (const { inView, u, v, room, drawn } of hands) {
-      if (!inView) continue;
-      pointAt(view.camera, u, v, room.z, drawn.grip);
-      room.x = drawn.grip.x;
-      room.y = drawn.grip.y;
-      drawn.closed = room.grip;
-    }
+    // With the camera on, the mouse counts only while its button is down.
+    const inRoom = hands.map(
+      (h) => h.inView && (h !== mouse || h.room.grip || useHandStore.getState().status !== 'on'),
+    );
+    for (const { inView, u, v, room } of hands) if (inView) rayAt(view.camera, u, v, room.ray);
     left.current = Math.min(left.current + dt, MAX_STEPS * STEP);
     for (; left.current >= STEP; left.current -= STEP) {
-      bench.step(hands.map((h) => (h.inView ? h.room : null)));
+      bench.step(hands.map((h, i) => (inRoom[i] ? h.room : null)));
     }
-    hands.forEach(({ room, drawn }, i) => {
-      drawn.target = bench.held(i) ?? (room.grip ? null : bench.inReach(room));
-    });
     view.draw(
       bench,
-      hands.map((h) => (h.inView ? h.drawn : null)),
+      hands.map((h, i) => {
+        const seen = inRoom[i] && bench.view(i);
+        return seen ? { view: seen, joints: h.joints, closure: h.closure } : null;
+      }),
       dt,
     );
+
     if (bench.done.size !== done.length) setDone([...bench.done]);
+    const { taken, missed, lost } = bench.counts;
+    if (taken !== counts.taken || missed !== counts.missed || lost !== counts.lost)
+      setCounts({ taken, missed, lost });
+    const next = [right, other].flatMap((hand, i) => {
+      const seen = hand.inView ? bench.view(i) : undefined;
+      const hint = hintOf(hand, seen);
+      return hint ? [{ hint, shape: seen?.thing?.shape ?? 'cube', hand }] : [];
+    });
+    next.forEach(({ hand }, k) => {
+      const chip = chips.current[k];
+      const around = chip?.parentElement;
+      if (!chip || !around) return;
+      const w = around.clientWidth;
+      const x = THREE.MathUtils.clamp(hand.u * w, chip.offsetWidth / 2, w - chip.offsetWidth / 2);
+      chip.style.transform = `translateX(${x}px) translateX(-50%)`;
+    });
+    const same =
+      next.length === hints.length &&
+      next.every((n, k) => n.hint === hints[k]?.hint && n.shape === hints[k].shape);
+    if (!same) setHints(next.map(({ hint, shape }) => ({ hint, shape })));
   });
 
   const follow = (e: PointerEvent<HTMLDivElement>) => {
@@ -180,36 +214,53 @@ export function HandRoomPage() {
 
   return (
     <main className="hand-room" data-testid="simlab-hand-room">
-      <div
-        ref={host}
-        className="hand-room__view"
-        role="img"
-        aria-label={t('handRoom.view')}
-        onPointerMove={follow}
-        onPointerDown={(e) => {
-          follow(e);
-          e.currentTarget.setPointerCapture(e.pointerId);
-          mouse.room.grip = true;
-        }}
-        onPointerUp={() => {
-          mouse.room.grip = false;
-        }}
-        onPointerCancel={() => {
-          mouse.room.grip = false;
-        }}
-        onPointerLeave={() => {
-          mouse.inView = false;
-        }}
-        onWheel={(e) => {
-          const z = mouse.room.z + e.deltaY * WHEEL;
-          mouse.room.z = Math.min(REACH.near, Math.max(REACH.far, z));
-        }}
-      />
+      <div className="hand-room__stage">
+        <div
+          ref={host}
+          className="hand-room__view"
+          role="img"
+          aria-label={t('handRoom.view')}
+          onPointerMove={follow}
+          onPointerDown={(e) => {
+            follow(e);
+            e.currentTarget.setPointerCapture(e.pointerId);
+            mouse.room.grip = true;
+          }}
+          onPointerUp={() => {
+            mouse.room.grip = false;
+          }}
+          onPointerCancel={() => {
+            mouse.room.grip = false;
+          }}
+          onPointerLeave={() => {
+            mouse.inView = false;
+          }}
+          onWheel={(e) => {
+            mouse.room.depth += e.deltaY * WHEEL;
+          }}
+        />
+        {live &&
+          hints.map(({ hint, shape }, k) => (
+            <p
+              key={k}
+              ref={(el) => {
+                chips.current[k] = el;
+              }}
+              className="hand-room__hint"
+              data-hint={hint}
+            >
+              {t(`handRoom.hint.${hint}`, { thing: t(`handRoom.thing.${shape as 'cube'}`) })}
+            </p>
+          ))}
+        {live && hints.length === 0 && (
+          <p className="hand-room__hint hand-room__hint--still">{t('handRoom.hint.gone')}</p>
+        )}
+      </div>
       <aside className="hand-room__panel">
         <h1>{t('handRoom.title')}</h1>
         {ready === 'failed' && <p role="alert">{t('handRoom.failed')}</p>}
         {ready === 'loading' && <p role="status">{t('handRoom.loading')}</p>}
-        {live && <CameraPreview className="hand-room__preview" />}
+        {live && <CameraPreview className="hand-room__preview" reach />}
         {status === 'error' && <p role="alert">{t(`hand.error.${error ?? 'failed'}`)}</p>}
         {live || status === 'starting' ? (
           <>
@@ -245,6 +296,7 @@ export function HandRoomPage() {
             {t('handRoom.reading', { rate: Math.round(reading.rate), ms: Math.round(reading.ms) })}
           </p>
         )}
+        {live && <p className="hand-room__reading">{t('handRoom.counts', { ...counts })}</p>}
         <ul className="hand-room__goals">
           {GOALS.map((goal) => {
             const ok = done.includes(goal);
@@ -271,18 +323,6 @@ export function HandRoomPage() {
             <RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />
             {t('handRoom.reset')}
           </button>
-          {live && (
-            <button
-              type="button"
-              className="btn"
-              onClick={() => {
-                depth.recentre();
-              }}
-            >
-              <Move3d size={16} strokeWidth={1.75} aria-hidden="true" />
-              {t('handRoom.recentre')}
-            </button>
-          )}
         </div>
         <p className="hand-panel__hint">{t(live ? 'handRoom.howHand' : 'handRoom.howMouse')}</p>
         <p className="hand-panel__hint">{t('handRoom.devOnly')}</p>

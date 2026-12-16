@@ -62,6 +62,7 @@ function setup(plan: PlanItem[] = [PINCH, PUSH]) {
       hands: [],
       tracked: [null, null],
       pose: makePoseFrame(),
+      box: { cx: 0.5, cy: 0.5, w: 0.6, h: 0.5 },
       aspect: 4 / 3,
       latencyMs: 20,
       ...over,

@@ -2,16 +2,8 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { makeOpenHand } from '../../testing';
 import type { HandFrame } from '../../types';
-import {
-  CALIBRATION,
-  createDepth,
-  createGrip,
-  distanceOf,
-  jointsAround,
-  pointAt,
-  REACH,
-  ROOM,
-} from './space';
+import { BOX, THINGS } from './lab';
+import { atDepth, distanceOf, jointsAround, overBench, rayAt, REACH, ROOM } from './space';
 
 /** The picture a camera of focal length 0.87 takes of `hand` from `d` metres, turned by `turn`. */
 function seen(d: number, turn = 0, aspect = 4 / 3): HandFrame {
@@ -26,6 +18,18 @@ function seen(d: number, turn = 0, aspect = 4 / 3): HandFrame {
   return { ...hand, world, image };
 }
 
+function cameraOf(aspect: number): THREE.PerspectiveCamera {
+  const camera = new THREE.PerspectiveCamera(ROOM.fov, aspect, 0.05, 20);
+  camera.position.set(...ROOM.eye);
+  camera.lookAt(...ROOM.lookAt);
+  camera.updateMatrixWorld();
+  return camera;
+}
+const onScreen = (camera: THREE.Camera, p: THREE.Vector3) => {
+  const { x, y } = p.clone().project(camera);
+  return { u: (x + 1) / 2, v: (1 - y) / 2 };
+};
+
 describe('the hand in the test room', () => {
   it('reads the distance whichever way the hand is turned', () => {
     for (const aspect of [4 / 3, 16 / 9]) {
@@ -36,47 +40,55 @@ describe('the hand in the test room', () => {
     expect(distanceOf(flat, 4 / 3)).toBeNull();
   });
 
-  it('goes away from the person as the hand nears the camera, from where it first was', () => {
-    const depth = createDepth();
-    let t = 0;
-    const hold = (d: number) => {
-      let z = 0;
-      for (let i = 0; i < 60; i++) z = depth.z(0, d, (t += 0.033));
-      return z;
-    };
-    const rest = hold(0.6);
-    expect(hold(0.5)).toBeLessThan(rest - 0.1);
-    expect(hold(0.7)).toBeGreaterThan(rest + 0.1);
-    expect(hold(0.05)).toBe(REACH.far);
-    expect(depth.z(0, null, t)).toBe(REACH.far);
-    depth.recentre();
-    for (let i = 0; i < CALIBRATION; i++) hold(0.4);
-    expect(hold(0.4)).toBeCloseTo(rest, 2);
-  });
-
-  it('two still hands at different distances stay still from the first reading', () => {
-    const depth = createDepth();
-    for (let i = 0; i < 3 * CALIBRATION; i++) {
-      expect(depth.z(0, 0.45, i * 0.033)).toBeCloseTo(-0.08, 9);
-      expect(depth.z(1, 0.65, i * 0.033)).toBeCloseTo(-0.08, 9);
+  it('everything on the bench is seen well inside the view of a 1366 × 768 window', () => {
+    const camera = cameraOf((1366 - 272) / 768);
+    const places = [...THINGS.map((thing) => thing.at), [BOX.x, 0, BOX.z] as const];
+    for (const [x, y, z] of places) {
+      const { u, v } = onScreen(camera, new THREE.Vector3(x, y, z));
+      expect(u).toBeGreaterThan(0.1);
+      expect(u).toBeLessThan(0.9);
+      expect(v).toBeGreaterThan(0.1);
+      expect(v).toBeLessThan(0.8);
     }
   });
 
-  it('puts the grip where the pointer is on the screen, within reach', () => {
-    const camera = new THREE.PerspectiveCamera(ROOM.fov, 16 / 9, 0.05, 20);
-    camera.position.set(...ROOM.eye);
-    camera.lookAt(...ROOM.lookAt);
-    camera.updateMatrixWorld();
-    const p = pointAt(camera, 0.6, 0.4, -0.1);
-    expect(p.z).toBe(-0.1);
-    const back = p.clone().project(camera);
-    expect([(back.x + 1) / 2, (1 - back.y) / 2]).toEqual([
-      expect.closeTo(0.6, 6) as number,
-      expect.closeTo(0.4, 6) as number,
-    ]);
-    const corner = pointAt(camera, 1, 1, REACH.far);
-    expect(corner.x).toBeLessThanOrEqual(REACH.x);
-    expect(corner.y).toBe(REACH.bottom);
+  it('a hand is over the bench where the person looks', () => {
+    const camera = cameraOf(1.6);
+    const ray = new THREE.Ray();
+    const p = new THREE.Vector3();
+    overBench(rayAt(camera, 0.4, 0.6, ray), p);
+    expect(p.y).toBeCloseTo(0.04, 9);
+    expect(onScreen(camera, p).u).toBeCloseTo(0.4, 6);
+    expect(onScreen(camera, p).v).toBeCloseTo(0.6, 6);
+    // Above the far edge it goes up.
+    overBench(rayAt(camera, 0.5, 0.2, ray), p);
+    expect(p.z).toBeCloseTo(REACH.far, 9);
+    expect(p.y).toBeGreaterThan(0.3);
+    // Never out of reach, wherever it points.
+    for (const u of [0, 0.5, 1])
+      for (const v of [0, 0.3, 0.7, 1]) {
+        overBench(rayAt(camera, u, v, ray), p);
+        expect(Math.abs(p.x)).toBeLessThanOrEqual(REACH.x);
+        expect(p.y).toBeLessThanOrEqual(REACH.top);
+        expect(p.z).toBeGreaterThanOrEqual(REACH.far);
+        expect(p.z).toBeLessThanOrEqual(REACH.near);
+      }
+  });
+
+  it('a thing held at one depth comes along the bench when the hand goes lower', () => {
+    const camera = cameraOf(1.6);
+    const ray = new THREE.Ray();
+    const p = new THREE.Vector3();
+    let [y, z] = [Infinity, -0.2];
+    for (let v = 0.3; v <= 0.7; v += 0.01) {
+      atDepth(rayAt(camera, 0.5, v, ray), -0.2, 0.04, p);
+      expect(onScreen(camera, p).v).toBeCloseTo(v, 6);
+      expect(p.y).toBeLessThanOrEqual(y + 1e-9);
+      expect(p.z).toBeGreaterThanOrEqual(z - 1e-9);
+      [y, z] = [p.y, p.z];
+    }
+    expect(y).toBeCloseTo(0.04, 9);
+    expect(z).toBeGreaterThan(-0.1);
   });
 
   it("shows a right hand with its thumb on the left and the wrist on the person's side", () => {
@@ -89,27 +101,5 @@ describe('the hand in the test room', () => {
     expect(thumb?.x).toBeLessThan(wrist?.x ?? 0);
     expect(wrist?.z).toBeGreaterThan(middle?.z ?? 0);
     expect(wrist?.y).toBeGreaterThan(middle?.y ?? 0);
-  });
-
-  it('grips with a pinch at once and with a fist after two frames; one bad frame does not let go', () => {
-    const grip = createGrip();
-    expect(grip.update(true, 'pinch', true)).toBe('closed');
-    // It waits where it is: the fingers move as they open.
-    expect(grip.update(false, 'open', true)).toBe('opening');
-    expect(grip.update(false, 'open', true)).toBe('open');
-    expect(grip.update(false, 'grab', true)).toBe('open');
-    expect(grip.update(false, 'grab', true)).toBe('closed');
-    expect(grip.update(false, 'none', true)).toBe('opening');
-    expect(grip.update(false, 'grab', true)).toBe('closed');
-    grip.reset();
-    expect(grip.update(false, 'grab', true)).toBe('open');
-  });
-
-  it('a fist that may be the other hand takes nothing, but keeps what it holds', () => {
-    const grip = createGrip();
-    for (let i = 0; i < 5; i++) expect(grip.update(false, 'grab', false)).toBe('open');
-    grip.update(false, 'grab', true);
-    expect(grip.update(false, 'grab', true)).toBe('closed');
-    for (let i = 0; i < 5; i++) expect(grip.update(false, 'grab', false)).toBe('closed');
   });
 });

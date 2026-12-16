@@ -1,7 +1,7 @@
 import type { QualityTier } from '@/perf/tiers';
 
 /** Tracking frames per second at most, per render tier (plan step 2.6). */
-export const TIER_HZ: Record<QualityTier, number> = { high: 30, medium: 30, low: 10 };
+export const TIER_HZ: Record<QualityTier, number> = { high: 30, medium: 30, low: 20 };
 
 /** Steps the tracker may fall to when its frames take too long. */
 const STEPS = [30, 20, 10] as const;
@@ -13,6 +13,8 @@ export const SLOW_PATIENCE = 8;
  * already comes less often: a lower rate would only make the hand lag more.
  */
 const SLOW_SLOTS = 1.5;
+/** A step up is tried once frames take less than this many of its slots, well under the limit. */
+const QUICK_SLOTS = 1.3;
 /** Frames in a row that would fit the next step up before the rate climbs back. */
 export const FAST_PATIENCE = 30;
 
@@ -41,7 +43,7 @@ export function createRate(tier: QualityTier): {
       const lower = STEPS.find((s) => s < hz) ?? hz;
       const higher = STEPS.findLast((s) => s > hz && s <= target) ?? hz;
       over = ms > (SLOW_SLOTS * 1000) / hz ? over + 1 : 0;
-      quick = ms <= 1000 / higher ? quick + 1 : 0;
+      quick = ms <= (QUICK_SLOTS * 1000) / higher ? quick + 1 : 0;
       if (over >= SLOW_PATIENCE) hz = lower;
       else if (quick >= FAST_PATIENCE) hz = higher;
       else return;

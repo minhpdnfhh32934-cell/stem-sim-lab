@@ -7,9 +7,10 @@ import './CameraPreview.css';
 
 /**
  * The camera's picture with the finger bones and arms the tracker found in it. `className` sizes
- * and mirrors the box. Drawn from the joints in memory, nothing is kept.
+ * and mirrors it; `reach` adds the frame that stands for the whole stage, so that the person sees
+ * where to hold the hands. Drawn from the joints in memory, nothing is kept.
  */
-export function CameraPreview({ className }: { className: string }) {
+export function CameraPreview({ className, reach }: { className: string; reach?: boolean }) {
   const t = useT();
   const stream = useHandStore((s) => s.stream);
   const video = useRef<HTMLVideoElement>(null);
@@ -37,9 +38,10 @@ export function CameraPreview({ className }: { className: string }) {
         drawSkeleton(ctx, frame, {
           line: style.color,
           halo: style.getPropertyValue('--bg-stage'),
+          ...(reach && { reach: style.getPropertyValue('--bg-stage') }),
         });
       }),
-    [],
+    [reach],
   );
 
   return (

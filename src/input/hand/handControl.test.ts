@@ -8,6 +8,7 @@ import {
   type VideoSource,
 } from './handControl';
 import { resetHandRuntime, useHandStore } from './handStore';
+import { GRACE } from './pointer';
 import type { TrackerIn, TrackerOut } from './protocol';
 import { makeSyntheticHand } from './testing';
 import { HAND, type HandFrame } from './types';
@@ -217,6 +218,10 @@ describe('createHandControl', () => {
     await reply([pinchingHand()]);
     expect(useVirtualPointer.getState()).toMatchObject({ source: 'hand', pressed: true });
     expect(useHandStore.getState().poses).toEqual(['pinch']);
+    // Missed for a moment: it goes on holding.
+    await reply([]);
+    expect(useVirtualPointer.getState()).toMatchObject({ source: 'hand', pressed: true });
+    s.advance(1000 * GRACE);
     await reply([]);
     expect(useVirtualPointer.getState().source).toBeNull();
     expect(useHandStore.getState().poses).toEqual([]);
@@ -246,8 +251,11 @@ describe('createHandControl', () => {
     expect(useHandStore.getState().poses).toEqual(['pinch', 'open']);
     // The first hand leaves: the second one does not take over what it held.
     await reply([at(0.7, false)]);
+    expect(useSecondPointer.getState()).toMatchObject({ source: 'hand', pressed: false });
+    s.advance(1000 * GRACE);
+    await reply([at(0.7, false)]);
     expect(useVirtualPointer.getState().source).toBeNull();
-    expect(useSecondPointer.getState().source).toBe('hand');
+    expect(useSecondPointer.getState()).toMatchObject({ source: 'hand', pressed: false });
     s.control.stop();
     expect(useSecondPointer.getState().source).toBeNull();
   });
@@ -261,20 +269,16 @@ describe('createHandControl', () => {
       pinched: true,
     });
     const right = makeSyntheticHand({ center: { x: 0.55, y: 0.5 }, pinched: true });
-    const shown: (string | null)[][] = [];
+    const shown: number[][] = [];
     for (const hands of [[left, right], [left], [right], [right, left]]) {
       await vi.advanceTimersByTimeAsync(40);
       s.advance(40);
       w.reply({ kind: 'result', id: w.frames().at(-1)?.id ?? 0, hands, pose: null });
-      shown.push(VIRTUAL_POINTERS.map((pointer) => pointer.getState().source));
+      shown.push(VIRTUAL_POINTERS.map((pointer) => pointer.getState().x));
     }
-    expect(shown).toEqual([
-      ['hand', 'hand'],
-      ['hand', null],
-      // For a moment it could be the same hand with a wrong label.
-      ['hand', null],
-      ['hand', 'hand'],
-    ]);
+    const [first, , , last] = shown;
+    expect(last?.[0]).toBeCloseTo(first?.[0] ?? 9, 1);
+    expect(last?.[1]).toBeCloseTo(first?.[1] ?? 9, 1);
     // The picture is mirrored: the left hand, on the picture's left, points further right.
     const [a, b] = VIRTUAL_POINTERS.map((pointer) => pointer.getState().x);
     expect(a).toBeGreaterThan(b ?? 1);
@@ -284,7 +288,8 @@ describe('createHandControl', () => {
   it('a hand that may be the other one takes no hold, so the right one inherits none', async () => {
     const s = setup();
     const w = await startReady(s);
-    const open = makeSyntheticHand({ center: { x: 0.45, y: 0.5 }, handedness: 'Left' });
+    // Near by, but its joints do not go on from the first one's.
+    const open = makeSyntheticHand({ center: { x: 0.4, y: 0.5 }, handedness: 'Left' });
     const pinching = makeSyntheticHand({ center: { x: 0.5, y: 0.5 }, pinched: true });
     const pressed: boolean[][] = [];
     for (const hands of [[open], [open], [pinching], [open, pinching], [open, pinching]]) {
@@ -314,11 +319,10 @@ describe('createHandControl', () => {
         if (v.pressed !== prev.pressed) order.push(`${i} ${v.pressed ? 'holds' : 'lets go'}`);
       }),
     );
-    for (const [a, b] of [
-      [false, true],
-      [false, true],
-      [true, false],
-    ] as const) {
+    // The second hand opens as the first one closes.
+    for (let frame = 0; frame < 8; frame++) {
+      const a = frame >= 5;
+      const b = frame < 2;
       await vi.advanceTimersByTimeAsync(40);
       s.advance(40);
       const id = w.frames().at(-1)?.id ?? 0;
@@ -538,6 +542,7 @@ describe('createHandControl', () => {
         hands: [hand],
         tracked: [{ hand, sure: false }, null],
         pose: null,
+        box: { cx: 0.5, cy: 0.5, w: 0.6, h: expect.closeTo(0.5, 9) as number },
         aspect: 640 / 480,
         latencyMs: 15,
       },
