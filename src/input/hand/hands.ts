@@ -3,7 +3,7 @@ import { HAND, type HandFrame } from './types';
 /** How many hands the tracker looks for: the lessons use both, the recording page one. */
 export type HandCount = 1 | 2;
 
-/** Where a pointer's hand was in the last frame, in picture widths. */
+/** Where a pointer's hand was last seen, in picture widths. */
 export interface HandPlace {
   x: number;
   y: number;
@@ -34,10 +34,13 @@ const cost = (a: HandPlace, b: HandPlace | null, label = LABEL_COST): number =>
   b ? gap(a, b) + (a.handedness === b.handedness ? 0 : label) : 0;
 
 /**
- * Which pointer each hand of this frame moves (null: no hand). MediaPipe's order can swap between
+ * Which pointer each hand of this frame moves (null: no hand); `last`: where each pointer's hand was
+ * last seen (null: never). MediaPipe's order can swap between
  * two frames, and a swap would hand a held body over to the other hand. The nearest hand keeps the
  * pointer; the left / right label decides when the hands are close (crossing), not when they are
  * apart, since MediaPipe sometimes gets a label wrong.
+ * shortcut: a hand that vanishes in the very frame the other one comes back next to it looks the same
+ * as a wrong label, and hands over what it held; ask for a few frames if that is ever seen.
  */
 export function assignHands(
   hands: readonly HandFrame[],

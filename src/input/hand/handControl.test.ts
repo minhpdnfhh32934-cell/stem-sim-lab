@@ -218,6 +218,34 @@ describe('createHandControl', () => {
     expect(useSecondPointer.getState().source).toBeNull();
   });
 
+  it('hands that are hidden in turn each come back to their own pointer', async () => {
+    const s = setup();
+    const w = await startReady(s);
+    const left = makeSyntheticHand({
+      center: { x: 0.45, y: 0.5 },
+      handedness: 'Left',
+      pinched: true,
+    });
+    const right = makeSyntheticHand({ center: { x: 0.55, y: 0.5 }, pinched: true });
+    const shown: (string | null)[][] = [];
+    for (const hands of [[left, right], [left], [right], [right, left]]) {
+      await vi.advanceTimersByTimeAsync(40);
+      s.advance(40);
+      w.reply({ kind: 'result', id: w.frames().at(-1)?.id ?? 0, hands, pose: null });
+      shown.push(VIRTUAL_POINTERS.map((pointer) => pointer.getState().source));
+    }
+    expect(shown).toEqual([
+      ['hand', 'hand'],
+      ['hand', null],
+      [null, 'hand'],
+      ['hand', 'hand'],
+    ]);
+    // The picture is mirrored: the left hand, on the picture's left, points further right.
+    const [a, b] = VIRTUAL_POINTERS.map((pointer) => pointer.getState().x);
+    expect(a).toBeGreaterThan(b ?? 1);
+    s.control.stop();
+  });
+
   it('a hand that lets go is told first, so that the other can take hold in the same frame', async () => {
     const s = setup();
     const w = await startReady(s);
