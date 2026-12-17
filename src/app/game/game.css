@@ -31,6 +31,8 @@
 @media (hover: none) and (pointer: coarse) {
   .game-dialog .hand-panel {
     bottom: 340px;
+    /* Wide enough for both buttons in one row with large text. */
+    max-width: min(17rem, 40%);
     max-height: calc(100% - 340px - 72px);
   }
   .game-dialog .hand-panel__line,

@@ -107,7 +107,8 @@ export class GamepadInput implements GameSystem {
       return;
     }
 
-    const [mx = 0, my = 0, lx = 0, ly = 0] = pad.axes;
+    const mx = pad.axes[0] ?? 0;
+    const my = pad.axes[1] ?? 0;
     const walk = stickScale(mx, my);
     if (walk > 0) {
       this.walking = true;
@@ -115,6 +116,8 @@ export class GamepadInput implements GameSystem {
       input.stickY = my * walk;
     } else if (this.walking) this.stopWalking();
     // As mouse pixels: the look sensitivity (PlayerSystem) applies to them as to the mouse's.
+    const lx = pad.axes[2] ?? 0;
+    const ly = pad.axes[3] ?? 0;
     const px = (stickScale(lx, ly) * LOOK_RATE * dt) / config.input.mouseSensitivity;
     if (px > 0) input.addLook(lx * px, ly * px);
   }
