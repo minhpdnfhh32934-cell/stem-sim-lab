@@ -8,6 +8,7 @@ import { Line2 } from 'three/examples/jsm/lines/Line2.js';
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import type { SceneKit, Vec3 } from '@/biology/view3d/kit';
+import { LAYER } from '@/ui/three/layers';
 
 export type { Vec3 };
 
@@ -123,22 +124,38 @@ export interface MovingArrow {
 
 /**
  * An arrow that a moving view re-aims every frame (a body's velocity, its acceleration): the
- * same shaft and cone as `addArrow`, re-scaled in place, nothing allocated per call.
+ * same shaft and cone as `addArrow`, re-scaled in place, nothing allocated per call. `overlay`:
+ * drawn over the picture, for a real place, where the ground or a building would hide it.
  */
 export function addMovingArrow(
   kit: SceneKit,
-  o: { radius: number; color: string; name?: string },
+  o: { radius: number; color: string; name?: string; overlay?: boolean },
   parent: THREE.Object3D = kit.scene,
 ): MovingArrow {
   const g = new THREE.Group();
   if (o.name) g.name = o.name;
-  const mat = kit.solid(o.color);
+  const mat = o.overlay
+    ? kit.own(
+        new THREE.MeshBasicMaterial({
+          color: o.color,
+          depthTest: false,
+          transparent: true,
+          toneMapped: false,
+        }),
+      )
+    : kit.solid(o.color);
   const shaft = kit.mesh(kit.cylinder(), mat, g);
   const cone = kit.mesh(
     kit.shared(`cone|${String(kit.seg)}`, () => new THREE.ConeGeometry(1, 1, kit.seg)),
     mat,
     g,
   );
+  if (o.overlay) {
+    for (const m of [shaft, cone]) {
+      m.renderOrder = 3;
+      m.userData.layer = LAYER.FX;
+    }
+  }
   parent.add(g);
   const d = new THREE.Vector3();
   return {

@@ -1,6 +1,9 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
+import { drawStats } from '@/ui/three/drawStats';
 import { vectorScale } from '../render/draw';
+import { PLACE_BUDGET, testPlace } from '../view3d/placeTesting';
 import { projectile, projectileAt, type ProjectileInput } from './analytic';
 import { PS } from './engine';
 import { PATH_SEGMENTS, throw3d } from './projectile3d';
@@ -83,6 +86,7 @@ describe('throw 3D scene', () => {
       showPath: true,
       texts,
       fmtX: String,
+      place: null,
       read: () => s,
     });
     expect(sc.state()).toEqual({
@@ -108,6 +112,7 @@ describe('throw 3D scene', () => {
       showPath: false,
       texts,
       fmtX: String,
+      place: null,
       read: () => state(0, 45, 10, 0, 9.8),
     });
     expect(sc.state().path).toBe(0);
@@ -122,10 +127,37 @@ describe('throw 3D scene', () => {
       showPath: true,
       texts: { ...texts, L: null },
       fmtX: String,
+      place: null,
       read: () => state(0, 45, 0, 0, 9.8),
     });
     expect(kit.scene.getObjectByName('throw-v')?.visible).toBe(false);
     expect(kit.scene.getObjectByName('throw-a')?.visible).toBe(true);
     expectAllFreed(kit, track, start);
+  });
+
+  it('in a place: equal times between the dots, the ball clear of the tower, within budget', () => {
+    for (const inp of [drop, horizontal, oblique, { ...drop, h0: 200 }]) {
+      const { kit, track, start } = testKit();
+      const sc = buildThrowScene(kit, {
+        inp,
+        showPath: true,
+        texts,
+        fmtX: String,
+        place: testPlace('field'),
+        read: () => null,
+      });
+      expect(sc.state().path).toBe(PATH_SEGMENTS / 4 + 1);
+      const tower = kit.scene.getObjectByName('place-tower');
+      if (inp.h0 > 0 && tower) {
+        kit.scene.updateMatrixWorld(true);
+        const ball = kit.scene.getObjectByName('throw-ball');
+        const edge = new THREE.Box3().setFromObject(tower).max.x;
+        expect(edge).toBeLessThanOrEqual(-(ball?.scale.x ?? NaN) + 1e-9);
+      }
+      const stats = drawStats(kit.scene);
+      expect(stats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
+      expect(stats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+      expectAllFreed(kit, track, start);
+    }
   });
 });

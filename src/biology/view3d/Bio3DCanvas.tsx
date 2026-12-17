@@ -21,6 +21,7 @@ import {
   fitPoints,
   fitPointsDistance,
   fitSphereDistance,
+  fitStanding,
   pointsInView,
 } from '@/ui/three/frame';
 import { declutterLayer } from '@/ui/three/labelDeclutter';
@@ -34,8 +35,8 @@ import { ThreeHost, useThreeHost, type QualityInEffect } from '@/ui/three/useThr
 import { SceneKit, type Bio3DScene, type SceneFrame, type Vec3 } from './kit';
 import { useBio3DHealth, type Bio3DLesson } from './prefs';
 
-/** Vertical field of view (degrees): the style guide's, like every 3D view. */
-const FOV = VIEW_FOV;
+/** Vertical field of view (degrees) of a real place: wide, as someone standing there sees it. */
+const STANDING_FOV = 50;
 
 /** Read-only hook for end-to-end tests (dev builds only). */
 export interface Bio3DDebug {
@@ -82,6 +83,11 @@ export interface Bio3DCanvasProps {
   /** Illustrative motion runs (scene.tick every frame). */
   running?: boolean;
   viewDir?: Vec3;
+  /**
+   * The scene is a real place: the camera stands this high (world units) with a wide view, and
+   * never goes under the ground.
+   */
+  eye?: number | undefined;
   /** Width / height of the subject (for counting a corner control from the top or the side). */
   aspect?: number;
   /** Incremented to frame the subject again from the default direction. */
@@ -116,6 +122,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     frame: engineFrame,
     running = false,
     viewDir = DEFAULT_VIEW,
+    eye,
     aspect = 1.4,
     resetNonce = 0,
     hudRef,
@@ -129,6 +136,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
   const tierName: QualityTier = usePerfStore(effectiveTier);
   const theme = useResolvedTheme();
   const quality = quality3d(tierName, tier);
+  const FOV = eye === undefined ? VIEW_FOV : STANDING_FOV;
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<Bio3DScene | null>(null);
   const labelsRef = useRef<CSS2DRenderer | null>(null);
@@ -173,19 +181,25 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     if (d.lengthSq() < 1e-9) d.set(...viewRef.current).normalize();
     const b = f.bounds;
     const insets = h.currentInsets();
+    const stand =
+      eye !== undefined && b.points
+        ? fitStanding(b.points, b.center, [d.x, d.y, d.z], eye, FOV, h.width(), h.height(), insets)
+        : null;
+    if (stand) d.set(...stand.back);
     const toCamera: [number, number, number] = [d.x, d.y, d.z];
     // A subject given by its outline is framed tightly (the target slides to its middle), unless
     // it has name callouts (the habitats): their columns need the margins of a fit about the
     // centre, or a tight fit leaves them no room and they disappear. A sphere: about its centre.
     const fit =
-      b.points?.length && !s.callouts
+      stand ??
+      (b.points?.length && !s.callouts
         ? fitPoints(b.points, b.center, toCamera, FOV, h.width(), h.height(), insets)
         : {
             target: b.center,
             distance: b.points?.length
               ? fitPointsDistance(b.points, b.center, toCamera, FOV, h.width(), h.height(), insets)
               : fitSphereDistance(b.radius, FOV, h.width(), h.height(), insets),
-          };
+          });
     const dist = b.points?.length ? Math.max(b.radius * 0.6, fit.distance) : fit.distance;
     const cam = h.camera;
     cam.near = Math.max(0.01, dist / 400);
@@ -268,7 +282,8 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
       far: 2000,
       canvasClass: 'bio3d__canvas',
       // Every population lives on the ground: the orbit never goes under it.
-      polarLimits: GROUND_POLAR_LIMITS,
+      // (A real place lets it look up from just above the ground.)
+      ...(eye === undefined ? { polarLimits: GROUND_POLAR_LIMITS } : { floor: 0.15 * eye }),
       insets: () =>
         hostRef.current
           ? measureInsets(hostRef.current, hudRef?.current ?? null, NO_INSETS, aspect)
@@ -354,7 +369,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
         };
       },
     },
-    `${lesson}|${String(aspect)}`,
+    `${lesson}|${String(aspect)}|${String(eye)}`,
   );
 
   // Page-drawn labels (sharp at any zoom), one layer per renderer.

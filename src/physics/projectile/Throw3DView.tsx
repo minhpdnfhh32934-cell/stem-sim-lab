@@ -14,12 +14,17 @@ import type { SceneKit } from '@/biology/view3d/kit';
 import type { Bio3DLesson } from '@/biology/view3d/prefs';
 import { L } from '../common/scene-helpers';
 import { fmtQty } from '../common/tex';
+import { EYE, usePlace } from '../view3d/place';
 import { projectile, type ProjectileInput } from './analytic';
 import { buildThrowScene } from './scene3d';
 
 const CAPTION = L(
   'Đường chấm chấm là quỹ đạo tính trước bằng công thức; quả bóng ở vị trí do app tính tại thời điểm t, bóng mờ dưới đất giúp nhìn độ cao. Mũi tên xanh: vận tốc v và hai thành phần của nó; mũi tên cam: gia tốc (như hình 2D). Bục ném và mặt đất chỉ để minh họa.',
   'The dotted line is the path computed beforehand from the formulas; the ball is where the app computes it at time t, and its shadow on the ground helps to see the height. Blue arrows: the velocity v and its two components; orange arrow: the acceleration (as in the 2D picture). The platform and the ground are illustrations.',
+);
+const CAPTION_PLACE = L(
+  'Các chấm là vị trí tính trước bằng công thức, cách nhau những khoảng thời gian bằng nhau. Quả bóng ở vị trí do app tính tại thời điểm t, vẽ to hơn thật để dễ thấy. Mũi tên xanh: vận tốc v và hai thành phần của nó; mũi tên cam: gia tốc a. Cảnh là ảnh chụp thật; tháp chỉ để minh họa.',
+  'The dots are positions computed beforehand from the formulas, equal times apart. The ball is where the app computes it at time t, drawn larger than it is so that you can see it. Blue arrows: the velocity v and its two components; orange arrow: the acceleration a. The place is a real photo; the tower is an illustration.',
 );
 
 export default function Throw3DView() {
@@ -32,7 +37,8 @@ export default function Throw3DView() {
   const frame = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
-  if (!scene) return null;
+  const place = usePlace('field');
+  if (!scene || place === undefined) return null;
   // The launch the engine runs (Ném ngang: α = 0; Rơi tự do: ±90° from the signed v₀).
   const p = scene.engineParams?.(params) ?? params;
   const inp: ProjectileInput = {
@@ -53,7 +59,7 @@ export default function Throw3DView() {
   return (
     <Bio3DView
       lesson={scene.id as Bio3DLesson}
-      className="phys3d"
+      className={place ? 'phys3d phys3d--place' : 'phys3d'}
       scene={{
         build: (kit: SceneKit) =>
           buildThrowScene(kit, {
@@ -71,15 +77,16 @@ export default function Throw3DView() {
             },
             fmtX: (x) => fmtQty(locale, x, 'm', 3),
             read: () => sim.renderState,
+            place,
           }),
-        buildKey: JSON.stringify([scene.id, inp, intervened, locale]),
+        buildKey: JSON.stringify([scene.id, inp, intervened, locale, place !== null]),
         label: Lz(
           L(`${Lz(scene.title)} trong 3D: ${header}`, `${Lz(scene.title)} in 3D: ${header}`),
         ),
         time: t,
         frame,
         running: playing,
-        viewDir: [0.25, 0.25, 1],
+        ...(place ? { viewDir: [0.3, 0, 1], eye: EYE } : { viewDir: [0.25, 0.25, 1] }),
       }}
       top={
         <>
@@ -87,7 +94,7 @@ export default function Throw3DView() {
           <span className="chem-chip mono">t = {fmtQty(locale, t, 's', 4)}</span>
         </>
       }
-      caption={Lz(CAPTION)}
+      caption={Lz(place ? CAPTION_PLACE : CAPTION)}
     />
   );
 }

@@ -32,6 +32,8 @@ export interface SceneSpec {
   frame?: number;
   running?: boolean;
   viewDir?: Vec3;
+  /** A real place: the height the camera stands at (`Bio3DCanvasProps.eye`). */
+  eye?: number | undefined;
   aspect?: number;
   /** Light preset (habitats: outdoor). */
   look?: LookPreset;

@@ -9,6 +9,8 @@
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import { addLine, addMovingArrow, type Vec3 } from '../view3d/arrow';
+import { enterPlace, type Place } from '../view3d/place';
+import { addTower, towerWidth } from '../view3d/tower';
 import type { ProjectileInput } from './analytic';
 import { PS } from './engine';
 import { throw3d } from './projectile3d';
@@ -25,6 +27,8 @@ export function buildThrowScene(
     showPath: boolean;
     texts: { H: string | null; L: string | null; h0: string | null; v: string; a: string };
     fmtX: (x: number) => string;
+    /** The real place around the throw; null: the plain stage. */
+    place: Place | null;
     read: () => Float64Array | null;
   },
 ): ThrowScene {
@@ -32,15 +36,28 @@ export function buildThrowScene(
   const T = throw3d(inp);
   const { r, s, xMin, xMax, zHalf } = T;
   const top = r.maxHeight + 0.15 * s;
+  // A ball of its real size is a dot beside a 45 m tower: it is drawn larger (the caption says so).
+  const radius = Math.max(0.11, 0.022 * s);
 
-  // The ground: a slab with its top at y = 0, metre marks along its front edge.
   const box = kit.shared('box', () => new THREE.BoxGeometry(1, 1, 1));
-  const ground = kit.mesh(box, kit.solid(kit.color('--border'), { roughness: 0.9 }));
-  ground.name = 'throw-ground';
-  ground.scale.set(xMax - xMin, 0.02 * s, 2 * zHalf);
-  ground.position.set((xMin + xMax) / 2, -0.01 * s, 0);
   const markColor = kit.color('--text-faint');
-  for (const x of T.ticks) {
+  if (o.place) {
+    enterPlace(kit, o.place, {
+      ground: Math.max(60, 5 * s),
+      shadow: {
+        center: [(xMin + xMax) / 2, top / 2, 0],
+        radius: 0.7 * Math.hypot(xMax - xMin, top),
+      },
+    });
+  } else {
+    // The ground: a slab with its top at y = 0.
+    const ground = kit.mesh(box, kit.solid(kit.color('--border'), { roughness: 0.9 }));
+    ground.name = 'throw-ground';
+    ground.scale.set(xMax - xMin, 0.02 * s, 2 * zHalf);
+    ground.position.set((xMin + xMax) / 2, -0.01 * s, 0);
+  }
+  // Metre marks along its front edge (a vertical fall has its marks on the tower).
+  for (const x of T.vertical ? [] : T.ticks) {
     addLine(
       kit,
       [
@@ -52,27 +69,30 @@ export function buildThrowScene(
     kit.label(o.fmtX(x), [x, 0, zHalf + 0.03 * s], 'muted');
   }
 
-  // The launch platform.
+  // The launch platform: a tower whose paint changes at every height mark.
   if (inp.h0 > 0) {
-    const w = 0.08 * s;
-    const tower = kit.mesh(box, kit.solid(kit.color('--text-muted'), { roughness: 0.8 }));
-    tower.scale.set(w, inp.h0, 2 * w);
-    tower.position.set(-w / 2, inp.h0 / 2, 0);
-    if (o.texts.h0) kit.label(o.texts.h0, [-w - 0.14 * s, inp.h0 / 2, 0], 'value');
+    const w = towerWidth(inp.h0);
+    const reach = 0.7 * w;
+    const left = -reach - w;
+    addTower(kit, inp.h0, T.heightTick, { reach, stop: radius });
+    for (const y of T.heights) kit.label(o.fmtX(y), [left - 0.05 * s, y, w / 2], 'muted');
+    if (o.texts.h0) kit.label(o.texts.h0, [left - 0.14 * s, inp.h0, 0], 'value');
   }
 
   // The predicted path, H and L.
   let pathCount = 0;
   if (o.showPath) {
-    const dots = kit.instanced(kit.sphere(0.5), kit.solid(markColor), T.path.length);
+    // In a place every fourth one: they are equal times apart, and the gaps show it.
+    const path = o.place ? T.path.filter((_, i) => i % 4 === 0) : T.path;
+    const dots = kit.instanced(kit.sphere(0.5), kit.solid(markColor), path.length);
     dots.name = 'throw-path';
     const m4 = new THREE.Matrix4();
     const one = new THREE.Quaternion();
-    const size = new THREE.Vector3().setScalar(0.005 * s);
+    const size = new THREE.Vector3().setScalar((o.place ? 0.008 : 0.005) * s);
     const at = new THREE.Vector3();
-    T.path.forEach(([x, y], i) => dots.setMatrixAt(i, m4.compose(at.set(x, y, 0), one, size)));
+    path.forEach(([x, y], i) => dots.setMatrixAt(i, m4.compose(at.set(x, y, 0), one, size)));
     dots.instanceMatrix.needsUpdate = true;
-    pathCount = T.path.length;
+    pathCount = path.length;
     if (r.apexTime > 0 && o.texts.H) {
       const ax = r.vx0 * r.apexTime;
       addLine(
@@ -96,18 +116,24 @@ export function buildThrowScene(
   }
 
   // The ball, its shadow and its vectors.
-  const radius = 0.03 * s;
   const ball = kit.mesh(kit.sphere(), kit.solid(kit.color('--chart-2'), { roughness: 0.4 }));
   ball.name = 'throw-ball';
   ball.scale.setScalar(radius);
+  ball.castShadow = true;
   const shadow = kit.mesh(kit.cylinder(), kit.glass(kit.color('--text'), { opacity: 0.22 }));
   shadow.scale.set(radius, 0.001 * s, radius);
   const vColor = kit.color('--chart-1');
   const thick = 0.004 * s;
-  const v = addMovingArrow(kit, { radius: thick, color: vColor, name: 'throw-v' });
-  const vx = addMovingArrow(kit, { radius: thick * 0.6, color: vColor });
-  const vy = addMovingArrow(kit, { radius: thick * 0.6, color: vColor });
-  const a = addMovingArrow(kit, { radius: thick, color: kit.color('--chart-4'), name: 'throw-a' });
+  const overlay = o.place !== null;
+  const v = addMovingArrow(kit, { radius: thick, color: vColor, name: 'throw-v', overlay });
+  const vx = addMovingArrow(kit, { radius: thick * 0.6, color: vColor, overlay });
+  const vy = addMovingArrow(kit, { radius: thick * 0.6, color: vColor, overlay });
+  const a = addMovingArrow(kit, {
+    radius: thick,
+    color: kit.color('--chart-4'),
+    name: 'throw-a',
+    overlay,
+  });
   const vTag = kit.label(o.texts.v, [0, 0, 0], 'strong');
   const aTag = kit.label(o.texts.a, [0, 0, 0], 'strong');
 
@@ -128,12 +154,13 @@ export function buildThrowScene(
     v.set(now.x, now.y, 0, now.vx * k, now.vy * k, 0);
     vx.set(now.x, now.y, 0, now.vx * k, 0, 0);
     vy.set(now.x, now.y, 0, 0, now.vy * k, 0);
-    vTag.position.set(now.x + now.vx * k, now.y + now.vy * k + 0.03 * s, 0);
+    vTag.position.set(now.x + now.vx * k, now.y + now.vy * k + (now.vy < 0 ? -0.03 : 0.03) * s, 0);
     vTag.visible = v.group.visible;
-    // Beside the ball, as in 2D: g points down like v_y, and on it the two would merge.
-    const gx = now.x - 0.05 * s;
+    // Beside the ball, as in 2D: g points down like v_y, and on it the two would merge (in a place
+    // the tower stands on the left).
+    const gx = now.x + (o.place ? 0.05 : -0.05) * s;
     a.set(gx, now.y, 0, ax * T.ka, ay * T.ka, 0);
-    aTag.position.set(gx + ax * T.ka - 0.02 * s, now.y + ay * T.ka, 0);
+    aTag.position.set(gx + ax * T.ka + (o.place ? 0.02 : -0.02) * s, now.y + ay * T.ka, 0);
     aTag.visible = a.group.visible;
   };
   place();
@@ -142,11 +169,12 @@ export function buildThrowScene(
   // at launch and at landing (the landing one points below the ground).
   const points: Vec3[] = [];
   for (const x of [xMin, xMax])
-    for (const y of [-0.02 * s, top])
+    for (const y of [o.place ? 0 : -0.02 * s, top])
       for (const z of [-zHalf, zHalf + 0.06 * s]) points.push([x, y, z]);
   const vyEnd = r.vy0 - inp.g * r.flightTime;
   points.push([r.vx0 * T.kv, inp.h0 + r.vy0 * T.kv, 0]);
-  points.push([r.range + r.vx0 * T.kv, vyEnd * T.kv - 0.04 * s, 0]);
+  // In a place the arrow may run below the ground and behind the caption: the tower stays large.
+  if (!o.place) points.push([r.range + r.vx0 * T.kv, vyEnd * T.kv - 0.04 * s, 0]);
   return {
     kit,
     bounds: {

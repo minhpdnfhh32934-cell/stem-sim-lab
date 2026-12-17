@@ -70,6 +70,8 @@ export interface ThreeHostOptions {
    * the camera never goes under the ground. Default: free.
    */
   polarLimits?: readonly [number, number];
+  /** The camera never goes below this height (world units), however it orbits or zooms. */
+  floor?: number;
   /** Development builds: registers read-only test hooks; returns their cleanup. */
   debug?: (host: ThreeHost) => () => void;
 }
@@ -124,7 +126,8 @@ export class ThreeHost {
     this.fov = o.fov;
     this.renderer = o.createRenderer({
       antialias: o.quality.antialias,
-      shadows: o.quality.shadows,
+      // A place's sun casts shadows on any real graphics card; without one nothing is drawn.
+      shadows: o.quality.shadows || o.quality.accents,
     });
     this.canvas = this.renderer.domElement;
     this.renderer.localClippingEnabled = true;
@@ -203,7 +206,9 @@ export class ThreeHost {
     if (!fx) return;
     fx.setScene(scene);
     fx.setTheme(currentTheme());
-    fx.setSubject(new THREE.Box3().setFromObject(scene));
+    const box = new THREE.Box3();
+    for (const o of scene.children) if (!o.userData.place) box.expandByObject(o);
+    fx.setSubject(box);
     if (!fx.state.transmission) disableTransmission(scene);
   }
 
@@ -392,11 +397,18 @@ export class ThreeHost {
       }
       this.request();
     }
+    const floor = this.opts().floor;
+    if (floor !== undefined) {
+      const c = this.controls;
+      const down = (floor - c.target.y) / this.camera.position.distanceTo(c.target);
+      c.maxPolarAngle = Math.acos(THREE.MathUtils.clamp(down, -1, 1));
+    }
     // Damping: keeps gliding (and asking for frames through 'change') until it settles.
     this.controls.update();
     const scene = this.scene;
     if (!scene) return;
-    scene.environment = this.env.texture;
+    scene.environment =
+      (scene.userData.environment as THREE.Texture | undefined) ?? this.env.texture;
     const fx = this.postfx;
     if (fx) {
       // Parts may have turned see-through since the last frame (fades): keep them out of AO.

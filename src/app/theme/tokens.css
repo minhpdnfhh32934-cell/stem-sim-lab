@@ -214,6 +214,16 @@
   --bio3d-foliage: #56614f;
   --bio3d-foliage-2: #4f5b4b;
   --bio3d-bark: #74665b;
+  /* Things drawn into the physics lessons' real places (#454): painted steel, print on a ruler,
+     a timer's digits, a magnet's copper coil, a hand without its picture. The same in both
+     themes, since the photo behind them is. */
+  --place-paint: #b5301f;
+  --place-steel: #e4e6e6;
+  --place-ink: #1c1e21;
+  --place-ruler: #f3ead0;
+  --place-digits: #ff3b2f;
+  --place-coil: #b4622e;
+  --place-skin: #d9a487;
   /* Spindle fibres (light steel) and the dark theme's rim-light tint of the 3D stage. */
   --m3d-spindle: #8d99ab;
   --m3d-rim-tint: var(--subject-biology);
