@@ -1,7 +1,7 @@
 import type { GameConfig } from '../../core/config';
 import type { Texts } from '../../core/i18n';
 import type { Game } from '../../game/Game';
-import { EMBEDDED } from '../net/simlabHost';
+import { EMBEDDED, simlabGame } from '../net/simlabHost';
 import { el, keyLabel } from './dom';
 
 type Bindings = GameConfig['input']['bindings'];
@@ -135,6 +135,28 @@ const GROUPS: readonly { title: (t: Texts) => string; rows: readonly Row[] }[] =
   },
 ];
 
+/** Where SimLab offers hand control by camera: the signs it reads (src/input/hand/play.ts). */
+const HANDS = {
+  title: (t: Texts) =>
+    t.ui('controls.hands', 'By hand, with the camera (start it in the pause menu, Esc)'),
+  rows: [
+    {
+      keys: (_: Bindings, t: Texts) => [t.ui('key.finger', 'Index finger up')],
+      does: (t: Texts) =>
+        t.ui('controls.handWalk', 'Walk; the hand sideways turns, higher runs, lower steps back'),
+    },
+    {
+      keys: (_: Bindings, t: Texts) => [t.ui('key.openHand', 'Open hand')],
+      does: (t: Texts) => t.ui('controls.handLook', 'Look round: move the hand that way'),
+    },
+    {
+      keys: (_: Bindings, t: Texts) => [t.ui('key.fist', 'Fist')],
+      does: (t: Texts) =>
+        t.ui('controls.handUse', 'Like E: grab, put down, use, a door (open the hand first)'),
+    },
+  ],
+};
+
 /** Development builds only: the developer panel's key. */
 const DEVELOPER = {
   title: (t: Texts) => t.ui('controls.developer', 'Development'),
@@ -155,7 +177,11 @@ export function controlGroups(game: Game): HTMLElement[] {
   // A phone or tablet plays by touch (TouchControls): its guide, not the keyboard's keys.
   const device = document.documentElement.dataset.device;
   if (device === 'phone' || device === 'tablet') return touchGroups(t);
-  const groups = config.debug.enabled ? [...GROUPS, DEVELOPER] : GROUPS;
+  const groups = [
+    ...GROUPS,
+    ...(simlabGame()?.hand ? [HANDS] : []),
+    ...(config.debug.enabled ? [DEVELOPER] : []),
+  ];
   return groups.map((group) => {
     const list = el('dl', 'controls-list');
     for (const row of group.rows) {

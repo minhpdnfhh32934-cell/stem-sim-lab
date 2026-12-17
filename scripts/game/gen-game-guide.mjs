@@ -113,6 +113,14 @@ const CONTROLS = [
     ],
   ],
   ['controls.room', [[['chat'], 'controls.chat']]],
+  [
+    'controls.hands',
+    [
+      [['@key.finger'], 'controls.handWalk'],
+      [['@key.openHand'], 'controls.handLook'],
+      [['@key.fist'], 'controls.handUse'],
+    ],
+  ],
   ['controls.system', [[['=Esc'], 'controls.pause']]],
 ];
 

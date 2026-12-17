@@ -6,6 +6,7 @@ import { BrowserInput } from './platform/BrowserInput';
 import { AppIntro, type IntroPhases } from './platform/ui/AppIntro';
 import { detectDevice } from './platform/device';
 import { GamepadInput } from './platform/gamepad';
+import { HandInput } from './platform/handInput';
 import { TiltLook } from './platform/tilt';
 import { ControlSettings } from './platform/ui/ControlSettings';
 import { RendererHost } from './platform/render/RendererHost';
@@ -116,6 +117,8 @@ async function start(app: HTMLElement, opening: IntroPhases): Promise<void> {
       return [
         input,
         gamepad,
+        // Hands before the camera, read by SimLab around the game (2026-12-17).
+        new HandInput(g),
         renderer,
         audio,
         hud,

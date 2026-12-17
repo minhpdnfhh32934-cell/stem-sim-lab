@@ -411,6 +411,9 @@ Thiết kế đã chốt (mã làm ở các PR sau; mã khác thiết kế này 
   bàn tay, vai, khuỷu, cổ tay. Không lưu ảnh hay video, không gửi khung hình đi đâu. Tọa độ chỉ để
   điều khiển con trỏ (nắm hoặc chụm là nhấn, di là kéo, xòe là thả) và không được lưu, trừ trang ghi dữ liệu
   train ở bản dev (bên dưới).
+- **SimLab 3D (người dùng quyết 17/12/2026):** trò chơi cũng điều khiển được bằng tay, với nút bật riêng
+  trong bảng tạm dừng của game, cùng dấu "camera đang bật" và nút tắt. SimLab đọc camera và chỉ đưa cho
+  khung game các lệnh (đi, rẽ, nhìn, dùng); game không nhận hình hay tọa độ. Đóng game thì camera tắt.
 - Chuột và cảm ứng vẫn dùng được. Kéo vật bằng tay cũng làm Thẻ Khoa học hiện "Đã có can thiệp".
 - Không phải AI trò chuyện, không gửi gì cho nhà cung cấp AI, không tính vào lượt dùng AI trong
   ngày.

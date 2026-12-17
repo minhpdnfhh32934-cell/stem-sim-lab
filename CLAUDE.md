@@ -276,6 +276,15 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   (`canHoldToo` in `StageCanvas`): `PhysicsScene.twoDrags` (the engine keeps one drag per body:
   collisions) or two `dragTo` bodies that set different parameters (a source and M, M and N). `dragMove`
   / `dragEnd` carry the body.
+- **SimLab 3D by hand (user decision 17/12/2026):** the game is played with the hands too, from the button
+  in its pause menu (embedded copy only, never on Android). SimLab's page owns the camera
+  (`src/app/game/gameHand.ts`, pointers of its own so that no lesson behind moves) and hands the frame
+  commands only (`window.simlabGame.hand.play()` → `HandPlay`): never a picture or a joint. Signs →
+  commands is the pure `src/input/hand/play.ts`: index finger up walks (arm sideways turns, up runs, down
+  steps back, all from where the sign was made), open hand looks, a whole fist is one E press (never the
+  pointer's grasp: it took a raised finger seen from below for a pinch and pressed E in mid-walk). The
+  game's side is `game/src/platform/handInput.ts`, through `InputState` like the gamepad. Opening or
+  closing the game stops the camera. Still the hand-written rules (`classifyHand`), not a trained model.
 - Training data (Q7, Q9): recorded by the 4 team members, each with a consent form signed by the
   student **and** a parent, and by **1 adult volunteer** (user decision 15/12/2026; 5 people, the
   minimum the evaluation accepts), with their own signed consent; joint coordinates only (no

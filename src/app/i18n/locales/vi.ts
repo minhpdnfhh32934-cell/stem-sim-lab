@@ -3161,6 +3161,14 @@ const vi = {
     openHint: 'Phòng thí nghiệm 3D góc nhìn thứ nhất',
     title: 'SimLab 3D',
     frameTitle: 'Trò chơi SimLab 3D',
+    hand: {
+      none: 'Giơ ngón trỏ để đi, xòe tay để nhìn quanh, nắm tay để cầm hoặc dùng.',
+      walk: 'Đang đi. Đưa tay sang bên để rẽ, lên cao để chạy, xuống thấp để lùi.',
+      run: 'Đang chạy. Hạ tay xuống để đi bộ.',
+      back: 'Đang lùi. Nâng tay lên để đi tới.',
+      look: 'Đang nhìn quanh. Đưa tay về phía muốn nhìn.',
+      use: 'Nắm tay: cầm, đặt xuống hoặc dùng.',
+    },
   },
 };
 

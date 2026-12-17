@@ -2,6 +2,7 @@ import { invoke, isTauri } from '@tauri-apps/api/core';
 import { checkInput, outputIsSafe, type InputCheck } from '@/safety/moderation';
 import type { IncidentKind } from '@/safety/safety';
 import { logIncident } from '@/safety/safetyStore';
+import { gameHand, type GameHand } from './gameHand';
 import { closeGame } from './gameStore';
 
 /**
@@ -51,6 +52,8 @@ export interface SimlabGame {
    * game hides the button. The game reads this flag and never SimLab's page.
    */
   readonly android: boolean;
+  /** Hand control by camera (user decision 17/12/2026); none on Android, which asks for no camera. */
+  readonly hand: GameHand | null;
 }
 
 const simlabGame: SimlabGame = {
@@ -58,6 +61,9 @@ const simlabGame: SimlabGame = {
   // Read when the game asks: useAndroid has marked <html> long before a learner opens the game.
   get android() {
     return document.documentElement.dataset.platform === 'android';
+  },
+  get hand() {
+    return this.android ? null : gameHand;
   },
 };
 

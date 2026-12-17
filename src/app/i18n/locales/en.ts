@@ -3179,6 +3179,14 @@ const en: Messages = {
     openHint: 'A first-person 3D laboratory',
     title: 'SimLab 3D',
     frameTitle: 'SimLab 3D game',
+    hand: {
+      none: 'Raise your index finger to walk, open your hand to look round, make a fist to grab or use.',
+      walk: 'Walking. Move your hand sideways to turn, up to run, down to step back.',
+      run: 'Running. Lower your hand to walk.',
+      back: 'Stepping back. Raise your hand to go forward.',
+      look: 'Looking round. Move your hand to where you want to look.',
+      use: 'Fist: grab, put down or use.',
+    },
   },
 };
 

@@ -30,12 +30,36 @@ function host(): SimlabRooms | null {
   }
 }
 
+/** What the player's hands ask for, read by SimLab from the camera (src/input/hand/play.ts). */
+export interface HandPlay {
+  /** 1 forward, −1 back, 0 standing. */
+  readonly walk: number;
+  readonly run: boolean;
+  /** Turning while walking: −1 left … 1 right. */
+  readonly turn: number;
+  /** How far an open hand has drawn the view since the start, in widths and heights of reach. */
+  readonly lookX: number;
+  readonly lookY: number;
+  /** Fists closed since the start: each is one press of "use". */
+  readonly uses: number;
+}
+
+/** SimLab's hand control by camera: the game never sees the camera, only what the hands ask. */
+export interface SimlabHand {
+  start(): void;
+  stop(): void;
+  on(): boolean;
+  play(): HandPlay | null;
+}
+
 /** What SimLab puts on its window for the way back (`window.simlabGame`). */
 export interface SimlabGame {
   /** Closes the game and shows SimLab again. */
   back(): void;
   /** SimLab's Android copy (#402): its APK leaves the trailer out. */
   readonly android?: boolean;
+  /** Hand control by camera, where SimLab offers it (not on Android). */
+  readonly hand?: SimlabHand | null;
 }
 
 /** SimLab's way back, or null outside SimLab (or when SimLab did not give one). */

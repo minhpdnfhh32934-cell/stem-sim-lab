@@ -628,7 +628,8 @@ chuyển để kéo, xòe tay để thả. Khung nét đứt trong hình camera 
 rời bài, khi chuyển sang chế độ 3D, hoặc khi cửa sổ bị thu nhỏ. Hình chỉ được đổi thành tọa độ các
 khớp tay ngay trên máy rồi bỏ đi; SimLab không lưu và không gửi hình, video hay tọa độ, và chặn số
 liệu thống kê mà thư viện MediaPipe định gửi về Google. Tính năng này không phải AI trò chuyện và mở
-cho mọi người dùng. Kéo vật bằng tay cũng như bằng chuột: Thẻ Khoa học ghi "Đã có can thiệp".
+cho mọi người dùng. Kéo vật bằng tay cũng như bằng chuột: Thẻ Khoa học ghi "Đã có can thiệp". SimLab 3D
+cũng chơi được bằng tay (mục "Trò chơi SimLab 3D"), với cùng các quy định về camera; đóng trò chơi thì camera tắt.
 
 **Lần đầu mở app** sẽ có câu hỏi **"Trước khi bắt đầu"**:
 
@@ -801,6 +802,11 @@ phòng thí nghiệm 3D, em nhìn qua mắt người chơi:
 - Em vào phòng chuẩn bị, đọc nội quy, mặc đồ bảo hộ và rửa tay, rồi mới vào phòng Vật lý.
 - Trong phòng Vật lý, em làm các thí nghiệm rơi tự do, ném xiên, con lắc và lò xo. Sau mỗi lần chạy, em xem số đo đặt cạnh kết quả lý thuyết.
 - Đi lại bằng W A S D, nhìn quanh bằng chuột. Bảng "Điều khiển" trong menu của trò chơi ghi đủ các phím.
+- **Chơi bằng tay qua camera (chỉ trên Windows):** đang chơi thì bấm Esc, chọn **Chơi bằng tay (camera)**, cho phép camera, rồi bấm **Tiếp tục chơi**. Ngồi sao cho camera thấy vai và cả bàn tay. Một tay là đủ:
+  - Giơ **ngón trỏ** để đi tới; đưa tay sang bên để rẽ, lên cao để chạy, xuống thấp để lùi.
+  - **Xòe tay** rồi di chuyển để nhìn quanh. Muốn quay thêm thì khép tay, đưa về chỗ cũ rồi xòe lại.
+  - **Nắm tay** là một lần bấm phím E: cầm, đặt xuống, mở cửa, bấm nút. Muốn bấm lần nữa thì xòe tay ra nửa giây rồi nắm lại.
+  - Nhảy, ném, rót, túi đồ và các bảng vẫn dùng phím và chuột. Tắt camera bằng nút ở góc dưới bên phải (bấm Esc để hiện chuột) hoặc **Thôi dùng tay**.
 - Bấm **Về SimLab** trong menu chính của trò chơi để quay lại (đang chơi: Esc → **Về màn hình chính** → **Về SimLab**). Lượt chơi được lưu trên máy này.
 
 **Chơi chung trong cùng mạng (LAN):** bấm **Chơi** → **Chơi nhiều người**. Một máy tạo phòng; các máy

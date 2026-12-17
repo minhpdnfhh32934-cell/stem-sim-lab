@@ -163,6 +163,22 @@ Với hình vẽ này, MediaPipe đọc tay đang chụm hoặc khum thành tay 
 tay thì không lần nào. Vì vậy chữ trong app mời nắm tay trước. Hai tay (chỉ đo nắm và khum): cả
 hai đều nắm thì giữ được 6 / 6 lượt.
 
+**Chơi SimLab 3D bằng tay (17/12/2026).** Cùng người vẽ và MediaPipe thật, game đang chạy ở mức đồ họa Thấp
+(129 khung hình/giây, đọc tay 19 lần/giây). 12 lượt, mỗi lượt đổi chỗ đứng, góc xoay và khoảng cách của tay:
+
+| Việc                                       | Đúng    | Từ lúc bắt đầu đổi tay (trung vị) |
+| ------------------------------------------ | ------- | --------------------------------- |
+| Giơ ngón trỏ: đi                           | 12 / 12 | 0,32 s                            |
+| Đưa tay sang phải / sang trái: rẽ          | 24 / 24 | 0,21 s / 0,42 s                   |
+| Về giữa: đi thẳng                          | 12 / 12 | 0,25 s                            |
+| Đưa cánh tay lên: chạy                     | 12 / 12 | 0,26 s                            |
+| Hạ cánh tay: lùi                           | 12 / 12 | 0,49 s                            |
+| Xòe tay: đứng lại, rồi nhìn quanh          | 24 / 24 | 0,09 s / 0,29 s                   |
+| Nắm tay: đúng một lần phím E (hai lần nắm) | 24 / 24 | 0,35 s                            |
+
+Đọc nhầm thành nắm tay: 1 lần trong 12 lượt, sau khi đưa tay cao tới mức nửa bàn tay ra khỏi hình. Ở 46 lượt
+không có game (cùng ngày) có thêm 2 lần. **Chưa đo bằng tay người thật.**
+
 Ổn định số học: runner phát hiện NaN/Infinity → dừng, khôi phục trạng thái hợp lệ gần nhất và báo
 lỗi; hệ bảo toàn theo dõi sai lệch năng lượng (Giai đoạn 1–2); Lotka–Volterra hiển thị sai lệch của
 đại lượng bảo toàn.

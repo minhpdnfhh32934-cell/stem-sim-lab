@@ -3,6 +3,8 @@ import { useT } from '@/app/i18n';
 import { forwardFrameActivity } from '@/learn/useBreakReminder';
 import { Toaster } from '@/ui/Toaster';
 import { installGameBridge, startRooms, stopRooms } from './gameBridge';
+import { gameHand } from './gameHand';
+import { GameHandPanel } from './GameHandPanel';
 import { closeGame, useGameStore } from './gameStore';
 import './game.css';
 
@@ -40,12 +42,15 @@ export function GameDialog() {
 
   // While the game is open: its way back (window.simlabGame, the game's "Về SimLab") and, for LAN
   // rooms (#339), SimLab's chat checks and its room server; closing the game removes them and
-  // closes every room this computer made.
+  // closes every room this computer made. A camera left on ends at both: the hands of a lesson must
+  // not go on dragging behind the game.
   useEffect(() => {
     if (!open) return;
+    gameHand.stop();
     const uninstall = installGameBridge();
     startRooms();
     return () => {
+      gameHand.stop();
       stopRooms();
       uninstall();
     };
@@ -75,12 +80,13 @@ export function GameDialog() {
         />
       )}
       {open && (
-        // A click on a toast (its close button) would leave the game without the keyboard.
+        // A click here (a toast's close button, "Tắt camera") would leave the game without the keyboard.
         <div
           onClick={() => {
             frameRef.current?.focus();
           }}
         >
+          <GameHandPanel />
           <Toaster />
         </div>
       )}

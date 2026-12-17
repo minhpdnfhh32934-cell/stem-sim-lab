@@ -1,5 +1,9 @@
 import { isTauri } from '@tauri-apps/api/core';
-import { clearVirtualPointers, VIRTUAL_POINTERS } from '@/app/sim/virtualPointer';
+import {
+  clearVirtualPointers,
+  VIRTUAL_POINTERS,
+  type VirtualPointers,
+} from '@/app/sim/virtualPointer';
 import { effectiveTier, usePerfStore } from '@/perf/perfStore';
 import type { QualityTier } from '@/perf/tiers';
 import { createHandMatcher, type HandCount } from './hands';
@@ -71,11 +75,15 @@ function errorOf(e: unknown): HandError {
 /**
  * Hand control by camera: starts only from `start()` (a button press), stops on `stop()`, on a
  * hidden page, on a fault, and wherever the caller stops it (leaving the lesson). Frames are read
- * in the worker and dropped; the page keeps only the pointers it sends to `VIRTUAL_POINTERS`, one per hand.
+ * in the worker and dropped; the page keeps only the pointers it sends to `VIRTUAL_POINTERS` (or to
+ * the caller's own), one per hand.
  */
 export function createHandControl(deps: HandDeps): {
-  /** `hands`: how many to look for. The recording page keeps one; the lessons use both. */
-  start(hands?: HandCount): Promise<void>;
+  /**
+   * `hands`: how many to look for. The recording page keeps one; the lessons use both. `pointers`:
+   * whom the hands move; SimLab 3D has its own, or a lesson behind it would move too.
+   */
+  start(hands?: HandCount, pointers?: VirtualPointers): Promise<void>;
   stop(error?: HandError): void;
   /**
    * Reads every result (the dev recording page). It starts nothing, and a stop does not end it:
@@ -93,6 +101,7 @@ export function createHandControl(deps: HandDeps): {
   /** Ends a start that waits for the worker's `ready`: stop() takes over the worker's messages. */
   let cancelReady: (() => void) | null = null;
   const taps = new Set<(frame: TapFrame) => void>();
+  let moved = VIRTUAL_POINTERS;
 
   const stop = (error?: HandError): void => {
     run++;
@@ -125,12 +134,12 @@ export function createHandControl(deps: HandDeps): {
     video = null;
     for (const track of stream?.getTracks() ?? []) track.stop();
     stream = null;
-    clearVirtualPointers();
+    clearVirtualPointers(moved);
     resetHandRuntime();
     if (error) useHandStore.setState({ status: 'error', error });
   };
 
-  const start = async (hands: HandCount = 1): Promise<void> => {
+  const start = async (hands: HandCount = 1, virtuals = VIRTUAL_POINTERS): Promise<void> => {
     const { status } = useHandStore.getState();
     if (status === 'starting' || status === 'on') return;
     if (!deps.getUserMedia) {
@@ -138,6 +147,7 @@ export function createHandControl(deps: HandDeps): {
       return;
     }
     const mine = ++run;
+    moved = virtuals;
     useHandStore.setState({ status: 'starting', error: null });
     // Watched from the first moment: a window hidden during the camera prompt or the model load
     // must not end up with the camera on.
@@ -334,7 +344,7 @@ export function createHandControl(deps: HandDeps): {
       const t = sentAt / 1000;
       const boxes = reach.update(msg.pose, t, aspect, {
         hands: [assigned[0]?.hand ?? null, assigned[1]?.hand ?? null],
-        holds: [VIRTUAL_POINTERS[0].getState().pressed, VIRTUAL_POINTERS[1].getState().pressed],
+        holds: [virtuals[0].getState().pressed, virtuals[1].getState().pressed],
         sensitivity: useHandStore.getState().sensitivity,
       });
       const update = (i: 0 | 1) => {
@@ -344,7 +354,7 @@ export function createHandControl(deps: HandDeps): {
       const outs = [update(0), update(1)] as const;
       // A hand that lets go comes before one that takes hold, or the taker would find it busy.
       for (const i of outs[0].pointer?.pressed ? ([1, 0] as const) : ([0, 1] as const)) {
-        const virtual = VIRTUAL_POINTERS[i].getState();
+        const virtual = virtuals[i].getState();
         const { pointer, kept } = outs[i];
         // Told again, the place of a hand that is not seen could take what moves under it.
         if (kept) continue;
@@ -358,7 +368,7 @@ export function createHandControl(deps: HandDeps): {
       }
       // A hand whose palm cannot be read counts as not seen.
       const tracked = (i: 0 | 1) => (outs[i].kept ? null : (assigned[i] ?? null));
-      const used = boxes.filter((_, i) => VIRTUAL_POINTERS[i]?.getState().source === 'hand');
+      const used = boxes.filter((_, i) => virtuals[i]?.getState().source === 'hand');
       // Last: a listener may stop the camera.
       const frame: TapFrame = {
         sentAt,
