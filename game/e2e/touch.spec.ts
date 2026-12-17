@@ -1,8 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { sceneSave } from './saves';
 import {
+  BAY,
   captureAt,
+  continueFrom,
   expectDebug,
+  exportRun,
+  labSave,
+  PENDULUM_TARGETS,
   position,
   shot,
   menuContinue,
@@ -120,6 +125,57 @@ test.describe('on a phone', () => {
     await expectDebug(page, 'Phase', 'playing');
     await expect(page.locator('.pause')).toBeVisible();
     await expect(controls).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+
+  test('a station’s results: read, scrolled and closed by finger', async ({ page }) => {
+    test.setTimeout(180_000);
+    // East of the pendulum desk, looking at RUN, the results monitor within reach.
+    const save = labSave([3.6, 0, -8.7], PENDULUM_TARGETS.run);
+    const errors = await continueFrom(page, save, '/?device=phone&debug=1');
+    const controls = page.locator('.touch-controls');
+    const use = controls.getByRole('button', { name: 'E Use' });
+    await expectDebug(page, 'Focus', `${BAY}/button-run`);
+    await use.click();
+    await expectDebug(page, 'Station', `${BAY}/pendulum completed `);
+    // From RUN to the monitor: 1.90 rad right and 0.53 rad up, 0.004 rad a pixel.
+    await page.mouse.move(300, 150);
+    await page.mouse.down();
+    await page.mouse.move(774, 18, { steps: 12 });
+    await page.mouse.up();
+    await expectDebug(page, 'Focus', `${BAY}/monitor`);
+    await use.click();
+    const panel = page.locator('.results-panel');
+    await expect(panel).toBeVisible();
+    await expect(controls).toBeHidden(); // nothing lies over the results
+    await shot(page, 'touch-3-results');
+
+    // Its own controls: a run ticked, its CSV; the results under a finger's scroll.
+    const run = panel.getByRole('checkbox', { name: 'Select run 1' });
+    await run.click();
+    await expect(run).toBeChecked();
+    expect((await exportRun(page, panel, 1)).name).toMatch(/\.csv$/);
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: y === undefined ? [] : [{ x: 600, y }],
+      });
+    await touch('touchStart', 300);
+    for (let y = 290; y >= 100; y -= 10) await touch('touchMove', y);
+    await touch('touchEnd');
+    await expect
+      .poll(() => panel.locator('.results-main').evaluate((main) => main.scrollTop))
+      .toBeGreaterThan(100);
+
+    // Closed: the stick, the look and the pause are back; E opens the results again.
+    const close = panel.getByRole('button', { name: 'Close' });
+    expect((await close.boundingBox())?.height).toBeGreaterThanOrEqual(40);
+    await close.click();
+    await expect(panel).toBeHidden();
+    await expect(controls.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await use.click();
+    await expect(panel).toBeVisible();
     expect(errors).toEqual([]);
   });
 });
