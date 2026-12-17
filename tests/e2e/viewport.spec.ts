@@ -125,7 +125,8 @@ for (const size of [
       await last.click();
       await expect(last).toHaveAttribute('aria-selected', 'true');
       await expect(title).toBeVisible({ timeout: 20_000 });
-      await expect(last).toBeInViewport({ ratio: 1 });
+      // Whole, but for the part of a pixel that a scroll position rounds away.
+      await expect(last).toBeInViewport({ ratio: 0.99 });
 
       const rowBox = await row.boundingBox();
       const stage = await page.locator('.stage').boundingBox();

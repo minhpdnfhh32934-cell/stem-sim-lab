@@ -223,7 +223,12 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
       },
       { animate },
     );
-    framedRef.current = { radius: b.radius, center: [...b.center], up: d.y };
+    framedRef.current = {
+      radius: b.radius,
+      center: [...b.center],
+      // A view kept from above is still the learner's: the next change must know it too.
+      up: above && framedRef.current ? framedRef.current.up : d.y,
+    };
     // A new place to stand: the photo on the ground is seen from there (`enterPlace`).
     if (stand) (s.kit.scene.userData.stand as (() => void) | undefined)?.();
   };

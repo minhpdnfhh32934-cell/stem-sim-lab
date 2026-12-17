@@ -1,4 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
+import { lazy } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Frame } from '@/core/sim/runner';
 import Throw3DView from '@/physics/projectile/Throw3DView';
@@ -124,6 +125,13 @@ const VIEWS = import.meta.glob<string>('/src/physics/**/*3DView.tsx', {
 });
 
 describe('physics 3D views (#402)', () => {
+  it('says that it is loading while the 3D view itself is fetched (#454)', () => {
+    const scene = useSimStore.getState().scene as PhysicsScene;
+    const View = lazy(() => new Promise<never>(() => {}));
+    render(<SceneStage scene={{ ...scene, view3d: View }} />);
+    expect(screen.getByRole('status')).toHaveTextContent('Đang tải mô phỏng…');
+  });
+
   it('says that it is loading until the pictures of its place are there (#454)', () => {
     render(<Throw3DView />);
     expect(screen.getByRole('status')).toHaveTextContent('Đang tải mô phỏng…');

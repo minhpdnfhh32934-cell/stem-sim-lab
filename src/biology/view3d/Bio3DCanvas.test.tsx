@@ -341,10 +341,13 @@ describe('framing a rebuilt subject', () => {
     await act(() => new Promise((res) => setTimeout(res, 60)));
     const above = height() ?? 0;
     expect(above).toBeGreaterThan(10);
-    view.rerender(tower(90, 1));
-    await settle();
-    expect(height()).toBeGreaterThan(above);
-    expect(stood).toHaveBeenCalledTimes(3);
+    // Several times: the orbit still glides at first, and a camera at rest must stay up as well.
+    for (const h of [90, 120, 150, 180]) {
+      view.rerender(tower(h, 1));
+      await settle();
+      expect(height()).toBeGreaterThan(above);
+      expect(stood).toHaveBeenCalledTimes(3);
+    }
   });
 });
 
