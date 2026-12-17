@@ -260,6 +260,11 @@ export class ThreeHost {
    * always at once when the learner asked for reduced motion.
    */
   place(p: Placement, o: { animate?: boolean } = {}): void {
+    const from = this.pose();
+    // What is left of the last orbit's glide would turn the new pose as well: spend it first.
+    this.controls.enableDamping = false;
+    this.controls.update();
+    this.controls.enableDamping = true;
     if (!o.animate || prefersReducedMotion() || this.frames === 0) {
       this.tween = null;
       this.setPose(p);
@@ -271,7 +276,7 @@ export class ThreeHost {
       this.request();
       return;
     }
-    const from = this.pose();
+    this.setPose(from);
     const d0 = this.camera.position.distanceTo(this.controls.target);
     const d1 = Math.hypot(
       p.position[0] - p.target[0],

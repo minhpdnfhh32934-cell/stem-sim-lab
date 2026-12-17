@@ -78,8 +78,9 @@ export function buildThrowScene(
     const left = -reach - w;
     leftEnd = Math.min(xMin, left - 0.2 * s);
     addTower(kit, inp.h0, T.heightTick, { reach, stop: radius });
-    for (const y of T.heights) kit.label(o.fmtX(y), [left - 0.05 * s, y, w / 2], 'muted');
-    if (o.texts.h0) kit.label(o.texts.h0, [left - 0.14 * s, inp.h0, 0], 'value');
+    for (const y of T.heights) kit.label(o.fmtX(y), [left - 0.05 * s, y, w / 2], 'scale');
+    // Standing on its height: the mark just below stays in sight.
+    if (o.texts.h0) kit.label(o.texts.h0, [left - 0.14 * s, inp.h0, 0], 'value').center.y = 1;
   }
 
   // The predicted path, H and L.
@@ -114,7 +115,8 @@ export function buildThrowScene(
           markColor,
           'throw-apex',
         );
-      if (beside) kit.label(o.texts.H, [-1.5 * radius, r.maxHeight, 0], 'value').center.set(1, 0.5);
+      // On the right: h₀ has the left.
+      if (beside) kit.label(o.texts.H, [1.5 * radius, r.maxHeight, 0], 'value').center.set(0, 0.5);
       else kit.label(o.texts.H, [ax, r.maxHeight + 0.06 * s, 0], 'value');
     }
     // A vertical throw has no range (cos 90° is not exactly 0 in floating point).
@@ -148,6 +150,9 @@ export function buildThrowScene(
   const vTag = kit.label(o.texts.v, [0, 0, 0], 'strong');
   const aTag = kit.label(o.texts.a, [0, 0, 0], 'strong');
 
+  // In a place the enlarged ball rests on the grass instead of sinking into it; low throws keep most
+  // of their fall, so there it still sinks a little.
+  const rest = o.place ? Math.min(radius, 0.3 * r.maxHeight) : -Infinity;
   const now = { x: 0, y: 0, vx: 0, vy: 0, landed: false };
   const place = () => {
     const st = o.read();
@@ -158,8 +163,7 @@ export function buildThrowScene(
     now.landed = (st?.[PS.landed] ?? 0) > 0.5;
     const ax = st?.[PS.ax] ?? 0;
     const ay = st?.[PS.ay] ?? -inp.g;
-    // The enlarged ball rests on the grass instead of sinking into it.
-    const y = o.place ? Math.max(now.y, radius) : now.y;
+    const y = Math.max(now.y, rest);
     ball.position.set(now.x, y, 0);
     shadow.position.set(now.x, 0.001 * s, 0);
     shadow.visible = now.y > radius;

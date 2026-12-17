@@ -122,12 +122,12 @@ export function buildGateScene(
 
   const name = (text: string, x: number, y: number) => {
     // The anchor is the label's left edge: the name stands beside the part, never on it.
-    kit.label(text, [x, BENCH + y, 0.02], 'muted').center.set(0, 0.5);
+    kit.label(text, [x, BENCH + y, 0.02], 'value').center.set(0, 0.5);
   };
   name(o.texts.magnet, 0.035, arm);
   name(o.texts.gate, 0.06, yGate);
-  // Over the timer: beside it a narrow picture would cut the name off.
-  kit.label(o.texts.timer, [0.36, BENCH + 0.12, 0.04], 'muted').center.set(0.5, 1);
+  // Under the timer: beside it a narrow picture would cut the name off, above it is the gate's.
+  kit.label(o.texts.timer, [0.36, BENCH, 0.1], 'value').center.set(0.5, 0);
   dimension(kit, post - 0.05, -1, [BENCH + yGate, BENCH + release], o.texts.s);
 
   const v = addMovingArrow(
@@ -214,13 +214,14 @@ export function buildRulerScene(
   });
   const vTag = kit.label('v', [0, 0, 0], 'strong');
   const kv = vectorScale(Math.sqrt(2 * o.g * length), length, 0.25);
-  kit.label(o.texts.drop, [-0.2, CATCH + length + 0.05, 0], 'muted');
-  kit.label(o.texts.hold, [0.2, CATCH - 0.1, 0], 'muted');
+  // Standing above the ruler's end: the highest mark is right below.
+  kit.label(o.texts.drop, [-0.2, CATCH + length + 0.05, 0], 'value').center.y = 1;
+  kit.label(o.texts.hold, [0.2, CATCH - 0.1, 0], 'value');
   dimension(kit, 0.08, 1, [CATCH, CATCH + o.d], o.texts.d);
 
   const times = o.times.map(({ cm, text }) => {
     // Its right end beside the ruler: the marks stay readable on a small picture too.
-    const tag = kit.label(text, [-0.028, 0, 0], 'muted');
+    const tag = kit.label(text, [-0.028, 0, 0], 'scale');
     tag.center.set(1, 0.5);
     return { at: cm / 100, tag };
   });

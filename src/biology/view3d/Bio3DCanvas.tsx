@@ -148,8 +148,16 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
   const viewNameRef = useRef(view);
   const calloutsRef = useRef(callouts);
   const calloutLayerRef = useRef<LabelLayer | null>(null);
-  /** What the camera framed last (a new subject size is framed again). */
-  const framedRef = useRef<{ radius: number; center: Vec3; up: number } | null>(null);
+  /**
+   * What the camera framed last (a new subject size is framed again). In a real place also the tilt
+   * of someone who stands there (`up`) and the learner's own, when a view from above was `kept`.
+   */
+  const framedRef = useRef<{
+    radius: number;
+    center: Vec3;
+    up: number;
+    kept: number | null;
+  } | null>(null);
   // The latest props for the effects below (layout effects run before them).
   useLayoutEffect(() => {
     buildRef.current = props.build;
@@ -181,32 +189,39 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     if (d.lengthSq() < 1e-9) d.set(...viewRef.current).normalize();
     const b = f.bounds;
     const insets = h.currentInsets();
-    // Someone who looks from above in a real place stays there; the floor alone also tilts a view.
-    const above =
-      dir === null &&
-      framedRef.current !== null &&
-      Math.abs(d.y - framedRef.current.up) > 0.02 &&
-      h.camera.position.y > 1.5 * (eye ?? 0);
-    const stand =
-      eye !== undefined && b.points && !above
+    const standing =
+      eye !== undefined && b.points
         ? fitStanding(b.points, b.center, [d.x, d.y, d.z], eye, FOV, h.width(), h.height(), insets)
         : null;
-    if (stand) d.set(...stand.back);
     const toCamera: [number, number, number] = [d.x, d.y, d.z];
+    const far = (distance: number) =>
+      b.points?.length ? Math.max(b.radius * 0.6, distance) : distance;
     // A subject given by its outline is framed tightly (the target slides to its middle), unless
     // it has name callouts (the habitats): their columns need the margins of a fit about the
     // centre, or a tight fit leaves them no room and they disappear. A sphere: about its centre.
-    const fit =
-      stand ??
-      (b.points?.length && !s.callouts
+    const free =
+      b.points?.length && !s.callouts
         ? fitPoints(b.points, b.center, toCamera, FOV, h.width(), h.height(), insets)
         : {
             target: b.center,
             distance: b.points?.length
               ? fitPointsDistance(b.points, b.center, toCamera, FOV, h.width(), h.height(), insets)
               : fitSphereDistance(b.radius, FOV, h.width(), h.height(), insets),
-          });
-    const dist = b.points?.length ? Math.max(b.radius * 0.6, fit.distance) : fit.distance;
+          };
+    // Someone who looks from above in a real place stays there (a view kept once still is), unless
+    // the new subject is so low that the same direction would end below their eyes.
+    const was = framedRef.current;
+    const above =
+      dir === null &&
+      was !== null &&
+      eye !== undefined &&
+      ((was.kept !== null && Math.abs(d.y - was.kept) < 0.02) ||
+        (Math.abs(d.y - was.up) > 0.02 && h.camera.position.y > 1.05 * eye)) &&
+      free.target[1] + d.y * far(free.distance) >= eye;
+    const stand = above ? null : standing;
+    if (stand) d.set(...stand.back);
+    const fit = stand ?? free;
+    const dist = far(fit.distance);
     const cam = h.camera;
     cam.near = Math.max(0.01, dist / 400);
     cam.far = dist * 20;
@@ -226,8 +241,8 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     framedRef.current = {
       radius: b.radius,
       center: [...b.center],
-      // A view kept from above is still the learner's: the next change must know it too.
-      up: above && framedRef.current ? framedRef.current.up : d.y,
+      up: standing ? standing.back[1] : d.y,
+      kept: above ? d.y : null,
     };
     // A new place to stand: the photo on the ground is seen from there (`enterPlace`).
     if (stand) (s.kit.scene.userData.stand as (() => void) | undefined)?.();
@@ -316,6 +331,10 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
           declutterLayer(labels.domElement);
         }
         drawCallouts(h);
+        // Down at the eyes or lower it is the floor that tilts the view, not the learner.
+        const f = framedRef.current;
+        if (f && f.kept === null && eye !== undefined && h.camera.position.y <= 1.05 * eye)
+          f.up = h.direction(viewRef.current)[1];
       },
       onTap: (ray) => {
         const s = sceneRef.current;

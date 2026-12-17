@@ -68,7 +68,8 @@ export default function Throw3DView() {
   const r = projectile(inp);
   const deg = formatNumber(locale, Number(((inp.angle * 180) / Math.PI).toPrecision(4)));
   const header = [
-    `v₀ = ${fmtQty(locale, inp.v0, 'm/s', 4)}`,
+    // As typed: a ball thrown down has v₀ < 0.
+    `v₀ = ${fmtQty(locale, params.v0 ?? 0, 'm/s', 4)}`,
     ...(scene.id === 'obliqueProjectile' ? [`α = ${deg}°`] : []),
     `h₀ = ${fmtQty(locale, inp.h0, 'm', 4)}`,
     `g = ${fmtQty(locale, inp.g, 'm/s^2', 4)}`,

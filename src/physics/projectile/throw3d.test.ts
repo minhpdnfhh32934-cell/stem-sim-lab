@@ -205,4 +205,28 @@ describe('throw 3D scene', () => {
     expect(ball?.position.y).toBe(ball?.scale.y);
     expectAllFreed(kit, track, start);
   });
+
+  it('in a place a low throw is still seen to fall, although its ball is drawn large', () => {
+    const flat = { v0: 60, angle: (5 * Math.PI) / 180, h0: 0, g: 9.8 };
+    for (const inp of [{ ...drop, h0: 0.1 }, { ...horizontal, v0: 60, h0: 1 }, flat]) {
+      const { kit, track, start } = testKit();
+      const { maxHeight } = projectile(inp);
+      let s = state(0, maxHeight, 0, 0, 9.8);
+      const sc = buildThrowScene(kit, {
+        inp,
+        showPath: true,
+        texts,
+        fmtX: String,
+        place: testPlace('field'),
+        read: () => s,
+      });
+      const ball = kit.scene.getObjectByName('throw-ball');
+      for (const share of [1, 0.7, 0.4]) {
+        s = state(0, share * maxHeight, 0, 0, 9.8);
+        sc.tick?.(1 / 60);
+        expect(ball?.position.y).toBe(share * maxHeight);
+      }
+      expectAllFreed(kit, track, start);
+    }
+  });
 });

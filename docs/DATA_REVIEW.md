@@ -1110,10 +1110,13 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
   cây trong ảnh thì ở xa vô cùng, nên đừng so độ cao của tháp với nhà kho trong ảnh. Chú thích dưới hình ghi "Cảnh là
   ảnh chụp thật; tháp chỉ để minh họa". Nhờ giáo viên xem câu đó đã đủ chưa.
   (2) **Vẽ khác thật:** quả bóng to hơn thật (bán kính ít nhất 2,2 % cỡ cảnh, 1,8 % chiều cao ở bài lực cản) để nhìn được
-  cạnh tháp 45 m, và lúc chạm đất thì nằm trên mặt cỏ chứ không chìm một nửa; ở bài lực cản, lực ngắn hơn 2 % chiều cao thì không vẽ mũi tên (lực đẩy trong không khí). Chú thích có ghi cả hai.
+  cạnh tháp 45 m, và lúc chạm đất thì nằm trên mặt cỏ chứ không chìm một nửa (ném rất thấp thì vẫn chìm một phần: bóng
+  chỉ được nâng tới 30 % độ cao lớn nhất); ở bài lực cản, lực ngắn hơn 2 % chiều cao thì không vẽ mũi tên (lực đẩy trong
+  không khí). Chú thích dưới hình ghi hai điều: bóng vẽ to hơn thật, và lực quá nhỏ thì không có mũi tên; không ghi việc
+  bóng được nâng lên mặt cỏ.
   (3) **Các chấm quỹ đạo** là mỗi điểm thứ tư của đường đi tính bằng công thức, cách nhau 1/20 thời gian bay (ném
   thẳng đứng lên thì chỉ vẽ các chấm lúc rơi xuống: đi lên và rơi xuống trùng một đường): khoảng
   cách giữa các chấm cho thấy vật rơi nhanh dần.
   (4) **Không khí và chân không:** ống thủy tinh cao 8 m hút chân không và máy bơm là hình minh họa, không phải một thí
   nghiệm đã làm. Quả bóng bàn: m = 2,7 g, r = 2 cm, C_d = 0,47 (hình cầu, như trên Thẻ Khoa học của bài).
-  Câu chữ: `CAPTION_PLACE` (`Throw3DView.tsx`), `FluidFall3DView.tsx`, `Timing3DView.tsx`. `review_status: "pending"`.
+  Câu chữ: `IN_PLACE` (`Throw3DView.tsx`), `FluidFall3DView.tsx`, `Timing3DView.tsx`. `review_status: "pending"`.

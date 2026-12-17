@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
@@ -70,7 +71,12 @@ describe('air and vacuum in 3D', () => {
     st = at(p, 1).out;
     scene.tick?.(1 / 60);
     expect(scene.state().y).toBeCloseTo(motionAt(fallInput(p), 1).s, 9);
-    expect(find('fluid-upthrust')?.visible).toBe(true);
+    const upthrust = find('fluid-upthrust');
+    expect(upthrust?.visible).toBe(true);
+    // At the top its arrow is still in the picture: it ends above the column.
+    const tip = new THREE.Box3().setFromObject(upthrust as THREE.Object3D).max.y;
+    const highest = Math.max(...(scene.bounds.points ?? []).map(([, y]) => y));
+    expect(highest).toBeGreaterThan(tip + p.H - scene.state().y);
     expectAllFreed(kit, track, start);
   });
 

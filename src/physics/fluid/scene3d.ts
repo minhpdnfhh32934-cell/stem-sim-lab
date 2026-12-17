@@ -92,8 +92,9 @@ export function buildFluidScene(
 
   const tower = addTower(kit, H, o.band, { reach: F.ball, stop: F.isLiquid ? F.glass : R });
   tower.position.x += F.ball;
-  for (const { y, text } of o.marks) kit.label(text, [-w - 0.05 * H, y, w / 2], 'muted');
-  kit.label(o.texts.H, [-w - 0.1 * H, H, 0], 'value');
+  for (const { y, text } of o.marks) kit.label(text, [-w - 0.05 * H, y, w / 2], 'scale');
+  // Standing on its height: the mark just below stays in sight.
+  kit.label(o.texts.H, [-w - 0.1 * H, H, 0], 'value').center.y = 1;
 
   const parts = new Parts(kit, kit.scene);
   if (F.isLiquid) {
@@ -128,12 +129,12 @@ export function buildFluidScene(
       [F.vacuum + 1.4 * g, plate + 0.1 * g, 0],
       [0, 0, Math.PI / 2],
     );
-    // The two names part to the sides: near each other one of them would be hidden.
-    kit.label(o.texts.vacuum, [F.vacuum, top + 2 * R + 0.05 * H, 0], 'muted').center.x = 0.25;
+    // The two names part to the sides: near each other one of them would move off.
+    kit.label(o.texts.vacuum, [F.vacuum, top + 2 * R + 0.05 * H, 0], 'value').center.x = 0.25;
   }
   parts.done();
   const over = (F.isLiquid ? top + F.glass : top) + 0.05 * H;
-  kit.label(o.texts.fluid, [F.ball, over, 0], 'muted').center.x = F.compared ? 0.75 : 0.5;
+  kit.label(o.texts.fluid, [F.ball, over, 0], 'value').center.x = F.compared ? 0.75 : 0.5;
 
   const sphere = () => {
     const m = kit.mesh(kit.sphere(), kit.solid(kit.color('--chart-2'), { roughness: 0.4 }));
@@ -192,6 +193,8 @@ export function buildFluidScene(
     for (const y of [0, top + 0.12 * H]) for (const z of [-w / 2, w / 2]) points.push([x, y, z]);
   // At rest on the ground the weight is still read beside the drag: its arrow ends below.
   if (direction(q) > 0) points.push([F.ball, R - W * k - 0.06 * H, 0]);
+  // At the top the upthrust of a rising sphere ends above the column.
+  else points.push([F.ball, H + R + FA * k + 0.06 * H, 0]);
   return {
     kit,
     bounds: {
