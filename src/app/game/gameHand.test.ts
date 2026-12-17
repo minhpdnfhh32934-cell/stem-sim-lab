@@ -166,6 +166,30 @@ describe('hand control of SimLab 3D', () => {
     expect(panel()).toBe(false);
   });
 
+  it('a fist swung to a side, or pushed forward, is told once; a raised finger swung is not', () => {
+    const shift = (hand: HandFrame, dx: number, grow: number): HandFrame => ({
+      ...hand,
+      image: hand.image.map((p) => ({
+        ...p,
+        x: 0.5 + (p.x - 0.5) * grow + dx,
+        y: 0.5 + (p.y - 0.5) * grow,
+      })),
+    });
+    const swing = (hand: HandFrame, dx: number, grow: number) => {
+      show(hand, 20);
+      for (let i = 1; i <= 8; i++) show(shift(hand, (dx * i) / 8, 1 + ((grow - 1) * i) / 8), 1);
+      show(shift(hand, dx, grow), 10);
+      return gameHand.play();
+    };
+    // The picture is not mirrored: the person's right is its left.
+    gameHand.start();
+    expect(swing(makeFistHand(), -0.3, 1)).toMatchObject({ items: 1, throws: 0, uses: 1, opens: 0 });
+    gameHand.start();
+    expect(swing(makeFistHand(), 0, 1.8)).toMatchObject({ items: 0, throws: 1, jumps: 0 });
+    gameHand.start();
+    expect(swing(makePointingHand(), -0.3, 1)).toMatchObject({ items: 0, throws: 0, uses: 0 });
+  });
+
   it('no reading for a second stops the player', () => {
     gameHand.start();
     show(makePointingHand());

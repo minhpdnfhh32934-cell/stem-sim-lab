@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { bootTestGame, placePlayer } from '../game/testing';
+import { bootTestGame, lookAt, placePlayer } from '../game/testing';
 import { HandInput } from './handInput';
 import type { HandPlay } from './net/simlabHost';
 
 const H = 1 / 60;
-const STILL: HandPlay = { walk: 0, run: false, turn: 0, lookX: 0, lookY: 0, fall: 0, uses: 0 };
+const STILL: HandPlay = {
+  walk: 0,
+  run: false,
+  turn: 0,
+  lookX: 0,
+  lookY: 0,
+  fall: 0,
+  uses: 0,
+  opens: 0,
+  throws: 0,
+  jumps: 0,
+  items: 0,
+};
 
 async function setup() {
   let now: HandPlay | null = STILL;
@@ -101,6 +113,68 @@ describe('hands before the camera', () => {
     expect(game.input.isHeld('interact')).toBe(false);
     frames(10, { uses: 2 });
     expect(presses).toBe(2);
+  });
+
+  /** The steel ball on its bench, taken by the first fist. */
+  async function holding() {
+    const { game, frames } = await setup();
+    frames(120, {}); // the ball settles
+    const ball = 'physics-lab/steel-ball';
+    const released: string[] = [];
+    game.events.subscribe('ObjectReleased', ({ reason }) => released.push(reason));
+    placePlayer(game, [-2.067, 0, -3.674]);
+    lookAt(game, [-2.067, 0.94, -4.474]);
+    frames(1, {});
+    frames(2, { uses: 1 });
+    expect(game.interaction.heldId).toBe(ball);
+    return { game, frames, released, held: () => game.interaction.heldId === ball };
+  }
+
+  it('a fist that took a thing throws it when it swings forward', async () => {
+    const { frames, released, held } = await holding();
+    frames(20, { uses: 1 });
+    expect(held()).toBe(true);
+    frames(2, { uses: 1, throws: 1 });
+    expect(released).toEqual(['throw']);
+  });
+
+  it('closed on a thing held, a fist puts it down when it opens, not before it can swing', async () => {
+    const { frames, released, held } = await holding();
+    frames(20, { uses: 1, opens: 1 });
+    frames(30, { uses: 2, opens: 1 });
+    expect(held()).toBe(true);
+    frames(2, { uses: 2, opens: 2 });
+    expect(held()).toBe(false);
+    expect(released).toHaveLength(1);
+    expect(released).not.toContain('throw');
+  });
+
+  it('a second fist that swings sideways steps through the hotbar and keeps what is held', async () => {
+    const { game, frames, released, held } = await holding();
+    const from = game.inventory.selected;
+    frames(20, { uses: 2 });
+    frames(2, { uses: 2, items: 1 });
+    expect(game.inventory.selected).toBe(from + 1);
+    frames(2, { uses: 2, items: 0 });
+    expect(game.inventory.selected).toBe(from);
+    frames(20, { uses: 2, opens: 1 });
+    expect([held(), released]).toEqual([true, []]);
+  });
+
+  it('a fist swung up jumps once; swung forward with empty hands, it clicks nothing', async () => {
+    const { game, frames } = await setup();
+    const pressed: string[] = [];
+    const update = game.interaction.update.bind(game.interaction);
+    game.interaction.update = (dt) => {
+      for (const action of ['jump', 'throw'] as const)
+        if (game.input.wasPressed(action)) pressed.push(action);
+      update(dt);
+    };
+    frames(10, {});
+    frames(10, { uses: 1, jumps: 1 });
+    expect(game.input.isHeld('jump')).toBe(false);
+    frames(10, { uses: 1, jumps: 1, throws: 1 });
+    expect(pressed).toEqual(['jump']);
   });
 
   it('a panel that has the mouse: the player stands still until it closes', async () => {

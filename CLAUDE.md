@@ -298,7 +298,11 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   `src/input/hand/signs.ts`, `data/hand_sign_model.json` ← `scripts/gestures/hand_signs.py`, never edited
   by hand, `docs/HAND_SIGNS.md`): no recording of ours is in it, it is for the game's signs only, and in
   doubt it says nothing (the sign made before goes on, for a second at most). The lessons keep `grasp.ts`; a change is compared
-  on the people HaGRID holds out, and in the game.
+  on the people HaGRID holds out, and in the game. **Swings of a fist (user decision 17/12/2026, a trial):**
+  pushed forward throws, sideways steps the hotbar, quickly up jumps (`src/input/hand/swings.ts`,
+  `data/hand_swing_model.json` ← `scripts/gestures/hand_swings.py`: simulated arms only, no real one measured
+  yet — never claim more). With something held, a closing fist is E only once it is seen to open (a swing cancels it, a lost hand is no opening):
+  pressed at once, it put the thing down before it could be thrown.
 - Training data (Q7, Q9): recorded by the 4 team members, each with a consent form signed by the
   student **and** a parent, and by **1 adult volunteer** (user decision 15/12/2026; 5 people, the
   minimum the evaluation accepts), with their own signed consent; joint coordinates only (no

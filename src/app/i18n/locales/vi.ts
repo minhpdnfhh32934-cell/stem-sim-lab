@@ -3168,7 +3168,7 @@ const vi = {
       run: 'Tay đưa cao: chạy. Hạ tay xuống để đi bộ.',
       back: 'Tay giữ thấp: lùi. Nâng tay lên để đi tới.',
       look: 'Xòe tay: nhìn quanh. Đưa tay về phía muốn nhìn.',
-      use: 'Nắm tay: cầm, đặt xuống hoặc dùng.',
+      use: 'Nắm tay: cầm hoặc dùng. Vẫn nắm mà đẩy mạnh tới trước: ném; vung sang bên: đổi ô đồ; vung lên: nhảy. Đang cầm đồ thì nắm rồi mở tay để đặt xuống.',
       noCamera:
         'Mình chưa tìm thấy camera. Hãy cắm camera, hoặc về SimLab, mở Cài đặt → Camera và cử chỉ để chọn camera khác.',
     },

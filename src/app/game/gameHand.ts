@@ -4,6 +4,7 @@ import { handControl } from '@/input/hand/handControl';
 import { createHandPlay, type HandPlay, type PlayHand, type Sign } from '@/input/hand/play';
 import { palmOf } from '@/input/hand/pointer';
 import { signOf } from '@/input/hand/signs';
+import { createSwings, placeOf } from '@/input/hand/swings';
 import type { TapFrame } from '@/input/hand/types';
 import { useHandStore } from '@/input/hand/handStore';
 import { FRAME_ACTIVITY } from '@/learn/useBreakReminder';
@@ -57,16 +58,22 @@ function stop(): void {
   handControl().stop();
 }
 
-function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
+function read(
+  play: ReturnType<typeof createHandPlay>,
+  swings: ReturnType<typeof createSwings>[],
+  frame: TapFrame,
+): void {
   const hands = pointers.map((pointer, i): PlayHand | null | undefined => {
     if (!pointer.getState().source) return null;
     const hand = frame.tracked[i]?.hand;
     const palm = hand && palmOf(hand);
+    const place = hand ? placeOf(hand.image, frame.aspect, frame.sentAt / 1000) : null;
+    const swing = swings[i]?.(place) ?? null;
     if (!palm) return undefined;
     const whole = hand.image.every(({ x, y }) => x > 0 && x < 1 && y > 0 && y < 1);
     const low = hand.image.some(({ y }) => y >= 1);
     const pose = whole ? (signOf(hand.image, frame.aspect) ?? 'unsure') : low ? 'low' : null;
-    return { palm, pose };
+    return { palm, pose, swing };
   });
   now = play.update(hands, frame.boxes[0] ?? { w: 1, h: 1 }, frame.sentAt / 1000);
   takenAt = frame.sentAt;
@@ -91,9 +98,10 @@ export const gameHand: GameHand = {
     // A try that failed ends first.
     stop();
     const play = createHandPlay();
+    const swings = pointers.map(createSwings);
     reader = play;
     untap = handControl().tap((frame) => {
-      read(play, frame);
+      read(play, swings, frame);
     });
     void handControl().start(2, pointers);
   },

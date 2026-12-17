@@ -1,4 +1,5 @@
 import model from '@data/hand_sign_model.json';
+import { chancesOf } from './net';
 import type { HandPose, Point3 } from './types';
 
 /**
@@ -17,18 +18,7 @@ function signFeatures(image: readonly Point3[], aspect: number): number[] | null
 export function signChances(image: readonly Point3[], aspect: number): number[] | null {
   const input = signFeatures(image, aspect);
   if (!input) return null;
-  const scores = model.layers.reduce(
-    (values, { w, b }, layer) =>
-      w.map((row, i) => {
-        const sum = row.reduce((s, weight, j) => s + weight * (values[j] ?? 0), b[i] ?? 0);
-        return layer < model.layers.length - 1 ? Math.max(0, sum) : sum;
-      }),
-    input,
-  );
-  const top = Math.max(...scores);
-  const parts = scores.map((v) => Math.exp(v - top));
-  const all = parts.reduce((sum, v) => sum + v, 0);
-  return parts.map((v) => v / all);
+  return chancesOf(model.layers, input);
 }
 
 /**

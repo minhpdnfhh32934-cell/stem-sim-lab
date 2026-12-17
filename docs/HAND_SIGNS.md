@@ -52,6 +52,29 @@ ngón cái giơ lên hay chĩa xuống (đúng dưới 1 %, đọc thành nắm,
 - Khó nhất là ngón trỏ chỉ thẳng vào camera (94,3 %).
 - Số của tập HaGRID không phải số của nhóm và không thay cho kế hoạch chấm `plan-v1.md`.
 
+## Cú vung của nắm tay (thử nghiệm, 17/12/2026)
+
+Đẩy tới trước, vung sang trái, sang phải, vung nhanh lên: một mạng nhỏ thứ hai (2.933 con số) đọc đường đi
+và độ lớn của lòng bàn tay trong 0,6 giây vừa qua. Nó không xem ngón tay; `play.ts` chỉ nhận cú vung khi
+tay đang nắm.
+
+- **Mã:** `src/input/hand/swings.ts`, `data/hand_swing_model.json` (tệp sinh ra), `scripts/gestures/hand_swings.py`.
+- **Không có người thật trong dữ liệu train.** Chưa có bộ dữ liệu công khai nào về các cú vung này trước
+  webcam trong tay nhóm, nên script tự tạo cánh tay mô phỏng: người cao thấp, camera đặt khác nhau, 8–30 lần
+  đọc mỗi giây, khớp rung, có hình bị mất; cùng bảy kiểu cử động khác (mang đi chậm, chéo, hạ tay, kéo về,
+  xoay cổ tay, vẽ vòng, đứng yên) để mạng học cách không báo.
+
+| Đo trên                                                       | Luật viết tay | Mạng    |
+| ------------------------------------------------------------- | ------------- | ------- |
+| 36.000 người mô phỏng chưa thấy: cú vung được nhận            | 62,5 %        | 82,6 %  |
+| … báo nhầm mỗi phút cử động khác                              | 1,86          | 0,55    |
+| MediaPipe thật đọc một người vẽ 3D, qua mã của app: nhận được | (không đo)    | 30 / 56 |
+| … báo nhầm ở 56 cử động khác                                  | (không đo)    | 0 / 56  |
+
+Theo từng hướng trên người vẽ: sang trái 9/14, sang phải 9/14, vung lên 8/14, **đẩy tới 4/14**. Phần lớn lần
+trượt là do MediaPipe mất dấu nắm tay khi nó đi nhanh, không phải do mạng. **Chưa đo với tay người thật**;
+đó là việc tiếp theo, và có số đó rồi mới bỏ chữ "thử nghiệm".
+
 ## Train lại
 
 Tải `annotations.zip` theo đường dẫn ở trang của HaGRID, rồi (máy có card NVIDIA, khoảng 3 phút):
@@ -61,7 +84,7 @@ node scripts/gestures/py.mjs scripts/gestures/hand_signs.py <đường dẫn t�
 ```
 
 Lệnh ghi lại `data/hand_sign_model.json` và tệp so khớp `tests/fixtures/gestures/hand-signs-golden.json`
-(`signs.test.ts` kiểm tra mã trong app tính ra đúng các số của PyTorch). `drawn-hands.json` là ba bàn tay
+(`signs.test.ts` kiểm tra mã trong app tính ra đúng các số của PyTorch). Cú vung: `node scripts/gestures/py.mjs scripts/gestures/hand_swings.py` (khoảng 5 phút, không cần tải gì). `drawn-hands.json` là ba bàn tay
 vẽ 3D do MediaPipe đọc, không phải của người nào.
 
 ## Giấy phép

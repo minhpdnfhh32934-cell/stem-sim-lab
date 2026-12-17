@@ -44,6 +44,13 @@ export interface HandPlay {
   readonly fall: number;
   /** Fists closed since the start: each is one press of "use". */
   readonly uses: number;
+  /** Fists seen to open since the start; one that was only lost from sight has not opened. */
+  readonly opens: number;
+  /** Swings of a fist since the start: forward (a throw), quickly up (a jump). */
+  readonly throws: number;
+  readonly jumps: number;
+  /** Sideways swings of a fist: to the right less to the left, one hotbar slot each. */
+  readonly items: number;
 }
 
 /** SimLab's hand control by camera: the game never sees the camera, only what the hands ask. */
