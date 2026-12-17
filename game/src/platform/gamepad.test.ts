@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bootTestGame, placePlayer } from '../game/testing';
-import { GamepadInput, stick, type PadState } from './gamepad';
+import { GamepadInput, stickScale, type PadState } from './gamepad';
 
 const H = 1 / 60;
 const pad = (axes: number[], down: number[] = []): PadState => ({
@@ -36,10 +36,9 @@ async function setup() {
 
 describe('gamepad', () => {
   it('a stick: nothing in its dead zone, then as far as it is pushed, 1 at the edge', () => {
-    expect(stick(0.1, 0.1)).toEqual([0, 0]);
-    expect(stick(1, 0)).toEqual([1, 0]);
-    const [x] = stick(0.59, 0);
-    expect(x).toBeCloseTo(0.5, 2);
+    expect(stickScale(0.1, 0.1)).toBe(0);
+    expect(stickScale(1, 0)).toBe(1);
+    expect(0.59 * stickScale(0.59, 0)).toBeCloseTo(0.5, 2);
   });
 
   it('the left stick walks as far as pushed; let go, the player stops', async () => {

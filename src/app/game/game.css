@@ -26,9 +26,23 @@
   background: var(--bg-panel);
   backdrop-filter: none;
 }
-/* Clear of the game's touch buttons (E, throw, pour…), which are in the same corner. */
+/* Between the game's touch buttons: E, throw, pour… below, pause and the others above. On a short
+   screen the picture gives way first, then the words; the mark and the buttons always show. */
 @media (hover: none) and (pointer: coarse) {
   .game-dialog .hand-panel {
     bottom: 340px;
+    max-height: calc(100% - 340px - 72px);
+  }
+  .game-dialog .hand-panel__line,
+  .game-dialog .hand-panel__actions {
+    flex: none;
+  }
+  .game-dialog .hand-panel__hint {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .game-dialog .hand-panel__preview {
+    flex: 0 99 auto;
+    min-height: 0;
   }
 }

@@ -45,12 +45,10 @@ export interface PadState {
   readonly buttons: readonly { readonly pressed: boolean }[];
 }
 
-/** A stick's two axes with its dead zone taken out: 0 at rest, up to 1 pushed all the way. */
-export function stick(x: number, y: number): [number, number] {
+/** What a stick's two axes are multiplied by to take its dead zone out: 0 at rest, 1 pushed all the way. */
+export function stickScale(x: number, y: number): number {
   const length = Math.hypot(x, y);
-  if (length < DEAD) return [0, 0];
-  const k = Math.min(1, (length - DEAD) / (1 - DEAD)) / length;
-  return [x * k, y * k];
+  return length < DEAD ? 0 : Math.min(1, (length - DEAD) / (1 - DEAD)) / length;
 }
 
 /**
@@ -109,16 +107,16 @@ export class GamepadInput implements GameSystem {
       return;
     }
 
-    const [mx, my] = stick(pad.axes[0] ?? 0, pad.axes[1] ?? 0);
-    if (mx !== 0 || my !== 0) {
+    const [mx = 0, my = 0, lx = 0, ly = 0] = pad.axes;
+    const walk = stickScale(mx, my);
+    if (walk > 0) {
       this.walking = true;
-      input.stickX = mx;
-      input.stickY = my;
+      input.stickX = mx * walk;
+      input.stickY = my * walk;
     } else if (this.walking) this.stopWalking();
-    const [lx, ly] = stick(pad.axes[2] ?? 0, pad.axes[3] ?? 0);
     // As mouse pixels: the look sensitivity (PlayerSystem) applies to them as to the mouse's.
-    const px = (LOOK_RATE * dt) / config.input.mouseSensitivity;
-    if (lx !== 0 || ly !== 0) input.addLook(lx * px, ly * px);
+    const px = (stickScale(lx, ly) * LOOK_RATE * dt) / config.input.mouseSensitivity;
+    if (px > 0) input.addLook(lx * px, ly * px);
   }
 
   dispose(): void {
@@ -133,6 +131,7 @@ export class GamepadInput implements GameSystem {
   }
 
   private hold(live: number): void {
+    if (live === this.live) return;
     for (const [action, buttons] of HOLDS) {
       const now = (live & buttons) !== 0;
       if (now === ((this.live & buttons) !== 0)) continue;

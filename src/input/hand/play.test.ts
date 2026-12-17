@@ -505,26 +505,40 @@ describe('hands as a game pad', () => {
     expect(show(0.4, hand('open')).lookY).toBeCloseTo(0, 1);
   });
 
-  it.each([18, 25, 30])('a press or a misread does not move where the walk was made (%i)', (hz) => {
-    const shown: [frames: number, pose: 'open' | 'grab'][] = [
-      [4, 'open'],
-      [4, 'grab'],
-      [Math.round(0.4 * hz), 'grab'],
-    ];
-    for (const [frames, pose] of shown)
-      for (const [x, y, walks] of [
-        [0.5, 0.75, { walk: -1, turn: 0 }],
-        [0.5, 0.3, { walk: 1, run: true, turn: 0 }],
-        [0.75, 0.5, { walk: 1, run: false, turn: 1 }],
-      ] as const) {
-        const { read, show } = playing(1 / hz);
-        show(0.8, hand('point'));
-        expect(show(0.8, hand('point', x, y))).toMatchObject(walks);
-        for (let k = 0; k < frames; k++) read(hand(pose, x, y));
-        expect(show(0.5, hand('point', x, y))).toMatchObject(walks);
-        expect(show(0.8, hand('point'))).toMatchObject({ walk: 1, run: false, turn: 0 });
-      }
+  it('the same, the fingertip already out when the run began', () => {
+    const { read, show, move } = playing(1 / 20);
+    show(0.8, hand('point', 0.5, 0.4));
+    for (const y of [0.35, 0.25, 0.18]) read(hand(y > 0.25 ? 'point' : null, 0.5, y));
+    expect(show(0.8, hand(null, 0.5, 0.15)).run).toBe(true);
+    move(0.8, 0.15, 0.4, (y) => (y < 0.25 ? null : y < 0.3 ? 'none' : 'open'));
+    expect(show(0.4, hand('open', 0.5, 0.4)).lookY).toBeCloseTo(0, 1);
   });
+
+  it.each([10, 18, 25, 30])(
+    'a press or a misread does not move where the walk was made (%i)',
+    (hz) => {
+      const fist = Array<'grab'>(Math.round(0.4 * hz)).fill('grab');
+      const shown: ('open' | 'grab')[][] = [
+        Array<'open'>(Math.min(4, Math.round(0.3 * hz))).fill('open'),
+        Array<'grab'>(4).fill('grab'),
+        fist,
+        [...fist, ...Array<'open'>(Math.round(0.2 * hz)).fill('open')],
+      ];
+      for (const poses of shown)
+        for (const [x, y, walks] of [
+          [0.5, 0.75, { walk: -1, turn: 0 }],
+          [0.5, 0.3, { walk: 1, run: true, turn: 0 }],
+          [0.75, 0.5, { walk: 1, run: false, turn: 1 }],
+        ] as const) {
+          const { read, show } = playing(1 / hz);
+          show(0.8, hand('point'));
+          expect(show(0.8, hand('point', x, y))).toMatchObject(walks);
+          for (const pose of poses) read(hand(pose, x, y));
+          expect(show(0.5, hand('point', x, y))).toMatchObject(walks);
+          expect(show(0.8, hand('point'))).toMatchObject({ walk: 1, run: false, turn: 0 });
+        }
+    },
+  );
 
   it('a picture misread in the middle of a look loses nothing of the way', () => {
     for (const bad of [[], [4], [4, 5]]) {

@@ -198,7 +198,7 @@ export function createHandPlay(): {
       const kept = walks[i];
       if (shown === 'walk') walks[i] = null;
       // A fist is a press made on the spot. An open hand shown for longer than a misread is a new start.
-      else if (shown === 'look' && kept) kept.t -= SAME_WALK - HOLD;
+      else if (shown === 'look' && kept) kept.t = Math.min(kept.t, s.next.since + HOLD - SAME_WALK);
       // A look that went on to another sign was meant.
       if (shown && shown !== 'look') s.fall = 0;
       s.pace = 'walk';
@@ -229,8 +229,8 @@ export function createHandPlay(): {
     else if (up < -LEVEL.far) s.pace = still || s.pace === 'back' ? 'back' : 'down';
     else if ((s.pace === 'run' ? up : -up) < LEVEL.near) s.pace = 'walk';
     // A hand that opens on its way home from there does not draw the view with the rest of the way.
-    // One already open has not been there: it looks. Nor is one cut off by the edge seen there.
-    const seen = hand.pose !== null || !s.steady;
+    // One already open has not been there: it looks. One cut off by the edge may be open: not while it moves.
+    const seen = hand.pose !== null || still || !s.steady;
     if (shown === 'walk' && seen && s.sign === 'walk' && s.pace !== 'walk') {
       s.steady = false;
       s.away = t;
