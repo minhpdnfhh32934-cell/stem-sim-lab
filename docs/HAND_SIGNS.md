@@ -56,7 +56,9 @@ ngón cái giơ lên hay chĩa xuống (đúng dưới 1 %, đọc thành nắm,
 
 Đẩy tới trước, vung sang trái, sang phải, vung nhanh lên: một mạng nhỏ thứ hai (2.933 con số) đọc đường đi
 và độ lớn của lòng bàn tay trong 0,6 giây vừa qua. Nó không xem ngón tay; `play.ts` chỉ nhận cú vung khi
-tay đang nắm.
+tay đang nắm, theo dõi riêng từng tay. Cú đẩy còn phải làm **lòng bàn tay** to ra ít nhất 10 %: khi mở tay, các
+ngón duỗi ra cũng làm cả bàn tay to lên. Trước khi có điều kiện này, 51 trong 56 lần mở tay (các bản ghi dáng
+tay của người vẽ, không ai vung tay) bị báo là đẩy; sau đó là 0.
 
 - **Mã:** `src/input/hand/swings.ts`, `data/hand_swing_model.json` (tệp sinh ra), `scripts/gestures/hand_swings.py`.
 - **Không có người thật trong dữ liệu train.** Chưa có bộ dữ liệu công khai nào về các cú vung này trước
@@ -66,13 +68,19 @@ tay đang nắm.
 
 | Đo trên                                                       | Luật viết tay | Mạng    |
 | ------------------------------------------------------------- | ------------- | ------- |
-| 36.000 người mô phỏng chưa thấy: cú vung được nhận            | 62,5 %        | 82,6 %  |
-| … báo nhầm mỗi phút cử động khác                              | 1,86          | 0,55    |
-| MediaPipe thật đọc một người vẽ 3D, qua mã của app: nhận được | (không đo)    | 30 / 56 |
+| 36.000 người mô phỏng chưa thấy: cú vung được nhận            | 62,5 %        | 81,7 %  |
+| … báo nhầm mỗi phút cử động khác                              | 1,86          | 0,54    |
+| MediaPipe thật đọc một người vẽ 3D, qua mã của app: nhận được | (không đo)    | 29 / 56 |
 | … báo nhầm ở 56 cử động khác                                  | (không đo)    | 0 / 56  |
 
-Theo từng hướng trên người vẽ: sang trái 9/14, sang phải 9/14, vung lên 8/14, **đẩy tới 4/14**. Phần lớn lần
-trượt là do MediaPipe mất dấu nắm tay khi nó đi nhanh, không phải do mạng. **Chưa đo với tay người thật**;
+Hai dòng đầu do script tính và ghi trong tệp mô hình. Hai dòng sau được đo riêng trên máy phát triển bằng một
+công cụ không nằm trong repo: 112 cử động của một nắm tay vẽ 3D, MediaPipe đọc, rồi phát lại qua `play.ts`.
+
+- **Từng hướng trên người vẽ:** sang trái 8/14, sang phải 9/14, vung lên 8/14, **đẩy tới 4/14**.
+- **Máy chậm:** trên người mô phỏng, ở 8–13 lần đọc mỗi giây chỉ còn nhận 69 % (đẩy tới 54 %); ở 18–30 lần là
+  88 % (đẩy tới 76 %). Cú đẩy nhanh dưới khoảng 13 lần đọc mỗi giây hay bị bỏ lỡ.
+
+**Chưa đo với tay người thật**;
 đó là việc tiếp theo, và có số đó rồi mới bỏ chữ "thử nghiệm".
 
 ## Train lại

@@ -3,15 +3,16 @@ import model from '@data/hand_swing_model.json';
 import golden from '../../../tests/fixtures/gestures/hand-swings-golden.json';
 import { createSwings, type HandPlace, placeOf, swingChances } from './swings';
 
-/** A palm that moves by `dx`, `dy` hand sizes and grows by `grow` in 0.3 s, from 0.8 s on; then still. */
-function swung(dx: number, dy: number, grow = 1, hz = 25) {
-  const read = createSwings();
+/** A hand that moves by `dx`, `dy` hand sizes and grows by `grow` in 0.3 s, from 0.8 s on; then still. */
+function swung(dx: number, dy: number, grow = 1, hz = 25, { opens = false, fist = true } = {}) {
+  const swings = createSwings();
   return Array.from({ length: Math.round(1.8 * hz) }, (_, i) => {
     const t = i / hz;
     const u = Math.min(1, Math.max(0, (t - 0.8) / 0.3));
     const part = u * u * (3 - 2 * u);
     const size = 0.1 * grow ** part;
-    return read({ t, x: 0.6 + dx * 0.1 * part, y: 0.5 + dy * 0.1 * part, size });
+    const palm = (size / 2) * (opens ? grow ** -part : 1);
+    return swings.read({ t, x: 0.6 + dx * 0.1 * part, y: 0.5 + dy * 0.1 * part, size, palm }, fist);
   }).filter((s) => s !== null);
 }
 
@@ -20,24 +21,24 @@ describe('the swings of a fist', () => {
     expect(golden.arms.length).toBe(10);
     expect(new Set(golden.told.flat())).toEqual(new Set([null, 'push', 'left', 'right', 'raise']));
     golden.arms.forEach((arm, k) => {
-      const read = createSwings();
+      const swings = createSwings();
       const past: HandPlace[] = [];
-      arm.forEach(([t = 0, x, y, size], i) => {
-        const place =
-          x === undefined || y === undefined || size === undefined ? null : { t, x, y, size };
-        if (place) past.push(place);
+      arm.forEach(([t = 0, x, y, size, palm], i) => {
+        if (x === undefined || y === undefined || size === undefined || palm === undefined) return;
+        const place = { t, x, y, size, palm };
+        past.push(place);
         const due = golden.chances[k]?.[i];
-        const chances = place && swingChances(past);
+        const chances = swingChances(past);
         expect(chances === null).toBe(due === null);
         chances?.forEach((c, n) => {
           expect(c).toBeCloseTo(due?.[n] ?? Number.NaN, 9);
         });
-        expect(read(place)).toBe(golden.told[k]?.[i]);
+        expect(swings.read(place, true)).toBe(golden.told[k]?.[i]);
       });
     });
   });
 
-  // A quick push at 12 pictures a second is told seldom: one sure reading is not enough.
+  // Below some 13 pictures a second a push is told only half the time (docs/HAND_SIGNS.md).
   it.each([15, 20, 30])('each is told once, by its direction, at %i pictures a second', (hz) => {
     // The picture is not mirrored: the person's right is its left.
     expect(swung(-5, 0, 1, hz)).toEqual(['right']);
@@ -55,18 +56,55 @@ describe('the swings of a fist', () => {
     ]);
   });
 
+  it('a hand that opens grows, but its palm does not: no push', () => {
+    expect(swung(0, 0, 1.8, 25, { opens: true })).toEqual([]);
+  });
+
+  it('another hand than a fist tells nothing, and keeps no fist from the opposite way after it', () => {
+    expect(swung(-5, 0, 1, 25, { fist: false })).toEqual([]);
+    const swings = createSwings();
+    const told = Array.from({ length: 50 }, (_, i) => {
+      const t = i / 25;
+      const way =
+        Math.min(1, Math.max(0, (t - 0.5) / 0.3)) - Math.min(1, Math.max(0, (t - 1.3) / 0.3));
+      return swings.read({ t, x: 0.6 - 0.5 * way, y: 0.5, size: 0.1, palm: 0.05 }, t > 1.1);
+    });
+    expect(told.filter((s) => s !== null)).toEqual(['left']);
+  });
+
+  it('after a reset nothing of what was before counts', () => {
+    const swings = createSwings();
+    const told = Array.from({ length: 50 }, (_, i) => {
+      const t = i / 25;
+      if (t === 1.08) swings.reset();
+      const way = Math.min(1, Math.max(0, (t - 0.8) / 0.3));
+      return swings.read({ t, x: 0.6 - 0.5 * way, y: 0.5, size: 0.1, palm: 0.05 }, t >= 1.08);
+    });
+    expect(told.filter((s) => s !== null)).toEqual([]);
+  });
+
   it('an arm swung to one side may come home by the other', () => {
-    const read = createSwings();
+    const swings = createSwings();
     const told = Array.from({ length: 60 }, (_, i) => {
       const t = i / 25;
       const way =
         Math.min(1, Math.max(0, (t - 0.8) / 0.3)) - Math.min(1, Math.max(0, (t - 1.3) / 0.35));
-      return read({ t, x: 0.6 - 0.5 * way, y: 0.5, size: 0.1 });
+      return swings.read({ t, x: 0.6 - 0.5 * way, y: 0.5, size: 0.1, palm: 0.05 }, true);
     });
     expect(told.filter((s) => s !== null)).toEqual(['right']);
   });
 
-  it('the place of a hand: its palm and its size, in heights of the picture', () => {
+  it('the place of a hand: the middle and the size of its palm, and its whole size', () => {
+    // The palm's five joints on a cross round (0.3, 0.6), the others anywhere.
+    const cross = { 0: [0, 0], 5: [0.05, 0], 9: [-0.05, 0], 13: [0, 0.1], 17: [0, -0.1] };
+    const hand = Array.from({ length: 21 }, (_, i) => ({ x: 0.1 + i / 40, y: 0.9 - i / 50, z: 0 }));
+    for (const [i, [dx = 0, dy = 0]] of Object.entries(cross)) {
+      hand[Number(i)] = { x: 0.3 + dx, y: 0.6 + dy, z: 0 };
+    }
+    const place = placeOf(hand, 2, 1);
+    expect(place?.x).toBeCloseTo(0.6, 9);
+    expect(place?.y).toBeCloseTo(0.6, 9);
+    expect(place?.palm).toBeCloseTo(Math.sqrt(0.04 / 5), 9);
     const flat = Array.from({ length: 21 }, (_, i) => ({ x: i < 11 ? 0.2 : 0.4, y: 0.5, z: 0 }));
     const at = placeOf(flat, 2, 3);
     expect([at?.t, at?.y]).toEqual([3, 0.5]);

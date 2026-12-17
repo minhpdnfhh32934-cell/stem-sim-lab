@@ -183,7 +183,12 @@ describe('hand control of SimLab 3D', () => {
     };
     // The picture is not mirrored: the person's right is its left.
     gameHand.start();
-    expect(swing(makeFistHand(), -0.3, 1)).toMatchObject({ items: 1, throws: 0, uses: 1, opens: 0 });
+    expect(swing(makeFistHand(), -0.3, 1)).toMatchObject({
+      items: 1,
+      throws: 0,
+      uses: 1,
+      opened: [0, 0],
+    });
     gameHand.start();
     expect(swing(makeFistHand(), 0, 1.8)).toMatchObject({ items: 0, throws: 1, jumps: 0 });
     gameHand.start();

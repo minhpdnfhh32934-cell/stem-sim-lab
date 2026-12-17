@@ -44,8 +44,11 @@ export interface HandPlay {
   readonly fall: number;
   /** Fists closed since the start: each is one press of "use". */
   readonly uses: number;
-  /** Fists seen to open since the start; one that was only lost from sight has not opened. */
-  readonly opens: number;
+  /**
+   * For each hand the last fist (its number in `uses`) seen to open without a swing; one only lost from
+   * sight has not opened.
+   */
+  readonly opened: readonly number[];
   /** Swings of a fist since the start: forward (a throw), quickly up (a jump). */
   readonly throws: number;
   readonly jumps: number;

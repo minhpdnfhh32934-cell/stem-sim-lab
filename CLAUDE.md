@@ -301,8 +301,10 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   on the people HaGRID holds out, and in the game. **Swings of a fist (user decision 17/12/2026, a trial):**
   pushed forward throws, sideways steps the hotbar, quickly up jumps (`src/input/hand/swings.ts`,
   `data/hand_swing_model.json` ← `scripts/gestures/hand_swings.py`: simulated arms only, no real one measured
-  yet — never claim more). With something held, a closing fist is E only once it is seen to open (a swing cancels it, a lost hand is no opening):
-  pressed at once, it put the thing down before it could be thrown.
+  yet — never claim more). With something held, a closing fist is E only once that hand is seen to
+  open (pressed at once, the thing was put down before it could be thrown); a swing cancels it, and a
+  hand lost from sight has not opened. A push counts only if the palm itself grew: fingers that open make
+  the hand larger too, and threw what was held 51 times in 56.
 - Training data (Q7, Q9): recorded by the 4 team members, each with a consent form signed by the
   student **and** a parent, and by **1 adult volunteer** (user decision 15/12/2026; 5 people, the
   minimum the evaluation accepts), with their own signed consent; joint coordinates only (no

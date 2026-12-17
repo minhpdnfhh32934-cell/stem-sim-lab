@@ -12,7 +12,7 @@ const STILL: HandPlay = {
   lookY: 0,
   fall: 0,
   uses: 0,
-  opens: 0,
+  opened: [0, 0],
   throws: 0,
   jumps: 0,
   items: 0,
@@ -140,10 +140,10 @@ describe('hands before the camera', () => {
 
   it('closed on a thing held, a fist puts it down when it opens, not before it can swing', async () => {
     const { frames, released, held } = await holding();
-    frames(20, { uses: 1, opens: 1 });
-    frames(30, { uses: 2, opens: 1 });
+    frames(20, { uses: 1, opened: [1, 0] });
+    frames(30, { uses: 2, opened: [1, 0] });
     expect(held()).toBe(true);
-    frames(2, { uses: 2, opens: 2 });
+    frames(2, { uses: 2, opened: [2, 0] });
     expect(held()).toBe(false);
     expect(released).toHaveLength(1);
     expect(released).not.toContain('throw');
@@ -157,8 +157,25 @@ describe('hands before the camera', () => {
     expect(game.inventory.selected).toBe(from + 1);
     frames(2, { uses: 2, items: 0 });
     expect(game.inventory.selected).toBe(from);
-    frames(20, { uses: 2, opens: 1 });
+    frames(20, { uses: 2 });
     expect([held(), released]).toEqual([true, []]);
+  });
+
+  it('the hand that took a thing may open while the other is a fist: nothing is put down', async () => {
+    const { frames, held } = await holding();
+    frames(10, { uses: 2 });
+    frames(10, { uses: 2, opened: [1, 0] });
+    expect(held()).toBe(true);
+    frames(2, { uses: 2, opened: [1, 2] });
+    expect(held()).toBe(false);
+  });
+
+  it('does not let go of what the mouse or a key holds down', async () => {
+    const { game, frames } = await holding();
+    game.input.press('jump');
+    frames(1, { uses: 1 });
+    frames(3, { uses: 1, jumps: 1 });
+    expect(game.input.isHeld('jump')).toBe(true);
   });
 
   it('a fist swung up jumps once; swung forward with empty hands, it clicks nothing', async () => {
@@ -171,9 +188,11 @@ describe('hands before the camera', () => {
       update(dt);
     };
     frames(10, {});
-    frames(10, { uses: 1, jumps: 1 });
+    const from = game.inventory.selected;
+    frames(10, { uses: 1, jumps: 1, items: 2 }); // both hands at once, two steps
+    expect(game.inventory.selected).toBe(from + 2);
     expect(game.input.isHeld('jump')).toBe(false);
-    frames(10, { uses: 1, jumps: 1, throws: 1 });
+    frames(10, { uses: 1, jumps: 1, items: 2, throws: 1 });
     expect(pressed).toEqual(['jump']);
   });
 

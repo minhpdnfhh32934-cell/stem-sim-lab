@@ -34,7 +34,9 @@ PEOPLE = 3000
 # then for `rest` seconds nothing new, and for `back` not its opposite, which is the arm coming home.
 # One reading at 0.85 tells more of the simulated swings (89 %), but the real MediaPipe errs in ways the
 # simulator does not: on its readings of a drawn person it told no more, and three things nobody did.
-FIRE = {'sure': 0.7, 'readings': 2, 'rest': 0.6, 'back': 1.5}
+# A push must also have made the palm itself look larger, by exp(`palm`): fingers that open make the hand
+# larger too, and were told as a push by 51 of 56 hands that only let go (sign recordings, MediaPipe).
+FIRE = {'sure': 0.7, 'readings': 2, 'rest': 0.6, 'back': 1.5, 'palm': 0.1}
 PALM = (0, 5, 9, 13, 17)
 
 
@@ -178,6 +180,7 @@ def raw(n, rng, fist):
     seen = (inside > 0.85) & (between(0, 1, count) > between(0, 0.12)[:, None]) & (t < SPAN) & (t > 0)
     return {
         't': t, 'x': u[..., palm].mean(-1), 'y': v[..., palm].mean(-1), 's': spread_of(u, v),
+        'p': spread_of(u[..., palm], v[..., palm]),
         'seen': seen, 'inside': inside, 'kind': kind, 'other': torch.where(swing, -1, other),
         'start': start, 'length': length, 'home': home, 'homing': homing,
         'homeSpeed': back * size / homing,
@@ -230,7 +233,7 @@ def windows(read):
         known &= (ta >= 0) & (tb < 1e8) & (tb - ta < GAP)
         part = ((at - ta) / (tb - ta).clamp_min(1e-6)).clamp(0, 1)
         places.append(torch.stack([read[q].gather(1, a) * (1 - part) + read[q].gather(1, b) * part
-                                   for q in 'xys'], -1))
+                                   for q in 'xysp'], -1))
     return torch.stack(places, 2), known
 
 
@@ -283,11 +286,13 @@ def train(fist):
     return net.eval()
 
 
-def fire(chance, read, known):
+def fire(chance, read, window, known):
     """`createSwings` of src/input/hand/swings.ts over whole readings: the swing told at each, or 0."""
     n, count, _ = chance.shape
     best = chance[..., 1:].max(-1)
     said, sure = best.indices + 1, (best.values >= FIRE['sure']) & known
+    nearer = (window[:, :, -1, 3] / window[:, :, 0, 3]).log() >= FIRE['palm']
+    sure &= (said != 1) | nearer
     device = chance.device
     opposite = torch.tensor([0, 0, 3, 2, 0], device=device)
     told_at = torch.full((n,), -9.0, device=device)
@@ -359,8 +364,13 @@ def main():
         parts = [simulate(6000, rng, fist, 1.0) for _ in range(6)]
         test = {name: torch.cat([p[name] for p in parts]) for name in parts[0]}
         window, known = windows(test)
-        told = fire(net(features(window.double())).softmax(-1), test, known)
-        by_rule = fire(rule(window), test, known)
+        told = fire(net(features(window.double())).softmax(-1), test, window, known)
+        by_rule = fire(rule(window), test, window, known)
+        often = 1 / (test['t'][:, 1:] - test['t'][:, :-1]).mean(1)
+        by_rate = {}
+        for low, high in ((8, 13), (13, 18), (18, 30)):
+            these = (often >= low) & (often < high)
+            by_rate[f'{low}-{high}'] = score(told[these], {k: v[these] for k, v in test.items()})
         # Arms for swings.test.ts, two of each kind: the readings as they come, and what is told at each.
         two = torch.cat([(test['kind'] == k).nonzero()[:2, 0] for k in range(len(KINDS))])
         few = {name: value[two].cpu() for name, value in test.items()}
@@ -369,12 +379,12 @@ def main():
         window, known = windows(few)
         chance = net.cpu()(features(window)).softmax(-1)
         golden = {
-            'arms': [[[t, x, y, s] if seen else [t] for t, x, y, s, seen in zip(*arm)]
-                     for arm in zip(*(few[name].tolist() for name in ('t', 'x', 'y', 's', 'seen')))],
+            'arms': [[[t, x, y, s, p] if seen else [t] for t, x, y, s, p, seen in zip(*arm)]
+                     for arm in zip(*(few[name].tolist() for name in ('t', 'x', 'y', 's', 'p', 'seen')))],
             'chances': [[[round(v, 11) for v in c] if k else None for c, k in zip(*arm)]
                         for arm in zip(chance.tolist(), known.tolist())],
             'told': [[KINDS[k] if k else None for k in arm]
-                     for arm in fire(chance, few, known).tolist()],
+                     for arm in fire(chance, few, window, known).tolist()],
         }
     result = {
         'format': 'simlab-hand-swings',
@@ -384,7 +394,7 @@ def main():
         'fire': FIRE,
         'source': 'Simulated arms (scripts/gestures/hand_swings.py); no recorded person',
         'test': {'simulatedPeople': len(test['t']), 'model': score(told, test),
-                 'rule': score(by_rule, test)},
+                 'rule': score(by_rule, test), 'modelByReadingsASecond': by_rate},
         'layers': layers,
     }
     MODEL.write_text(json.dumps(result, separators=(',', ':')) + '\n', encoding='utf-8', newline='\n')

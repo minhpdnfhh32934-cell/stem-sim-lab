@@ -1,3 +1,4 @@
+import type { InputAction } from '../core/config';
 import { clamp } from '../core/math';
 import type { GameSystem } from '../core/SystemRunner';
 import type { Game } from '../game/Game';
@@ -30,12 +31,13 @@ export class HandInput implements GameSystem {
   /** The hand holds 'run', not a key or the gamepad. */
   private running = false;
   /** What a hand pressed last frame: each sign is one press. */
-  private pressed: 'interact' | 'throw' | 'jump' | null = null;
+  private readonly pressed: InputAction[] = [];
   /**
    * A fist closed on something held waits until it is seen to open: it may be about to swing, and E
    * would put the thing down first. One lost from sight (a quick swing often is) puts nothing down.
+   * Its number in `uses`; 0: none.
    */
-  private waits = false;
+  private waits = 0;
 
   constructor(
     private readonly game: Game,
@@ -58,20 +60,22 @@ export class HandInput implements GameSystem {
     const before = this.seen ?? play;
     this.seen = play;
 
-    const held = this.game.interaction.heldId !== null;
-    const items = play.items - before.items;
-    const uses = play.uses > before.uses;
-    this.waits = held && (this.waits || uses);
-    if (items !== 0 || play.throws > before.throws || play.jumps > before.jumps) {
-      this.waits = false;
-      if (items !== 0) this.game.inventory.step(items > 0 ? 1 : -1);
-      else if (play.jumps > before.jumps) this.press('jump');
-      // With empty hands `throw` is a left click: a swing at nothing presses nothing.
-      else if (held) this.press('throw');
-    } else if (this.waits ? play.opens > before.opens : uses) {
-      this.waits = false;
+    const held = this.game.interaction.heldEntity;
+    if (!held) this.waits = 0;
+    if (play.uses > before.uses) {
+      if (held) this.waits = play.uses;
+      else this.press('interact');
+    }
+    if (this.waits && play.opened.includes(this.waits)) {
+      this.waits = 0;
       this.press('interact');
     }
+    for (let items = play.items - before.items; items !== 0; items -= Math.sign(items)) {
+      this.game.inventory.step(items > 0 ? 1 : -1);
+    }
+    if (play.jumps > before.jumps) this.press('jump');
+    // `throw` is also the left click of empty hands, and the trigger of the fire extinguisher.
+    if (play.throws > before.throws && held?.item.physical.throwable) this.press('throw');
     if (play.walk !== 0) {
       this.walking = true;
       input.stickX = 0;
@@ -109,14 +113,16 @@ export class HandInput implements GameSystem {
     this.letGo();
   }
 
-  private press(action: 'interact' | 'throw' | 'jump'): void {
+  private press(action: InputAction): void {
+    // Held down by a key, the mouse or the gamepad: it is not the hand's to let go of.
+    if (this.game.input.isHeld(action)) return;
     this.game.input.press(action);
-    this.pressed = action;
+    this.pressed.push(action);
   }
 
   private release(): void {
-    if (this.pressed) this.game.input.release(this.pressed);
-    this.pressed = null;
+    for (const action of this.pressed) this.game.input.release(action);
+    this.pressed.length = 0;
   }
 
   /** The camera off, a menu open or the game closing: nothing the hands held stays held. */
@@ -124,7 +130,7 @@ export class HandInput implements GameSystem {
     if (this.walking) this.stopWalking();
     if (this.running) this.game.input.release('run');
     this.running = false;
-    this.waits = false;
+    this.waits = 0;
     this.owed.x = 0;
     this.owed.y = 0;
   }

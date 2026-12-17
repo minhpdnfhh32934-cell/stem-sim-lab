@@ -1,5 +1,5 @@
 import { createOneEuro } from './oneEuro';
-import type { Swing } from './swings';
+import { createSwings, type HandPlace, type Swing } from './swings';
 import type { HandPose } from './types';
 
 /** What the hands ask of SimLab 3D now. The game gets only this: no camera, no joints. */
@@ -16,8 +16,11 @@ export interface HandPlay {
   fall: number;
   /** Fists closed since the start: each is one press of "use". */
   uses: number;
-  /** Fists seen to open since the start; one that was only lost from sight has not opened. */
-  opens: number;
+  /**
+   * For each hand the last fist (its number in `uses`) seen to open without a swing; one only lost from
+   * sight has not opened.
+   */
+  opened: readonly number[];
   /** Swings of a fist since the start: forward (a throw), quickly up (a jump). */
   throws: number;
   jumps: number;
@@ -33,8 +36,8 @@ export interface PlayHand {
    * an arm let down, which asks for nothing. 'unsure': whole in the picture, but no sign for certain.
    */
   pose: HandPose | 'low' | 'unsure' | null;
-  /** The swing this picture ends, if the hand has just made one (`swings.ts`). */
-  swing?: Swing | null;
+  /** The same hand for the swings of a fist (`swings.ts`). */
+  place?: HandPlace | null;
 }
 
 /** The sign a hand makes: a raised index finger walks, an open hand looks, a closing hand uses. */
@@ -137,8 +140,10 @@ export function createHandPlay(): {
   /** Where each hand's walk was made, and when it was last seen; kept when the hand leaves. */
   const walks: [Walk | null, Walk | null] = [null, null];
   let uses = 0;
-  let opens = 0;
-  const closed: [boolean, boolean] = [false, false];
+  /** Each hand's fist still closed, by its number (0: none, or it has swung), and the last one opened. */
+  const closed: [number, number] = [0, 0];
+  const opened: [number, number] = [0, 0];
+  const swings = [createSwings(), createSwings()] as const;
   const swung: Record<Swing, number> = { push: 0, left: 0, right: 0, raise: 0 };
   let last = 0;
 
@@ -199,6 +204,7 @@ export function createHandPlay(): {
         s.sign = null;
         walks[i] = null;
       }
+      if (hand.place) swings[i].read(hand.place, false);
       return;
     }
     // An arm raised to run takes the fingertip out of the picture: the sign made before goes on.
@@ -213,10 +219,11 @@ export function createHandPlay(): {
     s.next.seen++;
     s.missed = false;
     if (shown !== s.sign && t - s.next.since >= SHOWN && s.next.seen >= READINGS) {
-      if (shown === 'use') {
-        if (s.next.since - fists[i] > SAME_FIST) uses++;
-        closed[i] = true;
-      }
+      if (shown !== 'use') {
+        // Opened within a second of the last picture of the fist: later, nobody knows what it did.
+        if (closed[i] && s.next.since - fists[i] < SAME_WALK) opened[i] = closed[i];
+        closed[i] = 0;
+      } else if (s.next.since - fists[i] > SAME_FIST) closed[i] = ++uses;
       s.sign = shown;
       s.doubt = null;
       const walk = shown === 'walk' ? walks[i] : null;
@@ -242,17 +249,18 @@ export function createHandPlay(): {
       }
       s.drew = t;
     }
-    // Opened within a second of the last picture of the fist: later, nobody knows what it did.
-    if (closed[i] && pose && shown !== 'use' && s.sign === shown) {
-      closed[i] = false;
-      if (s.next.since - fists[i] < SAME_WALK) opens++;
-    }
     // What was drawn before the arm last stood still stays.
     if (still) s.fall = Math.min(s.fall, Math.max(0, sunk));
     if (shown === s.sign) s.borne = t;
     if (shown === 'use' && s.sign === 'use') fists[i] = t;
-    // A fist is seen badly while it is quick: one closed a moment ago is one still.
-    if (hand.swing && t - fists[i] < SAME_FIST) swung[hand.swing]++;
+    // A fist is seen badly while it is quick: one closed a moment ago is one still, unless it shows
+    // something else for certain.
+    const fist = (!pose || pose === 'grab') && t - fists[i] < SAME_FIST;
+    const swing = hand.place ? swings[i].read(hand.place, fist) : null;
+    if (swing) {
+      swung[swing]++;
+      closed[i] = 0;
+    }
 
     // The sign is often made on the way up: the rest of that way is not yet a run.
     s.settled ||= still;
@@ -290,6 +298,7 @@ export function createHandPlay(): {
           // when it left by the side.
           if (s && !s.aside) drawn.y -= s.fall;
           states[i] = null;
+          swings[i].reset();
         } else if (s) {
           // Lost on its way down: an arm let down, not a walk that goes on.
           if (!s.missed && s.pace === 'down') walks[i] = null;
@@ -310,7 +319,7 @@ export function createHandPlay(): {
         lookY: drawn.y,
         fall: states.reduce((sum, s) => sum + (s?.fall ?? 0), 0),
         uses,
-        opens,
+        opened: [...opened],
         throws: swung.push,
         jumps: swung.raise,
         items: swung.right - swung.left,
@@ -320,6 +329,7 @@ export function createHandPlay(): {
       states.flatMap((s) => (s?.sign && !(s.sign === 'walk' && s.pace === 'down') ? [s.sign] : [])),
     settle() {
       for (const s of states) if (s) s.fall = 0;
+      for (const s of swings) s.reset();
     },
   };
 }
