@@ -51,6 +51,7 @@ export function HandPanel({ game }: { game?: { start: () => void; hint: string }
   const stream = useHandStore((s) => s.stream);
   const preview = useHandStore((s) => s.preview);
   const poses = useHandStore((s) => s.poses);
+  const slowed = useHandStore((s) => s.slowed);
   const setPreview = useHandStore((s) => s.setPreview);
 
   useEffect(
@@ -68,7 +69,9 @@ export function HandPanel({ game }: { game?: { start: () => void; hint: string }
       <div className="hand-panel" role="alert">
         <p className="hand-panel__line">
           <CameraOff size={16} strokeWidth={1.75} aria-hidden="true" />
-          {t(`hand.error.${error ?? 'failed'}`)}
+          {t(
+            game && error === 'noCamera' ? 'game.hand.noCamera' : `hand.error.${error ?? 'failed'}`,
+          )}
         </p>
         <div className="hand-panel__actions">
           <button
@@ -121,6 +124,8 @@ export function HandPanel({ game }: { game?: { start: () => void; hint: string }
               [...new Set(poses)].map((pose) => t(POSE_KEY[pose])).join(' '))}
         </p>
       )}
+      {/* The lessons say it in the status bar, which the game covers. */}
+      {game && slowed && <p className="hand-panel__hint">{t('hand.slowed')}</p>}
       <div className="hand-panel__actions">
         <button
           type="button"

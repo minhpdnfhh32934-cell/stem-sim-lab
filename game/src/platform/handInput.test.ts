@@ -7,21 +7,30 @@ const H = 1 / 60;
 const STILL: HandPlay = { walk: 0, run: false, turn: 0, lookX: 0, lookY: 0, uses: 0 };
 
 async function setup() {
-  const { game } = await bootTestGame();
+  let now: HandPlay | null = STILL;
+  let panel = false;
+  // Registered as main.ts does: hands read after the player has moved would be read in vain.
+  const { game } = await bootTestGame({
+    platformSystems: (g) => [
+      new HandInput(
+        g,
+        () => panel,
+        () => now,
+      ),
+    ],
+  });
   await game.newGame('researcher-male');
   await game.scenes.load('physics-lab');
   for (let i = 0; i < 30; i++) game.update(H);
   placePlayer(game, [-1, 0, 0], 0, 0);
-  let now: HandPlay | null = STILL;
-  const hands = new HandInput(game, () => now);
-  const frames = (n: number, play: Partial<HandPlay> | null) => {
+  const frames = (n: number, play: Partial<HandPlay> | null, dt = H) => {
     now = play && { ...STILL, ...play };
-    for (let i = 0; i < n; i++) {
-      hands.update(H);
-      game.update(H);
-    }
+    for (let i = 0; i < n; i++) game.update(dt);
   };
-  return { game, hands, frames };
+  const openPanel = (open: boolean) => {
+    panel = open;
+  };
+  return { game, frames, openPanel };
 }
 
 describe('hands before the camera', () => {
@@ -50,7 +59,19 @@ describe('hands before the camera', () => {
     expect(Math.abs(player.pitch)).toBeLessThan(0.2);
   });
 
-  it('an open hand draws the view along, once, whatever the frame rate', async () => {
+  it('the view follows an open hand as fast at 30 frames a second as at 120', async () => {
+    const after = async (fps: number) => {
+      const { game, frames } = await setup();
+      frames(1, {});
+      frames(fps / 10, { lookX: 0.5 }, 1 / fps);
+      return game.state.player.yaw;
+    };
+    const [slow, fast] = [await after(30), await after(120)];
+    expect(slow).toBeLessThan(-0.5);
+    expect(Math.abs(slow - fast)).toBeLessThan(0.15);
+  });
+
+  it('an open hand draws the view along, once', async () => {
     const { game, frames } = await setup();
     const { player } = game.state;
     frames(1, {});
@@ -63,12 +84,12 @@ describe('hands before the camera', () => {
   });
 
   it('each fist presses "use" once', async () => {
-    const { game, hands, frames } = await setup();
+    const { game, frames } = await setup();
     let presses = 0;
-    const press = game.input.press.bind(game.input);
-    game.input.press = (action) => {
-      if (action === 'interact') presses++;
-      press(action);
+    const update = game.interaction.update.bind(game.interaction);
+    game.interaction.update = (dt) => {
+      if (game.input.wasPressed('interact')) presses++;
+      update(dt);
     };
     frames(10, { uses: 0 });
     frames(10, { uses: 1 });
@@ -76,7 +97,17 @@ describe('hands before the camera', () => {
     expect(game.input.isHeld('interact')).toBe(false);
     frames(10, { uses: 2 });
     expect(presses).toBe(2);
-    hands.dispose();
+  });
+
+  it('a panel that has the mouse: the player stands still until it closes', async () => {
+    const { game, frames, openPanel } = await setup();
+    frames(10, { walk: 1, run: true });
+    openPanel(true);
+    frames(1, { walk: 1, run: true, uses: 1 });
+    expect([game.input.stickY, game.input.isHeld('run')]).toEqual([0, false]);
+    openPanel(false);
+    frames(1, { walk: 1, uses: 1 });
+    expect([game.input.stickY, game.input.isHeld('interact')]).toEqual([-1, false]);
   });
 
   it('paused, the hands do nothing, and nothing is made up for afterwards', async () => {

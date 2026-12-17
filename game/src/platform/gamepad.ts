@@ -53,6 +53,7 @@ export function stick(x: number, y: number): [number, number] {
  */
 export class GamepadInput implements GameSystem {
   readonly id = 'gamepad-input';
+  readonly readsInput = true;
   /** The buttons down last frame (Start and the d-pad act once a press). */
   private readonly was = new Set<number>();
   /** The actions the pad holds now. */

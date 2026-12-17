@@ -178,8 +178,9 @@ export function controlGroups(game: Game): HTMLElement[] {
   const device = document.documentElement.dataset.device;
   if (device === 'phone' || device === 'tablet') return touchGroups(t);
   const groups = [
-    ...GROUPS,
+    // First: SimLab's camera panel lies over the last ones in the pause menu.
     ...(simlabGame()?.hand ? [HANDS] : []),
+    ...GROUPS,
     ...(config.debug.enabled ? [DEVELOPER] : []),
   ];
   return groups.map((group) => {

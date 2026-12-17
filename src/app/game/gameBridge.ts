@@ -2,6 +2,7 @@ import { invoke, isTauri } from '@tauri-apps/api/core';
 import { checkInput, outputIsSafe, type InputCheck } from '@/safety/moderation';
 import type { IncidentKind } from '@/safety/safety';
 import { logIncident } from '@/safety/safetyStore';
+import { isAndroid } from '@/app/android/platform';
 import { gameHand, type GameHand } from './gameHand';
 import { closeGame } from './gameStore';
 
@@ -63,7 +64,7 @@ const simlabGame: SimlabGame = {
     return document.documentElement.dataset.platform === 'android';
   },
   get hand() {
-    return this.android ? null : gameHand;
+    return isAndroid() ? null : gameHand;
   },
 };
 

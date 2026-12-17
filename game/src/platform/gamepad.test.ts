@@ -9,18 +9,19 @@ const pad = (axes: number[], down: number[] = []): PadState => ({
 });
 
 async function setup() {
-  const { game } = await bootTestGame();
+  let now: PadState | null = null;
+  // Registered as main.ts does: a pad read after the player has moved would be read in vain.
+  const { game } = await bootTestGame({
+    platformSystems: (g) => [new GamepadInput(g, () => [null, now])],
+  });
   await game.newGame('researcher-male');
   await game.scenes.load('physics-lab');
   for (let i = 0; i < 30; i++) game.update(H);
-  let now: PadState | null = null;
-  const gamepad = new GamepadInput(game, () => [null, now]);
   const frame = (state: PadState | null) => {
     now = state;
-    gamepad.update(H);
     game.update(H);
   };
-  return { game, gamepad, frame };
+  return { game, frame };
 }
 
 describe('gamepad', () => {
@@ -75,6 +76,18 @@ describe('gamepad', () => {
     frame(pad([0, 0, 0, 0]));
     frame(pad([0, 0, 0, 0], [9]));
     expect(game.state.session.paused).toBe(false);
+  });
+
+  it('a button pressed is seen by the game, once', async () => {
+    const { game, frame } = await setup();
+    let seen = 0;
+    const update = game.interaction.update.bind(game.interaction);
+    game.interaction.update = (dt) => {
+      if (game.input.wasPressed('interact')) seen++;
+      update(dt);
+    };
+    for (let i = 0; i < 5; i++) frame(pad([0, 0, 0, 0], [0]));
+    expect(seen).toBe(1);
   });
 
   it('a turn in radians (the gyroscope) turns the view as far, once', async () => {

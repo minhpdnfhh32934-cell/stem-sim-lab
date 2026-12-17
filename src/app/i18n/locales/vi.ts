@@ -443,7 +443,8 @@ const vi = {
       simulation: 'Mô phỏng & hiệu năng',
       simulationHint: 'Chất lượng hiển thị theo sức máy và gia tốc trọng trường mặc định.',
       camera: 'Camera và cử chỉ',
-      cameraHint: 'Dùng tay trước camera để cầm và kéo vật trong bài vật lý.',
+      cameraHint:
+        'Dùng tay trước camera để cầm và kéo vật trong bài vật lý, hoặc để chơi SimLab 3D.',
       aiHint:
         'Chọn nhà cung cấp AI trực tuyến, nhập khóa API, đặt giới hạn và dự phòng khi hết lượt.',
       teacher: 'AI Teacher',
@@ -1228,7 +1229,7 @@ const vi = {
       android: 'Điều khiển bằng tay qua camera chưa có trên điện thoại.',
       howTitle: 'Cách dùng',
       howIntro:
-        'Trong bài vật lý có vật kéo được, bấm nút "Dùng tay" trên thanh công cụ của khung mô phỏng. Đứng hoặc ngồi sao cho camera thấy vai và bàn tay.',
+        'Trong bài vật lý có vật kéo được, bấm nút "Dùng tay" trên thanh công cụ của khung mô phỏng. Trong SimLab 3D, bấm Esc rồi bấm "Chơi bằng tay (camera)": bảng điều khiển của game có ghi các dáng tay. Đứng hoặc ngồi sao cho camera thấy vai và bàn tay.',
       howPinch:
         'Đưa tay tới vật đến khi có vòng quanh vật, rồi nắm tay lại (hoặc chụm ngón cái và ngón trỏ): vật được cầm lên.',
       howMove: 'Giữ tay nắm rồi di chuyển: vật đi theo.',
@@ -1250,7 +1251,7 @@ const vi = {
       sensitivityHint: 'Càng cao thì tay di chuyển ít hơn mà vật đi xa hơn.',
       privacyTitle: 'Quyền riêng tư',
       privacy:
-        'Camera chỉ bật khi bạn bấm nút và tắt khi bạn bấm "Tắt camera", rời bài học, hoặc khi cửa sổ bị thu nhỏ hay ẩn đi. Hình ảnh chỉ được đổi thành tọa độ các khớp tay ngay trên máy này rồi bỏ đi: SimLab không lưu và không gửi hình, video hay tọa độ đi đâu cả, và chặn cả số liệu thống kê mà thư viện MediaPipe định gửi về Google.',
+        'Camera chỉ bật khi bạn bấm nút và tắt khi bạn bấm "Tắt camera", rời bài học, đóng SimLab 3D, hoặc khi cửa sổ bị thu nhỏ hay ẩn đi. Hình ảnh chỉ được đổi thành tọa độ các khớp tay ngay trên máy này rồi bỏ đi: SimLab không lưu và không gửi hình, video hay tọa độ đi đâu cả, và chặn cả số liệu thống kê mà thư viện MediaPipe định gửi về Google.',
     },
   },
   handRoom: {
@@ -3163,11 +3164,13 @@ const vi = {
     frameTitle: 'Trò chơi SimLab 3D',
     hand: {
       none: 'Giơ ngón trỏ để đi, xòe tay để nhìn quanh, nắm tay để cầm hoặc dùng.',
-      walk: 'Đang đi. Đưa tay sang bên để rẽ, lên cao để chạy, xuống thấp để lùi.',
-      run: 'Đang chạy. Hạ tay xuống để đi bộ.',
-      back: 'Đang lùi. Nâng tay lên để đi tới.',
-      look: 'Đang nhìn quanh. Đưa tay về phía muốn nhìn.',
+      walk: 'Ngón trỏ: đi tới. Đưa tay sang bên để rẽ, lên cao để chạy, xuống thấp để lùi.',
+      run: 'Tay đưa cao: chạy. Hạ tay xuống để đi bộ.',
+      back: 'Tay hạ thấp: lùi. Nâng tay lên để đi tới.',
+      look: 'Xòe tay: nhìn quanh. Đưa tay về phía muốn nhìn.',
       use: 'Nắm tay: cầm, đặt xuống hoặc dùng.',
+      noCamera:
+        'Mình chưa tìm thấy camera. Hãy cắm camera, hoặc về SimLab, mở Cài đặt → Camera và cử chỉ để chọn camera khác.',
     },
   },
 };

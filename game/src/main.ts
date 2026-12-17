@@ -118,7 +118,7 @@ async function start(app: HTMLElement, opening: IntroPhases): Promise<void> {
         input,
         gamepad,
         // Hands before the camera, read by SimLab around the game (2026-12-17).
-        new HandInput(g),
+        new HandInput(g, panelHasMouse),
         renderer,
         audio,
         hud,

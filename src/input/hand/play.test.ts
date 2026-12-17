@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createHandPlay, type PlayHand } from './play';
+import { createHandPlay, type HandPlay, type PlayHand } from './play';
 
 const REACH = { w: 0.5, h: 0.5 };
 const DT = 1 / 25;
@@ -19,7 +19,22 @@ function playing() {
     for (const end = t + seconds; t < end;) out = play.update(hands, REACH, (t += DT));
     return out;
   };
-  return { show, signs: () => play.signs() };
+  /** The palm going from one height to another at an even pace; the paces and runs met on the way. */
+  const move = (
+    seconds: number,
+    from: number,
+    to: number,
+    pose: (y: number) => PlayHand['pose'],
+  ) => {
+    const seen: HandPlay[] = [];
+    for (let k = 1; k * DT <= seconds; k++) {
+      const y = from + ((to - from) * k * DT) / seconds;
+      seen.push(show(0, hand(pose(y), 0.5, y)));
+      t += DT;
+    }
+    return seen;
+  };
+  return { show, move, signs: () => play.signs() };
 }
 
 describe('hands as a game pad', () => {
@@ -70,6 +85,41 @@ describe('hands as a game pad', () => {
     expect(show(0.5, hand('point', 0.5, 0.5)).walk).toBe(1);
   });
 
+  it('an arm let down to rest stops the player, who never steps back', () => {
+    for (const seconds of [0.4, 0.8]) {
+      const { show, move, signs } = playing();
+      show(0.4, hand('point'));
+      const seen = move(seconds, 0.5, 0.95, (y) => (y > 0.8 ? 'low' : 'point'));
+      expect(seen.some((p) => p.walk < 0)).toBe(false);
+      expect(seen.at(-1)?.walk).toBe(0);
+      expect(show(2, hand('low', 0.5, 0.95)).walk).toBe(0);
+      expect(signs()).toEqual([]);
+    }
+    const { show, move } = playing();
+    show(0.4, hand('point'));
+    move(0.4, 0.5, 0.8, () => 'point');
+    expect(show(0.3, undefined).walk).toBe(0);
+  });
+
+  it('an open hand let down leaves the view where it was', () => {
+    const { show, move } = playing();
+    show(0.4, hand('open'));
+    const before = show(0.6, hand('open', 0.6, 0.4));
+    move(0.5, 0.4, 0.95, (y) => (y > 0.8 ? 'low' : 'open'));
+    expect(show(0.3, hand('low', 0.5, 0.95)).lookY).toBeCloseTo(before.lookY, 1);
+  });
+
+  it('a finger held up while the arm still rises walks, and runs only when raised again', () => {
+    for (const seconds of [0.5, 1, 1.5]) {
+      const { show, move } = playing();
+      const seen = move(seconds, 1.1, 0.5, (y) => (y > 0.8 ? 'low' : 'point'));
+      seen.push(show(0.5, hand('point')));
+      expect(seen.some((p) => p.run)).toBe(false);
+      expect(seen.at(-1)?.walk).toBe(1);
+      expect(show(0.5, hand('point', 0.5, 0.3)).run).toBe(true);
+    }
+  });
+
   it('a hand partly outside the picture goes on with its sign, and makes no new one', () => {
     const { show } = playing();
     expect(show(0.4, hand(null)).walk).toBe(0);
@@ -92,6 +142,21 @@ describe('hands as a game pad', () => {
     expect(show(0.4, hand('open', 0.9, 0.9)).lookX).toBeCloseTo(back.lookX, 5);
   });
 
+  it('seen again elsewhere after a miss, an open hand does not swing the view', () => {
+    const { show } = playing();
+    const before = show(0.4, hand('open', 0.3)).lookX;
+    show(0.2, undefined);
+    expect(show(0.4, hand('open', 0.7)).lookX).toBeCloseTo(before, 5);
+  });
+
+  it('two glimpses of a fist around a miss are no fist', () => {
+    const { show } = playing();
+    show(0.4, hand('open'));
+    show(0, fist());
+    show(0.2, undefined);
+    expect(show(0, fist()).uses).toBe(0);
+  });
+
   it('each fist is one use; one that slips open for a moment is the same fist', () => {
     const { show } = playing();
     expect(show(0.3, hand('open')).uses).toBe(0);
@@ -101,7 +166,9 @@ describe('hands as a game pad', () => {
     show(0.3, hand('open'));
     show(DT, null);
     expect(show(0.2, fist()).uses).toBe(1);
-    show(0.8, hand('open'));
+    show(0.42, hand('open'));
+    expect(show(0.5, fist()).uses).toBe(1);
+    show(0.6, hand('open'));
     expect(show(0.5, fist()).uses).toBe(2);
   });
 

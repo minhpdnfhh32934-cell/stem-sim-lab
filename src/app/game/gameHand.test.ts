@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VirtualPointers } from '@/app/sim/virtualPointer';
 import { VIRTUAL_POINTERS } from '@/app/sim/virtualPointer';
 import { resetHandRuntime, useHandStore } from '@/input/hand/handStore';
@@ -23,8 +23,14 @@ const control = {
 vi.mock('@/input/hand/handControl', () => ({ handControl: () => control }));
 
 const { gameHand, useGameHandStore } = await import('./gameHand');
+const { useGameStore } = await import('./gameStore');
+
+beforeEach(() => {
+  useGameStore.setState({ open: true });
+});
 
 let t = 0;
+vi.spyOn(performance, 'now').mockImplementation(() => t);
 /** The first hand for `frames` readings, as `handControl` would tell them. */
 function show(hand: HandFrame | null, frames = 8): void {
   const pointer = control.start.mock.lastCall?.[1][0].getState();
@@ -70,13 +76,31 @@ describe('hand control of SimLab 3D', () => {
     expect(useGameHandStore.getState().signs).toEqual([]);
   });
 
+  it('a hand below the edge of the picture rests; beside or above it, it goes on', () => {
+    const moved = (dx: number, dy: number): HandFrame => {
+      const hand = makePointingHand();
+      return { ...hand, image: hand.image.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy })) };
+    };
+    for (const [dx, dy, walk] of [
+      [0.45, 0, 1],
+      [0, -0.45, 1],
+      [0, 0.45, 0],
+    ] as const) {
+      gameHand.start();
+      show(makePointingHand());
+      show(moved(dx, dy), 12);
+      expect(gameHand.play()?.walk).toBe(walk);
+      gameHand.stop();
+    }
+  });
+
   it('no reading for a second stops the player', () => {
     gameHand.start();
     show(makePointingHand());
-    const clock = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1001);
-    expect(gameHand.play()).toBeNull();
-    clock.mockRestore();
+    t += 999;
     expect(gameHand.play()?.walk).toBe(1);
+    t += 1;
+    expect(gameHand.play()).toBeNull();
   });
 
   it('starting again after a fault leaves one reader, with nothing left over', () => {
@@ -88,12 +112,20 @@ describe('hand control of SimLab 3D', () => {
     expect(gameHand.play()).toBeNull();
   });
 
-  it('playing by hand counts as use for the break reminder', () => {
+  it('playing by hand counts as use for the break reminder, however long one sign lasts', () => {
+    gameHand.start();
+    show(makePointingHand());
     const seen = vi.fn();
     window.addEventListener(FRAME_ACTIVITY, seen);
-    gameHand.start();
     show(makePointingHand());
     window.removeEventListener(FRAME_ACTIVITY, seen);
     expect(seen).toHaveBeenCalled();
+  });
+
+  it('without the game there is no camera: nothing would say that it is on', () => {
+    useGameStore.setState({ open: false });
+    gameHand.start();
+    expect(control.start).not.toHaveBeenCalled();
+    expect(taps.size).toBe(0);
   });
 });

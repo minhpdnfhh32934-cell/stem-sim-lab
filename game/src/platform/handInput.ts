@@ -14,10 +14,12 @@ const LEVEL = 1.5;
 /**
  * Hands before the camera (2026-12-17), read by SimLab around the game: a raised index finger
  * walks, an open hand looks, a fist presses `interact` — through the same `InputState` as the
- * keys, the mouse and the gamepad, which all go on working. Menus and panels are not driven by it.
+ * keys, the mouse and the gamepad, which all go on working. Menus and panels are not driven by it:
+ * while one has the mouse (`panelHasMouse`) the hands do nothing.
  */
 export class HandInput implements GameSystem {
   readonly id = 'hand-input';
+  readonly readsInput = true;
   private seen: HandPlay | null = null;
   /** The part of the look not yet shown. */
   private readonly owed = { x: 0, y: 0 };
@@ -27,6 +29,7 @@ export class HandInput implements GameSystem {
 
   constructor(
     private readonly game: Game,
+    private readonly panelHasMouse: () => boolean,
     private readonly read: () => HandPlay | null = () => simlabGame()?.hand?.play() ?? null,
   ) {}
 
@@ -36,7 +39,7 @@ export class HandInput implements GameSystem {
     this.using = false;
     const play = this.read();
     const { phase, paused } = state.session;
-    if (!play || phase !== 'playing' || paused) {
+    if (!play || phase !== 'playing' || paused || this.panelHasMouse()) {
       // What the hands did meanwhile is not made up for later.
       this.seen = play;
       this.letGo();

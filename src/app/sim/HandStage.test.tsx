@@ -47,6 +47,18 @@ describe('HandPanel', () => {
     ).toBeInTheDocument();
   });
 
+  it('over the game: says that the tracking slows down, which the status bar cannot', () => {
+    useHandStore.setState({ status: 'on', slowed: true });
+    render(<HandPanel game={{ start: () => {}, hint: '' }} />);
+    expect(screen.getByText(/^Nhận dạng tay chậm lại/)).toBeInTheDocument();
+  });
+
+  it('over the game: another camera is chosen back in SimLab', () => {
+    useHandStore.setState({ status: 'error', error: 'noCamera' });
+    render(<HandPanel game={{ start: () => {}, hint: '' }} />);
+    expect(screen.getByRole('alert')).toHaveTextContent('về SimLab, mở Cài đặt');
+  });
+
   it('names the reason when the camera was refused', () => {
     useHandStore.setState({ status: 'error', error: 'denied' });
     render(<HandPanel />);

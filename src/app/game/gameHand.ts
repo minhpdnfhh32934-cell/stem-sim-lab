@@ -7,6 +7,7 @@ import { palmOf } from '@/input/hand/pointer';
 import type { TapFrame } from '@/input/hand/types';
 import { useHandStore } from '@/input/hand/handStore';
 import { FRAME_ACTIVITY } from '@/learn/useBreakReminder';
+import { useGameStore } from './gameStore';
 
 /**
  * Hand control of SimLab 3D (user decision 17/12/2026): SimLab reads the camera and gives the
@@ -28,7 +29,7 @@ interface Signs {
   walk: HandPlay['walk'];
   run: boolean;
 }
-/** No reading for this long (ms): the worker hangs, and the player must not walk on for ever. */
+/** The last picture read is this old (ms): the worker hangs, and the player must not walk on for ever. */
 const STALE = 1000;
 const NO_SIGNS: Signs = { signs: [], walk: 0, run: false };
 
@@ -37,7 +38,8 @@ export const useGameHandStore = create<Signs>()(() => NO_SIGNS);
 
 const pointers = createVirtualPointers();
 let now: HandPlay | null = null;
-let readAt = 0;
+/** When the picture behind `now` was taken. */
+let takenAt = 0;
 let untap: (() => void) | null = null;
 
 function stop(): void {
@@ -55,17 +57,18 @@ function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
     const palm = hand && palmOf(hand);
     if (!palm) return undefined;
     const whole = hand.image.every(({ x, y }) => x > 0 && x < 1 && y > 0 && y < 1);
-    return { palm, pose: whole ? classifyHand(hand.world, false) : null };
+    const low = hand.image.some(({ y }) => y >= 1);
+    return { palm, pose: whole ? classifyHand(hand.world, false) : low ? 'low' : null };
   });
   now = play.update(hands, frame.boxes[0] ?? { w: 1, h: 1 }, frame.sentAt / 1000);
-  readAt = performance.now();
+  takenAt = frame.sentAt;
   const { walk, run } = now;
   const signs = play.signs();
+  // Playing by hand is use too: no key or mouse tells the break reminder.
+  if (signs.length > 0) window.dispatchEvent(new Event(FRAME_ACTIVITY));
   const shown = useGameHandStore.getState();
   if (shown.signs.join() === signs.join() && shown.walk === walk && shown.run === run) return;
   useGameHandStore.setState({ signs, walk, run });
-  // Playing by hand is use too: no key or mouse tells the break reminder.
-  window.dispatchEvent(new Event(FRAME_ACTIVITY));
 }
 
 const isOn = (): boolean => {
@@ -75,8 +78,9 @@ const isOn = (): boolean => {
 
 export const gameHand: GameHand = {
   start() {
-    // A lesson's camera, or a try that failed, ends first.
+    // A try that failed ends first. Without the game there is nothing to say that the camera is on.
     stop();
+    if (!useGameStore.getState().open) return;
     const play = createHandPlay();
     untap = handControl().tap((frame) => {
       read(play, frame);
@@ -85,5 +89,5 @@ export const gameHand: GameHand = {
   },
   stop,
   on: isOn,
-  play: () => (isOn() && performance.now() - readAt < STALE ? now : null),
+  play: () => (isOn() && performance.now() - takenAt < STALE ? now : null),
 };

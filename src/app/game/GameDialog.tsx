@@ -42,11 +42,9 @@ export function GameDialog() {
 
   // While the game is open: its way back (window.simlabGame, the game's "Về SimLab") and, for LAN
   // rooms (#339), SimLab's chat checks and its room server; closing the game removes them and
-  // closes every room this computer made. A camera left on ends at both: the hands of a lesson must
-  // not go on dragging behind the game.
+  // closes every room this computer made and turns its camera off (a lesson's: `openGame`).
   useEffect(() => {
     if (!open) return;
-    gameHand.stop();
     const uninstall = installGameBridge();
     startRooms();
     return () => {
@@ -65,6 +63,8 @@ export function GameDialog() {
         e.preventDefault();
         closeGame();
       }}
+      // The browser closes it by itself at a second Esc, whatever onCancel says.
+      onClose={closeGame}
     >
       {open && (
         <iframe

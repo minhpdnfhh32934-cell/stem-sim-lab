@@ -803,7 +803,7 @@ phòng thí nghiệm 3D, em nhìn qua mắt người chơi:
 - Trong phòng Vật lý, em làm các thí nghiệm rơi tự do, ném xiên, con lắc và lò xo. Sau mỗi lần chạy, em xem số đo đặt cạnh kết quả lý thuyết.
 - Đi lại bằng W A S D, nhìn quanh bằng chuột. Bảng "Điều khiển" trong menu của trò chơi ghi đủ các phím.
 - **Chơi bằng tay qua camera (chỉ trên Windows):** đang chơi thì bấm Esc, chọn **Chơi bằng tay (camera)**, cho phép camera, rồi bấm **Tiếp tục chơi**. Ngồi sao cho camera thấy vai và cả bàn tay. Một tay là đủ:
-  - Giơ **ngón trỏ** để đi tới; đưa tay sang bên để rẽ, lên cao để chạy, xuống thấp để lùi.
+  - Giơ **ngón trỏ** để đi tới; đưa tay sang bên để rẽ, lên cao để chạy, hạ thấp rồi giữ yên để lùi. Muốn nghỉ thì hạ hẳn tay xuống.
   - **Xòe tay** rồi di chuyển để nhìn quanh. Muốn quay thêm thì khép tay, đưa về chỗ cũ rồi xòe lại.
   - **Nắm tay** là một lần bấm phím E: cầm, đặt xuống, mở cửa, bấm nút. Muốn bấm lần nữa thì xòe tay ra nửa giây rồi nắm lại.
   - Nhảy, ném, rót, túi đồ và các bảng vẫn dùng phím và chuột. Tắt camera bằng nút ở góc dưới bên phải (bấm Esc để hiện chuột) hoặc **Thôi dùng tay**.

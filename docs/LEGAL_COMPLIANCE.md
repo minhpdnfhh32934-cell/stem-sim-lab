@@ -413,7 +413,8 @@ Thiết kế đã chốt (mã làm ở các PR sau; mã khác thiết kế này 
   train ở bản dev (bên dưới).
 - **SimLab 3D (người dùng quyết 17/12/2026):** trò chơi cũng điều khiển được bằng tay, với nút bật riêng
   trong bảng tạm dừng của game, cùng dấu "camera đang bật" và nút tắt. SimLab đọc camera và chỉ đưa cho
-  khung game các lệnh (đi, rẽ, nhìn, dùng); game không nhận hình hay tọa độ. Đóng game thì camera tắt.
+  khung game các lệnh (đi, rẽ, nhìn, dùng); game không nhận hình hay tọa độ (khung game là mã của SimLab,
+  cùng nguồn: đây là quy định cho mã, có kiểm thử phần lệnh). Đóng game thì camera tắt.
 - Chuột và cảm ứng vẫn dùng được. Kéo vật bằng tay cũng làm Thẻ Khoa học hiện "Đã có can thiệp".
 - Không phải AI trò chuyện, không gửi gì cho nhà cung cấp AI, không tính vào lượt dùng AI trong
   ngày.

@@ -163,21 +163,27 @@ Với hình vẽ này, MediaPipe đọc tay đang chụm hoặc khum thành tay 
 tay thì không lần nào. Vì vậy chữ trong app mời nắm tay trước. Hai tay (chỉ đo nắm và khum): cả
 hai đều nắm thì giữ được 6 / 6 lượt.
 
-**Chơi SimLab 3D bằng tay (17/12/2026).** Cùng người vẽ và MediaPipe thật, game đang chạy ở mức đồ họa Thấp
-(129 khung hình/giây, đọc tay 19 lần/giây). 12 lượt, mỗi lượt đổi chỗ đứng, góc xoay và khoảng cách của tay:
+**Chơi SimLab 3D bằng tay (17/12/2026).** Cùng người vẽ và MediaPipe thật, trong bản game đóng gói đang chạy ở
+mức đồ họa Thấp (129 khung hình/giây trên AMD Radeon 780M, ANGLE D3D11; đọc tay 23 lần/giây). 12 lượt, mỗi
+lượt đổi chỗ đứng, góc xoay và khoảng cách của tay. Hướng nhìn và chỗ đứng đọc từ bản lưu của game trước và
+sau mỗi việc; phím E đếm ở chỗ game hỏi phím. Đi và chạy thì nhiều lượt nhân vật đã chạm tường, nên cột "Đúng"
+của hai dòng đó là lệnh game nhận được:
 
-| Việc                                       | Đúng    | Từ lúc bắt đầu đổi tay (trung vị) |
-| ------------------------------------------ | ------- | --------------------------------- |
-| Giơ ngón trỏ: đi                           | 12 / 12 | 0,32 s                            |
-| Đưa tay sang phải / sang trái: rẽ          | 24 / 24 | 0,21 s / 0,42 s                   |
-| Về giữa: đi thẳng                          | 12 / 12 | 0,25 s                            |
-| Đưa cánh tay lên: chạy                     | 12 / 12 | 0,26 s                            |
-| Hạ cánh tay: lùi                           | 12 / 12 | 0,49 s                            |
-| Xòe tay: đứng lại, rồi nhìn quanh          | 24 / 24 | 0,09 s / 0,29 s                   |
-| Nắm tay: đúng một lần phím E (hai lần nắm) | 24 / 24 | 0,35 s                            |
+| Việc                                         | Đúng    | Từ lúc bắt đầu đổi tay (trung vị) |
+| -------------------------------------------- | ------- | --------------------------------- |
+| Giơ ngón trỏ: đi                             | 12 / 12 | 0,35 s                            |
+| Giơ tay từ dưới lên: đi, không chạy          | 12 / 12 | 0,58 s                            |
+| Đưa tay sang phải / sang trái: hướng nhìn rẽ | 24 / 24 | 0,22 s / 0,41 s                   |
+| Về giữa: đi thẳng                            | 12 / 12 | 0,23 s                            |
+| Đưa cánh tay lên: chạy                       | 12 / 12 | 0,26 s                            |
+| Hạ cánh tay rồi giữ yên: lùi                 | 12 / 12 | 0,58 s                            |
+| Hạ hẳn tay xuống nghỉ: đứng lại, không lùi   | 12 / 12 | 0,25 s                            |
+| Xòe tay: đứng lại, rồi hướng nhìn theo tay   | 24 / 24 | 0,04 s / 0,24 s                   |
+| Nắm tay: đúng một lần phím E (hai lần nắm)   | 24 / 24 | 0,34 s / 0,37 s                   |
 
-Đọc nhầm thành nắm tay: 1 lần trong 12 lượt, sau khi đưa tay cao tới mức nửa bàn tay ra khỏi hình. Ở 46 lượt
-không có game (cùng ngày) có thêm 2 lần. **Chưa đo bằng tay người thật.**
+Không có lần nào bấm nhầm phím E trong 12 lượt. Đưa tay cao đến mức cả bàn tay ra khỏi hình thì nhân vật đứng
+lại (7 trên 12 lượt). Bảng đo đầu tiên cùng ngày chỉ đếm lệnh gửi cho game, nên không thấy rẽ, nhìn và phím E lúc đó không tới được
+nhân vật. **Chưa đo bằng tay người thật.**
 
 Ổn định số học: runner phát hiện NaN/Infinity → dừng, khôi phục trạng thái hợp lệ gần nhất và báo
 lỗi; hệ bảo toàn theo dõi sai lệch năng lượng (Giai đoạn 1–2); Lotka–Volterra hiển thị sai lệch của

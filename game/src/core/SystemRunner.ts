@@ -6,6 +6,11 @@ import type { Logger } from './Logger';
  */
 export interface GameSystem {
   readonly id: string;
+  /**
+   * Reads an input device each frame: runs before every other system, whenever it is added. What it
+   * writes (`InputState`) is for this frame and forgotten at its end.
+   */
+  readonly readsInput?: boolean;
   /** Called once, in registration order, during boot. A throw aborts the boot. */
   init?(): void | Promise<void>;
   /** Called every frame with the frame time in seconds, in registration order. */
@@ -28,7 +33,8 @@ export class SystemRunner {
 
   add(system: GameSystem): void {
     if (this.status.has(system.id)) throw new Error(`System "${system.id}" is already registered`);
-    this.systems.push(system);
+    const at = system.readsInput ? this.systems.findIndex((s) => !s.readsInput) : -1;
+    this.systems.splice(at < 0 ? this.systems.length : at, 0, system);
     this.status.set(system.id, 'registered');
   }
 

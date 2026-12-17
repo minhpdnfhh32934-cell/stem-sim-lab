@@ -282,9 +282,14 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   commands only (`window.simlabGame.hand.play()` → `HandPlay`): never a picture or a joint. Signs →
   commands is the pure `src/input/hand/play.ts`: index finger up walks (arm sideways turns, up runs, down
   steps back, all from where the sign was made), open hand looks, a whole fist is one E press (never the
-  pointer's grasp: it took a raised finger seen from below for a pinch and pressed E in mid-walk). The
-  game's side is `game/src/platform/handInput.ts`, through `InputState` like the gamepad. Opening or
-  closing the game stops the camera. Still the hand-written rules (`classifyHand`), not a trained model.
+  pointer's grasp: it took a raised finger seen from below for a pinch and pressed E in mid-walk). Up and
+  down count from where the arm came to rest, stepping back waits until it is still, and a hand below
+  the edge of the picture asks for nothing: letting the arm down only stops. The game's side is
+  `game/src/platform/handInput.ts`, through `InputState` like the gamepad; both set `readsInput`, which
+  runs them before every other system (after the player they had no effect: a frame's input is cleared
+  at its end), and a test registers them through `platformSystems`, never calls `update` by itself. The
+  frame is of the same origin: that it reads commands only is a rule for its code, not a wall. Opening
+  or closing the game stops the camera. Still the hand-written rules (`classifyHand`), not a trained model.
 - Training data (Q7, Q9): recorded by the 4 team members, each with a consent form signed by the
   student **and** a parent, and by **1 adult volunteer** (user decision 15/12/2026; 5 people, the
   minimum the evaluation accepts), with their own signed consent; joint coordinates only (no
