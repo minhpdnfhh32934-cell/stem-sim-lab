@@ -251,13 +251,13 @@
         Điều khiển bằng tay (chỉ trên Windows, có từ bản cập nhật sau 0.12.5): bạn cũng có thể bật
         camera để kéo vật trong bài, hoặc chơi trò chơi SimLab 3D, bằng tay và cánh tay. Camera chỉ
         bật khi bạn bấm nút, có dấu “camera đang bật” và nút tắt. Hình từ camera chỉ được xử lý ngay
-        trên máy: SimLab đọc vị trí bàn tay và tư thế thân người, chỉ dùng bàn tay và cánh tay để
+        trên máy: SimLab đọc vị trí bàn tay và tư thế thân người, chỉ dùng bàn tay và hai vai để
         điều khiển con trỏ hoặc nhân vật, không gửi hình hay vị trí đó đi đâu và không lưu ảnh,
         video hay vị trí đó. Chỉ có một trang ghi dữ liệu luyện mô hình, ở bản dành cho nhóm phát
-        triển, lưu vị trí bàn tay và cánh tay trên chính máy đó; nhóm chỉ dùng nó khi người được ghi
-        đã đồng ý. Camera dừng khi bạn tắt nó, khi rời bài hay đóng trò chơi, hoặc khi cửa sổ hay
-        thẻ bị ẩn. Thư viện nhận dạng (MediaPipe của Google) tự gửi số đo hiệu năng về Google;
-        SimLab chặn việc gửi này. Chuột và cảm ứng vẫn dùng được như cũ.
+        triển, lưu vị trí bàn tay, vai, khuỷu tay và cổ tay trên chính máy đó; nhóm chỉ dùng nó khi
+        người được ghi đã đồng ý. Camera dừng khi bạn tắt nó, khi rời bài hay đóng trò chơi, hoặc
+        khi cửa sổ hay thẻ bị ẩn. Thư viện nhận dạng (MediaPipe của Google) tự gửi số đo hiệu năng
+        về Google; SimLab chặn việc gửi này. Chuột và cảm ứng vẫn dùng được như cũ.
       </p>
 
       <h2>Liên hệ</h2>
@@ -369,13 +369,14 @@
           to drag objects in a lesson, or to play the SimLab 3D game, with your hand and arm. The
           camera turns on only when you press the button, with a “camera on” mark and an off button.
           Camera images are processed on the computer only: SimLab reads the position of your hands
-          and the pose of your body, uses only the hands and arms to move the pointer or the player,
-          sends neither the images nor those positions anywhere, and stores no picture, video or
-          positions. Only a training recorder in the developers' build, used by the team with the
-          recorded person's consent, saves hand and arm positions on that computer. The camera stops
-          when you turn it off, leave the lesson or close the game, or the window or tab is hidden.
-          The recognition library (Google's MediaPipe) sends performance metrics to Google on its
-          own; SimLab blocks this. The mouse and touch keep working as before.
+          and the pose of your body, uses only the hands and shoulders to move the pointer or the
+          player, sends neither the images nor those positions anywhere, and stores no picture,
+          video or positions. Only a training recorder in the developers' build, used by the team
+          with the recorded person's consent, saves hand, shoulder, elbow and wrist positions on
+          that computer. The camera stops when you turn it off, leave the lesson or close the game,
+          or the window or tab is hidden. The recognition library (Google's MediaPipe) sends
+          performance metrics to Google on its own; SimLab blocks this. The mouse and touch keep
+          working as before.
         </p>
         <p>
           Providers' policies apply to what you send them with your own key:
