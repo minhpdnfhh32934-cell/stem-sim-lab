@@ -40,7 +40,7 @@ function show(hand: HandFrame | null, frames = 8): void {
     t += 40;
     if (hand) pointer?.set({ source: 'hand', x: 0.5, y: 0.5, pressed: false });
     else pointer?.clear();
-    const frame = { sentAt: t - LAG, boxes: [BOX], tracked: [hand && { hand, sure: true }, null] };
+    const frame = { sentAt: t - LAG, aspect: 1, boxes: [BOX], tracked: [hand && { hand, sure: true }, null] };
     for (const tap of taps) tap(frame as unknown as TapFrame);
   }
 }
@@ -100,7 +100,7 @@ describe('hand control of SimLab 3D', () => {
   it('a hand missed for a moment walks on; one the pointer has given up stands', () => {
     gameHand.start();
     show(makePointingHand());
-    const missed = { sentAt: 0, boxes: [BOX], tracked: [null, null] };
+    const missed = { sentAt: 0, aspect: 1, boxes: [BOX], tracked: [null, null] };
     const tell = () => {
       t += 40;
       for (const tap of taps) tap({ ...missed, sentAt: t - LAG } as unknown as TapFrame);

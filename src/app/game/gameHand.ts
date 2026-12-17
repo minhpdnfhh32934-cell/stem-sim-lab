@@ -1,9 +1,9 @@
 import { create } from 'zustand';
 import { createVirtualPointers } from '@/app/sim/virtualPointer';
 import { handControl } from '@/input/hand/handControl';
-import { classifyHand } from '@/input/hand/gestures';
 import { createHandPlay, type HandPlay, type PlayHand, type Sign } from '@/input/hand/play';
 import { palmOf } from '@/input/hand/pointer';
+import { signOf } from '@/input/hand/signs';
 import type { TapFrame } from '@/input/hand/types';
 import { useHandStore } from '@/input/hand/handStore';
 import { FRAME_ACTIVITY } from '@/learn/useBreakReminder';
@@ -65,7 +65,7 @@ function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
     if (!palm) return undefined;
     const whole = hand.image.every(({ x, y }) => x > 0 && x < 1 && y > 0 && y < 1);
     const low = hand.image.some(({ y }) => y >= 1);
-    return { palm, pose: whole ? classifyHand(hand.world, false) : low ? 'low' : null };
+    return { palm, pose: whole ? signOf(hand.image, frame.aspect) : low ? 'low' : null };
   });
   now = play.update(hands, frame.boxes[0] ?? { w: 1, h: 1 }, frame.sentAt / 1000);
   takenAt = frame.sentAt;
