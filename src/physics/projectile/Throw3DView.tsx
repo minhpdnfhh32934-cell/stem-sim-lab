@@ -34,9 +34,11 @@ const IN_PLACE = {
     'The dots are positions on the way down, computed beforehand from the formulas, equal times apart.',
   ),
   ball: L(
-    'Quả bóng ở vị trí do app tính tại thời điểm t, vẽ to hơn thật để dễ thấy; sát đất thì vẽ nằm trên mặt đất. Mũi tên xanh: vận tốc v và hai thành phần của nó; mũi tên cam: gia tốc a.',
-    'The ball is where the app computes it at time t, drawn larger than it is so that you can see it; at the ground it is drawn lying on it. Blue arrows: the velocity v and its two components; orange arrow: the acceleration a.',
+    'Quả bóng ở vị trí do app tính tại thời điểm t, vẽ to hơn thật để dễ thấy. Mũi tên xanh: vận tốc v và hai thành phần của nó; mũi tên cam: gia tốc a.',
+    'The ball is where the app computes it at time t, drawn larger than it is so that you can see it. Blue arrows: the velocity v and its two components; orange arrow: the acceleration a.',
   ),
+  // `rest` in scene3d.ts: a ball that size would be half under the grass.
+  low: L('Sát đất, bóng được vẽ cao hơn một chút.', 'Near the ground it is drawn a little higher.'),
   photo: L('Cảnh là ảnh chụp thật.', 'The place is a real photo.'),
   photoTower: L(
     'Cảnh là ảnh chụp thật; tháp chỉ để minh họa.',
@@ -80,6 +82,7 @@ export default function Throw3DView() {
     ? [
         ...(intervened ? [] : [up ? IN_PLACE.dotsDown : IN_PLACE.dots]),
         IN_PLACE.ball,
+        ...(r.maxHeight > 0 ? [IN_PLACE.low] : []),
         inp.h0 > 0 ? IN_PLACE.photoTower : IN_PLACE.photo,
       ]
     : [CAPTION];
