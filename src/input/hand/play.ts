@@ -226,9 +226,11 @@ export function createHandPlay(): {
         if (closed[i] && s.next.since - fists[i] < SAME_WALK) opened[i] = closed[i];
         closed[i] = 0;
         hasSwung[i] = false;
+        swings[i].forget();
       } else if (s.next.since - fists[i] > (hasSwung[i] ? SAME_WALK : SAME_FIST)) {
         closed[i] = ++uses;
         hasSwung[i] = false;
+        swings[i].forget();
       }
       s.sign = shown;
       s.doubt = null;
@@ -260,8 +262,9 @@ export function createHandPlay(): {
     if (shown === s.sign) s.borne = t;
     if (shown === 'use' && s.sign === 'use') fists[i] = t;
     // A fist is seen badly while it is quick: one closed a moment ago is one still, unless it shows
-    // something else for certain.
-    const fist = (!pose || pose === 'grab') && t - fists[i] < SAME_FIST;
+    // something else for certain. The first picture of it opening still ends the swing it lets go with.
+    const opening = pose === 'open' && s.next.seen === 1;
+    const fist = (!pose || pose === 'grab' || opening) && t - fists[i] < SAME_FIST;
     const swing = hand.place ? swings[i].read(hand.place, fist) : null;
     if (swing) {
       swung[swing]++;

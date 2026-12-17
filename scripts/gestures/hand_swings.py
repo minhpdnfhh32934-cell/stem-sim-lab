@@ -1,6 +1,6 @@
 """Trains the fist swings of SimLab 3D and writes data/hand_swing_model.json.
 
-    python scripts/gestures/hand_swings.py <folder of IPN HandS>      (venv: py.mjs; about 10 minutes)
+    python scripts/gestures/hand_swings.py <folder of IPN Hand>      (venv: py.mjs; about 10 minutes)
 
 Half of what it sees are simulated arms (`raw`): a fist held before the shoulders that is swung, or does
 something else, seen by a camera as MediaPipe would read it (joints that shake, pictures missed, 8 to 30
@@ -35,12 +35,13 @@ HIDDEN = (48, 32)
 STEPS = 2500
 PEOPLE = 1500
 # How a swing is told (`createSwings` of src/input/hand/swings.ts): so sure, in so many readings running;
-# then for `rest` seconds not the same again.
+# then for `rest` seconds not the same again. Within `apart` seconds of a swing another one is the same
+# slanting move, and a fist that stayed at home for so long has come home.
 # One reading at 0.85 tells more of the simulated swings (89 %), but the real MediaPipe errs in ways the
 # simulator does not: on its readings of a drawn person it told no more, and three things nobody did.
 # A push must also have made the palm itself look larger, by exp(`palm`): fingers that open make the hand
 # larger too, and were told as a push by 51 of 56 hands that only let go (sign recordings, MediaPipe).
-FIRE = {'sure': 0.7, 'readings': 2, 'rest': 0.6, 'palm': 0.1}
+FIRE = {'sure': 0.7, 'readings': 2, 'rest': 0.6, 'palm': 0.1, 'apart': 0.3}
 PALM = (0, 5, 9, 13, 17)
 
 
@@ -52,8 +53,9 @@ def load_fist():
     return (joints - joints.mean(0)) * (0.092 / (joints[9] - joints[0]).norm())
 
 
-def raw(n, rng, fist):
-    """`n` arms of different people before different cameras, and what is read of their fists."""
+def raw(n, rng, fist, again=0.2):
+    """`n` arms of different people before different cameras, and what is read of their fists. A share
+    `again` of the swings comes just after one the same way."""
     def between(low, high, *shape):
         return torch.rand(n, *shape, device=DEVICE, generator=rng) * (high - low) + low
 
@@ -109,8 +111,14 @@ def raw(n, rng, fist):
     size, length = torch.where(swing, size, other_size), torch.where(swing, length, other_length)
 
     start = between(0.75, 1.5)
-    wind = torch.where((between(0, 1) < 0.45) & swing, between(0.02, 0.1), zero)  # drawn back first
+    wind = torch.where((between(0, 1) < 0.45) & swing, between(0.02, 0.18), zero)  # drawn back first
     wound = between(0.15, 0.35)
+    # Or a swing the same way just before: the hand has only just come home from as far. Without these,
+    # five swings 0.6 s apart were told as one (that coming home was in the window the net sees).
+    again = (between(0, 1) < again) & swing
+    wind = torch.where(again, size * between(0.6, 1.1), wind)
+    wound = torch.where(again, between(0.18, 0.45), wound)
+    pause = torch.where(again, between(0, 0.15), zero)
     back = torch.where(between(0, 1) < 0.85, between(0.5, 1.1), zero)
     home, homing = start + length + between(0.02, 0.7), between(0.25, 1.0)
     bow = between(-0.25, 0.25)  # the way is a little round
@@ -123,7 +131,10 @@ def raw(n, rng, fist):
         return ease(t, begin[:, None], lasting[:, None])
 
     done = along(start, length)
-    drawn_back = (wind / size.clamp_min(0.05))[:, None] * (along(start - wound, wound) - done)
+    back_from = start - wound - pause
+    # Drawn back, the swing goes on from there; come home, it goes as far as the one before.
+    drawn_back = (wind / size.clamp_min(0.05))[:, None] * (
+        along(back_from, wound) - torch.where(again, 0.0, 1.0)[:, None] * done)
     path = done - drawn_back - back[:, None] * along(home, homing)
     place = held[:, None] + (way * size[:, None])[:, None] * path[..., None]
     place = place + (aside * (size * bow)[:, None])[:, None] * (math.pi * done).sin()[..., None]
@@ -187,7 +198,7 @@ def raw(n, rng, fist):
         'p': spread_of(u[..., palm], v[..., palm]),
         'seen': seen, 'inside': inside, 'kind': kind, 'other': torch.where(swing, -1, other),
         'start': start, 'length': length, 'home': home, 'homing': homing,
-        'homeSpeed': back * size / homing,
+        'homeSpeed': back * size / homing, 'comingBack': torch.where(again, back_from, start),
     }
 
 
@@ -197,10 +208,10 @@ def spread_of(u, v):
     return (du**2 + dv**2).mean(-1).sqrt()
 
 
-def simulate(n, rng, fist, careful=0.85):
+def simulate(n, rng, fist, careful=0.85, again=0.2):
     """Arms of people who see themselves: the fist is in the picture before it moves, and mostly while
     it swings. One in 1 / (1 - careful) does not mind."""
-    made = raw(int(n * 3.2), rng, fist)
+    made = raw(int(n * 3.2), rng, fist, again)
     t, start = made['t'], made['start'][:, None]
     before = (t < start) & (t > 0)
     during = (t >= start) & (t <= start + made['length'][:, None] * 0.8)
@@ -258,6 +269,8 @@ def labels(read):
     due = torch.where(swing & (done >= 0.6) & (t <= end + 0.12), read['kind'][:, None], 0)
     skip = swing & ((done > 0.05) & (done < 0.6) | (t > end + 0.12) & (t < end + 0.4))
     home, over = read['home'][:, None], (read['home'] + read['homing'])[:, None] + 0.4
+    # Nor is anybody blamed for coming home from a swing before this one.
+    skip |= (t > read['comingBack'][:, None]) & (t < start)
     return due, skip | swing & (read['homeSpeed'] > 0.2)[:, None] & (t > home) & (t < over)
 
 
@@ -305,23 +318,42 @@ def fire(chance, read, window, known):
     sure &= (said != 1) | nearer
     device = chance.device
     opposite = torch.tensor([0, 0, 3, 2, 0], device=device)
-    told_at, home = torch.full((n,), -9.0, device=device), torch.zeros(n, device=device)
-    told, running, of = (torch.zeros(n, dtype=torch.long, device=device) for _ in range(3))
+    first, told_at, away = (torch.full((n,), -9.0, device=device) for _ in range(3))
+    home, went = torch.zeros(n, device=device), torch.zeros(n, device=device)
+    told, running, of, side = (torch.zeros(n, dtype=torch.long, device=device) for _ in range(4))
+    going = torch.zeros(n, dtype=torch.bool, device=device)
     out = []
     for j in range(count):
         t, hit, kind, x = read['t'][:, j], sure[:, j], said[:, j], read['x'][:, j]
+        seen = read['seen'][:, j]
         running = torch.where(hit, torch.where(kind == of, running + 1, 1),
-                              torch.where(read['seen'][:, j], 0, running))
+                              torch.where(seen, 0, running))
         of = torch.where(hit, kind, of)
+        going &= ~seen | hit & (kind == told)
+        # An arm swung to one side comes home by the other: a swing goes on well past where it set out.
+        back = torch.where(side == 3, x - home, home - x)
+        went = torch.where(seen, went.maximum(-back), went)
+        away = torch.where(seen & (hit | (back < -went / 2)), t, away)
+        side = torch.where(seen & (t - away >= FIRE['apart']), 0, side)
         same = hit & (kind == told) & (t - told_at < FIRE['rest'])
-        # An arm swung to one side comes home by the other: a swing goes on past where it was first.
-        beyond = torch.where(told == 3, x - home, home - x)
+        told_at = torch.where(same & going, t, told_at)
         new = hit & ~same & (running >= FIRE['readings'])
-        new &= ~((kind == opposite[told]) & (beyond < read['s'][:, j]))
-        told_at = torch.where(new | same, t, told_at)
+        slanting = new & (t - first < FIRE['apart'])
+        running = torch.where(slanting, -count, running)
         aside = window[:, j, :, 0]
-        home = torch.where(new, torch.where(kind == 2, aside.amin(1), aside.amax(1)), home)
-        told = torch.where(new, kind, told)
+        far = torch.where(kind == 2, x - aside.amin(1), aside.amax(1) - x)
+        new &= ~slanting & ~((side > 0) & (kind == opposite[side])
+                             & (back < (2 * read['s'][:, j]).maximum(0.45 * far)))
+        first, told_at = torch.where(new, t, first), torch.where(new, t, told_at)
+        told, going = torch.where(new, kind, told), going | new
+        left, right = new & (kind == 2), new & (kind == 3)
+        # Twice to one side: home is where the first one set out.
+        low = torch.where(side == 2, aside.amin(1).minimum(home), aside.amin(1))
+        high = torch.where(side == 3, aside.amax(1).maximum(home), aside.amax(1))
+        home = torch.where(left, low, torch.where(right, high, home))
+        went = torch.where(left | right, (x - home).abs(), went)
+        away = torch.where(left | right, t, away)
+        side = torch.where(left | right, kind, side)
         out.append(torch.where(new, kind, 0))
     return torch.stack(out, 1)
 
@@ -375,7 +407,8 @@ def main():
         for layer, kept in zip(linear, layers):
             layer.weight.copy_(torch.tensor(kept['w'], dtype=torch.double))
             layer.bias.copy_(torch.tensor(kept['b'], dtype=torch.double))
-        parts = [simulate(6000, rng, fist, 1.0) for _ in range(6)]
+        # Scored on single swings, as before; quick ones in a row are tested in swings.test.ts.
+        parts = [simulate(6000, rng, fist, 1.0, again=0) for _ in range(6)]
         test = {name: torch.cat([p[name] for p in parts]) for name in parts[0]}
         window, known = windows(test)
         told = fire(net(features(window.double())).softmax(-1), test, window, known)
@@ -394,7 +427,7 @@ def main():
             window, known = windows(read)
             return fire(rule(window), read, window, known)
 
-        real = {name: {str(hz): ipn_hands.score(of, held_back, hz) for hz in (30, 15, 10)}
+        real = {name: {str(hz): ipn_hands.score(of, held_back, hz) for hz in (15, 7.5)}
                 for name, of in (('model', by_net), ('rule', by_hand))}
         # Arms for swings.test.ts, two of each kind: the readings as they come, and what is told at each.
         two = torch.cat([(test['kind'] == k).nonzero()[:2, 0] for k in range(len(KINDS))])
@@ -419,10 +452,11 @@ def main():
         'fire': FIRE,
         'source': {
             'simulated': 'Arms made by scripts/gestures/hand_swings.py',
-            'real': 'IPN HandS landmarks by G. Benitez-Garcia, J. Olivares-Mercado, G. Sanchez-Perez and '
-                    'H. Takahashi, https://doi.org/10.3390/app15116321, CC BY 4.0 '
-                    '(https://creativecommons.org/licenses/by/4.0/); changed: only the place and the '
-                    'size of one hand are used, and these weights trained on them',
+            'real': 'IPN Hand by G. Benitez-Garcia, J. Olivares-Mercado, G. Sanchez-Perez and K. Yanai '
+                    '(ICPR 2020), https://github.com/GibranBenitez/IPN-hand, CC BY 4.0 '
+                    '(https://creativecommons.org/licenses/by/4.0/); changed: the hands in its videos '
+                    'were read by MediaPipe, only the place and the size of one hand are used, and '
+                    'these weights trained on them',
         },
         'test': {'simulatedPeople': len(test['t']), 'model': score(told, test),
                  'rule': score(by_rule, test), 'modelByReadingsASecond': by_rate,

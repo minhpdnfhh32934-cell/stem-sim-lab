@@ -300,11 +300,13 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   doubt it says nothing (the sign made before goes on, for a second at most). The lessons keep `grasp.ts`; a change is compared
   on the people HaGRID holds out, and in the game. **Swings of a fist (user decision 17/12/2026, a trial):**
   pushed forward throws, sideways steps the hotbar, quickly up jumps (`src/input/hand/swings.ts`,
-  `data/hand_swing_model.json` ← `scripts/gestures/hand_swings.py`: half simulated arms, half the joints of 37
-  real people throwing with an open hand, IPN HandS, CC BY 4.0; the push is simulated only, and no real
+  `data/hand_swing_model.json` ← `scripts/gestures/hand_swings.py`: half simulated arms, half real people
+  throwing with an open hand in the public videos of IPN Hand, CC BY 4.0, read by the app's own hand reader
+  (`read-videos.mjs`; never the landmarks of IPN HandS: their pictures are numbered otherwise than the list of
+  gestures); the push is simulated only, and no real
   fist has been tried in the game — never claim more). What a hand did before it closed is no swing, and an arm
-  coming home is none to the other side, however late; a change to when a swing is told is made in `fire` of
-  the Python too (`hand-swings-golden.json`). With something held, a closing fist is E only once that hand is seen to
+  coming home, also somewhat past where it set out, is none to the other side, however late; a change to when a
+  swing is told is made in `fire` of the Python too (`hand-swings-golden.json`). With something held, a closing fist is E only once that hand is seen to
   open (pressed at once, the thing was put down before it could be thrown); a swing cancels it, and a
   hand lost from sight has not opened. A push counts only if the palm itself grew: fingers that open make
   the hand larger too, and threw what was held 51 times in 56.

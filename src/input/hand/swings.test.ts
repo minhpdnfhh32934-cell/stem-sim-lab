@@ -139,6 +139,116 @@ describe('the swings of a fist', () => {
     }
   });
 
+  it('an arm that comes home a little past where it set out has not swung back', () => {
+    for (const hz of [12, 15, 25, 30]) {
+      for (const past of [0, 1, 2]) {
+        for (const [lasting, right] of [
+          [0.3, 1],
+          [0.45, 1],
+          [0.3, -1],
+          [0.45, -1],
+        ] as const) {
+          const there = [0.8, 0.3, 6 * right, 0, 1] as const;
+          const home = [2, lasting, -(6 + past) * right, 0, 1] as const;
+          expect(arm([there, home], { hz })).toEqual([right > 0 ? 'right' : 'left']);
+        }
+      }
+    }
+  });
+
+  it('home is where the arm first set out, whatever it did on the way', () => {
+    for (const hz of [15, 25, 30]) {
+      // Twice to the right with only half the way back between them, then home.
+      expect(
+        arm(
+          [
+            [0.8, 0.3, 6, 0, 1],
+            [1.6, 0.4, -2.4, 0, 1],
+            [2.6, 0.3, 6, 0, 1],
+            [3.6, 0.4, -9.6, 0, 1],
+          ],
+          { hz, until: 5 },
+        ),
+      ).toEqual(['right', 'right']);
+      // A jump out there.
+      expect(
+        arm(
+          [
+            [0.8, 0.3, 6, 0, 1],
+            [2, 0.3, 0, 6, 1],
+            [2.6, 0.5, 0, -6, 1],
+            [3.6, 0.4, -6, 0, 1],
+          ],
+          { hz, until: 5 },
+        ),
+      ).toEqual(['right', 'raise']);
+      // Misread out there for a moment: the caller says when it is another fist.
+      expect(
+        arm(
+          [
+            [0.8, 0.3, 6, 0, 1],
+            [2.4, 0.4, -6, 0, 1],
+          ],
+          { hz, fist: (t) => t < 1.6 || t > 1.8 },
+        ),
+      ).toEqual(['right']);
+      // Seen to be a fist only when it was well on its way.
+      expect(
+        arm(
+          [
+            [0.8, 0.35, 6, 0, 1],
+            [2.2, 0.4, -6, 0, 1],
+          ],
+          { hz, fist: (t) => t > 0.95 },
+        ).filter((s) => s === 'left'),
+      ).toEqual([]);
+    }
+  });
+
+  it('once home and at rest, or another fist, it swings the other way as freely as at first', () => {
+    const there = [
+      [0.8, 0.3, 11, 0, 1],
+      [1.6, 0.4, -11, 0, 1],
+    ] as const;
+    expect(arm([...there, [3, 0.3, -5, 0, 1]], { until: 5 })).toEqual(['right', 'left']);
+    const swings = createSwings();
+    const told = Array.from({ length: 75 }, (_, i) => {
+      const t = i / 25;
+      const way =
+        Math.min(1, Math.max(0, (t - 0.8) / 0.3)) - Math.min(1, Math.max(0, (t - 2) / 0.3));
+      if (i === 40) swings.forget();
+      return swings.read({ t, x: 0.6 - 0.6 * way, y: 0.5, size: 0.1, palm: 0.05 }, true);
+    });
+    expect(told.filter((s) => s !== null)).toEqual(['right', 'left']);
+  });
+
+  // `rest` is 0.6 s: the same swing is never told twice in less. Until the simulated arms held swings just
+  // after one the same way, five 0.6 s apart could be told as one.
+  it.each([15, 30])('swings in a quick rhythm count one by one, at %i pictures a second', (hz) => {
+    const flick = (from: number) =>
+      [
+        [from, 0.2, 6, 0, 1],
+        [from + 0.3, 0.25, -6, 0, 1],
+      ] as const;
+    const five = (gap: number) => [0, 1, 2, 3, 4].flatMap((k) => flick(0.8 + gap * k));
+    expect(arm(five(0.7), { hz, until: 6 })).toEqual(Array(5).fill('right'));
+    const quick = arm(five(0.6), { hz, until: 6 });
+    expect(new Set(quick)).toEqual(new Set(['right']));
+    expect(quick.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('one slanting move is one swing at most', () => {
+    for (const hz of [15, 25, 30]) {
+      for (const larger of [1.25, 1.4, 1.6, 1.8]) {
+        for (const right of [-5, -4, -3, -2, 2, 3, 4, 5]) {
+          for (const up of [-1, 0, 2]) {
+            expect(arm([[0.8, 0.28, right, up, larger]], { hz }).length).toBeLessThanOrEqual(1);
+          }
+        }
+      }
+    }
+  });
+
   it('an arm drawn up first throws all the same: only the same swing again has to wait', () => {
     expect(
       arm([

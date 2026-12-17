@@ -1,15 +1,13 @@
-"""Real people throwing to the left, to the right and upwards before a webcam: IPN HandS.
+"""Real people throwing to the left, to the right and upwards before a webcam: IPN Hand.
 
-Read by hand_swings.py from the folder given to it, or a folder inside (where the files come from,
-their licence and checksum: docs/HAND_SIGNS.md): `IPN_HandS_landmarks_MPHolistic.zip`,
-`Annot_List.txt`, `Video_TestList.txt`. Only the joints of the hand that gestures are used; there are no pictures. The
-people of the set's own test list have no say in the training.
+Read by hand_swings.py from the folder given to it, or a folder inside (where the set comes from and its
+licence: docs/HAND_SIGNS.md): its lists `Annot_List.txt` and `Video_TestList.txt`, and in `app15` what
+the app's own hand reader saw in its videos (read-videos.mjs, every second picture): joints only. The people
+of the set's own test list have no say in the training.
 """
 import csv
 import json
 import math
-import re
-import zipfile
 from collections import defaultdict
 from pathlib import Path
 
@@ -24,6 +22,7 @@ PALM = [0, 5, 9, 13, 17]
 THROWS = {'G03': (4, (0, -1)), 'G05': (2, (1, 0)), 'G06': (3, (-1, 0))}
 MIRRORED = (0, 1, 3, 2, 4)
 LATE = 0.45
+NO_GESTURE = 'D0X'
 
 
 def person(video):
@@ -32,35 +31,40 @@ def person(video):
 
 def load(folder):
     """Each video as {x, y, s, p: the hand's place and sizes; seen; gestures: [(label, first, last)]}."""
-    listed, held, landmarks = (next(Path(folder).rglob(name)) for name in (
-        'Annot_List.txt', 'Video_TestList.txt', 'IPN_HandS_landmarks_MPHolistic.zip'))
+    listed, held, joints = (next(Path(folder).rglob(name)) for name in (
+        'Annot_List.txt', 'Video_TestList.txt', 'app15'))
     gestures = defaultdict(list)
     with open(listed, encoding='utf-8') as file:
         for row in csv.DictReader(file):
             gestures[row['video']].append((row['label'], int(row['t_start']), int(row['t_end'])))
     held_back = {line.split()[0] for line in held.read_text(encoding='utf-8').splitlines()}
     fit, test = {}, {}
-    with zipfile.ZipFile(landmarks) as archive:
-        for name in archive.namelist():
-            video = Path(name).stem
-            if name.endswith('.json') and video in gestures:
-                read = reading(json.loads(archive.read(name)))
-                (test if video in held_back else fit)[video] = {**read, 'gestures': gestures[video]}
+    for file in sorted(joints.glob('*.json')):
+        video, read = file.stem, json.loads(file.read_text(encoding='utf-8'))
+        pictures = read['every'] * len(read['frames'])
+        # Some videos have more or fewer pictures than the list knows: its gestures are elsewhere in them.
+        if abs(pictures - max(last for _, _, last in gestures[video])) <= FPS // 5:
+            (test if video in held_back else fit)[video] = {**reading(read), 'gestures': gestures[video]}
     if not fit or not test or {person(v) for v in fit} & {person(v) for v in test}:
-        raise SystemExit('IPN HandS: videos missing, or a person on both sides')
+        raise SystemExit('IPN Hand: videos missing, or a person on both sides')
+    print(f'IPN Hand: {len(fit)} videos to learn from, {len(test)} held back')
     return fit, test
 
 
-def reading(pictures):
-    number = {int(re.search(r'_(\d+)\.jpg$', name)[1]): found for name, found in pictures.items()}
-    joints = np.full((max(number) + 1, 2, 21, 2), np.nan)
-    for at, found in number.items():
-        for hand in (found.get('hand_landmarks') or [])[:2]:
-            joints[at, int(hand['handedness'] != 'Right')] = [
-                hand['landmarks'][str(i)][:2] for i in range(21)]
-    seen = ~np.isnan(joints[:, :, 0, 0])
-    gesturing = seen.sum(0).argmax()
-    joints, seen = joints[:, gesturing] * [ASPECT, 1], seen[:, gesturing]
+def reading(read):
+    sides = [hand['l'] for hands in read['frames'] for hand in hands]
+    gesturing = max(sorted(set(sides)), key=sides.count)
+    joints = np.full((len(read['frames']), 21, 2), np.nan)
+    for at, hands in enumerate(read['frames']):
+        # One hand alone is that hand, whatever side MediaPipe takes it for.
+        for hand in hands if len(hands) == 1 else (h for h in hands if h['l'] == gesturing):
+            joints[at] = hand['i']
+    # Between two readings on a straight line, as many as the video has pictures.
+    every, at = read['every'], np.arange(len(joints) * read['every'])
+    before, after = at // every, np.minimum(-(-at // every), len(joints) - 1)
+    part = (at % every / every)[:, None, None]
+    joints = (joints[before] * (1 - part) + joints[after] * part) * [ASPECT, 1]
+    seen = ~np.isnan(joints[:, 0, 0])
     palm = joints[:, PALM]
 
     def spread(points):
@@ -95,7 +99,10 @@ def strokes(video):
                     best, stretch = (far - 0.7 * off) / length**0.5, (end - length, end, far, off)
         if stretch and stretch[2] > 1.5 and stretch[2] > 1.5 * stretch[3]:
             begin, end, *_ = stretch
-            told = slice(begin + math.ceil(0.6 * (end - begin)), end + 4)
+            # Told from late in the stroke until about a quarter second after it: a slow computer reads the
+            # throw seldom, and must still tell it (on people left out of training: 59 % instead of 47 % at
+            # 7.5 readings a second, no later at 15).
+            told = slice(begin + math.ceil(0.6 * (end - begin)), end + 7)
             due[told], skip[told] = kind, ~seen[told]
             begins.append(begin)
     return due, skip, begins
@@ -153,7 +160,8 @@ class Crops:
 
 
 def score(told_of, videos, hz):
-    """The throws told of whole videos read `hz` times a second, and what was told of the rest."""
+    """The throws told of whole videos read `hz` times a second, and what was told of the rest. Pictures
+    between those the reader saw are not read: `hz` divides its 15 a second."""
     picked = [np.unique(np.round(np.arange(0, len(video['seen']) - 1, FPS / hz)).astype(int))
               for video in videos.values()]
     longest = max(map(len, picked))
@@ -172,14 +180,14 @@ def score(told_of, videos, hz):
     all_told = told_of(read).cpu().numpy()
 
     told, throws = ({label: 0 for label in THROWS} for _ in range(2))
-    another, minutes, false = 0, 0.0, 0
+    another = 0
+    minutes, false = np.zeros(2), np.zeros(2, int)  # while another gesture is made, and none
     for video, at, kinds in zip(videos.values(), picked, all_told):
         kinds = kinds[:len(at)]
         when, kinds = at[kinds > 0], kinds[kinds > 0]
         free = np.ones(len(kinds), bool)
         for label, first, last in video['gestures']:
             if label not in THROWS:
-                minutes += (last - first + 1) / FPS / 60
                 continue
             its = (when >= first) & (when <= last + LATE * FPS)
             free &= ~its
@@ -187,7 +195,11 @@ def score(told_of, videos, hz):
             throws[label] += 1
             told[label] += bool(right.any())
             another += bool((~right).any())
-        false += int(free.sum())
+        for label, first, last in video['gestures']:
+            if label not in THROWS:
+                idle = int(label == NO_GESTURE)
+                minutes[idle] += (last - first + 1) / FPS / 60
+                false[idle] += int((free & (when >= first) & (when <= last)).sum())
     count = sum(throws.values())
     return {
         'throws': count,
@@ -195,5 +207,6 @@ def score(told_of, videos, hz):
         'toldByThrow': {name: round(told[label] / throws[label], 3)
                         for name, label in (('left', 'G05'), ('right', 'G06'), ('raise', 'G03'))},
         'toldAsAnother': round(another / count, 3),
-        'falseAMinuteOfOtherGestures': round(false / minutes, 2),
+        'falseAMinuteOfOtherGestures': round(false[0] / minutes[0], 2),
+        'falseAMinuteOfNoGesture': round(false[1] / minutes[1], 2),
     }

@@ -15,7 +15,7 @@ export interface HandPlace {
 }
 
 const { points, step, gap } = model.window;
-const { sure, readings, rest, palm: nearer } = model.fire;
+const { sure, readings, rest, palm: nearer, apart } = model.fire;
 const PALM = [0, 5, 9, 13, 17];
 const OPPOSITE: Partial<Record<Swing, Swing>> = { left: 'right', right: 'left' };
 const mean = (values: readonly number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
@@ -91,27 +91,35 @@ export function swingChances(way: readonly HandPlace[]): number[] {
  */
 export function createSwings(): {
   read(place: HandPlace, fist: boolean): Swing | null;
+  /** It is another fist now: where the one before came from says nothing about this one. */
+  forget(): void;
   /** The hand was away, or what it did does not count: no swing begins before now. */
   reset(): void;
 } {
   let past: HandPlace[] = [];
+  /** The same, also from before the hand closed: where a swing set out from. */
+  let was: HandPlace[] = [];
   let running: { swing: Swing | null; count: number } = { swing: null, count: 0 };
-  /** The last swing told, and where the fist was before it: coming home is no swing to the other side. */
-  let told: { swing: Swing; t: number; home: number } | null = null;
+  /** The last swing told, at `first`, and until when it was still the same one going on. */
+  let told: { swing: Swing; first: number; t: number; on: boolean } | null = null;
+  /**
+   * The last swing to a side: where the arm set out, how far from there it has been, and when it was
+   * last not at rest there. Coming home is no swing to the other side.
+   */
+  let side: { swing: Swing; home: number; out: number; away: number } | null = null;
   let others = 0;
 
   const read = (place: HandPlace, fist: boolean): Swing | null => {
     const { t } = place;
-    past = [...past.filter((r) => r.t < t && t - r.t <= points * step + gap), place];
+    const recent = (r: HandPlace) => r.t < t && t - r.t <= points * step + gap;
+    past = [...past.filter(recent), place];
+    was = [...was.filter(recent), place];
     others = fist ? 0 : others + 1;
     if (!fist) {
       running = { swing: null, count: 0 };
       // A hand that reached for something and then closed has not swung: for a swing it was here all the
       // time. One picture misread in the middle of a swing is not such a hand.
-      if (others >= readings) {
-        past = past.map((r) => ({ ...place, t: r.t }));
-        told = null;
-      }
+      if (others >= readings) past = past.map((r) => ({ ...place, t: r.t }));
       return null;
     }
     const way = wayOf(past);
@@ -122,26 +130,50 @@ export function createSwings(): {
     // Fingers that open make the hand larger as a push does, but not the palm.
     if (swing === 'push' && start && Math.log(place.palm / start.palm) < nearer) swing = null;
     running = { swing, count: swing && swing === running.swing ? running.count + 1 : 1 };
+    if (told) told.on &&= swing === told.swing;
+    const back = side ? (side.swing === 'right' ? 1 : -1) * (place.x - side.home) : 0;
+    if (side) {
+      side.out = Math.max(side.out, -back);
+      if (swing || back < -side.out / 2) side.away = t;
+      else if (t - side.away >= apart) side = null;
+    }
     if (!way || !swing) return null;
     if (told?.swing === swing && t - told.t < rest) {
       // The same swing still going on.
-      told.t = t;
+      if (told.on) told.t = t;
       return null;
     }
     if (running.count < readings) return null;
-    if (told && OPPOSITE[told.swing] === swing) {
-      const beyond = told.swing === 'right' ? place.x - told.home : told.home - place.x;
-      if (beyond < place.size) return null;
+    // One slanting move looks like two swings at once: the second never counts, however long it is seen.
+    if (told && t - told.first < apart) {
+      running.count = Number.NEGATIVE_INFINITY;
+      return null;
     }
-    const aside = way.map((r) => r.x);
-    told = { swing, t, home: swing === 'left' ? Math.min(...aside) : Math.max(...aside) };
+    const from = (wayOf(was) ?? way).map((r) => r.x);
+    const far = swing === 'left' ? place.x - Math.min(...from) : Math.max(...from) - place.x;
+    // An arm comes home past where it set out as easily as short of it. A swing the other way has
+    // nearly half of its own way there.
+    if (side && OPPOSITE[side.swing] === swing && back < Math.max(2 * place.size, 0.45 * far))
+      return null;
+    told = { swing, first: t, t, on: true };
+    if (OPPOSITE[swing]) {
+      // Twice to one side: home is where the first one set out.
+      if (side?.swing === swing) from.push(side.home);
+      const home = swing === 'left' ? Math.min(...from) : Math.max(...from);
+      side = { swing, home, out: Math.abs(place.x - home), away: t };
+    }
     return swing;
   };
 
   return {
     read,
+    forget() {
+      told = null;
+      side = null;
+    },
     reset() {
       past = [];
+      was = [];
       running = { swing: null, count: 0 };
     },
   };

@@ -59,12 +59,15 @@ và độ lớn của bàn tay và lòng bàn tay trong 0,6 giây vừa qua. Nó
 khi tay đang nắm, theo dõi riêng từng tay.
 
 - **Mã:** `src/input/hand/swings.ts`, `data/hand_swing_model.json` (tệp sinh ra), `scripts/gestures/hand_swings.py`,
-  `scripts/gestures/ipn_hands.py` (đọc dữ liệu người thật).
+  `scripts/gestures/ipn_hands.py` (dữ liệu người thật), `scripts/gestures/read-videos.mjs` (đọc tay trong video).
 - **Một nửa dữ liệu train là cánh tay mô phỏng:** người cao thấp, camera đặt khác nhau, 8–30 lần đọc mỗi giây, khớp
   rung, có hình bị mất; cùng bảy kiểu cử động khác (mang đi chậm, chéo, hạ tay, kéo về, xoay cổ tay, vẽ vòng, đứng
-  yên) để mạng học cách không báo. Khoảng hai phần ba số cánh tay đó ở trọn trong hình.
-- **Nửa kia là người thật:** tọa độ khớp tay của IPN HandS (dưới đây), 37 người ném sang trái, sang phải, ném lên trước
-  webcam, phần lớn bằng tay mở, và làm các cử chỉ khác. **Không ai trong đó đẩy nắm tay tới trước**, nên cú đẩy chỉ
+  yên) để mạng học cách không báo. Khoảng hai phần ba số cánh tay đó ở trọn trong hình. Một phần năm số cú vung
+  đến ngay sau một cú cùng phía, khi tay vừa đưa về: thiếu chúng, năm cú vung cách nhau 0,6 giây chỉ được tính
+  là một.
+- **Nửa kia là người thật:** 36 người trong video công khai của IPN Hand (dưới đây) ném sang trái, sang phải, ném lên
+  trước webcam, phần lớn bằng tay mở, và làm các cử chỉ khác; tay của họ do chính bộ đọc tay của app đọc, 15 lần mỗi
+  giây. **Không ai trong đó đẩy nắm tay tới trước**, nên cú đẩy chỉ
   học từ cánh tay mô phỏng. Nhiều người đưa ngón tay tới trước để "bấm", trông như một cú đẩy; vì vậy dữ liệu người
   thật chỉ dạy "đây không phải đẩy" ở những lúc họ đang ném.
 
@@ -73,39 +76,56 @@ Khi nào một cú vung được tính (`createSwings`):
 - Mạng chắc từ 70 % trong hai lần đọc liên tiếp. Cú đẩy còn phải làm **lòng bàn tay** to ra ít nhất 10 %: khi mở tay,
   các ngón duỗi ra cũng làm cả bàn tay to lên.
 - Đường đi của tay **trước khi nắm lại** không tính. Với tay tới rồi nắm để cầm đồ không phải là ném.
-- Vung sang một bên rồi đưa tay về, dù giữ lâu bao nhiêu, không phải là vung ngược lại. Muốn vung ngược thì tay phải đi
-  qua chỗ cũ ít nhất một bàn tay, hoặc mở tay ra rồi nắm lại.
-- Cùng một cú vung thì phải cách nhau 0,6 giây; hai cú khác nhau (giơ lên lấy đà rồi ném) thì không phải đợi.
+- Vung sang một bên rồi đưa tay về, dù giữ lâu bao nhiêu hay về quá chỗ cũ một chút, không phải là vung ngược lại. Muốn
+  vung ngược thì để tay nghỉ ở chỗ cũ khoảng 0,3 giây, hoặc mở tay ra rồi nắm lại, hoặc vung qua khỏi chỗ cũ hẳn (gần
+  một nửa quãng tay vừa đi).
+- Cùng một cú vung thì phải cách nhau 0,6 giây. Hai cú khác nhau (giơ lên lấy đà rồi ném) chỉ cần cách 0,3 giây; gần hơn
+  thì đó là một cú đi chéo, chỉ tính cú đầu. Năm cú vung cùng phía liên tiếp (tay mô phỏng, cả 15 lẫn 30 lần đọc mỗi
+  giây): cách nhau 0,65 giây trở lên thì tính đủ năm, cách 0,6 giây thì bốn.
 
-| Đo trên                                                                                             | Luật viết tay            | Bản 17/12 (chỉ mô phỏng) | Mạng này                     |
-| --------------------------------------------------------------------------------------------------- | ------------------------ | ------------------------ | ---------------------------- |
-| 13 người thật mạng chưa thấy, 156 cú ném ngang và ném lên, 30 / 15 / 10 lần đọc mỗi giây: nhận được | 5,8 % / 4,5 % / 3,2 %    | 7,1 % / 4,5 % / 2,6 %    | **73,1 % / 64,1 % / 53,2 %** |
-| … báo thành một cú khác                                                                             | 42,3 % / 36,5 % / 30,8 % | 34,6 % / 27,6 % / 16,7 % | 8,3 % / 3,8 % / 1,3 %        |
-| … báo nhầm mỗi phút cử chỉ khác (bấm, chỉ, thu phóng; tay không nắm)                                | 10,81 / 8,49 / 6,98      | 3,09 / 1,70 / 0,99       | 2,80 / 1,53 / 0,72           |
-| 36.000 người mô phỏng chưa thấy, tay ở trong hình: nhận được                                        | 62,6 %                   | 81,7 %                   | 80,4 % (đẩy tới 63,8 %)      |
-| … báo nhầm mỗi phút cử động khác                                                                    | 2,27                     | 0,54                     | 0,65                         |
-| MediaPipe đọc một người vẽ 3D, qua mã của app, 17 / 8 lần đọc mỗi giây: nhận được                   | (không đo)               | 29 / 13 trên 56          | 28 / 12 trên 56              |
-| … báo nhầm ở 56 cử động khác                                                                        | (không đo)               | 0 / 0                    | 0 / 0                        |
+| Đo trên                                                                                             | Luật viết tay   | Bản 17/12 (chỉ mô phỏng) | Mạng này                |
+| --------------------------------------------------------------------------------------------------- | --------------- | ------------------------ | ----------------------- |
+| 12 người thật mạng chưa thấy, 123 cú ném ngang và ném lên, 15 / 7,5 lần đọc mỗi giây: nhận được     | 3,3 % / 2,4 %   | 3,3 % / 2,4 %            | **69,1 % / 50,4 %**     |
+| … báo thành một cú khác                                                                             | 38,2 % / 27,6 % | 25,2 % / 10,6 %          | 1,6 % / 0,8 %           |
+| … báo nhầm mỗi phút làm cử chỉ khác (bấm, chỉ, thu phóng; tay không nắm)                            | 7,97 / 5,01     | 1,83 / 0,58              | 1,67 / 0,80             |
+| … báo nhầm mỗi phút không làm cử chỉ nào                                                            | 3,06 / 1,64     | 1,55 / 0,71              | 1,76 / 0,80             |
+| 36.000 người mô phỏng chưa thấy, từng cú vung một, tay ở trong hình: nhận được                      | 62,7 %          | 77,9 % (đẩy tới 68,1 %)  | 77,0 % (đẩy tới 62,5 %) |
+| … báo nhầm mỗi phút cử động khác                                                                    | 2,15            | 0,53                     | 0,65                    |
+| MediaPipe đọc một người vẽ 3D, qua mã của app, từng cử động một, 17 / 8 lần đọc mỗi giây: nhận được | (không đo)      | (không đo lại)           | 27 / 16 trên 56         |
+| … báo nhầm ở 56 cử động khác                                                                        | (không đo)      | (không đo lại)           | 0 / 0                   |
 
-Các dòng về người thật và người mô phỏng của cột cuối do script tính và ghi trong tệp mô hình. Hai dòng về người vẽ được
-đo riêng trên máy phát triển bằng một công cụ không nằm trong repo. Cách train được chọn trên 7 trong 37 người; 13 người
-để chấm đã được chấm một lần với một cách train trước đó, rồi mới tới bản này.
+Cột luật và cột cuối, ở các dòng về người thật và người mô phỏng, do script tính và ghi trong tệp mô hình. Cột
+17/12 được tính bằng mã của chính bản đó, trên cùng những người và cùng những cánh tay mô phỏng. Hai dòng về người
+vẽ được đo riêng trên máy phát triển bằng một công cụ không nằm trong repo.
+
+**Cách train được chọn trên chính 36 người để học**, không trên 12 người để chấm: chia 36 người thành ba nhóm, mỗi
+lần train trên hai nhóm và chấm 396 cú ném của nhóm còn lại. Với cách gán nhãn cũ, mạng nhận 65,9 % / 46,5 % (15 /
+7,5 lần đọc mỗi giây). Cho nhãn cú ném kéo dài tới khoảng một phần tư giây sau cú vung, mạng nhận 70,4 % / 58,8 %.
+Thêm các cú vung liền nhau cùng phía, mạng nhận 70,7 % / 59,1 %. Mạng không báo chậm hơn: trung vị 0,27 giây sau
+khi tay bắt đầu ném, ở 15 lần đọc mỗi giây. Mạng to gấp ba (96 và 64 nút) không làm tốt hơn. 12 người để chấm đã
+được chấm vài lần trong đêm, với các bản trước, nên số trên họ có thể đẹp hơn thật một chút.
 
 **Cần biết khi đọc các số này:**
 
-- **Người thật ở đây không nắm tay và không chơi SimLab.** Họ vung tay mở trước webcam của họ. Chưa ai thử cú vung bằng
-  **nắm tay thật trong game**: có số đó rồi mới bỏ chữ "thử nghiệm".
-- **Cú đẩy tới để ném còn yếu nhất** và chưa có số nào trên người thật: trên người vẽ nhận 3 trên 14. Ở 6 trong 14 cú
-  đó MediaPipe mất dấu tay lúc tay lao tới gần camera, nên không mạng nào đọc được.
-- **Máy chậm:** ở 8–13 lần đọc mỗi giây, trên người mô phỏng chỉ còn nhận 66,6 % (đẩy tới 51,2 %); ở 18–30 lần
-  là 86,6 % (đẩy tới 69,7 %).
+- **Người thật ở đây không nắm tay và không chơi SimLab.** Họ ném bằng tay mở trước webcam của họ, cú ném rất ngắn
+  (cả cú đi chừng một cỡ bàn tay; luật viết tay vì thế gần như không nhận được). Chưa ai thử cú vung bằng **nắm tay
+  thật trong game**: có số đó rồi mới bỏ chữ "thử nghiệm".
+- **Cú đẩy tới để ném còn yếu nhất** và chưa có số nào trên người thật. Trên người vẽ, mạng chỉ nhận 1 trong 14 cú;
+  ở 6 cú trong số đó, MediaPipe mất dấu tay lúc tay lao tới gần camera. Học thêm người thật (không ai đẩy tới) làm
+  cú đẩy của người mô phỏng giảm từ 68,1 % xuống 62,5 %.
+- **Máy chậm:** ở 8–13 lần đọc mỗi giây, trên người mô phỏng mạng chỉ còn nhận 65,3 % (đẩy tới 50,1 %); ở 18–30
+  lần là 82,5 % (đẩy tới 67,9 %). Trên người thật: 69,1 % ở 15 lần, 50,4 % ở 7,5 lần.
 
-**Dữ liệu người thật:** IPN HandS (Benitez-Garcia, Olivares-Mercado, Sanchez-Perez và Takahashi, _Applied Sciences_
-2025, 15(11), 6321, https://doi.org/10.3390/app15116321), làm từ các video của IPN Hand; mô tả và đường dẫn tải:
-https://github.com/GibranBenitez/IPN-hand/blob/master/README_HandS.md. Dùng tệp `IPN_HandS_landmarks_MPHolistic.zip`
-(1.135.371.772 byte, SHA-256 `4746db8afa7376ae647c4c61c58cba963aa22fbc3458edbc06fc88775ab972b8`, khớp với số trên trang),
-tải ngày 17/12/2026 khi người dùng đồng ý, cùng danh sách cử chỉ và danh sách người để chấm của IPN Hand. Tệp chỉ có tọa
-độ khớp do MediaPipe đọc, **không có hình**; script chỉ lấy tọa độ của bàn tay làm cử chỉ. Không nằm trong kho mã.
+**Dữ liệu người thật:** IPN Hand (Benitez-Garcia, Olivares-Mercado, Sanchez-Perez và Yanai, "IPN Hand: A Video Dataset
+and Benchmark for Real-Time Continuous Hand Gesture Recognition", ICPR 2020); mô tả và đường dẫn tải:
+https://github.com/GibranBenitez/IPN-hand. Dùng 200 video (năm tệp nén, 4.943.719.526 byte), danh sách cử chỉ
+(`Annot_List.txt`) và danh sách người để chấm (`Video_TestList.txt`), tải ngày 17 và 18/12/2026 khi người dùng đồng ý.
+Video có khuôn mặt người quay: chỉ nằm trên máy phát triển, không trong kho mã; `read-videos.mjs` đọc chúng ngay trên máy
+và chỉ ghi lại tọa độ khớp bàn tay. Bỏ ra 27 video có số hình lệch với danh sách cử chỉ, vì không biết cử chỉ nằm ở đâu.
+
+Bản 17/12 dùng tệp tọa độ có sẵn của IPN HandS, một bộ khác làm từ cùng các video. Các hình của nó được đánh số khác danh
+sách cử chỉ ở 88 trong 200 video, nên nhiều cú ném bị đánh dấu sai chỗ, và số nhận được ghi ở đây khi đó (73,1 % / 64,1 % /
+53,2 %) **không đúng**. Tác giả bộ dữ liệu cũng dặn không dùng lẫn hai bộ.
 
 ## Train lại
 
@@ -116,9 +136,16 @@ node scripts/gestures/py.mjs scripts/gestures/hand_signs.py <đường dẫn t�
 ```
 
 Lệnh ghi lại `data/hand_sign_model.json` và tệp so khớp `tests/fixtures/gestures/hand-signs-golden.json`
-(`signs.test.ts` kiểm tra mã trong app tính ra đúng các số của PyTorch). Cú vung: tải các tệp của IPN
-HandS ở trên rồi `node scripts/gestures/py.mjs scripts/gestures/hand_swings.py <thư mục chứa các tệp đó>` (khoảng 10 phút). `drawn-hands.json` là ba bàn tay
+(`signs.test.ts` kiểm tra mã trong app tính ra đúng các số của PyTorch). `drawn-hands.json` là ba bàn tay
 vẽ 3D do MediaPipe đọc, không phải của người nào.
+
+Cú vung: tải các tệp của IPN Hand ở trên, giải nén video vào một thư mục, mở `npm run dev`, rồi (cần ffmpeg; đọc video
+khoảng hai giờ, train khoảng 10 phút):
+
+```powershell
+node scripts/gestures/read-videos.mjs <thư mục video> <thư mục dữ liệu>/app15
+node scripts/gestures/py.mjs scripts/gestures/hand_swings.py <thư mục dữ liệu, có cả hai danh sách>
+```
 
 ## Giấy phép
 
@@ -128,5 +155,5 @@ khoản cấm dùng thương mại, với điều kiện ghi nguồn, nói rõ �
 `data/hand_sign_model.json` ghi nguồn và giấy phép đó trong chính nó. Việc trọng số có phải "bản chuyển
 thể" không: chưa có kết luận, xem `docs/LEGAL_COMPLIANCE.md` §2l.
 
-IPN HandS dùng giấy phép CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/): ghi nguồn và nói rõ đã thay đổi gì. Ở đây:
-chỉ lấy vị trí và độ lớn của một bàn tay, rồi train thành trọng số. Nguồn ghi trong `data/hand_swing_model.json`.
+IPN Hand dùng giấy phép CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/): ghi nguồn và nói rõ đã thay đổi gì. Ở đây:
+MediaPipe đọc bàn tay trong video, chỉ lấy vị trí và độ lớn của một bàn tay, rồi train thành trọng số. Nguồn ghi trong `data/hand_swing_model.json`.
