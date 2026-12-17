@@ -180,7 +180,7 @@ export function labSave(stand: Vec3, look: Vec3, entityStates: object = {}) {
  * first page load finds the save; later loads keep what the game itself saved since. Returns
  * the list console errors land in.
  */
-export async function continueFrom(page: Page, save: object, address = '/'): Promise<string[]> {
+export async function continueFrom(page: Page, save: object): Promise<string[]> {
   const errors: string[] = [];
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());
@@ -192,7 +192,7 @@ export async function continueFrom(page: Page, save: object, address = '/'): Pro
     },
     { key: 'simlab.save.slot-1', value: JSON.stringify(save) },
   );
-  await page.goto(address);
+  await page.goto('/');
   await menuContinue(page);
   await expectDebug(page, 'Scene', 'physics-lab');
   await expectDebug(page, 'Phase', 'playing');

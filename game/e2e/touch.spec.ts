@@ -1,9 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { sceneSave } from './saves';
+import { continueInto, sceneSave } from './saves';
 import {
   BAY,
   captureAt,
-  continueFrom,
   expectDebug,
   exportRun,
   labSave,
@@ -132,7 +131,7 @@ test.describe('on a phone', () => {
     test.setTimeout(180_000);
     // East of the pendulum desk, looking at RUN, the results monitor within reach.
     const save = labSave([3.6, 0, -8.7], PENDULUM_TARGETS.run);
-    const errors = await continueFrom(page, save, '/?device=phone&debug=1');
+    const errors = await continueInto(page, save, '/?device=phone&debug=1');
     const controls = page.locator('.touch-controls');
     const use = controls.getByRole('button', { name: 'E Use' });
     await expectDebug(page, 'Focus', `${BAY}/button-run`);
@@ -176,6 +175,38 @@ test.describe('on a phone', () => {
     await expect(controls.getByRole('button', { name: 'Pause' })).toBeVisible();
     await use.click();
     await expect(panel).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('on a tablet', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('a station’s results in the chemistry lab: the task panel leaves Close free', async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    // At the solubility bench, looking at RUN, its monitor right behind it.
+    const save = sceneSave('chemistry-lab', [6.6, 0, 0.1], [6.55, 0.875, 0.65]);
+    const errors = await continueInto(page, save, '/?device=tablet&debug=1');
+    const use = page.locator('.touch-controls').getByRole('button', { name: 'E Use' });
+    const tasks = page.locator('.task-panel');
+    await expect(tasks).toBeVisible();
+    await use.click();
+    await expectDebug(page, 'Station', 'chemistry-lab/solubility running ');
+    // From RUN up to the monitor: 0.95 rad up and 0.12 rad left, 0.004 rad a pixel.
+    await page.mouse.move(640, 600);
+    await page.mouse.down();
+    await page.mouse.move(610, 362, { steps: 12 });
+    await page.mouse.up();
+    await expectDebug(page, 'Focus', 'chemistry-lab/solubility-monitor');
+    await use.click();
+    const panel = page.locator('.results-panel');
+    await expect(panel).toBeVisible();
+    await shot(page, 'touch-4-tablet-results');
+    await panel.getByRole('button', { name: 'Close' }).click({ timeout: 5_000 });
+    await expect(panel).toBeHidden();
+    await expect(tasks).toBeVisible();
     expect(errors).toEqual([]);
   });
 });
