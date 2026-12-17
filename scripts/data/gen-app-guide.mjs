@@ -63,6 +63,23 @@ function catalog() {
   return { describe, count };
 }
 
+/** Lessons with several simulations (LESSON_SIMS in src/physics/registry.ts): "Rơi tự do (Thả rơi, …)". */
+function lessonRows(l) {
+  const src = read('src/physics/registry.ts');
+  const start = src.indexOf('const LESSON_SIMS');
+  const file = read(`src/app/i18n/locales/${l}.ts`);
+  const topics = labels(file, 'topics');
+  const sims = labels(file, 'lessonSims');
+  return [
+    ...src.slice(start, src.indexOf('\n};', start)).matchAll(/\n {2}(\w+): \[([\s\S]*?)\n {2}\]/g),
+  ]
+    .map(([, lesson, rows]) => {
+      const names = [...rows.matchAll(/\bid: '(\w+)'/g)].map(([, id]) => sims[id] ?? id);
+      return `${topics[lesson] ?? lesson} (${list(names)})`;
+    })
+    .join('; ');
+}
+
 const ACTIONS = {
   playPause: ['Chạy / Tạm dừng', 'Play / Pause'],
   reset: ['Đặt lại', 'Reset'],
@@ -284,11 +301,11 @@ export function buildAppGuide() {
     'src/app/catalog.ts · docs/USER_GUIDE.md',
     {
       title: 'Vật lý trong SimLab: chủ đề và công cụ',
-      text: `Thư viện Vật lý có ${cat.count('physics')} chủ đề: ${cat.describe('physics', 'vi')}.\nCông cụ nổi trên sân khấu: V chọn, H kéo, M thước, A thước đo góc, T đồng hồ bấm giờ, F vừa khung nhìn; vectơ, vết quỹ đạo; "Ghim lần chạy này để so sánh". Dòng thời gian ×0,1 đến ×4. Bảng dưới có Đồ thị (kể cả Không gian pha và Vòng tròn pha), Lời giải, Sổ ghi (20 lần chạy gần nhất) và Quét tham số (5–50 điểm, Nâng cao, xuất CSV); nhiều chủ đề có chế độ xem 3D.`,
+      text: `Thư viện Vật lý có ${cat.count('physics')} chủ đề: ${cat.describe('physics', 'vi')}.\nCông cụ nổi trên sân khấu: V chọn, H kéo, M thước, A thước đo góc, T đồng hồ bấm giờ, F vừa khung nhìn; vectơ, vết quỹ đạo; "Ghim lần chạy này để so sánh". Dòng thời gian ×0,1 đến ×4. Bảng dưới có Đồ thị (kể cả Không gian pha và Vòng tròn pha), Lời giải, Sổ ghi (20 lần chạy gần nhất) và Quét tham số (5–50 điểm, Nâng cao, xuất CSV); nhiều chủ đề có chế độ xem 3D.\nMột bài có thể có nhiều mô phỏng: hàng nút ngay trên sân khấu, mỗi nút mở một mô phỏng của bài, nút có huy hiệu là mô phỏng đã làm xong dự đoán và thử thách. Các bài có hàng nút: ${lessonRows('vi')}. Tìm trong Thư viện hoặc Ctrl+K cũng ra từng mô phỏng.`,
     },
     {
       title: 'Physics in SimLab: topics and tools',
-      text: `The Physics library has ${cat.count('physics')} topics: ${cat.describe('physics', 'en')}.\nFloating stage tools: V select, H drag, M ruler, A protractor, T stopwatch, F fit view; vectors and trails; "Ghim lần chạy này để so sánh" (pin this run to compare). The Timeline runs ×0.1 to ×4. The bottom panel has Graphs (including Phase space and the Phasor circle), Solution, the Run log "Sổ ghi" (latest 20 runs) and Parameter sweep "Quét tham số" (5–50 points, Advanced, CSV export); many topics have a 3D view.`,
+      text: `The Physics library has ${cat.count('physics')} topics: ${cat.describe('physics', 'en')}.\nFloating stage tools: V select, H drag, M ruler, A protractor, T stopwatch, F fit view; vectors and trails; "Ghim lần chạy này để so sánh" (pin this run to compare). The Timeline runs ×0.1 to ×4. The bottom panel has Graphs (including Phase space and the Phasor circle), Solution, the Run log "Sổ ghi" (latest 20 runs) and Parameter sweep "Quét tham số" (5–50 points, Advanced, CSV export); many topics have a 3D view.\nA lesson may have several simulations: a row of buttons just above the stage opens each of them, and a medal marks one whose prediction and challenges are done. Lessons with such a row: ${lessonRows('en')}. The Library search and Ctrl+K find each simulation too.`,
     },
   );
 

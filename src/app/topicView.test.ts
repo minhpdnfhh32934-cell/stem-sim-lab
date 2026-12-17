@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BIO3D_LESSONS } from '@/biology/view3d/prefs';
-import { loadScene, sceneIds } from '@/physics/registry';
+import { lessonOf, loadScene, sceneIds } from '@/physics/registry';
 import { CATALOG } from './catalog';
 import { TOPICS_3D, topicView } from './topicView';
 
@@ -16,8 +16,8 @@ const available = new Set(
 const LESSON_TOPIC: Record<string, string> = { drift: 'geneticDrift', logistic: 'logisticGrowth' };
 
 describe('library 2D / 3D marks', () => {
-  it('every 3D topic is an available library topic', () => {
-    expect([...TOPICS_3D].filter((id) => !available.has(id))).toEqual([]);
+  it('every 3D topic is an available library topic, or a simulation of its row (#454)', () => {
+    expect([...TOPICS_3D].filter((id) => !available.has(lessonOf(id)))).toEqual([]);
   });
 
   it('a physics scene is 3D exactly when it has a 3D view', async () => {

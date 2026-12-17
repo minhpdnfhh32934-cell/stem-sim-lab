@@ -89,6 +89,7 @@ export function earnedBadges(p: Progress): Badge[] {
       desc: 'learn.badges.challengerDesc',
     });
   for (const chapter of CATALOG.physics) {
+    // Library topics only: a simulation added to a lesson's row (#454) never takes a badge back.
     const ids = chapter.topics.flatMap((t) => challengesFor(t.id).map((c) => c.id));
     if (ids.length > 0 && ids.every((id) => p.challenges[id] !== undefined))
       out.push({

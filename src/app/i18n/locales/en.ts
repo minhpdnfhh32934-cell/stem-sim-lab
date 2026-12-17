@@ -297,6 +297,20 @@ const en: Messages = {
     conservation: 'Restoration ecology and conservation',
     sustainability: 'Sustainable development',
     fourierSeries: 'Harmonics and Fourier series',
+    gravityTiming: 'Measuring the acceleration of free fall',
+    reactionRuler: 'Falling ruler and reaction time',
+  },
+  lessonSims: {
+    label: 'Simulations of this lesson',
+    done: 'Prediction and challenges done',
+    freeFall: 'Drop',
+    gravityTiming: 'Measure g',
+    fluidFall: 'Air and vacuum',
+    reactionRuler: 'Falling ruler',
+    words: {
+      gravityTiming: 'measure g, light gate, photogate',
+      reactionRuler: 'falling ruler, ruler drop, human reaction time',
+    },
   },
   stage: {
     regionLabel: 'Simulation stage',
@@ -3031,6 +3045,7 @@ const en: Messages = {
     goalMin: 'as small as possible',
     successTarget: 'Exactly! {quantity} = {value}, on target {goal} (only {diff} off).',
     successBest: 'Great! {quantity} = {value} — the largest possible is {best}.',
+    successBestMin: 'Great! {quantity} = {value} — the smallest possible is {best}.',
     showHint: 'Show a hint',
     badgesTitle: 'Your badges',
     noBadges: 'No badges yet. Badges show up here as you learn.',

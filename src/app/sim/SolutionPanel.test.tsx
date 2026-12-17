@@ -4,6 +4,7 @@ import { inclinedPlane, newtonLaws } from '@/physics/incline/scenes';
 import { MODE } from '@/physics/interference/engine';
 import { interference } from '@/physics/interference/scenes';
 import { hookeSpring, springPendulum } from '@/physics/spring/scenes';
+import { gravityTiming } from '@/physics/timing/scenes';
 import type { Answer, Params, PhysicsScene } from '@/physics/types';
 import { SolutionPanel } from './SolutionPanel';
 import { useSimStore } from './simStore';
@@ -33,6 +34,20 @@ const notAgreeing = () => labels().filter((s) => !s.startsWith('khớp'));
 
 afterEach(() => {
   cleanup();
+});
+
+describe('SolutionPanel values', () => {
+  it('a timer’s reading keeps the digits of its display ("0,40 s", never "0,4 s")', () => {
+    const value = () =>
+      screen.getByRole('rowheader', { name: 'Số chỉ của đồng hồ' }).nextElementSibling?.textContent;
+    show(gravityTiming, { s: 0.8, tau: 0.01 });
+    expect(value()).toBe('0,40 s');
+    cleanup();
+    show(gravityTiming, { s: 0.8, tau: 0.001 });
+    expect(value()).toBe('0,404 s');
+    // The other answers keep their four significant digits.
+    expect(screen.getByText('0,4039 s')).toBeTruthy();
+  });
 });
 
 describe('SolutionPanel cross-checks', () => {

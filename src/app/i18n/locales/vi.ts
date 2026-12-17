@@ -300,6 +300,22 @@ const vi = {
     conservation: 'Sinh thái học phục hồi và bảo tồn đa dạng sinh vật',
     sustainability: 'Phát triển bền vững',
     fourierSeries: 'Họa âm và chuỗi Fourier',
+    // Simulations of a lesson's row (#454): not library topics.
+    gravityTiming: 'Đo gia tốc rơi tự do',
+    reactionRuler: 'Thước rơi và thời gian phản xạ',
+  },
+  lessonSims: {
+    label: 'Các mô phỏng của bài',
+    done: 'Đã làm xong dự đoán và thử thách',
+    freeFall: 'Thả rơi',
+    gravityTiming: 'Đo g bằng cổng quang',
+    fluidFall: 'Không khí và chân không',
+    reactionRuler: 'Thước rơi',
+    // Other names a search knows them by, separated by ", ".
+    words: {
+      gravityTiming: 'đo g, cổng quang, đo g bằng cổng quang, cổng quang điện',
+      reactionRuler: 'thước rơi, thời gian phản xạ',
+    },
   },
   stage: {
     regionLabel: 'Khung mô phỏng',
@@ -3010,6 +3026,7 @@ const vi = {
     goalMin: 'nhỏ nhất có thể',
     successTarget: 'Chính xác! {quantity} = {value}, đúng mục tiêu {goal} (chỉ lệch {diff}).',
     successBest: 'Tuyệt! {quantity} = {value} — giá trị lớn nhất có thể là {best}.',
+    successBestMin: 'Tuyệt! {quantity} = {value} — giá trị nhỏ nhất có thể là {best}.',
     showHint: 'Xem gợi ý',
     badgesTitle: 'Huy hiệu của bạn',
     noBadges: 'Chưa có huy hiệu nào. Huy hiệu hiện ở đây trong lúc bạn học.',

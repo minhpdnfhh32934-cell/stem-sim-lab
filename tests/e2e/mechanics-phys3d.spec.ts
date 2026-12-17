@@ -61,7 +61,7 @@ async function throwIn3d(
   await page.locator('.stage__view-switch').getByRole('radio', { name: '3D' }).click();
   const view = page.locator(`.bio3d[data-lesson="${lesson}"]`);
   await expect(view.locator('canvas')).toBeVisible({ timeout: 30_000 });
-  await expect.poll(async () => (await throwState(page, lesson))?.path).toBe(81);
+  await expect.poll(async () => (await throwState(page, lesson))?.path).toBe(21);
   await page.getByRole('button', { name: /^Chạy/ }).first().click();
   await expect
     .poll(async () => (await throwState(page, lesson))?.landed, { timeout: 30_000 })
@@ -82,7 +82,7 @@ test('Ném xiên in 3D: the ball lands at L = v₀²/g', async ({ page }, testIn
     /^H = /,
     /^L = /,
   ]);
-  await expect(view.getByText('quỹ đạo tính trước bằng công thức', { exact: false })).toBeVisible();
+  await expect(view.getByText('vị trí tính trước bằng công thức', { exact: false })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('oblique-3d.png') });
   await view.getByRole('radio', { name: '2D' }).click();
   await expect(page.locator('.stage__view-switch')).toBeVisible();
@@ -110,6 +110,47 @@ test('Rơi tự do in 3D: dropped from h₀ = 45 m it lands right below, with no
   test.setTimeout(120_000);
   const { view, errors } = await throwIn3d(page, 'Rơi tự do', 'freeFall', 0, [/^h₀ = /]);
   await expect(view.locator('.bio3d__labels > div', { hasText: /^L = / })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('the other simulations of Rơi tự do in 3D, each in its real place (#454)', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  const missing: string[] = [];
+  page.on('response', (r) => {
+    if (r.url().includes('/places/') && !r.ok()) missing.push(r.url());
+  });
+  await openTopic(page, 'Vật lý', 'Rơi tự do');
+  const row = page.getByRole('tablist', { name: 'Các mô phỏng của bài' });
+  const state = (lesson: string) =>
+    page.evaluate((l) => {
+      const all = (
+        window as unknown as {
+          __simlab3d?: Record<string, { state(): Record<string, unknown> | null } | undefined>;
+        }
+      ).__simlab3d;
+      return all?.[l]?.state() ?? null;
+    }, lesson);
+  // What each one shows at its end: the timer's reading √(2·0,8/9,8), both spheres on the ground,
+  // the ruler caught after 20 cm.
+  for (const [name, lesson, end] of [
+    ['Đo g bằng cổng quang', 'gravityTiming', { reading: '0,404 s' }],
+    ['Không khí và chân không', 'fluidFall', { y: 0 }],
+    ['Thước rơi', 'reactionRuler', { fallen: 0.2, caught: true }],
+  ] as const) {
+    await row.getByRole('tab', { name }).click();
+    await expect(page.locator('.stage__view-switch')).toBeVisible({ timeout: 20_000 });
+    await page.locator('.stage__view-switch').getByRole('radio', { name: '3D' }).click();
+    const view = page.locator(`.bio3d.phys3d--place[data-lesson="${lesson}"]`);
+    await expect(view.locator('canvas')).toBeVisible({ timeout: 60_000 });
+    await page.getByRole('button', { name: /^Chạy/ }).first().click();
+    await expect.poll(() => state(lesson), { timeout: 60_000 }).toMatchObject(end);
+    await page.screenshot({ path: testInfo.outputPath(`${lesson}-3d.png`) });
+  }
+  expect(missing).toEqual([]);
   expect(errors).toEqual([]);
 });
 

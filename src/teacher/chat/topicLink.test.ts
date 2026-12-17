@@ -18,6 +18,31 @@ describe('answer → simulation link (audit EDU-03)', () => {
     expect(topicForText('can bang phuong trinh H2 + O2', 'vi')?.id).toBe('equationBalancing');
   });
 
+  it('finds a simulation of a lesson’s row by its names (#454)', () => {
+    for (const q of ['Làm sao để đo g?', 'Cổng quang hoạt động thế nào?', 'cong quang la gi'])
+      expect(topicForText(q, 'vi'), q).toEqual({
+        id: 'gravityTiming',
+        title: 'Đo gia tốc rơi tự do',
+      });
+    for (const q of ['Trò thước rơi', 'Thời gian phản xạ của em là bao nhiêu?'])
+      expect(topicForText(q, 'vi')?.id, q).toBe('reactionRuler');
+    expect(topicForText('How do I measure g?', 'en')?.id).toBe('gravityTiming');
+    expect(topicForText('What is the human reaction time?', 'en')?.id).toBe('reactionRuler');
+  });
+
+  it('the reaction time of a chemistry question is not the falling ruler', () => {
+    for (const q of [
+      'How does temperature affect the reaction time?',
+      'Why does a catalyst shorten the reaction time?',
+      'What is the reaction time of sodium with water?',
+    ])
+      expect(topicForText(q, 'en'), q).toBeNull();
+  });
+
+  it('a very short name needs its accents: "tăng do g" is not "đo g"', () => {
+    expect(topicForText('Vận tốc tăng do g không đổi', 'vi')).toBeNull();
+  });
+
   it('prefers the most specific title and needs whole words', () => {
     // "Giảm phân" is a topic of its own, not "phân".
     expect(topicForText('Giảm phân khác nguyên phân thế nào?', 'vi')?.id).toMatch(

@@ -21,6 +21,7 @@ import { Timeline } from './Timeline';
 import { TopBar } from './TopBar';
 import { useCompact } from './useCompact';
 import { LandingScreen } from '@/app/learner/LandingScreen';
+import { LessonSims } from '@/app/sim/LessonSims';
 import { ChatBubble } from '@/teacher/chat/ChatBubble';
 
 /**
@@ -164,7 +165,10 @@ export function AppShell() {
           ) : labHome ? (
             <HomeScreen />
           ) : (
-            <Stage />
+            <>
+              <LessonSims />
+              <Stage />
+            </>
           )}
           {!moduleActive && !home && !fullPage && <Timeline />}
           {showBottom && (

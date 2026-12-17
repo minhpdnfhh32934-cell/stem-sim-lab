@@ -2085,9 +2085,10 @@
    "book": "VL10",
    "chapter": "Chương II. Động học",
    "lessons": [
-    10
+    10,
+    11
    ],
-   "reason": "Tên Bài 10: sự rơi tự do.",
+   "reason": "Tên Bài 10: sự rơi tự do; Tên Bài 11: thực hành đo gia tốc rơi tự do (mô phỏng con trong cùng bài: trụ thép rơi qua cổng quang, g tính từ số chỉ của đồng hồ). Mô phỏng con \"Thước rơi và thời gian phản xạ\" là ứng dụng thêm của s = ½gt², không có tên bài nào nêu: nhờ giáo viên xác nhận.",
    "review_status": "pending"
   },
   {

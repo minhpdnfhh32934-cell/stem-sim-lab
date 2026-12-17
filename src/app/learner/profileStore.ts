@@ -27,11 +27,13 @@ export interface ProfileState {
   connectSeen: boolean;
   /** Last opened topic, for "Tiếp tục bài đang học". */
   lastTopic: string | null;
+  /** The lesson whose row of simulations it was opened from, if any (#454). */
+  lastLesson: string | null;
   setGrade: (grade: GradeChoice) => void;
   toggleInterest: (subject: Subject) => void;
   finishProfile: () => void;
   finishConnect: () => void;
-  setLastTopic: (topic: string) => void;
+  setLastTopic: (topic: string, lesson?: string) => void;
 }
 
 /** People who used the app before onboarding existed (tour already done) skip it. */
@@ -52,6 +54,7 @@ export const useProfileStore = create<ProfileState>()(
       onboarded: usedBefore(),
       connectSeen: usedBefore(),
       lastTopic: null,
+      lastLesson: null,
       setGrade: (grade) => {
         set({ grade });
       },
@@ -68,8 +71,8 @@ export const useProfileStore = create<ProfileState>()(
       finishConnect: () => {
         set({ connectSeen: true });
       },
-      setLastTopic: (lastTopic) => {
-        set({ lastTopic });
+      setLastTopic: (lastTopic, lastLesson) => {
+        set({ lastTopic, lastLesson: lastLesson ?? null });
       },
     }),
     {
@@ -90,13 +93,14 @@ export const useProfileStore = create<ProfileState>()(
           interests: Array.isArray(s.interests) ? s.interests : current.interests,
         };
       },
-      partialize: ({ level, grade, interests, onboarded, connectSeen, lastTopic }) => ({
+      partialize: ({ level, grade, interests, onboarded, connectSeen, lastTopic, lastLesson }) => ({
         level,
         grade,
         interests,
         onboarded,
         connectSeen,
         lastTopic,
+        lastLesson,
       }),
     },
   ),

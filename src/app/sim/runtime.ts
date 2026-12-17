@@ -6,7 +6,7 @@ import { registerCacheRelease } from '@/perf/memory';
 import { usePerfStore } from '@/perf/perfStore';
 import { closeModule } from '@/modules/moduleStore';
 import { applyAutoDefaults } from '@/physics/autoDefaults';
-import { loadScene } from '@/physics/registry';
+import { lessonOf, loadScene } from '@/physics/registry';
 import type { ParamSource, Params, PhysicsScene } from '@/physics/types';
 import {
   DRIFT_WARN,
@@ -39,6 +39,10 @@ export interface OpenOptions {
   params?: Params;
   sources?: Record<string, ParamSource>;
   problem?: { text: string; questions: string[] };
+  /** The lesson whose row of simulations it was chosen from; omitted: the scene's own (#454). */
+  lesson?: string;
+  /** Takes the inputs the learner left in it, if its lesson has stayed open since, over these. */
+  resume?: boolean;
 }
 
 /**
@@ -72,6 +76,8 @@ class SimRuntime {
   private wakes = 0;
   private askedAt = 0;
   private readonly wakeListeners = new Set<() => void>();
+  /** The inputs left in each simulation of the open lesson's row (#454), in memory only. */
+  private readonly left = new Map<string, OpenOptions>();
 
   get scene(): PhysicsScene | null {
     return useSimStore.getState().scene;
@@ -95,8 +101,32 @@ class SimRuntime {
     const seq = ++this.openSeq;
     this.runSeq++;
     closeModule();
+    const lesson = opts.lesson ?? lessonOf(topicId);
+    const was = useSimStore.getState();
+    // Closing leaves no lesson, so what was left before it is forgotten here too; so it is when a
+    // file, a problem or the library opens a simulation of the same lesson.
+    if (was.lesson !== lesson || !opts.resume) this.left.clear();
+    else if (was.scene) {
+      // A problem stays as it was confirmed. Without one, what nobody set takes its default again
+      // (a challenge's set-up, a new g in Settings).
+      const set = Object.entries(was.sources).filter(
+        ([, s]) => was.problem !== null || s !== 'default',
+      );
+      this.left.set(was.scene.id, {
+        params: Object.fromEntries(set.map(([k]) => [k, was.params[k] ?? NaN])),
+        sources: Object.fromEntries(set),
+        ...(was.problem ? { problem: was.problem } : {}),
+      });
+    }
+    const kept = opts.resume ? this.left.get(topicId) : undefined;
+    const start: OpenOptions = {
+      ...opts,
+      ...kept,
+      params: { ...opts.params, ...kept?.params },
+      sources: { ...opts.sources, ...kept?.sources },
+    };
     this.close();
-    useSimStore.setState({ loading: true, error: null });
+    useSimStore.setState({ loading: true, error: null, requested: topicId, lesson });
     usePerfStore.setState({ degraded: false });
     try {
       const scene = await loadScene(topicId);
@@ -107,17 +137,17 @@ class SimRuntime {
       if (scene.usesGravity) params.g = useSettingsStore.getState().defaultGravity;
       // Only parameters the scene knows (a project file or problem cannot add others).
       const known = new Set([...Object.keys(params), ...scene.params.map((d) => d.key)]);
-      for (const [k, v] of Object.entries(opts.params ?? {})) {
+      for (const [k, v] of Object.entries(start.params ?? {})) {
         if (known.has(k) && Number.isFinite(v)) params[k] = v;
       }
-      for (const [k, v] of Object.entries(opts.sources ?? {})) {
+      for (const [k, v] of Object.entries(start.sources ?? {})) {
         if (known.has(k)) sources[k] = v;
       }
       Object.assign(params, applyAutoDefaults(scene, params, sources));
       // The lesson's own speed, or none: the previous lesson's own speed does not follow the
       // learner into this one (a speed the learner chose does).
-      const lesson = scene.suggestedSpeed?.(params);
-      const suggestedSpeed = lesson === undefined ? null : closestSpeed(lesson);
+      const ownSpeed = scene.suggestedSpeed?.(params);
+      const suggestedSpeed = ownSpeed === undefined ? null : closestSpeed(ownSpeed);
       const ws = useWorkspaceStore.getState();
       useWorkspaceStore.setState({
         suggestedSpeed,
@@ -135,7 +165,7 @@ class SimRuntime {
         duration: 0,
         scrubTime: null,
         selected: null,
-        problem: opts.problem ?? null,
+        problem: start.problem ?? null,
         validation: scene.validate?.(params) ?? [],
         fitRequest: useSimStore.getState().fitRequest + 1,
       });
@@ -236,7 +266,7 @@ class SimRuntime {
       simTime: 0,
       scienceCard: null,
     });
-    useSimStore.setState({ scene: null, params: {}, sources: {} });
+    useSimStore.setState({ scene: null, requested: null, lesson: null, params: {}, sources: {} });
   }
 
   private onFrame(f: Frame): void {

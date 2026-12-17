@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import { expectAllFreed, testKit } from '@/biology/view3d/testing';
+import { drawStats } from '@/ui/three/drawStats';
+import { PLACE_BUDGET, testPlace } from '../view3d/placeTesting';
+import type { Params } from '../types';
+import { FluidFallEngine } from './engine';
+import { fallInput, motionAt, vacuumAt } from './model';
+import { buildFluidScene, fluidLayout } from './scene3d';
+import { fluidFall } from './scenes';
+
+const pingPong = { ...fluidFall.defaults, g: 9.8, m: 0.0027, r: 0.02, cd: 0.47, H: 8 };
+const texts = { fluid: 'air', vacuum: 'vacuum', H: 'H', weight: 'P' };
+
+function at(p: Params, t: number) {
+  const engine = new FluidFallEngine();
+  engine.reset(p);
+  engine.writeState(new Float64Array(0), t);
+  const out = new Float64Array(engine.stateSize);
+  engine.readState(out);
+  return { out, t: engine.time() };
+}
+
+function build(p: Params, read: () => Float64Array | null, inPlace = true) {
+  const made = testKit();
+  const scene = buildFluidScene(made.kit, {
+    q: fallInput(p),
+    place: inPlace ? testPlace('field') : null,
+    band: 2,
+    marks: [2, 4, 6].map((y) => ({ y, text: String(y) })),
+    texts,
+    read,
+  });
+  return { ...made, scene, find: (name: string) => made.kit.scene.getObjectByName(name) };
+}
+
+describe('air and vacuum in 3D', () => {
+  it('both spheres are where the model puts them, their lowest points at the same height at first', () => {
+    let st: Float64Array | null = null;
+    const { kit, track, start, scene, find } = build(pingPong, () => st);
+    const R = fluidLayout(fallInput(pingPong)).radius;
+    expect(scene.state()).toEqual({ y: 8, yVacuum: 8 });
+    const now = at(pingPong, 1);
+    st = now.out;
+    scene.tick?.(1 / 60);
+    const q = fallInput(pingPong);
+    expect(find('fluid-ball')?.position.y).toBeCloseTo(8 - motionAt(q, now.t).s + R, 9);
+    expect(find('fluid-vacuum-ball')?.position.y).toBeCloseTo(8 - vacuumAt(q, now.t).s + R, 9);
+    // Without air it is lower at every moment.
+    expect(scene.state().yVacuum).toBeLessThan(scene.state().y);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('draws the weight and the drag, not an upthrust too small to see', () => {
+    const { kit, track, start, find } = build(pingPong, () => at(pingPong, 1).out);
+    expect(find('fluid-weight')?.visible).toBe(true);
+    expect(find('fluid-drag')?.visible).toBe(true);
+    expect(find('fluid-upthrust')?.visible).toBe(false);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('rising in water: a column of liquid, no vacuum tube, the sphere starts at the bottom', () => {
+    const p = { ...pingPong, fluid: 1 };
+    let st: Float64Array | null = null;
+    const { kit, track, start, scene, find } = build(p, () => st);
+    expect(scene.state()).toEqual({ y: 0, yVacuum: null });
+    expect(find('fluid-liquid')).toBeDefined();
+    expect(find('fluid-vacuum-ball')).toBeUndefined();
+    st = at(p, 1).out;
+    scene.tick?.(1 / 60);
+    expect(scene.state().y).toBeCloseTo(motionAt(fallInput(p), 1).s, 9);
+    expect(find('fluid-upthrust')?.visible).toBe(true);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('stays within the budget of a place, and works without one', () => {
+    for (const p of [pingPong, { ...pingPong, fluid: 1 }, { ...pingPong, H: 200 }]) {
+      const { kit, track, start } = build(p, () => at(p, 0.5).out);
+      const stats = drawStats(kit.scene);
+      expect(stats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
+      expect(stats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+      expectAllFreed(kit, track, start);
+    }
+    const { kit, track, start, find } = build(pingPong, () => null, false);
+    expect(find('place-ground')).toBeUndefined();
+    expectAllFreed(kit, track, start);
+  });
+});

@@ -39,7 +39,7 @@ import { cx } from '@/ui/cx';
 import { dismissToast, toast } from '@/ui/toast';
 import { useT, type MessageKey } from '@/app/i18n';
 import { engineKind, useAnalysisEngine } from '@/app/ai/engineChoice';
-import { openTopic, useActiveTopic } from '@/app/topics';
+import { openTopic, useOpenTopic } from '@/app/topics';
 import { latestTopic } from './topicLink';
 import { usePictureReader } from './pictureReader';
 
@@ -462,7 +462,7 @@ export function ChatPanel({
   };
   const hasAnswer = chat.messages.some((m) => m.role === 'assistant');
   // The simulation the last question names (audit EDU-03): found in the catalog, not by the AI.
-  const activeTopic = useActiveTopic();
+  const activeTopic = useOpenTopic();
   // The latest question's topic: a short reply ("Ở kì giữa ạ.") keeps the link of the question
   // it follows; an unrelated new question drops it.
   const simLink = hasAnswer ? latestTopic(chat.messages, locale) : null;

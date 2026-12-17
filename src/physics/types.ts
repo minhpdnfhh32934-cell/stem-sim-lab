@@ -79,6 +79,8 @@ export interface Answer {
    * measurement on sampled data; the Science Card says why, and a test proves it is met.
    */
   checkTol?: number;
+  /** Decimals the value is always written with, in `unit`: the digits of an instrument ("0,40 s"). */
+  decimals?: number;
 }
 
 export interface SolutionStep {

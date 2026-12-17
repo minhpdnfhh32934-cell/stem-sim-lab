@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { useSimStore } from '@/app/sim/simStore';
+import { goHome } from '@/app/topics';
 import { TERMS_VERSION } from '@/safety/safety';
 import { useSafetyStore } from '@/safety/safetyStore';
 import { closeTeacher, useTeacherStore } from '@/teacher/teacherStore';
@@ -72,5 +74,29 @@ describe('command palette: Virtual Lab', () => {
     });
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'phòng thí nghiệm' } });
     expect(screen.getByRole('option', { name: /Virtual Lab/ })).toBeVisible();
+  });
+});
+
+describe('command palette: simulations of a lesson’s row (#454)', () => {
+  afterEach(() => {
+    act(goHome);
+    useCommandPalette.setState({ open: false });
+  });
+
+  it.each([
+    ['cổng quang', /^Đo gia tốc rơi tự do/, 'gravityTiming'],
+    ['đo g', /^Đo gia tốc rơi tự do/, 'gravityTiming'],
+    ['thước rơi', /^Thước rơi và thời gian phản xạ/, 'reactionRuler'],
+    ['thời gian phản xạ', /^Thước rơi và thời gian phản xạ/, 'reactionRuler'],
+  ])('"%s" opens it', async (query, name, id) => {
+    render(<CommandPalette />);
+    act(() => {
+      useCommandPalette.setState({ open: true });
+    });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: query } });
+    fireEvent.click(screen.getByRole('option', { name }));
+    await waitFor(() => {
+      expect(useSimStore.getState()).toMatchObject({ scene: { id }, lesson: 'freeFall' });
+    });
   });
 });

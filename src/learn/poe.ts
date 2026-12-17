@@ -71,6 +71,31 @@ export const POES: readonly Poe[] = [
     choices: ratios(1, Math.SQRT2, 2, 4),
   },
   {
+    id: 'gravityTiming.s',
+    topic: 'gravityTiming',
+    param: 's',
+    factor: 4,
+    answer: 't_gate',
+    question: L(
+      'Nếu hạ cổng quang từ 0,2 m xuống 0,8 m dưới chỗ thả (xa gấp 4 lần), thời gian rơi tới cổng quang thay đổi thế nào?',
+      'If the light gate is lowered from 0.2 m to 0.8 m below the release (four times as far), how does the time to fall to it change?',
+    ),
+    choices: ratios(1, 2, 4, 16),
+    start: { s: 0.2 },
+  },
+  {
+    id: 'reactionRuler.d',
+    topic: 'reactionRuler',
+    param: 'd',
+    factor: 2,
+    answer: 'reaction_time',
+    question: L(
+      'Một bạn bắt được thước ở vạch xa gấp đôi (thước rơi quãng đường gấp đôi). Thời gian phản xạ của bạn đó gấp mấy lần?',
+      'Someone catches the ruler at a mark twice as far along (the ruler falls twice as far). How many times as long is their reaction time?',
+    ),
+    choices: ratios(1, Math.SQRT2, 2, 4),
+  },
+  {
     id: 'horizontalProjectile.v0',
     topic: 'horizontalProjectile',
     param: 'v0',

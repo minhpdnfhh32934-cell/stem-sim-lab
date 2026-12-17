@@ -100,6 +100,58 @@ for (const [name, title] of TOPICS) {
   });
 }
 
+test('a lesson with several simulations: each one opens from the row over the stage (#454)', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  const library = await openPhysicsLibrary(page);
+  const lesson = library.getByRole('button', { name: 'Rơi tự do', exact: true });
+  await lesson.click();
+  const row = page.getByRole('tablist', { name: 'Các mô phỏng của bài' });
+  const title = page.locator('.stage__hud-title');
+  await expect(title).toHaveText('Rơi tự do và ném thẳng đứng', { timeout: 20_000 });
+  const names = ['Thả rơi', 'Đo g bằng cổng quang', 'Không khí và chân không', 'Thước rơi'];
+  await expect(row.getByRole('tab')).toHaveText(names);
+
+  // Back to the first one at the end.
+  for (const name of [...names.slice(1), 'Thả rơi']) {
+    const before = await title.textContent();
+    const tab = row.getByRole('tab', { name });
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    await expect(title).toBeVisible({ timeout: 20_000 });
+    expect(await title.textContent()).not.toBe(before);
+    await expect(page.locator('.stage').getByRole('alert')).toHaveCount(0);
+    // The library still shows which lesson this is.
+    await expect(lesson).toHaveAttribute('aria-current', 'true');
+    // Its own row: above the picture, never on it.
+    const rowBox = await row.boundingBox();
+    const stage = await page.locator('.stage').boundingBox();
+    expect((rowBox?.y ?? 0) + (rowBox?.height ?? 0)).toBeLessThanOrEqual((stage?.y ?? 0) + 1);
+    expect((await tab.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(39.5);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  }
+
+  // "Lực cản của chất lưu" from the library is its own topic: no row.
+  await library.getByRole('button', { name: 'Lực cản của chất lưu', exact: true }).click();
+  await expect(title).toHaveText('Lực cản của chất lưu', { timeout: 20_000 });
+  await expect(row).toHaveCount(0);
+
+  // A search finds a simulation that is no library topic, and opens it in its lesson's row.
+  await library.getByRole('searchbox').fill('cổng quang');
+  await library.getByRole('button', { name: 'Đo gia tốc rơi tự do', exact: true }).click();
+  await expect(row.getByRole('tab', { name: 'Đo g bằng cổng quang' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+    { timeout: 20_000 },
+  );
+  expect(errors).toEqual([]);
+});
+
 test('phase portraits (#54 item 3): the phase circle of the spring, the phase space of the pendulum', async ({
   page,
 }) => {

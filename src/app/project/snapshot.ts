@@ -3,7 +3,7 @@ import { openTopic } from '@/app/topics';
 import { useSimStore } from '@/app/sim/simStore';
 import { useModuleStore } from '@/modules/moduleStore';
 import { hasModule } from '@/modules/registry';
-import { hasScene } from '@/physics/registry';
+import { hasScene, lessonOf, lessonSims } from '@/physics/registry';
 
 /**
  * `.stemsim` project file: which topic is open and the user's inputs (physics parameters
@@ -21,6 +21,8 @@ export const SnapshotSchema = z.object({
   app: z.string(),
   savedAt: z.string(),
   topicId: z.string().min(1),
+  /** The lesson whose row of simulations it was opened from, when not its own (#454). */
+  lesson: z.string().optional(),
   physics: z
     .object({
       params: z.record(z.string(), z.number()),
@@ -54,6 +56,7 @@ export function takeSnapshot(): Snapshot | null {
   return {
     ...base,
     topicId: s.scene.id,
+    ...(s.lesson && s.lesson !== lessonOf(s.scene.id) ? { lesson: s.lesson } : {}),
     physics: { params: { ...s.params }, sources: { ...s.sources }, problem: s.problem },
   };
 }
@@ -97,7 +100,9 @@ export async function restoreSnapshot(s: Snapshot): Promise<void> {
     if (s.module && view?.state) view.state.set(s.module.state);
     return;
   }
+  const { lesson } = s;
   await openTopic(s.topicId, {
+    ...(lesson && lessonSims(lesson).some((x) => x.id === s.topicId) ? { lesson } : {}),
     ...(s.physics
       ? {
           params: s.physics.params,

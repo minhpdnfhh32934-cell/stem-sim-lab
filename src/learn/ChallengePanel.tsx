@@ -344,7 +344,7 @@ function ChallengeCard({ scene, challenge: c }: { scene: PhysicsScene; challenge
                     goal: q(status.goal),
                     diff: q(Math.abs(status.value - status.goal)),
                   })
-                : t('learn.successBest', {
+                : t(c.goal.kind === 'max' ? 'learn.successBest' : 'learn.successBestMin', {
                     quantity: L(meta.label),
                     value: q(status.value),
                     best: q(status.goal),

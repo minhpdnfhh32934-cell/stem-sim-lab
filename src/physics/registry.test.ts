@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { pickTex } from '@/core/data/dataset';
 import { registeredEngines } from '@/core/sim/engine';
 import '@/workers/engines';
-import { loadScene, sceneIds } from './registry';
+import { hasScene, lessonSims, loadScene, sceneIds } from './registry';
 import { Camera } from './render/camera';
 import type { DrawOptions, ThemeColors } from './types';
 
@@ -13,6 +13,13 @@ describe('physics registry', () => {
       const scene = await loadScene(id);
       expect(scene.id, id).toBe(id);
       expect(engines, `${id} → ${scene.engineId}`).toContain(scene.engineId);
+    }
+  });
+
+  it('a name every object has is neither a scene nor a lesson (a file may hold any text)', () => {
+    for (const name of ['constructor', 'toString', '__proto__']) {
+      expect(hasScene(name)).toBe(false);
+      expect(lessonSims(name)).toEqual([]);
     }
   });
 

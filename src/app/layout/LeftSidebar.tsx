@@ -20,7 +20,7 @@ import { openGame } from '@/app/game/gameStore';
 import { useT, type TFunction } from '@/app/i18n';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { SUBJECT_ICON } from '@/app/subjectIcons';
-import { openStudio, openTopic, useActiveTopic, useIsStudio } from '@/app/topics';
+import { openStudio, openTopic, useActiveTopic, useIsStudio, useOpenTopic } from '@/app/topics';
 import { topicView } from '@/app/topicView';
 import { SUBJECTS, useWorkspaceStore } from '@/app/workspaceStore';
 import { HistoryList } from '@/app/project/HistoryList';
@@ -341,6 +341,7 @@ function ChapterNode({
   forceOpen: boolean;
 }) {
   const activeTopic = useActiveTopic();
+  const openTopicId = useOpenTopic();
   const progress = useProgressStore(
     useShallow((s) => ({
       visited: s.visited,
@@ -392,7 +393,8 @@ function ChapterNode({
                       : undefined
                   }
                   status={topicStatus(topic.id, progress)}
-                  current={activeTopic === topic.id}
+                  // A search also lists the simulations of a lesson's row: only the open one is marked.
+                  current={(forceOpen ? openTopicId : activeTopic) === topic.id}
                   t={t}
                 />
               </li>
