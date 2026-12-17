@@ -17,6 +17,7 @@ export function sceneSave(sceneId: string, stand: Vec3, look: Vec3, entityStates
 export async function continueInto(
   page: Page,
   save: ReturnType<typeof sceneSave>,
+  address = '/',
 ): Promise<string[]> {
   const errors: string[] = [];
   page.on('console', (m) => {
@@ -29,7 +30,7 @@ export async function continueInto(
     },
     { key: 'simlab.save.slot-1', value: JSON.stringify(save) },
   );
-  await page.goto('/');
+  await page.goto(address);
   await menuContinue(page);
   await expectDebug(page, 'Scene', save.player.sceneId);
   await expectDebug(page, 'Phase', 'playing');

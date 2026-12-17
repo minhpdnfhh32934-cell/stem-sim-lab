@@ -53,6 +53,8 @@ export class Hud implements GameSystem {
   private results: ResultsPanel | null = null;
   private resultsLoad: Promise<void> | null = null;
   private resultsProblem = '';
+  /** Closes the results under a finger (shown on phones and tablets only: no look then). */
+  private readonly resultsClose = el('button', 'menu-button results-close');
   /** The station whose results are open, and the monitor they were opened at. */
   private resultsOpen: { stationId: string; monitorId: string | null } | null = null;
 
@@ -513,6 +515,9 @@ export class Hud implements GameSystem {
     this.resultsLoad ??= import('./ResultsPanel').then(
       ({ ResultsPanel }) => {
         this.results = new ResultsPanel(this.game.texts);
+        this.resultsClose.type = 'button';
+        this.resultsClose.addEventListener('click', () => this.closeResults());
+        this.results.root.append(this.resultsClose);
         this.root.append(this.results.root);
       },
       (error: unknown) => {
@@ -550,6 +555,7 @@ export class Hud implements GameSystem {
       { interact: keyLabel(interact[0], t), secondary: keyLabel(secondary[0], t) },
     );
     this.objective.setAttribute('aria-label', t.ui('hud.objective', 'Objective'));
+    this.resultsClose.textContent = t.ui('controls.close', 'Close');
   }
 
   /**

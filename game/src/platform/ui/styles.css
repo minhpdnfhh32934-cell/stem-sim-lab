@@ -600,6 +600,24 @@ body,
   }
 }
 
+/* Phones and tablets: the touch controls step aside for the results, so no finger can look away:
+   a Close button in the 60 px kept free above the panel, and the results scroll under a finger. */
+.results-close {
+  display: none;
+}
+
+html:not([data-device='computer']) .results-close {
+  display: block;
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  pointer-events: auto;
+}
+
+html:not([data-device='computer']) .results-main {
+  pointer-events: auto;
+}
+
 .results-panel :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -4797,9 +4815,10 @@ html[data-device='tablet'] .hud-hint {
   display: none;
 }
 
-/* The phone's keypad out on a phone: the task panel steps aside for it (it comes back with the
-   phone away). */
-#app:has(.touch-phone .touch-keypad:not(.hidden)) .task-panel {
+/* The phone's keypad out on a phone, or a station's results open on a touch screen (their Close
+   button is in its corner): the task panel steps aside, and comes back when they close. */
+#app:has(.touch-phone .touch-keypad:not(.hidden)) .task-panel,
+html:not([data-device='computer']) #app:has(.hud > .results-panel:not(.hidden)) .task-panel {
   display: none;
 }
 
