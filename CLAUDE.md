@@ -293,7 +293,12 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   runs them before every other system (after the player they had no effect: a frame's input is cleared
   at its end), and a test registers them through `platformSystems`, never calls `update` by itself. The
   frame is of the same origin: that it reads commands only is a rule for its code, not a wall. Opening
-  or closing the game stops the camera. Still the hand-written rules (`classifyHand`), not a trained model.
+  or closing the game stops the camera. The signs are read by a small network trained on
+  HaGRIDv2's hand joints (user request 17/12/2026, "training kĩ rồi add vào trong SimLab 3D để thử nghiệm";
+  `src/input/hand/signs.ts`, `data/hand_sign_model.json` ← `scripts/gestures/hand_signs.py`, never edited
+  by hand, `docs/HAND_SIGNS.md`): no recording of ours is in it, it is for the game's signs only, and in
+  doubt it says nothing (the sign made before goes on, for a second at most). The lessons keep `grasp.ts`; a change is compared
+  on the people HaGRID holds out, and in the game.
 - Training data (Q7, Q9): recorded by the 4 team members, each with a consent form signed by the
   student **and** a parent, and by **1 adult volunteer** (user decision 15/12/2026; 5 people, the
   minimum the evaluation accepts), with their own signed consent; joint coordinates only (no
@@ -322,7 +327,8 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   evaluator decides on held-out people against a bar written before recording. A model that
   clears it may be committed and shipped; only results pooled over the five people are
   published, never one person's, not even under a letter (user decision 15/12/2026, replaces the
-  anonymised A–E table); what `gestures:trial` prints about the adult's trial stays on the screen. Rules (`gestures.ts`) stay the default and the fallback. Generated
+  anonymised A–E table); what `gestures:trial` prints about the adult's trial stays on the screen. Rules (`gestures.ts`) stay the default and the fallback (the
+  game's signs apart, above). Generated
   files: `data/gesture_model.json` ← `tests/gestures/export.gestures.ts`,
   `tests/fixtures/gestures/torch-golden.json` ← `scripts/gestures/make_torch_fixture.py`.
 

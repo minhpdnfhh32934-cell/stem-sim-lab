@@ -2,7 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VirtualPointers } from '@/app/sim/virtualPointer';
 import { VIRTUAL_POINTERS } from '@/app/sim/virtualPointer';
 import { resetHandRuntime, useHandStore } from '@/input/hand/handStore';
-import { BOX, makeFistHand, makeOpenHand, makePointingHand } from '@/input/hand/testing';
+import { signOf } from '@/input/hand/signs';
+import {
+  BOX,
+  makeFistHand,
+  makeOpenHand,
+  makePointingHand,
+  makeSyntheticHand,
+} from '@/input/hand/testing';
 import type { HandFrame, TapFrame } from '@/input/hand/types';
 import { FRAME_ACTIVITY } from '@/learn/useBreakReminder';
 
@@ -40,7 +47,7 @@ function show(hand: HandFrame | null, frames = 8): void {
     t += 40;
     if (hand) pointer?.set({ source: 'hand', x: 0.5, y: 0.5, pressed: false });
     else pointer?.clear();
-    const frame = { sentAt: t - LAG, boxes: [BOX], tracked: [hand && { hand, sure: true }, null] };
+    const frame = { sentAt: t - LAG, aspect: 1, boxes: [BOX], tracked: [hand && { hand, sure: true }, null] };
     for (const tap of taps) tap(frame as unknown as TapFrame);
   }
 }
@@ -97,10 +104,28 @@ describe('hand control of SimLab 3D', () => {
     }
   });
 
+  it('a hand no sign is certain of does not walk on for long', () => {
+    const odd = [true, false].flatMap((index) =>
+      [true, false].flatMap((middle) =>
+        [true, false].map((ring) =>
+          makeSyntheticHand({ fingers: { index, middle, ring, pinky: false } }),
+        ),
+      ),
+    );
+    const unsure = odd.find((hand) => signOf(hand.image, 1) === null);
+    if (!unsure) throw new Error('every drawn hand is a sign');
+    gameHand.start();
+    show(makePointingHand());
+    show(unsure, 10);
+    expect(gameHand.play()?.walk).toBe(1);
+    show(unsure, 20);
+    expect(gameHand.play()?.walk).toBe(0);
+  });
+
   it('a hand missed for a moment walks on; one the pointer has given up stands', () => {
     gameHand.start();
     show(makePointingHand());
-    const missed = { sentAt: 0, boxes: [BOX], tracked: [null, null] };
+    const missed = { sentAt: 0, aspect: 1, boxes: [BOX], tracked: [null, null] };
     const tell = () => {
       t += 40;
       for (const tap of taps) tap({ ...missed, sentAt: t - LAG } as unknown as TapFrame);

@@ -22,9 +22,9 @@ export interface PlayHand {
   palm: { x: number; y: number };
   /**
    * Null: cannot be told, a part of the hand is outside the picture. 'low': that part is below it,
-   * an arm let down, which asks for nothing.
+   * an arm let down, which asks for nothing. 'unsure': whole in the picture, but no sign for certain.
    */
-  pose: HandPose | 'low' | null;
+  pose: HandPose | 'low' | 'unsure' | null;
 }
 
 /** The sign a hand makes: a raised index finger walks, an open hand looks, a closing hand uses. */
@@ -46,6 +46,8 @@ const LEVEL = { far: 0.3, near: 0.2 };
 const REST = { band: 0.05, time: 0.25 };
 /** A sign no picture has shown for this long (s) is over, whatever was seen meanwhile. */
 const HOLD = 0.35;
+/** Unsure for this long (s), a hand has lost its sign: a held fist seen badly takes half a second. */
+const DOUBT = 1;
 /** An arm let down is below the picture within this (s) of its open hand last drawing the view. */
 const LET_DOWN = 1.2;
 const FILTER = { minCutoff: 1.5, beta: 20 };
@@ -78,6 +80,8 @@ interface HandState {
   rest: { y: number; since: number };
   /** When a picture last bore the sign out. */
   borne: number;
+  /** Since when the hand has been unsure (null: not), its sign not shown for certain meanwhile. */
+  doubt: number | null;
   /** The arm has come to rest since the walk was made: up and down count from there. */
   settled: boolean;
   /** The arm has rested since it was last away: up and down of an open hand count. */
@@ -142,6 +146,7 @@ export function createHandPlay(): {
       open: at,
       rest: { y: at.y, since: t },
       borne: t,
+      doubt: null,
       settled: false,
       steady: false,
       away: t,
@@ -184,13 +189,20 @@ export function createHandPlay(): {
       return;
     }
     // An arm raised to run takes the fingertip out of the picture: the sign made before goes on.
-    const shown = hand.pose ? (SIGNS[hand.pose] ?? null) : s.sign;
+    // One that cannot be told does too, but not for long, nor once it has been missed for too long.
+    const pose = hand.pose === 'unsure' ? null : hand.pose;
+    if (hand.pose === 'unsure') {
+      s.doubt ??= t;
+      if (t - s.doubt >= DOUBT || (s.missed && t - s.borne > HOLD)) s.sign = null;
+    } else if (pose && SIGNS[pose] === s.sign) s.doubt = null;
+    const shown = pose ? (SIGNS[pose] ?? null) : s.sign;
     if (shown !== s.next.sign || lost) s.next = { sign: shown, since: t, seen: 0 };
     s.next.seen++;
     s.missed = false;
     if (shown !== s.sign && t - s.next.since >= SHOWN && s.next.seen >= READINGS) {
       if (shown === 'use' && s.next.since - fists[i] > SAME_FIST) uses++;
       s.sign = shown;
+      s.doubt = null;
       const walk = shown === 'walk' ? walks[i] : null;
       const same = !!walk && s.next.since - walk.t < SAME_WALK;
       s.from = same ? walk.from : at;
@@ -230,7 +242,7 @@ export function createHandPlay(): {
     else if ((s.pace === 'run' ? up : -up) < LEVEL.near) s.pace = 'walk';
     // A hand that opens on its way home from there does not draw the view with the rest of the way.
     // One already open has not been there: it looks. One cut off by the edge may be open: not while it moves.
-    const seen = hand.pose !== null || still || !s.steady;
+    const seen = pose !== null || still || !s.steady;
     if (shown === 'walk' && seen && s.sign === 'walk' && s.pace !== 'walk') {
       s.steady = false;
       s.away = t;
