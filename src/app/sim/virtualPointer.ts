@@ -28,12 +28,17 @@ const createVirtualPointer = () =>
     }),
   );
 
+/** One pointer per hand. */
+export const createVirtualPointers = () =>
+  [createVirtualPointer(), createVirtualPointer()] as const;
+export type VirtualPointers = ReturnType<typeof createVirtualPointers>;
+
 /**
  * Pointers that are not the mouse (webcam hand control, one per hand): `StageCanvas` draws them
  * and sends their moves and presses down the same drag paths as a mouse.
  */
-export const VIRTUAL_POINTERS = [createVirtualPointer(), createVirtualPointer()] as const;
+export const VIRTUAL_POINTERS = createVirtualPointers();
 
-export function clearVirtualPointers(): void {
-  for (const pointer of VIRTUAL_POINTERS) pointer.getState().clear();
+export function clearVirtualPointers(pointers: VirtualPointers = VIRTUAL_POINTERS): void {
+  for (const pointer of pointers) pointer.getState().clear();
 }

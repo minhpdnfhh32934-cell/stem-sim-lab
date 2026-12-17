@@ -47,6 +47,26 @@ describe('HandPanel', () => {
     ).toBeInTheDocument();
   });
 
+  it('over the game: says that the tracking slows down, which the status bar cannot', () => {
+    useHandStore.setState({ status: 'on', slowed: true });
+    render(<HandPanel game={{ start: () => {}, hint: '', small: false }} />);
+    expect(screen.getByText(/^Nhận dạng tay chậm lại/)).toBeInTheDocument();
+  });
+
+  it('over a panel of the game: the mark and the off button only', () => {
+    useHandStore.setState({ status: 'on', slowed: true });
+    render(<HandPanel game={{ start: () => {}, hint: 'Đang đi', small: true }} />);
+    expect(screen.getByText('Camera đang bật')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tắt camera' })).toBeInTheDocument();
+    expect(screen.queryByText(/Nhận dạng tay chậm lại|Đang đi|tay/)).toBeNull();
+  });
+
+  it('over the game: another camera is chosen back in SimLab', () => {
+    useHandStore.setState({ status: 'error', error: 'noCamera' });
+    render(<HandPanel game={{ start: () => {}, hint: '', small: false }} />);
+    expect(screen.getByRole('alert')).toHaveTextContent('về SimLab, mở Cài đặt');
+  });
+
   it('names the reason when the camera was refused', () => {
     useHandStore.setState({ status: 'error', error: 'denied' });
     render(<HandPanel />);

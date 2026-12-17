@@ -119,8 +119,8 @@ Nhận dạng tay chạy trong worker riêng, mỗi lần chỉ một khung hìn
 khung hình được MediaPipe đưa qua một ngữ cảnh WebGL nhỏ để đổi định dạng (thư viện bản 1.2.3 không có
 cách khác). Tần số tối đa theo mức chất lượng: Cao 30, Vừa 30, Thấp 20 khung hình/giây (trang ghi dữ liệu giữ Thấp 10 như trước); tính xong một khung
 thì gửi ngay ảnh mới nhất của camera, không chờ hết nhịp và không gửi một ảnh hai lần. Khi 8 khung liên
-tiếp chậm hơn 1,5 lần nhịp của nó, tracker tự hạ một bậc (30 → 20 → 10); 30 khung liên tiếp vừa với bậc
-trên thì lên lại. Nó **không** hạ mức chất lượng của sân khấu và không đụng tới mô phỏng; thanh trạng
+tiếp chậm hơn 1,5 lần nhịp của nó, tracker tự hạ một bậc (30 → 20 → 10); khi số khung vừa với
+bậc trên nhiều hơn số khung trễ 30 khung thì lên lại (trang ghi dữ liệu vẫn cần 30 khung liên tiếp). Nó **không** hạ mức chất lượng của sân khấu và không đụng tới mô phỏng; thanh trạng
 thái (và `PerfNotes` khi trình chiếu) nói "Nhận dạng tay chậm lại để máy chạy kịp". Trong bài học, vai và cánh
 tay được đọc sau mỗi 4 khung, sau khi đã trả lời vị trí tay; trang ghi dữ liệu vẫn đọc ở mọi khung.
 
@@ -162,6 +162,36 @@ Cột "Sau" gộp các lượt đo ngày 17/12/2026. Theo cách cầm (phòng 3D
 Với hình vẽ này, MediaPipe đọc tay đang chụm hoặc khum thành tay mở trong khoảng 3 trên 10 khung hình, còn nắm
 tay thì không lần nào. Vì vậy chữ trong app mời nắm tay trước. Hai tay (chỉ đo nắm và khum): cả
 hai đều nắm thì giữ được 6 / 6 lượt.
+
+**Chơi SimLab 3D bằng tay (17/12/2026).** Cùng người vẽ và MediaPipe thật, trong bản game đóng gói đang chạy ở
+mức đồ họa Thấp (129–132 khung hình/giây trên AMD Radeon 780M, ANGLE D3D11; đọc tay 16–18 lần/giây). Hai loạt 12
+lượt, mỗi lượt đổi chỗ đứng, góc xoay và khoảng cách của tay. Giữa hai loạt có sửa luật; phát lại cả hai loạt qua
+luật mới thì số lượt đúng không đổi. Hướng nhìn và chỗ đứng đọc từ bản lưu của game trước và sau mỗi việc (rẽ: hướng nhìn
+phải xoay quá 0,5 rad); phím E đếm ở chỗ game hỏi phím. Đi và chạy thì nhiều lượt nhân vật đã chạm tường, nên cột
+"Đúng" của hai dòng đó là lệnh game nhận được:
+
+| Việc                                         | Đúng    | Từ lúc bắt đầu đổi tay (trung vị) |
+| -------------------------------------------- | ------- | --------------------------------- |
+| Giơ ngón trỏ: đi                             | 24 / 24 | 0,36 s                            |
+| Giơ tay từ dưới lên: đi, không chạy          | 22 / 24 | 0,60 s                            |
+| Đưa tay sang phải / sang trái: hướng nhìn rẽ | 45 / 48 | 0,24 s / 0,44 s                   |
+| Về giữa: đi thẳng                            | 23 / 24 | 0,28 s                            |
+| Đưa cánh tay lên: chạy                       | 24 / 24 | 0,29 s                            |
+| Hạ cánh tay rồi giữ yên: lùi                 | 24 / 24 | 0,90 s                            |
+| Hạ hẳn tay xuống nghỉ: đứng lại, không lùi   | 24 / 24 | 0,26 s                            |
+| Xòe tay: đứng lại, rồi hướng nhìn theo tay   | 48 / 48 | 0,02 s / 0,28 s                   |
+| Nắm tay: đúng một lần phím E (hai lần nắm)   | 48 / 48 | 0,37 s / 0,40 s                   |
+
+Các lượt hỏng đều do số đọc tay, không do luật. Rẽ phải (hai lượt) và đi thẳng (một lượt): tay ở sát mép hình, ngón
+trỏ bị đọc thành bàn tay xòe nên nhân vật đứng lại. Rẽ trái (một lượt): máy ngừng đọc gần một giây nên rẽ muộn. Giơ
+tay (hai lượt): tay vừa vào hình thì MediaPipe mất dấu và không thấy lại trong cả lượt. Có ba lần bấm nhầm phím E:
+hai lần lúc tay giơ cao sát mép trên, một lần lúc tay đang nắm để cầm đồ. Đưa tay cao đến mức cả bàn tay ra khỏi
+hình thì nhân vật đứng lại.
+
+**Máy đọc tay chậm thì kém hơn.** Cùng ngày, khi máy chỉ đọc được 10–14 lần/giây, mỗi loạt
+12 lượt có 1–2 lượt hỏng ở việc rẽ và việc lùi, và có loạt bấm nhầm phím E tới 5 lần. Một phần là do tần số đọc kẹt ở nấc 10: một giây máy bận là
+xuống nấc, mà 30 khung liên tiếp đều nhanh thì hiếm (có lần kẹt 200 giây). Cách đếm mới ở trên sửa chỗ đó.
+**Chưa đo bằng tay người thật.**
 
 Ổn định số học: runner phát hiện NaN/Infinity → dừng, khôi phục trạng thái hợp lệ gần nhất và báo
 lỗi; hệ bảo toàn theo dõi sai lệch năng lượng (Giai đoạn 1–2); Lotka–Volterra hiển thị sai lệch của

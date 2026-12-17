@@ -10,7 +10,7 @@ import type { LineOfSight } from '../interaction/hold';
 import { easeInspect, lookScale } from './inspect';
 import { easeLean, HEAD_CLEAR, leanDirection, leanTarget, pourLean } from './lean';
 
-const MAX_PITCH = 1.45; // rad, just short of straight up/down to avoid gimbal flip
+export const MAX_PITCH = 1.45; // rad, just short of straight up/down to avoid gimbal flip
 
 export interface PlayerSystemDeps {
   state: GameState;

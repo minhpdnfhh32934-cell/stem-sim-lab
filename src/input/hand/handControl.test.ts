@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearVirtualPointers, VIRTUAL_POINTERS } from '@/app/sim/virtualPointer';
+import {
+  clearVirtualPointers,
+  createVirtualPointers,
+  VIRTUAL_POINTERS,
+  type VirtualPointers,
+} from '@/app/sim/virtualPointer';
 import type { QualityTier } from '@/perf/tiers';
 import {
   createHandControl,
@@ -172,6 +177,22 @@ describe('createHandControl', () => {
     await vi.advanceTimersByTimeAsync(1000 / 30 + 1);
     expect(w.frames()).toHaveLength(1);
     s.control.stop();
+  });
+
+  it('moves only the pointers it was started with, and clears them', async () => {
+    const s = setup();
+    const own = createVirtualPointers();
+    const started = s.control.start(2, own);
+    await flush();
+    s.workers[0]?.reply({ kind: 'ready' });
+    await started;
+    await vi.advanceTimersByTimeAsync(1000 / 30 + 1);
+    s.workers[0]?.reply({ kind: 'result', id: 1, hands: [pinchingHand()], pose: null });
+    const sources = (pointers: VirtualPointers) => pointers.map((p) => p.getState().source);
+    expect(sources(own)).toContain('hand');
+    expect(sources(VIRTUAL_POINTERS)).toEqual([null, null]);
+    s.control.stop();
+    expect(sources(own)).toEqual([null, null]);
   });
 
   it('a slow answer is followed by the next picture at once, and no picture is sent twice', async () => {

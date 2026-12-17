@@ -242,7 +242,8 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   stops on off, a hidden page or minimised Tauri window — WebView2 does not report a minimised
   window as hidden, so `onResized` + `isMinimized` — a camera track that ends, repeated frame
   errors; one frame in flight), `rate.ts` (at most 30 / 30 / 20 Hz by tier, the recording page 10 on Low;
-  it lowers its own rate and climbs back, never the stage's tier, and sets `handStore.slowed`, said
+  it lowers its own rate and climbs back — outside a recording a late frame only sets that count back by
+  one: asked for 30 quick frames in a row it stayed at 10 Hz for minutes — never the stage's tier, and sets `handStore.slowed`, said
   by the `StatusBar` and `PerfNotes` as `hand.slowed`). **Lag (user report 16/12/2026):** the pointer's
   One Euro filter keeps its `beta` (without it: 150 ms behind), the box of reach has its own slow
   filter (the shoulders' reading shakes more than the hand), the next picture goes out as soon as an
@@ -276,6 +277,23 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   (`canHoldToo` in `StageCanvas`): `PhysicsScene.twoDrags` (the engine keeps one drag per body:
   collisions) or two `dragTo` bodies that set different parameters (a source and M, M and N). `dragMove`
   / `dragEnd` carry the body.
+- **SimLab 3D by hand (user decision 17/12/2026):** the game is played with the hands too, from the button
+  in its pause menu (embedded copy only, never on Android). SimLab's page owns the camera
+  (`src/app/game/gameHand.ts`, pointers of its own so that no lesson behind moves) and hands the frame
+  commands only (`window.simlabGame.hand.play()` → `HandPlay`): never a picture or a joint. Signs →
+  commands is the pure `src/input/hand/play.ts`: index finger up walks (arm sideways turns, up runs, down
+  steps back, all from where the sign was made), open hand looks, a whole fist is one E press (never the
+  pointer's grasp: it took a raised finger seen from below for a pinch and pressed E in mid-walk). Up and
+  down count from where the arm came to rest, stepping back waits until it is still, and a hand below
+  the edge of the picture asks for nothing: letting the arm down only stops. A change to these rules is
+  tried at 10 readings a second too, with misses and misreads (slow computers read that seldom). While the
+  game is paused or a panel is open, the gamepad and the hands leave the world alone (`panelOpen` in
+  `game/src/main.ts`; not for a station's results, which close by looking away). The game's side is
+  `game/src/platform/handInput.ts`, through `InputState` like the gamepad; both set `readsInput`, which
+  runs them before every other system (after the player they had no effect: a frame's input is cleared
+  at its end), and a test registers them through `platformSystems`, never calls `update` by itself. The
+  frame is of the same origin: that it reads commands only is a rule for its code, not a wall. Opening
+  or closing the game stops the camera. Still the hand-written rules (`classifyHand`), not a trained model.
 - Training data (Q7, Q9): recorded by the 4 team members, each with a consent form signed by the
   student **and** a parent, and by **1 adult volunteer** (user decision 15/12/2026; 5 people, the
   minimum the evaluation accepts), with their own signed consent; joint coordinates only (no

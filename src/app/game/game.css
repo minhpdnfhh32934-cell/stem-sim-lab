@@ -21,3 +21,30 @@
   border: 0;
   background: var(--bg-stage);
 }
+/* Over the game's picture, which does not follow the app's theme: glass would leave the words pale. */
+.game-dialog .hand-panel {
+  background: var(--bg-panel);
+  backdrop-filter: none;
+}
+/* Between the game's touch buttons: E, throw, pour… below, pause and the others above. On a short
+   screen the picture gives way first, then the words; the mark and the buttons always show. */
+@media (hover: none) and (pointer: coarse) {
+  .game-dialog .hand-panel {
+    bottom: 340px;
+    /* Wide enough for both buttons in one row with large text. */
+    max-width: min(17rem, 40%);
+    max-height: calc(100% - 340px - 72px);
+  }
+  .game-dialog .hand-panel__line,
+  .game-dialog .hand-panel__actions {
+    flex: none;
+  }
+  .game-dialog .hand-panel__hint {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .game-dialog .hand-panel__preview {
+    flex: 0 99 auto;
+    min-height: 0;
+  }
+}

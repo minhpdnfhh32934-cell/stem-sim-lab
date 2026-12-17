@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useHandStore } from '@/input/hand/handStore';
 import { FRAME_ACTIVITY } from '@/learn/useBreakReminder';
 import { toast, useToastStore } from '@/ui/toast';
 import { GameDialog } from './GameDialog';
@@ -66,6 +67,25 @@ describe('SimLab 3D window (docs/GAME.md)', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng thông báo', hidden: true }));
     expect(useToastStore.getState().toasts).toHaveLength(0);
     expect(document.activeElement).toBe(frame);
+  });
+
+  it('a camera left on ends when the game opens and when it closes; on, it shows over the game', () => {
+    render(<GameDialog />);
+    useHandStore.setState({ status: 'on' });
+    act(() => {
+      openGame('vi');
+    });
+    expect(useHandStore.getState().status).toBe('off');
+    act(() => {
+      useHandStore.setState({ status: 'on', poses: ['none'] });
+    });
+    const dialog = screen.getByRole('dialog', { name: 'SimLab 3D', hidden: true });
+    expect(within(dialog).getByText('Camera đang bật')).toBeInTheDocument();
+    expect(within(dialog).getByText(/^Giơ ngón trỏ để đi/)).toBeInTheDocument();
+    act(() => {
+      closeGame();
+    });
+    expect(useHandStore.getState().status).toBe('off');
   });
 
   it('the game starts in the app language once; a choice made in the game stays', () => {

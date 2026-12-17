@@ -1,5 +1,6 @@
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import { closeGame, openGame } from '@/app/game/gameStore';
 import { useLayoutStore } from '@/app/layout/layoutStore';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
@@ -447,6 +448,22 @@ describe('StageCanvas virtual pointer (webcam hand)', () => {
     expect(useWorkspaceStore.getState().playing).toBe(false);
     hand(0.98, 0.5, false, 1);
     expect(useWorkspaceStore.getState().playing).toBe(true);
+  });
+
+  it('opening SimLab 3D lets go of a held point, and the lesson stays paused behind it', () => {
+    pair({ dragTo: () => ({ v0: 13 }) }, { dragTo: () => ({ angle: 1 }) });
+    act(() => {
+      sim.togglePlay();
+    });
+    hand(0.01, 0.5, true, 0);
+    hand(0.02, 0.5, true, 0);
+    expect(useWorkspaceStore.getState().playing).toBe(false);
+    act(() => {
+      openGame('vi');
+    });
+    expect(VIRTUAL_POINTERS[0].getState().source).toBeNull();
+    expect(useWorkspaceStore.getState().playing).toBe(false);
+    closeGame();
   });
 
   describe('beside a small body', () => {

@@ -442,7 +442,7 @@ const en: Messages = {
       simulationHint: 'Display quality for this computer and the default gravity.',
       camera: 'Camera and gestures',
       cameraHint:
-        'Use your hand in front of the camera to pick up and drag bodies in physics lessons.',
+        'Use your hand in front of the camera to pick up and drag bodies in physics lessons, or to play SimLab 3D.',
       aiHint: 'Choose the online AI provider, enter the API key, set limits and the fallback.',
       teacher: 'AI Teacher',
       teacherHint: 'Deepthink (a second AI reviews the answer) and what data is sent.',
@@ -1232,7 +1232,7 @@ const en: Messages = {
       android: 'Hand control by camera is not available on phones yet.',
       howTitle: 'How to use it',
       howIntro:
-        'In a physics lesson with a body you can drag, press "Use your hand" on the simulation toolbar. Sit or stand so the camera sees your shoulders and your hand.',
+        'In a physics lesson with a body you can drag, press "Use your hand" on the simulation toolbar. In SimLab 3D, press Esc, then "Play with my hands (camera)": the game\'s controls list shows the signs. Sit or stand so the camera sees your shoulders and your hand.',
       howPinch:
         'Move your hand to a body until it has a ring around it, then make a fist (or pinch your thumb and index finger): you pick it up.',
       howMove: 'Keep your hand closed and move it: the body follows.',
@@ -1254,7 +1254,7 @@ const en: Messages = {
       sensitivityHint: 'Higher means a smaller hand movement moves the body further.',
       privacyTitle: 'Privacy',
       privacy:
-        'The camera turns on only when you press the button, and turns off when you press "Turn the camera off", leave the lesson, or when the window is minimised or hidden. Pictures are turned into hand-joint coordinates on this computer and then dropped: SimLab stores and sends no picture, video or coordinates anywhere, and it also blocks the usage statistics the MediaPipe library would send to Google.',
+        'The camera turns on only when you press the button, and turns off when you press "Turn the camera off", leave the lesson, close SimLab 3D, or when the window is minimised or hidden. Pictures are turned into hand-joint coordinates on this computer and then dropped: SimLab stores and sends no picture, video or coordinates anywhere, and it also blocks the usage statistics the MediaPipe library would send to Google.',
     },
   },
   handRoom: {
@@ -3179,6 +3179,16 @@ const en: Messages = {
     openHint: 'A first-person 3D laboratory',
     title: 'SimLab 3D',
     frameTitle: 'SimLab 3D game',
+    hand: {
+      none: 'Raise your index finger to walk, open your hand to look round, make a fist to grab or use.',
+      walk: 'Index finger: walk. Move your hand sideways to turn, up to run, down and still to step back.',
+      run: 'Hand held high: run. Lower it to walk.',
+      back: 'Hand held low: step back. Raise it to go forward.',
+      look: 'Open hand: look round. Move it to where you want to look.',
+      use: 'Fist: grab, put down or use.',
+      noCamera:
+        'I could not find a camera. Plug one in, or go back to SimLab and choose another one in Settings → Camera and gestures.',
+    },
   },
 };
 

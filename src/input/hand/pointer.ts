@@ -22,7 +22,7 @@ const FAR = 0.25;
 /** The palm: it stays where it is while the fingers close and open. */
 const PALM = [HAND.WRIST, HAND.INDEX_MCP, HAND.MIDDLE_MCP, HAND.RING_MCP, HAND.PINKY_MCP] as const;
 
-function palmOf(hand: HandFrame): { x: number; y: number } | null {
+export function palmOf(hand: HandFrame): { x: number; y: number } | null {
   let [x, y] = [0, 0];
   for (const joint of PALM) {
     x += (hand.image[joint]?.x ?? Number.NaN) / PALM.length;

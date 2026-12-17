@@ -117,7 +117,7 @@ export interface GameOptions {
   models?: readonly SimulationModel[];
   /** Loads the lab pack in place of its own chunk and the fixtures above (tests). */
   labPack?: () => Promise<LabPack>;
-  /** Platform systems (input, renderer) run after the game systems each frame. */
+  /** Platform systems (renderer, panels) run after the game systems each frame, input devices before. */
   platformSystems?: (game: Game) => GameSystem[];
   /**
    * Lets a frame go through (the browser: the next animation frame): a neighbour scene's placements are then
