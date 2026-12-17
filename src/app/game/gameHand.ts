@@ -20,8 +20,8 @@ export interface GameHand {
   stop: () => void;
   /** The camera is on, or coming on. */
   on(): boolean;
-  /** What the hands ask for now; null while the camera is off. */
-  play(): HandPlay | null;
+  /** What the hands ask for now; null while the camera is off. Not `heard`: the game does not show it. */
+  play(heard?: boolean): HandPlay | null;
 }
 
 interface Signs {
@@ -37,6 +37,7 @@ const NO_SIGNS: Signs = { signs: [], walk: 0, run: false };
 export const useGameHandStore = create<Signs>()(() => NO_SIGNS);
 
 const pointers = createVirtualPointers();
+let reader: ReturnType<typeof createHandPlay> | null = null;
 let now: HandPlay | null = null;
 /** When the picture behind `now` was taken. */
 let takenAt = 0;
@@ -45,6 +46,7 @@ let untap: (() => void) | null = null;
 function stop(): void {
   untap?.();
   untap = null;
+  reader = null;
   now = null;
   useGameHandStore.setState(NO_SIGNS);
   handControl().stop();
@@ -83,6 +85,7 @@ export const gameHand: GameHand = {
     // A try that failed ends first.
     stop();
     const play = createHandPlay();
+    reader = play;
     untap = handControl().tap((frame) => {
       read(play, frame);
     });
@@ -90,5 +93,8 @@ export const gameHand: GameHand = {
   },
   stop,
   on: isOn,
-  play: () => (isOn() && performance.now() - takenAt < STALE ? now : null),
+  play(heard = true) {
+    if (!heard) reader?.settle();
+    return isOn() && performance.now() - takenAt < STALE ? now : null;
+  },
 };

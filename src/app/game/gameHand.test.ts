@@ -112,6 +112,20 @@ describe('hand control of SimLab 3D', () => {
     expect(gameHand.play()?.walk).toBe(0);
   });
 
+  it('a view the game did not show moving down is not given back when the arm has gone', () => {
+    const open = (y: number) => makeOpenHand({ center: { x: 0.5, y } });
+    for (const heard of [true, false]) {
+      gameHand.start();
+      show(open(0.35), 20);
+      for (let y = 0.35; y < 0.5; y += 0.03) show(open(y), 1);
+      const drawn = gameHand.play(heard)?.lookY ?? 0;
+      expect(drawn).toBeGreaterThan(0.1);
+      show(null, 1);
+      expect(gameHand.play()?.lookY).toBeCloseTo(heard ? 0 : drawn, 1);
+      gameHand.stop();
+    }
+  });
+
   it('no reading for a second stops the player', () => {
     gameHand.start();
     show(makePointingHand());

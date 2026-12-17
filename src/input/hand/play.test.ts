@@ -39,7 +39,16 @@ function playing(dt = DT) {
   const skip = (seconds: number) => {
     t += seconds;
   };
-  return { read, show, move, skip, signs: () => play.signs() };
+  return {
+    read,
+    show,
+    move,
+    skip,
+    signs: () => play.signs(),
+    settle: () => {
+      play.settle();
+    },
+  };
 }
 
 describe('hands as a game pad', () => {
@@ -203,7 +212,7 @@ describe('hands as a game pad', () => {
   it('two bad pictures press nothing, however slowly they come', () => {
     const { show } = playing(1 / 7);
     const before = show(1, hand('point')).uses;
-    show(0.14, hand('grab'));
+    show(2 / 7, hand('grab'));
     expect(show(0.5, hand('point')).uses).toBe(before);
     expect(show(0.5, hand('grab')).uses).toBe(before + 1);
   });
@@ -370,8 +379,8 @@ describe('hands as a game pad', () => {
       const legs: Leg[] = [[0.8, 0.45, 0.45], [0.5, 0.45, 0.94], [0.6, 0.94, 0.94], [0.5, 0.94, 0.45], [0.6, 0.45, 0.45]]; // prettier-ignore
       for (const at of [1, 3])
         sweep(hz, 'point', legs, at, (seen) => {
-          expect(seen.some((p) => p.walk < 0)).toBe(false);
-          expect(seen.at(-1)).toMatchObject({ walk: 1, run: false });
+          expect(seen.some((p) => p.walk < 0 || p.run)).toBe(false);
+          expect(seen.at(-1)?.walk).toBe(1);
         });
     });
 
@@ -464,6 +473,21 @@ describe('hands as a game pad', () => {
     },
   );
 
+  it.each(RATES)('a wide look straight out of a walk goes up and down too (%i a second)', (hz) => {
+    for (const [from, to] of [
+      [0.7, 0.25],
+      [0.3, 0.75],
+    ] as const)
+      for (const between of ['open', 'none'] as const) {
+        const { show, move } = playing(1 / hz);
+        show(0.8, hand('point', 0.5, from));
+        move(0.1, from, from, () => between);
+        move(0.4, from, to, () => 'open');
+        const { lookY } = show(0.4, hand('open', 0.5, to));
+        expect(lookY * Math.sign(to - from)).toBeGreaterThan(0.2);
+      }
+  });
+
   it('a hand that opens as the arm comes home from a run or a step back does not move the view', () => {
     for (const away of [0.15, 0.8]) {
       const { show, move } = playing(1 / 20);
@@ -474,6 +498,34 @@ describe('hands as a game pad', () => {
       move(0.35, (away + 0.5) / 2, 0.5, () => 'open');
       expect(show(0.4, hand('open')).lookY).toBeCloseTo(before, 1);
     }
+  });
+
+  it('what the game did not show is not given back when the arm is gone', () => {
+    const { show, move, settle } = playing(1 / 20);
+    show(0.8, hand('open', 0.5, 0.45));
+    const drawn = move(0.3, 0.45, 0.65, () => 'open').at(-1)?.lookY ?? 0;
+    expect(drawn).toBeGreaterThan(0.2);
+    settle();
+    show(0.2, hand('none', 0.5, 0.75));
+    show(0.3, undefined);
+    expect(show(0, null).lookY).toBeCloseTo(drawn, 5);
+  });
+
+  it('an open hand let down slowly, misread and lost on the way, leaves the view as it was', () => {
+    const { read, show, move } = playing(1 / 8);
+    show(0.8, hand('open', 0.5, 0.45));
+    move(0.3, 0.45, 0.55, () => 'open');
+    move(0.625, 0.6, 0.8, () => 'none');
+    show(0.375, undefined);
+    expect(read(null).lookY).toBeCloseTo(0, 1);
+  });
+
+  it.each(['low', null] as const)('nor what was drawn long ago (%s)', (end) => {
+    const { read, show, move } = playing(1 / 10);
+    show(0.8, hand('open', 0.5, 0.35));
+    const drawn = move(0.4, 0.35, 0.55, () => 'open').at(-1)?.lookY ?? 0;
+    for (let k = 1; k <= 12; k++) read(hand('none', 0.5, 0.55 + 0.026 * k));
+    expect(read(end && hand(end, 0.5, 0.85)).lookY).toBeCloseTo(drawn, 5);
   });
 
   it('a look that leaves by the side of the picture stays', () => {

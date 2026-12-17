@@ -58,8 +58,9 @@ export class GamepadInput implements GameSystem {
   /** The buttons down last frame (Start and the d-pad act once a press). */
   private readonly was = new Set<number>();
   /** The buttons whose press counts, and the actions they hold now. */
-  private live = new Set<number>();
-  private held = new Set<InputAction>();
+  private readonly live = new Set<number>();
+  private readonly held = new Set<InputAction>();
+  private readonly now = new Set<InputAction>();
   /** The pad is walking now (it sets the stick back when let go, and only then). */
   private walking = false;
   /** A pad has been seen (the debug panel says so). */
@@ -92,18 +93,23 @@ export class GamepadInput implements GameSystem {
     if (!away && pressed(RIGHT) && !this.was.has(RIGHT)) this.game.inventory.step(1);
     // An action is held while any of its buttons is (LB and the pressed stick both run). A button
     // pressed in a menu, or held since before it, does nothing once the menu has closed.
-    const now = new Set<InputAction>();
-    const live = new Set<number>();
+    const { live, held, now } = this;
+    now.clear();
     for (const [i, action] of PAD_BUTTONS) {
-      if (away && !(action === 'explain' && this.game.explain.current && !paused)) continue;
-      if (!pressed(i) || (this.was.has(i) && !this.live.has(i))) continue;
-      live.add(i);
-      now.add(action);
+      const heard = !away || (action === 'explain' && !!this.game.explain.current && !paused);
+      if (!heard || !pressed(i)) live.delete(i);
+      else if (!this.was.has(i)) live.add(i);
+      if (live.has(i)) now.add(action);
     }
-    this.live = live;
-    for (const action of now) if (!this.held.has(action)) input.press(action);
-    for (const action of this.held) if (!now.has(action)) input.release(action);
-    this.held = now;
+    for (const action of now) {
+      if (!held.has(action)) input.press(action);
+      held.add(action);
+    }
+    for (const action of held) {
+      if (now.has(action)) continue;
+      held.delete(action);
+      input.release(action);
+    }
     this.was.clear();
     for (let i = 0; i < pad.buttons.length; i++) if (pressed(i)) this.was.add(i);
     if (away) {

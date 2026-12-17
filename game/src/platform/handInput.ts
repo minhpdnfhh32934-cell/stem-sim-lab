@@ -30,16 +30,18 @@ export class HandInput implements GameSystem {
   constructor(
     private readonly game: Game,
     private readonly panelOpen: () => boolean,
-    private readonly read: () => HandPlay | null = () => simlabGame()?.hand?.play() ?? null,
+    private readonly read: (heard: boolean) => HandPlay | null = (heard) =>
+      simlabGame()?.hand?.play(heard) ?? null,
   ) {}
 
   update(dt: number): void {
     const { input, state, config } = this.game;
     if (this.using) input.release('interact');
     this.using = false;
-    const play = this.read();
     const { phase, paused } = state.session;
-    if (!play || phase !== 'playing' || paused || this.panelOpen()) {
+    const heard = phase === 'playing' && !paused && !this.panelOpen();
+    const play = this.read(heard);
+    if (!play || !heard) {
       // What the hands did meanwhile is not made up for later.
       this.seen = play;
       this.letGo();

@@ -45,7 +45,7 @@ const REST = { band: 0.05, time: 0.25 };
 /** A sign no picture has shown for this long (s) is over, whatever was seen meanwhile. */
 const HOLD = 0.35;
 /** An arm let down is below the picture within this (s) of its open hand last drawing the view. */
-const LET_DOWN = 1;
+const LET_DOWN = 1.2;
 const FILTER = { minCutoff: 1.5, beta: 20 };
 
 /**
@@ -76,9 +76,10 @@ interface HandState {
   borne: number;
   /** The arm has come to rest since the walk was made: up and down count from there. */
   settled: boolean;
-  /** The arm has rested since it was last low, ran or stepped back: up and down of an open hand count. */
+  /** The arm has rested since it was last away: up and down of an open hand count. */
   steady: boolean;
-  low: number;
+  /** When it was last low, or so far up or down that its finger ran or stepped back. */
+  away: number;
   /** It was going more to a side than up or down when last seen. */
   aside: boolean;
   /** How far the view has been drawn down since the arm last rested, and when an open hand last drew. */
@@ -104,6 +105,8 @@ export function createHandPlay(): {
     tSeconds: number,
   ): HandPlay;
   signs(): readonly Sign[];
+  /** The game did not show what the hands have drawn so far: none of it is to be given back. */
+  settle(): void;
 } {
   const states: (HandState | null)[] = [null, null];
   const filters = states.map(() => ({ x: createOneEuro(FILTER), y: createOneEuro(FILTER) }));
@@ -133,7 +136,7 @@ export function createHandPlay(): {
       borne: t,
       settled: false,
       steady: false,
-      low: t,
+      away: t,
       aside: false,
       fall: 0,
       drew: t,
@@ -164,7 +167,7 @@ export function createHandPlay(): {
       s.fall = 0;
       s.missed = false;
       s.steady = false;
-      s.low = t;
+      s.away = t;
       s.pace = 'down';
       if (s.next.sign !== 'low') s.next = { sign: 'low', since: t, seen: 0 };
       if (++s.next.seen >= READINGS) {
@@ -206,7 +209,7 @@ export function createHandPlay(): {
 
     // The sign is often made on the way up: the rest of that way is not yet a run.
     s.settled ||= still;
-    s.steady ||= still && t - s.low >= REST.time;
+    s.steady ||= still && t - s.away >= REST.time;
     if (!s.settled) s.from = { x: s.from.x, y: at.y };
     if (shown === 'walk' && s.sign === 'walk' && s.settled) walks[i] = { from: s.from, t };
     const up = (s.from.y - at.y) / reach.h;
@@ -214,7 +217,11 @@ export function createHandPlay(): {
     else if (up < -LEVEL.far) s.pace = still || s.pace === 'back' ? 'back' : 'down';
     else if ((s.pace === 'run' ? up : -up) < LEVEL.near) s.pace = 'walk';
     // A hand that opens on its way home from there does not draw the view with the rest of the way.
-    if (s.sign === 'walk' && s.pace !== 'walk') s.steady = false;
+    // One already open has not been there: it looks.
+    if (shown === 'walk' && s.sign === 'walk' && s.pace !== 'walk') {
+      s.steady = false;
+      s.away = t;
+    }
   };
 
   return {
@@ -228,6 +235,7 @@ export function createHandPlay(): {
       ([0, 1] as const).forEach((i) => {
         const s = states[i];
         const hand = hands[i];
+        if (s && t - s.drew > LET_DOWN) s.fall = 0;
         if (hand) one(i, hand, reach, t);
         else if (hand === null) {
           // Gone as an open hand drew the view down: the arm let down too fast to be seen low. Not
@@ -241,10 +249,7 @@ export function createHandPlay(): {
           if (s.pace === 'back' && t - s.seen > SHOWN) s.pace = 'down';
         }
       });
-      for (const s of states) {
-        if (s && t - s.borne > HOLD) s.sign = null;
-        if (s && t - s.drew > LET_DOWN) s.fall = 0;
-      }
+      for (const s of states) if (s && t - s.borne > HOLD) s.sign = null;
       // Not a hand on its way down while the other walks.
       const walker = states.find((s) => s?.sign === 'walk' && s.pace !== 'down');
       const aside = walker ? (walker.from.x - walker.at.x) / reach.w : 0;
@@ -260,5 +265,8 @@ export function createHandPlay(): {
     },
     signs: () =>
       states.flatMap((s) => (s?.sign && !(s.sign === 'walk' && s.pace === 'down') ? [s.sign] : [])),
+    settle() {
+      for (const s of states) if (s) s.fall = 0;
+    },
   };
 }

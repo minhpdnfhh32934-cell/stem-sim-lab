@@ -49,7 +49,8 @@ export interface SimlabHand {
   start(): void;
   stop(): void;
   on(): boolean;
-  play(): HandPlay | null;
+  /** Not `heard`: the game is paused or a panel is open, and shows nothing of it. */
+  play(heard: boolean): HandPlay | null;
 }
 
 /** What SimLab puts on its window for the way back (`window.simlabGame`). */

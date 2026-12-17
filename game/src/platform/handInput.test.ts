@@ -8,6 +8,7 @@ const STILL: HandPlay = { walk: 0, run: false, turn: 0, lookX: 0, lookY: 0, uses
 
 async function setup() {
   let now: HandPlay | null = STILL;
+  let told = true;
   let panel = false;
   // Registered as main.ts does: hands read after the player has moved would be read in vain.
   const { game } = await bootTestGame({
@@ -15,7 +16,10 @@ async function setup() {
       new HandInput(
         g,
         () => panel,
-        () => now,
+        (heard) => {
+          told = heard;
+          return now;
+        },
       ),
     ],
   });
@@ -30,7 +34,7 @@ async function setup() {
   const openPanel = (open: boolean) => {
     panel = open;
   };
-  return { game, frames, openPanel };
+  return { game, frames, openPanel, told: () => told };
 }
 
 describe('hands before the camera', () => {
@@ -108,6 +112,36 @@ describe('hands before the camera', () => {
     openPanel(false);
     frames(1, { walk: 1, uses: 1 });
     expect([game.input.stickY, game.input.isHeld('interact')]).toEqual([-1, false]);
+  });
+
+  it('SimLab is told while the game does not show what the hands do', async () => {
+    const { game, frames, openPanel, told } = await setup();
+    const after = (change: () => void) => {
+      change();
+      frames(1, {});
+      return told();
+    };
+    expect(after(() => undefined)).toBe(true);
+    expect(
+      after(() => {
+        openPanel(true);
+      }),
+    ).toBe(false);
+    expect(
+      after(() => {
+        openPanel(false);
+      }),
+    ).toBe(true);
+    expect(
+      after(() => {
+        game.pause();
+      }),
+    ).toBe(false);
+    expect(
+      after(() => {
+        game.resume();
+      }),
+    ).toBe(true);
   });
 
   it('paused, the hands do nothing, and nothing is made up for afterwards', async () => {
