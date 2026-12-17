@@ -133,6 +133,41 @@ describe('gamepad', () => {
     expect(seen).toBe(1);
   });
 
+  it('the d-pad closes the Explain view it opened, once, and not while paused', async () => {
+    const { game, frame, openPanel } = await setup();
+    const press = (...down: number[]) => frame(pad([0, 0, 0, 0], down));
+    const station = [...game.world.allEntities()].find(
+      (e) => game.stations.view(e.id)?.definition.explain,
+    );
+    game.explain.open(station?.id ?? '');
+    openPanel(true);
+    press(9); // Start: paused
+    press(13);
+    expect(game.explain.current).not.toBeNull();
+    press(9);
+    for (let i = 0; i < 5; i++) press(13);
+    expect(game.explain.current).toBeNull();
+  });
+
+  it('a button held since before a pause stays out of it, whatever another button does', async () => {
+    const { game, frame } = await setup();
+    const runs = (...down: number[]) => {
+      frame(pad([0, 0, 0, 0], down));
+      return game.input.isHeld('run');
+    };
+    expect(runs(4)).toBe(true);
+    game.pause();
+    expect(runs(4)).toBe(false);
+    game.resume();
+    expect(runs(4)).toBe(false);
+    expect(runs(4, 10)).toBe(true); // the stick pressed in runs too
+    expect(runs(4)).toBe(false);
+    runs();
+    expect(runs(4)).toBe(true);
+    expect(runs(4, 10)).toBe(true);
+    expect(runs(10)).toBe(true);
+  });
+
   it('a turn in radians (the gyroscope) turns the view as far, once', async () => {
     const { game } = await setup();
     const { yaw, pitch } = game.state.player;

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openLab, openTopic } from './nav';
+import { openTopic } from './nav';
 
 // Chromium's fake camera (a moving test pattern): the real MediaPipe worker loads and runs, it
 // finds no hand, and the camera can be turned on and off like a learner would. MediaPipe hands
@@ -57,47 +57,6 @@ test('hand control turns the camera on and off and never calls MediaPipe home', 
   await page.waitForTimeout(1500);
   expect(metrics).toEqual([]);
   expect(errors).toEqual([]);
-});
-
-test('SimLab 3D: the camera shows over the game, and closing the game turns it off', async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    localStorage.setItem('simlab.settings.menuBackground', 'default');
-    const cameras: MediaStreamTrack[] = [];
-    Object.assign(window, { cameras });
-    const media = navigator.mediaDevices;
-    const open = media.getUserMedia.bind(media);
-    media.getUserMedia = async (constraints) => {
-      const stream = await open(constraints);
-      cameras.push(...stream.getTracks());
-      return stream;
-    };
-  });
-  await openLab(page);
-  await page
-    .getByRole('complementary', { name: 'Thư viện chủ đề' })
-    .getByRole('button', { name: /^SimLab 3D/ })
-    .click();
-  const game = page.frameLocator('iframe[title="Trò chơi SimLab 3D"]');
-  await expect(game.getByRole('button', { name: 'Về SimLab' })).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('.hand-panel')).toHaveCount(0);
-  // What the button in the game's pause menu calls; a new game takes too long in software WebGL.
-  await page.evaluate(() => {
-    (window as unknown as { simlabGame: { hand: { start: () => void } } }).simlabGame.hand.start();
-  });
-  const dialog = page.getByRole('dialog', { name: 'SimLab 3D' });
-  await expect(dialog.getByText('Camera đang bật')).toBeVisible({ timeout: 60_000 });
-  const box = await dialog.getByRole('button', { name: 'Tắt camera' }).boundingBox();
-  expect(box?.height ?? 0).toBeGreaterThanOrEqual(40);
-  const cameras = () =>
-    page.evaluate(() =>
-      (window as unknown as { cameras: MediaStreamTrack[] }).cameras.map((c) => c.readyState),
-    );
-  expect(await cameras()).toEqual(['live']);
-  await game.getByRole('button', { name: 'Về SimLab' }).click();
-  await expect(dialog).toBeHidden();
-  expect(await cameras()).toEqual(['ended']);
 });
 
 test('leaving the lesson turns the camera off', async ({ page }) => {

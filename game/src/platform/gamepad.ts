@@ -57,7 +57,8 @@ export class GamepadInput implements GameSystem {
   readonly readsInput = true;
   /** The buttons down last frame (Start and the d-pad act once a press). */
   private readonly was = new Set<number>();
-  /** The actions the pad holds now. */
+  /** The buttons whose press counts, and the actions they hold now. */
+  private live = new Set<number>();
   private held = new Set<InputAction>();
   /** The pad is walking now (it sets the stick back when let go, and only then). */
   private walking = false;
@@ -92,10 +93,14 @@ export class GamepadInput implements GameSystem {
     // An action is held while any of its buttons is (LB and the pressed stick both run). A button
     // pressed in a menu, or held since before it, does nothing once the menu has closed.
     const now = new Set<InputAction>();
+    const live = new Set<number>();
     for (const [i, action] of PAD_BUTTONS) {
       if (away && !(action === 'explain' && this.game.explain.current && !paused)) continue;
-      if (pressed(i) && (this.held.has(action) || !this.was.has(i))) now.add(action);
+      if (!pressed(i) || (this.was.has(i) && !this.live.has(i))) continue;
+      live.add(i);
+      now.add(action);
     }
+    this.live = live;
     for (const action of now) if (!this.held.has(action)) input.press(action);
     for (const action of this.held) if (!now.has(action)) input.release(action);
     this.held = now;
@@ -127,6 +132,7 @@ export class GamepadInput implements GameSystem {
     if (this.walking) this.stopWalking();
     for (const action of this.held) this.game.input.release(action);
     this.held.clear();
+    this.live.clear();
     this.was.clear();
   }
 

@@ -442,7 +442,7 @@ const en: Messages = {
       simulationHint: 'Display quality for this computer and the default gravity.',
       camera: 'Camera and gestures',
       cameraHint:
-        'Use your hand in front of the camera to pick up and drag bodies in physics lessons.',
+        'Use your hand in front of the camera to pick up and drag bodies in physics lessons, or to play SimLab 3D.',
       aiHint: 'Choose the online AI provider, enter the API key, set limits and the fallback.',
       teacher: 'AI Teacher',
       teacherHint: 'Deepthink (a second AI reviews the answer) and what data is sent.',

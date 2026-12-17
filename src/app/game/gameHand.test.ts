@@ -97,6 +97,21 @@ describe('hand control of SimLab 3D', () => {
     }
   });
 
+  it('a hand missed for a moment walks on; one the pointer has given up stands', () => {
+    gameHand.start();
+    show(makePointingHand());
+    const missed = { sentAt: 0, boxes: [BOX], tracked: [null, null] };
+    const tell = () => {
+      t += 40;
+      for (const tap of taps) tap({ ...missed, sentAt: t - LAG } as unknown as TapFrame);
+    };
+    tell();
+    expect(gameHand.play()?.walk).toBe(1);
+    control.start.mock.lastCall?.[1][0].getState().clear();
+    tell();
+    expect(gameHand.play()?.walk).toBe(0);
+  });
+
   it('no reading for a second stops the player', () => {
     gameHand.start();
     show(makePointingHand());
@@ -104,9 +119,12 @@ describe('hand control of SimLab 3D', () => {
     expect(gameHand.play()?.walk).toBe(1);
     t += 1;
     expect(gameHand.play()).toBeNull();
-    // The sign from before is not there for the next reading to go on with.
-    show(makeOpenHand(), 1);
+    // The sign from before is not there for the next reading to go on with: one is not yet a sign.
+    t += 100;
+    show(makePointingHand(), 1);
     expect(gameHand.play()?.walk).toBe(0);
+    show(makePointingHand());
+    expect(gameHand.play()?.walk).toBe(1);
   });
 
   it('starting again after a fault leaves one reader, with nothing left over', () => {

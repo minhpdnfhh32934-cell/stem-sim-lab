@@ -172,19 +172,19 @@ của hai dòng đó là lệnh game nhận được:
 | Việc                                         | Đúng    | Từ lúc bắt đầu đổi tay (trung vị) |
 | -------------------------------------------- | ------- | --------------------------------- |
 | Giơ ngón trỏ: đi                             | 12 / 12 | 0,37 s                            |
-| Giơ tay từ dưới lên: đi, không chạy          | 12 / 12 | 0,60 s                            |
-| Đưa tay sang phải / sang trái: hướng nhìn rẽ | 23 / 24 | 0,25 s / 0,45 s                   |
-| Về giữa: đi thẳng                            | 12 / 12 | 0,27 s                            |
-| Đưa cánh tay lên: chạy                       | 12 / 12 | 0,29 s                            |
-| Hạ cánh tay rồi giữ yên: lùi                 | 12 / 12 | 0,86 s                            |
-| Hạ hẳn tay xuống nghỉ: đứng lại, không lùi   | 12 / 12 | 0,28 s                            |
-| Xòe tay: đứng lại, rồi hướng nhìn theo tay   | 24 / 24 | 0,04 s / 0,27 s                   |
+| Giơ tay từ dưới lên: đi, không chạy          | 11 / 12 | 0,59 s                            |
+| Đưa tay sang phải / sang trái: hướng nhìn rẽ | 24 / 24 | 0,25 s / 0,43 s                   |
+| Về giữa: đi thẳng                            | 11 / 12 | 0,27 s                            |
+| Đưa cánh tay lên: chạy                       | 12 / 12 | 0,28 s                            |
+| Hạ cánh tay rồi giữ yên: lùi                 | 12 / 12 | 0,88 s                            |
+| Hạ hẳn tay xuống nghỉ: đứng lại, không lùi   | 12 / 12 | 0,25 s                            |
+| Xòe tay: đứng lại, rồi hướng nhìn theo tay   | 24 / 24 | 0,04 s / 0,28 s                   |
 | Nắm tay: đúng một lần phím E (hai lần nắm)   | 24 / 24 | 0,36 s / 0,38 s                   |
 
-Lượt rẽ trái hỏng là lúc tay ở sát mép hình: MediaPipe đọc ngón trỏ thành bàn tay xòe, nhân vật đứng lại, và
-khi giơ lại thì tính rẽ từ chỗ mới. Trong 12 lượt này không có lần nào bấm nhầm phím E; loạt 12 lượt ngay trước
-đó (cùng luật) có một lần, lúc tay giơ cao sát mép trên. Đưa tay cao đến mức cả bàn tay ra khỏi hình thì nhân
-vật đứng lại.
+Hai lượt hỏng đều do MediaPipe đọc sai. Lượt đi thẳng: tay ở sát mép hình, ngón trỏ bị đọc thành bàn tay xòe,
+nhân vật đứng lại và khi giơ lại thì tính rẽ từ chỗ mới. Lượt giơ tay: tay vừa vào hình thì MediaPipe mất dấu và
+không thấy lại trong cả lượt. Có một lần bấm nhầm phím E, lúc tay giơ cao sát mép trên. Đưa tay cao đến mức cả bàn
+tay ra khỏi hình thì nhân vật đứng lại.
 
 **Máy đọc tay chậm thì kém hơn.** Cùng ngày, khi máy chỉ đọc được 10–14 lần/giây, mỗi loạt
 12 lượt có 1–2 lượt hỏng ở việc rẽ và việc lùi, và có loạt bấm nhầm phím E tới 5 lần. Một phần là do tần số đọc kẹt ở nấc 10: một giây máy bận là
