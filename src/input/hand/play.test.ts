@@ -445,13 +445,42 @@ describe('hands as a game pad', () => {
     for (const hz of RATES) {
       const { show, signs } = playing(1 / hz);
       show(0.5, hand('point'));
-      expect(show(0.8, hand('unsure')).walk).toBe(1);
-      expect(show(0.6, hand('unsure')).walk).toBe(0);
+      expect(show(0.9, hand('unsure')).walk).toBe(1);
+      expect(show(0.2, hand('unsure')).walk).toBe(0);
       expect(signs()).toEqual([]);
       // It makes no sign of its own, and a hand that steers is no longer kept from it.
       expect(show(0.4, hand('unsure'), hand('point')).walk).toBe(1);
       expect(show(0.4, hand('unsure'), hand('point', 0.8)).turn).toBeGreaterThan(0.5);
     }
+  });
+
+  it('nor does doubt go on for ever with a picture cut off or without a sign in between', () => {
+    for (const other of [null, 'none'] as const) {
+      const { read, show } = playing(0.1);
+      show(0.5, hand('point'));
+      for (let k = 0; k < 2; k++) {
+        show(0.8, hand('unsure'));
+        read(hand(other));
+      }
+      expect(read(hand('unsure')).walk).toBe(0);
+    }
+    // The sign shown again in between, it goes on.
+    const { show } = playing(0.1);
+    show(0.5, hand('point'));
+    for (let k = 0; k < 4; k++) {
+      expect(show(0.8, hand('unsure')).walk).toBe(1);
+      show(0.1, hand('point'));
+    }
+    // A raised arm, its fingertip long out of the picture, is not in doubt when it comes back.
+    show(3, hand(null));
+    expect(show(0.5, hand('unsure')).walk).toBe(1);
+  });
+
+  it('a hand missed for too long does not bring its sign back unsure', () => {
+    const { read, show } = playing(0.1);
+    show(0.5, hand('point'));
+    show(0.3, undefined);
+    expect(read(hand('unsure')).walk).toBe(0);
   });
 
   it('a fist seen badly for a moment is the same fist, for long it is not', () => {

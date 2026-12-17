@@ -2,7 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VirtualPointers } from '@/app/sim/virtualPointer';
 import { VIRTUAL_POINTERS } from '@/app/sim/virtualPointer';
 import { resetHandRuntime, useHandStore } from '@/input/hand/handStore';
-import { BOX, makeFistHand, makeOpenHand, makePointingHand } from '@/input/hand/testing';
+import { signOf } from '@/input/hand/signs';
+import {
+  BOX,
+  makeFistHand,
+  makeOpenHand,
+  makePointingHand,
+  makeSyntheticHand,
+} from '@/input/hand/testing';
 import type { HandFrame, TapFrame } from '@/input/hand/types';
 import { FRAME_ACTIVITY } from '@/learn/useBreakReminder';
 
@@ -95,6 +102,24 @@ describe('hand control of SimLab 3D', () => {
       expect(gameHand.play()?.walk).toBe(walk);
       gameHand.stop();
     }
+  });
+
+  it('a hand no sign is certain of does not walk on for long', () => {
+    const odd = [true, false].flatMap((index) =>
+      [true, false].flatMap((middle) =>
+        [true, false].map((ring) =>
+          makeSyntheticHand({ fingers: { index, middle, ring, pinky: false } }),
+        ),
+      ),
+    );
+    const unsure = odd.find((hand) => signOf(hand.image, 1) === null);
+    if (!unsure) throw new Error('every drawn hand is a sign');
+    gameHand.start();
+    show(makePointingHand());
+    show(unsure, 10);
+    expect(gameHand.play()?.walk).toBe(1);
+    show(unsure, 20);
+    expect(gameHand.play()?.walk).toBe(0);
   });
 
   it('a hand missed for a moment walks on; one the pointer has given up stands', () => {

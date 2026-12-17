@@ -46,7 +46,7 @@ const LEVEL = { far: 0.3, near: 0.2 };
 const REST = { band: 0.05, time: 0.25 };
 /** A sign no picture has shown for this long (s) is over, whatever was seen meanwhile. */
 const HOLD = 0.35;
-/** A hand that stays unsure for this long (s) makes no sign: a held fist seen badly takes half a second. */
+/** Unsure for this long (s), a hand has lost its sign: a held fist seen badly takes half a second. */
 const DOUBT = 1;
 /** An arm let down is below the picture within this (s) of its open hand last drawing the view. */
 const LET_DOWN = 1.2;
@@ -80,8 +80,8 @@ interface HandState {
   rest: { y: number; since: number };
   /** When a picture last bore the sign out. */
   borne: number;
-  /** When the hand was last anything but unsure. */
-  sure: number;
+  /** Since when the hand has been unsure (null: not), its sign not shown for certain meanwhile. */
+  doubt: number | null;
   /** The arm has come to rest since the walk was made: up and down count from there. */
   settled: boolean;
   /** The arm has rested since it was last away: up and down of an open hand count. */
@@ -146,7 +146,7 @@ export function createHandPlay(): {
       open: at,
       rest: { y: at.y, since: t },
       borne: t,
-      sure: t,
+      doubt: null,
       settled: false,
       steady: false,
       away: t,
@@ -188,9 +188,13 @@ export function createHandPlay(): {
       }
       return;
     }
-    if (hand.pose !== 'unsure') s.sure = t;
-    const pose = hand.pose !== 'unsure' ? hand.pose : t - s.sure < DOUBT ? null : 'none';
     // An arm raised to run takes the fingertip out of the picture: the sign made before goes on.
+    // One that cannot be told does too, but not for long, nor once it has been missed for too long.
+    const pose = hand.pose === 'unsure' ? null : hand.pose;
+    if (hand.pose === 'unsure') s.doubt ??= t;
+    else if (pose && SIGNS[pose] === s.sign) s.doubt = null;
+    if (hand.pose === 'unsure' && s.doubt !== null && t - s.doubt >= DOUBT) s.sign = null;
+    if (s.missed && t - s.borne > HOLD) s.sign = null;
     const shown = pose ? (SIGNS[pose] ?? null) : s.sign;
     if (shown !== s.next.sign || lost) s.next = { sign: shown, since: t, seen: 0 };
     s.next.seen++;
@@ -198,6 +202,7 @@ export function createHandPlay(): {
     if (shown !== s.sign && t - s.next.since >= SHOWN && s.next.seen >= READINGS) {
       if (shown === 'use' && s.next.since - fists[i] > SAME_FIST) uses++;
       s.sign = shown;
+      s.doubt = null;
       const walk = shown === 'walk' ? walks[i] : null;
       const same = !!walk && s.next.since - walk.t < SAME_WALK;
       s.from = same ? walk.from : at;

@@ -44,10 +44,6 @@ sai), khi đó game giữ lệnh đang làm, tối đa 1 giây (`DOUBT` trong `p
 hay đọc nhầm nhất: bàn tay để nghỉ (đúng 6,9 %, phần lớn đọc thành xòe, làm góc nhìn trôi; mô hình 95,2 %) và
 ngón cái giơ lên hay chĩa xuống (đúng dưới 1 %, đọc thành nắm, tức là bấm E).
 
-Trong lúc làm, đã phát lại cùng các khung hình ghi từ một người vẽ 3D qua MediaPipe thật (28 vòng: đi, rẽ,
-chạy, lùi, nhìn, nắm, mang đồ, thả): luật cũ bấm nhầm phím E 5 lần, mô hình 0 lần; tốc độ phản ứng như nhau.
-Công cụ và bản ghi của lần đo này không nằm trong kho mã, nên chỉ xem là tham khảo.
-
 ## Giới hạn
 
 - Cột "luật cũ" là phép gần đúng: app chạy luật trên khớp 3D, HaGRID chỉ có khớp 2D.
