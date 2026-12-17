@@ -2,7 +2,7 @@
 photos (ambientCG) into the small files the app ships (`public/places/`) plus the light measured
 in each photo (`src/physics/view3d/places.json`). Never edit the results by hand.
 
-    python -P -X utf8 scripts/places/build_places.py <folder with the downloads>
+    PYTHONPATH=scripts/places python -P -X utf8 scripts/places/build_places.py <folder with the downloads>
 
 The folder holds `<asset>/<asset>_4k.hdr` and `Grass004/Grass004_1K-JPG.zip` (names, sizes and
 SHA-256 below; docs/THIRD_PARTY.md). Needs numpy and Pillow.

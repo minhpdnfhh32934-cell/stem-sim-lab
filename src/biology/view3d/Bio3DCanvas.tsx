@@ -149,7 +149,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
   const calloutsRef = useRef(callouts);
   const calloutLayerRef = useRef<LabelLayer | null>(null);
   /** What the camera framed last (a new subject size is framed again). */
-  const framedRef = useRef<{ radius: number; center: Vec3 } | null>(null);
+  const framedRef = useRef<{ radius: number; center: Vec3; up: number } | null>(null);
   // The latest props for the effects below (layout effects run before them).
   useLayoutEffect(() => {
     buildRef.current = props.build;
@@ -181,8 +181,14 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     if (d.lengthSq() < 1e-9) d.set(...viewRef.current).normalize();
     const b = f.bounds;
     const insets = h.currentInsets();
+    // Someone who looks from above in a real place stays there; the floor alone also tilts a view.
+    const above =
+      dir === null &&
+      framedRef.current !== null &&
+      Math.abs(d.y - framedRef.current.up) > 0.02 &&
+      h.camera.position.y > 1.5 * (eye ?? 0);
     const stand =
-      eye !== undefined && b.points
+      eye !== undefined && b.points && !above
         ? fitStanding(b.points, b.center, [d.x, d.y, d.z], eye, FOV, h.width(), h.height(), insets)
         : null;
     if (stand) d.set(...stand.back);
@@ -217,7 +223,9 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
       },
       { animate },
     );
-    framedRef.current = { radius: b.radius, center: [...b.center] };
+    framedRef.current = { radius: b.radius, center: [...b.center], up: d.y };
+    // A new place to stand: the photo on the ground is seen from there (`enterPlace`).
+    if (stand) (s.kit.scene.userData.stand as (() => void) | undefined)?.();
   };
 
   /** Screen boxes (canvas px) of the scene's own labels: the callouts never cover them. */

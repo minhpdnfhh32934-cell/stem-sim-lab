@@ -1,6 +1,6 @@
 """A person's right hand and forearm for the physics lessons' real places (#454).
 
-    PYTHONPATH=scripts/places python -P -X utf8 scripts/places/build_hand.py [--preview out.png]
+    python -P -X utf8 scripts/places/build_hand.py [--preview out.png]
 
 Cut out of the Microsoft Rocketbox avatar Female_Adult_08 that SimLab 3D already ships
 (`game/public/max/people/rocketbox-female-adult-08`, MIT): the triangles of the right arm and

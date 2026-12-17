@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { atom3d } from '@/chemistry/nuclide/atom3d';
@@ -291,6 +291,60 @@ describe('framing a rebuilt subject', () => {
       moleculeOutline(mol('glycerol')),
     );
     expect(seen).toBe(true);
+  });
+
+  it('in a real place the camera stands at eye height, unless the learner looks from above', async () => {
+    const r = fakeRenderer();
+    const stood = vi.fn();
+    const tower = (h: number, resetNonce = 0) => (
+      <Bio3DCanvas
+        lesson="freeFall"
+        build={(kit) => {
+          kit.mesh(kit.sphere(), kit.solid('#808080'));
+          kit.scene.userData.stand = stood;
+          const points = [0, h].flatMap((y): Vec[] => [
+            [-h / 8, y, 0],
+            [h / 8, y, 0],
+          ]);
+          return { kit, bounds: { center: [0, h / 2, 0], radius: 0.6 * h, points } };
+        }}
+        buildKey={String(h)}
+        label="x"
+        eye={1.6}
+        viewDir={[0.3, 0, 1]}
+        resetNonce={resetNonce}
+        createRenderer={r.factory}
+      />
+    );
+    const view = render(tower(45));
+    await settle();
+    const height = () => vi.mocked(r.made[0]!.render).mock.lastCall?.[1]?.position.y;
+    const zoomOut = async () => {
+      for (let k = 0; k < 12; k++) fireEvent.wheel(r.made[0]!.domElement, { deltaY: 100 });
+      await settle();
+    };
+    expect(height()).toBeCloseTo(1.6, 1);
+    expect(stood).toHaveBeenCalledTimes(1);
+    // Far away the camera nears the ground: the reset must not leave it up in the air.
+    await zoomOut();
+    view.rerender(tower(45, 1));
+    await settle();
+    expect(height()).toBeCloseTo(1.6, 1);
+    expect(stood).toHaveBeenCalledTimes(2);
+    await zoomOut();
+    view.rerender(tower(60, 1));
+    await settle();
+    expect(height()).toBeCloseTo(1.6, 1);
+    expect(stood).toHaveBeenCalledTimes(3);
+    // Orbited up, then another height of fall: still from above, and no new place to stand.
+    for (let k = 0; k < 8; k++) fireEvent.keyDown(view.getByRole('img'), { key: 'ArrowUp' });
+    await act(() => new Promise((res) => setTimeout(res, 60)));
+    const above = height() ?? 0;
+    expect(above).toBeGreaterThan(10);
+    view.rerender(tower(90, 1));
+    await settle();
+    expect(height()).toBeGreaterThan(above);
+    expect(stood).toHaveBeenCalledTimes(3);
   });
 });
 

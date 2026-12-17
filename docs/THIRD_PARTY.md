@@ -29,7 +29,7 @@ espeak-ng (GPL-3) để phiên âm. Chi tiết: `docs/LEGAL_COMPLIANCE.md` mục
 
 ## Bối cảnh thật trong bài Vật lí (`public/places/`, #454)
 
-Ảnh nền và bề mặt của hình 3D bài "Rơi tự do", "Ném ngang", "Ném xiên" (thêm ngày 17/12/2026), **đóng gói trong
+Ảnh nền và bề mặt của hình 3D bài "Rơi tự do", "Ném ngang", "Ném xiên", "Lực cản của chất lưu" (thêm ngày 17/12/2026), **đóng gói trong
 app**; nguồn từng tệp cũng đi kèm app ở `public/places/CREDITS.md`:
 
 - **Ảnh 360°** (Poly Haven, CC0 1.0): "Air Museum Playground" của Sergej Majboroda (bãi cỏ) và "University Workshop"

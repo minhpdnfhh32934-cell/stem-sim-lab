@@ -19,6 +19,8 @@
   /* The "done" mark after the name. */
   flex-direction: row-reverse;
   min-height: var(--target);
+  /* Four names still fit beside the open chat at 1366 px. */
+  padding-inline: var(--space-2);
 }
 /* The scrolling row clips what lies outside it: the focus ring goes inside the tab. */
 .lesson-sims .tabs__tab:focus-visible {

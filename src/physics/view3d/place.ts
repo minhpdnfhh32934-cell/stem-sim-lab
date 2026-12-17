@@ -134,8 +134,8 @@ void main() {
 export interface PlaceOptions {
   /** How far the ground reaches before only the photo is left (m). */
   ground: number;
-  /** A sphere around what casts shadows. */
-  shadow: { center: Vec3; radius: number };
+  /** A sphere around what casts shadows; they fade out `reach` from the middle (first view only). */
+  shadow: { center: Vec3; radius: number; reach?: number };
 }
 
 /** Puts the scene in the place: photo, light, sun and ground (at y = 0). */
@@ -168,6 +168,8 @@ export function enterPlace(kit: SceneKit, place: Place, o: PlaceOptions): void {
     near: r / 2,
     far: 8 * r,
   });
+  // Post-processing draws the shadows with a camera that does not see the see-through hands.
+  lamp.shadow.camera.layers.enableAll();
   scene.add(lamp, lamp.target);
   kit.keep({
     dispose: () => {
@@ -179,6 +181,10 @@ export function enterPlace(kit: SceneKit, place: Place, o: PlaceOptions): void {
   const eye = new THREE.Vector3();
   const moved = { value: 0 };
   let placed = false;
+  // The app moved the camera to another place to stand (a resize, the reset button).
+  scene.userData.stand = () => {
+    placed = false;
+  };
   const photo = kit.mesh(
     disc,
     kit.own(
@@ -210,7 +216,7 @@ export function enterPlace(kit: SceneKit, place: Place, o: PlaceOptions): void {
   };
   const shadow = kit.own(new THREE.ShadowMaterial({ opacity: 1 - shade }));
   // From the first view the far end of a long shadow would fall on the photo's own houses.
-  const reach = { value: Math.max(8, 0.4 * r) };
+  const reach = { value: o.shadow.reach ?? Math.max(8, 0.4 * r) };
   shadow.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { moved, reach });
     shader.vertexShader = shader.vertexShader.replace(

@@ -1,6 +1,7 @@
-import { act, render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Frame } from '@/core/sim/runner';
+import Throw3DView from '@/physics/projectile/Throw3DView';
 import type { PhysicsScene } from '@/physics/types';
 import type { SimulationHost } from '@/workers/host';
 import { sim } from './runtime';
@@ -123,6 +124,11 @@ const VIEWS = import.meta.glob<string>('/src/physics/**/*3DView.tsx', {
 });
 
 describe('physics 3D views (#402)', () => {
+  it('says that it is loading until the pictures of its place are there (#454)', () => {
+    render(<Throw3DView />);
+    expect(screen.getByRole('status')).toHaveTextContent('Đang tải mô phỏng…');
+  });
+
   it('every view that draws the engine state moves its scene on each new frame', () => {
     const drawState = Object.entries(VIEWS).filter(([, src]) => src.includes('sim.renderState'));
     expect(drawState.length).toBeGreaterThan(10);

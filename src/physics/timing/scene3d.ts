@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import type { Bio3DScene, SceneKit, Vec3 } from '@/biology/view3d/kit';
 import { PS } from '../projectile/engine';
 import { vectorScale } from '../render/draw';
-import { addLine, addMovingArrow } from '../view3d/arrow';
+import { addLine, addMovingArrow, tagBeyond } from '../view3d/arrow';
 import { enterPlace, type Place } from '../view3d/place';
 import { Parts, addBench, addCable, addHand, addRuler, addTimer } from '../view3d/props';
 import { RULER, STAND, beamBroken, elapsed, gateHeight, rulerFallen } from './model';
@@ -22,13 +22,19 @@ interface Common {
   read: () => Float64Array | null;
 }
 
-/** A distance with a bar at each end, and its value. */
-function dimension(kit: SceneKit, x: number, z: number, y0: number, y1: number, text: string) {
+/** A distance with a bar at each end, and its value on the `side` away from the ruler. */
+function dimension(
+  kit: SceneKit,
+  x: number,
+  side: -1 | 1,
+  [y0, y1]: readonly [number, number],
+  text: string,
+) {
   const color = kit.color('--accent');
-  const at = (dx: number, y: number): Vec3 => [x + dx, y, z];
+  const at = (dx: number, y: number): Vec3 => [x + dx, y, 0.004];
   addLine(kit, [at(0, y0), at(0, y1)], color);
   for (const y of [y0, y1]) addLine(kit, [at(-0.012, y), at(0.012, y)], color);
-  kit.label(text, at(0, (y0 + y1) / 2), 'value');
+  kit.label(text, at(0.018 * side, (y0 + y1) / 2), 'value').center.set(side > 0 ? 0 : 1, 0.5);
 }
 
 export interface GateScene extends Bio3DScene {
@@ -62,7 +68,8 @@ export function buildGateScene(
   const post = -0.11;
   const arm = magnet + magnetHeight / 2;
   for (const turn of [0, 1, 2]) {
-    const angle = Math.PI / 6 + (turn * 2 * Math.PI) / 3;
+    // Two feet pass beside the catch box.
+    const angle = Math.PI / 3 + (turn * 2 * Math.PI) / 3;
     const reach = 0.13;
     const x = post + reach * Math.cos(angle);
     const z = reach * Math.sin(angle);
@@ -119,8 +126,9 @@ export function buildGateScene(
   };
   name(o.texts.magnet, 0.035, arm);
   name(o.texts.gate, 0.06, yGate);
-  name(o.texts.timer, 0.51, 0.05);
-  dimension(kit, post - 0.05, 0.004, BENCH + yGate, BENCH + release, o.texts.s);
+  // Over the timer: beside it a narrow picture would cut the name off.
+  kit.label(o.texts.timer, [0.36, BENCH + 0.12, 0.04], 'muted').center.set(0.5, 1);
+  dimension(kit, post - 0.05, -1, [BENCH + yGate, BENCH + release], o.texts.s);
 
   const v = addMovingArrow(
     kit,
@@ -147,13 +155,13 @@ export function buildGateScene(
     // At rest in the box the body has no velocity.
     const tip = (st?.[PS.landed] ?? 0) > 0.5 ? 0 : (st?.[PS.vy] ?? 0) * kv;
     v.set(0, now.y, bodyRadius, 0, tip, 0);
-    vTag.position.set(0.025, BENCH + now.y + tip, bodyRadius);
+    tagBeyond(vTag, 0, BENCH + now.y, bodyRadius, 0, tip);
     vTag.visible = v.group.visible;
   };
   place();
 
   const points: Vec3[] = [];
-  for (const x of [-0.28, 0.52])
+  for (const x of [-0.4, 0.52])
     for (const y of [BENCH - 0.04, BENCH + arm + 0.05])
       for (const z of [-0.1, 0.12]) points.push([x, y, z]);
   return {
@@ -208,12 +216,14 @@ export function buildRulerScene(
   const kv = vectorScale(Math.sqrt(2 * o.g * length), length, 0.25);
   kit.label(o.texts.drop, [-0.2, CATCH + length + 0.05, 0], 'muted');
   kit.label(o.texts.hold, [0.2, CATCH - 0.1, 0], 'muted');
-  dimension(kit, 0.07, 0.004, CATCH, CATCH + o.d, o.texts.d);
+  dimension(kit, 0.08, 1, [CATCH, CATCH + o.d], o.texts.d);
 
-  const times = o.times.map(({ cm, text }) => ({
-    at: cm / 100,
-    tag: kit.label(text, [-0.07, 0, 0], 'muted'),
-  }));
+  const times = o.times.map(({ cm, text }) => {
+    // Its right end beside the ruler: the marks stay readable on a small picture too.
+    const tag = kit.label(text, [-0.028, 0, 0], 'muted');
+    tag.center.set(1, 0.5);
+    return { at: cm / 100, tag };
+  });
 
   const now = { fallen: 0, caught: false };
   let grips = '';
@@ -232,14 +242,14 @@ export function buildRulerScene(
     }
     const tip = now.caught ? 0 : (st?.[PS.vy] ?? 0) * kv;
     const y = CATCH + o.d - now.fallen;
-    v.set(-0.13, y, 0, 0, tip, 0);
-    vTag.position.set(-0.15, y + tip, 0);
+    v.set(0.045, y, 0.01, 0, tip, 0);
+    tagBeyond(vTag, 0.045, y, 0.01, 0, tip);
     vTag.visible = v.group.visible;
   };
   place();
 
   const points: Vec3[] = [];
-  for (const x of [-0.25, 0.25])
+  for (const x of [-0.25, 0.3])
     // The ruler ends `d` lower than it hung.
     for (const y of [CATCH - Math.max(0.12, o.d + 0.02), CATCH + length + 0.06])
       for (const z of [-0.05, 0.05]) points.push([x, y, z]);

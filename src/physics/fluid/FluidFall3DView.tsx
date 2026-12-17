@@ -6,6 +6,7 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import type { SceneKit } from '@/biology/view3d/kit';
@@ -15,16 +16,35 @@ import { fmtQty } from '../common/tex';
 import { heightMarks } from '../projectile/projectile3d';
 import { EYE, usePlace } from '../view3d/place';
 import { CUSTOM_FLUID, direction, fallInput, motionAt, terminalSpeed } from './model';
-import { buildFluidScene } from './scene3d';
+import { buildFluidScene, fluidLayout } from './scene3d';
 
-const CAPTION = L(
-  'Hai quả cầu ở vị trí do app tính tại thời điểm t, độ cao đúng tỉ lệ; quả cầu vẽ to hơn thật để dễ thấy. Lực quá nhỏ thì không vẽ mũi tên (xem đồ thị các lực). Cảnh là ảnh chụp thật; tháp, ống thủy tinh và máy bơm chỉ để minh họa.',
-  'The two spheres are where the app computes them at time t, heights to scale; the spheres are drawn larger than they are so that you can see them. A force too small has no arrow (see the graph of the forces). The place is a real photo; the tower, the glass tubes and the pump are illustrations.',
+/** Only the sentences true of what is drawn. */
+const TWO = L(
+  'Hai quả cầu ở vị trí do app tính tại thời điểm t, độ cao đúng tỉ lệ.',
+  'The two spheres are where the app computes them at time t, heights to scale.',
 );
-const CAPTION_ALONE = L(
-  'Quả cầu ở vị trí do app tính tại thời điểm t, độ cao đúng tỉ lệ; quả cầu vẽ to hơn thật để dễ thấy. Lực quá nhỏ thì không vẽ mũi tên (xem đồ thị các lực). Cảnh là ảnh chụp thật; tháp và ống đựng chất lưu chỉ để minh họa.',
-  'The sphere is where the app computes it at time t, heights to scale; it is drawn larger than it is so that you can see it. A force too small has no arrow (see the graph of the forces). The place is a real photo; the tower and the column that holds the fluid are illustrations.',
+const ONE = L(
+  'Quả cầu ở vị trí do app tính tại thời điểm t, độ cao đúng tỉ lệ.',
+  'The sphere is where the app computes it at time t, heights to scale.',
 );
+const LARGER = L(
+  'Quả cầu vẽ to hơn thật để dễ thấy.',
+  'Spheres are drawn larger than they are so that you can see them.',
+);
+const FORCES = L(
+  'Lực quá nhỏ thì không vẽ mũi tên (xem đồ thị các lực).',
+  'A force too small has no arrow (see the graph of the forces).',
+);
+const PHOTO = L('Cảnh là ảnh chụp thật.', 'The place is a real photo.');
+const TUBES = L(
+  'Tháp, ống thủy tinh và máy bơm chỉ để minh họa.',
+  'The tower, the glass tubes and the pump are illustrations.',
+);
+const LIQUID_COLUMN = L(
+  'Tháp và ống đựng chất lỏng chỉ để minh họa.',
+  'The tower and the column of liquid are illustrations.',
+);
+const TOWER = L('Tháp chỉ để minh họa.', 'The tower is an illustration.');
 const FLUID = [
   L('Không khí', 'Air'),
   L('Nước', 'Water'),
@@ -40,17 +60,25 @@ export default function FluidFall3DView() {
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   const place = usePlace('field');
-  if (place === undefined) return null;
+  if (place === undefined) return <StageSkeleton />;
   const q = fallInput(params);
   const kind = Math.min(CUSTOM_FLUID, Math.max(0, Math.round(params.fluid ?? 0)));
   const fluid = Lz(FLUID[kind] ?? FLUID[0]);
   const t = scrub ?? simTime;
   const marks = heightMarks(q.H);
+  const { compared, isLiquid, radius } = fluidLayout(q);
+  const caption = [
+    compared ? TWO : ONE,
+    ...(radius > q.r ? [LARGER] : []),
+    FORCES,
+    ...(place ? [PHOTO] : []),
+    compared ? TUBES : isLiquid ? LIQUID_COLUMN : TOWER,
+  ];
   const chips = [
     `H = ${fmtQty(locale, q.H, 'm', 3)}`,
     `t = ${fmtQty(locale, t, 's', 4)}`,
     `v = ${fmtQty(locale, motionAt(q, t).v, 'm/s', 3)}`,
-    ...(direction(q) === 0 ? [] : [`v_t = ${fmtQty(locale, terminalSpeed(q), 'm/s', 3)}`]),
+    ...(direction(q) === 0 ? [] : [`vₜ = ${fmtQty(locale, terminalSpeed(q), 'm/s', 3)}`]),
   ];
   return (
     <Bio3DView
@@ -67,12 +95,13 @@ export default function FluidFall3DView() {
               fluid,
               vacuum: Lz(L('Chân không', 'Vacuum')),
               H: `H = ${fmtQty(locale, q.H, 'm', 3)}`,
-              weight: plain(sym(locale).weight),
+              // 3D labels are plain text: F_g reads Fg.
+              weight: plain(sym(locale).weight).replace('_', ''),
             },
             read: () => sim.renderState,
           }),
         buildKey: JSON.stringify([q, kind, locale, place !== null]),
-        label: `${fluid}, ${Lz(L('chân không', 'vacuum'))} (3D): ${chips.join(', ')}`,
+        label: `${fluid}${compared ? `, ${Lz(L('chân không', 'vacuum'))}` : ''} (3D): ${chips.join(', ')}`,
         time: t,
         frame,
         running: playing,
@@ -83,7 +112,7 @@ export default function FluidFall3DView() {
           {c}
         </span>
       ))}
-      caption={Lz(direction(q) > 0 ? CAPTION : CAPTION_ALONE)}
+      caption={caption.map(Lz).join(' ')}
     />
   );
 }

@@ -11,6 +11,7 @@ import { Bio3DToolbar } from '@/biology/view3d/switch';
 import type { PhysicsScene } from '@/physics/types';
 import { sim } from './runtime';
 import { StageCanvas } from './StageCanvas';
+import { StageSkeleton } from './StageSkeleton';
 
 /**
  * Advances the engine every animation frame (what `StageCanvas`'s loop does, minus drawing) while
@@ -50,7 +51,7 @@ export function SceneStage({ scene }: { scene: PhysicsScene }) {
   useEngineClock(on);
   if (!View3D) return <StageCanvas scene={scene} />;
   return on ? (
-    <Suspense fallback={null}>
+    <Suspense fallback={<StageSkeleton />}>
       <View3D />
     </Suspense>
   ) : (

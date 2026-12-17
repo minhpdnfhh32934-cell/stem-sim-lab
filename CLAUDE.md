@@ -1106,7 +1106,7 @@ Progress log: `docs/PROGRESS.md`.
     is never behind refracting glass. Hands are a real person's (`build_hand.py`, Rocketbox, MIT), never
     tubes (user request 17/12/2026). `public/places/` and `hand.json` / `places.json` are generated
     (`scripts/places/`), sources in `public/places/CREDITS.md` (ships with the app); a new photo is a
-    download: ask first. Budget: `PLACE_BUDGET` (`placeTesting.ts`). Wording: DATA_REVIEW LES-_, PLACE-_.
+    download: ask first. Budget: `PLACE_BUDGET` (`placeTesting.ts`). Wording: DATA_REVIEW `LES-*`, `PLACE-*`.
 - Projects (Phase 6): `src/app/project/` — `snapshot.ts` (.stemsim schema; inputs only), `undo.ts`,
   `history.ts` (Rust SQLite `src-tauri/src/history.rs`), `actions.ts` (save/open/PNG/CSV via Rust
   dialogs in `files.rs`), `FileMenu`, `SourcesDialog` (lazy), `Tour` (first run, `stemsim.tourDone`).

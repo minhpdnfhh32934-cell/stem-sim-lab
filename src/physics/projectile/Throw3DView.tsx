@@ -8,6 +8,7 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import type { SceneKit } from '@/biology/view3d/kit';
@@ -22,10 +23,26 @@ const CAPTION = L(
   'Đường chấm chấm là quỹ đạo tính trước bằng công thức; quả bóng ở vị trí do app tính tại thời điểm t, bóng mờ dưới đất giúp nhìn độ cao. Mũi tên xanh: vận tốc v và hai thành phần của nó; mũi tên cam: gia tốc (như hình 2D). Bục ném và mặt đất chỉ để minh họa.',
   'The dotted line is the path computed beforehand from the formulas; the ball is where the app computes it at time t, and its shadow on the ground helps to see the height. Blue arrows: the velocity v and its two components; orange arrow: the acceleration (as in the 2D picture). The platform and the ground are illustrations.',
 );
-const CAPTION_PLACE = L(
-  'Các chấm là vị trí tính trước bằng công thức, cách nhau những khoảng thời gian bằng nhau. Quả bóng ở vị trí do app tính tại thời điểm t, vẽ to hơn thật để dễ thấy. Mũi tên xanh: vận tốc v và hai thành phần của nó; mũi tên cam: gia tốc a. Cảnh là ảnh chụp thật; tháp chỉ để minh họa.',
-  'The dots are positions computed beforehand from the formulas, equal times apart. The ball is where the app computes it at time t, drawn larger than it is so that you can see it. Blue arrows: the velocity v and its two components; orange arrow: the acceleration a. The place is a real photo; the tower is an illustration.',
-);
+/** In a real place: only the sentences true of what is drawn. */
+const IN_PLACE = {
+  dots: L(
+    'Các chấm là vị trí tính trước bằng công thức, cách nhau những khoảng thời gian bằng nhau.',
+    'The dots are positions computed beforehand from the formulas, equal times apart.',
+  ),
+  dotsDown: L(
+    'Các chấm là vị trí lúc rơi xuống, tính trước bằng công thức, cách nhau những khoảng thời gian bằng nhau.',
+    'The dots are positions on the way down, computed beforehand from the formulas, equal times apart.',
+  ),
+  ball: L(
+    'Quả bóng ở vị trí do app tính tại thời điểm t, vẽ to hơn thật để dễ thấy. Mũi tên xanh: vận tốc v và hai thành phần của nó; mũi tên cam: gia tốc a.',
+    'The ball is where the app computes it at time t, drawn larger than it is so that you can see it. Blue arrows: the velocity v and its two components; orange arrow: the acceleration a.',
+  ),
+  photo: L('Cảnh là ảnh chụp thật.', 'The place is a real photo.'),
+  photoTower: L(
+    'Cảnh là ảnh chụp thật; tháp chỉ để minh họa.',
+    'The place is a real photo; the tower is an illustration.',
+  ),
+} as const;
 
 export default function Throw3DView() {
   const Lz = useLocalized();
@@ -38,7 +55,8 @@ export default function Throw3DView() {
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   const place = usePlace('field');
-  if (!scene || place === undefined) return null;
+  if (!scene) return null;
+  if (place === undefined) return <StageSkeleton />;
   // The launch the engine runs (Ném ngang: α = 0; Rơi tự do: ±90° from the signed v₀).
   const p = scene.engineParams?.(params) ?? params;
   const inp: ProjectileInput = {
@@ -56,6 +74,14 @@ export default function Throw3DView() {
     `g = ${fmtQty(locale, inp.g, 'm/s^2', 4)}`,
   ].join(', ');
   const t = scrub ?? simTime;
+  const up = scene.id === 'freeFall' && r.apexTime > 0;
+  const caption = place
+    ? [
+        ...(intervened ? [] : [up ? IN_PLACE.dotsDown : IN_PLACE.dots]),
+        IN_PLACE.ball,
+        inp.h0 > 0 ? IN_PLACE.photoTower : IN_PLACE.photo,
+      ]
+    : [CAPTION];
   return (
     <Bio3DView
       lesson={scene.id as Bio3DLesson}
@@ -94,7 +120,7 @@ export default function Throw3DView() {
           <span className="chem-chip mono">t = {fmtQty(locale, t, 's', 4)}</span>
         </>
       }
-      caption={Lz(place ? CAPTION_PLACE : CAPTION)}
+      caption={caption.map(Lz).join(' ')}
     />
   );
 }

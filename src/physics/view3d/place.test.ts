@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import hand from './hand.json';
 import facts from './places.json';
-import { enterPlace, type PlaceId } from './place';
+import { EYE, enterPlace, type PlaceId } from './place';
 import { testPlace } from './placeTesting';
 import { addHand } from './props';
 import { addTower, towerWidth } from './tower';
@@ -33,6 +33,27 @@ describe('places', () => {
     for (const g of grounds) expect(g.userData.place).toBe(true);
     expectAllFreed(kit, track, start);
   });
+
+  it('the ground is the photo where one stands, plain as one leaves, the photo at the next place', () => {
+    const { kit, track, start } = testKit();
+    enterPlace(kit, testPlace('field'), { ground: 60, shadow: { center: [0, 5, 0], radius: 6 } });
+    const photo = kit.scene.getObjectByName('place-ground') as THREE.Mesh<
+      THREE.BufferGeometry,
+      THREE.ShaderMaterial
+    >;
+    const camera = new THREE.PerspectiveCamera();
+    const moved = (z: number) => {
+      camera.position.set(0, EYE, z);
+      const none = null as never;
+      photo.onBeforeRender(none, kit.scene, camera, photo.geometry, photo.material, none);
+      return photo.material.uniforms.moved?.value as number;
+    };
+    expect(moved(100)).toBe(0);
+    expect(moved(60)).toBe(1);
+    (kit.scene.userData.stand as () => void)();
+    expect(moved(60)).toBe(0);
+    expectAllFreed(kit, track, start);
+  });
 });
 
 describe('the tower', () => {
@@ -49,6 +70,44 @@ describe('the tower', () => {
       expect(box.max.x).toBeLessThanOrEqual(-stop + 1e-9);
       expectAllFreed(kit, track, start);
     }
+  });
+
+  it.each([
+    [1, 0.2],
+    [8, 2],
+    [12.5, 5],
+    [45, 10],
+    [200, 50],
+  ])('%d m, marks every %d m: its paint changes exactly at the marks', (h, band) => {
+    const { kit, track, start } = testKit();
+    vi.spyOn(kit, 'color').mockImplementation((name) =>
+      name === '--place-paint' ? '#ff0000' : '#808080',
+    );
+    const tower = addTower(kit, h, band, { reach: 1, stop: 0 });
+    const steel = tower.children.find((o) => o instanceof THREE.InstancedMesh);
+    const [m, at, turn, size] = [
+      new THREE.Matrix4(),
+      new THREE.Vector3(),
+      new THREE.Quaternion(),
+      new THREE.Vector3(),
+    ];
+    const colors = new Map<number, string>();
+    for (let i = 0; i < (steel?.count ?? 0); i++) {
+      steel?.getMatrixAt(i, m);
+      m.decompose(at, turn, size);
+      // The legs: the upright ones.
+      if (Math.abs(turn.w) < 1 - 1e-9) continue;
+      const [low, high] = [(at.y - size.y / 2) / band, (at.y + size.y / 2) / band];
+      const k = Math.floor(low + 1e-6);
+      expect(high).toBeLessThanOrEqual(k + 1 + 1e-6);
+      const color = new THREE.Color();
+      steel?.getColorAt(i, color);
+      expect(colors.get(k) ?? color.getHexString()).toBe(color.getHexString());
+      colors.set(k, color.getHexString());
+    }
+    expect(colors.size).toBe(Math.ceil((0.995 * h) / band - 1e-9));
+    for (const [k, c] of colors) if (colors.has(k + 1)) expect(colors.get(k + 1)).not.toBe(c);
+    expectAllFreed(kit, track, start);
   });
 });
 

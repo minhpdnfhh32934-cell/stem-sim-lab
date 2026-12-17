@@ -6,6 +6,7 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import type { SceneKit } from '@/biology/view3d/kit';
@@ -18,13 +19,14 @@ import { fallTime, measure, timerReading } from './model';
 import { buildGateScene, buildRulerScene } from './scene3d';
 
 const GATE_CAPTION = L(
-  'Trụ thép ở vị trí do app tính tại thời điểm t; khoảng cách s và thước trên giá đúng tỉ lệ. Số trên đồng hồ là thời gian app tính, làm tròn theo độ chia. Xưởng là ảnh chụp thật; tia đỏ vẽ cho dễ thấy.',
-  'The steel cylinder is where the app computes it at time t; the distance s and the ruler on the stand are to scale. The timer shows the computed time rounded to its division. The workshop is a real photo; the red beam is drawn so that you can see it.',
+  'Trụ thép ở vị trí do app tính tại thời điểm t; khoảng cách s và thước trên giá đúng tỉ lệ. Số trên đồng hồ là thời gian app tính, làm tròn theo độ chia. Tia đỏ vẽ cho dễ thấy.',
+  'The steel cylinder is where the app computes it at time t; the distance s and the ruler on the stand are to scale. The timer shows the computed time rounded to its division. The red beam is drawn so that you can see it.',
 );
 const RULER_CAPTION = L(
-  'Thước ở vị trí do app tính tại thời điểm t, vạch chia đúng tỉ lệ. Số bên trái thước là thời gian thước rơi tới vạch đó; vạch tô màu là vạch sẽ bắt được. Xưởng là ảnh chụp thật; hai bàn tay chỉ để minh họa.',
-  'The ruler is where the app computes it at time t, its marks to scale. The numbers on its left are the times it takes to fall to those marks; the coloured mark is the one that will be caught. The workshop is a real photo; the two hands are illustrations.',
+  'Thước ở vị trí do app tính tại thời điểm t, vạch chia đúng tỉ lệ. Số bên trái thước là thời gian thước rơi tới vạch đó; vạch tô màu là vạch sẽ bắt được. Hai bàn tay chỉ để minh họa.',
+  'The ruler is where the app computes it at time t, its marks to scale. The numbers on its left are the times it takes to fall to those marks; the coloured mark is the one that will be caught. The two hands are illustrations.',
 );
+const PHOTO = L('Xưởng là ảnh chụp thật.', 'The workshop is a real photo.');
 
 export default function Timing3DView() {
   const Lz = useLocalized();
@@ -36,7 +38,8 @@ export default function Timing3DView() {
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   const place = usePlace('workshop');
-  if (!scene || place === undefined) return null;
+  if (!scene) return null;
+  if (place === undefined) return <StageSkeleton />;
   const { g = 9.81, s = 0, d = 0, tau = 0.001 } = params;
   const t = scrub ?? simTime;
   const read = () => sim.renderState;
@@ -103,7 +106,7 @@ export default function Timing3DView() {
           {c}
         </span>
       ))}
-      caption={Lz(gate ? GATE_CAPTION : RULER_CAPTION)}
+      caption={[gate ? GATE_CAPTION : RULER_CAPTION, ...(place ? [PHOTO] : [])].map(Lz).join(' ')}
     />
   );
 }

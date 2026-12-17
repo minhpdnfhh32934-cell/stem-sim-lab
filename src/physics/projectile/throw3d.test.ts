@@ -13,6 +13,8 @@ const oblique: ProjectileInput = { v0: 15, angle: Math.PI / 4, h0: 0, g: 9.8 };
 const horizontal: ProjectileInput = { v0: 10, angle: 0, h0: 45, g: 9.8 };
 const drop: ProjectileInput = { v0: 0, angle: -Math.PI / 2, h0: 45, g: 9.8 };
 
+const up = (v0: number, h0: number): ProjectileInput => ({ v0, angle: Math.PI / 2, h0, g: 9.8 });
+
 const texts = { H: 'H', L: 'L', h0: 'h0', v: 'v', a: 'a' };
 
 function state(x: number, y: number, vx: number, vy: number, g: number, landed = 0) {
@@ -136,7 +138,16 @@ describe('throw 3D scene', () => {
   });
 
   it('in a place: equal times between the dots, the ball clear of the tower, within budget', () => {
-    for (const inp of [drop, horizontal, oblique, { ...drop, h0: 200 }]) {
+    const far = { ...horizontal, v0: 25, h0: 10 };
+    for (const inp of [
+      drop,
+      horizontal,
+      oblique,
+      { ...drop, h0: 200 },
+      far,
+      up(50, 1),
+      up(12, 45),
+    ]) {
       const { kit, track, start } = testKit();
       const sc = buildThrowScene(kit, {
         inp,
@@ -146,7 +157,21 @@ describe('throw 3D scene', () => {
         place: testPlace('field'),
         read: () => null,
       });
-      expect(sc.state().path).toBe(PATH_SEGMENTS / 4 + 1);
+      const dots = kit.scene.getObjectByName('throw-path') as THREE.InstancedMesh;
+      const m = new THREE.Matrix4();
+      const heights = Array.from({ length: dots.count }, (_, i) => {
+        dots.getMatrixAt(i, m);
+        return m.elements[13];
+      });
+      if (inp.angle < Math.PI / 2) expect(sc.state().path).toBe(PATH_SEGMENTS / 4 + 1);
+      // On one vertical line only the way down: each dot lower, each gap wider.
+      else {
+        expect(dots.count).toBeGreaterThan(5);
+        const gaps = heights.slice(1).map((y, i) => (heights[i] ?? NaN) - y);
+        gaps.forEach((gap, i) => {
+          expect(gap).toBeGreaterThan(i ? (gaps[i - 1] ?? NaN) : 0);
+        });
+      }
       const tower = kit.scene.getObjectByName('place-tower');
       if (inp.h0 > 0 && tower) {
         kit.scene.updateMatrixWorld(true);
@@ -154,10 +179,30 @@ describe('throw 3D scene', () => {
         const edge = new THREE.Box3().setFromObject(tower).max.x;
         expect(edge).toBeLessThanOrEqual(-(ball?.scale.x ?? NaN) + 1e-9);
       }
+      // The left end of the picture holds the tower and its marks.
+      if (inp.h0 > 0 && tower) {
+        const left = new THREE.Box3().setFromObject(tower).min.x;
+        expect(Math.min(...(sc.bounds.points ?? []).map(([x]) => x))).toBeLessThan(left);
+      }
       const stats = drawStats(kit.scene);
       expect(stats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
       expect(stats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
       expectAllFreed(kit, track, start);
     }
+  });
+
+  it('in a place the enlarged ball comes to rest on the grass, not half in it', () => {
+    const { kit, track, start } = testKit();
+    buildThrowScene(kit, {
+      inp: drop,
+      showPath: true,
+      texts,
+      fmtX: String,
+      place: testPlace('field'),
+      read: () => state(0, 0, 0, 0, 9.8, 1),
+    });
+    const ball = kit.scene.getObjectByName('throw-ball');
+    expect(ball?.position.y).toBe(ball?.scale.y);
+    expectAllFreed(kit, track, start);
   });
 });

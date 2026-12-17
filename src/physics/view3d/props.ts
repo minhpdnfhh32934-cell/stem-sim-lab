@@ -109,7 +109,9 @@ export function addBench(
 
 /**
  * The printed face of a centimetre ruler `cm` long, its zero at the top or at the bottom: a mark
- * every millimetre and a number every centimetre up to 50 cm, every 5 cm on a longer one.
+ * every millimetre and a number every centimetre up to 50 cm, every 5 cm on a longer one. With the
+ * zero at the bottom the numbers stand on the left: a thumb that catches it from the right must not
+ * cover the number that is read.
  */
 export function addRuler(
   kit: SceneKit,
@@ -128,18 +130,18 @@ export function addRuler(
     const every = o.cm > 50 ? 5 : 1;
     const digits = Math.round((every === 1 ? 0.6 : 1.3) * perCm);
     ctx.font = `700 ${String(digits)}px Inter, sans-serif`;
-    ctx.textAlign = 'right';
+    ctx.textAlign = o.zeroAtTop ? 'right' : 'left';
     ctx.textBaseline = 'middle';
     for (let mm = 0; mm <= o.cm * 10; mm++) {
       const y = (o.zeroAtTop ? mm / 10 : o.cm - mm / 10) * perCm;
       const long = mm % 50 === 0 ? 0.42 : mm % 10 === 0 ? 0.32 : mm % 5 === 0 ? 0.22 : 0.14;
       const line = mm % 10 === 0 ? 4 : 2;
-      ctx.fillRect(0, y - line / 2, long * w, line);
+      ctx.fillRect(o.zeroAtTop ? 0 : (1 - long) * w, y - line / 2, long * w, line);
       // The end marks keep their number on the ruler.
       if (mm % (10 * every) === 0)
         ctx.fillText(
           String(mm / 10),
-          0.92 * w,
+          (o.zeroAtTop ? 0.92 : 0.08) * w,
           Math.min(h - digits * 0.6, Math.max(digits * 0.6, y)),
         );
     }

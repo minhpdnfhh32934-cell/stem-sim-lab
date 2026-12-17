@@ -265,6 +265,8 @@ export class ThreeHost {
       this.setPose(p);
       this.controls.minDistance = p.min;
       this.controls.maxDistance = p.max;
+      // The floor's limit of the last view would lift this one; `render` sets its own again.
+      if (this.opts().floor !== undefined) this.controls.maxPolarAngle = Math.PI;
       this.controls.update();
       this.request();
       return;

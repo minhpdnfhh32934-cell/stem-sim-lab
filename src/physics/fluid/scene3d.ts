@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import type { Bio3DScene, SceneKit, Vec3 } from '@/biology/view3d/kit';
 import { glassMeshes, glassware, liquidSurface } from '@/biology/view3d/recipes';
 import { vectorScale } from '../render/draw';
-import { addMovingArrow } from '../view3d/arrow';
+import { addMovingArrow, tagBeyond } from '../view3d/arrow';
 import { enterPlace, type Place } from '../view3d/place';
 import { Parts } from '../view3d/props';
 import { addTower, towerWidth } from '../view3d/tower';
@@ -82,7 +82,12 @@ export function buildFluidScene(
   if (o.place)
     enterPlace(kit, o.place, {
       ground: Math.max(60, 5 * H),
-      shadow: { center: [F.ball, H / 2, 0], radius: 0.75 * Math.hypot(F.vacuum + w, top) },
+      shadow: {
+        center: [F.ball, H / 2, 0],
+        radius: 0.75 * Math.hypot(F.vacuum + w, top),
+        // The vacuum tube and its pump keep theirs too.
+        reach: Math.max(8, 2.5 * (F.vacuum + 3 * F.glass)),
+      },
     });
 
   const tower = addTower(kit, H, o.band, { reach: F.ball, stop: F.isLiquid ? F.glass : R });
@@ -123,10 +128,12 @@ export function buildFluidScene(
       [F.vacuum + 1.4 * g, plate + 0.1 * g, 0],
       [0, 0, Math.PI / 2],
     );
-    kit.label(o.texts.vacuum, [F.vacuum, top + 2 * R + 0.05 * H, 0], 'muted');
+    // The two names part to the sides: near each other one of them would be hidden.
+    kit.label(o.texts.vacuum, [F.vacuum, top + 2 * R + 0.05 * H, 0], 'muted').center.x = 0.25;
   }
   parts.done();
-  kit.label(o.texts.fluid, [F.ball, (F.isLiquid ? top + F.glass : top) + 0.05 * H, 0], 'muted');
+  const over = (F.isLiquid ? top + F.glass : top) + 0.05 * H;
+  kit.label(o.texts.fluid, [F.ball, over, 0], 'muted').center.x = F.compared ? 0.75 : 0.5;
 
   const sphere = () => {
     const m = kit.mesh(kit.sphere(), kit.solid(kit.color('--chart-2'), { roughness: 0.4 }));
@@ -151,15 +158,17 @@ export function buildFluidScene(
       const length = Math.abs(size * k) > 0.02 * H ? size * k : 0;
       const x = F.ball + aside * R;
       a.set(x, ball.position.y, 0, 0, length, 0);
-      tag.position.set(x + 0.025 * H * Math.sign(aside || 1), ball.position.y + length, 0);
+      tagBeyond(tag, x, ball.position.y, 0, 0, length);
+      // The upthrust's name to the left, the drag's to the right: side by side they would overlap.
+      if (aside) tag.center.x = aside < 0 ? 1 : 0;
       tag.visible = a.group.visible;
     };
   };
   const red = kit.color('--chart-3');
   const weight = force(red, 'fluid-weight', o.texts.weight, 0);
   // Beside the sphere, so that it stays in sight.
-  const upthrust = force(red, 'fluid-upthrust', 'F_A', -1.3);
-  const drag = force(kit.color('--chart-4'), 'fluid-drag', 'F_D', 1.3);
+  const upthrust = force(red, 'fluid-upthrust', 'FA', -1.3);
+  const drag = force(kit.color('--chart-4'), 'fluid-drag', 'FD', 1.3);
 
   const start = direction(q) < 0 ? 0 : H;
   const now: ReturnType<FluidScene['state']> = { y: start, yVacuum: other ? H : null };
@@ -181,6 +190,8 @@ export function buildFluidScene(
   const points: Vec3[] = [];
   for (const x of [-1.15 * w - 0.12 * H, right])
     for (const y of [0, top + 0.12 * H]) for (const z of [-w / 2, w / 2]) points.push([x, y, z]);
+  // At rest on the ground the weight is still read beside the drag: its arrow ends below.
+  if (direction(q) > 0) points.push([F.ball, R - W * k - 0.06 * H, 0]);
   return {
     kit,
     bounds: {

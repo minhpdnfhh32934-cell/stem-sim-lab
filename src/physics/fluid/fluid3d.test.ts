@@ -51,10 +51,12 @@ describe('air and vacuum in 3D', () => {
   });
 
   it('draws the weight and the drag, not an upthrust too small to see', () => {
-    const { kit, track, start, find } = build(pingPong, () => at(pingPong, 1).out);
+    const { kit, track, start, scene, find } = build(pingPong, () => at(pingPong, 1).out);
     expect(find('fluid-weight')?.visible).toBe(true);
     expect(find('fluid-drag')?.visible).toBe(true);
     expect(find('fluid-upthrust')?.visible).toBe(false);
+    // On the ground the weight's arrow ends below it, still in the picture.
+    expect(Math.min(...(scene.bounds.points ?? []).map(([, y]) => y))).toBeLessThan(-1);
     expectAllFreed(kit, track, start);
   });
 

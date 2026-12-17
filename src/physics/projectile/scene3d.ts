@@ -8,7 +8,7 @@
  */
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
-import { addLine, addMovingArrow, type Vec3 } from '../view3d/arrow';
+import { addLine, addMovingArrow, tagBeyond, type Vec3 } from '../view3d/arrow';
 import { enterPlace, type Place } from '../view3d/place';
 import { addTower, towerWidth } from '../view3d/tower';
 import type { ProjectileInput } from './analytic';
@@ -70,10 +70,13 @@ export function buildThrowScene(
   }
 
   // The launch platform: a tower whose paint changes at every height mark.
+  let leftEnd = xMin;
   if (inp.h0 > 0) {
     const w = towerWidth(inp.h0);
-    const reach = 0.7 * w;
+    // Clear of the ball, which is drawn larger for a throw that goes far or high.
+    const reach = Math.max(0.7 * w, 1.2 * radius);
     const left = -reach - w;
+    leftEnd = Math.min(xMin, left - 0.2 * s);
     addTower(kit, inp.h0, T.heightTick, { reach, stop: radius });
     for (const y of T.heights) kit.label(o.fmtX(y), [left - 0.05 * s, y, w / 2], 'muted');
     if (o.texts.h0) kit.label(o.texts.h0, [left - 0.14 * s, inp.h0, 0], 'value');
@@ -83,7 +86,11 @@ export function buildThrowScene(
   let pathCount = 0;
   if (o.showPath) {
     // In a place every fourth one: they are equal times apart, and the gaps show it.
-    const path = o.place ? T.path.filter((_, i) => i % 4 === 0) : T.path;
+    // Thrown straight up, only the way down: on one line the two ways would mix their gaps.
+    const down = T.vertical ? r.apexTime : 0;
+    const path = o.place
+      ? T.path.filter((_, i) => i % 4 === 0 && (i / (T.path.length - 1)) * r.flightTime >= down)
+      : T.path;
     const dots = kit.instanced(kit.sphere(0.5), kit.solid(markColor), path.length);
     dots.name = 'throw-path';
     const m4 = new THREE.Matrix4();
@@ -95,16 +102,20 @@ export function buildThrowScene(
     pathCount = path.length;
     if (r.apexTime > 0 && o.texts.H) {
       const ax = r.vx0 * r.apexTime;
-      addLine(
-        kit,
-        [
-          [ax, 0, 0],
-          [ax, r.maxHeight, 0],
-        ],
-        markColor,
-        'throw-apex',
-      );
-      kit.label(o.texts.H, [ax, r.maxHeight + 0.06 * s, 0], 'value');
+      // On a vertical path in a place the tower has the heights, and the line would join the dots.
+      const beside = o.place !== null && T.vertical;
+      if (!beside)
+        addLine(
+          kit,
+          [
+            [ax, 0, 0],
+            [ax, r.maxHeight, 0],
+          ],
+          markColor,
+          'throw-apex',
+        );
+      if (beside) kit.label(o.texts.H, [-1.5 * radius, r.maxHeight, 0], 'value').center.set(1, 0.5);
+      else kit.label(o.texts.H, [ax, r.maxHeight + 0.06 * s, 0], 'value');
     }
     // A vertical throw has no range (cos 90° is not exactly 0 in floating point).
     if (Math.abs(r.vx0) > 1e-9 * Math.max(1, inp.v0) && o.texts.L) {
@@ -147,20 +158,22 @@ export function buildThrowScene(
     now.landed = (st?.[PS.landed] ?? 0) > 0.5;
     const ax = st?.[PS.ax] ?? 0;
     const ay = st?.[PS.ay] ?? -inp.g;
-    ball.position.set(now.x, now.y, 0);
+    // The enlarged ball rests on the grass instead of sinking into it.
+    const y = o.place ? Math.max(now.y, radius) : now.y;
+    ball.position.set(now.x, y, 0);
     shadow.position.set(now.x, 0.001 * s, 0);
     shadow.visible = now.y > radius;
     const k = T.kv;
-    v.set(now.x, now.y, 0, now.vx * k, now.vy * k, 0);
-    vx.set(now.x, now.y, 0, now.vx * k, 0, 0);
-    vy.set(now.x, now.y, 0, 0, now.vy * k, 0);
-    vTag.position.set(now.x + now.vx * k, now.y + now.vy * k + (now.vy < 0 ? -0.03 : 0.03) * s, 0);
+    v.set(now.x, y, 0, now.vx * k, now.vy * k, 0);
+    vx.set(now.x, y, 0, now.vx * k, 0, 0);
+    vy.set(now.x, y, 0, 0, now.vy * k, 0);
+    tagBeyond(vTag, now.x, y, 0, now.vx * k, now.vy * k);
     vTag.visible = v.group.visible;
     // Beside the ball, as in 2D: g points down like v_y, and on it the two would merge (in a place
     // the tower stands on the left).
     const gx = now.x + (o.place ? 0.05 : -0.05) * s;
-    a.set(gx, now.y, 0, ax * T.ka, ay * T.ka, 0);
-    aTag.position.set(gx + ax * T.ka + (o.place ? 0.02 : -0.02) * s, now.y + ay * T.ka, 0);
+    a.set(gx, y, 0, ax * T.ka, ay * T.ka, 0);
+    tagBeyond(aTag, gx, y, 0, ax * T.ka, ay * T.ka);
     aTag.visible = a.group.visible;
   };
   place();
@@ -168,7 +181,7 @@ export function buildThrowScene(
   // What the camera keeps in view: the ground with its marks, the path, and the velocity arrows
   // at launch and at landing (the landing one points below the ground).
   const points: Vec3[] = [];
-  for (const x of [xMin, xMax])
+  for (const x of [leftEnd, xMax])
     for (const y of [o.place ? 0 : -0.02 * s, top])
       for (const z of [-zHalf, zHalf + 0.06 * s]) points.push([x, y, z]);
   const vyEnd = r.vy0 - inp.g * r.flightTime;

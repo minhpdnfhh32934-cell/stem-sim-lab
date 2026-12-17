@@ -27,8 +27,9 @@ export function addTower(
   const t = 0.06 * w;
   const deck = Math.min(0.05 * w, 0.1 * h);
   const tall = h - deck;
-  const bays = Math.max(1, Math.round(tall / w));
-  const bay = tall / bays;
+  // Whole bays to a band: the paint changes exactly at the heights that are marked.
+  const bay = band / Math.max(1, Math.round(band / w));
+  const bays = Math.max(1, Math.ceil(tall / bay - 1e-9));
   const box = kit.shared('box', () => new THREE.BoxGeometry(1, 1, 1));
   const steel = kit.instanced(box, kit.solid(NEUTRAL, { roughness: 0.45 }), bays * 12, g);
   const paint = [
@@ -57,14 +58,14 @@ export function addTower(
     size.set(d, a.distanceTo(b), d);
     q.setFromUnitVectors(up, b.clone().sub(a).normalize());
     steel.setMatrixAt(n, m4.compose(a.add(b).multiplyScalar(0.5), q, size));
-    steel.setColorAt(n++, paint[Math.floor(mid / band) % 2] as THREE.Color);
+    steel.setColorAt(n++, paint[Math.floor(mid / band + 1e-9) % 2] as THREE.Color);
   };
   const l = -w + t / 2;
   const r = -t / 2;
   const f = w / 2 - t / 2;
   for (let i = 0; i < bays; i++) {
     const y0 = i * bay;
-    const y1 = y0 + bay;
+    const y1 = Math.min(tall, y0 + bay);
     for (const [x, z, x2, z2] of [
       [l, f, r, f],
       [r, f, r, -f],
