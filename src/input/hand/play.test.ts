@@ -483,6 +483,18 @@ describe('hands as a game pad', () => {
     expect(read(hand('unsure')).walk).toBe(0);
   });
 
+  it('however seldom the pictures come, one missed ends neither a fist nor a run', () => {
+    const slow = playing(1 / 3);
+    expect(slow.show(2, fist()).uses).toBe(1);
+    slow.read(undefined);
+    expect(slow.show(2, fist()).uses).toBe(1);
+    const { read, show } = playing(1 / 5);
+    show(1, hand('point'));
+    expect(show(1, hand('point', 0.5, 0.2)).run).toBe(true);
+    read(undefined);
+    expect(show(1, hand(null, 0.5, 0.15)).run).toBe(true);
+  });
+
   it('a fist seen badly for a moment is the same fist, for long it is not', () => {
     for (const hz of RATES) {
       const { show } = playing(1 / hz);

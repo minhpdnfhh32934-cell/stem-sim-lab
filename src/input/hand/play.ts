@@ -191,10 +191,10 @@ export function createHandPlay(): {
     // An arm raised to run takes the fingertip out of the picture: the sign made before goes on.
     // One that cannot be told does too, but not for long, nor once it has been missed for too long.
     const pose = hand.pose === 'unsure' ? null : hand.pose;
-    if (hand.pose === 'unsure') s.doubt ??= t;
-    else if (pose && SIGNS[pose] === s.sign) s.doubt = null;
-    if (hand.pose === 'unsure' && s.doubt !== null && t - s.doubt >= DOUBT) s.sign = null;
-    if (s.missed && t - s.borne > HOLD) s.sign = null;
+    if (hand.pose === 'unsure') {
+      s.doubt ??= t;
+      if (t - s.doubt >= DOUBT || (s.missed && t - s.borne > HOLD)) s.sign = null;
+    } else if (pose && SIGNS[pose] === s.sign) s.doubt = null;
     const shown = pose ? (SIGNS[pose] ?? null) : s.sign;
     if (shown !== s.next.sign || lost) s.next = { sign: shown, since: t, seen: 0 };
     s.next.seen++;
