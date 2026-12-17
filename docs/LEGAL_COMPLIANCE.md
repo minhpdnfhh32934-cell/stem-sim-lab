@@ -440,7 +440,7 @@ Thiết kế đã chốt (mã làm ở các PR sau; mã khác thiết kế này 
   Section 2(a)(1) cho dùng, sao chép, tạo "Adapted Material"; Section 3(a) đòi ghi nguồn và nói rõ thay đổi;
   Section 3(b) đòi bản chuyển thể dùng giấy phép cùng loại; Section 2(b)(1) ghi quyền riêng tư và quyền về
   hình ảnh của người trong ảnh **không** được cấp. Tệp nhãn còn có tuổi, giới tính, chủng tộc do máy
-  đoán: script không đọc. Chi tiết: `docs/HAND_SIGNS.md`.
+  đoán: script không dùng, không giữ lại. Chi tiết: `docs/HAND_SIGNS.md`.
 - **Thẻ mô hình nói về nhận diện người.** Cả hai thẻ ghi: "Any form of surveillance or identity
   recognition is explicitly out of scope and not enabled by this technology". Thẻ Hand Tracking
   (10/2021) ghi thêm: "The model has been trained on limited datasets and is meant for experimental
@@ -669,6 +669,6 @@ Người dùng / nhà trường cần tự xác nhận (bổ sung vào mục 6, 
     kiểm soát dữ liệu ghi trên phiếu (ô `……` trong `docs/GESTURE_DATA_CONSENT.md`).
 36. Mô hình dáng tay của SimLab 3D train từ HaGRIDv2 (mục 2l, ghi 2026-12-17): trọng số có phải "Adapted
     Material" (bản chuyển thể) không; nếu có, tệp `data/hand_sign_model.json` phải theo giấy phép cùng loại
-    (đã ghi nguồn và giấy phép trong tệp; phần còn lại của SimLab là tác phẩm khác). Việc dùng tọa độ khớp
+    (đã ghi nguồn và giấy phép trong tệp), và điều kiện đó có chạm tới phần còn lại của SimLab không. Việc dùng tọa độ khớp
     tay của người trong bộ dữ liệu công khai đó có vướng quy định bảo vệ dữ liệu cá nhân của Việt Nam không:
     **chưa tra**.

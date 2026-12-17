@@ -17,37 +17,43 @@ HaGRIDv2 (Kapitanov và cộng sự, https://github.com/hukenovs/hagrid), tệp
 `annotations_with_landmarks/annotations.zip`: 719.041.314 byte, MD5
 `46682b480699c04717821a58b0a192df` (khớp với máy chủ), tải ngày 17/12/2026 khi người dùng đồng ý. Tệp chỉ có nhãn và tọa độ
 khớp (do chính MediaPipe đọc từ ảnh), không có ảnh. Tệp còn ghi tuổi, giới tính, chủng tộc do máy đoán:
-script **không đọc** các mục đó. Dữ liệu tải về không nằm trong kho mã.
+script mở tệp nhưng **không dùng và không giữ lại** các mục đó. Dữ liệu tải về không nằm trong kho mã.
 
 - Train trên 801.158 bàn tay của 52.239 người; chấm trên 162.878 bàn tay của **4.099 người mạng chưa thấy
   bao giờ** (phần `test` của HaGRID; người có ở cả hai phần bị bỏ khỏi phần train).
-- 28 dáng của HaGRID được gộp thành 5 dáng của app (`SIGNS` trong script). Dáng làm bằng hai tay bị bỏ.
-- Dữ liệu không ghi khung hình của từng ảnh rộng hay cao; script đoán cho từng người từ các bàn tay xòe.
+- 28 dáng của HaGRID được gộp thành 5 dáng của app (`SIGNS` trong script). Dáng làm bằng hai tay bị bỏ,
+  trừ `thumb_index2`: mỗi bàn tay của dáng đó là một ngón trỏ và ngón cái giơ lên.
+- Dữ liệu không ghi khung hình của từng ảnh rộng hay cao; script đoán cho từng người từ hình dạng lòng bàn
+  tay. Hình mẫu của lòng bàn tay chỉ lấy từ những người dùng để train.
 
 ## Kết quả trên người chưa thấy
 
-| Dáng          | Luật cũ đọc đúng | Mô hình đọc đúng |
-| ------------- | ---------------- | ---------------- |
-| Giơ ngón trỏ  | 86,0 %           | 97,2 %           |
-| Xòe tay       | 90,6 %           | 99,5 %           |
-| Nắm tay       | 88,9 %           | 99,3 %           |
-| Chụm          | 96,7 %           | 99,9 %           |
-| Không dáng gì | 57,8 %           | 97,7 %           |
-| **Tất cả**    | **69,8 %**       | **98,0 %**       |
+Chấm theo việc game làm (chụm tay và không dáng nào đều là "không làm gì"). "Nhận ra": trong số bàn tay làm
+dáng đó, bao nhiêu được đọc đúng. "Đọc trúng": trong số lần nói là dáng đó, bao nhiêu lần đúng.
+
+| Dáng             | Luật cũ: nhận ra | Luật cũ: đọc trúng | Mô hình: nhận ra | Mô hình: đọc trúng |
+| ---------------- | ---------------- | ------------------ | ---------------- | ------------------ |
+| Giơ ngón trỏ     | 86,3 %           | 92,6 %             | 97,2 %           | 99,3 %             |
+| Xòe tay          | 90,6 %           | 49,2 %             | 99,5 %           | 99,1 %             |
+| Nắm tay          | 99,3 %           | 23,1 %             | 99,3 %           | 97,8 %             |
+| Không làm gì     | 63,4 %           | 95,1 %             | 97,9 %           | 99,8 %             |
+| **Tất cả, đúng** | **72,6 %**       |                    | **98,1 %**       |                    |
 
 Mô hình chỉ trả lời khi chắc từ 80 % trở lên. Với 1,5 % bàn tay nó nói "không chắc" (bảng trên tính là
-sai), khi đó game giữ nguyên lệnh đang làm; đọc sai hẳn là 0,5 %. Bàn tay để nghỉ: luật cũ đọc đúng 5,6 %
-(phần lớn đọc thành xòe, làm góc nhìn trôi), mô hình 95,0 %.
+sai), khi đó game giữ lệnh đang làm, tối đa 1 giây (`DOUBT` trong `play.ts`); đọc sai hẳn là 0,5 %. Luật cũ
+hay đọc nhầm nhất: bàn tay để nghỉ (đúng 6,9 %, phần lớn đọc thành xòe, làm góc nhìn trôi; mô hình 95,2 %) và
+ngón cái giơ lên hay chĩa xuống (đúng dưới 1 %, đọc thành nắm, tức là bấm E).
 
-Trong game, cùng các khung hình ghi từ người vẽ 3D qua MediaPipe thật (28 vòng: đi, rẽ, chạy, lùi, nhìn,
-nắm, mang đồ, thả): luật cũ bấm nhầm phím E 5 lần, mô hình 0 lần; tốc độ phản ứng như nhau.
+Trong lúc làm, đã phát lại cùng các khung hình ghi từ một người vẽ 3D qua MediaPipe thật (28 vòng: đi, rẽ,
+chạy, lùi, nhìn, nắm, mang đồ, thả): luật cũ bấm nhầm phím E 5 lần, mô hình 0 lần; tốc độ phản ứng như nhau.
+Công cụ và bản ghi của lần đo này không nằm trong kho mã, nên chỉ xem là tham khảo.
 
 ## Giới hạn
 
 - Cột "luật cũ" là phép gần đúng: app chạy luật trên khớp 3D, HaGRID chỉ có khớp 2D.
 - HaGRID là **ảnh chụp** người giơ tay tạo dáng, không phải phim: tay đang chuyển động nhanh, bị nhòe hay
   khuất có thể đọc kém hơn. Nhãn khớp do MediaPipe đoán, nên mô hình không sửa được lỗi của MediaPipe.
-- Khó nhất là ngón trỏ chỉ thẳng vào camera (94,0 %).
+- Khó nhất là ngón trỏ chỉ thẳng vào camera (94,3 %).
 - Số của tập HaGRID không phải số của nhóm và không thay cho kế hoạch chấm `plan-v1.md`.
 
 ## Train lại

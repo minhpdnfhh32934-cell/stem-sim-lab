@@ -441,6 +441,30 @@ describe('hands as a game pad', () => {
     expect(show(1, hand(null, 0.5, 0.2))).toMatchObject({ walk: 1, run: true });
   });
 
+  it('a hand nobody is sure of goes on with its sign for a second, then asks for nothing', () => {
+    for (const hz of RATES) {
+      const { show, signs } = playing(1 / hz);
+      show(0.5, hand('point'));
+      expect(show(0.8, hand('unsure')).walk).toBe(1);
+      expect(show(0.6, hand('unsure')).walk).toBe(0);
+      expect(signs()).toEqual([]);
+      // It makes no sign of its own, and a hand that steers is no longer kept from it.
+      expect(show(0.4, hand('unsure'), hand('point')).walk).toBe(1);
+      expect(show(0.4, hand('unsure'), hand('point', 0.8)).turn).toBeGreaterThan(0.5);
+    }
+  });
+
+  it('a fist seen badly for a moment is the same fist, for long it is not', () => {
+    for (const hz of RATES) {
+      const { show } = playing(1 / hz);
+      expect(show(0.5, fist()).uses).toBe(1);
+      show(0.7, hand('unsure'));
+      expect(show(0.5, fist()).uses).toBe(1);
+      show(2, hand('unsure'));
+      expect(show(0.5, fist()).uses).toBe(2);
+    }
+  });
+
   it('an open hand draws the view along and leaves it where it stops', () => {
     const { show } = playing();
     show(0.4, hand('open', 0.4, 0.5));

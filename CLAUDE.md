@@ -297,7 +297,7 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   HaGRIDv2's hand joints (user request 17/12/2026, "training kĩ rồi add vào trong SimLab 3D để thử nghiệm";
   `src/input/hand/signs.ts`, `data/hand_sign_model.json` ← `scripts/gestures/hand_signs.py`, never edited
   by hand, `docs/HAND_SIGNS.md`): no recording of ours is in it, it is for the game's signs only, and in
-  doubt it says nothing (the sign made before goes on). The lessons keep `grasp.ts`; a change is compared
+  doubt it says nothing (the sign made before goes on, for a second at most). The lessons keep `grasp.ts`; a change is compared
   on the people HaGRID holds out, and in the game.
 - Training data (Q7, Q9): recorded by the 4 team members, each with a consent form signed by the
   student **and** a parent, and by **1 adult volunteer** (user decision 15/12/2026; 5 people, the

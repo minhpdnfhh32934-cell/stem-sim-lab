@@ -3,8 +3,8 @@
     python scripts/gestures/hand_signs.py <HaGRIDv2 annotations.zip>      (venv: py.mjs)
 
 The zip (annotations with MediaPipe's hand joints, no pictures) is fetched by hand: its address, size,
-checksum and licence are in docs/HAND_SIGNS.md. Age, gender and race, which it also holds, are never
-read into anything. People of the test part are never seen in training.
+checksum and licence are in docs/HAND_SIGNS.md. The files it unpacks also hold guesses of age, gender
+and race: they are neither used nor kept. People of the test part have no say in the training.
 """
 import json
 import sys
@@ -23,8 +23,9 @@ MODEL = ROOT / 'data' / 'hand_sign_model.json'
 GOLDEN = ROOT / 'tests' / 'fixtures' / 'gestures' / 'hand-signs-golden.json'
 SPLITS = ('train', 'val', 'test')
 POSES = ('pinch', 'grab', 'point', 'open', 'none')
+ASKS = ('grab', 'point', 'open', 'nothing')
 # HaGRID's signs as the app's poses. Left out: signs made by two hands, where one hand alone shows
-# nothing certain (thumb_index2 is two separate L shapes).
+# nothing certain. thumb_index2 stays: each of its hands is an index finger and a thumb held up.
 SIGNS = {
     'pinch': ('ok',),
     'grab': ('fist',),
@@ -67,35 +68,43 @@ def read(path):
     return np.stack(joints), np.array(signs), np.array(people), np.array(splits)
 
 
-def aspects(joints, signs, people):
-    """Each person's picture width / height, which the data leaves out: where a flat palm has its shape."""
+def guess_aspects(palm, people, shape):
+    """Each person's picture width / height, which the data leaves out: where their palms, whatever the
+    sign, come nearest to `shape`. Also how far each palm then is from it."""
+    unit = shape / np.sqrt((abs(shape) ** 2).sum())
+    misfit = np.empty((len(palm), len(ASPECTS)))
+    for k, aspect in enumerate(ASPECTS):
+        z = palm[..., 0] * aspect + 1j * palm[..., 1]
+        fit = np.maximum(abs((z * unit.conj()).sum(1)), abs((z * unit).sum(1)))
+        misfit[:, k] = 1 - fit**2 / (abs(z) ** 2).sum(1)
+    best = np.stack([np.bincount(people, np.log(m + 3e-3)) for m in misfit.T], 1).argmin(1)
+    return ASPECTS[best], misfit[np.arange(len(palm)), best[people]]
+
+
+def palms(joints):
+    palm = joints[:, PALM].astype(np.float64)
+    return palm - palm.mean(1, keepdims=True)
+
+
+def palm_shape(joints, signs, people):
+    """The shape of a palm held flat to the camera, from the people to learn from."""
     flat = np.isin(signs, [NAMES.index(s) for s in (
         'palm', 'stop', 'stop_inverted', 'four', 'one', 'peace', 'peace_inverted', 'two_up',
         'two_up_inverted', 'three', 'three3', 'rock')])
-    who = people[flat]
-    palm = joints[flat][:, PALM].astype(np.float64)
-    palm -= palm.mean(1, keepdims=True)
-    count = np.bincount(who, minlength=people.max() + 1)
+    palm, people = palms(joints[flat]), people[flat]
     shape = np.array([0, -0.32 - 0.93j, -1j, 0.2 - 0.93j, 0.4 - 0.8j])
     for _ in range(12):
         shape = shape - shape.mean()
         unit = shape / np.sqrt((abs(shape) ** 2).sum())
-        misfit = np.empty((len(palm), len(ASPECTS)))
-        for k, aspect in enumerate(ASPECTS):
-            z = palm[..., 0] * aspect + 1j * palm[..., 1]
-            fit = np.maximum(abs((z * unit.conj()).sum(1)), abs((z * unit).sum(1)))
-            misfit[:, k] = 1 - fit**2 / (abs(z) ** 2).sum(1)
-        total = np.stack([np.bincount(who, np.log(m + 3e-3), len(count)) for m in misfit.T], 1)
-        best = total.argmin(1)
-        own = misfit[np.arange(len(palm)), best[who]]
-        z = palm[..., 0] * ASPECTS[best[who]][:, None] + 1j * palm[..., 1]
+        aspect, own = guess_aspects(palm, people, shape)
+        z = palm[..., 0] * aspect[people][:, None] + 1j * palm[..., 1]
         z /= np.sqrt((abs(z) ** 2).sum(1))[:, None]
         as_is, mirrored = (z * unit.conj()).sum(1), (z.conj() * unit.conj()).sum(1)
         turn = np.where(abs(as_is) >= abs(mirrored), as_is, mirrored)
         z = np.where((abs(as_is) >= abs(mirrored))[:, None], z, z.conj())
         z = (z * np.exp(-1j * np.angle(turn))[:, None])[own < np.median(own)]
         shape = np.median(z.real, 0) + 1j * np.median(z.imag, 0)
-    return np.where(count > 0, ASPECTS[best], 3 / 4)
+    return shape - shape.mean()
 
 
 def features(hands):
@@ -153,7 +162,7 @@ def train(hands, signs, pose_of):
 
 
 def rules(hands):
-    """`classifyHand` and the pinch of src/input/hand/gestures.ts, on the two dimensions there are."""
+    """`classifyHand` as the game called it before (no pinch), on the two dimensions there are."""
     def apart(i, j):
         return np.hypot(*(hands[:, i] - hands[:, j]).T)
 
@@ -163,14 +172,16 @@ def rules(hands):
     said[index & middle & ring & little] = POSES.index('open')
     said[~index & ~middle & ~ring & ~little] = POSES.index('grab')
     said[index & ~middle & ~ring & ~little] = POSES.index('point')
-    said[apart(4, 8) < 0.25 * apart(0, 9)] = POSES.index('pinch')
     return said
 
 
 def score(signs, said):
-    """`said` -1: not sure, which counts as wrong."""
-    table = np.zeros((len(POSES), len(POSES) + 1))
-    np.add.at(table, (POSE_OF[signs], said), 1)
+    """By what the game does: a pinch asks for nothing. `said` -1: not sure, which counts as wrong."""
+    does = np.array([ASKS.index('nothing' if pose in ('pinch', 'none') else pose) for pose in POSES])
+    said = np.where(said < 0, -1, does[said])
+    due = does[POSE_OF]
+    table = np.zeros((len(ASKS), len(ASKS) + 1))
+    np.add.at(table, (due[signs], said), 1)
     right, unsure = table.diagonal(), table[:, -1].sum() / table.sum()
     recall, precision = right / table.sum(1), right / np.maximum(table[:, :-1].sum(0), 1)
     f1 = 2 * recall * precision / np.maximum(recall + precision, 1e-9)
@@ -178,9 +189,9 @@ def score(signs, said):
         'accuracy': round(right.sum() / table.sum(), 4),
         'unsure': round(unsure, 4),
         'macroF1': round(f1.mean(), 4),
-        'recall': dict(zip(POSES, recall.round(4))),
-        'precision': dict(zip(POSES, precision.round(4))),
-        'rightBySign': {name: round(float((said[signs == k] == POSE_OF[k]).mean()), 4)
+        'recall': dict(zip(ASKS, recall.round(4))),
+        'precision': dict(zip(ASKS, precision.round(4))),
+        'rightBySign': {name: round(float((said[signs == k] == due[k]).mean()), 4)
                         for k, name in enumerate(NAMES)},
     }
 
@@ -194,8 +205,9 @@ def main(path):
     configure_determinism(1)
     joints, signs, people, splits = read(path)
     shared = np.intersect1d(people[splits == 0], people[splits == 2])
-    joints[..., 0] *= aspects(joints, signs, people)[people][:, None]
     learn = (splits == 0) & ~np.isin(people, shared)
+    shape = palm_shape(joints[learn], signs[learn], people[learn])
+    joints[..., 0] *= guess_aspects(palms(joints), people, shape)[0][people][:, None]
     test = splits == 2
     hands = torch.tensor(joints, device='cuda')
     pose_of = torch.tensor(POSE_OF, device='cuda')
@@ -211,7 +223,9 @@ def main(path):
             layer.bias.copy_(torch.tensor(kept['b'], dtype=torch.double))
         chance = net(features(hands[torch.tensor(test, device='cuda')].cpu().double())).softmax(1).numpy()
         made = torch.rand(8, 21, 2, generator=torch.Generator().manual_seed(1)).double()
-        golden = {'hands': made.tolist(), 'chances': net(features(made)).softmax(1).tolist()}
+        wide = made * torch.tensor([4 / 3, 1], dtype=torch.double)
+        golden = {'aspect': 4 / 3, 'hands': made.tolist(),
+                  'chances': net(features(wide)).softmax(1).tolist()}
     said = np.where(chance.max(1) < SURE, -1, chance.argmax(1))
     result = {
         'format': 'simlab-hand-signs',

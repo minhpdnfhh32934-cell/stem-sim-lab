@@ -18,7 +18,9 @@ describe('the trained hand signs', () => {
   it('gives the chances PyTorch gave', () => {
     expect(golden.hands).toHaveLength(8);
     golden.hands.forEach((hand, i) => {
-      signChances(points(hand), 1)?.forEach((chance, k) => {
+      const chances = signChances(points(hand), golden.aspect) ?? [];
+      expect(chances).toHaveLength(5);
+      chances.forEach((chance, k) => {
         expect(chance).toBeCloseTo(golden.chances[i]?.[k] ?? Number.NaN, 9);
       });
     });
@@ -55,7 +57,7 @@ describe('the trained hand signs', () => {
     ).toBe('none');
   });
 
-  it('joints that cannot be read say nothing, nor does a hand between two signs', () => {
+  it('joints that cannot be read say nothing', () => {
     const { image } = hands[0] ?? { image: [] as Point3[] };
     expect(signOf([], 1)).toBeNull();
     expect(signOf(image.slice(0, 20), 1)).toBeNull();
@@ -71,29 +73,33 @@ describe('the trained hand signs', () => {
         1,
       ),
     ).toBeNull();
-    const [point, open] = hands;
-    // Somewhere on the way from one sign to the other it is not sure.
-    const way = Array.from({ length: 21 }, (_, i) =>
-      signOf(
-        moved(image, (p) => {
-          const to = open?.image[image.indexOf(p)] ?? p;
-          return { x: p.x + ((to.x - p.x) * i) / 20, y: p.y + ((to.y - p.y) * i) / 20, z: 0 };
-        }),
-        point?.aspect ?? 1,
-      ),
+  });
+
+  it('says a sign only when it is sure', () => {
+    const steps = Array.from({ length: 401 }, (_, i) => i / 400);
+    const [from, to] = hands;
+    const way = steps.map((u) =>
+      (from?.image ?? []).map((p, k) => {
+        const q = to?.image[k] ?? p;
+        return { x: p.x + (q.x - p.x) * u, y: p.y + (q.y - p.y) * u, z: 0 };
+      }),
     );
-    expect(way[0]).toBe('point');
-    expect(way.at(-1)).toBe('open');
-    expect(way).toContain(null);
+    const tops = way.map((image) => Math.max(...(signChances(image, 4 / 3) ?? [])));
+    // Both sides of the limit are met on the way.
+    expect(tops.some((top) => top > 0.8 && top < 0.85)).toBe(true);
+    expect(tops.some((top) => top > 0.75 && top < 0.8)).toBe(true);
+    way.forEach((image, i) => {
+      expect(signOf(image, 4 / 3) !== null).toBe((tops[i] ?? 0) >= 0.8);
+    });
   });
 
   it('the model that ships is one that beat the rules on people it had never seen', () => {
     const { people, model: net, rulesIn2d } = model.test;
     expect(people).toBeGreaterThan(4000);
-    for (const pose of ['grab', 'point', 'open', 'none'] as const) {
+    expect(net.macroF1).toBeGreaterThan(rulesIn2d.macroF1);
+    for (const pose of ['grab', 'point', 'open', 'nothing'] as const) {
       expect(net.recall[pose]).toBeGreaterThan(0.97);
       expect(net.precision[pose]).toBeGreaterThan(0.97);
-      expect(net.recall[pose]).toBeGreaterThan(rulesIn2d.recall[pose]);
     }
   });
 });

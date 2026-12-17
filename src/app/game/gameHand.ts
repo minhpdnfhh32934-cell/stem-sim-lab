@@ -65,7 +65,8 @@ function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
     if (!palm) return undefined;
     const whole = hand.image.every(({ x, y }) => x > 0 && x < 1 && y > 0 && y < 1);
     const low = hand.image.some(({ y }) => y >= 1);
-    return { palm, pose: whole ? signOf(hand.image, frame.aspect) : low ? 'low' : null };
+    const pose = whole ? (signOf(hand.image, frame.aspect) ?? 'unsure') : low ? 'low' : null;
+    return { palm, pose };
   });
   now = play.update(hands, frame.boxes[0] ?? { w: 1, h: 1 }, frame.sentAt / 1000);
   takenAt = frame.sentAt;
