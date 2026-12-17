@@ -1092,6 +1092,21 @@ Progress log: `docs/PROGRESS.md`.
     `thermo-phys3d.spec.ts`, `nuclear-phys3d.spec.ts`, `orbital-phys3d.spec.ts`,
     `mechanics-phys3d.spec.ts` (`phys3d` in `HEAVY_3D`); every test sets `stemsim.perf` itself (a
     slow runner's benchmark picks Low: 2D). Wording: DATA_REVIEW PHY3D-*.
+  - **Several simulations in one lesson, in real places (user decisions 17/12/2026, #454; pilot: free
+    fall):** `LESSON_SIMS` in `src/physics/registry.ts` gives a lesson its row of simulations
+    (`LessonSims.tsx` above the stage: own scene id, start values, question); the ones in `SUB_SIMS`
+    are neither library topics nor choices for the AI (its topic list stays byte-identical). Going
+    along the row keeps what the learner set (`sim.open` `resume`), opening anything else forgets it.
+    "As realistic as possible": a view in a place asks `usePlace('field' | 'workshop')`
+    (`src/physics/view3d/place.ts`: a 360° CC0 photo, the light and the sun measured in it, a ground in
+    metres painted with the photo; the camera stands at eye height, `Bio3DView` `eye` →
+    `fitStanding`), builds its apparatus from `props.ts` (`Parts` batches what never moves) and
+    `tower.ts`, and works without the files (`null`: the plain stage). A place is a backdrop: no number
+    comes from it, the caption says what is drawn larger or left out, and a body whose position is read
+    is never behind refracting glass. Hands are a real person's (`build_hand.py`, Rocketbox, MIT), never
+    tubes (user request 17/12/2026). `public/places/` and `hand.json` / `places.json` are generated
+    (`scripts/places/`), sources in `public/places/CREDITS.md` (ships with the app); a new photo is a
+    download: ask first. Budget: `PLACE_BUDGET` (`placeTesting.ts`). Wording: DATA_REVIEW LES-_, PLACE-_.
 - Projects (Phase 6): `src/app/project/` — `snapshot.ts` (.stemsim schema; inputs only), `undo.ts`,
   `history.ts` (Rust SQLite `src-tauri/src/history.rs`), `actions.ts` (save/open/PNG/CSV via Rust
   dialogs in `files.rs`), `FileMenu`, `SourcesDialog` (lazy), `Tour` (first run, `stemsim.tourDone`).

@@ -390,6 +390,9 @@ hiện. Cài đặt, tiến độ và lựa chọn 3D/2D đã lưu vẫn đượ
 - **Giữa:** khi chưa mở chủ đề là trang "Hôm nay học gì?". Khi mở một chủ đề là khung mô phỏng và
   thanh công cụ nổi; bên dưới là thanh thời gian (chạy, dừng, từng bước, đặt lại, tua, tốc độ). Chủ
   đề Hóa học, Sinh học (và bài Hoạ âm của Vật lý) có nút điều khiển riêng ngay trên khung mô phỏng.
+  Bài có nhiều mô phỏng (ví dụ Rơi tự do) có thêm **một hàng nút phía trên khung mô phỏng**: mỗi nút
+  mở một mô phỏng của bài, nút có huy hiệu là mô phỏng đã làm xong dự đoán và thử thách. Ô tìm chủ
+  đề và Ctrl+K cũng tìm ra từng mô phỏng (gõ "cổng quang", "thước rơi").
 - **Dưới:** Đồ thị, Lời giải, Thử thách, Số liệu (chế độ Nâng cao). Chủ đề Hóa học, Sinh học hiện
   bảng hoặc đồ thị riêng của chủ đề ở đây.
 - **Cột phải (Thuộc tính):** nút Cơ bản/Nâng cao, bài Science Studio của chủ đề (nếu có), vật đang

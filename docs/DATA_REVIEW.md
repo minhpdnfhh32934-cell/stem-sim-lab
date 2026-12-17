@@ -1080,3 +1080,39 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
   nhóm R, nucleotide dAMP của DNA); (c) có giữ từ capsomere không; (d) cách viết “hoá/hóa”, “luỹ/lũy”:
   app viết “hóa”, “lũy” như các bài cũ, sách viết “hoá”, “luỹ”; (e) Bài 21 mới có phần sinh trưởng, chưa
   có trao đổi chất và sinh sản ở vi sinh vật. `review_status: "pending"`.
+- **LES-1 … LES-5 — hai mô phỏng thêm của bài "Rơi tự do" (17/12/2026, #454 phần 1):** "Đo gia tốc rơi tự
+  do" (`gravityTiming`) và "Thước rơi và thời gian phản xạ" (`reactionRuler`), `src/physics/timing/`.
+  (1) **Dụng cụ và cách đo của Bài 11** (SGK Vật lí 10 KNTT tr. 47–48): **đọc trên trang của giáo viên
+  (loigiaihay, vietjack, hoctot), chưa đọc trong sách**; tên bài và số trang lấy từ mục lục, Thẻ Khoa học cũng
+  ghi như vậy. Hai trang đầu ghi: máng đứng có dây dọi, trụ thép, nam châm điện N, cổng quang E, giá đỡ 3 chân có
+  vít chỉnh, đồng hồ hiện số MC964, công tắc kép; s từ 0,4 tới 1,2 m, mỗi khoảng đo 5 lần; g = 2s/t². Nhờ giáo
+  viên đối chiếu với sách: (a) dụng cụ và khoảng s trên (giá trong app cho 0,05–0,90 m); (b) s đo từ điểm nào tới
+  điểm nào (app: từ mép dưới của trụ lúc chưa thả tới tia sáng); (c) thang đo và độ chia của đồng hồ (app cho chọn
+  0,001 s hoặc 0,01 s); (d) nấc MODE là A hay A↔B (các trang lệch nhau, app không ghi nấc nào và không chép số
+  liệu mẫu).
+  (2) **TODO, chưa có nguồn:** câu "nam châm có thể nhả trụ chậm, mắt nhìn thước bị lệch, không khí cản trụ" trên Thẻ
+  Khoa học. App chỉ nêu tên các sai số này, không cho con số và không tính vào kết quả.
+  (3) **Quy tắc đọc đồng hồ** là lựa chọn của app: làm tròn tới độ chia gần nhất (0,001 s hoặc 0,01 s), nên số chỉ
+  lệch nhiều nhất nửa độ chia và |g′/g − 1| ≤ (1 + τ/2t′)² − 1. Chưa có tài liệu nói đồng hồ MC964 làm tròn hay
+  bỏ phần lẻ. Nếu bỏ phần lẻ thì số chỉ lệch tới cả một độ chia và g đo được luôn lớn hơn g thật.
+  (4) **Thời gian phản xạ trung bình 0,15–0,3 s** lấy từ D. Yuhas, Scientific American 24/5/2012 ("On average,
+  reaction time takes between 150 and 300 milliseconds", đọc ngày 17/12/2026): báo khoa học phổ thông, không
+  phải số liệu riêng cho học sinh lớp 10. Câu "t gồm cả lúc nhận ra thước rơi và lúc khép ngón tay" là định nghĩa
+  của phép đo này trong app. Các mốc thời gian cạnh thước do app tính, không chép từ bảng nào.
+  (5) Kích thước của trụ, nam châm, cổng quang, hộp hứng, hai bàn tay và bề rộng của thước chỉ là hình vẽ; kí hiệu
+  t′, g′ (số chỉ, g đo được) và τ (độ chia) là của app. Nhờ giáo viên xem lời văn, thử thách, câu dự đoán, và chọn
+  từ: (a) "cổng quang" (nhãn trong app, ngắn) hay "cổng quang điện" (sách trong SimLab 3D; ô tìm kiếm nhận cả hai);
+  (b) "số chỉ" của đồng hồ (app dùng, như với ampe kế và vôn kế) hay "số đọc".
+  `review_status: "pending"`.
+- **PLACE-1 … PLACE-4 — hình 3D trong bối cảnh thật (17/12/2026, #454 phần 1):** `freeFall`, `horizontalProjectile`,
+  `obliqueProjectile`, `fluidFall` trên bãi cỏ; `gravityTiming`, `reactionRuler` trong xưởng.
+  (1) **Ảnh thật chỉ là nền:** không số liệu nào của bài lấy từ ảnh. Vật, tháp, thước, khoảng cách vẽ theo mét; nhà và
+  cây trong ảnh thì ở xa vô cùng, nên đừng so độ cao của tháp với nhà kho trong ảnh. Chú thích dưới hình ghi "Cảnh là
+  ảnh chụp thật; tháp chỉ để minh họa". Nhờ giáo viên xem câu đó đã đủ chưa.
+  (2) **Vẽ khác thật:** quả bóng to hơn thật (bán kính ít nhất 2,2 % cỡ cảnh, 1,8 % chiều cao ở bài lực cản) để nhìn được
+  cạnh tháp 45 m; ở bài lực cản, lực ngắn hơn 2 % chiều cao thì không vẽ mũi tên (lực đẩy trong không khí). Chú thích có ghi cả hai.
+  (3) **Các chấm quỹ đạo** là mỗi điểm thứ tư của đường đi tính bằng công thức, cách nhau 1/20 thời gian bay: khoảng
+  cách giữa các chấm cho thấy vật rơi nhanh dần.
+  (4) **Không khí và chân không:** ống thủy tinh cao 8 m hút chân không và máy bơm là hình minh họa, không phải một thí
+  nghiệm đã làm. Quả bóng bàn: m = 2,7 g, r = 2 cm, C_d = 0,47 (hình cầu, như trên Thẻ Khoa học của bài).
+  Câu chữ: `CAPTION_PLACE` (`Throw3DView.tsx`), `FluidFall3DView.tsx`, `Timing3DView.tsx`. `review_status: "pending"`.
