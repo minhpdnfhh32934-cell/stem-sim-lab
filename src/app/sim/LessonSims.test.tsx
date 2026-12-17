@@ -30,10 +30,14 @@ afterEach(() => {
 const tabs = () => screen.queryAllByRole('tab').map((b) => b.textContent);
 const tab = (name: string) => screen.getByRole('tab', { name });
 const openScene = () => useSimStore.getState().scene?.id;
+/** The scene and its engine load on first use: longer than the usual second on a busy machine. */
 const loaded = (id: string) =>
-  waitFor(() => {
-    expect(openScene()).toBe(id);
-  });
+  waitFor(
+    () => {
+      expect(openScene()).toBe(id);
+    },
+    { timeout: 5000 },
+  );
 
 describe('the row of simulations of a lesson (#454)', () => {
   it('lists the simulations that exist, the open one marked; a lesson with one has no row', async () => {

@@ -34,8 +34,8 @@ const IN_PLACE = {
     'The dots are positions on the way down, computed beforehand from the formulas, equal times apart.',
   ),
   ball: L(
-    'Quả bóng ở vị trí do app tính tại thời điểm t, vẽ to hơn thật để dễ thấy. Mũi tên xanh: vận tốc v và hai thành phần của nó; mũi tên cam: gia tốc a.',
-    'The ball is where the app computes it at time t, drawn larger than it is so that you can see it. Blue arrows: the velocity v and its two components; orange arrow: the acceleration a.',
+    'Quả bóng ở vị trí do app tính tại thời điểm t, vẽ to hơn thật để dễ thấy; sát đất thì vẽ nằm trên mặt đất. Mũi tên xanh: vận tốc v và hai thành phần của nó; mũi tên cam: gia tốc a.',
+    'The ball is where the app computes it at time t, drawn larger than it is so that you can see it; at the ground it is drawn lying on it. Blue arrows: the velocity v and its two components; orange arrow: the acceleration a.',
   ),
   photo: L('Cảnh là ảnh chụp thật.', 'The place is a real photo.'),
   photoTower: L(

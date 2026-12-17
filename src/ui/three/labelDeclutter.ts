@@ -80,7 +80,7 @@ export function declutterLayer(layer: HTMLElement): void {
   const els = Array.from(layer.children).filter(
     (e): e is HTMLElement => e instanceof HTMLElement && e.style.display !== 'none',
   );
-  if (els.length < 2 || els.length > MAX_LABELS) return;
+  if (els.length > MAX_LABELS) return;
   const boxes = els.map((el): LabelBox => {
     const r = el.getBoundingClientRect();
     const dy = fixes.get(el)?.dy ?? 0;

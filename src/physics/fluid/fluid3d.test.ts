@@ -61,7 +61,7 @@ describe('air and vacuum in 3D', () => {
     expectAllFreed(kit, track, start);
   });
 
-  it('rising in water: a column of liquid, no vacuum tube, the sphere starts at the bottom', () => {
+  it('rising in water: a column of liquid, no sphere in a vacuum, the sphere starts at the bottom', () => {
     const p = { ...pingPong, fluid: 1 };
     let st: Float64Array | null = null;
     const { kit, track, start, scene, find } = build(p, () => st);

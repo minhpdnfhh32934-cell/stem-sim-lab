@@ -116,5 +116,9 @@ describe('declutterLayer', () => {
     declutterLayer(layer);
     expect(L.style.visibility).toBe('');
     expect(mark.style.visibility).toBe('hidden');
+    // The value goes out of the picture: the mark is back, also when it is the only label left.
+    L.style.display = 'none';
+    declutterLayer(layer);
+    expect(mark.style.visibility).toBe('');
   });
 });

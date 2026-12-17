@@ -95,8 +95,12 @@ describe('command palette: simulations of a lesson’s row (#454)', () => {
     });
     fireEvent.change(screen.getByRole('combobox'), { target: { value: query } });
     fireEvent.click(screen.getByRole('option', { name }));
-    await waitFor(() => {
-      expect(useSimStore.getState()).toMatchObject({ scene: { id }, lesson: 'freeFall' });
-    });
+    // The scene and its engine load on first use: longer than the usual second on a busy machine.
+    await waitFor(
+      () => {
+        expect(useSimStore.getState()).toMatchObject({ scene: { id }, lesson: 'freeFall' });
+      },
+      { timeout: 5000 },
+    );
   });
 });

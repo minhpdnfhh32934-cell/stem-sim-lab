@@ -333,8 +333,9 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
         drawCallouts(h);
         // Down at the eyes or lower it is the floor that tilts the view, not the learner.
         const f = framedRef.current;
-        if (f && f.kept === null && eye !== undefined && h.camera.position.y <= 1.05 * eye)
-          f.up = h.direction(viewRef.current)[1];
+        const { position } = h.camera;
+        if (f && f.kept === null && eye !== undefined && position.y <= 1.05 * eye)
+          f.up = (position.y - h.controls.target.y) / (position.distanceTo(h.controls.target) || 1);
       },
       onTap: (ray) => {
         const s = sceneRef.current;
