@@ -119,8 +119,8 @@ Nhận dạng tay chạy trong worker riêng, mỗi lần chỉ một khung hìn
 khung hình được MediaPipe đưa qua một ngữ cảnh WebGL nhỏ để đổi định dạng (thư viện bản 1.2.3 không có
 cách khác). Tần số tối đa theo mức chất lượng: Cao 30, Vừa 30, Thấp 20 khung hình/giây (trang ghi dữ liệu giữ Thấp 10 như trước); tính xong một khung
 thì gửi ngay ảnh mới nhất của camera, không chờ hết nhịp và không gửi một ảnh hai lần. Khi 8 khung liên
-tiếp chậm hơn 1,5 lần nhịp của nó, tracker tự hạ một bậc (30 → 20 → 10); 30 khung liên tiếp vừa với bậc
-trên thì lên lại. Nó **không** hạ mức chất lượng của sân khấu và không đụng tới mô phỏng; thanh trạng
+tiếp chậm hơn 1,5 lần nhịp của nó, tracker tự hạ một bậc (30 → 20 → 10); khi số khung vừa với
+bậc trên nhiều hơn số khung trễ 30 khung thì lên lại (trang ghi dữ liệu vẫn cần 30 khung liên tiếp). Nó **không** hạ mức chất lượng của sân khấu và không đụng tới mô phỏng; thanh trạng
 thái (và `PerfNotes` khi trình chiếu) nói "Nhận dạng tay chậm lại để máy chạy kịp". Trong bài học, vai và cánh
 tay được đọc sau mỗi 4 khung, sau khi đã trả lời vị trí tay; trang ghi dữ liệu vẫn đọc ở mọi khung.
 
@@ -164,26 +164,32 @@ tay thì không lần nào. Vì vậy chữ trong app mời nắm tay trước. 
 hai đều nắm thì giữ được 6 / 6 lượt.
 
 **Chơi SimLab 3D bằng tay (17/12/2026).** Cùng người vẽ và MediaPipe thật, trong bản game đóng gói đang chạy ở
-mức đồ họa Thấp (129 khung hình/giây trên AMD Radeon 780M, ANGLE D3D11; đọc tay 23 lần/giây). 12 lượt, mỗi
+mức đồ họa Thấp (129 khung hình/giây trên AMD Radeon 780M, ANGLE D3D11; đọc tay 18 lần/giây). 12 lượt, mỗi
 lượt đổi chỗ đứng, góc xoay và khoảng cách của tay. Hướng nhìn và chỗ đứng đọc từ bản lưu của game trước và
 sau mỗi việc; phím E đếm ở chỗ game hỏi phím. Đi và chạy thì nhiều lượt nhân vật đã chạm tường, nên cột "Đúng"
 của hai dòng đó là lệnh game nhận được:
 
 | Việc                                         | Đúng    | Từ lúc bắt đầu đổi tay (trung vị) |
 | -------------------------------------------- | ------- | --------------------------------- |
-| Giơ ngón trỏ: đi                             | 12 / 12 | 0,35 s                            |
-| Giơ tay từ dưới lên: đi, không chạy          | 12 / 12 | 0,58 s                            |
-| Đưa tay sang phải / sang trái: hướng nhìn rẽ | 24 / 24 | 0,22 s / 0,41 s                   |
-| Về giữa: đi thẳng                            | 12 / 12 | 0,23 s                            |
-| Đưa cánh tay lên: chạy                       | 12 / 12 | 0,26 s                            |
-| Hạ cánh tay rồi giữ yên: lùi                 | 12 / 12 | 0,58 s                            |
-| Hạ hẳn tay xuống nghỉ: đứng lại, không lùi   | 12 / 12 | 0,25 s                            |
-| Xòe tay: đứng lại, rồi hướng nhìn theo tay   | 24 / 24 | 0,04 s / 0,24 s                   |
-| Nắm tay: đúng một lần phím E (hai lần nắm)   | 24 / 24 | 0,34 s / 0,37 s                   |
+| Giơ ngón trỏ: đi                             | 12 / 12 | 0,37 s                            |
+| Giơ tay từ dưới lên: đi, không chạy          | 12 / 12 | 0,60 s                            |
+| Đưa tay sang phải / sang trái: hướng nhìn rẽ | 23 / 24 | 0,25 s / 0,45 s                   |
+| Về giữa: đi thẳng                            | 12 / 12 | 0,27 s                            |
+| Đưa cánh tay lên: chạy                       | 12 / 12 | 0,29 s                            |
+| Hạ cánh tay rồi giữ yên: lùi                 | 12 / 12 | 0,86 s                            |
+| Hạ hẳn tay xuống nghỉ: đứng lại, không lùi   | 12 / 12 | 0,28 s                            |
+| Xòe tay: đứng lại, rồi hướng nhìn theo tay   | 24 / 24 | 0,04 s / 0,27 s                   |
+| Nắm tay: đúng một lần phím E (hai lần nắm)   | 24 / 24 | 0,36 s / 0,38 s                   |
 
-Không có lần nào bấm nhầm phím E trong 12 lượt. Đưa tay cao đến mức cả bàn tay ra khỏi hình thì nhân vật đứng
-lại (7 trên 12 lượt). Bảng đo đầu tiên cùng ngày chỉ đếm lệnh gửi cho game, nên không thấy rẽ, nhìn và phím E lúc đó không tới được
-nhân vật. **Chưa đo bằng tay người thật.**
+Lượt rẽ trái hỏng là lúc tay ở sát mép hình: MediaPipe đọc ngón trỏ thành bàn tay xòe, nhân vật đứng lại, và
+khi giơ lại thì tính rẽ từ chỗ mới. Trong 12 lượt này không có lần nào bấm nhầm phím E; loạt 12 lượt ngay trước
+đó (cùng luật) có một lần, lúc tay giơ cao sát mép trên. Đưa tay cao đến mức cả bàn tay ra khỏi hình thì nhân
+vật đứng lại.
+
+**Máy đọc tay chậm thì kém hơn.** Cùng ngày, khi máy chỉ đọc được 10–14 lần/giây, mỗi loạt
+12 lượt có 1–2 lượt hỏng ở việc rẽ và việc lùi, và có loạt bấm nhầm phím E tới 5 lần. Một phần là do tần số đọc kẹt ở nấc 10: một giây máy bận là
+xuống nấc, mà 30 khung liên tiếp đều nhanh thì hiếm (có lần kẹt 200 giây). Cách đếm mới ở trên sửa chỗ đó.
+**Chưa đo bằng tay người thật.**
 
 Ổn định số học: runner phát hiện NaN/Infinity → dừng, khôi phục trạng thái hợp lệ gần nhất và báo
 lỗi; hệ bảo toàn theo dõi sai lệch năng lượng (Giai đoạn 1–2); Lotka–Volterra hiển thị sai lệch của

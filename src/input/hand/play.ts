@@ -30,14 +30,20 @@ export type Sign = 'walk' | 'look' | 'use';
 
 /** A sign counts once it has been shown this long (s): a misread frame neither walks nor stops. */
 const SHOWN = 0.12;
+/** In that time it was read this often at least: at 10 pictures a second two bad ones last as long. */
+const READINGS = 3;
 /** A fist that opens for less than this (s) is the same fist: what it holds is not put down. */
 const SAME_FIST = 0.5;
+/** A walk lost for less than this (s), by a hand not seen or misread, goes on from where it was made. */
+const SAME_WALK = 1;
 /** Sideways from where the sign was made, in widths of reach: so far nothing, so far a full turn. */
 const TURN = { none: 0.07, full: 0.4 };
 /** Up and down from there, in heights of reach: past `far` it runs or steps back, until `near`. */
 const LEVEL = { far: 0.3, near: 0.2 };
-/** Slower than this up and down (heights of reach a second) the arm is at rest. */
-const STILL = 0.4;
+/** The arm is at rest once it has stayed within `band` (heights of reach, up and down) for `time` (s). */
+const REST = { band: 0.05, time: 0.25 };
+/** A sign no picture has shown for this long (s) is over, whatever was seen meanwhile. */
+const HOLD = 0.35;
 const FILTER = { minCutoff: 1.5, beta: 20 };
 
 /**
@@ -50,22 +56,30 @@ const SIGNS: Partial<Record<HandPose | 'low', Sign>> = { point: 'walk', open: 'l
 type Pace = 'walk' | 'run' | 'down' | 'back';
 const WALK = { walk: 1, run: 1, down: 0, back: -1 } as const;
 
+interface Walk {
+  from: { x: number; y: number };
+  t: number;
+}
+
 interface HandState {
   sign: Sign | null;
-  /** Another sign than `sign`, and since when it has been seen. */
-  next: { sign: Sign | null; since: number };
+  /** Another sign than `sign`, since when it has been seen, and in how many pictures. */
+  next: { sign: Sign | null; since: number; seen: number };
   /** The palm where the sign was made, and now. */
   from: { x: number; y: number };
   at: { x: number; y: number };
-  t: number;
+  /** Where the palm has stayed (`REST`), and since when. */
+  rest: { y: number; since: number };
+  /** When a picture last bore the sign out. */
+  borne: number;
   /** The arm has come to rest since the sign was made: up and down count from there. */
   settled: boolean;
   /** How far the view has been drawn down in one go. */
   fall: number;
-  /** Not seen in the last picture: it may come back elsewhere. */
+  /** When it was last seen; missed: not in the last picture, and it may come back elsewhere. */
+  seen: number;
   missed: boolean;
   pace: Pace;
-  lastFist: number;
 }
 
 /**
@@ -86,10 +100,14 @@ export function createHandPlay(): {
   const states: (HandState | null)[] = [null, null];
   const filters = states.map(() => ({ x: createOneEuro(FILTER), y: createOneEuro(FILTER) }));
   const drawn = { x: 0, y: 0 };
-  const fists = states.map(() => Number.NEGATIVE_INFINITY);
+  /** When each hand was last a fist; kept when the hand leaves. */
+  const fists: [number, number] = [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
+  /** Where each hand's walk was made, and when it was last seen; kept when the hand leaves. */
+  const walks: [Walk | null, Walk | null] = [null, null];
   let uses = 0;
+  let last = 0;
 
-  const one = (i: number, hand: PlayHand, reach: { w: number; h: number }, t: number): void => {
+  const one = (i: 0 | 1, hand: PlayHand, reach: { w: number; h: number }, t: number): void => {
     const filter = filters[i];
     if (!filter) return;
     let s = states[i];
@@ -100,51 +118,79 @@ export function createHandPlay(): {
     const at = { x: filter.x.filter(hand.palm.x, t), y: filter.y.filter(hand.palm.y, t) };
     s ??= {
       sign: null,
-      next: { sign: null, since: t },
+      next: { sign: null, since: t, seen: 0 },
       from: at,
       at,
-      t,
+      rest: { y: at.y, since: t },
+      borne: t,
       settled: false,
       fall: 0,
+      seen: t,
       missed: false,
       pace: 'walk',
-      lastFist: fists[i] ?? Number.NEGATIVE_INFINITY,
     };
     states[i] = s;
     // What an open hand did unseen does not swing the view.
     const was = s.missed ? at : s.at;
     const down = (at.y - was.y) / reach.h;
-    const still = !s.missed && Math.abs(down) < STILL * (t - s.t);
     s.at = at;
-    s.t = t;
+    const lost = s.missed && t - s.seen > SHOWN;
+    s.seen = t;
+    const sunk = (at.y - s.rest.y) / reach.h;
+    if (lost || Math.abs(sunk) > REST.band) {
+      // Only a fall ends a step back: a hand held low for long sinks a little too.
+      if (sunk > 0 && s.pace === 'back' && t - s.rest.since < REST.time) s.pace = 'down';
+      s.rest = { y: at.y, since: t };
+    }
+    const still = t - s.rest.since >= REST.time;
 
-    // An open hand let down to rest: the view goes back to where it was.
+    // The arm let down to rest: the player stands, and the view an open hand drew on the way goes
+    // back. Its sign ends a moment later: a hand held low may dip under the edge once.
     if (hand.pose === 'low') {
       drawn.y -= s.fall;
       s.fall = 0;
+      s.missed = false;
+      s.pace = 'down';
+      if (s.next.sign) s.next = { sign: null, since: t, seen: 0 };
+      if (++s.next.seen >= READINGS) {
+        s.sign = null;
+        s.settled = false;
+        walks[i] = null;
+      }
+      return;
     }
     // An arm raised to run takes the fingertip out of the picture: the sign made before goes on.
     const shown = hand.pose ? (SIGNS[hand.pose] ?? null) : s.sign;
-    if (shown !== s.next.sign || s.missed) s.next = { sign: shown, since: t };
+    if (shown !== s.next.sign || lost) s.next = { sign: shown, since: t, seen: 0 };
+    s.next.seen++;
     s.missed = false;
-    if (shown !== s.sign && t - s.next.since >= SHOWN) {
-      if (shown === 'use' && s.next.since - s.lastFist > SAME_FIST) uses++;
+    if (shown !== s.sign && t - s.next.since >= SHOWN && s.next.seen >= READINGS) {
+      if (shown === 'use' && s.next.since - fists[i] > SAME_FIST) uses++;
       s.sign = shown;
-      s.from = at;
-      s.settled = false;
+      const walk = shown === 'walk' ? walks[i] : null;
+      const same = !!walk && t - walk.t < SAME_WALK;
+      s.from = same ? walk.from : at;
+      if (shown === 'walk') s.settled = same;
+      if (shown) walks[i] = null;
       s.fall = 0;
       s.pace = 'walk';
     } else if (s.sign === 'look' && shown === 'look') {
       // The picture is not mirrored: a hand going to the person's right goes left in it.
       drawn.x -= (at.x - was.x) / reach.w;
-      drawn.y += down;
-      s.fall = Math.max(0, s.fall + down);
+      // The rest of the way up to where it opened does not count, nor is what it drew before it last
+      // stood still taken back.
+      if (s.settled) {
+        drawn.y += down;
+        s.fall = Math.max(0, still ? sunk : s.fall + down);
+      }
     }
-    if (shown === 'use' && s.sign === 'use') s.lastFist = fists[i] = t;
+    if (shown === s.sign) s.borne = t;
+    if (shown === 'use' && s.sign === 'use') fists[i] = t;
 
     // The sign is often made on the way up: the rest of that way is not yet a run.
     s.settled ||= still;
     if (!s.settled) s.from = { x: s.from.x, y: at.y };
+    if (shown === 'walk' && s.sign === 'walk' && s.settled) walks[i] = { from: s.from, t };
     const up = (s.from.y - at.y) / reach.h;
     if (up > LEVEL.far) s.pace = 'run';
     else if (up < -LEVEL.far) s.pace = still || s.pace === 'back' ? 'back' : 'down';
@@ -153,22 +199,39 @@ export function createHandPlay(): {
 
   return {
     update(hands, reach, t) {
-      states.forEach((s, i) => {
+      // No picture for so long: nothing seen before it counts, but a fist still closed is the same one.
+      if (t - last > SAME_WALK) {
+        for (const i of [0, 1] as const) if (states[i]?.sign === 'use') fists[i] = t;
+        states.fill(null);
+      }
+      last = t;
+      ([0, 1] as const).forEach((i) => {
+        const s = states[i];
         const hand = hands[i];
         if (hand) one(i, hand, reach, t);
-        else if (hand === null) states[i] = null;
-        else if (s) {
+        else if (hand === null) {
+          // Gone while an open hand drew the view down: the arm let down too fast to be seen low.
+          if (s) drawn.y -= s.fall;
+          states[i] = null;
+        } else if (s) {
+          // Lost on its way down: an arm let down, not a walk that goes on.
+          if (!s.missed && s.pace === 'down') walks[i] = null;
           s.missed = true;
-          if (s.pace === 'back') s.pace = 'down';
+          if (s.pace === 'back' && t - s.seen > SHOWN) s.pace = 'down';
         }
       });
+      for (const s of states) {
+        if (!s || t - s.borne <= HOLD) continue;
+        s.sign = null;
+        s.fall = 0;
+      }
       const walker = states.find((s) => s?.sign === 'walk');
       const aside = walker ? (walker.from.x - walker.at.x) / reach.w : 0;
       const turn = Math.min(1, Math.max(0, Math.abs(aside) - TURN.none) / (TURN.full - TURN.none));
       return {
         walk: walker ? WALK[walker.pace] : 0,
         run: walker?.pace === 'run',
-        turn: aside < 0 ? 0 - turn : turn,
+        turn: walker?.pace === 'down' ? 0 : aside < 0 ? 0 - turn : turn,
         lookX: drawn.x,
         lookY: drawn.y,
         uses,

@@ -3164,9 +3164,9 @@ const vi = {
     frameTitle: 'Trò chơi SimLab 3D',
     hand: {
       none: 'Giơ ngón trỏ để đi, xòe tay để nhìn quanh, nắm tay để cầm hoặc dùng.',
-      walk: 'Ngón trỏ: đi tới. Đưa tay sang bên để rẽ, lên cao để chạy, xuống thấp để lùi.',
+      walk: 'Ngón trỏ: đi tới. Đưa tay sang bên để rẽ, lên cao để chạy, hạ thấp rồi giữ yên để lùi.',
       run: 'Tay đưa cao: chạy. Hạ tay xuống để đi bộ.',
-      back: 'Tay hạ thấp: lùi. Nâng tay lên để đi tới.',
+      back: 'Tay giữ thấp: lùi. Nâng tay lên để đi tới.',
       look: 'Xòe tay: nhìn quanh. Đưa tay về phía muốn nhìn.',
       use: 'Nắm tay: cầm, đặt xuống hoặc dùng.',
       noCamera:

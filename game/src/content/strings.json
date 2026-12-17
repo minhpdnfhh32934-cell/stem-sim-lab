@@ -618,7 +618,7 @@
     "controls.run": "Chạy, giữ phím",
     "controls.look": "Nhìn xung quanh (bấm vào khung cảnh trước)",
     "controls.hands": "Bằng tay qua camera (bật ở bảng tạm dừng, phím Esc)",
-    "controls.handWalk": "Đi tới; đưa tay sang bên để rẽ, lên cao để chạy, xuống thấp để lùi",
+    "controls.handWalk": "Đi tới; đưa tay sang bên để rẽ, lên cao để chạy, hạ thấp rồi giữ yên để lùi",
     "controls.handLook": "Nhìn quanh: đưa tay về phía muốn nhìn",
     "controls.handUse": "Như phím E: cầm, đặt xuống, dùng, mở cửa (xòe tay ra trước)",
     "controls.interaction": "Tương tác",

@@ -3181,7 +3181,7 @@ const en: Messages = {
     frameTitle: 'SimLab 3D game',
     hand: {
       none: 'Raise your index finger to walk, open your hand to look round, make a fist to grab or use.',
-      walk: 'Index finger: walk. Move your hand sideways to turn, up to run, down to step back.',
+      walk: 'Index finger: walk. Move your hand sideways to turn, up to run, down and still to step back.',
       run: 'Hand held high: run. Lower it to walk.',
       back: 'Hand held low: step back. Raise it to go forward.',
       look: 'Open hand: look round. Move it to where you want to look.',

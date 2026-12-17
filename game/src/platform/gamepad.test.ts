@@ -10,9 +10,16 @@ const pad = (axes: number[], down: number[] = []): PadState => ({
 
 async function setup() {
   let now: PadState | null = null;
+  let panel = false;
   // Registered as main.ts does: a pad read after the player has moved would be read in vain.
   const { game } = await bootTestGame({
-    platformSystems: (g) => [new GamepadInput(g, () => [null, now])],
+    platformSystems: (g) => [
+      new GamepadInput(
+        g,
+        () => panel,
+        () => [null, now],
+      ),
+    ],
   });
   await game.newGame('researcher-male');
   await game.scenes.load('physics-lab');
@@ -21,7 +28,10 @@ async function setup() {
     now = state;
     game.update(H);
   };
-  return { game, frame };
+  const openPanel = (open: boolean) => {
+    panel = open;
+  };
+  return { game, frame, openPanel };
 }
 
 describe('gamepad', () => {
@@ -87,6 +97,39 @@ describe('gamepad', () => {
       update(dt);
     };
     for (let i = 0; i < 5; i++) frame(pad([0, 0, 0, 0], [0]));
+    expect(seen).toBe(1);
+  });
+
+  it('paused, or with a panel open, the pad does nothing in the world, nor once it is over', async () => {
+    const { game, frame, openPanel } = await setup();
+    let seen = 0;
+    const update = game.interaction.update.bind(game.interaction);
+    game.interaction.update = (dt) => {
+      if (game.input.wasPressed('interact')) seen++;
+      update(dt);
+    };
+    const stands = () => {
+      const { yaw } = game.state.player;
+      const position = [...game.state.player.position];
+      const { selected } = game.inventory;
+      frame(pad([0, 0, 0, 0]));
+      for (let i = 0; i < 5; i++) frame(pad([0, -1, 1, 0], [0, 4, 15]));
+      expect([seen, game.input.stickY, game.input.isHeld('run')]).toEqual([0, 0, false]);
+      expect([yaw, ...position]).toEqual([game.state.player.yaw, ...game.state.player.position]);
+      expect(game.inventory.selected).toBe(selected);
+    };
+    frame(pad([0, -1, 1, 0], [9])); // Start with both sticks pushed
+    expect(game.state.session.paused).toBe(true);
+    stands();
+    game.resume();
+    frame(pad([0, 0, 0, 0], [0])); // A still down from before
+    expect(seen).toBe(0);
+    frame(pad([0, -1, 0, 0])); // walking as the panel opens
+    openPanel(true);
+    stands();
+    openPanel(false);
+    frame(pad([0, 0, 0, 0]));
+    frame(pad([0, 0, 0, 0], [0]));
     expect(seen).toBe(1);
   });
 

@@ -78,9 +78,10 @@ const isOn = (): boolean => {
 
 export const gameHand: GameHand = {
   start() {
-    // A try that failed ends first. Without the game there is nothing to say that the camera is on.
-    stop();
+    // Without the game there is nothing to say that the camera is on.
     if (!useGameStore.getState().open) return;
+    // A try that failed ends first.
+    stop();
     const play = createHandPlay();
     untap = handControl().tap((frame) => {
       read(play, frame);

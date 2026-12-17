@@ -143,7 +143,10 @@ const HANDS = {
     {
       keys: (_: Bindings, t: Texts) => [t.ui('key.finger', 'Index finger up')],
       does: (t: Texts) =>
-        t.ui('controls.handWalk', 'Walk; the hand sideways turns, higher runs, lower steps back'),
+        t.ui(
+          'controls.handWalk',
+          'Walk; the hand sideways turns, higher runs, held low steps back',
+        ),
     },
     {
       keys: (_: Bindings, t: Texts) => [t.ui('key.openHand', 'Open hand')],

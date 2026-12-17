@@ -18,7 +18,7 @@ export const SLOW_PATIENCE = 8;
 const SLOW_SLOTS = 1.5;
 /** A step up is tried once frames take less than this many of its slots, well under the limit. */
 const QUICK_SLOTS = 1.3;
-/** Frames in a row that would fit the next step up before the rate climbs back. */
+/** So many more frames that would fit the next step up than ones that would not: it climbs back. */
 export const FAST_PATIENCE = 30;
 
 /**
@@ -51,7 +51,10 @@ export function createRate(
       const lower = STEPS.find((s) => s < hz) ?? hz;
       const higher = STEPS.findLast((s) => s > hz && s <= target) ?? hz;
       over = ms > (SLOW_SLOTS * 1000) / hz ? over + 1 : 0;
-      quick = ms <= (quickSlots * 1000) / higher ? quick + 1 : 0;
+      // One late frame in four is common: were they to start the count again, one busy second would
+      // leave the hand at the lowest rate for minutes.
+      if (ms <= (quickSlots * 1000) / higher) quick++;
+      else quick = recording ? 0 : Math.max(0, quick - 1);
       if (over >= SLOW_PATIENCE) hz = lower;
       else if (quick >= FAST_PATIENCE) hz = higher;
       else return;

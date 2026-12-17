@@ -7,7 +7,7 @@ import type { Logger } from './Logger';
 export interface GameSystem {
   readonly id: string;
   /**
-   * Reads an input device each frame: runs before every other system, whenever it is added. What it
+   * Reads an input device each frame: updated before every other system, whenever it is added. What it
    * writes (`InputState`) is for this frame and forgotten at its end.
    */
   readonly readsInput?: boolean;
@@ -27,14 +27,17 @@ export type SystemStatus = 'registered' | 'active' | 'failed' | 'disposed';
  */
 export class SystemRunner {
   private readonly systems: GameSystem[] = [];
+  /** As `systems`, the input devices first. */
+  private readonly updates: GameSystem[] = [];
   private readonly status = new Map<string, SystemStatus>();
 
   constructor(private readonly log: Logger) {}
 
   add(system: GameSystem): void {
     if (this.status.has(system.id)) throw new Error(`System "${system.id}" is already registered`);
-    const at = system.readsInput ? this.systems.findIndex((s) => !s.readsInput) : -1;
-    this.systems.splice(at < 0 ? this.systems.length : at, 0, system);
+    this.systems.push(system);
+    const at = system.readsInput ? this.updates.findIndex((s) => !s.readsInput) : -1;
+    this.updates.splice(at < 0 ? this.updates.length : at, 0, system);
     this.status.set(system.id, 'registered');
   }
 
@@ -55,7 +58,7 @@ export class SystemRunner {
   }
 
   update(dt: number): void {
-    for (const system of this.systems) {
+    for (const system of this.updates) {
       if (!system.update || this.status.get(system.id) !== 'active') continue;
       try {
         system.update(dt);

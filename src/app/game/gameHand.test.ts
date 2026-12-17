@@ -30,6 +30,8 @@ beforeEach(() => {
 });
 
 let t = 0;
+/** From a picture to its reading (ms). */
+const LAG = 60;
 vi.spyOn(performance, 'now').mockImplementation(() => t);
 /** The first hand for `frames` readings, as `handControl` would tell them. */
 function show(hand: HandFrame | null, frames = 8): void {
@@ -38,7 +40,7 @@ function show(hand: HandFrame | null, frames = 8): void {
     t += 40;
     if (hand) pointer?.set({ source: 'hand', x: 0.5, y: 0.5, pressed: false });
     else pointer?.clear();
-    const frame = { sentAt: t, boxes: [BOX], tracked: [hand && { hand, sure: true }, null] };
+    const frame = { sentAt: t - LAG, boxes: [BOX], tracked: [hand && { hand, sure: true }, null] };
     for (const tap of taps) tap(frame as unknown as TapFrame);
   }
 }
@@ -46,6 +48,7 @@ function show(hand: HandFrame | null, frames = 8): void {
 afterEach(() => {
   gameHand.stop();
   control.start.mockClear();
+  control.stop.mockClear();
 });
 
 describe('hand control of SimLab 3D', () => {
@@ -97,10 +100,13 @@ describe('hand control of SimLab 3D', () => {
   it('no reading for a second stops the player', () => {
     gameHand.start();
     show(makePointingHand());
-    t += 999;
+    t += 999 - LAG;
     expect(gameHand.play()?.walk).toBe(1);
     t += 1;
     expect(gameHand.play()).toBeNull();
+    // The sign from before is not there for the next reading to go on with.
+    show(makeOpenHand(), 1);
+    expect(gameHand.play()?.walk).toBe(0);
   });
 
   it('starting again after a fault leaves one reader, with nothing left over', () => {
@@ -126,6 +132,8 @@ describe('hand control of SimLab 3D', () => {
     useGameStore.setState({ open: false });
     gameHand.start();
     expect(control.start).not.toHaveBeenCalled();
+    // Nor does it end a lesson's camera.
+    expect(control.stop).not.toHaveBeenCalled();
     expect(taps.size).toBe(0);
   });
 });

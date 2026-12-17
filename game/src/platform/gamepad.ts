@@ -49,7 +49,8 @@ export function stick(x: number, y: number): [number, number] {
  * pushed; pressed in, or LB held, runs), the right stick looks (× the look sensitivity), the
  * buttons hold the game's own actions (`PAD_BUTTONS`) — what the keys do, through the same
  * `InputState`. The first pad connected is read each frame; none, nothing happens. Menus and
- * panels are not driven by the pad (they want the mouse or a finger).
+ * panels are not driven by the pad (they want the mouse or a finger): while one is open only Start
+ * works, and the button that opened "Explain" closes it.
  */
 export class GamepadInput implements GameSystem {
   readonly id = 'gamepad-input';
@@ -65,6 +66,7 @@ export class GamepadInput implements GameSystem {
 
   constructor(
     private readonly game: Game,
+    private readonly panelOpen: () => boolean,
     private readonly pads: () => readonly (PadState | null)[] = () =>
       typeof navigator !== 'undefined' && 'getGamepads' in navigator ? navigator.getGamepads() : [],
   ) {}
@@ -83,16 +85,26 @@ export class GamepadInput implements GameSystem {
       if (state.session.paused) this.game.resume();
       else if (state.session.phase === 'playing') this.game.pause();
     }
-    if (pressed(LEFT) && !this.was.has(LEFT)) this.game.inventory.step(-1);
-    if (pressed(RIGHT) && !this.was.has(RIGHT)) this.game.inventory.step(1);
-    // An action is held while any of its buttons is (LB and the pressed stick both run).
+    const { phase, paused } = state.session;
+    const away = phase !== 'playing' || paused || this.panelOpen();
+    if (!away && pressed(LEFT) && !this.was.has(LEFT)) this.game.inventory.step(-1);
+    if (!away && pressed(RIGHT) && !this.was.has(RIGHT)) this.game.inventory.step(1);
+    // An action is held while any of its buttons is (LB and the pressed stick both run). A button
+    // pressed in a menu, or held since before it, does nothing once the menu has closed.
     const now = new Set<InputAction>();
-    for (const [i, action] of PAD_BUTTONS) if (pressed(i)) now.add(action);
+    for (const [i, action] of PAD_BUTTONS) {
+      if (away && !(action === 'explain' && this.game.explain.current && !paused)) continue;
+      if (pressed(i) && (this.held.has(action) || !this.was.has(i))) now.add(action);
+    }
     for (const action of now) if (!this.held.has(action)) input.press(action);
     for (const action of this.held) if (!now.has(action)) input.release(action);
     this.held = now;
     this.was.clear();
     for (let i = 0; i < pad.buttons.length; i++) if (pressed(i)) this.was.add(i);
+    if (away) {
+      if (this.walking) this.stopWalking();
+      return;
+    }
 
     const [mx, my] = stick(pad.axes[0] ?? 0, pad.axes[1] ?? 0);
     if (mx !== 0 || my !== 0) {

@@ -59,6 +59,22 @@ describe('createRate', () => {
     expect(low.hz()).toBe(20);
   });
 
+  it('climbs back although every fourth frame is late; a recording waits for a clean run', () => {
+    for (const recording of [false, true]) {
+      const r = createRate('high', recording);
+      slowFrames(r, 2 * SLOW_PATIENCE);
+      for (let i = 0; i < 3 * FAST_PATIENCE; i++) r.record(i % 4 === 3 ? 90 : 35);
+      expect(r.hz()).toBe(recording ? 10 : 20);
+    }
+  });
+
+  it('stays low while most frames are late', () => {
+    const r = createRate('high');
+    slowFrames(r, 2 * SLOW_PATIENCE);
+    for (let i = 0; i < 20 * FAST_PATIENCE; i++) r.record(i % 5 < 2 ? 35 : 90);
+    expect(r.hz()).toBe(10);
+  });
+
   it('the recording page keeps its own rates', () => {
     const r = createRate('low', true);
     expect(r.hz()).toBe(10);
