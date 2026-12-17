@@ -143,6 +143,8 @@ export function createHandPlay(): {
   /** Each hand's fist still closed, by its number (0: none, or it has swung), and the last one opened. */
   const closed: [number, number] = [0, 0];
   const opened: [number, number] = [0, 0];
+  /** Hands whose fist has swung: lost from sight by its own swing, it comes back as the same fist. */
+  const hasSwung: [boolean, boolean] = [false, false];
   const swings = [createSwings(), createSwings()] as const;
   const swung: Record<Swing, number> = { push: 0, left: 0, right: 0, raise: 0 };
   let last = 0;
@@ -223,7 +225,11 @@ export function createHandPlay(): {
         // Opened within a second of the last picture of the fist: later, nobody knows what it did.
         if (closed[i] && s.next.since - fists[i] < SAME_WALK) opened[i] = closed[i];
         closed[i] = 0;
-      } else if (s.next.since - fists[i] > SAME_FIST) closed[i] = ++uses;
+        hasSwung[i] = false;
+      } else if (s.next.since - fists[i] > (hasSwung[i] ? SAME_WALK : SAME_FIST)) {
+        closed[i] = ++uses;
+        hasSwung[i] = false;
+      }
       s.sign = shown;
       s.doubt = null;
       const walk = shown === 'walk' ? walks[i] : null;
@@ -260,6 +266,7 @@ export function createHandPlay(): {
     if (swing) {
       swung[swing]++;
       closed[i] = 0;
+      hasSwung[i] = true;
     }
 
     // The sign is often made on the way up: the rest of that way is not yet a run.

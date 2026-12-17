@@ -15,7 +15,7 @@ export interface HandPlace {
 }
 
 const { points, step, gap } = model.window;
-const { sure, readings, rest, back, palm: nearer } = model.fire;
+const { sure, readings, rest, palm: nearer } = model.fire;
 const PALM = [0, 5, 9, 13, 17];
 const OPPOSITE: Partial<Record<Swing, Swing>> = { left: 'right', right: 'left' };
 const mean = (values: readonly number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
@@ -60,61 +60,81 @@ function between(past: readonly HandPlace[], t: number): HandPlace | null {
   };
 }
 
-/** How likely each of `model.kinds` ends now; null without a whole window. `features` of hand_swings.py. */
-export function swingChances(past: readonly HandPlace[]): number[] | null {
+/** Where the hand was over the window the network sees, up to the last reading; null when not all is known. */
+export function wayOf(past: readonly HandPlace[]): HandPlace[] | null {
   const last = past.at(-1);
   if (!last) return null;
   const way = Array.from({ length: points - 1 }, (_, k) =>
     between(past, last.t - (points - 1 - k) * step),
   );
-  if (!way.every((r) => r !== null)) return null;
-  const size = Math.exp(mean([...way, last].map((r) => Math.log(r.size))));
+  return way.every((r) => r !== null) ? [...way, last] : null;
+}
+
+/** How likely each of `model.kinds` ends now. `features` of hand_swings.py. */
+export function swingChances(way: readonly HandPlace[]): number[] {
+  const before = way.slice(0, -1);
+  const last = way.at(-1) as HandPlace;
+  const size = Math.exp(mean(way.map((r) => Math.log(r.size))));
   return chancesOf(model.layers, [
-    ...way.map((r) => (r.x - last.x) / size / 4),
-    ...way.map((r) => (r.y - last.y) / size / 4),
-    ...way.map((r) => Math.log(r.size / last.size)),
+    ...before.map((r) => (r.x - last.x) / size / 4),
+    ...before.map((r) => (r.y - last.y) / size / 4),
+    ...before.map((r) => Math.log(r.size / last.size)),
+    ...before.map((r) => Math.log(r.palm / last.palm)),
   ]);
 }
 
 /**
  * Tells the swings of one hand from the way of its palm over the last 0.6 s, with a small network
- * trained on simulated arms only (docs/HAND_SIGNS.md). The fingers are not looked at: the caller
- * says whether the hand is a fist, since what another hand does is no swing. Give it each picture the
- * hand is in; it answers with the swing that picture ends, once.
+ * trained on simulated arms and on a public set of real ones (docs/HAND_SIGNS.md). The fingers are not
+ * looked at: the caller says whether the hand is a fist, since what another hand does is no swing. Give
+ * it each picture the hand is in; it answers with the swing that picture ends, once.
  */
 export function createSwings(): {
   read(place: HandPlace, fist: boolean): Swing | null;
-  /** The hand is another one, or what it did does not count: no swing begins before now. */
+  /** The hand was away, or what it did does not count: no swing begins before now. */
   reset(): void;
 } {
   let past: HandPlace[] = [];
   let running: { swing: Swing | null; count: number } = { swing: null, count: 0 };
-  let told: { swing: Swing; t: number } | null = null;
+  /** The last swing told, and where the fist was before it: coming home is no swing to the other side. */
+  let told: { swing: Swing; t: number; home: number } | null = null;
+  let others = 0;
 
   const read = (place: HandPlace, fist: boolean): Swing | null => {
     const { t } = place;
     past = [...past.filter((r) => r.t < t && t - r.t <= points * step + gap), place];
+    others = fist ? 0 : others + 1;
     if (!fist) {
       running = { swing: null, count: 0 };
+      // A hand that reached for something and then closed has not swung: for a swing it was here all the
+      // time. One picture misread in the middle of a swing is not such a hand.
+      if (others >= readings) {
+        past = past.map((r) => ({ ...place, t: r.t }));
+        told = null;
+      }
       return null;
     }
-    const chances = swingChances(past)?.slice(1) ?? [];
+    const way = wayOf(past);
+    const [start] = way ?? [];
+    const chances = way ? swingChances(way).slice(1) : [];
     const best = Math.max(...chances);
     let swing = best >= sure ? (model.kinds[chances.indexOf(best) + 1] as Swing) : null;
-    if (swing === 'push') {
-      // Fingers that open make the hand larger as a push does, but not the palm.
-      const start = between(past, t - (points - 1) * step);
-      if (!start || Math.log(place.palm / start.palm) < nearer) swing = null;
-    }
+    // Fingers that open make the hand larger as a push does, but not the palm.
+    if (swing === 'push' && start && Math.log(place.palm / start.palm) < nearer) swing = null;
     running = { swing, count: swing && swing === running.swing ? running.count + 1 : 1 };
-    if (!swing) return null;
-    const since = told ? t - told.t : Number.POSITIVE_INFINITY;
-    // The same swing still going on.
-    if (told?.swing === swing && since < rest) told.t = t;
-    if (running.count < readings || since < rest) return null;
-    // An arm swung to one side comes home by the other.
-    if (told && OPPOSITE[told.swing] === swing && since < back) return null;
-    told = { swing, t };
+    if (!way || !swing) return null;
+    if (told?.swing === swing && t - told.t < rest) {
+      // The same swing still going on.
+      told.t = t;
+      return null;
+    }
+    if (running.count < readings) return null;
+    if (told && OPPOSITE[told.swing] === swing) {
+      const beyond = told.swing === 'right' ? place.x - told.home : told.home - place.x;
+      if (beyond < place.size) return null;
+    }
+    const aside = way.map((r) => r.x);
+    told = { swing, t, home: swing === 'left' ? Math.min(...aside) : Math.max(...aside) };
     return swing;
   };
 
@@ -123,7 +143,6 @@ export function createSwings(): {
     reset() {
       past = [];
       running = { swing: null, count: 0 };
-      told = null;
     },
   };
 }

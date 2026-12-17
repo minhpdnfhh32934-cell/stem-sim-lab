@@ -155,7 +155,18 @@ const HANDS = {
     {
       keys: (_: Bindings, t: Texts) => [t.ui('key.fist', 'Fist')],
       does: (t: Texts) =>
-        t.ui('controls.handUse', 'Like E: grab, put down, use, a door (open the hand first)'),
+        t.ui(
+          'controls.handUse',
+          'Like E: grab, use, a door (open the hand first); holding something, close and open the hand to put it down',
+        ),
+    },
+    {
+      keys: (_: Bindings, t: Texts) => [t.ui('key.fistSwing', 'Swing the fist')],
+      does: (t: Texts) =>
+        t.ui(
+          'controls.handSwing',
+          'Trial: push it forward to throw, sideways to change the item slot, up to jump',
+        ),
     },
   ],
 };

@@ -144,6 +144,19 @@ describe('hands as a game pad', () => {
     expect(show(0.5, hand('open')).opened).toEqual([1, 2]);
   });
 
+  it('a fist lost from sight by its own swing comes back as the same fist: no second press', () => {
+    const { show, swing } = playing();
+    show(0.5, fist());
+    expect(swing('grab', { grow: 1.8 })).toMatchObject({ uses: 1, throws: 1 });
+    show(0.7, undefined);
+    expect(show(0.5, fist()).uses).toBe(1);
+    // A fist that has not swung, or is gone for longer, is closed anew.
+    show(1.2, undefined);
+    expect(show(0.5, fist()).uses).toBe(2);
+    show(0.7, undefined);
+    expect(show(0.5, fist()).uses).toBe(3);
+  });
+
   it('a misread frame, or a hand missed for a moment, does not stop the walk', () => {
     const { show } = playing();
     show(0.3, hand('point'));

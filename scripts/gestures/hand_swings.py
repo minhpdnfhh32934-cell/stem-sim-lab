@@ -1,20 +1,24 @@
-"""Trains the fist swings of SimLab 3D on simulated arms and writes data/hand_swing_model.json.
+"""Trains the fist swings of SimLab 3D and writes data/hand_swing_model.json.
 
-    python scripts/gestures/hand_swings.py      (venv: py.mjs; about 3 minutes on the RTX 5060)
+    python scripts/gestures/hand_swings.py <folder of IPN HandS>      (venv: py.mjs; about 10 minutes)
 
-No public recording of these arm movements before a webcam was at hand, so `raw` makes them: a fist
-held before the shoulders that is swung, or does something else, seen by a camera as MediaPipe would
-read it (joints that shake, pictures missed, 8 to 30 readings a second). What the model is worth on
-real arms is therefore NOT known from here: docs/HAND_SIGNS.md.
+Half of what it sees are simulated arms (`raw`): a fist held before the shoulders that is swung, or does
+something else, seen by a camera as MediaPipe would read it (joints that shake, pictures missed, 8 to 30
+readings a second). The other half are real people (ipn_hands.py), who throw to the left, to the right
+and upwards, mostly with an open hand, and make other gestures. Nobody pushes a fist there: that swing
+is known from simulated arms only. Many put a finger forward to click, which looks like a push, so the
+real people only teach what is no push while they throw. What both are worth: docs/HAND_SIGNS.md.
 """
 import json
 import math
+import sys
 from pathlib import Path
 
 import torch
 from torch import nn
 from torch.nn import functional as F
 
+import ipn_hands
 from torch_train import check_device, configure_determinism
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,15 +32,15 @@ OTHERS = ('slow', 'slanting', 'down', 'pull', 'twist', 'circle', 'still')
 POINTS, STEP, GAP = 9, 0.075, 0.3
 SPAN = 3.4
 HIDDEN = (48, 32)
-STEPS = 4000
-PEOPLE = 3000
+STEPS = 2500
+PEOPLE = 1500
 # How a swing is told (`createSwings` of src/input/hand/swings.ts): so sure, in so many readings running;
-# then for `rest` seconds nothing new, and for `back` not its opposite, which is the arm coming home.
+# then for `rest` seconds not the same again.
 # One reading at 0.85 tells more of the simulated swings (89 %), but the real MediaPipe errs in ways the
 # simulator does not: on its readings of a drawn person it told no more, and three things nobody did.
 # A push must also have made the palm itself look larger, by exp(`palm`): fingers that open make the hand
 # larger too, and were told as a push by 51 of 56 hands that only let go (sign recordings, MediaPipe).
-FIRE = {'sure': 0.7, 'readings': 2, 'rest': 0.6, 'back': 1.5, 'palm': 0.1}
+FIRE = {'sure': 0.7, 'readings': 2, 'rest': 0.6, 'palm': 0.1}
 PALM = (0, 5, 9, 13, 17)
 
 
@@ -238,11 +242,12 @@ def windows(read):
 
 
 def features(window):
-    """Each place from the last one, over the hand's size, and how the size has changed."""
-    size = window[..., 2].log()
-    mean = size.mean(-1, keepdim=True).exp()
-    from_last = [(window[..., :-1, i] - window[..., -1:, i]) / mean for i in (0, 1)]
-    return torch.cat([*from_last, (size[..., :-1] - size[..., -1:]) * 4], -1) / 4
+    """Each place from the last one, over the hand's size, and how the hand and its palm have grown."""
+    size = window[..., 2:].log()
+    mean = size[..., 0].mean(-1, keepdim=True).exp()
+    from_last = [(window[..., :-1, i] - window[..., -1:, i]) / mean / 4 for i in (0, 1)]
+    grown = size[..., :-1, :] - size[..., -1:, :]
+    return torch.cat([*from_last, grown[..., 0], grown[..., 1]], -1)
 
 
 def labels(read):
@@ -257,28 +262,33 @@ def labels(read):
 
 
 def network():
-    sizes = ((POINTS - 1) * 3, *HIDDEN, len(KINDS))
+    sizes = ((POINTS - 1) * 4, *HIDDEN, len(KINDS))
     layers = []
     for a, b in zip(sizes, sizes[1:]):
         layers += [nn.Linear(a, b), nn.ReLU()]
     return nn.Sequential(*layers[:-1])
 
 
-def train(fist):
+def train(fist, people):
     torch.manual_seed(1)
     rng = torch.Generator(DEVICE).manual_seed(1)
     net = network().to(DEVICE)
-    optimiser = torch.optim.AdamW(net.parameters(), 4e-3, weight_decay=1e-4)
+    optimiser = torch.optim.AdamW(net.parameters(), 4e-3, weight_decay=1e-3)
     rate = torch.optim.lr_scheduler.OneCycleLR(optimiser, 8e-3, total_steps=STEPS)
     weight = torch.tensor([1.0, 2, 2, 2, 2], device=DEVICE)
     for _ in range(STEPS):
         with torch.no_grad():
             read = simulate(PEOPLE, rng, fist)
-            window, known = windows(read)
-            due, skip = labels(read)
-            use = known & ~skip
-            x, y = features(window[use]), due[use]
-        loss = F.cross_entropy(net(x), y, weight=weight, label_smoothing=0.01)
+            x, y, silent = [], [], []
+            for real, (read, due, skip) in enumerate(((read, *labels(read)), people.draw(PEOPLE, rng))):
+                window, known = windows(read)
+                use = known & ~skip
+                x.append(features(window[use]).float())
+                y.append(due[use])
+                silent.append((due[use] == 0) & bool(real))
+            x, y, silent = torch.cat(x), torch.cat(y), torch.cat(silent)
+            push = torch.arange(len(KINDS), device=DEVICE) == KINDS.index('push')
+        loss = F.cross_entropy(net(x).masked_fill(silent[:, None] & push, -30), y, weight=weight)
         optimiser.zero_grad(set_to_none=True)
         loss.backward()
         optimiser.step()
@@ -295,19 +305,22 @@ def fire(chance, read, window, known):
     sure &= (said != 1) | nearer
     device = chance.device
     opposite = torch.tensor([0, 0, 3, 2, 0], device=device)
-    told_at = torch.full((n,), -9.0, device=device)
+    told_at, home = torch.full((n,), -9.0, device=device), torch.zeros(n, device=device)
     told, running, of = (torch.zeros(n, dtype=torch.long, device=device) for _ in range(3))
     out = []
     for j in range(count):
-        t, hit, kind = read['t'][:, j], sure[:, j], said[:, j]
+        t, hit, kind, x = read['t'][:, j], sure[:, j], said[:, j], read['x'][:, j]
         running = torch.where(hit, torch.where(kind == of, running + 1, 1),
                               torch.where(read['seen'][:, j], 0, running))
         of = torch.where(hit, kind, of)
-        since = t - told_at
-        new = hit & (running >= FIRE['readings']) & (since >= FIRE['rest'])
-        new &= ~((kind == opposite[told]) & (since < FIRE['back']))
-        same = hit & (kind == told) & (since < FIRE['rest'])
+        same = hit & (kind == told) & (t - told_at < FIRE['rest'])
+        # An arm swung to one side comes home by the other: a swing goes on past where it was first.
+        beyond = torch.where(told == 3, x - home, home - x)
+        new = hit & ~same & (running >= FIRE['readings'])
+        new &= ~((kind == opposite[told]) & (beyond < read['s'][:, j]))
         told_at = torch.where(new | same, t, told_at)
+        aside = window[:, j, :, 0]
+        home = torch.where(new, torch.where(kind == 2, aside.amin(1), aside.amax(1)), home)
         told = torch.where(new, kind, told)
         out.append(torch.where(new, kind, 0))
     return torch.stack(out, 1)
@@ -351,7 +364,8 @@ def main():
     check_device()
     configure_determinism(1)
     fist = load_fist()
-    net = train(fist)
+    fit, held_back = ipn_hands.load(sys.argv[1])
+    net = train(fist, ipn_hands.Crops(fit))
     linear = [layer for layer in net if isinstance(layer, nn.Linear)]
     layers = [{'w': rounded(l.weight.tolist()), 'b': rounded(l.bias.tolist())} for l in linear]
     rng = torch.Generator(DEVICE).manual_seed(999)
@@ -371,6 +385,17 @@ def main():
         for low, high in ((8, 13), (13, 18), (18, 30)):
             these = (often >= low) & (often < high)
             by_rate[f'{low}-{high}'] = score(told[these], {k: v[these] for k, v in test.items()})
+
+        def by_net(read):
+            window, known = windows(read)
+            return fire(net(features(window)).softmax(-1), read, window, known)
+
+        def by_hand(read):
+            window, known = windows(read)
+            return fire(rule(window), read, window, known)
+
+        real = {name: {str(hz): ipn_hands.score(of, held_back, hz) for hz in (30, 15, 10)}
+                for name, of in (('model', by_net), ('rule', by_hand))}
         # Arms for swings.test.ts, two of each kind: the readings as they come, and what is told at each.
         two = torch.cat([(test['kind'] == k).nonzero()[:2, 0] for k in range(len(KINDS))])
         few = {name: value[two].cpu() for name, value in test.items()}
@@ -392,9 +417,17 @@ def main():
         'kinds': KINDS,
         'window': {'points': POINTS, 'step': STEP, 'gap': GAP},
         'fire': FIRE,
-        'source': 'Simulated arms (scripts/gestures/hand_swings.py); no recorded person',
+        'source': {
+            'simulated': 'Arms made by scripts/gestures/hand_swings.py',
+            'real': 'IPN HandS landmarks by G. Benitez-Garcia, J. Olivares-Mercado, G. Sanchez-Perez and '
+                    'H. Takahashi, https://doi.org/10.3390/app15116321, CC BY 4.0 '
+                    '(https://creativecommons.org/licenses/by/4.0/); changed: only the place and the '
+                    'size of one hand are used, and these weights trained on them',
+        },
         'test': {'simulatedPeople': len(test['t']), 'model': score(told, test),
-                 'rule': score(by_rule, test), 'modelByReadingsASecond': by_rate},
+                 'rule': score(by_rule, test), 'modelByReadingsASecond': by_rate,
+                 'realPeople': {'people': len({ipn_hands.person(v) for v in held_back}),
+                                'byReadingsASecond': real}},
         'layers': layers,
     }
     MODEL.write_text(json.dumps(result, separators=(',', ':')) + '\n', encoding='utf-8', newline='\n')

@@ -52,36 +52,60 @@ ngón cái giơ lên hay chĩa xuống (đúng dưới 1 %, đọc thành nắm,
 - Khó nhất là ngón trỏ chỉ thẳng vào camera (94,3 %).
 - Số của tập HaGRID không phải số của nhóm và không thay cho kế hoạch chấm `plan-v1.md`.
 
-## Cú vung của nắm tay (thử nghiệm, 17/12/2026)
+## Cú vung của nắm tay (thử nghiệm, 18/12/2026)
 
-Đẩy tới trước, vung sang trái, sang phải, vung nhanh lên: một mạng nhỏ thứ hai (2.933 con số) đọc đường đi
-và độ lớn của lòng bàn tay trong 0,6 giây vừa qua. Nó không xem ngón tay; `play.ts` chỉ nhận cú vung khi
-tay đang nắm, theo dõi riêng từng tay. Cú đẩy còn phải làm **lòng bàn tay** to ra ít nhất 10 %: khi mở tay, các
-ngón duỗi ra cũng làm cả bàn tay to lên. Trước khi có điều kiện này, 51 trong 56 lần mở tay (các bản ghi dáng
-tay của người vẽ, không ai vung tay) bị báo là đẩy; sau đó là 0.
+Đẩy tới trước, vung sang trái, sang phải, vung nhanh lên: một mạng nhỏ thứ hai (3.317 con số) đọc đường đi
+và độ lớn của bàn tay và lòng bàn tay trong 0,6 giây vừa qua. Nó không xem ngón tay; `play.ts` chỉ nhận cú vung
+khi tay đang nắm, theo dõi riêng từng tay.
 
-- **Mã:** `src/input/hand/swings.ts`, `data/hand_swing_model.json` (tệp sinh ra), `scripts/gestures/hand_swings.py`.
-- **Không có người thật trong dữ liệu train.** Chưa có bộ dữ liệu công khai nào về các cú vung này trước
-  webcam trong tay nhóm, nên script tự tạo cánh tay mô phỏng: người cao thấp, camera đặt khác nhau, 8–30 lần
-  đọc mỗi giây, khớp rung, có hình bị mất; cùng bảy kiểu cử động khác (mang đi chậm, chéo, hạ tay, kéo về,
-  xoay cổ tay, vẽ vòng, đứng yên) để mạng học cách không báo.
+- **Mã:** `src/input/hand/swings.ts`, `data/hand_swing_model.json` (tệp sinh ra), `scripts/gestures/hand_swings.py`,
+  `scripts/gestures/ipn_hands.py` (đọc dữ liệu người thật).
+- **Một nửa dữ liệu train là cánh tay mô phỏng:** người cao thấp, camera đặt khác nhau, 8–30 lần đọc mỗi giây, khớp
+  rung, có hình bị mất; cùng bảy kiểu cử động khác (mang đi chậm, chéo, hạ tay, kéo về, xoay cổ tay, vẽ vòng, đứng
+  yên) để mạng học cách không báo. Khoảng hai phần ba số cánh tay đó ở trọn trong hình.
+- **Nửa kia là người thật:** tọa độ khớp tay của IPN HandS (dưới đây), 37 người ném sang trái, sang phải, ném lên trước
+  webcam, phần lớn bằng tay mở, và làm các cử chỉ khác. **Không ai trong đó đẩy nắm tay tới trước**, nên cú đẩy chỉ
+  học từ cánh tay mô phỏng. Nhiều người đưa ngón tay tới trước để "bấm", trông như một cú đẩy; vì vậy dữ liệu người
+  thật chỉ dạy "đây không phải đẩy" ở những lúc họ đang ném.
 
-| Đo trên                                                       | Luật viết tay | Mạng    |
-| ------------------------------------------------------------- | ------------- | ------- |
-| 36.000 người mô phỏng chưa thấy: cú vung được nhận            | 62,5 %        | 81,7 %  |
-| … báo nhầm mỗi phút cử động khác                              | 1,86          | 0,54    |
-| MediaPipe thật đọc một người vẽ 3D, qua mã của app: nhận được | (không đo)    | 29 / 56 |
-| … báo nhầm ở 56 cử động khác                                  | (không đo)    | 0 / 56  |
+Khi nào một cú vung được tính (`createSwings`):
 
-Hai dòng đầu do script tính và ghi trong tệp mô hình. Hai dòng sau được đo riêng trên máy phát triển bằng một
-công cụ không nằm trong repo: 112 cử động của một nắm tay vẽ 3D, MediaPipe đọc, rồi phát lại qua `play.ts`.
+- Mạng chắc từ 70 % trong hai lần đọc liên tiếp. Cú đẩy còn phải làm **lòng bàn tay** to ra ít nhất 10 %: khi mở tay,
+  các ngón duỗi ra cũng làm cả bàn tay to lên.
+- Đường đi của tay **trước khi nắm lại** không tính. Với tay tới rồi nắm để cầm đồ không phải là ném.
+- Vung sang một bên rồi đưa tay về, dù giữ lâu bao nhiêu, không phải là vung ngược lại. Muốn vung ngược thì tay phải đi
+  qua chỗ cũ ít nhất một bàn tay, hoặc mở tay ra rồi nắm lại.
+- Cùng một cú vung thì phải cách nhau 0,6 giây; hai cú khác nhau (giơ lên lấy đà rồi ném) thì không phải đợi.
 
-- **Từng hướng trên người vẽ:** sang trái 8/14, sang phải 9/14, vung lên 8/14, **đẩy tới 4/14**.
-- **Máy chậm:** trên người mô phỏng, ở 8–13 lần đọc mỗi giây chỉ còn nhận 69 % (đẩy tới 54 %); ở 18–30 lần là
-  88 % (đẩy tới 76 %). Cú đẩy nhanh dưới khoảng 13 lần đọc mỗi giây hay bị bỏ lỡ.
+| Đo trên                                                                                             | Luật viết tay            | Bản 17/12 (chỉ mô phỏng) | Mạng này                     |
+| --------------------------------------------------------------------------------------------------- | ------------------------ | ------------------------ | ---------------------------- |
+| 13 người thật mạng chưa thấy, 156 cú ném ngang và ném lên, 30 / 15 / 10 lần đọc mỗi giây: nhận được | 5,8 % / 4,5 % / 3,2 %    | 7,1 % / 4,5 % / 2,6 %    | **73,1 % / 64,1 % / 53,2 %** |
+| … báo thành một cú khác                                                                             | 42,3 % / 36,5 % / 30,8 % | 34,6 % / 27,6 % / 16,7 % | 8,3 % / 3,8 % / 1,3 %        |
+| … báo nhầm mỗi phút cử chỉ khác (bấm, chỉ, thu phóng; tay không nắm)                                | 10,81 / 8,49 / 6,98      | 3,09 / 1,70 / 0,99       | 2,80 / 1,53 / 0,72           |
+| 36.000 người mô phỏng chưa thấy, tay ở trong hình: nhận được                                        | 62,6 %                   | 81,7 %                   | 80,4 % (đẩy tới 63,8 %)      |
+| … báo nhầm mỗi phút cử động khác                                                                    | 2,27                     | 0,54                     | 0,65                         |
+| MediaPipe đọc một người vẽ 3D, qua mã của app, 17 / 8 lần đọc mỗi giây: nhận được                   | (không đo)               | 29 / 13 trên 56          | 28 / 12 trên 56              |
+| … báo nhầm ở 56 cử động khác                                                                        | (không đo)               | 0 / 0                    | 0 / 0                        |
 
-**Chưa đo với tay người thật**;
-đó là việc tiếp theo, và có số đó rồi mới bỏ chữ "thử nghiệm".
+Các dòng về người thật và người mô phỏng của cột cuối do script tính và ghi trong tệp mô hình. Hai dòng về người vẽ được
+đo riêng trên máy phát triển bằng một công cụ không nằm trong repo. Cách train được chọn trên 7 trong 37 người; 13 người
+để chấm đã được chấm một lần với một cách train trước đó, rồi mới tới bản này.
+
+**Cần biết khi đọc các số này:**
+
+- **Người thật ở đây không nắm tay và không chơi SimLab.** Họ vung tay mở trước webcam của họ. Chưa ai thử cú vung bằng
+  **nắm tay thật trong game**: có số đó rồi mới bỏ chữ "thử nghiệm".
+- **Cú đẩy tới để ném còn yếu nhất** và chưa có số nào trên người thật: trên người vẽ nhận 3 trên 14. Ở 6 trong 14 cú
+  đó MediaPipe mất dấu tay lúc tay lao tới gần camera, nên không mạng nào đọc được.
+- **Máy chậm:** ở 8–13 lần đọc mỗi giây, trên người mô phỏng chỉ còn nhận 66,6 % (đẩy tới 51,2 %); ở 18–30 lần
+  là 86,6 % (đẩy tới 69,7 %).
+
+**Dữ liệu người thật:** IPN HandS (Benitez-Garcia, Olivares-Mercado, Sanchez-Perez và Takahashi, _Applied Sciences_
+2025, 15(11), 6321, https://doi.org/10.3390/app15116321), làm từ các video của IPN Hand; mô tả và đường dẫn tải:
+https://github.com/GibranBenitez/IPN-hand/blob/master/README_HandS.md. Dùng tệp `IPN_HandS_landmarks_MPHolistic.zip`
+(1.135.371.772 byte, SHA-256 `4746db8afa7376ae647c4c61c58cba963aa22fbc3458edbc06fc88775ab972b8`, khớp với số trên trang),
+tải ngày 17/12/2026 khi người dùng đồng ý, cùng danh sách cử chỉ và danh sách người để chấm của IPN Hand. Tệp chỉ có tọa
+độ khớp do MediaPipe đọc, **không có hình**; script chỉ lấy tọa độ của bàn tay làm cử chỉ. Không nằm trong kho mã.
 
 ## Train lại
 
@@ -92,7 +116,8 @@ node scripts/gestures/py.mjs scripts/gestures/hand_signs.py <đường dẫn t�
 ```
 
 Lệnh ghi lại `data/hand_sign_model.json` và tệp so khớp `tests/fixtures/gestures/hand-signs-golden.json`
-(`signs.test.ts` kiểm tra mã trong app tính ra đúng các số của PyTorch). Cú vung: `node scripts/gestures/py.mjs scripts/gestures/hand_swings.py` (khoảng 5 phút, không cần tải gì). `drawn-hands.json` là ba bàn tay
+(`signs.test.ts` kiểm tra mã trong app tính ra đúng các số của PyTorch). Cú vung: tải các tệp của IPN
+HandS ở trên rồi `node scripts/gestures/py.mjs scripts/gestures/hand_swings.py <thư mục chứa các tệp đó>` (khoảng 10 phút). `drawn-hands.json` là ba bàn tay
 vẽ 3D do MediaPipe đọc, không phải của người nào.
 
 ## Giấy phép
@@ -102,3 +127,6 @@ https://github.com/hukenovs/hagrid/blob/master/license/en_us.pdf): được dùn
 khoản cấm dùng thương mại, với điều kiện ghi nguồn, nói rõ đã thay đổi gì, và bản chuyển thể phải dùng cùng giấy phép. Tệp
 `data/hand_sign_model.json` ghi nguồn và giấy phép đó trong chính nó. Việc trọng số có phải "bản chuyển
 thể" không: chưa có kết luận, xem `docs/LEGAL_COMPLIANCE.md` §2l.
+
+IPN HandS dùng giấy phép CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/): ghi nguồn và nói rõ đã thay đổi gì. Ở đây:
+chỉ lấy vị trí và độ lớn của một bàn tay, rồi train thành trọng số. Nguồn ghi trong `data/hand_swing_model.json`.
