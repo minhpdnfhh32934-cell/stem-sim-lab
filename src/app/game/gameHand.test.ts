@@ -114,16 +114,31 @@ describe('hand control of SimLab 3D', () => {
 
   it('a view the game did not show moving down is not given back when the arm has gone', () => {
     const open = (y: number) => makeOpenHand({ center: { x: 0.5, y } });
-    for (const heard of [true, false]) {
+    for (const shows of ['world', 'panel', 'menu'] as const) {
       gameHand.start();
       show(open(0.35), 20);
       for (let y = 0.35; y < 0.5; y += 0.03) show(open(y), 1);
-      const drawn = gameHand.play(heard)?.lookY ?? 0;
+      const drawn = gameHand.play(shows)?.lookY ?? 0;
       expect(drawn).toBeGreaterThan(0.1);
       show(null, 1);
-      expect(gameHand.play()?.lookY).toBeCloseTo(heard ? 0 : drawn, 1);
+      expect(gameHand.play()?.lookY).toBeCloseTo(shows === 'world' ? 0 : drawn, 1);
       gameHand.stop();
     }
+  });
+
+  it('a panel of the game is open: the camera panel keeps clear of its buttons', () => {
+    const panel = () => useGameHandStore.getState().panel;
+    gameHand.start();
+    gameHand.play('menu');
+    expect(panel()).toBe(false);
+    gameHand.play('panel');
+    show(makePointingHand());
+    expect(panel()).toBe(true);
+    gameHand.play('world');
+    expect(panel()).toBe(false);
+    gameHand.play('panel');
+    gameHand.stop();
+    expect(panel()).toBe(false);
   });
 
   it('no reading for a second stops the player', () => {

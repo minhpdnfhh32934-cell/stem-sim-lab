@@ -40,6 +40,8 @@ export interface HandPlay {
   /** How far an open hand has drawn the view since the start, in widths and heights of reach. */
   readonly lookX: number;
   readonly lookY: number;
+  /** How much of `lookY` is taken back if the arm turns out to be on its way down to rest. */
+  readonly fall: number;
   /** Fists closed since the start: each is one press of "use". */
   readonly uses: number;
 }
@@ -49,8 +51,8 @@ export interface SimlabHand {
   start(): void;
   stop(): void;
   on(): boolean;
-  /** Not `heard`: the game is paused or a panel is open, and shows nothing of it. */
-  play(heard: boolean): HandPlay | null;
+  /** `shows`: the world, which heeds the hands; or a panel over it, or a menu, which do not. */
+  play(shows: 'world' | 'panel' | 'menu'): HandPlay | null;
 }
 
 /** What SimLab puts on its window for the way back (`window.simlabGame`). */

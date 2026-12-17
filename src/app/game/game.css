@@ -21,3 +21,14 @@
   border: 0;
   background: var(--bg-stage);
 }
+/* Over the game's picture, which does not follow the app's theme: glass would leave the words pale. */
+.game-dialog .hand-panel {
+  background: var(--bg-panel);
+  backdrop-filter: none;
+}
+/* Clear of the game's touch buttons (E, throw, pour…), which are in the same corner. */
+@media (hover: none) and (pointer: coarse) {
+  .game-dialog .hand-panel {
+    bottom: 340px;
+  }
+}

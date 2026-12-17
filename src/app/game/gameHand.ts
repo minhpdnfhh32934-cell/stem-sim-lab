@@ -20,18 +20,23 @@ export interface GameHand {
   stop: () => void;
   /** The camera is on, or coming on. */
   on(): boolean;
-  /** What the hands ask for now; null while the camera is off. Not `heard`: the game does not show it. */
-  play(heard?: boolean): HandPlay | null;
+  /**
+   * What the hands ask for now; null while the camera is off. `shows`: where the game is, and only in
+   * its world it heeds the hands.
+   */
+  play(shows?: 'world' | 'panel' | 'menu'): HandPlay | null;
 }
 
 interface Signs {
   signs: readonly Sign[];
   walk: HandPlay['walk'];
   run: boolean;
+  /** A panel of the game is open: its buttons are where the camera's panel is. */
+  panel: boolean;
 }
 /** The last picture read is this old (ms): the worker hangs, and the player must not walk on for ever. */
 const STALE = 1000;
-const NO_SIGNS: Signs = { signs: [], walk: 0, run: false };
+const NO_SIGNS: Signs = { signs: [], walk: 0, run: false, panel: false };
 
 /** What the panel over the game says the hands are doing. */
 export const useGameHandStore = create<Signs>()(() => NO_SIGNS);
@@ -93,8 +98,10 @@ export const gameHand: GameHand = {
   },
   stop,
   on: isOn,
-  play(heard = true) {
-    if (!heard) reader?.settle();
+  play(shows = 'world') {
+    if (shows !== 'world') reader?.settle();
+    const panel = shows === 'panel';
+    if (panel !== useGameHandStore.getState().panel) useGameHandStore.setState({ panel });
     return isOn() && performance.now() - takenAt < STALE ? now : null;
   },
 };

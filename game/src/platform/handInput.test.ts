@@ -4,11 +4,11 @@ import { HandInput } from './handInput';
 import type { HandPlay } from './net/simlabHost';
 
 const H = 1 / 60;
-const STILL: HandPlay = { walk: 0, run: false, turn: 0, lookX: 0, lookY: 0, uses: 0 };
+const STILL: HandPlay = { walk: 0, run: false, turn: 0, lookX: 0, lookY: 0, fall: 0, uses: 0 };
 
 async function setup() {
   let now: HandPlay | null = STILL;
-  let told = true;
+  let told = '';
   let panel = false;
   // Registered as main.ts does: hands read after the player has moved would be read in vain.
   const { game } = await bootTestGame({
@@ -16,8 +16,8 @@ async function setup() {
       new HandInput(
         g,
         () => panel,
-        (heard) => {
-          told = heard;
+        (shows) => {
+          told = shows;
           return now;
         },
       ),
@@ -121,27 +121,68 @@ describe('hands before the camera', () => {
       frames(1, {});
       return told();
     };
-    expect(after(() => undefined)).toBe(true);
+    expect(after(() => undefined)).toBe('world');
     expect(
       after(() => {
         openPanel(true);
       }),
-    ).toBe(false);
+    ).toBe('panel');
     expect(
       after(() => {
         openPanel(false);
       }),
-    ).toBe(true);
+    ).toBe('world');
     expect(
       after(() => {
         game.pause();
       }),
-    ).toBe(false);
+    ).toBe('menu');
     expect(
       after(() => {
         game.resume();
       }),
-    ).toBe(true);
+    ).toBe('world');
+  });
+
+  it.each([1, 2] as const)(
+    'a bench looked down at: an arm let down takes back what was seen (%i×)',
+    async (x) => {
+      const { game, frames } = await setup();
+      const { player } = game.state;
+      game.setControl('lookSensitivity', x);
+      for (const from of [0, -0.8, -1.2]) {
+        player.pitch = from;
+        frames(1, {});
+        for (let k = 1; k <= 20; k++) frames(3, { lookY: 0.04 * k, fall: 0.04 * k });
+        expect(player.pitch).toBeLessThan(-0.9);
+        frames(40, {});
+        expect(player.pitch).toBeCloseTo(from, 1);
+      }
+    },
+  );
+
+  it('drawn past straight down, and the arm has rested: up begins at once', async () => {
+    const { game, frames } = await setup();
+    const { player } = game.state;
+    player.pitch = -1.2;
+    frames(1, {});
+    frames(30, { lookY: 0.6, fall: 0.6 });
+    frames(30, { lookY: 0.6 });
+    frames(40, { lookY: 0.3 });
+    expect(player.pitch).toBeCloseTo(-1.45 + 0.3 * 1.2, 1);
+  });
+
+  it('run held by a key goes on when the hand stops running', async () => {
+    const { game, frames } = await setup();
+    game.input.press('run');
+    frames(5, { walk: 1, run: true });
+    frames(5, { walk: 1 });
+    expect(game.input.isHeld('run')).toBe(true);
+    game.input.release('run');
+    frames(5, { walk: 1, run: true });
+    expect(game.input.isHeld('run')).toBe(true);
+    frames(5, { walk: 1 });
+    expect(game.input.isHeld('run')).toBe(false);
   });
 
   it('paused, the hands do nothing, and nothing is made up for afterwards', async () => {

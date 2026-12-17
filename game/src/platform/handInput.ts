@@ -1,6 +1,8 @@
+import { clamp } from '../core/math';
 import type { GameSystem } from '../core/SystemRunner';
 import type { Game } from '../game/Game';
-import { simlabGame, type HandPlay } from './net/simlabHost';
+import { MAX_PITCH } from '../gameplay/player/PlayerSystem';
+import { simlabGame, type HandPlay, type SimlabHand } from './net/simlabHost';
 
 /** The arm moved all the way sideways turns the view this fast while walking (rad/s, at 1×). */
 const TURN_RATE = 1.6;
@@ -24,14 +26,14 @@ export class HandInput implements GameSystem {
   /** The part of the look not yet shown. */
   private readonly owed = { x: 0, y: 0 };
   private walking = false;
+  /** The hand holds 'run', not a key or the gamepad. */
   private running = false;
   private using = false;
 
   constructor(
     private readonly game: Game,
     private readonly panelOpen: () => boolean,
-    private readonly read: (heard: boolean) => HandPlay | null = (heard) =>
-      simlabGame()?.hand?.play(heard) ?? null,
+    private readonly read: SimlabHand['play'] = (shows) => simlabGame()?.hand?.play(shows) ?? null,
   ) {}
 
   update(dt: number): void {
@@ -39,9 +41,9 @@ export class HandInput implements GameSystem {
     if (this.using) input.release('interact');
     this.using = false;
     const { phase, paused } = state.session;
-    const heard = phase === 'playing' && !paused && !this.panelOpen();
-    const play = this.read(heard);
-    if (!play || !heard) {
+    const shows = phase !== 'playing' || paused ? 'menu' : this.panelOpen() ? 'panel' : 'world';
+    const play = this.read(shows);
+    if (!play || shows !== 'world') {
       // What the hands did meanwhile is not made up for later.
       this.seen = play;
       this.letGo();
@@ -60,19 +62,27 @@ export class HandInput implements GameSystem {
       input.stickY = -play.walk;
       input.turnPitch -= state.player.pitch * Math.min(1, LEVEL * dt);
     } else if (this.walking) this.stopWalking();
-    if (play.run !== this.running) {
-      if (play.run) input.press('run');
-      else input.release('run');
-      this.running = play.run;
+    if (play.run && !input.isHeld('run')) {
+      input.press('run');
+      this.running = true;
+    } else if (!play.run && this.running) {
+      input.release('run');
+      this.running = false;
     }
 
     this.owed.x += (play.lookX - before.lookX) * LOOK.x;
     this.owed.y += (play.lookY - before.lookY) * LOOK.y;
     const part = Math.min(1, FOLLOW * dt);
     const x = this.owed.x * part;
-    const y = this.owed.y * part;
+    const sense = (config.input.invertY ? 1 : -1) * this.game.controls.lookSensitivity;
+    const { pitch } = state.player;
+    const to = pitch + this.owed.y * part * sense;
+    const end = clamp(to, -MAX_PITCH, MAX_PITCH);
+    const y = (end - pitch) / sense;
     this.owed.x -= x;
     this.owed.y -= y;
+    // Past its limit the view does not follow: an arm let down takes back only what was seen.
+    if (end !== to) this.owed.y = clamp(this.owed.y, 0, play.fall * LOOK.y);
     // As mouse pixels: the look sensitivity (PlayerSystem) applies to them as to the mouse's.
     const px = 1 / config.input.mouseSensitivity;
     input.addLook((x + play.turn * TURN_RATE * dt) * px, y * px);

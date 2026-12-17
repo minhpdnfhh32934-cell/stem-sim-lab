@@ -164,27 +164,29 @@ tay thì không lần nào. Vì vậy chữ trong app mời nắm tay trước. 
 hai đều nắm thì giữ được 6 / 6 lượt.
 
 **Chơi SimLab 3D bằng tay (17/12/2026).** Cùng người vẽ và MediaPipe thật, trong bản game đóng gói đang chạy ở
-mức đồ họa Thấp (129 khung hình/giây trên AMD Radeon 780M, ANGLE D3D11; đọc tay 18 lần/giây). 12 lượt, mỗi
-lượt đổi chỗ đứng, góc xoay và khoảng cách của tay. Hướng nhìn và chỗ đứng đọc từ bản lưu của game trước và
-sau mỗi việc; phím E đếm ở chỗ game hỏi phím. Đi và chạy thì nhiều lượt nhân vật đã chạm tường, nên cột "Đúng"
-của hai dòng đó là lệnh game nhận được:
+mức đồ họa Thấp (129–132 khung hình/giây trên AMD Radeon 780M, ANGLE D3D11; đọc tay 16–18 lần/giây). Hai loạt 12
+lượt, mỗi lượt đổi chỗ đứng, góc xoay và khoảng cách của tay. Giữa hai loạt có sửa luật; phát lại cả hai loạt qua
+luật mới thì số lượt đúng không đổi. Hướng nhìn và chỗ đứng đọc từ bản lưu của game trước và sau mỗi việc (rẽ: hướng nhìn
+phải xoay quá 0,5 rad); phím E đếm ở chỗ game hỏi phím. Đi và chạy thì nhiều lượt nhân vật đã chạm tường, nên cột
+"Đúng" của hai dòng đó là lệnh game nhận được:
 
 | Việc                                         | Đúng    | Từ lúc bắt đầu đổi tay (trung vị) |
 | -------------------------------------------- | ------- | --------------------------------- |
-| Giơ ngón trỏ: đi                             | 12 / 12 | 0,37 s                            |
-| Giơ tay từ dưới lên: đi, không chạy          | 11 / 12 | 0,59 s                            |
-| Đưa tay sang phải / sang trái: hướng nhìn rẽ | 24 / 24 | 0,25 s / 0,43 s                   |
-| Về giữa: đi thẳng                            | 11 / 12 | 0,27 s                            |
-| Đưa cánh tay lên: chạy                       | 12 / 12 | 0,28 s                            |
-| Hạ cánh tay rồi giữ yên: lùi                 | 12 / 12 | 0,88 s                            |
-| Hạ hẳn tay xuống nghỉ: đứng lại, không lùi   | 12 / 12 | 0,25 s                            |
-| Xòe tay: đứng lại, rồi hướng nhìn theo tay   | 24 / 24 | 0,04 s / 0,28 s                   |
-| Nắm tay: đúng một lần phím E (hai lần nắm)   | 24 / 24 | 0,36 s / 0,38 s                   |
+| Giơ ngón trỏ: đi                             | 24 / 24 | 0,36 s                            |
+| Giơ tay từ dưới lên: đi, không chạy          | 22 / 24 | 0,60 s                            |
+| Đưa tay sang phải / sang trái: hướng nhìn rẽ | 45 / 48 | 0,24 s / 0,44 s                   |
+| Về giữa: đi thẳng                            | 23 / 24 | 0,28 s                            |
+| Đưa cánh tay lên: chạy                       | 24 / 24 | 0,29 s                            |
+| Hạ cánh tay rồi giữ yên: lùi                 | 24 / 24 | 0,90 s                            |
+| Hạ hẳn tay xuống nghỉ: đứng lại, không lùi   | 24 / 24 | 0,26 s                            |
+| Xòe tay: đứng lại, rồi hướng nhìn theo tay   | 48 / 48 | 0,02 s / 0,28 s                   |
+| Nắm tay: đúng một lần phím E (hai lần nắm)   | 48 / 48 | 0,37 s / 0,40 s                   |
 
-Hai lượt hỏng đều do MediaPipe đọc sai. Lượt đi thẳng: tay ở sát mép hình, ngón trỏ bị đọc thành bàn tay xòe,
-nhân vật đứng lại và khi giơ lại thì tính rẽ từ chỗ mới. Lượt giơ tay: tay vừa vào hình thì MediaPipe mất dấu và
-không thấy lại trong cả lượt. Có một lần bấm nhầm phím E, lúc tay giơ cao sát mép trên. Đưa tay cao đến mức cả bàn
-tay ra khỏi hình thì nhân vật đứng lại.
+Các lượt hỏng đều do số đọc tay, không do luật. Rẽ phải (hai lượt) và đi thẳng (một lượt): tay ở sát mép hình, ngón
+trỏ bị đọc thành bàn tay xòe nên nhân vật đứng lại. Rẽ trái (một lượt): máy ngừng đọc gần một giây nên rẽ muộn. Giơ
+tay (hai lượt): tay vừa vào hình thì MediaPipe mất dấu và không thấy lại trong cả lượt. Có ba lần bấm nhầm phím E:
+hai lần lúc tay giơ cao sát mép trên, một lần lúc tay đang nắm để cầm đồ. Đưa tay cao đến mức cả bàn tay ra khỏi
+hình thì nhân vật đứng lại.
 
 **Máy đọc tay chậm thì kém hơn.** Cùng ngày, khi máy chỉ đọc được 10–14 lần/giây, mỗi loạt
 12 lượt có 1–2 lượt hỏng ở việc rẽ và việc lùi, và có loạt bấm nhầm phím E tới 5 lần. Một phần là do tần số đọc kẹt ở nấc 10: một giây máy bận là

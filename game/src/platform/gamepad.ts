@@ -26,9 +26,18 @@ export const PAD_BUTTONS: readonly (readonly [number, InputAction])[] = [
   [12, 'phone'], // d-pad up
   [13, 'explain'], // d-pad down
 ];
-const START = 9;
-const LEFT = 14;
-const RIGHT = 15;
+/** Buttons are kept as bits, one for each of the standard layout's seventeen. */
+const BUTTONS = 17;
+const START = 1 << 9;
+const LEFT = 1 << 14;
+const RIGHT = 1 << 15;
+const bitsOf = (action: InputAction) =>
+  PAD_BUTTONS.reduce((bits, [i, held]) => (held === action ? bits | (1 << i) : bits), 0);
+const EXPLAIN = bitsOf('explain');
+/** An action is held while any of its buttons is (LB and the pressed stick both run). */
+const HOLDS = [...new Set(PAD_BUTTONS.map(([, action]) => action))].map(
+  (action) => [action, bitsOf(action)] as const,
+);
 
 /** A pad as read: the standard layout's axes and buttons. */
 export interface PadState {
@@ -56,11 +65,9 @@ export class GamepadInput implements GameSystem {
   readonly id = 'gamepad-input';
   readonly readsInput = true;
   /** The buttons down last frame (Start and the d-pad act once a press). */
-  private readonly was = new Set<number>();
-  /** The buttons whose press counts, and the actions they hold now. */
-  private readonly live = new Set<number>();
-  private readonly held = new Set<InputAction>();
-  private readonly now = new Set<InputAction>();
+  private was = 0;
+  /** The buttons whose press counts: they hold their actions. */
+  private live = 0;
   /** The pad is walking now (it sets the stick back when let go, and only then). */
   private walking = false;
   /** A pad has been seen (the debug panel says so). */
@@ -81,37 +88,22 @@ export class GamepadInput implements GameSystem {
       this.letGo();
       return;
     }
-    const pressed = (i: number) => pad.buttons[i]?.pressed === true;
+    let down = 0;
+    for (let i = 0; i < BUTTONS; i++) if (pad.buttons[i]?.pressed) down |= 1 << i;
+    const fresh = down & ~this.was;
+    this.was = down;
     // Start: pause and resume (the pause menu's own Esc).
-    if (pressed(START) && !this.was.has(START)) {
+    if ((fresh & START) !== 0) {
       if (state.session.paused) this.game.resume();
       else if (state.session.phase === 'playing') this.game.pause();
     }
     const { phase, paused } = state.session;
     const away = phase !== 'playing' || paused || this.panelOpen();
-    if (!away && pressed(LEFT) && !this.was.has(LEFT)) this.game.inventory.step(-1);
-    if (!away && pressed(RIGHT) && !this.was.has(RIGHT)) this.game.inventory.step(1);
-    // An action is held while any of its buttons is (LB and the pressed stick both run). A button
-    // pressed in a menu, or held since before it, does nothing once the menu has closed.
-    const { live, held, now } = this;
-    now.clear();
-    for (const [i, action] of PAD_BUTTONS) {
-      const heard = !away || (action === 'explain' && !!this.game.explain.current && !paused);
-      if (!heard || !pressed(i)) live.delete(i);
-      else if (!this.was.has(i)) live.add(i);
-      if (live.has(i)) now.add(action);
-    }
-    for (const action of now) {
-      if (!held.has(action)) input.press(action);
-      held.add(action);
-    }
-    for (const action of held) {
-      if (now.has(action)) continue;
-      held.delete(action);
-      input.release(action);
-    }
-    this.was.clear();
-    for (let i = 0; i < pad.buttons.length; i++) if (pressed(i)) this.was.add(i);
+    if (!away && (fresh & LEFT) !== 0) this.game.inventory.step(-1);
+    if (!away && (fresh & RIGHT) !== 0) this.game.inventory.step(1);
+    // A button pressed in a menu, or held since before it, does nothing once the menu has closed.
+    const heard = !away ? down : this.game.explain.current && !paused ? down & EXPLAIN : 0;
+    this.hold(heard & (fresh | this.live));
     if (away) {
       if (this.walking) this.stopWalking();
       return;
@@ -136,10 +128,18 @@ export class GamepadInput implements GameSystem {
   /** The pad gone (or the game closing): nothing it held stays held. */
   private letGo(): void {
     if (this.walking) this.stopWalking();
-    for (const action of this.held) this.game.input.release(action);
-    this.held.clear();
-    this.live.clear();
-    this.was.clear();
+    this.hold(0);
+    this.was = 0;
+  }
+
+  private hold(live: number): void {
+    for (const [action, buttons] of HOLDS) {
+      const now = (live & buttons) !== 0;
+      if (now === ((this.live & buttons) !== 0)) continue;
+      if (now) this.game.input.press(action);
+      else this.game.input.release(action);
+    }
+    this.live = live;
   }
 
   private stopWalking(): void {

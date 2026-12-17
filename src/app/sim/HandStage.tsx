@@ -42,9 +42,14 @@ const POSE_KEY: Record<HandPose, MessageKey> = {
  * While the camera is on: the "camera on" mark, the off button (a full-size target), what the
  * hand is doing and the small mirrored picture. Unmounting it (another lesson, the 3D view,
  * leaving the lab, closing SimLab 3D) turns the camera off. `game`: over SimLab 3D, where the hands
- * do something else (its own start and words) and the app's settings are out of reach.
+ * do something else (its own start and words) and the app's settings are out of reach; `small`:
+ * the mark and the off button only.
  */
-export function HandPanel({ game }: { game?: { start: () => void; hint: string } }) {
+export function HandPanel({
+  game,
+}: {
+  game?: { start: () => void; hint: string; small: boolean };
+}) {
   const t = useT();
   const status = useHandStore((s) => s.status);
   const error = useHandStore((s) => s.error);
@@ -110,12 +115,14 @@ export function HandPanel({ game }: { game?: { start: () => void; hint: string }
   const live = status === 'on';
   return (
     <div className="hand-panel" aria-label={t('hand.panel')}>
-      {live && preview && stream && <CameraPreview className="hand-panel__preview" reach={!game} />}
+      {live && preview && stream && !game?.small && (
+        <CameraPreview className="hand-panel__preview" reach={!game} />
+      )}
       <p className="hand-panel__line" role="status">
         <span className="hand-panel__dot" data-live={live} aria-hidden="true" />
         {t(live ? 'hand.on' : 'hand.starting')}
       </p>
-      {live && (
+      {live && !game?.small && (
         <p className="hand-panel__hint">
           {poses.length === 0
             ? t('hand.noHand')
@@ -125,7 +132,7 @@ export function HandPanel({ game }: { game?: { start: () => void; hint: string }
         </p>
       )}
       {/* The lessons say it in the status bar, which the game covers. */}
-      {game && slowed && <p className="hand-panel__hint">{t('hand.slowed')}</p>}
+      {game && !game.small && slowed && <p className="hand-panel__hint">{t('hand.slowed')}</p>}
       <div className="hand-panel__actions">
         <button
           type="button"

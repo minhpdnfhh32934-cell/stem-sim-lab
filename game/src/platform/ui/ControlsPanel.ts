@@ -179,14 +179,14 @@ export function controlGroups(game: Game): HTMLElement[] {
   const { config, texts: t } = game;
   // A phone or tablet plays by touch (TouchControls): its guide, not the keyboard's keys.
   const device = document.documentElement.dataset.device;
-  if (device === 'phone' || device === 'tablet') return touchGroups(t);
+  const touch = device === 'phone' || device === 'tablet';
   const groups = [
     // First: SimLab's camera panel lies over the last ones in the pause menu.
     ...(simlabGame()?.hand ? [HANDS] : []),
-    ...GROUPS,
-    ...(config.debug.enabled ? [DEVELOPER] : []),
+    ...(touch ? [] : GROUPS),
+    ...(config.debug.enabled && !touch ? [DEVELOPER] : []),
   ];
-  return groups.map((group) => {
+  const shown = groups.map((group) => {
     const list = el('dl', 'controls-list');
     for (const row of group.rows) {
       const keys = el('dt', 'controls-keys');
@@ -197,6 +197,7 @@ export function controlGroups(game: Game): HTMLElement[] {
     section.append(el('h3', 'controls-group-title', group.title(t)), list);
     return section;
   });
+  return touch ? [...shown, ...touchGroups(t)] : shown;
 }
 
 /**

@@ -11,6 +11,8 @@ export interface HandPlay {
   /** How far open hands have drawn the view since the start, right and down, in widths and heights of reach. */
   lookX: number;
   lookY: number;
+  /** How much of `lookY` is taken back if the arm turns out to be on its way down to rest. */
+  fall: number;
   /** Fists closed since the start: each is one press of "use". */
   uses: number;
 }
@@ -70,6 +72,8 @@ interface HandState {
   /** The palm where the sign was made, and now. */
   from: { x: number; y: number };
   at: { x: number; y: number };
+  /** Where an open hand has drawn the view to: a picture misread in between loses nothing of the way. */
+  open: { x: number; y: number };
   /** Where the palm has stayed (`REST`), and since when. */
   rest: { y: number; since: number };
   /** When a picture last bore the sign out. */
@@ -105,7 +109,10 @@ export function createHandPlay(): {
     tSeconds: number,
   ): HandPlay;
   signs(): readonly Sign[];
-  /** The game did not show what the hands have drawn so far: none of it is to be given back. */
+  /**
+   * The game shows nothing of the hands now: what they have drawn is not given back. A pause in the
+   * middle of an arm let down so leaves the view where it was: nobody can tell that from a look down.
+   */
   settle(): void;
 } {
   const states: (HandState | null)[] = [null, null];
@@ -132,6 +139,7 @@ export function createHandPlay(): {
       next: { sign: null, since: t, seen: 0 },
       from: at,
       at,
+      open: at,
       rest: { y: at.y, since: t },
       borne: t,
       settled: false,
@@ -146,9 +154,8 @@ export function createHandPlay(): {
     };
     states[i] = s;
     // What an open hand did unseen does not swing the view.
-    const was = s.missed ? at : s.at;
-    const down = (at.y - was.y) / reach.h;
-    if (!s.missed) s.aside = Math.abs(at.x - was.x) > Math.abs(at.y - was.y);
+    if (s.missed || s.sign !== 'look') s.open = at;
+    if (!s.missed) s.aside = Math.abs(at.x - s.at.x) > Math.abs(at.y - s.at.y);
     s.at = at;
     const lost = s.missed && t - s.seen > SHOWN;
     s.seen = t;
@@ -188,13 +195,18 @@ export function createHandPlay(): {
       const same = !!walk && s.next.since - walk.t < SAME_WALK;
       s.from = same ? walk.from : at;
       s.settled = same;
-      if (shown) walks[i] = null;
+      const kept = walks[i];
+      if (shown === 'walk') walks[i] = null;
+      // A fist is a press made on the spot. An open hand shown for longer than a misread is a new start.
+      else if (shown === 'look' && kept) kept.t -= SAME_WALK - HOLD;
       // A look that went on to another sign was meant.
       if (shown && shown !== 'look') s.fall = 0;
       s.pace = 'walk';
     } else if (s.sign === 'look' && shown === 'look') {
       // The picture is not mirrored: a hand going to the person's right goes left in it.
-      drawn.x -= (at.x - was.x) / reach.w;
+      drawn.x -= (at.x - s.open.x) / reach.w;
+      const down = (at.y - s.open.y) / reach.h;
+      s.open = at;
       // The rest of the way up to where it opened does not count.
       if (s.steady) {
         drawn.y += down;
@@ -217,8 +229,9 @@ export function createHandPlay(): {
     else if (up < -LEVEL.far) s.pace = still || s.pace === 'back' ? 'back' : 'down';
     else if ((s.pace === 'run' ? up : -up) < LEVEL.near) s.pace = 'walk';
     // A hand that opens on its way home from there does not draw the view with the rest of the way.
-    // One already open has not been there: it looks.
-    if (shown === 'walk' && s.sign === 'walk' && s.pace !== 'walk') {
+    // One already open has not been there: it looks. Nor is one cut off by the edge seen there.
+    const seen = hand.pose !== null || !s.steady;
+    if (shown === 'walk' && seen && s.sign === 'walk' && s.pace !== 'walk') {
       s.steady = false;
       s.away = t;
     }
@@ -260,6 +273,7 @@ export function createHandPlay(): {
         turn: aside < 0 ? 0 - turn : turn,
         lookX: drawn.x,
         lookY: drawn.y,
+        fall: states.reduce((sum, s) => sum + (s?.fall ?? 0), 0),
         uses,
       };
     },

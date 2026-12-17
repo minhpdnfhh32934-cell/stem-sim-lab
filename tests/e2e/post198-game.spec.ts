@@ -127,6 +127,10 @@ test('SimLab 3D: the camera shows over the game, and closing the game turns it o
   const game = page.frameLocator('iframe[title="Trò chơi SimLab 3D"]');
   await expect(game.getByRole('button', { name: 'Về SimLab' })).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('.hand-panel')).toHaveCount(0);
+  // The built game offers the hands: its controls list names the signs.
+  await game.getByRole('button', { name: 'Điều khiển', exact: true }).click();
+  await expect(game.getByRole('heading', { name: /^Bằng tay qua camera/ })).toBeVisible();
+  await game.getByRole('button', { name: 'Đóng', exact: true }).click();
   // What the button in the game's pause menu calls; a new game takes too long in software WebGL.
   await page.evaluate(() => {
     (window as unknown as { simlabGame: { hand: { start: () => void } } }).simlabGame.hand.start();
