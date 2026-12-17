@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import model from '@data/hand_sign_model.json';
+import golden from '../../../tests/fixtures/gestures/hand-signs-golden.json';
+// A drawn 3D hand as the real MediaPipe read it (no person): x, y, z of the picture.
+import drawn from '../../../tests/fixtures/gestures/drawn-hands.json';
+import { signChances, signOf } from './signs';
+import type { Point3 } from './types';
+
+const points = (hand: number[][]): Point3[] => hand.map(([x = 0, y = 0, z = 0]) => ({ x, y, z }));
+const hands = (['point', 'open', 'grab'] as const).map((pose) => ({
+  pose,
+  image: points(drawn[pose].image),
+  aspect: drawn[pose].aspect,
+}));
+const moved = (image: Point3[], to: (p: Point3) => Point3) => image.map(to);
+
+describe('the trained hand signs', () => {
+  it('gives the chances PyTorch gave', () => {
+    expect(golden.hands).toHaveLength(8);
+    golden.hands.forEach((hand, i) => {
+      const chances = signChances(points(hand), golden.aspect) ?? [];
+      expect(chances).toHaveLength(5);
+      chances.forEach((chance, k) => {
+        expect(chance).toBeCloseTo(golden.chances[i]?.[k] ?? Number.NaN, 9);
+      });
+    });
+  });
+
+  it('reads a hand wherever it is, however near, left or right', () => {
+    for (const { pose, image, aspect } of hands) {
+      expect(signOf(image, aspect)).toBe(pose);
+      const small = moved(image, (p) => ({ x: 0.7 + p.x / 4, y: 0.1 + p.y / 4, z: p.z }));
+      expect(signOf(small, aspect)).toBe(pose);
+      expect(
+        signOf(
+          moved(image, (p) => ({ ...p, x: 1 - p.x })),
+          aspect,
+        ),
+      ).toBe(pose);
+      // The same hand in a picture of other proportions.
+      expect(
+        signOf(
+          moved(image, (p) => ({ ...p, x: p.x * aspect })),
+          1,
+        ),
+      ).toBe(pose);
+    }
+  });
+
+  it('an open hand hanging down asks for nothing', () => {
+    const { image, aspect } = hands[1] ?? { image: [] as Point3[], aspect: 1 };
+    expect(
+      signOf(
+        moved(image, (p) => ({ x: 1 - p.x, y: 1 - p.y, z: p.z })),
+        aspect,
+      ),
+    ).toBe('none');
+  });
+
+  it('joints that cannot be read say nothing', () => {
+    const { image } = hands[0] ?? { image: [] as Point3[] };
+    expect(signOf([], 1)).toBeNull();
+    expect(signOf(image.slice(0, 20), 1)).toBeNull();
+    expect(
+      signOf(
+        moved(image, () => ({ x: 0.5, y: 0.5, z: 0 })),
+        1,
+      ),
+    ).toBeNull();
+    expect(
+      signOf(
+        moved(image, (p) => ({ ...p, x: Number.NaN })),
+        1,
+      ),
+    ).toBeNull();
+  });
+
+  it('says a sign only when it is sure', () => {
+    const steps = Array.from({ length: 401 }, (_, i) => i / 400);
+    const [from, to] = hands;
+    const way = steps.map((u) =>
+      (from?.image ?? []).map((p, k) => {
+        const q = to?.image[k] ?? p;
+        return { x: p.x + (q.x - p.x) * u, y: p.y + (q.y - p.y) * u, z: 0 };
+      }),
+    );
+    const tops = way.map((image) => Math.max(...(signChances(image, 4 / 3) ?? [])));
+    // Both sides of the limit are met on the way.
+    expect(tops.some((top) => top > 0.8 && top < 0.85)).toBe(true);
+    expect(tops.some((top) => top > 0.75 && top < 0.8)).toBe(true);
+    way.forEach((image, i) => {
+      expect(signOf(image, 4 / 3) !== null).toBe((tops[i] ?? 0) >= 0.8);
+    });
+  });
+
+  it('the model that ships is one that beat the rules on people it had never seen', () => {
+    const { people, model: net, rulesIn2d } = model.test;
+    expect(people).toBeGreaterThan(4000);
+    expect(net.macroF1).toBeGreaterThan(rulesIn2d.macroF1);
+    for (const pose of ['grab', 'point', 'open', 'nothing'] as const) {
+      expect(net.recall[pose]).toBeGreaterThan(0.97);
+      expect(net.precision[pose]).toBeGreaterThan(0.97);
+    }
+  });
+});
