@@ -434,6 +434,13 @@ Thiết kế đã chốt (mã làm ở các PR sau; mã khác thiết kế này 
   https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Full và
   https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite) đều ghi "Licensed under
   Apache License, Version 2.0". Chi tiết: `docs/THIRD_PARTY.md`.
+- **Dữ liệu train dáng tay trong SimLab 3D (tra 2026-12-17).** `data/hand_sign_model.json` được train từ
+  tọa độ khớp tay của HaGRIDv2 (github.com/hukenovs/hagrid; dùng tệp nhãn, không tải ảnh). README ghi
+  "a variant of" CC BY-SA 4.0; toàn văn (`license/en_us.pdf`) là giấy phép riêng theo bộ luật dân sự Nga:
+  Section 2(a)(1) cho dùng, sao chép, tạo "Adapted Material"; Section 3(a) đòi ghi nguồn và nói rõ thay đổi;
+  Section 3(b) đòi bản chuyển thể dùng giấy phép cùng loại; Section 2(b)(1) ghi quyền riêng tư và quyền về
+  hình ảnh của người trong ảnh **không** được cấp. Tệp nhãn còn có tuổi, giới tính, chủng tộc do máy
+  đoán: script không dùng, không giữ lại. Chi tiết: `docs/HAND_SIGNS.md`.
 - **Thẻ mô hình nói về nhận diện người.** Cả hai thẻ ghi: "Any form of surveillance or identity
   recognition is explicitly out of scope and not enabled by this technology". Thẻ Hand Tracking
   (10/2021) ghi thêm: "The model has been trained on limited datasets and is meant for experimental
@@ -510,7 +517,7 @@ Thiết kế đã chốt (mã làm ở các PR sau; mã khác thiết kế này 
   - Luật Trí tuệ nhân tạo số 134/2025/QH15 (mục 3) có áp dụng cho bộ nhận cử chỉ này không: chưa
     tra.
 
-Người dùng / nhà trường cần tự xác nhận (bổ sung vào mục 6, số 27–31):
+Người dùng / nhà trường cần tự xác nhận (bổ sung vào mục 6, số 27–31 và 36):
 
 1. Thông báo hay đồng ý cho người dùng **mọi lứa tuổi**: chỉ cần một thông báo trước khi bật camera,
    hay cần sự đồng ý theo Điều 9 Luật 91/2025 và Điều 6 Nghị định 356/2025; với học sinh dưới 16
@@ -660,3 +667,8 @@ Người dùng / nhà trường cần tự xác nhận (bổ sung vào mục 6, 
     nhóm nhỏ như vậy có còn được coi là dữ liệu cá nhân không.
 35. Ai giữ phiếu đã ký và danh sách "mã ↔ tên" (nhà trường hay người dùng), giữ bao lâu, ai là bên
     kiểm soát dữ liệu ghi trên phiếu (ô `……` trong `docs/GESTURE_DATA_CONSENT.md`).
+36. Mô hình dáng tay của SimLab 3D train từ HaGRIDv2 (mục 2l, ghi 2026-12-17): trọng số có phải "Adapted
+    Material" (bản chuyển thể) không; nếu có, tệp `data/hand_sign_model.json` phải theo giấy phép cùng loại
+    (đã ghi nguồn và giấy phép trong tệp), và điều kiện đó có chạm tới phần còn lại của SimLab không. Việc dùng tọa độ khớp
+    tay của người trong bộ dữ liệu công khai đó có vướng quy định bảo vệ dữ liệu cá nhân của Việt Nam không:
+    **chưa tra**.
