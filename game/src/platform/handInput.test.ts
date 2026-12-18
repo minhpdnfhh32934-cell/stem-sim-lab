@@ -12,6 +12,7 @@ const STILL: HandPlay = {
   lookY: 0,
   fall: 0,
   uses: 0,
+  closed: [false, false],
   opened: [0, 0],
   throws: 0,
   jumps: 0,
@@ -237,6 +238,46 @@ describe('hands before the camera', () => {
     frames(1, { uses: 2 }); // a new fist made in the world still works
     expect(presses).toEqual(['interact']);
   });
+
+  it.each([10, 20, 30])(
+    'a fist begun over a panel needs to open before it can press use (%i readings a second)',
+    async (hz) => {
+      const { game, frames, openPanel } = await setup();
+      const presses: string[] = [];
+      const update = game.interaction.update.bind(game.interaction);
+      game.interaction.update = (dt) => {
+        if (game.input.wasPressed('interact')) presses.push('interact');
+        update(dt);
+      };
+
+      const ticks = Math.round(60 / hz);
+      const state = (uses: number, closed: boolean): Partial<HandPlay> => ({
+        uses,
+        closed: [closed, false],
+      });
+
+      frames(ticks, state(0, false));
+      openPanel(true);
+      frames(ticks, state(0, true));
+      frames(ticks, state(0, true));
+      expect(presses).toEqual([]);
+
+      openPanel(false);
+      frames(1, state(0, true)); // the game is shown again before the next camera reading
+      for (let i = 0; i < hz; i++) {
+        if (i % 5 === 4)
+          frames(ticks, null); // one missed reading in five
+        else if (i % 7 === 6)
+          frames(ticks, state(0, true)); // one misread in seven
+        else frames(ticks, state(i >= Math.ceil(0.12 * hz) ? 1 : 0, true));
+      }
+      expect(presses).toEqual([]);
+
+      for (let i = 0; i < Math.ceil(hz * 0.3) + 2; i++) frames(ticks, state(1, false));
+      for (let i = 0; i < Math.ceil(hz * 0.3) + 2; i++) frames(ticks, state(2, true));
+      expect(presses).toEqual(['interact']);
+    },
+  );
 
   it('SimLab is told while the game does not show what the hands do', async () => {
     const { game, frames, openPanel, told } = await setup();

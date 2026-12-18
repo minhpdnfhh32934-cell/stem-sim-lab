@@ -240,6 +240,27 @@ describe('hands as a game pad', () => {
     expect(show(0.4, hand('two')).walk).toBe(-1);
   });
 
+  it.each(RATES)(
+    'a cached walk after a missed hand needs its sign made anew (%i readings a second)',
+    (hz) => {
+      const { read, requireNewWalk } = playing(1 / hz);
+      const noisy = (count: number) => {
+        let out: HandPlay | undefined;
+        for (let i = 0; i < count; i++) {
+          if (i % 5 === 4) out = read(undefined);
+          else if (i % 7 === 6) out = read(hand('open'));
+          else out = read(hand('point'));
+        }
+        return out;
+      };
+
+      expect(noisy(hz * 2)?.walk).toBe(1);
+      for (let i = 0; i < Math.ceil(hz * 0.4); i++) read(undefined);
+      requireNewWalk();
+      expect(noisy(hz * 2)?.walk).toBe(0);
+    },
+  );
+
   it('the swings of a fist are counted, also while it is seen badly; those of another hand are not', () => {
     const { show, swing } = playing();
     expect(swing('open', { dx: -5 })).toMatchObject({ throws: 0, jumps: 0, items: 0 });

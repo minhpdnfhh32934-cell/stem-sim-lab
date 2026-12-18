@@ -64,6 +64,15 @@ function showAsTwo(hand: HandFrame, frames = 25, every = 40): void {
   signOverride.pose = undefined;
 }
 
+function noisyAt(hz: number, count: number, target: 'point' | 'two'): void {
+  for (let i = 0; i < count; i++) {
+    if (i % 5 === 4) show('missed', 1, 1000 / hz);
+    else if (i % 7 === 6) show(drawnHand('open'), 1, 1000 / hz);
+    else if (target === 'two') showAsTwo(makePointingHand(), 1, 1000 / hz);
+    else show(makePointingHand(), 1, 1000 / hz);
+  }
+}
+
 beforeEach(() => {
   signOverride.pose = undefined;
   useGameStore.setState({ open: true });
@@ -217,7 +226,7 @@ describe('hand control of SimLab 3D', () => {
   );
 
   it.each([10, 20, 30])(
-    'a panel fist between game frames never becomes use when the world returns (%i readings a second)',
+    'a fist begun over a panel cannot use until it opens in the world (%i readings a second)',
     async (hz) => {
       let panel = false;
       gameHand.start();
@@ -235,23 +244,36 @@ describe('hand control of SimLab 3D', () => {
         if (game.input.wasPressed('interact')) presses.push('interact');
         update(dt);
       };
-      show(drawnHand('open'), 1, 1000 / hz);
-      game.update(1 / 60);
       panel = true;
       game.update(1 / 60);
 
-      show(drawnHand('open'), 1, 1000 / hz);
+      for (let i = 0; i < 2; i++) {
+        show(makeFistHand(), 1, 1000 / hz, [false, false], false, true);
+        game.update(1 / 60);
+      }
+      expect(gameHand.play('panel')).toMatchObject({ uses: 0, closed: [true, false] });
+
+      panel = false;
+      game.update(1 / 60);
       for (let i = 0; i < hz * 2; i++) {
         if (i % 5 === 4) show('missed', 1, 1000 / hz, [false, false], false, true);
         else if (i % 7 === 6)
           show(drawnHand('open'), 1, 1000 / hz, [false, false], false, true);
         else show(makeFistHand(), 1, 1000 / hz, [false, false], false, true);
+        game.update(1 / 60);
       }
-      expect(gameHand.play('panel')).toMatchObject({ uses: 1, cursor: { pressed: true } });
-
-      panel = false;
-      game.update(1 / 60);
       expect(presses).toEqual([]);
+
+      for (let i = 0; i < hz; i++) {
+        show(drawnHand('open'), 1, 1000 / hz, [false, false], false, true);
+        game.update(1 / 60);
+      }
+      expect(gameHand.play()?.closed).toEqual([false, false]);
+      for (let i = 0; i < hz; i++) {
+        show(makeFistHand(), 1, 1000 / hz, [false, false], false, true);
+        game.update(1 / 60);
+      }
+      expect(presses).toEqual(['interact']);
     },
   );
 
@@ -489,6 +511,66 @@ describe('hand control of SimLab 3D', () => {
     control.start.mock.lastCall?.[1][0].getState().clear();
     tell();
     expect(gameHand.play()?.walk).toBe(0);
+  });
+
+  it.each([10, 20, 30])(
+    'a different movement sign after a panel is fresh (%i readings a second)',
+    (hz) => {
+      const read = (target: 'point' | 'two') => {
+        noisyAt(hz, hz, target);
+      };
+      gameHand.start();
+      read('point');
+      expect(gameHand.play()?.walk).toBe(1);
+
+      gameHand.play('panel');
+      read('point');
+      gameHand.play('panel');
+      expect(gameHand.play('world')?.walk).toBe(0);
+      read('two');
+      expect(gameHand.play()?.walk).toBe(-1);
+
+      gameHand.stop();
+      gameHand.start();
+      read('two');
+      expect(gameHand.play()?.walk).toBe(-1);
+      gameHand.play('panel');
+      read('two');
+      gameHand.play('panel');
+      expect(gameHand.play('world')?.walk).toBe(0);
+      read('point');
+      expect(gameHand.play()?.walk).toBe(1);
+    },
+  );
+
+  it('a cached walk for a hand missed for four readings before a panel needs a fresh sign', () => {
+    const hz = 10;
+    gameHand.start();
+    noisyAt(hz, hz, 'point');
+    expect(gameHand.play()?.walk).toBe(1);
+
+    show('missed', 4, 1000 / hz);
+    gameHand.play('panel');
+    expect(gameHand.play('world')?.walk).toBe(0);
+    noisyAt(hz, hz * 2, 'point');
+    expect(gameHand.play()?.walk).toBe(0);
+  });
+
+  it('a fist started over a panel stays closed until it is seen open', () => {
+    gameHand.start();
+    show(drawnHand('open'), 1, 100);
+    gameHand.play('panel');
+    show(makeFistHand(), 2, 100);
+    expect(gameHand.play('panel')).toMatchObject({ uses: 0, closed: [true, false] });
+
+    gameHand.play('world');
+    show(makeFistHand(), 1, 100);
+    expect(gameHand.play()).toMatchObject({ closed: [true, false] });
+
+    show(drawnHand('open'), 6, 100);
+    expect(gameHand.play()?.closed).toEqual([false, false]);
+    show(makeFistHand(), 6, 100);
+    expect(gameHand.play()?.uses).toBe(1);
   });
 
   it('a pointer first after 0.5 seconds keeps the walk origin within SAME_WALK', () => {

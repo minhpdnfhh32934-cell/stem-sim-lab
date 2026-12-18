@@ -41,6 +41,8 @@ export class HandInput implements GameSystem {
    * Its number in `uses`; 0: none.
    */
   private waits = 0;
+  /** A fist begun while the world was hidden cannot press use until it has opened. */
+  private needsOpen = false;
 
   constructor(
     private readonly game: Game,
@@ -54,6 +56,8 @@ export class HandInput implements GameSystem {
     const { phase, paused } = state.session;
     const shows = phase !== 'playing' || paused ? 'menu' : this.panelOpen() ? 'panel' : 'world';
     const play = this.read(shows);
+    if (shows !== 'world' && play?.closed.some(Boolean)) this.needsOpen = true;
+    else if (play && this.needsOpen && !play.closed.some(Boolean)) this.needsOpen = false;
     if (!play || shows !== 'world') {
       // What the hands did meanwhile is not made up for later.
       this.seen = play;
@@ -68,8 +72,10 @@ export class HandInput implements GameSystem {
     const held = this.game.interaction.heldEntity;
     if (!held) this.waits = 0;
     if (play.uses > before.uses) {
-      if (held) this.waits = play.uses;
-      else this.press('interact');
+      if (!this.needsOpen) {
+        if (held) this.waits = play.uses;
+        else this.press('interact');
+      }
     }
     if (this.waits && play.opened.includes(this.waits)) {
       this.waits = 0;
