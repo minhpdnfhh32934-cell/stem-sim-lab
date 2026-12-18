@@ -138,6 +138,8 @@ describe('the trained hand signs', () => {
     expect(net.D0X.point).toBeLessThan(Math.min(0.052, rulesIn2d.D0X.point));
     // One finger is almost never a V on a webcam (0.16 %): that would walk back.
     expect(net.B0A.two).toBeLessThan(0.005);
+    // Nor is a resting hand (0.05 %).
+    expect(net.D0X.two).toBeLessThan(0.005);
     expect(net.D0X.grab).toBeLessThan(0.1);
     expect(net.B0A.point).toBeGreaterThan(net.B0A.two);
     expect(net.B0B.two).toBeGreaterThan(net.B0B.point);

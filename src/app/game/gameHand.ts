@@ -118,6 +118,7 @@ function stop(): void {
 function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
   const t = frame.sentAt / 1000;
   if (frame.newPerson) lowered.fill(false);
+  practice?.reset(frame.newPerson ? [true, true] : (frame.first ?? [false, false]));
   const hands = pointers.map((pointer, i): PlayHand | null | undefined => {
     if (!pointer.getState().source) {
       lowered[i] = false;

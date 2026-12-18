@@ -277,6 +277,44 @@ describe('hand control of SimLab 3D', () => {
     },
   );
 
+  it('a fist that opened to a walk before a panel can press E again after it closes', async () => {
+    let panel = false;
+    gameHand.start();
+    skipPractice();
+    const { game } = await bootTestGame({
+      platformSystems: (g) => [new HandInput(g, () => panel, (shows) => gameHand.play(shows))],
+    });
+    await game.newGame('researcher-male');
+    await game.scenes.load('physics-lab');
+    for (let i = 0; i < 30; i++) game.update(1 / 60);
+
+    const presses: string[] = [];
+    const update = game.interaction.update.bind(game.interaction);
+    game.interaction.update = (dt) => {
+      if (game.input.wasPressed('interact')) presses.push('interact');
+      update(dt);
+    };
+    const read = (hand: HandFrame) => {
+      show(hand, 1);
+      game.update(1 / 60);
+    };
+
+    for (let i = 0; i < 25; i++) read(makeFistHand());
+    expect(presses).toEqual(['interact']);
+    for (let i = 0; i < 25; i++) read(makePointingHand());
+    expect(gameHand.play()?.closed).toEqual([false, false]);
+
+    panel = true;
+    game.update(1 / 60);
+    for (let i = 0; i < 10; i++) read(makePointingHand());
+    panel = false;
+    game.update(1 / 60);
+
+    const beforeFreshFist = presses.length;
+    for (let i = 0; i < 25; i++) read(makeFistHand());
+    expect(presses.slice(beforeFreshFist)).toEqual(['interact']);
+  });
+
   it('a lesson behind the game is not moved: the hands have pointers of their own', () => {
     gameHand.start();
     expect(control.start.mock.lastCall?.[0]).toBe(2);
@@ -903,6 +941,61 @@ describe('the practice before playing SimLab 3D by hand', () => {
         const second = i % 2 === 0 ? point : unsure;
         showSlots([first, second], [BOX, BOX], 1000 / hz);
       }
+      expect(step()).toBe('walk');
+    },
+  );
+
+  it.each([10, 20, 30])(
+    'does not pass from short uncertain signs made by different hands (%i readings a second)',
+    (hz) => {
+      useGameHandStore.setState({ practised: false });
+      gameHand.start();
+      const point = makePointingHand();
+      const unsure = unsureHand();
+      const points = Math.round(hz * 0.3);
+      const uncertain = Math.round(hz * 0.2);
+      const every = 1000 / hz;
+
+      // Each hand shows point for 0.3 s, then the net is unsure for 0.2 s. B is a new hand in A's slot.
+      show(point, points, every, [true, false]);
+      show(unsure, uncertain, every);
+      show(point, points, every, [true, false]);
+      show(unsure, uncertain, every);
+
+      expect(step()).toBe('walk');
+    },
+  );
+
+  it.each([10, 20, 30])(
+    'restarts a slot’s evidence when frame.first marks another hand (%i readings a second)',
+    (hz) => {
+      useGameHandStore.setState({ practised: false });
+      gameHand.start();
+      const point = makePointingHand();
+      const every = 1000 / hz;
+      const firstHand = Math.round(hz * 0.5) + 1;
+      const nextHand = Math.round(hz * 0.3);
+
+      show(point, firstHand, every, [true, false]);
+      show(point, nextHand, every, [true, false]);
+
+      expect(step()).toBe('walk');
+    },
+  );
+
+  it.each([10, 20, 30])(
+    'restarts every slot’s evidence when frame.newPerson changes the player (%i readings a second)',
+    (hz) => {
+      useGameHandStore.setState({ practised: false });
+      gameHand.start();
+      const point = makePointingHand();
+      const every = 1000 / hz;
+      const firstHand = Math.round(hz * 0.5) + 1;
+      const nextHand = Math.round(hz * 0.3);
+
+      show(point, firstHand, every, [true, false]);
+      show(point, nextHand, every, [false, false], true);
+
       expect(step()).toBe('walk');
     },
   );

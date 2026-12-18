@@ -139,20 +139,27 @@ export function createNearest(count: HandCount): {
       const last = chosen;
       const moved = (b: Body) =>
         last ? Math.max(apart(b.left, last.left), apart(b.right, last.right)) / last.w : Infinity;
+      const followsBy = (b: Body, was: Body) =>
+        Math.max(apart(b.left, was.left), apart(b.right, was.right)) / was.w;
       const follows = (b: Body, was: Body | null) =>
-        !!was &&
-        Math.max(apart(b.left, was.left), apart(b.right, was.right)) / was.w <= FOLLOW &&
-        b.w < CLEARLY * was.w &&
-        was.w < CLEARLY * b.w;
+        !!was && followsBy(b, was) <= FOLLOW && b.w < CLEARLY * was.w && was.w < CLEARLY * b.w;
       const same =
         bodies.filter((b) => follows(b, last)).sort((a, b) => moved(a) - moved(b))[0] ?? null;
       const widest = (list: Body[]) =>
         list.reduce<Body | null>((a, b) => (a && a.w >= b.w ? a : b), null);
       let now = same;
       if (same) {
-        const challenger = widest(bodies.filter((b) => b !== same));
+        const others = bodies.filter((b) => b !== same);
+        const challenger = widest(others);
         if (challenger && challenger.w >= CLEARLY * same.w) {
-          if (follows(challenger, rival)) rivalSince ??= t;
+          const previousRival = rival;
+          const previous = previousRival
+            ? (others
+                .filter((b) => follows(b, previousRival))
+                .sort((a, b) => followsBy(a, previousRival) - followsBy(b, previousRival))[0] ??
+              null)
+            : null;
+          if (previous === challenger) rivalSince ??= t;
           else rivalSince = t;
           rival = challenger;
           if (t - rivalSince >= SWITCH) now = challenger;
@@ -160,10 +167,10 @@ export function createNearest(count: HandCount): {
           rival = null;
           rivalSince = null;
         }
-      } else if (!last || t - seenAt >= GONE) {
-        now = widest(bodies);
+      } else {
         rival = null;
         rivalSince = null;
+        if (!last || t - seenAt >= GONE) now = widest(bodies);
       }
       if (now !== same) {
         rival = null;

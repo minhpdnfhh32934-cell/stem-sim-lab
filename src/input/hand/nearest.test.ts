@@ -110,6 +110,40 @@ describe('createNearest: whose pose', () => {
     expect(near.person([challengerC, challengerB, player], 1.91, 1)).toBe(challengerC);
   });
 
+  it('keeps challenger time only when that same body follows the last challenger', () => {
+    const near = createNearest(2);
+    const at = (x: number, w: number) =>
+      personAt(x, 0.6, w, { left: [x + w / 2, 0.5], right: [x - w / 2, 0.5] });
+    const player = at(0.2, 0.3);
+    const challengerB = at(0.72, 0.4);
+    const challengerC = at(0.6, 0.42);
+    near.person([player], 0, 1);
+    expect(near.person([player, challengerB], 0.4, 1)).toBe(player);
+    expect(near.person([player, challengerB], 0.8, 1)).toBe(player);
+
+    // B remains visible, and is the closer match to the previous B. C cannot inherit B's time.
+    expect(near.person([player, challengerB, challengerC], 0.9, 1)).toBe(player);
+    expect(near.person([player, challengerB, challengerC], 1.4, 1)).toBe(player);
+    expect(near.person([player, challengerB, challengerC], 1.89, 1)).toBe(player);
+    expect(near.person([player, challengerB, challengerC], 1.91, 1)).toBe(challengerC);
+  });
+
+  it('restarts challenger time after a reading with no challenger body', () => {
+    const near = createNearest(2);
+    const at = (x: number, w: number) =>
+      personAt(x, 0.6, w, { left: [x + w / 2, 0.5], right: [x - w / 2, 0.5] });
+    const player = at(0.2, 0.3);
+    const challenger = at(0.72, 0.4);
+    near.person([player], 0, 1);
+    expect(near.person([player, challenger], 0.4, 1)).toBe(player);
+    expect(near.person([player, challenger], 0.8, 1)).toBe(player);
+
+    expect(near.person([], 1.2, 1)).toBeNull();
+    expect(near.person([player, challenger], 1.6, 1)).toBe(player);
+    expect(near.person([player, challenger], 2.59, 1)).toBe(player);
+    expect(near.person([player, challenger], 2.61, 1)).toBe(challenger);
+  });
+
   it('keeps the near person while the far one crosses behind them', () => {
     const near = createNearest(2);
     near.person([player], 0, 1);

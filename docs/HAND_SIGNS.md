@@ -42,7 +42,7 @@ trong danh sách train của bộ (132 video):
   `peace_inverted`, `two_up`, `two_up_inverted` của HaGRID được học thành pose `two`.
 
 **Dùng pose `two` để lùi (quyết định người dùng 18/12/2026):** ngón trỏ và ngón giữa dựng thành chữ V là lệnh lùi
-trong game (`SIGNS.two` → `back`); mô hình đã trả về pose này, nên không cần đổi mạng. Bản train giữ `B0B` là
+trong game (`SIGNS.two` → `back`); mạng được train lại với sáu pose (thêm `two`). Bản train giữ `B0B` là
 `nothing`: người dùng chọn mức đóng góp này trên người `val` của HaGRID và người train của IPN Hand, không dùng
 người test. Gán `B0B` thành `two` làm mạng không chắc hơn với một ngón (webcam đọc là `point` 76.9 %, `nothing`
 80.9 %); bỏ hẳn `B0B` làm tay nghỉ đi nhầm 6.8 % thay vì 3.7 %.
@@ -61,21 +61,26 @@ dáng đó, bao nhiêu được đọc đúng. "Đọc trúng": trong số lần
 
 | Dáng             | Luật cũ: nhận ra | Luật cũ: đọc trúng | Bản 17/12: nhận ra | Bản 17/12: đọc trúng | Bản này: nhận ra | Bản này: đọc trúng |
 | ---------------- | ---------------- | ------------------ | ------------------ | -------------------- | ---------------- | ------------------ |
-| Giơ ngón trỏ     | 86,3 %           | 92,6 %             | 97,2 %             | 99,3 %               | 96,7 %           | 99,2 %             |
-| Xòe tay          | 90,6 %           | 49,2 %             | 99,5 %             | 99,1 %               | 99,3 %           | 99,3 %             |
-| Nắm tay          | 99,3 %           | 23,1 %             | 99,3 %             | 97,8 %               | 98,8 %           | 98,5 %             |
-| Không làm gì     | 63,4 %           | 95,1 %             | 97,9 %             | 99,8 %               | 97,5 %           | 99,8 %             |
-| **Tất cả, đúng** | **72,6 %**       |                    | **98,1 %**         |                      | **97,7 %**       |                    |
+| Giơ ngón trỏ     | 86,3 %           | 92,6 %             | 97,2 %             | 99,3 %               | 96,6 %           | 99,3 %             |
+| Chữ V            | —                | —                  | —                  | —                    | 98,0 %           | 99,5 %             |
+| Xòe tay          | 90,6 %           | 49,2 %             | 99,5 %             | 99,1 %               | 99,2 %           | 99,3 %             |
+| Nắm tay          | 99,3 %           | 23,1 %             | 99,3 %             | 97,8 %               | 98,7 %           | 98,5 %             |
+| Không làm gì     | 63,4 %           | 95,1 %             | 97,9 %             | 99,8 %               | 96,6 %           | 99,7 %             |
+| **Tất cả, đúng** | **72,6 %**       |                    | **98,1 %**         |                      | **97,3 %**       |                    |
+
+Cột "Bản này" là mạng sáu pose, có chữ V (18/12/2026). Ảnh `peace` và `two_up` trước được tính là "không làm
+gì", nay là chữ V, nên "không làm gì" còn 96,6 % (mạng năm pose cùng ngày: 97,5 %); ngưỡng test 0,965 cho
+giơ ngón trỏ và không làm gì do người dùng chọn ngày 18/12/2026.
 
 Trong khối `test` của `data/hand_sign_model.json`, trên 162.878 bàn tay của 4.099 người HaGRID chưa thấy khi train,
 pose `two` có `recall=0.9804` và `precision=0.9953`. Đây là điểm của bộ ảnh HaGRID, không phải tỉ lệ nhận đúng khi
 người chơi tạo dáng trước webcam.
 
-Mô hình chỉ trả lời khi chắc từ 80 % trở lên. Với 1,9 % bàn tay nó nói "không chắc" (bản 17/12: 1,5 %; bảng trên
-tính là sai), khi đó game giữ lệnh đang làm, tối đa 1 giây (`DOUBT` trong `play.ts`); đọc sai hẳn là 0,4 % (0,5 %).
-Học thêm video làm mạng đọc ảnh kém đi một chút, phần lớn thành "không chắc": nắm tay còn 98,8 % (99,3 %), giơ ngón
-trỏ 96,7 % (97,2 %). Luật cũ hay đọc nhầm nhất: bàn tay để nghỉ (đúng 6,9 %, phần lớn đọc thành xòe, làm góc nhìn
-trôi; mô hình 93,7 %, bản 17/12 95,2 %) và ngón cái giơ lên hay chĩa xuống (đúng dưới 1 %, đọc thành nắm, tức là
+Mô hình chỉ trả lời khi chắc từ 80 % trở lên. Với 2,3 % bàn tay nó nói "không chắc" (bản 17/12: 1,5 %; bảng trên
+tính là sai), khi đó game giữ lệnh đang làm, tối đa 1 giây (`DOUBT` trong `play.ts`); đọc sai hẳn là 0,5 % (0,5 %).
+Học thêm video làm mạng đọc ảnh kém đi một chút, phần lớn thành "không chắc": nắm tay còn 98,7 % (99,3 %), giơ ngón
+trỏ 96,6 % (97,2 %). Luật cũ hay đọc nhầm nhất: bàn tay để nghỉ (đúng 6,9 %, phần lớn đọc thành xòe, làm góc nhìn
+trôi; mô hình 93,3 %, bản 17/12 95,2 %) và ngón cái giơ lên hay chĩa xuống (đúng dưới 1 %, đọc thành nắm, tức là
 bấm E).
 
 ## Kết quả trên video webcam của người chưa thấy (IPN Hand)
@@ -86,17 +91,26 @@ repo), trên đúng những lần đọc đó.
 
 | Họ làm                                      | Game được bảo        | Luật cũ | Bản 17/12 | Bản này |
 | ------------------------------------------- | -------------------- | ------- | --------- | ------- |
-| Chỉ một ngón trỏ (20.771 lần đọc)           | đi (giơ ngón trỏ)    | 68,7 %  | 76,6 %    | 82,0 %  |
-|                                             | bấm E (nắm tay)      | 13,5 %  | 3,1 %     | 1,2 %   |
-| Không làm cử chỉ nào (13.490 lần đọc)       | đi                   | 7,5 %   | 5,8 %     | 4,1 %   |
+| Chỉ một ngón trỏ (20.771 lần đọc)           | đi (giơ ngón trỏ)    | 68,7 %  | 76,6 %    | 80,0 %  |
+|                                             | lùi (chữ V)          | —       | —         | 0,2 %   |
+|                                             | bấm E (nắm tay)      | 13,5 %  | 3,1 %     | 1,0 %   |
+| Không làm cử chỉ nào (13.490 lần đọc)       | đi                   | 7,5 %   | 5,8 %     | 5,1 %   |
+|                                             | lùi                  | —       | —         | 0,05 %  |
 |                                             | bấm E                | 47,6 %  | 19,2 %    | 8,9 %   |
-| Chỉ bằng hai ngón (21.302 lần đọc)          | đi                   | 5,9 %   | 6,0 %     | 5,7 %   |
-| Mở tay hai lần (1.611 lần đọc, cả lúc khép) | nhìn quanh (xòe tay) | 47,6 %  | 44,8 %    | 47,5 %  |
-|                                             | bấm E                | 41,9 %  | 19,9 %    | 9,7 %   |
+| Chỉ bằng hai ngón (21.302 lần đọc)          | đi                   | 5,9 %   | 6,0 %     | 4,4 %   |
+|                                             | lùi                  | —       | —         | 13,3 %  |
+| Mở tay hai lần (1.611 lần đọc, cả lúc khép) | nhìn quanh (xòe tay) | 47,6 %  | 44,8 %    | 48,0 %  |
+|                                             | bấm E                | 41,9 %  | 19,9 %    | 8,6 %   |
 
 Trong cùng khối `test`, 21.302 lần đọc `B0B` của 12 người IPN Hand để riêng được gán nhãn không dáng nào. Mô hình đọc
 `two=0.1325`, `nothing=0.4055`, `unsure=0.4054`: ngón tay chỉ về camera vẫn có thể bị đọc thành chữ V và làm nhân vật
 lùi. Chỉ dùng V dựng đứng để lùi; nếu bàn tay không rõ thì mạng trả lời không chắc.
+
+Phát lại 40 video của 12 người này qua luật của game (18/12/2026, công cụ thử trên máy phát triển): giơ một ngón
+làm nhân vật lùi nhầm 0,2 % thời gian (15 và 7,5 lần đọc mỗi giây), tay nghỉ 0,3–0,6 %, chỉ bằng hai ngón 12 %.
+Một bàn tay dựng bằng tay (ngón giữa gập 75–80°, cổ tay xoay −20°/−35°/20°) được mạng đọc là chữ V ở 0,84 dù
+luật 3D đọc là ngón trỏ: mạng chỉ thấy hình phẳng. Chưa có bộ lọc 3D cho chữ V, vì không có dữ liệu thật có
+tọa độ 3D để thử nó không chặn nhầm chữ V thật.
 
 Chơi thử bằng mã của game (`play.ts`, như trên `main` ngày 18/12) trên chính những video đó, cùng công cụ thử, 15 /
 7,5 lần đọc mỗi giây:

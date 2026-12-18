@@ -35,6 +35,8 @@ export function createHandPractice(): {
    * view comes back while nothing it shows has changed.
    */
   read(shown: readonly (PracticeStep | null)[], t: number): PracticeView;
+  /** Forget evidence for slots occupied by new hands; other slots keep their own evidence. */
+  reset(slots: readonly boolean[]): void;
 } {
   let view = PRACTICE_START;
   let index = 0;
@@ -43,6 +45,11 @@ export function createHandPractice(): {
   /** Each hand slot keeps its own evidence, so separate hands cannot add their time together. */
   let attempts: (Attempt | null)[] = [];
   return {
+    reset(slots) {
+      slots.forEach((changed, i) => {
+        if (changed) attempts[i] = null;
+      });
+    },
     read(shown, t) {
       const step = PRACTICE_STEPS[index];
       if (!step) return view;
