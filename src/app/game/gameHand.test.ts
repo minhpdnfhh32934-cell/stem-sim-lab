@@ -146,12 +146,19 @@ describe('hand control of SimLab 3D', () => {
   const palmAt = (hand: HandFrame, y: number) => moved(hand, 0, y - (palmOf(hand)?.y ?? 0));
 
   it('an open hand let down with its wrist out of the picture gives back the view it drew', () => {
-    // The open hand's wrist is 0.077 below its palm: out of the picture from a palm at 0.93.
-    for (const rest of [0.93, 0.96, 0.99]) {
+    // The drawn open hand's wrist is 0.164 below its palm: out of the picture from a palm at 0.84.
+    // (The synthetic open hand is no sign for the net trained on webcam video too.)
+    for (const rest of [0.86, 0.93, 0.99]) {
       gameHand.start();
-      show(palmAt(makeOpenHand(), 0.4), 20);
-      for (let y = 0.4; y < rest; y += 0.04) show(palmAt(makeOpenHand(), y), 1);
-      show(palmAt(makeOpenHand(), rest), 50);
+      show(palmAt(drawnHand('open'), 0.4), 20);
+      let drew = 0;
+      for (let y = 0.4; y < rest; y += 0.04) {
+        show(palmAt(drawnHand('open'), y), 1);
+        drew = Math.max(drew, Math.abs(gameHand.play()?.lookY ?? 0));
+      }
+      // The open hand was read: the view moved on its way down.
+      expect(drew).toBeGreaterThan(0.1);
+      show(palmAt(drawnHand('open'), rest), 50);
       expect(gameHand.play()?.lookY).toBeCloseTo(0, 1);
       gameHand.stop();
     }
@@ -180,12 +187,12 @@ describe('hand control of SimLab 3D', () => {
 
   it('a hand cut off only at the bottom is read as a whole one: a fist there is one E press', () => {
     gameHand.start();
-    show(makeOpenHand());
+    show(drawnHand('open'));
     show(moved(makeFistHand(), 0, 0.45), 12);
     expect(gameHand.play()?.uses).toBe(1);
     // Cut off at a side, its sign is not read: it makes none.
     gameHand.start();
-    show(makeOpenHand());
+    show(drawnHand('open'));
     show(moved(makeFistHand(), 0.45, 0), 12);
     expect(gameHand.play()?.uses).toBe(0);
   });
@@ -442,7 +449,7 @@ describe('the practice before playing SimLab 3D by hand', () => {
     show(makePointingHand(), 25);
     expect(gameHand.play()).toBeNull();
     expect(step()).toBe('look');
-    show(makeOpenHand(), 25);
+    show(drawnHand('open'), 25);
     expect(step()).toBe('use');
     show(makeFistHand(), 25);
     expect(step()).toBe('rest');
@@ -465,14 +472,14 @@ describe('the practice before playing SimLab 3D by hand', () => {
     const tenHz = (hand: HandFrame | null, odd: HandFrame | 'missed') => {
       for (let i = 0; i < 12; i++) show(i % 4 === 3 ? odd : hand, 1, 100);
     };
-    tenHz(makePointingHand(), makeOpenHand());
+    tenHz(makePointingHand(), drawnHand('open'));
     expect(step()).toBe('look');
-    tenHz(makeOpenHand(), 'missed');
+    tenHz(drawnHand('open'), 'missed');
     expect(step()).toBe('use');
-    tenHz(makeFistHand(), makeOpenHand());
+    tenHz(makeFistHand(), drawnHand('open'));
     expect(step()).toBe('rest');
     // A hand seen for one picture while the arm is down.
-    tenHz(null, makeOpenHand());
+    tenHz(null, drawnHand('open'));
     expect(step()).toBeNull();
   });
 
