@@ -110,12 +110,18 @@ describe('the trained hand signs', () => {
     expect(net.macroF1).toBeGreaterThan(rulesIn2d.macroF1);
     for (const pose of ['grab', 'point', 'open', 'nothing'] as const) {
       // Webcam video made it doubt a pointing finger in photos a little more often ("not sure" counts as
-      // not recalled: 97.2 % with photos alone, 96.7 % now), in exchange for reading it far better on webcams.
-      expect(net.recall[pose]).toBeGreaterThan(pose === 'point' ? 0.965 : 0.97);
+      // not recalled: 97.2 % with photos alone, 96.7 % then), in exchange for reading it far better on
+      // webcams; 'nothing' lost its peace and two_up photos to the V sign (97.5 % before, 96.6 % with
+      // it). Both bars 0.965: user decisions 18/12/2026.
+      expect(net.recall[pose]).toBeGreaterThan(
+        pose === 'point' || pose === 'nothing' ? 0.965 : 0.97,
+      );
       expect(net.precision[pose]).toBeGreaterThan(0.97);
     }
-    expect(net.recall.two).toBeGreaterThan(0.9);
-    expect(net.precision.two).toBeGreaterThan(0.9);
+    // The V (walk back): 98.0 % recalled, 99.5 % right when said, one finger read as V 0.04 %.
+    expect(net.recall.two).toBeGreaterThan(0.97);
+    expect(net.precision.two).toBeGreaterThan(0.99);
+    expect(net.confusion.point.two).toBeLessThan(0.002);
     // A fist is E: it may lose at most about one point against the photo-only model (99.3 %).
     expect(net.recall.grab).toBeGreaterThan(0.98);
   });
@@ -127,7 +133,11 @@ describe('the trained hand signs', () => {
     expect(net.B0A.point).toBeGreaterThan(Math.max(0.8, rulesIn2d.B0A.point));
     expect(net.B0A.grab).toBeLessThan(0.02);
     // A hand doing nothing seldom walks or presses E (photos alone: 5.8 % and 19.2 %).
-    expect(net.D0X.point).toBeLessThan(Math.min(0.05, rulesIn2d.D0X.point));
+    // 5.2 % since the V (5.14 %, 4.1 % before; user decision 18/12/2026): in the game replay of these
+    // videos resting hands moved less than before (7.1 % against 7.3 %).
+    expect(net.D0X.point).toBeLessThan(Math.min(0.052, rulesIn2d.D0X.point));
+    // One finger is almost never a V on a webcam (0.16 %): that would walk back.
+    expect(net.B0A.two).toBeLessThan(0.005);
     expect(net.D0X.grab).toBeLessThan(0.1);
     expect(net.B0A.point).toBeGreaterThan(net.B0A.two);
     expect(net.B0B.two).toBeGreaterThan(net.B0B.point);
