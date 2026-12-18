@@ -104,8 +104,11 @@ describe('createHandPointer', () => {
     const hp = createHandPointer();
     hp.update(fist(0.6), BOX, 0);
     hp.update(null, BOX, 0.1);
-    const far = hp.update(fist(0.3), BOX, 0.2, false).pointer;
+    const back = hp.update(fist(0.3), BOX, 0.2, false);
+    const far = back.pointer;
     expect(far?.pressed).toBe(false);
+    // Told as a first reading: it may be the other hand.
+    expect(back.first).toBe(true);
     // Without the filter's lag from the old place.
     expect(far?.x).toBeCloseTo(0.5 + 0.2 / 0.6, 9);
     // It lets go for a frame even if it could take hold at once.
@@ -127,11 +130,13 @@ describe('createHandPointer', () => {
 
   it('after a reset the next hand inherits neither the hold nor the place', () => {
     const hp = createHandPointer();
-    hp.update(fist(0.6), BOX, 0);
-    hp.update(fist(0.6), BOX, 0.04);
+    expect(hp.update(fist(0.6), BOX, 0).first).toBe(true);
+    expect(hp.update(fist(0.6), BOX, 0.04).first).toBeUndefined();
     hp.reset();
     expect(hp.update(null, BOX, 0.08)).toEqual({ pointer: null, pose: 'none' });
-    expect(hp.update(fist(0.6), BOX, 0.12, false).pointer?.pressed).toBe(false);
+    const next = hp.update(fist(0.6), BOX, 0.12, false);
+    expect(next.pointer?.pressed).toBe(false);
+    expect(next.first).toBe(true);
   });
 
   it('gives no pointer for a palm that cannot be read and recovers afterwards (Codex review)', () => {

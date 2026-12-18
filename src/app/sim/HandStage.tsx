@@ -43,8 +43,7 @@ const POSE_KEY: Record<HandPose, MessageKey> = {
  * hand is doing and the small mirrored picture. Unmounting it (another lesson, the 3D view,
  * leaving the lab, closing SimLab 3D) turns the camera off. `game`: over SimLab 3D, where the hands
  * do something else (its own start and words, no hand seen included) and the app's settings are out
- * of reach; `small`:
- * the mark and the off button only.
+ * of reach; `small`: the mark, the off button and the hint only (a panel of the game is open).
  */
 export function HandPanel({
   game,
@@ -123,7 +122,7 @@ export function HandPanel({
         <span className="hand-panel__dot" data-live={live} aria-hidden="true" />
         {t(live ? 'hand.on' : 'hand.starting')}
       </p>
-      {live && !game?.small && (
+      {live && (
         <p className="hand-panel__hint">
           {game
             ? game.hint

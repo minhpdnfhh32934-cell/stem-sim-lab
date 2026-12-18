@@ -36,6 +36,8 @@ export interface PointerReading {
   pose: HandPose;
   /** Not seen now, only not given up yet: it may go on holding, but nothing new starts from it. */
   kept?: true;
+  /** The first reading of this hand: another one, or one back too late or too far away. */
+  first?: true;
 }
 const NONE: PointerReading = { pointer: null, pose: 'none' };
 
@@ -83,6 +85,7 @@ export function createHandPointer(): {
       const anew =
         !!back && (t - back.t > GRACE || Math.hypot(palm.x - back.x, palm.y - back.y) > FAR);
       if (anew) reset();
+      const first = last === null;
 
       const now = { x: filters.x.filter(palm.x, t), y: filters.y.filter(palm.y, t), t };
       const dt = last ? t - last.t : 0;
@@ -106,7 +109,7 @@ export function createHandPointer(): {
         pointer: { x: within(at.x, ahead.x), y: within(at.y, ahead.y), pressed, closure },
         pose: pressed && pose !== 'grab' ? 'pinch' : pose,
       };
-      return out;
+      return first ? { ...out, first: true } : out;
     },
   };
 }

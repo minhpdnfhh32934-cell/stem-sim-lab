@@ -54,6 +54,11 @@ export interface HandPlay {
   readonly jumps: number;
   /** Sideways swings of a fist: to the right less to the left, one hotbar slot each. */
   readonly items: number;
+  /**
+   * Over a panel only (`play('panel')`): where one hand points on the view, 0..1 from its top-left
+   * corner, and whether it is closed (handCursor.ts). A pointer, never a joint or a picture.
+   */
+  readonly cursor: { readonly x: number; readonly y: number; readonly pressed: boolean } | null;
 }
 
 /** SimLab's hand control by camera: the game never sees the camera, only what the hands ask. */
@@ -61,7 +66,10 @@ export interface SimlabHand {
   start(): void;
   stop(): void;
   on(): boolean;
-  /** `shows`: the world, which heeds the hands; or a panel over it, or a menu, which do not. */
+  /**
+   * `shows`: the world, which heeds the hands; or a panel over it, or a menu, which do not (a panel
+   * gets the hand's pointer instead).
+   */
   play(shows: 'world' | 'panel' | 'menu'): HandPlay | null;
 }
 

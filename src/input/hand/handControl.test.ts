@@ -608,6 +608,8 @@ describe('createHandControl', () => {
         hand,
         hands: [hand],
         tracked: [{ hand, sure: false }, null],
+        // The first pointer's first reading of this hand.
+        first: [true, false],
         pose: null,
         boxes: [{ ...BOX, h: expect.closeTo(0.5, 9) as number }],
         aspect: 640 / 480,

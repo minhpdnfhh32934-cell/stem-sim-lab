@@ -6,7 +6,8 @@ không nhận hình, không nhận ra người, không lưu và không gửi gì
 
 - **Mã:** `src/input/hand/signs.ts` (chạy trong app), `data/hand_sign_model.json` (3.701 con số, tệp
   sinh ra, không sửa tay), `scripts/gestures/hand_signs.py` (train và chấm), dùng ở
-  `src/app/game/gameHand.ts`. Con trỏ trong các bài học vẫn dùng `grasp.ts`; `classifyHand` giữ nguyên
+  `src/app/game/gameHand.ts`. Con trỏ trong các bài học, và con trỏ trên các bảng của game
+  (`game/src/platform/handCursor.ts`), vẫn dùng `grasp.ts`; `classifyHand` giữ nguyên
   vì là mốc so sánh đã đăng ký trong `docs/gesture-eval/plan-v1.md`.
 - **Không phải dữ liệu tay của nhóm.** Không có bản ghi nào trong `scripts/data/gesture_training/` được
   dùng ở đây.

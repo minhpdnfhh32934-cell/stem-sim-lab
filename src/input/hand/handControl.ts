@@ -375,6 +375,7 @@ export function createHandControl(deps: HandDeps): {
         hand: msg.hands[0] ?? null,
         hands: msg.hands,
         tracked: [tracked(0), tracked(1)],
+        first: [outs[0].first === true, outs[1].first === true],
         pose: msg.pose,
         boxes: used.length > 0 ? used : [boxes[0]],
         aspect,

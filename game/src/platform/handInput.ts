@@ -19,7 +19,8 @@ const LEVEL = 1.5;
  * walks, an open hand looks, a fist presses `interact`, and a fist swung forward throws, sideways steps
  * through the hotbar, quickly up jumps — through the same `InputState` as the
  * keys, the mouse and the gamepad, which all go on working. Menus and panels are not driven by it:
- * while one is open (`panelOpen`) the hands do nothing.
+ * while one is open (`panelOpen`) the hands leave the world alone, and over a panel the hand is a
+ * pointer instead (handCursor.ts).
  */
 export class HandInput implements GameSystem {
   readonly id = 'hand-input';

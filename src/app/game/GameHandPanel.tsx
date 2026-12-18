@@ -16,7 +16,8 @@ export function GameHandPanel() {
     <HandPanel
       game={{
         start: gameHand.start,
-        hint: [...new Set(said)].join(' ') || why,
+        // Over a panel the hand is its pointer (game/src/platform/handCursor.ts), not a sign.
+        hint: panel ? t('game.hand.panel') : [...new Set(said)].join(' ') || why,
         small: panel,
       }}
     />

@@ -3174,6 +3174,8 @@ const vi = {
       use: 'Nắm tay: cầm hoặc dùng. Đang cầm đồ thì nắm rồi mở tay để đặt xuống. Thử nghiệm, khi tay vẫn nắm: đẩy mạnh tới trước để ném, vung sang bên để đổi ô đồ, vung lên để nhảy.',
       noCamera:
         'Mình chưa tìm thấy camera. Hãy cắm camera, hoặc về SimLab, mở Cài đặt → Camera và cử chỉ để chọn camera khác.',
+      panel:
+        'Bàn tay đang là con trỏ trên bảng: nắm tay để bấm, xòe tay để thả, nắm rồi kéo lên xuống để cuộn.',
     },
   },
 };
