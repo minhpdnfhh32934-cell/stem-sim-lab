@@ -208,7 +208,6 @@ function followCursor(hands: readonly (PlayHand | null | undefined)[], frame: Ta
   if (cursorNew) cursorOpen = false;
   const pointer = next === null ? null : pointers[next].getState();
   if (pointer?.source && !pointer.pressed && (pointer.closure ?? 0) < 1) cursorOpen = true;
-
 }
 
 function practise(): void {
