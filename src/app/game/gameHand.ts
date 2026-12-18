@@ -4,6 +4,7 @@ import { handControl } from '@/input/hand/handControl';
 import { createHandPlay, type HandPlay, type PlayHand, type Sign } from '@/input/hand/play';
 import { palmOf } from '@/input/hand/pointer';
 import { signOf } from '@/input/hand/signs';
+import { placeOf } from '@/input/hand/swings';
 import type { TapFrame } from '@/input/hand/types';
 import { useHandStore } from '@/input/hand/handStore';
 import { FRAME_ACTIVITY } from '@/learn/useBreakReminder';
@@ -66,7 +67,7 @@ function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
     const whole = hand.image.every(({ x, y }) => x > 0 && x < 1 && y > 0 && y < 1);
     const low = hand.image.some(({ y }) => y >= 1);
     const pose = whole ? (signOf(hand.image, frame.aspect) ?? 'unsure') : low ? 'low' : null;
-    return { palm, pose };
+    return { palm, pose, place: placeOf(hand.image, frame.aspect, frame.sentAt / 1000) };
   });
   now = play.update(hands, frame.boxes[0] ?? { w: 1, h: 1 }, frame.sentAt / 1000);
   takenAt = frame.sentAt;

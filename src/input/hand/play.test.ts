@@ -36,6 +36,28 @@ function playing(dt = DT) {
     }
     return seen;
   };
+  /** Still, then in 0.3 s moved so many hand sizes and grown, then still: seen as these signs. */
+  const swing = (
+    still: PlayHand['pose'],
+    { dx = 0, dy = 0, grow = 1, palm }: { dx?: number; dy?: number; grow?: number; palm?: number },
+    moving = still,
+    after = still,
+    halfway?: () => void,
+  ) => {
+    const begin = t;
+    let out = read();
+    while (t - begin < 1.4) {
+      const at = t + dt - begin;
+      if (at - dt < 0.95 && at >= 0.95) halfway?.();
+      const part = Math.min(1, Math.max(0, (at - 0.8) / 0.3));
+      const [x, y] = [0.6 + dx * 0.1 * part, 0.5 + dy * 0.1 * part];
+      out = read({
+        ...hand(part === 0 ? still : part < 1 ? moving : after),
+        place: { t: t + dt, x, y, size: 0.1 * grow ** part, palm: 0.05 * (palm ?? grow) ** part },
+      });
+    }
+    return out;
+  };
   const skip = (seconds: number) => {
     t += seconds;
   };
@@ -43,6 +65,7 @@ function playing(dt = DT) {
     read,
     show,
     move,
+    swing,
     skip,
     signs: () => play.signs(),
     settle: () => {
@@ -60,6 +83,78 @@ describe('hands as a game pad', () => {
     expect(show(0.3, hand('open')).walk).toBe(0);
     expect(show(0.3, hand('point')).walk).toBe(1);
     expect(show(0, null).walk).toBe(0);
+  });
+
+  it('the swings of a fist are counted, also while it is seen badly; those of another hand are not', () => {
+    const { show, swing } = playing();
+    expect(swing('open', { dx: -5 })).toMatchObject({ throws: 0, jumps: 0, items: 0 });
+    show(0.5, fist());
+    expect(swing('grab', { dx: -5 })).toMatchObject({ throws: 0, jumps: 0, items: 1 });
+    expect(swing('grab', { dy: -5 })).toMatchObject({ throws: 0, jumps: 1, items: 1 });
+    expect(swing('grab', { grow: 1.8 }, 'unsure')).toMatchObject({ throws: 1, jumps: 1, items: 1 });
+    show(2, fist());
+    expect(swing('grab', { dx: 5 })).toMatchObject({ throws: 1, jumps: 1, items: 0, uses: 1 });
+    expect(swing('point', { grow: 1.8 })).toMatchObject({ throws: 1, jumps: 1, items: 0, uses: 1 });
+  });
+
+  it('a fist that opens lets go, it does not swing: its fingers grow, not its palm', () => {
+    for (const hz of RATES) {
+      const { show, swing } = playing(1 / hz);
+      show(0.5, fist());
+      const out = swing('grab', { grow: 1.8, palm: 1 }, 'unsure', 'open');
+      expect(out).toMatchObject({ throws: 0, jumps: 0, items: 0, opened: [1, 0] });
+    }
+  });
+
+  it('a swing of which a part was made while the game showed something else does not count', () => {
+    const { show, swing, settle } = playing();
+    show(0.5, fist());
+    expect(swing('grab', { grow: 1.8 }, 'grab', 'grab', settle).throws).toBe(0);
+    show(1, fist());
+    expect(swing('grab', { grow: 1.8 }).throws).toBe(1);
+  });
+
+  it('a fist is told to open once it is seen open: not when lost, nor when it comes back late', () => {
+    const { read, show } = playing();
+    expect(show(0.5, fist()).opened).toEqual([0, 0]);
+    expect(show(0.5, hand('open')).opened).toEqual([1, 0]);
+    show(0.5, fist());
+    expect(show(0.5, undefined).opened).toEqual([1, 0]);
+    expect(show(0.5, hand('open')).opened).toEqual([2, 0]);
+    show(0.5, fist());
+    show(1.2, undefined);
+    expect(show(0.5, hand('open'))).toMatchObject({ uses: 3, opened: [2, 0] });
+    show(0.5, fist());
+    expect(show(0.5, hand('low')).opened).toEqual([2, 0]);
+    show(0.5, fist());
+    show(0.4, undefined);
+    // One picture that shows no sign, or an open hand, is no opening yet.
+    expect(read(hand('none')).opened).toEqual([2, 0]);
+    expect(read(hand('open')).opened).toEqual([2, 0]);
+  });
+
+  it('each hand opens its own fist, and one that has swung opens as none', () => {
+    const { show, swing } = playing();
+    show(0.5, fist(), hand('open'));
+    expect(show(0.5, fist(), fist()).uses).toBe(2);
+    expect(show(0.5, hand('open'), fist()).opened).toEqual([1, 0]);
+    expect(show(0.5, hand('open'), hand('open')).opened).toEqual([1, 2]);
+    show(0.6, fist());
+    expect(swing('grab', { grow: 1.8 })).toMatchObject({ uses: 3, throws: 1 });
+    expect(show(0.5, hand('open')).opened).toEqual([1, 2]);
+  });
+
+  it('a fist lost from sight by its own swing comes back as the same fist: no second press', () => {
+    const { show, swing } = playing();
+    show(0.5, fist());
+    expect(swing('grab', { grow: 1.8 })).toMatchObject({ uses: 1, throws: 1 });
+    show(0.7, undefined);
+    expect(show(0.5, fist()).uses).toBe(1);
+    // A fist that has not swung, or is gone for longer, is closed anew.
+    show(1.2, undefined);
+    expect(show(0.5, fist()).uses).toBe(2);
+    show(0.7, undefined);
+    expect(show(0.5, fist()).uses).toBe(3);
   });
 
   it('a misread frame, or a hand missed for a moment, does not stop the walk', () => {
