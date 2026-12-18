@@ -70,6 +70,29 @@ const SENT_KINDS: ReadonlySet<CloudErrorKind | 'filtered'> = new Set<CloudErrorK
  * question again by itself. A failure becomes a TeacherError: the learner's sentence (cloudErrors.ts)
  * with the Settings page that helps; "Dừng" stays AnswerStopped.
  */
+/** A cloud AI without its key cannot answer: the learner's sentence, with the page that fixes it. */
+export async function needCloudKey(
+  provider: Provider,
+  locale: Locale,
+  role: 'answer' | 'review' = 'answer',
+): Promise<void> {
+  if (await getTransport().hasKey(provider)) return;
+  throw new TeacherError(
+    translate(locale, role === 'review' ? 'chat.errors.noVerifierKey' : 'chat.errors.noCloudKey'),
+    role === 'review' ? 'teacher' : 'ai',
+    false,
+    { cause: new AiError('missingKey', provider) },
+  );
+}
+
+/** Gemma cannot answer without WebGPU or its downloaded files. */
+export async function needGemma(model: string, locale: Locale): Promise<void> {
+  if (webGPUStatus() !== 'webgpu')
+    throw new TeacherError(translate(locale, 'chat.errors.webgpu'), 'gpu', false);
+  if (!(await gemmaReady(model)))
+    throw new TeacherError(translate(locale, 'chat.errors.gemmaMissing'), 'local', false);
+}
+
 export async function cloudChat(
   provider: Provider,
   model: string,
@@ -81,14 +104,7 @@ export async function cloudChat(
 ): Promise<Answer> {
   const { noFallback = false, signal, onPartial, role = 'answer' } = options;
   const transport = getTransport();
-  if (!(await transport.hasKey(provider))) {
-    throw new TeacherError(
-      translate(locale, role === 'review' ? 'chat.errors.noVerifierKey' : 'chat.errors.noCloudKey'),
-      role === 'review' ? 'teacher' : 'ai',
-      false,
-      { cause: new AiError('missingKey', provider) },
-    );
-  }
+  await needCloudKey(provider, locale, role);
   // Stopped while the key was looked up: send nothing (it would count and be paid for).
   stopIfAsked(signal);
   const request: ChatRequest = {
@@ -155,10 +171,7 @@ export async function localGemma(
   onPartial?: (textSoFar: string) => void,
   extra: { signal?: AbortSignal; echo?: string; images?: ArrayBuffer[] } = {},
 ): Promise<Answer> {
-  if (webGPUStatus() !== 'webgpu')
-    throw new TeacherError(translate(locale, 'chat.errors.webgpu'), 'gpu', false);
-  if (!(await gemmaReady(model)))
-    throw new TeacherError(translate(locale, 'chat.errors.gemmaMissing'), 'local', false);
+  await needGemma(model, locale);
   try {
     // "Dừng" interrupts the generation in the worker (src/ai/webGemmaWorker.ts).
     return await untilStopped(

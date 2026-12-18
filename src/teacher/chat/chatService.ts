@@ -32,7 +32,15 @@ import {
 } from './promptLabels';
 import { questionBefore } from './topicLink';
 import { referenceBlocks } from './references';
-import { cloudChat, localGemma, localRuntimeChat, reachRuntime, toBase64 } from './engines';
+import {
+  cloudChat,
+  localGemma,
+  localRuntimeChat,
+  needCloudKey,
+  needGemma,
+  reachRuntime,
+  toBase64,
+} from './engines';
 import { SUMMARY_TOKENS, localSummaryFatal, updateSummary } from './summary';
 import { checkBoardText, checkSharedScreen, questionBlock } from './inputGuards';
 import { TeacherError, stopIfAsked } from './teacherErrors';
@@ -574,10 +582,14 @@ export async function askTeacher(
   }
   if (engine === 'cloud' && provider === 'off') throw cloudOff();
   // With "Tra thêm Wikipedia" on, building the prompt may send the question to Wikipedia: what
-  // would stop the answer is checked first (no AI connected, Think without its reviewer, a
-  // runtime that is not running), so a question nobody can answer is sent nowhere.
-  if (engine === 'local' && selection && chat.webLookup)
-    await reachRuntime(selection, locale, signal);
+  // would stop the answer is checked first (no AI connected, Think without its reviewer, the
+  // answering API without its key, Gemma without WebGPU or files, a runtime that is not
+  // running), so a question nobody can answer is sent nowhere.
+  if (chat.webLookup) {
+    if (engine === 'gemma') await needGemma(chat.gemmaModel, locale);
+    else if (engine === 'local' && selection) await reachRuntime(selection, locale, signal);
+    else await needCloudKey(provider as Provider, locale);
+  }
   const prompt = await contextPrompt(
     question,
     locale,

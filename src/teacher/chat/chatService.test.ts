@@ -182,6 +182,25 @@ describe('AI Teacher chat service', () => {
     fetchSpy.mockRestore();
   });
 
+  it('with "Tra thêm Wikipedia" on, nothing goes to Wikipedia without the API key or Gemma', async () => {
+    useChatStore.setState({ webLookup: true });
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'));
+    // Gemini chosen, no key at all.
+    setTransportForTests(transport([], calls));
+    await expect(
+      askTeacher('lực là gì', 'vi', [], { includeScreen: false, think: false }),
+    ).rejects.toThrow(/Chưa có khóa API/);
+    // Gemma chosen by the learner, no WebGPU here.
+    useChatStore.setState({ engine: 'gemma', engineChosen: true });
+    setTransportForTests(transport(['gemini'], calls));
+    await expect(
+      askTeacher('lực là gì', 'vi', [], { includeScreen: false, think: false }),
+    ).rejects.toThrow(/WebGPU/);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(0);
+    fetchSpy.mockRestore();
+  });
+
   it('the screen-context system prompt reaches the provider only when enabled', async () => {
     setTransportForTests(transport(['gemini'], calls));
     await askTeacher('lực là gì', 'vi', [], { includeScreen: false, think: false });
