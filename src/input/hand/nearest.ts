@@ -22,6 +22,12 @@ const POSE_KEPT = 1;
  */
 const THEIRS = 1;
 /**
+ * A hand larger than this part of a person's shoulder width is not theirs: a palm is about a quarter
+ * of it, so it would have to be twice as near to the camera as their shoulders. The player's hand
+ * passing over the wrists of someone sitting behind stays the player's.
+ */
+const OWN_HAND = 0.5;
+/**
  * A hand less than this part of the largest one in view is a farther person's: the size in the
  * picture goes as one over the distance, so half as large is twice as far (a player at 0.6 m,
  * someone sitting behind from 1.2 m). A player's hand reaching to 0.4 m makes the other one 2/3 as
@@ -83,15 +89,19 @@ function sizeOf(hand: HandFrame, aspect: number): number {
  * hands are kept (user request 18/12/2026). The nearest is the widest across the shoulders, kept
  * until someone else is clearly wider for a second or they have been gone for one.
  *
- * A hand is dropped only on evidence that it is someone else's: it lies at another person's wrist,
- * or it is under half as large as the largest hand in view (coming into view: or kept a moment
- * ago). How far it is from the chosen person's own wrists decides nothing: the pose is read up to
- * four frames before the hand, and misread while a hand is raised, so the player's quick hand would
- * be lost. Hands that go on from the frame before come first, then the largest; at most `count`.
+ * A hand is dropped only on evidence that it is someone else's: it lies at another person's wrist
+ * (nearer to it than to the chosen person's, and not too large to be theirs), or it is under half as
+ * large as the largest hand in view (coming into view: or kept a moment ago). Being far from the
+ * chosen person's own wrists is never a reason by itself: the pose is read up to four frames before
+ * the hand, and misread while a hand is raised, so the player's quick hand would be lost. Hands that
+ * go on from the frame before come first, then the largest; at most `count`.
  *
- * Limit: the hand of someone whose body MediaPipe does not see is kept while the player shows fewer
- * than `count` hands and it is about as large as theirs, or while the player's hand is missed right
- * next to it.
+ * Limits: the hand of someone whose body MediaPipe does not see is kept while the player shows fewer
+ * than `count` hands and it is about as large as theirs. Taken while the player's hand was missed
+ * right next to it, it gives way when the player's hand is back within a frame's reach of it, and
+ * otherwise stays as long as it is tracked (on the recording page too). Someone at about the
+ * player's distance can take the player's hand passing near their wrist, while it is nearer to it
+ * than to the player's own wrist as last read.
  */
 export function createNearest(count: HandCount): {
   /** A pose reading of everyone seen at `t` (s): the chosen person's pose, null when not seen. */
@@ -109,7 +119,7 @@ export function createNearest(count: HandCount): {
   let seenAt = -Infinity;
   /** Since when someone else has looked clearly wider; null: no one does. */
   let rivalSince: number | null = null;
-  /** The last reading: the person chosen in it, and the people who are surely someone else. */
+  /** The last reading: the person chosen in it (or who may still be them), and everyone else. */
   let reading: { t: number; person: Body | null; others: Body[] } = {
     t: -Infinity,
     person: null,
@@ -124,11 +134,12 @@ export function createNearest(count: HandCount): {
       const last = chosen;
       const moved = (b: Body) =>
         last ? Math.max(apart(b.left, last.left), apart(b.right, last.right)) / last.w : Infinity;
-      const near = (b: Body) => moved(b) <= FOLLOW;
       // Someone narrower right behind the player is not the player.
       const alike = (b: Body) => !!last && b.w < CLEARLY * last.w && last.w < CLEARLY * b.w;
       const same =
-        bodies.filter((b) => near(b) && alike(b)).sort((a, b) => moved(a) - moved(b))[0] ?? null;
+        bodies
+          .filter((b) => moved(b) <= FOLLOW && alike(b))
+          .sort((a, b) => moved(a) - moved(b))[0] ?? null;
       const widest = (list: Body[]) =>
         list.reduce<Body | null>((a, b) => (a && a.w >= b.w ? a : b), null);
       let now = same;
@@ -144,9 +155,15 @@ export function createNearest(count: HandCount): {
         chosen = now;
         seenAt = t;
       }
-      // Not seen this time: someone where they were may still be them, leaning in, say.
-      const others = bodies.filter((b) => b !== now && (now !== null || !near(b)));
-      reading = { t, person: now, others };
+      // Not matched this time: the one nearest to where they were may still be them (leaning in, a
+      // quick step between two readings, a shoulder out of the picture placed elsewhere), unless
+      // clearly narrower. Their hands are not taken for someone else's meanwhile.
+      const maybe =
+        now ??
+        (last &&
+          bodies.filter((b) => CLEARLY * b.w > last.w).sort((a, b) => moved(a) - moved(b))[0]) ??
+        null;
+      reading = { t, person: maybe, others: bodies.filter((b) => b !== maybe) };
       return now?.pose ?? null;
     },
 
@@ -165,25 +182,21 @@ export function createNearest(count: HandCount): {
         const mine = fresh.person ? toWrists(at, fresh.person) : Infinity;
         return fresh.others.some((o) => {
           const d = toWrists(at, o);
-          return d <= THEIRS * o.w && d < mine;
+          return d <= THEIRS * o.w && d < mine && size(hand) <= OWN_HAND * o.w;
         });
       };
       const unclaimed = found.filter((hand) => !theirs(hand));
       const inView = Math.max(0, ...unclaimed.map(size));
       const lately = Math.max(inView, t - kept.t <= GRACE ? kept.size : 0);
-      // Each hand kept in the frame before goes on in one hand at most: the nearest that follows.
+      // Each hand kept in the frame before goes on in one hand at most: the largest that follows, so
+      // that someone's hand taken while the player's was missed gives way when that one is back.
       // Compared with the hands in view only: its own size may jump from one frame to the next.
       const goOn: HandFrame[] = [];
       for (const was of before) {
-        const from = wristOf(was);
-        const gap = (hand: HandFrame) => {
-          const at = wristOf(hand);
-          return at && from ? apart(at, from) : Infinity;
-        };
         const next = unclaimed
           .filter((hand) => !goOn.includes(hand) && follows(hand, was, aspect))
           .filter((hand) => size(hand) >= SMALLER * inView)
-          .sort((a, b) => gap(a) - gap(b))[0];
+          .sort((a, b) => size(b) - size(a))[0];
         if (next) goOn.push(next);
       }
       const added = unclaimed

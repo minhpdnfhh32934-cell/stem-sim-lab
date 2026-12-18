@@ -108,8 +108,8 @@ describe('createNearest: whose hands', () => {
   it("keeps the near person's hands and drops the one at the far person's wrist", () => {
     const near = createNearest(2);
     near.person([other, player], 0, 1);
-    // Even as large as the player's: the far person's wrist is right there.
-    const raised = handAt(...wristOf(otherHand), 0.9);
+    // Reaching toward the camera, 0.7 as large as the player's: the far person's wrist is right there.
+    const raised = handAt(...wristOf(otherHand), 0.7);
     expect(near.hands([raised, playerHand], [], 0.02, 1)).toEqual([playerHand]);
     const leftHand = handAt(0.72, 0.55, 1, 'Left');
     expect(near.hands([otherHand, leftHand, playerHand], [playerHand], 0.05, 1)).toEqual([
@@ -132,7 +132,7 @@ describe('createNearest: whose hands', () => {
     const unseen = createNearest(2);
     unseen.person([player], 0, 1);
     expect(unseen.hands([reaching, playerHand], [playerHand], 0.05, 1)).toEqual([playerHand]);
-    // Taken for the player's hand while that one was missed, it is dropped as soon as it is back.
+    // Taken for the player's hand while that one was missed, it gives way as soon as it is back.
     expect(unseen.hands([reaching, playerHand], [reaching], 0.1, 1)).toEqual([playerHand]);
   });
 
@@ -191,9 +191,80 @@ describe('createNearest: whose hands', () => {
   it('a pose reading older than a second says nothing of whose hand it is', () => {
     const near = createNearest(2);
     near.person([player, other], 0, 1);
-    const raised = handAt(...wristOf(otherHand));
+    const raised = handAt(...wristOf(otherHand), 0.7);
     expect(near.hands([raised], [], 0.5, 1)).toEqual([]);
     expect(near.hands([raised], [], 1.5, 1)).toEqual([raised]);
+  });
+
+  it('keeps the hands of a player alone who steps between two pose readings', () => {
+    for (const hz of [10, 20, 30]) {
+      const near = createNearest(2);
+      let before: HandFrame[] = [];
+      for (let i = 0; i < 3 * hz; i++) {
+        const t = i / hz;
+        // A step of 0.6 shoulder widths at one second: each shoulder moves more than FOLLOW.
+        const x = t < 1 ? 0.5 : 0.65;
+        const mine = handAt(x - 0.2, 0.5);
+        const body = personAt(x, 0.85, 0.25, { left: [x + 0.25, 1.1], right: wristOf(mine) });
+        // The pose every fourth frame, as in the lessons and the game.
+        if (i % 4 === 0) near.person([body], t, 1);
+        const hands = near.hands([mine], before, t + 0.001, 1);
+        expect(hands, `${hz} Hz, t = ${t.toFixed(2)}`).toEqual([mine]);
+        before = hands;
+      }
+      // Found again by the time they could have left.
+      expect(
+        near.person([personAt(0.65, 0.85, 0.25, { left: [0.9, 1.1], right: [0.45, 0.5] })], 3, 1),
+      ).not.toBeNull();
+    }
+  });
+
+  it("keeps the near person's hand next to someone else's while it cannot be matched", () => {
+    const near = createNearest(2);
+    const beside = personAt(0.95, 0.85, 0.36, { left: [1.05, 1.1], right: [0.78, 0.62] });
+    near.person([player, beside], 0, 1);
+    // The player bends toward the other one: each shoulder moves more than FOLLOW.
+    const [x, y] = [0.6, 0.6];
+    const mine = handAt(x, y);
+    const bent = personAt(0.75, 0.9, 0.4, { left: [1, 1.1], right: [x, y] });
+    const theirs = handAt(0.78, 0.62, 0.9, 'Left');
+    expect(near.person([beside, bent], 0.2, 1)).toBeNull();
+    expect(near.hands([mine, theirs], [playerHand], 0.25, 1)).toEqual([mine]);
+  });
+
+  it("keeps the player's quick hand passing over the wrists of someone sitting behind", () => {
+    for (const hz of [10, 30]) {
+      const near = createNearest(2);
+      const behind = personAt(0.52, 0.55, 0.16, { left: [0.6, 0.72], right: [0.45, 0.72] });
+      let before: HandFrame[] = [];
+      for (let i = 0; i < hz; i++) {
+        const t = i / hz;
+        // Across the picture in a second, the arm sideways: the game turns.
+        const mine = handAt(0.2 + (0.6 * i) / hz, 0.7);
+        if (i % 4 === 0) {
+          const read = personAt(0.5, 0.9, 0.4, { left: [0.75, 1.1], right: wristOf(mine) });
+          near.person([behind, read], t, 1);
+        }
+        const hands = near.hands([mine], before, t + 0.001, 1);
+        expect(hands, `${hz} Hz, t = ${t.toFixed(2)}`).toEqual([mine]);
+        before = hands;
+      }
+    }
+  });
+
+  it("gives back the place of the player's hand taken by someone's while it was missed", () => {
+    const right = handAt(0.3, 0.5);
+    const left = handAt(0.7, 0.5, 1, 'Left');
+    // Someone whose body is not seen, their hand next to the player's right one.
+    const stranger = handAt(0.41, 0.5, 0.6);
+    const two = createNearest(2);
+    const taken = two.hands([stranger, left], [right, left], 0, 1);
+    expect(taken).toEqual([stranger, left]);
+    expect(two.hands([right, left, stranger], taken, 0.03, 1)).toEqual([right, left]);
+    // The recording page, one hand.
+    const one = createNearest(1);
+    expect(one.hands([stranger], [right], 0, 1)).toEqual([stranger]);
+    expect(one.hands([right, stranger], [stranger], 0.03, 1)).toEqual([right]);
   });
 
   it('does not take the player leaning in for someone else', () => {
