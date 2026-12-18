@@ -683,7 +683,9 @@ Người dùng / nhà trường cần tự xác nhận (bổ sung vào mục 6, 
 36. Mô hình dáng tay của SimLab 3D train từ HaGRIDv2 và (từ 18/12/2026) một phần từ IPN Hand, mô hình cú vung
     train một phần từ IPN Hand (mục 2l, ghi 2026-12-17). Với HaGRIDv2: trọng số có phải "Adapted
     Material" (bản chuyển thể) không; nếu có, tệp `data/hand_sign_model.json` phải theo giấy phép cùng loại
-    (đã ghi nguồn và giấy phép trong tệp), và điều kiện đó có chạm tới phần còn lại của SimLab không. Việc dùng tọa độ khớp
+    (đã ghi nguồn và giấy phép trong tệp), và điều kiện đó có chạm tới phần còn lại của SimLab không. Nếu đúng là bản
+    chuyển thể, tệp trọng số nay chuyển thể từ cả HaGRID (giấy phép riêng, kiểu share-alike) và IPN Hand (CC BY 4.0):
+    hai điều kiện đó có dùng chung được trong một tệp không. Việc dùng tọa độ khớp
     tay của người trong hai bộ dữ liệu công khai đó có vướng quy định bảo vệ dữ liệu cá nhân của Việt Nam không:
     **chưa tra**; cũng chưa tra việc tải và xử lý trên máy phát triển các video IPN Hand có khuôn mặt người quay. Giấy
     phép của IPN Hand có gồm cả video không (README chỉ ghi "data and annotations"), và các video đã tải (có khuôn mặt)

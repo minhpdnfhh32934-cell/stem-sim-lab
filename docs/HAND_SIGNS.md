@@ -41,7 +41,9 @@ trọn trong hình (game cũng chỉ đọc dáng khi đó). Học từ 36 ngư�
 12 người trong danh sách test của bộ (41 video) chỉ để chấm. Phần IPN Hand góp vào mỗi dáng bao nhiêu (1, 2
 hay 3 phần, `SHARE` trong script) được chọn trên chính 36 người để học (ba lần, mỗi lần học hai phần ba và chấm
 phần còn lại) và trên người phần `val` của HaGRID, không trên người để chấm. Góp nhiều hơn thì đọc ảnh kém đi
-mà không đọc video tốt hơn; góp ít hơn thì đọc người chỉ ngón trỏ kém hơn.
+mà không đọc video tốt hơn; góp ít hơn thì đọc người chỉ ngón trỏ kém hơn. Nhưng trước đó, những bản đầu và các
+bản bỏ bớt một phần (không lọc nắm tay khỏi `D0X`, không có `B0B`, chỉ có `B0A`, mạng to hơn) đã được chấm trên
+chính 12 người để chấm, nên số trên họ ở dưới có thể đẹp hơn thật một chút.
 
 ## Kết quả trên ảnh của người chưa thấy (HaGRID)
 
@@ -92,7 +94,8 @@ Chơi thử bằng mã của game (`play.ts`, như trên `main` ngày 18/12) tr�
 | Các cử chỉ khác (bấm, ném, mở tay, thu phóng): bấm E nhầm mỗi phút, trung bình | 6,6 / 4,4       | 3,2 / 1,1       |
 
 Phần lớn lúc chỉ ngón trỏ mà không đi là do luật của `play.ts` (tay hạ xuống thì đứng chờ hoặc lùi),
-không do mạng đọc dáng; mạng mới chỉ bớt được phần của nó. Đi nhầm lúc không làm gì gần như không đổi.
+không do mạng đọc dáng; mạng mới chỉ bớt được phần của nó. Đi nhầm lúc không làm gì gần như không đổi ở 15 lần
+đọc mỗi giây, nhưng tăng nhẹ ở 7,5 lần đọc mỗi giây (4,9 % → 5,6 %), tức là trên máy chậm.
 
 ## Giới hạn
 
