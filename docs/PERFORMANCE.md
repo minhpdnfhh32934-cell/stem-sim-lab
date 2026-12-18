@@ -128,6 +128,45 @@ Dò hai tay mà chỉ thấy một, MediaPipe tìm lại trong cả khung hình 
 một tay, worker theo tay đó bằng bộ dò một tay và chỉ tìm tay thứ hai sau mỗi 6 khung (`handReader.ts`).
 Con trỏ còn nhìn trước đúng bằng tuổi của ảnh (tối đa 60 ms, `pointer.ts`).
 
+**Chỉ người gần camera nhất (18/12/2026, `nearest.ts`; người dùng yêu cầu "chỉ 1 người thôi để tránh nhận diện
+nhầm tay người khác").** Bộ dò tìm nhiều tay hơn số tay được dùng (bài học và SimLab 3D: 4, trang ghi dữ liệu: 3)
+và tối đa 3 người, để tay người khác không chiếm chỗ tay người chơi: bộ dò đã theo đủ số tay nó tìm thì thôi tìm
+tay mới. Người gần nhất là người có hai vai rộng nhất trong hình (tính cả vai hơi ra ngoài mép dưới, như khi ngồi
+trước laptop); người khác phải rộng hơn rõ (từ 1,3 lần) suốt 1 giây mới thay, hoặc người đang được chọn vắng quá
+1 giây. Một bàn tay bị bỏ khi có bằng chứng là của người khác: nó nằm ở cổ tay của người khác (lần đọc vai và
+cánh tay gần nhất, cũ không quá 1 giây), hoặc nó nhỏ chưa tới một nửa bàn tay lớn nhất đang thấy (người ngồi xa gấp
+đôi trở lên; người chơi ở 0,6 m đưa một tay tới 0,4 m thì hai tay vẫn bằng 2/3 nhau). Tay mới vào hình còn được so
+với tay vừa dùng trong 0,35 giây trước (lúc tay người chơi chỉ bị mất dấu chốc lát). Khoảng cách tới cổ tay của
+chính người chơi **không** dùng để bỏ tay: cổ tay được đọc trước bàn tay tới 4 khung và đọc sai khi tay giơ lên,
+nên tay đi nhanh hay cú vung của người chơi sẽ bị mất. Tay đang dùng từ khung trước được giữ trước, rồi tới tay
+lớn nhất. Bộ dò một tay mà bám vào tay người khác thì 12 khung sau dùng bộ dò nhiều tay rồi mới thử lại. Còn hở:
+tay của người mà MediaPipe không thấy thân vẫn được dùng khi nó to gần bằng tay người chơi và người chơi đưa ít
+tay hơn số tay bài cần, hoặc trong những khung tay người chơi bị mất dấu ngay cạnh nó. Thẻ mô hình BlazePose xếp
+ảnh nhiều người ra ngoài phạm vi của nó (`docs/LEGAL_COMPLIANCE.md` mục 2l): chưa thử với nhiều người thật trước
+camera.
+
+Thử luật về cỡ tay trên tọa độ tay mà app đã đọc từ 200 video IPN Hand (mỗi video quay một người làm cử chỉ, nên
+coi mọi tay bị bỏ là bỏ nhầm; tệp không có vai, nên chỉ luật cỡ tay chạy; 336.391 bàn tay trong 400.294 lần đọc,
+15 lần mỗi giây): bị bỏ 1.402 bàn tay (0,42 %); 200 lần đọc
+(0,05 %) bỏ mọi tay đang thấy; 40 lần việc bỏ kéo dài từ 0,4 giây. Ở 7,5 lần mỗi giây: bỏ 0,47 % số tay. Với ngưỡng
+0,6 thay cho 0,5, số tay bị bỏ gấp đôi: số đọc cỡ một bàn tay có lúc tụt còn 0,45–0,6 từ khung này sang khung
+sau, nên tay đang dùng chỉ so với tay đang thấy cùng lúc.
+
+Chi phí: **ước tính, chưa đo** (chưa có công cụ đo; tính từ số đo ngày 16/12 ở dưới: tìm trong cả hình khi theo
+một tay tốn 38 − 22 ≈ 16 ms):
+
+| Trường hợp                                      | Thêm mỗi khung (ước tính)                                   |
+| ----------------------------------------------- | ----------------------------------------------------------- |
+| Một tay của người chơi                          | gần như không (vẫn theo bằng bộ dò một tay)                 |
+| Hai tay của người chơi                          | ~16 ms: bộ dò nhiều tay không còn "đủ tay", tìm lại cả hình |
+| Mỗi bàn tay người khác lúc bộ dò nhiều tay chạy | một lần đọc khớp tay (chưa đo riêng)                        |
+| Vai và cánh tay, bài học (đọc mỗi 4 khung)      | ~4 ms trung bình: mỗi lần đọc tìm người trong cả hình       |
+| Vai và cánh tay, trang ghi dữ liệu (mọi khung)  | ~15 ms, cộng một lần đọc khớp cho mỗi người khác            |
+
+Phần vai giả định bộ tìm người tốn cỡ bộ tìm bàn tay. Tracker hạ nấc khi 8 khung liền quá 50 ms (nấc 30): hai tay
+trong hình trên máy phát triển (trước ~42 ms từ lúc lấy ảnh tới kết quả) và trang ghi dữ liệu (trước ~22 + 17 =
+39 ms cho hai mô hình) có thể xuống nấc 20.
+
 Đo ngày 16/12/2026 trên máy phát triển (16 luồng CPU, Chromium không giao diện, WebGL phần mềm, video **vẽ**
 một người giơ một tay; chưa đo bằng camera thật), bài học dò hai tay:
 

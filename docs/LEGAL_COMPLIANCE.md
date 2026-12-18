@@ -416,6 +416,9 @@ Thiết kế đã chốt (mã làm ở các PR sau; mã khác thiết kế này 
   khung game các lệnh (đi, rẽ, nhìn, dùng, ném, nhảy, đổi ô đồ); game không nhận hình hay tọa độ (khung game là mã của SimLab,
   cùng nguồn: đây là quy định cho mã, có kiểm thử phần lệnh). Đóng game thì camera tắt.
 - Chuột và cảm ứng vẫn dùng được. Kéo vật bằng tay cũng làm Thẻ Khoa học hiện "Đã có can thiệp".
+- Chỉ tay của người gần camera nhất điều khiển (18/12/2026, `src/input/hand/nearest.ts`): MediaPipe đọc khớp của
+  tối đa 3 người và 4 bàn tay trong hình, trong bộ nhớ, để biết ai gần nhất; tay và vai mà app nhận ra là của
+  người khác bị bỏ ngay trong worker, không đưa lên trang, không lưu, không gửi.
 - Không phải AI trò chuyện, không gửi gì cho nhà cung cấp AI, không tính vào lượt dùng AI trong
   ngày.
 - Dữ liệu train (Q7): trang ghi chỉ có ở bản dev; chỉ ghi tọa độ (không ảnh), lưu trên máy, trong

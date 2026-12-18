@@ -67,8 +67,8 @@ khi tay đang nắm, theo dõi riêng từng tay.
   là một.
 - **Nửa kia là người thật:** 36 người trong video công khai của IPN Hand (dưới đây) ném sang trái, sang phải, ném lên
   trước webcam, phần lớn bằng tay mở, và làm các cử chỉ khác; tay của họ do chính bộ đọc tay của app đọc, 15 lần mỗi
-  giây. **Không ai trong đó đẩy nắm tay tới trước**, nên cú đẩy chỉ
-  học từ cánh tay mô phỏng. Nhiều người đưa ngón tay tới trước để "bấm", trông như một cú đẩy; vì vậy dữ liệu người
+  giây (đọc trước ngày 18/12/2026, khi bộ đọc chưa bỏ tay của người khác trong hình: đọc lại nay có thể hơi
+  khác). **Không ai trong đó đẩy nắm tay tới trước**, nên cú đẩy chỉ học từ cánh tay mô phỏng. Nhiều người đưa ngón tay tới trước để "bấm", trông như một cú đẩy; vì vậy dữ liệu người
   thật chỉ dạy "đây không phải đẩy" ở những lúc họ đang ném.
 
 Khi nào một cú vung được tính (`createSwings`):
