@@ -35,7 +35,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 export const AGY_MODEL = 'gemini-4-hydrogen-high';
 
 /** agy runs its commands as `cd <worktree>; <command>` (seen 14/12/2026): accept that prefix. */
-const CD = String.raw`^\s*((cd|Set-Location|pushd)\s+[^;&|]+\s*(;|&&)\s*)?`;
+/** An optional `cd <plain path>;` first: a path only, nothing that runs (`$(…)`, backticks…). */
+const CD = String.raw`^\s*((cd|Set-Location|pushd)\s+[\w .:/\\'"~-]+\s*(;|&&)\s*)?`;
 /**
  * What may follow a command: plain arguments only. No `;`, `&`, `|`, newline, `$`, backtick,
  * brackets or redirection, so nothing can be chained after an allowed command (audit 18/12/2026:

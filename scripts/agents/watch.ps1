@@ -61,7 +61,7 @@ $Allowed = @{
               'Bash(gh issue create:*)', 'Bash(gh issue comment:*)', 'Bash(gh issue edit:*)',
               'Bash(gh pr review:*)', 'Bash(gh pr edit:*)', 'Bash(gh pr comment:*)')
   builder = @('Read', 'Glob', 'Grep', 'Edit', 'Write',
-              'Bash(git push -u origin feat/:*)', 'Bash(git push origin feat/:*)',
+              'Bash(git push -u origin feat/*)', 'Bash(git push origin feat/*)',
               'Bash(gh pr create:*)', 'Bash(gh pr comment:*)',
               'Bash(gh pr edit:*)', 'Bash(gh issue comment:*)')
 }
