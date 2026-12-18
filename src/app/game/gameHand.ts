@@ -25,7 +25,16 @@ export interface GameHand {
    * What the hands ask for now; null while the camera is off. `shows`: where the game is, and only in
    * its world it heeds the hands.
    */
-  play(shows?: 'world' | 'panel' | 'menu'): HandPlay | null;
+  play(shows?: 'world' | 'panel' | 'menu'): GameHandPlay | null;
+}
+
+/** What the game gets: the commands, and while a panel is shown, a pointer of one hand. */
+export interface GameHandPlay extends HandPlay {
+  /**
+   * Over a panel only: where the hand points on the game's view (0..1 from its top-left corner, as in
+   * a mirror) and whether it is closed (a fist, a pinch, a hand closed as around a cup: `grasp.ts`).
+   */
+  cursor: { x: number; y: number; pressed: boolean } | null;
 }
 
 interface Signs {
@@ -48,12 +57,15 @@ let now: HandPlay | null = null;
 /** When the picture behind `now` was taken. */
 let takenAt = 0;
 let untap: (() => void) | null = null;
+/** The hand the panels' pointer follows; null: none seen. */
+let cursorHand: 0 | 1 | null = null;
 
 function stop(): void {
   untap?.();
   untap = null;
   reader = null;
   now = null;
+  cursorHand = null;
   useGameHandStore.setState(NO_SIGNS);
   handControl().stop();
 }
@@ -69,6 +81,12 @@ function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
     const pose = whole ? (signOf(hand.image, frame.aspect) ?? 'unsure') : low ? 'low' : null;
     return { palm, pose, place: placeOf(hand.image, frame.aspect, frame.sentAt / 1000) };
   });
+  // The panels' pointer keeps to its hand while it is seen; else it takes the nearer one (the larger
+  // palm), not a hand of someone passing behind.
+  if (cursorHand === null || !pointers[cursorHand].getState().source) {
+    const [a, b] = [hands[0]?.place?.palm ?? 0, hands[1]?.place?.palm ?? 0];
+    cursorHand = a === 0 && b === 0 ? null : b > a ? 1 : 0;
+  }
   now = play.update(hands, frame.boxes[0] ?? { w: 1, h: 1 }, frame.sentAt / 1000);
   takenAt = frame.sentAt;
   const { walk, run } = now;
@@ -104,6 +122,11 @@ export const gameHand: GameHand = {
     if (shows !== 'world') reader?.settle();
     const panel = shows === 'panel';
     if (panel !== useGameHandStore.getState().panel) useGameHandStore.setState({ panel });
-    return isOn() && performance.now() - takenAt < STALE ? now : null;
+    if (!now || !isOn() || performance.now() - takenAt >= STALE) return null;
+    const pointer = panel && cursorHand !== null ? pointers[cursorHand].getState() : null;
+    return {
+      ...now,
+      cursor: pointer?.source ? { x: pointer.x, y: pointer.y, pressed: pointer.pressed } : null,
+    };
   },
 };

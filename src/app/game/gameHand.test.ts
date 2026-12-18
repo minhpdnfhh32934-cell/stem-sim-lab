@@ -166,6 +166,41 @@ describe('hand control of SimLab 3D', () => {
     expect(panel()).toBe(false);
   });
 
+  it('over a panel the game gets one hand as its pointer: the nearer one, kept while it is seen', () => {
+    gameHand.start();
+    const pointers = control.start.mock.lastCall?.[1];
+    if (!pointers) throw new Error('no pointers');
+    /** One reading of both hands; each pointer where `handControl` would put it. */
+    const tell = (hands: readonly (HandFrame | null)[], pressed = false) => {
+      t += 40;
+      hands.forEach((hand, i) => {
+        const pointer = pointers[i]?.getState();
+        if (hand) pointer?.set({ source: 'hand', x: 0.2 + 0.6 * i, y: 0.4, pressed });
+        else pointer?.clear();
+      });
+      const tracked = hands.map((hand) => hand && { hand, sure: true });
+      const frame = { sentAt: t - LAG, aspect: 1, boxes: [BOX], tracked };
+      for (const tap of taps) tap(frame as unknown as TapFrame);
+    };
+    // Smaller in the picture: farther from the camera, someone behind the player.
+    const far = (hand: HandFrame): HandFrame => ({
+      ...hand,
+      image: hand.image.map((p) => ({ ...p, x: 0.5 + (p.x - 0.5) * 0.6, y: 0.5 + (p.y - 0.5) * 0.6 })),
+    });
+    tell([far(makeOpenHand()), makeOpenHand()]);
+    expect(gameHand.play('world')?.cursor).toBeNull();
+    expect(gameHand.play('menu')?.cursor).toBeNull();
+    expect(gameHand.play('panel')?.cursor).toEqual({ x: 0.8, y: 0.4, pressed: false });
+    // The other hand comes nearer: the pointer keeps to its own while it is seen.
+    tell([makeFistHand(), far(makeFistHand())], true);
+    expect(gameHand.play('panel')?.cursor).toEqual({ x: 0.8, y: 0.4, pressed: true });
+    // Gone: the hand still seen takes over.
+    tell([makeOpenHand(), null]);
+    expect(gameHand.play('panel')?.cursor).toEqual({ x: 0.2, y: 0.4, pressed: false });
+    tell([null, null]);
+    expect(gameHand.play('panel')?.cursor).toBeNull();
+  });
+
   it('a fist swung to a side, or pushed forward, is told once; a raised finger swung is not', () => {
     const shift = (hand: HandFrame, dx: number, grow: number): HandFrame => ({
       ...hand,
