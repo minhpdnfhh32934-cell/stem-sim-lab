@@ -121,9 +121,11 @@ function Invoke-Claude([string]$Command, [int]$Argument) {
     'Write temporary files only inside .agent-logs/.'
   $log = Join-Path $LogDir ('{0}-{1}-{2}.log' -f (Get-Date -Format 'yyyyMMdd-HHmmss'), $Command, $Argument)
   $kind = if ($Command -eq 'sl-implement') { 'builder' } else { 'lead' }
-  # A refspec (feat/x:main) would push to another branch: no run needs a colon after git push.
+  # A refspec (feat/x:main, HEAD:refs/heads/main) would push into main past the feat/ rule. The
+  # rules do not end in ':*', which Claude reads as the old prefix form.
   $claudeArgs = @('-p', $prompt, '--permission-mode', $Mode[$kind], '--max-turns', "$MaxTurns",
-                  '--allowedTools') + $Allowed[$kind] + @('--disallowedTools', 'Bash(git push *:*)')
+                  '--allowedTools') + $Allowed[$kind] +
+                @('--disallowedTools', 'Bash(git push *:main*)', 'Bash(git push *:refs/*)')
   Write-Log "start /$Command $Argument (log: $log)"
   $previous = $ErrorActionPreference
   $ErrorActionPreference = 'Continue'   # native stderr must not abort the watcher

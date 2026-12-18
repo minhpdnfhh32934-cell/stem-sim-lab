@@ -41,8 +41,13 @@ vi.mock('@/ai/webGemma', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/ai/webGemma')>();
   return { ...real, webGPUStatus: () => 'webgpu' };
 });
+/** Runs while the files are looked up (a GPU fault may come then). */
+const duringReady = { current: null as (() => void) | null };
 vi.mock('@/ai/gemmaTransport', () => ({
-  gemmaReady: () => Promise.resolve(true),
+  gemmaReady: () => {
+    duringReady.current?.();
+    return Promise.resolve(true);
+  },
   gemmaChatText: (args: GemmaCall) => {
     gemmaCalls.push(args);
     if (failure.current) return Promise.reject(new Error(failure.current));
@@ -187,12 +192,20 @@ describe('on-device Gemma failures', () => {
     },
   );
 
-  it('after a GPU fault, nothing goes to Wikipedia either', async () => {
-    noteGpuFault('device-lost', null);
+  it.each([
+    ['before the question', false],
+    ['while its files are looked up', true],
+  ])('a GPU fault %s: nothing goes to Wikipedia either', async (_when, during) => {
+    if (during)
+      duringReady.current = () => {
+        noteGpuFault('device-lost', null);
+      };
+    else noteGpuFault('device-lost', null);
     useChatStore.setState({ webLookup: true });
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'));
     try {
-      const answer = askTeacher('Lực ma sát là gì?', 'vi', [], {
+      // Not in the built-in library: only Wikipedia could add to it.
+      const answer = askTeacher('Thuật toán sắp xếp nổi bọt hoạt động ra sao?', 'vi', [], {
         includeScreen: false,
         think: false,
       });
@@ -200,6 +213,7 @@ describe('on-device Gemma failures', () => {
       expect(fetchSpy).not.toHaveBeenCalled();
       expect(gemmaCalls).toHaveLength(0);
     } finally {
+      duringReady.current = null;
       fetchSpy.mockRestore();
       useChatStore.setState({ webLookup: false });
     }

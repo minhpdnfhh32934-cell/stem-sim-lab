@@ -68,6 +68,7 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
       'git diff main...HEAD',
       // agy prefixes its commands with the folder (seen 14/12/2026)
       'cd D:\\Projects\\stem-sim-lab-agy\\hand-core; npx vitest run src/input/hand',
+      'cd "D:\\Projects\\stem-sim-lab-agy\\hand-core"; npm run lint',
       'Set-Location D:/w && npm run lint',
       'graphify explain "StageCanvas"',
       'npx vitest run src/input/hand/*.test.ts --reporter=dot',
@@ -89,6 +90,8 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
       'cd $(Set-Content D:\\x y); npm run lint',
       'cd `node -e 1`; npm run lint',
       'Set-Location -StackName tools; git status',
+      'cd "-"; npm run lint',
+      "cd '-demo'; npm run lint",
     ]) {
       expect(allowed(line), line).toBe(false);
     }

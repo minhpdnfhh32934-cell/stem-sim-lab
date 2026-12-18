@@ -79,6 +79,7 @@ function clearAll() {
       clear(folder);
     } catch (error) {
       console.error(`Remove ${folder} by hand: ${error.message}`);
+      process.exitCode = 1;
     }
   }
 }
@@ -120,7 +121,12 @@ async function work() {
       console.log(`${video}: ${files.length} pictures, a hand in ${Math.round(seen * 100)} %`);
     }
   } finally {
-    clear(pictures);
+    // Retried by clearAll at the end, which says what is left: the first failure stays the one told.
+    try {
+      clear(pictures);
+    } catch {
+      // see clearAll
+    }
   }
 }
 

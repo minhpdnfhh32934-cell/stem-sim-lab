@@ -121,9 +121,20 @@ export function onlineSystemVoice(
   voices: SpeechSynthesisVoice[],
   wanted: string,
 ): SpeechSynthesisVoice | null {
-  // No voice picked: the engine reads with its default one.
-  const voice = pickVoice(voices, wanted) ?? voices.find((v) => v.default) ?? voices[0] ?? null;
+  const voice = systemVoice(voices, wanted);
   return voice && !voiceStaysOnDevice(voice) ? voice : null;
+}
+
+/**
+ * The system voice that reads: the picked or best Vietnamese one, else the default voice. It is
+ * always set on the utterance, so the engine never picks another one (which the data-flow box
+ * could not name).
+ */
+export function systemVoice(
+  voices: SpeechSynthesisVoice[],
+  wanted: string,
+): SpeechSynthesisVoice | null {
+  return pickVoice(voices, wanted) ?? voices.find((v) => v.default) ?? voices[0] ?? null;
 }
 
 /**
@@ -366,7 +377,7 @@ async function speakSystem(
   const preset = stylePreset(store.style);
   const voice = onDevice
     ? onDeviceSystemVoice(listVoices(), store.voiceURI)
-    : pickVoice(listVoices(), store.voiceURI);
+    : systemVoice(listVoices(), store.voiceURI);
   // Without a voice the engine would choose one itself, which may read online.
   if (onDevice && !voice) return;
   for (const chunk of chunks) {

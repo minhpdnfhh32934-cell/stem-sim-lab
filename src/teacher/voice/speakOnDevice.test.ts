@@ -26,11 +26,22 @@ vi.mock('./naturalVoice', async (importOriginal) => ({
   },
 }));
 
-const { canSpeakOnDevice, onDeviceSystemVoice, speak, stopSpeaking, voiceStaysOnDevice } =
-  await import('./speak');
+const {
+  canSpeakOnDevice,
+  onDeviceSystemVoice,
+  onlineSystemVoice,
+  speak,
+  stopSpeaking,
+  voiceStaysOnDevice,
+} = await import('./speak');
 
-function voice(name: string, lang: string, localService: boolean): SpeechSynthesisVoice {
-  return { name, lang, localService, voiceURI: name, default: false };
+function voice(
+  name: string,
+  lang: string,
+  localService: boolean,
+  isDefault = false,
+): SpeechSynthesisVoice {
+  return { name, lang, localService, voiceURI: name, default: isDefault };
 }
 const HOAIMY = voice('Microsoft HoaiMy Online (Natural) - Vietnamese (Vietnam)', 'vi-VN', false);
 const GOOGLE = voice('Google Tiếng Việt', 'vi-VN', false);
@@ -126,6 +137,22 @@ describe('speak(…, { onDevice: true })', () => {
     // The same text without the flag goes to Gemini (the fake records it): the check is real.
     await speak(TEXT);
     expect(ttsTexts.join(' ')).toContain('PRIVATE-HANDWRITING');
+  });
+
+  it('no Vietnamese voice: the default voice is set on the utterance, the one the box names', async () => {
+    useVoiceStore.setState({ engine: 'system', voiceURI: '' });
+    const french = voice('Microsoft Julie - French', 'fr-FR', true, true);
+    const english = voice('Microsoft Aria Online (Natural) - English', 'en-US', false);
+    const spoken = fakeSystemVoice([english, french]);
+    await speak('Một câu.');
+    expect(new Set(spoken.map((s) => s.voice))).toEqual(new Set([french.name]));
+    expect(onlineSystemVoice([english, french], '')).toBeNull();
+    // An online default is both what reads and what the box names.
+    const online = voice(english.name, 'en-US', false, true);
+    const again = fakeSystemVoice([online, voice(french.name, 'fr-FR', true)]);
+    await speak('Một câu.');
+    expect(new Set(again.map((s) => s.voice))).toEqual(new Set([online.name]));
+    expect(onlineSystemVoice([online], '')?.name).toBe(online.name);
   });
 
   it('a Windows voice reads it only when that voice reads here', async () => {
