@@ -24,12 +24,20 @@ async function readAll({ n, every, fps }) {
     type: 'module',
   });
   const waiting = new Map();
-  const answer = (id) => new Promise((ok, no) => waiting.set(id, { ok, no }));
+  let failed = null;
+  const answer = (id) =>
+    new Promise((ok, no) => (failed ? no(failed) : waiting.set(id, { ok, no })));
+  // A reader that fails, even before it can say so, ends the wait: nothing hangs with pictures left behind.
+  const fail = (error) => {
+    failed = error;
+    for (const { no } of waiting.values()) no(error);
+  };
   worker.onmessage = ({ data }) => {
     const asked = waiting.get(data.kind === 'ready' ? 'ready' : data.id);
-    if (data.kind === 'error') for (const { no } of waiting.values()) no(new Error(data.message));
+    if (data.kind === 'error') fail(new Error(data.message));
     else asked?.ok(data);
   };
+  worker.onerror = (event) => fail(new Error(event.message || 'the hand reader stopped'));
   const ready = answer('ready');
   worker.postMessage({ kind: 'init', base: '/', hands: 2, armEvery: 1000 });
   await ready;
@@ -60,8 +68,16 @@ const browser = await chromium.launch({
   args: ['--ignore-gpu-blocklist', '--enable-gpu', '--force_high_performance_gpu'],
 });
 
+// Stopped by hand (Ctrl+C), no picture stays behind either.
+const folders = new Set();
+process.once('SIGINT', () => {
+  for (const folder of folders) fs.rmSync(folder, { recursive: true, force: true });
+  process.exit(130);
+});
+
 async function work() {
   const pictures = fs.mkdtempSync(path.join(to, 'pictures-'));
+  folders.add(pictures);
   // The pictures show faces: none stays behind, not even after an error.
   try {
     for (let video = todo.shift(); video; video = todo.shift()) {
