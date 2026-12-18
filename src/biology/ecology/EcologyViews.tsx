@@ -14,7 +14,7 @@ import { useLogistic3D } from './logistic3d/store';
 import { LOGISTIC_CARD, LOGISTIC_CARD_3D } from './logisticCard';
 import { useLv3D } from './lv3d/store';
 import { LV_CARD, LV_CARD_3D } from './lvCard';
-import { useLogistic, useLv, type LogisticState, type LvState } from './store';
+import { phaseClickStart, useLogistic, useLv, type LogisticState, type LvState } from './store';
 import '../bio.css';
 
 // three.js and the 3D habitat load only when a 3D view is shown.
@@ -291,8 +291,7 @@ function LotkaVolterra2D() {
           const h = rect.height - PAD.t - PAD.b;
           const x = ((e.clientX - rect.left - PAD.l) / w) * xMax;
           const y = (1 - (e.clientY - rect.top - PAD.t) / h) * yMax;
-          if (x > 0 && y > 0 && x <= xMax && y <= yMax)
-            useLv.setState({ x0: Number(x.toPrecision(3)), y0: Number(y.toPrecision(3)) });
+          if (x > 0 && y > 0 && x <= xMax && y <= yMax) useLv.setState(phaseClickStart(x, y));
         }}
       />
       <div className="chem-overlay">

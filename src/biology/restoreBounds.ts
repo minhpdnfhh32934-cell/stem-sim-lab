@@ -8,7 +8,13 @@ import {
   type HwState,
   type MendelState,
 } from './genetics/store';
-import { useLogistic, useLv, type LogisticState, type LvState } from './ecology/store';
+import {
+  LV_START_MAX,
+  useLogistic,
+  useLv,
+  type LogisticState,
+  type LvState,
+} from './ecology/store';
 import { useEnzyme, type EnzymeState } from './enzyme/store';
 import { useTransport, type TransportState } from './transport/store';
 
@@ -126,12 +132,9 @@ export function restoreLotkaVolterra(patch: Partial<LvState>): void {
   // EcologyViews.tsx: gamma slider has min={0.1} and max={3}.
   dropUnless(clean, 'gamma', inRange(0.1, 3));
   // EcologyViews.tsx: the sliders give 1–100 and 1–50, but a click on the phase plane sets any
-  // positive start inside the plot (x0 0.349 is a saved project of the app itself). The plot
-  // reaches 1.1 × the run's largest value, and each click can widen it a little.
-  // shortcut: a fixed cap of 10⁴ (the equilibrium is at most γ/δ = 600, α/β = 300), raise it if a
-  // learner's own clicks ever reach it.
-  dropUnless(clean, 'x0', (value) => inRange(0, 1e4)(value) && value !== 0);
-  dropUnless(clean, 'y0', (value) => inRange(0, 1e4)(value) && value !== 0);
+  // positive start up to LV_START_MAX (x0 0.349 is a saved project of the app itself).
+  dropUnless(clean, 'x0', (value) => inRange(0, LV_START_MAX)(value) && value !== 0);
+  dropUnless(clean, 'y0', (value) => inRange(0, LV_START_MAX)(value) && value !== 0);
   // EcologyViews.tsx: tEnd slider has min={5} and max={100}.
   dropUnless(clean, 'tEnd', inRange(5, 100));
   useLv.setState(clean);

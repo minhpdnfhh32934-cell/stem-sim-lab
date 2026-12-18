@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useDogmaStore } from './central/state';
-import { useLogistic, useLv } from './ecology/store';
+import { LV_START_MAX, phaseClickStart, useLogistic, useLv } from './ecology/store';
 import { useEnzyme } from './enzyme/store';
 import { useDrift, useHw, useMendel } from './genetics/store';
 import type { ModuleView } from '@/modules/types';
@@ -120,6 +120,16 @@ describe('biology project restore bounds', () => {
     expect(useLv.getState()).toMatchObject({ x0: 0.349, y0: 0.32 });
   });
 
+  it('a click far out on a wide phase plane sets a start that reopens', () => {
+    // Extreme sliders and three clicks at 90 % of the plot reach (25 400, 12 900) (Codex, #459).
+    const start = phaseClickStart(25400, 12900);
+    expect(start).toEqual({ x0: LV_START_MAX, y0: LV_START_MAX });
+    restore(lotkaVolterra, { x0: 1, y0: 1 });
+    restore(lotkaVolterra, start);
+    expect(useLv.getState()).toMatchObject(start);
+    expect(phaseClickStart(0.34912, 12.345)).toEqual({ x0: 0.349, y0: 12.3 });
+  });
+
   it('drops an out-of-range enzyme value', () => {
     const before = useEnzyme.getState().vmax;
     restore(michaelisMenten, { vmax: 51 });
@@ -190,8 +200,9 @@ describe('biology project restore bounds', () => {
   });
 
   it('reopens what the app saved after a shortened sequence or a switched kind', () => {
-    restore(centralDogma, { input: 'ATG', pos: 13, kind: 'substitution', bases: 'T' });
-    expect(useDogmaStore.getState()).toMatchObject({ input: 'ATG', pos: 13, bases: 'T' });
+    // pos 7 (not the store's default 13): a dropped pos would show.
+    restore(centralDogma, { input: 'ATG', pos: 7, kind: 'substitution', bases: 'T' });
+    expect(useDogmaStore.getState()).toMatchObject({ input: 'ATG', pos: 7, bases: 'T' });
     restore(centralDogma, { kind: 'substitution', bases: 'ATG', pos: 13 });
     expect(useDogmaStore.getState()).toMatchObject({ kind: 'substitution', bases: 'ATG' });
   });
