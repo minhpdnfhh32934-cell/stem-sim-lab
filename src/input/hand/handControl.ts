@@ -254,7 +254,7 @@ export function createHandControl(deps: HandDeps): {
     const rate = createRate(deps.tier(), hands === 1);
     const pointers = [createHandPointer(), createHandPointer()] as const;
     const reach = createReachBox();
-    const match = createHandMatcher();
+    let match = createHandMatcher();
     let busy = false;
     let sentAt = 0;
     /** The video time of the last picture sent, and when the next one may go. */
@@ -338,6 +338,12 @@ export function createHandControl(deps: HandDeps): {
       errors = 0;
       const now = deps.now();
       rate.record(now - sentAt);
+      if (msg.personChanged) {
+        match = createHandMatcher();
+        pointers.forEach((pointer) => {
+          pointer.reset();
+        });
+      }
       const assigned = match(msg.hands, aspect, (i) => {
         pointers[i].reset();
       });
@@ -376,6 +382,7 @@ export function createHandControl(deps: HandDeps): {
         hands: msg.hands,
         tracked: [tracked(0), tracked(1)],
         first: [outs[0].first === true, outs[1].first === true],
+        ...(msg.personChanged ? { newPerson: true } : {}),
         pose: msg.pose,
         boxes: used.length > 0 ? used : [boxes[0]],
         aspect,

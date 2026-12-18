@@ -30,8 +30,9 @@ script mở tệp nhưng **không dùng và không giữ lại** các mục đó
 **Video webcam: IPN Hand** (thêm ngày 18/12/2026; cùng bộ dữ liệu với phần cú vung bên dưới, nguồn và cách đọc
 ghi ở đó). Bản 17/12 chỉ học từ ảnh và đọc tay thật trước webcam kém hơn trên ảnh: người chỉ ngón trỏ chỉ được
 đọc là "giơ ngón trỏ" 76,6 % số lần (trên ảnh 97,2 %), ngón trỏ chĩa về camera có khi bị đọc thành nắm tay. Mạng
-học thêm tọa độ bàn tay mà chính bộ đọc tay của app thấy trong video, 15 lần mỗi giây, chỉ những lần bàn tay nằm
-trọn trong hình (game cũng chỉ đọc dáng khi đó). Học từ 36 người trong danh sách train của bộ (132 video):
+học thêm tọa độ bàn tay mà chính bộ đọc tay của app thấy trong video, 15 lần mỗi giây. Bản train chỉ dùng những
+lần bàn tay nằm trọn trong hình; trò chơi hiện cũng đọc được dáng khi bàn tay chỉ bị cắt ở mép dưới. Học từ 36 người
+trong danh sách train của bộ (132 video):
 
 - chỉ bằng một ngón trỏ (`B0A`) → giơ ngón trỏ: 59.676 lần đọc;
 - mở tay hai lần (`G07`) → xòe tay, chỉ những lần bốn ngón thẳng (theo luật cũ, trên hình 2D): 2.044 lần đọc;

@@ -83,6 +83,70 @@ function playing(dt = DT) {
 }
 
 describe('hands as a game pad', () => {
+  it.each(RATES)('a new person starts with no sign or walk origin (%i readings a second)', (hz) => {
+    const play = createHandPlay();
+    let t = 0;
+    const read = (handNow: PlayHand | undefined, newPerson = false) =>
+      play.update([handNow, null], REACH, (t += 1 / hz), ASPECT, newPerson);
+    for (let i = 0; i < hz; i++) read(hand('point'));
+    expect(read(hand('unsure', 0.96), true)).toMatchObject({ walk: 0, turn: 0 });
+
+    let out: HandPlay | undefined;
+    for (let i = 0; i < hz * 2; i++) {
+      if (i % 5 === 4) out = read(undefined);
+      else if (i % 7 === 6) out = read(hand('open', 0.96));
+      else out = read(hand('point', 0.96));
+    }
+    expect(out).toMatchObject({ walk: 1, turn: 0 });
+  });
+
+  it('a person change resets both walks without opening either held fist', () => {
+    const play = createHandPlay();
+    let t = 0;
+    const read = (hands: readonly [PlayHand | null, PlayHand | null], newPerson = false) =>
+      play.update(hands, REACH, (t += DT), ASPECT, newPerson);
+
+    let before: HandPlay | undefined;
+    for (let i = 0; i < 12; i++) before = read([hand('point'), fist()]);
+    expect(before).toMatchObject({ walk: 1, uses: 1, opened: [0, 0] });
+
+    const after = read([hand('point', 0.5, 0.1), fist()], true);
+    expect(after).toMatchObject({ walk: 0, run: false, turn: 0, uses: 1, opened: [0, 0] });
+  });
+
+  it.each(RATES)(
+    'changing the reach for a second hand does not move a straight walk border (%i readings a second)',
+    (hz) => {
+      const play = createHandPlay();
+      let t = 0;
+      let n = 0;
+      const read = (
+        walker: PlayHand | undefined,
+        other: PlayHand | null | undefined,
+        reach: { w: number; h: number },
+      ) => {
+        n++;
+        const miss = n % 5 === 0;
+        const misread = n % 7 === 0;
+        const seen = miss
+          ? undefined
+          : misread && walker
+            ? { ...walker, pose: 'open' as const }
+            : walker;
+        return play.update([seen, other], reach, (t += 1 / hz), ASPECT);
+      };
+      const wide = { w: 0.7, h: 0.7 };
+      const split = { w: 0.56, h: 0.56 };
+      for (let i = 0; i < hz; i++) read(hand('point'), null, wide);
+      const drifted = hand('point', 0.41);
+      for (let i = 0; i < hz / 2; i++) read(drifted, null, wide);
+      const changed = Array.from({ length: hz }, () => read(drifted, fist(0.8), split));
+      const restored = Array.from({ length: hz }, () => read(drifted, null, wide));
+      expect(changed.every((out) => out.walk === 1 && out.turn === 0)).toBe(true);
+      expect(restored.every((out) => out.walk === 1 && out.turn === 0)).toBe(true);
+    },
+  );
+
   it('a raised index finger walks; another sign, or no hand, stands still', () => {
     const { show, signs } = playing();
     expect(show(0.3, hand('open')).walk).toBe(0);

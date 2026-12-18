@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { VirtualPointers } from '@/app/sim/virtualPointer';
 import { VIRTUAL_POINTERS } from '@/app/sim/virtualPointer';
 import { resetHandRuntime, useHandStore } from '@/input/hand/handStore';
@@ -19,6 +21,7 @@ const control = {
     return Promise.resolve();
   }),
   stop: vi.fn(() => {
+    for (const pointer of control.start.mock.lastCall?.[1] ?? []) pointer.getState().clear();
     resetHandRuntime();
   }),
   tap: (fn: (frame: TapFrame) => void) => {
@@ -52,14 +55,27 @@ vi.spyOn(performance, 'now').mockImplementation(() => t);
  * The first hand for `frames` readings `every` ms apart, as `handControl` would tell them; 'missed':
  * not in the picture, but its pointer still waits for it.
  */
-function show(hand: HandFrame | null | 'missed', frames = 8, every = 40): void {
+function show(
+  hand: HandFrame | null | 'missed',
+  frames = 8,
+  every = 40,
+  first: readonly [boolean, boolean] = [false, false],
+  newPerson = false,
+): void {
   const pointer = control.start.mock.lastCall?.[1][0].getState();
   for (let i = 0; i < frames; i++) {
     t += every;
     if (hand) pointer?.set({ source: 'hand', x: 0.5, y: 0.5, pressed: false });
     else pointer?.clear();
     const seen = hand === 'missed' ? null : hand && { hand, sure: true };
-    const frame = { sentAt: t - LAG, aspect: 1, boxes: [BOX], tracked: [seen, null] };
+    const frame = {
+      sentAt: t - LAG,
+      aspect: 1,
+      boxes: [BOX],
+      tracked: [seen, null],
+      first: i === 0 ? first : [false, false],
+      ...(i === 0 && newPerson ? { newPerson: true as const } : {}),
+    };
     for (const tap of taps) tap(frame as unknown as TapFrame);
   }
 }
@@ -143,6 +159,46 @@ describe('hand control of SimLab 3D', () => {
 
   /** The hand moved up or down so that its palm is at height `y`. */
   const palmAt = (hand: HandFrame, y: number) => moved(hand, 0, y - (palmOf(hand)?.y ?? 0));
+
+  it.each([10, 20, 30])(
+    'a person change starts both hand slots without the previous walk (%i readings a second)',
+    (hz) => {
+      gameHand.start();
+      show(makePointingHand(), hz, 1000 / hz);
+      show(unsureHand(), 1, 1000 / hz, [true, false], true);
+      expect(gameHand.play()).toMatchObject({ walk: 0, turn: 0 });
+      for (let i = 0; i < hz; i++) {
+        if (i % 5 === 4) show('missed', 1, 1000 / hz);
+        else if (i % 7 === 6) show(drawnHand('open'), 1, 1000 / hz);
+        else show(unsureHand(), 1, 1000 / hz);
+      }
+      expect(gameHand.play()).toMatchObject({ walk: 0, turn: 0 });
+    },
+  );
+
+  it.each([10, 20, 30])(
+    'a held walk sign over a panel needs a new sign after it closes (%i readings a second)',
+    (hz) => {
+      gameHand.start();
+      const point = makePointingHand();
+      gameHand.play('panel');
+      show(point, Math.ceil(hz * 0.6), 1000 / hz);
+      for (let i = 1; i <= Math.ceil(hz * 0.5); i++)
+        show(moved(point, (0.2 * i) / Math.ceil(hz * 0.5), 0), 1, 1000 / hz);
+      gameHand.play('world');
+
+      for (let i = 0; i < hz * 2; i++) {
+        if (i % 5 === 4) show('missed', 1, 1000 / hz);
+        else if (i % 7 === 6) show(drawnHand('open'), 1, 1000 / hz);
+        else show(moved(point, 0.2, 0), 1, 1000 / hz);
+        expect(gameHand.play()).toMatchObject({ walk: 0, turn: 0 });
+      }
+
+      show(drawnHand('open'), Math.ceil(hz * 0.6), 1000 / hz);
+      show(moved(point, 0.2, 0), Math.ceil(hz * 0.6), 1000 / hz);
+      expect(gameHand.play()).toMatchObject({ walk: 1, turn: 0 });
+    },
+  );
 
   it('an open hand let down with its wrist out of the picture gives back the view it drew', () => {
     // The drawn open hand's wrist is 0.164 below its palm: out of the picture from a palm at 0.84.
@@ -246,6 +302,30 @@ describe('hand control of SimLab 3D', () => {
     expect(gameHand.play()?.walk).toBe(0);
   });
 
+  it('a pointer first after 0.5 seconds keeps the walk origin within SAME_WALK', () => {
+    const pointAt = (dy: number): HandFrame => {
+      const point = drawnHand('point');
+      return { ...point, image: point.image.map((p) => ({ ...p, y: p.y + dy })) };
+    };
+    gameHand.start();
+    show(pointAt(0.27), 10);
+    expect(gameHand.play()).toMatchObject({ walk: 1, run: false });
+
+    show(null, 1, 500);
+    show(pointAt(0), 10, 40, [true, false]);
+    expect(gameHand.play()).toMatchObject({ walk: 1, run: true, turn: 0 });
+  });
+
+  it('a fist lost for 0.5 seconds is not opened by a pointer first reading', () => {
+    gameHand.start();
+    show(makeFistHand(), 10);
+    expect(gameHand.play()).toMatchObject({ uses: 1, opened: [0, 0] });
+
+    show(null, 1, 500);
+    show(makeFistHand(), 1, 40, [true, false]);
+    expect(gameHand.play()).toMatchObject({ opened: [0, 0] });
+  });
+
   it('a view the game did not show moving down is not given back when the arm has gone', () => {
     const open = (y: number) => drawnHand('open', y - 0.35);
     for (const shows of ['world', 'panel', 'menu'] as const) {
@@ -339,6 +419,28 @@ describe('hand control of SimLab 3D', () => {
       expect(cursor()).toEqual({ x: 0.8, y: 0.4, pressed: false });
       tell([null, null]);
       expect(cursor()).toBeNull();
+    });
+
+    it('keeps the panel pointer until the palm itself is below the picture', () => {
+      gameHand.start();
+      gameHand.play('panel');
+      const open = makeOpenHand();
+      tell([open, null]);
+      tell([open, null]);
+      expect(cursor()).toEqual({ x: 0.2, y: 0.4, pressed: false });
+
+      const bottomCut = Array.from({ length: 20 }, (_, i) => palmAt(open, 0.65 + i * 0.02)).find(
+        (hand) => (palmOf(hand)?.y ?? 1) < 1 && hand.image.some(({ y }) => y >= 1),
+      );
+      if (!bottomCut) throw new Error('the test hand never reached the bottom edge');
+      tell([bottomCut, null]);
+      expect(cursor()).toEqual({ x: 0.2, y: 0.4, pressed: false });
+
+      const low = palmAt(open, 1.01);
+      tell([low, open]);
+      expect(cursor()).toBeNull();
+      tell([low, open]);
+      expect(cursor()).toEqual({ x: 0.8, y: 0.4, pressed: false });
     });
 
     it('a hand that takes the pointer closed presses only once it has been seen open', () => {
@@ -441,6 +543,25 @@ describe('hand control of SimLab 3D', () => {
 describe('the practice before playing SimLab 3D by hand', () => {
   const step = () => useGameHandStore.getState().practice?.step;
 
+  it.each([10, 20, 30])(
+    'a missed reading does not count as letting the arm down (%i readings a second)',
+    (hz) => {
+      useGameHandStore.setState({ practised: false });
+      gameHand.start();
+      show(makePointingHand(), Math.ceil(hz * 0.8), 1000 / hz);
+      show(drawnHand('open'), Math.ceil(hz * 0.8), 1000 / hz);
+      show(makeFistHand(), Math.ceil(hz * 0.8), 1000 / hz);
+      expect(step()).toBe('rest');
+
+      for (let i = 0; i < hz * 2; i++) {
+        if (i % 5 === 4) show('missed', 1, 1000 / hz);
+        else if (i % 7 === 6) show(drawnHand('open'), 1, 1000 / hz);
+        else show(makeFistHand(), 1, 1000 / hz);
+      }
+      expect(step()).toBe('rest');
+    },
+  );
+
   it('the first start asks for each sign once; meanwhile the game gets nothing', () => {
     useGameHandStore.setState({ practised: false });
     gameHand.start();
@@ -504,11 +625,24 @@ describe('the practice before playing SimLab 3D by hand', () => {
     // The camera panel says the hand is the pointer: so it is, and the pointing made no step pass.
     expect(gameHand.play('panel')).toMatchObject({ cursor: { x: 0.5, y: 0.5, pressed: false } });
     expect(step()).toBe('walk');
-    // Back in the world the game gets nothing again until the practice is done.
+    // Back in the world the held sign from the panel is still not a fresh walk sign.
     expect(gameHand.play('world')).toBeNull();
+    show(makePointingHand(), 25);
+    expect(step()).toBe('walk');
+    expect(gameHand.play('world')).toBeNull();
+    // Show another sign, then make a new walk sign in the world.
+    show(drawnHand('open'), 25);
+    expect(step()).toBe('walk');
     show(makePointingHand(), 25);
     expect(step()).toBe('look');
     expect(gameHand.play('world')).toBeNull();
+  });
+
+  it('the app guide says the panel keeps the hand pointer during practice', () => {
+    const guide = readFileSync(join(process.cwd(), 'data/app_guide.json'), 'utf8');
+    expect(guide).toContain(
+      'while a game panel is open, the hand remains its pointer and practice waits until it closes',
+    );
   });
 
   it('"Bỏ qua" plays at once; "Làm quen lại" asks again, and only while the camera is on', () => {

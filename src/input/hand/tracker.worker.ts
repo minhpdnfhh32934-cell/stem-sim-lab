@@ -109,6 +109,7 @@ self.onmessage = (event: MessageEvent<TrackerIn>) => {
       nearest.person(posesOf(people.detectForVideo(bitmap, t)), t / 1000, aspect);
     // Before the hands: read with every frame (the recording page), it tells whose hands they are.
     const person = arm.before(readArm);
+    const personChanged = nearest.takePersonChanged();
     const readBy = (tracker: HandLandmarker) => () =>
       handFramesOf(tracker.detectForVideo(bitmap, t), aspect);
     const hands = readHands(
@@ -118,7 +119,7 @@ self.onmessage = (event: MessageEvent<TrackerIn>) => {
       (found, before) => nearest.hands(found, before, t / 1000, aspect),
       wide ? readBy(wide) : undefined,
     );
-    post({ kind: 'result', id, hands, pose: person });
+    post({ kind: 'result', id, hands, pose: person, personChanged });
     // The pointer does not wait for the arm: it only places the box of reach.
     arm.after(readArm);
   } catch (e) {

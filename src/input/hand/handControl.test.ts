@@ -249,6 +249,38 @@ describe('createHandControl', () => {
     s.control.stop();
   });
 
+  it('a tracker person change starts both hand slots with a fresh pointer identity', async () => {
+    const s = setup();
+    const own = createVirtualPointers();
+    const frames: TapFrame[] = [];
+    const off = s.control.tap((frame) => frames.push(frame));
+    const started = s.control.start(2, own);
+    await flush();
+    s.workers[0]?.reply({ kind: 'ready' });
+    await started;
+    await vi.advanceTimersByTimeAsync(40);
+    s.workers[0]?.reply({ kind: 'result', id: 1, hands: [pinchingHand()], pose: null });
+    expect(own[0].getState().source).toBe('hand');
+
+    await vi.advanceTimersByTimeAsync(40);
+    s.workers[0]?.reply({
+      kind: 'result',
+      id: 2,
+      hands: [],
+      pose: null,
+      personChanged: true,
+    });
+    expect(frames.at(-1)).toMatchObject({ newPerson: true, first: [false, false] });
+    expect(own.map((pointer) => pointer.getState().source)).toEqual([null, null]);
+
+    await vi.advanceTimersByTimeAsync(40);
+    s.workers[0]?.reply({ kind: 'result', id: 3, hands: [pinchingHand()], pose: null });
+    expect(frames.at(-1)).toMatchObject({ first: [true, false] });
+    expect(frames.at(-1)).not.toHaveProperty('newPerson');
+    off();
+    s.control.stop();
+  });
+
   it('two hands move two pointers, each keeps its own when the order swaps, and stop clears both', async () => {
     const s = setup();
     const p = s.control.start(2);

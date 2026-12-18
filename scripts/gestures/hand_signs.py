@@ -94,7 +94,8 @@ def guess_aspects(palm, people, shape):
 
 
 def ipn(folder):
-    """IPN Hand's whole hands (the game reads no other) at the gestures above: joints (0..1 of the picture,
+    """IPN Hand samples with the whole hand in frame (the trainer uses only these; the game also reads hands cut
+    off only at the bottom) at the gestures above: joints (0..1 of the picture,
     x widened to the picture's shape), sign (in LEARNT, -1: not learnt from), gesture, person and whether
     the person is held back."""
     joints, labels, people, held = [], [], [], []

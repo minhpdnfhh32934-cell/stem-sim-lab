@@ -11,7 +11,13 @@ export type TrackerIn =
 /** Tracker worker → page. `id` -1 answers `init`; a frame error answers on the frame's id. */
 export type TrackerOut =
   | { kind: 'ready' }
-  | { kind: 'result'; id: number; hands: HandFrame[]; pose: PoseFrame | null }
+  | {
+      kind: 'result';
+      id: number;
+      hands: HandFrame[];
+      pose: PoseFrame | null;
+      personChanged?: boolean;
+    }
   | { kind: 'error'; id: number; message: string }
   | { kind: 'closed' };
 

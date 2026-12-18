@@ -106,6 +106,8 @@ function sizeOf(hand: HandFrame, aspect: number): number {
 export function createNearest(count: HandCount): {
   /** A pose reading of everyone seen at `t` (s): the chosen person's pose, null when not seen. */
   person(poses: readonly PoseFrame[], t: number, aspect: number): PoseFrame | null;
+  /** Whether the chosen person changed since the last call, consumed once. */
+  takePersonChanged(): boolean;
   /** The hands found at `t` (s) that are the chosen person's; `before`: those kept just before. */
   hands(
     found: readonly HandFrame[],
@@ -127,9 +129,11 @@ export function createNearest(count: HandCount): {
   };
   /** The largest hand kept in the frame before, and when that was seen. */
   let kept = { size: 0, t: -Infinity };
+  let personChanged = false;
 
   return {
     person(poses, t, aspect) {
+      personChanged = false;
       const bodies = poses.flatMap((pose) => bodyOf(pose, aspect) ?? []);
       const last = chosen;
       const moved = (b: Body) =>
@@ -152,6 +156,7 @@ export function createNearest(count: HandCount): {
       } else if (!last || t - seenAt >= GONE) now = widest(bodies);
       if (now !== same) rivalSince = null;
       if (now) {
+        personChanged = !!chosen && now !== same;
         chosen = now;
         seenAt = t;
       }
@@ -165,6 +170,12 @@ export function createNearest(count: HandCount): {
         null;
       reading = { t, person: maybe, others: bodies.filter((b) => b !== maybe) };
       return now?.pose ?? null;
+    },
+
+    takePersonChanged() {
+      const changed = personChanged;
+      personChanged = false;
+      return changed;
     },
 
     hands(found, before, t, aspect) {

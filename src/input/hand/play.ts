@@ -103,15 +103,18 @@ type Way = 'straight' | 'side' | 'slant';
 
 interface Walk {
   from: { x: number; y: number };
+  reach: { w: number; h: number };
   t: number;
 }
 
 interface HandState {
   sign: Sign | null;
   /** What the last pictures show ('low': a hand below the edge), since when, and in how many. */
-  next: { sign: Sign | 'low' | null; since: number; seen: number };
+  next: { sign: Sign | 'low' | null; since: number; seen: number; reach: { w: number; h: number } };
   /** The palm where the sign was made, and now. */
   from: { x: number; y: number };
+  /** The reach box when the current walk sign began. */
+  walkReach: { w: number; h: number };
   at: { x: number; y: number };
   /** Where an open hand has drawn the view to: a picture misread in between loses nothing of the way. */
   open: { x: number; y: number };
@@ -154,8 +157,12 @@ export function createHandPlay(): {
     tSeconds: number,
     /** The picture's width over its height: turns are told by the arm's way in the room. */
     aspect: number,
+    /** A different person: both hands start afresh. */
+    newPerson?: boolean,
   ): HandPlay;
   signs(): readonly Sign[];
+  /** Forget signs made while the game did not show its world; a fresh walk sign is required. */
+  requireNewWalk(): void;
   /**
    * The game shows nothing of the hands now: what they have drawn is not given back. A pause in the
    * middle of an arm let down so leaves the view where it was: nobody can tell that from a look down.
@@ -169,6 +176,8 @@ export function createHandPlay(): {
   const fists: [number, number] = [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
   /** Where each hand's walk was made, and when it was last seen; kept when the hand leaves. */
   const walks: [Walk | null, Walk | null] = [null, null];
+  /** A walk sign made before the world was shown again cannot resume by itself. */
+  const needNewWalk: [boolean, boolean] = [false, false];
   let uses = 0;
   /** Each hand's fist still closed, by its number (0: none, or it has swung), and the last one opened. */
   const closed: [number, number] = [0, 0];
@@ -178,6 +187,18 @@ export function createHandPlay(): {
   const swings = [createSwings(), createSwings()] as const;
   const swung: Record<Swing, number> = { push: 0, left: 0, right: 0, raise: 0 };
   let last = 0;
+
+  const resetHand = (i: 0 | 1): void => {
+    states[i] = null;
+    filters[i]?.x.reset();
+    filters[i]?.y.reset();
+    walks[i] = null;
+    fists[i] = Number.NEGATIVE_INFINITY;
+    closed[i] = 0;
+    hasSwung[i] = false;
+    swings[i].reset();
+    needNewWalk[i] = false;
+  };
 
   const one = (
     i: 0 | 1,
@@ -196,8 +217,9 @@ export function createHandPlay(): {
     const at = { x: filter.x.filter(hand.palm.x, t), y: filter.y.filter(hand.palm.y, t) };
     s ??= {
       sign: null,
-      next: { sign: null, since: t, seen: 0 },
+      next: { sign: null, since: t, seen: 0, reach },
       from: at,
+      walkReach: reach,
       at,
       open: at,
       rest: { y: at.y, since: t },
@@ -236,10 +258,11 @@ export function createHandPlay(): {
       s.steady = false;
       s.away = t;
       s.pace = 'down';
-      if (s.next.sign !== 'low') s.next = { sign: 'low', since: t, seen: 0 };
+      if (s.next.sign !== 'low') s.next = { sign: 'low', since: t, seen: 0, reach };
       if (++s.next.seen >= READINGS) {
         s.sign = null;
         walks[i] = null;
+        needNewWalk[i] = false;
       }
       if (hand.place) swings[i].read(hand.place, false);
       return;
@@ -259,8 +282,9 @@ export function createHandPlay(): {
       s.doubt ??= t;
       if (t - s.doubt >= DOUBT || (s.missed && t - s.borne > HOLD)) s.sign = null;
     } else if (pose && SIGNS[pose] === s.sign) s.doubt = null;
-    const shown = pose ? (SIGNS[pose] ?? null) : s.sign;
-    if (shown !== s.next.sign || lost) s.next = { sign: shown, since: t, seen: 0 };
+    let shown = pose ? (SIGNS[pose] ?? null) : s.sign;
+    if (needNewWalk[i] && shown === 'walk') shown = null;
+    if (shown !== s.next.sign || lost) s.next = { sign: shown, since: t, seen: 0, reach };
     s.next.seen++;
     s.missed = false;
     if (shown !== s.sign && t - s.next.since >= SHOWN && s.next.seen >= READINGS) {
@@ -276,11 +300,13 @@ export function createHandPlay(): {
         swings[i].forget();
       }
       s.sign = shown;
+      if (needNewWalk[i] && shown !== null && shown !== 'walk') needNewWalk[i] = false;
       s.doubt = null;
       s.way = 'straight';
       const walk = shown === 'walk' ? walks[i] : null;
       const same = !!walk && s.next.since - walk.t < SAME_WALK;
       s.from = same ? walk.from : at;
+      s.walkReach = same ? walk.reach : s.next.reach;
       s.settled = same;
       const kept = walks[i];
       if (shown === 'walk') walks[i] = null;
@@ -319,14 +345,18 @@ export function createHandPlay(): {
     s.settled ||= still;
     s.steady ||= still && t - s.away >= REST.time;
     if (!s.settled) s.from = at;
-    if (shown === 'walk' && s.sign === 'walk' && s.settled) walks[i] = { from: s.from, t };
+    if (shown === 'walk' && s.sign === 'walk' && s.settled)
+      walks[i] = { from: s.from, reach: s.walkReach, t };
     // The picture is not mirrored: + is the person's right.
-    const right = (s.from.x - at.x) / reach.w;
-    const up = (s.from.y - at.y) / reach.h;
+    const right = (s.from.x - at.x) / s.walkReach.w;
+    const up = (s.from.y - at.y) / s.walkReach.h;
     if (Math.abs(right) < STRAIGHT.in) s.way = 'straight';
     else if (s.way !== 'straight' || Math.abs(right) > STRAIGHT.out) {
       // As in the room: a box of reach is wider than high (mapping.ts).
-      const slant = Math.atan2(Math.max(0, up) * reach.h, Math.abs(right) * reach.w * aspect);
+      const slant = Math.atan2(
+        Math.max(0, up) * s.walkReach.h,
+        Math.abs(right) * s.walkReach.w * aspect,
+      );
       const deg = (slant * 180) / Math.PI;
       if (s.way === 'straight') s.way = deg > (SLANT.side + SLANT.slant) / 2 ? 'slant' : 'side';
       else if (deg > SLANT.slant) s.way = 'slant';
@@ -345,7 +375,11 @@ export function createHandPlay(): {
   };
 
   return {
-    update(hands, reach, t, aspect) {
+    update(hands, reach, t, aspect, newPerson) {
+      if (newPerson) {
+        resetHand(0);
+        resetHand(1);
+      }
       // No picture for so long: nothing seen before it counts, but a fist still closed is the same one.
       if (t - last > SAME_WALK) {
         for (const i of [0, 1] as const) if (states[i]?.sign === 'use') fists[i] = t;
@@ -387,6 +421,20 @@ export function createHandPlay(): {
         jumps: swung.raise,
         items: swung.right - swung.left,
       };
+    },
+    requireNewWalk() {
+      for (const i of [0, 1] as const) {
+        needNewWalk[i] = true;
+        walks[i] = null;
+        const s = states[i];
+        if (!s) continue;
+        s.sign = null;
+        s.next = { sign: null, since: last, seen: 0, reach: s.walkReach };
+        s.doubt = null;
+        s.settled = false;
+        s.way = 'straight';
+        s.pace = 'walk';
+      }
     },
     signs: () =>
       states.flatMap((s) => (s?.sign && !(s.sign === 'walk' && s.pace === 'down') ? [s.sign] : [])),

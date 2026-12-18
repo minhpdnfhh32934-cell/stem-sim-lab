@@ -51,6 +51,8 @@ export type TapFrame = {
    * one back too late or too far away. Absent: none.
    */
   first?: readonly [boolean, boolean];
+  /** The tracker identified a different person in the camera frame. */
+  newPerson?: true;
   pose: PoseFrame | null;
   /** The part of the picture that stands for the whole stage, for each hand in use; with none, for the next. */
   boxes: readonly ReachBox[];

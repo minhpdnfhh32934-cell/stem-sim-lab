@@ -93,6 +93,8 @@ let cursorOpen = false;
 let cursorNew = false;
 /** Another hand takes the pointer only when this much larger in the picture (nearer): no flip-flop. */
 const NEARER = 1.3;
+/** Where the game was last shown; a return from a panel or menu needs a new walk sign. */
+let lastShows: 'world' | 'panel' | 'menu' | null = null;
 let practice: ReturnType<typeof createHandPractice> | null = null;
 
 function stop(): void {
@@ -106,12 +108,14 @@ function stop(): void {
   lowered.fill(false);
   cursorHand = null;
   cursorNew = false;
+  lastShows = null;
   useGameHandStore.setState(NO_SIGNS);
   handControl().stop();
 }
 
 function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
   const t = frame.sentAt / 1000;
+  if (frame.newPerson) lowered.fill(false);
   const hands = pointers.map((pointer, i): PlayHand | null | undefined => {
     if (!pointer.getState().source) {
       lowered[i] = false;
@@ -129,7 +133,7 @@ function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
     return { palm, pose, cut, place: placeOf(hand.image, frame.aspect, t) };
   });
   followCursor(hands, frame);
-  now = play.update(hands, frame.boxes[0] ?? { w: 1, h: 1 }, t, frame.aspect);
+  now = play.update(hands, frame.boxes[0] ?? { w: 1, h: 1 }, t, frame.aspect, frame.newPerson === true);
   takenAt = frame.sentAt;
   const { walk, run } = now;
   const turn = now.turn !== 0;
@@ -142,7 +146,7 @@ function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
   // Over a game panel the hand is its pointer, and the practice is not shown: it waits.
   if (practice && !shown.panel) {
     // The arm let down: no hand left in the picture, or only below its edge.
-    const away = hands.every((hand) => !hand || hand.pose === 'low');
+    const away = hands.every((hand) => hand === null || hand?.pose === 'low');
     // Only what this picture shows, and the game reads too: the game keeps a sign through a hand
     // cut off by the edge or one the net is unsure of, which has not shown it.
     const seen = hands.flatMap((hand) => {
@@ -249,6 +253,12 @@ export const gameHand: GameHand = {
   on: isOn,
   play(shows = 'world') {
     if (shows !== 'world') reader?.settle();
+    if (shows === 'world' && lastShows !== null && lastShows !== 'world') {
+      reader?.requireNewWalk();
+      if (now) now = { ...now, walk: 0, run: false, turn: 0 };
+      useGameHandStore.setState({ signs: [], walk: 0, run: false, turn: false });
+    }
+    lastShows = shows;
     const panel = shows === 'panel';
     if (panel !== useGameHandStore.getState().panel) {
       useGameHandStore.setState({ panel });

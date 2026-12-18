@@ -42,6 +42,24 @@ const otherHand = handAt(0.8, 0.3, 0.5);
 const other = personAt(0.82, 0.5, 0.16, { left: [0.9, 0.6], right: wristOf(otherHand) });
 
 describe('createNearest: whose pose', () => {
+  it('reports once when a nearer person takes over, not while the first person is selected', () => {
+    const near = createNearest(2);
+    const at = (w: number) => personAt(0.2, 0.6, w, { left: [0.3, 0.5], right: [0.1, 0.5] });
+    const first = at(0.4);
+    const rival = at(0.56);
+    near.person([first], 0, 1);
+    expect(near.takePersonChanged()).toBe(false);
+    near.person([rival, first], 0.1, 1);
+    expect(near.takePersonChanged()).toBe(false);
+    for (let t = 0.2; t < 1; t += 0.1) {
+      near.person([rival, first], t, 1);
+      expect(near.takePersonChanged()).toBe(false);
+    }
+    expect(near.person([rival, first], 1.101, 1)).toBe(rival);
+    expect(near.takePersonChanged()).toBe(true);
+    expect(near.takePersonChanged()).toBe(false);
+  });
+
   it('chooses the person widest across the shoulders, whatever MediaPipe gives first', () => {
     const near = createNearest(2);
     expect(near.person([other, player], 0, 1)).toBe(player);

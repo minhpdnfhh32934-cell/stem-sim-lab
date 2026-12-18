@@ -210,10 +210,12 @@ describe('hands before the camera', () => {
     const { game, frames, openPanel } = await setup();
     frames(10, { walk: 1, run: true });
     openPanel(true);
-    frames(1, { walk: 1, run: true, uses: 1 });
+    frames(1, { walk: 1, run: true });
     expect([game.input.stickY, game.input.isHeld('run')]).toEqual([0, false]);
     openPanel(false);
-    frames(1, { walk: 1, uses: 1 });
+    frames(1, {}); // A sign held over the panel is not a new world command.
+    expect(game.input.stickY).toBe(0);
+    frames(1, { walk: 1 }); // A sign made after it closes may walk.
     expect([game.input.stickY, game.input.isHeld('interact')]).toEqual([-1, false]);
   });
 
