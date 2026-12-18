@@ -3188,6 +3188,8 @@ const en: Messages = {
       use: 'Fist: grab or use. Holding something, close and open your hand to put it down. Trial, with the hand still closed: push it forward to throw, swing it sideways to change the item slot, swing it up to jump.',
       noCamera:
         'I could not find a camera. Plug one in, or go back to SimLab and choose another one in Settings → Camera and gestures.',
+      panel:
+        'Your hand is now a pointer on the panel: make a fist to press, open your hand to let go.',
     },
   },
 };
