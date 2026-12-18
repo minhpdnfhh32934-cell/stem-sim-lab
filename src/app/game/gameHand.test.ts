@@ -58,6 +58,20 @@ function show(hand: HandFrame | null | 'missed', frames = 8, every = 40): void {
   }
 }
 
+/** A drawn hand the sign net is not certain of. */
+function unsureHand(): HandFrame {
+  const odd = [true, false].flatMap((index) =>
+    [true, false].flatMap((middle) =>
+      [true, false].map((ring) =>
+        makeSyntheticHand({ fingers: { index, middle, ring, pinky: false } }),
+      ),
+    ),
+  );
+  const unsure = odd.find((hand) => signOf(hand.image, 1) === null);
+  if (!unsure) throw new Error('every drawn hand is a sign');
+  return unsure;
+}
+
 afterEach(() => {
   gameHand.stop();
   control.start.mockClear();
@@ -111,15 +125,7 @@ describe('hand control of SimLab 3D', () => {
   });
 
   it('a hand no sign is certain of does not walk on for long', () => {
-    const odd = [true, false].flatMap((index) =>
-      [true, false].flatMap((middle) =>
-        [true, false].map((ring) =>
-          makeSyntheticHand({ fingers: { index, middle, ring, pinky: false } }),
-        ),
-      ),
-    );
-    const unsure = odd.find((hand) => signOf(hand.image, 1) === null);
-    if (!unsure) throw new Error('every drawn hand is a sign');
+    const unsure = unsureHand();
     gameHand.start();
     show(makePointingHand());
     show(unsure, 10);
@@ -287,6 +293,20 @@ describe('the practice before playing SimLab 3D by hand', () => {
     // A hand seen for one picture while the arm is down.
     tenHz(null, makeOpenHand());
     expect(step()).toBeNull();
+  });
+
+  it('a sign the game only keeps, through a hand cut off at the top or one it is unsure of, is not read', () => {
+    const raised = makePointingHand();
+    const cut = { ...raised, image: raised.image.map((p) => ({ ...p, y: p.y - 0.55 })) };
+    for (const odd of [cut, unsureHand()]) {
+      useGameHandStore.setState({ practised: false });
+      gameHand.start();
+      // Three readings make the sign the game's; the hand is then no longer seen making it.
+      show(raised, 3, 100);
+      show(odd, 6, 100);
+      expect(step()).toBe('walk');
+      gameHand.stop();
+    }
   });
 
   it('"Bỏ qua" plays at once; "Làm quen lại" asks again, and only while the camera is on', () => {

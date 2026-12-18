@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createVirtualPointers } from '@/app/sim/virtualPointer';
 import { handControl } from '@/input/hand/handControl';
-import { createHandPlay, type HandPlay, type PlayHand, type Sign } from '@/input/hand/play';
+import { createHandPlay, SIGNS, type HandPlay, type PlayHand, type Sign } from '@/input/hand/play';
 import { palmOf } from '@/input/hand/pointer';
 import { signOf } from '@/input/hand/signs';
 import { placeOf } from '@/input/hand/swings';
@@ -93,7 +93,13 @@ function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
   if (practice) {
     // The arm let down: no hand left in the picture, or only below its edge.
     const away = hands.every((hand) => !hand || hand.pose === 'low');
-    drill = practice.read(away ? [...signs, 'rest' as const] : signs, frame.sentAt / 1000);
+    // Only what this picture shows, and the game reads too: the game keeps a sign through a hand
+    // cut off by the edge or one the net is unsure of, which has not shown it.
+    const seen = hands.flatMap((hand) => {
+      const sign = hand?.pose && hand.pose !== 'unsure' ? SIGNS[hand.pose] : undefined;
+      return sign && signs.includes(sign) ? [sign] : [];
+    });
+    drill = practice.read(away ? ['rest'] : seen, frame.sentAt / 1000);
     if (!drill.step) {
       practice = null;
       useGameHandStore.setState({ practised: true });
