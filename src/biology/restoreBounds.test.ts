@@ -113,6 +113,13 @@ describe('biology project restore bounds', () => {
     expect(useLv.getState().gamma).toBe(2.5);
   });
 
+  it('keeps a start chosen by a click on the phase plane, below the sliders', () => {
+    restore(lotkaVolterra, { x0: 0.349, y0: 0.32 });
+    expect(useLv.getState()).toMatchObject({ x0: 0.349, y0: 0.32 });
+    restore(lotkaVolterra, { x0: 0, y0: 2e4 });
+    expect(useLv.getState()).toMatchObject({ x0: 0.349, y0: 0.32 });
+  });
+
   it('drops an out-of-range enzyme value', () => {
     const before = useEnzyme.getState().vmax;
     restore(michaelisMenten, { vmax: 51 });
@@ -173,13 +180,20 @@ describe('biology project restore bounds', () => {
     restore(centralDogma, {
       strand: 'sense',
       kind: 'frameshift',
-      bases: 'AT',
+      bases: 'ATGCATG',
       view3d: 'yes',
     });
     expect(useDogmaStore.getState().strand).toBe(before.strand);
     expect(useDogmaStore.getState().kind).toBe(before.kind);
     expect(useDogmaStore.getState().bases).toBe(before.bases);
     expect(useDogmaStore.getState().view3d).toBe(before.view3d);
+  });
+
+  it('reopens what the app saved after a shortened sequence or a switched kind', () => {
+    restore(centralDogma, { input: 'ATG', pos: 13, kind: 'substitution', bases: 'T' });
+    expect(useDogmaStore.getState()).toMatchObject({ input: 'ATG', pos: 13, bases: 'T' });
+    restore(centralDogma, { kind: 'substitution', bases: 'ATG', pos: 13 });
+    expect(useDogmaStore.getState()).toMatchObject({ kind: 'substitution', bases: 'ATG' });
   });
 
   it('restores valid dogma mutation values', () => {

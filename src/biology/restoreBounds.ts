@@ -1,4 +1,4 @@
-import { parseInput, useDogmaStore, type DogmaState } from './central/state';
+import { useDogmaStore, type DogmaState } from './central/state';
 import {
   LETTERS,
   useDrift,
@@ -125,10 +125,13 @@ export function restoreLotkaVolterra(patch: Partial<LvState>): void {
   dropUnless(clean, 'delta', inRange(0.005, 0.3));
   // EcologyViews.tsx: gamma slider has min={0.1} and max={3}.
   dropUnless(clean, 'gamma', inRange(0.1, 3));
-  // EcologyViews.tsx: x0 slider has min={1} and max={100}.
-  dropUnless(clean, 'x0', inRange(1, 100));
-  // EcologyViews.tsx: y0 slider has min={1} and max={50}.
-  dropUnless(clean, 'y0', inRange(1, 50));
+  // EcologyViews.tsx: the sliders give 1–100 and 1–50, but a click on the phase plane sets any
+  // positive start inside the plot (x0 0.349 is a saved project of the app itself). The plot
+  // reaches 1.1 × the run's largest value, and each click can widen it a little.
+  // shortcut: a fixed cap of 10⁴ (the equilibrium is at most γ/δ = 600, α/β = 300), raise it if a
+  // learner's own clicks ever reach it.
+  dropUnless(clean, 'x0', (value) => inRange(0, 1e4)(value) && value !== 0);
+  dropUnless(clean, 'y0', (value) => inRange(0, 1e4)(value) && value !== 0);
   // EcologyViews.tsx: tEnd slider has min={5} and max={100}.
   dropUnless(clean, 'tEnd', inRange(5, 100));
   useLv.setState(clean);
@@ -191,21 +194,12 @@ export function restoreDogma(patch: Partial<DogmaState>): void {
   // DogmaViews.tsx: kind select offers substitution, insertion or deletion.
   dropUnless(clean, 'kind', (value) => oneOf(value, ['substitution', 'insertion', 'deletion']));
   // DogmaViews.tsx: the sequence textarea has no maxLength, so input remains type-only.
-  const current = useDogmaStore.getState();
-  const input = clean.input ?? current.input;
-  const strand = clean.strand ?? current.strand;
-  const parsed = parseInput(input, strand);
-  const length = parsed.ok ? parsed.coding.length : 0;
-  // DogmaViews.tsx: pos input has min={1} and max={Math.max(1, len)}.
-  dropUnless(clean, 'pos', inRange(1, Math.max(1, length)));
-  const kind = clean.kind ?? current.kind;
-  const basesMaxLength = kind === 'substitution' ? 1 : 6;
-  // DogmaViews.tsx: bases input has maxLength 1 for substitution and 6 for insertion.
-  dropUnless(
-    clean,
-    'bases',
-    (value) => typeof value === 'string' && value.length <= basesMaxLength,
-  );
+  // DogmaViews.tsx: pos is clamped to the sequence when typed, but a sequence shortened later
+  // keeps it (pos 13 with "ATG" is a saved project of the app itself): mutationOf clamps it.
+  dropUnless(clean, 'pos', inRange(1, Number.MAX_SAFE_INTEGER));
+  // DogmaViews.tsx: bases has maxLength 6 for an insertion, and stays when the kind is switched
+  // to substitution afterwards (mutationOf then gives no mutation).
+  dropUnless(clean, 'bases', (value) => typeof value === 'string' && value.length <= 6);
   // DogmaViews.tsx: deletion count uses min={1}, max={6}, and clamps in onChange.
   dropUnless(clean, 'count', inRange(1, 6));
   dropUnless(clean, 'view3d', isBoolean);
