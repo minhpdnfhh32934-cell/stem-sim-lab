@@ -1,10 +1,11 @@
-"""Trains the hand signs of SimLab 3D on HaGRIDv2 and writes data/hand_sign_model.json.
+"""Trains the hand signs of SimLab 3D on HaGRIDv2 and IPN Hand and writes data/hand_sign_model.json.
 
-    python scripts/gestures/hand_signs.py <HaGRIDv2 annotations.zip>      (venv: py.mjs)
+    python scripts/gestures/hand_signs.py <HaGRIDv2 annotations.zip> <folder of IPN Hand>   (venv: py.mjs)
 
 The zip (annotations with MediaPipe's hand joints, no pictures) is fetched by hand: its address, size,
 checksum and licence are in docs/HAND_SIGNS.md. The files it unpacks also hold guesses of age, gender
-and race: they are neither used nor kept. People of the test part have no say in the training.
+and race: they are neither used nor kept. IPN Hand gives what the app's own hand reader saw in webcam
+videos (ipn_hands.py): joints only. People of either set's test part have no say in the training.
 """
 import json
 import sys
@@ -16,6 +17,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
+import ipn_hands
 from torch_train import check_device, configure_determinism
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -38,9 +40,19 @@ SIGNS = {
     ),
 }
 NAMES = tuple(name for names in SIGNS.values() for name in names)
-POSE_OF = np.array([k for k, names in enumerate(SIGNS.values()) for _ in names])
+# IPN Hand's gestures (its classIdx.txt) as the app's poses, read from webcam videos: pointing with one
+# finger; opening the hand, its readings with four straight fingers only; no gesture, but for hands the
+# rules take for a fist (a fist at rest there would teach that a fist asks for nothing); pointing with two
+# fingers, as HaGRID's 'peace'.
+IPN = {'B0A': 'point', 'G07': 'open', 'D0X': 'none', 'B0B': 'none'}
+LEARNT = NAMES + tuple(IPN)
+POSE_OF = np.array([k for k, names in enumerate(SIGNS.values()) for _ in names]
+                   + [POSES.index(pose) for pose in IPN.values()])
+DOES = np.array([ASKS.index('nothing' if pose in ('pinch', 'none') else pose) for pose in POSES])
 # How much a sign counts inside its pose (others 1), and those whose direction is part of the sign.
-SHARE = {'no_gesture': 6, 'one': 3}
+# IPN Hand's shares were chosen among 1, 2 and 3 for pointing on people of its train list (three times
+# two thirds of them learnt from, the other third scored) and HaGRID's val people, never its test people.
+SHARE = {'no_gesture': 6, 'one': 3, 'B0A': 2, 'G07': 1, 'D0X': 2, 'B0B': 1}
 UPRIGHT = ('no_gesture', 'like', 'dislike', 'call', 'three_gun')
 HIDDEN = (48, 32)
 EPOCHS = 60
@@ -79,6 +91,31 @@ def guess_aspects(palm, people, shape):
         misfit[:, k] = 1 - fit**2 / (abs(z) ** 2).sum(1)
     best = np.stack([np.bincount(people, np.log(m + 3e-3)) for m in misfit.T], 1).argmin(1)
     return ASPECTS[best], misfit[np.arange(len(palm)), best[people]]
+
+
+def ipn(folder):
+    """IPN Hand's whole hands (the game reads no other) at the gestures above: joints (0..1 of the picture,
+    x widened to the picture's shape), sign (in LEARNT, -1: not learnt from), gesture, person and whether
+    the person is held back."""
+    joints, labels, people, held = [], [], [], []
+    for video, read, gestures, back in ipn_hands.videos(folder):
+        hands = ipn_hands.gesturing(read)
+        picture = np.arange(len(hands)) * read['every'] + 1  # as the list counts them
+        label = np.full(len(hands), '', object)
+        for name, first, last in gestures:
+            label[(picture >= first) & (picture <= last)] = name
+        keep = ((hands > 0) & (hands < 1)).all((1, 2)) & np.isin(label, list(IPN))
+        joints.append(hands[keep])
+        labels.append(label[keep])
+        people.append(np.full(keep.sum(), ipn_hands.person(video)))
+        held.append(np.full(keep.sum(), back))
+    joints = (np.concatenate(joints) * [ipn_hands.ASPECT, 1]).astype(np.float32)
+    labels, people, held = (np.concatenate(v) for v in (labels, people, held))
+    said = rules(joints)
+    taught = np.where(labels == 'G07', said == POSES.index('open'),
+                      np.where(labels == 'D0X', said != POSES.index('grab'), True))
+    signs = np.where(taught, [LEARNT.index(label) for label in labels], -1)
+    return joints, signs, labels, people, held
 
 
 def palms(joints):
@@ -140,10 +177,10 @@ def network():
 def train(hands, signs, pose_of):
     device = hands.device
     rng = torch.Generator(device).manual_seed(1)
-    share = torch.tensor([SHARE.get(name, 1) for name in NAMES], device=device, dtype=torch.float)
+    share = torch.tensor([SHARE.get(name, 1) for name in LEARNT], device=device, dtype=torch.float)
     share /= torch.zeros(len(POSES), device=device).index_add_(0, pose_of, share)[pose_of]
-    weight = share / torch.bincount(signs, minlength=len(NAMES)) * len(signs) / len(POSES)
-    tilt = torch.tensor([0.5 if name in UPRIGHT else 1.0 for name in NAMES], device=device)
+    weight = share / torch.bincount(signs, minlength=len(LEARNT)) * len(signs) / len(POSES)
+    tilt = torch.tensor([0.5 if name in UPRIGHT else 1.0 for name in LEARNT], device=device)
     net = network().to(device)
     batches = len(signs) // BATCH
     optimiser = torch.optim.AdamW(net.parameters(), 3e-3, weight_decay=1e-4)
@@ -177,9 +214,8 @@ def rules(hands):
 
 def score(signs, said):
     """By what the game does: a pinch asks for nothing. `said` -1: not sure, which counts as wrong."""
-    does = np.array([ASKS.index('nothing' if pose in ('pinch', 'none') else pose) for pose in POSES])
-    said = np.where(said < 0, -1, does[said])
-    due = does[POSE_OF]
+    said = np.where(said < 0, -1, DOES[said])
+    due = DOES[POSE_OF]
     table = np.zeros((len(ASKS), len(ASKS) + 1))
     np.add.at(table, (due[signs], said), 1)
     right, unsure = table.diagonal(), table[:, -1].sum() / table.sum()
@@ -196,11 +232,19 @@ def score(signs, said):
     }
 
 
+def asked(labels, said):
+    """What the game is asked at the readings of each IPN Hand gesture; `said` -1: not sure."""
+    said = np.where(said < 0, len(ASKS), DOES[said])
+    return {label: dict(zip((*ASKS, 'unsure'), (np.bincount(said[labels == label], minlength=len(ASKS) + 1)
+                                                 / (labels == label).sum()).round(4)))
+            for label in IPN}
+
+
 def rounded(values):
     return [rounded(v) if isinstance(v, list) else float(f'{v:.5g}') for v in values]
 
 
-def main(path):
+def main(path, folder):
     check_device()
     configure_determinism(1)
     joints, signs, people, splits = read(path)
@@ -209,10 +253,11 @@ def main(path):
     shape = palm_shape(joints[learn], signs[learn], people[learn])
     joints[..., 0] *= guess_aspects(palms(joints), people, shape)[0][people][:, None]
     test = splits == 2
-    hands = torch.tensor(joints, device='cuda')
-    pose_of = torch.tensor(POSE_OF, device='cuda')
-    picked = torch.tensor(learn, device='cuda')
-    net = train(hands[picked], torch.tensor(signs, device='cuda')[picked], pose_of).cpu()
+    real, real_signs, labels, real_people, held = ipn(folder)
+    taught = ~held & (real_signs >= 0)
+    net = train(torch.tensor(np.concatenate([joints[learn], real[taught]]), device='cuda'),
+                torch.tensor(np.concatenate([signs[learn], real_signs[taught]]), device='cuda'),
+                torch.tensor(POSE_OF, device='cuda')).cpu()
     layers = [{'w': rounded(layer.weight.tolist()), 'b': rounded(layer.bias.tolist())}
               for layer in net if isinstance(layer, nn.Linear)]
     with torch.no_grad():
@@ -221,26 +266,50 @@ def main(path):
         for layer, kept in zip((m for m in net if isinstance(m, nn.Linear)), layers):
             layer.weight.copy_(torch.tensor(kept['w'], dtype=torch.double))
             layer.bias.copy_(torch.tensor(kept['b'], dtype=torch.double))
-        chance = net(features(hands[torch.tensor(test, device='cuda')].cpu().double())).softmax(1).numpy()
+
+        def said(hands):
+            chance = net(features(torch.tensor(hands).double())).softmax(1).numpy()
+            return np.where(chance.max(1) < SURE, -1, chance.argmax(1))
+
         made = torch.rand(8, 21, 2, generator=torch.Generator().manual_seed(1)).double()
         wide = made * torch.tensor([4 / 3, 1], dtype=torch.double)
         golden = {'aspect': 4 / 3, 'hands': made.tolist(),
                   'chances': net(features(wide)).softmax(1).tolist()}
-    said = np.where(chance.max(1) < SURE, -1, chance.argmax(1))
+        said_test, said_real = said(joints[test]), said(real[held])
     result = {
         'format': 'simlab-hand-signs',
         'version': 1,
         'poses': POSES,
         'sure': SURE,
-        'source': 'HaGRIDv2 hand landmarks, https://github.com/hukenovs/hagrid (Kapitanov et al.)',
-        'licence': 'Adapted from HaGRID: same licence, '
-                   'https://github.com/hukenovs/hagrid/blob/master/license/en_us.pdf',
-        'trainedOn': {'people': len(np.unique(people[learn])), 'hands': int(learn.sum())},
+        'source': {
+            'HaGRIDv2': 'HaGRIDv2 hand landmarks, https://github.com/hukenovs/hagrid (Kapitanov et al.)',
+            'IPN Hand': 'IPN Hand by G. Benitez-Garcia, J. Olivares-Mercado, G. Sanchez-Perez and K. Yanai '
+                        '(ICPR 2020), https://github.com/GibranBenitez/IPN-hand',
+        },
+        'licence': {
+            'HaGRIDv2': 'Adapted from HaGRID: same licence, '
+                        'https://github.com/hukenovs/hagrid/blob/master/license/en_us.pdf',
+            'IPN Hand': 'CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); changed: the hands in its '
+                        'videos were read by MediaPipe, only the joints of one hand are used, and these '
+                        'weights trained on them',
+        },
+        'trainedOn': {
+            'people': len(np.unique(people[learn])),
+            'hands': int(learn.sum()),
+            'ipnHand': {'people': len(np.unique(real_people[taught])), 'readings': {
+                label: int((taught & (labels == label)).sum()) for label in IPN}},
+        },
         'test': {
             'people': len(np.unique(people[test])),
             'hands': int(test.sum()),
-            'model': score(signs[test], said),
+            'model': score(signs[test], said_test),
             'rulesIn2d': score(signs[test], rules(joints[test])),
+            'ipnHand': {
+                'people': len(np.unique(real_people[held])),
+                'readings': {label: int((held & (labels == label)).sum()) for label in IPN},
+                'model': asked(labels[held], said_real),
+                'rulesIn2d': asked(labels[held], rules(real[held])),
+            },
         },
         'layers': layers,
     }
@@ -250,4 +319,4 @@ def main(path):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    main(*sys.argv[1:3])
