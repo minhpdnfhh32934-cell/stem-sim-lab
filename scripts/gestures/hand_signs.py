@@ -269,10 +269,11 @@ def rounded(values):
 def selection(path, folder):
     """Compare variants on HaGRID val and three person folds of IPN train people only."""
     check_device()
-    joints, signs, people, splits = read(path, include_splits=(0, 1))
-    # As in main: people in both splits learn nothing, so validation people are never trained on.
+    joints, signs, people, splits = read(path)
+    # Validation people are never trained on, and, as in main, neither are people with test photos:
+    # every variant learns from the people the shipped net learns from. Test photos are never scored.
     shared = np.intersect1d(people[splits == 0], people[splits == 1])
-    learn = (splits == 0) & ~np.isin(people, shared)
+    learn = (splits == 0) & ~np.isin(people, shared) & ~np.isin(people, people[splits == 2])
     validation = (splits == 1) & ~np.isin(people, shared)
     shape = palm_shape(joints[learn], signs[learn], people[learn])
     joints[..., 0] *= guess_aspects(palms(joints), people, shape)[0][people][:, None]
@@ -332,7 +333,7 @@ def average_asked(reports):
 def print_selection_table(reports):
     ipn_cells = (
         ('B0A', 'point'), ('B0A', 'two'), ('B0A', 'unsure'), ('B0B', 'two'),
-        ('B0B', 'point'), ('D0X', 'point'), ('D0X', 'grab'), ('G07', 'open'),
+        ('B0B', 'point'), ('D0X', 'point'), ('D0X', 'two'), ('D0X', 'grab'), ('G07', 'open'),
     )
     hagrid_cells = tuple((ask, metric) for ask in ASKS for metric in ('recall', 'precision'))
     headers = ['variant', 'hidden', 'B0A share', 'B0B share']
