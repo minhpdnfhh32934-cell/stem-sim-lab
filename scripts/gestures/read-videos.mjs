@@ -68,10 +68,19 @@ const browser = await chromium.launch({
   args: ['--ignore-gpu-blocklist', '--enable-gpu', '--force_high_performance_gpu'],
 });
 
-// Stopped by hand (Ctrl+C), no picture stays behind either.
+// Stopped by hand (Ctrl+C), no picture stays behind either. On Windows ffmpeg may hold the last picture open
+// for a moment: retry, and go on with the other folders whatever happens.
 const folders = new Set();
+const clear = (folder) =>
+  fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 process.once('SIGINT', () => {
-  for (const folder of folders) fs.rmSync(folder, { recursive: true, force: true });
+  for (const folder of folders) {
+    try {
+      clear(folder);
+    } catch (error) {
+      console.error(`Remove ${folder} by hand: ${error.message}`);
+    }
+  }
   process.exit(130);
 });
 
@@ -108,7 +117,7 @@ async function work() {
       console.log(`${video}: ${files.length} pictures, a hand in ${Math.round(seen * 100)} %`);
     }
   } finally {
-    fs.rmSync(pictures, { recursive: true, force: true });
+    clear(pictures);
   }
 }
 
