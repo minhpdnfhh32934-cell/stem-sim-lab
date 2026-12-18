@@ -64,7 +64,6 @@ function show(hand: HandFrame | null | 'missed', frames = 8, every = 40): void {
   }
 }
 
-/** A drawn hand the sign net is not certain of. */
 /** A hand no sign is certain of: on the way from pointing to an open hand, the wrist kept still. */
 function unsureHand(): HandFrame {
   const [from, to] = [drawnHand('point'), drawnHand('open')];
