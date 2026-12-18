@@ -69,11 +69,25 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
       // agy prefixes its commands with the folder (seen 14/12/2026)
       'cd D:\\Projects\\stem-sim-lab-agy\\hand-core; npx vitest run src/input/hand',
       'Set-Location D:/w && npm run lint',
-      'Get-Content CLAUDE.md',
-      'cd D:\\w; rg "One Euro" src',
       'graphify explain "StageCanvas"',
+      'npx vitest run src/input/hand/*.test.ts --reporter=dot',
     ]) {
       expect(allowed(line), line).toBe(true);
+    }
+    // Reading or listing by command took any path on the disk; a chain after an allowed command
+    // ran unchecked (audit 18/12/2026).
+    for (const line of [
+      'cat D:\\Projects\\stem-sim-lab\\scripts\\data\\gesture_training\\x.json',
+      'Get-ChildItem -Recurse D:\\Projects\\stem-sim-lab\\scripts\\data',
+      'Get-Content C:\\Users\\x\\.codex\\auth.json',
+      'ls; Set-Content D:\\Projects\\stem-sim-lab\\.git\\hooks\\reference-transaction x',
+      'git status; node -e 1',
+      'npm run lint | Out-File D:\\x.txt',
+      'npx eslint $(Get-Content x)',
+      'git log\nnode -e 1',
+      'npm run typecheck > D:\\x.txt',
+    ]) {
+      expect(allowed(line), line).toBe(false);
     }
     expect(allowed('npm run build')).toBe(false);
     expect(allowed('npx vitest')).toBe(false); // watch mode would never end
@@ -154,6 +168,14 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
       '--ephemeral',
       '-o',
       'a.md',
+      // Not the user's config (its MCP servers reach the network); the sandbox stays pinned.
+      '--ignore-user-config',
+      '-c',
+      'windows.sandbox="elevated"',
+      '-c',
+      'model_reasoning_effort="xhigh"',
+      '--disable',
+      'apps',
       '-s',
       'read-only',
       '-m',
