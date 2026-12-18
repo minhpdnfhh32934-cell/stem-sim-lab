@@ -644,6 +644,7 @@ describe('createHandControl', () => {
         first: [true, false],
         pose: null,
         boxes: [{ ...BOX, h: expect.closeTo(0.5, 9) as number }],
+        slotBoxes: [{ ...BOX, h: expect.closeTo(0.5, 9) as number }, null],
         aspect: 640 / 480,
         latencyMs: 15,
       },
@@ -688,6 +689,10 @@ describe('createHandControl', () => {
     expect(VIRTUAL_POINTERS[0].getState().pressed).toBe(true);
     let frame = await reply([holding]);
     expect(frame.boxes).toHaveLength(1);
+    expect((frame as TapFrame & { slotBoxes?: readonly unknown[] }).slotBoxes).toEqual([
+      frame.boxes[0],
+      null,
+    ]);
     // MediaPipe gives them in the other order.
     for (let i = 0; i < 50; i++) frame = await reply([open, holding]);
     const [first, second] = frame.boxes;
@@ -700,6 +705,10 @@ describe('createHandControl', () => {
     frame = await reply([open]);
     expect(frame.boxes).toHaveLength(2);
     expect(frame.boxes[0]).toEqual(first);
+    expect((frame as TapFrame & { slotBoxes?: readonly unknown[] }).slotBoxes).toEqual([
+      frame.boxes[0],
+      frame.boxes[1],
+    ]);
     off();
     s.control.stop();
   });

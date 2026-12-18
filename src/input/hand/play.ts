@@ -153,7 +153,7 @@ export function createHandPlay(): {
   /** `undefined`: the hand is missed for a moment only, and goes on as it was. */
   update(
     hands: readonly (PlayHand | null | undefined)[],
-    reach: { w: number; h: number },
+    reach: { w: number; h: number } | readonly [{ w: number; h: number }, { w: number; h: number }],
     tSeconds: number,
     /** The picture's width over its height: turns are told by the arm's way in the room. */
     aspect: number,
@@ -379,6 +379,11 @@ export function createHandPlay(): {
 
   return {
     update(hands, reach, t, aspect, newPerson) {
+      const reaches: readonly [{ w: number; h: number }, { w: number; h: number }] = Array.isArray(
+        reach,
+      )
+        ? (reach as readonly [{ w: number; h: number }, { w: number; h: number }])
+        : [reach as { w: number; h: number }, reach as { w: number; h: number }];
       if (newPerson) {
         resetHand(0);
         resetHand(1);
@@ -397,7 +402,7 @@ export function createHandPlay(): {
           if (needNewWalk[i] && awaySince[i] !== null && t - awaySince[i] > SAME_WALK)
             needNewWalk[i] = false;
           awaySince[i] = null;
-          one(i, hand, reach, t, aspect);
+          one(i, hand, reaches[i], t, aspect);
         } else {
           awaySince[i] ??= t;
           if (hand === null) {

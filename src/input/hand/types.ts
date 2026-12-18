@@ -56,6 +56,8 @@ export type TapFrame = {
   pose: PoseFrame | null;
   /** The part of the picture that stands for the whole stage, for each hand in use; with none, for the next. */
   boxes: readonly ReachBox[];
+  /** Reach boxes by hand slot; unlike `boxes`, empty slots are kept so slot numbers never shift. */
+  slotBoxes?: readonly [ReachBox | null, ReachBox | null];
   aspect: number;
   latencyMs: number;
 };

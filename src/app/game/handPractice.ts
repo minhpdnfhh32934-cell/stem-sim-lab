@@ -31,36 +31,76 @@ export const PRACTICE_START: PracticeView = { step: 'walk', held: 0, tip: false 
 
 export function createHandPractice(): {
   /**
-   * `shown`: what the camera reads in this picture, taken at `t` (s). The same view comes back while
-   * nothing it shows has changed.
+   * `shown`: what the camera reads for each hand slot in this picture, taken at `t` (s). The same
+   * view comes back while nothing it shows has changed.
    */
-  read(shown: readonly PracticeStep[], t: number): PracticeView;
+  read(shown: readonly (PracticeStep | null)[], t: number): PracticeView;
 } {
   let view = PRACTICE_START;
   let index = 0;
-  /** When the step began (its first picture), and since when and until when its sign was read. */
+  /** When the step began (its first picture). */
   let begun: number | null = null;
-  let since = 0;
-  let last = Number.NEGATIVE_INFINITY;
+  /** Each hand slot keeps its own evidence, so separate hands cannot add their time together. */
+  let attempts: (Attempt | null)[] = [];
   return {
     read(shown, t) {
       const step = PRACTICE_STEPS[index];
       if (!step) return view;
       begun ??= t;
-      if (shown.includes(step)) {
-        if (t - last > GAP) since = t;
-        last = t;
+      for (let i = 0; i < Math.max(shown.length, attempts.length); i++) {
+        const matches = shown[i] === step;
+        let attempt = attempts[i] ?? null;
+        if (attempt && t - attempt.lastMatch > GAP) attempt = null;
+        if (!attempt && matches) {
+          attempt = { since: t, lastMatch: t, matches: 0, readings: 0, pairs: 0, previous: false };
+        }
+        if (attempt) {
+          attempt.readings++;
+          if (matches) {
+            if (attempt.previous) attempt.pairs++;
+            attempt.matches++;
+            attempt.lastMatch = t;
+          }
+          attempt.previous = matches;
+        }
+        attempts[i] = attempt;
       }
-      const held = t - last > GAP ? 0 : Math.min(1, (last - since) / STEADY);
+      const candidates = attempts.filter((attempt): attempt is Attempt => attempt !== null);
+      const best = candidates.reduce<Attempt | null>(
+        (winner, attempt) =>
+          !winner || attempt.matches / attempt.readings > winner.matches / winner.readings
+            ? attempt
+            : winner,
+        null,
+      );
+      const quality = best ? best.matches / best.readings : 0;
+      const held = best
+        ? Math.min(0.95, Math.min(1, (best.lastMatch - best.since) / STEADY) * Math.min(1, quality / 0.5))
+        : 0;
       let next: PracticeView = { step, held, tip: t - begun >= TIP };
-      if (held >= 1) {
+      const passed = candidates.some(
+        (attempt) =>
+          attempt.lastMatch - attempt.since >= STEADY &&
+          attempt.matches / attempt.readings >= 0.5 &&
+          attempt.pairs > 0,
+      );
+      if (passed) {
         index++;
         begun = t;
-        last = Number.NEGATIVE_INFINITY;
+        attempts = [];
         next = { step: PRACTICE_STEPS[index] ?? null, held: 0, tip: false };
       }
       if (next.step !== view.step || next.held !== view.held || next.tip !== view.tip) view = next;
       return view;
     },
   };
+}
+
+interface Attempt {
+  since: number;
+  lastMatch: number;
+  matches: number;
+  readings: number;
+  pairs: number;
+  previous: boolean;
 }

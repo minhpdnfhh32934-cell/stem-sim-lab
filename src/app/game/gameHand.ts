@@ -135,7 +135,12 @@ function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
     return { palm, pose, cut, place: placeOf(hand.image, frame.aspect, t) };
   });
   followCursor(hands, frame);
-  now = play.update(hands, frame.boxes[0] ?? { w: 1, h: 1 }, t, frame.aspect, frame.newPerson === true);
+  const fallbackReach = frame.boxes[0] ?? { w: 1, h: 1 };
+  const reaches: readonly [{ w: number; h: number }, { w: number; h: number }] = [
+    frame.slotBoxes?.[0] ?? fallbackReach,
+    frame.slotBoxes?.[1] ?? fallbackReach,
+  ];
+  now = play.update(hands, reaches, t, frame.aspect, frame.newPerson === true);
   takenAt = frame.sentAt;
   const { walk, run } = now;
   const turn = now.turn !== 0;
@@ -151,11 +156,11 @@ function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
     const away = hands.every((hand) => hand === null || hand?.pose === 'low');
     // Only what this picture shows, and the game reads too: the game keeps a sign through a hand
     // cut off by the edge or one the net is unsure of, which has not shown it.
-    const seen = hands.flatMap((hand) => {
+    const seen = hands.map((hand) => {
       const sign = hand?.pose && hand.pose !== 'unsure' ? SIGNS[hand.pose] : undefined;
-      return sign && signs.includes(sign) ? [sign] : [];
+      return sign && signs.includes(sign) ? sign : null;
     });
-    drill = practice.read(away ? ['rest'] : seen, t);
+    drill = practice.read(away ? ['rest', null] : seen, t);
     if (!drill.step) {
       practice = null;
       useGameHandStore.setState({ practised: true });

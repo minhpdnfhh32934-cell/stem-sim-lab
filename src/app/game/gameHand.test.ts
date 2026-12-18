@@ -83,6 +83,34 @@ function show(
   }
 }
 
+/** Two pointer slots reading together, with each slot's reach kept alongside it. */
+function showSlots(
+  hands: readonly (HandFrame | null | 'missed')[],
+  slotBoxes: readonly [{ w: number; h: number }, { w: number; h: number }] = [BOX, BOX],
+  every = 40,
+): void {
+  const pointers = control.start.mock.lastCall?.[1];
+  if (!pointers) throw new Error('no hand pointers');
+  t += every;
+  hands.forEach((hand, i) => {
+    if (hand && hand !== 'missed') pointers[i]?.getState().set({ source: 'hand', x: 0.5, y: 0.5, pressed: false });
+    else if (hand === null) pointers[i]?.getState().clear();
+  });
+  const tracked = hands.map((hand) =>
+    hand && hand !== 'missed' ? { hand, sure: true } : null,
+  );
+  const boxes = slotBoxes.filter((_, i) => pointers[i]?.getState().source === 'hand');
+  const frame = {
+    sentAt: t - LAG,
+    aspect: 1,
+    boxes: boxes.length > 0 ? boxes : [BOX],
+    slotBoxes,
+    tracked,
+    first: [false, false],
+  };
+  for (const tap of taps) tap(frame as unknown as TapFrame);
+}
+
 /** A hand no sign is certain of: on the way from pointing to an open hand, the wrist kept still. */
 function unsureHand(): HandFrame {
   const [from, to] = [drawnHand('point'), drawnHand('open')];
@@ -253,6 +281,29 @@ describe('hand control of SimLab 3D', () => {
 
   /** The hand moved up or down so that its palm is at height `y`. */
   const palmAt = (hand: HandFrame, y: number) => moved(hand, 0, y - (palmOf(hand)?.y ?? 0));
+
+  it.each([10, 20, 30])(
+    'uses each hand’s own reach when the other hand is closed (%i readings a second)',
+    (hz) => {
+      gameHand.start();
+      const firstBox = { w: 0.7, h: 0.4 };
+      const secondBox = { w: 0.56, h: 0.35 };
+      const point = makePointingHand();
+      for (let i = 0; i < hz; i++) {
+        const walking = i % 5 === 4 ? 'missed' : i % 7 === 6 ? drawnHand('open') : point;
+        showSlots([makeFistHand(), walking], [firstBox, secondBox], 1000 / hz);
+      }
+
+      for (let i = 0; i < hz; i++)
+        showSlots([makeFistHand(), point], [firstBox, secondBox], 1000 / hz);
+      const sideways = moved(point, 0.09, 0);
+      for (let i = 0; i < hz; i++)
+        showSlots([makeFistHand(), sideways], [firstBox, secondBox], 1000 / hz);
+
+      expect(gameHand.play()).toMatchObject({ walk: 0 });
+      expect(Math.abs(gameHand.play()?.turn ?? 0)).toBe(TURN);
+    },
+  );
 
   it.each([10, 20, 30])(
     'a person change starts both hand slots without the previous walk (%i readings a second)',
@@ -716,6 +767,29 @@ describe('the practice before playing SimLab 3D by hand', () => {
     tenHz(null, drawnHand('open'));
     expect(step()).toBeNull();
   });
+
+  it.each([10, 20, 30])(
+    'does not add an unsure hand to another hand alternating point and neutral (%i readings a second)',
+    (hz) => {
+      useGameHandStore.setState({ practised: false });
+      gameHand.start();
+      const point = makePointingHand();
+      const unsure = unsureHand();
+      for (let i = 0; i < hz * 1.6; i++) {
+        const first =
+          i < Math.ceil(hz * 0.35)
+            ? point
+            : i % 5 === 4
+              ? 'missed'
+              : i % 7 === 6
+                ? drawnHand('open')
+                : unsure;
+        const second = i % 2 === 0 ? point : unsure;
+        showSlots([first, second], [BOX, BOX], 1000 / hz);
+      }
+      expect(step()).toBe('walk');
+    },
+  );
 
   it('a sign the game only keeps, through a hand cut off at the top or one it is unsure of, is not read', () => {
     const raised = makePointingHand();
