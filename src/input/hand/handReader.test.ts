@@ -5,6 +5,8 @@ import type { HandFrame } from './types';
 
 const right = makeOpenHand({ handedness: 'Right', center: { x: 0.3, y: 0.5 } });
 const left = makeOpenHand({ handedness: 'Left', center: { x: 0.7, y: 0.5 } });
+/** Every hand found is the player's. */
+const every = (found: HandFrame[]) => found;
 
 /** Trackers that see what is in view: the first hand only, or both. */
 function setup() {
@@ -19,7 +21,7 @@ function setup() {
     show: (...hands: HandFrame[]) => (inView = hands),
     /** The tracker for one follows a place the hand has left. */
     lose: (l: boolean) => (lost = l),
-    read: () => read(one, two, 1),
+    read: () => read(one, two, 1, every),
   };
 }
 
@@ -146,7 +148,7 @@ describe('createHandReader', () => {
       const single = [left, right].filter(() => chance() < 0.7).slice(chance() < 0.5 ? -1 : 0, 2);
       const one = vi.fn(() => single.slice(0, 1));
       const two = vi.fn(() => seen);
-      const hands = read(one, two, 1);
+      const hands = read(one, two, 1, every);
       for (const hand of before) {
         if (!seen.includes(hand) && single[0] !== hand) continue;
         kept++;
@@ -158,6 +160,22 @@ describe('createHandReader', () => {
       before = hands;
     }
     expect(kept).toBeGreaterThan(1000);
+  });
+
+  it("does not stay with the tracker for one while it follows someone else's hand", () => {
+    const other = makeOpenHand({ handedness: 'Right', center: { x: 0.8, y: 0.3 } });
+    const mine = (found: HandFrame[]) => found.filter((hand) => hand !== other);
+    const read = createHandReader();
+    const one = vi.fn(() => [other]);
+    const two = vi.fn(() => [right, other]);
+    for (let i = 0; i < 3 * (KEEP_TWO + 1); i++) expect(read(one, two, 1, mine)).toEqual([right]);
+    // A try now and then: MediaPipe's tracker for one stays on a hand while it is in view.
+    expect(one.mock.calls.length).toBeLessThanOrEqual(3);
+    one.mockImplementation(() => [right]);
+    for (let i = 0; i < KEEP_TWO + 3; i++) read(one, two, 1, mine);
+    two.mockClear();
+    for (let i = 0; i < 3 * SECOND_EVERY; i++) expect(read(one, two, 1, mine)).toEqual([right]);
+    expect(two.mock.calls.length).toBeLessThanOrEqual(3);
   });
 
   it('looks for both while no hand is in view', () => {
