@@ -41,8 +41,10 @@ export class HandInput implements GameSystem {
    * Its number in `uses`; 0: none.
    */
   private waits = 0;
-  /** A fist begun while the world was hidden cannot press use until it has opened. */
-  private needsOpen = false;
+  /** A fist begun while the world was hidden cannot press use until that hand has opened. */
+  private readonly needsOpen: [boolean, boolean] = [false, false];
+  /** Whether each hand was already closed in the previous game frame. */
+  private readonly wasClosed: [boolean, boolean] = [false, false];
 
   constructor(
     private readonly game: Game,
@@ -56,27 +58,45 @@ export class HandInput implements GameSystem {
     const { phase, paused } = state.session;
     const shows = phase !== 'playing' || paused ? 'menu' : this.panelOpen() ? 'panel' : 'world';
     const play = this.read(shows);
-    if (shows !== 'world' && play?.closed.some(Boolean)) this.needsOpen = true;
-    else if (play && this.needsOpen && !play.closed.some(Boolean)) this.needsOpen = false;
+    const returning = this.hidden && shows === 'world';
+    if (play) {
+      for (const i of [0, 1] as const) {
+        if (shows !== 'world' || returning) this.needsOpen[i] = !!play.closed[i];
+        else if (!play.closed[i]) this.needsOpen[i] = false;
+      }
+    }
     if (!play || shows !== 'world') {
       // What the hands did meanwhile is not made up for later.
       this.seen = play;
+      if (play) for (const i of [0, 1] as const) this.wasClosed[i] = !!play.closed[i];
       if (shows !== 'world') this.hidden = true;
       this.letGo();
       return;
     }
     const before = this.hidden ? play : (this.seen ?? play);
+    const perHandUses = before.fistUses !== undefined && play.fistUses !== undefined;
+    const started = [0, 1].map((i) => {
+      const beforeUse = before.fistUses?.[i];
+      const currentUse = play.fistUses?.[i];
+      return beforeUse !== undefined && currentUse !== undefined
+        ? currentUse > beforeUse
+        : !!play.closed[i] && !this.wasClosed[i];
+    });
     this.hidden = false;
     this.seen = play;
 
     const held = this.game.interaction.heldEntity;
     if (!held) this.waits = 0;
     if (play.uses > before.uses) {
-      if (!this.needsOpen) {
+      const allowed = perHandUses
+        ? started.some((isNew, i) => isNew && !this.needsOpen[i])
+        : !this.needsOpen.some(Boolean);
+      if (allowed) {
         if (held) this.waits = play.uses;
         else this.press('interact');
       }
     }
+    for (const i of [0, 1] as const) this.wasClosed[i] = !!play.closed[i];
     if (this.waits && play.opened.includes(this.waits)) {
       this.waits = 0;
       this.press('interact');
@@ -123,6 +143,8 @@ export class HandInput implements GameSystem {
     this.release();
     this.letGo();
     this.hidden = false;
+    this.needsOpen.fill(false);
+    this.wasClosed.fill(false);
   }
 
   private press(action: InputAction): void {

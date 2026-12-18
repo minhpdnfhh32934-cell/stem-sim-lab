@@ -22,7 +22,7 @@ script mở tệp nhưng **không dùng và không giữ lại** các mục đó
 
 - Train trên 801.158 bàn tay của 52.239 người; chấm trên 162.878 bàn tay của **4.099 người mạng chưa thấy
   bao giờ** (phần `test` của HaGRID; người có ở cả hai phần bị bỏ khỏi phần train).
-- 28 dáng của HaGRID được gộp thành 5 dáng của app (`SIGNS` trong script). Dáng làm bằng hai tay bị bỏ,
+- 28 dáng của HaGRID được gộp thành 6 dáng của app (`SIGNS` trong script; chữ V là dáng thứ sáu từ 18/12/2026). Dáng làm bằng hai tay bị bỏ,
   trừ `thumb_index2`: mỗi bàn tay của dáng đó là một ngón trỏ và ngón cái giơ lên.
 - Dữ liệu không ghi khung hình của từng ảnh rộng hay cao; script đoán cho từng người từ hình dạng lòng bàn
   tay. Hình mẫu của lòng bàn tay chỉ lấy từ những người dùng để train.
@@ -137,7 +137,7 @@ tay hạ xuống vẫn đi. Đi nhầm lúc không làm gì gần như không đ
   SimLab**: họ điều khiển máy tính bằng cử chỉ ngắn, và nhãn cử chỉ phủ cả đoạn, cả lúc tay đang chuyển dáng. Không
   ai trong đó nắm tay để bấm: nắm tay chỉ học từ ảnh. Nhãn khớp do MediaPipe đoán, nên mô hình không sửa được lỗi của
   MediaPipe.
-- Khó nhất trên ảnh là ngón trỏ chỉ thẳng vào camera (92,7 %; bản 17/12: 94,3 %).
+- Khó nhất trên ảnh là ngón trỏ chỉ thẳng vào camera (92,2 %; bản 17/12: 94,3 %).
 - Số của tập HaGRID và IPN Hand không phải số của nhóm và không thay cho kế hoạch chấm `plan-v1.md`.
 - **Bàn tay bị mép dưới cắt (18/12/2026):** khi lòng bàn tay còn trong hình, mạng vẫn đọc dáng, trên cả những khớp
   ngoài hình mà MediaPipe đoán. Trên 40 video IPN Hand của những người để chấm (phần trên), với những bàn tay như thế mạng

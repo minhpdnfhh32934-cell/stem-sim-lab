@@ -157,9 +157,10 @@ function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
     const away = hands.every((hand) => hand === null || hand?.pose === 'low');
     // Only what this picture shows, and the game reads too: the game keeps a sign through a hand
     // cut off by the edge or one the net is unsure of, which has not shown it.
-    const seen = hands.map((hand) => {
+    const confirmed = play.signsForHands();
+    const seen = hands.map((hand, i) => {
       const sign = hand?.pose && hand.pose !== 'unsure' ? SIGNS[hand.pose] : undefined;
-      return sign && signs.includes(sign) ? sign : null;
+      return sign && confirmed[i] === sign ? sign : null;
     });
     drill = practice.read(away ? ['rest', null] : seen, t);
     if (!drill.step) {

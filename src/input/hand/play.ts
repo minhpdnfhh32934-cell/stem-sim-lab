@@ -16,7 +16,9 @@ export interface HandPlay {
   fall: number;
   /** Fists closed since the start: each is one press of "use". */
   uses: number;
-  /** Each hand that has started a fist and has not yet been seen open. */
+  /** The pending use id for each confirmed fist (0 when there is no pending use). */
+  fistUses?: readonly [number, number];
+  /** Each hand whose fist has been read and has not yet shown another steady sign. */
   closed: readonly boolean[];
   /**
    * For each hand the last fist (its number in `uses`) seen to open without a swing; one only lost from
@@ -116,6 +118,8 @@ interface Walk {
 
 interface HandState {
   sign: Sign | null;
+  /** The reliable sign actually shown in this reading, not one kept through uncertainty. */
+  observed: Sign | null;
   /** What the last pictures show ('low': a hand below the edge), since when, and in how many. */
   next: { sign: Sign | 'low' | null; since: number; seen: number; reach: { w: number; h: number } };
   /** The palm where the sign was made, and now. */
@@ -168,6 +172,8 @@ export function createHandPlay(): {
     newPerson?: boolean,
   ): HandPlay;
   signs(): readonly Sign[];
+  /** The reliable, current sign for each hand slot, without borrowing the other hand's sign. */
+  signsForHands(): readonly [Sign | null, Sign | null];
   /** Forget movement signs made while the game did not show its world; a fresh sign is required. */
   requireNewWalk(): void;
   /**
@@ -183,6 +189,9 @@ export function createHandPlay(): {
   const fists: [number, number] = [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
   /** Where each hand's movement sign was made, and when it was last seen; kept when the hand leaves. */
   const walks: [Walk | null, Walk | null] = [null, null];
+  /** Last confirmed movement sign, retained through short misses even before the arm settles. */
+  const lastMove: [MoveSign | null, MoveSign | null] = [null, null];
+  const lastMoveAt: [number, number] = [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
   /** A movement sign made before the world was shown again cannot resume by itself. */
   const needNewWalk: [MoveSign | null, MoveSign | null] = [null, null];
   /** How long a hand has been absent; one missed reading does not make it a new hand. */
@@ -190,7 +199,7 @@ export function createHandPlay(): {
   let uses = 0;
   /** Each hand's fist still closed, by its number (0: none, or it has swung), and the last one opened. */
   const closed: [number, number] = [0, 0];
-  /** A fist begins on the first reading and stays closed through misses until an open sign is seen. */
+  /** A raw fist reading stays closed through misses until another steady sign is confirmed. */
   const clenched: [boolean, boolean] = [false, false];
   const opened: [number, number] = [0, 0];
   /** Hands whose fist has swung: lost from sight by its own swing, it comes back as the same fist. */
@@ -204,6 +213,8 @@ export function createHandPlay(): {
     filters[i]?.x.reset();
     filters[i]?.y.reset();
     walks[i] = null;
+    lastMove[i] = null;
+    lastMoveAt[i] = Number.NEGATIVE_INFINITY;
     fists[i] = Number.NEGATIVE_INFINITY;
     closed[i] = 0;
     clenched[i] = false;
@@ -230,6 +241,7 @@ export function createHandPlay(): {
     const at = { x: filter.x.filter(hand.palm.x, t), y: filter.y.filter(hand.palm.y, t) };
     s ??= {
       sign: null,
+      observed: null,
       next: { sign: null, since: t, seen: 0, reach },
       from: at,
       walkReach: reach,
@@ -254,7 +266,6 @@ export function createHandPlay(): {
     const letDown = !!hand.cut && s.sign === 'look';
     // What an open hand did unseen does not swing the view.
     if (s.missed || s.sign !== 'look' || letDown) s.open = at;
-    if (hand.pose === 'grab') clenched[i] = true;
     if (!s.missed) s.aside = Math.abs(at.x - s.at.x) > Math.abs(at.y - s.at.y);
     s.at = at;
     const lost = s.missed && t - s.seen > SHOWN;
@@ -266,6 +277,7 @@ export function createHandPlay(): {
     // The arm let down to rest: the player stands at once, and the view an open hand drew on the way
     // goes back. Its sign ends a moment later: a hand held low may dip under the edge once.
     if (hand.pose === 'low') {
+      s.observed = null;
       drawn.y -= s.fall;
       s.fall = 0;
       s.missed = false;
@@ -276,11 +288,14 @@ export function createHandPlay(): {
       if (++s.next.seen >= READINGS) {
         s.sign = null;
         walks[i] = null;
+        lastMove[i] = null;
+        lastMoveAt[i] = Number.NEGATIVE_INFINITY;
         needNewWalk[i] = null;
       }
       if (hand.place) swings[i].read(hand.place, false);
       return;
     }
+    if (hand.pose === 'grab') clenched[i] = true;
     // Its wrist below the picture, an open hand rests as a palm below it does, the sign kept: the view
     // it drew on the way down goes back, and the way up again draws nothing until the arm is still.
     if (letDown) {
@@ -292,6 +307,7 @@ export function createHandPlay(): {
     // An arm raised to run takes the fingertip out of the picture: the sign made before goes on.
     // One that cannot be told does too, but not for long, nor once it has been missed for too long.
     const pose = hand.pose === 'unsure' ? null : hand.pose;
+    s.observed = pose ? (SIGNS[pose] ?? null) : null;
     if (hand.pose === 'unsure') {
       s.doubt ??= t;
       if (t - s.doubt >= DOUBT || (s.missed && t - s.borne > HOLD)) s.sign = null;
@@ -316,6 +332,7 @@ export function createHandPlay(): {
       s.sign = shown;
       // Any steady sign but the fist means the hand has opened.
       if (shown !== null && shown !== 'use') clenched[i] = false;
+      else if (shown === 'use') clenched[i] = true;
       if (needNewWalk[i] && shown !== null && shown !== needNewWalk[i]) needNewWalk[i] = null;
       s.doubt = null;
       s.way = 'straight';
@@ -345,6 +362,21 @@ export function createHandPlay(): {
     // What was drawn before the arm last stood still stays.
     if (still) s.fall = Math.min(s.fall, Math.max(0, sunk));
     if (shown === s.sign) s.borne = t;
+    if (
+      shown !== null &&
+      shown === s.sign &&
+      shown !== 'use' &&
+      s.next.seen >= READINGS &&
+      t - s.next.since >= SHOWN
+    )
+      clenched[i] = false;
+    if (isMoveSign(s.sign) && shown === s.sign) {
+      lastMove[i] = s.sign;
+      lastMoveAt[i] = t;
+    } else if (s.sign !== null && !isMoveSign(s.sign) && shown === s.sign) {
+      lastMove[i] = null;
+      lastMoveAt[i] = Number.NEGATIVE_INFINITY;
+    }
     if (shown === 'use' && s.sign === 'use') fists[i] = t;
     // A fist is seen badly while it is quick: one closed a moment ago is one still, unless it shows
     // something else for certain. The first picture of it opening still ends the swing it lets go with.
@@ -413,11 +445,17 @@ export function createHandPlay(): {
         const hand = hands[i];
         if (s && t - s.drew > LET_DOWN) s.fall = 0;
         if (hand) {
+          if (lastMove[i] && t - lastMoveAt[i] > SAME_WALK) {
+            lastMove[i] = null;
+            lastMoveAt[i] = Number.NEGATIVE_INFINITY;
+          }
           if (needNewWalk[i] && awaySince[i] !== null && t - awaySince[i] > SAME_WALK)
             needNewWalk[i] = null;
           awaySince[i] = null;
           one(i, hand, reaches[i], t, aspect);
         } else {
+          const state = states[i];
+          if (state) state.observed = null;
           awaySince[i] ??= t;
           if (hand === null) {
             // Gone as an open hand drew the view down: the arm let down too fast to be seen low. Not
@@ -446,6 +484,7 @@ export function createHandPlay(): {
         fall: states.reduce((sum, s) => sum + (s?.fall ?? 0), 0),
         uses,
         opened: [...opened],
+        fistUses: [...closed],
         closed: [...clenched],
         throws: swung.push,
         jumps: swung.raise,
@@ -456,10 +495,18 @@ export function createHandPlay(): {
       for (const i of [0, 1] as const) {
         const s = states[i];
         const away = awaySince[i] !== null && last - awaySince[i] > SAME_WALK;
-        const sign =
-          (s && isMoveSign(s.sign) && s.pace !== 'down' ? s.sign : null) ?? walks[i]?.sign ?? null;
-        if (away) needNewWalk[i] = null;
-        else if (sign) needNewWalk[i] = sign;
+        const sign = s?.sign
+          ? isMoveSign(s.sign) && s.pace !== 'down'
+            ? s.sign
+            : null
+          : last - lastMoveAt[i] <= SAME_WALK
+            ? lastMove[i]
+            : null;
+        if (away) {
+          needNewWalk[i] = null;
+          lastMove[i] = null;
+          lastMoveAt[i] = Number.NEGATIVE_INFINITY;
+        } else if (sign) needNewWalk[i] = sign;
         if (needNewWalk[i] !== null) awaySince[i] = null;
         walks[i] = null;
         if (!s) continue;
@@ -475,6 +522,11 @@ export function createHandPlay(): {
       states.flatMap((s) =>
         s?.sign && !(isMoveSign(s.sign) && s.pace === 'down') ? [s.sign] : [],
       ),
+    signsForHands: () =>
+      states.map((s) => (s?.observed && s.sign === s.observed ? s.sign : null)) as [
+        Sign | null,
+        Sign | null,
+      ],
     settle() {
       for (const s of states) if (s) s.fall = 0;
       for (const s of swings) s.reset();
