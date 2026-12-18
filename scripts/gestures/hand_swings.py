@@ -113,8 +113,10 @@ def raw(n, rng, fist, again=0.2):
     start = between(0.75, 1.5)
     wind = torch.where((between(0, 1) < 0.45) & swing, between(0.02, 0.18), zero)  # drawn back first
     wound = between(0.15, 0.35)
-    # Or a swing the same way just before: the hand has only just come home from as far. Without these,
-    # five swings 0.6 s apart were told as one (that coming home was in the window the net sees).
+    # Or a swing the same way just before this one: the arm begins as it comes home from as far (relative to
+    # its last point, as the net sees it, that is the same as being drawn back). Without these, five swings
+    # 0.6 s apart were told as one (that coming home was in the window the net sees). The swing out before it
+    # is left out: with it (18/12), real people were told no better and some slanting moves were told twice.
     again = (between(0, 1) < again) & swing
     wind = torch.where(again, size * between(0.6, 1.1), wind)
     wound = torch.where(again, between(0.18, 0.45), wound)
@@ -333,7 +335,8 @@ def fire(chance, read, window, known):
         # An arm swung to one side comes home by the other: a swing goes on well past where it set out.
         back = torch.where(side == 3, x - home, home - x)
         went = torch.where(seen, went.maximum(-back), went)
-        away = torch.where(seen & (hit | (back < -went / 2)), t, away)
+        # Still out there while more than a quarter of the way: an arm may come home in two stages.
+        away = torch.where(seen & (hit | (back < -torch.maximum(2 * read['s'][:, j], went / 4))), t, away)
         side = torch.where(seen & (t - away >= FIRE['apart']), 0, side)
         same = hit & (kind == told) & (t - told_at < FIRE['rest'])
         told_at = torch.where(same & going, t, told_at)

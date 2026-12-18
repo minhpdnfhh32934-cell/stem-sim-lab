@@ -134,7 +134,8 @@ export function createSwings(): {
     const back = side ? (side.swing === 'right' ? 1 : -1) * (place.x - side.home) : 0;
     if (side) {
       side.out = Math.max(side.out, -back);
-      if (swing || back < -side.out / 2) side.away = t;
+      // Still out there while more than a quarter of the way: an arm may come home in two stages.
+      if (swing || back < -Math.max(2 * place.size, side.out / 4)) side.away = t;
       else if (t - side.away >= apart) side = null;
     }
     if (!way || !swing) return null;

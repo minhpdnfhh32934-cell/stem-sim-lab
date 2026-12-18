@@ -442,7 +442,8 @@ Thiết kế đã chốt (mã làm ở các PR sau; mã khác thiết kế này 
   hình ảnh của người trong ảnh **không** được cấp. Tệp nhãn còn có tuổi, giới tính, chủng tộc do máy
   đoán: script không dùng, không giữ lại. Chi tiết: `docs/HAND_SIGNS.md`.
 - **Dữ liệu train cú vung của nắm tay (tra 2026-12-17).** `data/hand_swing_model.json` được train từ cánh tay
-  mô phỏng và từ tọa độ bàn tay trong 200 video công khai của IPN Hand (github.com/GibranBenitez/IPN-hand).
+  mô phỏng và từ tọa độ bàn tay trong video công khai của IPN Hand (github.com/GibranBenitez/IPN-hand): đọc cả
+  200 video, học từ 132 video của 36 người, 41 video của 12 người khác chỉ để chấm, 27 video bị bỏ ra.
   README ghi: "the data and annotations of the IPN Hand dataset are licensed under a Creative Commons
   Attribution 4.0 License"; README không nhắc riêng tới video. CC BY 4.0 đòi ghi nguồn, đường dẫn tới giấy phép
   và nói rõ đã thay đổi gì (ghi ở `docs/THIRD_PARTY.md` và trong chính tệp); không cấp quyền về hình ảnh hay riêng
@@ -681,5 +682,6 @@ Người dùng / nhà trường cần tự xác nhận (bổ sung vào mục 6, 
     Material" (bản chuyển thể) không; nếu có, tệp `data/hand_sign_model.json` phải theo giấy phép cùng loại
     (đã ghi nguồn và giấy phép trong tệp), và điều kiện đó có chạm tới phần còn lại của SimLab không. Việc dùng tọa độ khớp
     tay của người trong hai bộ dữ liệu công khai đó có vướng quy định bảo vệ dữ liệu cá nhân của Việt Nam không:
-    **chưa tra**. Giấy phép của IPN Hand có gồm cả video không (README chỉ ghi "data and annotations"), và các video đã
-    tải (có khuôn mặt) giữ bao lâu hay xóa ngay.
+    **chưa tra**; cũng chưa tra việc tải và xử lý trên máy phát triển các video IPN Hand có khuôn mặt người quay. Giấy
+    phép của IPN Hand có gồm cả video không (README chỉ ghi "data and annotations"), và các video đã tải (có khuôn mặt)
+    giữ bao lâu hay xóa ngay.

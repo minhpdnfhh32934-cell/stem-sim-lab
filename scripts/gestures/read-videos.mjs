@@ -62,35 +62,42 @@ const browser = await chromium.launch({
 
 async function work() {
   const pictures = fs.mkdtempSync(path.join(to, 'pictures-'));
-  for (let video = todo.shift(); video; video = todo.shift()) {
-    await promisify(execFile)('ffmpeg', [
-      ...['-v', 'error', '-i', path.join(from, video), '-vf', `select=not(mod(n\\,${EVERY}))`],
-      ...['-fps_mode', 'passthrough', '-q:v', '3', path.join(pictures, '%05d.jpg')],
-    ]);
-    const files = fs
-      .readdirSync(pictures)
-      .sort()
-      .map((f) => path.join(pictures, f));
-    // A page for each video: the browser keeps every picture a page was given.
-    const page = await browser.newPage();
-    // Nothing leaves this computer; a page without the app, so that nothing reloads it.
-    await page.route(
-      (url) => url.origin !== new URL(home).origin,
-      (route) => route.abort(),
-    );
-    await page.route('**/video-picture/*', (route) =>
-      route.fulfill({ path: files[Number(route.request().url().split('/').pop())] }),
-    );
-    await page.goto(`${home}/theme-boot.js`);
-    const frames = await page.evaluate(readAll, { n: files.length, every: EVERY, fps: FPS });
-    await page.close();
-    for (const file of files) fs.rmSync(file);
-    fs.writeFileSync(written(video), JSON.stringify({ every: EVERY, frames }));
-    const seen = frames.filter((hands) => hands.length).length / frames.length;
-    console.log(`${video}: ${files.length} pictures, a hand in ${Math.round(seen * 100)} %`);
+  // The pictures show faces: none stays behind, not even after an error.
+  try {
+    for (let video = todo.shift(); video; video = todo.shift()) {
+      await promisify(execFile)('ffmpeg', [
+        ...['-v', 'error', '-i', path.join(from, video), '-vf', `select=not(mod(n\\,${EVERY}))`],
+        ...['-fps_mode', 'passthrough', '-q:v', '3', path.join(pictures, '%05d.jpg')],
+      ]);
+      const files = fs
+        .readdirSync(pictures)
+        .sort()
+        .map((f) => path.join(pictures, f));
+      // A page for each video: the browser keeps every picture a page was given.
+      const page = await browser.newPage();
+      // Nothing leaves this computer; a page without the app, so that nothing reloads it.
+      await page.route(
+        (url) => url.origin !== new URL(home).origin,
+        (route) => route.abort(),
+      );
+      await page.route('**/video-picture/*', (route) =>
+        route.fulfill({ path: files[Number(route.request().url().split('/').pop())] }),
+      );
+      await page.goto(`${home}/theme-boot.js`);
+      const frames = await page.evaluate(readAll, { n: files.length, every: EVERY, fps: FPS });
+      await page.close();
+      for (const file of files) fs.rmSync(file);
+      fs.writeFileSync(written(video), JSON.stringify({ every: EVERY, frames }));
+      const seen = frames.filter((hands) => hands.length).length / frames.length;
+      console.log(`${video}: ${files.length} pictures, a hand in ${Math.round(seen * 100)} %`);
+    }
+  } finally {
+    fs.rmSync(pictures, { recursive: true, force: true });
   }
-  fs.rmSync(pictures, { recursive: true });
 }
 
-await Promise.all(Array.from({ length: Number(pages) }, work));
-await browser.close();
+try {
+  await Promise.all(Array.from({ length: Number(pages) }, work));
+} finally {
+  await browser.close();
+}

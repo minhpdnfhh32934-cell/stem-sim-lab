@@ -305,7 +305,7 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   (`read-videos.mjs`; never the landmarks of IPN HandS: their pictures are numbered otherwise than the list of
   gestures); the push is simulated only, and no real
   fist has been tried in the game — never claim more). What a hand did before it closed is no swing, and an arm
-  coming home, also somewhat past where it set out, is none to the other side, however late; a change to when a
+  coming home, also somewhat past where it set out or in two stages, is none to the other side, however late; a change to when a
   swing is told is made in `fire` of the Python too (`hand-swings-golden.json`). With something held, a closing fist is E only once that hand is seen to
   open (pressed at once, the thing was put down before it could be thrown); a swing cancels it, and a
   hand lost from sight has not opened. A push counts only if the palm itself grew: fingers that open make

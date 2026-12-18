@@ -156,6 +156,26 @@ describe('the swings of a fist', () => {
     }
   });
 
+  it('an arm that comes home in two stages, resting half way, has not swung back', () => {
+    for (const hz of [15, 25, 30]) {
+      for (const right of [1, -1]) {
+        for (const [first, rest] of [
+          [4, 4],
+          [5, 3],
+        ] as const) {
+          for (const last of [2.5, 3.1]) {
+            const moves = [
+              [0.8, 0.3, 8 * right, 0, 1],
+              [1.6, 0.3, -first * right, 0, 1],
+              [last, 0.25, -rest * right, 0, 1],
+            ] as const;
+            expect(arm(moves, { hz })).toEqual([right > 0 ? 'right' : 'left']);
+          }
+        }
+      }
+    }
+  });
+
   it('home is where the arm first set out, whatever it did on the way', () => {
     for (const hz of [15, 25, 30]) {
       // Twice to the right with only half the way back between them, then home.

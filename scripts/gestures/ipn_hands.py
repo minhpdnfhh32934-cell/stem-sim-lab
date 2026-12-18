@@ -104,6 +104,8 @@ def strokes(video):
             # 7.5 readings a second, no later at 15).
             told = slice(begin + math.ceil(0.6 * (end - begin)), end + 7)
             due[told], skip[told] = kind, ~seen[told]
+            # A stroke that ends after the list says: nothing just after it is 'none' either.
+            skip[end + 7:end + 13] = True
             begins.append(begin)
     return due, skip, begins
 
