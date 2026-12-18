@@ -1,8 +1,8 @@
 /**
  * A short practice before SimLab 3D is played by hand (user decision 18/12/2026, "thêm bước làm
  * quen"): the player shows each sign once and sees that the camera reads it. It only checks and
- * teaches. Nothing of it is kept or sent, and the sign net is never tuned to the player: tuned to
- * each of 13 people it had not learnt from, it lost more than 2 points for 4 of them (18/12/2026).
+ * teaches. Nothing of it is kept or sent, and the sign net is never tuned to the player (decided
+ * 18/12/2026).
  */
 
 /** The signs asked for, in order; 'rest': the arm let down, no hand left in the picture. */
