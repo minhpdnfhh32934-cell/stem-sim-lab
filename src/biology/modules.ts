@@ -8,6 +8,16 @@ import { useLogistic, useLv } from './ecology/store';
 import { useEnzyme } from './enzyme/store';
 import { useDrift, useHw, useMendel } from './genetics/store';
 import { useTransport } from './transport/store';
+import {
+  restoreDogma,
+  restoreDrift,
+  restoreEnzyme,
+  restoreHardyWeinberg,
+  restoreLogistic,
+  restoreLotkaVolterra,
+  restoreMendel,
+  restoreTransport,
+} from './restoreBounds';
 import { CellPanel, CellStage } from './cell/CellViews';
 import { restoreCell, useCell } from './cell/store';
 import { CellZoomPanel, CellZoomStage } from './cell/zoom/ZoomViews';
@@ -95,15 +105,11 @@ const mitosisState = bindStore(
     restoreDivision('mitosis', patch);
   },
 );
-const dogma = bindStore(useDogmaStore, [
-  'input',
-  'strand',
-  'kind',
-  'pos',
-  'bases',
-  'count',
-  'view3d',
-]);
+const dogma = bindStore(
+  useDogmaStore,
+  ['input', 'strand', 'kind', 'pos', 'bases', 'count', 'view3d'],
+  restoreDogma,
+);
 
 export const mitosis: ModuleView = {
   title: L('Nguyên phân', 'Mitosis'),
@@ -141,13 +147,13 @@ export const mendel: ModuleView = {
   title: L('Di truyền Mendel', 'Mendelian genetics'),
   Stage: MendelStage,
   Panel: MendelPanel,
-  state: bindStore(useMendel, ['loci', 'dominance', 'p1', 'p2', 'n', 'view3d']),
+  state: bindStore(useMendel, ['loci', 'dominance', 'p1', 'p2', 'n', 'view3d'], restoreMendel),
 };
 export const hardyWeinberg: ModuleView = {
   title: L('Định luật Hardy–Weinberg', 'Hardy–Weinberg principle'),
   Stage: HardyWeinbergStage,
   Panel: HardyWeinbergPanel,
-  state: bindStore(useHw, ['AA', 'Aa', 'aa', 'N']),
+  state: bindStore(useHw, ['AA', 'Aa', 'aa', 'N'], restoreHardyWeinberg),
 };
 export const geneticDrift: ModuleView = {
   title: L('Phiêu bạt di truyền', 'Genetic drift'),
@@ -155,7 +161,7 @@ export const geneticDrift: ModuleView = {
   Panel: DriftPanel,
   Bottom: DriftBottom,
   bottomTitle: L('Tỉ lệ dị hợp trung bình', 'Mean heterozygosity'),
-  state: bindStore(useDrift, ['N', 'p0', 'generations', 'runs', 'seed']),
+  state: bindStore(useDrift, ['N', 'p0', 'generations', 'runs', 'seed'], restoreDrift),
 };
 export const logisticGrowth: ModuleView = {
   title: L('Tăng trưởng logistic', 'Logistic growth'),
@@ -163,7 +169,7 @@ export const logisticGrowth: ModuleView = {
   Panel: LogisticPanel,
   Bottom: LogisticBottom,
   bottomTitle: L('Tốc độ tăng theo số cá thể', 'Growth rate vs population size'),
-  state: bindStore(useLogistic, ['N0', 'r', 'K', 'tEnd']),
+  state: bindStore(useLogistic, ['N0', 'r', 'K', 'tEnd'], restoreLogistic),
 };
 export const lotkaVolterra: ModuleView = {
   title: L('Con mồi – vật ăn thịt (Lotka–Volterra)', 'Predator–prey (Lotka–Volterra)'),
@@ -171,7 +177,11 @@ export const lotkaVolterra: ModuleView = {
   Panel: LotkaVolterraPanel,
   Bottom: LotkaVolterraBottom,
   bottomTitle: L('Số cá thể theo thời gian', 'Populations over time'),
-  state: bindStore(useLv, ['alpha', 'beta', 'delta', 'gamma', 'x0', 'y0', 'tEnd']),
+  state: bindStore(
+    useLv,
+    ['alpha', 'beta', 'delta', 'gamma', 'x0', 'y0', 'tEnd'],
+    restoreLotkaVolterra,
+  ),
 };
 export const michaelisMenten: ModuleView = {
   title: L('Động học enzyme (Michaelis–Menten)', 'Enzyme kinetics (Michaelis–Menten)'),
@@ -179,7 +189,11 @@ export const michaelisMenten: ModuleView = {
   Panel: MichaelisMentenPanel,
   Bottom: MichaelisMentenBottom,
   bottomTitle: L('Đồ thị Lineweaver–Burk', 'Lineweaver–Burk plot'),
-  state: bindStore(useEnzyme, ['vmax', 'km', 'kind', 'inhibitor', 'ki', 's0', 'view', 'view3d']),
+  state: bindStore(
+    useEnzyme,
+    ['vmax', 'km', 'kind', 'inhibitor', 'ki', 's0', 'view', 'view3d'],
+    restoreEnzyme,
+  ),
 };
 export const diffusionOsmosis: ModuleView = {
   title: L('Khuếch tán & thẩm thấu', 'Diffusion & osmosis'),
@@ -187,21 +201,11 @@ export const diffusionOsmosis: ModuleView = {
   Panel: DiffusionOsmosisPanel,
   Bottom: DiffusionOsmosisBottom,
   bottomTitle: L('Diễn biến theo thời gian', 'Time course'),
-  state: bindStore(useTransport, [
-    'mode',
-    'pores',
-    'particles',
-    'c1',
-    'c2',
-    'v1',
-    'v2',
-    'pa',
-    'c0',
-    'i',
-    'tC',
-    'h0',
-    'view3d',
-  ]),
+  state: bindStore(
+    useTransport,
+    ['mode', 'pores', 'particles', 'c1', 'c2', 'v1', 'v2', 'pa', 'c0', 'i', 'tC', 'h0', 'view3d'],
+    restoreTransport,
+  ),
 };
 export const cellStructure: ModuleView = {
   title: L('Tế bào nhân sơ và nhân thực', 'Prokaryotic and eukaryotic cells'),
