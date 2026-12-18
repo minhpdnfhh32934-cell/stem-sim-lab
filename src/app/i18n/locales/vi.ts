@@ -2911,6 +2911,8 @@ const vi = {
         'Giọng đã chọn trả lời quá lâu: phần còn lại của bài đã đọc bằng giọng Windows thay thế.',
       systemVoice:
         'Giọng Windows chưa đọc được câu vừa rồi (bộ đọc của máy báo lỗi). Em thử chọn một giọng khác nhé.',
+      noSystemVoice:
+        'Máy chưa báo giọng đọc nào, nên câu vừa rồi chưa được đọc to. Em thử mở lại app, hoặc cài thêm giọng đọc trong Cài đặt của Windows nhé.',
       offline: 'Không có mạng: lần vừa rồi đã đọc bằng giọng Windows thay thế.',
       notAllowed:
         'Cần xác nhận đủ 18 tuổi để dùng giọng Gemini: lần vừa rồi đã đọc bằng giọng Windows thay thế.',

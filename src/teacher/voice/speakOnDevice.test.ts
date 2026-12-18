@@ -139,6 +139,14 @@ describe('speak(…, { onDevice: true })', () => {
     expect(ttsTexts.join(' ')).toContain('PRIVATE-HANDWRITING');
   });
 
+  it('no voice listed even after waiting: nothing is read, and the voice says why', async () => {
+    useVoiceStore.setState({ engine: 'system', voiceURI: '', lastError: null });
+    const spoken = fakeSystemVoice([]);
+    await speak('Một câu.');
+    expect(spoken).toEqual([]);
+    expect(useVoiceStore.getState().lastError).toMatch(/no-system-voice/);
+  });
+
   it('no Vietnamese voice: the default voice is set on the utterance, the one the box names', async () => {
     useVoiceStore.setState({ engine: 'system', voiceURI: '' });
     const french = voice('Microsoft Julie - French', 'fr-FR', true, true);

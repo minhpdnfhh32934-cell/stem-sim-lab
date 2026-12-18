@@ -25,6 +25,7 @@ export function voiceErrorKey(error: string): MessageKey {
   if (/timeout|timed out/i.test(error)) return 'voice.errors.timeout';
   if (/network|offline|failed to fetch/i.test(error)) return 'voice.errors.offline';
   if (/notallowed|agegate/i.test(error)) return 'voice.errors.notAllowed';
+  if (error.includes('no-system-voice')) return 'voice.errors.noSystemVoice';
   if (error.startsWith('system-voice-')) return 'voice.errors.systemVoice';
   return 'voice.errors.other';
 }

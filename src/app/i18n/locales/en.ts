@@ -2934,6 +2934,8 @@ const en: Messages = {
         'The chosen voice took too long to answer: the Windows voice read the rest of the lesson instead.',
       systemVoice:
         "The Windows voice could not read the last sentence (the computer's speech engine reported an error). Try another voice.",
+      noSystemVoice:
+        'The computer lists no voice yet, so the last sentence was not read aloud. Try restarting the app, or add a voice in Windows Settings.',
       offline: 'No network: the Windows voice read the last answer instead.',
       notAllowed:
         'The Gemini voice needs the 18+ confirmation: the Windows voice read the last answer instead.',

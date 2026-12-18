@@ -46,7 +46,16 @@ function fakeSystemVoice(errors: Record<string, string> = {}) {
   }
   vi.stubGlobal('SpeechSynthesisUtterance', Utterance);
   vi.stubGlobal('speechSynthesis', {
-    getVoices: () => [],
+    // Windows always lists an installed voice that reads on this computer.
+    getVoices: () => [
+      {
+        name: 'Microsoft An - Vietnamese (Vietnam)',
+        lang: 'vi-VN',
+        voiceURI: 'Microsoft An - Vietnamese (Vietnam)',
+        localService: true,
+        default: true,
+      },
+    ],
     cancel: () => undefined,
     speak: (u: Utterance) => {
       spoken.push(u.text);
@@ -260,6 +269,7 @@ describe('why the chosen voice was not heard (Settings)', () => {
     ['voice-model-missing', 'voice.errors.noModel'],
     ['notAllowed: ageGate', 'voice.errors.notAllowed'],
     ['system-voice-synthesis-failed', 'voice.errors.systemVoice'],
+    ['no-system-voice', 'voice.errors.noSystemVoice'],
     ['gemini-tts-silent', 'voice.errors.other'],
     // On-device failures that skip the voice for the rest of the lesson say so.
     ['voice-model-silent', 'voice.errors.lessonRest'],

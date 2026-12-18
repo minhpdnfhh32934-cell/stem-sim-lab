@@ -375,17 +375,22 @@ async function speakSystem(
   if (!s) throw new Error('no-speech-engine');
   const store = useVoiceStore.getState();
   const preset = stylePreset(store.style);
+  // The list often loads late: without a voice the engine would choose one itself, which may read
+  // online without the data-flow box naming it. Nothing is read then.
+  const voices = await voicesWhenLoaded();
   const voice = onDevice
-    ? onDeviceSystemVoice(listVoices(), store.voiceURI)
-    : systemVoice(listVoices(), store.voiceURI);
-  // Without a voice the engine would choose one itself, which may read online.
-  if (onDevice && !voice) return;
+    ? onDeviceSystemVoice(voices, store.voiceURI)
+    : systemVoice(voices, store.voiceURI);
+  if (!voice) {
+    if (onDevice) return;
+    throw new Error('no-system-voice');
+  }
   for (const chunk of chunks) {
     if (signal.aborted) return;
     await new Promise<void>((resolve, reject) => {
       const utterance = new SpeechSynthesisUtterance(chunk.text);
-      utterance.lang = voice?.lang ?? 'vi-VN';
-      if (voice) utterance.voice = voice;
+      utterance.lang = voice.lang;
+      utterance.voice = voice;
       utterance.rate = preset.rate * store.speed * rate;
       utterance.pitch = preset.pitch;
       // Some engines never fire "end": a phrase may not hold the teacher for ever.

@@ -43,10 +43,12 @@ vi.mock('@/ai/webGemma', async (importOriginal) => {
 });
 /** Runs while the files are looked up (a GPU fault may come then). */
 const duringReady = { current: null as (() => void) | null };
+/** Whether Gemma's files are on this computer. */
+const filesHere = { current: true };
 vi.mock('@/ai/gemmaTransport', () => ({
   gemmaReady: () => {
     duringReady.current?.();
-    return Promise.resolve(true);
+    return Promise.resolve(filesHere.current);
   },
   gemmaChatText: (args: GemmaCall) => {
     gemmaCalls.push(args);
@@ -216,6 +218,20 @@ describe('on-device Gemma failures', () => {
       duringReady.current = null;
       fetchSpy.mockRestore();
       useChatStore.setState({ webLookup: false });
+    }
+  });
+
+  it('a GPU lockout is said as such, also when the files are missing', async () => {
+    noteGpuFault('device-lost', null);
+    filesHere.current = false;
+    try {
+      const answer = askTeacher('Lực ma sát là gì?', 'vi', [], {
+        includeScreen: false,
+        think: false,
+      });
+      await expect(answer).rejects.toThrow(/Gemma tạm dừng tới khi em mở lại app/);
+    } finally {
+      filesHere.current = true;
     }
   });
 
