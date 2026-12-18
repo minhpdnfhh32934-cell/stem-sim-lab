@@ -70,6 +70,9 @@ export interface HandPointer {
 
 export type HandPose = 'pinch' | 'grab' | 'point' | 'open' | 'none';
 
+/** Signs returned by the SimLab 3D network; lessons continue to use HandPose. */
+export type GameSignPose = HandPose | 'two';
+
 export const HAND = {
   WRIST: 0,
   THUMB_TIP: 4,
