@@ -26,6 +26,24 @@
   background: var(--bg-panel);
   backdrop-filter: none;
 }
+/* The practice before playing by hand (GameHandPanel.tsx): the sign asked for, and a bar that fills
+   while the camera reads it (none with reduced motion). */
+.hand-practice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.hand-practice__sign {
+  margin: 0;
+  font-size: var(--text-content);
+}
+.hand-practice__held {
+  display: block;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  transform-origin: left;
+}
 /* Between the game's touch buttons: E, throw, pour… below, pause and the others above. On a short
    screen the picture gives way first, then the words; the mark and the buttons always show. */
 @media (hover: none) and (pointer: coarse) {
@@ -39,7 +57,8 @@
   .game-dialog .hand-panel__actions {
     flex: none;
   }
-  .game-dialog .hand-panel__hint {
+  .game-dialog .hand-panel__hint,
+  .game-dialog .hand-practice {
     min-height: 0;
     overflow: hidden;
   }

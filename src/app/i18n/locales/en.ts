@@ -3188,6 +3188,23 @@ const en: Messages = {
       use: 'Fist: grab or use. Holding something, close and open your hand to put it down. Trial, with the hand still closed: push it forward to throw, swing it sideways to change the item slot, swing it up to jump.',
       noCamera:
         'I could not find a camera. Plug one in, or go back to SimLab and choose another one in Settings → Camera and gestures.',
+      practice: {
+        title: 'Practice before playing · step {n} of {total}',
+        walk: 'Raise your index finger straight up and fold the others. This sign walks.',
+        look: 'Open your whole hand. This sign looks round.',
+        use: 'Make a tight fist. This sign grabs or uses things.',
+        rest: 'Lower your arm out of the picture. That stands still and rests your arm.',
+        hold: 'The camera sees it, hold still…',
+        tip: {
+          walk: 'Tip: come closer to the camera, turn your palm towards it and raise the whole index finger.',
+          look: 'Tip: come closer to the camera, turn your palm towards it and spread all your fingers.',
+          use: 'Tip: come closer to the camera, fold all your fingers and keep your whole hand in the picture.',
+          rest: 'Tip: lower your hand all the way, until the camera no longer sees it.',
+        },
+        done: 'Practice done! Your hands now control the game.',
+        skip: 'Skip',
+        again: 'Practise again',
+      },
     },
   },
 };

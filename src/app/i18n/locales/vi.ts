@@ -3171,6 +3171,23 @@ const vi = {
       use: 'Nắm tay: cầm hoặc dùng. Đang cầm đồ thì nắm rồi mở tay để đặt xuống. Thử nghiệm, khi tay vẫn nắm: đẩy mạnh tới trước để ném, vung sang bên để đổi ô đồ, vung lên để nhảy.',
       noCamera:
         'Mình chưa tìm thấy camera. Hãy cắm camera, hoặc về SimLab, mở Cài đặt → Camera và cử chỉ để chọn camera khác.',
+      practice: {
+        title: 'Làm quen trước khi chơi · bước {n}/{total}',
+        walk: 'Giơ thẳng ngón trỏ lên, gập các ngón còn lại. Đây là dấu để đi.',
+        look: 'Xòe cả bàn tay. Đây là dấu để nhìn quanh.',
+        use: 'Nắm chặt bàn tay. Đây là dấu để cầm hoặc dùng đồ.',
+        rest: 'Hạ tay xuống, ra khỏi khung hình. Như vậy là đứng yên, nghỉ tay.',
+        hold: 'Camera thấy rồi, giữ yên nhé…',
+        tip: {
+          walk: 'Mẹo: lại gần camera hơn, quay lòng bàn tay về phía camera và giơ thẳng cả ngón trỏ.',
+          look: 'Mẹo: lại gần camera hơn, quay lòng bàn tay về phía camera và mở hết các ngón.',
+          use: 'Mẹo: lại gần camera hơn, gập hết các ngón và để cả bàn tay trong khung hình.',
+          rest: 'Mẹo: hạ hẳn tay xuống dưới, đến khi camera không còn thấy tay.',
+        },
+        done: 'Xong phần làm quen! Giờ tay của bạn điều khiển trò chơi.',
+        skip: 'Bỏ qua',
+        again: 'Làm quen lại',
+      },
     },
   },
 };
