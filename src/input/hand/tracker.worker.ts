@@ -45,6 +45,8 @@ let pose: PoseLandmarker | null = null;
 let arm = createArmReader(1);
 let readHands = createHandReader();
 let nearest = createNearest(1);
+/** Person changes survive a failed frame until a result can carry the reset to the page. */
+let pendingPersonChanged = false;
 
 function post(out: TrackerOut): void {
   self.postMessage(out);
@@ -85,6 +87,7 @@ self.onmessage = (event: MessageEvent<TrackerIn>) => {
     arm = createArmReader(msg.armEvery);
     readHands = createHandReader(msg.hands);
     nearest = createNearest(msg.hands);
+    pendingPersonChanged = false;
     init(msg.base, msg.hands).then(
       () => {
         post({ kind: 'ready' });
@@ -97,6 +100,7 @@ self.onmessage = (event: MessageEvent<TrackerIn>) => {
   }
   if (msg.kind === 'close') {
     close();
+    pendingPersonChanged = false;
     post({ kind: 'closed' });
     return;
   }
@@ -109,7 +113,7 @@ self.onmessage = (event: MessageEvent<TrackerIn>) => {
       nearest.person(posesOf(people.detectForVideo(bitmap, t)), t / 1000, aspect);
     // Before the hands: read with every frame (the recording page), it tells whose hands they are.
     const person = arm.before(readArm);
-    const personChanged = nearest.takePersonChanged();
+    pendingPersonChanged ||= nearest.takePersonChanged();
     const readBy = (tracker: HandLandmarker) => () =>
       handFramesOf(tracker.detectForVideo(bitmap, t), aspect);
     const hands = readHands(
@@ -119,7 +123,8 @@ self.onmessage = (event: MessageEvent<TrackerIn>) => {
       (found, before) => nearest.hands(found, before, t / 1000, aspect),
       wide ? readBy(wide) : undefined,
     );
-    post({ kind: 'result', id, hands, pose: person, personChanged });
+    post({ kind: 'result', id, hands, pose: person, personChanged: pendingPersonChanged });
+    pendingPersonChanged = false;
     // The pointer does not wait for the arm: it only places the box of reach.
     arm.after(readArm);
   } catch (e) {

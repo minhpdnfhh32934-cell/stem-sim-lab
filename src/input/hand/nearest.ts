@@ -119,7 +119,8 @@ export function createNearest(count: HandCount): {
   /** The person chosen, as last seen, and when. */
   let chosen: Body | null = null;
   let seenAt = -Infinity;
-  /** Since when someone else has looked clearly wider; null: no one does. */
+  /** The same challenger, and since when they have looked clearly wider; null: no one does. */
+  let rival: Body | null = null;
   let rivalSince: number | null = null;
   /** The last reading: the person chosen in it (or who may still be them), and everyone else. */
   let reading: { t: number; person: Body | null; others: Body[] } = {
@@ -138,23 +139,36 @@ export function createNearest(count: HandCount): {
       const last = chosen;
       const moved = (b: Body) =>
         last ? Math.max(apart(b.left, last.left), apart(b.right, last.right)) / last.w : Infinity;
-      // Someone narrower right behind the player is not the player.
-      const alike = (b: Body) => !!last && b.w < CLEARLY * last.w && last.w < CLEARLY * b.w;
+      const follows = (b: Body, was: Body | null) =>
+        !!was &&
+        Math.max(apart(b.left, was.left), apart(b.right, was.right)) / was.w <= FOLLOW &&
+        b.w < CLEARLY * was.w &&
+        was.w < CLEARLY * b.w;
       const same =
-        bodies
-          .filter((b) => moved(b) <= FOLLOW && alike(b))
-          .sort((a, b) => moved(a) - moved(b))[0] ?? null;
+        bodies.filter((b) => follows(b, last)).sort((a, b) => moved(a) - moved(b))[0] ?? null;
       const widest = (list: Body[]) =>
         list.reduce<Body | null>((a, b) => (a && a.w >= b.w ? a : b), null);
       let now = same;
       if (same) {
-        const rival = widest(bodies.filter((b) => b !== same));
-        if (rival && rival.w >= CLEARLY * same.w) {
-          rivalSince ??= t;
-          if (t - rivalSince >= SWITCH) now = rival;
-        } else rivalSince = null;
-      } else if (!last || t - seenAt >= GONE) now = widest(bodies);
-      if (now !== same) rivalSince = null;
+        const challenger = widest(bodies.filter((b) => b !== same));
+        if (challenger && challenger.w >= CLEARLY * same.w) {
+          if (follows(challenger, rival)) rivalSince ??= t;
+          else rivalSince = t;
+          rival = challenger;
+          if (t - rivalSince >= SWITCH) now = challenger;
+        } else {
+          rival = null;
+          rivalSince = null;
+        }
+      } else if (!last || t - seenAt >= GONE) {
+        now = widest(bodies);
+        rival = null;
+        rivalSince = null;
+      }
+      if (now !== same) {
+        rival = null;
+        rivalSince = null;
+      }
       if (now) {
         personChanged = !!chosen && now !== same;
         chosen = now;

@@ -163,6 +163,28 @@ describe('the hand as a pointer over a panel', () => {
     expect(label.heard).not.toContain('click');
   });
 
+  it('a new pointer owner releases the old press without clicking', () => {
+    const { frame } = setup();
+    const button = new Box('button');
+    under = button;
+    const owned = (at: typeof AT, revision: number) =>
+      ({ ...at, revision }) as HandPlay['cursor'];
+
+    frame(owned(AT, 1));
+    frame(owned(CLOSED, 1));
+    expect(button.heard).toContain('mousedown');
+
+    // The camera can read the new person's open hand several times before this game update.
+    frame(owned(AT, 2));
+    expect(button.heard).not.toContain('click');
+
+    // Only B's own close and release can click the button.
+    frame(owned(CLOSED, 2));
+    frame(owned(AT, 2));
+    expect(button.heard.at(-1)).toBe('click');
+    expect(button.heard.filter((event) => event === 'click')).toHaveLength(1);
+  });
+
   it('let go somewhere else, the button is not clicked', () => {
     const { frame } = setup();
     const [a, b] = [new Box('button'), new Box('button')];

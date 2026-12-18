@@ -46,6 +46,8 @@ export class HandCursor implements GameSystem {
   private scrolled = false;
   /** Seen open since the panel opened, or the hand came back. */
   private armed = false;
+  /** Which hand/person owns the pointer last frame; camera readings can skip game frames. */
+  private revision: number | undefined;
 
   constructor(
     app: HTMLElement,
@@ -68,6 +70,9 @@ export class HandCursor implements GameSystem {
       this.letGo();
       return;
     }
+    if (cursor.revision !== undefined && this.revision !== undefined && cursor.revision !== this.revision)
+      this.letGo();
+    this.revision = cursor.revision;
     const x = cursor.x * window.innerWidth;
     const y = cursor.y * window.innerHeight;
     this.mark.hidden = false;
@@ -158,6 +163,7 @@ export class HandCursor implements GameSystem {
     this.down = null;
     this.scroller = null;
     this.armed = false;
+    this.revision = undefined;
     this.x = Number.NaN;
     this.y = Number.NaN;
     this.mark.hidden = true;

@@ -35,7 +35,7 @@ export interface GameHandPlay extends HandPlay {
    * Over a panel only: where the hand points on the game's view (0..1 from its top-left corner, as in
    * a mirror) and whether it is closed (a fist, a pinch, a hand closed as around a cup: `grasp.ts`).
    */
-  cursor: { x: number; y: number; pressed: boolean } | null;
+  cursor: { x: number; y: number; pressed: boolean; revision: number } | null;
 }
 
 interface Signs {
@@ -91,6 +91,8 @@ let cursorHand: 0 | 1 | null = null;
 let cursorOpen = false;
 /** It became the pointer in the last reading: the game gets none, and lets go of any press. */
 let cursorNew = false;
+/** Changes whenever a new hand or person takes the panel pointer, even between game frames. */
+let cursorRevision = 0;
 /** Another hand takes the pointer only when this much larger in the picture (nearer): no flip-flop. */
 const NEARER = 1.3;
 /** Where the game was last shown; a return from a panel or menu needs a new walk sign. */
@@ -207,7 +209,11 @@ function followCursor(hands: readonly (PlayHand | null | undefined)[], frame: Ta
     const other = next === 0 ? 1 : 0;
     if (seen(other) && !low(other) && (low(next) || size(other) > NEARER * size(next))) next = other;
   }
-  cursorNew = next !== cursorHand || (next !== null && frame.first?.[next] === true);
+  cursorNew =
+    next !== cursorHand ||
+    (next !== null && frame.first?.[next] === true) ||
+    frame.newPerson === true;
+  if (cursorNew) cursorRevision++;
   cursorHand = next;
   if (cursorNew) cursorOpen = false;
   const pointer = next === null ? null : pointers[next].getState();
@@ -272,6 +278,11 @@ export const gameHand: GameHand = {
       panel && cursorHand !== null && !cursorNew ? pointers[cursorHand].getState() : null;
     // Not yet seen open, the hand counts as closed: the game waits for it to open before a press.
     const pressed = !!pointer?.pressed || !cursorOpen;
-    return { ...now, cursor: pointer?.source ? { x: pointer.x, y: pointer.y, pressed } : null };
+    return {
+      ...now,
+      cursor: pointer?.source
+        ? { x: pointer.x, y: pointer.y, pressed, revision: cursorRevision }
+        : null,
+    };
   },
 };

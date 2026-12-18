@@ -270,6 +270,26 @@ describe('hand control of SimLab 3D', () => {
     },
   );
 
+  it('keeps a panel pointer owner change visible after several camera readings', () => {
+    gameHand.start();
+    gameHand.play('panel');
+
+    // A is open, then closes on a button. The game sees A's press.
+    show(drawnHand('open'), 2);
+    const aOpen = gameHand.play('panel')?.cursor as { pressed: boolean; revision?: number } | null;
+    expect(aOpen?.pressed).toBe(false);
+    show(drawnHand('open'), 1, 40, [false, false], false, true);
+    const aPress = gameHand.play('panel')?.cursor as { pressed: boolean; revision?: number } | null;
+    expect(aPress?.pressed).toBe(true);
+
+    // B takes over open. Several camera reads arrive before the next game frame.
+    show(drawnHand('open'), 1, 40, [true, false], true);
+    show(drawnHand('open'), 3);
+    const bOpen = gameHand.play('panel')?.cursor as { pressed: boolean; revision?: number } | null;
+    expect(bOpen?.pressed).toBe(false);
+    expect(bOpen?.revision).not.toBe(aPress?.revision);
+  });
+
   it.each([10, 20, 30])(
     'a held walk sign over a panel needs a new sign after it closes (%i readings a second)',
     (hz) => {
@@ -493,15 +513,15 @@ describe('hand control of SimLab 3D', () => {
       tell([far(makeOpenHand(), 0.85), makeOpenHand()]);
       expect(cursor()).toBeNull();
       tell([far(makeOpenHand(), 0.85), makeOpenHand()]);
-      expect(cursor()).toEqual({ x: 0.8, y: 0.4, pressed: false });
+      expect(cursor()).toMatchObject({ x: 0.8, y: 0.4, pressed: false });
       // Closed, it keeps the pointer, even with the other hand clearly nearer.
       tell([makeOpenHand(), far(makeFistHand())], [{}, FIST]);
-      expect(cursor()).toEqual({ x: 0.8, y: 0.4, pressed: true });
+      expect(cursor()).toMatchObject({ x: 0.8, y: 0.4, pressed: true });
       // Open, it gives it up to the nearer one: no pointer for a reading, so nothing pressed goes on.
       tell([makeOpenHand(), far(makeOpenHand())]);
       expect(cursor()).toBeNull();
       tell([makeOpenHand(), far(makeOpenHand())]);
-      expect(cursor()).toEqual({ x: 0.2, y: 0.4, pressed: false });
+      expect(cursor()).toMatchObject({ x: 0.2, y: 0.4, pressed: false });
       // Lowered below the picture: the hand raised in view takes it.
       const lowered = (hand: HandFrame): HandFrame => ({
         ...hand,
@@ -510,7 +530,7 @@ describe('hand control of SimLab 3D', () => {
       tell([lowered(makeOpenHand()), far(makeOpenHand())]);
       expect(cursor()).toBeNull();
       tell([lowered(makeOpenHand()), far(makeOpenHand())]);
-      expect(cursor()).toEqual({ x: 0.8, y: 0.4, pressed: false });
+      expect(cursor()).toMatchObject({ x: 0.8, y: 0.4, pressed: false });
       tell([null, null]);
       expect(cursor()).toBeNull();
     });
@@ -521,20 +541,20 @@ describe('hand control of SimLab 3D', () => {
       const open = makeOpenHand();
       tell([open, null]);
       tell([open, null]);
-      expect(cursor()).toEqual({ x: 0.2, y: 0.4, pressed: false });
+      expect(cursor()).toMatchObject({ x: 0.2, y: 0.4, pressed: false });
 
       const bottomCut = Array.from({ length: 20 }, (_, i) => palmAt(open, 0.65 + i * 0.02)).find(
         (hand) => (palmOf(hand)?.y ?? 1) < 1 && hand.image.some(({ y }) => y >= 1),
       );
       if (!bottomCut) throw new Error('the test hand never reached the bottom edge');
       tell([bottomCut, null]);
-      expect(cursor()).toEqual({ x: 0.2, y: 0.4, pressed: false });
+      expect(cursor()).toMatchObject({ x: 0.2, y: 0.4, pressed: false });
 
       const low = palmAt(open, 1.01);
       tell([low, open]);
       expect(cursor()).toBeNull();
       tell([low, open]);
-      expect(cursor()).toEqual({ x: 0.8, y: 0.4, pressed: false });
+      expect(cursor()).toMatchObject({ x: 0.8, y: 0.4, pressed: false });
     });
 
     it('a hand that takes the pointer closed presses only once it has been seen open', () => {
@@ -542,22 +562,22 @@ describe('hand control of SimLab 3D', () => {
       gameHand.play('panel');
       tell([makeOpenHand(), makeOpenHand()]);
       tell([makeOpenHand(), makeOpenHand()]);
-      expect(cursor()).toEqual({ x: 0.2, y: 0.4, pressed: false });
+      expect(cursor()).toMatchObject({ x: 0.2, y: 0.4, pressed: false });
       // The followed hand is lost; the other one is a fist.
       tell([null, makeFistHand()], [{}, FIST]);
       expect(cursor()).toBeNull();
       tell([null, makeFistHand()], [{}, FIST]);
-      expect(cursor()).toEqual({ x: 0.8, y: 0.4, pressed: true });
+      expect(cursor()).toMatchObject({ x: 0.8, y: 0.4, pressed: true });
       tell([null, makeOpenHand()]);
-      expect(cursor()).toEqual({ x: 0.8, y: 0.4, pressed: false });
+      expect(cursor()).toMatchObject({ x: 0.8, y: 0.4, pressed: false });
       // Another hand on the same pointer (`first`), closed, though not yet allowed to take hold.
       const unsure = { pressed: false, closure: 1.5 };
       tell([null, makeFistHand()], [{}, unsure], [false, true]);
       expect(cursor()).toBeNull();
       tell([null, makeFistHand()], [{}, unsure]);
-      expect(cursor()).toEqual({ x: 0.8, y: 0.4, pressed: true });
+      expect(cursor()).toMatchObject({ x: 0.8, y: 0.4, pressed: true });
       tell([null, makeOpenHand()]);
-      expect(cursor()).toEqual({ x: 0.8, y: 0.4, pressed: false });
+      expect(cursor()).toMatchObject({ x: 0.8, y: 0.4, pressed: false });
     });
   });
 

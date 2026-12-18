@@ -58,7 +58,9 @@ export interface HandPlay {
    * Over a panel only (`play('panel')`): where one hand points on the view, 0..1 from its top-left
    * corner, and whether it is closed (handCursor.ts). A pointer, never a joint or a picture.
    */
-  readonly cursor: { readonly x: number; readonly y: number; readonly pressed: boolean } | null;
+  readonly cursor:
+    | { readonly x: number; readonly y: number; readonly pressed: boolean; readonly revision?: number }
+    | null;
 }
 
 /** SimLab's hand control by camera: the game never sees the camera, only what the hands ask. */

@@ -94,6 +94,22 @@ describe('createNearest: whose pose', () => {
     expect(near.person([at(0.56), player], 5.2, 1)?.image[POSE.LEFT_SHOULDER]?.x).toBeCloseTo(0.48);
   });
 
+  it('does not give a new challenger the previous challenger’s elapsed time', () => {
+    const near = createNearest(2);
+    const at = (x: number, w: number) =>
+      personAt(x, 0.6, w, { left: [x + 0.1, 0.5], right: [x - 0.1, 0.5] });
+    const player = at(0.2, 0.4);
+    const challengerB = at(0.8, 0.56);
+    const challengerC = at(0.3, 0.6);
+    near.person([player], 0, 1);
+
+    for (let t = 0.1; t <= 0.8; t += 0.1) near.person([challengerB, player], t, 1);
+    expect(near.person([challengerC, challengerB, player], 0.9, 1)).toBe(player);
+    // C has only been clearer for 0.3 s, even though B was clear for 0.8 s.
+    expect(near.person([challengerC, challengerB, player], 1.2, 1)).toBe(player);
+    expect(near.person([challengerC, challengerB, player], 1.91, 1)).toBe(challengerC);
+  });
+
   it('keeps the near person while the far one crosses behind them', () => {
     const near = createNearest(2);
     near.person([player], 0, 1);
