@@ -40,7 +40,6 @@ export function CameraDialog({
   const video = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [live, setLive] = useState(false);
-  const [denied, setDenied] = useState('');
   /** 'unsupported': no camera API (retry pointless). 'denied': permission problem (retry). */
   const [deniedKind, setDeniedKind] = useState<'unsupported' | 'denied' | null>(null);
   /** Mirror preview (selfie-style). Defaults on for the front camera. */
@@ -49,14 +48,22 @@ export function CameraDialog({
   const [session, setSession] = useState(0);
 
   const request = () => {
-    setDenied('');
     setDeniedKind(null);
     setLive(false);
     setSession((n) => n + 1);
   };
 
+  // The text follows the language; the camera does not restart when the language changes.
+  const denied =
+    deniedKind === 'unsupported'
+      ? t('camera.unsupported')
+      : deniedKind === 'denied'
+        ? t('camera.denied')
+        : '';
+
   useEffect(() => {
-    if (!open) {
+    // No camera behind a photo already taken: it starts again only on "Chụp lại".
+    if (!open || photo !== null) {
       stopStream(streamRef.current);
       streamRef.current = null;
       return;
@@ -68,7 +75,6 @@ export function CameraDialog({
       void Promise.resolve().then(() => {
         if (cancelled) return;
         setDeniedKind('unsupported');
-        setDenied(t('camera.unsupported'));
       });
       return () => {
         cancelled = true;
@@ -99,24 +105,29 @@ export function CameraDialog({
         // permission is still "prompt". A permanent "block" must be lifted by the user
         // in the site settings — hence the retry button plus the hint below.
         setDeniedKind('denied');
-        setDenied(t('camera.denied'));
       });
     return () => {
       cancelled = true;
       stopStream(streamRef.current);
       streamRef.current = null;
     };
-  }, [open, session, t]);
+  }, [open, session, photo]);
 
   // Nobody sees the camera while the page is hidden or the window minimised: it goes off, as
   // hand control's does. A photo already taken stays (its stream is already stopped).
   useEffect(() => {
     if (!open || photo) return;
-    return onPageHidden(() => {
+    const off = () => {
       stopStream(streamRef.current);
       streamRef.current = null;
       onClose();
-    });
+    };
+    // Opened while hidden already: no event will come.
+    if (document.visibilityState === 'hidden') {
+      off();
+      return;
+    }
+    return onPageHidden(off);
   }, [open, photo, onClose]);
 
   if (!open) return null;
@@ -143,7 +154,7 @@ export function CameraDialog({
 
   const retake = () => {
     setPhoto(null);
-    setDenied('');
+    setDeniedKind(null);
     setLive(false);
     setSession((n) => n + 1);
   };
