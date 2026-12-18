@@ -44,4 +44,30 @@ describe('camera dialog errors', () => {
     );
     expect(screen.queryByRole('button', { name: 'Cài đặt' })).not.toBeInTheDocument();
   });
+
+  it('the camera goes off and the dialog closes when the page is hidden', async () => {
+    const stop = vi.fn();
+    const stream = { getTracks: () => [{ stop }], getVideoTracks: () => [] };
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: { getUserMedia: () => Promise.resolve(stream) },
+      configurable: true,
+    });
+    const onClose = vi.fn();
+    try {
+      render(
+        <CameraDialog open busy={false} error="" onClose={onClose} onCapture={() => undefined} />,
+      );
+      await vi.waitFor(() => {
+        expect(screen.queryByText(/chưa dùng được camera|không hỗ trợ/i)).not.toBeInTheDocument();
+      });
+      await Promise.resolve();
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(stop).toHaveBeenCalled();
+      expect(onClose).toHaveBeenCalledTimes(1);
+    } finally {
+      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+      Reflect.deleteProperty(navigator, 'mediaDevices');
+    }
+  });
 });

@@ -2,6 +2,7 @@ import { Camera, FlipHorizontal2, RefreshCw, Settings2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '@/app/i18n';
 import { useWorkspaceStore, type SettingsSection } from '@/app/workspaceStore';
+import { onPageHidden } from '@/ui/pageHidden';
 
 interface CameraDialogProps {
   open: boolean;
@@ -22,7 +23,8 @@ function stopStream(stream: MediaStream | null): void {
 /**
  * Photographs a problem with the device camera. The stream starts only while the
  * dialog is open and every track is stopped when it closes, after a capture, on
- * retake, or on unmount. Nothing is uploaded by the dialog itself: the photo only
+ * retake, on unmount, or when the page is hidden or the window minimised (the dialog
+ * then closes, unless a photo is already shown). Nothing is uploaded by the dialog itself: the photo only
  * goes to an AI reader after "Lấy ảnh".
  */
 export function CameraDialog({
@@ -105,6 +107,17 @@ export function CameraDialog({
       streamRef.current = null;
     };
   }, [open, session, t]);
+
+  // Nobody sees the camera while the page is hidden or the window minimised: it goes off, as
+  // hand control's does. A photo already taken stays (its stream is already stopped).
+  useEffect(() => {
+    if (!open || photo) return;
+    return onPageHidden(() => {
+      stopStream(streamRef.current);
+      streamRef.current = null;
+      onClose();
+    });
+  }, [open, photo, onClose]);
 
   if (!open) return null;
 
