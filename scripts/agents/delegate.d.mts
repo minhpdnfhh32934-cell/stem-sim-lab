@@ -47,3 +47,10 @@ export function buildPackagesProblem(o: {
   worktree: string;
 }): string | null;
 export function guardEnv(base?: NodeJS.ProcessEnv): NodeJS.ProcessEnv;
+/** One output folder per run, timestamp first, even for runs started in the same millisecond. */
+export function createDelegateLogDirectory(
+  root: string,
+  agent: string,
+  task: string,
+  date?: Date,
+): string;

@@ -236,4 +236,17 @@ describe('speak(…, { onDevice: true })', () => {
     expect(new Set(spoken.map((s) => s.voice))).toEqual(new Set([AN.name]));
     expect(ttsTexts).toEqual([]);
   });
+
+  it('reports that private text was not read when only online Windows voices are available', async () => {
+    useVoiceStore.setState({ engine: 'local', lastError: null });
+    natural.fail = true;
+    const spoken = fakeSystemVoice([HOAIMY]);
+
+    await speak(TEXT, { onDevice: true });
+
+    expect(natural.calls).toBe(1);
+    expect(spoken).toEqual([]);
+    expect(ttsTexts).toEqual([]);
+    expect(useVoiceStore.getState().lastError).toBe('no-system-voice-here');
+  });
 });

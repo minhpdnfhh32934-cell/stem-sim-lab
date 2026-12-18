@@ -18,6 +18,7 @@
  * Usage and the dry runs: docs/agents/README.md.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import {
   existsSync,
   lstatSync,
@@ -373,6 +374,23 @@ function codexBin() {
 
 const EXIT = { ok: 0, failed: 1, denied: 2, moved: 3 };
 
+/** Create one output directory per run, even when two processes start in the same millisecond. */
+export function createDelegateLogDirectory(root, agent, task, date = new Date()) {
+  const parent = join(root, '.agent-logs', 'delegate');
+  mkdirSync(parent, { recursive: true });
+  const stamp = date.toISOString().replace(/[:.]/g, '-');
+  for (;;) {
+    const name = `${stamp}-${process.pid}-${randomBytes(4).toString('hex')}-${agent}-${task}`;
+    const logDir = join(parent, name);
+    try {
+      mkdirSync(logDir);
+      return logDir;
+    } catch (error) {
+      if (error?.code !== 'EEXIST') throw error;
+    }
+  }
+}
+
 function main() {
   const o = parseArgs(process.argv.slice(2));
   const text = readFileSync(o.prompt, 'utf8');
@@ -387,9 +405,7 @@ function main() {
   const packages = buildPackagesProblem(o);
   if (packages) throw new Error(packages);
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const logDir = join(root, '.agent-logs', 'delegate', `${stamp}-${o.agent}-${o.task}`);
-  mkdirSync(logDir, { recursive: true });
+  const logDir = createDelegateLogDirectory(root, o.agent, o.task);
   const answerFile = join(logDir, 'answer.md');
 
   const run =

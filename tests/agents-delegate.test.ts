@@ -1,9 +1,18 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
+  createDelegateLogDirectory,
   AGY_ALLOW,
   AGY_DENY,
   AGY_MODEL,
@@ -34,6 +43,24 @@ const denied = (line: string) => patterns(AGY_DENY).some((re) => re.test(line));
 const allowed = (line: string) => !denied(line) && patterns(AGY_ALLOW).some((re) => re.test(line));
 
 describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)', () => {
+  it('gives runs started in the same millisecond their own timestamp-first folders', () => {
+    // Two runs started together once wrote into one folder, and one answer was lost (18/12/2026).
+    const root = mkdtempSync(join(tmpdir(), 'delegate-logs-'));
+    const date = new Date('2026-12-18T10:44:48.123Z');
+    const stamp = date.toISOString().replace(/[:.]/g, '-');
+    try {
+      const first = createDelegateLogDirectory(root, 'codex', 'build', date);
+      const second = createDelegateLogDirectory(root, 'codex', 'build', date);
+      expect(first).not.toBe(second);
+      for (const dir of [first, second]) {
+        expect(basename(dir).startsWith(`${stamp}-${String(process.pid)}-`)).toBe(true);
+        expect(statSync(dir).isDirectory()).toBe(true);
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('never lets agy push, commit, merge, switch, use gh, install packages or run the E2E suite', () => {
     for (const line of [
       'git push origin main',

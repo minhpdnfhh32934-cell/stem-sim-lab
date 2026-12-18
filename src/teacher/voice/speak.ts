@@ -291,14 +291,16 @@ export async function speak(text: string, opts: SpeakOptions = {}): Promise<void
     } else {
       await speakWith(engine, chunks, ctrl.signal, rate, progress, onDevice);
     }
-    if (!ctrl.signal.aborted && engine === store.engine) {
-      useVoiceStore.getState().setLastError(null);
+    if (current()) {
+      const skippedReason =
+        session.skipped?.engine === store.engine ? session.skipped.reason : null;
+      useVoiceStore.getState().setLastError(skippedReason);
     }
   } catch (e) {
-    if (ctrl.signal.aborted) return;
+    if (!current()) return;
     const message = errorText(e);
     console.warn('[teacher-voice]', message);
-    useVoiceStore.getState().setLastError(message);
+    if (current()) useVoiceStore.getState().setLastError(message);
     if (engine !== 'system' && lastingFailure(e)) session.skipped = { engine, reason: message };
     // The learner still hears the answer: the operating-system voice takes over from the first
     // phrase not yet heard, so nothing is read twice (audit VOI-01). Text that must stay here is
@@ -314,7 +316,7 @@ export async function speak(text: string, opts: SpeakOptions = {}): Promise<void
         const text = errorText(fallback);
         console.warn('[teacher-voice] fallback', text);
         // Nothing was read: Settings must not say the Windows voice took over.
-        useVoiceStore.getState().setLastError(text);
+        if (current()) useVoiceStore.getState().setLastError(text);
       });
     }
   } finally {
@@ -385,7 +387,7 @@ async function speakSystem(
     ? onDeviceSystemVoice(voices, store.voiceURI)
     : systemVoice(voices, store.voiceURI);
   if (!voice) {
-    if (onDevice) return;
+    if (onDevice) throw new Error('no-system-voice-here');
     throw new Error('no-system-voice');
   }
   for (const chunk of chunks) {

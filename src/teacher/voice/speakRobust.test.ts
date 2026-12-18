@@ -71,6 +71,48 @@ function fakeSystemVoice(errors: Record<string, string> = {}) {
   return spoken;
 }
 
+/** A system voice list that stays empty until the test resolves `voiceschanged`. */
+function fakeDelayedSystemVoiceList() {
+  const listeners = new Set<() => void>();
+  const spoken: string[] = [];
+  let voices: SpeechSynthesisVoice[] = [];
+  let notifyRequested!: () => void;
+  const requested = new Promise<void>((resolve) => {
+    notifyRequested = resolve;
+  });
+  class Utterance {
+    lang = '';
+    rate = 1;
+    pitch = 1;
+    voice: SpeechSynthesisVoice | null = null;
+    onend: (() => void) | null = null;
+    onerror: ((event: { error: string }) => void) | null = null;
+    constructor(public text: string) {}
+  }
+  vi.stubGlobal('SpeechSynthesisUtterance', Utterance);
+  vi.stubGlobal('speechSynthesis', {
+    getVoices: () => voices,
+    addEventListener: (_type: string, listener: () => void) => {
+      listeners.add(listener);
+      notifyRequested();
+    },
+    removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
+    cancel: () => undefined,
+    speak: (u: Utterance) => {
+      spoken.push(u.text);
+      queueMicrotask(() => u.onend?.());
+    },
+  });
+  return {
+    spoken,
+    requested,
+    setVoices(next: SpeechSynthesisVoice[]) {
+      voices = next;
+      for (const listener of [...listeners]) listener();
+    },
+  };
+}
+
 /** A 16-bit PCM clip that is really heard (not silence). */
 const VOICE_AUDIO = btoa(String.fromCharCode(0, 64, 0, 192));
 
@@ -126,6 +168,52 @@ describe('the teacher voice when something goes wrong', () => {
     await speak('Câu một.');
     expect(spoken).toEqual([]);
     expect(useVoiceStore.getState().lastError).toBeNull();
+  });
+
+  it('a late failed fallback from an older speech cannot overwrite a newer success', async () => {
+    const system = fakeDelayedSystemVoiceList();
+    let response = 0;
+    gemini(() =>
+      response++ === 0
+        ? Promise.reject(new AiError('network', 'Failed to fetch'))
+        : Promise.resolve({ audio: VOICE_AUDIO, mimeType: 'audio/L16;rate=24000' }),
+    );
+    const older = speak('CÃ¢u cÅ©.', { session: newVoiceSession() });
+    await system.requested;
+
+    await speak('CÃ¢u má»›i.', { session: newVoiceSession() });
+    expect(useVoiceStore.getState().lastError).toBeNull();
+
+    system.setVoices([]);
+    await older;
+    expect(useVoiceStore.getState().lastError).toBeNull();
+  });
+
+  it('a successful Windows read replaces a stale no-voice error with the skipped reason', async () => {
+    const system = fakeDelayedSystemVoiceList();
+    setTransportForTests({
+      hasKey: () => Promise.resolve(false),
+      tts: () => Promise.reject(new Error('gemini-tts-no-key')),
+    } as unknown as LlmTransport);
+    const session = newVoiceSession();
+    const first = speak('Sentence one.', { session });
+    await system.requested;
+    system.setVoices([]);
+    await first;
+    expect(useVoiceStore.getState().lastError).toBe('no-system-voice');
+
+    system.setVoices([
+      {
+        name: 'Microsoft An - Vietnamese (Vietnam)',
+        lang: 'vi-VN',
+        voiceURI: 'Microsoft An - Vietnamese (Vietnam)',
+        localService: true,
+        default: true,
+      },
+    ]);
+    await speak('Sentence two.', { session });
+    expect(system.spoken).toEqual(['Sentence two.']);
+    expect(useVoiceStore.getState().lastError).toBe('gemini-tts-no-key');
   });
 
   it('an on-device voice failure mid-way: the Windows voice goes on from the unheard phrase', async () => {
@@ -269,7 +357,9 @@ describe('why the chosen voice was not heard (Settings)', () => {
     ['voice-model-missing', 'voice.errors.noModel'],
     ['notAllowed: ageGate', 'voice.errors.notAllowed'],
     ['system-voice-synthesis-failed', 'voice.errors.systemVoice'],
+    ['system-voice-network', 'voice.errors.systemVoice'],
     ['no-system-voice', 'voice.errors.noSystemVoice'],
+    ['no-system-voice-here', 'voice.errors.noSystemVoiceHere'],
     ['gemini-tts-silent', 'voice.errors.other'],
     // On-device failures that skip the voice for the rest of the lesson say so.
     ['voice-model-silent', 'voice.errors.lessonRest'],

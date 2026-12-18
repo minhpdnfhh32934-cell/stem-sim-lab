@@ -2936,6 +2936,8 @@ const en: Messages = {
         "The Windows voice could not read the last sentence (the computer's speech engine reported an error). Try another voice.",
       noSystemVoice:
         'The computer lists no voice yet, so the last sentence was not read aloud. Try restarting the app, or add a voice in Windows Settings.',
+      noSystemVoiceHere:
+        'The on-device voice could not read the last sentence, and this computer’s Windows voice reads online, so the sentence was not read aloud because it must stay on this computer.',
       offline: 'No network: the Windows voice read the last answer instead.',
       notAllowed:
         'The Gemini voice needs the 18+ confirmation: the Windows voice read the last answer instead.',

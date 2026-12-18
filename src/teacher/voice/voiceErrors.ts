@@ -13,6 +13,11 @@ const LESSON_LONG = /^(?:voice-model-(?:silent|load-)|worker-crashed)/;
  * (localVoice.ts `CARD_FAULT`): the learner is told the voice now runs on the CPU.
  */
 export function voiceErrorKey(error: string): MessageKey {
+  // These reasons describe the system voice itself, so generic words such as "network" must not
+  // make Settings claim that Windows successfully read the answer.
+  if (error === 'no-system-voice-here') return 'voice.errors.noSystemVoiceHere';
+  if (error.startsWith('no-system-voice')) return 'voice.errors.noSystemVoice';
+  if (error.startsWith('system-voice-')) return 'voice.errors.systemVoice';
   if (error.startsWith('voice-model-card-fault')) return 'voice.errors.gpuToCpu';
   if (error.includes('no-key') || error.toLowerCase().includes('missingkey'))
     return 'voice.errors.noKey';
@@ -25,7 +30,5 @@ export function voiceErrorKey(error: string): MessageKey {
   if (/timeout|timed out/i.test(error)) return 'voice.errors.timeout';
   if (/network|offline|failed to fetch/i.test(error)) return 'voice.errors.offline';
   if (/notallowed|agegate/i.test(error)) return 'voice.errors.notAllowed';
-  if (error.includes('no-system-voice')) return 'voice.errors.noSystemVoice';
-  if (error.startsWith('system-voice-')) return 'voice.errors.systemVoice';
   return 'voice.errors.other';
 }
