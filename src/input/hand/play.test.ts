@@ -261,6 +261,30 @@ describe('hands as a game pad', () => {
     },
   );
 
+  it.each(RATES)(
+    'a brief dip below the picture does not open a panel gate (%i readings a second)',
+    (hz) => {
+      const { read, show, requireNewWalk } = playing(1 / hz);
+      show(0.5, hand('point'));
+      requireNewWalk();
+      for (let i = 0; i < Math.ceil(0.4 * hz); i++) read(hand('low', 0.5, 1.02));
+      let out: HandPlay | undefined;
+      for (let i = 0; i < hz; i++) out = read(hand('point'));
+      expect(out?.walk).toBe(0);
+    },
+  );
+
+  it.each(RATES)('an unsure reading cannot open a fist gate (%i readings a second)', (hz) => {
+    const { read, show, requireNewWalk } = playing(1 / hz);
+    show(0.5, hand('open'));
+    requireNewWalk();
+    for (let i = 0; i < 2; i++) read(fist());
+    for (let i = 0; i < 3; i++) read(hand('unsure'));
+    let out: HandPlay | undefined;
+    for (let i = 0; i < hz; i++) out = read(fist());
+    expect(out?.uses).toBe(0);
+  });
+
   it('the swings of a fist are counted, also while it is seen badly; those of another hand are not', () => {
     const { show, swing } = playing();
     expect(swing('open', { dx: -5 })).toMatchObject({ throws: 0, jumps: 0, items: 0 });
@@ -314,10 +338,10 @@ describe('hands as a game pad', () => {
     show(0.5, fist(), hand('open'));
     expect(show(0.5, fist(), fist()).uses).toBe(2);
     expect(show(0.5, hand('open'), fist()).opened).toEqual([1, 0]);
-    expect(show(0.5, hand('open'), hand('open')).opened).toEqual([1, 2]);
+    expect(show(0.5, hand('open'), hand('open')).opened).toEqual([1, 1]);
     show(0.6, fist());
     expect(swing('grab', { grow: 1.8 })).toMatchObject({ uses: 3, throws: 1 });
-    expect(show(0.5, hand('open')).opened).toEqual([1, 2]);
+    expect(show(0.5, hand('open')).opened).toEqual([1, 1]);
   });
 
   it('a fist lost from sight by its own swing comes back as the same fist: no second press', () => {

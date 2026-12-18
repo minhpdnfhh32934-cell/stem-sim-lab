@@ -306,6 +306,7 @@ describe('hand control of SimLab 3D', () => {
       for (let i = 0; i < hz * 0.5; i++) frame(hz, drawnHand('open'), null);
       panel(false);
       update();
+      for (let i = 0; i < hz * 0.6; i++) frame(hz, drawnHand('point'), null);
       for (let i = 0; i < hz * 0.6; i++) frame(hz, makeFistHand(), null);
       expect(presses).toEqual(['interact']);
     },
@@ -376,7 +377,7 @@ describe('hand control of SimLab 3D', () => {
       const point = makePointingHand();
       show(point, Math.ceil(hz * 0.6), 1000 / hz);
       gameHand.play('panel');
-      show(palmAt(point, 1.02), Math.ceil(hz * 0.4), 1000 / hz);
+      show(palmAt(point, 1.02), Math.ceil(hz * 1.1) + 1, 1000 / hz);
       gameHand.play('world');
 
       show(point, Math.ceil(hz * 0.6), 1000 / hz);
@@ -470,6 +471,7 @@ describe('hand control of SimLab 3D', () => {
     game.update(1 / 60);
 
     const beforeFreshFist = presses.length;
+    for (let i = 0; i < 25; i++) read(drawnHand('open'));
     for (let i = 0; i < 25; i++) read(makeFistHand());
     expect(presses.slice(beforeFreshFist)).toEqual(['interact']);
   });

@@ -12,6 +12,7 @@ const STILL: HandPlay = {
   lookY: 0,
   fall: 0,
   uses: 0,
+  usesByHand: [0, 0],
   closed: [false, false],
   opened: [0, 0],
   throws: 0,
@@ -42,7 +43,14 @@ async function setup() {
   for (let i = 0; i < 30; i++) game.update(H);
   placePlayer(game, [-1, 0, 0], 0, 0);
   const frames = (n: number, play: Partial<HandPlay> | null, dt = H) => {
-    now = play && { ...STILL, ...play };
+    if (!play) now = null;
+    else {
+      const next = { ...STILL, ...play };
+      now = {
+        ...next,
+        usesByHand: play.usesByHand ?? [next.uses, 0],
+      };
+    }
     for (let i = 0; i < n; i++) game.update(dt);
   };
   const openPanel = (open: boolean) => {
@@ -136,7 +144,10 @@ describe('hands before the camera', () => {
     placePlayer(game, [-2.067, 0, -3.674]);
     lookAt(game, [-2.067, 0.94, -4.474]);
     frames(1, {});
-    frames(2, { uses: 1 });
+    frames(2, {
+      uses: 1,
+      usesByHand: [1, 0],
+    });
     expect(game.interaction.heldId).toBe(ball);
     return { game, frames, released, held: () => game.interaction.heldId === ball };
   }
@@ -174,12 +185,42 @@ describe('hands before the camera', () => {
 
   it('the hand that took a thing may open while the other is a fist: nothing is put down', async () => {
     const { frames, held } = await holding();
-    frames(10, { uses: 2 });
-    frames(10, { uses: 2, opened: [1, 0] });
+    frames(10, { uses: 2, usesByHand: [1, 1] });
+    frames(10, { uses: 2, usesByHand: [1, 1], opened: [1, 0] });
     expect(held()).toBe(true);
-    frames(2, { uses: 2, opened: [1, 2] });
+    frames(2, { uses: 2, usesByHand: [1, 1], opened: [1, 1] });
     expect(held()).toBe(false);
   });
+
+  it.each([10, 20, 30])(
+    'a held item waits for the opening of its own hand (%i readings a second)',
+    async (hz) => {
+      const { frames, held } = await holding();
+      const ticks = Math.round(60 / hz);
+
+      frames(ticks * 2, {
+        uses: 2,
+        usesByHand: [1, 1],
+      }); // slot 1 starts a new fist two readings before slot 0 closes
+      frames(ticks, {
+        uses: 3,
+        usesByHand: [2, 1],
+      });
+      frames(ticks, {
+        uses: 3,
+        usesByHand: [2, 1],
+        opened: [2, 0],
+      });
+      expect(held()).toBe(true);
+      frames(ticks, {
+        uses: 3,
+        usesByHand: [2, 1],
+        opened: [2, 1],
+      });
+
+      expect(held()).toBe(false);
+    },
+  );
 
   it('does not let go of what the mouse or a key holds down', async () => {
     const { game, frames } = await holding();
@@ -251,30 +292,30 @@ describe('hands before the camera', () => {
       };
 
       const ticks = Math.round(60 / hz);
-      const state = (uses: number, closed: boolean): Partial<HandPlay> => ({
+      const state = (uses: number, handUse: number): Partial<HandPlay> => ({
         uses,
-        closed: [closed, false],
+        usesByHand: [handUse, 0],
       });
 
-      frames(ticks, state(0, false));
+      frames(ticks, state(0, 0));
       openPanel(true);
-      frames(ticks, state(0, true));
-      frames(ticks, state(0, true));
+      frames(ticks, state(0, 0));
+      frames(ticks, state(0, 0));
       expect(presses).toEqual([]);
 
       openPanel(false);
-      frames(1, state(0, true)); // the game is shown again before the next camera reading
+      frames(1, state(0, 0)); // the game is shown again before the next camera reading
       for (let i = 0; i < hz; i++) {
         if (i % 5 === 4)
           frames(ticks, null); // one missed reading in five
         else if (i % 7 === 6)
-          frames(ticks, state(0, true)); // one misread in seven
-        else frames(ticks, state(i >= Math.ceil(0.12 * hz) ? 1 : 0, true));
+          frames(ticks, state(0, 0)); // one misread in seven
+        else frames(ticks, state(0, 0));
       }
       expect(presses).toEqual([]);
 
-      for (let i = 0; i < Math.ceil(hz * 0.3) + 2; i++) frames(ticks, state(1, false));
-      for (let i = 0; i < Math.ceil(hz * 0.3) + 2; i++) frames(ticks, state(2, true));
+      for (let i = 0; i < Math.ceil(hz * 0.3) + 2; i++) frames(ticks, state(1, 0));
+      for (let i = 0; i < Math.ceil(hz * 0.3) + 2; i++) frames(ticks, state(2, 1));
       expect(presses).toEqual(['interact']);
     },
   );

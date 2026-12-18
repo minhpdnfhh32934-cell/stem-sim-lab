@@ -44,15 +44,12 @@ export interface HandPlay {
   readonly fall: number;
   /** Fists closed since the start: each is one press of "use". */
   readonly uses: number;
-  /** The pending use id for each confirmed fist (0 when there is no pending use). */
-  readonly fistUses?: readonly [number, number];
+  /** Cumulative use id for each hand, so the game can keep fist ownership separate. */
+  readonly usesByHand: readonly [number, number];
   /** Each hand whose fist has been read and has not yet shown another steady sign. */
   readonly closed: readonly boolean[];
-  /**
-   * For each hand the last fist (its number in `uses`) seen to open without a swing; one only lost from
-   * sight has not opened.
-   */
-  readonly opened: readonly number[];
+  /** For each hand, the last use id seen to open without a swing; one only lost from sight has not opened. */
+  readonly opened: readonly [number, number];
   /** Swings of a fist since the start: forward (a throw), quickly up (a jump). */
   readonly throws: number;
   readonly jumps: number;

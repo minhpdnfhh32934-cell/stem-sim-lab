@@ -266,7 +266,10 @@ export const gameHand: GameHand = {
   on: isOn,
   play(shows = 'world') {
     if (shows !== 'world') reader?.settle();
-    if (shows === 'world' && lastShows !== null && lastShows !== 'world') {
+    const hiddenEdge =
+      (shows !== 'world' && (lastShows === null || lastShows === 'world')) ||
+      (shows === 'world' && lastShows !== null && lastShows !== 'world');
+    if (hiddenEdge) {
       reader?.requireNewWalk();
       if (now) now = { ...now, walk: 0, run: false, turn: 0 };
       useGameHandStore.setState({ signs: [], walk: 0, run: false, turn: false });
