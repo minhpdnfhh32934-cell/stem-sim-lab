@@ -32,10 +32,10 @@ function host(): SimlabRooms | null {
 
 /** What the player's hands ask for, read by SimLab from the camera (src/input/hand/play.ts). */
 export interface HandPlay {
-  /** 1 forward, −1 back, 0 standing. */
+  /** 1 forward, 0 standing or turning on the spot (hands never step back: the S key and the gamepad do). */
   readonly walk: number;
   readonly run: boolean;
-  /** Turning while walking: −1 left … 1 right. */
+  /** Turning, walking or on the spot: < 0 left, > 0 right, 0 straight on (× `TURN_RATE` in handInput.ts). */
   readonly turn: number;
   /** How far an open hand has drawn the view since the start, in widths and heights of reach. */
   readonly lookX: number;

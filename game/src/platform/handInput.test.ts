@@ -75,6 +75,15 @@ describe('hands before the camera', () => {
     expect(Math.abs(player.pitch)).toBeLessThan(0.2);
   });
 
+  it('turn on the spot: the view turns, the player stays where it stood', async () => {
+    const { game, frames } = await setup();
+    const { player } = game.state;
+    const [x, z] = [player.position[0], player.position[2]];
+    frames(60, { walk: 0, turn: -0.75 });
+    expect(player.yaw).toBeCloseTo(1.2, 1); // to the left
+    expect(Math.hypot(player.position[0] - x, player.position[2] - z)).toBeLessThan(0.01);
+  });
+
   it('the view follows an open hand as fast at 30 frames a second as at 120', async () => {
     const after = async (fps: number) => {
       const { game, frames } = await setup();
