@@ -2347,7 +2347,9 @@ const en: Messages = {
     flowWiki: 'Wikipedia lookup is on: question → Wikipedia.',
     flowVoice: 'Reading aloud with the Gemini voice is on: answer text → Google.',
     flowVoiceWindows:
-      'Reading aloud with an online Windows voice (its name says “Online”): answer text → Microsoft.',
+      'Reading aloud with the system voice “{voice}”, which reads online: answer text → that voice maker’s servers.',
+    flowVoiceWindowsFallback:
+      'If the chosen voice cannot read, the system voice “{voice}” reads instead, online: answer text → that voice maker’s servers.',
     flowPhoto:
       'When you photograph a problem (browser): the downscaled photo → {name} to read the text.',
     flowModelDownload:

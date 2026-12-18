@@ -113,10 +113,16 @@ export function voiceStaysOnDevice(voice: SpeechSynthesisVoice): boolean {
   return voice.localService && !/online|natural/i.test(voice.name);
 }
 
-/** The Windows voice that would read an answer sends its text to Microsoft (an online voice). */
-export function systemVoiceReadsOnline(voices: SpeechSynthesisVoice[], wanted: string): boolean {
+/**
+ * The system voice that would read an answer, if it reads online (Edge's "… Online (Natural)", a
+ * Google voice…): its maker gets the text. Null when it reads on this computer or there is none.
+ */
+export function onlineSystemVoice(
+  voices: SpeechSynthesisVoice[],
+  wanted: string,
+): SpeechSynthesisVoice | null {
   const voice = pickVoice(voices, wanted);
-  return voice !== null && !voiceStaysOnDevice(voice);
+  return voice && !voiceStaysOnDevice(voice) ? voice : null;
 }
 
 /**

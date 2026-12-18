@@ -2329,7 +2329,9 @@ const vi = {
     flowWiki: 'Tra Wikipedia đang bật: câu hỏi → Wikipedia.',
     flowVoice: 'Đọc to bằng giọng Gemini đang bật: chữ của câu trả lời → Google.',
     flowVoiceWindows:
-      'Đọc to bằng giọng Windows trực tuyến (tên có chữ “Online”): chữ của câu trả lời → Microsoft.',
+      'Đọc to bằng giọng “{voice}” của máy, giọng này đọc qua mạng: chữ của câu trả lời → máy chủ của hãng làm giọng đó.',
+    flowVoiceWindowsFallback:
+      'Khi giọng đã chọn không đọc được, giọng “{voice}” của máy đọc thay, qua mạng: chữ của câu trả lời → máy chủ của hãng làm giọng đó.',
     flowPhoto: 'Khi chụp đề bằng camera (trên trình duyệt): ảnh đã thu nhỏ → {name} để đọc chữ.',
     flowModelDownload: 'Khi bấm “Tải mô hình”: máy tải tệp từ HuggingFace (không gửi câu hỏi).',
     flowLocalRuntime:
