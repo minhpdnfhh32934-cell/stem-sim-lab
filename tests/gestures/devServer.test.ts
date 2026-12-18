@@ -39,7 +39,12 @@ it('the dev server does not hand out recordings or the Android signing files', a
       ...signing.map((name) => `src-tauri/gen/android/${name}`),
     ];
     for (const file of files)
-      for (const path of [`/${file}`, `/${file}?raw`, `/${file}?import&raw`, `/@fs/${abs}/${file}`]) {
+      for (const path of [
+        `/${file}`,
+        `/${file}?raw`,
+        `/${file}?import&raw`,
+        `/@fs/${abs}/${file}`,
+      ]) {
         const res = await get(path);
         expect(res.status, path).toBe(403);
         expect(await res.text()).not.toContain('coordinates');

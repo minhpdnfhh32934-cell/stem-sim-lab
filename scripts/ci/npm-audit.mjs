@@ -54,7 +54,9 @@ function audit(cwd) {
   try {
     return JSON.parse(run.stdout);
   } catch {
-    console.error(`npm audit gave no report in ${cwd} (exit ${String(run.status)}):\n${run.stderr}`);
+    console.error(
+      `npm audit gave no report in ${cwd} (exit ${String(run.status)}):\n${run.stderr}`,
+    );
     process.exit(1);
   }
 }
