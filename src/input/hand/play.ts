@@ -1,6 +1,6 @@
 import { createOneEuro } from './oneEuro';
 import { createSwings, type HandPlace, type Swing } from './swings';
-import type { HandPose } from './types';
+import type { GameSignPose } from './types';
 
 /** What the hands ask of SimLab 3D now. The game gets only this: no camera, no joints. */
 export interface HandPlay {
@@ -36,7 +36,7 @@ export interface PlayHand {
    * palm is below it (and not yet back well above the edge), an arm let down, which asks for nothing.
    * 'unsure': no sign for certain.
    */
-  pose: HandPose | 'low' | 'unsure' | null;
+  pose: GameSignPose | 'low' | 'unsure' | null;
   /**
    * A joint is below the picture though the palm is not: a raised finger there still walks, but an open
    * hand is on its way down to rest (its wrist leaves the picture first) and looks no further.
@@ -90,7 +90,7 @@ const FILTER = { minCutoff: 1.5, beta: 20 };
  * Only a whole fist uses: the pointer's grasp (`grasp.ts`) takes a raised finger seen from below for
  * a pinch, and would press E in the middle of a walk.
  */
-export const SIGNS: Partial<Record<HandPose | 'low', Sign>> = {
+export const SIGNS: Partial<Record<GameSignPose | 'low', Sign>> = {
   point: 'walk',
   open: 'look',
   grab: 'use',

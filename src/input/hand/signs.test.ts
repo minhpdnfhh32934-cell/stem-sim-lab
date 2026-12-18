@@ -7,11 +7,19 @@ import { signChances, signOf } from './signs';
 import type { Point3 } from './types';
 
 const points = (hand: number[][]): Point3[] => hand.map(([x = 0, y = 0, z = 0]) => ({ x, y, z }));
-const hands = (['point', 'open', 'grab'] as const).map((pose) => ({
-  pose,
-  image: points(drawn[pose].image),
-  aspect: drawn[pose].aspect,
-}));
+const two: number[][] = drawn.point.image.map(([x = 0, y = 0, z = 0]) => [x, y, z]);
+for (let finger = 0; finger < 4; finger += 1) {
+  const [x = 0, y = 0, z = 0] = drawn.point.image[5 + finger] ?? [];
+  two[9 + finger] = [x - 0.042 - finger * 0.008, y + 0.014, z];
+}
+const hands = (['point', 'open', 'grab', 'two'] as const).map((pose) => {
+  const source = pose === 'two' ? drawn.point : drawn[pose];
+  return {
+    pose,
+    image: pose === 'two' ? points(two) : points(source.image),
+    aspect: source.aspect,
+  };
+});
 const moved = (image: Point3[], to: (p: Point3) => Point3) => image.map(to);
 
 describe('the trained hand signs', () => {
@@ -19,7 +27,7 @@ describe('the trained hand signs', () => {
     expect(golden.hands).toHaveLength(8);
     golden.hands.forEach((hand, i) => {
       const chances = signChances(points(hand), golden.aspect) ?? [];
-      expect(chances).toHaveLength(5);
+      expect(chances).toHaveLength(model.poses.length);
       chances.forEach((chance, k) => {
         expect(chance).toBeCloseTo(golden.chances[i]?.[k] ?? Number.NaN, 9);
       });
@@ -48,7 +56,10 @@ describe('the trained hand signs', () => {
   });
 
   it('an open hand hanging down asks for nothing', () => {
-    const { image, aspect } = hands[1] ?? { image: [] as Point3[], aspect: 1 };
+    const { image, aspect } = hands.find(({ pose }) => pose === 'open') ?? {
+      image: [] as Point3[],
+      aspect: 1,
+    };
     expect(
       signOf(
         moved(image, (p) => ({ x: 1 - p.x, y: 1 - p.y, z: p.z })),
@@ -103,6 +114,8 @@ describe('the trained hand signs', () => {
       expect(net.recall[pose]).toBeGreaterThan(pose === 'point' ? 0.965 : 0.97);
       expect(net.precision[pose]).toBeGreaterThan(0.97);
     }
+    expect(net.recall.two).toBeGreaterThan(0.9);
+    expect(net.precision.two).toBeGreaterThan(0.9);
     // A fist is E: it may lose at most about one point against the photo-only model (99.3 %).
     expect(net.recall.grab).toBeGreaterThan(0.98);
   });
@@ -116,5 +129,7 @@ describe('the trained hand signs', () => {
     // A hand doing nothing seldom walks or presses E (photos alone: 5.8 % and 19.2 %).
     expect(net.D0X.point).toBeLessThan(Math.min(0.05, rulesIn2d.D0X.point));
     expect(net.D0X.grab).toBeLessThan(0.1);
+    expect(net.B0A.point).toBeGreaterThan(net.B0A.two);
+    expect(net.B0B.two).toBeGreaterThan(net.B0B.point);
   });
 });

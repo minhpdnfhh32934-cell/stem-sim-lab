@@ -18,32 +18,39 @@ from torch import nn
 from torch.nn import functional as F
 
 import ipn_hands
+if __package__:
+    from .folds import folds
+else:
+    from folds import folds
 from torch_train import check_device, configure_determinism
 
 ROOT = Path(__file__).resolve().parents[2]
 MODEL = ROOT / 'data' / 'hand_sign_model.json'
 GOLDEN = ROOT / 'tests' / 'fixtures' / 'gestures' / 'hand-signs-golden.json'
 SPLITS = ('train', 'val', 'test')
-POSES = ('pinch', 'grab', 'point', 'open', 'none')
-ASKS = ('grab', 'point', 'open', 'nothing')
+POSES = ('pinch', 'grab', 'point', 'two', 'open', 'none')
+ASKS = ('grab', 'point', 'two', 'open', 'nothing')
 # HaGRID's signs as the app's poses. Left out: signs made by two hands, where one hand alone shows
 # nothing certain. thumb_index2 stays: each of its hands is an index finger and a thumb held up.
 SIGNS = {
     'pinch': ('ok',),
     'grab': ('fist',),
     'point': ('one', 'mute', 'thumb_index', 'thumb_index2', 'point'),
+    'two': ('peace', 'peace_inverted', 'two_up', 'two_up_inverted'),
     'open': ('palm', 'stop', 'stop_inverted', 'four', 'grabbing'),
     'none': (
-        'no_gesture', 'peace', 'peace_inverted', 'two_up', 'two_up_inverted', 'three', 'three2',
-        'three3', 'rock', 'like', 'dislike', 'call', 'little_finger', 'middle_finger', 'three_gun',
-        'grip',
+        'no_gesture', 'three', 'three2', 'three3', 'rock', 'like', 'dislike', 'call', 'little_finger',
+        'middle_finger', 'three_gun', 'grip',
     ),
 }
 NAMES = tuple(name for names in SIGNS.values() for name in names)
-# IPN Hand's gestures (its classIdx.txt) as the app's poses, read from webcam videos: pointing with one
-# finger; opening the hand, its readings with four straight fingers only; no gesture, but for hands the
-# rules take for a fist (a fist at rest there would teach that a fist asks for nothing); pointing with two
-# fingers, as HaGRID's 'peace'.
+# IPN Hand gestures (its classIdx.txt) as app poses, read from webcam videos: one finger points; G07 opens
+# the hand (only readings with four straight fingers); D0X is no gesture (fists left out: a resting fist
+# would teach the game that a fist asks for nothing). B0B, two fingers pointed at the screen, asks for
+# nothing: the game's V (walk back) is held upright, as HaGRID's peace and two_up. Chosen with --select
+# on HaGRID's val people and IPN's train people (18/12/2026): learnt as 'two', B0B made the net unsure of
+# one finger (webcam one finger read as point 76.9 %, as 'none' 80.9 %); left out, resting hands walked
+# (6.8 % against 3.7 %).
 IPN = {'B0A': 'point', 'G07': 'open', 'D0X': 'none', 'B0B': 'none'}
 LEARNT = NAMES + tuple(IPN)
 POSE_OF = np.array([k for k, names in enumerate(SIGNS.values()) for _ in names]
@@ -60,9 +67,16 @@ BATCH = 8192
 SURE = 0.8
 ASPECTS = np.array([9 / 16, 3 / 4, 1, 4 / 3, 16 / 9])
 PALM = (0, 5, 9, 13, 17)
+# Edit this list to compare candidate hidden widths and IPN Hand class shares.
+SELECTION_VARIANTS = [
+    {'hidden': (48, 32), 'B0A': 3, 'B0B': 1, 'B0B_pose': 'none'},
+    {'hidden': (64, 48), 'B0A': 3, 'B0B': 1, 'B0B_pose': 'none'},
+    {'hidden': (48, 32), 'B0A': 2, 'B0B': 1, 'B0B_pose': 'none'},
+    {'hidden': (48, 32), 'B0A': 3, 'B0B': 0},
+]
 
 
-def read(path):
+def read(path, include_splits=None):
     """Joints (0..1 of the picture), sign, person and split of every hand of the signs above."""
     joints, signs, people, splits, ids = [], [], [], [], {}
     with zipfile.ZipFile(path) as archive:
@@ -70,6 +84,8 @@ def read(path):
             if not name.endswith('.json') or 'checkpoint' in name:
                 continue
             split = next(i for i, part in enumerate(SPLITS) if f'/{part}/' in f'/{name}')
+            if include_splits is not None and split not in include_splits:
+                continue
             for picture in json.loads(archive.read(name)).values():
                 for sign, hand in zip(picture['labels'], picture['hand_landmarks'] or []):
                     if len(hand) == 21 and sign in NAMES:
@@ -93,13 +109,13 @@ def guess_aspects(palm, people, shape):
     return ASPECTS[best], misfit[np.arange(len(palm)), best[people]]
 
 
-def ipn(folder):
+def ipn(folder, include_test=True):
     """IPN Hand samples with the whole hand in frame (the trainer uses only these; the game also reads hands cut
     off only at the bottom) at the gestures above: joints (0..1 of the picture,
     x widened to the picture's shape), sign (in LEARNT, -1: not learnt from), gesture, person and whether
     the person is held back."""
     joints, labels, people, held = [], [], [], []
-    for video, read, gestures, back in ipn_hands.videos(folder):
+    for video, read, gestures, back in ipn_hands.videos(folder, include_test=include_test):
         hands = ipn_hands.gesturing(read)
         picture = np.arange(len(hands)) * read['every'] + 1  # as the list counts them
         label = np.full(len(hands), '', object)
@@ -167,22 +183,23 @@ def augment(hands, tilt, rng):
     return hands + noise * (size[:, None] * between(0, 0.06))[..., None]
 
 
-def network():
-    sizes = (40, *HIDDEN, len(POSES))
+def network(hidden=HIDDEN):
+    sizes = (40, *hidden, len(POSES))
     layers = []
     for a, b in zip(sizes, sizes[1:]):
         layers += [nn.Linear(a, b), nn.ReLU()]
     return nn.Sequential(*layers[:-1])
 
 
-def train(hands, signs, pose_of):
+def train(hands, signs, pose_of, hidden=HIDDEN, shares=None):
     device = hands.device
     rng = torch.Generator(device).manual_seed(1)
-    share = torch.tensor([SHARE.get(name, 1) for name in LEARNT], device=device, dtype=torch.float)
+    shares = SHARE if shares is None else shares
+    share = torch.tensor([shares.get(name, 1) for name in LEARNT], device=device, dtype=torch.float)
     share /= torch.zeros(len(POSES), device=device).index_add_(0, pose_of, share)[pose_of]
     weight = share / torch.bincount(signs, minlength=len(LEARNT)) * len(signs) / len(POSES)
     tilt = torch.tensor([0.5 if name in UPRIGHT else 1.0 for name in LEARNT], device=device)
-    net = network().to(device)
+    net = network(hidden).to(device)
     batches = len(signs) // BATCH
     optimiser = torch.optim.AdamW(net.parameters(), 3e-3, weight_decay=1e-4)
     rate = torch.optim.lr_scheduler.OneCycleLR(optimiser, 6e-3, total_steps=EPOCHS * batches)
@@ -228,6 +245,10 @@ def score(signs, said):
         'macroF1': round(f1.mean(), 4),
         'recall': dict(zip(ASKS, recall.round(4))),
         'precision': dict(zip(ASKS, precision.round(4))),
+        'confusion': {
+            actual: dict(zip((*ASKS, 'unsure'), (table[row] / table[row].sum()).round(4)))
+            for row, actual in enumerate(ASKS)
+        },
         'rightBySign': {name: round(float((said[signs == k] == due[k]).mean()), 4)
                         for k, name in enumerate(NAMES)},
     }
@@ -245,7 +266,95 @@ def rounded(values):
     return [rounded(v) if isinstance(v, list) else float(f'{v:.5g}') for v in values]
 
 
-def main(path, folder):
+def selection(path, folder):
+    """Compare variants on HaGRID val and three person folds of IPN train people only."""
+    check_device()
+    joints, signs, people, splits = read(path, include_splits=(0, 1))
+    # As in main: people in both splits learn nothing, so validation people are never trained on.
+    shared = np.intersect1d(people[splits == 0], people[splits == 1])
+    learn = (splits == 0) & ~np.isin(people, shared)
+    validation = (splits == 1) & ~np.isin(people, shared)
+    shape = palm_shape(joints[learn], signs[learn], people[learn])
+    joints[..., 0] *= guess_aspects(palms(joints), people, shape)[0][people][:, None]
+
+    real, real_signs, labels, real_people, _ = ipn(folder, include_test=False)
+    person_folds = folds(np.unique(real_people).tolist(), 3)
+    hagrid_signs = signs[validation]
+    reports = []
+
+    for variant in SELECTION_VARIANTS:
+        share_values = {**SHARE, 'B0A': variant['B0A'], 'B0B': variant['B0B']}
+        # IPN's two fingers pointed at the screen may be taught as another pose than the upright V.
+        pose_of = POSE_OF.copy()
+        pose_of[LEARNT.index('B0B')] = POSES.index(variant.get('B0B_pose', IPN['B0B']))
+        hagrid_scores, ipn_scores = [], []
+        for validation_people in person_folds:
+            configure_determinism(1)
+            ipn_validation = np.isin(real_people, validation_people)
+            ipn_train = ~ipn_validation & (real_signs >= 0)
+            net = train(
+                torch.tensor(np.concatenate([joints[learn], real[ipn_train]]), device='cuda'),
+                torch.tensor(np.concatenate([signs[learn], real_signs[ipn_train]]), device='cuda'),
+                torch.tensor(pose_of, device='cuda'),
+                hidden=variant['hidden'],
+                shares=share_values,
+            ).cpu()
+
+            with torch.no_grad():
+                def said(hands):
+                    chance = net(features(torch.tensor(hands))).softmax(1).numpy()
+                    return np.where(chance.max(1) < SURE, -1, chance.argmax(1))
+
+                # The IPN readings in each held-out person fold are scored only, never trained on.
+                hagrid_scores.append(score(hagrid_signs, said(joints[validation])))
+                ipn_scores.append(asked(labels[ipn_validation], said(real[ipn_validation])))
+
+        reports.append((variant, average_scores(hagrid_scores), average_asked(ipn_scores)))
+
+    print_selection_table(reports)
+
+
+def average_scores(reports):
+    return {
+        key: {ask: float(np.mean([report[key][ask] for report in reports])) for ask in ASKS}
+        for key in ('recall', 'precision')
+    }
+
+
+def average_asked(reports):
+    return {
+        label: {ask: float(np.mean([report[label][ask] for report in reports]))
+                for ask in (*ASKS, 'unsure')}
+        for label in IPN
+    }
+
+
+def print_selection_table(reports):
+    ipn_cells = (
+        ('B0A', 'point'), ('B0A', 'two'), ('B0A', 'unsure'), ('B0B', 'two'),
+        ('B0B', 'point'), ('D0X', 'point'), ('D0X', 'grab'), ('G07', 'open'),
+    )
+    hagrid_cells = tuple((ask, metric) for ask in ASKS for metric in ('recall', 'precision'))
+    headers = ['variant', 'hidden', 'B0A share', 'B0B share']
+    headers += [f'HaGRID {ask} {metric}' for ask, metric in hagrid_cells]
+    headers += [f'IPN {label}->{ask}' for label, ask in ipn_cells]
+    rows = []
+    for index, (variant, hagrid, ipn_report) in enumerate(reports, start=1):
+        row = [str(index), str(variant['hidden']), str(variant['B0A']), str(variant['B0B'])]
+        row += [f"{hagrid[metric][ask]:.4f}" for ask, metric in hagrid_cells]
+        row += [f"{ipn_report[label][ask]:.4f}" for label, ask in ipn_cells]
+        rows.append(row)
+    widths = [max(len(headers[i]), *(len(row[i]) for row in rows)) for i in range(len(headers))]
+    print(' | '.join(header.ljust(widths[i]) for i, header in enumerate(headers)))
+    print('-+-'.join('-' * width for width in widths))
+    for row in rows:
+        print(' | '.join(value.ljust(widths[i]) for i, value in enumerate(row)))
+
+
+def main(path, folder, select=False):
+    if select:
+        selection(path, folder)
+        return
     check_device()
     configure_determinism(1)
     joints, signs, people, splits = read(path)
@@ -320,4 +429,4 @@ def main(path, folder):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:3], select=len(sys.argv) > 3 and sys.argv[3] == '--select')

@@ -30,7 +30,7 @@ def person(video):
     return video.rsplit('_', 2)[0]
 
 
-def videos(folder):
+def videos(folder, include_test=True):
     """Each video whose pictures match the gesture list: (name, what the reader saw, gestures, held back)."""
     listed, held, joints = (next(Path(folder).rglob(name)) for name in (
         'Annot_List.txt', 'Video_TestList.txt', 'app15'))
@@ -39,15 +39,21 @@ def videos(folder):
         for row in csv.DictReader(file):
             gestures[row['video']].append((row['label'], int(row['t_start']), int(row['t_end'])))
     held_back = {line.split()[0] for line in held.read_text(encoding='utf-8').splitlines()}
+    held_people = {person(video) for video in held_back}
     found = []
     for file in sorted(joints.glob('*.json')):
-        video, read = file.stem, json.loads(file.read_text(encoding='utf-8'))
+        video = file.stem
+        back = person(video) in held_people if not include_test else video in held_back
+        # Selection mode uses the list only to exclude test people; it never reads their joint files.
+        if back and not include_test:
+            continue
+        read = json.loads(file.read_text(encoding='utf-8'))
         pictures = read['every'] * len(read['frames'])
         # Some videos have more or fewer pictures than the list knows: its gestures are elsewhere in them.
         if abs(pictures - max(last for _, _, last in gestures[video])) <= FPS // 5:
-            found.append((video, read, gestures[video], video in held_back))
+            found.append((video, read, gestures[video], back))
     fit, test = ({person(v) for v, _, _, back in found if back == side} for side in (False, True))
-    if not fit or not test or fit & test:
+    if not fit or (include_test and not test) or fit & test:
         raise SystemExit('IPN Hand: videos missing, or a person on both sides')
     return found
 
