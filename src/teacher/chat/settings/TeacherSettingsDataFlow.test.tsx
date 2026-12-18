@@ -124,6 +124,40 @@ describe('"Dữ liệu của em đi đâu?" with the AI on this computer', () =>
     }
   });
 
+  it('no Vietnamese voice: the default voice reads, and one that reads online is named', () => {
+    const english = {
+      ...voice('Google US English', false),
+      lang: 'en-US',
+      default: true,
+    } as SpeechSynthesisVoice;
+    useVoiceStore.setState({ enabled: true, engine: 'system', voiceURI: '' });
+    try {
+      vi.stubGlobal('speechSynthesis', { getVoices: () => [english] });
+      render(<TeacherSettings />);
+      expect(flow().sent).toEqual([expect.stringContaining('“Google US English”')]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('a voice list that arrives before the box listens is still read', () => {
+    const hoaiMy = voice('Microsoft HoaiMy Online (Natural) - Vietnamese (Vietnam)', false);
+    useVoiceStore.setState({ enabled: true, engine: 'system', voiceURI: '' });
+    let reads = 0;
+    try {
+      // Empty at the first render, full afterwards, and no "voiceschanged" ever comes.
+      vi.stubGlobal('speechSynthesis', {
+        getVoices: () => (reads++ === 0 ? [] : [hoaiMy]),
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      });
+      render(<TeacherSettings />);
+      expect(flow().sent).toEqual([expect.stringContaining('đọc qua mạng')]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('a voice list that loads late updates what the box says', () => {
     const hoaiMy = voice('Microsoft HoaiMy Online (Natural) - Vietnamese (Vietnam)', false);
     useVoiceStore.setState({ enabled: true, engine: 'system', voiceURI: '' });

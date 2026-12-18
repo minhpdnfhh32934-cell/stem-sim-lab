@@ -187,6 +187,24 @@ describe('on-device Gemma failures', () => {
     },
   );
 
+  it('after a GPU fault, nothing goes to Wikipedia either', async () => {
+    noteGpuFault('device-lost', null);
+    useChatStore.setState({ webLookup: true });
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'));
+    try {
+      const answer = askTeacher('Lực ma sát là gì?', 'vi', [], {
+        includeScreen: false,
+        think: false,
+      });
+      await expect(answer).rejects.toThrow(/Gemma tạm dừng tới khi em mở lại app/);
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(gemmaCalls).toHaveLength(0);
+    } finally {
+      fetchSpy.mockRestore();
+      useChatStore.setState({ webLookup: false });
+    }
+  });
+
   it('maps raw engine errors to the learner sentence', () => {
     expect(gemmaErrorKey('Error: gemma-stalled')).toBe('chat.errors.gemmaStalled');
     expect(gemmaErrorKey('out of memory')).toBe('chat.errors.gemmaGpu');

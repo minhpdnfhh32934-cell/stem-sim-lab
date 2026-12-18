@@ -121,7 +121,8 @@ export function onlineSystemVoice(
   voices: SpeechSynthesisVoice[],
   wanted: string,
 ): SpeechSynthesisVoice | null {
-  const voice = pickVoice(voices, wanted);
+  // No voice picked: the engine reads with its default one.
+  const voice = pickVoice(voices, wanted) ?? voices.find((v) => v.default) ?? voices[0] ?? null;
   return voice && !voiceStaysOnDevice(voice) ? voice : null;
 }
 

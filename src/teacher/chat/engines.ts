@@ -85,10 +85,12 @@ export async function needCloudKey(
   );
 }
 
-/** Gemma cannot answer without WebGPU or its downloaded files. */
+/** Gemma cannot answer without WebGPU or its downloaded files, nor after a GPU fault. */
 export async function needGemma(model: string, locale: Locale): Promise<void> {
   if (webGPUStatus() !== 'webgpu')
     throw new TeacherError(translate(locale, 'chat.errors.webgpu'), 'gpu', false);
+  if (gemmaBlockedByGpuFault())
+    throw new TeacherError(translate(locale, 'chat.errors.gemmaGpuBlocked'), 'gpu', false);
   if (!(await gemmaReady(model)))
     throw new TeacherError(translate(locale, 'chat.errors.gemmaMissing'), 'local', false);
 }

@@ -152,7 +152,7 @@ describe('camera dialog errors', () => {
         />,
       );
       await new Promise((r) => setTimeout(r, 0));
-      expect(camera.stopped()).toBe(camera.given());
+      expect(camera.given()).toBe(0);
     } finally {
       Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
       Reflect.deleteProperty(navigator, 'mediaDevices');

@@ -129,16 +129,17 @@ async function work() {
 // ffmpeg was still writing pictures, which then stayed.
 // A page still waiting for its hand reader would wait for ever: the first failure closes the
 // browser, which ends that wait, and each page's own `finally` removes its pictures.
+let firstFailure = null;
 const stopOnError = () =>
   work().catch(async (error) => {
+    firstFailure ??= error;
     todo.length = 0;
     await browser.close().catch(() => undefined);
     throw error;
   });
 try {
-  const ends = await Promise.allSettled(Array.from({ length: Number(pages) }, stopOnError));
-  const failed = ends.find((end) => end.status === 'rejected');
-  if (failed) throw failed.reason;
+  await Promise.allSettled(Array.from({ length: Number(pages) }, stopOnError));
+  if (firstFailure) throw firstFailure;
 } finally {
   await browser.close().catch(() => undefined);
   clearAll();

@@ -63,7 +63,7 @@ export function CameraDialog({
 
   useEffect(() => {
     // No camera behind a photo already taken: it starts again only on "Chụp lại".
-    if (!open || photo !== null) {
+    if (!open || photo !== null || document.visibilityState === 'hidden') {
       stopStream(streamRef.current);
       streamRef.current = null;
       return;

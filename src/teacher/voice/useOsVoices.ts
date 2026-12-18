@@ -16,6 +16,8 @@ export function useOsVoices(): SpeechSynthesisVoice[] {
     } catch {
       return;
     }
+    // The list may have arrived between the first render and this subscription.
+    update();
     return () => {
       synth.removeEventListener('voiceschanged', update);
     };

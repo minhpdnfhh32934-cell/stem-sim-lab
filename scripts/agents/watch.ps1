@@ -121,8 +121,9 @@ function Invoke-Claude([string]$Command, [int]$Argument) {
     'Write temporary files only inside .agent-logs/.'
   $log = Join-Path $LogDir ('{0}-{1}-{2}.log' -f (Get-Date -Format 'yyyyMMdd-HHmmss'), $Command, $Argument)
   $kind = if ($Command -eq 'sl-implement') { 'builder' } else { 'lead' }
+  # A refspec (feat/x:main) would push to another branch: no run needs a colon after git push.
   $claudeArgs = @('-p', $prompt, '--permission-mode', $Mode[$kind], '--max-turns', "$MaxTurns",
-                  '--allowedTools') + $Allowed[$kind]
+                  '--allowedTools') + $Allowed[$kind] + @('--disallowedTools', 'Bash(git push *:*)')
   Write-Log "start /$Command $Argument (log: $log)"
   $previous = $ErrorActionPreference
   $ErrorActionPreference = 'Continue'   # native stderr must not abort the watcher

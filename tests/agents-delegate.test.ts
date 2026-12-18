@@ -88,6 +88,7 @@ describe('delegate.mjs: other agents work under AGENTS.md "Roles" (14/12/2026)',
       'npm run typecheck > D:\\x.txt',
       'cd $(Set-Content D:\\x y); npm run lint',
       'cd `node -e 1`; npm run lint',
+      'Set-Location -StackName tools; git status',
     ]) {
       expect(allowed(line), line).toBe(false);
     }

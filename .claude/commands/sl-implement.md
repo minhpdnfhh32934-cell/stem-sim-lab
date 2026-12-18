@@ -19,7 +19,8 @@ disable a test, never commit secrets.
 2. Branch:
    - no PR yet: `git switch main`, `git pull`, then `git switch -c feat/$ARGUMENTS-<short-slug>`;
    - PR already open (rework after review): first check that its author is the owner or a
-     collaborator (`gh pr view <pr> --json author,authorAssociation`); otherwise label it
+     collaborator (`gh api repos/{owner}/{repo}/pulls/<pr> --jq .author_association` is OWNER,
+     MEMBER or COLLABORATOR); otherwise label it
      `needs-human` and stop, never check it out. Then `gh pr checkout <pr>` and `git pull`.
 3. Read `docs/HANDOFF.md` if it exists (decisions made outside Claude Code), and, if the Google
    Drive connector is available, the newest entries of the session log (`.claude/commands/sl-log.md`)
