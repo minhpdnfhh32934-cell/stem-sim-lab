@@ -46,6 +46,11 @@ export type TapFrame = {
   hands: HandFrame[];
   /** The hand of each virtual pointer. */
   tracked: readonly [AssignedHand | null, AssignedHand | null];
+  /**
+   * Each pointer's first reading of its hand (`PointerReading.first`): another hand from now on, or
+   * one back too late or too far away. Absent: none.
+   */
+  first?: readonly [boolean, boolean];
   pose: PoseFrame | null;
   /** The part of the picture that stands for the whole stage, for each hand in use; with none, for the next. */
   boxes: readonly ReachBox[];

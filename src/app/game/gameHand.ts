@@ -59,6 +59,12 @@ let takenAt = 0;
 let untap: (() => void) | null = null;
 /** The hand the panels' pointer follows; null: none seen. */
 let cursorHand: 0 | 1 | null = null;
+/** That hand has been seen open since it became the pointer: only then may it press. */
+let cursorOpen = false;
+/** It became the pointer in the last reading: the game gets none, and lets go of any press. */
+let cursorNew = false;
+/** Another hand takes the pointer only when this much larger in the picture (nearer): no flip-flop. */
+const NEARER = 1.3;
 
 function stop(): void {
   untap?.();
@@ -66,6 +72,7 @@ function stop(): void {
   reader = null;
   now = null;
   cursorHand = null;
+  cursorNew = false;
   useGameHandStore.setState(NO_SIGNS);
   handControl().stop();
 }
@@ -81,12 +88,7 @@ function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
     const pose = whole ? (signOf(hand.image, frame.aspect) ?? 'unsure') : low ? 'low' : null;
     return { palm, pose, place: placeOf(hand.image, frame.aspect, frame.sentAt / 1000) };
   });
-  // The panels' pointer keeps to its hand while it is seen; else it takes the nearer one (the larger
-  // palm), not a hand of someone passing behind.
-  if (cursorHand === null || !pointers[cursorHand].getState().source) {
-    const [a, b] = [hands[0]?.place?.palm ?? 0, hands[1]?.place?.palm ?? 0];
-    cursorHand = a === 0 && b === 0 ? null : b > a ? 1 : 0;
-  }
+  followCursor(hands, frame);
   now = play.update(hands, frame.boxes[0] ?? { w: 1, h: 1 }, frame.sentAt / 1000);
   takenAt = frame.sentAt;
   const { walk, run } = now;
@@ -96,6 +98,34 @@ function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
   const shown = useGameHandStore.getState();
   if (shown.signs.join() === signs.join() && shown.walk === walk && shown.run === run) return;
   useGameHandStore.setState({ signs, walk, run });
+}
+
+/**
+ * Which hand the panels' pointer follows. A hand raised in view (not lowered below the picture) and
+ * nearer to the camera (the larger palm) goes first; the pointer keeps to it while it is closed, and
+ * goes to the other hand when this one is lost or lowered, or the other is clearly nearer. Each change
+ * of hand lets go, without a click, and the new hand presses only once it has been seen open.
+ */
+function followCursor(hands: readonly (PlayHand | null | undefined)[], frame: TapFrame): void {
+  const seen = (i: 0 | 1) => !!hands[i];
+  const low = (i: 0 | 1) => hands[i]?.pose === 'low';
+  const size = (i: 0 | 1) => hands[i]?.place?.palm ?? 0;
+  const followed = cursorHand === null ? null : pointers[cursorHand].getState();
+  let next = cursorHand;
+  if (next === null || !followed?.source) {
+    next =
+      ([0, 1] as const)
+        .filter(seen)
+        .sort((i, j) => Number(low(i)) - Number(low(j)) || size(j) - size(i))[0] ?? null;
+  } else if (seen(next) && !followed.pressed) {
+    const other = next === 0 ? 1 : 0;
+    if (seen(other) && !low(other) && (low(next) || size(other) > NEARER * size(next))) next = other;
+  }
+  cursorNew = next !== cursorHand || (next !== null && frame.first?.[next] === true);
+  cursorHand = next;
+  if (cursorNew) cursorOpen = false;
+  const pointer = next === null ? null : pointers[next].getState();
+  if (pointer?.source && !pointer.pressed && (pointer.closure ?? 0) < 1) cursorOpen = true;
 }
 
 const isOn = (): boolean => {
@@ -121,12 +151,16 @@ export const gameHand: GameHand = {
   play(shows = 'world') {
     if (shows !== 'world') reader?.settle();
     const panel = shows === 'panel';
-    if (panel !== useGameHandStore.getState().panel) useGameHandStore.setState({ panel });
+    if (panel !== useGameHandStore.getState().panel) {
+      useGameHandStore.setState({ panel });
+      // A panel opens: its pointer takes the hand that suits it now, not the one chosen before.
+      if (panel) cursorHand = null;
+    }
     if (!now || !isOn() || performance.now() - takenAt >= STALE) return null;
-    const pointer = panel && cursorHand !== null ? pointers[cursorHand].getState() : null;
-    return {
-      ...now,
-      cursor: pointer?.source ? { x: pointer.x, y: pointer.y, pressed: pointer.pressed } : null,
-    };
+    const pointer =
+      panel && cursorHand !== null && !cursorNew ? pointers[cursorHand].getState() : null;
+    // Not yet seen open, the hand counts as closed: the game waits for it to open before a press.
+    const pressed = !!pointer?.pressed || !cursorOpen;
+    return { ...now, cursor: pointer?.source ? { x: pointer.x, y: pointer.y, pressed } : null };
   },
 };

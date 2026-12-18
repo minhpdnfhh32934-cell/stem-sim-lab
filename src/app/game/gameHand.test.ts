@@ -166,39 +166,94 @@ describe('hand control of SimLab 3D', () => {
     expect(panel()).toBe(false);
   });
 
-  it('over a panel the game gets one hand as its pointer: the nearer one, kept while it is seen', () => {
-    gameHand.start();
-    const pointers = control.start.mock.lastCall?.[1];
-    if (!pointers) throw new Error('no pointers');
-    /** One reading of both hands; each pointer where `handControl` would put it. */
-    const tell = (hands: readonly (HandFrame | null)[], pressed = false) => {
+  describe('over a panel the game gets one hand as its pointer', () => {
+    /** One reading of both hands, each pointer where and as `handControl` would put it. */
+    const tell = (
+      hands: readonly (HandFrame | null)[],
+      as: readonly { pressed?: boolean; closure?: number }[] = [],
+      first: readonly [boolean, boolean] = [false, false],
+    ) => {
+      const pointers = control.start.mock.lastCall?.[1];
+      if (!pointers) throw new Error('no pointers');
       t += 40;
       hands.forEach((hand, i) => {
         const pointer = pointers[i]?.getState();
-        if (hand) pointer?.set({ source: 'hand', x: 0.2 + 0.6 * i, y: 0.4, pressed });
+        const at = { x: 0.2 + 0.6 * i, y: 0.4 };
+        if (hand) pointer?.set({ source: 'hand', ...at, pressed: false, closure: 0, ...as[i] });
         else pointer?.clear();
       });
       const tracked = hands.map((hand) => hand && { hand, sure: true });
-      const frame = { sentAt: t - LAG, aspect: 1, boxes: [BOX], tracked };
+      const frame = { sentAt: t - LAG, aspect: 1, boxes: [BOX], tracked, first };
       for (const tap of taps) tap(frame as unknown as TapFrame);
     };
-    // Smaller in the picture: farther from the camera, someone behind the player.
-    const far = (hand: HandFrame): HandFrame => ({
+    const cursor = () => gameHand.play('panel')?.cursor;
+    /** Smaller in the picture by `part`: farther from the camera. */
+    const far = (hand: HandFrame, part = 0.6): HandFrame => ({
       ...hand,
-      image: hand.image.map((p) => ({ ...p, x: 0.5 + (p.x - 0.5) * 0.6, y: 0.5 + (p.y - 0.5) * 0.6 })),
+      image: hand.image.map((p) => ({
+        ...p,
+        x: 0.5 + (p.x - 0.5) * part,
+        y: 0.5 + (p.y - 0.5) * part,
+      })),
     });
-    tell([far(makeOpenHand()), makeOpenHand()]);
-    expect(gameHand.play('world')?.cursor).toBeNull();
-    expect(gameHand.play('menu')?.cursor).toBeNull();
-    expect(gameHand.play('panel')?.cursor).toEqual({ x: 0.8, y: 0.4, pressed: false });
-    // The other hand comes nearer: the pointer keeps to its own while it is seen.
-    tell([makeFistHand(), far(makeFistHand())], true);
-    expect(gameHand.play('panel')?.cursor).toEqual({ x: 0.8, y: 0.4, pressed: true });
-    // Gone: the hand still seen takes over.
-    tell([makeOpenHand(), null]);
-    expect(gameHand.play('panel')?.cursor).toEqual({ x: 0.2, y: 0.4, pressed: false });
-    tell([null, null]);
-    expect(gameHand.play('panel')?.cursor).toBeNull();
+    const FIST = { pressed: true, closure: 1.5 };
+
+    it('the nearer hand, chosen again when a panel opens, kept while it is closed', () => {
+      gameHand.start();
+      // In the world the pointer keeps to the hand seen first: a slightly nearer one does not take it.
+      tell([makeOpenHand(), null]);
+      tell([far(makeOpenHand(), 0.85), makeOpenHand()]);
+      expect(gameHand.play('world')?.cursor).toBeNull();
+      expect(gameHand.play('menu')?.cursor).toBeNull();
+      // A panel opens: the nearer hand is chosen in the next reading and given from the one after.
+      expect(cursor()).toBeNull();
+      tell([far(makeOpenHand(), 0.85), makeOpenHand()]);
+      expect(cursor()).toBeNull();
+      tell([far(makeOpenHand(), 0.85), makeOpenHand()]);
+      expect(cursor()).toEqual({ x: 0.8, y: 0.4, pressed: false });
+      // Closed, it keeps the pointer, even with the other hand clearly nearer.
+      tell([makeOpenHand(), far(makeFistHand())], [{}, FIST]);
+      expect(cursor()).toEqual({ x: 0.8, y: 0.4, pressed: true });
+      // Open, it gives it up to the nearer one: no pointer for a reading, so nothing pressed goes on.
+      tell([makeOpenHand(), far(makeOpenHand())]);
+      expect(cursor()).toBeNull();
+      tell([makeOpenHand(), far(makeOpenHand())]);
+      expect(cursor()).toEqual({ x: 0.2, y: 0.4, pressed: false });
+      // Lowered below the picture: the hand raised in view takes it.
+      const lowered = (hand: HandFrame): HandFrame => ({
+        ...hand,
+        image: hand.image.map((p) => ({ ...p, y: p.y + 0.45 })),
+      });
+      tell([lowered(makeOpenHand()), far(makeOpenHand())]);
+      expect(cursor()).toBeNull();
+      tell([lowered(makeOpenHand()), far(makeOpenHand())]);
+      expect(cursor()).toEqual({ x: 0.8, y: 0.4, pressed: false });
+      tell([null, null]);
+      expect(cursor()).toBeNull();
+    });
+
+    it('a hand that takes the pointer closed presses only once it has been seen open', () => {
+      gameHand.start();
+      gameHand.play('panel');
+      tell([makeOpenHand(), makeOpenHand()]);
+      tell([makeOpenHand(), makeOpenHand()]);
+      expect(cursor()).toEqual({ x: 0.2, y: 0.4, pressed: false });
+      // The followed hand is lost; the other one is a fist.
+      tell([null, makeFistHand()], [{}, FIST]);
+      expect(cursor()).toBeNull();
+      tell([null, makeFistHand()], [{}, FIST]);
+      expect(cursor()).toEqual({ x: 0.8, y: 0.4, pressed: true });
+      tell([null, makeOpenHand()]);
+      expect(cursor()).toEqual({ x: 0.8, y: 0.4, pressed: false });
+      // Another hand on the same pointer (`first`), closed, though not yet allowed to take hold.
+      const unsure = { pressed: false, closure: 1.5 };
+      tell([null, makeFistHand()], [{}, unsure], [false, true]);
+      expect(cursor()).toBeNull();
+      tell([null, makeFistHand()], [{}, unsure]);
+      expect(cursor()).toEqual({ x: 0.8, y: 0.4, pressed: true });
+      tell([null, makeOpenHand()]);
+      expect(cursor()).toEqual({ x: 0.8, y: 0.4, pressed: false });
+    });
   });
 
   it('a fist swung to a side, or pushed forward, is told once; a raised finger swung is not', () => {
