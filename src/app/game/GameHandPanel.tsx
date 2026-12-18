@@ -1,5 +1,6 @@
 import { HandPanel } from '@/app/sim/HandStage';
 import { useT } from '@/app/i18n';
+import { useHandStore } from '@/input/hand/handStore';
 import { prefersReducedMotion } from '@/ui/three/availability';
 import { gameHand, practiseAgain, skipPractice, useGameHandStore } from './gameHand';
 import { PRACTICE_STEPS } from './handPractice';
@@ -22,43 +23,58 @@ export function GameHandPanel() {
     : '';
   const sign = step ? t(`game.hand.practice.${step}`) : '';
   const tip = step && practice.tip ? t(`game.hand.practice.tip.${step}`) : '';
+  // Said while the camera panel shows it: a game panel over it, and it is said again once it closes.
+  const told = useHandStore((s) => s.status === 'on') && !panel;
   return (
-    <HandPanel
-      game={{
-        start: gameHand.start,
-        hint: step ? null : [...new Set(said)].join(' ') || t('game.hand.none'),
-        small: panel,
-      }}
-    >
+    <>
+      {/* Mounted with the game, empty until the camera is on: a live region says changes, not what
+          it held when it came. Each part is its own node, and only a part that changes is said. */}
       <p className="sr-only" aria-live="polite">
-        {step ? [title, sign, tip].join(' ') : practice ? t('game.hand.practice.done') : ''}
-      </p>
-      {step && (
-        // Said whole in the live region above.
-        <div className="hand-practice" aria-hidden="true">
-          <p className="hand-panel__line">{title}</p>
-          <p className="hand-practice__sign">{sign}</p>
-          {practice.held > 0 && <p className="hand-panel__hint">{t('game.hand.practice.hold')}</p>}
-          {practice.held > 0 && !prefersReducedMotion() && (
-            <span
-              className="hand-practice__held"
-              style={{ transform: `scaleX(${String(practice.held)})` }}
-            />
-          )}
-          {tip && <p className="hand-panel__hint">{tip}</p>}
-        </div>
-      )}
-      <div className="hand-panel__actions">
-        {step ? (
-          <button key="skip" type="button" className="btn" onClick={skipPractice}>
-            {t('game.hand.practice.skip')}
-          </button>
-        ) : (
-          <button key="again" type="button" className="btn" onClick={practiseAgain}>
-            {t('game.hand.practice.again')}
-          </button>
+        {told && step && (
+          <>
+            <span>{`${title} ${sign}`}</span>
+            {tip && <span>{` ${tip}`}</span>}
+            {practice.held > 0 && <span>{` ${t('game.hand.practice.hold')}`}</span>}
+          </>
         )}
-      </div>
-    </HandPanel>
+        {told && practice && !step && t('game.hand.practice.done')}
+      </p>
+      <HandPanel
+        game={{
+          start: gameHand.start,
+          hint: step ? null : [...new Set(said)].join(' ') || t('game.hand.none'),
+          small: panel,
+        }}
+      >
+        {step && (
+          // Said in the live region above.
+          <div className="hand-practice" aria-hidden="true">
+            <p className="hand-panel__line">{title}</p>
+            <p className="hand-practice__sign">{sign}</p>
+            {practice.held > 0 && (
+              <p className="hand-panel__hint">{t('game.hand.practice.hold')}</p>
+            )}
+            {practice.held > 0 && !prefersReducedMotion() && (
+              <span
+                className="hand-practice__held"
+                style={{ transform: `scaleX(${String(practice.held)})` }}
+              />
+            )}
+            {tip && <p className="hand-panel__hint">{tip}</p>}
+          </div>
+        )}
+        <div className="hand-panel__actions">
+          {step ? (
+            <button key="skip" type="button" className="btn" onClick={skipPractice}>
+              {t('game.hand.practice.skip')}
+            </button>
+          ) : (
+            <button key="again" type="button" className="btn" onClick={practiseAgain}>
+              {t('game.hand.practice.again')}
+            </button>
+          )}
+        </div>
+      </HandPanel>
+    </>
   );
 }
