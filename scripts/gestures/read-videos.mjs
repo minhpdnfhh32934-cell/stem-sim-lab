@@ -73,7 +73,7 @@ const browser = await chromium.launch({
 const folders = new Set();
 const clear = (folder) =>
   fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
-process.once('SIGINT', () => {
+function clearAll() {
   for (const folder of folders) {
     try {
       clear(folder);
@@ -81,6 +81,9 @@ process.once('SIGINT', () => {
       console.error(`Remove ${folder} by hand: ${error.message}`);
     }
   }
+}
+process.once('SIGINT', () => {
+  clearAll();
   process.exit(130);
 });
 
@@ -121,8 +124,19 @@ async function work() {
   }
 }
 
+// When one page fails, the others take no new video and every page still reaches its own
+// `finally` before the error is told: with Promise.all the process ended while another page's
+// ffmpeg was still writing pictures, which then stayed.
+const stopOnError = () =>
+  work().catch((error) => {
+    todo.length = 0;
+    throw error;
+  });
 try {
-  await Promise.all(Array.from({ length: Number(pages) }, work));
+  const ends = await Promise.allSettled(Array.from({ length: Number(pages) }, stopOnError));
+  const failed = ends.find((end) => end.status === 'rejected');
+  if (failed) throw failed.reason;
 } finally {
   await browser.close();
+  clearAll();
 }
