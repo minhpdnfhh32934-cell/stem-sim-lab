@@ -178,6 +178,56 @@ describe('createHandReader', () => {
     expect(two.mock.calls.length).toBeLessThanOrEqual(3);
   });
 
+  it('with one hand looked for, follows it with the tracker for one alone', () => {
+    const read = createHandReader(1);
+    const one = vi.fn(() => [right]);
+    const all = vi.fn(() => [right]);
+    for (let i = 0; i < 10 * SECOND_EVERY; i++) expect(read(one, all, 1, every)).toEqual([right]);
+    expect(all).toHaveBeenCalledTimes(1);
+  });
+
+  it("looks wider only while someone else's hand fills the tracker for all", () => {
+    const other = makeOpenHand({ handedness: 'Right', center: { x: 0.85, y: 0.2 } });
+    const mine = (found: HandFrame[]) => found.filter((hand) => hand !== other);
+    const read = createHandReader(2);
+    const one = vi.fn(() => [right]);
+    const all = vi.fn(() => [right, left]);
+    const wide = vi.fn(() => [right, left, other]);
+    // The player's two hands: never the wide tracker.
+    for (let i = 0; i < 30; i++) expect(read(one, all, 1, mine, wide)).toEqual([right, left]);
+    expect(wide).not.toHaveBeenCalled();
+    // Someone else's hand took the place of the left one in the tracker for two, which follows it.
+    all.mockImplementation(() => [right, other]);
+    expect(read(one, all, 1, mine, wide)).toEqual([right, left]);
+    all.mockClear();
+    for (let i = 1; i < KEEP_TWO; i++) expect(read(one, all, 1, mine, wide)).toEqual([right, left]);
+    expect(all).not.toHaveBeenCalled();
+    // Then tried again, and left as soon as nothing is in the way.
+    all.mockImplementation(() => [right, left]);
+    wide.mockClear();
+    for (let i = 0; i < 30; i++) expect(read(one, all, 1, mine, wide)).toEqual([right, left]);
+    expect(wide).not.toHaveBeenCalled();
+    expect(all).toHaveBeenCalledTimes(30);
+  });
+
+  it("asks no tracker twice for one frame with someone else's hand now and then in view", () => {
+    const other = makeOpenHand({ handedness: 'Right', center: { x: 0.85, y: 0.2 } });
+    const mine = (found: HandFrame[]) => found.filter((hand) => hand !== other);
+    let seed = 11;
+    const chance = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    const read = createHandReader(2);
+    for (let i = 0; i < 3000; i++) {
+      const seen = [left, other, right].filter(() => chance() < 0.6);
+      const one = vi.fn(() => seen.slice(0, 1));
+      const all = vi.fn(() => seen.slice(0, 2));
+      const wide = vi.fn(() => seen);
+      const hands = read(one, all, 1, mine, wide);
+      expect(hands).not.toContain(other);
+      for (const tracker of [one, all, wide])
+        expect(tracker.mock.calls.length).toBeLessThanOrEqual(1);
+    }
+  });
+
   it('looks for both while no hand is in view', () => {
     const s = setup();
     for (let i = 0; i < 20; i++) expect(s.read()).toEqual([]);

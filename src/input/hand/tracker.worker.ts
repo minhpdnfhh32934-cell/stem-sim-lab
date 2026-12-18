@@ -28,15 +28,19 @@ guardNetwork(self, [
 ]);
 
 /**
- * People's hands and bodies MediaPipe looks for: more than are kept, so that someone else's cannot
- * crowd out the player's (a tracker that follows as many as it looks for searches no more).
+ * Hands and people MediaPipe looks for beyond those kept, so that someone else's cannot crowd out
+ * the player's (a tracker that follows as many as it looks for searches no more).
  */
 const OTHER_HANDS = 2;
 const PEOPLE = 3;
 
-/** `hand` looks for all hands, `one` follows a hand alone (`handReader.ts`). */
+/**
+ * `hand` looks for all hands, `one` follows a hand alone, `wide` looks for more while someone
+ * else's hand is in the way (`handReader.ts`). With one hand kept, `hand` is the wide one.
+ */
 let hand: HandLandmarker | null = null;
 let one: HandLandmarker | null = null;
+let wide: HandLandmarker | null = null;
 let pose: PoseLandmarker | null = null;
 let arm = createArmReader(1);
 let readHands = createHandReader();
@@ -55,9 +59,10 @@ async function init(base: string, hands: HandCount): Promise<void> {
   });
   const landmarker = (numHands: number) =>
     HandLandmarker.createFromOptions(files, { ...options(MODEL_FILES.hand), numHands });
-  [hand, one, pose] = await Promise.all([
-    landmarker(hands + OTHER_HANDS),
+  [hand, one, wide, pose] = await Promise.all([
+    landmarker(hands === 1 ? 1 + OTHER_HANDS : hands),
     landmarker(1),
+    hands === 1 ? null : landmarker(hands + OTHER_HANDS),
     PoseLandmarker.createFromOptions(files, { ...options(MODEL_FILES.pose), numPoses: PEOPLE }),
   ]);
 }
@@ -66,9 +71,11 @@ function close(): void {
   // close() flushes MediaPipe's metrics: the guard refuses that request.
   hand?.close();
   one?.close();
+  wide?.close();
   pose?.close();
   hand = null;
   one = null;
+  wide = null;
   pose = null;
 }
 
@@ -76,7 +83,7 @@ self.onmessage = (event: MessageEvent<TrackerIn>) => {
   const msg = event.data;
   if (msg.kind === 'init') {
     arm = createArmReader(msg.armEvery);
-    readHands = createHandReader();
+    readHands = createHandReader(msg.hands);
     nearest = createNearest(msg.hands);
     init(msg.base, msg.hands).then(
       () => {
@@ -104,8 +111,12 @@ self.onmessage = (event: MessageEvent<TrackerIn>) => {
     const person = arm.before(readArm);
     const readBy = (tracker: HandLandmarker) => () =>
       handFramesOf(tracker.detectForVideo(bitmap, t), aspect);
-    const hands = readHands(readBy(one), readBy(hand), aspect, (found, before) =>
-      nearest.hands(found, before, t / 1000, aspect),
+    const hands = readHands(
+      readBy(one),
+      readBy(hand),
+      aspect,
+      (found, before) => nearest.hands(found, before, t / 1000, aspect),
+      wide ? readBy(wide) : undefined,
     );
     post({ kind: 'result', id, hands, pose: person });
     // The pointer does not wait for the arm: it only places the box of reach.
