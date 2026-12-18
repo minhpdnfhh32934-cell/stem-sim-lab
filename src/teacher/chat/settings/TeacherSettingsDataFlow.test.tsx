@@ -126,8 +126,10 @@ describe('"Dữ liệu của em đi đâu?" with the AI on this computer', () =>
 
   it('no Vietnamese voice: the default voice reads, and one that reads online is named', () => {
     const english = {
-      ...voice('Google US English', false),
+      name: 'Google US English',
       lang: 'en-US',
+      voiceURI: 'Google US English',
+      localService: false,
       default: true,
     } as SpeechSynthesisVoice;
     useVoiceStore.setState({ enabled: true, engine: 'system', voiceURI: '' });
