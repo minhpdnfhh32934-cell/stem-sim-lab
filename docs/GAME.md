@@ -122,12 +122,14 @@ Người dùng báo giao diện lỗi sau khi cài 0.12.0. Ba chỗ sửa trong 
   Hạ tay thấp hơn chỗ vừa giơ vẫn đi (thấp và sang hẳn một bên thì xoay tại chỗ); bằng tay không lùi được, phím S và
   tay cầm vẫn lùi. Rẽ và xoay luôn cùng một tốc độ, tay xa hay gần cũng vậy: khoảng 69° mỗi giây ở độ nhạy 1×
   (`TURN` trong `play.ts` × `TURN_RATE` của `handInput.ts`), khoảng nửa tốc độ khi đẩy hết cần phải của tay cầm, vì
-  tay không thể nhẹ dần trước chỗ muốn nhìn. Đo trên video IPN Hand (tay do app tự đọc, 15 lần mỗi giây, script thử
-  không nằm trong repo): lúc người trong video chỉ tay, nhân vật đi hoặc xoay 84,6 % thời gian (luật cũ: 68,4 %) và
-  bị ngắt 7,2 lần mỗi phút (luật cũ: 17,1). Riêng đi tới thì ít hơn: 46,0 % thời gian (luật cũ: 63,3 %), bị ngắt 22,9
-  lần mỗi phút (luật cũ: 14,9), chạy 4,5 % (luật cũ: 13,8 %), vì người trong các video này đưa ngón tay qua lại như
-  một con trỏ, nay thành xoay tại chỗ (38,6 % thời gian). Lúc họ không làm cử chỉ nào, nhân vật đi hoặc xoay nhầm 5,3 %
-  thời gian (luật cũ: 4,0 %), phần lớn vì bàn tay bị mép dưới cắt nay cũng được đọc (`docs/HAND_SIGNS.md`).
+  tay không thể nhẹ dần trước chỗ muốn nhìn. Đo trên 40 video IPN Hand của những người bộ dữ liệu để riêng để chấm, mà mạng đọc dáng
+  chưa học (tay do app tự đọc, 15 lần mỗi giây; mạng đã train thêm IPN Hand ở cả hai cột; script thử không nằm trong
+  repo): lúc người trong video chỉ tay, nhân vật đi hoặc xoay 91,3 % thời gian (luật cũ: 78,3 %) và bị ngắt 4,6 lần
+  mỗi phút (luật cũ: 12,3). Riêng đi tới thì ít hơn: 52,8 % thời gian (luật cũ: 72,3 %), bị ngắt 21,8 lần mỗi phút
+  (luật cũ: 10,7), chạy 6,2 % (luật cũ: 19,5 %), vì người trong các video này đưa ngón tay qua lại như một con trỏ,
+  nay thành xoay tại chỗ (38,5 % thời gian). Lúc họ không làm cử chỉ nào, nhân vật đi hoặc xoay nhầm 7,3 % thời gian
+  (luật cũ: 6,1 %): năm hướng mà không đọc bàn tay bị mép dưới cắt thì 6,7 %, phần còn lại vì bàn tay bị cắt như
+  thế nay cũng được đọc (`docs/HAND_SIGNS.md`).
 
   Ba cú vung của nắm tay (người dùng duyệt ngày 17/12/2026, **bản thử nghiệm**), làm khi tay vẫn nắm:
 

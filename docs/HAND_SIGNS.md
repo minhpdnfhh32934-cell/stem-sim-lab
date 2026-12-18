@@ -95,7 +95,8 @@ Chơi thử bằng mã của game (`play.ts`, như trên `main` ngày 18/12) tr�
 | Các cử chỉ khác (bấm, ném, mở tay, thu phóng): bấm E nhầm mỗi phút, trung bình | 6,6 / 4,4       | 3,2 / 1,1       |
 
 Phần lớn lúc chỉ ngón trỏ mà không đi là do luật của `play.ts` (tay hạ xuống thì đứng chờ hoặc lùi),
-không do mạng đọc dáng; mạng mới chỉ bớt được phần của nó. Đi nhầm lúc không làm gì gần như không đổi ở 15 lần
+không do mạng đọc dáng; mạng mới chỉ bớt được phần của nó. Luật đi năm hướng (18/12, `docs/GAME.md`) thay luật đó:
+tay hạ xuống vẫn đi. Đi nhầm lúc không làm gì gần như không đổi ở 15 lần
 đọc mỗi giây, nhưng tăng nhẹ ở 7,5 lần đọc mỗi giây (4,9 % → 5,6 %), tức là trên máy chậm.
 
 ## Giới hạn
@@ -109,13 +110,13 @@ không do mạng đọc dáng; mạng mới chỉ bớt được phần của n�
 - Khó nhất trên ảnh là ngón trỏ chỉ thẳng vào camera (92,7 %; bản 17/12: 94,3 %).
 - Số của tập HaGRID và IPN Hand không phải số của nhóm và không thay cho kế hoạch chấm `plan-v1.md`.
 - **Bàn tay bị mép dưới cắt (18/12/2026):** khi lòng bàn tay còn trong hình, mạng vẫn đọc dáng, trên cả những khớp
-  ngoài hình mà MediaPipe đoán. Trên video IPN Hand do app tự đọc (dưới đây), với những bàn tay như thế mạng nói
-  "không chắc" nhiều hơn (người chỉ tay: 34,5 %, so với 16,6 % khi cả bàn tay trong hình) và ít đọc thành nắm hơn
-  (lúc không làm cử chỉ nào: 4,7 %, so với 11,4 %). Không chắc thì không có lệnh mới; số lần bấm E mỗi phút trên cả
-  bộ video gần như không đổi (2,46 → 2,49). Nhưng lúc không làm cử chỉ nào, những bàn tay bị cắt như thế hay bị đọc
-  thành ngón trỏ hơn (8,5 %, so với 5,0 %): đó là phần lớn chỗ nhân vật đi hoặc xoay nhầm tăng thêm trong game (4,0 % →
-  5,3 % thời gian, `docs/GAME.md`; chỉ đổi luật năm hướng mà không đọc bàn tay bị cắt thì 4,5 %). Đo bằng một script
-  thử trên máy phát triển, không nằm trong repo.
+  ngoài hình mà MediaPipe đoán. Trên 40 video IPN Hand của những người để chấm (phần trên), với những bàn tay như thế mạng
+  nói "không chắc" nhiều hơn (người chỉ tay: 30,8 %, so với 15,5 % khi cả bàn tay trong hình), ít đọc thành nắm hơn
+  (lúc không làm cử chỉ nào: 1,1 %, so với 8,7 %) và không hay đọc thành ngón trỏ hơn (2,8 %, so với 3,9 %; mạng bản
+  17/12 thì có: 8,5 %, so với 5,0 %, trên cả bộ video). Không chắc thì không có lệnh mới; số lần bấm E mỗi phút gần
+  như không đổi (1,85 → 1,87). Lúc không làm cử chỉ nào, nhân vật đi hoặc xoay nhầm 6,1 % → 7,3 % thời gian
+  (`docs/GAME.md`): đổi luật năm hướng mà không đọc bàn tay bị cắt thì 6,7 %. Đo bằng một script thử trên máy phát
+  triển, không nằm trong repo.
 
 ## Cú vung của nắm tay (thử nghiệm, 18/12/2026)
 
