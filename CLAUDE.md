@@ -1046,7 +1046,7 @@ Progress log: `docs/PROGRESS.md`.
   page-drawn CSS2D labels, render on demand, `FrameMonitor` while animating, dispose on unmount),
   `Bio3DView` (stage layout) / `Bio3DFigureBody` (figure above a page of tables: Hardy–Weinberg), `SceneKit`
   (owns and frees every geometry/material), `frame.ts` + `insets.ts` (camera
-  keeps the subject clear of controls marked `data-inset`), `playback.ts`/`player.tsx`. A lesson's
+  keeps the subject clear of controls marked `data-inset`), `playback.ts`. A lesson's
   3D = pure numbers file (tested against its model) + `scene3d.ts` builder + lazy `Xxx3D.tsx`;
   chips are shared with the 2D view so the text is identical. New 3D text → DATA_REVIEW (#26).
   Shared biology pieces: `lessonStore.ts` (`createLesson3DStore`; `useMitosis3D` is one),
