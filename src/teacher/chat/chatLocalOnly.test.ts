@@ -221,8 +221,15 @@ describe('on-device Gemma failures', () => {
     }
   });
 
-  it('a GPU lockout is said as such, also when the files are missing', async () => {
-    noteGpuFault('device-lost', null);
+  it.each([
+    ['before the question', false],
+    ['while its files are looked up', true],
+  ])('a GPU lockout %s is said as such, also when the files are missing', async (_w, during) => {
+    if (during) {
+      duringReady.current = () => {
+        noteGpuFault('device-lost', null);
+      };
+    } else noteGpuFault('device-lost', null);
     filesHere.current = false;
     try {
       const answer = askTeacher('Lực ma sát là gì?', 'vi', [], {
@@ -231,6 +238,7 @@ describe('on-device Gemma failures', () => {
       });
       await expect(answer).rejects.toThrow(/Gemma tạm dừng tới khi em mở lại app/);
     } finally {
+      duringReady.current = null;
       filesHere.current = true;
     }
   });

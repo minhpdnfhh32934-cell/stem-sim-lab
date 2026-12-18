@@ -92,10 +92,10 @@ export async function needGemma(model: string, locale: Locale): Promise<void> {
   const blocked = () =>
     new TeacherError(translate(locale, 'chat.errors.gemmaGpuBlocked'), 'gpu', false);
   if (gemmaBlockedByGpuFault()) throw blocked();
-  if (!(await gemmaReady(model)))
-    throw new TeacherError(translate(locale, 'chat.errors.gemmaMissing'), 'local', false);
-  // Again after the wait: a fault may come while the files are looked up.
+  const ready = await gemmaReady(model);
+  // Again after the wait, before its answer: a fault may come while the files are looked up.
   if (gemmaBlockedByGpuFault()) throw blocked();
+  if (!ready) throw new TeacherError(translate(locale, 'chat.errors.gemmaMissing'), 'local', false);
 }
 
 export async function cloudChat(

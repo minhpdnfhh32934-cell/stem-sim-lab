@@ -311,7 +311,10 @@ export async function speak(text: string, opts: SpeakOptions = {}): Promise<void
         { played: 0 },
         onDevice,
       ).catch((fallback: unknown) => {
-        console.warn('[teacher-voice] fallback', errorText(fallback));
+        const text = errorText(fallback);
+        console.warn('[teacher-voice] fallback', text);
+        // Nothing was read: Settings must not say the Windows voice took over.
+        useVoiceStore.getState().setLastError(text);
       });
     }
   } finally {

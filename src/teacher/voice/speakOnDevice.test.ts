@@ -139,6 +139,18 @@ describe('speak(…, { onDevice: true })', () => {
     expect(ttsTexts.join(' ')).toContain('PRIVATE-HANDWRITING');
   });
 
+  it('the chosen voice fails and no Windows voice is listed: Settings never says one read', async () => {
+    useVoiceStore.setState({ engine: 'gemini', voiceURI: '', lastError: null });
+    setTransportForTests({
+      hasKey: () => Promise.resolve(false),
+      tts: () => Promise.reject(new Error('gemini-tts-no-key')),
+    } as unknown as LlmTransport);
+    const spoken = fakeSystemVoice([]);
+    await speak('Một câu.');
+    expect(spoken).toEqual([]);
+    expect(useVoiceStore.getState().lastError).toMatch(/no-system-voice/);
+  });
+
   it('no voice listed even after waiting: nothing is read, and the voice says why', async () => {
     useVoiceStore.setState({ engine: 'system', voiceURI: '', lastError: null });
     const spoken = fakeSystemVoice([]);
