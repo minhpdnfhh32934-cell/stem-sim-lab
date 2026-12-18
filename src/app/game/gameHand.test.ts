@@ -3,6 +3,7 @@ import type { VirtualPointers } from '@/app/sim/virtualPointer';
 import { VIRTUAL_POINTERS } from '@/app/sim/virtualPointer';
 import { resetHandRuntime, useHandStore } from '@/input/hand/handStore';
 import { TURN } from '@/input/hand/play';
+import { palmOf } from '@/input/hand/pointer';
 import { signOf } from '@/input/hand/signs';
 import {
   BOX,
@@ -41,11 +42,11 @@ let t = 0;
 /** From a picture to its reading (ms). */
 const LAG = 60;
 vi.spyOn(performance, 'now').mockImplementation(() => t);
-/** The first hand for `frames` readings, as `handControl` would tell them. */
-function show(hand: HandFrame | null, frames = 8): void {
+/** The first hand for `frames` readings `ms` apart, as `handControl` would tell them. */
+function show(hand: HandFrame | null, frames = 8, ms = 40): void {
   const pointer = control.start.mock.lastCall?.[1][0].getState();
   for (let i = 0; i < frames; i++) {
-    t += 40;
+    t += ms;
     if (hand) pointer?.set({ source: 'hand', x: 0.5, y: 0.5, pressed: false });
     else pointer?.clear();
     const frame = { sentAt: t - LAG, aspect: 1, boxes: [BOX], tracked: [hand && { hand, sure: true }, null] };
@@ -107,6 +108,42 @@ describe('hand control of SimLab 3D', () => {
       gameHand.stop();
     }
   });
+
+  /** The hand moved up or down so that its palm is at height `y`. */
+  const palmAt = (hand: HandFrame, y: number) => moved(hand, 0, y - (palmOf(hand)?.y ?? 0));
+
+  it('an open hand let down with its wrist out of the picture gives back the view it drew', () => {
+    // The open hand's wrist is 0.077 below its palm: out of the picture from a palm at 0.93.
+    for (const rest of [0.93, 0.96, 0.99]) {
+      gameHand.start();
+      show(palmAt(makeOpenHand(), 0.4), 20);
+      for (let y = 0.4; y < rest; y += 0.04) show(palmAt(makeOpenHand(), y), 1);
+      show(palmAt(makeOpenHand(), rest), 50);
+      expect(gameHand.play()?.lookY).toBeCloseTo(0, 1);
+      gameHand.stop();
+    }
+  });
+
+  it.each([10, 20, 30])(
+    'a palm shaken at the bottom edge stops the player once, without a stutter (%i a second)',
+    (hz) => {
+      let seed = 7;
+      const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      gameHand.start();
+      show(palmAt(makePointingHand(), 0.6), 10, 1000 / hz);
+      const walks = [gameHand.play()?.walk];
+      for (let k = 0; k < 5 * hz; k++) {
+        show(palmAt(makePointingHand(), 0.997 + 0.004 * (2 * rand() - 1)), 1, 1000 / hz);
+        walks.push(gameHand.play()?.walk);
+      }
+      expect(walks[0]).toBe(1);
+      expect(walks.filter((walk, k) => k > 0 && walk !== walks[k - 1])).toEqual([0]);
+      expect(useGameHandStore.getState().idle).toBe('low');
+      // Raised back into the picture, the finger walks again.
+      show(palmAt(makePointingHand(), 0.9), 10, 1000 / hz);
+      expect(gameHand.play()?.walk).toBe(1);
+    },
+  );
 
   it('a hand cut off only at the bottom is read as a whole one: a fist there is one E press', () => {
     gameHand.start();

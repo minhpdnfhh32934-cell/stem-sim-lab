@@ -45,6 +45,8 @@ const STALE = 1000;
 const LOW_SAID = 3;
 /** A hand seen but read as no sign for this long (s) is said to be unclear. */
 const UNCLEAR = 1;
+/** A palm let down below the picture stays so until it is back above this: no stutter at the edge. */
+const RAISED = 0.97;
 const NO_SIGNS: Signs = { signs: [], walk: 0, run: false, turn: false, idle: null, panel: false };
 
 /** What the panel over the game says the hands are doing. */
@@ -59,6 +61,8 @@ let untap: (() => void) | null = null;
 /** When a hand was last let down below the picture, and since when every hand seen is unclear. */
 let lowAt = Number.NEGATIVE_INFINITY;
 let unclearSince: number | null = null;
+/** Each hand let down below the picture, until raised above `RAISED`. */
+const lowered = [false, false];
 
 function stop(): void {
   untap?.();
@@ -67,6 +71,7 @@ function stop(): void {
   now = null;
   lowAt = Number.NEGATIVE_INFINITY;
   unclearSince = null;
+  lowered.fill(false);
   useGameHandStore.setState(NO_SIGNS);
   handControl().stop();
 }
@@ -74,15 +79,20 @@ function stop(): void {
 function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
   const t = frame.sentAt / 1000;
   const hands = pointers.map((pointer, i): PlayHand | null | undefined => {
-    if (!pointer.getState().source) return null;
+    if (!pointer.getState().source) {
+      lowered[i] = false;
+      return null;
+    }
     const hand = frame.tracked[i]?.hand;
     const palm = hand && palmOf(hand);
     if (!palm) return undefined;
     // Only a palm below the picture is an arm let down. Cut off only at the bottom, the sign is read
     // from where MediaPipe puts the joints it does not see; at a side or the top it is not.
+    lowered[i] = palm.y >= 1 || (!!lowered[i] && palm.y > RAISED);
     const inside = hand.image.every(({ x, y }) => x > 0 && x < 1 && y > 0);
-    const pose = palm.y >= 1 ? 'low' : inside ? (signOf(hand.image, frame.aspect) ?? 'unsure') : null;
-    return { palm, pose, place: placeOf(hand.image, frame.aspect, t) };
+    const pose = lowered[i] ? 'low' : inside ? (signOf(hand.image, frame.aspect) ?? 'unsure') : null;
+    const cut = hand.image.some(({ y }) => y >= 1);
+    return { palm, pose, cut, place: placeOf(hand.image, frame.aspect, t) };
   });
   now = play.update(hands, frame.boxes[0] ?? { w: 1, h: 1 }, t, frame.aspect);
   takenAt = frame.sentAt;

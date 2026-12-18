@@ -33,9 +33,15 @@ export interface PlayHand {
   palm: { x: number; y: number };
   /**
    * Null: cannot be told, a part of the hand is outside the picture at a side or the top. 'low': the
-   * palm is below it, an arm let down, which asks for nothing. 'unsure': no sign for certain.
+   * palm is below it (and not yet back well above the edge), an arm let down, which asks for nothing.
+   * 'unsure': no sign for certain.
    */
   pose: HandPose | 'low' | 'unsure' | null;
+  /**
+   * A joint is below the picture though the palm is not: a raised finger there still walks, but an open
+   * hand is on its way down to rest (its wrist leaves the picture first) and looks no further.
+   */
+  cut?: boolean;
   /** The same hand for the swings of a fist (`swings.ts`). */
   place?: HandPlace | null;
 }
@@ -111,7 +117,7 @@ interface HandState {
   borne: number;
   /** Since when the hand has been unsure (null: not), its sign not shown for certain meanwhile. */
   doubt: number | null;
-  /** The arm has come to rest since the walk was made: up and down count from there. */
+  /** The arm has come to rest since the walk was made: up, down and aside count from there. */
   settled: boolean;
   /** The arm has rested since it was last away: up and down of an open hand count. */
   steady: boolean;
@@ -205,8 +211,10 @@ export function createHandPlay(): {
       way: 'straight',
     };
     states[i] = s;
+    // An open hand cut off at the bottom is being let down: it draws nothing more (below).
+    const letDown = !!hand.cut && s.sign === 'look';
     // What an open hand did unseen does not swing the view.
-    if (s.missed || s.sign !== 'look') s.open = at;
+    if (s.missed || s.sign !== 'look' || letDown) s.open = at;
     if (!s.missed) s.aside = Math.abs(at.x - s.at.x) > Math.abs(at.y - s.at.y);
     s.at = at;
     const lost = s.missed && t - s.seen > SHOWN;
@@ -231,6 +239,14 @@ export function createHandPlay(): {
       }
       if (hand.place) swings[i].read(hand.place, false);
       return;
+    }
+    // Its wrist below the picture, an open hand rests as a palm below it does, the sign kept: the view
+    // it drew on the way down goes back, and the way up again draws nothing until the arm is still.
+    if (letDown) {
+      drawn.y -= s.fall;
+      s.fall = 0;
+      s.steady = false;
+      s.away = t;
     }
     // An arm raised to run takes the fingertip out of the picture: the sign made before goes on.
     // One that cannot be told does too, but not for long, nor once it has been missed for too long.
@@ -295,10 +311,10 @@ export function createHandPlay(): {
       hasSwung[i] = true;
     }
 
-    // The sign is often made on the way up: the rest of that way is not yet a run.
+    // The sign is often made on the way up, often aside: the rest of that way is not yet a run or a turn.
     s.settled ||= still;
     s.steady ||= still && t - s.away >= REST.time;
-    if (!s.settled) s.from = { x: s.from.x, y: at.y };
+    if (!s.settled) s.from = at;
     if (shown === 'walk' && s.sign === 'walk' && s.settled) walks[i] = { from: s.from, t };
     // The picture is not mirrored: + is the person's right.
     const right = (s.from.x - at.x) / reach.w;
