@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createVirtualPointers } from '@/app/sim/virtualPointer';
 import { handControl } from '@/input/hand/handControl';
-import { createHandPlay, type HandPlay, type PlayHand, type Sign } from '@/input/hand/play';
+import { createHandPlay, SIGNS, type HandPlay, type PlayHand, type Sign } from '@/input/hand/play';
 import { palmOf } from '@/input/hand/pointer';
 import { signOf } from '@/input/hand/signs';
 import { placeOf } from '@/input/hand/swings';
@@ -9,6 +9,7 @@ import type { TapFrame } from '@/input/hand/types';
 import { useHandStore } from '@/input/hand/handStore';
 import { FRAME_ACTIVITY } from '@/learn/useBreakReminder';
 import { useGameStore } from './gameStore';
+import { createHandPractice, PRACTICE_START, type PracticeView } from './handPractice';
 
 /**
  * Hand control of SimLab 3D (user decision 17/12/2026): SimLab reads the camera and gives the
@@ -47,6 +48,10 @@ interface Signs {
   idle: 'low' | 'unclear' | null;
   /** A panel of the game is open: its buttons are where the camera's panel is. */
   panel: boolean;
+  /** The practice before playing (`handPractice.ts`): null when none runs; its step null once passed. */
+  practice: PracticeView | null;
+  /** It has run to its end, or been skipped, since SimLab opened (memory only): later only when asked. */
+  practised: boolean;
 }
 /** The last picture read is this old (ms): the worker hangs, and the player must not walk on for ever. */
 const STALE = 1000;
@@ -56,10 +61,18 @@ const LOW_SAID = 3;
 const UNCLEAR = 1;
 /** A palm let down below the picture stays so until it is back above this: no stutter at the edge. */
 const RAISED = 0.97;
-const NO_SIGNS: Signs = { signs: [], walk: 0, run: false, turn: false, idle: null, panel: false };
+const NO_SIGNS: Omit<Signs, 'practised'> = {
+  signs: [],
+  walk: 0,
+  run: false,
+  turn: false,
+  idle: null,
+  panel: false,
+  practice: null,
+};
 
 /** What the panel over the game says the hands are doing. */
-export const useGameHandStore = create<Signs>()(() => NO_SIGNS);
+export const useGameHandStore = create<Signs>()(() => ({ ...NO_SIGNS, practised: false }));
 
 const pointers = createVirtualPointers();
 let reader: ReturnType<typeof createHandPlay> | null = null;
@@ -80,11 +93,13 @@ let cursorOpen = false;
 let cursorNew = false;
 /** Another hand takes the pointer only when this much larger in the picture (nearer): no flip-flop. */
 const NEARER = 1.3;
+let practice: ReturnType<typeof createHandPractice> | null = null;
 
 function stop(): void {
   untap?.();
   untap = null;
   reader = null;
+  practice = null;
   now = null;
   lowAt = Number.NEGATIVE_INFINITY;
   unclearSince = null;
@@ -123,9 +138,26 @@ function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
   if (signs.length > 0) window.dispatchEvent(new Event(FRAME_ACTIVITY));
   const idle = idleOf(hands, signs, t);
   const shown = useGameHandStore.getState();
+  let drill = shown.practice;
+  if (practice) {
+    // The arm let down: no hand left in the picture, or only below its edge.
+    const away = hands.every((hand) => !hand || hand.pose === 'low');
+    // Only what this picture shows, and the game reads too: the game keeps a sign through a hand
+    // cut off by the edge or one the net is unsure of, which has not shown it.
+    const seen = hands.flatMap((hand) => {
+      const sign = hand?.pose && hand.pose !== 'unsure' ? SIGNS[hand.pose] : undefined;
+      return sign && signs.includes(sign) ? [sign] : [];
+    });
+    drill = practice.read(away ? ['rest'] : seen, t);
+    if (!drill.step) {
+      practice = null;
+      useGameHandStore.setState({ practised: true });
+    }
+  }
   const same = shown.walk === walk && shown.run === run && shown.turn === turn;
-  if (same && shown.signs.join() === signs.join() && shown.idle === idle) return;
-  useGameHandStore.setState({ signs, walk, run, turn, idle });
+  if (same && shown.signs.join() === signs.join() && shown.idle === idle && shown.practice === drill)
+    return;
+  useGameHandStore.setState({ signs, walk, run, turn, idle, practice: drill });
 }
 
 /** Why the hands ask for nothing, said over the game: text only, it changes nothing in the game. */
@@ -175,6 +207,23 @@ function followCursor(hands: readonly (PlayHand | null | undefined)[], frame: Ta
   if (cursorNew) cursorOpen = false;
   const pointer = next === null ? null : pointers[next].getState();
   if (pointer?.source && !pointer.pressed && (pointer.closure ?? 0) < 1) cursorOpen = true;
+
+}
+
+function practise(): void {
+  practice = createHandPractice();
+  useGameHandStore.setState({ practice: PRACTICE_START });
+}
+
+/** "Bỏ qua": the hands play at once. */
+export function skipPractice(): void {
+  practice = null;
+  useGameHandStore.setState({ practice: null, practised: true });
+}
+
+/** "Làm quen lại", while the camera is on. */
+export function practiseAgain(): void {
+  if (reader) practise();
 }
 
 const isOn = (): boolean => {
@@ -194,6 +243,7 @@ export const gameHand: GameHand = {
       read(play, frame);
     });
     void handControl().start(2, pointers);
+    if (!useGameHandStore.getState().practised) practise();
   },
   stop,
   on: isOn,
@@ -205,7 +255,8 @@ export const gameHand: GameHand = {
       // A panel opens: its pointer takes the hand that suits it now, not the one chosen before.
       if (panel) cursorHand = null;
     }
-    if (!now || !isOn() || performance.now() - takenAt >= STALE) return null;
+    // While practising the game gets nothing: the player does not walk off.
+    if (!now || !isOn() || practice || performance.now() - takenAt >= STALE) return null;
     const pointer =
       panel && cursorHand !== null && !cursorNew ? pointers[cursorHand].getState() : null;
     // Not yet seen open, the hand counts as closed: the game waits for it to open before a press.

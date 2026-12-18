@@ -1,5 +1,5 @@
 import { CameraOff, HandGrab, Settings, Video, VideoOff } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useT, type MessageKey } from '@/app/i18n';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { CameraPreview } from '@/input/hand/CameraPreview';
@@ -43,12 +43,15 @@ const POSE_KEY: Record<HandPose, MessageKey> = {
  * hand is doing and the small mirrored picture. Unmounting it (another lesson, the 3D view,
  * leaving the lab, closing SimLab 3D) turns the camera off. `game`: over SimLab 3D, where the hands
  * do something else (its own start and words, no hand seen included) and the app's settings are out
- * of reach; `small`: the mark, the off button and the hint only (a panel of the game is open).
+ * of reach; `small`: the mark, the off button and the hint only (a panel of the game is open);
+ * `hint` null: none, `children` say it (the game's practice).
  */
 export function HandPanel({
   game,
+  children,
 }: {
-  game?: { start: () => void; hint: string; small: boolean };
+  game?: { start: () => void; hint: string | null; small: boolean };
+  children?: ReactNode;
 }) {
   const t = useT();
   const status = useHandStore((s) => s.status);
@@ -122,7 +125,7 @@ export function HandPanel({
         <span className="hand-panel__dot" data-live={live} aria-hidden="true" />
         {t(live ? 'hand.on' : 'hand.starting')}
       </p>
-      {live && (
+      {live && game?.hint !== null && (
         <p className="hand-panel__hint">
           {game
             ? game.hint
@@ -134,6 +137,7 @@ export function HandPanel({
       )}
       {/* The lessons say it in the status bar, which the game covers. */}
       {game && !game.small && slowed && <p className="hand-panel__hint">{t('hand.slowed')}</p>}
+      {live && !game?.small && children}
       <div className="hand-panel__actions">
         <button
           type="button"

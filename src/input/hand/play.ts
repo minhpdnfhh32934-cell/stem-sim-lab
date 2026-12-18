@@ -90,7 +90,11 @@ const FILTER = { minCutoff: 1.5, beta: 20 };
  * Only a whole fist uses: the pointer's grasp (`grasp.ts`) takes a raised finger seen from below for
  * a pinch, and would press E in the middle of a walk.
  */
-const SIGNS: Partial<Record<HandPose | 'low', Sign>> = { point: 'walk', open: 'look', grab: 'use' };
+export const SIGNS: Partial<Record<HandPose | 'low', Sign>> = {
+  point: 'walk',
+  open: 'look',
+  grab: 'use',
+};
 
 /** 'down': the palm went below the picture, an arm let down: the player stands. */
 type Pace = 'walk' | 'run' | 'down';

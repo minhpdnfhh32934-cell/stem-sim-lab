@@ -139,6 +139,12 @@ test('SimLab 3D: the camera shows over the game, and closing the game turns it o
   await expect(dialog.getByText('Camera đang bật')).toBeVisible({ timeout: 60_000 });
   const box = await dialog.getByRole('button', { name: 'Tắt camera' }).boundingBox();
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(40);
+  // The first start in a session: a practice of the signs first, with a full-size way past it.
+  await expect(
+    dialog.getByText('Làm quen trước khi chơi · bước 1/4', { exact: true }),
+  ).toBeVisible();
+  const skip = await dialog.getByRole('button', { name: 'Bỏ qua' }).boundingBox();
+  expect(skip?.height ?? 0).toBeGreaterThanOrEqual(40);
   const cameras = () =>
     page.evaluate(() =>
       (window as unknown as { cameras: MediaStreamTrack[] }).cameras.map((c) => c.readyState),
