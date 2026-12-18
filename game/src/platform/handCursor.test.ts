@@ -13,6 +13,10 @@ class Box extends EventTarget {
   focused = 0;
   selectedIndex = 0;
   options: unknown[] = [];
+  scrollHeight = 0;
+  clientHeight = 0;
+  scrollTop = 0;
+  overflowY = 'visible';
   readonly heard: string[] = [];
 
   constructor(
@@ -75,6 +79,7 @@ beforeEach(() => {
       return under;
     },
   });
+  vi.stubGlobal('getComputedStyle', (box: Box) => ({ overflowY: box.overflowY }));
   vi.stubGlobal('MouseEvent', FakeMouseEvent);
   vi.stubGlobal('PointerEvent', FakeMouseEvent);
 });
@@ -192,6 +197,50 @@ describe('the hand as a pointer over a panel', () => {
     frame(AT);
     expect(button.heard.filter((type) => type === 'mousedown')).toHaveLength(1);
     expect(button.heard).not.toContain('click');
+  });
+
+  it('a press the other hand takes over from is let go of, and the other hand must open first', () => {
+    const { frame } = setup();
+    const [a, b] = [new Box('button'), new Box('button')];
+    const row = new Box('div', [a, b]);
+    under = a;
+    frame(AT);
+    frame(CLOSED);
+    // SimLab gives no pointer for the reading in which another hand takes it (gameHand.ts).
+    frame(null);
+    under = b;
+    frame({ ...CLOSED, x: 0.9 });
+    frame({ ...CLOSED, x: 0.9 });
+    expect(a.heard).toEqual(['pointermove', 'mousemove', 'pointerdown', 'mousedown']);
+    expect(b.heard).toEqual(['pointermove', 'mousemove']);
+    expect(row.heard).toEqual([]);
+    frame({ ...AT, x: 0.9 });
+    frame({ ...CLOSED, x: 0.9 });
+    expect(b.heard.at(-1)).toBe('mousedown');
+  });
+
+  it('a closed hand moved up or down scrolls the list it pressed, and clicks nothing', () => {
+    const { frame } = setup();
+    const button = new Box('button');
+    const list = new Box('div', [button]);
+    Object.assign(list, { scrollHeight: 900, clientHeight: 300, scrollTop: 100, overflowY: 'auto' });
+    under = button;
+    frame(AT);
+    frame(CLOSED);
+    // A hand that closes moves a little (10 px): no scroll, and the press still clicks.
+    frame({ ...CLOSED, y: 0.48 });
+    frame({ ...AT, y: 0.48 });
+    expect(list.scrollTop).toBe(100);
+    expect(button.heard.at(-1)).toBe('click');
+    button.heard.length = 0;
+    // Farther: the list follows the hand, 40 then 50 px up.
+    frame({ ...CLOSED, y: 0.48 });
+    frame({ ...CLOSED, y: 0.4 });
+    frame({ ...CLOSED, y: 0.3 });
+    expect(list.scrollTop).toBe(190);
+    frame({ ...AT, y: 0.3 });
+    expect(button.heard.slice(-2)).toEqual(['pointerup', 'mouseup']);
+    expect([...button.heard, ...list.heard]).not.toContain('click');
   });
 
   it('a cancelled press takes no focus', () => {

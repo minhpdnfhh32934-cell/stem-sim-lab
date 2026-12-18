@@ -7,6 +7,18 @@ import { el } from './ui/dom';
 const POINTER_ID = 2;
 /** What a press gives the focus to, as a mouse's does. */
 const FOCUSABLE = 'button, input, select, textarea, a[href], [tabindex]';
+/** A closed hand moved farther up or down than this (px) scrolls what it pressed, and clicks nothing. */
+const SCROLL_SLOP = 24;
+
+/** The nearest box around `el` that scrolls up and down. */
+function scrollerOf(el: Element): Element | null {
+  for (let at: Element | null = el; at; at = at.parentElement) {
+    if (at.scrollHeight <= at.clientHeight) continue;
+    const { overflowY } = getComputedStyle(at);
+    if (overflowY === 'auto' || overflowY === 'scroll') return at;
+  }
+  return null;
+}
 
 /**
  * While a panel is open (an experiment's workspace, the inventory, a dialogue…) the hand is a mouse
@@ -14,10 +26,11 @@ const FOCUSABLE = 'button, input, select, textarea, a[href], [tabindex]';
  * gives where one hand points on the view and whether it is closed (`HandPlay.cursor`,
  * src/app/game/gameHand.ts), never a picture. A round mark shows it; closing the hand presses what
  * lies under it, opening it lets go, and a press let go over the same thing clicks it, as with a
- * mouse button. A hand already closed when the panel opened (the fist that pressed E) presses only
- * once it has been seen open. No panel: the mark hides and nothing is sent. The world is never
- * touched: walking, looking and E are handInput.ts's, which leaves it alone meanwhile, and the
- * world's view takes nothing from the hand.
+ * mouse button. Moved up or down while closed, it scrolls the list or page it pressed, as a finger
+ * on a touch screen does, and clicks nothing. A hand already closed when the panel opened (the fist
+ * that pressed E) presses only once it has been seen open. No panel: the mark hides and nothing is
+ * sent. The world is never touched: walking, looking and E are handInput.ts's, which leaves it alone
+ * meanwhile, and the world's view takes nothing from the hand.
  */
 export class HandCursor implements GameSystem {
   readonly id = 'hand-cursor';
@@ -27,6 +40,10 @@ export class HandCursor implements GameSystem {
   /** The hand is closed on a press, and what it pressed (null: nothing that takes one). */
   private pressing = false;
   private down: Element | null = null;
+  /** What the press may scroll, where it began (px down the view), and whether it has scrolled. */
+  private scroller: Element | null = null;
+  private pressY = 0;
+  private scrolled = false;
   /** Seen open since the panel opened, or the hand came back. */
   private armed = false;
 
@@ -59,10 +76,16 @@ export class HandCursor implements GameSystem {
     const target =
       under && !this.world.contains(under) && !under.closest(':disabled') ? under : null;
     if (x !== this.x || y !== this.y) {
+      const dy = y - this.y;
       this.x = x;
       this.y = y;
       this.mark.style.transform = `translate(${x}px, ${y}px)`;
       if (target) this.fire(target, 'move');
+      if (this.pressing && this.scroller) {
+        this.scrolled ||= Math.abs(y - this.pressY) > SCROLL_SLOP;
+        // The content follows the hand, as under a finger.
+        if (this.scrolled) this.scroller.scrollTop -= dy;
+      }
     }
     if (!cursor.pressed) {
       this.armed = true;
@@ -70,6 +93,9 @@ export class HandCursor implements GameSystem {
     } else if (this.armed && !this.pressing) {
       this.pressing = true;
       this.down = target;
+      this.scroller = target && scrollerOf(target);
+      this.pressY = y;
+      this.scrolled = false;
       if (target && this.fire(target, 'down')) {
         target.closest<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true });
       }
@@ -86,8 +112,10 @@ export class HandCursor implements GameSystem {
     this.pressing = false;
     const down = this.down;
     this.down = null;
+    this.scroller = null;
     if (!target) return;
     this.fire(target, 'up');
+    if (this.scrolled) return;
     // As a mouse button: the click goes to what both the press and the release were on.
     let both = down;
     while (both && !both.contains(target)) both = both.parentElement;
@@ -128,6 +156,7 @@ export class HandCursor implements GameSystem {
   private letGo(): void {
     this.pressing = false;
     this.down = null;
+    this.scroller = null;
     this.armed = false;
     this.x = Number.NaN;
     this.y = Number.NaN;

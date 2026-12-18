@@ -3189,7 +3189,7 @@ const en: Messages = {
       noCamera:
         'I could not find a camera. Plug one in, or go back to SimLab and choose another one in Settings → Camera and gestures.',
       panel:
-        'Your hand is now a pointer on the panel: make a fist to press, open your hand to let go.',
+        'Your hand is now a pointer on the panel: make a fist to press, open your hand to let go, keep it closed and move it up or down to scroll.',
     },
   },
 };

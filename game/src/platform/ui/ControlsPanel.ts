@@ -173,7 +173,7 @@ const HANDS = {
       does: (t: Texts) =>
         t.ui(
           'controls.handPanel',
-          'A pointer: make a fist to press, open the hand to let go; no walking, looking or E',
+          'A pointer: make a fist to press, open the hand to let go, keep it closed and move it up or down to scroll; no walking, looking or E',
         ),
     },
   ],
