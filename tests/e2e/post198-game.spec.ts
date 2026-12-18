@@ -141,7 +141,7 @@ test('SimLab 3D: the camera shows over the game, and closing the game turns it o
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(40);
   // The first start in a session: a practice of the signs first, with a full-size way past it.
   await expect(
-    dialog.getByText('Làm quen trước khi chơi · bước 1/4', { exact: true }),
+    dialog.getByText('Làm quen trước khi chơi · bước 1/5', { exact: true }),
   ).toBeVisible();
   const skip = await dialog.getByRole('button', { name: 'Bỏ qua' }).boundingBox();
   expect(skip?.height ?? 0).toBeGreaterThanOrEqual(40);
