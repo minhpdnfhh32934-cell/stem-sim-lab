@@ -120,6 +120,7 @@ const CONTROLS = [
       [['@key.openHand'], 'controls.handLook'],
       [['@key.fist'], 'controls.handUse'],
       [['@key.fistSwing'], 'controls.handSwing'],
+      [['@key.handPanel'], 'controls.handPanel'],
     ],
   ],
   ['controls.system', [[['=Esc'], 'controls.pause']]],
