@@ -497,6 +497,21 @@ describe('the practice before playing SimLab 3D by hand', () => {
     }
   });
 
+  it('over a game panel the hand is its pointer, and the practice waits for the panel to close', () => {
+    useGameHandStore.setState({ practised: false });
+    gameHand.start();
+    gameHand.play('panel');
+    show(makePointingHand(), 25);
+    // The camera panel says the hand is the pointer: so it is, and the pointing made no step pass.
+    expect(gameHand.play('panel')).toMatchObject({ cursor: { x: 0.5, y: 0.5, pressed: false } });
+    expect(step()).toBe('walk');
+    // Back in the world the game gets nothing again until the practice is done.
+    expect(gameHand.play('world')).toBeNull();
+    show(makePointingHand(), 25);
+    expect(step()).toBe('look');
+    expect(gameHand.play('world')).toBeNull();
+  });
+
   it('"Bỏ qua" plays at once; "Làm quen lại" asks again, and only while the camera is on', () => {
     useGameHandStore.setState({ practised: false });
     gameHand.start();

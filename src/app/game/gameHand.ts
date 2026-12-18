@@ -139,7 +139,8 @@ function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
   const idle = idleOf(hands, signs, t);
   const shown = useGameHandStore.getState();
   let drill = shown.practice;
-  if (practice) {
+  // Over a game panel the hand is its pointer, and the practice is not shown: it waits.
+  if (practice && !shown.panel) {
     // The arm let down: no hand left in the picture, or only below its edge.
     const away = hands.every((hand) => !hand || hand.pose === 'low');
     // Only what this picture shows, and the game reads too: the game keeps a sign through a hand
@@ -255,8 +256,9 @@ export const gameHand: GameHand = {
       // A panel opens: its pointer takes the hand that suits it now, not the one chosen before.
       if (panel) cursorHand = null;
     }
-    // While practising the game gets nothing: the player does not walk off.
-    if (!now || !isOn() || practice || performance.now() - takenAt >= STALE) return null;
+    // While practising the world gets nothing, so the player does not walk off; a panel gets its
+    // pointer, as the camera panel says.
+    if (!now || !isOn() || (practice && !panel) || performance.now() - takenAt >= STALE) return null;
     const pointer =
       panel && cursorHand !== null && !cursorNew ? pointers[cursorHand].getState() : null;
     // Not yet seen open, the hand counts as closed: the game waits for it to open before a press.
