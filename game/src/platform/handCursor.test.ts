@@ -223,7 +223,12 @@ describe('the hand as a pointer over a panel', () => {
     const { frame } = setup();
     const button = new Box('button');
     const list = new Box('div', [button]);
-    Object.assign(list, { scrollHeight: 900, clientHeight: 300, scrollTop: 100, overflowY: 'auto' });
+    Object.assign(list, {
+      scrollHeight: 900,
+      clientHeight: 300,
+      scrollTop: 100,
+      overflowY: 'auto',
+    });
     under = button;
     frame(AT);
     frame(CLOSED);
