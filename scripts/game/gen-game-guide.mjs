@@ -76,7 +76,7 @@ const NAMED_KEYS = {
 const MOUSE_KEYS = { Mouse0: 'key.mouseLeft', Mouse1: 'key.mouseMiddle', Mouse2: 'key.mouseRight' };
 
 /**
- * The controls panel of the game inside SimLab (game/src/platform/ui/ControlsPanel.ts `GROUPS`,
+ * The controls panel of the game inside SimLab (game/src/platform/ui/ControlsPanel.ts `GROUPS` and `HANDS`,
  * embedded build: no "hold to talk" row). Keys: binding names (first key of each), `*name` (every
  * key of a binding), `@key.text` (an interface text), `=literal`.
  */
@@ -117,6 +117,7 @@ const CONTROLS = [
     'controls.hands',
     [
       [['@key.finger'], 'controls.handWalk'],
+      [['@key.vSign'], 'controls.handBack'],
       [['@key.openHand'], 'controls.handLook'],
       [['@key.fist'], 'controls.handUse'],
       [['@key.fistSwing'], 'controls.handSwing'],

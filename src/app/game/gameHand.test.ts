@@ -7,7 +7,12 @@ import { resetHandRuntime, useHandStore } from '@/input/hand/handStore';
 import { TURN } from '@/input/hand/play';
 import { palmOf } from '@/input/hand/pointer';
 import { signOf } from '@/input/hand/signs';
-import { BOX, makeFistHand, makeOpenHand, makePointingHand } from '@/input/hand/testing';
+import {
+  BOX,
+  makeFistHand,
+  makeOpenHand,
+  makePointingHand,
+} from '@/input/hand/testing';
 import type { HandFrame, Point3, TapFrame } from '@/input/hand/types';
 import { FRAME_ACTIVITY } from '@/learn/useBreakReminder';
 import { bootTestGame } from '../../../game/src/game/testing';
@@ -15,6 +20,16 @@ import { HandInput } from '../../../game/src/platform/handInput';
 // Drawn 3D hands as the real MediaPipe read them (no person). Unlike a synthetic hand, whose joints lie
 // on straight rays from the wrist, they have a palm, as the hands the sign network learnt from.
 import drawn from '../../../tests/fixtures/gestures/drawn-hands.json';
+
+const signOverride = vi.hoisted(() => ({ pose: undefined as 'two' | undefined }));
+vi.mock('@/input/hand/signs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/input/hand/signs')>();
+  return {
+    ...actual,
+    signOf: (image: readonly Point3[], aspect: number) =>
+      signOverride.pose ?? actual.signOf(image, aspect),
+  };
+});
 
 const taps = new Set<(frame: TapFrame) => void>();
 const control = {
@@ -43,7 +58,14 @@ function drawnHand(pose: 'point' | 'open', dy = 0): HandFrame {
   return { ...makePointingHand(), image: points };
 }
 
+function showAsTwo(hand: HandFrame, frames = 25, every = 40): void {
+  signOverride.pose = 'two';
+  show(hand, frames, every);
+  signOverride.pose = undefined;
+}
+
 beforeEach(() => {
+  signOverride.pose = undefined;
   useGameStore.setState({ open: true });
   // The practice before playing has its own tests below: these play at once.
   useGameHandStore.setState({ practised: true });
@@ -149,15 +171,17 @@ describe('hand control of SimLab 3D', () => {
       expect(useGameHandStore.getState().practice?.step).toBe('walk');
       gameHand.play('world');
 
+      show(makePointingHand(), Math.ceil(hz * 0.8), 1000 / hz);
+      expect(useGameHandStore.getState().practice?.step).toBe('back');
       for (let i = 0; i < hz * 2; i++) {
         if (i % 5 === 4) show('missed', 1, 1000 / hz);
         else if (i % 7 === 6) show(drawnHand('open'), 1, 1000 / hz);
-        else show(makePointingHand(), 1, 1000 / hz);
+        else showAsTwo(makePointingHand(), 1, 1000 / hz);
       }
 
       expect(useGameHandStore.getState().practice?.step).toBe('look');
       skipPractice();
-      expect(gameHand.play()).toMatchObject({ walk: 1 });
+      expect(gameHand.play()).toMatchObject({ walk: -1 });
     },
   );
 
@@ -714,6 +738,7 @@ describe('the practice before playing SimLab 3D by hand', () => {
       useGameHandStore.setState({ practised: false });
       gameHand.start();
       show(makePointingHand(), Math.ceil(hz * 0.8), 1000 / hz);
+      showAsTwo(makePointingHand(), Math.ceil(hz * 0.8), 1000 / hz);
       show(drawnHand('open'), Math.ceil(hz * 0.8), 1000 / hz);
       show(makeFistHand(), Math.ceil(hz * 0.8), 1000 / hz);
       expect(step()).toBe('rest');
@@ -733,6 +758,9 @@ describe('the practice before playing SimLab 3D by hand', () => {
     expect(step()).toBe('walk');
     show(makePointingHand(), 25);
     expect(gameHand.play()).toBeNull();
+    expect(step()).toBe('back');
+    showAsTwo(makePointingHand());
+    expect(gameHand.play()).toBeNull();
     expect(step()).toBe('look');
     show(drawnHand('open'), 25);
     expect(step()).toBe('use');
@@ -742,6 +770,8 @@ describe('the practice before playing SimLab 3D by hand', () => {
     show(null, 25);
     expect(step()).toBeNull();
     expect(gameHand.play()).toMatchObject({ walk: 0 });
+    showAsTwo(makePointingHand());
+    expect(gameHand.play()).toMatchObject({ walk: -1 });
     // Not again at the next start.
     gameHand.stop();
     gameHand.start();
@@ -758,6 +788,10 @@ describe('the practice before playing SimLab 3D by hand', () => {
       for (let i = 0; i < 12; i++) show(i % 4 === 3 ? odd : hand, 1, 100);
     };
     tenHz(makePointingHand(), drawnHand('open'));
+    expect(step()).toBe('back');
+    for (let i = 0; i < 12; i++)
+      if (i % 4 === 3) show(drawnHand('open'), 1, 100);
+      else showAsTwo(makePointingHand(), 1, 100);
     expect(step()).toBe('look');
     tenHz(drawnHand('open'), 'missed');
     expect(step()).toBe('use');
@@ -822,6 +856,8 @@ describe('the practice before playing SimLab 3D by hand', () => {
     show(drawnHand('open'), 25);
     expect(step()).toBe('walk');
     show(makePointingHand(), 25);
+    expect(step()).toBe('back');
+    showAsTwo(makePointingHand());
     expect(step()).toBe('look');
     expect(gameHand.play('world')).toBeNull();
   });

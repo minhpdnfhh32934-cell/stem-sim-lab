@@ -167,8 +167,7 @@ describe('the hand as a pointer over a panel', () => {
     const { frame } = setup();
     const button = new Box('button');
     under = button;
-    const owned = (at: typeof AT, revision: number) =>
-      ({ ...at, revision }) as HandPlay['cursor'];
+    const owned = (at: typeof AT, revision: number) => ({ ...at, revision }) as HandPlay['cursor'];
 
     frame(owned(AT, 1));
     frame(owned(CLOSED, 1));

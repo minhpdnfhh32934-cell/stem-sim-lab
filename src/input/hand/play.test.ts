@@ -79,6 +79,9 @@ function playing(dt = DT) {
     settle: () => {
       play.settle();
     },
+    requireNewWalk: () => {
+      play.requireNewWalk();
+    },
   };
 }
 
@@ -155,6 +158,86 @@ describe('hands as a game pad', () => {
     expect(show(0.3, hand('open')).walk).toBe(0);
     expect(show(0.3, hand('point')).walk).toBe(1);
     expect(show(0, null).walk).toBe(0);
+  });
+
+  it('an upright V walks back, sideways turns, and slanted up walks back while turning', () => {
+    const from = { x: 0.45, y: 0.55 };
+    const at = (x: number, y: number) => {
+      const { show } = playing();
+      show(0.4, hand('two', from.x, from.y));
+      return show(0.5, hand('two', x, y));
+    };
+
+    expect(at(0.45, 0.55)).toMatchObject({ walk: -1, run: false, turn: 0 });
+    expect(at(0.7, 0.55)).toMatchObject({ walk: 0, run: false, turn: TURN });
+    expect(at(0.6, 0.4)).toMatchObject({ walk: -1, run: false, turn: TURN });
+  });
+
+  it('a V never runs, even when the hand is raised well above its origin', () => {
+    const { show } = playing();
+    show(0.4, hand('two'));
+    expect(show(0.5, hand('two', 0.5, 0.1))).toMatchObject({
+      walk: -1,
+      run: false,
+      turn: 0,
+    });
+  });
+
+  it.each(RATES)(
+    'back survives one miss in five and one misread in seven (%i readings a second)',
+    (hz) => {
+      const { read } = playing(1 / hz);
+      let out: HandPlay | undefined;
+      for (let i = 0; i < hz * 3; i++) {
+        const seen = i % 5 === 4 ? undefined : i % 7 === 6 ? hand('open') : hand('two');
+        out = read(seen);
+      }
+      expect(out).toMatchObject({ walk: -1, run: false, turn: 0 });
+    },
+  );
+
+  it('switching between forward and back makes a new origin for each sign', () => {
+    const { show } = playing();
+    show(0.4, hand('point'));
+    expect(show(0.4, hand('point', 0.65))).toMatchObject({ walk: 0, turn: TURN });
+    expect(show(0.4, hand('two', 0.65))).toMatchObject({ walk: -1, turn: 0 });
+    expect(show(0.4, hand('point', 0.65))).toMatchObject({ walk: 1, turn: 0 });
+  });
+
+  it('a new person resets a held back sign', () => {
+    const play = createHandPlay();
+    let t = 0;
+    const read = (handNow: PlayHand, newPerson = false) =>
+      play.update([handNow, null], REACH, (t += DT), ASPECT, newPerson);
+    let before: HandPlay | undefined;
+    for (let i = 0; i < 12; i++) before = read(hand('two'));
+    expect(before?.walk).toBe(-1);
+    expect(read(hand('two', 0.5, 0.1), true)).toMatchObject({ walk: 0, run: false, turn: 0 });
+  });
+
+  it('back uses the reach box of its own hand slot', () => {
+    const play = createHandPlay();
+    const first = { w: 2, h: 2 };
+    const second = { w: 0.5, h: 0.5 };
+    let t = 0;
+    const read = (handNow: PlayHand) =>
+      play.update([null, handNow], [first, second], (t += DT), ASPECT);
+    for (let i = 0; i < 12; i++) read(hand('two'));
+    expect(read(hand('two', 0.6))).toMatchObject({ walk: 0, turn: TURN });
+  });
+
+  it('back stops when lowered or replaced by another sign, then starts again when shown anew', () => {
+    const { show, requireNewWalk } = playing();
+    expect(show(0.4, hand('two')).walk).toBe(-1);
+    expect(show(0.2, hand('open')).walk).toBe(0);
+    expect(show(0.4, hand('two')).walk).toBe(-1);
+    expect(show(0.2, hand('low', 0.5, 1.02)).walk).toBe(0);
+    expect(show(0.4, hand('two')).walk).toBe(-1);
+
+    requireNewWalk();
+    expect(show(0.4, hand('two')).walk).toBe(0);
+    show(0.2, hand('open'));
+    expect(show(0.4, hand('two')).walk).toBe(-1);
   });
 
   it('the swings of a fist are counted, also while it is seen badly; those of another hand are not', () => {

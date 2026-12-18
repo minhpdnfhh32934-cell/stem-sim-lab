@@ -70,7 +70,11 @@ export class HandCursor implements GameSystem {
       this.letGo();
       return;
     }
-    if (cursor.revision !== undefined && this.revision !== undefined && cursor.revision !== this.revision)
+    if (
+      cursor.revision !== undefined &&
+      this.revision !== undefined &&
+      cursor.revision !== this.revision
+    )
       this.letGo();
     this.revision = cursor.revision;
     const x = cursor.x * window.innerWidth;

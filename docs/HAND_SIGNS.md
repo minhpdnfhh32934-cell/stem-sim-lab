@@ -1,6 +1,6 @@
 # Dáng tay trong SimLab 3D: mô hình đã train (17/12/2026, train lại 18/12/2026)
 
-Trong SimLab 3D, dáng bàn tay (giơ ngón trỏ, xòe, nắm, chụm, không dáng nào) do một mạng nơ-ron nhỏ
+Trong SimLab 3D, dáng bàn tay (giơ ngón trỏ, chữ V, xòe, nắm, chụm, không dáng nào) do một mạng nơ-ron nhỏ
 đọc, không còn do luật viết tay. Mạng chỉ nhận tọa độ 21 khớp mà MediaPipe đã tìm được trên máy; nó
 không nhận hình, không nhận ra người, không lưu và không gửi gì.
 
@@ -38,7 +38,14 @@ trong danh sách train của bộ (132 video):
 - mở tay hai lần (`G07`) → xòe tay, chỉ những lần bốn ngón thẳng (theo luật cũ, trên hình 2D): 2.044 lần đọc;
 - không làm cử chỉ nào (`D0X`) → không dáng nào: 17.597 lần đọc. Bỏ ra những lần luật cũ thấy là nắm tay:
   người để tay nghỉ có khi nắm lại, và dạy những lần đó là "không làm gì" làm nắm tay khó bấm E hơn;
-- chỉ bằng hai ngón (`B0B`) → không dáng nào, như dáng `peace` của HaGRID: 60.558 lần đọc.
+- chỉ bằng hai ngón (`B0B`) hướng về camera → không dáng nào: đây không phải chữ V dựng đứng. Các dáng `peace`,
+  `peace_inverted`, `two_up`, `two_up_inverted` của HaGRID được học thành pose `two`.
+
+**Dùng pose `two` để lùi (quyết định người dùng 18/12/2026):** ngón trỏ và ngón giữa dựng thành chữ V là lệnh lùi
+trong game (`SIGNS.two` → `back`); mô hình đã trả về pose này, nên không cần đổi mạng. Bản train giữ `B0B` là
+`nothing`: người dùng chọn mức đóng góp này trên người `val` của HaGRID và người train của IPN Hand, không dùng
+người test. Gán `B0B` thành `two` làm mạng không chắc hơn với một ngón (webcam đọc là `point` 76.9 %, `nothing`
+80.9 %); bỏ hẳn `B0B` làm tay nghỉ đi nhầm 6.8 % thay vì 3.7 %.
 
 12 người trong danh sách test của bộ (41 video) chỉ để chấm. Phần IPN Hand góp vào mỗi dáng bao nhiêu (1, 2
 hay 3 phần, `SHARE` trong script) được chọn trên chính 36 người để học (ba lần, mỗi lần học hai phần ba và chấm
@@ -59,6 +66,10 @@ dáng đó, bao nhiêu được đọc đúng. "Đọc trúng": trong số lần
 | Nắm tay          | 99,3 %           | 23,1 %             | 99,3 %             | 97,8 %               | 98,8 %           | 98,5 %             |
 | Không làm gì     | 63,4 %           | 95,1 %             | 97,9 %             | 99,8 %               | 97,5 %           | 99,8 %             |
 | **Tất cả, đúng** | **72,6 %**       |                    | **98,1 %**         |                      | **97,7 %**       |                    |
+
+Trong khối `test` của `data/hand_sign_model.json`, trên 162.878 bàn tay của 4.099 người HaGRID chưa thấy khi train,
+pose `two` có `recall=0.9804` và `precision=0.9953`. Đây là điểm của bộ ảnh HaGRID, không phải tỉ lệ nhận đúng khi
+người chơi tạo dáng trước webcam.
 
 Mô hình chỉ trả lời khi chắc từ 80 % trở lên. Với 1,9 % bàn tay nó nói "không chắc" (bản 17/12: 1,5 %; bảng trên
 tính là sai), khi đó game giữ lệnh đang làm, tối đa 1 giây (`DOUBT` trong `play.ts`); đọc sai hẳn là 0,4 % (0,5 %).
@@ -82,6 +93,10 @@ repo), trên đúng những lần đọc đó.
 | Chỉ bằng hai ngón (21.302 lần đọc)          | đi                   | 5,9 %   | 6,0 %     | 5,7 %   |
 | Mở tay hai lần (1.611 lần đọc, cả lúc khép) | nhìn quanh (xòe tay) | 47,6 %  | 44,8 %    | 47,5 %  |
 |                                             | bấm E                | 41,9 %  | 19,9 %    | 9,7 %   |
+
+Trong cùng khối `test`, 21.302 lần đọc `B0B` của 12 người IPN Hand để riêng được gán nhãn không dáng nào. Mô hình đọc
+`two=0.1325`, `nothing=0.4055`, `unsure=0.4054`: ngón tay chỉ về camera vẫn có thể bị đọc thành chữ V và làm nhân vật
+lùi. Chỉ dùng V dựng đứng để lùi; nếu bàn tay không rõ thì mạng trả lời không chắc.
 
 Chơi thử bằng mã của game (`play.ts`, như trên `main` ngày 18/12) trên chính những video đó, cùng công cụ thử, 15 /
 7,5 lần đọc mỗi giây:

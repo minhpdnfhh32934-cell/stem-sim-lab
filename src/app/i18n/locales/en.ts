@@ -3180,11 +3180,12 @@ const en: Messages = {
     title: 'SimLab 3D',
     frameTitle: 'SimLab 3D game',
     hand: {
-      none: 'Raise your index finger to walk, open your hand to look round, make a fist to grab or use.',
-      walk: 'Index finger: walk straight on. From where you raised it, move your hand up and to the left or right: walk and turn. Right out to one side: turn on the spot. Straight up: run. Let your hand down out of the picture to stop.',
+      none: 'Raise your index finger to walk forward, raise your index and middle fingers in a V to step back, open your hand to look round, or make a fist to grab or use.',
+      walk: 'Index finger: walk forward. From where you raised it, move your hand up and to the left or right: walk and turn. Right out to one side: turn on the spot. Straight up: run. Let your hand down out of the picture to stop.',
+      back: 'V sign: step back from where you raised it. Keep your hand in the middle to back up straight; move it out to one side to turn on the spot; move it up and aside to back up and turn. The V never runs. Let your hand down out of the picture to stop.',
       run: 'Hand held high: run. Lower it to walk.',
       turn: 'Hand out to one side: turning on the spot. Bring it back to the middle to walk on.',
-      low: 'Hand let down: standing still. Raise your index finger to walk on.',
+      low: 'Hand let down: standing still. Raise your index finger to walk on, or make a V to step back.',
       unclear:
         'I cannot see your hand clearly: bring the whole hand into the picture, closer to the camera, palm towards it.',
       look: 'Open hand: look round. Move it to where you want to look.',
@@ -3196,12 +3197,14 @@ const en: Messages = {
       practice: {
         title: 'Practice before playing · step {n} of {total}',
         walk: 'Raise your index finger straight up and fold the others. This sign walks.',
+        back: 'Raise your index and middle fingers in a V. This sign steps back.',
         look: 'Open your whole hand. This sign looks round.',
         use: 'Make a tight fist. This sign grabs or uses things.',
         rest: 'Lower your arm out of the picture. That stands still and rests your arm.',
         hold: 'The camera sees it, hold still…',
         tip: {
           walk: 'Tip: come closer to the camera, turn your palm towards it and raise the whole index finger.',
+          back: 'Tip: come closer to the camera, turn your palm towards it and raise your index and middle fingers in a V.',
           look: 'Tip: come closer to the camera, turn your palm towards it and spread all your fingers.',
           use: 'Tip: come closer to the camera, fold all your fingers and keep your whole hand in the picture.',
           rest: 'Tip: lower your hand all the way, until the camera no longer sees it.',

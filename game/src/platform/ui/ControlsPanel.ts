@@ -145,7 +145,15 @@ const HANDS = {
       does: (t: Texts) =>
         t.ui(
           'controls.handWalk',
-          'Walk; the hand up and aside walks and turns, out to a side turns on the spot, straight up runs; let it down out of the picture to stop',
+          'Walk forward; the hand up and aside walks and turns, out to a side turns on the spot, straight up runs; let it down out of the picture to stop',
+        ),
+    },
+    {
+      keys: (_: Bindings, t: Texts) => [t.ui('key.vSign', 'Index and middle fingers up (V)')],
+      does: (t: Texts) =>
+        t.ui(
+          'controls.handBack',
+          'Step back from where the V was raised; keep it in the middle to back up straight, move it to one side to turn on the spot, or up and aside to back up and turn; never run backward',
         ),
     },
     {

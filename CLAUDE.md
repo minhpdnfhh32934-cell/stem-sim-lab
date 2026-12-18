@@ -283,8 +283,12 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   commands only (`window.simlabGame.hand.play()` → `HandPlay`): never a picture or a joint. Signs →
   commands is the pure `src/input/hand/play.ts`. **Five ways (user decision 18/12/2026: "5 hướng trên, hạ
   tay không lùi"):** index finger up walks forward from where the sign was made, slanted up walks and
-  turns, sideways turns on the spot, high runs; a lowered arm walks on and there is no stepping back by
-  hand (the keyboard's S); only a palm below the picture's bottom edge, or another sign, stops. The borders
+  turns, sideways turns on the spot, high runs; a lowered arm walks on; only a palm below the picture's
+  bottom edge, or another sign, stops. **The upright V walks back** (user decision 18/12/2026: index and
+  middle finger, the net's pose `two` from HaGRID's peace / two_up; IPN's two fingers pointed at the
+  screen stay 'none'): the same ways from where it was made (sideways turns on the spot, slanted backs and
+  turns), never running; walk ↔ back is a new sign. Its bars in `signs.test.ts` were set by the user the
+  same day ('nothing' and 'point' recall in photos 0.965, resting webcam hands read as point < 5.2 %). The borders
   are measured in the box of reach the sign began in (a second hand coming into view splits the box).
   Open hand looks, a whole fist is one E press (never the pointer's grasp: it took a raised finger seen
   from below for a pinch and pressed E in mid-walk). A change to these rules is

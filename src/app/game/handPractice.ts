@@ -6,8 +6,8 @@
  */
 
 /** The signs asked for, in order; 'rest': the arm let down, no hand left in the picture. */
-export type PracticeStep = 'walk' | 'look' | 'use' | 'rest';
-export const PRACTICE_STEPS: readonly PracticeStep[] = ['walk', 'look', 'use', 'rest'];
+export type PracticeStep = 'walk' | 'back' | 'look' | 'use' | 'rest';
+export const PRACTICE_STEPS: readonly PracticeStep[] = ['walk', 'back', 'look', 'use', 'rest'];
 
 /** A step passes once its sign has been read this long (s). */
 const STEADY = 0.5;

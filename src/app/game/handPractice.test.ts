@@ -19,7 +19,7 @@ describe('the practice before playing by hand', () => {
     const practice = createHandPractice();
     expect(practice.read([], 0)).toEqual(PRACTICE_START);
     let t = 0.04;
-    for (const step of ['walk', 'look', 'use', 'rest'] as const) {
+    for (const step of ['walk', 'back', 'look', 'use', 'rest'] as const) {
       expect(practice.read([], t).step).toBe(step);
       t = feed(practice, () => [step], t, 0.44);
       expect(practice.read([step], t).step).toBe(step);
@@ -44,7 +44,9 @@ describe('the practice before playing by hand', () => {
     // Read, read, missed, misread, read…: half a second goes by with the sign shown.
     const shown = (i: number): readonly PracticeStep[] =>
       i % 4 === 2 ? [] : i % 4 === 3 ? ['look'] : ['walk'];
-    const t = feed(practice, shown, 0, 0.6, 0.1);
+    let t = feed(practice, shown, 0, 0.6, 0.1);
+    expect(practice.read([], t).step).toBe('back');
+    t = feed(practice, (i) => (i % 4 === 2 ? [] : ['back']), t, 0.8, 0.1);
     expect(practice.read([], t).step).toBe('look');
     // Three in a row are too many.
     const again = createHandPractice();
@@ -59,7 +61,7 @@ describe('the practice before playing by hand', () => {
     t = feed(practice, () => [], t, 0.2);
     expect(practice.read([], t).tip).toBe(true);
     t = feed(practice, () => ['walk'], t, 0.6);
-    expect(practice.read([], t)).toMatchObject({ step: 'look', tip: false });
+    expect(practice.read([], t)).toMatchObject({ step: 'back', tip: false });
   });
 
   it('gives back the same view while nothing it shows has changed', () => {

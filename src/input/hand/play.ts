@@ -4,8 +4,8 @@ import type { GameSignPose } from './types';
 
 /** What the hands ask of SimLab 3D now. The game gets only this: no camera, no joints. */
 export interface HandPlay {
-  /** 1 forward, 0 standing or turning on the spot. Never back: the S key and the gamepad step back. */
-  walk: 0 | 1;
+  /** 1 forward, -1 back, 0 standing or turning on the spot. Backward motion never runs. */
+  walk: -1 | 0 | 1;
   run: boolean;
   /** Turning, walking or on the spot: −`TURN` left, `TURN` right, 0 straight on; always at one rate. */
   turn: number;
@@ -46,8 +46,11 @@ export interface PlayHand {
   place?: HandPlace | null;
 }
 
-/** The sign a hand makes: a raised index finger walks, an open hand looks, a closing hand uses. */
-export type Sign = 'walk' | 'look' | 'use';
+/** A raised index finger walks, a raised V steps back, an open hand looks, a fist uses. */
+export type Sign = 'walk' | 'back' | 'look' | 'use';
+type MoveSign = Extract<Sign, 'walk' | 'back'>;
+
+const isMoveSign = (sign: Sign | null): sign is MoveSign => sign === 'walk' || sign === 'back';
 
 /** A sign counts once it has been shown this long (s): a misread frame neither walks nor stops. */
 const SHOWN = 0.12;
@@ -55,7 +58,7 @@ const SHOWN = 0.12;
 const READINGS = 3;
 /** A fist that opens for less than this (s) is the same fist: what it holds is not put down. */
 const SAME_FIST = 0.5;
-/** A walk lost for less than this (s), by a hand not seen or misread, goes on from where it was made. */
+/** A movement sign lost for less than this (s), by a hand not seen or misread, resumes its origin. */
 const SAME_WALK = 1;
 /**
  * Sideways from where the sign was made, in widths of reach: past `out` it turns, back inside `in` it
@@ -92,16 +95,18 @@ const FILTER = { minCutoff: 1.5, beta: 20 };
  */
 export const SIGNS: Partial<Record<GameSignPose | 'low', Sign>> = {
   point: 'walk',
+  two: 'back',
   open: 'look',
   grab: 'use',
 };
 
 /** 'down': the palm went below the picture, an arm let down: the player stands. */
 type Pace = 'walk' | 'run' | 'down';
-/** Where the walking hand is from where the sign was made: in the middle, beside, or up and aside. */
+/** Where the hand is from where its movement sign was made: in the middle, beside, or up and aside. */
 type Way = 'straight' | 'side' | 'slant';
 
 interface Walk {
+  sign: MoveSign;
   from: { x: number; y: number };
   reach: { w: number; h: number };
   t: number;
@@ -113,7 +118,7 @@ interface HandState {
   next: { sign: Sign | 'low' | null; since: number; seen: number; reach: { w: number; h: number } };
   /** The palm where the sign was made, and now. */
   from: { x: number; y: number };
-  /** The reach box when the current walk sign began. */
+  /** The reach box when the current movement sign began. */
   walkReach: { w: number; h: number };
   at: { x: number; y: number };
   /** Where an open hand has drawn the view to: a picture misread in between loses nothing of the way. */
@@ -145,8 +150,8 @@ interface HandState {
 /**
  * Hands and arms as a game pad for SimLab 3D. Both hands mean the same, so one hand is enough: an
  * index finger held up walks (user decision 18/12/2026: the arm up and aside walks and turns, to a
- * side turns on the spot, straight up runs, lowered it still walks), an open hand draws the view
- * along, a fist is the E key. Places count from where the sign was made, so nobody has to find a
+ * side turns on the spot, straight up runs, lowered it still walks), a V steps back (never runs), an
+ * open hand draws the view along, a fist is the E key. Places count from where the sign was made, so nobody has to find a
  * middle; a palm let down below the picture stops.
  */
 export function createHandPlay(): {
@@ -161,7 +166,7 @@ export function createHandPlay(): {
     newPerson?: boolean,
   ): HandPlay;
   signs(): readonly Sign[];
-  /** Forget signs made while the game did not show its world; a fresh walk sign is required. */
+  /** Forget movement signs made while the game did not show its world; a fresh sign is required. */
   requireNewWalk(): void;
   /**
    * The game shows nothing of the hands now: what they have drawn is not given back. A pause in the
@@ -174,9 +179,9 @@ export function createHandPlay(): {
   const drawn = { x: 0, y: 0 };
   /** When each hand was last a fist; kept when the hand leaves. */
   const fists: [number, number] = [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
-  /** Where each hand's walk was made, and when it was last seen; kept when the hand leaves. */
+  /** Where each hand's movement sign was made, and when it was last seen; kept when the hand leaves. */
   const walks: [Walk | null, Walk | null] = [null, null];
-  /** A walk sign made before the world was shown again cannot resume by itself. */
+  /** A movement sign made before the world was shown again cannot resume by itself. */
   const needNewWalk: [boolean, boolean] = [false, false];
   /** How long a hand has been absent; one missed reading does not make it a new hand. */
   const awaySince: [number | null, number | null] = [null, null];
@@ -286,7 +291,7 @@ export function createHandPlay(): {
       if (t - s.doubt >= DOUBT || (s.missed && t - s.borne > HOLD)) s.sign = null;
     } else if (pose && SIGNS[pose] === s.sign) s.doubt = null;
     let shown = pose ? (SIGNS[pose] ?? null) : s.sign;
-    if (needNewWalk[i] && shown === 'walk') shown = null;
+    if (needNewWalk[i] && isMoveSign(shown)) shown = null;
     if (shown !== s.next.sign || lost) s.next = { sign: shown, since: t, seen: 0, reach };
     s.next.seen++;
     s.missed = false;
@@ -303,16 +308,16 @@ export function createHandPlay(): {
         swings[i].forget();
       }
       s.sign = shown;
-      if (needNewWalk[i] && shown !== null && shown !== 'walk') needNewWalk[i] = false;
+      if (needNewWalk[i] && shown !== null && !isMoveSign(shown)) needNewWalk[i] = false;
       s.doubt = null;
       s.way = 'straight';
-      const walk = shown === 'walk' ? walks[i] : null;
+      const walk = isMoveSign(shown) && walks[i]?.sign === shown ? walks[i] : null;
       const same = !!walk && s.next.since - walk.t < SAME_WALK;
       s.from = same ? walk.from : at;
       s.walkReach = same ? walk.reach : s.next.reach;
       s.settled = same;
       const kept = walks[i];
-      if (shown === 'walk') walks[i] = null;
+      if (isMoveSign(shown)) walks[i] = null;
       // A fist is a press made on the spot. An open hand shown for longer than a misread is a new start.
       else if (shown === 'look' && kept) kept.t = Math.min(kept.t, s.next.since + HOLD - SAME_WALK);
       // A look that went on to another sign was meant.
@@ -348,8 +353,8 @@ export function createHandPlay(): {
     s.settled ||= still;
     s.steady ||= still && t - s.away >= REST.time;
     if (!s.settled) s.from = at;
-    if (shown === 'walk' && s.sign === 'walk' && s.settled)
-      walks[i] = { from: s.from, reach: s.walkReach, t };
+    if (isMoveSign(s.sign) && shown === s.sign && s.settled)
+      walks[i] = { sign: s.sign, from: s.from, reach: s.walkReach, t };
     // The picture is not mirrored: + is the person's right.
     const right = (s.from.x - at.x) / s.walkReach.w;
     const up = (s.from.y - at.y) / s.walkReach.h;
@@ -365,13 +370,14 @@ export function createHandPlay(): {
       else if (deg > SLANT.slant) s.way = 'slant';
       else if (deg < SLANT.side) s.way = 'side';
     }
-    const runs = s.way === 'straight' && up > (s.pace === 'run' ? LEVEL.near : LEVEL.far);
+    const runs =
+      s.sign === 'walk' && s.way === 'straight' && up > (s.pace === 'run' ? LEVEL.near : LEVEL.far);
     s.pace = runs ? 'run' : 'walk';
     // A hand that opens on its way home from there does not draw the view with the rest of the way.
     // One already open has not been there: it looks. One cut off by the edge may be open: not while it moves.
     const seen = pose !== null || still || !s.steady;
     const away = s.pace === 'run' || up < -LEVEL.far;
-    if (shown === 'walk' && seen && s.sign === 'walk' && away) {
+    if (isMoveSign(s.sign) && shown === s.sign && seen && away) {
       s.steady = false;
       s.away = t;
     }
@@ -420,12 +426,12 @@ export function createHandPlay(): {
       });
       for (const s of states) if (s && t - s.borne > HOLD) s.sign = null;
       // Not a hand on its way down while the other walks.
-      const walker = states.find((s) => s?.sign === 'walk' && s.pace !== 'down');
+      const walker = states.find((s) => s && isMoveSign(s.sign) && s.pace !== 'down');
       const way = walker?.way ?? 'straight';
       const right = walker ? walker.from.x - walker.at.x : 0;
       return {
-        walk: walker && way !== 'side' ? 1 : 0,
-        run: walker?.pace === 'run',
+        walk: walker && way !== 'side' ? (walker.sign === 'back' ? -1 : 1) : 0,
+        run: walker?.sign === 'walk' && walker.pace === 'run',
         turn: way === 'straight' ? 0 : right < 0 ? -TURN : TURN,
         lookX: drawn.x,
         lookY: drawn.y,
@@ -442,7 +448,7 @@ export function createHandPlay(): {
         const s = states[i];
         const away = awaySince[i] !== null && last - awaySince[i] > SAME_WALK;
         if (away) needNewWalk[i] = false;
-        else if (s?.sign === 'walk' && s.pace !== 'down') needNewWalk[i] = true;
+        else if (s && isMoveSign(s.sign) && s.pace !== 'down') needNewWalk[i] = true;
         if (needNewWalk[i]) awaySince[i] = null;
         walks[i] = null;
         if (!s) continue;
@@ -455,7 +461,9 @@ export function createHandPlay(): {
       }
     },
     signs: () =>
-      states.flatMap((s) => (s?.sign && !(s.sign === 'walk' && s.pace === 'down') ? [s.sign] : [])),
+      states.flatMap((s) =>
+        s?.sign && !(isMoveSign(s.sign) && s.pace === 'down') ? [s.sign] : [],
+      ),
     settle() {
       for (const s of states) if (s) s.fall = 0;
       for (const s of swings) s.reset();
