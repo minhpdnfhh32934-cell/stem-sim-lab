@@ -5595,3 +5595,24 @@ html:not([data-device='computer']) #app:has(.hud > .results-panel:not(.hidden)) 
     transform: translate(-50%, -50%) skewX(-8deg) scale(1.03);
   }
 }
+
+/* The hand's pointer over a panel (handCursor.ts): never takes a click itself. */
+.hand-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 90;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  border: 3px solid var(--accent-bright);
+  border-radius: 50%;
+  background: rgb(var(--accent-rgb) / 25%);
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 60%);
+  pointer-events: none;
+}
+
+.hand-cursor.pressed {
+  border-color: var(--ink-strong);
+  background: var(--accent);
+}
