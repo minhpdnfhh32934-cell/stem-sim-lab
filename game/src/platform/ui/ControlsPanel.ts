@@ -145,7 +145,7 @@ const HANDS = {
       does: (t: Texts) =>
         t.ui(
           'controls.handWalk',
-          'Walk; the hand sideways turns, higher runs, held low steps back',
+          'Walk; the hand up and aside walks and turns, out to a side turns on the spot, straight up runs; let it down out of the picture to stop',
         ),
     },
     {

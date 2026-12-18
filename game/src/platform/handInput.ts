@@ -5,7 +5,7 @@ import type { Game } from '../game/Game';
 import { MAX_PITCH } from '../gameplay/player/PlayerSystem';
 import { simlabGame, type HandPlay, type SimlabHand } from './net/simlabHost';
 
-/** The arm moved all the way sideways turns the view this fast while walking (rad/s, at 1×). */
+/** A turn of 1 from the hands turns the view this fast, walking or on the spot (rad/s, at 1×). */
 const TURN_RATE = 1.6;
 /** An open hand moved across the whole reach turns the view so far (rad, at 1×). */
 const LOOK = { x: 2, y: 1.2 };

@@ -42,7 +42,8 @@ const POSE_KEY: Record<HandPose, MessageKey> = {
  * While the camera is on: the "camera on" mark, the off button (a full-size target), what the
  * hand is doing and the small mirrored picture. Unmounting it (another lesson, the 3D view,
  * leaving the lab, closing SimLab 3D) turns the camera off. `game`: over SimLab 3D, where the hands
- * do something else (its own start and words) and the app's settings are out of reach; `small`:
+ * do something else (its own start and words, no hand seen included) and the app's settings are out
+ * of reach; `small`:
  * the mark and the off button only.
  */
 export function HandPanel({
@@ -124,11 +125,12 @@ export function HandPanel({
       </p>
       {live && !game?.small && (
         <p className="hand-panel__hint">
-          {poses.length === 0
-            ? t('hand.noHand')
-            : (game?.hint ??
-              // Both hands the same: said once.
-              [...new Set(poses)].map((pose) => t(POSE_KEY[pose])).join(' '))}
+          {game
+            ? game.hint
+            : poses.length === 0
+              ? t('hand.noHand')
+              : // Both hands the same: said once.
+                [...new Set(poses)].map((pose) => t(POSE_KEY[pose])).join(' ')}
         </p>
       )}
       {/* The lessons say it in the status bar, which the game covers. */}
