@@ -807,7 +807,7 @@ phòng thí nghiệm 3D, em nhìn qua mắt người chơi:
   - **Xòe tay** rồi di chuyển để nhìn quanh. Muốn nhìn lên hay xuống thì giơ tay lên xong, dừng một nhịp rồi mới đưa. Muốn quay thêm thì hạ thẳng tay xuống hẳn, rồi giơ lên ở chỗ cũ và xòe lại.
   - **Nắm tay** là một lần bấm phím E: cầm, mở cửa, bấm nút. Muốn bấm lần nữa thì xòe tay ra nửa giây rồi nắm lại. Đang cầm đồ thì nắm rồi mở tay để đặt xuống.
   - **Vung nắm tay (thử nghiệm):** tay vẫn nắm mà đẩy mạnh tới trước thì ném vật đang cầm, vung sang trái hay phải thì đổi ô đồ, vung nhanh lên thì nhảy. Đưa tay về chỗ cũ không tính là vung ngược lại. Phần này còn hay bỏ sót, nhất là trên máy chậm; phím và chuột luôn dùng được.
-  - Rót, túi đồ và các bảng vẫn dùng phím và chuột. Tắt camera bằng nút ở góc dưới bên phải (bấm Esc để hiện chuột) hoặc **Thôi dùng tay**.
+  - Khi một bảng đang mở (bàn thí nghiệm, túi đồ, máy tính, hội thoại…), bàn tay là con trỏ: nắm tay để bấm, xòe tay để thả, nắm rồi kéo lên xuống để cuộn; lúc đó tay không làm nhân vật đi hay nhìn. Rót và mở túi đồ vẫn dùng phím và chuột. Tắt camera bằng nút ở góc dưới bên phải (bấm Esc để hiện chuột) hoặc **Thôi dùng tay**.
   - Lần đầu bật camera mỗi khi mở SimLab, góc dưới bên phải có phần **làm quen** ngắn: em lần lượt giơ ngón trỏ, xòe tay, nắm tay, rồi hạ tay ra khỏi khung hình. Giữ yên mỗi dáng khoảng nửa giây là qua bước. Lúc này nhân vật đứng yên. Đã quen thì bấm **Bỏ qua**; muốn tập lại thì bấm **Làm quen lại**.
 - Bấm **Về SimLab** trong menu chính của trò chơi để quay lại (đang chơi: Esc → **Về màn hình chính** → **Về SimLab**). Lượt chơi được lưu trên máy này.
 
