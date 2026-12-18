@@ -11,6 +11,7 @@ import { runtimeName } from '@/app/ai/localRuntime';
 import { useLocalAiStore } from '@/ai/local/localAiStore';
 import { useChatStore } from '../chatStore';
 import { builtinKnowledge } from '../knowledge';
+import { listVoices, systemVoiceReadsOnline } from '@/teacher/voice/speak';
 import { useVoiceStore } from '@/teacher/voice/voiceStore';
 import '../chat.css';
 
@@ -225,6 +226,10 @@ function DataFlow({ desktop }: { desktop: boolean }) {
   const selection = useLocalAiStore((s) => s.selected);
   const voiceEnabled = useVoiceStore((s) => s.enabled);
   const voiceEngine = useVoiceStore((s) => s.engine);
+  const voiceURI = useVoiceStore((s) => s.voiceURI);
+  // The Windows voice reading the answers is an online one ("… Online (Natural)"): Microsoft.
+  const windowsOnline =
+    voiceEnabled && voiceEngine === 'system' && systemVoiceReadsOnline(listVoices(), voiceURI);
   const name = (p: string) => t(`settings.aiProviders.${p}` as MessageKey);
   const sent: string[] = [];
   if (engine === 'local') {
@@ -234,6 +239,7 @@ function DataFlow({ desktop }: { desktop: boolean }) {
       sent.push(t('chatSettings.flowThinkLocal', { name: name(chat.verifierProvider) }));
     if (chat.webLookup) sent.push(t('chatSettings.flowWiki'));
     if (voiceEnabled && voiceEngine === 'gemini') sent.push(t('chatSettings.flowVoice'));
+    if (windowsOnline) sent.push(t('chatSettings.flowVoiceWindows'));
     if (sent.length === 0) sent.push(t('chatSettings.flowNothingOnline'));
   } else {
     if (engine === 'cloud' && provider !== 'off') {
@@ -250,6 +256,7 @@ function DataFlow({ desktop }: { desktop: boolean }) {
     else sent.push(t('chatSettings.flowThink', { name: name(chat.verifierProvider) }));
     if (chat.webLookup) sent.push(t('chatSettings.flowWiki'));
     if (voiceEnabled && voiceEngine === 'gemini') sent.push(t('chatSettings.flowVoice'));
+    if (windowsOnline) sent.push(t('chatSettings.flowVoiceWindows'));
     // The camera reads photos with the cloud API only in the browser (see photoVision.ts).
     if (!desktop && provider !== 'off')
       sent.push(t('chatSettings.flowPhoto', { name: name(provider) }));

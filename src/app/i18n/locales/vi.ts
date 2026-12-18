@@ -2328,6 +2328,8 @@ const vi = {
       'Khi dùng Gemma: chỉ khi bật Deepthink thì câu hỏi, bản nháp của Gemma, trích đoạn tài liệu liên quan, tóm tắt phần trò chuyện cũ (nếu có) và ngữ cảnh màn hình (nếu em bật) mới được gửi → {name} để rà soát. Không gửi tới nhà cung cấp dự phòng.',
     flowWiki: 'Tra Wikipedia đang bật: câu hỏi → Wikipedia.',
     flowVoice: 'Đọc to bằng giọng Gemini đang bật: chữ của câu trả lời → Google.',
+    flowVoiceWindows:
+      'Đọc to bằng giọng Windows trực tuyến (tên có chữ “Online”): chữ của câu trả lời → Microsoft.',
     flowPhoto: 'Khi chụp đề bằng camera (trên trình duyệt): ảnh đã thu nhỏ → {name} để đọc chữ.',
     flowModelDownload: 'Khi bấm “Tải mô hình”: máy tải tệp từ HuggingFace (không gửi câu hỏi).',
     flowLocalRuntime:
@@ -2822,7 +2824,7 @@ const vi = {
     engines: {
       system: {
         title: 'Giọng của Windows',
-        hint: 'Miễn phí, không cần mạng. Đọc đúng tiếng Việt khi Windows đã có giọng tiếng Việt.',
+        hint: 'Miễn phí. Đọc đúng tiếng Việt khi Windows đã có giọng tiếng Việt. “Tự động” chọn giọng đọc ngay trên máy trước; giọng có chữ “Online” đọc qua máy chủ của Microsoft.',
       },
       gemini: {
         title: 'Giọng Gemini (trực tuyến)',

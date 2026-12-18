@@ -83,9 +83,10 @@ export function vietnameseVoices(voices = listVoices()): SpeechSynthesisVoice[] 
 }
 
 /**
- * The voice to use: the one picked in Settings, else the best Vietnamese voice (natural /
- * online voices first, then the installed Windows voice "Microsoft An"), else none (the
- * engine then reads with its default voice and `lang = vi-VN`).
+ * The voice to use: the one picked in Settings, else the best Vietnamese voice: one that reads on
+ * this computer first (an online voice sends the text to Microsoft, which "Tự động" must not do
+ * while one that reads here exists), natural ones before plain ones; else none (the engine then
+ * reads with its default voice and `lang = vi-VN`).
  */
 export function pickVoice(
   voices: SpeechSynthesisVoice[],
@@ -97,6 +98,7 @@ export function pickVoice(
   }
   const vi = vietnameseVoices(voices);
   const score = (v: SpeechSynthesisVoice) =>
+    (voiceStaysOnDevice(v) ? 8 : 0) +
     (/natural|neural|online/i.test(v.name) ? 4 : 0) +
     (/hoaimy|namminh/i.test(v.name) ? 2 : 0) +
     (v.localService ? 1 : 0);
@@ -109,6 +111,12 @@ export function pickVoice(
  */
 export function voiceStaysOnDevice(voice: SpeechSynthesisVoice): boolean {
   return voice.localService && !/online|natural/i.test(voice.name);
+}
+
+/** The Windows voice that would read an answer sends its text to Microsoft (an online voice). */
+export function systemVoiceReadsOnline(voices: SpeechSynthesisVoice[], wanted: string): boolean {
+  const voice = pickVoice(voices, wanted);
+  return voice !== null && !voiceStaysOnDevice(voice);
 }
 
 /**

@@ -2346,6 +2346,8 @@ const en: Messages = {
       'With Gemma: only when Deepthink is on, the question, Gemma’s draft, related library excerpts, the summary of the older conversation (if any) and the screen context (if you turned it on) go → {name} for review. Nothing goes to the fallback provider.',
     flowWiki: 'Wikipedia lookup is on: question → Wikipedia.',
     flowVoice: 'Reading aloud with the Gemini voice is on: answer text → Google.',
+    flowVoiceWindows:
+      'Reading aloud with an online Windows voice (its name says “Online”): answer text → Microsoft.',
     flowPhoto:
       'When you photograph a problem (browser): the downscaled photo → {name} to read the text.',
     flowModelDownload:
@@ -2844,7 +2846,7 @@ const en: Messages = {
     engines: {
       system: {
         title: 'Windows voice',
-        hint: 'Free and offline. Sounds right once Windows has a Vietnamese voice installed.',
+        hint: 'Free. Sounds right once Windows has a Vietnamese voice installed. “Automatic” picks a voice that reads on this computer first; voices named “Online” read through Microsoft’s servers.',
       },
       gemini: {
         title: 'Gemini voice (online)',

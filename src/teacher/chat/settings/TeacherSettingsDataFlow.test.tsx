@@ -1,5 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAiStore } from '@/ai/aiStore';
 import { useLocalAiStore } from '@/ai/local/localAiStore';
 import { setTransportForTests, type LlmTransport } from '@/ai/transport';
@@ -78,6 +78,27 @@ describe('"Dữ liệu của em đi đâu?" with the AI on this computer', () =>
       /^Deepthink đang bật: câu hỏi, bản nháp của AI trên máy, trích đoạn tài liệu liên quan, tóm tắt phần trò chuyện cũ \(nếu có\) và ngữ cảnh màn hình \(nếu em bật\) → Claude để rà soát\. Không gửi tới nhà cung cấp dự phòng\.$/,
     );
     expect(sent[1]).toBe('Tra Wikipedia đang bật: câu hỏi → Wikipedia.');
+  });
+
+  it('reading aloud with an online Windows voice names Microsoft; one that reads here sends nothing', () => {
+    const voice = (name: string, local: boolean) =>
+      ({ name, lang: 'vi-VN', voiceURI: name, localService: local }) as SpeechSynthesisVoice;
+    const hoaiMy = voice('Microsoft HoaiMy Online (Natural) - Vietnamese (Vietnam)', false);
+    const an = voice('Microsoft An - Vietnamese (Vietnam)', true);
+    useVoiceStore.setState({ enabled: true, engine: 'system', voiceURI: '' });
+    const microsoft = /giọng Windows trực tuyến.*→ Microsoft\.$/;
+    try {
+      vi.stubGlobal('speechSynthesis', { getVoices: () => [hoaiMy] });
+      const only = render(<TeacherSettings />);
+      expect(flow().sent).toEqual([expect.stringMatching(microsoft)]);
+      only.unmount();
+      // "Tự động" reads with "Microsoft An" once it is installed: nothing goes online.
+      vi.stubGlobal('speechSynthesis', { getVoices: () => [hoaiMy, an] });
+      render(<TeacherSettings />);
+      expect(flow().sent).toEqual([expect.stringMatching(/^Không có gì được gửi lên mạng/)]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('chosen but no program picked yet: still nothing online', () => {
