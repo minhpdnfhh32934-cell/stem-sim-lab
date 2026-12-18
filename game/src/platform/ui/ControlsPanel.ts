@@ -1,7 +1,7 @@
 import type { GameConfig } from '../../core/config';
 import type { Texts } from '../../core/i18n';
 import type { Game } from '../../game/Game';
-import { EMBEDDED } from '../net/simlabHost';
+import { EMBEDDED, simlabGame } from '../net/simlabHost';
 import { el, keyLabel } from './dom';
 
 type Bindings = GameConfig['input']['bindings'];
@@ -135,6 +135,42 @@ const GROUPS: readonly { title: (t: Texts) => string; rows: readonly Row[] }[] =
   },
 ];
 
+/** Where SimLab offers hand control by camera: the signs it reads (src/input/hand/play.ts). */
+const HANDS = {
+  title: (t: Texts) =>
+    t.ui('controls.hands', 'By hand, with the camera (start it in the pause menu, Esc)'),
+  rows: [
+    {
+      keys: (_: Bindings, t: Texts) => [t.ui('key.finger', 'Index finger up')],
+      does: (t: Texts) =>
+        t.ui(
+          'controls.handWalk',
+          'Walk; the hand sideways turns, higher runs, held low steps back',
+        ),
+    },
+    {
+      keys: (_: Bindings, t: Texts) => [t.ui('key.openHand', 'Open hand')],
+      does: (t: Texts) => t.ui('controls.handLook', 'Look round: move the hand that way'),
+    },
+    {
+      keys: (_: Bindings, t: Texts) => [t.ui('key.fist', 'Fist')],
+      does: (t: Texts) =>
+        t.ui(
+          'controls.handUse',
+          'Like E: grab, use, a door (open the hand first); holding something, close and open the hand to put it down',
+        ),
+    },
+    {
+      keys: (_: Bindings, t: Texts) => [t.ui('key.fistSwing', 'Swing the fist')],
+      does: (t: Texts) =>
+        t.ui(
+          'controls.handSwing',
+          'Trial: push it forward to throw, sideways to change the item slot, up to jump',
+        ),
+    },
+  ],
+};
+
 /** Development builds only: the developer panel's key. */
 const DEVELOPER = {
   title: (t: Texts) => t.ui('controls.developer', 'Development'),
@@ -154,9 +190,14 @@ export function controlGroups(game: Game): HTMLElement[] {
   const { config, texts: t } = game;
   // A phone or tablet plays by touch (TouchControls): its guide, not the keyboard's keys.
   const device = document.documentElement.dataset.device;
-  if (device === 'phone' || device === 'tablet') return touchGroups(t);
-  const groups = config.debug.enabled ? [...GROUPS, DEVELOPER] : GROUPS;
-  return groups.map((group) => {
+  const touch = device === 'phone' || device === 'tablet';
+  const groups = [
+    // First: SimLab's camera panel lies over the last ones in the pause menu.
+    ...(simlabGame()?.hand ? [HANDS] : []),
+    ...(touch ? [] : GROUPS),
+    ...(config.debug.enabled && !touch ? [DEVELOPER] : []),
+  ];
+  const shown = groups.map((group) => {
     const list = el('dl', 'controls-list');
     for (const row of group.rows) {
       const keys = el('dt', 'controls-keys');
@@ -167,6 +208,7 @@ export function controlGroups(game: Game): HTMLElement[] {
     section.append(el('h3', 'controls-group-title', group.title(t)), list);
     return section;
   });
+  return touch ? [...shown, ...touchGroups(t)] : shown;
 }
 
 /**

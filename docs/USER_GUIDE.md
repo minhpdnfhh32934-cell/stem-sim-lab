@@ -621,13 +621,15 @@ huấn luyện AI**; nếu tài khoản có tùy chọn "Zero Data Retention", n
 ## An toàn và quyền riêng tư
 
 **Điều khiển bằng tay qua camera (chỉ trên Windows).** Trong bài vật lý có vật kéo được, nút "Dùng
-tay (camera)" trên thanh công cụ của khung mô phỏng bật camera. Chụm ngón cái và ngón trỏ ở vật để
-cầm, giữ chụm rồi di chuyển tay để kéo, mở hai ngón để thả. Khi camera bật, góc dưới bên phải có dấu
+tay (camera)" trên thanh công cụ của khung mô phỏng bật camera. Đưa tay tới vật đến khi
+có vòng nét đứt quanh vật, nắm tay lại (hoặc chụm ngón cái và ngón trỏ) để cầm, giữ tay nắm rồi di
+chuyển để kéo, xòe tay để thả. Khung nét đứt trong hình camera là vùng ứng với cả khung mô phỏng; dùng hai tay thì mỗi tay có một khung riêng. Khi camera bật, góc dưới bên phải có dấu
 "Camera đang bật", nút "Tắt camera" và hình camera nhỏ lật như gương. Camera tắt khi bấm nút đó, khi
 rời bài, khi chuyển sang chế độ 3D, hoặc khi cửa sổ bị thu nhỏ. Hình chỉ được đổi thành tọa độ các
 khớp tay ngay trên máy rồi bỏ đi; SimLab không lưu và không gửi hình, video hay tọa độ, và chặn số
 liệu thống kê mà thư viện MediaPipe định gửi về Google. Tính năng này không phải AI trò chuyện và mở
-cho mọi người dùng. Kéo vật bằng tay cũng như bằng chuột: Thẻ Khoa học ghi "Đã có can thiệp".
+cho mọi người dùng. Kéo vật bằng tay cũng như bằng chuột: Thẻ Khoa học ghi "Đã có can thiệp". SimLab 3D
+cũng chơi được bằng tay (mục "Trò chơi SimLab 3D"), với cùng các quy định về camera; đóng trò chơi thì camera tắt.
 
 **Lần đầu mở app** sẽ có câu hỏi **"Trước khi bắt đầu"**:
 
@@ -800,6 +802,12 @@ phòng thí nghiệm 3D, em nhìn qua mắt người chơi:
 - Em vào phòng chuẩn bị, đọc nội quy, mặc đồ bảo hộ và rửa tay, rồi mới vào phòng Vật lý.
 - Trong phòng Vật lý, em làm các thí nghiệm rơi tự do, ném xiên, con lắc và lò xo. Sau mỗi lần chạy, em xem số đo đặt cạnh kết quả lý thuyết.
 - Đi lại bằng W A S D, nhìn quanh bằng chuột. Bảng "Điều khiển" trong menu của trò chơi ghi đủ các phím.
+- **Chơi bằng tay qua camera (chỉ trên Windows):** đang chơi thì bấm Esc, chọn **Chơi bằng tay (camera)**, cho phép camera, rồi bấm **Tiếp tục chơi**. Ngồi sao cho camera thấy vai và cả bàn tay. Một tay là đủ:
+  - Giơ **ngón trỏ** để đi tới; đưa tay sang bên để rẽ, lên cao để chạy, hạ thấp rồi giữ yên để lùi. Muốn nghỉ thì hạ hẳn tay xuống.
+  - **Xòe tay** rồi di chuyển để nhìn quanh. Muốn nhìn lên hay xuống thì giơ tay lên xong, dừng một nhịp rồi mới đưa. Muốn quay thêm thì hạ thẳng tay xuống hẳn, rồi giơ lên ở chỗ cũ và xòe lại.
+  - **Nắm tay** là một lần bấm phím E: cầm, mở cửa, bấm nút. Muốn bấm lần nữa thì xòe tay ra nửa giây rồi nắm lại. Đang cầm đồ thì nắm rồi mở tay để đặt xuống.
+  - **Vung nắm tay (thử nghiệm):** tay vẫn nắm mà đẩy mạnh tới trước thì ném vật đang cầm, vung sang trái hay phải thì đổi ô đồ, vung nhanh lên thì nhảy. Đưa tay về chỗ cũ không tính là vung ngược lại. Phần này còn hay bỏ sót, nhất là trên máy chậm; phím và chuột luôn dùng được.
+  - Rót, túi đồ và các bảng vẫn dùng phím và chuột. Tắt camera bằng nút ở góc dưới bên phải (bấm Esc để hiện chuột) hoặc **Thôi dùng tay**.
 - Bấm **Về SimLab** trong menu chính của trò chơi để quay lại (đang chơi: Esc → **Về màn hình chính** → **Về SimLab**). Lượt chơi được lưu trên máy này.
 
 **Chơi chung trong cùng mạng (LAN):** bấm **Chơi** → **Chơi nhiều người**. Một máy tạo phòng; các máy

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bonesOf, drawSkeleton } from './skeleton';
-import { makeSyntheticHand } from './testing';
+import { BOX, makeSyntheticHand } from './testing';
 import { POSE, type PoseLandmark, type TapFrame } from './types';
 
 const pose = (hidden: number[] = []) => ({
@@ -17,6 +17,7 @@ const frame = (over: Partial<TapFrame>): TapFrame => ({
   hands: [],
   tracked: [null, null],
   pose: null,
+  boxes: [BOX],
   aspect: 4 / 3,
   latencyMs: 0,
   ...over,
@@ -37,7 +38,8 @@ describe('skeleton', () => {
     expect(bonesOf(frame({ pose: pose([POSE.LEFT_SHOULDER]) }))).toHaveLength(3);
   });
 
-  it('clears the last picture when nothing is seen', () => {
+  /** A canvas that only keeps what it is asked. */
+  const canvas = () => {
     const ctx = {
       canvas: { width: 640, height: 480 },
       clearRect: vi.fn(),
@@ -47,8 +49,25 @@ describe('skeleton', () => {
       arc: vi.fn(),
       stroke: vi.fn(),
       fill: vi.fn(),
+      setLineDash: vi.fn(),
+      strokeRect: vi.fn(),
     };
-    drawSkeleton(ctx as unknown as CanvasRenderingContext2D, frame({}), { line: '', halo: '' });
+    return { ctx, as2d: ctx as unknown as CanvasRenderingContext2D };
+  };
+
+  it('draws the boxes of reach, only where they are asked for', () => {
+    const boxes = [BOX, { ...BOX, cx: 0.4 }];
+    const { ctx, as2d } = canvas();
+    drawSkeleton(as2d, frame({ boxes }), { line: '', halo: '' });
+    expect(ctx.strokeRect).not.toHaveBeenCalled();
+    drawSkeleton(as2d, frame({ boxes }), { line: '', halo: '', reach: 'red' });
+    const lefts = ctx.strokeRect.mock.calls.map(([x]) => Math.round(x as number));
+    expect(lefts).toEqual([128, 64]);
+  });
+
+  it('clears the last picture when nothing is seen', () => {
+    const { ctx, as2d } = canvas();
+    drawSkeleton(as2d, frame({}), { line: '', halo: '' });
     expect(ctx.clearRect).toHaveBeenCalledWith(0, 0, 640, 480);
     expect(ctx.lineTo).not.toHaveBeenCalled();
   });

@@ -1,0 +1,143 @@
+import type { InputAction } from '../core/config';
+import { clamp } from '../core/math';
+import type { GameSystem } from '../core/SystemRunner';
+import type { Game } from '../game/Game';
+import { MAX_PITCH } from '../gameplay/player/PlayerSystem';
+import { simlabGame, type HandPlay, type SimlabHand } from './net/simlabHost';
+
+/** The arm moved all the way sideways turns the view this fast while walking (rad/s, at 1×). */
+const TURN_RATE = 1.6;
+/** An open hand moved across the whole reach turns the view so far (rad, at 1×). */
+const LOOK = { x: 2, y: 1.2 };
+/** The camera gives some 25 readings a second: the view closes on them at this rate (1/s). */
+const FOLLOW = 18;
+/** Walking, the view comes back to level at this rate (1/s): the hand that looked has gone down. */
+const LEVEL = 1.5;
+
+/**
+ * Hands before the camera (2026-12-17), read by SimLab around the game: a raised index finger
+ * walks, an open hand looks, a fist presses `interact`, and a fist swung forward throws, sideways steps
+ * through the hotbar, quickly up jumps — through the same `InputState` as the
+ * keys, the mouse and the gamepad, which all go on working. Menus and panels are not driven by it:
+ * while one is open (`panelOpen`) the hands do nothing.
+ */
+export class HandInput implements GameSystem {
+  readonly id = 'hand-input';
+  readonly readsInput = true;
+  private seen: HandPlay | null = null;
+  /** The part of the look not yet shown. */
+  private readonly owed = { x: 0, y: 0 };
+  private walking = false;
+  /** The hand holds 'run', not a key or the gamepad. */
+  private running = false;
+  /** What a hand pressed last frame: each sign is one press. */
+  private readonly pressed: InputAction[] = [];
+  /**
+   * A fist closed on something held waits until it is seen to open: it may be about to swing, and E
+   * would put the thing down first. One lost from sight (a quick swing often is) puts nothing down.
+   * Its number in `uses`; 0: none.
+   */
+  private waits = 0;
+
+  constructor(
+    private readonly game: Game,
+    private readonly panelOpen: () => boolean,
+    private readonly read: SimlabHand['play'] = (shows) => simlabGame()?.hand?.play(shows) ?? null,
+  ) {}
+
+  update(dt: number): void {
+    const { input, state, config } = this.game;
+    this.release();
+    const { phase, paused } = state.session;
+    const shows = phase !== 'playing' || paused ? 'menu' : this.panelOpen() ? 'panel' : 'world';
+    const play = this.read(shows);
+    if (!play || shows !== 'world') {
+      // What the hands did meanwhile is not made up for later.
+      this.seen = play;
+      this.letGo();
+      return;
+    }
+    const before = this.seen ?? play;
+    this.seen = play;
+
+    const held = this.game.interaction.heldEntity;
+    if (!held) this.waits = 0;
+    if (play.uses > before.uses) {
+      if (held) this.waits = play.uses;
+      else this.press('interact');
+    }
+    if (this.waits && play.opened.includes(this.waits)) {
+      this.waits = 0;
+      this.press('interact');
+    }
+    for (let items = play.items - before.items; items !== 0; items -= Math.sign(items)) {
+      this.game.inventory.step(items > 0 ? 1 : -1);
+    }
+    if (play.jumps > before.jumps) this.press('jump');
+    // `throw` is also the left click of empty hands, and the trigger of the fire extinguisher.
+    if (play.throws > before.throws && held?.item.physical.throwable) this.press('throw');
+    if (play.walk !== 0) {
+      this.walking = true;
+      input.stickX = 0;
+      input.stickY = -play.walk;
+      input.turnPitch -= state.player.pitch * Math.min(1, LEVEL * dt);
+    } else if (this.walking) this.stopWalking();
+    if (play.run && !input.isHeld('run')) {
+      input.press('run');
+      this.running = true;
+    } else if (!play.run && this.running) {
+      input.release('run');
+      this.running = false;
+    }
+
+    this.owed.x += (play.lookX - before.lookX) * LOOK.x;
+    this.owed.y += (play.lookY - before.lookY) * LOOK.y;
+    const part = Math.min(1, FOLLOW * dt);
+    const x = this.owed.x * part;
+    const sense = (config.input.invertY ? 1 : -1) * this.game.controls.lookSensitivity;
+    const { pitch } = state.player;
+    const to = pitch + this.owed.y * part * sense;
+    const end = clamp(to, -MAX_PITCH, MAX_PITCH);
+    const y = (end - pitch) / sense;
+    this.owed.x -= x;
+    this.owed.y -= y;
+    // Past its limit the view does not follow: an arm let down takes back only what was seen.
+    if (end !== to) this.owed.y = clamp(this.owed.y, 0, play.fall * LOOK.y);
+    // As mouse pixels: the look sensitivity (PlayerSystem) applies to them as to the mouse's.
+    const px = 1 / config.input.mouseSensitivity;
+    input.addLook((x + play.turn * TURN_RATE * dt) * px, y * px);
+  }
+
+  dispose(): void {
+    this.release();
+    this.letGo();
+  }
+
+  private press(action: InputAction): void {
+    // Held down by a key, the mouse or the gamepad: it is not the hand's to let go of.
+    if (this.game.input.isHeld(action)) return;
+    this.game.input.press(action);
+    this.pressed.push(action);
+  }
+
+  private release(): void {
+    for (const action of this.pressed) this.game.input.release(action);
+    this.pressed.length = 0;
+  }
+
+  /** The camera off, a menu open or the game closing: nothing the hands held stays held. */
+  private letGo(): void {
+    if (this.walking) this.stopWalking();
+    if (this.running) this.game.input.release('run');
+    this.running = false;
+    this.waits = 0;
+    this.owed.x = 0;
+    this.owed.y = 0;
+  }
+
+  private stopWalking(): void {
+    this.walking = false;
+    this.game.input.stickX = 0;
+    this.game.input.stickY = 0;
+  }
+}

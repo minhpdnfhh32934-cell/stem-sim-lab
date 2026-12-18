@@ -9,12 +9,21 @@ declare const process: { env: Record<string, string | undefined> };
  * single player and LAN rooms (chat only, no voice: #339); the game's own "Về SimLab" (its main
  * menu; no bar above the game since 02/12/2026) closes it.
  * WebGL runs in software (SwiftShader) so the game's menu comes up on a runner without a GPU.
+ * Every test that opens the game is in this file: they then run one after the other. Two games drawn
+ * in software at once took each other past the 60 s limit on CI (17/12/2026; alone 32–43 s).
  */
 test.use({
   launchOptions: {
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+    args: [
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+      // The last test's camera: Chromium's test pattern, as in hand-camera.spec.ts.
+      '--use-fake-device-for-media-stream',
+      '--use-fake-ui-for-media-stream',
+    ],
     ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}),
   },
+  permissions: ['camera'],
 });
 
 test('SimLab 3D opens over the lab, rooms without voice, and closes back to the lab', async ({
@@ -92,4 +101,50 @@ test('the Android copy has no trailer, so the game hides its button (#402)', asy
   await expect(trailer).toHaveCount(1);
   await expect(trailer).toBeHidden();
   expect(errors).toEqual([]);
+});
+
+test('SimLab 3D: the camera shows over the game, and closing the game turns it off', async ({
+  page,
+}) => {
+  test.setTimeout(120_000); // the game, then the camera: the waits below are longer than 60 s
+  await page.addInitScript(() => {
+    localStorage.setItem('simlab.settings.menuBackground', 'default');
+    const cameras: MediaStreamTrack[] = [];
+    Object.assign(window, { cameras });
+    const media = navigator.mediaDevices;
+    const open = media.getUserMedia.bind(media);
+    media.getUserMedia = async (constraints) => {
+      const stream = await open(constraints);
+      cameras.push(...stream.getTracks());
+      return stream;
+    };
+  });
+  await openLab(page);
+  await page
+    .getByRole('complementary', { name: 'Thư viện chủ đề' })
+    .getByRole('button', { name: /^SimLab 3D/ })
+    .click();
+  const game = page.frameLocator('iframe[title="Trò chơi SimLab 3D"]');
+  await expect(game.getByRole('button', { name: 'Về SimLab' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.hand-panel')).toHaveCount(0);
+  // The built game offers the hands: its controls list names the signs.
+  await game.getByRole('button', { name: 'Điều khiển', exact: true }).click();
+  await expect(game.getByRole('heading', { name: /^Bằng tay qua camera/ })).toBeVisible();
+  await game.getByRole('button', { name: 'Đóng', exact: true }).click();
+  // What the button in the game's pause menu calls; a new game takes too long in software WebGL.
+  await page.evaluate(() => {
+    (window as unknown as { simlabGame: { hand: { start: () => void } } }).simlabGame.hand.start();
+  });
+  const dialog = page.getByRole('dialog', { name: 'SimLab 3D' });
+  await expect(dialog.getByText('Camera đang bật')).toBeVisible({ timeout: 60_000 });
+  const box = await dialog.getByRole('button', { name: 'Tắt camera' }).boundingBox();
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(40);
+  const cameras = () =>
+    page.evaluate(() =>
+      (window as unknown as { cameras: MediaStreamTrack[] }).cameras.map((c) => c.readyState),
+    );
+  expect(await cameras()).toEqual(['live']);
+  await game.getByRole('button', { name: 'Về SimLab' }).click();
+  await expect(dialog).toBeHidden();
+  expect(await cameras()).toEqual(['ended']);
 });

@@ -241,13 +241,26 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   `convert.ts`, `handControl.ts` (camera → frames → one `createHandPointer` per hand → `VIRTUAL_POINTERS`;
   stops on off, a hidden page or minimised Tauri window — WebView2 does not report a minimised
   window as hidden, so `onResized` + `isMinimized` — a camera track that ends, repeated frame
-  errors; one frame in flight), `rate.ts` (at most 30 / 30 / 10 Hz by tier;
-  it lowers its own rate and climbs back, never the stage's tier, and sets `handStore.slowed`, said
+  errors; one frame in flight), `rate.ts` (at most 30 / 30 / 20 Hz by tier, the recording page 10 on Low;
+  it lowers its own rate and climbs back — outside a recording a late frame only sets that count back by
+  one: asked for 30 quick frames in a row it stayed at 10 Hz for minutes — never the stage's tier, and sets `handStore.slowed`, said
   by the `StatusBar` and `PerfNotes` as `hand.slowed`). **Lag (user report 16/12/2026):** the pointer's
   One Euro filter keeps its `beta` (without it: 150 ms behind), the box of reach has its own slow
   filter (the shoulders' reading shakes more than the hand), the next picture goes out as soon as an
   answer is in, lessons read the arm every 4th frame, one hand alone is followed by a tracker for
-  one (`handReader.ts`), and the pointer looks ahead by its picture's age (`docs/PERFORMANCE.md`), `handStore.ts` (`stemsim.hand`: camera
+  one (`handReader.ts`), and the pointer looks ahead by its picture's age (`docs/PERFORMANCE.md`).
+  **Holding (user report 16/12/2026, "khó cầm đồ vật"):** a fist, a pinch or a hand closed as around a
+  cup takes hold (`grasp.ts` `closureOf`, its own thresholds: those of `gestures.ts` are the baseline the
+  trained model is scored against, never tune them for the pointer); the pointer is the palm, which stays
+  still while the fingers close, and the box of reach always lies where a whole hand is seen
+  (`mapping.ts`), frozen while a hand holds; a hand missed for ≤ 0.35 s goes on holding (`pointer.ts`
+  `GRACE`) but never starts to, and readings that say "open" end a hold only after 0.2 s (`LET_GO`); the
+  matcher believes the joints before MediaPipe's left / right label (`hands.ts`). Shoulders nearer to each
+  other than 1.8 palms are a misreading (a hand before the chest) and do not move the box; with no hand
+  seen for 1 s, only shoulders suddenly under 0.7 of their last width are refused. On the stage
+  a hand takes a body from up to 36 px beside it, which keeps its place beside the hand, never pans the
+  view, and the body it would take has a dashed ring (`StageCanvas`). Texts say the fist first: the
+  pinch is misread from the front. Also there: `handStore.ts` (`stemsim.hand`: camera
   `deviceId`, preview, sensitivity; status and stream in memory only), `CameraSettings.tsx`
   (Settings page `camera`). Stage: `src/app/sim/HandStage.tsx` (toolbar `HandToggle`,
   `HandPanel`: camera-on mark, off button, hint, mirrored preview; unmounting it — another
@@ -255,12 +268,48 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   scene with a draggable body, not Android).
 - **Two hands (user request 16/12/2026):** the lessons look for two hands (`start(2)`), the recording
   page for one, so recordings keep their format. `hands.ts` `createHandMatcher` keeps each hand on its own
-  pointer when MediaPipe swaps their order or the hands cross. `CameraPreview.tsx` (lessons and recording
+  pointer when MediaPipe swaps their order or the hands cross. With both in view each has its own box of
+  reach, moved to its side (`mapping.ts` `ASIDE`): hands that nearly touch are seen as one or none. The
+  side is the hand's place in the picture, changed only after 1 s the other way round; one hand alone, or
+  a second one seen for an instant, keeps the whole box. `CameraPreview.tsx` (lessons and recording
   page) draws the finger and arm bones found over the picture (`skeleton.ts`), from memory only. Two
   hands hold two bodies at once only where both can move
   (`canHoldToo` in `StageCanvas`): `PhysicsScene.twoDrags` (the engine keeps one drag per body:
   collisions) or two `dragTo` bodies that set different parameters (a source and M, M and N). `dragMove`
   / `dragEnd` carry the body.
+- **SimLab 3D by hand (user decision 17/12/2026):** the game is played with the hands too, from the button
+  in its pause menu (embedded copy only, never on Android). SimLab's page owns the camera
+  (`src/app/game/gameHand.ts`, pointers of its own so that no lesson behind moves) and hands the frame
+  commands only (`window.simlabGame.hand.play()` → `HandPlay`): never a picture or a joint. Signs →
+  commands is the pure `src/input/hand/play.ts`: index finger up walks (arm sideways turns, up runs, down
+  steps back, all from where the sign was made), open hand looks, a whole fist is one E press (never the
+  pointer's grasp: it took a raised finger seen from below for a pinch and pressed E in mid-walk). Up and
+  down count from where the arm came to rest, stepping back waits until it is still, and a hand below
+  the edge of the picture asks for nothing: letting the arm down only stops. A change to these rules is
+  tried at 10 readings a second too, with misses and misreads (slow computers read that seldom). While the
+  game is paused or a panel is open, the gamepad and the hands leave the world alone (`panelOpen` in
+  `game/src/main.ts`; not for a station's results, which close by looking away). The game's side is
+  `game/src/platform/handInput.ts`, through `InputState` like the gamepad; both set `readsInput`, which
+  runs them before every other system (after the player they had no effect: a frame's input is cleared
+  at its end), and a test registers them through `platformSystems`, never calls `update` by itself. The
+  frame is of the same origin: that it reads commands only is a rule for its code, not a wall. Opening
+  or closing the game stops the camera. The signs are read by a small network trained on
+  HaGRIDv2's hand joints (user request 17/12/2026, "training kĩ rồi add vào trong SimLab 3D để thử nghiệm";
+  `src/input/hand/signs.ts`, `data/hand_sign_model.json` ← `scripts/gestures/hand_signs.py`, never edited
+  by hand, `docs/HAND_SIGNS.md`): no recording of ours is in it, it is for the game's signs only, and in
+  doubt it says nothing (the sign made before goes on, for a second at most). The lessons keep `grasp.ts`; a change is compared
+  on the people HaGRID holds out, and in the game. **Swings of a fist (user decision 17/12/2026, a trial):**
+  pushed forward throws, sideways steps the hotbar, quickly up jumps (`src/input/hand/swings.ts`,
+  `data/hand_swing_model.json` ← `scripts/gestures/hand_swings.py`: half simulated arms, half real people
+  throwing with an open hand in the public videos of IPN Hand, CC BY 4.0, read by the app's own hand reader
+  (`read-videos.mjs`; never the landmarks of IPN HandS: their pictures are numbered otherwise than the list of
+  gestures); the push is simulated only, and no real
+  fist has been tried in the game — never claim more). What a hand did before it closed is no swing, and an arm
+  coming home, also somewhat past where it set out or in two stages, is none to the other side, however late; a change to when a
+  swing is told is made in `fire` of the Python too (`hand-swings-golden.json`). With something held, a closing fist is E only once that hand is seen to
+  open (pressed at once, the thing was put down before it could be thrown); a swing cancels it, and a
+  hand lost from sight has not opened. A push counts only if the palm itself grew: fingers that open make
+  the hand larger too, and threw what was held 51 times in 56.
 - Training data (Q7, Q9): recorded by the 4 team members, each with a consent form signed by the
   student **and** a parent, and by **1 adult volunteer** (user decision 15/12/2026; 5 people, the
   minimum the evaluation accepts), with their own signed consent; joint coordinates only (no
@@ -271,8 +320,9 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   `scripts/ci/check-dev-pages.mjs` fails a build that holds either of them.
 - **3D test room (user request 16/12/2026):** `?dev=room` on the dev server only
   (`src/input/hand/dev/room/`): a lab bench like SimLab 3D's with cubes, a ball, a beaker and a box under
-  Rapier (a dev dependency, the version `@types/three` already brings), to try hand control. A pinch or a
-  fist takes hold; towards the camera is further over the bench (`space.ts`); the mouse is a hand too.
+  Rapier (a dev dependency, the version `@types/three` already brings), to try hand control. A hand
+  takes what its line of sight points at, whatever its depth (a flat screen does not show depth); the
+  hand's distance to the camera only moves a thing already held (`lab.ts`, `space.ts`). The mouse is a hand too.
   It records nothing and is not a lesson: no Science Card, never in a build (same check).
 - **Gesture training (user decisions 15/12/2026):** consent form `docs/GESTURE_DATA_CONSENT.md`
   (a draft the user and the school approve before any recording). Raw recordings and everything
@@ -288,7 +338,8 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   evaluator decides on held-out people against a bar written before recording. A model that
   clears it may be committed and shipped; only results pooled over the five people are
   published, never one person's, not even under a letter (user decision 15/12/2026, replaces the
-  anonymised A–E table); what `gestures:trial` prints about the adult's trial stays on the screen. Rules (`gestures.ts`) stay the default and the fallback. Generated
+  anonymised A–E table); what `gestures:trial` prints about the adult's trial stays on the screen. Rules (`gestures.ts`) stay the default and the fallback (the
+  game's signs apart, above). Generated
   files: `data/gesture_model.json` ← `tests/gestures/export.gestures.ts`,
   `tests/fixtures/gestures/torch-golden.json` ← `scripts/gestures/make_torch_fixture.py`.
 

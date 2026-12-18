@@ -20,6 +20,7 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { changedParams, togglePin, useCompareStore } from '@/app/sim/compare';
 import { sim as runtime } from '@/app/sim/runtime';
+import { useGameStore } from '@/app/game/gameStore';
 import { HandPanel, HandToggle } from '@/app/sim/HandStage';
 import { useHandOffered } from '@/app/sim/handOffered';
 import { SceneStage } from '@/app/sim/SceneStage';
@@ -60,6 +61,8 @@ const TOGGLES: { id: Toggle; icon: LucideIcon; basic: boolean }[] = [
  */
 export const Stage = memo(function Stage() {
   const t = useT();
+  // Over the game the camera has a panel of its own.
+  const gameOpen = useGameStore((s) => s.open);
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const advanced = useSettingsStore((s) => s.uiMode === 'advanced');
@@ -215,7 +218,7 @@ export const Stage = memo(function Stage() {
           )}
         </div>
       )}
-      {handOffered && sim.scene && <HandPanel key={sim.scene.id} />}
+      {handOffered && !gameOpen && sim.scene && <HandPanel key={sim.scene.id} />}
 
       {sim.scene && <StageAnnouncer title={Lz(sim.scene.title)} />}
       {/* No aria-live here: the time changes every frame (StageAnnouncer speaks state changes). */}

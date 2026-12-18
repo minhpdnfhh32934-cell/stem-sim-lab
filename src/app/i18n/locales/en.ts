@@ -442,7 +442,7 @@ const en: Messages = {
       simulationHint: 'Display quality for this computer and the default gravity.',
       camera: 'Camera and gestures',
       cameraHint:
-        'Use your hand in front of the camera to pick up and drag bodies in physics lessons.',
+        'Use your hand in front of the camera to pick up and drag bodies in physics lessons, or to play SimLab 3D.',
       aiHint: 'Choose the online AI provider, enter the API key, set limits and the fallback.',
       teacher: 'AI Teacher',
       teacherHint: 'Deepthink (a second AI reviews the answer) and what data is sent.',
@@ -1214,11 +1214,11 @@ const en: Messages = {
     dismiss: 'Close',
     showPreview: 'Small camera picture',
     pose: {
-      pinch: 'Pinching: move your hand to move the body.',
-      grab: 'Fist. Pinch your thumb and index finger to pick up a body.',
-      point: 'Pointing. Pinch your thumb and index finger to pick up a body.',
-      open: 'Open hand. Pinch your thumb and index finger to pick up a body.',
-      none: 'Pinch your thumb and index finger to pick up a body.',
+      pinch: 'Pinching. If you hold a body, move your hand to drag it.',
+      grab: 'Fist. If you hold a body, move your hand to drag it.',
+      point: 'Pointing. Make a fist on a body to pick it up.',
+      open: 'Open hand. Make a fist on a body to pick it up.',
+      none: 'Make a fist on a body to pick it up.',
     },
     error: {
       denied:
@@ -1232,10 +1232,11 @@ const en: Messages = {
       android: 'Hand control by camera is not available on phones yet.',
       howTitle: 'How to use it',
       howIntro:
-        'In a physics lesson with a body you can drag, press "Use your hand" on the simulation toolbar. Sit or stand so the camera sees your shoulders and your hand.',
-      howPinch: 'Pinch your thumb and index finger on a body: you pick it up.',
-      howMove: 'Keep pinching and move your hand: the body follows.',
-      howRelease: 'Open your two fingers: you let go.',
+        'In a physics lesson with a body you can drag, press "Use your hand" on the simulation toolbar. In SimLab 3D, press Esc, then "Play with my hands (camera)": the game\'s controls list shows the signs. Sit or stand so the camera sees your shoulders and your hand.',
+      howPinch:
+        'Move your hand to a body until it has a ring around it, then make a fist (or pinch your thumb and index finger): you pick it up.',
+      howMove: 'Keep your hand closed and move it: the body follows.',
+      howRelease: 'Open your hand: you let go.',
       howTwo:
         'Your two hands can hold two bodies at once where the lesson allows it: the two colliding disks, one wave source and point M, points M and N in the uniform electric field.',
       howIntervened:
@@ -1253,7 +1254,7 @@ const en: Messages = {
       sensitivityHint: 'Higher means a smaller hand movement moves the body further.',
       privacyTitle: 'Privacy',
       privacy:
-        'The camera turns on only when you press the button, and turns off when you press "Turn the camera off", leave the lesson, or when the window is minimised or hidden. Pictures are turned into hand-joint coordinates on this computer and then dropped: SimLab stores and sends no picture, video or coordinates anywhere, and it also blocks the usage statistics the MediaPipe library would send to Google.',
+        'The camera turns on only when you press the button, and turns off when you press "Turn the camera off", leave the lesson, close SimLab 3D, or when the window is minimised or hidden. Pictures are turned into hand-joint coordinates on this computer and then dropped: SimLab stores and sends no picture, video or coordinates anywhere, and it also blocks the usage statistics the MediaPipe library would send to Google.',
     },
   },
   handRoom: {
@@ -1264,7 +1265,7 @@ const en: Messages = {
     devOnly: 'A page for the development team; it is not in any release. Nothing is recorded.',
     reading: 'Hand read {rate} times/s · {ms} ms each',
     howHand:
-      'Pinch your thumb and index finger, or make a fist, to take the thing that glows. Move your hand towards the camera to reach further away.',
+      'Keep your hand in the dashed frame (with two hands, each has its own). Point at a thing until it glows, make a fist to take it, open your hand to let go. While you hold it, move your hand towards the camera to push it away.',
     howMouse:
       'Without the camera, use the mouse: hold the left button to take, turn the wheel to move further or nearer.',
     goal: {
@@ -1275,7 +1276,19 @@ const en: Messages = {
     },
     done: 'done',
     reset: 'Reset',
-    recentre: 'Set the middle again',
+    counts: 'Taken {taken} · closed on nothing {missed} · hand lost while holding {lost}',
+    thing: { cube: 'cube', ball: 'ball', beaker: 'beaker' },
+    hint: {
+      gone: 'No hand seen yet. Hold one in the dashed frame of the camera picture.',
+      edge: 'Your hand is at the edge. Move it to the middle.',
+      unsure: 'Not sure which hand this is. Open it and hold your hands further apart.',
+      free: 'Move your hand to a thing',
+      near: 'Make a fist to take the {thing}',
+      closing: 'Close a little tighter',
+      empty: 'Closed on nothing. Open your hand, then close it on a thing.',
+      taken: 'Your other hand has the {thing}',
+      holds: 'Holding the {thing}. Open your hand to let go.',
+    },
   },
   gestureRec: {
     title: 'Record gesture data',
@@ -3166,6 +3179,16 @@ const en: Messages = {
     openHint: 'A first-person 3D laboratory',
     title: 'SimLab 3D',
     frameTitle: 'SimLab 3D game',
+    hand: {
+      none: 'Raise your index finger to walk, open your hand to look round, make a fist to grab or use.',
+      walk: 'Index finger: walk. Move your hand sideways to turn, up to run, down and still to step back.',
+      run: 'Hand held high: run. Lower it to walk.',
+      back: 'Hand held low: step back. Raise it to go forward.',
+      look: 'Open hand: look round. Move it to where you want to look.',
+      use: 'Fist: grab or use. Holding something, close and open your hand to put it down. Trial, with the hand still closed: push it forward to throw, swing it sideways to change the item slot, swing it up to jump.',
+      noCamera:
+        'I could not find a camera. Plug one in, or go back to SimLab and choose another one in Settings → Camera and gestures.',
+    },
   },
 };
 

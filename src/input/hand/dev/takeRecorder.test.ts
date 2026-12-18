@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeOpenHand, makePoseFrame } from '../testing';
+import { BOX, makeOpenHand, makePoseFrame } from '../testing';
 import type { TapFrame } from '../types';
 import { recordTakeFrames } from './takeRecorder';
 
@@ -10,6 +10,7 @@ function tap(sentAt: number, latencyMs: number, nullFrame = false): TapFrame {
     tracked: [null, null],
     hand: nullFrame ? null : makeOpenHand(),
     pose: nullFrame ? null : makePoseFrame(),
+    boxes: [BOX],
     aspect: 16 / 9,
     latencyMs,
   };

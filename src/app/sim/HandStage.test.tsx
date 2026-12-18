@@ -38,11 +38,33 @@ describe('HandPanel', () => {
   it('says what each hand does, once when both do the same', () => {
     useHandStore.setState({ status: 'on', poses: ['pinch', 'open'] });
     const view = render(<HandPanel />);
-    expect(screen.getByText(/^Đang chụm tay.* Tay đang xòe/)).toBeInTheDocument();
+    expect(screen.getByText(/^Thấy tay đang chụm.* Tay đang xòe/)).toBeInTheDocument();
     view.unmount();
     useHandStore.setState({ status: 'on', poses: ['pinch', 'pinch'] });
     render(<HandPanel />);
-    expect(screen.getByText('Đang chụm tay: kéo để di chuyển vật.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Thấy tay đang chụm. Nếu đã cầm vật thì di chuyển tay để kéo.'),
+    ).toBeInTheDocument();
+  });
+
+  it('over the game: says that the tracking slows down, which the status bar cannot', () => {
+    useHandStore.setState({ status: 'on', slowed: true });
+    render(<HandPanel game={{ start: () => {}, hint: '', small: false }} />);
+    expect(screen.getByText(/^Nhận dạng tay chậm lại/)).toBeInTheDocument();
+  });
+
+  it('over a panel of the game: the mark and the off button only', () => {
+    useHandStore.setState({ status: 'on', slowed: true });
+    render(<HandPanel game={{ start: () => {}, hint: 'Đang đi', small: true }} />);
+    expect(screen.getByText('Camera đang bật')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tắt camera' })).toBeInTheDocument();
+    expect(screen.queryByText(/Nhận dạng tay chậm lại|Đang đi|tay/)).toBeNull();
+  });
+
+  it('over the game: another camera is chosen back in SimLab', () => {
+    useHandStore.setState({ status: 'error', error: 'noCamera' });
+    render(<HandPanel game={{ start: () => {}, hint: '', small: false }} />);
+    expect(screen.getByRole('alert')).toHaveTextContent('về SimLab, mở Cài đặt');
   });
 
   it('names the reason when the camera was refused', () => {

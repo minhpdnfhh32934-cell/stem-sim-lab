@@ -41,15 +41,22 @@ const POSE_KEY: Record<HandPose, MessageKey> = {
 /**
  * While the camera is on: the "camera on" mark, the off button (a full-size target), what the
  * hand is doing and the small mirrored picture. Unmounting it (another lesson, the 3D view,
- * leaving the lab) turns the camera off.
+ * leaving the lab, closing SimLab 3D) turns the camera off. `game`: over SimLab 3D, where the hands
+ * do something else (its own start and words) and the app's settings are out of reach; `small`:
+ * the mark and the off button only.
  */
-export function HandPanel() {
+export function HandPanel({
+  game,
+}: {
+  game?: { start: () => void; hint: string; small: boolean };
+}) {
   const t = useT();
   const status = useHandStore((s) => s.status);
   const error = useHandStore((s) => s.error);
   const stream = useHandStore((s) => s.stream);
   const preview = useHandStore((s) => s.preview);
   const poses = useHandStore((s) => s.poses);
+  const slowed = useHandStore((s) => s.slowed);
   const setPreview = useHandStore((s) => s.setPreview);
 
   useEffect(
@@ -67,25 +74,30 @@ export function HandPanel() {
       <div className="hand-panel" role="alert">
         <p className="hand-panel__line">
           <CameraOff size={16} strokeWidth={1.75} aria-hidden="true" />
-          {t(`hand.error.${error ?? 'failed'}`)}
+          {t(
+            game && error === 'noCamera' ? 'game.hand.noCamera' : `hand.error.${error ?? 'failed'}`,
+          )}
         </p>
         <div className="hand-panel__actions">
           <button
             type="button"
             className="btn"
             onClick={() => {
-              void handControl().start(2);
+              if (game) game.start();
+              else void handControl().start(2);
             }}
           >
             {t('hand.retry')}
           </button>
-          <IconButton
-            icon={Settings}
-            label={t('hand.openSettings')}
-            onClick={() => {
-              useWorkspaceStore.getState().openSettingsAt('camera');
-            }}
-          />
+          {!game && (
+            <IconButton
+              icon={Settings}
+              label={t('hand.openSettings')}
+              onClick={() => {
+                useWorkspaceStore.getState().openSettingsAt('camera');
+              }}
+            />
+          )}
           <button
             type="button"
             className="btn"
@@ -103,19 +115,24 @@ export function HandPanel() {
   const live = status === 'on';
   return (
     <div className="hand-panel" aria-label={t('hand.panel')}>
-      {live && preview && stream && <CameraPreview className="hand-panel__preview" />}
+      {live && preview && stream && !game?.small && (
+        <CameraPreview className="hand-panel__preview" reach={!game} />
+      )}
       <p className="hand-panel__line" role="status">
         <span className="hand-panel__dot" data-live={live} aria-hidden="true" />
         {t(live ? 'hand.on' : 'hand.starting')}
       </p>
-      {live && (
+      {live && !game?.small && (
         <p className="hand-panel__hint">
           {poses.length === 0
             ? t('hand.noHand')
-            : // Both hands the same: said once.
-              [...new Set(poses)].map((pose) => t(POSE_KEY[pose])).join(' ')}
+            : (game?.hint ??
+              // Both hands the same: said once.
+              [...new Set(poses)].map((pose) => t(POSE_KEY[pose])).join(' '))}
         </p>
       )}
+      {/* The lessons say it in the status bar, which the game covers. */}
+      {game && !game.small && slowed && <p className="hand-panel__hint">{t('hand.slowed')}</p>}
       <div className="hand-panel__actions">
         <button
           type="button"

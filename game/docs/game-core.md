@@ -7,15 +7,15 @@ The infrastructure every system relies on. All of it is headless and covered by
 
 `Game.boot(options)` is the only entry point. Options:
 
-| Option            | Purpose                                                                          |
-| ----------------- | -------------------------------------------------------------------------------- |
-| `storage`         | Where saves go (`SaveStorage`: localStorage in the browser, memory in tests)     |
-| `config`          | Partial config overrides (validated)                                             |
-| `logSink`         | Where log lines go (console by default)                                          |
-| `content`         | Raw content (defaults to the bundled JSON: the core at boot, the lab pack later) |
-| `models`          | Simulation models (default: the lab pack's `BUILT_IN_MODELS`)                    |
-| `labPack`         | Loads the lab pack (default: its own chunk, `game/labPack.ts`; tests stand-ins)  |
-| `platformSystems` | Factory for browser systems; they run after the game systems                     |
+| Option            | Purpose                                                                                                                |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `storage`         | Where saves go (`SaveStorage`: localStorage in the browser, memory in tests)                                           |
+| `config`          | Partial config overrides (validated)                                                                                   |
+| `logSink`         | Where log lines go (console by default)                                                                                |
+| `content`         | Raw content (defaults to the bundled JSON: the core at boot, the lab pack later)                                       |
+| `models`          | Simulation models (default: the lab pack's `BUILT_IN_MODELS`)                                                          |
+| `labPack`         | Loads the lab pack (default: its own chunk, `game/labPack.ts`; tests stand-ins)                                        |
+| `platformSystems` | Factory for browser systems; they run after the game systems, input devices read each frame (`readsInput`) before them |
 
 Stages: `configuration → core-services → content → game-state → systems → initial-scene`. A
 failure throws `BootError` with `stage` and the cause; already-created systems are disposed. The

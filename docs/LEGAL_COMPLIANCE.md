@@ -409,8 +409,12 @@ Thiết kế đã chốt (mã làm ở các PR sau; mã khác thiết kế này 
   "camera đang bật" và nút tắt. Camera tắt khi bấm tắt, khi rời bài và khi trang bị ẩn.
 - Khung hình chỉ nằm trong bộ nhớ. MediaPipe đọc nó ngay trên máy thành tọa độ khớp: 21 điểm mỗi
   bàn tay, vai, khuỷu, cổ tay. Không lưu ảnh hay video, không gửi khung hình đi đâu. Tọa độ chỉ để
-  điều khiển con trỏ (chụm là nhấn, di là kéo, nhả là thả) và không được lưu, trừ trang ghi dữ liệu
+  điều khiển con trỏ (nắm hoặc chụm là nhấn, di là kéo, xòe là thả) và không được lưu, trừ trang ghi dữ liệu
   train ở bản dev (bên dưới).
+- **SimLab 3D (người dùng quyết 17/12/2026):** trò chơi cũng điều khiển được bằng tay, với nút bật riêng
+  trong bảng tạm dừng của game, cùng dấu "camera đang bật" và nút tắt. SimLab đọc camera và chỉ đưa cho
+  khung game các lệnh (đi, rẽ, nhìn, dùng, ném, nhảy, đổi ô đồ); game không nhận hình hay tọa độ (khung game là mã của SimLab,
+  cùng nguồn: đây là quy định cho mã, có kiểm thử phần lệnh). Đóng game thì camera tắt.
 - Chuột và cảm ứng vẫn dùng được. Kéo vật bằng tay cũng làm Thẻ Khoa học hiện "Đã có can thiệp".
 - Không phải AI trò chuyện, không gửi gì cho nhà cung cấp AI, không tính vào lượt dùng AI trong
   ngày.
@@ -430,6 +434,23 @@ Thiết kế đã chốt (mã làm ở các PR sau; mã khác thiết kế này 
   https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Full và
   https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite) đều ghi "Licensed under
   Apache License, Version 2.0". Chi tiết: `docs/THIRD_PARTY.md`.
+- **Dữ liệu train dáng tay trong SimLab 3D (tra 2026-12-17).** `data/hand_sign_model.json` được train từ
+  tọa độ khớp tay của HaGRIDv2 (github.com/hukenovs/hagrid; dùng tệp nhãn, không tải ảnh). README ghi
+  "a variant of" CC BY-SA 4.0; toàn văn (`license/en_us.pdf`) là giấy phép riêng theo bộ luật dân sự Nga:
+  Section 2(a)(1) cho dùng, sao chép, tạo "Adapted Material"; Section 3(a) đòi ghi nguồn và nói rõ thay đổi;
+  Section 3(b) đòi bản chuyển thể dùng giấy phép cùng loại; Section 2(b)(1) ghi quyền riêng tư và quyền về
+  hình ảnh của người trong ảnh **không** được cấp. Tệp nhãn còn có tuổi, giới tính, chủng tộc do máy
+  đoán: script không dùng, không giữ lại. Chi tiết: `docs/HAND_SIGNS.md`.
+- **Dữ liệu train cú vung của nắm tay (tra 2026-12-17).** `data/hand_swing_model.json` được train từ cánh tay
+  mô phỏng và từ tọa độ bàn tay trong video công khai của IPN Hand (github.com/GibranBenitez/IPN-hand): đọc cả
+  200 video, học từ 132 video của 36 người, 41 video của 12 người khác chỉ để chấm, 27 video bị bỏ ra.
+  README ghi: "the data and annotations of the IPN Hand dataset are licensed under a Creative Commons
+  Attribution 4.0 License"; README không nhắc riêng tới video. CC BY 4.0 đòi ghi nguồn, đường dẫn tới giấy phép
+  và nói rõ đã thay đổi gì (ghi ở `docs/THIRD_PARTY.md` và trong chính tệp); không cấp quyền về hình ảnh hay riêng
+  tư của người trong video. Đã tải ngày 17 và 18/12/2026, khi người dùng đồng ý: danh sách cử chỉ, các video (có
+  **khuôn mặt** người quay), và tệp tọa độ của IPN HandS (nay không dùng). Bộ đọc tay của SimLab đọc video ngay
+  trên máy phát triển, chỉ giữ lại tọa độ khớp bàn tay; hình không gửi đi đâu, không nằm trong kho mã hay bản cài.
+  Tên tệp video là mã, không phải tên người. Chi tiết: `docs/HAND_SIGNS.md`.
 - **Thẻ mô hình nói về nhận diện người.** Cả hai thẻ ghi: "Any form of surveillance or identity
   recognition is explicitly out of scope and not enabled by this technology". Thẻ Hand Tracking
   (10/2021) ghi thêm: "The model has been trained on limited datasets and is meant for experimental
@@ -506,7 +527,7 @@ Thiết kế đã chốt (mã làm ở các PR sau; mã khác thiết kế này 
   - Luật Trí tuệ nhân tạo số 134/2025/QH15 (mục 3) có áp dụng cho bộ nhận cử chỉ này không: chưa
     tra.
 
-Người dùng / nhà trường cần tự xác nhận (bổ sung vào mục 6, số 27–31):
+Người dùng / nhà trường cần tự xác nhận (bổ sung vào mục 6, số 27–31 và 36):
 
 1. Thông báo hay đồng ý cho người dùng **mọi lứa tuổi**: chỉ cần một thông báo trước khi bật camera,
    hay cần sự đồng ý theo Điều 9 Luật 91/2025 và Điều 6 Nghị định 356/2025; với học sinh dưới 16
@@ -656,3 +677,11 @@ Người dùng / nhà trường cần tự xác nhận (bổ sung vào mục 6, 
     nhóm nhỏ như vậy có còn được coi là dữ liệu cá nhân không.
 35. Ai giữ phiếu đã ký và danh sách "mã ↔ tên" (nhà trường hay người dùng), giữ bao lâu, ai là bên
     kiểm soát dữ liệu ghi trên phiếu (ô `……` trong `docs/GESTURE_DATA_CONSENT.md`).
+36. Mô hình dáng tay của SimLab 3D train từ HaGRIDv2, mô hình cú vung train một phần từ IPN Hand (mục 2l, ghi
+    2026-12-17). Với HaGRIDv2: trọng số có phải "Adapted
+    Material" (bản chuyển thể) không; nếu có, tệp `data/hand_sign_model.json` phải theo giấy phép cùng loại
+    (đã ghi nguồn và giấy phép trong tệp), và điều kiện đó có chạm tới phần còn lại của SimLab không. Việc dùng tọa độ khớp
+    tay của người trong hai bộ dữ liệu công khai đó có vướng quy định bảo vệ dữ liệu cá nhân của Việt Nam không:
+    **chưa tra**; cũng chưa tra việc tải và xử lý trên máy phát triển các video IPN Hand có khuôn mặt người quay. Giấy
+    phép của IPN Hand có gồm cả video không (README chỉ ghi "data and annotations"), và các video đã tải (có khuôn mặt)
+    giữ bao lâu hay xóa ngay.

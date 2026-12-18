@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { usePlatformStore } from '@/app/android/platform';
 
 const logged: string[] = [];
 vi.mock('@/safety/safetyStore', () => ({
@@ -34,6 +35,18 @@ describe("the game's LAN chat goes through SimLab's checks (#339)", () => {
     expect(w.simlabRooms).toBe(simlabRooms);
     uninstall();
     expect(w.simlabRooms).toBeUndefined();
+  });
+});
+
+describe('hand control of the game', () => {
+  it('a phone never gets it (Q5), whatever told SimLab that it is one', () => {
+    const w = window as unknown as { simlabGame?: { hand: unknown } };
+    const uninstall = installGameBridge();
+    expect(w.simlabGame?.hand).toBeTruthy();
+    usePlatformStore.setState({ android: true });
+    expect(w.simlabGame?.hand).toBeNull();
+    usePlatformStore.setState({ android: false });
+    uninstall();
   });
 });
 

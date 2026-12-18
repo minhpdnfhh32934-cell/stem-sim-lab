@@ -443,7 +443,8 @@ const vi = {
       simulation: 'Mô phỏng & hiệu năng',
       simulationHint: 'Chất lượng hiển thị theo sức máy và gia tốc trọng trường mặc định.',
       camera: 'Camera và cử chỉ',
-      cameraHint: 'Dùng tay trước camera để cầm và kéo vật trong bài vật lý.',
+      cameraHint:
+        'Dùng tay trước camera để cầm và kéo vật trong bài vật lý, hoặc để chơi SimLab 3D.',
       aiHint:
         'Chọn nhà cung cấp AI trực tuyến, nhập khóa API, đặt giới hạn và dự phòng khi hết lượt.',
       teacher: 'AI Teacher',
@@ -1211,11 +1212,11 @@ const vi = {
     dismiss: 'Đóng',
     showPreview: 'Hình camera nhỏ',
     pose: {
-      pinch: 'Đang chụm tay: kéo để di chuyển vật.',
-      grab: 'Đang nắm tay. Chụm ngón cái và ngón trỏ để cầm vật.',
-      point: 'Đang chỉ tay. Chụm ngón cái và ngón trỏ để cầm vật.',
-      open: 'Tay đang xòe. Chụm ngón cái và ngón trỏ để cầm vật.',
-      none: 'Chụm ngón cái và ngón trỏ để cầm vật.',
+      pinch: 'Thấy tay đang chụm. Nếu đã cầm vật thì di chuyển tay để kéo.',
+      grab: 'Thấy tay đang nắm. Nếu đã cầm vật thì di chuyển tay để kéo.',
+      point: 'Đang chỉ tay. Nắm tay lại trên vật để cầm.',
+      open: 'Tay đang xòe. Nắm tay lại trên vật để cầm.',
+      none: 'Nắm tay lại trên vật để cầm.',
     },
     error: {
       denied: 'Mình chưa được phép dùng camera. Hãy cho phép camera trong Windows rồi thử lại.',
@@ -1228,10 +1229,11 @@ const vi = {
       android: 'Điều khiển bằng tay qua camera chưa có trên điện thoại.',
       howTitle: 'Cách dùng',
       howIntro:
-        'Trong bài vật lý có vật kéo được, bấm nút "Dùng tay" trên thanh công cụ của khung mô phỏng. Đứng hoặc ngồi sao cho camera thấy vai và bàn tay.',
-      howPinch: 'Chụm ngón cái và ngón trỏ ở vật: vật được cầm lên.',
-      howMove: 'Giữ chụm rồi di chuyển tay: vật đi theo.',
-      howRelease: 'Mở hai ngón ra: vật được thả.',
+        'Trong bài vật lý có vật kéo được, bấm nút "Dùng tay" trên thanh công cụ của khung mô phỏng. Trong SimLab 3D, bấm Esc rồi bấm "Chơi bằng tay (camera)": bảng điều khiển của game có ghi các dáng tay. Đứng hoặc ngồi sao cho camera thấy vai và bàn tay.',
+      howPinch:
+        'Đưa tay tới vật đến khi có vòng quanh vật, rồi nắm tay lại (hoặc chụm ngón cái và ngón trỏ): vật được cầm lên.',
+      howMove: 'Giữ tay nắm rồi di chuyển: vật đi theo.',
+      howRelease: 'Xòe tay ra: vật được thả.',
       howTwo:
         'Hai tay cầm được hai vật cùng lúc ở những bài cho phép: hai vật va chạm, một nguồn sóng và điểm M, hai điểm M và N trong điện trường đều.',
       howIntervened:
@@ -1249,7 +1251,7 @@ const vi = {
       sensitivityHint: 'Càng cao thì tay di chuyển ít hơn mà vật đi xa hơn.',
       privacyTitle: 'Quyền riêng tư',
       privacy:
-        'Camera chỉ bật khi bạn bấm nút và tắt khi bạn bấm "Tắt camera", rời bài học, hoặc khi cửa sổ bị thu nhỏ hay ẩn đi. Hình ảnh chỉ được đổi thành tọa độ các khớp tay ngay trên máy này rồi bỏ đi: SimLab không lưu và không gửi hình, video hay tọa độ đi đâu cả, và chặn cả số liệu thống kê mà thư viện MediaPipe định gửi về Google.',
+        'Camera chỉ bật khi bạn bấm nút và tắt khi bạn bấm "Tắt camera", rời bài học, đóng SimLab 3D, hoặc khi cửa sổ bị thu nhỏ hay ẩn đi. Hình ảnh chỉ được đổi thành tọa độ các khớp tay ngay trên máy này rồi bỏ đi: SimLab không lưu và không gửi hình, video hay tọa độ đi đâu cả, và chặn cả số liệu thống kê mà thư viện MediaPipe định gửi về Google.',
     },
   },
   handRoom: {
@@ -1260,7 +1262,7 @@ const vi = {
     devOnly: 'Trang dành cho nhóm phát triển, không có trong bản phát hành. Không ghi lại gì.',
     reading: 'Đọc tay {rate} lần/giây · xử lý {ms} ms',
     howHand:
-      'Chụm ngón cái với ngón trỏ, hoặc nắm tay, để cầm vật đang sáng. Đưa tay tới gần camera thì tay trong phòng đi ra xa.',
+      'Giữ tay trong khung nét đứt (dùng hai tay thì mỗi tay có một khung). Chỉ tay vào một vật, vật sáng lên thì nắm tay lại để cầm, xòe tay để thả. Đang cầm mà đưa tay tới gần camera thì vật đi ra xa.',
     howMouse:
       'Chưa bật camera thì dùng chuột: giữ nút trái để cầm, lăn bánh xe để đưa ra xa hoặc lại gần.',
     goal: {
@@ -1271,7 +1273,19 @@ const vi = {
     },
     done: 'đã xong',
     reset: 'Đặt lại',
-    recentre: 'Lấy lại vị trí giữa',
+    counts: 'Cầm được {taken} lần · nắm hụt {missed} · mất dấu tay khi đang cầm {lost}',
+    thing: { cube: 'khối', ball: 'quả bóng', beaker: 'cái cốc' },
+    hint: {
+      gone: 'Chưa thấy tay. Đưa tay vào khung nét đứt trong hình camera.',
+      edge: 'Tay đang ở rìa khung. Đưa tay vào giữa.',
+      unsure: 'Chưa rõ là tay nào. Xòe tay và tách hai tay ra một chút.',
+      free: 'Đưa tay tới một vật',
+      near: 'Nắm tay lại để cầm {thing}',
+      closing: 'Nắm chặt thêm chút nữa',
+      empty: 'Nắm hụt. Xòe tay ra rồi nắm lại trên một vật.',
+      taken: 'Tay kia đang cầm {thing}',
+      holds: 'Đang cầm {thing}. Xòe tay để thả.',
+    },
   },
   gestureRec: {
     title: 'Ghi dữ liệu cử chỉ',
@@ -3148,6 +3162,16 @@ const vi = {
     openHint: 'Phòng thí nghiệm 3D góc nhìn thứ nhất',
     title: 'SimLab 3D',
     frameTitle: 'Trò chơi SimLab 3D',
+    hand: {
+      none: 'Giơ ngón trỏ để đi, xòe tay để nhìn quanh, nắm tay để cầm hoặc dùng.',
+      walk: 'Ngón trỏ: đi tới. Đưa tay sang bên để rẽ, lên cao để chạy, hạ thấp rồi giữ yên để lùi.',
+      run: 'Tay đưa cao: chạy. Hạ tay xuống để đi bộ.',
+      back: 'Tay giữ thấp: lùi. Nâng tay lên để đi tới.',
+      look: 'Xòe tay: nhìn quanh. Đưa tay về phía muốn nhìn.',
+      use: 'Nắm tay: cầm hoặc dùng. Đang cầm đồ thì nắm rồi mở tay để đặt xuống. Thử nghiệm, khi tay vẫn nắm: đẩy mạnh tới trước để ném, vung sang bên để đổi ô đồ, vung lên để nhảy.',
+      noCamera:
+        'Mình chưa tìm thấy camera. Hãy cắm camera, hoặc về SimLab, mở Cài đặt → Camera và cử chỉ để chọn camera khác.',
+    },
   },
 };
 

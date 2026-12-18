@@ -6,10 +6,43 @@
   grid-template-columns: 17rem minmax(0, 1fr);
 }
 /* Beside the panel, never under it: a hand reaches every corner. */
-.hand-room__view {
+.hand-room__stage {
+  position: relative;
   grid-area: 1 / 2;
   min-height: 0;
   overflow: hidden;
+}
+/* What to do next, below the hand it is about, on the empty front of the bench. */
+.hand-room__hint {
+  position: absolute;
+  bottom: 8%;
+  left: 0;
+  max-width: 24rem;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-panel);
+  font-size: var(--text-content);
+  text-align: center;
+  pointer-events: none;
+}
+.hand-room__hint[data-hint='near'],
+.hand-room__hint[data-hint='closing'],
+.hand-room__hint[data-hint='holds'] {
+  border-color: var(--stage-accent);
+  font-weight: 600;
+}
+/* Two hands close together: one hint above the other. */
+.hand-room__hint + .hand-room__hint {
+  bottom: calc(8% + 3rem);
+}
+.hand-room__hint--still {
+  left: 50%;
+  transform: translateX(-50%);
+}
+.hand-room__view {
+  height: 100%;
   cursor: none;
   touch-action: none;
 }

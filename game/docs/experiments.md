@@ -897,7 +897,8 @@ Physics Lab → through the opening in the south wall → projectile range:
 1. Read the board (Inspect) · 2. take a ball from the cart (E) and, holding it, look at the
    launcher: E loads it · 3. at the desk the dials set v₀, θ and g (E raises, F lowers); the barrel
    turns with θ · 4. RUN (green), STOP (red), RESET (amber) · 5. the results monitor shows the
-   trajectory; E opens the full results (looking away closes them).
+   trajectory; E opens the full results (looking away closes them; a phone or tablet has a
+   Close button).
 
 Physics Lab → through the opening in the north wall → pendulum bay:
 

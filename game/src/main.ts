@@ -6,6 +6,7 @@ import { BrowserInput } from './platform/BrowserInput';
 import { AppIntro, type IntroPhases } from './platform/ui/AppIntro';
 import { detectDevice } from './platform/device';
 import { GamepadInput } from './platform/gamepad';
+import { HandInput } from './platform/handInput';
 import { TiltLook } from './platform/tilt';
 import { ControlSettings } from './platform/ui/ControlSettings';
 import { RendererHost } from './platform/render/RendererHost';
@@ -95,12 +96,11 @@ async function start(app: HTMLElement, opening: IntroPhases): Promise<void> {
       const audio = new AudioLoader(g, settings);
       // LAN rooms (Phase M): only under the dev server (npm run dev:lan); the menu says so otherwise.
       const rooms = new LanRooms(g);
-      // A panel has the mouse (or the finger): no pause for a freed mouse, no touch controls.
+      // A panel is open: the gamepad and the hands leave the world alone.
       // The room's chat line and voice (2026-11-12); the chat line has the mouse while typing.
       let chat: ChatView | null = null;
-      const panelHasMouse = (): boolean =>
+      const panelOpen = (): boolean =>
         (chat?.shown ?? false) ||
-        hud.resultsShown ||
         inventory.shown ||
         laptop.shown ||
         tasks.shown ||
@@ -108,14 +108,19 @@ async function start(app: HTMLElement, opening: IntroPhases): Promise<void> {
         explain.shown ||
         dialogue.shown ||
         paper.shown;
+      // A panel has the mouse (or the finger): no pause for a freed mouse, no touch controls. A
+      // station's results too, but those only close by looking away: whoever looks must still turn.
+      const panelHasMouse = (): boolean => hud.resultsShown || panelOpen();
       chat = new ChatView(app, g, rooms, panelHasMouse, () => input.lockPointer());
       // Inside SimLab no voice (user decision 19/11/2026, simlabHost.ts): no microphone at all.
       const voice = EMBEDDED ? null : new VoiceChat(app, g, rooms);
       // A gamepad, on any device (2026-11-12): read each frame, beside the keys and the mouse.
-      const gamepad = new GamepadInput(g);
+      const gamepad = new GamepadInput(g, panelOpen);
       return [
         input,
         gamepad,
+        // Hands before the camera, read by SimLab around the game (2026-12-17).
+        new HandInput(g, panelOpen),
         renderer,
         audio,
         hud,

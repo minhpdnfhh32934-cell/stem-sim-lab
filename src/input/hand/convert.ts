@@ -34,12 +34,32 @@ function handFrameOf(r: RawHandResult, i: number): HandFrame | null {
  * x and y are fractions of each.
  */
 export function sameHand(first: HandFrame, hand: HandFrame, aspect: number): boolean {
+  // A joint that is no number: not proved to be another hand.
+  return !(apartInPalms(first, hand, aspect) > 1 / 2);
+}
+
+/**
+ * The same shape seen the same way, wherever it is: its joints, taken from the wrist, lie within a
+ * quarter of a palm of the first one's, and nearer than in a mirror: seen edge on, the other hand,
+ * its mirror image, looks much alike.
+ */
+export function sameShape(first: HandFrame, hand: HandFrame, aspect: number): boolean {
+  const [a, b] = [first.image[HAND.WRIST], hand.image[HAND.WRIST]];
+  if (!a || !b) return false;
+  const apart = (side: 1 | -1) => {
+    const there = (p: Point3) => ({ x: a.x + side * (p.x - b.x), y: a.y + p.y - b.y, z: p.z });
+    return apartInPalms(first, { ...hand, image: hand.image.map(there) }, aspect);
+  };
+  return apart(1) < Math.min(1 / 4, apart(-1));
+}
+
+/** The mean distance of the joints, in palms of `first`. */
+function apartInPalms(first: HandFrame, hand: HandFrame, aspect: number): number {
   const gap = (a: Point3 | undefined, b: Point3 | undefined) =>
     a && b ? Math.hypot((a.x - b.x) * aspect, a.y - b.y) : 0;
   const palm = gap(first.image[HAND.WRIST], first.image[HAND.MIDDLE_MCP]);
   const apart = hand.image.reduce((sum, p, k) => sum + gap(p, first.image[k]), 0);
-  // A joint that is no number: not proved to be another hand.
-  return !(apart / hand.image.length > palm / 2);
+  return apart / hand.image.length / palm;
 }
 
 /** The detected hands. Looking for two, MediaPipe can report one hand twice. */
