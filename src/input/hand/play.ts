@@ -178,6 +178,8 @@ export function createHandPlay(): {
   const walks: [Walk | null, Walk | null] = [null, null];
   /** A walk sign made before the world was shown again cannot resume by itself. */
   const needNewWalk: [boolean, boolean] = [false, false];
+  /** How long a hand has been absent; one missed reading does not make it a new hand. */
+  const awaySince: [number | null, number | null] = [null, null];
   let uses = 0;
   /** Each hand's fist still closed, by its number (0: none, or it has swung), and the last one opened. */
   const closed: [number, number] = [0, 0];
@@ -198,6 +200,7 @@ export function createHandPlay(): {
     hasSwung[i] = false;
     swings[i].reset();
     needNewWalk[i] = false;
+    awaySince[i] = null;
   };
 
   const one = (
@@ -390,17 +393,24 @@ export function createHandPlay(): {
         const s = states[i];
         const hand = hands[i];
         if (s && t - s.drew > LET_DOWN) s.fall = 0;
-        if (hand) one(i, hand, reach, t, aspect);
-        else if (hand === null) {
-          // Gone as an open hand drew the view down: the arm let down too fast to be seen low. Not
-          // when it left by the side.
-          if (s && !s.aside) drawn.y -= s.fall;
-          states[i] = null;
-          swings[i].reset();
-        } else if (s) {
-          // Lost on its way down: an arm let down, not a walk that goes on.
-          if (!s.missed && s.pace === 'down') walks[i] = null;
-          s.missed = true;
+        if (hand) {
+          if (needNewWalk[i] && awaySince[i] !== null && t - awaySince[i] > SAME_WALK)
+            needNewWalk[i] = false;
+          awaySince[i] = null;
+          one(i, hand, reach, t, aspect);
+        } else {
+          awaySince[i] ??= t;
+          if (hand === null) {
+            // Gone as an open hand drew the view down: the arm let down too fast to be seen low. Not
+            // when it left by the side.
+            if (s && !s.aside) drawn.y -= s.fall;
+            states[i] = null;
+            swings[i].reset();
+          } else if (s) {
+            // Lost on its way down: an arm let down, not a walk that goes on.
+            if (!s.missed && s.pace === 'down') walks[i] = null;
+            s.missed = true;
+          }
         }
       });
       for (const s of states) if (s && t - s.borne > HOLD) s.sign = null;
@@ -424,9 +434,12 @@ export function createHandPlay(): {
     },
     requireNewWalk() {
       for (const i of [0, 1] as const) {
-        needNewWalk[i] = true;
-        walks[i] = null;
         const s = states[i];
+        const away = awaySince[i] !== null && last - awaySince[i] > SAME_WALK;
+        if (away) needNewWalk[i] = false;
+        else if (s?.sign === 'walk' && s.pace !== 'down') needNewWalk[i] = true;
+        if (needNewWalk[i]) awaySince[i] = null;
+        walks[i] = null;
         if (!s) continue;
         s.sign = null;
         s.next = { sign: null, since: last, seen: 0, reach: s.walkReach };

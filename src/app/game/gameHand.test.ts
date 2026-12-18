@@ -10,6 +10,8 @@ import { signOf } from '@/input/hand/signs';
 import { BOX, makeFistHand, makeOpenHand, makePointingHand } from '@/input/hand/testing';
 import type { HandFrame, Point3, TapFrame } from '@/input/hand/types';
 import { FRAME_ACTIVITY } from '@/learn/useBreakReminder';
+import { bootTestGame } from '../../../game/src/game/testing';
+import { HandInput } from '../../../game/src/platform/handInput';
 // Drawn 3D hands as the real MediaPipe read them (no person). Unlike a synthetic hand, whose joints lie
 // on straight rays from the wrist, they have a palm, as the hands the sign network learnt from.
 import drawn from '../../../tests/fixtures/gestures/drawn-hands.json';
@@ -61,11 +63,12 @@ function show(
   every = 40,
   first: readonly [boolean, boolean] = [false, false],
   newPerson = false,
+  pointerPressed = false,
 ): void {
   const pointer = control.start.mock.lastCall?.[1][0].getState();
   for (let i = 0; i < frames; i++) {
     t += every;
-    if (hand) pointer?.set({ source: 'hand', x: 0.5, y: 0.5, pressed: false });
+    if (hand) pointer?.set({ source: 'hand', x: 0.5, y: 0.5, pressed: pointerPressed });
     else pointer?.clear();
     const seen = hand === 'missed' ? null : hand && { hand, sure: true };
     const frame = {
@@ -109,6 +112,97 @@ afterEach(() => {
 });
 
 describe('hand control of SimLab 3D', () => {
+  it.each([10, 20, 30])(
+    'a camera started in the menu walks on the first raised finger (%i readings a second)',
+    (hz) => {
+      useGameHandStore.setState({ practised: false });
+      gameHand.start();
+      gameHand.play('menu');
+      expect(useGameHandStore.getState().practice?.step).toBe('walk');
+      gameHand.play('world');
+
+      for (let i = 0; i < hz * 2; i++) {
+        if (i % 5 === 4) show('missed', 1, 1000 / hz);
+        else if (i % 7 === 6) show(drawnHand('open'), 1, 1000 / hz);
+        else show(makePointingHand(), 1, 1000 / hz);
+      }
+
+      expect(useGameHandStore.getState().practice?.step).toBe('look');
+      skipPractice();
+      expect(gameHand.play()).toMatchObject({ walk: 1 });
+    },
+  );
+
+  it.each([10, 20, 30])(
+    'a walk held over a panel can resume after a hand is out of view for a second (%i readings a second)',
+    (hz) => {
+      gameHand.start();
+      const point = makePointingHand();
+      show(point, Math.ceil(hz * 0.6), 1000 / hz);
+      expect(gameHand.play()?.walk).toBe(1);
+      gameHand.play('panel');
+      gameHand.play('world');
+
+      show(null, hz + 2, 1000 / hz);
+      show(point, Math.ceil(hz * 0.6), 1000 / hz);
+      expect(gameHand.play()).toMatchObject({ walk: 1 });
+    },
+  );
+
+  it.each([10, 20, 30])(
+    'a lowered hand is already released when the world returns (%i readings a second)',
+    (hz) => {
+      gameHand.start();
+      const point = makePointingHand();
+      show(point, Math.ceil(hz * 0.6), 1000 / hz);
+      gameHand.play('panel');
+      show(palmAt(point, 1.02), Math.ceil(hz * 0.4), 1000 / hz);
+      gameHand.play('world');
+
+      show(point, Math.ceil(hz * 0.6), 1000 / hz);
+      expect(gameHand.play()).toMatchObject({ walk: 1 });
+    },
+  );
+
+  it.each([10, 20, 30])(
+    'a panel fist between game frames never becomes use when the world returns (%i readings a second)',
+    async (hz) => {
+      let panel = false;
+      gameHand.start();
+      skipPractice();
+      const { game } = await bootTestGame({
+        platformSystems: (g) => [new HandInput(g, () => panel, (shows) => gameHand.play(shows))],
+      });
+      await game.newGame('researcher-male');
+      await game.scenes.load('physics-lab');
+      for (let i = 0; i < 30; i++) game.update(1 / 60);
+
+      const presses: string[] = [];
+      const update = game.interaction.update.bind(game.interaction);
+      game.interaction.update = (dt) => {
+        if (game.input.wasPressed('interact')) presses.push('interact');
+        update(dt);
+      };
+      show(drawnHand('open'), 1, 1000 / hz);
+      game.update(1 / 60);
+      panel = true;
+      game.update(1 / 60);
+
+      show(drawnHand('open'), 1, 1000 / hz);
+      for (let i = 0; i < hz * 2; i++) {
+        if (i % 5 === 4) show('missed', 1, 1000 / hz, [false, false], false, true);
+        else if (i % 7 === 6)
+          show(drawnHand('open'), 1, 1000 / hz, [false, false], false, true);
+        else show(makeFistHand(), 1, 1000 / hz, [false, false], false, true);
+      }
+      expect(gameHand.play('panel')).toMatchObject({ uses: 1, cursor: { pressed: true } });
+
+      panel = false;
+      game.update(1 / 60);
+      expect(presses).toEqual([]);
+    },
+  );
+
   it('a lesson behind the game is not moved: the hands have pointers of their own', () => {
     gameHand.start();
     expect(control.start.mock.lastCall?.[0]).toBe(2);

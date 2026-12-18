@@ -33,6 +33,8 @@ export class HandInput implements GameSystem {
   private running = false;
   /** What a hand pressed last frame: each sign is one press. */
   private readonly pressed: InputAction[] = [];
+  /** Commands that accumulated while a menu or panel was showing are not played after it closes. */
+  private hidden = false;
   /**
    * A fist closed on something held waits until it is seen to open: it may be about to swing, and E
    * would put the thing down first. One lost from sight (a quick swing often is) puts nothing down.
@@ -55,10 +57,12 @@ export class HandInput implements GameSystem {
     if (!play || shows !== 'world') {
       // What the hands did meanwhile is not made up for later.
       this.seen = play;
+      if (shows !== 'world') this.hidden = true;
       this.letGo();
       return;
     }
-    const before = this.seen ?? play;
+    const before = this.hidden ? play : (this.seen ?? play);
+    this.hidden = false;
     this.seen = play;
 
     const held = this.game.interaction.heldEntity;
@@ -112,6 +116,7 @@ export class HandInput implements GameSystem {
   dispose(): void {
     this.release();
     this.letGo();
+    this.hidden = false;
   }
 
   private press(action: InputAction): void {

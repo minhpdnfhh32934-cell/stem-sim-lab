@@ -219,6 +219,25 @@ describe('hands before the camera', () => {
     expect([game.input.stickY, game.input.isHeld('interact')]).toEqual([-1, false]);
   });
 
+  it('a fist closed over a panel cannot become use when it closes between game frames', async () => {
+    const { game, frames, openPanel } = await setup();
+    const presses: string[] = [];
+    const update = game.interaction.update.bind(game.interaction);
+    game.interaction.update = (dt) => {
+      if (game.input.wasPressed('interact')) presses.push('interact');
+      update(dt);
+    };
+
+    frames(1, { uses: 0 });
+    openPanel(true);
+    frames(1, { uses: 0 });
+    openPanel(false);
+    frames(1, { uses: 1 }); // the fist closed after the last panel frame
+    expect(presses).toEqual([]);
+    frames(1, { uses: 2 }); // a new fist made in the world still works
+    expect(presses).toEqual(['interact']);
+  });
+
   it('SimLab is told while the game does not show what the hands do', async () => {
     const { game, frames, openPanel, told } = await setup();
     const after = (change: () => void) => {
