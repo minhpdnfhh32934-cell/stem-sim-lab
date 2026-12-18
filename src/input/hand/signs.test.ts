@@ -98,11 +98,12 @@ describe('the trained hand signs', () => {
     expect(people).toBeGreaterThan(4000);
     expect(net.macroF1).toBeGreaterThan(rulesIn2d.macroF1);
     for (const pose of ['grab', 'point', 'open', 'nothing'] as const) {
-      // Webcam video made it doubt a little more often on photos: "not sure" counts as not recalled.
-      expect(net.recall[pose]).toBeGreaterThan(0.96);
+      // Webcam video made it doubt a pointing finger in photos a little more often ("not sure" counts as
+      // not recalled: 97.2 % with photos alone, 96.7 % now), in exchange for reading it far better on webcams.
+      expect(net.recall[pose]).toBeGreaterThan(pose === 'point' ? 0.965 : 0.97);
       expect(net.precision[pose]).toBeGreaterThan(0.97);
     }
-    // A fist is E: it must stay as easy to make as before (99.3 % with photos alone).
+    // A fist is E: it may lose at most about one point against the photo-only model (99.3 %).
     expect(net.recall.grab).toBeGreaterThan(0.98);
   });
 
