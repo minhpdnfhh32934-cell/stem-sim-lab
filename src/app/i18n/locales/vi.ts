@@ -2914,7 +2914,7 @@ const vi = {
       noSystemVoice:
         'Máy chưa báo giọng đọc nào, nên câu vừa rồi chưa được đọc to. Em thử mở lại app, hoặc cài thêm giọng đọc trong Cài đặt của Windows nhé.',
       noSystemVoiceHere:
-        'Câu vừa rồi không được đọc to: nội dung này phải ở lại trên máy, mà không có giọng Windows phù hợp để đọc nó ngay trên máy (giọng đã chọn đọc qua mạng, hoặc máy không có giọng tiếng Việt đọc trên máy).',
+        'Câu vừa rồi không được đọc to: nội dung này phải ở lại trên máy, mà giọng Windows đã chọn đọc qua mạng, hoặc máy không có giọng tiếng Việt đọc ngay trên máy.',
       offline: 'Không có mạng: lần vừa rồi đã đọc bằng giọng Windows thay thế.',
       notAllowed:
         'Cần xác nhận đủ 18 tuổi để dùng giọng Gemini: lần vừa rồi đã đọc bằng giọng Windows thay thế.',

@@ -2937,7 +2937,7 @@ const en: Messages = {
       noSystemVoice:
         'The computer lists no voice yet, so the last sentence was not read aloud. Try restarting the app, or add a voice in Windows Settings.',
       noSystemVoiceHere:
-        'The last sentence was not read aloud: it must stay on this computer, and no suitable Windows voice can read it on the computer itself (the chosen voice reads online, or the computer has no Vietnamese voice that reads on it).',
+        'The last sentence was not read aloud: it must stay on this computer, and the chosen Windows voice reads online, or the computer has no Vietnamese voice that reads on it.',
       offline: 'No network: the Windows voice read the last answer instead.',
       notAllowed:
         'The Gemini voice needs the 18+ confirmation: the Windows voice read the last answer instead.',
