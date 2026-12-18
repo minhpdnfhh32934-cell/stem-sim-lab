@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VirtualPointers } from '@/app/sim/virtualPointer';
 import { VIRTUAL_POINTERS } from '@/app/sim/virtualPointer';
 import { resetHandRuntime, useHandStore } from '@/input/hand/handStore';
+import { TURN } from '@/input/hand/play';
 import { signOf } from '@/input/hand/signs';
 import {
   BOX,
@@ -86,22 +87,56 @@ describe('hand control of SimLab 3D', () => {
     expect(useGameHandStore.getState().signs).toEqual([]);
   });
 
-  it('a hand below the edge of the picture rests; beside or above it, it goes on', () => {
-    const moved = (dx: number, dy: number): HandFrame => {
-      const hand = makePointingHand();
-      return { ...hand, image: hand.image.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy })) };
-    };
-    for (const [dx, dy, walk] of [
-      [0.45, 0, 1],
-      [0, -0.45, 1],
-      [0, 0.45, 0],
+  const moved = (hand: HandFrame, dx: number, dy: number): HandFrame => ({
+    ...hand,
+    image: hand.image.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy })),
+  });
+
+  it('a palm below the edge of the picture rests; beside or above it, or a hand cut off lower, goes on', () => {
+    // The pointing hand's palm is at y 0.57, its lowest joint at 0.65.
+    for (const [dx, dy, asks] of [
+      [0.45, 0, { walk: 0, turn: -TURN }],
+      [0, -0.45, { walk: 1, run: true }],
+      [0, 0.45, { walk: 0, turn: 0 }],
+      [0, 0.4, { walk: 1, run: false, turn: 0 }],
     ] as const) {
       gameHand.start();
       show(makePointingHand());
-      show(moved(dx, dy), 12);
-      expect(gameHand.play()?.walk).toBe(walk);
+      show(moved(makePointingHand(), dx, dy), 12);
+      expect(gameHand.play()).toMatchObject(asks);
       gameHand.stop();
     }
+  });
+
+  it('a hand cut off only at the bottom is read as a whole one: a fist there is one E press', () => {
+    gameHand.start();
+    show(makeOpenHand());
+    show(moved(makeFistHand(), 0, 0.45), 12);
+    expect(gameHand.play()?.uses).toBe(1);
+    // Cut off at a side, its sign is not read: it makes none.
+    gameHand.start();
+    show(makeOpenHand());
+    show(moved(makeFistHand(), 0.45, 0), 12);
+    expect(gameHand.play()?.uses).toBe(0);
+  });
+
+  it('the panel says how the player moves, and why it stopped', () => {
+    const state = () => useGameHandStore.getState();
+    gameHand.start();
+    show(makePointingHand());
+    expect(state()).toMatchObject({ signs: ['walk'], walk: 1, turn: false, idle: null });
+    // The picture is not mirrored: a hand to the person's right is to its left.
+    show(moved(makePointingHand(), -0.15, 0), 12);
+    expect(state()).toMatchObject({ signs: ['walk'], walk: 0, turn: true, idle: null });
+    show(moved(makePointingHand(), 0, 0.45), 4);
+    expect(state()).toMatchObject({ signs: [], walk: 0, turn: false, idle: 'low' });
+    // Lost from the picture, it is still said for a while.
+    show(null, 25);
+    expect(state().idle).toBe('low');
+    show(null, 60);
+    expect(state().idle).toBeNull();
+    show(makePointingHand());
+    expect(state().idle).toBeNull();
   });
 
   it('a hand no sign is certain of does not walk on for long', () => {
@@ -120,6 +155,12 @@ describe('hand control of SimLab 3D', () => {
     expect(gameHand.play()?.walk).toBe(1);
     show(unsure, 20);
     expect(gameHand.play()?.walk).toBe(0);
+    // A second later the panel says what to do about it.
+    expect(useGameHandStore.getState().idle).toBeNull();
+    show(unsure, 30);
+    expect(useGameHandStore.getState().idle).toBe('unclear');
+    show(makePointingHand());
+    expect(useGameHandStore.getState().idle).toBeNull();
   });
 
   it('a hand missed for a moment walks on; one the pointer has given up stands', () => {

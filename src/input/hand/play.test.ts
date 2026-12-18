@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createHandPlay, type HandPlay, type PlayHand } from './play';
+import { createHandPlay, type HandPlay, type PlayHand, TURN } from './play';
 
+/** A box of reach 1.6 times as wide as high in the room, as mapping.ts makes it. */
 const REACH = { w: 0.5, h: 0.5 };
+const ASPECT = 1.6;
 const DT = 1 / 25;
 const RATES = [10, 20, 30];
 
@@ -15,7 +17,8 @@ const fist = (x?: number, y?: number) => hand('grab', x, y);
 function playing(dt = DT) {
   const play = createHandPlay();
   let t = 0;
-  const read = (...hands: (PlayHand | null | undefined)[]) => play.update(hands, REACH, (t += dt));
+  const read = (...hands: (PlayHand | null | undefined)[]) =>
+    play.update(hands, REACH, (t += dt), ASPECT);
   /** The same hands in every picture of so many seconds, one at least. */
   const show = (seconds: number, ...hands: (PlayHand | null | undefined)[]) => {
     let out = read(...hands);
@@ -172,45 +175,57 @@ describe('hands as a game pad', () => {
     expect(show(0.2, hand('none')).walk).toBe(0);
   });
 
-  it('the arm moved sideways turns, from wherever the sign was made', () => {
+  it('five ways from wherever the sign was made: a side turns on the spot, up and aside walks and turns', () => {
     for (const x of [0.3, 0.7]) {
       const { show } = playing();
       show(0.3, hand('point', x));
-      expect(show(0.3, hand('point', x + 0.02)).turn).toBe(0);
-      const some = show(0.4, hand('point', x + 0.1)).turn;
-      expect(some).toBeGreaterThan(0.1);
-      expect(show(0.6, hand('point', x + 0.25)).turn).toBe(1);
-      expect(show(0.6, hand('point', x - 0.25)).turn).toBe(-1);
+      expect(show(0.3, hand('point', x + 0.04))).toMatchObject({ walk: 1, turn: 0 });
+      // Turning has one rate, however far out the arm is.
+      for (const dx of [0.1, 0.2, -0.1, -0.2]) {
+        const turn = dx > 0 ? TURN : -TURN;
+        expect(show(0.6, hand('point', x + dx))).toMatchObject({ walk: 0, run: false, turn });
+        expect(show(0.6, hand('point', x + dx, 0.3))).toMatchObject({ walk: 1, run: false, turn });
+      }
+      expect(show(0.6, hand('point', x, 0.35))).toMatchObject({ walk: 1, run: true, turn: 0 });
+      expect(show(0.6, hand('point', x, 0.5))).toMatchObject({ walk: 1, run: false, turn: 0 });
     }
   });
 
-  it('raised it runs, lowered it steps back, and both end near the start', () => {
+  it('raised straight up it runs and ends near the start; lowered it walks on, never back', () => {
     const { show } = playing();
     show(0.3, hand('point'));
     expect(show(0.5, hand('point', 0.5, 0.3))).toMatchObject({ walk: 1, run: true });
     expect(show(0.5, hand('point', 0.5, 0.375)).run).toBe(true);
     expect(show(0.5, hand('point', 0.5, 0.45)).run).toBe(false);
-    expect(show(0.5, hand('point', 0.5, 0.7))).toMatchObject({ walk: -1, run: false });
+    expect(show(0.5, hand('point', 0.5, 0.7))).toMatchObject({ walk: 1, run: false, turn: 0 });
+    expect(show(2, hand('point', 0.5, 0.84))).toMatchObject({ walk: 1, run: false, turn: 0 });
     expect(show(0.5, hand('point', 0.5, 0.5)).walk).toBe(1);
+    // Up and aside, past the height of a run: it walks and turns, it does not run.
+    expect(show(0.5, hand('point', 0.6, 0.3))).toMatchObject({ walk: 1, run: false, turn: TURN });
   });
 
-  it.each(RATES)('an arm let down to rest never steps back (%i readings a second)', (hz) => {
-    for (const seconds of [0.4, 0.8, 1.5, 2.5]) {
-      const { show, move, signs } = playing(1 / hz);
-      show(0.4, hand('point', 0.2));
-      expect(show(0.4, hand('point')).turn).toBeGreaterThan(0.3);
-      const seen = move(seconds, 0.5, 0.95, (y) => (y > 0.8 ? 'low' : 'point'));
-      expect(seen.some((p) => p.walk < 0)).toBe(false);
-      // Below the picture at once: not even the turn goes on.
-      expect(seen.at(-1)).toMatchObject({ walk: 0, turn: 0 });
-      expect(show(2, hand('low', 0.5, 0.95)).walk).toBe(0);
-      expect(signs()).toEqual([]);
-    }
-    const { show, move } = playing();
-    show(0.4, hand('point'));
-    move(0.4, 0.5, 0.8, () => 'point');
-    expect(show(0.3, undefined).walk).toBe(0);
-  });
+  it.each(RATES)(
+    'an arm let down walks on until the palm is below the picture (%i a second)',
+    (hz) => {
+      for (const seconds of [0.4, 0.8, 1.5, 2.5]) {
+        const { show, move, signs } = playing(1 / hz);
+        show(0.4, hand('point'));
+        const seen = move(seconds, 0.5, 1.02, (y) => (y >= 1 ? 'low' : 'point'));
+        const last = seen.findIndex((p) => p.walk === 0);
+        // Walking all the way down; below the picture at once: not even a turn goes on.
+        expect(seen.slice(0, last).every((p) => p.walk === 1 && !p.run)).toBe(true);
+        expect(seen.slice(last).every((p) => p.walk === 0 && p.turn === 0)).toBe(true);
+        expect(signs()).toEqual([]);
+        expect(show(2, hand('low', 0.5, 1.02)).walk).toBe(0);
+      }
+      // Too fast to be seen below the picture: it stops once missed for longer than a moment.
+      const { show, move } = playing();
+      show(0.4, hand('point'));
+      move(0.4, 0.5, 0.9, () => 'point');
+      expect(show(0.2, undefined).walk).toBe(1);
+      expect(show(0.2, undefined).walk).toBe(0);
+    },
+  );
 
   it('an open hand let down leaves the view where it was', () => {
     const { show, move } = playing();
@@ -249,17 +264,18 @@ describe('hands as a game pad', () => {
     }
   });
 
-  it('one height read twice on the way down is no rest, and going further down ends a step back', () => {
+  it('a hand lowered in steps, or below where the walk was made aside, never stops', () => {
     const { show, move } = playing(1 / 20);
     show(0.5, hand('point'));
     const seen = [
       ...move(0.3, 0.5, 0.68, () => 'point'),
       show(0.05, hand('point', 0.5, 0.68)),
       ...move(0.3, 0.68, 0.8, () => 'point'),
+      show(0.6, hand('point', 0.5, 0.8)),
     ];
-    expect(seen.some((p) => p.walk < 0)).toBe(false);
-    expect(show(0.6, hand('point', 0.5, 0.7)).walk).toBe(-1);
-    expect(move(0.2, 0.7, 0.8, () => 'point').at(-1)?.walk).toBe(0);
+    expect(seen.every((p) => p.walk === 1 && p.turn === 0)).toBe(true);
+    // Low and to a side it turns on the spot, as at the height where it was made.
+    expect(show(0.6, hand('point', 0.75, 0.8))).toMatchObject({ walk: 0, turn: TURN });
   });
 
   it.each(RATES)('a sign the pictures no longer show ends, misses or not (%i a second)', (hz) => {
@@ -312,28 +328,29 @@ describe('hands as a game pad', () => {
     expect(show(0.5, hand('grab')).uses).toBe(before + 1);
   });
 
-  it.each(RATES)('one dip under the edge does not end a step back (%i a second)', (hz) => {
-    const { show, move } = playing(1 / hz);
-    show(0.6, hand('point', 0.5, 0.6));
-    move(0.4, 0.6, 0.84, () => 'point');
-    expect(show(0.8, hand('point', 0.5, 0.84)).walk).toBe(-1);
-    expect(show(0, hand('low', 0.5, 0.855)).walk).toBe(0);
-    show(0.1, hand('point', 0.5, 0.78));
-    expect(show(0.6, hand('point', 0.5, 0.84)).walk).toBe(-1);
-    const up = move(0.4, 0.84, 0.6, () => 'point');
-    up.push(show(0.5, hand('point', 0.5, 0.6)));
-    expect(up.some((p) => p.run)).toBe(false);
-    expect(up.at(-1)?.walk).toBe(1);
-  });
+  it.each(RATES)(
+    'one dip of the palm under the edge stops for that reading only (%i a second)',
+    (hz) => {
+      const { show, move } = playing(1 / hz);
+      show(0.6, hand('point', 0.5, 0.6));
+      move(0.4, 0.6, 0.97, () => 'point');
+      expect(show(0.8, hand('point', 0.5, 0.97)).walk).toBe(1);
+      expect(show(0, hand('low', 0.5, 1.01))).toMatchObject({ walk: 0, turn: 0 });
+      show(0.1, hand('point', 0.5, 0.95));
+      expect(show(0.6, hand('point', 0.5, 0.97)).walk).toBe(1);
+      const up = move(0.4, 0.97, 0.6, () => 'point');
+      up.push(show(0.5, hand('point', 0.5, 0.6)));
+      expect(up.every((p) => p.walk === 1 && !p.run)).toBe(true);
+    },
+  );
 
-  it('a step back does not go on while the hand is not seen', () => {
+  it('a lowered walk goes on while the hand is missed for a moment', () => {
     const { show, move } = playing(1 / 20);
     show(0.6, hand('point'));
     move(0.4, 0.5, 0.75, () => 'point');
-    expect(show(0.6, hand('point', 0.5, 0.75)).walk).toBe(-1);
-    expect(show(0.1, undefined).walk).toBe(-1);
-    expect(show(0.1, undefined).walk).toBe(0);
-    expect(show(0.4, hand('point', 0.5, 0.75)).walk).toBe(-1);
+    expect(show(0.6, hand('point', 0.5, 0.75)).walk).toBe(1);
+    expect(show(0.3, undefined).walk).toBe(1);
+    expect(show(0.4, hand('point', 0.5, 0.75)).walk).toBe(1);
   });
 
   it('a run lost for a moment is a run again, and ends where the walk was made', () => {
@@ -345,23 +362,23 @@ describe('hands as a game pad', () => {
     expect(show(0.6, hand('point'))).toMatchObject({ walk: 1, run: false });
   });
 
-  it('misreads and a dip together do not either', () => {
+  it('misreads and a dip together do not end a walk either', () => {
     const { read, show, move } = playing(1 / 20);
     show(0.6, hand('point', 0.5, 0.6));
-    move(0.4, 0.6, 0.84, () => 'point');
-    expect(show(0.8, hand('point', 0.5, 0.84)).walk).toBe(-1);
-    read(hand('none', 0.5, 0.84));
-    read(hand('none', 0.5, 0.84));
-    read(hand('low', 0.5, 0.85));
-    expect(show(0.6, hand('point', 0.5, 0.84)).walk).toBe(-1);
+    move(0.4, 0.6, 0.97, () => 'point');
+    expect(show(0.8, hand('point', 0.5, 0.97)).walk).toBe(1);
+    read(hand('none', 0.5, 0.97));
+    read(hand('none', 0.5, 0.97));
+    read(hand('low', 0.5, 1.01));
+    expect(show(0.6, hand('point', 0.5, 0.97)).walk).toBe(1);
   });
 
-  it('a hand held low that sinks a little steps back without a halt', () => {
+  it('a hand held low that sinks walks on without a halt', () => {
     const { show, move } = playing();
     show(0.6, hand('point', 0.5, 0.5));
     move(0.4, 0.5, 0.75, () => 'point');
     show(0.5, hand('point', 0.5, 0.75));
-    expect(move(3, 0.75, 0.8, () => 'point').every((p) => p.walk === -1)).toBe(true);
+    expect(move(3, 0.75, 0.95, () => 'point').every((p) => p.walk === 1)).toBe(true);
   });
 
   it('a fist kept closed while no picture comes is one use', () => {
@@ -454,13 +471,16 @@ describe('hands as a game pad', () => {
       }
     };
 
-    it.each(RATES)('a step back goes on, never forward (%i a second)', (hz) => {
-      const legs: Leg[] = [[0.8, 0.6, 0.6], [0.4, 0.6, 0.84], [0.8, 0.84, 0.84], [0.4, 0.84, 0.84], [0.8, 0.84, 0.84]]; // prettier-ignore
-      sweep(hz, 'point', legs, 3, (seen, start) => {
-        expect(seen.slice(start).some((p) => p.walk === 1)).toBe(false);
-        expect(seen.at(-1)?.walk).toBe(-1);
-      });
-    });
+    it.each(RATES)(
+      'a walk with the arm held low goes on, never runs or turns (%i a second)',
+      (hz) => {
+        const legs: Leg[] = [[0.8, 0.6, 0.6], [0.4, 0.6, 0.84], [0.8, 0.84, 0.84], [0.4, 0.84, 0.84], [0.8, 0.84, 0.84]]; // prettier-ignore
+        sweep(hz, 'point', legs, 3, (seen, start) => {
+          expect(seen.slice(start).some((p) => p.run || p.turn !== 0)).toBe(false);
+          expect(seen.at(-1)).toMatchObject({ walk: 1, run: false, turn: 0 });
+        });
+      },
+    );
 
     it.each(RATES)('an open hand let down and raised again moves no view (%i a second)', (hz) => {
       const legs: Leg[] = [[0.8, 0.45, 0.45], [0.5, 0.45, 0.94], [0.6, 0.94, 0.94], [0.5, 0.94, 0.45], [0.6, 0.45, 0.45]]; // prettier-ignore
@@ -509,13 +529,17 @@ describe('hands as a game pad', () => {
     expect(show(0.3, hand('low', 0.5, 0.9)).lookY).toBeCloseTo(aimed, 1);
   });
 
-  it('an arm let down out of sight and raised again at once walks from its new place', () => {
-    const { show, move } = playing(1 / 10);
-    show(0.8, hand('point'));
-    move(0.4, 0.5, 0.82, () => 'point');
-    show(0.3, undefined);
-    show(0.1, null);
-    expect(show(0.6, hand('point', 0.7)).turn).toBe(0);
+  it('an arm let down out of sight is a walk lost for a moment; one seen below the picture is over', () => {
+    for (const low of [false, true]) {
+      const { show, move } = playing(1 / 10);
+      show(0.8, hand('point'));
+      move(0.4, 0.5, 0.95, () => 'point');
+      if (low) show(0.1, hand('low', 0.5, 1.02));
+      show(0.3, undefined);
+      show(0.1, null);
+      // Raised again within a second: from where the walk was made, or from its new place.
+      expect(show(0.6, hand('point', 0.7)).turn).toBe(low ? 0 : TURN);
+    }
   });
 
   it('nothing seen before a long gap between pictures counts after it', () => {
@@ -686,9 +710,10 @@ describe('hands as a game pad', () => {
       ];
       for (const poses of shown)
         for (const [x, y, walks] of [
-          [0.5, 0.75, { walk: -1, turn: 0 }],
+          [0.5, 0.75, { walk: 1, run: false, turn: 0 }],
           [0.5, 0.3, { walk: 1, run: true, turn: 0 }],
-          [0.75, 0.5, { walk: 1, run: false, turn: 1 }],
+          [0.75, 0.5, { walk: 0, run: false, turn: TURN }],
+          [0.65, 0.35, { walk: 1, run: false, turn: TURN }],
         ] as const) {
           const { read, show } = playing(1 / hz);
           show(0.8, hand('point'));
@@ -802,6 +827,98 @@ describe('hands as a game pad', () => {
     expect(out.lookX).toBeGreaterThan(0.15);
     expect(show(0.3, hand('point', 0.3), fist(0.7))).toMatchObject({ walk: 1, uses: 1 });
     expect(signs()).toEqual(['walk', 'use']);
+  });
+
+  describe('the five ways, at 10 to 30 readings a second, shaken, missed and misread', () => {
+    /**
+     * Seeded readings of a raised finger at `x`, `y` (as in `hand`): the palm shaken by up to 0.006 of
+     * the picture, one reading in ten missed, about one in twelve read as no sign, unsure or open.
+     */
+    const shaky = (hz: number, seed: number) => {
+      const { read } = playing(1 / hz);
+      let s = seed;
+      const rand = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      const at = (x: number, y: number): HandPlay => {
+        const [dx, dy, r] = [rand() * 2 - 1, rand() * 2 - 1, rand()];
+        if (r < 0.1) return read(undefined);
+        const pose = r < 0.13 ? 'none' : r < 0.16 ? 'unsure' : r < 0.18 ? 'open' : 'point';
+        return read(hand(pose, x + 0.006 * dx, y + 0.006 * dy));
+      };
+      /** From (x0, y0) to (x1, y1) in so many seconds, then held there for `hold` seconds. */
+      const go = (seconds: number, [x0, y0]: Pt, [x1, y1]: Pt, hold = 0) =>
+        Array.from({ length: Math.round((seconds + hold) * hz) }, (_, k) => {
+          const part = Math.min(1, (k + 1) / (seconds * hz));
+          return at(x0 + (x1 - x0) * part, y0 + (y1 - y0) * part);
+        });
+      return go;
+    };
+    type Pt = readonly [number, number];
+    const O: Pt = [0.5, 0.5];
+    const SEEDS = [1, 7, 42];
+    /** How often what the game is asked for changes. */
+    const changes = (seen: HandPlay[]) =>
+      seen.filter((p, k) => k > 0 && JSON.stringify(seen[k - 1]) !== JSON.stringify(p)).length;
+    const asked = ({ walk, run, turn }: HandPlay) => ({ walk, run, turn }) as HandPlay;
+
+    it.each(RATES)('an arm drifting 0.1 widths of reach aside never turns (%i a second)', (hz) => {
+      for (const seed of SEEDS) {
+        const go = shaky(hz, seed);
+        go(0, O, O, 1);
+        const seen = [
+          ...go(2, O, [0.55, 0.53], 3),
+          ...go(4, [0.55, 0.53], [0.45, 0.47], 3),
+          ...go(2, [0.45, 0.47], O, 1),
+        ];
+        expect(seen.every((p) => p.walk === 1 && p.turn === 0 && !p.run)).toBe(true);
+      }
+    });
+
+    it.each(RATES)('each way asks for its own, and only that, once there (%i a second)', (hz) => {
+      const ways: [Pt, Partial<HandPlay>][] = [
+        [[0.65, 0.5], { walk: 0, run: false, turn: TURN }],
+        [[0.35, 0.5], { walk: 0, run: false, turn: -TURN }],
+        [[0.6, 0.35], { walk: 1, run: false, turn: TURN }],
+        [[0.4, 0.35], { walk: 1, run: false, turn: -TURN }],
+        [[0.5, 0.3], { walk: 1, run: true, turn: 0 }],
+        [[0.5, 0.75], { walk: 1, run: false, turn: 0 }],
+        [[0.65, 0.7], { walk: 0, run: false, turn: TURN }],
+      ];
+      for (const seed of SEEDS)
+        for (const [to, want] of ways) {
+          const go = shaky(hz, seed);
+          go(0, O, O, 1);
+          const seen = go(0.5, O, to, 2).slice(Math.round(1.3 * hz));
+          for (const p of seen) expect(asked(p)).toEqual(want);
+        }
+    });
+
+    it.each(RATES)(
+      'a hand held on a border, and moved over it, changes the way once (%i)',
+      (hz) => {
+        // Where it starts, a point on the border, and one well past it.
+        const borders: [Pt, Pt, Pt][] = [
+          [O, [0.56, 0.5], [0.6, 0.5]], // straight on | turning on the spot: 0.12 widths of reach
+          [
+            [0.6, 0.5],
+            [0.6, 0.4337],
+            [0.6, 0.38],
+          ], // turning on the spot | walking and turning: 22.5°
+          [O, [0.5, 0.375], [0.5, 0.32]], // walking | running: 0.25 heights of reach
+        ];
+        for (const seed of SEEDS)
+          for (const [from, border, far] of borders) {
+            const go = shaky(hz, seed);
+            go(1, O, from, 1);
+            const seen = [
+              ...go(1, from, border, 3),
+              ...go(1, border, far, 1),
+              ...go(1, far, border, 3),
+              ...go(1, border, from, 1),
+            ];
+            expect(changes(seen.map(asked))).toBe(2);
+          }
+      },
+    );
   });
 
   it('two hands: one arm is let down while the other walks, and the player does not stop', () => {
