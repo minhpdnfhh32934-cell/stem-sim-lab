@@ -5,15 +5,12 @@ import { resetHandRuntime, useHandStore } from '@/input/hand/handStore';
 import { TURN } from '@/input/hand/play';
 import { palmOf } from '@/input/hand/pointer';
 import { signOf } from '@/input/hand/signs';
-import {
-  BOX,
-  makeFistHand,
-  makeOpenHand,
-  makePointingHand,
-  makeSyntheticHand,
-} from '@/input/hand/testing';
-import type { HandFrame, TapFrame } from '@/input/hand/types';
+import { BOX, makeFistHand, makeOpenHand, makePointingHand } from '@/input/hand/testing';
+import type { HandFrame, Point3, TapFrame } from '@/input/hand/types';
 import { FRAME_ACTIVITY } from '@/learn/useBreakReminder';
+// Drawn 3D hands as the real MediaPipe read them (no person). Unlike a synthetic hand, whose joints lie
+// on straight rays from the wrist, they have a palm, as the hands the sign network learnt from.
+import drawn from '../../../tests/fixtures/gestures/drawn-hands.json';
 
 const taps = new Set<(frame: TapFrame) => void>();
 const control = {
@@ -33,6 +30,13 @@ vi.mock('@/input/hand/handControl', () => ({ handControl: () => control }));
 
 const { gameHand, practiseAgain, skipPractice, useGameHandStore } = await import('./gameHand');
 const { useGameStore } = await import('./gameStore');
+
+/** A drawn hand in the square picture `show` tells of, moved down by `dy`. */
+function drawnHand(pose: 'point' | 'open', dy = 0): HandFrame {
+  const { image, aspect } = drawn[pose];
+  const points = image.map(([x = 0, y = 0, z = 0]): Point3 => ({ x: x * aspect, y: y + dy, z }));
+  return { ...makePointingHand(), image: points };
+}
 
 beforeEach(() => {
   useGameStore.setState({ open: true });
@@ -61,14 +65,23 @@ function show(hand: HandFrame | null | 'missed', frames = 8, every = 40): void {
 }
 
 /** A drawn hand the sign net is not certain of. */
+/** A hand no sign is certain of: on the way from pointing to an open hand, the wrist kept still. */
 function unsureHand(): HandFrame {
-  const odd = [true, false].flatMap((index) =>
-    [true, false].flatMap((middle) =>
-      [true, false].map((ring) =>
-        makeSyntheticHand({ fingers: { index, middle, ring, pinky: false } }),
-      ),
-    ),
-  );
+  const [from, to] = [drawnHand('point'), drawnHand('open')];
+  const wrist = (hand: HandFrame) => hand.image[0] ?? { x: 0, y: 0, z: 0 };
+  const [a, b] = [wrist(from), wrist(to)];
+  const odd = Array.from({ length: 101 }, (_, i): HandFrame => {
+    const u = i / 100;
+    const image = from.image.map((p, k) => {
+      const q = to.image[k] ?? p;
+      return {
+        x: p.x + (q.x - b.x + a.x - p.x) * u,
+        y: p.y + (q.y - b.y + a.y - p.y) * u,
+        z: 0,
+      };
+    });
+    return { ...from, image };
+  });
   const unsure = odd.find((hand) => signOf(hand.image, 1) === null);
   if (!unsure) throw new Error('every drawn hand is a sign');
   return unsure;
@@ -96,7 +109,7 @@ describe('hand control of SimLab 3D', () => {
     expect(gameHand.on()).toBe(true);
     expect(gameHand.play()).toMatchObject({ walk: 1, run: false, uses: 0 });
     expect(useGameHandStore.getState().signs).toEqual(['walk']);
-    show(makeOpenHand());
+    show(drawnHand('open'));
     expect(gameHand.play()?.walk).toBe(0);
     show(makeFistHand());
     expect(gameHand.play()?.uses).toBe(1);
@@ -199,7 +212,7 @@ describe('hand control of SimLab 3D', () => {
   it('a hand no sign is certain of does not walk on for long', () => {
     const unsure = unsureHand();
     gameHand.start();
-    show(makePointingHand());
+    show(drawnHand('point'));
     show(unsure, 10);
     expect(gameHand.play()?.walk).toBe(1);
     show(unsure, 20);
@@ -228,7 +241,7 @@ describe('hand control of SimLab 3D', () => {
   });
 
   it('a view the game did not show moving down is not given back when the arm has gone', () => {
-    const open = (y: number) => makeOpenHand({ center: { x: 0.5, y } });
+    const open = (y: number) => drawnHand('open', y - 0.35);
     for (const shows of ['world', 'panel', 'menu'] as const) {
       gameHand.start();
       show(open(0.35), 20);

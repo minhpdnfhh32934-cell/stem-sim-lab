@@ -1,9 +1,10 @@
-"""Real people throwing to the left, to the right and upwards before a webcam: IPN Hand.
+"""Real people gesturing before a webcam: IPN Hand. They throw to the left, to the right and upwards
+(hand_swings.py), point and open the hand (hand_signs.py).
 
-Read by hand_swings.py from the folder given to it, or a folder inside (where the set comes from and its
-licence: docs/HAND_SIGNS.md): its lists `Annot_List.txt` and `Video_TestList.txt`, and in `app15` what
-the app's own hand reader saw in its videos (read-videos.mjs, every second picture): joints only. The people
-of the set's own test list have no say in the training.
+Read from the folder given to those scripts, or a folder inside (where the set comes from and its licence:
+docs/HAND_SIGNS.md): its lists `Annot_List.txt` and `Video_TestList.txt`, and in `app15` what the app's own
+hand reader saw in its videos (read-videos.mjs, every second picture): joints only. The people of the set's
+own test list have no say in the training.
 """
 import csv
 import json
@@ -29,8 +30,8 @@ def person(video):
     return video.rsplit('_', 2)[0]
 
 
-def load(folder):
-    """Each video as {x, y, s, p: the hand's place and sizes; seen; gestures: [(label, first, last)]}."""
+def videos(folder):
+    """Each video whose pictures match the gesture list: (name, what the reader saw, gestures, held back)."""
     listed, held, joints = (next(Path(folder).rglob(name)) for name in (
         'Annot_List.txt', 'Video_TestList.txt', 'app15'))
     gestures = defaultdict(list)
@@ -38,27 +39,42 @@ def load(folder):
         for row in csv.DictReader(file):
             gestures[row['video']].append((row['label'], int(row['t_start']), int(row['t_end'])))
     held_back = {line.split()[0] for line in held.read_text(encoding='utf-8').splitlines()}
-    fit, test = {}, {}
+    found = []
     for file in sorted(joints.glob('*.json')):
         video, read = file.stem, json.loads(file.read_text(encoding='utf-8'))
         pictures = read['every'] * len(read['frames'])
         # Some videos have more or fewer pictures than the list knows: its gestures are elsewhere in them.
         if abs(pictures - max(last for _, _, last in gestures[video])) <= FPS // 5:
-            (test if video in held_back else fit)[video] = {**reading(read), 'gestures': gestures[video]}
-    if not fit or not test or {person(v) for v in fit} & {person(v) for v in test}:
+            found.append((video, read, gestures[video], video in held_back))
+    fit, test = ({person(v) for v, _, _, back in found if back == side} for side in (False, True))
+    if not fit or not test or fit & test:
         raise SystemExit('IPN Hand: videos missing, or a person on both sides')
+    return found
+
+
+def load(folder):
+    """Each video as {x, y, s, p: the hand's place and sizes; seen; gestures: [(label, first, last)]}."""
+    fit, test = {}, {}
+    for video, read, gestures, held in videos(folder):
+        (test if held else fit)[video] = {**reading(read), 'gestures': gestures}
     print(f'IPN Hand: {len(fit)} videos to learn from, {len(test)} held back')
     return fit, test
 
 
-def reading(read):
+def gesturing(read):
+    """The joints (0..1 of the picture) of the hand making the gestures at each reading; nan: not seen."""
     sides = [hand['l'] for hands in read['frames'] for hand in hands]
-    gesturing = max(sorted(set(sides)), key=sides.count)
+    side = max(sorted(set(sides)), key=sides.count)
     joints = np.full((len(read['frames']), 21, 2), np.nan)
     for at, hands in enumerate(read['frames']):
         # One hand alone is that hand, whatever side MediaPipe takes it for.
-        for hand in hands if len(hands) == 1 else (h for h in hands if h['l'] == gesturing):
+        for hand in hands if len(hands) == 1 else (h for h in hands if h['l'] == side):
             joints[at] = hand['i']
+    return joints
+
+
+def reading(read):
+    joints = gesturing(read)
     # Between two readings on a straight line, as many as the video has pictures.
     every, at = read['every'], np.arange(len(joints) * read['every'])
     before, after = at // every, np.minimum(-(-at // every), len(joints) - 1)
