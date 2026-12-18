@@ -29,25 +29,31 @@ const control = {
 };
 vi.mock('@/input/hand/handControl', () => ({ handControl: () => control }));
 
-const { gameHand, useGameHandStore } = await import('./gameHand');
+const { gameHand, practiseAgain, skipPractice, useGameHandStore } = await import('./gameHand');
 const { useGameStore } = await import('./gameStore');
 
 beforeEach(() => {
   useGameStore.setState({ open: true });
+  // The practice before playing has its own tests below: these play at once.
+  useGameHandStore.setState({ practised: true });
 });
 
 let t = 0;
 /** From a picture to its reading (ms). */
 const LAG = 60;
 vi.spyOn(performance, 'now').mockImplementation(() => t);
-/** The first hand for `frames` readings, as `handControl` would tell them. */
-function show(hand: HandFrame | null, frames = 8): void {
+/**
+ * The first hand for `frames` readings `every` ms apart, as `handControl` would tell them; 'missed':
+ * not in the picture, but its pointer still waits for it.
+ */
+function show(hand: HandFrame | null | 'missed', frames = 8, every = 40): void {
   const pointer = control.start.mock.lastCall?.[1][0].getState();
   for (let i = 0; i < frames; i++) {
-    t += 40;
+    t += every;
     if (hand) pointer?.set({ source: 'hand', x: 0.5, y: 0.5, pressed: false });
     else pointer?.clear();
-    const frame = { sentAt: t - LAG, aspect: 1, boxes: [BOX], tracked: [hand && { hand, sure: true }, null] };
+    const seen = hand === 'missed' ? null : hand && { hand, sure: true };
+    const frame = { sentAt: t - LAG, aspect: 1, boxes: [BOX], tracked: [seen, null] };
     for (const tap of taps) tap(frame as unknown as TapFrame);
   }
 }
@@ -236,5 +242,73 @@ describe('hand control of SimLab 3D', () => {
     // Nor does it end a lesson's camera.
     expect(control.stop).not.toHaveBeenCalled();
     expect(taps.size).toBe(0);
+  });
+});
+
+describe('the practice before playing SimLab 3D by hand', () => {
+  const step = () => useGameHandStore.getState().practice?.step;
+
+  it('the first start asks for each sign once; meanwhile the game gets nothing', () => {
+    useGameHandStore.setState({ practised: false });
+    gameHand.start();
+    expect(step()).toBe('walk');
+    show(makePointingHand(), 25);
+    expect(gameHand.play()).toBeNull();
+    expect(step()).toBe('look');
+    show(makeOpenHand(), 25);
+    expect(step()).toBe('use');
+    show(makeFistHand(), 25);
+    expect(step()).toBe('rest');
+    expect(gameHand.play()).toBeNull();
+    show(null, 25);
+    expect(step()).toBeNull();
+    expect(gameHand.play()).toMatchObject({ walk: 0 });
+    // Not again at the next start.
+    gameHand.stop();
+    gameHand.start();
+    expect(useGameHandStore.getState().practice).toBeNull();
+    show(makePointingHand());
+    expect(gameHand.play()?.walk).toBe(1);
+  });
+
+  it('at 10 readings a second, with pictures missed and misread, every step still passes', () => {
+    useGameHandStore.setState({ practised: false });
+    gameHand.start();
+    // Each sign for 1.2 s; one picture in four missed or read as something else.
+    const tenHz = (hand: HandFrame | null, odd: HandFrame | 'missed') => {
+      for (let i = 0; i < 12; i++) show(i % 4 === 3 ? odd : hand, 1, 100);
+    };
+    tenHz(makePointingHand(), makeOpenHand());
+    expect(step()).toBe('look');
+    tenHz(makeOpenHand(), 'missed');
+    expect(step()).toBe('use');
+    tenHz(makeFistHand(), makeOpenHand());
+    expect(step()).toBe('rest');
+    // A hand seen for one picture while the arm is down.
+    tenHz(null, makeOpenHand());
+    expect(step()).toBeNull();
+  });
+
+  it('"Bỏ qua" plays at once; "Làm quen lại" asks again, and only while the camera is on', () => {
+    useGameHandStore.setState({ practised: false });
+    gameHand.start();
+    // Turned off half way: the next start asks again.
+    gameHand.stop();
+    gameHand.start();
+    expect(step()).toBe('walk');
+    show(makePointingHand());
+    expect(gameHand.play()).toBeNull();
+    skipPractice();
+    expect(useGameHandStore.getState().practice).toBeNull();
+    expect(gameHand.play()?.walk).toBe(1);
+    practiseAgain();
+    expect(step()).toBe('walk');
+    expect(gameHand.play()).toBeNull();
+    gameHand.stop();
+    gameHand.start();
+    expect(useGameHandStore.getState().practice).toBeNull();
+    gameHand.stop();
+    practiseAgain();
+    expect(useGameHandStore.getState().practice).toBeNull();
   });
 });
