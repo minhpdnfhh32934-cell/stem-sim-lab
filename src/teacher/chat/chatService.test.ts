@@ -165,6 +165,23 @@ describe('AI Teacher chat service', () => {
     ).rejects.toMatchObject({ section: 'ai', retry: false });
   });
 
+  it('with "Tra thêm Wikipedia" on, a question no AI can answer is not sent to Wikipedia', async () => {
+    useChatStore.setState({ webLookup: true });
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'));
+    setTransportForTests(transport(['gemini'], calls));
+    // Think without the reviewer's key, then no AI connected at all.
+    await expect(
+      askTeacher('lực là gì', 'vi', [], { includeScreen: false, think: true }),
+    ).rejects.toThrow(/API thứ hai/);
+    useAiStore.setState({ provider: 'off' });
+    await expect(
+      askTeacher('lực là gì', 'vi', [], { includeScreen: false, think: false }),
+    ).rejects.toThrow(/AI trực tuyến đang tắt/);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(0);
+    fetchSpy.mockRestore();
+  });
+
   it('the screen-context system prompt reaches the provider only when enabled', async () => {
     setTransportForTests(transport(['gemini'], calls));
     await askTeacher('lực là gì', 'vi', [], { includeScreen: false, think: false });

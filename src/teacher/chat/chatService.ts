@@ -560,8 +560,22 @@ export async function askTeacher(
   const onGemma = engine === 'gemma';
   const gpuStatus = onGemma && !gpu.status ? await loadGpuStatus().catch(() => null) : gpu.status;
   const integrated = onGemma && gemmaOnIntegrated(gpuStatus, gpu.gemmaInfo) === true;
-  // With "Tra thêm Wikipedia" on, building the prompt may send the question to Wikipedia: the
-  // chosen runtime is reached first, so a runtime that is not running gets nothing sent anywhere.
+  // Each carries the Settings page that fixes it (the "Cài đặt" button under the message).
+  const cloudOff = () => new TeacherError(translate(locale, 'chat.errors.cloudOff'), 'ai', false);
+  if (think) {
+    const checker = chat.verifierProvider;
+    if (engine === 'cloud' && provider === 'off') throw cloudOff();
+    if (!(await getTransport().hasKey(checker)))
+      throw new TeacherError(translate(locale, 'chat.errors.noVerifierKey'), 'teacher', false);
+    if (engine === 'cloud' && provider === checker)
+      throw new TeacherError(translate(locale, 'chat.errors.sameProvider'), 'teacher', false);
+    // The draft below is sent with `noFallback`, so a quota fallback can never make the
+    // reviewer check its own answer (e.g. Gemini → Groq fallback with Groq as reviewer).
+  }
+  if (engine === 'cloud' && provider === 'off') throw cloudOff();
+  // With "Tra thêm Wikipedia" on, building the prompt may send the question to Wikipedia: what
+  // would stop the answer is checked first (no AI connected, Think without its reviewer, a
+  // runtime that is not running), so a question nobody can answer is sent nowhere.
   if (engine === 'local' && selection && chat.webLookup)
     await reachRuntime(selection, locale, signal);
   const prompt = await contextPrompt(
@@ -592,20 +606,6 @@ export async function askTeacher(
   // src/teacher/board/fromMarkdown.ts lays out on the board by itself.
   const teachScript = board && !compact;
   const baseSystem = teachScript ? [core, BOARD_SYSTEM[locale]].join('\n\n') : core;
-
-  // Each carries the Settings page that fixes it (the "Cài đặt" button under the message).
-  const cloudOff = () => new TeacherError(translate(locale, 'chat.errors.cloudOff'), 'ai', false);
-  if (think) {
-    const checker = chat.verifierProvider;
-    if (engine === 'cloud' && provider === 'off') throw cloudOff();
-    if (!(await getTransport().hasKey(checker)))
-      throw new TeacherError(translate(locale, 'chat.errors.noVerifierKey'), 'teacher', false);
-    if (engine === 'cloud' && provider === checker)
-      throw new TeacherError(translate(locale, 'chat.errors.sameProvider'), 'teacher', false);
-    // The draft below is sent with `noFallback`, so a quota fallback can never make the
-    // reviewer check its own answer (e.g. Gemini → Groq fallback with Groq as reviewer).
-  }
-  if (engine === 'cloud' && provider === 'off') throw cloudOff();
 
   const fullBudget = contextBudget(engine, chat.gemmaModel, chat.memoryLength, localContext);
   // Gemma's answer length is the learner's choice (Settings → GPU cho Gemma); a cut answer can
