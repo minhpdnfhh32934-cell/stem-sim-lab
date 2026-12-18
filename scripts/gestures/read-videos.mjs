@@ -73,14 +73,18 @@ const browser = await chromium.launch({
 const folders = new Set();
 const clear = (folder) =>
   fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
-process.once('SIGINT', () => {
+function clearAll() {
   for (const folder of folders) {
     try {
       clear(folder);
     } catch (error) {
       console.error(`Remove ${folder} by hand: ${error.message}`);
+      process.exitCode = 1;
     }
   }
+}
+process.once('SIGINT', () => {
+  clearAll();
   process.exit(130);
 });
 
@@ -117,12 +121,32 @@ async function work() {
       console.log(`${video}: ${files.length} pictures, a hand in ${Math.round(seen * 100)} %`);
     }
   } finally {
-    clear(pictures);
+    // Retried by clearAll at the end, which says what is left: the first failure stays the one told.
+    try {
+      clear(pictures);
+    } catch {
+      // see clearAll
+    }
   }
 }
 
+// When one page fails, the others take no new video and every page still reaches its own
+// `finally` before the error is told: with Promise.all the process ended while another page's
+// ffmpeg was still writing pictures, which then stayed.
+// A page still waiting for its hand reader would wait for ever: the first failure closes the
+// browser, which ends that wait, and each page's own `finally` removes its pictures.
+let firstFailure = null;
+const stopOnError = () =>
+  work().catch(async (error) => {
+    firstFailure ??= error;
+    todo.length = 0;
+    await browser.close().catch(() => undefined);
+    throw error;
+  });
 try {
-  await Promise.all(Array.from({ length: Number(pages) }, work));
+  await Promise.allSettled(Array.from({ length: Number(pages) }, stopOnError));
+  if (firstFailure) throw firstFailure;
 } finally {
-  await browser.close();
+  await browser.close().catch(() => undefined);
+  clearAll();
 }

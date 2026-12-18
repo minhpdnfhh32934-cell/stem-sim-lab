@@ -2328,6 +2328,10 @@ const vi = {
       'Khi dùng Gemma: chỉ khi bật Deepthink thì câu hỏi, bản nháp của Gemma, trích đoạn tài liệu liên quan, tóm tắt phần trò chuyện cũ (nếu có) và ngữ cảnh màn hình (nếu em bật) mới được gửi → {name} để rà soát. Không gửi tới nhà cung cấp dự phòng.',
     flowWiki: 'Tra Wikipedia đang bật: câu hỏi → Wikipedia.',
     flowVoice: 'Đọc to bằng giọng Gemini đang bật: chữ của câu trả lời → Google.',
+    flowVoiceWindows:
+      'Đọc to bằng giọng “{voice}” của máy, giọng này đọc qua mạng: chữ của câu trả lời → máy chủ của hãng làm giọng đó.',
+    flowVoiceWindowsFallback:
+      'Khi giọng đã chọn không đọc được, giọng “{voice}” của máy đọc thay, qua mạng: chữ của câu trả lời → máy chủ của hãng làm giọng đó.',
     flowPhoto: 'Khi chụp đề bằng camera (trên trình duyệt): ảnh đã thu nhỏ → {name} để đọc chữ.',
     flowModelDownload: 'Khi bấm “Tải mô hình”: máy tải tệp từ HuggingFace (không gửi câu hỏi).',
     flowLocalRuntime:
@@ -2822,7 +2826,7 @@ const vi = {
     engines: {
       system: {
         title: 'Giọng của Windows',
-        hint: 'Miễn phí, không cần mạng. Đọc đúng tiếng Việt khi Windows đã có giọng tiếng Việt.',
+        hint: 'Miễn phí. Đọc đúng tiếng Việt khi Windows đã có giọng tiếng Việt. “Tự động” chọn giọng đọc ngay trên máy trước; giọng có chữ “Online” đọc qua máy chủ của Microsoft.',
       },
       gemini: {
         title: 'Giọng Gemini (trực tuyến)',
@@ -2907,6 +2911,10 @@ const vi = {
         'Giọng đã chọn trả lời quá lâu: phần còn lại của bài đã đọc bằng giọng Windows thay thế.',
       systemVoice:
         'Giọng Windows chưa đọc được câu vừa rồi (bộ đọc của máy báo lỗi). Em thử chọn một giọng khác nhé.',
+      noSystemVoice:
+        'Máy chưa báo giọng đọc nào, nên câu vừa rồi chưa được đọc to. Em thử mở lại app, hoặc cài thêm giọng đọc trong Cài đặt của Windows nhé.',
+      noSystemVoiceHere:
+        'Câu vừa rồi không được đọc to: nội dung này phải ở lại trên máy, mà giọng Windows đã chọn đọc qua mạng, hoặc máy không có giọng tiếng Việt đọc ngay trên máy.',
       offline: 'Không có mạng: lần vừa rồi đã đọc bằng giọng Windows thay thế.',
       notAllowed:
         'Cần xác nhận đủ 18 tuổi để dùng giọng Gemini: lần vừa rồi đã đọc bằng giọng Windows thay thế.',

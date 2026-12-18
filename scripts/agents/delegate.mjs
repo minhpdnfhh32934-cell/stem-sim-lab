@@ -18,6 +18,7 @@
  * Usage and the dry runs: docs/agents/README.md.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import {
   existsSync,
   lstatSync,
@@ -35,20 +36,28 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 export const AGY_MODEL = 'gemini-4-hydrogen-high';
 
 /** agy runs its commands as `cd <worktree>; <command>` (seen 14/12/2026): accept that prefix. */
-const CD = String.raw`^\s*((cd|Set-Location|pushd)\s+[^;&|]+\s*(;|&&)\s*)?`;
+/** An optional `cd <plain path>;` first: a path only, nothing that runs (`$(…)`, backticks…). */
+const CD = String.raw`^\s*((cd|Set-Location|pushd)\s+["']?[\w.:/\\~][\w .:/\\'"~-]*\s*(;|&&)\s*)?`;
+/**
+ * What may follow a command: plain arguments only. No `;`, `&`, `|`, newline, `$`, backtick,
+ * brackets or redirection, so nothing can be chained after an allowed command (audit 18/12/2026:
+ * `ls; Set-Content …` passed when only the first command was checked).
+ */
+const ARGS = String.raw`([ \t][\w .:/\\=@'"+,*~#%-]*)?$`;
 const SAFE = [
-  String.raw`npx\s+(vitest\s+run|eslint|prettier|tsc)\b.*`,
-  String.raw`npm\s+(run\s+(lint|typecheck|test|check|format|format:check)|test)\b.*`,
-  String.raw`git\s+(status|diff|log|show)\b.*`,
-  String.raw`(ls|dir|Get-ChildItem|gci|cat|type|Get-Content|gc|Select-String|sls|rg|findstr|Test-Path|pwd|Get-Location)\b.*`,
-  String.raw`graphify\s+(explain|query|path)\b.*`,
+  String.raw`npx\s+(vitest\s+run|eslint|prettier|tsc)\b`,
+  String.raw`npm\s+(run\s+(lint|typecheck|test|check|format|format:check)|test)\b`,
+  String.raw`git\s+(status|diff|log|show)\b`,
+  // No reading or listing commands: they took any path on the disk. agy reads and lists with its
+  // own file tools, which `agyReadAllow` keeps inside the worktree.
+  String.raw`(pwd|Get-Location)\b`,
+  String.raw`graphify\s+(explain|query|path)\b`,
 ];
 /**
  * Commands agy may run in a build: headless agy cannot ask, so any other command is refused and
- * the run stops with no answer. shortcut: only the first command of a chain is checked here, the
- * deny list below is matched against the whole line; tighten if agy starts chaining writes.
+ * the run stops with no answer. The whole line must match: an allowed command, then arguments.
  */
-export const AGY_ALLOW = [`command(regex:${CD}(${SAFE.join('|')}))`];
+export const AGY_ALLOW = [`command(regex:${CD}(${SAFE.join('|')})${ARGS})`];
 
 /**
  * File reads agy may make: agy 1.5.30 asks before every read in headless mode (1.5.22 did not),
@@ -235,7 +244,13 @@ export function agyArgs(o) {
 /** The prompt goes on stdin (`-`), so no quoting reaches the command line. */
 /** @param {{ task: 'build' | 'review', worktree: string, out: string, model?: string }} o */
 export function codexArgs(o) {
-  const args = ['exec', '-C', o.worktree, '--ephemeral', '-o', o.out];
+  // The user's config.toml is left out: its MCP servers, plugins and hooks run outside the
+  // sandbox and reached the network in a "no network" run (audit 18/12/2026). What the runs need
+  // from it is pinned here: the Windows sandbox and the reasoning effort. The ChatGPT apps the
+  // account brings (sites, automations…) are remote tools too: off.
+  const args = ['exec', '-C', o.worktree, '--ephemeral', '-o', o.out, '--ignore-user-config'];
+  args.push('-c', 'windows.sandbox="elevated"', '-c', 'model_reasoning_effort="xhigh"');
+  args.push('--disable', 'apps');
   if (o.task === 'review') args.push('-s', 'read-only');
   else args.push('-s', 'workspace-write', '-c', 'sandbox_workspace_write.network_access=false');
   args.push('-m', o.model ?? CODEX_MODELS[o.task], '-');
@@ -359,6 +374,23 @@ function codexBin() {
 
 const EXIT = { ok: 0, failed: 1, denied: 2, moved: 3 };
 
+/** Create one output directory per run, even when two processes start in the same millisecond. */
+export function createDelegateLogDirectory(root, agent, task, date = new Date()) {
+  const parent = join(root, '.agent-logs', 'delegate');
+  mkdirSync(parent, { recursive: true });
+  const stamp = date.toISOString().replace(/[:.]/g, '-');
+  for (;;) {
+    const name = `${stamp}-${process.pid}-${randomBytes(4).toString('hex')}-${agent}-${task}`;
+    const logDir = join(parent, name);
+    try {
+      mkdirSync(logDir);
+      return logDir;
+    } catch (error) {
+      if (error?.code !== 'EEXIST') throw error;
+    }
+  }
+}
+
 function main() {
   const o = parseArgs(process.argv.slice(2));
   const text = readFileSync(o.prompt, 'utf8');
@@ -373,9 +405,7 @@ function main() {
   const packages = buildPackagesProblem(o);
   if (packages) throw new Error(packages);
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const logDir = join(root, '.agent-logs', 'delegate', `${stamp}-${o.agent}-${o.task}`);
-  mkdirSync(logDir, { recursive: true });
+  const logDir = createDelegateLogDirectory(root, o.agent, o.task);
   const answerFile = join(logDir, 'answer.md');
 
   const run =

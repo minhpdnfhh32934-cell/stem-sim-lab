@@ -70,12 +70,15 @@ describe('teacher voice', () => {
     expect(toSpokenText(VOICE_SAMPLE)).toContain('chín phẩy tám mốt mét trên giây bình phương');
   });
 
-  it('prefers natural Vietnamese voices, then any Vietnamese voice, never an English one', () => {
+  it('prefers Vietnamese voices that read here, then online ones, never an English one', () => {
     const david = voice('Microsoft David', 'en-US');
     const an = voice('Microsoft An - Vietnamese (Vietnam)', 'vi-VN');
     const hoaiMy = voice('Microsoft HoaiMy Online (Natural) - Vietnamese', 'vi-VN', false);
     expect(pickVoice([david, an], '')?.name).toBe(an.name);
-    expect(pickVoice([david, an, hoaiMy], '')?.name).toBe(hoaiMy.name);
+    // "Tự động" never sends the text to Microsoft while a voice that reads here exists.
+    expect(pickVoice([david, an, hoaiMy], '')?.name).toBe(an.name);
+    expect(pickVoice([david, hoaiMy], '')?.name).toBe(hoaiMy.name);
+    expect(pickVoice([david, an, hoaiMy], hoaiMy.voiceURI)?.name).toBe(hoaiMy.name);
     expect(pickVoice([david], '')).toBeNull();
     expect(pickVoice([david, an], 'Microsoft David')?.name).toBe('Microsoft David');
   });
