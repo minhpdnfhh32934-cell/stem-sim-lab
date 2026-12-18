@@ -265,12 +265,14 @@ export async function speak(text: string, opts: SpeakOptions = {}): Promise<void
   const engine = session.skipped?.engine === store.engine ? 'system' : store.engine;
   const onDevice = opts.onDevice === true;
   // Text that must stay here is never handed to a voice that reads online.
-  if (
-    onDevice &&
-    engine !== 'local' &&
-    (engine !== 'system' || onDeviceSystemVoice(listVoices(), store.voiceURI) === null)
-  ) {
-    return;
+  if (onDevice && engine !== 'local') {
+    const voices = listVoices();
+    if (engine !== 'system') return;
+    if (onDeviceSystemVoice(voices, store.voiceURI) === null) {
+      // Nothing is read: Settings must not keep saying the Windows voice read the lesson.
+      store.setLastError(noVoiceError(voices, true));
+      return;
+    }
   }
   const plan = prepareSpeech(text, {
     ...(opts.role ? { role: opts.role } : {}),
@@ -368,6 +370,11 @@ export function stopSpeaking(): void {
 
 // ------------------------------------------------------------ operating-system voice
 
+/** Why the system voice read nothing: none listed, or only voices that read online. */
+function noVoiceError(voices: readonly SpeechSynthesisVoice[], onDevice: boolean): string {
+  return onDevice && voices.length > 0 ? 'no-system-voice-here' : 'no-system-voice';
+}
+
 async function speakSystem(
   chunks: SpeechChunk[],
   signal: AbortSignal,
@@ -386,10 +393,7 @@ async function speakSystem(
   const voice = onDevice
     ? onDeviceSystemVoice(voices, store.voiceURI)
     : systemVoice(voices, store.voiceURI);
-  if (!voice) {
-    if (onDevice) throw new Error('no-system-voice-here');
-    throw new Error('no-system-voice');
-  }
+  if (!voice) throw new Error(noVoiceError(voices, onDevice));
   for (const chunk of chunks) {
     if (signal.aborted) return;
     await new Promise<void>((resolve, reject) => {

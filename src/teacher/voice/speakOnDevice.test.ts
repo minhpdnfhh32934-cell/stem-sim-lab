@@ -28,6 +28,7 @@ vi.mock('./naturalVoice', async (importOriginal) => ({
 
 const {
   canSpeakOnDevice,
+  newVoiceSession,
   onDeviceSystemVoice,
   onlineSystemVoice,
   speak,
@@ -235,6 +236,31 @@ describe('speak(…, { onDevice: true })', () => {
     expect(spoken.length).toBeGreaterThan(0);
     expect(new Set(spoken.map((s) => s.voice))).toEqual(new Set([AN.name]));
     expect(ttsTexts).toEqual([]);
+  });
+
+  it('no Windows voice at all: the on-device failure says none is listed, not that one reads online', async () => {
+    useVoiceStore.setState({ engine: 'local', lastError: null });
+    natural.fail = true;
+    const spoken = fakeSystemVoice([]);
+    await speak(TEXT, { onDevice: true });
+    expect(spoken).toEqual([]);
+    expect(useVoiceStore.getState().lastError).toBe('no-system-voice');
+  });
+
+  it('a later sentence of the lesson that no Windows voice here can read is said as not read', async () => {
+    useVoiceStore.setState({ engine: 'local', lastError: null });
+    natural.fail = true;
+    const session = newVoiceSession();
+    session.skipped = { engine: 'local', reason: 'worker-crashed' };
+    let spoken = fakeSystemVoice([AN]);
+    await speak(TEXT, { onDevice: true, session });
+    expect(spoken.length).toBeGreaterThan(0);
+    expect(useVoiceStore.getState().lastError).toBe('worker-crashed');
+
+    spoken = fakeSystemVoice([HOAIMY]);
+    await speak(TEXT, { onDevice: true, session });
+    expect(spoken).toEqual([]);
+    expect(useVoiceStore.getState().lastError).toBe('no-system-voice-here');
   });
 
   it('reports that private text was not read when only online Windows voices are available', async () => {
