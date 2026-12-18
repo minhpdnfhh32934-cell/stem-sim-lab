@@ -118,6 +118,18 @@ describe('hands as a game pad', () => {
   });
 
   it.each(RATES)(
+    'a fist lost longer than SAME_WALK is no longer closed, but has not opened (%i readings a second)',
+    (hz) => {
+      const { read, show } = playing(1 / hz);
+      let out = show(0.5, hand('none'), fist());
+
+      for (let i = 0; i < hz * 2; i++) out = read(hand('none'), undefined);
+
+      expect(out).toMatchObject({ closed: [false, false], opened: [0, 0] });
+    },
+  );
+
+  it.each(RATES)(
     'changing the reach for a second hand does not move a straight walk border (%i readings a second)',
     (hz) => {
       const play = createHandPlay();
@@ -284,6 +296,48 @@ describe('hands as a game pad', () => {
     for (let i = 0; i < hz; i++) out = read(fist());
     expect(out?.uses).toBe(0);
   });
+
+  it.each(RATES)('a seen point unsure over a panel stays gated (%i readings a second)', (hz) => {
+    const { read, show, requireNewWalk } = playing(1 / hz);
+    show(0.5, hand('point'));
+
+    requireNewWalk(); // the panel opens
+    for (let i = 0; i < hz * 2; i++) read(hand('unsure'));
+    requireNewWalk(); // the panel closes while the same seen hand is unsure
+    let after: HandPlay | undefined;
+    for (let i = 0; i < hz; i++) after = read(hand('point'));
+
+    expect(after?.walk).toBe(0);
+  });
+
+  it.each(RATES)('a seen fist unsure over a panel stays gated (%i readings a second)', (hz) => {
+    const { read, show, requireNewWalk } = playing(1 / hz);
+    const before = show(0.5, fist());
+
+    requireNewWalk(); // the panel opens
+    for (let i = 0; i < hz * 2; i++) read(hand('unsure'));
+    requireNewWalk(); // the panel closes while the same seen hand is unsure
+    let after: HandPlay | undefined;
+    for (let i = 0; i < hz; i++) after = read(fist());
+
+    expect(after?.uses).toBe(before.uses);
+  });
+
+  it.each(RATES)(
+    'an open palm gated by a panel gives no look as it returns to centre (%i readings a second)',
+    (hz) => {
+      const { read, show, requireNewWalk } = playing(1 / hz);
+      show(0.5, hand('open', 0.3));
+
+      requireNewWalk(); // panel opens
+      requireNewWalk(); // panel closes with the same palm still shown
+      let after: HandPlay | undefined;
+      for (let i = 1; i <= hz; i++) after = read(hand('open', 0.3 + (0.2 * i) / hz));
+
+      expect(after?.lookX).toBeCloseTo(0, 5);
+      expect(after?.lookY).toBeCloseTo(0, 5);
+    },
+  );
 
   it('the swings of a fist are counted, also while it is seen badly; those of another hand are not', () => {
     const { show, swing } = playing();

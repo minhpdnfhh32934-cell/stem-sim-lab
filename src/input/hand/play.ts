@@ -18,7 +18,7 @@ export interface HandPlay {
   uses: number;
   /** Cumulative use id for each hand, so the game can keep fist ownership separate. */
   usesByHand: readonly [number, number];
-  /** Each hand whose fist has been read and has not yet shown another steady sign. */
+  /** Each hand whose fist is still current; an unseen or low hand expires after SAME_WALK. */
   closed: readonly boolean[];
   /** For each hand the last fist id seen to open without a swing; one only lost from sight has not opened. */
   opened: readonly [number, number];
@@ -340,7 +340,7 @@ export function createHandPlay(): {
       else if (shown === 'look' && kept) kept.t = Math.min(kept.t, s.next.since + HOLD - SAME_WALK);
       // A look that went on to another sign was meant.
       if (shown && shown !== 'look') s.fall = 0;
-    } else if (s.sign === 'look' && shown === 'look') {
+    } else if (gates[i] === null && s.sign === 'look' && shown === 'look') {
       // The picture is not mirrored: a hand going to the person's right goes left in it.
       drawn.x -= (at.x - s.open.x) / reach.w;
       const down = (at.y - s.open.y) / reach.h;
@@ -437,19 +437,11 @@ export function createHandPlay(): {
         if (s && t - s.drew > LET_DOWN) s.fall = 0;
         if (hand) {
           awaySince[i] = hand.pose === 'low' ? (awaySince[i] ?? t) : null;
-          if (gates[i] !== null && awaySince[i] !== null && t - awaySince[i] > SAME_WALK) {
-            gates[i] = null;
-            lastSigns[i] = null;
-          }
           one(i, hand, reaches[i], t, aspect);
         } else {
           const state = states[i];
           if (state) state.observed = null;
           awaySince[i] ??= t;
-          if (gates[i] !== null && t - awaySince[i] > SAME_WALK) {
-            gates[i] = null;
-            lastSigns[i] = null;
-          }
           if (hand === null) {
             // Gone as an open hand drew the view down: the arm let down too fast to be seen low. Not
             // when it left by the side.
@@ -460,6 +452,13 @@ export function createHandPlay(): {
             // Lost on its way down: an arm let down, not a walk that goes on.
             if (!s.missed && s.pace === 'down') walks[i] = null;
             s.missed = true;
+          }
+        }
+        if (awaySince[i] !== null && t - awaySince[i] > SAME_WALK) {
+          clenched[i] = false;
+          if (gates[i] !== null) {
+            gates[i] = null;
+            lastSigns[i] = null;
           }
         }
       });
@@ -492,7 +491,7 @@ export function createHandPlay(): {
         const away = awaySince[i] !== null && last - awaySince[i] > SAME_WALK;
         const kept = !s || s.missed || s.pace === 'down' ? lastSigns[i] : null;
         const showing = s?.next.sign && s.next.sign !== 'low' ? s.next.sign : null;
-        gates[i] = away ? null : (showing ?? s?.sign ?? kept);
+        gates[i] = away ? null : (showing ?? s?.sign ?? kept ?? lastSigns[i] ?? gates[i]);
         walks[i] = null;
         if (s) {
           s.settled = false;

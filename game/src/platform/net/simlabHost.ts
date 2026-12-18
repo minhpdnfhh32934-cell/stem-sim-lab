@@ -46,7 +46,7 @@ export interface HandPlay {
   readonly uses: number;
   /** Cumulative use id for each hand, so the game can keep fist ownership separate. */
   readonly usesByHand: readonly [number, number];
-  /** Each hand whose fist has been read and has not yet shown another steady sign. */
+  /** Each hand whose fist is still current; an unseen or low hand expires after SAME_WALK. */
   readonly closed: readonly boolean[];
   /** For each hand, the last use id seen to open without a swing; one only lost from sight has not opened. */
   readonly opened: readonly [number, number];

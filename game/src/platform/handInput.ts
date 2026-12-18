@@ -36,7 +36,7 @@ export class HandInput implements GameSystem {
   /** Commands that accumulated while a menu or panel was showing are not played after it closes. */
   private hidden = false;
   /** A held item waits for this same hand's fist to open. */
-  private waits: { hand: 0 | 1; id: number } | null = null;
+  private waits: { hand: 0 | 1; id: number; otherOpened: number; wasClosed: boolean } | null = null;
 
   constructor(
     private readonly game: Game,
@@ -65,12 +65,26 @@ export class HandInput implements GameSystem {
     if (!held) this.waits = null;
     for (const i of [0, 1] as const) {
       if (play.usesByHand[i] <= before.usesByHand[i]) continue;
-      if (held) this.waits ??= { hand: i, id: play.usesByHand[i] };
-      else this.press('interact');
+      if (held) {
+        const other: 0 | 1 = i === 0 ? 1 : 0;
+        this.waits ??= {
+          hand: i,
+          id: play.usesByHand[i],
+          otherOpened: play.opened[other],
+          wasClosed: play.closed[i] === true,
+        };
+      } else this.press('interact');
     }
-    if (this.waits && play.opened[this.waits.hand] >= this.waits.id) {
-      this.waits = null;
-      this.press('interact');
+    if (this.waits) {
+      const { hand, id, otherOpened, wasClosed } = this.waits;
+      const other: 0 | 1 = hand === 0 ? 1 : 0;
+      const ownerOpened = play.opened[hand] >= id;
+      const otherOpenedAfterLoss =
+        wasClosed && !play.closed[hand] && play.opened[other] > otherOpened;
+      if (ownerOpened || otherOpenedAfterLoss) {
+        this.waits = null;
+        this.press('interact');
+      }
     }
     for (let items = play.items - before.items; items !== 0; items -= Math.sign(items)) {
       this.game.inventory.step(items > 0 ? 1 : -1);

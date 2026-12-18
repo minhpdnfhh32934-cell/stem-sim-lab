@@ -135,7 +135,7 @@ describe('hands before the camera', () => {
   });
 
   /** The steel ball on its bench, taken by the first fist. */
-  async function holding() {
+  async function holding(owner: 0 | 1 = 0) {
     const { game, frames } = await setup();
     frames(120, {}); // the ball settles
     const ball = 'physics-lab/steel-ball';
@@ -144,10 +144,7 @@ describe('hands before the camera', () => {
     placePlayer(game, [-2.067, 0, -3.674]);
     lookAt(game, [-2.067, 0.94, -4.474]);
     frames(1, {});
-    frames(2, {
-      uses: 1,
-      usesByHand: [1, 0],
-    });
+    frames(2, { uses: 1, usesByHand: owner === 0 ? [1, 0] : [0, 1] });
     expect(game.interaction.heldId).toBe(ball);
     return { game, frames, released, held: () => game.interaction.heldId === ball };
   }
@@ -185,10 +182,10 @@ describe('hands before the camera', () => {
 
   it('the hand that took a thing may open while the other is a fist: nothing is put down', async () => {
     const { frames, held } = await holding();
-    frames(10, { uses: 2, usesByHand: [1, 1] });
-    frames(10, { uses: 2, usesByHand: [1, 1], opened: [1, 0] });
+    frames(10, { uses: 2, usesByHand: [1, 1], closed: [false, true] });
+    frames(10, { uses: 2, usesByHand: [1, 1], opened: [1, 0], closed: [false, true] });
     expect(held()).toBe(true);
-    frames(2, { uses: 2, usesByHand: [1, 1], opened: [1, 1] });
+    frames(2, { uses: 2, usesByHand: [1, 1], opened: [1, 1], closed: [false, false] });
     expect(held()).toBe(false);
   });
 
@@ -217,6 +214,34 @@ describe('hands before the camera', () => {
         usesByHand: [2, 1],
         opened: [2, 1],
       });
+
+      expect(held()).toBe(false);
+    },
+  );
+
+  it.each([10, 20, 30])(
+    'the other hand may put down an item after its owner is lost (%i readings a second)',
+    async (hz) => {
+      const { frames, held } = await holding(1);
+      const ticks = Math.round(60 / hz);
+      frames(ticks * 2, {
+        uses: 2,
+        usesByHand: [0, 2],
+        closed: [false, true],
+      });
+      expect(held()).toBe(true);
+
+      frames(hz * 2 * ticks, {
+        uses: 2,
+        usesByHand: [0, 2],
+        closed: [false, false],
+      }); // slot 1 has been unseen beyond SAME_WALK
+      frames(ticks, {
+        uses: 2,
+        usesByHand: [0, 2],
+        opened: [1, 0],
+        closed: [false, false],
+      }); // slot 0 opens
 
       expect(held()).toBe(false);
     },
