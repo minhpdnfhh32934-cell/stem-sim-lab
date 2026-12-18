@@ -51,6 +51,11 @@ ngón cái giơ lên hay chĩa xuống (đúng dưới 1 %, đọc thành nắm,
   khuất có thể đọc kém hơn. Nhãn khớp do MediaPipe đoán, nên mô hình không sửa được lỗi của MediaPipe.
 - Khó nhất là ngón trỏ chỉ thẳng vào camera (94,3 %).
 - Số của tập HaGRID không phải số của nhóm và không thay cho kế hoạch chấm `plan-v1.md`.
+- **Bàn tay bị mép dưới cắt (18/12/2026):** khi lòng bàn tay còn trong hình, mạng vẫn đọc dáng, trên cả những khớp
+  ngoài hình mà MediaPipe đoán. Trên video IPN Hand do app tự đọc (dưới đây), với những bàn tay như thế mạng nói
+  "không chắc" nhiều hơn (người chỉ tay: 34,5 %, so với 16,6 % khi cả bàn tay trong hình) và ít đọc thành nắm hơn
+  (lúc không làm cử chỉ nào: 4,7 %, so với 11,4 %). Không chắc thì không có lệnh mới; số lần bấm E mỗi phút trên cả
+  bộ video gần như không đổi (2,46 → 2,49). Đo bằng một script thử trên máy phát triển, không nằm trong repo.
 
 ## Cú vung của nắm tay (thử nghiệm, 18/12/2026)
 
