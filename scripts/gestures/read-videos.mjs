@@ -127,9 +127,12 @@ async function work() {
 // When one page fails, the others take no new video and every page still reaches its own
 // `finally` before the error is told: with Promise.all the process ended while another page's
 // ffmpeg was still writing pictures, which then stayed.
+// A page still waiting for its hand reader would wait for ever: the first failure closes the
+// browser, which ends that wait, and each page's own `finally` removes its pictures.
 const stopOnError = () =>
-  work().catch((error) => {
+  work().catch(async (error) => {
     todo.length = 0;
+    await browser.close().catch(() => undefined);
     throw error;
   });
 try {
@@ -137,6 +140,6 @@ try {
   const failed = ends.find((end) => end.status === 'rejected');
   if (failed) throw failed.reason;
 } finally {
-  await browser.close();
+  await browser.close().catch(() => undefined);
   clearAll();
 }
