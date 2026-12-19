@@ -31,7 +31,16 @@ function fakeSystemVoice() {
   }
   vi.stubGlobal('SpeechSynthesisUtterance', Utterance);
   vi.stubGlobal('speechSynthesis', {
-    getVoices: () => [],
+    // Windows always lists an installed voice that reads on this computer.
+    getVoices: () => [
+      {
+        name: 'Microsoft An - Vietnamese (Vietnam)',
+        lang: 'vi-VN',
+        voiceURI: 'Microsoft An - Vietnamese (Vietnam)',
+        localService: true,
+        default: true,
+      },
+    ],
     cancel: () => undefined,
     speak: (u: Utterance) => {
       spoken.push(u.text);

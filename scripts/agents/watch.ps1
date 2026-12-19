@@ -61,7 +61,8 @@ $Allowed = @{
               'Bash(gh issue create:*)', 'Bash(gh issue comment:*)', 'Bash(gh issue edit:*)',
               'Bash(gh pr review:*)', 'Bash(gh pr edit:*)', 'Bash(gh pr comment:*)')
   builder = @('Read', 'Glob', 'Grep', 'Edit', 'Write',
-              'Bash(git push:*)', 'Bash(gh pr create:*)', 'Bash(gh pr comment:*)',
+              'Bash(git push -u origin feat/*)', 'Bash(git push origin feat/*)',
+              'Bash(gh pr create:*)', 'Bash(gh pr comment:*)',
               'Bash(gh pr edit:*)', 'Bash(gh issue comment:*)')
 }
 
@@ -120,8 +121,11 @@ function Invoke-Claude([string]$Command, [int]$Argument) {
     'Write temporary files only inside .agent-logs/.'
   $log = Join-Path $LogDir ('{0}-{1}-{2}.log' -f (Get-Date -Format 'yyyyMMdd-HHmmss'), $Command, $Argument)
   $kind = if ($Command -eq 'sl-implement') { 'builder' } else { 'lead' }
+  # A refspec (feat/x:main, HEAD:refs/heads/main) would push into main past the feat/ rule. The
+  # rules do not end in ':*', which Claude reads as the old prefix form.
   $claudeArgs = @('-p', $prompt, '--permission-mode', $Mode[$kind], '--max-turns', "$MaxTurns",
-                  '--allowedTools') + $Allowed[$kind]
+                  '--allowedTools') + $Allowed[$kind] +
+                @('--disallowedTools', 'Bash(git push *:main*)', 'Bash(git push *:refs/*)')
   Write-Log "start /$Command $Argument (log: $log)"
   $previous = $ErrorActionPreference
   $ErrorActionPreference = 'Continue'   # native stderr must not abort the watcher

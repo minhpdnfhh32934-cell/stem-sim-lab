@@ -1,10 +1,10 @@
-import { isTauri } from '@tauri-apps/api/core';
 import {
   clearVirtualPointers,
   VIRTUAL_POINTERS,
   type VirtualPointers,
 } from '@/app/sim/virtualPointer';
 import { effectiveTier, usePerfStore } from '@/perf/perfStore';
+import { onPageHidden } from '@/ui/pageHidden';
 import type { QualityTier } from '@/perf/tiers';
 import { createHandMatcher, type HandCount } from './hands';
 import { type HandError, resetHandRuntime, useHandStore } from './handStore';
@@ -461,53 +461,7 @@ function browserDeps(): HandDeps {
         const next = effectiveTier(s);
         if (next !== effectiveTier(prev)) fn(next);
       }),
-    onHidden: (fn) => {
-      const h = () => {
-        if (document.visibilityState === 'hidden') fn();
-      };
-      document.addEventListener('visibilitychange', h);
-      // WebView2 in Tauri does not report a minimised window as hidden: ask the window itself.
-      let unlisten: (() => void) | null = null;
-      let gone = false;
-      if (isTauri()) {
-        import('@tauri-apps/api/window')
-          .then(({ getCurrentWindow }) => {
-            const win = getCurrentWindow();
-            return win.onResized(() => {
-              win.isMinimized().then(
-                (minimised) => {
-                  if (minimised) fn();
-                },
-                () => undefined,
-              );
-            });
-          })
-          .then(
-            (un) => {
-              if (gone) {
-                un();
-                return;
-              }
-              unlisten = un;
-              // Minimised before the listener existed: no resize event will come.
-              import('@tauri-apps/api/window')
-                .then(({ getCurrentWindow }) => getCurrentWindow().isMinimized())
-                .then(
-                  (minimised) => {
-                    if (minimised && !gone) fn();
-                  },
-                  () => undefined,
-                );
-            },
-            () => undefined,
-          );
-      }
-      return () => {
-        gone = true;
-        document.removeEventListener('visibilitychange', h);
-        unlisten?.();
-      };
-    },
+    onHidden: onPageHidden,
     hidden: () => document.visibilityState === 'hidden',
     base: import.meta.env.BASE_URL,
   };

@@ -2346,6 +2346,10 @@ const en: Messages = {
       'With Gemma: only when Deepthink is on, the question, Gemma’s draft, related library excerpts, the summary of the older conversation (if any) and the screen context (if you turned it on) go → {name} for review. Nothing goes to the fallback provider.',
     flowWiki: 'Wikipedia lookup is on: question → Wikipedia.',
     flowVoice: 'Reading aloud with the Gemini voice is on: answer text → Google.',
+    flowVoiceWindows:
+      'Reading aloud with the system voice “{voice}”, which reads online: answer text → that voice maker’s servers.',
+    flowVoiceWindowsFallback:
+      'If the chosen voice cannot read, the system voice “{voice}” reads instead, online: answer text → that voice maker’s servers.',
     flowPhoto:
       'When you photograph a problem (browser): the downscaled photo → {name} to read the text.',
     flowModelDownload:
@@ -2844,7 +2848,7 @@ const en: Messages = {
     engines: {
       system: {
         title: 'Windows voice',
-        hint: 'Free and offline. Sounds right once Windows has a Vietnamese voice installed.',
+        hint: 'Free. Sounds right once Windows has a Vietnamese voice installed. “Automatic” picks a voice that reads on this computer first; voices named “Online” read through Microsoft’s servers.',
       },
       gemini: {
         title: 'Gemini voice (online)',
@@ -2930,6 +2934,10 @@ const en: Messages = {
         'The chosen voice took too long to answer: the Windows voice read the rest of the lesson instead.',
       systemVoice:
         "The Windows voice could not read the last sentence (the computer's speech engine reported an error). Try another voice.",
+      noSystemVoice:
+        'The computer lists no voice yet, so the last sentence was not read aloud. Try restarting the app, or add a voice in Windows Settings.',
+      noSystemVoiceHere:
+        'The last sentence was not read aloud: it must stay on this computer, and the chosen Windows voice reads online, or the computer has no Vietnamese voice that reads on it.',
       offline: 'No network: the Windows voice read the last answer instead.',
       notAllowed:
         'The Gemini voice needs the 18+ confirmation: the Windows voice read the last answer instead.',

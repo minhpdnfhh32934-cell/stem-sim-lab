@@ -62,12 +62,14 @@ export default defineConfig({
     host: host ?? false,
     ...(host ? { ws: { protocol: 'ws', host, port: 1421 } } : {}),
     fs: {
-      // Vite's own list (setting it replaces the defaults), plus people's hand recordings: they
-      // are in the project folder, so the dev server would hand them out like any source file.
+      // Vite's own list (setting it replaces the defaults), the Android signing files .gitignore
+      // keeps out, and people's hand recordings: they are in the project folder, so the dev server
+      // would hand them out like any source file (to the LAN when TAURI_DEV_HOST is set).
       deny: [
         '.env',
         '.env.*',
-        '*.{crt,pem,key,p12,pfx,cer,der}',
+        '*.{crt,pem,key,p12,pfx,cer,der,jks,keystore}',
+        'keystore.properties',
         '.npmrc',
         '.yarnrc.yml',
         '**/.git/**',
