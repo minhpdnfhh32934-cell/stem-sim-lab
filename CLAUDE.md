@@ -235,7 +235,9 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   or the school confirms the notice / consent duties (§2l). Windows first; **never on Android**
   (the APK asks for no camera permission).
 - **Runtime:** `src/input/hand/` — `tracker.worker.ts` (MediaPipe in a module worker,
-  inference on the CPU delegate; MediaPipe 1.2.3 still converts each frame through a small WebGL
+  GPU delegate only when every task's own WebGL2 canvas names a supported discrete card model; CPU
+  otherwise, never infer on an integrated card. A GPU initialization failure is retried once in a
+  fresh CPU-only worker. MediaPipe 1.2.3 still converts each frame through a small WebGL
   context in the worker, the only input path it has; `vision_wasm_module_internal` files, models
   from `public/mediapipe/`, `npm run fetch-models`, also in CI's E2E job), `protocol.ts`,
   `convert.ts`, `handControl.ts` (camera → frames → one `createHandPointer` per hand → `VIRTUAL_POINTERS`;
@@ -281,24 +283,50 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   in its pause menu (embedded copy only, never on Android). SimLab's page owns the camera
   (`src/app/game/gameHand.ts`, pointers of its own so that no lesson behind moves) and hands the frame
   commands only (`window.simlabGame.hand.play()` → `HandPlay`): never a picture or a joint. Signs →
-  commands is the pure `src/input/hand/play.ts`: index finger up walks (arm sideways turns, up runs, down
-  steps back, all from where the sign was made), open hand looks, a whole fist is one E press (never the
-  pointer's grasp: it took a raised finger seen from below for a pinch and pressed E in mid-walk). Up and
-  down count from where the arm came to rest, stepping back waits until it is still, and a hand below
-  the edge of the picture asks for nothing: letting the arm down only stops. A change to these rules is
+  commands is the pure `src/input/hand/play.ts`. **Five ways (user decision 18/12/2026: "5 hướng trên, hạ
+  tay không lùi"):** index finger up walks forward from where the sign was made, slanted up walks and
+  turns, sideways turns on the spot, high runs; a lowered arm walks on; only a palm below the picture's
+  bottom edge, or another sign, stops. **The upright V walks back** (user decision 18/12/2026: index and
+  middle finger, the net's pose `two` from HaGRID's peace / two_up; IPN's two fingers pointed at the
+  screen stay 'none'): the same ways from where it was made (sideways turns on the spot, slanted backs and
+  turns), never running; walk ↔ back is a new sign. Its bars in `signs.test.ts` were set by the user the
+  same day ('nothing' and 'point' recall in photos 0.965, resting webcam hands read as point < 5.2 %). The borders
+  are measured in the box of reach the sign began in (a second hand coming into view splits the box).
+  Open hand looks, a whole fist is one E press (never the pointer's grasp: it took a raised finger seen
+  from below for a pinch and pressed E in mid-walk). A change to these rules is
   tried at 10 readings a second too, with misses and misreads (slow computers read that seldom). While the
   game is paused or a panel is open, the gamepad and the hands leave the world alone (`panelOpen` in
-  `game/src/main.ts`; not for a station's results, which close by looking away). The game's side is
+  `game/src/main.ts`; not for a station's results, which close by looking away). **Over an open panel
+  the hand is its pointer** (user request 18/12/2026, "cử chỉ riêng" in the lab: `followCursor` in
+  `gameHand.ts`, `game/src/platform/handCursor.ts`; a fist clicks), and after a panel or the menu closes a
+  walk needs a sign made after it. **Nearest person only** (user request 18/12/2026): the tracker reads up
+  to three people (`numPoses`), follows the one nearest the camera (widest shoulders, `nearest.ts`) and
+  keeps only that person's hands; a change of person starts both hands fresh (never counting a held fist
+  as opened), a hand only lost for a moment keeps its walk and its fist. **Practice** (user choice
+  18/12/2026): the first time hand play starts after SimLab opens, `handPractice.ts` asks for each sign in
+  turn (skip / practise again); it checks and guides only, nothing is stored or adapted. The game's side is
   `game/src/platform/handInput.ts`, through `InputState` like the gamepad; both set `readsInput`, which
   runs them before every other system (after the player they had no effect: a frame's input is cleared
   at its end), and a test registers them through `platformSystems`, never calls `update` by itself. The
   frame is of the same origin: that it reads commands only is a rule for its code, not a wall. Opening
   or closing the game stops the camera. The signs are read by a small network trained on
-  HaGRIDv2's hand joints (user request 17/12/2026, "training kĩ rồi add vào trong SimLab 3D để thử nghiệm";
+  HaGRIDv2's hand joints and, since 18/12/2026, the hand joints the app's own reader finds in IPN Hand's
+  webcam videos of its train people (whole hands only; user request 17/12/2026, "training kĩ rồi add vào trong SimLab 3D để thử nghiệm";
   `src/input/hand/signs.ts`, `data/hand_sign_model.json` ← `scripts/gestures/hand_signs.py`, never edited
   by hand, `docs/HAND_SIGNS.md`): no recording of ours is in it, it is for the game's signs only, and in
   doubt it says nothing (the sign made before goes on, for a second at most). The lessons keep `grasp.ts`; a change is compared
-  on the people HaGRID holds out, and in the game.
+  on the people HaGRID and IPN Hand hold out, and in the game. **Swings of a fist (user decision 17/12/2026, a trial):**
+  pushed forward throws, sideways steps the hotbar, quickly up jumps (`src/input/hand/swings.ts`,
+  `data/hand_swing_model.json` ← `scripts/gestures/hand_swings.py`: half simulated arms, half real people
+  throwing with an open hand in the public videos of IPN Hand, CC BY 4.0, read by the app's own hand reader
+  (`read-videos.mjs`; never the landmarks of IPN HandS: their pictures are numbered otherwise than the list of
+  gestures); the push is simulated only, and no real
+  fist has been tried in the game — never claim more). What a hand did before it closed is no swing, and an arm
+  coming home, also somewhat past where it set out or in two stages, is none to the other side, however late; a change to when a
+  swing is told is made in `fire` of the Python too (`hand-swings-golden.json`). With something held, a closing fist is E only once that hand is seen to
+  open (pressed at once, the thing was put down before it could be thrown); a swing cancels it, and a
+  hand lost from sight has not opened. A push counts only if the palm itself grew: fingers that open make
+  the hand larger too, and threw what was held 51 times in 56.
 - Training data (Q7, Q9): recorded by the 4 team members, each with a consent form signed by the
   student **and** a parent, and by **1 adult volunteer** (user decision 15/12/2026; 5 people, the
   minimum the evaluation accepts), with their own signed consent; joint coordinates only (no
@@ -309,7 +337,7 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   `scripts/ci/check-dev-pages.mjs` fails a build that holds either of them.
 - **3D test room (user request 16/12/2026):** `?dev=room` on the dev server only
   (`src/input/hand/dev/room/`): a lab bench like SimLab 3D's with cubes, a ball, a beaker and a box under
-  Rapier (a dev dependency, the version `@types/three` already brings), to try hand control. A hand
+  Rapier (a dev dependency at the game's own version, 0.21: the app's tests import the game, and CI type-checks the game's physics against the app's copy), to try hand control. A hand
   takes what its line of sight points at, whatever its depth (a flat screen does not show depth); the
   hand's distance to the camera only moves a thing already held (`lab.ts`, `space.ts`). The mouse is a hand too.
   It records nothing and is not a lesson: no Science Card, never in a build (same check).
@@ -1024,7 +1052,7 @@ Progress log: `docs/PROGRESS.md`.
   page-drawn CSS2D labels, render on demand, `FrameMonitor` while animating, dispose on unmount),
   `Bio3DView` (stage layout) / `Bio3DFigureBody` (figure above a page of tables: Hardy–Weinberg), `SceneKit`
   (owns and frees every geometry/material), `frame.ts` + `insets.ts` (camera
-  keeps the subject clear of controls marked `data-inset`), `playback.ts`/`player.tsx`. A lesson's
+  keeps the subject clear of controls marked `data-inset`), `playback.ts`. A lesson's
   3D = pure numbers file (tested against its model) + `scene3d.ts` builder + lazy `Xxx3D.tsx`;
   chips are shared with the 2D view so the text is identical. New 3D text → DATA_REVIEW (#26).
   Shared biology pieces: `lessonStore.ts` (`createLesson3DStore`; `useMitosis3D` is one),

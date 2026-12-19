@@ -346,7 +346,7 @@ export async function createLab() {
     const hit = world.castRay(down, 2, true, undefined, undefined, undefined, item?.body);
     const { ring } = view;
     ring.x = over.x;
-    ring.y = over.y - (hit?.toi ?? over.y);
+    ring.y = over.y - (hit?.timeOfImpact ?? over.y);
     ring.z = over.z;
     ring.radius = item ? radiusOf(item.thing) * 1.5 : 0.025;
   };

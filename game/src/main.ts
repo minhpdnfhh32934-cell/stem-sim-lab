@@ -7,6 +7,7 @@ import { AppIntro, type IntroPhases } from './platform/ui/AppIntro';
 import { detectDevice } from './platform/device';
 import { GamepadInput } from './platform/gamepad';
 import { HandInput } from './platform/handInput';
+import { HandCursor } from './platform/handCursor';
 import { TiltLook } from './platform/tilt';
 import { ControlSettings } from './platform/ui/ControlSettings';
 import { RendererHost } from './platform/render/RendererHost';
@@ -139,6 +140,8 @@ async function start(app: HTMLElement, opening: IntroPhases): Promise<void> {
           : [new TouchControls(app, g, device, panelHasMouse), new TiltLook(g)]),
         testSetup,
         paper,
+        // Over a panel the hand is a pointer (2026-12-18): its mark over every panel.
+        new HandCursor(app, g, viewport, panelOpen),
         settings,
         // The look sensitivity, the tilt, the gamepad's buttons: a section of the settings.
         new ControlSettings(g, settings, device),

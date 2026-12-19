@@ -114,19 +114,86 @@ Nguyên tắc: hy sinh độ mượt trước, **không bao giờ âm thầm gi�
 | 5   | Mô phỏng hạt                                                                 | Hạt chỉ minh họa; kết quả định lượng lấy từ phương trình (Fick, ODE cân bằng, Maxwell–Boltzmann)                                            | Thẻ Khoa học ghi rõ                                                |
 | 6   | Giới hạn cứng                                                                | Thanh trượt giới hạn số hạt (khí ≤ 800, khuếch tán ≤ 400) theo mức chất lượng                                                               | —                                                                  |
 
-**Điều khiển bằng tay qua camera (`src/input/hand/rate.ts`, 14/12/2026; sửa độ trễ 16/12/2026).**
-Nhận dạng tay chạy trong worker riêng, mỗi lần chỉ một khung hình; phần suy luận chạy trên CPU, còn mỗi
-khung hình được MediaPipe đưa qua một ngữ cảnh WebGL nhỏ để đổi định dạng (thư viện bản 1.2.3 không có
-cách khác). Tần số tối đa theo mức chất lượng: Cao 30, Vừa 30, Thấp 20 khung hình/giây (trang ghi dữ liệu giữ Thấp 10 như trước); tính xong một khung
+**Điều khiển bằng tay qua camera (`src/input/hand/rate.ts`, 14/12/2026; sửa độ trễ 16/12/2026; delegate GPU 19/12/2026).**
+Nhận dạng tay chạy trong worker riêng, mỗi lần chỉ một khung hình. Worker chọn delegate một lần lúc khởi tạo:
+GPU chỉ khi tên model của renderer WebGL2 trên từng canvas của task mà MediaPipe dùng xác nhận một card rời đã biết;
+nếu thiếu canvas hoặc có renderer không rõ, worker dùng CPU và không truyền canvas cho task. Card tích hợp, phần mềm
+và renderer bị che tên luôn dùng CPU. Nếu khởi tạo task bằng GPU lỗi, worker báo lỗi để trang tạo một worker mới
+chỉ dùng CPU; nó không thử lại trong worker cũ. MediaPipe vẫn đưa mỗi khung hình qua một ngữ cảnh WebGL nhỏ để đổi
+định dạng (thư viện bản 1.2.3 không có cách khác). Tần số tối đa theo mức chất lượng: Cao 30, Vừa 30, Thấp 20 khung hình/giây (trang ghi dữ liệu giữ Thấp 10 như trước); tính xong một khung
 thì gửi ngay ảnh mới nhất của camera, không chờ hết nhịp và không gửi một ảnh hai lần. Khi 8 khung liên
 tiếp chậm hơn 1,5 lần nhịp của nó, tracker tự hạ một bậc (30 → 20 → 10); khi số khung vừa với
 bậc trên nhiều hơn số khung trễ 30 khung thì lên lại (trang ghi dữ liệu vẫn cần 30 khung liên tiếp). Nó **không** hạ mức chất lượng của sân khấu và không đụng tới mô phỏng; thanh trạng
 thái (và `PerfNotes` khi trình chiếu) nói "Nhận dạng tay chậm lại để máy chạy kịp". Trong bài học, vai và cánh
 tay được đọc sau mỗi 4 khung, sau khi đã trả lời vị trí tay; trang ghi dữ liệu vẫn đọc ở mọi khung.
 
+Các phép đo dưới đây đều lấy từ một máy.
+
+Đo ngày 19/12/2026 trên máy RTX 5060 + Radeon 780M iGPU, dùng video IPN giữ lại làm camera và controller của ứng dụng (`start(2)`): CPU delegate đạt 20 lần đọc/giây, trung vị 29 ms và p90 78 ms mỗi khung; GPU delegate đạt 30 lần đọc/giây, trung vị 8 ms và p90 13 ms. Đổi lại, lần đọc đầu tiên đến chậm hơn: sau khi bật camera 5,7 giây trên GPU (khung đầu mất khoảng 4,6 giây; có lẽ card đang biên dịch các chương trình của nó, chưa được profile), so với 1,2 giây trên CPU. Số này đo với hồ sơ trình duyệt mới mỗi lần (Playwright), nên chưa có bộ nhớ đệm chương trình của card; một bộ dò dùng lần đầu giữa chừng (ví dụ khi số tay thấy được thay đổi) còn có thể đứng một lần 4–11 giây. Đo lại với một hồ sơ trình duyệt được giữ giữa các lần (như WebView2 của app giữ hồ sơ của nó): lần 1 như trên (5,9 s, một lần đứng 4,2 s), lần 2 và 3 có lần đọc đầu sau 1,4 và 1,2 s, 30 lần đọc/giây, trung vị 8 ms, chậm nhất 23–24 ms. Vậy chỉ lần đầu dùng trên một máy là chậm; trong cửa sổ app thật (WebView2) chưa đo. Chọn card tích hợp (`GPU=igpu`) thì worker giữ CPU: 18 lần đọc/giây, trung vị 33 ms.
+
 Dò hai tay mà chỉ thấy một, MediaPipe tìm lại trong cả khung hình ở mọi khung, tốn gần gấp đôi. Vì vậy khi có
 một tay, worker theo tay đó bằng bộ dò một tay và chỉ tìm tay thứ hai sau mỗi 6 khung (`handReader.ts`).
 Con trỏ còn nhìn trước đúng bằng tuổi của ảnh (tối đa 60 ms, `pointer.ts`).
+
+**Chỉ người gần camera nhất (18/12/2026, `nearest.ts`; người dùng yêu cầu "chỉ 1 người thôi để tránh nhận diện
+nhầm tay người khác").** Bộ dò đã theo đủ số tay nó tìm thì thôi tìm tay mới, nên tay người khác có thể chiếm chỗ
+tay người chơi. Bài học và SimLab 3D: bộ dò hai tay; khi nó đủ hai tay mà một tay không phải của người chơi, một bộ
+dò bốn tay đọc khung đó và 12 khung sau (rồi thử lại bộ hai tay). Trang ghi dữ liệu: bộ dò một tay theo tay người
+chơi; khi nó mất tay hay bám vào tay người khác, bộ dò ba tay đọc. Vai và cánh tay: tìm tối đa 3 người.
+
+Người gần nhất là người có hai vai rộng nhất trong hình (tính cả vai hơi ra ngoài mép dưới, như khi ngồi trước
+laptop); người khác phải rộng hơn rõ (từ 1,3 lần) suốt 1 giây mới thay, hoặc người đang được chọn vắng quá 1
+giây. Một lần đọc vai không khớp người đang chọn (bước sang một bước, cúi người, vai ngoài hình bị MediaPipe đặt
+chỗ khác) thì người gần chỗ cũ nhất, nếu không hẹp hơn rõ, vẫn được coi như có thể là người chơi: tay của họ không
+bị bỏ; vai của họ chưa dùng cho tới khi khớp lại, hoặc sau 1 giây thì chọn lại người rộng nhất (khung tầm với
+đứng yên trong lúc đó).
+
+Một bàn tay bị bỏ khi có bằng chứng là của người khác: nó nằm ở cổ tay của người khác (lần đọc vai và cánh tay
+gần nhất, cũ không quá 1 giây), gần cổ tay đó hơn cổ tay người chơi, và không quá to so với người đó (không quá
+nửa bề rộng vai của họ: lòng bàn tay cỡ một phần tư bề rộng vai, nên phải gần camera gấp đôi vai mới to tới vậy;
+tay người chơi lướt qua cổ tay người ngồi sau vẫn là của người chơi); hoặc nó nhỏ chưa tới một nửa bàn tay lớn
+nhất đang thấy (người ngồi xa gấp đôi trở lên; người chơi ở 0,6 m đưa một tay tới 0,4 m thì hai tay vẫn bằng 2/3
+nhau). Tay mới vào hình còn được so với tay vừa dùng trong 0,35 giây trước (lúc tay người chơi chỉ bị mất dấu
+chốc lát). Ở xa cổ tay người chơi **không bao giờ tự nó** là lý do bỏ tay: cổ tay được đọc trước bàn tay tới 4
+khung và đọc sai khi tay giơ lên, nên tay đi nhanh hay cú vung của người chơi sẽ bị mất; khoảng cách đó chỉ dùng để
+giữ một tay gần cổ tay người chơi hơn cổ tay người khác. Mỗi tay đang dùng từ khung trước đi tiếp vào tay **lớn
+nhất** theo sau nó, rồi tới các tay lớn nhất khác. Bộ dò một tay mà bám vào tay người khác thì 12 khung sau dùng
+bộ dò nhiều tay rồi mới thử lại.
+
+Còn hở: tay của người mà MediaPipe không thấy thân vẫn được dùng khi nó to gần bằng tay người chơi và người chơi
+đưa ít tay hơn số tay bài cần. Nếu nó được lấy đúng lúc tay người chơi bị mất dấu ngay cạnh nó, nó nhường chỗ khi
+tay người chơi trở lại gần nó (trong tầm một khung, 0,15 bề ngang hình); trở lại xa hơn thì nó ở lại chừng nào còn
+được theo, kể cả trên trang ghi dữ liệu. Người đứng cách camera gần bằng người chơi có thể lấy tay người chơi khi
+tay đó đi qua gần cổ tay họ và gần cổ tay họ hơn cổ tay người chơi (đọc trước tới 4 khung). Thẻ mô hình BlazePose
+xếp ảnh nhiều người ra ngoài phạm vi của nó (`docs/LEGAL_COMPLIANCE.md` mục 2l): chưa thử với nhiều người thật
+trước camera.
+
+Thử luật về cỡ tay trên tọa độ tay mà app đã đọc từ 200 video IPN Hand (mỗi video quay một người làm cử chỉ, nên
+coi mọi tay bị bỏ là bỏ nhầm; tệp không có vai, nên chỉ luật cỡ tay chạy; 336.391 bàn tay trong 400.294 lần đọc,
+15 lần mỗi giây): bị bỏ 1.404 bàn tay (0,42 %); 200 lần đọc
+(0,05 %) bỏ mọi tay đang thấy; 40 lần việc bỏ kéo dài từ 0,4 giây. Ở 7,5 lần mỗi giây: bỏ 0,47 % số tay. Với ngưỡng
+0,6 thay cho 0,5, số tay bị bỏ gấp đôi: số đọc cỡ một bàn tay có lúc tụt còn 0,45–0,6 từ khung này sang khung
+sau, nên tay đang dùng chỉ so với tay đang thấy cùng lúc.
+
+Chi phí: **ước tính, chưa đo** (chưa có công cụ đo; tính từ số đo ngày 16/12 ở dưới: tìm trong cả hình khi theo
+một tay tốn 38 − 22 ≈ 16 ms; giả định bộ tìm người tốn cỡ bộ tìm bàn tay):
+
+| Trường hợp                                                  | Thêm mỗi khung (ước tính)                                                                |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Tay người chơi, không có tay người khác chen vào bộ dò      | không (như trước)                                                                        |
+| Bài học: tay người khác chen vào bộ dò hai tay              | ~16 ms ở những khung bộ dò bốn tay đọc (tìm lại cả hình)                                 |
+| Trang ghi dữ liệu: bộ dò một tay mất tay hoặc bám tay khác  | ~16 ms ở những khung bộ dò ba tay đọc                                                    |
+| Mỗi bàn tay người khác lúc bộ dò nhiều tay chạy             | một lần đọc khớp tay (chưa đo riêng)                                                     |
+| Vai và cánh tay, bài học (đọc mỗi 4 khung, sau câu trả lời) | ~15 ms ở khung đó (~4 ms trung bình): tìm người cả hình                                  |
+| Vai và cánh tay, trang ghi dữ liệu (mọi khung)              | ~15 ms mỗi khung, cộng một lần đọc khớp cho mỗi người khác                               |
+| Bộ nhớ                                                      | bài học: thêm một bộ dò tay (4 bộ MediaPipe thay cho 3); trang ghi dữ liệu: 3 thay cho 2 |
+
+Tracker hạ nấc khi 8 khung liền quá 50 ms (nấc 30). Theo các ước tính này: bài học và SimLab 3D với hai tay (trước
+~42 ms) giữ nấc 30 khi không có tay người khác chen vào; trong lúc có, ~58 ms mỗi khung nên xuống nấc 20, rồi lên
+lại khi tay đó đi (khung ≤ 43 ms được đếm, khung trễ trừ một). **Trang ghi dữ liệu** (trước ~22 + 17 = 39 ms) thành
+~54 ms mỗi khung vì tìm người ở mọi khung: nó **xuống nấc 20 và ở đó** (nó chỉ lên lại sau 30 khung liền ≤ 33 ms),
+nên các lượt ghi sẽ thưa hơn trước. Giữ nhịp ghi cũ thì phải bỏ bớt việc tìm người trên trang ghi (thêm một bộ đọc
+vai chỉ theo người chơi, tìm cả hình vài khung một lần): việc này để người dùng quyết.
 
 Đo ngày 16/12/2026 trên máy phát triển (16 luồng CPU, Chromium không giao diện, WebGL phần mềm, video **vẽ**
 một người giơ một tay; chưa đo bằng camera thật), bài học dò hai tay:

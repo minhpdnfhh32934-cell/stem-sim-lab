@@ -183,20 +183,22 @@ describe('the bench of the hand test room', () => {
 
   it('what a lost hand held falls straight down, what an open hand swings is thrown', () => {
     const cube = at('cube1');
-    const swing = (end: RoomHand | null) => {
+    const swing = (end: RoomHand | null, seconds: number) => {
       point(0, cube, true);
       glide(0, cube, high(cube), true, 0.5);
       glide(0, high(cube), { x: 0.2, y: 0.3, z: cube.z }, true, 0.3);
       const x = at('cube1').x;
       hands[0] = end;
-      run(1);
+      run(seconds);
       return at('cube1').x - x;
     };
-    expect(Math.abs(swing(null))).toBeLessThan(0.05);
+    // Measured while it falls (from 0.25 m to 0.1 m in 0.2 s): where it lands, Rapier 0.21 lets it slide
+    // off what is below, which says nothing about a throw.
+    expect(Math.abs(swing(null, 0.2))).toBeLessThan(0.005);
     expect(lab.counts.lost).toBe(1);
     lab.reset();
     run(0.5);
-    expect(swing(toward(high(cube), false))).toBeGreaterThan(0.1);
+    expect(swing(toward(high(cube), false), 1)).toBeGreaterThan(0.1);
     expect(lab.counts.lost).toBe(1);
   });
 

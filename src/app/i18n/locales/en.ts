@@ -2374,6 +2374,10 @@ const en: Messages = {
       'With Gemma: only when Deepthink is on, the question, Gemma’s draft, related library excerpts, the summary of the older conversation (if any) and the screen context (if you turned it on) go → {name} for review. Nothing goes to the fallback provider.',
     flowWiki: 'Wikipedia lookup is on: question → Wikipedia.',
     flowVoice: 'Reading aloud with the Gemini voice is on: answer text → Google.',
+    flowVoiceWindows:
+      'Reading aloud with the system voice “{voice}”, which reads online: answer text → that voice maker’s servers.',
+    flowVoiceWindowsFallback:
+      'If the chosen voice cannot read, the system voice “{voice}” reads instead, online: answer text → that voice maker’s servers.',
     flowPhoto:
       'When you photograph a problem (browser): the downscaled photo → {name} to read the text.',
     flowModelDownload:
@@ -2872,7 +2876,7 @@ const en: Messages = {
     engines: {
       system: {
         title: 'Windows voice',
-        hint: 'Free and offline. Sounds right once Windows has a Vietnamese voice installed.',
+        hint: 'Free. Sounds right once Windows has a Vietnamese voice installed. “Automatic” picks a voice that reads on this computer first; voices named “Online” read through Microsoft’s servers.',
       },
       gemini: {
         title: 'Gemini voice (online)',
@@ -2958,6 +2962,10 @@ const en: Messages = {
         'The chosen voice took too long to answer: the Windows voice read the rest of the lesson instead.',
       systemVoice:
         "The Windows voice could not read the last sentence (the computer's speech engine reported an error). Try another voice.",
+      noSystemVoice:
+        'The computer lists no voice yet, so the last sentence was not read aloud. Try restarting the app, or add a voice in Windows Settings.',
+      noSystemVoiceHere:
+        'The last sentence was not read aloud: it must stay on this computer, and the chosen Windows voice reads online, or the computer has no Vietnamese voice that reads on it.',
       offline: 'No network: the Windows voice read the last answer instead.',
       notAllowed:
         'The Gemini voice needs the 18+ confirmation: the Windows voice read the last answer instead.',
@@ -3209,14 +3217,39 @@ const en: Messages = {
     title: 'SimLab 3D',
     frameTitle: 'SimLab 3D game',
     hand: {
-      none: 'Raise your index finger to walk, open your hand to look round, make a fist to grab or use.',
-      walk: 'Index finger: walk. Move your hand sideways to turn, up to run, down and still to step back.',
+      none: 'Raise your index finger to walk forward, raise your index and middle fingers in a V to step back, open your hand to look round, or make a fist to grab or use.',
+      walk: 'Index finger: walk forward. From where you raised it, move your hand up and to the left or right: walk and turn. Right out to one side: turn on the spot. Straight up: run. Let your hand down out of the picture to stop.',
+      back: 'V sign: step back from where you raised it. Keep your hand in the middle to back up straight; move it out to one side to turn on the spot; move it up and aside to back up and turn. The V never runs. Let your hand down out of the picture to stop.',
       run: 'Hand held high: run. Lower it to walk.',
-      back: 'Hand held low: step back. Raise it to go forward.',
+      turn: 'Hand out to one side: turning on the spot. Bring it back to the middle to walk on.',
+      low: 'Hand let down: standing still. Raise your index finger to walk on, or make a V to step back.',
+      unclear:
+        'I cannot see your hand clearly: bring the whole hand into the picture, closer to the camera, palm towards it.',
       look: 'Open hand: look round. Move it to where you want to look.',
-      use: 'Fist: grab, put down or use.',
+      use: 'Fist: grab or use. Holding something, close and open your hand to put it down. Trial, with the hand still closed: push it forward to throw, swing it sideways to change the item slot, swing it up to jump.',
       noCamera:
         'I could not find a camera. Plug one in, or go back to SimLab and choose another one in Settings → Camera and gestures.',
+      panel:
+        'Your hand is now a pointer on the panel: make a fist to press, open your hand to let go, keep it closed and move it up or down to scroll.',
+      practice: {
+        title: 'Practice before playing · step {n} of {total}',
+        walk: 'Raise your index finger straight up and fold the others. This sign walks.',
+        back: 'Raise your index and middle fingers in a V. This sign steps back.',
+        look: 'Open your whole hand. This sign looks round.',
+        use: 'Make a tight fist. This sign grabs or uses things.',
+        rest: 'Lower your arm out of the picture. That stands still and rests your arm.',
+        hold: 'The camera sees it, hold still…',
+        tip: {
+          walk: 'Tip: come closer to the camera, turn your palm towards it and raise the whole index finger.',
+          back: 'Tip: come closer to the camera, turn your palm towards it and raise your index and middle fingers in a V.',
+          look: 'Tip: come closer to the camera, turn your palm towards it and spread all your fingers.',
+          use: 'Tip: come closer to the camera, fold all your fingers and keep your whole hand in the picture.',
+          rest: 'Tip: lower your hand all the way, until the camera no longer sees it.',
+        },
+        done: 'Practice done! Your hands now control the game.',
+        skip: 'Skip',
+        again: 'Practise again',
+      },
     },
   },
 };

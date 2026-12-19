@@ -16,3 +16,4 @@ export function check(
   report: unknown,
   allow: readonly AllowEntry[],
 ): { blocking: Advisory[]; allowed: Advisory[]; stale: string[] };
+export function vulnerabilitiesOf(report: unknown): Record<string, unknown> | null;

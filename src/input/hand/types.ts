@@ -46,9 +46,18 @@ export type TapFrame = {
   hands: HandFrame[];
   /** The hand of each virtual pointer. */
   tracked: readonly [AssignedHand | null, AssignedHand | null];
+  /**
+   * Each pointer's first reading of its hand (`PointerReading.first`): another hand from now on, or
+   * one back too late or too far away. Absent: none.
+   */
+  first?: readonly [boolean, boolean];
+  /** The tracker identified a different person in the camera frame. */
+  newPerson?: true;
   pose: PoseFrame | null;
   /** The part of the picture that stands for the whole stage, for each hand in use; with none, for the next. */
   boxes: readonly ReachBox[];
+  /** Reach boxes by hand slot; unlike `boxes`, empty slots are kept so slot numbers never shift. */
+  slotBoxes?: readonly [ReachBox | null, ReachBox | null];
   aspect: number;
   latencyMs: number;
 };
@@ -62,6 +71,9 @@ export interface HandPointer {
 }
 
 export type HandPose = 'pinch' | 'grab' | 'point' | 'open' | 'none';
+
+/** Signs returned by the SimLab 3D network; lessons continue to use HandPose. */
+export type GameSignPose = HandPose | 'two';
 
 export const HAND = {
   WRIST: 0,

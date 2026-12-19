@@ -62,23 +62,29 @@ function apartInPalms(first: HandFrame, hand: HandFrame, aspect: number): number
   return apart / hand.image.length / palm;
 }
 
-/** The detected hands. Looking for two, MediaPipe can report one hand twice. */
+/** The detected hands. Looking for several, MediaPipe can report one hand twice. */
 export function handFramesOf(r: RawHandResult, aspect: number): HandFrame[] {
-  const found = r.landmarks
-    .map((_, i) => handFrameOf(r, i))
-    .filter((hand): hand is HandFrame => hand !== null);
-  return found.filter((hand, i) => i === 0 || !found[0] || !sameHand(found[0], hand, aspect));
+  const found: HandFrame[] = [];
+  for (let i = 0; i < r.landmarks.length; i++) {
+    const hand = handFrameOf(r, i);
+    if (hand && !found.some((first) => sameHand(first, hand, aspect))) found.push(hand);
+  }
+  return found;
 }
 
-/** First detected body's 33 image landmarks, or null. */
-export function poseFrameOf(r: RawPoseResult): PoseFrame | null {
-  const image = r.landmarks[0];
-  if (!image || image.length !== 33) return null;
-  return {
-    image: image.map((p): PoseLandmark => {
-      const out: PoseLandmark = point(p);
-      if (p.visibility !== undefined) out.visibility = p.visibility;
-      return out;
-    }),
-  };
+/** Every detected body's 33 image landmarks; a body with fewer is left out. */
+export function posesOf(r: RawPoseResult): PoseFrame[] {
+  return r.landmarks.flatMap((image) =>
+    image.length === 33
+      ? [
+          {
+            image: image.map((p): PoseLandmark => {
+              const out: PoseLandmark = point(p);
+              if (p.visibility !== undefined) out.visibility = p.visibility;
+              return out;
+            }),
+          },
+        ]
+      : [],
+  );
 }

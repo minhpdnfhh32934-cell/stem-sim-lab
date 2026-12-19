@@ -249,6 +249,38 @@ describe('createHandControl', () => {
     s.control.stop();
   });
 
+  it('a tracker person change starts both hand slots with a fresh pointer identity', async () => {
+    const s = setup();
+    const own = createVirtualPointers();
+    const frames: TapFrame[] = [];
+    const off = s.control.tap((frame) => frames.push(frame));
+    const started = s.control.start(2, own);
+    await flush();
+    s.workers[0]?.reply({ kind: 'ready' });
+    await started;
+    await vi.advanceTimersByTimeAsync(40);
+    s.workers[0]?.reply({ kind: 'result', id: 1, hands: [pinchingHand()], pose: null });
+    expect(own[0].getState().source).toBe('hand');
+
+    await vi.advanceTimersByTimeAsync(40);
+    s.workers[0]?.reply({
+      kind: 'result',
+      id: 2,
+      hands: [],
+      pose: null,
+      personChanged: true,
+    });
+    expect(frames.at(-1)).toMatchObject({ newPerson: true, first: [false, false] });
+    expect(own.map((pointer) => pointer.getState().source)).toEqual([null, null]);
+
+    await vi.advanceTimersByTimeAsync(40);
+    s.workers[0]?.reply({ kind: 'result', id: 3, hands: [pinchingHand()], pose: null });
+    expect(frames.at(-1)).toMatchObject({ first: [true, false] });
+    expect(frames.at(-1)).not.toHaveProperty('newPerson');
+    off();
+    s.control.stop();
+  });
+
   it('two hands move two pointers, each keeps its own when the order swaps, and stop clears both', async () => {
     const s = setup();
     const p = s.control.start(2);
@@ -583,6 +615,47 @@ describe('createHandControl', () => {
     expect(s.track.stopped).toBe(true);
   });
 
+  it('replaces a GPU-failed worker with one fresh CPU-only worker', async () => {
+    const s = setup();
+    const p = s.control.start();
+    await flush();
+    const gpu = s.workers[0];
+    if (!gpu) throw new Error('no GPU worker');
+
+    gpu.reply({ kind: 'error', id: -1, message: 'GPU setup failed', gpuFailed: true });
+    await flush();
+
+    expect(gpu.terminated).toBe(true);
+    expect(s.workers).toHaveLength(2);
+    const cpu = s.workers[1];
+    if (!cpu) throw new Error('no CPU worker');
+    expect(cpu.sent[0]).toEqual({
+      kind: 'init',
+      base: '/',
+      hands: 1,
+      armEvery: 1,
+      cpuOnly: true,
+    });
+    cpu.reply({ kind: 'ready' });
+    await p;
+    expect(useHandStore.getState().status).toBe('on');
+    s.control.stop();
+  });
+
+  it('does not retry a CPU-only worker failure', async () => {
+    const s = setup();
+    const p = s.control.start();
+    await flush();
+    s.workers[0]?.reply({ kind: 'error', id: -1, message: 'GPU setup failed', gpuFailed: true });
+    await flush();
+    s.workers[1]?.reply({ kind: 'error', id: -1, message: 'CPU setup failed' });
+    await p;
+
+    expect(s.workers).toHaveLength(2);
+    expect(useHandStore.getState()).toMatchObject({ status: 'error', error: 'failed' });
+    expect(s.track.stopped).toBe(true);
+  });
+
   it('gives up after repeated frame errors', async () => {
     const s = setup();
     const w = await startReady(s);
@@ -608,8 +681,11 @@ describe('createHandControl', () => {
         hand,
         hands: [hand],
         tracked: [{ hand, sure: false }, null],
+        // The first pointer's first reading of this hand.
+        first: [true, false],
         pose: null,
         boxes: [{ ...BOX, h: expect.closeTo(0.5, 9) as number }],
+        slotBoxes: [{ ...BOX, h: expect.closeTo(0.5, 9) as number }, null],
         aspect: 640 / 480,
         latencyMs: 15,
       },
@@ -654,6 +730,10 @@ describe('createHandControl', () => {
     expect(VIRTUAL_POINTERS[0].getState().pressed).toBe(true);
     let frame = await reply([holding]);
     expect(frame.boxes).toHaveLength(1);
+    expect((frame as TapFrame & { slotBoxes?: readonly unknown[] }).slotBoxes).toEqual([
+      frame.boxes[0],
+      null,
+    ]);
     // MediaPipe gives them in the other order.
     for (let i = 0; i < 50; i++) frame = await reply([open, holding]);
     const [first, second] = frame.boxes;
@@ -666,6 +746,10 @@ describe('createHandControl', () => {
     frame = await reply([open]);
     expect(frame.boxes).toHaveLength(2);
     expect(frame.boxes[0]).toEqual(first);
+    expect((frame as TapFrame & { slotBoxes?: readonly unknown[] }).slotBoxes).toEqual([
+      frame.boxes[0],
+      frame.boxes[1],
+    ]);
     off();
     s.control.stop();
   });
