@@ -111,6 +111,15 @@ export class ThreeHost {
   private insets: Insets = NO_INSETS;
   private raf = 0;
   private tween: { from: CameraPose; to: Placement; start: number } | null = null;
+  private readonly followedTarget = new THREE.Vector3();
+  private readonly followDelta = new THREE.Vector3();
+  private readonly followPlacement: Placement = {
+    target: [0, 0, 0],
+    position: [0, 0, 0],
+    min: 5,
+    max: 20,
+  };
+  private following = false;
   /** The learner is dragging the camera (orbit or pinch) right now. */
   private held = false;
   private readonly cleanups: (() => void)[] = [];
@@ -288,6 +297,40 @@ export class ThreeHost {
     this.controls.maxDistance = Math.max(p.max, d0, d1);
     this.tween = { from, to: p, start: performance.now() };
     this.request();
+  }
+
+  /**
+   * Keeps a world-space target centred without allocating per frame. The first placement uses the
+   * regular camera helper; later updates translate the camera and target together, preserving the
+   * learner's orbit and zoom.
+   */
+  follow(target: Vec3, offset: Vec3): void {
+    if (!this.following) {
+      const p = this.followPlacement;
+      const distance = Math.hypot(offset[0], offset[1], offset[2]);
+      p.target[0] = target[0];
+      p.target[1] = target[1];
+      p.target[2] = target[2];
+      p.position[0] = target[0] + offset[0];
+      p.position[1] = target[1] + offset[1];
+      p.position[2] = target[2] + offset[2];
+      p.min = distance * 0.65;
+      p.max = distance * 1.8;
+      this.place(p);
+      this.following = true;
+    } else {
+      this.followDelta.set(target[0], target[1], target[2]).sub(this.followedTarget);
+      if (this.followDelta.lengthSq() > 0) {
+        this.controls.target.add(this.followDelta);
+        this.camera.position.add(this.followDelta);
+      }
+    }
+    this.followedTarget.set(target[0], target[1], target[2]);
+  }
+
+  /** Ends camera tracking before the normal overview framing is placed. */
+  stopFollowing(): void {
+    this.following = false;
   }
 
   /** True while an animated camera move is running. */

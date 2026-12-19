@@ -60,6 +60,16 @@ export interface Bio3DDebug {
   /** Ids of the name callouts drawn now. */
   callouts(): string[];
 }
+
+export type Bio3DCameraMode = 'overview' | 'follow';
+
+export interface Bio3DFollowCamera {
+  /** Fills a reusable point with the followed body's world position. */
+  readTarget: (out: Vec3) => boolean;
+  /** Fixed camera offset in world units when following begins. */
+  offset: Vec3;
+}
+
 declare global {
   interface Window {
     __simlabBio3d?: Bio3DDebug;
@@ -82,6 +92,9 @@ export interface Bio3DCanvasProps {
   frame?: number;
   /** Illustrative motion runs (scene.tick every frame). */
   running?: boolean;
+  /** Optional follow camera; other biology and physics views keep their overview framing. */
+  cameraMode?: Bio3DCameraMode;
+  followCamera?: Bio3DFollowCamera;
   viewDir?: Vec3;
   /**
    * The scene is a real place: the camera stands this high (world units) with a wide view, and
@@ -121,6 +134,8 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     time,
     frame: engineFrame,
     running = false,
+    cameraMode,
+    followCamera,
     viewDir = DEFAULT_VIEW,
     eye,
     aspect = 1.4,
@@ -147,6 +162,10 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
   const selectedRef = useRef(selected);
   const viewNameRef = useRef(view);
   const calloutsRef = useRef(callouts);
+  const cameraModeRef = useRef(cameraMode);
+  const followCameraRef = useRef(followCamera);
+  const followTargetRef = useRef<Vec3>([0, 0, 0]);
+  const previousCameraModeRef = useRef<Bio3DCameraMode | undefined>(undefined);
   const calloutLayerRef = useRef<LabelLayer | null>(null);
   /**
    * What the camera framed last (a new subject size is framed again). In a real place also the tilt
@@ -166,6 +185,8 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     pickRef.current = props.onPick;
     selectedRef.current = selected;
     calloutsRef.current = callouts;
+    cameraModeRef.current = cameraMode;
+    followCameraRef.current = followCamera;
   });
 
   /** The framing in effect: the scene's named `view`, or the whole subject. */
@@ -173,6 +194,13 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     (viewNameRef.current !== undefined ? s.frames?.[viewNameRef.current] : undefined) ?? {
       bounds: s.bounds,
     };
+
+  const syncFollow = (h: ThreeHost) => {
+    if (cameraModeRef.current !== 'follow') return;
+    const camera = followCameraRef.current;
+    if (camera?.readTarget(followTargetRef.current))
+      h.follow(followTargetRef.current, camera.offset);
+  };
 
   /**
    * Fits the framing in effect from `dir` ('view': the framing's own direction, else the view's;
@@ -246,6 +274,10 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     };
     // A new place to stand: the photo on the ground is seen from there (`enterPlace`).
     if (stand) (s.kit.scene.userData.stand as (() => void) | undefined)?.();
+    if (cameraModeRef.current === 'follow') {
+      h.stopFollowing();
+      syncFollow(h);
+    }
   };
 
   /** Screen boxes (canvas px) of the scene's own labels: the callouts never cover them. */
@@ -479,7 +511,9 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
         ));
     // A new subject size is framed again (keeping the learner's direction once they orbited);
     // while the whole outline stays in view, the learner's own zoom and orbit stay too.
+    h.stopFollowing();
     if (moved) frame(h, prev ? null : 'view');
+    else if (cameraModeRef.current === 'follow') syncFollow(h);
     h.request();
     return () => {
       if (sceneRef.current === built) {
@@ -510,8 +544,26 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     const s = sceneRef.current;
     if (!s || time === undefined) return;
     s.setTime?.(time);
-    hostRt.current?.request();
+    const h = hostRt.current;
+    if (cameraModeRef.current === 'follow' && h) syncFollow(h);
+    h?.request();
   }, [time, engineFrame, hostRt]);
+
+  // Changes of camera choice go through the same measured overview frame or follow placement.
+  useEffect(() => {
+    if (cameraMode === undefined) return;
+    const h = hostRt.current;
+    if (!h) return;
+    const previous = previousCameraModeRef.current;
+    previousCameraModeRef.current = cameraMode;
+    if (cameraMode === 'follow') syncFollow(h);
+    else {
+      h.stopFollowing();
+      if (previous === 'follow') frame(h, 'view', true);
+    }
+    // syncFollow and frame read the current scene and camera props through refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cameraMode, hostRt]);
 
   // The picked part: the scene marks it; its card (a `data-inset` box) may have come or gone.
   useEffect(() => {
@@ -557,7 +609,9 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     const s = sceneRef.current;
     if (s?.tick) {
       s.tick(dt);
-      hostRt.current?.request();
+      const h = hostRt.current;
+      if (cameraModeRef.current === 'follow' && h) syncFollow(h);
+      h?.request();
     }
   });
 

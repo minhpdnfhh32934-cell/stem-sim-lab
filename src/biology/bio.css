@@ -611,6 +611,21 @@
   text-align: center;
   text-wrap: balance;
 }
+.bio3d__caption--compact {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  pointer-events: auto;
+}
+.bio3d__caption-text {
+  min-width: 0;
+}
+.bio3d__caption-toggle {
+  flex: none;
+  width: var(--target);
+  height: var(--target);
+}
 /* 3D DNA → mRNA → protein (src/biology/central/dogma3d). */
 /* The two phases and the time slider share one row under the picture. */
 .dogma3d__timeline {

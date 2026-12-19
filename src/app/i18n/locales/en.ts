@@ -7,6 +7,20 @@ const en: Messages = {
     name: 'SimLab',
     loadFailed: 'I could not open this yet. Please try again.',
   },
+  sim3d: {
+    placeCaption: {
+      freeFall: 'Illustration: tower, enlarged ball, arrows · Background: real photo',
+      fluidFall: 'Illustration: tower, tubes, pump, enlarged balls · Background: real photo',
+      gravityTiming: 'Illustration: cylinder, sensor gate, red beam · Background: real photo',
+      reactionRuler: 'Illustration: ruler, hands · Background: real photo',
+      showFull: 'Show full caption',
+      showShort: 'Show short caption',
+    },
+    camera: {
+      overview: 'Overview',
+      follow: 'Follow the ball',
+    },
+  },
   subjects: {
     label: 'Subject',
     physics: 'Physics',

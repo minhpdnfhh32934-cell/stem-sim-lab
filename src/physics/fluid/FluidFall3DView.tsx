@@ -2,6 +2,7 @@
  * The 3D view of 'fluidFall' (#454): the sphere in the fluid and the one in a vacuum, side by side
  * in the open field, where the lesson's engine puts them (`sim.renderState`).
  */
+import { useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { sim } from '@/app/sim/runtime';
@@ -52,6 +53,7 @@ const FLUID = [
 ] as const;
 
 export default function FluidFall3DView() {
+  const translate = useT();
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const params = useSimStore((s) => s.params);
@@ -112,6 +114,7 @@ export default function FluidFall3DView() {
         </span>
       ))}
       caption={caption.map(Lz).join(' ')}
+      captionSummary={place ? translate('sim3d.placeCaption.fluidFall') : undefined}
     />
   );
 }

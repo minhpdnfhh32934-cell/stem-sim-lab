@@ -9,6 +9,20 @@ const vi = {
     name: 'SimLab',
     loadFailed: 'Mình chưa mở được phần này. Em thử mở lại nhé.',
   },
+  sim3d: {
+    placeCaption: {
+      freeFall: 'Minh họa: tháp, bóng vẽ lớn, mũi tên · Nền: ảnh chụp thật',
+      fluidFall: 'Minh họa: tháp, ống, bơm, bóng vẽ lớn · Nền: ảnh chụp thật',
+      gravityTiming: 'Minh họa: trụ, cổng đo, tia đỏ · Nền: ảnh chụp thật',
+      reactionRuler: 'Minh họa: thước, bàn tay · Nền: ảnh chụp thật',
+      showFull: 'Xem chú thích đầy đủ',
+      showShort: 'Thu gọn chú thích',
+    },
+    camera: {
+      overview: 'Toàn cảnh',
+      follow: 'Theo dõi vật',
+    },
+  },
   subjects: {
     label: 'Môn học',
     physics: 'Vật lý',

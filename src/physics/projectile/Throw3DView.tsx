@@ -3,21 +3,30 @@
  * learner picks 3D): the scene's own launch (`engineParams`, as the engine runs it), the
  * predicted path from the closed form, and the ball where the engine is (`sim.renderState`).
  */
-import { formatNumber } from '@/app/i18n';
+import { useState } from 'react';
+import { formatNumber, useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { Crosshair, Focus } from 'lucide-react';
 import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useWorkspaceStore } from '@/app/workspaceStore';
+import { effectiveTier, usePerfStore } from '@/perf/perfStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import type { SceneKit } from '@/biology/view3d/kit';
 import type { Bio3DLesson } from '@/biology/view3d/prefs';
+import { IconButton } from '@/ui/IconButton';
+import { prefersReducedMotion } from '@/ui/three/availability';
+import type { Vec3 } from '@/ui/three/camera';
 import { L } from '../common/scene-helpers';
 import { fmtQty } from '../common/tex';
 import { EYE, usePlace } from '../view3d/place';
 import { projectile, type ProjectileInput } from './analytic';
+import { setThrowFollowTarget, throwCameraMode, THROW_FOLLOW_OFFSET } from './camera';
 import { buildThrowScene } from './scene3d';
+
+const readThrowBall = (out: Vec3) => setThrowFollowTarget(sim.renderState, out);
 
 const CAPTION = L(
   'Đường chấm chấm là quỹ đạo tính trước bằng công thức; quả bóng ở vị trí do app tính tại thời điểm t, bóng mờ dưới đất giúp nhìn độ cao. Mũi tên xanh: vận tốc v và hai thành phần của nó; mũi tên cam: gia tốc (như hình 2D). Bục ném và mặt đất chỉ để minh họa.',
@@ -47,8 +56,11 @@ const IN_PLACE = {
 } as const;
 
 export default function Throw3DView() {
+  const translate = useT();
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
+  const motion = useSettingsStore((s) => s.motion);
+  const tier = usePerfStore(effectiveTier);
   const scene = useSimStore((s) => s.scene);
   const params = useSimStore((s) => s.params);
   const intervened = useSimStore((s) => s.intervened);
@@ -56,6 +68,7 @@ export default function Throw3DView() {
   const frame = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
+  const [overviewRequested, setOverviewRequested] = useState(false);
   const place = usePlace('field');
   if (!scene) return null;
   if (place === undefined) return <StageSkeleton />;
@@ -77,6 +90,10 @@ export default function Throw3DView() {
     `g = ${fmtQty(locale, inp.g, 'm/s^2', 4)}`,
   ].join(', ');
   const t = scrub ?? simTime;
+  const reducedMotion = motion === 'reduce' || (motion === 'system' && prefersReducedMotion());
+  const cameraMode = throwCameraMode(playing, t, reducedMotion, tier === 'low', overviewRequested);
+  const canToggleCamera = !reducedMotion && tier !== 'low' && (playing || t !== 0);
+  const cameraAction = canToggleCamera && cameraMode === 'overview' ? 'follow' : 'overview';
   const up = scene.id === 'freeFall' && r.apexTime > 0;
   const caption = place
     ? [
@@ -115,6 +132,8 @@ export default function Throw3DView() {
         time: t,
         frame,
         running: playing,
+        cameraMode,
+        followCamera: { readTarget: readThrowBall, offset: THROW_FOLLOW_OFFSET },
         ...(place ? { viewDir: [0.3, 0, 1], eye: EYE } : { viewDir: [0.25, 0.25, 1] }),
       }}
       top={
@@ -123,7 +142,24 @@ export default function Throw3DView() {
           <span className="chem-chip mono">t = {fmtQty(locale, t, 's', 4)}</span>
         </>
       }
+      tools={
+        <IconButton
+          icon={cameraAction === 'follow' ? Crosshair : Focus}
+          size="lg"
+          label={translate(
+            cameraAction === 'follow' ? 'sim3d.camera.follow' : 'sim3d.camera.overview',
+          )}
+          active={cameraMode === 'overview'}
+          disabled={!canToggleCamera}
+          onClick={() => {
+            setOverviewRequested((requested) => !requested);
+          }}
+        />
+      }
       caption={caption.map(Lz).join(' ')}
+      captionSummary={
+        place && scene.id === 'freeFall' ? translate('sim3d.placeCaption.freeFall') : undefined
+      }
     />
   );
 }

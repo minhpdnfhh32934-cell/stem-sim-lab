@@ -2,6 +2,7 @@
  * The 3D view of the two timed falls ('gravityTiming', 'reactionRuler'; #454): the apparatus in a
  * real workshop, the moving part where the lesson's engine puts it (`sim.renderState`).
  */
+import { useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { sim } from '@/app/sim/runtime';
@@ -29,6 +30,7 @@ const RULER_CAPTION = L(
 const PHOTO = L('Xưởng là ảnh chụp thật.', 'The workshop is a real photo.');
 
 export default function Timing3DView() {
+  const translate = useT();
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const scene = useSimStore((s) => s.scene);
@@ -101,6 +103,13 @@ export default function Timing3DView() {
         </span>
       ))}
       caption={[gate ? GATE_CAPTION : RULER_CAPTION, ...(place ? [PHOTO] : [])].map(Lz).join(' ')}
+      captionSummary={
+        place
+          ? translate(
+              gate ? 'sim3d.placeCaption.gravityTiming' : 'sim3d.placeCaption.reactionRuler',
+            )
+          : undefined
+      }
     />
   );
 }

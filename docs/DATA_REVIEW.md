@@ -1119,4 +1119,7 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
   cách giữa các chấm cho thấy vật rơi nhanh dần.
   (4) **Không khí và chân không:** ống thủy tinh cao 8 m hút chân không và máy bơm là hình minh họa, không phải một thí
   nghiệm đã làm. Quả bóng bàn: m = 2,7 g, r = 2 cm, C_d = 0,47 (hình cầu, như trên Thẻ Khoa học của bài).
-  Câu chữ: `IN_PLACE` (`Throw3DView.tsx`), `FluidFall3DView.tsx`, `Timing3DView.tsx`. `review_status: "pending"`.
+  (5) Chú thích rút gọn của `freeFall`, `fluidFall`, `gravityTiming`, `reactionRuler` nêu vật nào là minh họa và
+  nền là ảnh chụp thật; chú thích đầy đủ vẫn có thể mở và luôn được trình đọc màn hình đọc. Câu mới trong
+  `src/app/i18n/locales/vi.ts` và `en.ts`; nhờ giáo viên xem cách gọi “bóng vẽ lớn”, “cổng đo” và “trụ”.
+  Câu chữ: `IN_PLACE` (`Throw3DView.tsx`), `FluidFall3DView.tsx`, `Timing3DView.tsx`; `review_status: "pending"`.
