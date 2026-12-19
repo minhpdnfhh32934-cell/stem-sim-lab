@@ -19,7 +19,9 @@ const en: Messages = {
         landingMat: 'target mat',
         bench: 'bench',
         floorRuler: 'floor ruler',
-        enlargedBall: 'enlarged ball',
+        enlargedBall: 'enlarged ball ×{factor}',
+        enlargedMarble: 'enlarged marble ×{factor}',
+        enlargedDeliverySet: 'drone, parcel and target mat drawn large ×{factor}',
         enlargedBalls: 'enlarged balls',
         velocityArrow: 'blue arrow',
         accelerationArrow: 'orange arrow',
@@ -34,12 +36,17 @@ const en: Messages = {
       droneDrop: 'Illustration: drone, parcel and target mat · Background: real photo',
       tableEdge: 'Illustration: bench, marble and floor ruler · Background: real photo',
       drone:
-        'The drone and parcel are models built to scale; the drone keeps flying level after release.',
+        'The drone and parcel are illustrative models; the drone keeps flying level after release.',
       parcel:
         'The parcel follows the point-mass solution; its box only illustrates assumed dimensions.',
       landingMat: 'The 1 m × 1 m target mat is an illustration at the default solved range.',
       parcelMotion: 'The simulation computes the parcel position at time t.',
       marbleMotion: 'The simulation computes the marble position at time t.',
+      enlargement: {
+        ball: 'The ball is drawn {factor}× its assumed size so that you can see it.',
+        marble: 'The marble is drawn {factor}× its assumed size so that you can see it.',
+        deliverySet: 'The drone, parcel and target mat are drawn {factor}× their assumed sizes.',
+      },
       table: 'The 0.76 m wooden bench is an illustration.',
       floorRuler: 'The floor ruler starts at the bench foot.',
       comparedTube: 'The tower, the glass tube and the pump are illustrations.',
@@ -49,7 +56,7 @@ const en: Messages = {
     },
     camera: {
       overview: 'Overview',
-      follow: 'Follow the ball',
+      follow: 'Follow the object',
     },
   },
   subjects: {

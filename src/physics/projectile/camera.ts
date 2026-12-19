@@ -9,6 +9,10 @@ export type ThrowLessonId =
 /** A close view with several metres of ground around the moving ball. */
 export const THROW_FOLLOW_OFFSET: Vec3 = [2.5, 1.6, 8];
 
+/** Close views of horizontal throws stay perpendicular to their x-y plane. */
+export const THROW_DRONE_FOLLOW_OFFSET: Vec3 = [0, 0.5, 2];
+export const THROW_TABLE_FOLLOW_OFFSET: Vec3 = [0, 0.12, 0.5];
+
 /** Selects the automatic camera mode, with a learner-selected overview taking precedence. */
 export function throwCameraMode(
   playing: boolean,
@@ -29,10 +33,15 @@ export function throwLessonCameraMode(
   reducedMotion: boolean,
   lowTier: boolean,
   overviewRequested: boolean,
+  followRequested = false,
 ): ThrowCameraMode {
-  return lesson === 'freeFall'
-    ? throwCameraMode(playing, time, reducedMotion, lowTier, overviewRequested)
-    : 'overview';
+  if (lesson === 'freeFall')
+    return throwCameraMode(playing, time, reducedMotion, lowTier, overviewRequested);
+  if (lesson === 'droneDrop' || lesson === 'tableEdge')
+    return followRequested && !reducedMotion && !lowTier && (playing || time !== 0)
+      ? 'follow'
+      : 'overview';
+  return 'overview';
 }
 
 /** Copies the engine's ball coordinates into a reusable camera target without making an array. */

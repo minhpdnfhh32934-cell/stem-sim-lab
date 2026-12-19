@@ -7,10 +7,20 @@ import {
   PLACE_BUDGET,
   placeFrameMetrics,
   placeLabelAreaShare,
+  placeLabelOverlaps,
+  PLACE_VIEW_INSETS,
+  THROW_STAGE_VIEWPORT,
   testPlace,
 } from '../view3d/placeTesting';
 import { projectile, projectileAt, type ProjectileInput } from './analytic';
-import { isThrowBallEnlarged, throwDotCoverage, FREE_FALL_BALL_RADIUS } from './drawing';
+import {
+  isThrowBallEnlarged,
+  throwDotCoverage,
+  throwDeliveryIllustrationScale,
+  THROW_DELIVERY_SET_HEIGHT_SHARE,
+  FREE_FALL_BALL_RADIUS,
+  type ThrowDrawingState,
+} from './drawing';
 import { PS } from './engine';
 import { PATH_SEGMENTS, throw3d } from './projectile3d';
 import { buildThrowScene } from './scene3d';
@@ -47,6 +57,71 @@ function state(x: number, y: number, vx: number, vy: number, g: number, landed =
 function arrowLength(scene: THREE.Scene, name: string): number {
   const arrow = scene.getObjectByName(name);
   return arrow?.children.reduce((length, part) => length + part.scale.y, 0) ?? NaN;
+}
+
+function projectedPixelSize(
+  object: THREE.Object3D,
+  camera: THREE.Camera,
+  width: number,
+  height: number,
+) {
+  const box = projectedScreenBox(object, camera, width, height);
+  return { width: box.right - box.left, height: box.bottom - box.top };
+}
+
+type ScreenBox = { left: number; top: number; right: number; bottom: number };
+
+function projectedScreenBox(
+  object: THREE.Object3D,
+  camera: THREE.Camera,
+  width: number,
+  height: number,
+): ScreenBox {
+  object.updateWorldMatrix(true, true);
+  camera.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(object);
+  const rect = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+  const point = new THREE.Vector3();
+  for (const x of [bounds.min.x, bounds.max.x])
+    for (const y of [bounds.min.y, bounds.max.y])
+      for (const z of [bounds.min.z, bounds.max.z]) {
+        point.set(x, y, z).project(camera);
+        const screenX = ((point.x + 1) / 2) * width;
+        const screenY = ((1 - point.y) / 2) * height;
+        rect.left = Math.min(rect.left, screenX);
+        rect.right = Math.max(rect.right, screenX);
+        rect.top = Math.min(rect.top, screenY);
+        rect.bottom = Math.max(rect.bottom, screenY);
+      }
+  return rect;
+}
+
+function projectedLabelBox(
+  object: THREE.Object3D,
+  camera: THREE.Camera,
+  width: number,
+  height: number,
+): ScreenBox {
+  const label = object as THREE.Object3D & { element?: HTMLElement; center?: THREE.Vector2 };
+  const point = label.getWorldPosition(new THREE.Vector3()).project(camera);
+  const text = label.element?.textContent ?? '';
+  const tag = label.element?.classList.contains('three-tag') ?? false;
+  const labelWidth = text.length * 9 + (tag ? 8 : 18);
+  const labelHeight = tag ? 18 : 26;
+  const x = ((point.x + 1) / 2) * width;
+  const y = ((1 - point.y) / 2) * height;
+  const centerX = label.center?.x ?? 0.5;
+  const centerY = label.center?.y ?? 0.5;
+  return {
+    left: x - labelWidth * centerX,
+    top: y - labelHeight * centerY,
+    right: x + labelWidth * (1 - centerX),
+    bottom: y + labelHeight * (1 - centerY),
+  };
+}
+
+function overlaps(a: ScreenBox, b: ScreenBox): boolean {
+  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 }
 
 describe('throw 3D (pure)', () => {
@@ -118,10 +193,10 @@ describe('throw 3D scene', () => {
       place: testPlace('field'),
       read: () => null,
     });
-    const frame = placeFrameMetrics(scene.bounds, [0.3, 0, 1]);
+    const frame = placeFrameMetrics(scene.bounds, [0, 0, 1]);
     const labelArea = placeLabelAreaShare(
       scene,
-      [0.3, 0, 1],
+      [0, 0, 1],
       ['v₀ = … m/s, h₀ = … m, g = … m/s²', 't = … s'],
     );
     expect(frame.fits).toBe(true);
@@ -131,71 +206,275 @@ describe('throw 3D scene', () => {
     expectAllFreed(kit, track, start);
   });
 
-  it('draws a metre-scaled delivery drone that keeps flying level after release', () => {
+  it('frames a readable side-on drone drop without a tower and restores true size up close', () => {
     const { kit, track, start } = testKit();
     const inp = { ...DRONE_DROP_DEFAULTS, angle: 0 };
+    let current = state(0, inp.h0, inp.v0, 0, inp.g);
     const scene = buildThrowScene(kit, {
       inp,
       object: 'parcel',
       sceneId: 'droneDrop',
       showPath: true,
-      texts,
+      texts: { H: null, L: 'L = 10,5 m', v: 'v', a: 'a' },
       fmtX: String,
       place: testPlace('field'),
-      read: () => state(0, inp.h0, inp.v0, 0, inp.g),
+      read: () => current,
     });
     const drone = kit.scene.getObjectByName('delivery-drone') as THREE.Group;
     const parcel = kit.scene.getObjectByName('throw-parcel') as THREE.Mesh;
     const mat = kit.scene.getObjectByName('drone-landing-mat') as THREE.Mesh;
+    const arms = drone.children.filter((part) => part.name.startsWith('drone-arm-'));
+    const rotors = drone.children.filter((part) => part.name.startsWith('drone-rotor-'));
+    expect(kit.scene.getObjectByName('place-tower')).toBeUndefined();
+    expect(kit.scene.getObjectByName('drone-body')).toBeDefined();
+    expect(arms).toHaveLength(4);
+    expect(rotors).toHaveLength(4);
     drone.updateMatrixWorld(true);
+    const overview = scene.drawingState();
     const droneSize = new THREE.Box3().setFromObject(drone).getSize(new THREE.Vector3());
-    expect(droneSize.x).toBeCloseTo(DELIVERY_DRONE_WIDTH, 1);
-    expect(droneSize.z).toBeCloseTo(DELIVERY_DRONE_WIDTH, 1);
+    expect(droneSize.x).toBeCloseTo(DELIVERY_DRONE_WIDTH * overview.deliverySetScale, 1);
+    expect(droneSize.z).toBeCloseTo(DELIVERY_DRONE_WIDTH * overview.deliverySetScale, 1);
+    expect(drone.scale.toArray()).toEqual([
+      overview.deliverySetScale,
+      overview.deliverySetScale,
+      overview.deliverySetScale,
+    ]);
+    expect(parcel.scale.toArray()).toEqual([
+      DRONE_BOX.width * overview.deliverySetScale,
+      DRONE_BOX.height * overview.deliverySetScale,
+      DRONE_BOX.depth * overview.deliverySetScale,
+    ]);
+    expect(mat.scale.toArray()).toEqual([
+      DRONE_LANDING_MAT.width * overview.deliverySetScale,
+      DRONE_LANDING_MAT.thickness * overview.deliverySetScale,
+      DRONE_LANDING_MAT.depth * overview.deliverySetScale,
+    ]);
+    expect(overview).toMatchObject({ cameraMode: 'overview' });
+    expect(overview.deliverySetScale).toBeGreaterThan(1);
+    expect(overview.deliverySetScale).toBeCloseTo(
+      throwDeliveryIllustrationScale(DRONE_BOX.height, throw3d(inp).s, 'overview', 0),
+    );
+    expect(overview.deliverySetScale).toBeCloseTo(
+      Math.max(1, (throw3d(inp).s * THROW_DELIVERY_SET_HEIGHT_SHARE) / DRONE_BOX.height),
+    );
+    expect(mat.position.x).toBeCloseTo(DRONE_LANDING_MAT_DISTANCE, 12);
+    expect(scene.bounds.points).toContainEqual([0, inp.h0, 0]);
+    expect(scene.bounds.points).toContainEqual([scene.state().x + projectile(inp).range, 0, 0]);
+    const frame = placeFrameMetrics(
+      scene.bounds,
+      [0, 0, 1],
+      PLACE_VIEW_INSETS,
+      THROW_STAGE_VIEWPORT,
+    );
+    expect(frame.fits).toBe(true);
+    const dronePixels = projectedPixelSize(drone, frame.camera, 808, 425);
+    const parcelPixels = projectedPixelSize(parcel, frame.camera, 808, 425);
+    const matPixels = projectedPixelSize(mat, frame.camera, 808, 425);
+    expect(Math.max(dronePixels.width, dronePixels.height)).toBeGreaterThanOrEqual(12);
+    expect(parcelPixels.height).toBeGreaterThanOrEqual(14);
+    expect(matPixels.width).toBeGreaterThanOrEqual(12);
+    const cameraForward = frame.camera.getWorldDirection(new THREE.Vector3());
+    expect(cameraForward.x).toBeCloseTo(0, 9);
+
+    const captionParts = throwPlaceCaptionParts({
+      tower: kit.scene.getObjectByName('place-tower') !== undefined,
+      enlargedBall: false,
+      enlargedDeliverySet: overview.deliverySetScale > 1,
+      velocityArrow: kit.scene.getObjectByName('throw-v')?.visible ?? false,
+      accelerationArrow: kit.scene.getObjectByName('throw-a')?.visible ?? false,
+      drone: kit.scene.getObjectByName('delivery-drone') !== undefined,
+      parcel: kit.scene.getObjectByName('throw-parcel') !== undefined,
+      landingMat: kit.scene.getObjectByName('drone-landing-mat') !== undefined,
+    });
+    expect(captionParts).toEqual([
+      'enlargedDeliverySet',
+      'velocityArrow',
+      'accelerationArrow',
+      'drone',
+      'parcel',
+      'landingMat',
+    ]);
+    expect(captionParts).not.toContain('tower');
+    expect(captionParts.filter((part) => part === 'enlargedDeliverySet')).toHaveLength(1);
+    for (const [part, name] of [
+      ['tower', 'place-tower'],
+      ['drone', 'delivery-drone'],
+      ['parcel', 'throw-parcel'],
+      ['landingMat', 'drone-landing-mat'],
+    ] as const)
+      expect(captionParts.includes(part)).toBe(kit.scene.getObjectByName(name) !== undefined);
+
+    expect(scene.bounds.points).toContainEqual([
+      DRONE_LANDING_MAT_DISTANCE + (DRONE_LANDING_MAT.width * overview.deliverySetScale) / 2,
+      DRONE_LANDING_MAT.thickness * overview.deliverySetScale + 0.002,
+      (DRONE_LANDING_MAT.depth * overview.deliverySetScale) / 2,
+    ]);
+    const landing = projectile(inp);
+    current = state(landing.range, 0, inp.v0, -Math.sqrt(2 * inp.g * inp.h0), inp.g, 1);
+    scene.setTime?.(landing.flightTime);
+    const endFrame = placeFrameMetrics(
+      scene.bounds,
+      [0, 0, 1],
+      PLACE_VIEW_INSETS,
+      THROW_STAGE_VIEWPORT,
+    );
+    const rangeTag = kit.scene.getObjectByName('throw-label-L');
+    expect(rangeTag?.position.y).toBeLessThan(0);
+    expect(
+      overlaps(
+        projectedLabelBox(rangeTag!, endFrame.camera, 808, 425),
+        projectedScreenBox(mat, endFrame.camera, 808, 425),
+      ),
+    ).toBe(false);
+    expect(
+      overlaps(
+        projectedLabelBox(rangeTag!, endFrame.camera, 808, 425),
+        projectedScreenBox(parcel, endFrame.camera, 808, 425),
+      ),
+    ).toBe(false);
+    scene.setTime?.(1.5);
+    expect(drone.position.x).toBeCloseTo(inp.v0 * 1.5, 10);
+    expect(drone.position.y).toBeCloseTo(inp.h0 + 0.25, 10);
+    scene.setCameraMode?.('follow', 8);
+    expect(scene.drawingState()).toMatchObject({
+      cameraMode: 'follow',
+      deliverySetScale: 1,
+    });
     expect(parcel.scale.toArray()).toEqual([DRONE_BOX.width, DRONE_BOX.height, DRONE_BOX.depth]);
     expect(mat.scale.toArray()).toEqual([
       DRONE_LANDING_MAT.width,
       DRONE_LANDING_MAT.thickness,
       DRONE_LANDING_MAT.depth,
     ]);
-    expect(mat.position.x).toBeCloseTo(DRONE_LANDING_MAT_DISTANCE, 12);
-    expect(placeFrameMetrics(scene.bounds, [0.3, 0, 1]).fits).toBe(true);
-    expect(scene.bounds.points).toContainEqual([
-      DRONE_LANDING_MAT_DISTANCE + DRONE_LANDING_MAT.width / 2,
-      DRONE_LANDING_MAT.thickness + 0.002,
-      DRONE_LANDING_MAT.depth / 2,
-    ]);
-    scene.setTime?.(1.5);
-    expect(drone.position.x).toBeCloseTo(inp.v0 * 1.5, 10);
-    expect(drone.position.y).toBeCloseTo(inp.h0 + 0.25, 10);
+    drone.updateMatrixWorld(true);
+    expect(new THREE.Box3().setFromObject(drone).getSize(new THREE.Vector3()).x).toBeCloseTo(
+      DELIVERY_DRONE_WIDTH,
+      1,
+    );
+    const closeCaptionParts = throwPlaceCaptionParts({
+      tower: false,
+      enlargedBall: false,
+      enlargedDeliverySet: scene.drawingState().deliverySetScale > 1,
+      velocityArrow: true,
+      accelerationArrow: true,
+      drone: true,
+      parcel: true,
+      landingMat: true,
+    });
+    expect(closeCaptionParts).not.toContain('enlargedDeliverySet');
     expectAllFreed(kit, track, start);
   });
 
-  it('frames the marble, existing-height bench and floor ruler at the short scale', () => {
+  it('frames a readable side-on marble, table edge, path and ruler at 808×425', () => {
     const { kit, track, start } = testKit();
+    const inp = { v0: 2, angle: 0, h0: 0.8, g: 9.8 };
+    let current = state(0, inp.h0, inp.v0, 0, inp.g);
     const scene = buildThrowScene(kit, {
-      inp: { v0: 2, angle: 0, h0: 0.8, g: 9.8 },
+      inp,
       object: 'marble',
       sceneId: 'tableEdge',
       showPath: true,
-      texts,
+      texts: { ...texts, L: 'L = 0,8081 m' },
       fmtX: String,
       place: testPlace('workshop'),
-      read: () => state(0, 0.8, 2, 0, 9.8),
+      read: () => current,
     });
     const ruler = kit.scene.getObjectByName('ruler');
     const marble = kit.scene.getObjectByName('throw-ball') as THREE.Mesh;
-    const frame = placeFrameMetrics(scene.bounds, [0.3, 0, 1]);
+    const frame = placeFrameMetrics(
+      scene.bounds,
+      [0, 0, 1],
+      PLACE_VIEW_INSETS,
+      THROW_STAGE_VIEWPORT,
+    );
     expect(TABLE_BENCH.height).toBe(0.76);
     expect(frame.fits).toBe(true);
     expect(ruler?.position.toArray()).toEqual([0.75, 0.006, 0.43]);
-    expect(ruler?.rotation.x).toBeCloseTo(Math.PI / 2, 10);
-    expect(ruler?.rotation.y).toBeCloseTo(-Math.PI / 2, 10);
-    expect(marble.scale.x).toBeCloseTo(0.008, 10);
+    expect(marble.scale.x).toBeCloseTo(0.008 * scene.drawingState().ballScale, 10);
+    expect(scene.drawingState().ballScale).toBeGreaterThan(1);
+    expect(projectedPixelSize(marble, frame.camera, 808, 425).width).toBeGreaterThanOrEqual(12);
+    ruler?.updateWorldMatrix(true, true);
+    const rulerBounds = ruler ? new THREE.Box3().setFromObject(ruler) : new THREE.Box3();
+    expect(rulerBounds.min.x).toBeCloseTo(0, 2);
+    expect(rulerBounds.max.x).toBeCloseTo(1.5, 2);
+    expect(projectedPixelSize(ruler!, frame.camera, 808, 425).width).toBeGreaterThanOrEqual(100);
     expect(scene.bounds.points).toContainEqual([
       -TABLE_BENCH.width,
       TABLE_BENCH.height,
       TABLE_BENCH.depth / 2,
     ]);
+    expect(scene.bounds.points).toContainEqual([0, inp.h0, 0]);
+    expect(scene.bounds.points).toContainEqual([projectile(inp).range, 0, 0]);
+    const marbleCaptionParts = throwPlaceCaptionParts({
+      tower: kit.scene.getObjectByName('place-tower') !== undefined,
+      enlargedBall: false,
+      enlargedMarble: scene.drawingState().ballScale > 1,
+      velocityArrow: kit.scene.getObjectByName('throw-v')?.visible ?? false,
+      accelerationArrow: kit.scene.getObjectByName('throw-a')?.visible ?? false,
+      bench: kit.scene.getObjectByName('workshop-bench') !== undefined,
+      floorRuler: ruler !== undefined,
+    });
+    expect(marbleCaptionParts).toContain('enlargedMarble');
+    expect(marbleCaptionParts).not.toContain('enlargedBall');
+    expect(marbleCaptionParts).not.toContain('tower');
+
+    current = state(projectile(inp).range, 0, inp.v0, -Math.sqrt(2 * inp.g * inp.h0), inp.g, 1);
+    scene.setTime?.(projectile(inp).flightTime);
+    const labelOverlaps = placeLabelOverlaps(
+      scene,
+      [0, 0, 1],
+      THROW_STAGE_VIEWPORT,
+      PLACE_VIEW_INSETS,
+    );
+    expect(
+      labelOverlaps.filter(([a, b]) =>
+        [a, b].every((name) => ['throw-label-a', 'throw-label-v', 'throw-label-L'].includes(name)),
+      ),
+    ).toEqual([]);
+    const endFrame = placeFrameMetrics(
+      scene.bounds,
+      [0, 0, 1],
+      PLACE_VIEW_INSETS,
+      THROW_STAGE_VIEWPORT,
+    );
+    const lTag = kit.scene.getObjectByName('throw-label-L');
+    const aTag = kit.scene.getObjectByName('throw-label-a');
+    const vTag = kit.scene.getObjectByName('throw-label-v');
+    const lBox = projectedLabelBox(lTag!, endFrame.camera, 808, 425);
+    const marbleBox = projectedScreenBox(marble, endFrame.camera, 808, 425);
+    const aBox = projectedLabelBox(aTag!, endFrame.camera, 808, 425);
+    const vBox = projectedLabelBox(vTag!, endFrame.camera, 808, 425);
+    expect(lTag?.position.y).toBeLessThan(0);
+    expect(overlaps(lBox, marbleBox)).toBe(false);
+    expect(overlaps(aBox, vBox)).toBe(false);
+    expect(overlaps(aBox, lBox)).toBe(false);
+    expect(overlaps(vBox, lBox)).toBe(false);
+    expect(overlaps(aBox, marbleBox)).toBe(false);
+    expect(overlaps(vBox, marbleBox)).toBe(false);
+    const scale = throw3d(inp);
+    const currentX = current[PS.x] ?? 0;
+    const currentVx = current[PS.vx] ?? 0;
+    const currentVy = current[PS.vy] ?? 0;
+    const currentAx = current[PS.ax] ?? 0;
+    const currentAy = current[PS.ay] ?? 0;
+    expect(vTag?.position.x).toBeCloseTo(currentX + currentVx * scale.kv, 10);
+    expect(vTag?.position.y).toBeCloseTo(marble.position.y + currentVy * scale.kv, 10);
+    expect(aTag?.position.x).toBeCloseTo(currentX + 0.05 * scale.s + currentAx * scale.ka, 10);
+    expect(aTag?.position.y).toBeCloseTo(marble.position.y + currentAy * scale.ka, 10);
+    scene.setCameraMode?.('follow', 8);
+    expect(marble.scale.x).toBeCloseTo(0.008, 10);
+    expect(scene.drawingState().ballScale).toBe(1);
+    expect(
+      throwPlaceCaptionParts({
+        tower: false,
+        enlargedBall: false,
+        enlargedMarble: scene.drawingState().ballScale > 1,
+        velocityArrow: true,
+        accelerationArrow: true,
+        bench: true,
+        floorRuler: true,
+      }),
+    ).not.toContain('enlargedMarble');
     expectAllFreed(kit, track, start);
   });
 
@@ -316,7 +595,7 @@ describe('throw 3D scene', () => {
     const { kit, track, start } = testKit();
     const threeMetreDrop = { ...drop, h0: 3 };
     let current = state(0, 3, 0, 0, 9.8);
-    const reports: { ballRadius: number; accelerationArrow: boolean }[] = [];
+    const reports: ThrowDrawingState[] = [];
     const sc = buildThrowScene(kit, {
       inp: threeMetreDrop,
       showPath: true,
@@ -346,7 +625,7 @@ describe('throw 3D scene', () => {
     sc.setCameraMode?.('follow', 5);
     expect(sc.drawingState().ballRadius).toBeCloseTo(0.1);
     expect(isThrowBallEnlarged(sc.drawingState().ballRadius)).toBe(true);
-    expect(reports).toHaveLength(0);
+    expect(reports).toEqual([sc.drawingState()]);
 
     current = state(0, 3, 0, 0, 0);
     sc.tick?.(1 / 60);

@@ -1,6 +1,8 @@
 export type ThrowPlaceCaptionPart =
   | 'tower'
   | 'enlargedBall'
+  | 'enlargedMarble'
+  | 'enlargedDeliverySet'
   | 'velocityArrow'
   | 'accelerationArrow'
   | 'drone'
@@ -28,6 +30,8 @@ export function rulerPlaceCaptionParts(state: { people: boolean }): RulerPlaceCa
 export function throwPlaceCaptionParts(state: {
   tower: boolean;
   enlargedBall: boolean;
+  enlargedMarble?: boolean;
+  enlargedDeliverySet?: boolean;
   velocityArrow: boolean;
   accelerationArrow: boolean;
   drone?: boolean;
@@ -39,6 +43,8 @@ export function throwPlaceCaptionParts(state: {
   return [
     ...(state.tower ? (['tower'] as const) : []),
     ...(state.enlargedBall ? (['enlargedBall'] as const) : []),
+    ...(state.enlargedMarble ? (['enlargedMarble'] as const) : []),
+    ...(state.enlargedDeliverySet ? (['enlargedDeliverySet'] as const) : []),
     ...(state.velocityArrow ? (['velocityArrow'] as const) : []),
     ...(state.accelerationArrow ? (['accelerationArrow'] as const) : []),
     ...(state.drone ? (['drone'] as const) : []),

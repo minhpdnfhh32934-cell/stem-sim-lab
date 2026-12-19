@@ -9,7 +9,7 @@ import type { SceneSpec } from '@/biology/view3d/Bio3DView';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import type { ReactNode } from 'react';
 import { ProjectileEngine } from './engine';
-import { freeFall } from './scenes';
+import { droneDrop, freeFall, tableEdge } from './scenes';
 
 vi.mock('@/biology/view3d/Bio3DView', async () => {
   const React = await import('react');
@@ -73,6 +73,7 @@ vi.mock('@/biology/view3d/Bio3DView', async () => {
       return (
         <>
           <div data-testid="camera-mode">{scene.cameraMode ?? 'overview'}</div>
+          <div data-testid="view-direction">{scene.viewDir?.join(',') ?? ''}</div>
           <div data-testid="caption">{caption}</div>
           <div data-testid="acceleration-arrow">
             {String(active.current?.kit.scene.getObjectByName('throw-a')?.visible ?? false)}
@@ -138,6 +139,28 @@ describe('Throw3DView resolved reduced motion', () => {
     } finally {
       if (originalMatchMedia) Object.defineProperty(window, 'matchMedia', originalMatchMedia);
       else Reflect.deleteProperty(window, 'matchMedia');
+    }
+  });
+
+  it('keeps both new throw overviews side-on during playback', () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
+    useWorkspaceStore.setState({ simTime: 1, playing: true });
+    for (const [throwScene, params] of [
+      [droneDrop, { v0: 6, angle: 0, h0: 15, g: 9.81 }],
+      [tableEdge, { v0: 2, angle: 0, h0: 0.8, g: 9.8 }],
+    ] as const) {
+      useSimStore.setState({
+        scene: throwScene,
+        params,
+        intervened: false,
+        scrubTime: null,
+        tick: 1,
+      });
+      render(<Throw3DView />);
+
+      expect(screen.getByTestId('camera-mode')).toHaveTextContent('overview');
+      expect(screen.getByTestId('view-direction')).toHaveTextContent('0,0,1');
+      cleanup();
     }
   });
 
