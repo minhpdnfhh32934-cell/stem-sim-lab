@@ -212,6 +212,11 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     }
   };
 
+  const resizeFollowWindow = (h: ThreeHost) => {
+    if (cameraModeRef.current === 'follow')
+      sceneRef.current?.setCameraMode?.('follow', followWindowHeight(h));
+  };
+
   /**
    * Fits the framing in effect from `dir` ('view': the framing's own direction, else the view's;
    * null: keep the learner's direction), at once or (`animate`) gliding there.
@@ -363,6 +368,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
         labelsRef.current?.setSize(h.width(), h.height());
         frame(h, null);
       },
+      onCameraChange: resizeFollowWindow,
       onFail: () => {
         useBio3DHealth.setState({ failed: true });
       },

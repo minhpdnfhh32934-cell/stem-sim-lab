@@ -11,8 +11,19 @@ const vi = {
   },
   sim3d: {
     placeCaption: {
-      freeFall: 'Minh họa: tháp, bóng vẽ lớn, mũi tên · Nền: ảnh chụp thật',
-      fluidFall: 'Minh họa: tháp, ống, bơm, bóng vẽ lớn · Nền: ảnh chụp thật',
+      short: {
+        illustration: 'Minh họa:',
+        tower: 'tháp',
+        enlargedBall: 'bóng vẽ lớn',
+        enlargedBalls: 'các bóng vẽ lớn',
+        velocityArrow: 'mũi tên xanh',
+        accelerationArrow: 'mũi tên cam',
+        glassTube: 'ống thủy tinh',
+        liquidColumn: 'cột chất lỏng',
+        pump: 'bơm',
+        vacuum: 'ống chân không',
+        background: 'Nền: ảnh chụp thật',
+      },
       gravityTiming: 'Minh họa: trụ, cổng đo, tia đỏ · Nền: ảnh chụp thật',
       reactionRuler: 'Minh họa: thước, bàn tay · Nền: ảnh chụp thật',
       showFull: 'Xem chú thích đầy đủ',

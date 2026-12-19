@@ -28,6 +28,48 @@
 - Caption test verifies collapsed state, full text available to screen readers, expansion, and the large target class. Only the requested four lesson ids pass a summary.
 - E2E and browser screenshots were not run in this pass.
 
+# PR 456 follow-up — camera scope and truthful captions
+
+- **Goal:** Address the review findings on follow-camera scope and paused resizing, reduced motion, current-state captions, and narrow caption visibility.
+- **Date/time:** 2026-12-19 19:43 (+0700)
+- **Status:** PASS
+- **Branch / base:** `feat/454-free-fall-places` / current PR head
+
+## Acceptance criteria
+
+- Only `freeFall` can follow; changing the resolved motion preference while paused returns it to overview.
+- Follow drawing sizes refresh on orbit and zoom while paused, without waking the simulation or losing render-on-demand sleep.
+- Short and full captions name only objects currently drawn; Vietnamese and English strings remain aligned, and DATA_REVIEW stays pending with the follow-size limit recorded.
+- The short place caption wraps without truncation and keeps a token-sized control target.
+- Follow toggle has a fixed accessible name and pressed state; the E2E helper checks label boxes against the view box.
+- Verification: requested Vitest folders, lint, typecheck, format check; E2E remains unrun.
+
+## Files
+
+- `src/physics/projectile/{Throw3DView.tsx,camera.ts,throw3d.test.ts}` and `src/physics/view3d/placeCaptions{.ts,.test.ts}`.
+- `src/physics/fluid/FluidFall3DView.tsx`, `src/biology/{bio.css,view3d/Bio3DCanvas.tsx,Bio3DCanvas.test.tsx,Bio3DView.test.tsx}`, `src/ui/three/useThreeHost.ts`.
+- `src/app/i18n/locales/{vi.ts,en.ts}`, `tests/e2e/mechanics-phys3d.spec.ts`, `docs/DATA_REVIEW.md`.
+
+## Key decisions
+
+- Restrict follow mode and its toggle to `freeFall`; use `useResolvedMotion()` so paused setting changes recalculate camera mode.
+- OrbitControls changes refresh the follow drawing before the host's requested frame. No simulation wake is issued.
+- Caption tokens drive both full and short content. Fluid tubes/pump/vacuum and enlarged balls appear only for matching scene states; the projectile tower appears only for `h₀ > 0`.
+- Compact captions wrap with a token-sized control; the data review clarifies the follow camera's radius cap and remains pending.
+
+## Commands run
+
+- Pre-edit gate `npx.cmd vitest run src/physics/projectile/throw3d.test.ts`: PASS, 1 file and 12 tests.
+- Focused final Vitest files: PASS, 4 files and 33 tests.
+- Requested Vitest scope `src/physics src/ui/three src/biology/view3d src/app`: PASS, 184 files and 1,548 tests; 2 files and 3 tests skipped by the suite.
+- `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run format:check`, `git diff --check`: PASS after fixes.
+- Initial lint/type/format runs caught token typing, callback style and formatting issues; all were corrected before the passing reruns.
+- E2E was not run per instruction; its label-box assertion was updated.
+
+## Next steps and limits
+
+- E2E and browser screenshots remain for the lead agent's requested pre-merge pass.
+
 # PR 456 — Follow-window drawing and caption pill
 
 - **Goal:** Make the projectile's ball, vectors and trajectory dots fit the follow camera's view, and constrain the place caption to a small bottom-left pill without changing computed values or overview rendering.

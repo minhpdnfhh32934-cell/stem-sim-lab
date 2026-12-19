@@ -636,19 +636,18 @@
   box-sizing: border-box;
   width: max-content;
   max-width: 100%;
-  height: 44px;
-  min-height: 44px;
-  max-height: 44px;
+  min-height: var(--target);
+  height: auto;
+  max-height: none;
   padding-block: 0;
   text-align: left;
-  text-wrap: nowrap;
-  overflow: hidden;
 }
 .phys3d--place .bio3d__caption-text {
-  overflow: hidden;
+  overflow: visible;
   text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .phys3d--place .bio3d__caption--expanded {
   align-items: flex-start;

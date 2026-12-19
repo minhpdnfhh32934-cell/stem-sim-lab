@@ -140,6 +140,57 @@ describe('biology 3D canvas', () => {
     expect(renderer.domElement.isConnected).toBe(false);
   });
 
+  it('resizes the follow drawing on paused camera changes without waking the scene', async () => {
+    const r = fakeRenderer();
+    const probe = probeScene();
+    const windows: number[] = [];
+    const build = (kit: SceneKit): Bio3DScene => ({
+      ...probe.build(kit),
+      setCameraMode: (mode, height) => {
+        if (mode === 'follow' && height !== undefined) windows.push(height);
+      },
+    });
+    const view = render(
+      <Bio3DCanvas
+        lesson="freeFall"
+        build={build}
+        buildKey="follow"
+        label="x"
+        cameraMode="follow"
+        followCamera={{
+          readTarget: (out) => {
+            out[0] = 1;
+            out[1] = 3;
+            out[2] = 0;
+            return true;
+          },
+          offset: [2, 1, 8],
+        }}
+        createRenderer={r.factory}
+      />,
+    );
+    const settle = () => act(() => new Promise((res) => setTimeout(res, 10)));
+    await settle();
+    const renderer = r.made[0];
+    if (!renderer) throw new Error('no renderer');
+    const initialHeight = windows.at(-1);
+    expect(initialHeight).toBeGreaterThan(0);
+    const initialDraws = vi.mocked(renderer.render).mock.calls.length;
+
+    for (let index = 0; index < 12; index++) fireEvent.wheel(renderer.domElement, { deltaY: 100 });
+    await settle();
+    expect(windows.at(-1)).not.toBe(initialHeight);
+    const afterZoomDraws = vi.mocked(renderer.render).mock.calls.length;
+    expect(afterZoomDraws).toBeGreaterThan(initialDraws);
+
+    const changesBeforeOrbit = windows.length;
+    fireEvent.keyDown(view.getByRole('img'), { key: 'ArrowUp' });
+    await settle();
+    expect(windows.length).toBeGreaterThan(changesBeforeOrbit);
+    expect(probe.calls.times).toEqual([]);
+    view.unmount();
+  });
+
   it('a renderer that cannot start marks 3D as unavailable (the lessons fall back to 2D)', () => {
     const probe = probeScene();
     const failing: RendererFactory = () => {

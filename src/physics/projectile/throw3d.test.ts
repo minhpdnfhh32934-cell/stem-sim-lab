@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { useSettingsStore } from '@/app/settings/settingsStore';
+import { useResolvedMotion } from '@/app/theme/useApplyTheme';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
 import { vectorScale } from '../render/draw';
@@ -13,6 +16,7 @@ import { projectile, projectileAt, type ProjectileInput } from './analytic';
 import { PS } from './engine';
 import { PATH_SEGMENTS, throw3d } from './projectile3d';
 import { buildThrowScene } from './scene3d';
+import { throwLessonCameraMode } from './camera';
 
 const oblique: ProjectileInput = { v0: 15, angle: Math.PI / 4, h0: 0, g: 9.8 };
 const horizontal: ProjectileInput = { v0: 10, angle: 0, h0: 45, g: 9.8 };
@@ -39,6 +43,33 @@ function arrowLength(scene: THREE.Scene, name: string): number {
 }
 
 describe('throw 3D (pure)', () => {
+  it('follows only the free-fall lesson', () => {
+    const args = [true, 1, false, false, false] as const;
+    expect(throwLessonCameraMode('freeFall', ...args)).toBe('follow');
+    expect(throwLessonCameraMode('horizontalProjectile', ...args)).toBe('overview');
+    expect(throwLessonCameraMode('obliqueProjectile', ...args)).toBe('overview');
+  });
+
+  it('a resolved reduced-motion change sends a paused free fall back to overview', () => {
+    const original = useSettingsStore.getState().motion;
+    act(() => {
+      useSettingsStore.getState().setMotion('full');
+    });
+    const { result, unmount } = renderHook(() => {
+      const reducedMotion = useResolvedMotion() === 'reduce';
+      return throwLessonCameraMode('freeFall', false, 1, reducedMotion, false, false);
+    });
+    expect(result.current).toBe('follow');
+    act(() => {
+      useSettingsStore.getState().setMotion('reduce');
+    });
+    expect(result.current).toBe('overview');
+    unmount();
+    act(() => {
+      useSettingsStore.getState().setMotion(original);
+    });
+  });
+
   it('the dotted path is the closed form, launch to landing', () => {
     for (const inp of [oblique, horizontal, drop]) {
       const T = throw3d(inp);

@@ -70,9 +70,17 @@ async function throwIn3d(
   // The engine lands the ball exactly at y = 0, at the closed form's range (g = 9,8 m/s²).
   expect(s?.y).toBeCloseTo(0, 6);
   expect(s?.x ?? NaN).toBeCloseTo(range, 2);
-  // Every frame of the run decluttered the labels: the computed ones are still visible.
-  for (const text of values)
-    await expect(view.locator('.bio3d__labels > div', { hasText: text })).toBeVisible();
+  // Every computed label is visible and its actual text box stays inside the view.
+  for (const text of values) {
+    const label = view.locator('.bio3d__labels > div', { hasText: text });
+    await expect(label).toBeVisible();
+    const [viewBox, labelBox] = await Promise.all([view.boundingBox(), label.boundingBox()]);
+    if (!viewBox || !labelBox) throw new Error(`No bounding box for ${text}`);
+    expect(labelBox.x).toBeGreaterThanOrEqual(viewBox.x - 1);
+    expect(labelBox.y).toBeGreaterThanOrEqual(viewBox.y - 1);
+    expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(viewBox.x + viewBox.width + 1);
+    expect(labelBox.y + labelBox.height).toBeLessThanOrEqual(viewBox.y + viewBox.height + 1);
+  }
   return { view, errors };
 }
 

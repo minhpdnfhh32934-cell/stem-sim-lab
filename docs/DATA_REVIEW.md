@@ -1109,8 +1109,10 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
   (1) **Ảnh thật chỉ là nền:** không số liệu nào của bài lấy từ ảnh. Vật, tháp, thước, khoảng cách vẽ theo mét; nhà và
   cây trong ảnh thì ở xa vô cùng, nên đừng so độ cao của tháp với nhà kho trong ảnh. Chú thích dưới hình ghi "Cảnh là
   ảnh chụp thật; tháp chỉ để minh họa". Nhờ giáo viên xem câu đó đã đủ chưa.
-  (2) **Vẽ khác thật:** quả bóng to hơn thật (bán kính ít nhất 2,2 % cỡ cảnh, 1,8 % chiều cao ở bài lực cản) để nhìn được
-  cạnh tháp 45 m, và lúc chạm đất thì nằm trên mặt cỏ chứ không chìm một nửa (ném rất thấp thì vẫn chìm một phần: bóng
+  (2) **Vẽ khác thật:** quả bóng to hơn thật ở chế độ toàn cảnh (bán kính ít nhất 2,2 % cỡ cảnh; 1,8 % chiều cao ở bài
+  lực cản) để nhìn được cạnh tháp 45 m. Khi bám bóng ở bài rơi tự do, bán kính là giá trị nhỏ hơn giữa bán kính toàn
+  cảnh và 2 % chiều cao cửa sổ nhìn thấy; vì vậy không bảo đảm còn bằng 2,2 % cỡ cảnh. Lúc chạm đất bóng nằm trên mặt cỏ
+  chứ không chìm một nửa (ném rất thấp thì vẫn chìm một phần: bóng
   chỉ được nâng tới 30 % độ cao lớn nhất); ở bài lực cản, lực ngắn hơn 2 % chiều cao thì không vẽ mũi tên (lực đẩy trong
   không khí). Chú thích dưới hình ghi hai điều: bóng vẽ to hơn thật, và lực quá nhỏ thì không có mũi tên; không ghi việc
   bóng được nâng lên mặt cỏ.
@@ -1119,7 +1121,8 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
   cách giữa các chấm cho thấy vật rơi nhanh dần.
   (4) **Không khí và chân không:** ống thủy tinh cao 8 m hút chân không và máy bơm là hình minh họa, không phải một thí
   nghiệm đã làm. Quả bóng bàn: m = 2,7 g, r = 2 cm, C_d = 0,47 (hình cầu, như trên Thẻ Khoa học của bài).
-  (5) Chú thích rút gọn của `freeFall`, `fluidFall`, `gravityTiming`, `reactionRuler` nêu vật nào là minh họa và
-  nền là ảnh chụp thật; chú thích đầy đủ vẫn có thể mở và luôn được trình đọc màn hình đọc. Câu mới trong
-  `src/app/i18n/locales/vi.ts` và `en.ts`; nhờ giáo viên xem cách gọi “bóng vẽ lớn”, “cổng đo” và “trụ”.
+  (5) Chú thích rút gọn của `freeFall` và `fluidFall` liệt kê theo hình đang vẽ: tháp chỉ khi `h₀ > 0`; bóng phóng to
+  chỉ khi đang vẽ lớn; ống, bơm và chân không chỉ ở chế độ so sánh. Chú thích đầy đủ cũng đổi theo trạng thái, luôn có
+  thể mở và trình đọc màn hình vẫn đọc được khi đang thu gọn. Câu chữ ở `src/app/i18n/locales/vi.ts` và `en.ts`; nhờ
+  giáo viên xem cách gọi “bóng vẽ lớn”, “cổng đo” và “trụ”.
   Câu chữ: `IN_PLACE` (`Throw3DView.tsx`), `FluidFall3DView.tsx`, `Timing3DView.tsx`; `review_status: "pending"`.

@@ -9,8 +9,19 @@ const en: Messages = {
   },
   sim3d: {
     placeCaption: {
-      freeFall: 'Illustration: tower, enlarged ball, arrows · Background: real photo',
-      fluidFall: 'Illustration: tower, tubes, pump, enlarged balls · Background: real photo',
+      short: {
+        illustration: 'Illustration:',
+        tower: 'tower',
+        enlargedBall: 'enlarged ball',
+        enlargedBalls: 'enlarged balls',
+        velocityArrow: 'blue arrow',
+        accelerationArrow: 'orange arrow',
+        glassTube: 'glass tube',
+        liquidColumn: 'liquid column',
+        pump: 'pump',
+        vacuum: 'vacuum tube',
+        background: 'Background: real photo',
+      },
       gravityTiming: 'Illustration: cylinder, sensor gate, red beam · Background: real photo',
       reactionRuler: 'Illustration: ruler, hands · Background: real photo',
       showFull: 'Show full caption',

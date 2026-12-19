@@ -11,6 +11,7 @@ import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import type { SceneKit } from '@/biology/view3d/kit';
+import { fluidPlaceCaptionParts } from '../view3d/placeCaptions';
 import { L } from '../common/scene-helpers';
 import { plain, sym } from '../common/symbols';
 import { fmtQty } from '../common/tex';
@@ -43,14 +44,28 @@ const TUBES = L(
 );
 const LIQUID_COLUMN = L(
   'Tháp và ống đựng chất lỏng chỉ để minh họa.',
-  'The tower and the column of liquid are illustrations.',
+  'The tower and the glass column of liquid are illustrations.',
 );
 const TOWER = L('Tháp chỉ để minh họa.', 'The tower is an illustration.');
+const VACUUM = L(
+  'Ống bên phải được hút chân không để so sánh; đây chỉ là minh họa, không phải thí nghiệm đã làm.',
+  'The tube on the right is evacuated for comparison; this is an illustration, not an experiment that was performed.',
+);
 const FLUID = [
   L('Không khí', 'Air'),
   L('Nước', 'Water'),
   L('Chất lưu tự nhập', 'The fluid typed in'),
 ] as const;
+
+const SHORT_CAPTION_KEYS = {
+  tower: 'sim3d.placeCaption.short.tower',
+  enlargedBall: 'sim3d.placeCaption.short.enlargedBall',
+  enlargedBalls: 'sim3d.placeCaption.short.enlargedBalls',
+  glassTube: 'sim3d.placeCaption.short.glassTube',
+  liquidColumn: 'sim3d.placeCaption.short.liquidColumn',
+  pump: 'sim3d.placeCaption.short.pump',
+  vacuum: 'sim3d.placeCaption.short.vacuum',
+} as const;
 
 export default function FluidFall3DView() {
   const translate = useT();
@@ -69,13 +84,22 @@ export default function FluidFall3DView() {
   const t = scrub ?? simTime;
   const marks = heightMarks(q.H);
   const { compared, isLiquid, radius } = fluidLayout(q);
+  const captionParts = fluidPlaceCaptionParts({ compared, isLiquid, enlarged: radius > q.r });
   const caption = [
     compared ? TWO : ONE,
     ...(radius > q.r ? [LARGER] : []),
     FORCES,
     ...(place ? [PHOTO] : []),
-    compared ? TUBES : isLiquid ? LIQUID_COLUMN : TOWER,
+    ...(captionParts.includes('liquidColumn') ? [LIQUID_COLUMN] : []),
+    ...(captionParts.includes('pump') ? [TUBES, VACUUM] : []),
+    ...(!captionParts.includes('liquidColumn') && !captionParts.includes('pump') ? [TOWER] : []),
   ];
+  const shortCaption = [
+    `${translate('sim3d.placeCaption.short.illustration')} ${captionParts
+      .map((part) => translate(SHORT_CAPTION_KEYS[part]))
+      .join(', ')}`,
+    translate('sim3d.placeCaption.short.background'),
+  ].join(' · ');
   const chips = [
     `H = ${fmtQty(locale, q.H, 'm', 3)}`,
     `t = ${fmtQty(locale, t, 's', 4)}`,
@@ -114,7 +138,7 @@ export default function FluidFall3DView() {
         </span>
       ))}
       caption={caption.map(Lz).join(' ')}
-      captionSummary={place ? translate('sim3d.placeCaption.fluidFall') : undefined}
+      captionSummary={place ? shortCaption : undefined}
     />
   );
 }

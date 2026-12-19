@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('./Bio3DCanvas', () => ({ Bio3DCanvas: () => null }));
@@ -44,5 +46,18 @@ describe('Bio3DView captions', () => {
     expect(
       screen.getAllByText(full).some((node) => node.getAttribute('aria-hidden') === 'true'),
     ).toBe(true);
+  });
+
+  it('lets the compact place caption wrap without truncation', () => {
+    const css = readFileSync(resolve(__dirname, '../bio.css'), 'utf8');
+    const compact = css.match(/\.phys3d--place \.bio3d__caption--compact \{([^}]+)\}/)?.[1];
+    const text = css.match(/\.phys3d--place \.bio3d__caption-text \{([^}]+)\}/)?.[1];
+    expect(compact).toMatch(/min-height:\s*var\(--target\)/);
+    expect(compact).toMatch(/height:\s*auto/);
+    expect(compact).toMatch(/max-height:\s*none/);
+    expect(compact).not.toMatch(/nowrap|overflow:\s*hidden|ellipsis/);
+    expect(text).toMatch(/white-space:\s*normal/);
+    expect(text).toMatch(/overflow-wrap:\s*anywhere/);
+    expect(text).not.toMatch(/overflow:\s*hidden|ellipsis|nowrap/);
   });
 });

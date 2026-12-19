@@ -3,6 +3,8 @@ import { PS } from './engine';
 
 export type ThrowCameraMode = 'overview' | 'follow';
 
+export type ThrowLessonId = 'freeFall' | 'horizontalProjectile' | 'obliqueProjectile';
+
 /** A close view with several metres of ground around the moving ball. */
 export const THROW_FOLLOW_OFFSET: Vec3 = [2.5, 1.6, 8];
 
@@ -16,6 +18,20 @@ export function throwCameraMode(
 ): ThrowCameraMode {
   if (reducedMotion || lowTier || overviewRequested || (!playing && time === 0)) return 'overview';
   return 'follow';
+}
+
+/** Only the vertical-drop lesson follows its ball; throws keep their useful overview. */
+export function throwLessonCameraMode(
+  lesson: ThrowLessonId,
+  playing: boolean,
+  time: number,
+  reducedMotion: boolean,
+  lowTier: boolean,
+  overviewRequested: boolean,
+): ThrowCameraMode {
+  return lesson === 'freeFall'
+    ? throwCameraMode(playing, time, reducedMotion, lowTier, overviewRequested)
+    : 'overview';
 }
 
 /** Copies the engine's ball coordinates into a reusable camera target without making an array. */

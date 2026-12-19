@@ -55,6 +55,8 @@ export interface ThreeHostOptions {
   insets?: () => Insets;
   /** The canvas or the controls over it changed size; `insetsChanged`: the safe area moved. */
   onLayout?: (host: ThreeHost, insetsChanged: boolean) => void;
+  /** Orbit/zoom changed the camera; runs before the requested frame is drawn. */
+  onCameraChange?: (host: ThreeHost) => void;
   /** The renderer could not start, or its GPU context was lost (never retried). */
   onFail: () => void;
   /** A tap (not a drag, not a pinch) on the canvas: the ray under the pointer. */
@@ -175,6 +177,7 @@ export class ThreeHost {
       this.controls.maxPolarAngle = THREE.MathUtils.degToRad(o.polarLimits[1]);
     }
     const onChange = () => {
+      this.opts().onCameraChange?.(this);
       this.request();
     };
     const onStart = () => {
