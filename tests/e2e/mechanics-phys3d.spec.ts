@@ -42,7 +42,7 @@ const throwState = (page: Page, lesson: string) =>
 
 /**
  * Opens a throw lesson in 3D, runs it to the landing and checks that the numbers the app
- * computed (`values`: H, L, h₀) are on screen, never hidden by the ground's metre marks.
+ * computed (`values`: H, L) are on screen, never hidden by the ground's metre marks.
  */
 async function throwIn3d(
   page: Page,
@@ -93,13 +93,15 @@ test('Ném ngang in 3D: from h₀ = 45 m the ball lands at v₀·√(2h₀/g)', 
   page,
 }, testInfo) => {
   test.setTimeout(120_000);
-  const { errors } = await throwIn3d(
+  const { view, errors } = await throwIn3d(
     page,
     'Ném ngang',
     'horizontalProjectile',
     10 * Math.sqrt((2 * 45) / 9.8),
-    [/^L = /, /^h₀ = /],
+    [/^L = /],
   );
+  // The given height is in the chips above the view (no second label on the tower, #454).
+  await expect(view.locator('.chem-chip', { hasText: /h₀ = 45 m/ })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('horizontal-3d.png') });
   expect(errors).toEqual([]);
 });
@@ -108,8 +110,9 @@ test('Rơi tự do in 3D: dropped from h₀ = 45 m it lands right below, with no
   page,
 }) => {
   test.setTimeout(120_000);
-  const { view, errors } = await throwIn3d(page, 'Rơi tự do', 'freeFall', 0, [/^h₀ = /]);
+  const { view, errors } = await throwIn3d(page, 'Rơi tự do', 'freeFall', 0, []);
   await expect(view.locator('.bio3d__labels > div', { hasText: /^L = / })).toHaveCount(0);
+  await expect(view.locator('.chem-chip', { hasText: /h₀ = 45 m/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
