@@ -26,27 +26,48 @@ export interface FluidLayout {
   isLiquid: boolean;
   /** The vacuum tube is there only for a sphere that sinks (as in 2D). */
   compared: boolean;
+  /** Glass columns actually drawn, in scene order. */
+  tubes: readonly ('liquid' | 'vacuum')[];
 }
 
 export function fluidLayout(q: FallInput): FluidLayout {
   const radius = Math.max(q.r, 0.018 * q.H);
   const glass = Math.max(2.5 * radius, 0.045 * q.H);
   const ball = 2 * glass;
+  const isLiquid = q.fluid.rho >= LIQUID_RHO;
+  const compared = direction(q) > 0;
+  const tubes: ('liquid' | 'vacuum')[] = [
+    ...(isLiquid ? ['liquid' as const] : []),
+    ...(compared ? ['vacuum' as const] : []),
+  ];
   return {
     radius,
     glass,
     ball,
     // Room for the two names side by side.
     vacuum: ball + 7 * glass,
-    isLiquid: q.fluid.rho >= LIQUID_RHO,
-    compared: direction(q) > 0,
+    isLiquid,
+    compared,
+    tubes,
   };
 }
 
 /** A standing glass column, closed by a plate at the bottom and, when `sealed`, at the top. */
-function column(kit: SceneKit, parts: Parts, x: number, r: number, h: number, sealed: boolean) {
+function column(
+  kit: SceneKit,
+  parts: Parts,
+  x: number,
+  r: number,
+  h: number,
+  sealed: boolean,
+  name: string,
+) {
   const tube = kit.shared('glass-column', () => new THREE.CylinderGeometry(1, 1, 1, 40, 1, true));
+  const assembly = new THREE.Group();
+  assembly.name = name;
+  kit.scene.add(assembly);
   for (const m of glassMeshes(kit, glassware(kit, { refract: false }), tube, 4, kit.accents)) {
+    assembly.add(m);
     m.scale.set(r, h, r);
     m.position.set(x, h / 2, 0);
   }
@@ -96,8 +117,8 @@ export function buildFluidScene(
   // Standing on its height: the mark just below stays in sight.
 
   const parts = new Parts(kit, kit.scene);
-  if (F.isLiquid) {
-    column(kit, parts, F.ball, F.glass, top + F.glass, false);
+  if (F.tubes.includes('liquid')) {
+    column(kit, parts, F.ball, F.glass, top + F.glass, false, 'fluid-liquid-tube');
     const water = kit.mesh(
       kit.cylinder(40, true),
       // Clearer than the kit's liquid: the sphere is inside it.
@@ -113,9 +134,9 @@ export function buildFluidScene(
     surface.scale.setScalar(0.97 * F.glass);
     surface.position.set(F.ball, top, 0);
   }
-  if (F.compared) {
+  if (F.tubes.includes('vacuum')) {
     // The tube and the pump that empties it.
-    const plate = column(kit, parts, F.vacuum, F.glass, top + 2 * R, true);
+    const plate = column(kit, parts, F.vacuum, F.glass, top + 2 * R, true, 'fluid-vacuum-tube');
     const pump = kit.solid(kit.color('--place-paint'), { roughness: 0.45 });
     const dark = kit.solid(kit.color('--place-ink'), { roughness: 0.5 });
     const g = F.glass;

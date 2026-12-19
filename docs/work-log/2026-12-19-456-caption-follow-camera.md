@@ -108,3 +108,35 @@
 ## Next steps and limits
 
 - Requested implementation and checks are complete. The one full-suite timeout did not reproduce in isolation; rerun the full suite under lower machine load if a fully green aggregate result is needed. E2E and browser screenshots were not run per task constraints.
+
+# PR 456 follow-up — captions share draw state
+
+- **Goal:** Fix the remaining caption mismatches and make the reduced-motion regression test exercise the production view.
+- **Date/time:** 2026-12-19 20:07 (+0700)
+- **Completed:** 2026-12-19 20:53 (+0700)
+- **Status:** PASS
+- **Branch / base:** `feat/454-free-fall-places` / current PR head
+
+## Acceptance criteria
+
+- Enlargement wording is present exactly when the radius the current camera mode applies exceeds the true radius, including follow mode.
+- The acceleration-arrow caption follows the arrow's actual visibility; upward plain-stage throws identify dots on both the way up and down.
+- The tube caption uses singular or plural from the number of tubes the scene draws, with matching Vietnamese and English strings.
+- A reduced-motion regression test renders `Throw3DView` and changes `prefers-reduced-motion` through the app's system-preference resolution; it fails if the production view does not react.
+- Unit tests assert the drawn geometry/visibility and the caption state against shared drawing inputs. Required checks: requested Vitest folders, lint, typecheck and format check; no E2E.
+
+## Commands run
+
+- `npx.cmd vitest run src/physics/projectile/throw3d.test.ts --reporter=dot` before edits: PASS, 1 file and 14 tests.
+- Focused changed tests: PASS, 5 files and 31 tests.
+- `npx.cmd vitest run src/physics src/biology/view3d src/app --reporter=dot`: PASS, 166 files and 1,375 tests; 1 file and 2 tests skipped by the suite.
+- `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run format:check`, `git diff --check`: PASS.
+- E2E: SKIPPED per task instruction.
+
+## Errors and fixes
+
+- The first concurrent aggregate run timed out `snapshot.test.ts` and found that jsdom lacked `window.matchMedia` in the new system-preference test. The fixture now installs and restores the media query; the final aggregate run was isolated and passed, including the snapshot test.
+
+## Next steps and limits
+
+- Implementation and requested checks are complete. E2E remains for the lead agent's pre-merge pass.

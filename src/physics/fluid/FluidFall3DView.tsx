@@ -38,10 +38,6 @@ const FORCES = L(
   'A force too small has no arrow (see the graph of the forces).',
 );
 const PHOTO = L('Cảnh là ảnh chụp thật.', 'The place is a real photo.');
-const TUBES = L(
-  'Tháp, ống thủy tinh và máy bơm chỉ để minh họa.',
-  'The tower, the glass tubes and the pump are illustrations.',
-);
 const LIQUID_COLUMN = L(
   'Tháp và ống đựng chất lỏng chỉ để minh họa.',
   'The tower and the glass column of liquid are illustrations.',
@@ -62,6 +58,7 @@ const SHORT_CAPTION_KEYS = {
   enlargedBall: 'sim3d.placeCaption.short.enlargedBall',
   enlargedBalls: 'sim3d.placeCaption.short.enlargedBalls',
   glassTube: 'sim3d.placeCaption.short.glassTube',
+  glassTubes: 'sim3d.placeCaption.short.glassTubes',
   liquidColumn: 'sim3d.placeCaption.short.liquidColumn',
   pump: 'sim3d.placeCaption.short.pump',
   vacuum: 'sim3d.placeCaption.short.vacuum',
@@ -83,15 +80,24 @@ export default function FluidFall3DView() {
   const fluid = Lz(FLUID[kind] ?? FLUID[0]);
   const t = scrub ?? simTime;
   const marks = heightMarks(q.H);
-  const { compared, isLiquid, radius } = fluidLayout(q);
-  const captionParts = fluidPlaceCaptionParts({ compared, isLiquid, enlarged: radius > q.r });
+  const { compared, radius, tubes } = fluidLayout(q);
+  const captionParts = fluidPlaceCaptionParts({ tubes, enlarged: radius > q.r });
   const caption = [
     compared ? TWO : ONE,
     ...(radius > q.r ? [LARGER] : []),
     FORCES,
     ...(place ? [PHOTO] : []),
     ...(captionParts.includes('liquidColumn') ? [LIQUID_COLUMN] : []),
-    ...(captionParts.includes('pump') ? [TUBES, VACUUM] : []),
+    ...(captionParts.includes('pump')
+      ? [
+          translate(
+            captionParts.includes('glassTubes')
+              ? 'sim3d.placeCaption.comparedTubes'
+              : 'sim3d.placeCaption.comparedTube',
+          ),
+          VACUUM,
+        ]
+      : []),
     ...(!captionParts.includes('liquidColumn') && !captionParts.includes('pump') ? [TOWER] : []),
   ];
   const shortCaption = [

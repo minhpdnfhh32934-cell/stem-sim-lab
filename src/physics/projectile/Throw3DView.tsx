@@ -32,6 +32,8 @@ import {
 } from './camera';
 import { PS } from './engine';
 import { buildThrowScene } from './scene3d';
+import { drawnThrowBallRadius, isThrowBallEnlarged, throwDotCoverage } from './drawing';
+import { throw3d } from './projectile3d';
 
 const readThrowBall = (out: Vec3) => setThrowFollowTarget(sim.renderState, out);
 
@@ -43,6 +45,10 @@ const CAPTION = {
   dotsDown: L(
     'Các chấm là vị trí lúc rơi xuống, tính trước bằng công thức, cách nhau những khoảng thời gian bằng nhau.',
     'The dots are positions on the way down, computed beforehand from the formulas, equal times apart.',
+  ),
+  dotsUpAndDown: L(
+    'Các chấm là vị trí tính trước bằng công thức trên cả chiều đi lên và chiều rơi xuống.',
+    'The formula dots show positions on both the way up and the way down.',
   ),
   ball: L(
     'Quả bóng ở vị trí do app tính tại thời điểm t.',
@@ -93,6 +99,11 @@ export default function Throw3DView() {
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   const [overviewRequested, setOverviewRequested] = useState(false);
+  const [drawingState, setDrawingState] = useState<{
+    buildKey: string;
+    ballRadius: number;
+    accelerationArrow: boolean;
+  } | null>(null);
   const place = usePlace('field');
   if (!scene) return null;
   if (place === undefined) return <StageSkeleton />;
@@ -105,6 +116,7 @@ export default function Throw3DView() {
     g: p.g ?? 9.81,
   };
   const r = projectile(inp);
+  const T = throw3d(inp);
   const deg = formatNumber(locale, Number(((inp.angle * 180) / Math.PI).toPrecision(4)));
   const header = [
     // As typed: a ball thrown down has v₀ < 0.
@@ -128,28 +140,48 @@ export default function Throw3DView() {
   const velocityArrow = renderState
     ? Math.hypot(renderState[PS.vx] ?? 0, renderState[PS.vy] ?? 0) > 1e-9
     : Math.abs(inp.v0) > 1e-9;
+  const buildKey = JSON.stringify([scene.id, inp, intervened, locale, place !== null]);
+  const activeDrawingState = drawingState?.buildKey === buildKey ? drawingState : null;
+  const drawnRadius = activeDrawingState?.ballRadius ?? drawnThrowBallRadius(T.s, 'overview', 0);
+  const ax = renderState?.[PS.ax] ?? 0;
+  const ay = renderState?.[PS.ay] ?? -inp.g;
+  const accelerationArrow =
+    activeDrawingState?.accelerationArrow ?? Math.hypot(ax * T.ka, ay * T.ka) > 1e-9;
+  const pathCoverage = throwDotCoverage({
+    showPath: !intervened,
+    place: place !== null,
+    vertical: T.vertical,
+    upward: r.apexTime > 0,
+  });
   const captionParts = throwPlaceCaptionParts({
     tower: inp.h0 > 0,
-    enlargedBall: place !== null && cameraMode === 'overview',
+    enlargedBall: place !== null && isThrowBallEnlarged(drawnRadius),
     velocityArrow,
+    accelerationArrow,
   });
-  const up = scene.id === 'freeFall' && r.apexTime > 0;
-  const dots = !intervened ? (up ? IN_PLACE.dotsDown : IN_PLACE.dots) : null;
+  const dots =
+    pathCoverage === 'none'
+      ? null
+      : pathCoverage === 'down'
+        ? IN_PLACE.dotsDown
+        : pathCoverage === 'up-and-down'
+          ? CAPTION.dotsUpAndDown
+          : CAPTION.dots;
   const fullCaption = place
     ? [
         ...(dots ? [dots] : []),
         IN_PLACE.ball,
         ...(captionParts.includes('enlargedBall') ? [IN_PLACE.enlargedBall] : []),
         ...(captionParts.includes('velocityArrow') ? [IN_PLACE.velocity] : []),
-        IN_PLACE.acceleration,
+        ...(captionParts.includes('accelerationArrow') ? [IN_PLACE.acceleration] : []),
         ...(r.maxHeight > 0 ? [IN_PLACE.low] : []),
         captionParts.includes('tower') ? IN_PLACE.photoTower : IN_PLACE.photo,
       ]
     : [
-        ...(!intervened ? [up ? CAPTION.dotsDown : CAPTION.dots] : []),
+        ...(dots ? [dots] : []),
         CAPTION.ball,
         ...(velocityArrow ? [CAPTION.velocity] : []),
-        CAPTION.acceleration,
+        ...(captionParts.includes('accelerationArrow') ? [CAPTION.acceleration] : []),
         ...(inp.h0 > 0 ? [CAPTION.platform] : []),
         CAPTION.ground,
       ];
@@ -168,6 +200,7 @@ export default function Throw3DView() {
           buildThrowScene(kit, {
             inp,
             showPath: !intervened,
+            pathCoverage,
             texts: {
               H: r.apexTime > 0 ? `H = ${fmtQty(locale, r.maxHeight, 'm', 4)}` : null,
               L:
@@ -180,8 +213,11 @@ export default function Throw3DView() {
             fmtX: (x) => fmtQty(locale, x, 'm', 3),
             read: () => sim.renderState,
             place,
+            onDrawingState: (state) => {
+              setDrawingState({ buildKey, ...state });
+            },
           }),
-        buildKey: JSON.stringify([scene.id, inp, intervened, locale, place !== null]),
+        buildKey,
         label: Lz(
           L(`${Lz(scene.title)} trong 3D: ${header}`, `${Lz(scene.title)} in 3D: ${header}`),
         ),

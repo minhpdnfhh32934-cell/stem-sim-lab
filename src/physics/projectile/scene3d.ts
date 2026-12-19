@@ -13,11 +13,19 @@ import { addLine, addMovingArrow, tagBeyond, type Vec3 } from '../view3d/arrow';
 import { enterPlace, type Place } from '../view3d/place';
 import { addTower, towerWidth } from '../view3d/tower';
 import type { ProjectileInput } from './analytic';
+import {
+  drawnThrowBallRadius,
+  isThrowBallEnlarged,
+  throwDotCoverage,
+  type ThrowDrawingState,
+  type ThrowDotCoverage,
+} from './drawing';
 import { PS } from './engine';
 import { throw3d } from './projectile3d';
 
 export interface ThrowScene extends Bio3DScene {
   state(): { x: number; y: number; vx: number; vy: number; landed: boolean; path: number };
+  drawingState(): ThrowDrawingState;
 }
 
 export function buildThrowScene(
@@ -26,19 +34,22 @@ export function buildThrowScene(
     inp: ProjectileInput;
     /** The predicted path means something only while nobody intervened (as in 2D). */
     showPath: boolean;
+    /** Shared with the caption so its wording describes the samples actually drawn. */
+    pathCoverage?: ThrowDotCoverage;
     texts: { H: string | null; L: string | null; v: string; a: string };
     fmtX: (x: number) => string;
     /** The real place around the throw; null: the plain stage. */
     place: Place | null;
     read: () => Float64Array | null;
+    onDrawingState?: (state: Readonly<ThrowDrawingState>) => void;
   },
 ): ThrowScene {
   const { inp } = o;
   const T = throw3d(inp);
   const { r, s, xMin, xMax, zHalf } = T;
   const top = r.maxHeight + 0.15 * s;
-  // A ball of its real size is a dot beside a 45 m tower: it is drawn larger (the caption says so).
-  const radius = Math.max(0.11, 0.022 * s);
+  // The place caption compares this same applied radius with the cited 2 cm ball.
+  const radius = drawnThrowBallRadius(s, 'overview', 0);
 
   const box = kit.shared('box', () => new THREE.BoxGeometry(1, 1, 1));
   const markColor = kit.color('--text-faint');
@@ -87,6 +98,14 @@ export function buildThrowScene(
   let cameraMode: Bio3DCameraMode = 'overview';
   let followWindowHeight = 0;
   let pathPoints: [number, number][] = [];
+  const pathCoverage =
+    o.pathCoverage ??
+    throwDotCoverage({
+      showPath: o.showPath,
+      place: o.place !== null,
+      vertical: T.vertical,
+      upward: r.apexTime > 0,
+    });
   let dots: THREE.InstancedMesh | null = null;
   const m4 = new THREE.Matrix4();
   const one = new THREE.Quaternion();
@@ -105,13 +124,15 @@ export function buildThrowScene(
     );
     dots.instanceMatrix.needsUpdate = true;
   };
-  if (o.showPath) {
+  if (pathCoverage !== 'none') {
     // In a place every fourth one: they are equal times apart, and the gaps show it.
-    // Thrown straight up, only the way down: on one line the two ways would mix their gaps.
-    const down = T.vertical ? r.apexTime : 0;
-    pathPoints = o.place
-      ? T.path.filter((_, i) => i % 4 === 0 && (i / (T.path.length - 1)) * r.flightTime >= down)
-      : T.path;
+    // In a place a vertical throw uses only the way down; on a plain stage both ways stay visible.
+    pathPoints = T.path.filter((_, i) => {
+      const everyFourth = !o.place || i % 4 === 0;
+      const fallingHalf =
+        pathCoverage !== 'down' || (i / (T.path.length - 1)) * r.flightTime >= r.apexTime;
+      return everyFourth && fallingHalf;
+    });
     dots = kit.instanced(kit.sphere(0.5), kit.solid(markColor), pathPoints.length);
     dots.name = 'throw-path';
     drawDots();
@@ -169,6 +190,12 @@ export function buildThrowScene(
   const aTag = kit.label(o.texts.a, [0, 0, 0], 'strong');
 
   const now = { x: 0, y: 0, vx: 0, vy: 0, landed: false };
+  const drawingState: ThrowDrawingState = { ballRadius: radius, accelerationArrow: false };
+  const initialState = o.read();
+  let reportedEnlargedBall = isThrowBallEnlarged(radius);
+  let reportedAccelerationArrow =
+    Math.hypot((initialState?.[PS.ax] ?? 0) * T.ka, (initialState?.[PS.ay] ?? -inp.g) * T.ka) >
+    1e-9;
   const place = () => {
     const st = o.read();
     now.x = st?.[PS.x] ?? 0;
@@ -179,7 +206,7 @@ export function buildThrowScene(
     const ax = st?.[PS.ax] ?? 0;
     const ay = st?.[PS.ay] ?? -inp.g;
     const close = cameraMode === 'follow' && followWindowHeight > 0;
-    const ballRadius = close ? Math.min(radius, 0.02 * followWindowHeight) : radius;
+    const ballRadius = drawnThrowBallRadius(s, cameraMode, followWindowHeight);
     // In a place the ball rests on the grass; low throws keep most of their fall, so there it still
     // sinks a little. The radius used here is only its current drawing radius.
     const rest = o.place ? Math.min(ballRadius, 0.3 * r.maxHeight) : -Infinity;
@@ -209,6 +236,17 @@ export function buildThrowScene(
     a.set(gx, y, 0, ax * ka, ay * ka, 0, arrowWidthScale);
     tagBeyond(aTag, gx, y, 0, ax * ka, ay * ka);
     aTag.visible = a.group.visible;
+    drawingState.ballRadius = ballRadius;
+    drawingState.accelerationArrow = a.group.visible;
+    const enlargedBall = isThrowBallEnlarged(ballRadius);
+    if (
+      enlargedBall !== reportedEnlargedBall ||
+      drawingState.accelerationArrow !== reportedAccelerationArrow
+    ) {
+      reportedEnlargedBall = enlargedBall;
+      reportedAccelerationArrow = drawingState.accelerationArrow;
+      o.onDrawingState?.(drawingState);
+    }
   };
   place();
 
@@ -231,6 +269,7 @@ export function buildThrowScene(
     },
     setTime: place,
     tick: place,
+    drawingState: () => ({ ...drawingState }),
     setCameraMode: (mode, viewHeight) => {
       const nextHeight =
         mode === 'follow' && viewHeight !== undefined && Number.isFinite(viewHeight)

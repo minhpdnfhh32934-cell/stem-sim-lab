@@ -1,8 +1,5 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { act, renderHook } from '@testing-library/react';
-import { useSettingsStore } from '@/app/settings/settingsStore';
-import { useResolvedMotion } from '@/app/theme/useApplyTheme';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
 import { vectorScale } from '../render/draw';
@@ -13,10 +10,12 @@ import {
   testPlace,
 } from '../view3d/placeTesting';
 import { projectile, projectileAt, type ProjectileInput } from './analytic';
+import { isThrowBallEnlarged, throwDotCoverage, FREE_FALL_BALL_RADIUS } from './drawing';
 import { PS } from './engine';
 import { PATH_SEGMENTS, throw3d } from './projectile3d';
 import { buildThrowScene } from './scene3d';
 import { throwLessonCameraMode } from './camera';
+import { throwPlaceCaptionParts } from '../view3d/placeCaptions';
 
 const oblique: ProjectileInput = { v0: 15, angle: Math.PI / 4, h0: 0, g: 9.8 };
 const horizontal: ProjectileInput = { v0: 10, angle: 0, h0: 45, g: 9.8 };
@@ -48,26 +47,6 @@ describe('throw 3D (pure)', () => {
     expect(throwLessonCameraMode('freeFall', ...args)).toBe('follow');
     expect(throwLessonCameraMode('horizontalProjectile', ...args)).toBe('overview');
     expect(throwLessonCameraMode('obliqueProjectile', ...args)).toBe('overview');
-  });
-
-  it('a resolved reduced-motion change sends a paused free fall back to overview', () => {
-    const original = useSettingsStore.getState().motion;
-    act(() => {
-      useSettingsStore.getState().setMotion('full');
-    });
-    const { result, unmount } = renderHook(() => {
-      const reducedMotion = useResolvedMotion() === 'reduce';
-      return throwLessonCameraMode('freeFall', false, 1, reducedMotion, false, false);
-    });
-    expect(result.current).toBe('follow');
-    act(() => {
-      useSettingsStore.getState().setMotion('reduce');
-    });
-    expect(result.current).toBe('overview');
-    unmount();
-    act(() => {
-      useSettingsStore.getState().setMotion(original);
-    });
   });
 
   it('the dotted path is the closed form, launch to landing', () => {
@@ -254,6 +233,97 @@ describe('throw 3D scene', () => {
     expect(dotScale()).toBe(overview.dotScale);
     expect(arrowLength(kit.scene, 'throw-v')).toBe(overview.velocity);
     expect(arrowLength(kit.scene, 'throw-a')).toBe(overview.acceleration);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('reports the applied follow radius and arrow visibility for the caption', () => {
+    const { kit, track, start } = testKit();
+    const threeMetreDrop = { ...drop, h0: 3 };
+    let current = state(0, 3, 0, 0, 9.8);
+    const reports: { ballRadius: number; accelerationArrow: boolean }[] = [];
+    const sc = buildThrowScene(kit, {
+      inp: threeMetreDrop,
+      showPath: true,
+      texts,
+      fmtX: String,
+      place: testPlace('field'),
+      read: () => current,
+      onDrawingState: (value) => reports.push({ ...value }),
+    });
+    const ball = kit.scene.getObjectByName('throw-ball');
+    expect(ball).toBeDefined();
+    sc.setCameraMode?.('follow', 8);
+    expect(sc.drawingState().ballRadius).toBe(ball?.scale.x);
+    expect(isThrowBallEnlarged(sc.drawingState().ballRadius)).toBe(true);
+    expect(
+      throwPlaceCaptionParts({
+        tower: true,
+        enlargedBall: isThrowBallEnlarged(sc.drawingState().ballRadius),
+        velocityArrow: false,
+        accelerationArrow: sc.drawingState().accelerationArrow,
+      }),
+    ).toContain('enlargedBall');
+    expect(sc.drawingState().accelerationArrow).toBe(true);
+
+    sc.setCameraMode?.('follow', 5);
+    expect(sc.drawingState().ballRadius).toBeCloseTo(0.1);
+    expect(isThrowBallEnlarged(sc.drawingState().ballRadius)).toBe(true);
+    expect(reports).toHaveLength(0);
+
+    current = state(0, 3, 0, 0, 0);
+    sc.tick?.(1 / 60);
+    expect(sc.drawingState().accelerationArrow).toBe(false);
+    expect(
+      throwPlaceCaptionParts({
+        tower: true,
+        enlargedBall: isThrowBallEnlarged(sc.drawingState().ballRadius),
+        velocityArrow: false,
+        accelerationArrow: sc.drawingState().accelerationArrow,
+      }),
+    ).not.toContain('accelerationArrow');
+
+    sc.setCameraMode?.('follow', 0.5);
+    expect(sc.drawingState().ballRadius).toBeCloseTo(0.01);
+    expect(sc.drawingState().ballRadius).toBeLessThan(FREE_FALL_BALL_RADIUS);
+    expect(isThrowBallEnlarged(sc.drawingState().ballRadius)).toBe(false);
+    expect(reports.at(-1)).toEqual(sc.drawingState());
+    expectAllFreed(kit, track, start);
+  });
+
+  it('uses the up-and-down caption coverage when the plain stage draws both halves', () => {
+    const inp = up(12, 45);
+    const coverage = throwDotCoverage({
+      showPath: true,
+      place: false,
+      vertical: true,
+      upward: true,
+    });
+    expect(coverage).toBe('up-and-down');
+    expect(throwDotCoverage({ showPath: true, place: true, vertical: true, upward: true })).toBe(
+      'down',
+    );
+
+    const { kit, track, start } = testKit();
+    const sc = buildThrowScene(kit, {
+      inp,
+      showPath: true,
+      pathCoverage: coverage,
+      texts,
+      fmtX: String,
+      place: null,
+      read: () => null,
+    });
+    const dots = kit.scene.getObjectByName('throw-path') as THREE.InstancedMesh;
+    const matrix = new THREE.Matrix4();
+    const heights = Array.from({ length: dots.count }, (_, i) => {
+      dots.getMatrixAt(i, matrix);
+      return matrix.elements[13];
+    });
+    const changes = heights.slice(1).map((height, i) => height - (heights[i] ?? height));
+    expect(dots.count).toBe(PATH_SEGMENTS + 1);
+    expect(changes.some((change) => change > 0)).toBe(true);
+    expect(changes.some((change) => change < 0)).toBe(true);
+    expect(sc.state().path).toBe(dots.count);
     expectAllFreed(kit, track, start);
   });
 

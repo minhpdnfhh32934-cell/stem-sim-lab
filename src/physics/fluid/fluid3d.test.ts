@@ -40,6 +40,23 @@ function build(p: Params, read: () => Float64Array | null, inPlace = true) {
 }
 
 describe('air and vacuum in 3D', () => {
+  it('uses the drawn glass columns as the caption tube count', () => {
+    for (const [p, expected] of [
+      [pingPong, ['fluid-vacuum-tube']],
+      [{ ...pingPong, fluid: 1, m: 0.1 }, ['fluid-liquid-tube', 'fluid-vacuum-tube']],
+    ] as const) {
+      const { kit, track, start } = build(p, () => null);
+      const names: string[] = [];
+      kit.scene.traverse((object) => {
+        if (object.name.endsWith('-tube')) names.push(object.name);
+      });
+      const layout = fluidLayout(fallInput(p));
+      expect(layout.tubes).toHaveLength(names.length);
+      expect(names.sort()).toEqual([...expected].sort());
+      expectAllFreed(kit, track, start);
+    }
+  });
+
   it('frames the tubes and bodies at 1366×768 with labels and chips under 15%', () => {
     const { kit, track, start, scene, find } = build(pingPong, () => null);
     const frame = placeFrameMetrics(scene.bounds, [0.3, 0, 1]);
