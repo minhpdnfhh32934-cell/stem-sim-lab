@@ -44,7 +44,12 @@ function fakeRenderer() {
 
 /** A scene that records what the canvas does with it. */
 function probeScene() {
-  const calls = { builds: 0, times: [] as number[], disposed: 0 };
+  const calls = {
+    builds: 0,
+    times: [] as number[],
+    selections: [] as (string | null)[],
+    disposed: 0,
+  };
   const build = (kit: SceneKit): Bio3DScene => {
     calls.builds++;
     kit.mesh(kit.sphere(), kit.solid('#808080'));
@@ -58,6 +63,9 @@ function probeScene() {
       bounds: { center: [0, 0, 0], radius: 2 },
       setTime: (t) => {
         calls.times.push(t);
+      },
+      select: (id) => {
+        calls.selections.push(id);
       },
     };
   };
@@ -83,6 +91,53 @@ afterEach(() => {
 });
 
 describe('biology 3D canvas', () => {
+  it('mounts an asynchronously prepared scene at the latest time and selection', async () => {
+    const r = fakeRenderer();
+    const probe = probeScene();
+    let resolvePreparation!: () => void;
+    const preparation = new Promise<void>((resolve) => {
+      resolvePreparation = resolve;
+    });
+    const build = (kit: SceneKit) => {
+      const scene = probe.build(kit);
+      kit.prepareWith(() => preparation);
+      return scene;
+    };
+    const view = render(
+      <Bio3DCanvas
+        lesson="logistic"
+        build={build}
+        buildKey="async-place-fallback"
+        label="x"
+        time={1}
+        selected="initial"
+        createRenderer={r.factory}
+      />,
+    );
+
+    view.rerender(
+      <Bio3DCanvas
+        lesson="logistic"
+        build={build}
+        buildKey="async-place-fallback"
+        label="x"
+        time={2}
+        frame={1}
+        selected="latest"
+        createRenderer={r.factory}
+      />,
+    );
+    await act(async () => {
+      resolvePreparation();
+      await preparation;
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    });
+
+    expect(probe.calls.times.at(-1)).toBe(2);
+    expect(probe.calls.selections.at(-1)).toBe('latest');
+    view.unmount();
+  });
+
   it('draws on demand, moves the scene in time without rebuilding, frees everything on unmount', async () => {
     const r = fakeRenderer();
     const probe = probeScene();

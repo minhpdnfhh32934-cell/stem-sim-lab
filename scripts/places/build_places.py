@@ -1,11 +1,13 @@
 """Real places for the physics lessons: turns CC0 360° photos (.hdr, Poly Haven) and surface
-photos (ambientCG) into the small files the app ships (`public/places/`) plus the light measured
-in each photo (`src/physics/view3d/places.json`). Never edit the results by hand.
+photos (ambientCG) into the files the app ships (`public/places/`) plus the light measured in each
+4K photo (`src/physics/view3d/places.json`). Never edit the results by hand.
 
     PYTHONPATH=scripts/places python -P -X utf8 scripts/places/build_places.py <folder with the downloads>
 
-The folder holds `<asset>/<asset>_4k.hdr` and `Grass004/Grass004_1K-JPG.zip` (names, sizes and
-SHA-256 below; docs/THIRD_PARTY.md). Needs numpy and Pillow.
+The folder holds `<asset>/<asset>_4k.hdr`, `<asset>/<asset>_8k.hdr` and
+`Grass004/Grass004_1K-JPG.zip` (names, sizes and SHA-256 below; docs/THIRD_PARTY.md). The 8K sky
+uses the 4K photo's ground exposure; lighting and `places.json` still come only from 4K. Needs
+numpy and Pillow.
 """
 import hashlib
 import io
@@ -29,9 +31,11 @@ LUMA = np.array([0.2126, 0.7152, 0.0722], np.float32)
 # comes from the sun (taken out of the light map and given to one lamp that casts the shadows).
 PLACES = {
     "field": dict(asset="air_museum_playground", front=0.93, ground=(4, 20), level=0.2, sun=20,
-                  sha="28b10fcd91b38ed838c3cce956cd6aeedcbf500667d9a5a2551e7538f06d20bb"),
+                  sha="28b10fcd91b38ed838c3cce956cd6aeedcbf500667d9a5a2551e7538f06d20bb",
+                  sha8k="8ced666e441a5c9b755c38253e0f15ed6030d51e272fdf41649a0488df2acb80"),
     "workshop": dict(asset="university_workshop", front=0.2, ground=(20, 60), level=0.3, sun=20,
-                     sha="f3c5838d0e3f656c08af3e00cf32982e6cbecf7d398913eedd6d410906ae4b4d"),
+                     sha="f3c5838d0e3f656c08af3e00cf32982e6cbecf7d398913eedd6d410906ae4b4d",
+                     sha8k="2e487c7441a49193060d850207bf418c8a03cf2e044ca3b63e6850b6f808ef5d"),
 }
 GRASS_SHA = "4b63495f459db8481f4d5144e4e9069345c81cf898cc71f2216f5dd3bb344469"
 
@@ -99,12 +103,17 @@ def main(src: Path) -> None:
         ground = np.median(rgb[a:b].reshape(-1, 3), axis=0)
         k = p["level"] / float(ground @ LUMA)
         rgb, ground = rgb * k, ground * k
+        rgb8k = read_hdr(str(checked(src / p["asset"] / f'{p["asset"]}_8k.hdr', p["sha8k"])))
+        _, w8k, _ = rgb8k.shape
+        rgb8k = np.roll(rgb8k, round((0.25 - p["front"]) * w8k), axis=1)
         light, direction, sun = light_of(rgb, p["sun"] * k)
         sky = float(irradiance_up(light) @ LUMA)
         shade = sky / (sky + float(sun @ LUMA) * max(0.0, float(direction[1])))
         (OUT / place).mkdir(parents=True, exist_ok=True)
         webp(Image.fromarray((srgb(neutral(rgb)) * 255 + 0.5).astype(np.uint8)),
              OUT / place / "sky.webp", None, 80)
+        webp(Image.fromarray((srgb(neutral(rgb8k * k)) * 255 + 0.5).astype(np.uint8)),
+             OUT / place / "sky-8k.webp", None, 80)
         write_hdr(str(OUT / place / "light.hdr"), shrink(light, 256, 128))
         facts[place] = {
             "asset": p["asset"],

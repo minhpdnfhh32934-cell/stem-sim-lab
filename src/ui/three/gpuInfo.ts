@@ -35,6 +35,8 @@ interface Probe {
   cls: GpuClass;
   /** The renderer string the class came from ('' when there is none). */
   renderer: string;
+  /** WebGL2 texture limit from the same one-time context probe (0 when unavailable). */
+  maxTextureSize: number;
 }
 
 let cached: Probe | null = null;
@@ -45,19 +47,27 @@ let cached: Probe | null = null;
  * give 'unknown'.
  */
 function probe(): Probe {
-  const none: Probe = { cls: 'unknown', renderer: '' };
+  const none: Probe = { cls: 'unknown', renderer: '', maxTextureSize: 0 };
   if (typeof document === 'undefined' || typeof navigator === 'undefined') return none;
   // jsdom has no WebGL (and reports every canvas context as "not implemented").
   if (/jsdom/i.test(navigator.userAgent)) return none;
+  let gl: WebGL2RenderingContext | null = null;
   try {
     const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2', { powerPreference: 'low-power' });
+    gl = canvas.getContext('webgl2', { powerPreference: 'low-power' });
     if (!gl) return none;
     const renderer = rendererString(gl);
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return { cls: gpuClass(renderer), renderer };
+    const rawMaxTextureSize: unknown = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    const maxTextureSize = typeof rawMaxTextureSize === 'number' ? rawMaxTextureSize : 0;
+    return { cls: gpuClass(renderer), renderer, maxTextureSize };
   } catch {
     return none;
+  } finally {
+    try {
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    } catch {
+      // A failed probe still attempts cleanup, but cleanup failure does not change the result.
+    }
   }
 }
 
@@ -73,6 +83,12 @@ export function detectGpuClass(): GpuClass {
 export function detectGpuRenderer(): string {
   cached ??= probe();
   return cached.renderer;
+}
+
+/** Maximum WebGL2 texture dimension from the cached GPU probe (0 when WebGL2 is unavailable). */
+export function detectMaxTextureSize(): number {
+  cached ??= probe();
+  return cached.maxTextureSize;
 }
 
 /** For tests: forget the cached probe. */

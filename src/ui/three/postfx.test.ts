@@ -181,18 +181,18 @@ describe('post-processing chain (High tier, discrete GPU)', () => {
       `scene:${POSTFX_LAYERS.forward}`,
     ]);
     const [hdr, screenBackdrop, quad, forward] = draws;
-    // 1. Opaque parts and refracting glass, over the backdrop (refraction sees it), cleared.
-    expect(hdr?.mask).toBe((1 << LAYER.OPAQUE) | (1 << LAYER.GLASS));
+    // 1. The sky and opaque/refracting parts share the HDR pass; refraction sees the sky.
+    expect(hdr?.mask).toBe((1 << LAYER.BACKDROP) | (1 << LAYER.OPAQUE) | (1 << LAYER.GLASS));
     expect(hdr?.background).toBe(backdrop);
     expect(hdr?.autoClear).toBe(true);
     // AO reads the HDR picture, never with the backdrop as a surface.
     const ao = pass('gtao')?.renders[0];
     expect(ao?.read).toBe(hdr?.target);
     expect(ao?.background).toBeNull();
-    // 2. On screen: the backdrop alone (the camera sees no object's layer), clearing first.
+    // 2. On screen: the sky mesh alone, clearing first.
     expect(screenBackdrop?.target).toBeNull();
     expect(screenBackdrop?.mask).toBe(POSTFX_LAYERS.backdrop);
-    for (const l of Object.values(LAYER)) expect(POSTFX_LAYERS.backdrop & (1 << l)).toBe(0);
+    expect(POSTFX_LAYERS.backdrop).toBe(1 << LAYER.BACKDROP);
     expect(screenBackdrop?.background).toBe(backdrop);
     expect(screenBackdrop?.autoClear).toBe(true);
     // 3. The surfaces, tone-mapped once, writing their depth over it (no clear).
