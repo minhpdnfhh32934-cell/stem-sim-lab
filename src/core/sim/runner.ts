@@ -19,6 +19,8 @@ export interface FrameStats {
 
 export interface Frame {
   t: number;
+  /** Time represented by the interpolated `prev`/`curr` state shown to the learner. */
+  renderTime: number;
   alpha: number;
   prev: Float64Array;
   curr: Float64Array;
@@ -137,9 +139,12 @@ export class EngineRunner {
     }
 
     const finished = this.engine.finished?.() ?? false;
+    const t = this.engine.time();
+    const renderAlpha = finished || paused ? 1 : alpha;
     return {
-      t: this.engine.time(),
-      alpha: finished || paused ? 1 : alpha,
+      t,
+      alpha: renderAlpha,
+      renderTime: t - (1 - renderAlpha) * this.engine.dt,
       prev: Float64Array.from(this.prev),
       curr: Float64Array.from(this.curr),
       stats: {

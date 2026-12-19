@@ -42,6 +42,15 @@ describe('EngineRunner', () => {
     expect(frame.stats.intervened).toBe(false);
   });
 
+  it('reports the time represented by its interpolated state', () => {
+    const engine = new OscillatorEngine(params);
+    const runner = new EngineRunner(engine, 1000);
+    const frame = runner.frame(1 / 96, 1);
+    if (isRunnerError(frame)) throw new Error('unexpected');
+    expect(frame.alpha).toBeCloseTo(0.5, 9);
+    expect(frame.renderTime).toBeCloseTo(frame.t - (1 - frame.alpha) * engine.dt, 12);
+  });
+
   it('recovers from NaN by restoring the last valid state', () => {
     const engine = new OscillatorEngine(params);
     const runner = new EngineRunner(engine, 1000);

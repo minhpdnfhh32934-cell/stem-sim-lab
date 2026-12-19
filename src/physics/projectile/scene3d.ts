@@ -5,7 +5,8 @@
  * the ball where the lesson's engine puts it (`sim.renderState`) with its shadow on the ground,
  * its velocity v⃗ (and the two components) and its acceleration g⃗ — the 2D picture's colours
  * and overview scales. The close follow view scales the vectors together for the smaller window.
- * `setTime` moves the body to the displayed simulation frame; renderer ticks never advance physics.
+ * `setTime` and renderer ticks place the body at the displayed interpolated time; ticks never
+ * advance physics.
  */
 import * as THREE from 'three';
 import type { Bio3DCameraMode, Bio3DScene, SceneKit } from '@/biology/view3d/kit';
@@ -61,6 +62,8 @@ export function buildThrowScene(
     /** The real place around the throw; null: the plain stage. */
     place: Place | null;
     read: () => Float64Array | null;
+    /** The time represented by `read()`; read again on each playing renderer frame. */
+    readTime?: () => number;
     onDrawingState?: (state: Readonly<ThrowDrawingState>) => void;
   },
 ): ThrowScene {
@@ -512,6 +515,9 @@ export function buildThrowScene(
     },
     setTime: (t) => {
       place(t);
+    },
+    tick: () => {
+      place(o.readTime?.() ?? currentTime);
     },
     drawingState: () => ({ ...drawingState }),
     setCameraMode: (mode, viewHeight) => {

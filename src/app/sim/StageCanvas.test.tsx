@@ -5,6 +5,7 @@ import { useLayoutStore } from '@/app/layout/layoutStore';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { usePerfStore } from '@/perf/perfStore';
+import { PS } from '@/physics/projectile/engine';
 import type { BodyDef, PhysicsScene } from '@/physics/types';
 import type { SimulationHost } from '@/workers/host';
 import { useCompareStore } from './compare';
@@ -195,7 +196,7 @@ describe('StageCanvas while the run is paused (#402)', () => {
     expect(draw).toHaveBeenCalled();
   });
 
-  it('draws the drone at the displayed scrub frame time', async () => {
+  it('draws the drone at the interpolated render-state time', async () => {
     const { droneDrop } = await import('@/physics/projectile/scenes');
     await act(async () => {
       await sim.open('droneDrop');
@@ -207,15 +208,28 @@ describe('StageCanvas while the run is paused (#402)', () => {
 
     const latest = sim.latest;
     if (!latest) throw new Error('missing latest simulation frame');
-    sim.latest = { ...latest, t: latest.t + 3 };
+    const renderState = sim.renderState;
+    if (!renderState) throw new Error('missing interpolated render state');
+    const drawnTime = 0.0125;
+    renderState[PS.x] = (useSimStore.getState().params.v0 ?? 0) * drawnTime;
+    sim.latest = { ...latest, t: 1 / 60, renderTime: drawnTime };
     const draw = vi.spyOn(droneDrop, 'draw');
+    expect(
+      drawnBy(() => {
+        useSimStore.setState({ vectors: !useSimStore.getState().vectors });
+      }),
+    ).toBe(1);
+    let frame = draw.mock.calls.at(-1)?.[0];
+    expect(frame?.state).toBe(sim.renderState);
+    expect(frame?.opts.time).toBeCloseTo((frame?.state[PS.x] ?? 0) / (frame?.p.v0 ?? 1), 12);
+
+    draw.mockClear();
     expect(
       drawnBy(() => {
         useSimStore.setState({ scrubTime: 0 });
       }),
     ).toBe(1);
-    const frame = draw.mock.calls.at(-1)?.[0];
-    expect(frame?.state).toBe(sim.renderState);
+    frame = draw.mock.calls.at(-1)?.[0];
     expect(frame?.opts.time).toBe(0);
   });
 

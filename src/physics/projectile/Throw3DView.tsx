@@ -149,6 +149,7 @@ export default function Throw3DView() {
     `g = ${fmtQty(locale, inp.g, 'm/s^2', 4)}`,
   ].join(', ');
   const t = scrub ?? simTime;
+  const renderTime = scrub ?? sim.latest?.renderTime ?? t;
   const isFreeFall = scene.id === 'freeFall';
   const isDroneDrop = scene.id === 'droneDrop';
   const isTableEdge = scene.id === 'tableEdge';
@@ -156,13 +157,14 @@ export default function Throw3DView() {
   const cameraMode = throwLessonCameraMode(
     scene.id as ThrowLessonId,
     playing,
-    t,
+    renderTime,
     reducedMotion,
     tier === 'low',
     overviewRequested,
     followRequested,
   );
-  const canToggleCamera = hasFollowView && !reducedMotion && tier !== 'low' && (playing || t !== 0);
+  const canToggleCamera =
+    hasFollowView && !reducedMotion && tier !== 'low' && (playing || renderTime !== 0);
   const renderState = sim.renderState;
   const velocityArrow = renderState
     ? Math.hypot(renderState[PS.vx] ?? 0, renderState[PS.vy] ?? 0) > 1e-9
@@ -347,6 +349,7 @@ export default function Throw3DView() {
             },
             fmtX: (x) => fmtQty(locale, x, 'm', 3),
             read: () => sim.renderState,
+            readTime: () => useSimStore.getState().scrubTime ?? sim.latest?.renderTime ?? 0,
             place,
             onDrawingState: (state) => {
               setDrawingState({ buildKey, ...state });
@@ -356,7 +359,7 @@ export default function Throw3DView() {
         label: Lz(
           L(`${Lz(scene.title)} trong 3D: ${header}`, `${Lz(scene.title)} in 3D: ${header}`),
         ),
-        time: t,
+        time: renderTime,
         frame,
         running: playing,
         ...(hasFollowView
@@ -378,7 +381,7 @@ export default function Throw3DView() {
       top={
         <>
           <span className="chem-chip mono">{header}</span>
-          <span className="chem-chip mono">t = {fmtQty(locale, t, 's', 4)}</span>
+          <span className="chem-chip mono">t = {fmtQty(locale, renderTime, 's', 4)}</span>
         </>
       }
       tools={

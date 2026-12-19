@@ -248,9 +248,12 @@ describe('throw 3D scene', () => {
     expectAllFreed(kit, track, start);
   });
 
-  it('moves the drone by the displayed simulation time, never by a renderer tick', () => {
+  it('keeps the drone at the interpolated parcel time on each playing frame', () => {
     const { kit, track, start } = testKit();
     const inp = { ...DRONE_DROP_DEFAULTS, angle: 0 };
+    let renderTime = 0.0125;
+    let current = state(inp.v0 * renderTime, inp.h0, inp.v0, 0, inp.g);
+    const readTime = () => renderTime;
     const scene = buildThrowScene(kit, {
       inp,
       object: 'parcel',
@@ -259,14 +262,23 @@ describe('throw 3D scene', () => {
       texts,
       fmtX: String,
       place: null,
-      read: () => state(0, inp.h0, inp.v0, 0, inp.g),
+      read: () => current,
+      readTime,
     });
     const drone = kit.scene.getObjectByName('delivery-drone');
-    scene.setTime?.(0);
-    scene.tick?.(2);
-    expect(drone?.position.x).toBe(0);
-    scene.setTime?.(0.75);
-    expect(drone?.position.x).toBeCloseTo(inp.v0 * 0.75, 12);
+    const parcel = kit.scene.getObjectByName('throw-parcel');
+    // The engine time is 1/60 s, while this frame shows the interpolated state at 0.0125 s.
+    scene.setTime?.(1 / 60);
+    scene.tick?.(1 / 60);
+    expect(parcel?.position.x).toBeCloseTo(inp.v0 * renderTime, 12);
+    expect(drone?.position.x).toBeCloseTo(parcel?.position.x ?? NaN, 12);
+
+    // A second animation frame reads the next interpolated state and moves both objects together.
+    renderTime = 0.025;
+    current = state(inp.v0 * renderTime, inp.h0, inp.v0, 0, inp.g);
+    scene.tick?.(1 / 60);
+    expect(parcel?.position.x).toBeCloseTo(inp.v0 * renderTime, 12);
+    expect(drone?.position.x).toBeCloseTo(parcel?.position.x ?? NaN, 12);
     expectAllFreed(kit, track, start);
   });
 

@@ -262,8 +262,8 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
           selected: sstate.selected,
           locale,
           colors,
-          // `renderState` is historical while scrubbing; `latest.t` is the live frame time.
-          time: sstate.scrubTime ?? sim.latest?.t ?? 0,
+          // Keep time aligned with the interpolated state passed above, including while scrubbing.
+          time: sstate.scrubTime ?? sim.latest?.renderTime ?? 0,
         },
       });
       drawMeasure(c, colors, locale);
