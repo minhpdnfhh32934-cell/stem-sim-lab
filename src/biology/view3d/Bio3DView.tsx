@@ -69,7 +69,9 @@ function ExpandableCaption({ caption, summary }: { caption: ReactNode; summary: 
   const id = useId();
   const [expanded, setExpanded] = useState(false);
   return (
-    <p className="bio3d__caption bio3d__caption--compact">
+    <p
+      className={`bio3d__caption bio3d__caption--compact${expanded ? ' bio3d__caption--expanded' : ''}`}
+    >
       <span className="bio3d__caption-text" aria-hidden="true">
         {expanded ? caption : summary}
       </span>

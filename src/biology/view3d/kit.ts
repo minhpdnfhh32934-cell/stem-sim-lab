@@ -68,6 +68,8 @@ export interface Callout {
   color?: string;
 }
 
+export type Bio3DCameraMode = 'overview' | 'follow';
+
 export interface Bio3DScene {
   kit: SceneKit;
   bounds: Bounds;
@@ -84,6 +86,8 @@ export interface Bio3DScene {
   setTime?: (t: number) => void;
   /** Illustrative motion (Brownian particles): advances by dt seconds of animation. */
   tick?: (dt: number) => void;
+  /** Resizes only view-dependent illustration when the camera switches framing. */
+  setCameraMode?: (mode: Bio3DCameraMode, followWindowHeight?: number) => void;
   /** The motion stopped: show the resting picture (transitions finished). */
   rest?: () => void;
   /** What a tap's ray hits: an id the lesson defines, or null (nothing pickable). */

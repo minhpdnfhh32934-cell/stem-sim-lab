@@ -33,6 +33,11 @@ function state(x: number, y: number, vx: number, vy: number, g: number, landed =
   return s;
 }
 
+function arrowLength(scene: THREE.Scene, name: string): number {
+  const arrow = scene.getObjectByName(name);
+  return arrow?.children.reduce((length, part) => length + part.scale.y, 0) ?? NaN;
+}
+
 describe('throw 3D (pure)', () => {
   it('the dotted path is the closed form, launch to landing', () => {
     for (const inp of [oblique, horizontal, drop]) {
@@ -162,6 +167,62 @@ describe('throw 3D scene', () => {
     });
     expect(kit.scene.getObjectByName('throw-v')?.visible).toBe(false);
     expect(kit.scene.getObjectByName('throw-a')?.visible).toBe(true);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('sizes only the follow drawing to its window and preserves the vector ratio', () => {
+    const { kit, track, start } = testKit();
+    const renderState = state(0, 45, 12, -20, 9.8);
+    const sc = buildThrowScene(kit, {
+      inp: drop,
+      showPath: true,
+      texts,
+      fmtX: String,
+      place: testPlace('field'),
+      read: () => renderState,
+    });
+    const ball = kit.scene.getObjectByName('throw-ball');
+    const dots = kit.scene.getObjectByName('throw-path') as THREE.InstancedMesh;
+    const matrix = new THREE.Matrix4();
+    const dotScale = () => {
+      dots.getMatrixAt(0, matrix);
+      return new THREE.Vector3().setFromMatrixScale(matrix).x;
+    };
+    const vArrow = kit.scene.getObjectByName('throw-v');
+    const overview = {
+      ballRadius: ball?.scale.x ?? NaN,
+      dotScale: dotScale(),
+      velocity: arrowLength(kit.scene, 'throw-v'),
+      acceleration: arrowLength(kit.scene, 'throw-a'),
+      shaftRadius: vArrow?.children[0]?.scale.x ?? NaN,
+    };
+    const overviewRatio = overview.velocity / overview.acceleration;
+    const viewHeight = 8;
+
+    sc.setCameraMode?.('follow', viewHeight);
+    const follow = {
+      ballRadius: ball?.scale.x ?? NaN,
+      dotScale: dotScale(),
+      velocity: arrowLength(kit.scene, 'throw-v'),
+      acceleration: arrowLength(kit.scene, 'throw-a'),
+      shaftRadius: vArrow?.children[0]?.scale.x ?? NaN,
+    };
+    expect(follow.ballRadius).toBeLessThan(overview.ballRadius);
+    expect(follow.ballRadius).toBeCloseTo(Math.min(overview.ballRadius, viewHeight * 0.02));
+    expect(follow.dotScale).toBeLessThan(overview.dotScale);
+    expect(follow.dotScale).toBeCloseTo(Math.min(overview.dotScale, viewHeight * 0.005));
+    expect((2 * follow.ballRadius) / follow.dotScale).toBeGreaterThanOrEqual(6);
+    expect(Math.max(follow.velocity, follow.acceleration)).toBeLessThanOrEqual(viewHeight / 3);
+    expect(follow.shaftRadius).toBeLessThan(overview.shaftRadius);
+    expect(follow.shaftRadius).toBeLessThanOrEqual(viewHeight * 0.0025);
+    expect(follow.velocity / follow.acceleration).toBeCloseTo(overviewRatio, 9);
+    expect(sc.state()).toMatchObject({ x: 0, y: 45, vx: 12, vy: -20 });
+
+    sc.setCameraMode?.('overview');
+    expect(ball?.scale.x).toBe(overview.ballRadius);
+    expect(dotScale()).toBe(overview.dotScale);
+    expect(arrowLength(kit.scene, 'throw-v')).toBe(overview.velocity);
+    expect(arrowLength(kit.scene, 'throw-a')).toBe(overview.acceleration);
     expectAllFreed(kit, track, start);
   });
 

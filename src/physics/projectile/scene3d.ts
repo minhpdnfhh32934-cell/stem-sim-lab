@@ -4,10 +4,11 @@
  * h₀, the predicted path of `throw3d` (dots), the highest point H and the landing point L, and
  * the ball where the lesson's engine puts it (`sim.renderState`) with its shadow on the ground,
  * its velocity v⃗ (and the two components) and its acceleration g⃗ — the 2D picture's colours
- * and scales. `setTime` / `tick` move the ball and re-aim the arrows without allocating.
+ * and overview scales. The close follow view scales the vectors together for the smaller window.
+ * `setTime` / `tick` move the ball and re-aim the arrows without allocating.
  */
 import * as THREE from 'three';
-import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
+import type { Bio3DCameraMode, Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import { addLine, addMovingArrow, tagBeyond, type Vec3 } from '../view3d/arrow';
 import { enterPlace, type Place } from '../view3d/place';
 import { addTower, towerWidth } from '../view3d/tower';
@@ -83,22 +84,38 @@ export function buildThrowScene(
 
   // The predicted path, H and L.
   let pathCount = 0;
+  let cameraMode: Bio3DCameraMode = 'overview';
+  let followWindowHeight = 0;
+  let pathPoints: [number, number][] = [];
+  let dots: THREE.InstancedMesh | null = null;
+  const m4 = new THREE.Matrix4();
+  const one = new THREE.Quaternion();
+  const dotPosition = new THREE.Vector3();
+  const dotScale = new THREE.Vector3();
+  const overviewDotSize = (o.place ? 0.008 : 0.005) * s;
+  const drawDots = () => {
+    if (!dots) return;
+    const size =
+      cameraMode === 'follow' && followWindowHeight > 0
+        ? Math.min(overviewDotSize, 0.005 * followWindowHeight)
+        : overviewDotSize;
+    dotScale.setScalar(size);
+    pathPoints.forEach(([x, y], i) =>
+      dots?.setMatrixAt(i, m4.compose(dotPosition.set(x, y, 0), one, dotScale)),
+    );
+    dots.instanceMatrix.needsUpdate = true;
+  };
   if (o.showPath) {
     // In a place every fourth one: they are equal times apart, and the gaps show it.
     // Thrown straight up, only the way down: on one line the two ways would mix their gaps.
     const down = T.vertical ? r.apexTime : 0;
-    const path = o.place
+    pathPoints = o.place
       ? T.path.filter((_, i) => i % 4 === 0 && (i / (T.path.length - 1)) * r.flightTime >= down)
       : T.path;
-    const dots = kit.instanced(kit.sphere(0.5), kit.solid(markColor), path.length);
+    dots = kit.instanced(kit.sphere(0.5), kit.solid(markColor), pathPoints.length);
     dots.name = 'throw-path';
-    const m4 = new THREE.Matrix4();
-    const one = new THREE.Quaternion();
-    const size = new THREE.Vector3().setScalar((o.place ? 0.008 : 0.005) * s);
-    const at = new THREE.Vector3();
-    path.forEach(([x, y], i) => dots.setMatrixAt(i, m4.compose(at.set(x, y, 0), one, size)));
-    dots.instanceMatrix.needsUpdate = true;
-    pathCount = path.length;
+    drawDots();
+    pathCount = pathPoints.length;
     if (r.apexTime > 0 && o.texts.H) {
       const ax = r.vx0 * r.apexTime;
       // On a vertical path in a place the tower has the heights, and the line would join the dots.
@@ -151,9 +168,6 @@ export function buildThrowScene(
   const vTag = kit.label(o.texts.v, [0, 0, 0], 'strong');
   const aTag = kit.label(o.texts.a, [0, 0, 0], 'strong');
 
-  // In a place the enlarged ball rests on the grass instead of sinking into it; low throws keep most
-  // of their fall, so there it still sinks a little.
-  const rest = o.place ? Math.min(radius, 0.3 * r.maxHeight) : -Infinity;
   const now = { x: 0, y: 0, vx: 0, vy: 0, landed: false };
   const place = () => {
     const st = o.read();
@@ -164,21 +178,36 @@ export function buildThrowScene(
     now.landed = (st?.[PS.landed] ?? 0) > 0.5;
     const ax = st?.[PS.ax] ?? 0;
     const ay = st?.[PS.ay] ?? -inp.g;
+    const close = cameraMode === 'follow' && followWindowHeight > 0;
+    const ballRadius = close ? Math.min(radius, 0.02 * followWindowHeight) : radius;
+    // In a place the ball rests on the grass; low throws keep most of their fall, so there it still
+    // sinks a little. The radius used here is only its current drawing radius.
+    const rest = o.place ? Math.min(ballRadius, 0.3 * r.maxHeight) : -Infinity;
     const y = Math.max(now.y, rest);
+    ball.scale.setScalar(ballRadius);
+    shadow.scale.set(ballRadius, 0.001 * s, ballRadius);
     ball.position.set(now.x, y, 0);
     shadow.position.set(now.x, 0.001 * s, 0);
-    shadow.visible = now.y > radius;
-    const k = T.kv;
-    v.set(now.x, y, 0, now.vx * k, now.vy * k, 0);
-    vx.set(now.x, y, 0, now.vx * k, 0, 0);
-    vy.set(now.x, y, 0, 0, now.vy * k, 0);
-    tagBeyond(vTag, now.x, y, 0, now.vx * k, now.vy * k);
+    shadow.visible = now.y > ballRadius;
+    const maxArrowLength = Math.max(Math.hypot(now.vx, now.vy) * T.kv, Math.hypot(ax, ay) * T.ka);
+    const arrowScale = close
+      ? Math.min(1, followWindowHeight / 3 / Math.max(maxArrowLength, 1e-12))
+      : 1;
+    const arrowWidthScale = close ? Math.min(1, (followWindowHeight * 0.0025) / thick) : 1;
+    const kv = T.kv * arrowScale;
+    const ka = T.ka * arrowScale;
+    v.set(now.x, y, 0, now.vx * kv, now.vy * kv, 0, arrowWidthScale);
+    vx.set(now.x, y, 0, now.vx * kv, 0, 0, arrowWidthScale);
+    vy.set(now.x, y, 0, 0, now.vy * kv, 0, arrowWidthScale);
+    tagBeyond(vTag, now.x, y, 0, now.vx * kv, now.vy * kv);
     vTag.visible = v.group.visible;
     // Beside the ball, as in 2D: g points down like v_y, and on it the two would merge (in a place
     // the tower stands on the left).
-    const gx = now.x + (o.place ? 0.05 : -0.05) * s;
-    a.set(gx, y, 0, ax * T.ka, ay * T.ka, 0);
-    tagBeyond(aTag, gx, y, 0, ax * T.ka, ay * T.ka);
+    const gx =
+      now.x +
+      (close ? (o.place ? 0.04 : -0.04) * followWindowHeight : (o.place ? 0.05 : -0.05) * s);
+    a.set(gx, y, 0, ax * ka, ay * ka, 0, arrowWidthScale);
+    tagBeyond(aTag, gx, y, 0, ax * ka, ay * ka);
     aTag.visible = a.group.visible;
   };
   place();
@@ -202,6 +231,17 @@ export function buildThrowScene(
     },
     setTime: place,
     tick: place,
+    setCameraMode: (mode, viewHeight) => {
+      const nextHeight =
+        mode === 'follow' && viewHeight !== undefined && Number.isFinite(viewHeight)
+          ? Math.max(0, viewHeight)
+          : 0;
+      if (mode === cameraMode && Math.abs(nextHeight - followWindowHeight) < 1e-4) return;
+      cameraMode = mode;
+      followWindowHeight = nextHeight;
+      drawDots();
+      place();
+    },
     state: () => ({ ...now, path: pathCount }),
   };
 }

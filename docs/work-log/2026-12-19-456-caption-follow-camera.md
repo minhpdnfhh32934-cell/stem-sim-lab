@@ -27,3 +27,42 @@
 - Camera unit tests cover automatic follow, paused-at-zero/reduced-motion/Low/selected overview, and copying the engine ball from `renderState` into the reusable target. The host test verifies close tracking keeps its offset as the engine target moves.
 - Caption test verifies collapsed state, full text available to screen readers, expansion, and the large target class. Only the requested four lesson ids pass a summary.
 - E2E and browser screenshots were not run in this pass.
+
+# PR 456 — Follow-window drawing and caption pill
+
+- **Goal:** Make the projectile's ball, vectors and trajectory dots fit the follow camera's view, and constrain the place caption to a small bottom-left pill without changing computed values or overview rendering.
+- **Date/time:** 2026-12-19 16:33 (+0700)
+- **Status:** FAIL
+- **Branch / base:** `feat/454-free-fall-places` / `c4fb6587`
+
+## Acceptance criteria
+
+- Follow-mode ball, arrows and dots use the follow camera window: the ball stays modest and does not exceed its overview illustrative radius; vector lengths share one drawing factor and fit within about one-third of the view height; shafts are slim; dots are only a few pixels. Overview sizes and all model values/paths remain unchanged.
+- The velocity/acceleration ratio remains the model's vector-scale ratio, and no user-facing scale statement becomes inaccurate.
+- The collapsed place caption is bottom-left, one line, at most 44 px high including its ≥ 40 px button, and only expands over the view while open. Test the DOM class/structure and size-mode behavior.
+- Run the requested Vitest folders, lint, typecheck and format checks; do not run E2E.
+
+## Files
+
+- `src/physics/projectile/scene3d.ts`, `src/physics/view3d/arrow.ts`, `src/biology/view3d/{kit.ts,Bio3DCanvas.tsx,Bio3DView.tsx,Bio3DView.test.tsx,bio.css}`, `src/physics/projectile/throw3d.test.ts`.
+- This work-log record.
+
+## Key decisions
+
+- Follow sizing uses the camera's current distance, FOV and visible view-offset height; overview drawing retains the original geometry. Current velocity and acceleration receive the same follow-mode length factor, so their visual ratio remains the model's ratio.
+- The Science Card reports computed physics values and has no rendering-scale statement to change. No computed values, trajectories or i18n text changed.
+
+## Commands run
+
+- `npx.cmd vitest run src/physics/registry.test.ts`: PASS, 1 file and 7 tests before edits.
+- `npx.cmd vitest run src/physics/projectile/throw3d.test.ts src/biology/view3d/Bio3DView.test.tsx`: PASS, 2 files and 13 tests.
+- `npx.cmd vitest run src/physics src/ui/three src/biology/view3d src/app`: FAIL, 180 files passed and 2 skipped; 1,390 tests passed, 3 skipped; `src/app/project/snapshot.test.ts` timed out at 15 s during the 416.23 s run.
+- `npx.cmd vitest run src/app/project/snapshot.test.ts`: PASS, 1 file and 7 tests with no code change after the suite timeout.
+- `npm.cmd run lint`: PASS.
+- `npm.cmd run typecheck`: PASS.
+- `npm.cmd run format:check`: first reported the two changed TypeScript files; after formatting them, PASS.
+- `git diff --check`: PASS.
+
+## Next steps and limits
+
+- Requested implementation and checks are complete. The one full-suite timeout did not reproduce in isolation; rerun the full suite under lower machine load if a fully green aggregate result is needed. E2E and browser screenshots were not run per task constraints.

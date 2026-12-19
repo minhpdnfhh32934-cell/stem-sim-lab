@@ -32,8 +32,10 @@ import { useFrameLoop } from '@/ui/three/loop';
 import { quality3d } from '@/ui/three/quality3d';
 import { webglRenderer, type RendererFactory } from '@/ui/three/renderer';
 import { ThreeHost, useThreeHost, type QualityInEffect } from '@/ui/three/useThreeHost';
-import { SceneKit, type Bio3DScene, type SceneFrame, type Vec3 } from './kit';
+import { SceneKit, type Bio3DCameraMode, type Bio3DScene, type SceneFrame, type Vec3 } from './kit';
 import { useBio3DHealth, type Bio3DLesson } from './prefs';
+
+export type { Bio3DCameraMode } from './kit';
 
 /** Vertical field of view (degrees) of a real place: wide, as someone standing there sees it. */
 const STANDING_FOV = 50;
@@ -60,8 +62,6 @@ export interface Bio3DDebug {
   /** Ids of the name callouts drawn now. */
   callouts(): string[];
 }
-
-export type Bio3DCameraMode = 'overview' | 'follow';
 
 export interface Bio3DFollowCamera {
   /** Fills a reusable point with the followed body's world position. */
@@ -124,6 +124,14 @@ function tokenReader(): (name: string) => string {
   const css = getComputedStyle(document.documentElement);
   // Theme tokens only; the neutral fallback is for environments without the stylesheet.
   return (name) => css.getPropertyValue(name).trim() || 'gray';
+}
+
+function followWindowHeight(host: ThreeHost): number {
+  const camera = host.camera;
+  const view = camera.view;
+  const visibleHeight = view?.enabled && view.fullHeight > 0 ? view.height / view.fullHeight : 1;
+  const distance = camera.position.distanceTo(host.controls.target);
+  return 2 * distance * Math.tan((camera.fov * Math.PI) / 360) * visibleHeight;
 }
 
 export function Bio3DCanvas(props: Bio3DCanvasProps) {
@@ -198,8 +206,10 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
   const syncFollow = (h: ThreeHost) => {
     if (cameraModeRef.current !== 'follow') return;
     const camera = followCameraRef.current;
-    if (camera?.readTarget(followTargetRef.current))
+    if (camera?.readTarget(followTargetRef.current)) {
       h.follow(followTargetRef.current, camera.offset);
+      sceneRef.current?.setCameraMode?.('follow', followWindowHeight(h));
+    }
   };
 
   /**
@@ -512,8 +522,8 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     // A new subject size is framed again (keeping the learner's direction once they orbited);
     // while the whole outline stays in view, the learner's own zoom and orbit stay too.
     h.stopFollowing();
-    if (moved) frame(h, prev ? null : 'view');
-    else if (cameraModeRef.current === 'follow') syncFollow(h);
+    if (cameraModeRef.current === 'follow') syncFollow(h);
+    else if (moved) frame(h, prev ? null : 'view');
     h.request();
     return () => {
       if (sceneRef.current === built) {
@@ -558,6 +568,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     previousCameraModeRef.current = cameraMode;
     if (cameraMode === 'follow') syncFollow(h);
     else {
+      sceneRef.current?.setCameraMode?.('overview');
       h.stopFollowing();
       if (previous === 'follow') frame(h, 'view', true);
     }

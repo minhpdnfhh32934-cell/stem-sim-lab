@@ -20,14 +20,19 @@ describe('Bio3DView captions', () => {
           buildKey: 'test',
           label: 'test',
         }}
+        className="phys3d phys3d--place"
         caption={full}
         captionSummary={summary}
       />,
     );
 
     const toggle = screen.getByRole('button', { name: /full caption|chú thích đầy đủ/i });
+    const pill = screen.getByText(summary).closest('p');
+    expect(pill).toHaveClass('bio3d__caption--compact');
+    expect(pill).not.toHaveClass('bio3d__caption--expanded');
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(toggle).toHaveClass('icon-btn--lg');
+    expect(toggle).toHaveClass('icon-btn--lg', 'bio3d__caption-toggle');
+    expect(toggle.parentElement).toBe(pill);
     expect(screen.getByText(summary)).toBeInTheDocument();
     const accessibleFullText = screen.getByText(full);
     expect(accessibleFullText).toHaveClass('sr-only');
@@ -35,6 +40,7 @@ describe('Bio3DView captions', () => {
 
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(pill).toHaveClass('bio3d__caption--expanded');
     expect(
       screen.getAllByText(full).some((node) => node.getAttribute('aria-hidden') === 'true'),
     ).toBe(true);
