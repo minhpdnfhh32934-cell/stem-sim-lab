@@ -247,6 +247,29 @@ describe('hands before the camera', () => {
     },
   );
 
+  it.each([10, 20, 30])(
+    'an opening of the other hand before the owner was lost does not count later (%i readings a second)',
+    async (hz) => {
+      const { frames, held } = await holding(1);
+      const ticks = Math.round(60 / hz);
+      frames(ticks * 2, { uses: 2, usesByHand: [0, 2], closed: [false, true] });
+      // Slot 0 opens while slot 1 still holds its fist: not slot 1's opening, nothing is put down.
+      frames(ticks, { uses: 2, usesByHand: [0, 2], opened: [1, 0], closed: [false, true] });
+      expect(held()).toBe(true);
+      // Slot 1 is then lost beyond SAME_WALK: that earlier opening must not drop the item now.
+      frames(hz * 2 * ticks, {
+        uses: 2,
+        usesByHand: [0, 2],
+        opened: [1, 0],
+        closed: [false, false],
+      });
+      expect(held()).toBe(true);
+      // A new opening of slot 0 after the loss puts it down.
+      frames(ticks, { uses: 2, usesByHand: [0, 2], opened: [2, 0], closed: [false, false] });
+      expect(held()).toBe(false);
+    },
+  );
+
   it('does not let go of what the mouse or a key holds down', async () => {
     const { game, frames } = await holding();
     game.input.press('jump');

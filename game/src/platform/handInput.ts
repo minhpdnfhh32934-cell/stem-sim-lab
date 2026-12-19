@@ -36,7 +36,14 @@ export class HandInput implements GameSystem {
   /** Commands that accumulated while a menu or panel was showing are not played after it closes. */
   private hidden = false;
   /** A held item waits for this same hand's fist to open. */
-  private waits: { hand: 0 | 1; id: number; otherOpened: number; wasClosed: boolean } | null = null;
+  /** The fist that waits for its hand to open; once that hand is lost, the other hand's openings from then on count. */
+  private waits: {
+    hand: 0 | 1;
+    id: number;
+    otherOpened: number;
+    wasClosed: boolean;
+    lost: boolean;
+  } | null = null;
 
   constructor(
     private readonly game: Game,
@@ -72,15 +79,20 @@ export class HandInput implements GameSystem {
           id: play.usesByHand[i],
           otherOpened: play.opened[other],
           wasClosed: play.closed[i] === true,
+          lost: false,
         };
       } else this.press('interact');
     }
     if (this.waits) {
-      const { hand, id, otherOpened, wasClosed } = this.waits;
+      const { hand, id, wasClosed } = this.waits;
       const other: 0 | 1 = hand === 0 ? 1 : 0;
       const ownerOpened = play.opened[hand] >= id;
-      const otherOpenedAfterLoss =
-        wasClosed && !play.closed[hand] && play.opened[other] > otherOpened;
+      if (wasClosed && !play.closed[hand] && !this.waits.lost && !ownerOpened) {
+        // Only openings after the loss count: an earlier one was not meant for this item.
+        this.waits.lost = true;
+        this.waits.otherOpened = play.opened[other];
+      }
+      const otherOpenedAfterLoss = this.waits.lost && play.opened[other] > this.waits.otherOpened;
       if (ownerOpened || otherOpenedAfterLoss) {
         this.waits = null;
         this.press('interact');
