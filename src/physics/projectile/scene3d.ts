@@ -196,7 +196,12 @@ export function buildThrowScene(
   let reportedAccelerationArrow =
     Math.hypot((initialState?.[PS.ax] ?? 0) * T.ka, (initialState?.[PS.ay] ?? -inp.g) * T.ka) >
     1e-9;
-  const place = () => {
+  const reportDrawingState = () => {
+    reportedEnlargedBall = isThrowBallEnlarged(drawingState.ballRadius);
+    reportedAccelerationArrow = drawingState.accelerationArrow;
+    o.onDrawingState?.(drawingState);
+  };
+  const place = (reportInitialState = false) => {
     const st = o.read();
     now.x = st?.[PS.x] ?? 0;
     now.y = st?.[PS.y] ?? inp.h0;
@@ -240,15 +245,14 @@ export function buildThrowScene(
     drawingState.accelerationArrow = a.group.visible;
     const enlargedBall = isThrowBallEnlarged(ballRadius);
     if (
+      reportInitialState ||
       enlargedBall !== reportedEnlargedBall ||
       drawingState.accelerationArrow !== reportedAccelerationArrow
     ) {
-      reportedEnlargedBall = enlargedBall;
-      reportedAccelerationArrow = drawingState.accelerationArrow;
-      o.onDrawingState?.(drawingState);
+      reportDrawingState();
     }
   };
-  place();
+  place(true);
 
   // What the camera keeps in view: the ground with its marks, the path, and the velocity arrows
   // at launch and at landing (the landing one points below the ground).
@@ -267,8 +271,12 @@ export function buildThrowScene(
       radius: Math.hypot((xMax - xMin) / 2, top / 2, zHalf),
       points,
     },
-    setTime: place,
-    tick: place,
+    setTime: () => {
+      place();
+    },
+    tick: () => {
+      place();
+    },
     drawingState: () => ({ ...drawingState }),
     setCameraMode: (mode, viewHeight) => {
       const nextHeight =

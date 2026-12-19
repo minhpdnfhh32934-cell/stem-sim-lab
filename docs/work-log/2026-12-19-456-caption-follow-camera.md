@@ -140,3 +140,39 @@
 ## Next steps and limits
 
 - Implementation and requested checks are complete. E2E remains for the lead agent's pre-merge pass.
+
+# PR 456 follow-up — caption after hold, release and reset
+
+- **Goal:** Keep the acceleration-arrow caption synchronized with the arrow after holding, releasing, resetting and holding again.
+- **Date/time:** 2026-12-19 21:12 (+0700)
+- **Status:** PASS
+- **Branch / base:** `feat/454-free-fall-places` / current PR head
+
+## Acceptance criteria
+
+- Regression test runs the hold → release → reset → hold-again sequence and verifies the caption omits the acceleration arrow when the real scene hides it.
+- A rebuilt scene reports its initial drawing state so a prior state with the same `buildKey` cannot remain active.
+- No drawing or computed physics value changes.
+- Required verification: `npx.cmd vitest run src/physics/projectile src/physics/view3d`, `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run format:check`; no E2E.
+
+## Key decisions
+
+- The first held scene and the later held scene share a `buildKey`. The scene builder's reported-state
+  baseline matched the later scene's hidden arrow, so it sent no update and the view reused the first
+  hold's visible-arrow state. Every built scene now reports its initial drawing state.
+- The fix changes only drawing-state reporting; scene geometry and computed physics values are
+  unchanged.
+
+## Commands run
+
+- `npx.cmd vitest run src/physics/projectile/Throw3DView.test.tsx` before edits: PASS, 1 file and 1
+  test.
+- Regression test before the source fix: FAIL at the final hold because the caption included the
+  acceleration arrow while the built scene hid it; after the fix it passes.
+- `npx.cmd vitest run src/physics/projectile src/physics/view3d`: PASS, 7 files and 54 tests.
+- `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run format:check`, `git diff --check`: PASS.
+- E2E: SKIPPED per task instruction.
+
+## Next steps and limits
+
+- Implementation and required checks are complete. E2E remains for the lead agent's pre-merge pass.

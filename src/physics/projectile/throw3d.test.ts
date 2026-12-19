@@ -252,6 +252,8 @@ describe('throw 3D scene', () => {
     });
     const ball = kit.scene.getObjectByName('throw-ball');
     expect(ball).toBeDefined();
+    expect(reports).toEqual([sc.drawingState()]);
+    reports.length = 0;
     sc.setCameraMode?.('follow', 8);
     expect(sc.drawingState().ballRadius).toBe(ball?.scale.x);
     expect(isThrowBallEnlarged(sc.drawingState().ballRadius)).toBe(true);

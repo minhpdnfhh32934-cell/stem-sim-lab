@@ -1,16 +1,87 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, useSettingsStore } from '@/app/settings/settingsStore';
+import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { usePerfStore } from '@/perf/perfStore';
+import type { SceneSpec } from '@/biology/view3d/Bio3DView';
+import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
+import type { ReactNode } from 'react';
+import { ProjectileEngine } from './engine';
 import { freeFall } from './scenes';
 
-vi.mock('@/biology/view3d/Bio3DView', () => ({
-  Bio3DView: ({ scene }: { scene: { cameraMode?: string } }) => (
-    <div data-testid="camera-mode">{scene.cameraMode ?? 'overview'}</div>
-  ),
-}));
+vi.mock('@/biology/view3d/Bio3DView', async () => {
+  const React = await import('react');
+  const { SceneKit: RealSceneKit } = await import('@/biology/view3d/kit');
+  return {
+    Bio3DView: ({
+      scene,
+      caption,
+    }: {
+      scene: SceneSpec & { cameraMode?: string };
+      caption?: ReactNode;
+    }) => {
+      const active = React.useRef<{
+        buildKey: string;
+        built: Bio3DScene;
+        kit: SceneKit;
+        frame: number | undefined;
+        time: number | undefined;
+      } | null>(null);
+      const [, refresh] = React.useState(0);
+
+      React.useEffect(() => {
+        const current = active.current;
+        if (current?.buildKey !== scene.buildKey) {
+          current?.kit.dispose();
+          const kit = new RealSceneKit({
+            tier: 'medium',
+            segments: 16,
+            maxParticles: 4000,
+            token: () => '#808080',
+          });
+          const built = scene.build(kit);
+          active.current = {
+            buildKey: scene.buildKey,
+            built,
+            kit,
+            frame: scene.frame,
+            time: scene.time,
+          };
+          built.setTime?.(scene.time ?? 0);
+          refresh((revision) => revision + 1);
+          return;
+        }
+        if (current.frame !== scene.frame || current.time !== scene.time) {
+          current.built.setTime?.(scene.time ?? 0);
+          current.built.tick?.(0);
+          current.frame = scene.frame;
+          current.time = scene.time;
+          refresh((revision) => revision + 1);
+        }
+      }, [scene]);
+
+      React.useEffect(
+        () => () => {
+          active.current?.kit.dispose();
+          active.current = null;
+        },
+        [],
+      );
+
+      return (
+        <>
+          <div data-testid="camera-mode">{scene.cameraMode ?? 'overview'}</div>
+          <div data-testid="caption">{caption}</div>
+          <div data-testid="acceleration-arrow">
+            {String(active.current?.kit.scene.getObjectByName('throw-a')?.visible ?? false)}
+          </div>
+        </>
+      );
+    },
+  };
+});
 
 vi.mock('../view3d/place', () => ({ EYE: 1.6, usePlace: () => null }));
 
@@ -23,6 +94,7 @@ describe('Throw3DView resolved reduced motion', () => {
     useSimStore.setState({ scene: null, params: {}, intervened: false, scrubTime: null, tick: 0 });
     useWorkspaceStore.setState({ simTime: 0, playing: false });
     usePerfStore.setState({ preference: 'high', degraded: false });
+    sim.renderState = null;
     vi.restoreAllMocks();
   });
 
@@ -67,5 +139,62 @@ describe('Throw3DView resolved reduced motion', () => {
       if (originalMatchMedia) Object.defineProperty(window, 'matchMedia', originalMatchMedia);
       else Reflect.deleteProperty(window, 'matchMedia');
     }
+  });
+
+  it('keeps the caption matched to the acceleration arrow after hold, release, reset and hold again', () => {
+    const input = { v0: 0, angle: 0, h0: 3, g: 9.8 };
+    const engine = new ProjectileEngine();
+    engine.reset(input);
+    const renderState = new Float64Array(engine.stateSize);
+    const publish = (tick: number, intervened: boolean) => {
+      engine.readState(renderState);
+      sim.renderState = renderState;
+      useSimStore.setState({
+        scene: freeFall,
+        params: input,
+        intervened,
+        scrubTime: null,
+        tick,
+      });
+    };
+    useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
+    publish(0, false);
+    render(<Throw3DView />);
+
+    const expectCaptionToMatchArrow = (visible: boolean) => {
+      expect(screen.getByTestId('acceleration-arrow')).toHaveTextContent(String(visible));
+      expect(screen.getByTestId('caption').textContent.toLowerCase().includes('acceleration')).toBe(
+        visible,
+      );
+    };
+
+    expectCaptionToMatchArrow(true);
+
+    act(() => {
+      engine.input({ kind: 'dragStart', body: 0, x: 0, y: input.h0 });
+      engine.step();
+      publish(1, true);
+    });
+    expectCaptionToMatchArrow(false);
+
+    act(() => {
+      engine.input({ kind: 'dragEnd', body: 0 });
+      engine.step();
+      publish(2, true);
+    });
+    expectCaptionToMatchArrow(true);
+
+    act(() => {
+      engine.reset(input);
+      publish(3, false);
+    });
+    expectCaptionToMatchArrow(true);
+
+    act(() => {
+      engine.input({ kind: 'dragStart', body: 0, x: 0, y: input.h0 });
+      engine.step();
+      publish(4, true);
+    });
+    expectCaptionToMatchArrow(false);
   });
 });
