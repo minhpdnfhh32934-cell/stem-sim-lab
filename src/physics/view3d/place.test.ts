@@ -238,13 +238,13 @@ describe('places', () => {
     expect(sky.renderOrder).toBeLessThan(-1);
     expect(sky.material.side).toBe(THREE.DoubleSide);
     expect(sky.material.depthWrite).toBe(false);
-    expect(sky.material.toneMapped).toBe(true);
+    expect(sky.material.toneMapped).toBe(false);
     expect(sky.geometry).toBeInstanceOf(THREE.PlaneGeometry);
     expect(sky.geometry.index?.count).toBe(6);
     expect(sky.material.fragmentShader).toContain('equirectUv(worldDirection)');
     expect(sky.material.fragmentShader).toContain('uniform mat4 cameraWorld');
     expect(sky.material.fragmentShader).toContain('uniform mat4 inverseProjection');
-    expect(sky.material.fragmentShader).toContain('#include <tonemapping_fragment>');
+    expect(sky.material.fragmentShader).not.toContain('#include <tonemapping_fragment>');
     expect(sky.material.fragmentShader).toContain('#include <colorspace_fragment>');
     expect(POSTFX_LAYERS.hdr & (1 << LAYER.BACKDROP)).not.toBe(0);
     expect(POSTFX_LAYERS.backdrop).toBe(1 << LAYER.BACKDROP);

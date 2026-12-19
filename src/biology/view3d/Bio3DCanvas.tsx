@@ -498,11 +498,11 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
       kit.dispose();
       throw e;
     }
-    if (timeRef.current !== undefined) built.setTime?.(timeRef.current);
-    built.select?.(selectedRef.current);
     let active = true;
     const mount = () => {
       if (!active || kit.isDisposed) return;
+      if (timeRef.current !== undefined) built.setTime?.(timeRef.current);
+      built.select?.(selectedRef.current);
       sceneRef.current = built;
       h.setScene(built.kit.scene);
       const prev = framedRef.current;

@@ -15,7 +15,7 @@ màn hình 1366×768, Windows 10.
 
 ## Bộ nhớ ảnh nền 360° (#454)
 
-Ảnh nền được tải từ WebP rồi giải mã thành RGBA trên GPU, không mipmap. Một quả cầu hướng vào trong vẽ trực tiếp từ ảnh equirectangular; đường nền dùng cùng texture. Nhờ vậy, sky không tạo render target khối lập phương sáu mặt. Chỉ mức Cao, GPU rời được nhận diện theo model và WebGL2 có `MAX_TEXTURE_SIZE` ít nhất 8192 mới chọn ảnh 8K; các trường hợp khác dùng ảnh 4K.
+Ảnh nền được tải từ WebP rồi giải mã thành RGBA trên GPU, không mipmap. Một mặt phẳng phủ toàn màn hình (full-screen quad) vẽ trực tiếp ảnh equirectangular; đường nền dùng cùng texture. Nhờ vậy, sky không tạo render target khối lập phương sáu mặt. Chỉ mức Cao, GPU rời được nhận diện theo model và WebGL2 có `MAX_TEXTURE_SIZE` ít nhất 8192 mới chọn ảnh 8K; các trường hợp khác dùng ảnh 4K.
 
 | Trường hợp                    | Ảnh nền mỗi nơi              |                 Bộ nhớ GPU cho texture sky | Kích thước WebP trên đĩa        |
 | ----------------------------- | ---------------------------- | -----------------------------------------: | ------------------------------- |

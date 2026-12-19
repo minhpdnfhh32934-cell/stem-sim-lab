@@ -292,7 +292,6 @@ void main() {
   vec4 texColor = texture2D(sky, equirectUv(worldDirection));
   texColor.rgb *= intensity;
   gl_FragColor = texColor;
-  #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 
@@ -458,7 +457,7 @@ export function enterPlace(
       side: THREE.DoubleSide,
       depthTest: false,
       depthWrite: false,
-      toneMapped: true,
+      toneMapped: false,
     }),
   );
   const skyBackdrop = kit.mesh(
