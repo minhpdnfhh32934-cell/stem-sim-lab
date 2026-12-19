@@ -1,6 +1,6 @@
 import model from '@data/hand_sign_model.json';
 import { chancesOf } from './net';
-import type { HandPose, Point3 } from './types';
+import type { GameSignPose, Point3 } from './types';
 
 /**
  * The 20 joints as seen from the wrist, over their own size: where in the picture the hand is, how
@@ -22,14 +22,14 @@ export function signChances(image: readonly Point3[], aspect: number): number[] 
 }
 
 /**
- * The sign a hand shows, read by a small network trained on the hands of 52 239 people (HaGRIDv2,
- * docs/HAND_SIGNS.md); null when it is not sure, as with a hand half out of the picture. For the
- * game's signs only: the lessons' pointer keeps `grasp.ts`, and `classifyHand` stays the rule our own
- * recordings are scored against.
+ * The sign a hand shows, read by a small network trained on the hands of 52 239 people in photos
+ * (HaGRIDv2) and 36 in webcam videos (IPN Hand), docs/HAND_SIGNS.md; null when it is not sure, as with
+ * a hand half out of the picture. For the game's signs only: the lessons' pointer keeps `grasp.ts`, and
+ * `classifyHand` stays the rule our own recordings are scored against.
  */
-export function signOf(image: readonly Point3[], aspect: number): HandPose | null {
+export function signOf(image: readonly Point3[], aspect: number): GameSignPose | null {
   const chances = signChances(image, aspect);
   if (!chances) return null;
   const best = Math.max(...chances);
-  return best >= model.sure ? (model.poses[chances.indexOf(best)] as HandPose) : null;
+  return best >= model.sure ? (model.poses[chances.indexOf(best)] as GameSignPose) : null;
 }

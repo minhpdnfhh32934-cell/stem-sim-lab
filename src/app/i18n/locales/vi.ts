@@ -3171,14 +3171,39 @@ const vi = {
     title: 'SimLab 3D',
     frameTitle: 'Trò chơi SimLab 3D',
     hand: {
-      none: 'Giơ ngón trỏ để đi, xòe tay để nhìn quanh, nắm tay để cầm hoặc dùng.',
-      walk: 'Ngón trỏ: đi tới. Đưa tay sang bên để rẽ, lên cao để chạy, hạ thấp rồi giữ yên để lùi.',
+      none: 'Giơ ngón trỏ để đi tới, giơ ngón trỏ và ngón giữa thành chữ V để lùi, xòe tay để nhìn quanh, nắm tay để cầm hoặc dùng.',
+      walk: 'Ngón trỏ: đi tới. Từ chỗ giơ ngón, đưa tay chéo lên trái hoặc phải: vừa đi vừa rẽ. Sang hẳn một bên: xoay tại chỗ. Lên thẳng: chạy. Hạ tay ra khỏi khung hình để dừng.',
+      back: 'Chữ V: lùi từ chỗ vừa giơ. Giữ tay ở giữa để lùi thẳng; đưa tay sang hẳn một bên để xoay tại chỗ; đưa tay chéo lên để vừa lùi vừa rẽ. Chữ V không làm nhân vật chạy. Hạ tay ra khỏi khung hình để dừng.',
       run: 'Tay đưa cao: chạy. Hạ tay xuống để đi bộ.',
-      back: 'Tay giữ thấp: lùi. Nâng tay lên để đi tới.',
+      turn: 'Tay sang một bên: xoay tại chỗ. Đưa tay về giữa để đi tiếp.',
+      low: 'Tay đang hạ: đứng yên. Giơ ngón trỏ để đi tiếp, hoặc chữ V để lùi.',
+      unclear:
+        'Mình chưa nhìn rõ tay: đưa cả bàn tay vào khung hình, gần camera hơn, lòng bàn tay hướng về camera.',
       look: 'Xòe tay: nhìn quanh. Đưa tay về phía muốn nhìn.',
       use: 'Nắm tay: cầm hoặc dùng. Đang cầm đồ thì nắm rồi mở tay để đặt xuống. Thử nghiệm, khi tay vẫn nắm: đẩy mạnh tới trước để ném, vung sang bên để đổi ô đồ, vung lên để nhảy.',
       noCamera:
         'Mình chưa tìm thấy camera. Hãy cắm camera, hoặc về SimLab, mở Cài đặt → Camera và cử chỉ để chọn camera khác.',
+      panel:
+        'Bàn tay đang là con trỏ trên bảng: nắm tay để bấm, xòe tay để thả, nắm rồi kéo lên xuống để cuộn.',
+      practice: {
+        title: 'Làm quen trước khi chơi · bước {n}/{total}',
+        walk: 'Giơ thẳng ngón trỏ lên, gập các ngón còn lại. Đây là dấu để đi.',
+        back: 'Giơ ngón trỏ và ngón giữa lên thành chữ V. Đây là dấu để lùi.',
+        look: 'Xòe cả bàn tay. Đây là dấu để nhìn quanh.',
+        use: 'Nắm chặt bàn tay. Đây là dấu để cầm hoặc dùng đồ.',
+        rest: 'Hạ tay xuống, ra khỏi khung hình. Như vậy là đứng yên, nghỉ tay.',
+        hold: 'Camera thấy rồi, giữ yên nhé…',
+        tip: {
+          walk: 'Mẹo: lại gần camera hơn, quay lòng bàn tay về phía camera và giơ thẳng cả ngón trỏ.',
+          back: 'Mẹo: lại gần camera hơn, quay lòng bàn tay về phía camera và giơ thẳng ngón trỏ cùng ngón giữa thành chữ V.',
+          look: 'Mẹo: lại gần camera hơn, quay lòng bàn tay về phía camera và mở hết các ngón.',
+          use: 'Mẹo: lại gần camera hơn, gập hết các ngón và để cả bàn tay trong khung hình.',
+          rest: 'Mẹo: hạ hẳn tay xuống dưới, đến khi camera không còn thấy tay.',
+        },
+        done: 'Xong phần làm quen! Giờ tay của bạn điều khiển trò chơi.',
+        skip: 'Bỏ qua',
+        again: 'Làm quen lại',
+      },
     },
   },
 };

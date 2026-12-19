@@ -5,7 +5,7 @@ import type { Game } from '../game/Game';
 import { MAX_PITCH } from '../gameplay/player/PlayerSystem';
 import { simlabGame, type HandPlay, type SimlabHand } from './net/simlabHost';
 
-/** The arm moved all the way sideways turns the view this fast while walking (rad/s, at 1×). */
+/** A turn of 1 from the hands turns the view this fast, walking or on the spot (rad/s, at 1×). */
 const TURN_RATE = 1.6;
 /** An open hand moved across the whole reach turns the view so far (rad, at 1×). */
 const LOOK = { x: 2, y: 1.2 };
@@ -19,7 +19,8 @@ const LEVEL = 1.5;
  * walks, an open hand looks, a fist presses `interact`, and a fist swung forward throws, sideways steps
  * through the hotbar, quickly up jumps — through the same `InputState` as the
  * keys, the mouse and the gamepad, which all go on working. Menus and panels are not driven by it:
- * while one is open (`panelOpen`) the hands do nothing.
+ * while one is open (`panelOpen`) the hands leave the world alone, and over a panel the hand is a
+ * pointer instead (handCursor.ts).
  */
 export class HandInput implements GameSystem {
   readonly id = 'hand-input';
@@ -32,12 +33,17 @@ export class HandInput implements GameSystem {
   private running = false;
   /** What a hand pressed last frame: each sign is one press. */
   private readonly pressed: InputAction[] = [];
-  /**
-   * A fist closed on something held waits until it is seen to open: it may be about to swing, and E
-   * would put the thing down first. One lost from sight (a quick swing often is) puts nothing down.
-   * Its number in `uses`; 0: none.
-   */
-  private waits = 0;
+  /** Commands that accumulated while a menu or panel was showing are not played after it closes. */
+  private hidden = false;
+  /** A held item waits for this same hand's fist to open. */
+  /** The fist that waits for its hand to open; once that hand is lost, the other hand's openings from then on count. */
+  private waits: {
+    hand: 0 | 1;
+    id: number;
+    otherOpened: number;
+    wasClosed: boolean;
+    lost: boolean;
+  } | null = null;
 
   constructor(
     private readonly game: Game,
@@ -54,21 +60,45 @@ export class HandInput implements GameSystem {
     if (!play || shows !== 'world') {
       // What the hands did meanwhile is not made up for later.
       this.seen = play;
+      if (shows !== 'world') this.hidden = true;
       this.letGo();
       return;
     }
-    const before = this.seen ?? play;
+    const before = this.hidden ? play : (this.seen ?? play);
+    this.hidden = false;
     this.seen = play;
 
     const held = this.game.interaction.heldEntity;
-    if (!held) this.waits = 0;
-    if (play.uses > before.uses) {
-      if (held) this.waits = play.uses;
-      else this.press('interact');
+    if (!held) this.waits = null;
+    for (const i of [0, 1] as const) {
+      if (play.usesByHand[i] <= before.usesByHand[i]) continue;
+      if (held) {
+        const other: 0 | 1 = i === 0 ? 1 : 0;
+        this.waits ??= {
+          hand: i,
+          id: play.usesByHand[i],
+          otherOpened: play.opened[other],
+          wasClosed: play.closed[i] === true,
+          lost: false,
+        };
+      } else this.press('interact');
     }
-    if (this.waits && play.opened.includes(this.waits)) {
-      this.waits = 0;
-      this.press('interact');
+    if (this.waits) {
+      const { hand, id, wasClosed } = this.waits;
+      const other: 0 | 1 = hand === 0 ? 1 : 0;
+      const ownerOpened = play.opened[hand] >= id;
+      // The owner seen again with its fist closed holds the item again.
+      if (this.waits.lost && play.closed[hand]) this.waits.lost = false;
+      if (wasClosed && !play.closed[hand] && !this.waits.lost && !ownerOpened) {
+        // Only openings after the loss count: an earlier one was not meant for this item.
+        this.waits.lost = true;
+        this.waits.otherOpened = play.opened[other];
+      }
+      const otherOpenedAfterLoss = this.waits.lost && play.opened[other] > this.waits.otherOpened;
+      if (ownerOpened || otherOpenedAfterLoss) {
+        this.waits = null;
+        this.press('interact');
+      }
     }
     for (let items = play.items - before.items; items !== 0; items -= Math.sign(items)) {
       this.game.inventory.step(items > 0 ? 1 : -1);
@@ -111,6 +141,7 @@ export class HandInput implements GameSystem {
   dispose(): void {
     this.release();
     this.letGo();
+    this.hidden = false;
   }
 
   private press(action: InputAction): void {
@@ -130,7 +161,7 @@ export class HandInput implements GameSystem {
     if (this.walking) this.stopWalking();
     if (this.running) this.game.input.release('run');
     this.running = false;
-    this.waits = 0;
+    this.waits = null;
     this.owed.x = 0;
     this.owed.y = 0;
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { handFramesOf, poseFrameOf, type RawHandResult } from './convert';
+import { handFramesOf, posesOf, type RawHandResult } from './convert';
 import { makeSyntheticHand } from './testing';
 
 const pts = (n: number, extra: object = {}) =>
@@ -38,6 +38,7 @@ describe('handFramesOf', () => {
     };
     expect(handFramesOf(at(0.2, 0.8), 4 / 3)).toHaveLength(2);
     expect(handFramesOf(at(0.5, 0.505), 4 / 3)).toHaveLength(1);
+    expect(handFramesOf(at(0.2, 0.8, 0.805, 0.5), 4 / 3)).toHaveLength(3);
     const broken = at(0.2, 0.8);
     const bad = (broken.landmarks[1] ?? []).map((p, k) => (k === 12 ? { ...p, x: Number.NaN } : p));
     expect(
@@ -61,15 +62,19 @@ describe('handFramesOf', () => {
   });
 });
 
-describe('poseFrameOf', () => {
-  it('keeps 33 points with their visibility', () => {
-    const f = poseFrameOf({ landmarks: [pts(33, { visibility: 0.9 })] });
-    expect(f?.image).toHaveLength(33);
-    expect(f?.image[11]?.visibility).toBe(0.9);
+describe('posesOf', () => {
+  it('keeps 33 points of every body with their visibility', () => {
+    const poses = posesOf({
+      landmarks: [pts(33, { visibility: 0.9 }), pts(33, { visibility: 0.2 })],
+    });
+    expect(poses).toHaveLength(2);
+    expect(poses[0]?.image).toHaveLength(33);
+    expect(poses[0]?.image[11]?.visibility).toBe(0.9);
+    expect(poses[1]?.image[11]?.visibility).toBe(0.2);
   });
 
-  it('is null with no body or a short list', () => {
-    expect(poseFrameOf({ landmarks: [] })).toBeNull();
-    expect(poseFrameOf({ landmarks: [pts(12)] })).toBeNull();
+  it('leaves out a short list', () => {
+    expect(posesOf({ landmarks: [] })).toEqual([]);
+    expect(posesOf({ landmarks: [pts(12), pts(33)] })).toHaveLength(1);
   });
 });

@@ -53,12 +53,14 @@ describe('HandPanel', () => {
     expect(screen.getByText(/^Nhận dạng tay chậm lại/)).toBeInTheDocument();
   });
 
-  it('over a panel of the game: the mark and the off button only', () => {
-    useHandStore.setState({ status: 'on', slowed: true });
-    render(<HandPanel game={{ start: () => {}, hint: 'Đang đi', small: true }} />);
+  it('over a panel of the game: the mark, the off button and how the hand works there only', () => {
+    useHandStore.setState({ status: 'on', slowed: true, poses: [] });
+    render(<HandPanel game={{ start: () => {}, hint: 'Con trỏ', small: true }} />);
     expect(screen.getByText('Camera đang bật')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tắt camera' })).toBeInTheDocument();
-    expect(screen.queryByText(/Nhận dạng tay chậm lại|Đang đi|tay/)).toBeNull();
+    // Even with no hand seen yet: the hint says what the hand will do.
+    expect(screen.getByText('Con trỏ')).toBeInTheDocument();
+    expect(screen.queryByText(/Nhận dạng tay chậm lại|Đưa một hoặc hai bàn tay/)).toBeNull();
   });
 
   it('over the game: another camera is chosen back in SimLab', () => {

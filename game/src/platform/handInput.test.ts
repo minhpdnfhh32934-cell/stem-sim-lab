@@ -12,10 +12,13 @@ const STILL: HandPlay = {
   lookY: 0,
   fall: 0,
   uses: 0,
+  usesByHand: [0, 0],
+  closed: [false, false],
   opened: [0, 0],
   throws: 0,
   jumps: 0,
   items: 0,
+  cursor: null,
 };
 
 async function setup() {
@@ -40,7 +43,14 @@ async function setup() {
   for (let i = 0; i < 30; i++) game.update(H);
   placePlayer(game, [-1, 0, 0], 0, 0);
   const frames = (n: number, play: Partial<HandPlay> | null, dt = H) => {
-    now = play && { ...STILL, ...play };
+    if (!play) now = null;
+    else {
+      const next = { ...STILL, ...play };
+      now = {
+        ...next,
+        usesByHand: play.usesByHand ?? [next.uses, 0],
+      };
+    }
     for (let i = 0; i < n; i++) game.update(dt);
   };
   const openPanel = (open: boolean) => {
@@ -73,6 +83,15 @@ describe('hands before the camera', () => {
     frames(60, { walk: 1, turn: 1 });
     expect(player.yaw).toBeCloseTo(-1.6, 1);
     expect(Math.abs(player.pitch)).toBeLessThan(0.2);
+  });
+
+  it('turn on the spot: the view turns, the player stays where it stood', async () => {
+    const { game, frames } = await setup();
+    const { player } = game.state;
+    const [x, z] = [player.position[0], player.position[2]];
+    frames(60, { walk: 0, turn: -0.75 });
+    expect(player.yaw).toBeCloseTo(1.2, 1); // to the left
+    expect(Math.hypot(player.position[0] - x, player.position[2] - z)).toBeLessThan(0.01);
   });
 
   it('the view follows an open hand as fast at 30 frames a second as at 120', async () => {
@@ -116,7 +135,7 @@ describe('hands before the camera', () => {
   });
 
   /** The steel ball on its bench, taken by the first fist. */
-  async function holding() {
+  async function holding(owner: 0 | 1 = 0) {
     const { game, frames } = await setup();
     frames(120, {}); // the ball settles
     const ball = 'physics-lab/steel-ball';
@@ -125,7 +144,7 @@ describe('hands before the camera', () => {
     placePlayer(game, [-2.067, 0, -3.674]);
     lookAt(game, [-2.067, 0.94, -4.474]);
     frames(1, {});
-    frames(2, { uses: 1 });
+    frames(2, { uses: 1, usesByHand: owner === 0 ? [1, 0] : [0, 1] });
     expect(game.interaction.heldId).toBe(ball);
     return { game, frames, released, held: () => game.interaction.heldId === ball };
   }
@@ -163,12 +182,108 @@ describe('hands before the camera', () => {
 
   it('the hand that took a thing may open while the other is a fist: nothing is put down', async () => {
     const { frames, held } = await holding();
-    frames(10, { uses: 2 });
-    frames(10, { uses: 2, opened: [1, 0] });
+    frames(10, { uses: 2, usesByHand: [1, 1], closed: [false, true] });
+    frames(10, { uses: 2, usesByHand: [1, 1], opened: [1, 0], closed: [false, true] });
     expect(held()).toBe(true);
-    frames(2, { uses: 2, opened: [1, 2] });
+    frames(2, { uses: 2, usesByHand: [1, 1], opened: [1, 1], closed: [false, false] });
     expect(held()).toBe(false);
   });
+
+  it.each([10, 20, 30])(
+    'a held item waits for the opening of its own hand (%i readings a second)',
+    async (hz) => {
+      const { frames, held } = await holding();
+      const ticks = Math.round(60 / hz);
+
+      frames(ticks * 2, {
+        uses: 2,
+        usesByHand: [1, 1],
+      }); // slot 1 starts a new fist two readings before slot 0 closes
+      frames(ticks, {
+        uses: 3,
+        usesByHand: [2, 1],
+      });
+      frames(ticks, {
+        uses: 3,
+        usesByHand: [2, 1],
+        opened: [2, 0],
+      });
+      expect(held()).toBe(true);
+      frames(ticks, {
+        uses: 3,
+        usesByHand: [2, 1],
+        opened: [2, 1],
+      });
+
+      expect(held()).toBe(false);
+    },
+  );
+
+  it.each([10, 20, 30])(
+    'the other hand may put down an item after its owner is lost (%i readings a second)',
+    async (hz) => {
+      const { frames, held } = await holding(1);
+      const ticks = Math.round(60 / hz);
+      frames(ticks * 2, {
+        uses: 2,
+        usesByHand: [0, 2],
+        closed: [false, true],
+      });
+      expect(held()).toBe(true);
+
+      frames(hz * 2 * ticks, {
+        uses: 2,
+        usesByHand: [0, 2],
+        closed: [false, false],
+      }); // slot 1 has been unseen beyond SAME_WALK
+      frames(ticks, {
+        uses: 2,
+        usesByHand: [0, 2],
+        opened: [1, 0],
+        closed: [false, false],
+      }); // slot 0 opens
+
+      expect(held()).toBe(false);
+    },
+  );
+
+  it.each([10, 20, 30])(
+    'an opening of the other hand before the owner was lost does not count later (%i readings a second)',
+    async (hz) => {
+      const { frames, held } = await holding(1);
+      const ticks = Math.round(60 / hz);
+      frames(ticks * 2, { uses: 2, usesByHand: [0, 2], closed: [false, true] });
+      // Slot 0 opens while slot 1 still holds its fist: not slot 1's opening, nothing is put down.
+      frames(ticks, { uses: 2, usesByHand: [0, 2], opened: [1, 0], closed: [false, true] });
+      expect(held()).toBe(true);
+      // Slot 1 is then lost beyond SAME_WALK: that earlier opening must not drop the item now.
+      frames(hz * 2 * ticks, {
+        uses: 2,
+        usesByHand: [0, 2],
+        opened: [1, 0],
+        closed: [false, false],
+      });
+      expect(held()).toBe(true);
+      // A new opening of slot 0 after the loss puts it down.
+      frames(ticks, { uses: 2, usesByHand: [0, 2], opened: [2, 0], closed: [false, false] });
+      expect(held()).toBe(false);
+    },
+  );
+
+  it.each([10, 20, 30])(
+    'an owner seen again with its fist closed holds the item again (%i readings a second)',
+    async (hz) => {
+      const { frames, held } = await holding(1);
+      const ticks = Math.round(60 / hz);
+      frames(ticks * 2, { uses: 2, usesByHand: [0, 2], closed: [false, true] });
+      frames(hz * 2 * ticks, { uses: 2, usesByHand: [0, 2], closed: [false, false] }); // slot 1 lost
+      frames(ticks * 3, { uses: 2, usesByHand: [0, 2], closed: [false, true] }); // back, still closed
+      frames(ticks, { uses: 2, usesByHand: [0, 2], opened: [1, 0], closed: [false, true] });
+      expect(held()).toBe(true);
+      frames(ticks, { uses: 2, usesByHand: [0, 2], opened: [1, 2], closed: [false, false] });
+      expect(held()).toBe(false);
+    },
+  );
 
   it('does not let go of what the mouse or a key holds down', async () => {
     const { game, frames } = await holding();
@@ -200,12 +315,73 @@ describe('hands before the camera', () => {
     const { game, frames, openPanel } = await setup();
     frames(10, { walk: 1, run: true });
     openPanel(true);
-    frames(1, { walk: 1, run: true, uses: 1 });
+    frames(1, { walk: 1, run: true });
     expect([game.input.stickY, game.input.isHeld('run')]).toEqual([0, false]);
     openPanel(false);
-    frames(1, { walk: 1, uses: 1 });
+    frames(1, {}); // A sign held over the panel is not a new world command.
+    expect(game.input.stickY).toBe(0);
+    frames(1, { walk: 1 }); // A sign made after it closes may walk.
     expect([game.input.stickY, game.input.isHeld('interact')]).toEqual([-1, false]);
   });
+
+  it('a fist closed over a panel cannot become use when it closes between game frames', async () => {
+    const { game, frames, openPanel } = await setup();
+    const presses: string[] = [];
+    const update = game.interaction.update.bind(game.interaction);
+    game.interaction.update = (dt) => {
+      if (game.input.wasPressed('interact')) presses.push('interact');
+      update(dt);
+    };
+
+    frames(1, { uses: 0 });
+    openPanel(true);
+    frames(1, { uses: 0 });
+    openPanel(false);
+    frames(1, { uses: 1 }); // the fist closed after the last panel frame
+    expect(presses).toEqual([]);
+    frames(1, { uses: 2 }); // a new fist made in the world still works
+    expect(presses).toEqual(['interact']);
+  });
+
+  it.each([10, 20, 30])(
+    'a fist begun over a panel needs to open before it can press use (%i readings a second)',
+    async (hz) => {
+      const { game, frames, openPanel } = await setup();
+      const presses: string[] = [];
+      const update = game.interaction.update.bind(game.interaction);
+      game.interaction.update = (dt) => {
+        if (game.input.wasPressed('interact')) presses.push('interact');
+        update(dt);
+      };
+
+      const ticks = Math.round(60 / hz);
+      const state = (uses: number, handUse: number): Partial<HandPlay> => ({
+        uses,
+        usesByHand: [handUse, 0],
+      });
+
+      frames(ticks, state(0, 0));
+      openPanel(true);
+      frames(ticks, state(0, 0));
+      frames(ticks, state(0, 0));
+      expect(presses).toEqual([]);
+
+      openPanel(false);
+      frames(1, state(0, 0)); // the game is shown again before the next camera reading
+      for (let i = 0; i < hz; i++) {
+        if (i % 5 === 4)
+          frames(ticks, null); // one missed reading in five
+        else if (i % 7 === 6)
+          frames(ticks, state(0, 0)); // one misread in seven
+        else frames(ticks, state(0, 0));
+      }
+      expect(presses).toEqual([]);
+
+      for (let i = 0; i < Math.ceil(hz * 0.3) + 2; i++) frames(ticks, state(1, 0));
+      for (let i = 0; i < Math.ceil(hz * 0.3) + 2; i++) frames(ticks, state(2, 1));
+      expect(presses).toEqual(['interact']);
+    },
+  );
 
   it('SimLab is told while the game does not show what the hands do', async () => {
     const { game, frames, openPanel, told } = await setup();

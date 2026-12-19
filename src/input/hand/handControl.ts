@@ -8,7 +8,7 @@ import { onPageHidden } from '@/ui/pageHidden';
 import type { QualityTier } from '@/perf/tiers';
 import { createHandMatcher, type HandCount } from './hands';
 import { type HandError, resetHandRuntime, useHandStore } from './handStore';
-import { createReachBox } from './mapping';
+import { createReachBox, type ReachBox } from './mapping';
 import { createHandPointer } from './pointer';
 import type { TrackerIn, TrackerOut } from './protocol';
 import { createRate } from './rate';
@@ -254,7 +254,7 @@ export function createHandControl(deps: HandDeps): {
     const rate = createRate(deps.tier(), hands === 1);
     const pointers = [createHandPointer(), createHandPointer()] as const;
     const reach = createReachBox();
-    const match = createHandMatcher();
+    let match = createHandMatcher();
     let busy = false;
     let sentAt = 0;
     /** The video time of the last picture sent, and when the next one may go. */
@@ -338,6 +338,12 @@ export function createHandControl(deps: HandDeps): {
       errors = 0;
       const now = deps.now();
       rate.record(now - sentAt);
+      if (msg.personChanged) {
+        match = createHandMatcher();
+        pointers.forEach((pointer) => {
+          pointer.reset();
+        });
+      }
       const assigned = match(msg.hands, aspect, (i) => {
         pointers[i].reset();
       });
@@ -368,15 +374,22 @@ export function createHandControl(deps: HandDeps): {
       }
       // A hand whose palm cannot be read counts as not seen.
       const tracked = (i: 0 | 1) => (outs[i].kept ? null : (assigned[i] ?? null));
-      const used = boxes.filter((_, i) => virtuals[i]?.getState().source === 'hand');
+      const slotBoxes: readonly [ReachBox | null, ReachBox | null] = [
+        virtuals[0].getState().source === 'hand' ? boxes[0] : null,
+        virtuals[1].getState().source === 'hand' ? boxes[1] : null,
+      ];
+      const used = slotBoxes.filter((box): box is ReachBox => box !== null);
       // Last: a listener may stop the camera.
       const frame: TapFrame = {
         sentAt,
         hand: msg.hands[0] ?? null,
         hands: msg.hands,
         tracked: [tracked(0), tracked(1)],
+        first: [outs[0].first === true, outs[1].first === true],
+        ...(msg.personChanged ? { newPerson: true } : {}),
         pose: msg.pose,
         boxes: used.length > 0 ? used : [boxes[0]],
+        slotBoxes,
         aspect,
         latencyMs: now - sentAt,
       };
