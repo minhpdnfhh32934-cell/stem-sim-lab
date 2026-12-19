@@ -207,35 +207,63 @@ export function createHandControl(deps: HandDeps): {
       return;
     }
     worker = port;
-    const ready = new Promise<boolean>((resolve) => {
-      cancelReady = () => {
-        resolve(false);
-      };
-      port.onmessage = (e) => {
-        if (e.data.kind === 'ready') resolve(true);
-        if (e.data.kind === 'error' && e.data.id === -1) resolve(false);
-      };
-      port.onerror = (e) => {
-        e.preventDefault();
-        resolve(false);
-      };
-    });
-    try {
-      // The recording page (one hand) keeps the arm of every frame.
-      port.postMessage({
-        kind: 'init',
-        base: deps.base,
-        hands,
-        armEvery: hands === 1 ? 1 : ARM_EVERY,
+    type InitResult = 'ready' | 'gpuFailed' | 'failed' | 'cancelled';
+    const initializeWorker = (current: TrackerPort, cpuOnly: boolean): Promise<InitResult> => {
+      let finish!: (result: InitResult) => void;
+      const ready = new Promise<InitResult>((resolve) => {
+        let settled = false;
+        finish = (result) => {
+          if (settled) return;
+          settled = true;
+          if (cancelReady === cancel) cancelReady = null;
+          resolve(result);
+        };
+        const cancel = () => {
+          finish('cancelled');
+        };
+        cancelReady = cancel;
+        current.onmessage = (e) => {
+          if (e.data.kind === 'ready') finish('ready');
+          if (e.data.kind === 'error' && e.data.id === -1) {
+            finish(e.data.gpuFailed ? 'gpuFailed' : 'failed');
+          }
+        };
+        current.onerror = (e) => {
+          e.preventDefault();
+          finish('failed');
+        };
       });
-    } catch {
-      stop('failed');
-      return;
-    }
-    // Not cleared here: a newer start may own it already; a resolved promise ignores a 2nd call.
-    const ok = await ready;
+      try {
+        // The recording page (one hand) keeps the arm of every frame.
+        current.postMessage({
+          kind: 'init',
+          base: deps.base,
+          hands,
+          armEvery: hands === 1 ? 1 : ARM_EVERY,
+          ...(cpuOnly ? { cpuOnly: true } : {}),
+        });
+      } catch {
+        finish('failed');
+      }
+      return ready;
+    };
+    let initResult = await initializeWorker(port, false);
     if (mine !== run) return;
-    if (!ok) {
+    if (initResult === 'gpuFailed') {
+      // MediaPipe's module factory is cleared after failed initialization; CPU needs a new worker.
+      port.terminate();
+      if (worker === port) worker = null;
+      try {
+        port = deps.createWorker();
+        worker = port;
+      } catch {
+        stop('failed');
+        return;
+      }
+      initResult = await initializeWorker(port, true);
+      if (mine !== run) return;
+    }
+    if (initResult !== 'ready') {
       stop('failed');
       return;
     }

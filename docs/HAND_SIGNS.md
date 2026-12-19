@@ -267,7 +267,8 @@ của bàn tay đó, mô hình dáng tay dùng tọa độ khớp; cả hai rồ
 
 Người dùng chọn thử MediaPipe Gesture Recognizer của Google (đã train sẵn) thay cho việc ghi dữ liệu người thật. App
 đọc lại 52 video IPN của những người để kiểm tra (không ai trong đó có trong dữ liệu train của mạng), giữ cả tọa độ khớp
-lẫn nhãn của Google (`read-videos.mjs --gestures`), rồi phát lại qua đúng `play.ts` của game, 15 lần đọc mỗi giây
+lẫn nhãn của Google (`read-videos.mjs --gestures`; tùy chọn này chỉ tồn tại trên nhánh thử nghiệm
+`feat/hand-google-gestures`), rồi phát lại qua đúng `play.ts` của game, 15 lần đọc mỗi giây
 (40 video khớp chú thích):
 
 | Lấy dấu từ                               | Di chuyển khi giơ một ngón (B0A) | E nhầm khi không ra dấu (D0X) | Từ lúc bắt đầu dấu tới lúc đi (trung vị) |

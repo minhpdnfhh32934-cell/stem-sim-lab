@@ -10,13 +10,21 @@ const detections = vi.hoisted(() => ({
 }));
 
 const optionsSeen = vi.hoisted(() => ({
-  hand: vi.fn<(options: { numHands: number; baseOptions: { delegate: 'CPU' | 'GPU' } }) => void>(),
-  pose: vi.fn<(options: { baseOptions: { delegate: 'CPU' | 'GPU' } }) => void>(),
+  hand: vi.fn<
+    (options: {
+      numHands: number;
+      baseOptions: { delegate: 'CPU' | 'GPU' };
+      canvas?: OffscreenCanvas;
+    }) => void
+  >(),
+  pose: vi.fn<
+    (options: { baseOptions: { delegate: 'CPU' | 'GPU' }; canvas?: OffscreenCanvas }) => void
+  >(),
 }));
 
 const creation = vi.hoisted(() => ({
   failGpuSingleHand: false,
-  closed: [] as string[],
+  instances: [] as { kind: 'hand' | 'pose'; delegate: 'CPU' | 'GPU'; closes: number }[],
 }));
 
 vi.mock('@mediapipe/tasks-vision', () => ({
@@ -33,18 +41,22 @@ vi.mock('@mediapipe/tasks-vision', () => ({
       ) {
         return Promise.reject(new Error('GPU hand creation failed'));
       }
+      const instance = { kind: 'hand' as const, delegate: options.baseOptions.delegate, closes: 0 };
+      creation.instances.push(instance);
       return Promise.resolve({
         detectForVideo: options.numHands === 1 ? detections.one : detections.all,
-        close: vi.fn(() => creation.closed.push(`hand:${options.baseOptions.delegate}`)),
+        close: vi.fn(() => instance.closes++),
       });
     },
   },
   PoseLandmarker: {
     createFromOptions: (_files: unknown, options: { baseOptions: { delegate: 'CPU' | 'GPU' } }) => {
       optionsSeen.pose(options);
+      const instance = { kind: 'pose' as const, delegate: options.baseOptions.delegate, closes: 0 };
+      creation.instances.push(instance);
       return Promise.resolve({
         detectForVideo: detections.pose,
-        close: vi.fn(() => creation.closed.push(`pose:${options.baseOptions.delegate}`)),
+        close: vi.fn(() => instance.closes++),
       });
     },
   },
@@ -64,36 +76,60 @@ describe('tracker worker', () => {
     vi.resetModules();
     vi.clearAllMocks();
     creation.failGpuSingleHand = false;
-    creation.closed.length = 0;
+    creation.instances.length = 0;
   });
 
-  function stubWorkerWebGL(renderer: string, available = true) {
-    const loseContext = vi.fn();
-    const gl = {
-      RENDERER: 0x1f01,
-      getExtension: vi.fn((name: string) => {
-        if (name === 'WEBGL_debug_renderer_info') return { UNMASKED_RENDERER_WEBGL: 0x9246 };
-        if (name === 'WEBGL_lose_context') return { loseContext };
-        return null;
-      }),
-      getParameter: vi.fn((parameter: number) =>
-        parameter === 0x9246 ? renderer : 'WebGL Renderer',
-      ),
-    } as unknown as WebGLRenderingContext;
+  function stubWorkerWebGL(renderer: string | string[], available = true) {
     const requestedContexts: string[] = [];
+    const canvases: OffscreenCanvas[] = [];
+    const loseContexts: ReturnType<typeof vi.fn>[] = [];
     vi.stubGlobal(
       'OffscreenCanvas',
       class {
+        constructor() {
+          canvases.push(this as unknown as OffscreenCanvas);
+        }
+
         getContext(kind: string) {
           requestedContexts.push(kind);
-          return available ? gl : null;
+          if (!available || kind !== 'webgl2') return null;
+          const index = canvases.length - 1;
+          const loseContext = vi.fn();
+          loseContexts.push(loseContext);
+          const gl = {
+            RENDERER: 0x1f01,
+            getExtension: vi.fn((name: string) => {
+              if (name === 'WEBGL_debug_renderer_info') return { UNMASKED_RENDERER_WEBGL: 0x9246 };
+              if (name === 'WEBGL_lose_context') return { loseContext };
+              return null;
+            }),
+            getParameter: vi.fn((parameter: number) => {
+              const item = Array.isArray(renderer) ? renderer[index] : renderer;
+              return parameter === 0x9246 ? item : 'WebGL Renderer';
+            }),
+          } as unknown as WebGL2RenderingContext;
+          return gl;
         }
       },
     );
-    return { loseContext, requestedContexts };
+    return { canvases, loseContexts, requestedContexts };
   }
 
-  async function startWorker(renderer: string, available = true, hands = 2, armEvery = 4) {
+  async function startWorker({
+    renderer = 'NVIDIA GeForce RTX 5060',
+    available = true,
+    hands = 2,
+    armEvery = 4,
+    cpuOnly = false,
+    expectGpuError = false,
+  }: {
+    renderer?: string | string[];
+    available?: boolean;
+    hands?: 1 | 2;
+    armEvery?: number;
+    cpuOnly?: boolean;
+    expectGpuError?: boolean;
+  } = {}) {
     const probe = stubWorkerWebGL(renderer, available);
     const scope = {
       onmessage: null as ((event: MessageEvent<TrackerIn>) => void) | null,
@@ -102,10 +138,16 @@ describe('tracker worker', () => {
     vi.stubGlobal('self', scope);
     await import('./tracker.worker');
     scope.onmessage?.({
-      data: { kind: 'init', base: '/', hands, armEvery },
+      data: { kind: 'init', base: '/', hands, armEvery, ...(cpuOnly ? { cpuOnly: true } : {}) },
     } as MessageEvent<TrackerIn>);
     await vi.waitFor(() => {
-      expect(scope.postMessage).toHaveBeenCalledWith({ kind: 'ready' });
+      if (expectGpuError) {
+        expect(scope.postMessage).toHaveBeenCalledWith(
+          expect.objectContaining({ kind: 'error', id: -1, gpuFailed: true }),
+        );
+      } else {
+        expect(scope.postMessage).toHaveBeenCalledWith({ kind: 'ready' });
+      }
     });
     return { scope, probe };
   }
@@ -121,44 +163,93 @@ describe('tracker worker', () => {
     ]);
   }
 
-  it.each([
-    { renderer: 'NVIDIA GeForce RTX 5060', delegate: 'GPU' as const },
-    { renderer: 'AMD Radeon 780M', delegate: 'CPU' as const },
-    { renderer: 'SwiftShader', delegate: 'CPU' as const },
-    { renderer: 'Mystery adapter', delegate: 'CPU' as const },
-  ])('uses $delegate for renderer "$renderer"', async ({ renderer, delegate }) => {
-    const { probe } = await startWorker(renderer);
+  it('checks every task canvas and hands those exact contexts to MediaPipe', async () => {
+    const { probe } = await startWorker();
 
-    expectDelegates(delegate);
-    expect(probe.requestedContexts).toEqual(['webgl2']);
-    expect(probe.loseContext).toHaveBeenCalledOnce();
+    expectDelegates('GPU');
+    expect(probe.requestedContexts).toEqual(Array(4).fill('webgl2'));
+    expect(optionsSeen.hand.mock.calls.map(([options]) => options.canvas)).toEqual(
+      probe.canvases.slice(0, 3),
+    );
+    expect(optionsSeen.pose.mock.calls[0]?.[0].canvas).toBe(probe.canvases[3]);
+    expect(probe.loseContexts.every((lose) => !lose.mock.calls.length)).toBe(true);
   });
 
-  it('uses CPU when the worker has no WebGL context', async () => {
-    const { probe } = await startWorker('', false);
+  it.each([
+    'ANGLE (Google, WebKit WebGL)',
+    'ANGLE (NVIDIA, NVIDIA)',
+    'ANGLE (AMD, AMD Radeon RX Vega 11)',
+    'ANGLE (Intel, Intel(R) Arc(TM) B390 Graphics)',
+  ])('uses CPU for unverified renderer "%s"', async (renderer) => {
+    const { probe } = await startWorker({ renderer });
 
     expectDelegates('CPU');
-    expect(probe.requestedContexts).toEqual(['webgl2', 'webgl']);
-    expect(probe.loseContext).not.toHaveBeenCalled();
+    expect(probe.requestedContexts).toEqual(Array(4).fill('webgl2'));
+    expect(optionsSeen.hand.mock.calls.every(([options]) => options.canvas === undefined)).toBe(
+      true,
+    );
+    expect(optionsSeen.pose.mock.calls[0]?.[0].canvas).toBeUndefined();
   });
 
-  it('closes partial GPU tasks and recreates every task with CPU if GPU creation fails', async () => {
+  it('uses CPU if any one of the task canvases is masked', async () => {
+    const { probe } = await startWorker({
+      renderer: [
+        'NVIDIA GeForce RTX 5060',
+        'WebKit WebGL',
+        'NVIDIA GeForce RTX 5060',
+        'NVIDIA GeForce RTX 5060',
+      ],
+    });
+
+    expectDelegates('CPU');
+    expect(probe.requestedContexts).toHaveLength(4);
+    expect(optionsSeen.hand.mock.calls.every(([options]) => options.canvas === undefined)).toBe(
+      true,
+    );
+    expect(optionsSeen.pose.mock.calls[0]?.[0].canvas).toBeUndefined();
+  });
+
+  it('uses CPU when the worker has no WebGL2 context', async () => {
+    const { probe } = await startWorker({ available: false });
+
+    expectDelegates('CPU');
+    expect(probe.requestedContexts).toEqual(Array(4).fill('webgl2'));
+    expect(probe.loseContexts).toHaveLength(0);
+  });
+
+  it('a cpuOnly worker never probes WebGL', async () => {
+    const { probe } = await startWorker({ cpuOnly: true });
+
+    expectDelegates('CPU');
+    expect(probe.requestedContexts).toEqual([]);
+    expect(optionsSeen.hand.mock.calls.every(([options]) => options.canvas === undefined)).toBe(
+      true,
+    );
+    expect(optionsSeen.pose.mock.calls[0]?.[0].canvas).toBeUndefined();
+  });
+
+  it('closes each fulfilled GPU task once and reports GPU initialization failure on id -1', async () => {
     creation.failGpuSingleHand = true;
-    await startWorker('NVIDIA GeForce RTX 5060');
+    const { scope } = await startWorker({ expectGpuError: true });
 
     expect(optionsSeen.hand.mock.calls.map(([options]) => options.baseOptions.delegate)).toEqual([
       'GPU',
       'GPU',
       'GPU',
-      'CPU',
-      'CPU',
-      'CPU',
     ]);
     expect(optionsSeen.pose.mock.calls.map(([options]) => options.baseOptions.delegate)).toEqual([
       'GPU',
-      'CPU',
     ]);
-    expect(creation.closed.sort()).toEqual(['hand:GPU', 'hand:GPU', 'pose:GPU']);
+    expect(creation.instances).toHaveLength(3);
+    expect(
+      creation.instances.every(({ delegate, closes }) => delegate === 'GPU' && closes === 1),
+    ).toBe(true);
+    expect(scope.postMessage).toHaveBeenCalledWith({
+      kind: 'error',
+      id: -1,
+      message: 'Error: GPU hand creation failed',
+      gpuFailed: true,
+    });
   });
 
   it('keeps a person change pending when that frame’s hand read throws', async () => {
@@ -182,7 +273,7 @@ describe('tracker worker', () => {
       return { hands: [hand] };
     });
 
-    const { scope } = await startWorker('', false, 1, 1);
+    const { scope } = await startWorker({ available: false, hands: 1, armEvery: 1 });
 
     const frame = (id: number, t: number) => {
       const bitmap = { id, width: 100, height: 100, close: vi.fn() } as unknown as ImageBitmap;

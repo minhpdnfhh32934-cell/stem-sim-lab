@@ -6,6 +6,7 @@ import {
   resetGpuClassCache,
   type GpuClass,
 } from './gpuInfo';
+import { knownDiscrete } from './gpuInfo.shared';
 
 describe('gpuClass', () => {
   const cases: [string, GpuClass][] = [
@@ -67,6 +68,64 @@ describe('gpuClass', () => {
   it('null and undefined are unknown', () => {
     expect(gpuClass(null)).toBe('unknown');
     expect(gpuClass(undefined)).toBe('unknown');
+  });
+});
+
+describe('knownDiscrete', () => {
+  it.each([
+    'ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11)',
+    'NVIDIA GeForce GTX 1060 6GB/PCIe/SSE2',
+    'NVIDIA GeForce RTX 4090',
+    'NVIDIA GeForce 1080 Ti',
+    'NVIDIA RTX A2000 12GB',
+    'NVIDIA RTX 4000 Ada Generation',
+    'NVIDIA Quadro P2000/PCIe/SSE2',
+    'NVIDIA Quadro RTX 5000',
+    'ANGLE (AMD, AMD Radeon(TM) RX 7800 XT (0x0000747E) Direct3D11)',
+    'AMD Radeon RX 5700 XT',
+    'AMD Radeon RX 6600M',
+    'AMD Radeon RX 7900S',
+    'AMD Radeon RX 7600M XT',
+    'AMD Radeon RX 9070 XT',
+    'AMD Radeon Pro W6800',
+    'AMD Radeon Pro WX 9100',
+    'ANGLE (Intel, Intel(R) Arc(TM) A770 Graphics (0x000056A0) Direct3D11)',
+    'Intel Arc A370M',
+    'Intel Arc A530M',
+    'Intel Arc B570 Graphics',
+    'Intel Arc B580',
+  ])('accepts named discrete model: %s', (renderer) => {
+    expect(knownDiscrete(renderer)).toBe(true);
+  });
+
+  it.each([
+    '',
+    'NVIDIA',
+    'ANGLE (NVIDIA, Direct3D11 vs_5_0 ps_5_0, D3D11)',
+    'ANGLE (WebKit, WebGL)',
+    'WebKit WebGL',
+    'SwiftShader',
+    'ANGLE (Google, Vulkan 1.3 (SwiftShader Device), NVIDIA GeForce RTX 5060)',
+    'AMD Radeon RX Vega 11',
+    'AMD Radeon R7 Graphics',
+    'AMD Radeon(TM) 780M Graphics',
+    'AMD Radeon 760M',
+    'AMD Radeon Graphics',
+    'AMD Radeon RX 480',
+    'AMD Radeon Pro Graphics',
+    'Intel(R) Arc(TM) Graphics',
+    'Intel(R) Arc(TM) B390 Graphics',
+    'Intel Arc 140V',
+    'Intel UHD Graphics 770',
+    'Intel Arc B380',
+    'NVIDIA GeForce RTX',
+  ])('rejects unknown, integrated or masked renderer: %s', (renderer) => {
+    expect(knownDiscrete(renderer)).toBe(false);
+  });
+
+  it('rejects null and undefined', () => {
+    expect(knownDiscrete(null)).toBe(false);
+    expect(knownDiscrete(undefined)).toBe(false);
   });
 });
 
