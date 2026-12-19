@@ -270,6 +270,21 @@ describe('hands before the camera', () => {
     },
   );
 
+  it.each([10, 20, 30])(
+    'an owner seen again with its fist closed holds the item again (%i readings a second)',
+    async (hz) => {
+      const { frames, held } = await holding(1);
+      const ticks = Math.round(60 / hz);
+      frames(ticks * 2, { uses: 2, usesByHand: [0, 2], closed: [false, true] });
+      frames(hz * 2 * ticks, { uses: 2, usesByHand: [0, 2], closed: [false, false] }); // slot 1 lost
+      frames(ticks * 3, { uses: 2, usesByHand: [0, 2], closed: [false, true] }); // back, still closed
+      frames(ticks, { uses: 2, usesByHand: [0, 2], opened: [1, 0], closed: [false, true] });
+      expect(held()).toBe(true);
+      frames(ticks, { uses: 2, usesByHand: [0, 2], opened: [1, 2], closed: [false, false] });
+      expect(held()).toBe(false);
+    },
+  );
+
   it('does not let go of what the mouse or a key holds down', async () => {
     const { game, frames } = await holding();
     game.input.press('jump');

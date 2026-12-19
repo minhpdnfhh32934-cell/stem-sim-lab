@@ -87,6 +87,8 @@ export class HandInput implements GameSystem {
       const { hand, id, wasClosed } = this.waits;
       const other: 0 | 1 = hand === 0 ? 1 : 0;
       const ownerOpened = play.opened[hand] >= id;
+      // The owner seen again with its fist closed holds the item again.
+      if (this.waits.lost && play.closed[hand]) this.waits.lost = false;
       if (wasClosed && !play.closed[hand] && !this.waits.lost && !ownerOpened) {
         // Only openings after the loss count: an earlier one was not meant for this item.
         this.waits.lost = true;
