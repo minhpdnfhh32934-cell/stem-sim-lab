@@ -32,6 +32,48 @@ function metadata(value: unknown, contact: PersonMetadata['contact']): PersonMet
   return { contact, contactPoint: point as Vec3 };
 }
 
+function isImageBitmap(value: unknown): value is ImageBitmap {
+  return typeof ImageBitmap !== 'undefined' && value instanceof ImageBitmap;
+}
+
+function imageDecoded(value: unknown): boolean {
+  if (Array.isArray(value)) return value.length > 0 && value.every(imageDecoded);
+  if (!value || typeof value !== 'object') return false;
+  if (isImageBitmap(value)) return value.width > 0 && value.height > 0;
+  if (typeof HTMLImageElement !== 'undefined' && value instanceof HTMLImageElement)
+    return value.complete && value.naturalWidth > 0 && value.naturalHeight > 0;
+  if (typeof HTMLCanvasElement !== 'undefined' && value instanceof HTMLCanvasElement)
+    return value.width > 0 && value.height > 0;
+  if (typeof OffscreenCanvas !== 'undefined' && value instanceof OffscreenCanvas)
+    return value.width > 0 && value.height > 0;
+  return false;
+}
+
+function materialTextures(value: unknown): THREE.Texture[] {
+  if (!(value instanceof THREE.Material)) return [];
+  const slots = value as unknown as Record<string, unknown>;
+  return Object.values(slots).filter(
+    (slot): slot is THREE.Texture => slot instanceof THREE.Texture,
+  );
+}
+
+function ensureTexturesDecoded(group: THREE.Object3D): void {
+  group.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    const rawMaterials: unknown = object.material;
+    const materials: unknown[] = Array.isArray(rawMaterials) ? rawMaterials : [rawMaterials];
+    for (const material of materials) {
+      if (!(material instanceof THREE.Material)) continue;
+      for (const texture of materialTextures(material)) {
+        if (!imageDecoded(texture.source.data))
+          throw new Error(
+            `A ruler-person texture on ${material.name || 'an unnamed material'} did not decode.`,
+          );
+      }
+    }
+  });
+}
+
 async function loadAsset(
   loader: GLTFLoader,
   name: string,
@@ -41,6 +83,7 @@ async function loadAsset(
   const url = new URL(`places/people/${name}.glb`, base).href;
   const gltf = await loader.loadAsync(url);
   try {
+    ensureTexturesDecoded(gltf.scene);
     const response = await fetch(new URL(`places/people/${name}.json`, base));
     if (!response.ok) throw new Error(`The ruler-person metadata returned ${response.status}.`);
     return {
@@ -74,41 +117,35 @@ async function loadRulerPeopleAssets(): Promise<RulerPeopleAssets> {
   return { dropper: dropper.value, catcher: catcher.value };
 }
 
-function disposeMaterial(material: THREE.Material): void {
-  const materialSlots = material as unknown as Record<string, unknown>;
-  const textureSlots = [
-    'map',
-    'normalMap',
-    'roughnessMap',
-    'metalnessMap',
-    'emissiveMap',
-    'aoMap',
-    'lightMap',
-    'bumpMap',
-    'displacementMap',
-    'alphaMap',
-    'envMap',
-  ];
-  for (const slot of textureSlots) {
-    const texture: unknown = materialSlots[slot];
-    if (texture instanceof THREE.Texture) texture.dispose();
-  }
-  material.dispose();
-}
-
 export function disposeGroup(group: THREE.Object3D): void {
   group.removeFromParent();
+  const geometries = new Set<unknown>();
+  const disposedMaterials = new Set<unknown>();
+  const textures = new Set<unknown>();
+  const bitmaps = new Set<ImageBitmap>();
   group.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return;
     const geometry: unknown = object.geometry;
-    if (geometry instanceof THREE.BufferGeometry) geometry.dispose();
+    if (geometry instanceof THREE.BufferGeometry && !geometries.has(geometry)) {
+      geometries.add(geometry);
+      geometry.dispose();
+    }
     const rawMaterials: unknown = object.material;
-    const materials: unknown[] = Array.isArray(rawMaterials) ? rawMaterials : [rawMaterials];
-    for (const material of materials) {
-      if (material instanceof THREE.Material) {
-        const typedMaterial = material as unknown as THREE.Material;
-        disposeMaterial(typedMaterial);
+    const materialList: unknown[] = Array.isArray(rawMaterials) ? rawMaterials : [rawMaterials];
+    for (const material of materialList) {
+      if (!(material instanceof THREE.Material) || disposedMaterials.has(material)) continue;
+      disposedMaterials.add(material);
+      for (const texture of materialTextures(material)) {
+        if (textures.has(texture)) continue;
+        textures.add(texture);
+        const image = texture.source.data;
+        texture.dispose();
+        if (isImageBitmap(image) && !bitmaps.has(image)) {
+          bitmaps.add(image);
+          image.close();
+        }
       }
+      material.dispose();
     }
   });
 }

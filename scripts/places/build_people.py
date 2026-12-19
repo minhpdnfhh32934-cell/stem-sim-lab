@@ -221,7 +221,7 @@ def skin(mesh, matrices):
     return positions, normals
 
 
-def fingertip(mesh, names, joints, matrices, side: str, finger: str, parent: str) -> np.ndarray:
+def fingertip_vertices(mesh, names, joints, matrices, positions, side: str, finger: str, parent: str):
     prefix = f"Bip01_{side}_"
     end_name = prefix + finger
     parent_name = prefix + parent
@@ -234,10 +234,23 @@ def fingertip(mesh, names, joints, matrices, side: str, finger: str, parent: str
     ids = np.flatnonzero(influenced.any(1) & ((mesh["w"] * influenced).sum(1) > 0.2))
     if len(ids) == 0:
         raise ValueError(f"No weighted fingertip vertices for {end_name}.")
-    positions, _ = skin(mesh, matrices)
     reach = positions[ids] @ direction
     threshold = reach.max() - max(float(np.ptp(reach)) * 0.08, 0.001)
-    return positions[ids[reach >= threshold]].mean(0)
+    return ids[reach >= threshold]
+
+
+def baked_positions(person):
+    target = np.array([0.0, person["target_y"], 0.0])
+    offset = target - person["contact_point"]
+    return (person["positions"].astype(float) + offset).astype(np.float32)
+
+
+def baked_contact_point(person):
+    positions = baked_positions(person).astype(float)
+    thumb_vertices, index_vertices = person["contact_vertices"]
+    thumb = positions[thumb_vertices].mean(0)
+    index = positions[index_vertices].mean(0)
+    return (thumb + index) / 2
 
 
 def build_person(config):
@@ -250,8 +263,14 @@ def build_person(config):
     positions[:, 1] -= floor
 
     # Both the thumb and index pad frame the contact point. The hand pose is shared with build_hand.py.
-    thumb = fingertip(mesh, names, joints, matrices, config["side"], "Finger02", "Finger01")
-    index = fingertip(mesh, names, joints, matrices, config["side"], "Finger12", "Finger11")
+    thumb_vertices = fingertip_vertices(
+        mesh, names, joints, matrices, source_positions, config["side"], "Finger02", "Finger01"
+    )
+    index_vertices = fingertip_vertices(
+        mesh, names, joints, matrices, source_positions, config["side"], "Finger12", "Finger11"
+    )
+    thumb = source_positions[thumb_vertices].mean(0)
+    index = source_positions[index_vertices].mean(0)
     contact = ((thumb + index) / 2) @ Z_UP_TO_Y_UP.T
     contact[1] -= floor
 
@@ -289,6 +308,7 @@ def build_person(config):
         "uv": uv,
         "triangles": triangles,
         "contact_point": contact,
+        "contact_vertices": (thumb_vertices, index_vertices),
         "free_wrist_y": float(free_wrist[1]),
         "hip_y": hip_y,
         "vertices": len(positions),
@@ -299,9 +319,12 @@ def build_person(config):
 def assert_person_pose(person):
     target = np.array([0.0, person["target_y"], 0.0])
     offset = target - person["contact_point"]
-    world_positions = person["positions"] + offset
+    world_positions = baked_positions(person).astype(float)
     floor_y = float(world_positions[:, 1].min())
-    world_contact = person["contact_point"] + offset
+    thumb_vertices, index_vertices = person["contact_vertices"]
+    thumb = world_positions[thumb_vertices].mean(0)
+    index = world_positions[index_vertices].mean(0)
+    world_contact = (thumb + index) / 2
     contact_error = float(np.linalg.norm(world_contact - target))
     wrist_y = person["free_wrist_y"] + offset[1]
     hip_y = person["hip_y"] + offset[1]
@@ -375,7 +398,7 @@ def write_glb(person, images):
         accessors.append({"bufferView": view_index, "componentType": component, "count": count, "type": kind})
         return len(accessors) - 1
 
-    pos = person["positions"]
+    pos = baked_positions(person)
     nor = person["normals"]
     uv = person["uv"]
     position_accessor = add(pos, 5126, "VEC3", 34962)
@@ -466,8 +489,7 @@ def preview(path: Path, people):
 
     for person in people:
         target = np.array([0.0, person["target_y"], 0.0])
-        offset = target - person["contact_point"]
-        world = person["positions"].astype(float) + offset
+        world = baked_positions(person).astype(float)
         color_maps = {
             "body": np.asarray(Image.open(person["folder"] / "body-color.webp").convert("RGB")),
             "head": np.asarray(Image.open(person["folder"] / "head-color.webp").convert("RGB")),
@@ -546,7 +568,7 @@ def main():
         metadata = {
             "source": "Microsoft Rocketbox Avatar Library; scripts/places/build_people.py",
             "contact": person["contact"],
-            "contactPoint": np.round(person["contact_point"], 6).tolist(),
+            "contactPoint": np.round(baked_contact_point(person), 6).tolist(),
             "triangles": person["triangle_count"],
             "primitives": 3,
         }
@@ -560,7 +582,7 @@ def main():
             f"{model_path.stat().st_size:,} B GLB",
             f"{metadata_path.stat().st_size:,} B JSON",
             "contact m =",
-            np.round(person["contact_point"], 4).tolist(),
+            np.round(baked_contact_point(person), 4).tolist(),
         )
         for image in set(path for pair in maps.values() for path in pair):
             print(" ", image.name, f"{image.stat().st_size:,} B", Image.open(image).size)

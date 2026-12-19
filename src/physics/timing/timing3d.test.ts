@@ -2,7 +2,7 @@ import type * as THREE from 'three';
 import * as Three from 'three';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
 import { fitStanding, pointsInView, viewWindow } from '@/ui/three/frame';
@@ -21,6 +21,12 @@ import { EYE } from '../view3d/place';
 
 const g = 9.8;
 const COMPACT_VIEW = { width: 808, height: 385, fov: 50 } as const;
+const rulerTimes = [10, 20, 30, 40, 50].map((cm) => ({ cm, text: `${String(cm)} cm` }));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 function projectedRect(points: readonly Three.Vector3[], camera: Three.PerspectiveCamera) {
   const projected = points.map((point) => point.clone().project(camera));
@@ -205,6 +211,46 @@ describe('measuring g with a light gate in 3D', () => {
 });
 
 describe('the falling ruler in 3D', () => {
+  it('disposes people and closes their bitmaps when they finish loading after scene disposal', async () => {
+    class TestBitmap {
+      width = 8;
+      height = 8;
+      close = vi.fn();
+    }
+    vi.stubGlobal('ImageBitmap', TestBitmap);
+
+    const { kit } = testKit('medium');
+    let resolveAssets!: (assets: RulerPeopleAssets) => void;
+    const pending = new Promise<RulerPeopleAssets>((resolve) => {
+      resolveAssets = resolve;
+    });
+    const scene = buildRulerScene(kit, {
+      place: null,
+      g,
+      d: 0.2,
+      times: [],
+      read: () => null,
+      peopleLoader: () => pending,
+    });
+    const asset = (bitmap: TestBitmap): RulerPersonAsset => {
+      const model = new Three.Group();
+      const material = new Three.MeshStandardMaterial({
+        map: new Three.Texture(bitmap),
+      });
+      model.add(new Three.Mesh(new Three.BufferGeometry(), material));
+      return { model, contactPoint: [0, 0, 0] };
+    };
+    const dropperBitmap = new TestBitmap();
+    const catcherBitmap = new TestBitmap();
+
+    kit.dispose();
+    resolveAssets({ dropper: asset(dropperBitmap), catcher: asset(catcherBitmap) });
+
+    await expect(scene.peopleReady).resolves.toBe(false);
+    expect(dropperBitmap.close).toHaveBeenCalledTimes(1);
+    expect(catcherBitmap.close).toHaveBeenCalledTimes(1);
+  });
+
   it('frames the ruler and hands at 1366×768 with time marks and compact readouts', () => {
     const { kit, track, start } = testKit();
     const scene = buildRulerScene(kit, {
@@ -382,7 +428,7 @@ describe('the falling ruler in 3D', () => {
         place: testPlace('workshop'),
         g,
         d: 0.2,
-        times: [],
+        times: rulerTimes,
         read: () => null,
         peopleLoader: () => Promise.resolve<RulerPeopleAssets>({ dropper, catcher }),
         onPeopleDrawn: (drawn) => {
@@ -409,7 +455,7 @@ describe('the falling ruler in 3D', () => {
         -catcher.contactPoint[2],
       ]);
       const stats = drawStats(kit.scene);
-      expect(stats).toEqual({ calls: 13, triangles: 17_130, lines: 0 });
+      expect(stats).toEqual({ calls: 18, triangles: 17_160, lines: 0 });
       expect(stats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
       expect(stats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
       expectAllFreed(kit, track, start);
@@ -423,7 +469,7 @@ describe('the falling ruler in 3D', () => {
       place: testPlace('workshop'),
       g,
       d: 0.2,
-      times: [],
+      times: rulerTimes,
       read: () => null,
       peopleLoader: () => {
         lowLoads++;
@@ -433,7 +479,7 @@ describe('the falling ruler in 3D', () => {
     await expect(lowScene.peopleReady).resolves.toBe(false);
     expect(lowLoads).toBe(0);
     const lowStats = drawStats(low.kit.scene);
-    expect(lowStats).toEqual({ calls: 9, triangles: 2_342, lines: 0 });
+    expect(lowStats).toEqual({ calls: 14, triangles: 2_372, lines: 0 });
     expect(lowStats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
     expect(lowStats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
     expect(low.kit.scene.getObjectByName('hand-left')?.visible).toBe(true);
