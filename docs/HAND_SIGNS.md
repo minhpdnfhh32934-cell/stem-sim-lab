@@ -262,3 +262,22 @@ ghi nguồn và nói rõ đã thay đổi gì. Video có nằm trong đó không
 MediaPipe đọc bàn tay trong video và chỉ giữ tọa độ khớp của một bàn tay; mô hình cú vung chỉ dùng vị trí và độ lớn
 của bàn tay đó, mô hình dáng tay dùng tọa độ khớp; cả hai rồi train thành trọng số. Nguồn ghi trong
 `data/hand_swing_model.json` và `data/hand_sign_model.json`.
+
+## So với mô hình có sẵn của Google (19/12/2026)
+
+Người dùng chọn thử MediaPipe Gesture Recognizer của Google (đã train sẵn) thay cho việc ghi dữ liệu người thật. App
+đọc lại 52 video IPN của những người để kiểm tra (không ai trong đó có trong dữ liệu train của mạng), giữ cả tọa độ khớp
+lẫn nhãn của Google (`read-videos.mjs --gestures`), rồi phát lại qua đúng `play.ts` của game, 15 lần đọc mỗi giây
+(40 video khớp chú thích):
+
+| Lấy dấu từ                               | Di chuyển khi giơ một ngón (B0A) | E nhầm khi không ra dấu (D0X) | Từ lúc bắt đầu dấu tới lúc đi (trung vị) |
+| ---------------------------------------- | -------------------------------- | ----------------------------- | ---------------------------------------- |
+| Mạng của SimLab                          | 90,8 %                           | 3,9 lần/phút                  | 0,17 s                                   |
+| Google (điểm ≥ 0,5)                      | 31,3 %                           | 7,0 lần/phút                  | 0,77 s                                   |
+| Mạng, khi mạng chưa chắc thì Google      | 80,5 %                           | 7,2 lần/phút                  | 0,17 s                                   |
+| Google, khi Google không có dấu thì mạng | 90,8 %                           | 7,0 lần/phút                  | 0,17 s                                   |
+
+Ở 7,5 lần đọc mỗi giây thứ tự giống hệt. Người trong IPN chỉ ngón tay về phía màn hình, còn "Pointing_Up" của Google
+cần ngón dựng đứng như dấu đi của game: bảng này thiệt cho Google ở cột đầu. Nhưng nhãn "Closed_Fist" của Google còn
+gắn cho bàn tay đang nghỉ, nên E nhầm gần gấp đôi ở mọi cách dùng nhãn đó. Vì vậy game giữ mạng của SimLab; nhãn của
+Google không được sử dụng. Nhánh `feat/hand-google-gestures` giữ một bản thử nghiệm để người dùng so sánh bằng camera.

@@ -2,12 +2,13 @@
 /**
  * Hand and arm tracking off the main thread: MediaPipe HandLandmarker + PoseLandmarker lite in
  * VIDEO mode; only the hands and pose of the person nearest to the camera go back (`nearest.ts`).
- * Inference runs on the CPU (XNNPACK; never the GPU delegate: an integrated card can crash the
- * machine, see docs/AUDIT_2026-10-13.md). MediaPipe still uploads each frame through a small WebGL
- * context in this worker to convert it (no other input path in 1.2.3); without WebGL every frame
- * fails and the camera turns off with an error. Frames arrive as ImageBitmaps, are read and closed
- * at once; only joint coordinates go back. Nothing is stored. The network guard runs before
- * MediaPipe loads.
+ * The delegate is selected once from this worker's WebGL renderer: GPU only on a discrete card,
+ * CPU otherwise (never run inference on an integrated GPU). If GPU task creation fails, all made
+ * tasks are closed and every task is recreated on CPU. MediaPipe still uploads each frame through
+ * a small WebGL context in this worker to convert it (no other input path in 1.2.3); without WebGL
+ * every frame fails and the camera turns off with an error. Frames arrive as ImageBitmaps, are read
+ * and closed at once; only joint coordinates go back. Nothing is stored. The network guard runs
+ * before MediaPipe loads.
  */
 import type { HandLandmarker, PoseLandmarker } from '@mediapipe/tasks-vision';
 import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_module_internal.js?url';
@@ -19,6 +20,7 @@ import type { HandCount } from './hands';
 import { createNearest } from './nearest';
 import { guardNetwork } from './netGuard';
 import { MODEL_FILES, type TrackerIn, type TrackerOut } from './protocol';
+import { gpuClass, rendererString } from '../../ui/three/gpuInfo.shared';
 
 guardNetwork(self, [
   wasmLoaderPath,
@@ -48,25 +50,86 @@ let nearest = createNearest(1);
 /** Person changes survive a failed frame until a result can carry the reset to the page. */
 let pendingPersonChanged = false;
 
+type Delegate = 'CPU' | 'GPU';
+type TrackerSet = [HandLandmarker, HandLandmarker, HandLandmarker | null, PoseLandmarker];
+
+/** Probe this worker's own WebGL context. No context or anything but a discrete GPU uses CPU. */
+function delegateForWorker(): Delegate {
+  let gl: WebGLRenderingContext | WebGL2RenderingContext | null = null;
+  try {
+    if (typeof OffscreenCanvas === 'undefined') return 'CPU';
+    const canvas = new OffscreenCanvas(1, 1);
+    gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
+    if (!gl) return 'CPU';
+    return gpuClass(rendererString(gl)) === 'discrete' ? 'GPU' : 'CPU';
+  } catch {
+    return 'CPU';
+  } finally {
+    try {
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    } catch {
+      // A failed probe must not prevent CPU inference.
+    }
+  }
+}
+
 function post(out: TrackerOut): void {
   self.postMessage(out);
 }
 
 async function init(base: string, hands: HandCount): Promise<void> {
+  const selectedDelegate = delegateForWorker();
   const { HandLandmarker, PoseLandmarker } = await import('@mediapipe/tasks-vision');
   const files = { wasmLoaderPath, wasmBinaryPath };
-  const options = (file: string) => ({
-    baseOptions: { modelAssetPath: `${base}${file}`, delegate: 'CPU' as const },
+  const options = (file: string, delegate: Delegate) => ({
+    baseOptions: { modelAssetPath: `${base}${file}`, delegate },
     runningMode: 'VIDEO' as const,
   });
-  const landmarker = (numHands: number) =>
-    HandLandmarker.createFromOptions(files, { ...options(MODEL_FILES.hand), numHands });
-  [hand, one, wide, pose] = await Promise.all([
-    landmarker(hands === 1 ? 1 + OTHER_HANDS : hands),
-    landmarker(1),
-    hands === 1 ? null : landmarker(hands + OTHER_HANDS),
-    PoseLandmarker.createFromOptions(files, { ...options(MODEL_FILES.pose), numPoses: PEOPLE }),
-  ]);
+  const landmarker = (numHands: number, delegate: Delegate) =>
+    HandLandmarker.createFromOptions(files, {
+      ...options(MODEL_FILES.hand, delegate),
+      numHands,
+    });
+
+  const createTrackers = async (delegate: Delegate): Promise<TrackerSet> => {
+    const settled = await Promise.allSettled([
+      landmarker(hands === 1 ? 1 + OTHER_HANDS : hands, delegate),
+      landmarker(1, delegate),
+      hands === 1 ? Promise.resolve(null) : landmarker(hands + OTHER_HANDS, delegate),
+      PoseLandmarker.createFromOptions(files, {
+        ...options(MODEL_FILES.pose, delegate),
+        numPoses: PEOPLE,
+      }),
+    ] as const);
+    const failure = settled.find(
+      (result): result is PromiseRejectedResult => result.status === 'rejected',
+    );
+    if (failure) {
+      settled.forEach((result) => {
+        if (result.status !== 'fulfilled') return;
+        try {
+          result.value?.close();
+        } catch {
+          // Keep closing every task and preserve the creation error for the CPU fallback.
+        }
+      });
+      throw failure.reason;
+    }
+    const valueOf = <T>(result: PromiseSettledResult<T>): T => {
+      if (result.status === 'rejected') throw result.reason;
+      return result.value;
+    };
+    return [valueOf(settled[0]), valueOf(settled[1]), valueOf(settled[2]), valueOf(settled[3])];
+  };
+
+  let trackers: TrackerSet;
+  try {
+    trackers = await createTrackers(selectedDelegate);
+  } catch (error) {
+    if (selectedDelegate !== 'GPU') throw error;
+    trackers = await createTrackers('CPU');
+  }
+  [hand, one, wide, pose] = trackers;
 }
 
 function close(): void {
