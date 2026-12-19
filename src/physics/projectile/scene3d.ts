@@ -5,7 +5,7 @@
  * the ball where the lesson's engine puts it (`sim.renderState`) with its shadow on the ground,
  * its velocity v⃗ (and the two components) and its acceleration g⃗ — the 2D picture's colours
  * and overview scales. The close follow view scales the vectors together for the smaller window.
- * `setTime` / `tick` move the ball and re-aim the arrows without allocating.
+ * `setTime` moves the body to the displayed simulation frame; renderer ticks never advance physics.
  */
 import * as THREE from 'three';
 import type { Bio3DCameraMode, Bio3DScene, SceneKit } from '@/biology/view3d/kit';
@@ -32,9 +32,14 @@ import {
   DRONE_BOX,
   DRONE_LANDING_MAT,
   DRONE_LANDING_MAT_DISTANCE,
+  DRONE_LANDING_TOLERANCE,
   GLASS_MARBLE,
   TABLE_BENCH,
 } from './variants';
+
+const DRONE_BODY_HALF_HEIGHT = 0.035;
+const DELIVERY_DRONE_GAP = 0.02;
+const DRONE_TOP_HEIGHT = 0.053;
 
 export interface ThrowScene extends Bio3DScene {
   state(): { x: number; y: number; vx: number; vy: number; landed: boolean; path: number };
@@ -126,10 +131,14 @@ export function buildThrowScene(
     );
     ruler.position.set(rulerLength / 2, 0.006, 0.43);
   }
-  let landingMat: THREE.Mesh | null = null;
+  let landingMat: THREE.LineSegments | null = null;
   if (droneDrop) {
-    landingMat = kit.mesh(box, kit.solid(kit.color('--place-ruler'), { roughness: 0.82 }));
+    landingMat = new THREE.LineSegments(
+      kit.geometry(new THREE.EdgesGeometry(box)),
+      kit.own(new THREE.LineBasicMaterial({ color: kit.color('--place-ruler') })),
+    );
     landingMat.name = 'drone-landing-mat';
+    kit.scene.add(landingMat);
     landingMat.scale.set(
       DRONE_LANDING_MAT.width * deliverySetScale,
       DRONE_LANDING_MAT.thickness * deliverySetScale,
@@ -141,6 +150,22 @@ export function buildThrowScene(
       0,
     );
     landingMat.receiveShadow = true;
+
+    const scoringFootprint = new THREE.LineSegments(
+      kit.geometry(new THREE.EdgesGeometry(box)),
+      kit.own(
+        new THREE.LineDashedMaterial({
+          color: kit.color('--chart-4'),
+          dashSize: 0.08,
+          gapSize: 0.04,
+        }),
+      ),
+    );
+    scoringFootprint.name = 'drone-scoring-footprint';
+    scoringFootprint.scale.set(2 * DRONE_LANDING_TOLERANCE, 0.002, DRONE_LANDING_MAT.depth);
+    scoringFootprint.position.set(DRONE_LANDING_MAT_DISTANCE, 0.004, 0);
+    scoringFootprint.computeLineDistances();
+    kit.scene.add(scoringFootprint);
   }
   // Metre marks along its front edge (a vertical fall has its marks on the tower).
   for (const x of T.vertical || tableEdge ? [] : T.ticks) {
@@ -275,7 +300,7 @@ export function buildThrowScene(
     const prop = kit.solid(kit.color('--place-ink'), { roughness: 0.5, metalness: 0.25 });
     const core = kit.mesh(box, frame, drone);
     core.name = 'drone-body';
-    core.scale.set(0.18, 0.07, 0.16);
+    core.scale.set(0.18, 2 * DRONE_BODY_HALF_HEIGHT, 0.16);
     const motorOffset = DELIVERY_DRONE_WIDTH * 0.4;
     let armIndex = 0;
     for (const xSign of [-1, 1])
@@ -360,8 +385,9 @@ export function buildThrowScene(
     const close = cameraMode === 'follow' && followWindowHeight > 0;
     // In a place the displayed object's lower edge rests on the grass. For an enlarged drawing the
     // offset follows its visible size; the engine position and all computed values stay untouched.
-    const restRadius = object === 'parcel' ? (DRONE_BOX.height * deliverySetScale) / 2 : ballRadius;
-    const rest = o.place ? Math.min(restRadius, 0.3 * r.maxHeight) : -Infinity;
+    const restRadius = object === 'parcel' ? 0 : ballRadius;
+    const rest =
+      o.place && object !== 'parcel' ? Math.min(restRadius, 0.3 * r.maxHeight) : -Infinity;
     const y = Math.max(now.y, rest);
     if (object === 'parcel')
       ball.scale.set(
@@ -371,10 +397,18 @@ export function buildThrowScene(
       );
     else ball.scale.setScalar(ballRadius);
     shadow.scale.set(shadowRadius, 0.001 * s, shadowRadius);
-    ball.position.set(now.x, y, 0);
+    // Projectile y is the parcel's bottom-centre; only the drawn box centre is half its height above.
+    const bodyY = object === 'parcel' ? now.y + (DRONE_BOX.height * deliverySetScale) / 2 : y;
+    ball.position.set(now.x, bodyY, 0);
     shadow.position.set(now.x, 0.001 * s, 0);
-    shadow.visible = now.y > ballRadius;
-    if (drone) drone.position.set(inp.v0 * currentTime, inp.h0 + 0.25, 0);
+    shadow.visible = now.y > (object === 'parcel' ? 0 : ballRadius);
+    if (drone)
+      drone.position.set(
+        inp.v0 * currentTime,
+        inp.h0 +
+          (DRONE_BOX.height + DRONE_BODY_HALF_HEIGHT + DELIVERY_DRONE_GAP) * deliverySetScale,
+        0,
+      );
     const maxArrowLength = Math.max(Math.hypot(now.vx, now.vy) * T.kv, Math.hypot(ax, ay) * T.ka);
     const arrowScale = close
       ? Math.min(1, followWindowHeight / 3 / Math.max(maxArrowLength, 1e-12))
@@ -456,8 +490,14 @@ export function buildThrowScene(
         DRONE_LANDING_MAT.thickness * deliverySetScale + 0.002,
         (DRONE_LANDING_MAT.depth * deliverySetScale) / 2,
       ],
-      [0, inp.h0 + 0.25 + (DELIVERY_DRONE_WIDTH * deliverySetScale) / 2, 0],
-      [0, inp.h0 + (DRONE_BOX.height * deliverySetScale) / 2, 0],
+      [
+        0,
+        inp.h0 +
+          (DRONE_BOX.height + DRONE_BODY_HALF_HEIGHT + DELIVERY_DRONE_GAP + DRONE_TOP_HEIGHT) *
+            deliverySetScale,
+        0,
+      ],
+      [0, inp.h0 + DRONE_BOX.height * deliverySetScale, 0],
     );
   }
   points.push([r.vx0 * T.kv, inp.h0 + r.vy0 * T.kv, 0]);
@@ -472,9 +512,6 @@ export function buildThrowScene(
     },
     setTime: (t) => {
       place(t);
-    },
-    tick: (dt) => {
-      place(currentTime + dt);
     },
     drawingState: () => ({ ...drawingState }),
     setCameraMode: (mode, viewHeight) => {

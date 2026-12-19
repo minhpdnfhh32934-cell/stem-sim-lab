@@ -14,14 +14,15 @@ const en: Messages = {
         hands: 'two hands',
         people: 'two people',
         tower: 'tower',
-        drone: 'drone',
+        drone: 'drone shown above the parcel',
         parcel: 'parcel',
-        landingMat: 'target mat',
+        landingMat: 'target mat illustration; true-size scoring band',
         bench: 'bench',
         floorRuler: 'floor ruler',
         enlargedBall: 'enlarged ball ×{factor}',
         enlargedMarble: 'enlarged marble ×{factor}',
-        enlargedDeliverySet: 'drone, parcel and target mat drawn large ×{factor}',
+        enlargedDeliverySet:
+          'drone, parcel and target mat illustration enlarged ×{factor}; drone shown above parcel; true-size scoring band',
         enlargedBalls: 'enlarged balls',
         velocityArrow: 'blue arrow',
         accelerationArrow: 'orange arrow',
@@ -36,16 +37,19 @@ const en: Messages = {
       droneDrop: 'Illustration: drone, parcel and target mat · Background: real photo',
       tableEdge: 'Illustration: bench, marble and floor ruler · Background: real photo',
       drone:
-        'The drone and parcel are illustrative models; the drone keeps flying level after release.',
+        'The drone and parcel are illustrations; the drone flies level after release and is drawn above the parcel to keep them visually separate.',
       parcel:
-        'The parcel follows the point-mass solution; its box only illustrates assumed dimensions.',
-      landingMat: 'The 1 m × 1 m target mat is an illustration at the default solved range.',
-      parcelMotion: 'The simulation computes the parcel position at time t.',
+        'The parcel follows the point-mass solution; its box dimensions are assumptions. Its y coordinate is the box’s bottom-centre.',
+      landingMat:
+        'The 1 m × 1 m target mat is an illustration at the default solved range; the ground outline is the true-size 1 m scoring band (±0.5 m).',
+      parcelMotion:
+        'The parcel’s bottom-centre follows the simulation at time t; y = 0 means the box bottom touches the ground.',
       marbleMotion: 'The simulation computes the marble position at time t.',
       enlargement: {
         ball: 'The ball is drawn {factor}× its assumed size so that you can see it.',
         marble: 'The marble is drawn {factor}× its assumed size so that you can see it.',
-        deliverySet: 'The drone, parcel and target mat are drawn {factor}× their assumed sizes.',
+        deliverySet:
+          'The drone, parcel and illustrative mat are drawn {factor}× their assumed sizes; the scoring band stays true-size.',
       },
       table: 'The 0.76 m wooden bench is an illustration.',
       floorRuler: 'The floor ruler starts at the bench foot.',

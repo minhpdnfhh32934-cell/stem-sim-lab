@@ -191,7 +191,16 @@ function draw(
     for (let i = 0; i <= marks; i++) {
       const x = i * 0.1;
       line(ctx, cam, x, 0.01, x, i % 2 === 0 ? 0.075 : 0.045, c.muted, 1);
-      if (i % 2 === 0) text(ctx, cam, x, 0.09, fmtQty(opts.locale, x, 'm', 1), c.muted, 'center');
+      if (i % 2 === 0)
+        text(
+          ctx,
+          cam,
+          x,
+          0.09,
+          `${formatNumber(opts.locale, x, { maximumFractionDigits: 1 })} m`,
+          c.muted,
+          'center',
+        );
     }
   }
   if (inp.h0 > 0 && illustration !== 'marble') {
@@ -421,15 +430,15 @@ function variantCard(
   const deltaEn = fmtQty('en', estimate.error, 'm', 4);
   const sharedAssumptions = [
     L(
-      'Ước lượng lực cản dùng định luật F_c = b|v|² của cảnh fluidFall, mở rộng sang hai chiều; bỏ qua lực đẩy của không khí, gió và đổi hướng vật.',
-      'The drag estimate extends fluidFall’s F_d = b|v|² law to 2D; buoyancy, wind and changes in object orientation are omitted.',
+      'Ước lượng lực cản bậc hai F_c = b|v|² mở rộng định luật của cảnh fluidFall sang hai chiều; bỏ qua lực đẩy của không khí và gió.',
+      'The estimate uses fluidFall’s quadratic drag law F_d = b|v|² extended to 2D; buoyancy and wind are omitted.',
     ),
   ];
   if (variant === 'droneDrop')
     sharedAssumptions.push(
       L(
-        `Kiện hàng là hộp giả định ${fmtQty('vi', DRONE_BOX.width, 'm', 2)} × ${fmtQty('vi', DRONE_BOX.depth, 'm', 2)} × ${fmtQty('vi', DRONE_BOX.height, 'm', 2)}, m = ${fmtQty('vi', body.mass, 'kg', 3)}, C_d = ${formatNumber('vi', DRONE_BOX.cd)}; drone minh họa rộng khoảng ${fmtQty('vi', DELIVERY_DRONE_WIDTH, 'm', 2)}.`,
-        `The parcel is an assumed ${fmtQty('en', DRONE_BOX.width, 'm', 2)} × ${fmtQty('en', DRONE_BOX.depth, 'm', 2)} × ${fmtQty('en', DRONE_BOX.height, 'm', 2)} box, m = ${fmtQty('en', body.mass, 'kg', 3)}, C_d = ${formatNumber('en', DRONE_BOX.cd)}; the illustrative drone is about ${fmtQty('en', DELIVERY_DRONE_WIDTH, 'm', 2)} wide.`,
+        `Kiện hàng là hộp giả định ${fmtQty('vi', DRONE_BOX.width, 'm', 2)} × ${fmtQty('vi', DRONE_BOX.depth, 'm', 2)} × ${fmtQty('vi', DRONE_BOX.height, 'm', 2)}, m = ${fmtQty('vi', body.mass, 'kg', 3)}. Khi tính lực cản, hộp được xấp xỉ bằng quả cầu có cùng diện tích chính diện; diện tích chính diện giữ không đổi (không lật), C_d = ${formatNumber('vi', DRONE_BOX.cd)} là giá trị giả định. Drone minh họa rộng khoảng ${fmtQty('vi', DELIVERY_DRONE_WIDTH, 'm', 2)}.`,
+        `The parcel is an assumed ${fmtQty('en', DRONE_BOX.width, 'm', 2)} × ${fmtQty('en', DRONE_BOX.depth, 'm', 2)} × ${fmtQty('en', DRONE_BOX.height, 'm', 2)} box, m = ${fmtQty('en', body.mass, 'kg', 3)}. For drag, the box is approximated by a sphere with the same frontal area; it uses a constant frontal area (no tumbling), and C_d = ${formatNumber('en', DRONE_BOX.cd)} is assumed. The illustrative drone is about ${fmtQty('en', DELIVERY_DRONE_WIDTH, 'm', 2)} wide.`,
       ),
     );
   else

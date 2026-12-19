@@ -32,6 +32,7 @@ import {
   DRONE_DROP_DEFAULTS,
   DRONE_LANDING_MAT,
   DRONE_LANDING_MAT_DISTANCE,
+  DRONE_LANDING_TOLERANCE,
   TABLE_BENCH,
 } from './variants';
 
@@ -183,6 +184,92 @@ describe('throw 3D (pure)', () => {
 });
 
 describe('throw 3D scene', () => {
+  it('draws the true-size scoring band so a miss beyond the tolerance falls outside it', () => {
+    const { kit, track, start } = testKit();
+    const inp = { ...DRONE_DROP_DEFAULTS, angle: 0 };
+    buildThrowScene(kit, {
+      inp,
+      object: 'parcel',
+      sceneId: 'droneDrop',
+      showPath: true,
+      texts,
+      fmtX: String,
+      place: testPlace('field'),
+      read: () => state(0, inp.h0, inp.v0, 0, inp.g),
+    });
+    const footprint = kit.scene.getObjectByName('drone-scoring-footprint');
+    expect(footprint).toBeDefined();
+    footprint?.updateMatrixWorld(true);
+    const footprintBounds = new THREE.Box3().setFromObject(footprint!);
+    const tolerance = DRONE_LANDING_TOLERANCE;
+    expect(footprintBounds.min.x).toBeCloseTo(DRONE_LANDING_MAT_DISTANCE - tolerance, 8);
+    expect(footprintBounds.max.x).toBeCloseTo(DRONE_LANDING_MAT_DISTANCE + tolerance, 8);
+    expect(DRONE_LANDING_MAT_DISTANCE + tolerance + 0.01).toBeGreaterThan(footprintBounds.max.x);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('keeps the parcel above the drone at release and puts its bottom at the reported y', () => {
+    const { kit, track, start } = testKit();
+    const inp = { ...DRONE_DROP_DEFAULTS, angle: 0 };
+    const result = projectile(inp);
+    let current = state(0, inp.h0, inp.v0, 0, inp.g);
+    const scene = buildThrowScene(kit, {
+      inp,
+      object: 'parcel',
+      sceneId: 'droneDrop',
+      showPath: true,
+      texts,
+      fmtX: String,
+      place: testPlace('field'),
+      read: () => current,
+    });
+    const parcel = kit.scene.getObjectByName('throw-parcel');
+    const drone = kit.scene.getObjectByName('delivery-drone');
+    const mat = kit.scene.getObjectByName('drone-landing-mat');
+    scene.setTime?.(0);
+    kit.scene.updateMatrixWorld(true);
+    expect(
+      new THREE.Box3().setFromObject(parcel!).intersectsBox(new THREE.Box3().setFromObject(drone!)),
+    ).toBe(false);
+
+    const releaseX = drone!.position.x;
+    scene.tick?.(1);
+    expect(drone!.position.x).toBe(releaseX);
+    scene.setTime?.(0.5);
+    expect(drone!.position.x).toBeCloseTo(inp.v0 * 0.5, 12);
+
+    current = state(result.range, 0, 0, -result.impactSpeed, inp.g, 1);
+    scene.setTime?.(result.flightTime);
+    kit.scene.updateMatrixWorld(true);
+    const parcelBounds = new THREE.Box3().setFromObject(parcel!);
+    expect(scene.state().y).toBe(0);
+    expect(parcelBounds.min.y).toBeCloseTo(scene.state().y, 12);
+    expect(mat).toBeInstanceOf(THREE.LineSegments);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('moves the drone by the displayed simulation time, never by a renderer tick', () => {
+    const { kit, track, start } = testKit();
+    const inp = { ...DRONE_DROP_DEFAULTS, angle: 0 };
+    const scene = buildThrowScene(kit, {
+      inp,
+      object: 'parcel',
+      sceneId: 'droneDrop',
+      showPath: true,
+      texts,
+      fmtX: String,
+      place: null,
+      read: () => state(0, inp.h0, inp.v0, 0, inp.g),
+    });
+    const drone = kit.scene.getObjectByName('delivery-drone');
+    scene.setTime?.(0);
+    scene.tick?.(2);
+    expect(drone?.position.x).toBe(0);
+    scene.setTime?.(0.75);
+    expect(drone?.position.x).toBeCloseTo(inp.v0 * 0.75, 12);
+    expectAllFreed(kit, track, start);
+  });
+
   it('frames the free-fall tower at 1366×768 with compact labels', () => {
     const { kit, track, start } = testKit();
     const scene = buildThrowScene(kit, {
@@ -334,13 +421,17 @@ describe('throw 3D scene', () => {
     ).toBe(false);
     scene.setTime?.(1.5);
     expect(drone.position.x).toBeCloseTo(inp.v0 * 1.5, 10);
-    expect(drone.position.y).toBeCloseTo(inp.h0 + 0.25, 10);
+    expect(drone.position.y).toBeCloseTo(
+      inp.h0 + (DRONE_BOX.height + 0.055) * overview.deliverySetScale,
+      10,
+    );
     scene.setCameraMode?.('follow', 8);
     expect(scene.drawingState()).toMatchObject({
       cameraMode: 'follow',
       deliverySetScale: 1,
     });
     expect(parcel.scale.toArray()).toEqual([DRONE_BOX.width, DRONE_BOX.height, DRONE_BOX.depth]);
+    expect(drone.position.y).toBeCloseTo(inp.h0 + DRONE_BOX.height + 0.055, 10);
     expect(mat.scale.toArray()).toEqual([
       DRONE_LANDING_MAT.width,
       DRONE_LANDING_MAT.thickness,
@@ -499,7 +590,7 @@ describe('throw 3D scene', () => {
     });
     expect(kit.scene.getObjectByName('throw-ball')?.position.toArray()).toEqual([5, 3, 0]);
     s = state(22.96, 0, 10.6, -10.6, 9.8, 1);
-    sc.tick?.(1 / 60);
+    sc.setTime?.(0);
     expect(sc.state()).toMatchObject({ x: 22.96, y: 0, landed: true });
     expect(kit.scene.getObjectByName('throw-ball')?.position.toArray()).toEqual([22.96, 0, 0]);
     expectAllFreed(kit, track, start);
@@ -628,7 +719,7 @@ describe('throw 3D scene', () => {
     expect(reports).toEqual([sc.drawingState()]);
 
     current = state(0, 3, 0, 0, 0);
-    sc.tick?.(1 / 60);
+    sc.setTime?.(0);
     expect(sc.drawingState().accelerationArrow).toBe(false);
     expect(
       throwPlaceCaptionParts({
@@ -770,7 +861,7 @@ describe('throw 3D scene', () => {
       const ball = kit.scene.getObjectByName('throw-ball');
       for (const share of [1, 0.7, 0.4]) {
         s = state(0, share * maxHeight, 0, 0, 9.8);
-        sc.tick?.(1 / 60);
+        sc.setTime?.(0);
         expect(ball?.position.y).toBe(share * maxHeight);
       }
       expectAllFreed(kit, track, start);

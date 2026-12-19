@@ -146,6 +146,22 @@ describe('challenges (answers checked by the engine)', () => {
     expect(challenge.goal.value).toBe(range);
   });
 
+  it('states the table-edge tolerance and keeps 1 m reachable on actual slider steps', async () => {
+    const challenge = CHALLENGES.find((x) => x.id === 'tableEdge.mat1');
+    if (!challenge || challenge.goal.kind !== 'target')
+      throw new Error('missing table-edge 1 m challenge');
+    expect(challenge.title.vi).toContain('khoảng 1 m');
+    expect(challenge.title.en).toContain('about 1 m');
+    expect(challenge.task.vi).toContain('sai lệch tối đa 5 cm');
+    expect(challenge.task.en).toContain('within 5 cm');
+
+    const s = await scene(challenge.topic);
+    for (const g of [9.8, 9.81, 10]) {
+      const start = startParams(s, challenge, g);
+      expect(onSliderStep(s, challenge, start), `g = ${g}`).toBe(true);
+    }
+  });
+
   for (const g of [9.81, 9.8, 10]) {
     it(`each challenge starts unsolved and can be solved inside the sliders (g = ${g})`, async () => {
       for (const c of CHALLENGES) {

@@ -195,6 +195,30 @@ describe('StageCanvas while the run is paused (#402)', () => {
     expect(draw).toHaveBeenCalled();
   });
 
+  it('draws the drone at the displayed scrub frame time', async () => {
+    const { droneDrop } = await import('@/physics/projectile/scenes');
+    await act(async () => {
+      await sim.open('droneDrop');
+    });
+    act(() => {
+      rerender(<StageCanvas scene={droneDrop} />);
+    });
+    frames(3);
+
+    const latest = sim.latest;
+    if (!latest) throw new Error('missing latest simulation frame');
+    sim.latest = { ...latest, t: latest.t + 3 };
+    const draw = vi.spyOn(droneDrop, 'draw');
+    expect(
+      drawnBy(() => {
+        useSimStore.setState({ scrubTime: 0 });
+      }),
+    ).toBe(1);
+    const frame = draw.mock.calls.at(-1)?.[0];
+    expect(frame?.state).toBe(sim.renderState);
+    expect(frame?.opts.time).toBe(0);
+  });
+
   it('a pinned run (the dashed copy)', () => {
     const ghost = {
       sceneId: 'obliqueProjectile',

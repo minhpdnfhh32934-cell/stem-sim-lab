@@ -39,6 +39,7 @@ function canvasContext() {
   ) as CanvasRenderingContext2D & {
     arc: ReturnType<typeof vi.fn>;
     fill: ReturnType<typeof vi.fn>;
+    fillText: ReturnType<typeof vi.fn>;
     stroke: ReturnType<typeof vi.fn>;
   };
 }
@@ -85,6 +86,25 @@ describe('horizontal projectile lesson variants', () => {
     tableEdge.draw({ ctx, cam, state: new Float64Array(16), p, opts });
     expect(ctx.arc.mock.calls.length).toBeGreaterThan(0);
     expect(GLASS_MARBLE.diameter).toBe(0.016);
+  });
+
+  it('labels nearby ruler marks with enough digits to distinguish them', () => {
+    const ctx = canvasContext();
+    const cam = new Camera();
+    const p = { ...tableEdge.defaults, v0: 4 };
+    cam.fit(tableEdge.view(p));
+    tableEdge.draw({
+      ctx,
+      cam,
+      state: new Float64Array(16),
+      p,
+      opts: { ...opts, locale: 'en' },
+    });
+
+    const labels = ctx.fillText.mock.calls.map(([label]) => String(label));
+    expect(labels).toContain('1.2 m');
+    expect(labels).toContain('1.4 m');
+    expect(labels.indexOf('1.2 m')).not.toBe(labels.indexOf('1.4 m'));
   });
 
   it('draws the drone and parcel as separate 2D shapes', () => {

@@ -30,6 +30,9 @@ export const DRONE_LANDING_MAT = {
   thickness: 0.04,
 } as const;
 
+/** The scored range is the mat's real half-width either side of its centre. */
+export const DRONE_LANDING_TOLERANCE = DRONE_LANDING_MAT.width / 2;
+
 export const DRONE_LANDING_MAT_DISTANCE = projectile({
   ...DRONE_DROP_DEFAULTS,
   angle: 0,

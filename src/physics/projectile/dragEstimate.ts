@@ -5,7 +5,7 @@ import { projectile } from './analytic';
 
 export interface DragBody {
   mass: number;
-  /** Radius of the equivalent-area sphere used by fluidFall's quadratic drag law. */
+  /** Sphere radius whose frontal area equals the assumed frontal area of the object. */
   dragRadius: number;
   cd: number;
 }
@@ -18,9 +18,9 @@ export interface DragEstimate {
 }
 
 /**
- * Extend fluidFall's F_d = b|v|² law to horizontal 2D motion. Buoyancy, wind and shape changes
- * are omitted so this comparison isolates the effect of quadratic drag. For a box,
- * `dragRadius` is chosen to give the assumed frontal area; it does not claim a spherical shape.
+ * Extend fluidFall's F_d = b|v|² law to horizontal 2D motion. Buoyancy, wind and orientation
+ * changes are omitted. For a box, the drag calculation treats it as a sphere of equal assumed
+ * frontal area; callers keep that area constant while the box does not tumble.
  */
 export function horizontalDragEstimate(inp: ProjectileInput, body: DragBody): DragEstimate {
   const q = fallInput({

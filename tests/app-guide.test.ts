@@ -34,4 +34,26 @@ describe('SimLab app guide', () => {
     const kntt = guide.sections.find((s) => s.id === 'app-curriculum-kntt');
     expect(kntt?.vi.text).toContain('tổng 189 bài lí thuyết');
   });
+
+  it('keeps each lesson row grouped under its own lesson in both languages', () => {
+    const physics = guide.sections.find((s) => s.id === 'app-physics');
+    expect(physics?.vi.text).toContain(
+      'Ném ngang (Ném từ tháp, Drone thả hàng, Bi lăn khỏi mép bàn)',
+    );
+    expect(physics?.vi.text).toContain(
+      'Rơi tự do (Thả rơi, Đo g bằng cổng quang, Không khí và chân không, Thước rơi)',
+    );
+    expect(physics?.en.text).toContain(
+      'Horizontal projectile (From a tower, Drone delivery, Marble from a table)',
+    );
+    expect(physics?.en.text).toContain(
+      'Free fall (Drop, Measure g, Air and vacuum, Falling ruler)',
+    );
+    expect(physics?.vi.text).not.toContain(
+      'Ném ngang (Ném từ tháp, Drone thả hàng, Bi lăn khỏi mép bàn, Thả rơi',
+    );
+    expect(physics?.en.text).not.toContain(
+      'Horizontal projectile (From a tower, Drone delivery, Marble from a table, Drop',
+    );
+  });
 });

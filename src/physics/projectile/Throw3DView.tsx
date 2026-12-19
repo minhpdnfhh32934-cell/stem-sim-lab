@@ -253,29 +253,52 @@ export default function Throw3DView() {
         ]
       : []),
   ];
+  const plainStageVariantCaption = isDroneDrop
+    ? [
+        translate('sim3d.placeCaption.drone'),
+        translate('sim3d.placeCaption.parcel'),
+        translate('sim3d.placeCaption.parcelMotion'),
+        translate('sim3d.placeCaption.landingMat'),
+        translate('sim3d.placeCaption.enlargement.deliverySet', {
+          factor: formatNumber(locale, Number(deliverySetScale.toPrecision(2))),
+        }),
+      ]
+    : isTableEdge
+      ? [
+          translate('sim3d.placeCaption.table'),
+          translate('sim3d.placeCaption.marbleMotion'),
+          translate('sim3d.placeCaption.floorRuler'),
+          ...(isThrowObjectEnlarged(actualBallRadius * ballScale, actualBallRadius)
+            ? [
+                translate('sim3d.placeCaption.enlargement.marble', {
+                  factor: formatNumber(locale, Number(ballScale.toPrecision(2))),
+                }),
+              ]
+            : []),
+        ]
+      : [CAPTION.ball, ...(inp.h0 > 0 ? [CAPTION.platform] : [])];
   const fullCaption = place
     ? [
         ...(dots ? [dots] : []),
         isDroneDrop
-          ? Lz('sim3d.placeCaption.parcelMotion')
+          ? translate('sim3d.placeCaption.parcelMotion')
           : isTableEdge
-            ? Lz('sim3d.placeCaption.marbleMotion')
+            ? translate('sim3d.placeCaption.marbleMotion')
             : IN_PLACE.ball,
         ...(captionParts.includes('velocityArrow') ? [IN_PLACE.velocity] : []),
         ...(captionParts.includes('accelerationArrow') ? [IN_PLACE.acceleration] : []),
         ...captionParts
           .filter((part): part is keyof typeof FULL_CAPTION_KEYS => part in FULL_CAPTION_KEYS)
-          .map((part) => Lz(FULL_CAPTION_KEYS[part])),
+          .map((part) => translate(FULL_CAPTION_KEYS[part])),
         ...enlargementCaptions,
         ...(r.maxHeight > 0 && !isDroneDrop && !isTableEdge ? [IN_PLACE.low] : []),
         captionParts.includes('tower') ? IN_PLACE.photoTower : IN_PLACE.photo,
       ]
     : [
         ...(dots ? [dots] : []),
-        CAPTION.ball,
+        ...plainStageVariantCaption,
         ...(velocityArrow ? [CAPTION.velocity] : []),
         ...(captionParts.includes('accelerationArrow') ? [CAPTION.acceleration] : []),
-        ...(inp.h0 > 0 ? [CAPTION.platform] : []),
         CAPTION.ground,
       ];
   const shortCaption = [

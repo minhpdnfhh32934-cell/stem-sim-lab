@@ -93,8 +93,8 @@ describe('.stemsim snapshots', () => {
       savedAt: '2026-12-01T00:00:00.000Z',
       topicId: 'horizontalProjectile',
       physics: {
-        params: { v0: 10, h0: 45, m: 0.5, g: 9.81 },
-        sources: { v0: 'default', h0: 'default', m: 'default', g: 'default' },
+        params: { v0: 7.5, h0: 12, m: 0.73, g: 10 },
+        sources: { v0: 'user', h0: 'user', m: 'user', g: 'user' },
         problem: null,
       },
     };
@@ -102,7 +102,7 @@ describe('.stemsim snapshots', () => {
     expect(parsed.ok).toBe(true);
     if (parsed.ok) await restoreSnapshot(parsed.snapshot);
     expect(useSimStore.getState().scene?.id).toBe('horizontalProjectile');
-    expect(useSimStore.getState().params).toMatchObject({ v0: 10, h0: 45, m: 0.5, g: 9.81 });
+    expect(useSimStore.getState().params).toMatchObject({ v0: 7.5, h0: 12, m: 0.73, g: 10 });
   });
 
   it.each<AppScreen>(['home', 'studio', 'teacher'])(

@@ -1,7 +1,7 @@
 import type { LocalizedText } from '@/core/data/dataset';
 import { toSI } from '@/core/units';
 import type { ParamSource, Params, PhysicsScene } from '@/physics/types';
-import { DRONE_LANDING_MAT, DRONE_LANDING_MAT_DISTANCE } from '@/physics/projectile/variants';
+import { DRONE_LANDING_TOLERANCE, DRONE_LANDING_MAT_DISTANCE } from '@/physics/projectile/variants';
 
 /**
  * "Thử thách nhỏ" (PROMPT_PHAN_2 A4.1): the learner changes one or two parameters to reach a
@@ -135,7 +135,7 @@ export const CHALLENGES: readonly Challenge[] = [
       answer: 'range',
       kind: 'target',
       value: DRONE_LANDING_MAT_DISTANCE,
-      tol: DRONE_LANDING_MAT.width / 2,
+      tol: DRONE_LANDING_TOLERANCE,
     },
     hint: L(
       'Tấm đích nằm tại tầm xa của giá trị ban đầu. Tăng độ cao thả để kiện hàng bay lâu hơn và chạm tấm.',
@@ -145,10 +145,10 @@ export const CHALLENGES: readonly Challenge[] = [
   {
     id: 'tableEdge.mat1',
     topic: 'tableEdge',
-    title: L('Bi rơi cách chân bàn 1 m', 'Land 1 m from the table foot'),
+    title: L('Bi rơi cách chân bàn khoảng 1 m', 'Land about 1 m from the table foot'),
     task: L(
-      'Chỉnh tốc độ lúc viên bi rời mép bàn để nó rơi cách chân bàn đúng 1 m.',
-      'Set the marble’s speed as it leaves the table so it lands exactly 1 m from the table foot.',
+      'Chỉnh tốc độ lúc viên bi rời mép bàn để nó rơi cách chân bàn khoảng 1 m (sai lệch tối đa 5 cm).',
+      'Set the marble’s speed as it leaves the table so it lands about 1 m from the table foot (within 5 cm).',
     ),
     controls: ['v0'],
     goal: { answer: 'range', kind: 'target', value: 1, tol: 0.05 },
