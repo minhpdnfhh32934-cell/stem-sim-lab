@@ -82,6 +82,8 @@ SimLab 3D: FPS đọc ở bảng F3 của game (FPS, thời gian khung, tần s�
 đồ họa, GPU), bấm F3 bằng bàn phím cắm USB hoặc Bluetooth; không có bàn phím thì đọc từ `dumpsys
 gfxinfo`. Cột "Ghi chú" nói rõ số đọc theo cách nào.
 
+**Mở bài 3D (19/12/2026).** Lần vẽ đầu của một cảnh chờ `compileAsync` (cảnh và hậu kỳ) thay vì dịch chương trình ngay trong khung vẽ (`useThreeHost.ts`). Đo trên bản build thật (RTX 5060, 1600×900, mức Cao, bốn bài 3D mở lần lượt trong một trang): tổng thời gian đứng hình trong 5 s sau khi mở một bài đã mở trước đó giảm từ 236–3479 ms xuống 127–285 ms; lần mở đầu của Nguyên phân từ 2091–3236 ms xuống 1067–1183 ms; bài 3D đầu tiên của trang vẫn đứng khoảng 2 s. Chi tiết: `docs/work-log/2026-12-19-perf-3d-open-freeze.md`.
+
 ## Chọn mức chất lượng tự động (Giai đoạn 1)
 
 Lần đầu mở app, app đo nhanh cấu hình máy trong khoảng 1,2 giây (`src/perf/benchmark.ts`):

@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TIERS } from '@/perf/tiers';
 import { LAYER } from './layers';
+import * as lighting from './lighting';
 import { lightRig } from './lighting';
 import { quality3d, type Quality3D } from './quality3d';
 import type { RendererFactory } from './renderer';
@@ -42,6 +43,14 @@ function flush(dt = 16) {
   act(() => {
     for (const cb of due) cb(now);
   });
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
 }
 
 /** Receives the host after each render. */
@@ -110,6 +119,113 @@ describe('useThreeHost', () => {
     expect(made[0]?.forceContextLoss).toHaveBeenCalled();
     expect(made[0]?.domElement.isConnected).toBe(false);
     expect(window.__simlab3d?.test).toBeUndefined();
+  });
+
+  it('awaits async program compilation before the first draw', async () => {
+    const { factory, made } = fakeRenderer();
+    const compilation = deferred<undefined>();
+    const compileAsync = vi.fn(() => compilation.promise);
+    const withCompilation: RendererFactory = (options) => {
+      const renderer = factory(options);
+      renderer.compileAsync = compileAsync;
+      return renderer;
+    };
+    const out = outBox();
+    const view = render(<Host factory={withCompilation} out={out} />);
+    const scene = new THREE.Scene();
+    out.host!.setScene(scene);
+    flush();
+
+    expect(compileAsync).toHaveBeenCalledWith(scene, out.host!.camera);
+    expect(made[0]?.render).not.toHaveBeenCalled();
+
+    await act(async () => {
+      compilation.resolve(undefined);
+      await compilation.promise;
+      await Promise.resolve();
+    });
+    flush();
+    expect(made[0]?.render).toHaveBeenCalledTimes(1);
+    view.unmount();
+  });
+
+  it('does not draw a stale scene or draw after unmount while compilation is pending', async () => {
+    const { factory, made } = fakeRenderer();
+    const pending: ReturnType<typeof deferred<undefined>>[] = [];
+    const withCompilation: RendererFactory = (options) => {
+      const renderer = factory(options);
+      renderer.compileAsync = vi.fn(() => {
+        const task = deferred<undefined>();
+        pending.push(task);
+        return task.promise;
+      });
+      return renderer;
+    };
+    const out = outBox();
+    const view = render(<Host factory={withCompilation} out={out} />);
+    const first = new THREE.Scene();
+    const second = new THREE.Scene();
+    out.host!.setScene(first);
+    flush();
+    out.host!.setScene(second);
+    flush();
+
+    await act(async () => {
+      pending[0]!.resolve(undefined);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(made[0]?.render).not.toHaveBeenCalled();
+    await act(async () => {
+      pending[1]!.resolve(undefined);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    flush();
+    expect(made[0]?.render).toHaveBeenCalledTimes(1);
+
+    out.host!.setScene(new THREE.Scene());
+    flush();
+    view.unmount();
+    await act(async () => {
+      pending[2]!.resolve(undefined);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(made[0]?.render).toHaveBeenCalledTimes(1);
+  });
+
+  it('falls back to drawing if async program compilation rejects', async () => {
+    const { factory, made } = fakeRenderer();
+    const withCompilation: RendererFactory = (options) => {
+      const renderer = factory(options);
+      renderer.compileAsync = vi.fn(() => Promise.reject(new Error('compile failed')));
+      return renderer;
+    };
+    const out = outBox();
+    const view = render(<Host factory={withCompilation} out={out} />);
+    out.host!.setScene(new THREE.Scene());
+    flush();
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    flush();
+    expect(made[0]?.render).toHaveBeenCalledTimes(1);
+    view.unmount();
+  });
+
+  it('builds the environment once for a renderer across scene changes', () => {
+    const createEnvironment = vi.spyOn(lighting, 'createEnvironment');
+    const { factory } = fakeRenderer();
+    const out = outBox();
+    const view = render(<Host factory={factory} out={out} />);
+    out.host!.setScene(new THREE.Scene());
+    flush();
+    out.host!.setScene(new THREE.Scene());
+    flush();
+    expect(createEnvironment).toHaveBeenCalledTimes(1);
+    view.unmount();
   });
 
   it('a renderer that cannot start reports the failure', () => {
