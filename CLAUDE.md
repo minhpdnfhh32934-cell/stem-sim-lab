@@ -335,7 +335,7 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   `scripts/ci/check-dev-pages.mjs` fails a build that holds either of them.
 - **3D test room (user request 16/12/2026):** `?dev=room` on the dev server only
   (`src/input/hand/dev/room/`): a lab bench like SimLab 3D's with cubes, a ball, a beaker and a box under
-  Rapier (a dev dependency, the version `@types/three` already brings), to try hand control. A hand
+  Rapier (a dev dependency at the game's own version, 0.21: the app's tests import the game, and CI type-checks the game's physics against the app's copy), to try hand control. A hand
   takes what its line of sight points at, whatever its depth (a flat screen does not show depth); the
   hand's distance to the camera only moves a thing already held (`lab.ts`, `space.ts`). The mouse is a hand too.
   It records nothing and is not a lesson: no Science Card, never in a build (same check).
