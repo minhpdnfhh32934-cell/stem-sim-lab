@@ -76,7 +76,7 @@ describe('knownDiscrete', () => {
     'ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11)',
     'NVIDIA GeForce GTX 1060 6GB/PCIe/SSE2',
     'NVIDIA GeForce RTX 4090',
-    'NVIDIA GeForce 1080 Ti',
+    'NVIDIA GeForce GTX 1080 Ti',
     'NVIDIA RTX A2000 12GB',
     'NVIDIA RTX 4000 Ada Generation',
     'NVIDIA Quadro P2000/PCIe/SSE2',
@@ -119,6 +119,16 @@ describe('knownDiscrete', () => {
     'Intel UHD Graphics 770',
     'Intel Arc B380',
     'NVIDIA GeForce RTX',
+    // Motherboard GPUs (integrated) carry a bare GeForce number; so do some old discrete ones,
+    // which stay on the CPU too.
+    'NVIDIA GeForce 8200',
+    'NVIDIA GeForce 8300',
+    'NVIDIA GeForce 9300',
+    'NVIDIA GeForce 9400',
+    'NVIDIA GeForce 7025 / nForce 630a',
+    'NVIDIA GeForce 6150SE nForce 430',
+    'ANGLE (NVIDIA, NVIDIA GeForce 9400 Direct3D11 vs_5_0 ps_5_0, D3D11)',
+    'NVIDIA GeForce GT 1030',
   ])('rejects unknown, integrated or masked renderer: %s', (renderer) => {
     expect(knownDiscrete(renderer)).toBe(false);
   });
