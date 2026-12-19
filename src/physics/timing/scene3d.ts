@@ -16,6 +16,7 @@ import { RULER, STAND, beamBroken, elapsed, gateHeight, rulerFallen } from './mo
 /** Height of the bench top, and of the catching fingers, above the floor (m). */
 const BENCH = 0.76;
 const CATCH = 1.2;
+const TIME_LABEL_X = -0.18;
 
 interface Common {
   place: Place | null;
@@ -223,10 +224,20 @@ export function buildRulerScene(
   dimension(kit, 0.08, 1, [CATCH, CATCH + o.d], null);
 
   const times = o.times.map(({ cm, text }) => {
-    // Its right end beside the ruler: the marks stay readable on a small picture too.
-    const tag = kit.label(text, [-0.028, 0, 0], 'scale');
+    // The dropper's arm reaches in from +x; keep the values on the clear -x side of the ruler.
+    const tag = kit.label(text, [TIME_LABEL_X, 0, 0.004], 'scale');
+    tag.name = `ruler-time-label-${String(cm)}`;
     tag.center.set(1, 0.5);
-    return { at: cm / 100, tag };
+    const leader = addLine(
+      kit,
+      [
+        [-0.024, 0, 0.004],
+        [TIME_LABEL_X + 0.012, 0, 0.004],
+      ],
+      kit.color('--accent'),
+      `ruler-time-leader-${String(cm)}`,
+    );
+    return { at: cm / 100, tag, leader };
   });
 
   const now = { fallen: 0, caught: false, people: false };
@@ -236,7 +247,10 @@ export function buildRulerScene(
     now.fallen = st ? rulerFallen(st, o.d) : 0;
     now.caught = (st?.[PS.landed] ?? 0) > 0.5;
     ruler.position.y = CATCH + length / 2 - now.fallen;
-    for (const { at, tag } of times) tag.position.y = CATCH + at - now.fallen;
+    for (const { at, tag, leader } of times) {
+      tag.position.y = CATCH + at - now.fallen;
+      leader.position.y = tag.position.y;
+    }
     const released = now.fallen > 0;
     const next = `${String(released)}|${String(now.caught)}`;
     if (next !== grips) {
@@ -290,13 +304,21 @@ export function buildRulerScene(
           placeRulerPerson(assets.dropper, 'dropper', [0, CATCH + length, 0], kit.scene),
         );
         attached.push(placeRulerPerson(assets.catcher, 'catcher', [0, CATCH, 0], kit.scene));
-        const extent = new THREE.Box3();
-        for (const person of attached) extent.expandByObject(person);
-        const corners: Vec3[] = [];
-        for (const x of [extent.min.x, extent.max.x])
-          for (const y of [extent.min.y, extent.max.y])
-            for (const z of [extent.min.z, extent.max.z]) corners.push([x, y, z]);
-        const fullOutline = [...points, ...corners];
+        const upperBodies: Vec3[] = [];
+        for (const person of attached) {
+          const body = new THREE.Box3().setFromObject(person);
+          const hipY = body.min.y + body.getSize(new THREE.Vector3()).y / 2;
+          for (const x of [body.min.x, body.max.x])
+            for (const y of [hipY, body.max.y])
+              for (const z of [body.min.z, body.max.z]) upperBodies.push([x, y, z]);
+        }
+        // Keep the hand fallback's bounds unchanged; the close people frame uses a waist-up
+        // outline plus the complete ruler travel and its two fixed hand-contact points.
+        const contacts: Vec3[] = [
+          [0, CATCH, 0],
+          [0, CATCH + length, 0],
+        ];
+        const fullOutline = [...points, ...upperBodies, ...contacts];
         const framing = new THREE.Box3().setFromPoints(
           fullOutline.map((point) => new THREE.Vector3(...point)),
         );

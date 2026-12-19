@@ -5,8 +5,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
+import { fitStanding, pointsInView, viewWindow } from '@/ui/three/frame';
 import { ProjectileEngine } from '../projectile/engine';
 import {
+  PLACE_VIEW_INSETS,
   PLACE_BUDGET,
   placeFrameMetrics,
   placeLabelAreaShare,
@@ -15,8 +17,80 @@ import {
 import { RULER, STAND, fallTime, timerReading } from './model';
 import { buildGateScene, buildRulerScene } from './scene3d';
 import type { RulerPeopleAssets, RulerPersonAsset } from './people';
+import { EYE } from '../view3d/place';
 
 const g = 9.8;
+const COMPACT_VIEW = { width: 808, height: 385, fov: 50 } as const;
+
+function projectedRect(points: readonly Three.Vector3[], camera: Three.PerspectiveCamera) {
+  const projected = points.map((point) => point.clone().project(camera));
+  return {
+    left: ((Math.min(...projected.map((point) => point.x)) + 1) / 2) * COMPACT_VIEW.width,
+    right: ((Math.max(...projected.map((point) => point.x)) + 1) / 2) * COMPACT_VIEW.width,
+    top: ((1 - Math.max(...projected.map((point) => point.y))) / 2) * COMPACT_VIEW.height,
+    bottom: ((1 - Math.min(...projected.map((point) => point.y))) / 2) * COMPACT_VIEW.height,
+  };
+}
+
+function corners(box: Three.Box3): Three.Vector3[] {
+  return [
+    new Three.Vector3(box.min.x, box.min.y, box.min.z),
+    new Three.Vector3(box.min.x, box.min.y, box.max.z),
+    new Three.Vector3(box.min.x, box.max.y, box.min.z),
+    new Three.Vector3(box.min.x, box.max.y, box.max.z),
+    new Three.Vector3(box.max.x, box.min.y, box.min.z),
+    new Three.Vector3(box.max.x, box.min.y, box.max.z),
+    new Three.Vector3(box.max.x, box.max.y, box.min.z),
+    new Three.Vector3(box.max.x, box.max.y, box.max.z),
+  ];
+}
+
+function compactCamera(
+  points: readonly [number, number, number][],
+  center: [number, number, number],
+) {
+  const fit = fitStanding(
+    points,
+    center,
+    [0.2, 0, 1],
+    EYE,
+    COMPACT_VIEW.fov,
+    COMPACT_VIEW.width,
+    COMPACT_VIEW.height,
+    PLACE_VIEW_INSETS,
+  );
+  const window = viewWindow(COMPACT_VIEW.width, COMPACT_VIEW.height, PLACE_VIEW_INSETS);
+  const camera = new Three.PerspectiveCamera(
+    COMPACT_VIEW.fov,
+    window.fullWidth / window.fullHeight,
+    0.01,
+    1e4,
+  );
+  camera.setViewOffset(
+    window.fullWidth,
+    window.fullHeight,
+    window.x,
+    window.y,
+    window.width,
+    window.height,
+  );
+  camera.position.set(...fit.target).addScaledVector(new Three.Vector3(...fit.back), fit.distance);
+  camera.lookAt(...fit.target);
+  camera.updateMatrixWorld(true);
+  camera.updateProjectionMatrix();
+  return { camera, fit };
+}
+
+function framingPerson(contactPoint: [number, number, number]): RulerPersonAsset {
+  const model = new Three.Group();
+  const body = new Three.Mesh(
+    new Three.BoxGeometry(0.48, 1.8, 0.32),
+    new Three.MeshStandardMaterial(),
+  );
+  body.position.y = 0.9;
+  model.add(body);
+  return { model, contactPoint };
+}
 
 interface SourceGltf {
   accessors: { count: number }[];
@@ -158,6 +232,96 @@ describe('the falling ruler in 3D', () => {
     expectAllFreed(kit, track, start);
   });
 
+  it('frames both people from hip to head and keeps time labels clear at 808×385', async () => {
+    const { kit, track, start } = testKit('medium');
+    const marks = [10, 30, 50];
+    const scene = buildRulerScene(kit, {
+      place: testPlace('workshop'),
+      g,
+      d: 0.2,
+      times: [
+        { cm: 10, text: '0,14 s' },
+        { cm: 30, text: '0,25 s' },
+        { cm: 50, text: '0,32 s' },
+      ],
+      read: () => null,
+      peopleLoader: () =>
+        Promise.resolve<RulerPeopleAssets>({
+          dropper: framingPerson([0.2, 1.7, -0.04]),
+          catcher: framingPerson([-0.25, 1.2, 0.06]),
+        }),
+    });
+    await expect(scene.peopleReady).resolves.toBe(true);
+
+    const bounds = scene.frames?.people?.bounds;
+    expect(bounds).toBeDefined();
+    if (!bounds) throw new Error('The loaded people frame is missing.');
+    const framePoints = bounds.points ?? [];
+    expect(framePoints.length).toBeGreaterThan(0);
+    const frameBox = new Three.Box3().setFromPoints(
+      framePoints.map((point) => new Three.Vector3(...point)),
+    );
+    const ruler = kit.scene.getObjectByName('ruler') as Three.Mesh;
+    kit.scene.updateMatrixWorld(true);
+    const halfWidth = ruler.scale.x / 2;
+    const halfDepth = ruler.scale.z / 2;
+    const rulerTravel = new Three.Box3(
+      new Three.Vector3(
+        ruler.position.x - halfWidth,
+        ruler.position.y - 0.2 - RULER.length / 2,
+        ruler.position.z - halfDepth,
+      ),
+      new Three.Vector3(
+        ruler.position.x + halfWidth,
+        ruler.position.y + RULER.length / 2,
+        ruler.position.z + halfDepth,
+      ),
+    );
+    const upperContact = new Three.Vector3(0, ruler.position.y + RULER.length / 2, 0);
+    const lowerContact = new Three.Vector3(0, upperContact.y - RULER.length, 0);
+    expect(frameBox.containsBox(rulerTravel)).toBe(true);
+    expect(frameBox.containsPoint(upperContact)).toBe(true);
+    expect(frameBox.containsPoint(lowerContact)).toBe(true);
+    expect(frameBox.min.y).toBeCloseTo(0.9, 8);
+    expect(frameBox.max.y).toBeCloseTo(1.8, 7);
+
+    const { camera, fit } = compactCamera(framePoints, bounds.center);
+    const cameraPosition = new Three.Vector3(...fit.target)
+      .addScaledVector(new Three.Vector3(...fit.back), fit.distance)
+      .toArray();
+    expect(
+      pointsInView(
+        framePoints,
+        fit.target,
+        cameraPosition,
+        COMPACT_VIEW.fov,
+        COMPACT_VIEW.width,
+        COMPACT_VIEW.height,
+        PLACE_VIEW_INSETS,
+      ),
+    ).toBe(true);
+
+    const rulerRect = projectedRect(corners(new Three.Box3().setFromObject(ruler)), camera);
+    for (const cm of marks) {
+      const tag = kit.scene.getObjectByName(`ruler-time-label-${String(cm)}`) as Three.Object3D & {
+        center: Three.Vector2;
+        element: HTMLElement;
+      };
+      const markY = ruler.position.y - RULER.length / 2 + cm / 100;
+      expect(tag.position.y).toBeCloseTo(markY, 10);
+      expect(tag.center.x).toBe(1);
+      const projected = tag.getWorldPosition(new Three.Vector3()).project(camera);
+      const screenX = ((projected.x + 1) / 2) * COMPACT_VIEW.width;
+      const labelLeft = screenX - tag.element.textContent.length * 9 - 8;
+      const labelRight = screenX;
+      expect(labelRight).toBeLessThan(rulerRect.left);
+      expect(labelRight).toBeGreaterThan(labelLeft);
+      const leader = kit.scene.getObjectByName(`ruler-time-leader-${String(cm)}`);
+      expect(leader?.position.y).toBeCloseTo(markY, 10);
+    }
+    expectAllFreed(kit, track, start);
+  });
+
   it('falls d, is caught at the mark, and the hands let go and take hold in turn', () => {
     const d = 0.2;
     let st: Float64Array | null = null;
@@ -228,7 +392,7 @@ describe('the falling ruler in 3D', () => {
       await expect(scene.peopleReady).resolves.toBe(true);
       expect(reported).toBe(true);
       expect(scene.state().people).toBe(true);
-      expect(scene.frames?.people?.bounds.points).toHaveLength(16);
+      expect(scene.frames?.people?.bounds.points).toHaveLength(26);
       expect(kit.scene.getObjectByName('hand-left')?.visible).toBe(false);
       expect(kit.scene.getObjectByName('hand-right')?.visible).toBe(false);
 
