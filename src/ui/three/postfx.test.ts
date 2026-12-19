@@ -114,6 +114,30 @@ afterEach(() => {
 });
 
 describe('post-processing chain (High tier, discrete GPU)', () => {
+  it('compiles post-processing materials asynchronously when the renderer supports it', async () => {
+    const { renderer } = fakeRenderer();
+    const compileAsync = vi.fn((scene: THREE.Object3D, _camera: THREE.Camera) =>
+      Promise.resolve(scene),
+    );
+    renderer.compileAsync = compileAsync;
+    const fx = createPostFx(renderer, new THREE.Scene(), new THREE.PerspectiveCamera(), opts);
+    const passMaterial = new THREE.ShaderMaterial();
+    const gtao = pass('gtao');
+    if (!gtao) throw new Error('GTAO pass was not created');
+    Object.assign(gtao, { materials: [passMaterial] });
+
+    await fx.compileAsync();
+
+    expect(compileAsync).toHaveBeenCalledTimes(1);
+    const scene = compileAsync.mock.calls[0]?.[0] as THREE.Scene;
+    expect(scene.children.map((child) => (child as THREE.Mesh).material)).toContain(passMaterial);
+    expect(scene.children.map((child) => (child as THREE.Mesh).material)).toContainEqual(
+      expect.objectContaining({ name: 'simlab.postfx.composite' }),
+    );
+    fx.dispose();
+    passMaterial.dispose();
+  });
+
   it('HDR half on a 4× MSAA HalfFloat target with a depth texture; passes in device pixels', () => {
     const { renderer, draws } = fakeRenderer();
     const fx = createPostFx(renderer, new THREE.Scene(), new THREE.PerspectiveCamera(), {
