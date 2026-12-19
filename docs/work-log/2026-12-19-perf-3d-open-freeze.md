@@ -64,3 +64,47 @@ script run twice per build; total time with frame gaps over 50 ms within 5 s of 
 | Any lesson opened again      | 236–3479 ms  | 127–285 ms   |
 
 The first 3D view of a page still freezes about 2 s (three.js and the first programs).
+
+# REVIEW-464-FIX — Bound compilation and prevent stale 3D frames
+
+- **Goal:** fix the three lifecycle findings and add the requested host regression cases.
+- **Date/time:** 2026-12-19 16:07 +07:00
+- **Status:** PASS
+- **Branch / base:** `perf/3d-open-freeze` / `main`
+
+## Acceptance criteria
+
+- Scene and postfx compilation cannot block drawing beyond 2 seconds; stale, disposed, or context-lost attempts cannot start postfx compilation or draw.
+- Timeout, settle, disposal, context loss, and scene replacement clear the wait timer. A replacement scene clears any previously drawn picture until its own first draw.
+- Tests cover stale-attempt RAF flushing and scene identity, pending-FX teardown, timeout, synchronous throw, and stale-picture clearing.
+
+## Files
+
+- `src/ui/three/useThreeHost.ts`: bounded and cancellable compile attempt; clear the canvas on scene replacement.
+- `src/ui/three/useThreeHost.test.tsx`: stale FX/draw, pending-FX teardown, timeout, synchronous throw, timer cleanup, and stale-canvas regressions.
+- This work-log entry.
+
+## Commands run
+
+- `npx.cmd vitest run src/ui/three/useThreeHost.test.tsx` before edits — PASS, 1 file / 12 tests.
+- `npx.cmd vitest run src/ui/three src/biology/view3d src/physics src/app/sim` — PASS, 116 files / 926 tests; 2 files / 3 tests skipped.
+- `npm.cmd run lint` — first run found six test lint issues; after fixes — PASS.
+- `npm.cmd run typecheck` — PASS.
+- `npm.cmd run format:check` — first run flagged test formatting; after Prettier — PASS.
+- `npx.cmd eslint src/ui/three/useThreeHost.ts src/ui/three/useThreeHost.test.tsx` — PASS.
+- `git diff --check` — PASS.
+
+## Tests
+
+- Pre-edit host test: PASS.
+- Final requested scoped Vitest: PASS (same result on rerun after formatting).
+- Final lint, typecheck, and format check: PASS.
+
+## Errors and fixes
+
+- Lint found unbound-method assertions and a `void` deferred type in the new tests; the helper now returns spies directly and uses `undefined`.
+- Prettier flagged the new test formatting; formatted the two changed TypeScript files.
+
+## Next steps and limits
+
+- Requested checks are complete. `postfx.ts` needed no change; no E2E, install, or git mutation was run.

@@ -83,6 +83,10 @@ export interface QualityInEffect {
   gpu: GpuClass;
 }
 
+type CompileAttempt = { scene: THREE.Scene; postfx: PostFx | null; version: number };
+
+const PROGRAM_COMPILE_TIMEOUT_MS = 2_000;
+
 /** Read-only hooks of the 3D views for end-to-end tests (dev builds only). */
 declare global {
   interface Window {
@@ -106,7 +110,8 @@ export class ThreeHost {
   private postfx: PostFx | null = null;
   private readonly compiledScenes = new WeakSet<THREE.Scene>();
   private readonly compiledPostFx = new WeakSet<PostFx>();
-  private compiling: { scene: THREE.Scene; postfx: PostFx | null; version: number } | null = null;
+  private compiling: CompileAttempt | null = null;
+  private compileTimer: ReturnType<typeof setTimeout> | null = null;
   private sceneVersion = 0;
   private readonly guard = new PostFxGuard();
   private readonly fov: number;
@@ -190,6 +195,7 @@ export class ThreeHost {
     if (postFxOverride() !== 'on' && actual !== 'discrete' && actual !== 'unknown') return;
     void import('./postfx').then(({ createPostFx }) => {
       if (this.disposed || this.contextLost) return;
+      this.cancelCompilation();
       this.postfx = createPostFx(r, this.scene ?? new THREE.Scene(), this.camera, {
         width: this.width(),
         height: this.height(),
@@ -231,6 +237,8 @@ export class ThreeHost {
   };
 
   setScene(scene: THREE.Scene | null): void {
+    this.cancelCompilation();
+    this.canvas.style.visibility = 'hidden';
     this.scene = scene;
     this.sceneVersion++;
     if (scene) {
@@ -356,13 +364,13 @@ export class ThreeHost {
 
   dispose(): void {
     this.disposed = true;
+    this.cancelCompilation();
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = 0;
     for (const c of this.cleanups.splice(0)) c();
     this.controls.dispose();
     this.postfx?.dispose();
     this.postfx = null;
-    this.compiling = null;
     this.stage.dispose();
     this.env.dispose();
     this.renderer.dispose();
@@ -417,6 +425,7 @@ export class ThreeHost {
     } else {
       this.renderer.render(scene, this.camera);
     }
+    this.canvas.style.visibility = '';
     this.frames++;
     this.opts().onFrame?.(this);
   };
@@ -438,6 +447,15 @@ export class ThreeHost {
 
     const attempt = { scene, postfx: fx, version: this.sceneVersion };
     this.compiling = attempt;
+    const finish = () => {
+      if (!this.isCurrentCompilation(attempt)) return;
+      this.clearCompileTimer();
+      this.compiling = null;
+      if (needsScene) this.compiledScenes.add(scene);
+      if (pendingFx) this.compiledPostFx.add(pendingFx);
+      this.request();
+    };
+    this.compileTimer = setTimeout(finish, PROGRAM_COMPILE_TIMEOUT_MS);
     const run = (compile: () => Promise<unknown>) => {
       try {
         return Promise.resolve(compile()).catch(() => undefined);
@@ -450,24 +468,35 @@ export class ThreeHost {
       compilation = run(
         () => this.renderer.compileAsync?.(scene, this.camera) ?? Promise.resolve(),
       );
-    if (pendingFx) compilation = compilation.then(() => run(() => pendingFx.compileAsync()));
+    if (pendingFx)
+      compilation = compilation.then(() =>
+        this.isCurrentCompilation(attempt) ? run(() => pendingFx.compileAsync()) : undefined,
+      );
 
-    void compilation.then(() => {
-      if (this.compiling !== attempt) return;
-      this.compiling = null;
-      if (
-        this.disposed ||
-        this.scene !== scene ||
-        this.postfx !== fx ||
-        this.sceneVersion !== attempt.version
-      ) {
-        return;
-      }
-      if (needsScene) this.compiledScenes.add(scene);
-      if (pendingFx) this.compiledPostFx.add(pendingFx);
-      this.request();
-    });
+    void compilation.then(finish);
     return false;
+  }
+
+  private isCurrentCompilation(attempt: CompileAttempt): boolean {
+    return (
+      !this.disposed &&
+      !this.contextLost &&
+      this.compiling === attempt &&
+      this.scene === attempt.scene &&
+      this.postfx === attempt.postfx &&
+      this.sceneVersion === attempt.version
+    );
+  }
+
+  private clearCompileTimer(): void {
+    if (this.compileTimer === null) return;
+    clearTimeout(this.compileTimer);
+    this.compileTimer = null;
+  }
+
+  private cancelCompilation(): void {
+    this.clearCompileTimer();
+    this.compiling = null;
   }
 
   /** Slow animated frames turn off one costly part at a time (visual only, never a number). */
@@ -519,7 +548,7 @@ export class ThreeHost {
     const onLost = (e: Event) => {
       e.preventDefault();
       this.contextLost = true;
-      this.compiling = null;
+      this.cancelCompilation();
       this.postfx?.dispose();
       this.postfx = null;
       this.opts().onFail();
