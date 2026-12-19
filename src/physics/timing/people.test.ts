@@ -41,6 +41,37 @@ describe('ruler people assets', () => {
     vi.unstubAllGlobals();
   });
 
+  it('rejects a person when a declared map failed to load (GLTFLoader leaves it null)', async () => {
+    const missing = new THREE.MeshStandardMaterial({ map: decodedTexture() });
+    missing.normalMap = null;
+    const complete = new THREE.MeshStandardMaterial({ map: decodedTexture() });
+    const scenes = [model(missing), model(complete)];
+    const parser = (material: THREE.Material) => ({
+      json: {
+        materials: [
+          { pbrMetallicRoughness: { baseColorTexture: { index: 0 } }, normalTexture: { index: 1 } },
+        ],
+      },
+      associations: new Map([[material, { materials: 0 }]]),
+    });
+    loadAsync
+      .mockResolvedValueOnce({ scene: scenes[0], parser: parser(missing) })
+      .mockResolvedValueOnce({ scene: scenes[1] });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: URL) => ({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({
+            contact: input.pathname.includes('male-adult-04') ? 'pinch' : 'catch',
+            contactPoint: [0, 0, 0],
+          }),
+      })),
+    );
+    await expect(loadRulerPeople()).rejects.toThrow(/did not load/);
+  });
+
   it('rejects a person when a material map did not decode', async () => {
     const incomplete = new THREE.MeshStandardMaterial({ map: decodedTexture() });
     incomplete.alphaMap = new THREE.Texture();

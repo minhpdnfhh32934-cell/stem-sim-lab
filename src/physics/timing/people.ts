@@ -57,6 +57,52 @@ function materialTextures(value: unknown): THREE.Texture[] {
   );
 }
 
+/** glTF material texture → the three.js slot GLTFLoader fills (it leaves null when an image fails). */
+const DECLARED_MAPS = [
+  ['baseColorTexture', 'map'],
+  ['metallicRoughnessTexture', 'roughnessMap'],
+  ['normalTexture', 'normalMap'],
+  ['occlusionTexture', 'aoMap'],
+  ['emissiveTexture', 'emissiveMap'],
+] as const;
+
+interface DeclaredMaterial {
+  readonly pbrMetallicRoughness?: Record<string, unknown>;
+  readonly [key: string]: unknown;
+}
+
+interface LoadedGltf {
+  readonly scene: THREE.Group;
+  readonly parser?: {
+    readonly json?: { readonly materials?: readonly DeclaredMaterial[] };
+    readonly associations?: Map<unknown, { readonly materials?: number }>;
+  };
+}
+
+/** Every map the file declares for a material must be on it: a failed image leaves its slot empty. */
+function ensureDeclaredMaps(gltf: LoadedGltf): void {
+  const declared = gltf.parser?.json?.materials ?? [];
+  gltf.scene.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    const rawMaterials: unknown = object.material;
+    const materials: unknown[] = Array.isArray(rawMaterials) ? rawMaterials : [rawMaterials];
+    for (const material of materials) {
+      if (!(material instanceof THREE.Material)) continue;
+      const index = gltf.parser?.associations?.get(material)?.materials;
+      const definition = index === undefined ? undefined : declared[index];
+      if (!definition) continue;
+      const slots = material as unknown as Record<string, unknown>;
+      for (const [key, slot] of DECLARED_MAPS) {
+        const wanted = definition[key] ?? definition.pbrMetallicRoughness?.[key];
+        if (wanted !== undefined && !(slots[slot] instanceof THREE.Texture))
+          throw new Error(
+            `A ruler-person texture on ${material.name || 'an unnamed material'} did not load.`,
+          );
+      }
+    }
+  });
+}
+
 function ensureTexturesDecoded(group: THREE.Object3D): void {
   group.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return;
@@ -81,8 +127,9 @@ async function loadAsset(
 ): Promise<RulerPersonAsset> {
   const base = new URL(import.meta.env.BASE_URL, document.baseURI);
   const url = new URL(`places/people/${name}.glb`, base).href;
-  const gltf = await loader.loadAsync(url);
+  const gltf: LoadedGltf = await loader.loadAsync(url);
   try {
+    ensureDeclaredMaps(gltf);
     ensureTexturesDecoded(gltf.scene);
     const response = await fetch(new URL(`places/people/${name}.json`, base));
     if (!response.ok) throw new Error(`The ruler-person metadata returned ${response.status}.`);
