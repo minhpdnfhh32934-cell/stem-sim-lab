@@ -15,7 +15,7 @@
       <p class="brand"><a href="./">SimLab</a></p>
       <h1>Chính sách quyền riêng tư</h1>
       <p class="muted">
-        Cập nhật ngày 17/12/2026 · áp dụng cho SimLab 0.5.1 trở lên trên Windows và cho bản Android
+        Cập nhật ngày 19/12/2026 · áp dụng cho SimLab 0.5.1 trở lên trên Windows và cho bản Android
         (tệp APK) (mục ghi “từ 0.6.0” chỉ có từ bản 0.6.0; điểm riêng của bản Android ở mục “Trên
         Android”).
       </p>
@@ -88,21 +88,38 @@
         </thead>
         <tbody>
           <tr>
-            <td>Bấm “Phân tích đề”, “AI diễn giải”, hoặc hỏi AI Teacher bằng API trực tuyến</td>
             <td>
-              Đề bài / câu hỏi, các kết quả do app tính, đoạn trích liên quan từ thư viện kiến thức;
-              nếu bạn bật “Lấy thông tin từ màn hình”: trạng thái mô phỏng đang mở (dữ liệu của app,
-              không phải ảnh chụp màn hình)
+              Bấm “Phân tích đề” hoặc “AI diễn giải” khi dùng AI trực tuyến, hoặc hỏi AI Teacher
+              bằng API trực tuyến
             </td>
-            <td>Nhà cung cấp AI bạn chọn: Google (Gemini), Anthropic (Claude) hoặc Groq</td>
+            <td>
+              “Phân tích đề”: đề bài; “AI diễn giải”: đề bài, tên bài học và kết quả app tính. Riêng
+              AI Teacher: câu hỏi, trình độ học, kết quả app tính, trích đoạn thư viện được dùng và
+              tên tệp nguồn nếu có; các lượt trò chuyện gần đây và, khi cần, lượt cũ dùng để tạo bản
+              tóm tắt (có thể gồm lượt do AI trên máy trả lời). Lượt cũ được gửi trước; bản tóm tắt
+              đi cùng yêu cầu trả lời. Nếu hỏi về bảng, tiêu đề và các bước lân cận cũng có thể được
+              gửi (tùy độ dài); trạng thái mô phỏng đang mở chỉ khi bật “Lấy thông tin từ màn hình”
+              (dữ liệu app, không phải ảnh chụp màn hình).
+            </td>
+            <td>
+              Nhà cung cấp bạn chọn: Google (Gemini), Anthropic (Claude) hoặc Groq. Khi tắt Think,
+              nếu nhà cung cấp hết hạn mức, yêu cầu trả lời và yêu cầu tạo tóm tắt có thể chuyển
+              sang dịch vụ dự phòng đã cấu hình (mặc định Groq, chỉ khi có khóa). Khi bật Think, cả
+              câu trả lời lẫn phần rà soát không dùng dự phòng.
+            </td>
           </tr>
           <tr>
             <td>Bật “Think”</td>
             <td>
-              Câu hỏi và bản nháp câu trả lời (cả bản nháp của Gemma hoặc của AI trên máy khác, từ
-              0.6.0)
+              Câu hỏi, bản nháp (kể cả từ Gemma hoặc AI trên máy khác), trình độ học, kết quả app
+              tính, bản tóm tắt trò chuyện AI Teacher nếu có, trích đoạn thư viện và tên tệp nguồn
+              nếu có. Nếu hỏi về bảng, tiêu đề và các bước lân cận cũng có thể được gửi (tùy độ dài)
+              dù không bật “Lấy thông tin từ màn hình”; trạng thái mô phỏng đang mở chỉ khi bật mục
+              đó (dữ liệu app, không phải ảnh chụp màn hình).
             </td>
-            <td>Nhà cung cấp AI thứ hai bạn chọn để rà soát</td>
+            <td>
+              Nhà cung cấp thứ hai bạn chọn để rà soát; không dùng dịch vụ dự phòng theo hạn mức
+            </td>
           </tr>
           <tr>
             <td>“Khoanh để hỏi” trên bảng (từ 0.6.0)</td>
@@ -114,12 +131,34 @@
           </tr>
           <tr>
             <td>Bật đọc to bằng giọng Gemini</td>
-            <td>Chữ của câu trả lời (không kèm câu hỏi)</td>
-            <td>Google</td>
+            <td>Chữ câu trả lời thông thường đang được đọc</td>
+            <td>
+              Google. Nếu giọng Gemini lỗi khi đọc câu trả lời thông thường, Windows có thể đọc tiếp
+            </td>
           </tr>
           <tr>
-            <td>Bật “Tra thêm Wikipedia”</td>
-            <td>Câu hỏi</td>
+            <td>
+              Đọc bằng giọng Windows. “Tự động” ưu tiên giọng trên máy; nếu giọng đã chọn không có,
+              app tự chọn giọng khác, có thể là giọng mặc định trên máy hoặc giọng trực tuyến. Giọng
+              Gemini hoặc giọng trên máy bị lỗi cũng có thể chuyển sang giọng Windows.
+            </td>
+            <td>
+              Chữ của câu trả lời thông thường, kể cả câu trả lời do AI trên máy viết. Riêng câu trả
+              lời về hình đã khoanh chỉ được đọc bằng giọng trên máy; nếu không có giọng phù hợp thì
+              không đọc.
+            </td>
+            <td>Microsoft, nếu Windows đang dùng giọng trực tuyến</td>
+          </tr>
+          <tr>
+            <td>
+              Bật “Tra thêm Wikipedia”; khi SimLab chạy tìm kiếm, truy vấn được gửi trước khi AI tạo
+              câu trả lời
+            </td>
+            <td>
+              Truy vấn tìm kiếm; với một yêu cầu nhanh (như “Giải thích lại”) hoặc “Viết tiếp”, truy
+              vấn có thể gửi lại câu hỏi cũ kèm trích đoạn chữ đã khoanh. Hủy sau khi truy vấn được
+              gửi không thu hồi được nó.
+            </td>
             <td>Wikipedia (vi / en)</td>
           </tr>
           <tr>
@@ -275,7 +314,7 @@
       <section id="en" lang="en">
         <h1>Privacy policy</h1>
         <p class="muted">
-          Updated 17 December 2026 · SimLab 0.5.1 and later on Windows, and the Android app (APK)
+          Updated 19 December 2026 · SimLab 0.5.1 and later on Windows, and the Android app (APK)
           (items marked “from 0.6.0” only from version 0.6.0; what differs on Android is under “On
           Android”).
         </p>
@@ -320,11 +359,25 @@
         <h2>Sent only when you use it</h2>
         <ul>
           <li>
-            Online AI (problem analysis, explanations, AI Teacher): your question or problem, the
-            results the app computed, related library excerpts and, if you switch it on, the state
-            of the open simulation → the provider you chose (Google Gemini, Anthropic Claude or
-            Groq). “Think” also sends the draft answer to a second provider (also the draft of Gemma
-            or of an AI on this computer, from 0.6.0).
+            Online AI: “Problem analysis” sends the problem text; “AI explains” sends the problem,
+            lesson title and app-computed solution. AI Teacher only: the question, learning level,
+            computed results, used library excerpts and source file names, and recent chat turns
+            plus older turns when a summary is needed (which may include answers from an AI on this
+            computer). Older turns may be sent first to make a summary; that summary then
+            accompanies the answer request. A question about the board may also send its title and
+            nearby steps (as space allows). Simulation state from the app (not a screenshot) is sent
+            only when screen context is on → your chosen provider (Google Gemini, Anthropic Claude
+            or Groq). If Think is off and the chosen provider is out of quota, an ordinary request
+            or summary request may go to the configured fallback (default Groq, only if it has a
+            key). With Think on, neither the answer nor review uses fallback.
+          </li>
+          <li>
+            “Think”: the question, draft answer (including one from Gemma or another AI on this
+            computer), learning level, app-computed results, any AI Teacher chat summary, used
+            library excerpts and source file names. A board question may also send the board title
+            and nearby steps (as space allows) even when screen context is off; current simulation
+            state is sent only when enabled (app data, not a screenshot) → the second provider you
+            chose. Think does not use the quota fallback.
           </li>
           <li>
             “Khoanh để hỏi” (Circle to ask) on the board, from 0.6.0: the words and formulas inside
@@ -332,7 +385,23 @@
             runs on it, unless Think is on: then also the reviewer).
           </li>
           <li>
-            Gemini voice: the answer text → Google. Wikipedia lookup: the question → Wikipedia.
+            Gemini voice: ordinary answer speech text → Google. It is not used for answers about a
+            circled picture. If it fails on an ordinary answer, Windows may read the remaining text
+            (see below).
+          </li>
+          <li>
+            Windows voice: “Automatic” prefers a voice that reads on this computer; if the selected
+            voice is unavailable, it chooses another listed voice, which may be a local default or
+            online. A failed Gemini or on-device voice may also fall back to Windows. For ordinary
+            answers, including those written by an AI on this computer, online Windows speech sends
+            the text being read → Microsoft. An answer about a circled picture can use only a voice
+            on this computer; if none is available, it is not spoken aloud.
+          </li>
+          <li>
+            Wikipedia lookup: when “Tra thêm Wikipedia” is on and a search runs, the query goes to
+            Wikipedia before the AI generates its answer; cancelling afterward cannot recall it. A
+            quick action or “Continue” may resend an earlier question, including text from a
+            previous board circle → Wikipedia.
           </li>
           <li>
             Downloading Gemma, the on-device voice or, on Windows from 0.12.0, the built-in Qwen 3.5

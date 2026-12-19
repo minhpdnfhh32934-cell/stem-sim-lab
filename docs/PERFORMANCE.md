@@ -116,15 +116,22 @@ Nguyên tắc: hy sinh độ mượt trước, **không bao giờ âm thầm gi�
 | 5   | Mô phỏng hạt                                                                 | Hạt chỉ minh họa; kết quả định lượng lấy từ phương trình (Fick, ODE cân bằng, Maxwell–Boltzmann)                                            | Thẻ Khoa học ghi rõ                                                |
 | 6   | Giới hạn cứng                                                                | Thanh trượt giới hạn số hạt (khí ≤ 800, khuếch tán ≤ 400) theo mức chất lượng                                                               | —                                                                  |
 
-**Điều khiển bằng tay qua camera (`src/input/hand/rate.ts`, 14/12/2026; sửa độ trễ 16/12/2026).**
-Nhận dạng tay chạy trong worker riêng, mỗi lần chỉ một khung hình; phần suy luận chạy trên CPU, còn mỗi
-khung hình được MediaPipe đưa qua một ngữ cảnh WebGL nhỏ để đổi định dạng (thư viện bản 1.2.3 không có
-cách khác). Tần số tối đa theo mức chất lượng: Cao 30, Vừa 30, Thấp 20 khung hình/giây (trang ghi dữ liệu giữ Thấp 10 như trước); tính xong một khung
+**Điều khiển bằng tay qua camera (`src/input/hand/rate.ts`, 14/12/2026; sửa độ trễ 16/12/2026; delegate GPU 19/12/2026).**
+Nhận dạng tay chạy trong worker riêng, mỗi lần chỉ một khung hình. Worker chọn delegate một lần lúc khởi tạo:
+GPU chỉ khi tên model của renderer WebGL2 trên từng canvas của task mà MediaPipe dùng xác nhận một card rời đã biết;
+nếu thiếu canvas hoặc có renderer không rõ, worker dùng CPU và không truyền canvas cho task. Card tích hợp, phần mềm
+và renderer bị che tên luôn dùng CPU. Nếu khởi tạo task bằng GPU lỗi, worker báo lỗi để trang tạo một worker mới
+chỉ dùng CPU; nó không thử lại trong worker cũ. MediaPipe vẫn đưa mỗi khung hình qua một ngữ cảnh WebGL nhỏ để đổi
+định dạng (thư viện bản 1.2.3 không có cách khác). Tần số tối đa theo mức chất lượng: Cao 30, Vừa 30, Thấp 20 khung hình/giây (trang ghi dữ liệu giữ Thấp 10 như trước); tính xong một khung
 thì gửi ngay ảnh mới nhất của camera, không chờ hết nhịp và không gửi một ảnh hai lần. Khi 8 khung liên
 tiếp chậm hơn 1,5 lần nhịp của nó, tracker tự hạ một bậc (30 → 20 → 10); khi số khung vừa với
 bậc trên nhiều hơn số khung trễ 30 khung thì lên lại (trang ghi dữ liệu vẫn cần 30 khung liên tiếp). Nó **không** hạ mức chất lượng của sân khấu và không đụng tới mô phỏng; thanh trạng
 thái (và `PerfNotes` khi trình chiếu) nói "Nhận dạng tay chậm lại để máy chạy kịp". Trong bài học, vai và cánh
 tay được đọc sau mỗi 4 khung, sau khi đã trả lời vị trí tay; trang ghi dữ liệu vẫn đọc ở mọi khung.
+
+Các phép đo dưới đây đều lấy từ một máy.
+
+Đo ngày 19/12/2026 trên máy RTX 5060 + Radeon 780M iGPU, dùng video IPN giữ lại làm camera và controller của ứng dụng (`start(2)`): CPU delegate đạt 20 lần đọc/giây, trung vị 29 ms và p90 78 ms mỗi khung; GPU delegate đạt 30 lần đọc/giây, trung vị 8 ms và p90 13 ms. Đổi lại, lần đọc đầu tiên đến chậm hơn: sau khi bật camera 5,7 giây trên GPU (khung đầu mất khoảng 4,6 giây; có lẽ card đang biên dịch các chương trình của nó, chưa được profile), so với 1,2 giây trên CPU. Số này đo với hồ sơ trình duyệt mới mỗi lần (Playwright), nên chưa có bộ nhớ đệm chương trình của card; một bộ dò dùng lần đầu giữa chừng (ví dụ khi số tay thấy được thay đổi) còn có thể đứng một lần 4–11 giây. Đo lại với một hồ sơ trình duyệt được giữ giữa các lần (như WebView2 của app giữ hồ sơ của nó): lần 1 như trên (5,9 s, một lần đứng 4,2 s), lần 2 và 3 có lần đọc đầu sau 1,4 và 1,2 s, 30 lần đọc/giây, trung vị 8 ms, chậm nhất 23–24 ms. Vậy chỉ lần đầu dùng trên một máy là chậm; trong cửa sổ app thật (WebView2) chưa đo. Chọn card tích hợp (`GPU=igpu`) thì worker giữ CPU: 18 lần đọc/giây, trung vị 33 ms.
 
 Dò hai tay mà chỉ thấy một, MediaPipe tìm lại trong cả khung hình ở mọi khung, tốn gần gấp đôi. Vì vậy khi có
 một tay, worker theo tay đó bằng bộ dò một tay và chỉ tìm tay thứ hai sau mỗi 6 khung (`handReader.ts`).
