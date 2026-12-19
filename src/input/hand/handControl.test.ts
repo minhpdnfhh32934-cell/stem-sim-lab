@@ -615,6 +615,47 @@ describe('createHandControl', () => {
     expect(s.track.stopped).toBe(true);
   });
 
+  it('replaces a GPU-failed worker with one fresh CPU-only worker', async () => {
+    const s = setup();
+    const p = s.control.start();
+    await flush();
+    const gpu = s.workers[0];
+    if (!gpu) throw new Error('no GPU worker');
+
+    gpu.reply({ kind: 'error', id: -1, message: 'GPU setup failed', gpuFailed: true });
+    await flush();
+
+    expect(gpu.terminated).toBe(true);
+    expect(s.workers).toHaveLength(2);
+    const cpu = s.workers[1];
+    if (!cpu) throw new Error('no CPU worker');
+    expect(cpu.sent[0]).toEqual({
+      kind: 'init',
+      base: '/',
+      hands: 1,
+      armEvery: 1,
+      cpuOnly: true,
+    });
+    cpu.reply({ kind: 'ready' });
+    await p;
+    expect(useHandStore.getState().status).toBe('on');
+    s.control.stop();
+  });
+
+  it('does not retry a CPU-only worker failure', async () => {
+    const s = setup();
+    const p = s.control.start();
+    await flush();
+    s.workers[0]?.reply({ kind: 'error', id: -1, message: 'GPU setup failed', gpuFailed: true });
+    await flush();
+    s.workers[1]?.reply({ kind: 'error', id: -1, message: 'CPU setup failed' });
+    await p;
+
+    expect(s.workers).toHaveLength(2);
+    expect(useHandStore.getState()).toMatchObject({ status: 'error', error: 'failed' });
+    expect(s.track.stopped).toBe(true);
+  });
+
   it('gives up after repeated frame errors', async () => {
     const s = setup();
     const w = await startReady(s);

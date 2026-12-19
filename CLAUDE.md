@@ -235,7 +235,9 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   or the school confirms the notice / consent duties (§2l). Windows first; **never on Android**
   (the APK asks for no camera permission).
 - **Runtime:** `src/input/hand/` — `tracker.worker.ts` (MediaPipe in a module worker,
-  inference on the CPU delegate; MediaPipe 1.2.3 still converts each frame through a small WebGL
+  GPU delegate only when every task's own WebGL2 canvas names a supported discrete card model; CPU
+  otherwise, never infer on an integrated card. A GPU initialization failure is retried once in a
+  fresh CPU-only worker. MediaPipe 1.2.3 still converts each frame through a small WebGL
   context in the worker, the only input path it has; `vision_wasm_module_internal` files, models
   from `public/mediapipe/`, `npm run fetch-models`, also in CI's E2E job), `protocol.ts`,
   `convert.ts`, `handControl.ts` (camera → frames → one `createHandPointer` per hand → `VIRTUAL_POINTERS`;
