@@ -97,9 +97,9 @@
               AI Teacher: câu hỏi, trình độ học, kết quả app tính, trích đoạn thư viện được dùng và
               tên tệp nguồn nếu có; các lượt trò chuyện gần đây và, khi cần, lượt cũ dùng để tạo bản
               tóm tắt (có thể gồm lượt do AI trên máy trả lời). Lượt cũ được gửi trước; bản tóm tắt
-              đi cùng yêu cầu trả lời. Nếu hỏi về bảng, tiêu đề và các bước lân cận cũng được gửi;
-              trạng thái mô phỏng đang mở chỉ khi bật “Lấy thông tin từ màn hình” (dữ liệu app,
-              không phải ảnh chụp màn hình).
+              đi cùng yêu cầu trả lời. Nếu hỏi về bảng, tiêu đề và các bước lân cận cũng có thể được
+              gửi (tùy độ dài); trạng thái mô phỏng đang mở chỉ khi bật “Lấy thông tin từ màn hình”
+              (dữ liệu app, không phải ảnh chụp màn hình).
             </td>
             <td>
               Nhà cung cấp bạn chọn: Google (Gemini), Anthropic (Claude) hoặc Groq. Khi tắt Think,
@@ -113,9 +113,9 @@
             <td>
               Câu hỏi, bản nháp (kể cả từ Gemma hoặc AI trên máy khác), trình độ học, kết quả app
               tính, bản tóm tắt trò chuyện AI Teacher nếu có, trích đoạn thư viện và tên tệp nguồn
-              nếu có. Nếu hỏi về bảng, tiêu đề và các bước lân cận cũng được gửi dù không bật “Lấy
-              thông tin từ màn hình”; trạng thái mô phỏng đang mở chỉ khi bật mục đó (dữ liệu app,
-              không phải ảnh chụp màn hình).
+              nếu có. Nếu hỏi về bảng, tiêu đề và các bước lân cận cũng có thể được gửi (tùy độ dài)
+              dù không bật “Lấy thông tin từ màn hình”; trạng thái mô phỏng đang mở chỉ khi bật mục
+              đó (dữ liệu app, không phải ảnh chụp màn hình).
             </td>
             <td>
               Nhà cung cấp thứ hai bạn chọn để rà soát; không dùng dịch vụ dự phòng theo hạn mức
@@ -155,9 +155,9 @@
               câu trả lời
             </td>
             <td>
-              Truy vấn tìm kiếm; với thao tác hỏi lại hoặc viết tiếp, truy vấn có thể gửi lại câu
-              hỏi cũ kèm trích đoạn chữ đã khoanh. Hủy sau khi truy vấn được gửi không thu hồi được
-              nó.
+              Truy vấn tìm kiếm; với một yêu cầu nhanh (như “Giải thích lại”) hoặc “Viết tiếp”, truy
+              vấn có thể gửi lại câu hỏi cũ kèm trích đoạn chữ đã khoanh. Hủy sau khi truy vấn được
+              gửi không thu hồi được nó.
             </td>
             <td>Wikipedia (vi / en)</td>
           </tr>
@@ -364,20 +364,20 @@
             computed results, used library excerpts and source file names, and recent chat turns
             plus older turns when a summary is needed (which may include answers from an AI on this
             computer). Older turns may be sent first to make a summary; that summary then
-            accompanies the answer request. A question about the board also sends its title and
-            nearby steps. Simulation state from the app (not a screenshot) is sent only when screen
-            context is on → your chosen provider (Google Gemini, Anthropic Claude or Groq). If Think
-            is off and the chosen provider is out of quota, an ordinary request or summary request
-            may go to the configured fallback (default Groq, only if it has a key). With Think on,
-            neither the answer nor review uses fallback.
+            accompanies the answer request. A question about the board may also send its title and
+            nearby steps (as space allows). Simulation state from the app (not a screenshot) is sent
+            only when screen context is on → your chosen provider (Google Gemini, Anthropic Claude
+            or Groq). If Think is off and the chosen provider is out of quota, an ordinary request
+            or summary request may go to the configured fallback (default Groq, only if it has a
+            key). With Think on, neither the answer nor review uses fallback.
           </li>
           <li>
             “Think”: the question, draft answer (including one from Gemma or another AI on this
             computer), learning level, app-computed results, any AI Teacher chat summary, used
-            library excerpts and source file names. A board question also sends the board title and
-            nearby steps even when screen context is off; current simulation state is sent only when
-            enabled (app data, not a screenshot) → the second provider you chose. Think does not use
-            the quota fallback.
+            library excerpts and source file names. A board question may also send the board title
+            and nearby steps (as space allows) even when screen context is off; current simulation
+            state is sent only when enabled (app data, not a screenshot) → the second provider you
+            chose. Think does not use the quota fallback.
           </li>
           <li>
             “Khoanh để hỏi” (Circle to ask) on the board, from 0.6.0: the words and formulas inside
