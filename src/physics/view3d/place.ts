@@ -9,8 +9,12 @@
 import { useEffect, useState } from 'react';
 import * as THREE from 'three';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
+import { effectiveTier, usePerfStore } from '@/perf/perfStore';
+import type { QualityTier } from '@/perf/tiers';
 import type { SceneKit, Vec3 } from '@/biology/view3d/kit';
 import { LAYER } from '@/ui/three/layers';
+import { detectGpuClass, detectMaxTextureSize, type GpuClass } from '@/ui/three/gpuInfo';
+import { fullPostFxEligible } from '@/ui/three/quality3d';
 import facts from './places.json';
 
 export type PlaceId = keyof typeof facts;
@@ -37,7 +41,93 @@ export interface Place {
 
 const url = (file: string) => `${import.meta.env.BASE_URL}places/${file}`;
 
-async function load(id: PlaceId): Promise<Place> {
+export const SKY_BITMAP_OPTIONS: ImageBitmapOptions = {
+  imageOrientation: 'flipY',
+  premultiplyAlpha: 'none',
+};
+
+export function configureSkyBitmapLoader(loader: THREE.ImageBitmapLoader): THREE.ImageBitmapLoader {
+  loader.setOptions({ ...SKY_BITMAP_OPTIONS });
+  return loader;
+}
+
+export type SkyTextureOrientation = 'image-loader' | 'bitmap-flipped';
+
+/** Mirrors TextureLoader's flip for 4K; a bitmap already flipped during decode must not flip again. */
+export function configureSkyTexture(
+  texture: THREE.Texture,
+  orientation: SkyTextureOrientation,
+): THREE.Texture {
+  texture.mapping = THREE.EquirectangularReflectionMapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.flipY = orientation === 'image-loader';
+  // Both skies are sampled at their native scale and share the same shader/environment mapping.
+  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/** Own the off-thread decode result for as long as its texture can be used by the renderer. */
+export function textureFromSkyBitmap(bitmap: ImageBitmap): THREE.Texture {
+  const texture = new THREE.Texture(bitmap);
+  let closed = false;
+  texture.addEventListener('dispose', () => {
+    if (closed) return;
+    closed = true;
+    bitmap.close();
+  });
+  texture.needsUpdate = true;
+  return texture;
+}
+
+interface SkyLoaders {
+  loadBitmap: (path: string) => Promise<THREE.Texture>;
+  loadImage: (path: string) => Promise<THREE.Texture>;
+}
+
+function skyLoaders(): SkyLoaders {
+  return {
+    loadBitmap: async (path) => {
+      const loader = configureSkyBitmapLoader(new THREE.ImageBitmapLoader());
+      const bitmap = await loader.loadAsync(path);
+      return textureFromSkyBitmap(bitmap);
+    },
+    loadImage: (path) => new THREE.TextureLoader().loadAsync(path),
+  };
+}
+
+/** The 8K path is the same heavyweight High/discrete path that enables post-processing. */
+export function shouldUse8kSky(tier: QualityTier, gpu: GpuClass, maxTextureSize: number): boolean {
+  return fullPostFxEligible(tier, gpu) && maxTextureSize >= 8192;
+}
+
+/** Keep separate place instances for each source resolution, including a cached 8K fallback. */
+export function placeCacheKey(id: PlaceId, use8k: boolean): string {
+  return `${id}:${use8k ? 'sky-8k' : 'sky'}`;
+}
+
+/** If the optional 8K file cannot load or decode, the normal sky remains available. */
+export async function loadSkyTexture(
+  id: PlaceId,
+  use8k: boolean,
+  loaders: SkyLoaders = skyLoaders(),
+  warn: (message: string, error: unknown) => void = console.warn,
+): Promise<THREE.Texture> {
+  if (use8k) {
+    let texture: THREE.Texture | undefined;
+    try {
+      texture = await loaders.loadBitmap(url(`${id}/sky-8k.webp`));
+      return configureSkyTexture(texture, 'bitmap-flipped');
+    } catch (error) {
+      texture?.dispose();
+      warn(`Could not load ${id}/sky-8k.webp; falling back to sky.webp`, error);
+    }
+  }
+  return configureSkyTexture(await loaders.loadImage(url(`${id}/sky.webp`)), 'image-loader');
+}
+
+async function load(id: PlaceId, use8k: boolean): Promise<Place> {
   const pictures = new THREE.TextureLoader();
   const surface = async (name: string) => {
     const t = await pictures.loadAsync(url(`surfaces/${name}.webp`));
@@ -48,52 +138,73 @@ async function load(id: PlaceId): Promise<Place> {
   };
   const names = GROUND[id].things;
   const [sky, light, detail, ...things] = await Promise.all([
-    pictures.loadAsync(url(`${id}/sky.webp`)),
+    loadSkyTexture(id, use8k),
     new HDRLoader().loadAsync(url(`${id}/light.hdr`)),
     surface(GROUND[id].detail),
     ...names.map(surface),
   ]);
-  sky.mapping = light.mapping = THREE.EquirectangularReflectionMapping;
-  sky.colorSpace = THREE.SRGBColorSpace;
-  // Seen at about its own size; smaller copies would also draw a seam where the photo's ends meet.
-  sky.generateMipmaps = false;
-  sky.minFilter = THREE.LinearFilter;
+  light.mapping = THREE.EquirectangularReflectionMapping;
   const named = Object.fromEntries(things.map((t, k) => [names[k] ?? '', t] as const));
   return { id, sky, light, detail, things: named };
 }
 
-const loaded = new Map<PlaceId, Promise<Place | null>>();
+interface PlaceLoad {
+  promise: Promise<Place | null>;
+  users: number;
+}
+
+const loaded = new Map<string, PlaceLoad>();
+
+function disposePlace(place: Place): void {
+  const { sky, light, detail, things } = place;
+  for (const texture of [sky, light, detail, ...Object.values(things)]) texture.dispose();
+}
 
 /** The place: undefined while its files load, null when they cannot be read (the plain stage). */
 export function usePlace(id: PlaceId): Place | null | undefined {
-  const [place, setPlace] = useState<Place | null | undefined>(undefined);
+  const tier = usePerfStore(effectiveTier);
+  const use8k = shouldUse8kSky(tier, detectGpuClass(), detectMaxTextureSize());
+  const key = placeCacheKey(id, use8k);
+  const [result, setResult] = useState<{
+    key: string;
+    place: Place | null | undefined;
+  }>({ key: '', place: undefined });
   useEffect(() => {
-    let mine: Place | null | undefined;
     let gone = false;
-    let asked = loaded.get(id);
-    if (!asked) {
-      asked = load(id).catch((e: unknown) => {
+    let entry = loaded.get(key);
+    if (!entry) {
+      const pending = load(id, use8k).catch((e: unknown) => {
         console.error(e);
-        loaded.delete(id);
         return null;
       });
-      loaded.set(id, asked);
+      entry = { promise: pending, users: 0 };
+      loaded.set(key, entry);
+      void pending.then((place) => {
+        if (place === null && loaded.get(key) === entry) loaded.delete(key);
+      });
     }
-    void asked.then((p) => {
+    entry.users++;
+    const active = entry;
+    void active.promise.then((p) => {
       if (gone) return;
-      mine = p;
-      setPlace(p);
+      setResult({ key, place: p });
     });
     return () => {
       gone = true;
-      // Frees the graphics card's copies; the pictures stay and are sent again when needed.
-      if (mine) {
-        const { sky, light, detail, things } = mine;
-        for (const t of [sky, light, detail, ...Object.values(things)]) t.dispose();
+      active.users--;
+      if (active.users === 0) {
+        // Defer release so React StrictMode's immediate effect remount can reuse this in-flight load.
+        void active.promise.then((place) => {
+          queueMicrotask(() => {
+            if (active.users > 0) return;
+            if (loaded.get(key) === active) loaded.delete(key);
+            if (place) disposePlace(place);
+          });
+        });
       }
     };
-  }, [id]);
-  return place;
+  }, [id, key, use8k]);
+  return result.key === key ? result.place : undefined;
 }
 
 const GROUND_VERTEX = /* glsl */ `

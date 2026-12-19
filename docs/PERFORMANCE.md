@@ -13,6 +13,24 @@
 **Máy tối thiểu:** CPU 4 nhân (i3 / Ryzen 3, ~2018), RAM 8 GB, GPU tích hợp Intel UHD 620,
 màn hình 1366×768, Windows 10.
 
+## Bộ nhớ ảnh nền 360° (#454)
+
+Ảnh nền không mipmap được tải từ WebP rồi giải mã thành RGBA trên GPU. Mỗi nơi dùng ảnh 8K chỉ khi
+mức đồ họa là Cao, GPU rời và WebGL2 báo `MAX_TEXTURE_SIZE` ít nhất 8192; các trường hợp khác dùng
+bản 4K.
+
+| Trường hợp                    | Ảnh nền mỗi nơi              | Bộ nhớ GPU giải mã | Kích thước WebP trên đĩa        |
+| ----------------------------- | ---------------------------- | -----------------: | ------------------------------- |
+| Cao + GPU rời + WebGL2 ≥ 8192 | 8192×4096 RGBA, không mipmap |            128 MiB | bãi cỏ 3 352 kB, xưởng 1 849 kB |
+| Các mức/GPU khác              | 4096×2048 RGBA, không mipmap |             32 MiB | bãi cỏ 1 060 kB, xưởng 636 kB   |
+
+Hai nơi là `field` và `workshop`; con số bộ nhớ là cho ảnh nền của mỗi nơi, chưa cộng các bản đồ
+ánh sáng và vật liệu khác.
+
+Mở bài trên RTX 5060 (dev server, 1366×768, tổng thời gian đứng hình trên 50 ms trong 5 s sau khi
+mở, 20/12/2026): Rơi tự do lần đầu 1 594 ms với ảnh 4K, 1 679 ms với ảnh 8K; mở lại 340 → 351 ms;
+Ném ngang lần đầu 327 → 430 ms, mở lại 333 → 382 ms. Ảnh 8K thêm khoảng 10–100 ms mỗi lần mở.
+
 ## Kết quả đo
 
 | Ngày       | Giai đoạn  | Máy                                                                   | Chỉ số                                                                                                                                                     | Kết quả                                                                                                                                                     |

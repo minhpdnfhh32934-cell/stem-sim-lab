@@ -5,10 +5,88 @@ import { LAYER } from '@/ui/three/layers';
 import { POSTFX_LAYERS } from '@/ui/three/postfx';
 import hand from './hand.json';
 import facts from './places.json';
-import { EYE, enterPlace, type PlaceId } from './place';
+import {
+  EYE,
+  SKY_BITMAP_OPTIONS,
+  configureSkyBitmapLoader,
+  configureSkyTexture,
+  enterPlace,
+  loadSkyTexture,
+  placeCacheKey,
+  shouldUse8kSky,
+  textureFromSkyBitmap,
+  type PlaceId,
+} from './place';
 import { testPlace } from './placeTesting';
 import { addBench, addHand } from './props';
 import { addTower, towerWidth } from './tower';
+
+describe('place sky resolution', () => {
+  it.each([
+    ['high', 'discrete', 8192, true],
+    ['high', 'discrete', 8191, false],
+    ['high', 'integrated', 16384, false],
+    ['high', 'software', 16384, false],
+    ['high', 'unknown', 16384, false],
+    ['medium', 'discrete', 16384, false],
+    ['low', 'discrete', 16384, false],
+  ] as const)('%s / %s / MAX_TEXTURE_SIZE %i → 8K: %s', (tier, gpu, max, expected) => {
+    expect(shouldUse8kSky(tier, gpu, max)).toBe(expected);
+  });
+
+  it('keeps 4K and 8K textures under separate place cache keys', () => {
+    expect(placeCacheKey('field', false)).not.toBe(placeCacheKey('field', true));
+    expect(placeCacheKey('field', false)).not.toBe(placeCacheKey('workshop', false));
+  });
+
+  it('falls back to sky.webp and warns when the 8K file fails to load or decode', async () => {
+    const error = new Error('decode failed');
+    const fallback = new THREE.Texture();
+    const loadBitmap = vi.fn().mockRejectedValue(error);
+    const loadImage = vi.fn().mockResolvedValue(fallback);
+    const warn = vi.fn();
+
+    await expect(loadSkyTexture('field', true, { loadBitmap, loadImage }, warn)).resolves.toBe(
+      fallback,
+    );
+
+    expect(loadBitmap).toHaveBeenCalledWith(expect.stringContaining('field/sky-8k.webp'));
+    expect(loadImage).toHaveBeenCalledWith(expect.stringContaining('field/sky.webp'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('falling back to sky.webp'), error);
+  });
+
+  it('matches the 4K upload orientation and keeps identical sky sampling settings', () => {
+    expect(SKY_BITMAP_OPTIONS.imageOrientation).toBe('flipY');
+    const setOptions = vi.fn();
+    configureSkyBitmapLoader({ setOptions } as unknown as THREE.ImageBitmapLoader);
+    expect(setOptions).toHaveBeenCalledWith({
+      imageOrientation: 'flipY',
+      premultiplyAlpha: 'none',
+    });
+    const bitmapTexture = configureSkyTexture(new THREE.Texture(), 'bitmap-flipped');
+    const imageTexture = configureSkyTexture(new THREE.Texture(), 'image-loader');
+
+    expect(bitmapTexture.flipY).toBe(false);
+    expect(imageTexture.flipY).toBe(true);
+    for (const texture of [bitmapTexture, imageTexture]) {
+      expect(texture.mapping).toBe(THREE.EquirectangularReflectionMapping);
+      expect(texture.colorSpace).toBe(THREE.SRGBColorSpace);
+      expect(texture.generateMipmaps).toBe(false);
+      expect(texture.minFilter).toBe(THREE.LinearFilter);
+    }
+  });
+
+  it('closes the decoded bitmap when its texture is disposed', () => {
+    const close = vi.fn();
+    const bitmap = { close } as unknown as ImageBitmap;
+    const texture = textureFromSkyBitmap(bitmap);
+
+    texture.dispose();
+    texture.dispose();
+
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('places', () => {
   it.each(Object.keys(facts) as PlaceId[])('%s: a sun above the horizon, plausible light', (id) => {

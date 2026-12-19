@@ -65,6 +65,11 @@ export const INSTANCE_SHARE = 0.15;
 /** Labels per tier: a few on Medium (smaller canvases, slower machines), more on High. */
 const LABELS: Record<QualityTier, number> = { low: 0, medium: 6, high: 10 };
 
+/** The heavyweight 3D path is reserved for the same High + discrete combination everywhere. */
+export function fullPostFxEligible(tier: QualityTier, gpu: GpuClass): boolean {
+  return tier === 'high' && gpu === 'discrete';
+}
+
 /**
  * The table. `gpu` defaults to the GPU this browser draws on (probed once; 'unknown' in tests).
  */
@@ -74,7 +79,7 @@ export function quality3d(
   gpu: GpuClass = detectGpuClass(),
 ): Quality3D {
   const high = tier === 'high';
-  const full = high && gpu === 'discrete';
+  const full = fullPostFxEligible(tier, gpu);
   const shadows = full && cfg.shadows;
   return {
     tier,
