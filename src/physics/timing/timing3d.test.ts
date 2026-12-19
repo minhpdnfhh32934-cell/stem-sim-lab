@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
 import { ProjectileEngine } from '../projectile/engine';
-import { PLACE_BUDGET, testPlace } from '../view3d/placeTesting';
+import {
+  PLACE_BUDGET,
+  placeFrameMetrics,
+  placeLabelAreaShare,
+  testPlace,
+} from '../view3d/placeTesting';
 import { RULER, STAND, fallTime, timerReading } from './model';
 import { buildGateScene, buildRulerScene } from './scene3d';
 
@@ -29,10 +34,30 @@ describe('measuring g with a light gate in 3D', () => {
       s,
       read,
       reading: (t) => timerReading(t, s, g, 0.001).toFixed(3),
-      texts: { magnet: 'magnet', gate: 'gate', timer: 'timer', s: 's' },
+      texts: { magnet: 'magnet', gate: 'gate', timer: 'timer' },
     });
     return { ...made, scene };
   };
+
+  it('frames the gate and timer at 1366×768 with compact labels and readouts', () => {
+    const { kit, track, start, scene } = gate(() => null);
+    const frame = placeFrameMetrics(scene.bounds, [0.2, 0, 1]);
+    const labelArea = placeLabelAreaShare(
+      scene,
+      [0.2, 0, 1],
+      ['s = … m', 't′ = … s', 'g′ = … m/s²'],
+    );
+    expect(frame.fits).toBe(true);
+    expect(frame.subjectHeightShare).toBeGreaterThanOrEqual(1 / 3);
+    expect(labelArea).toBeLessThanOrEqual(0.15);
+    const body = kit.scene.getObjectByName('gate-body') as THREE.Mesh;
+    const material = body.material as THREE.MeshStandardMaterial;
+    expect(material.metalness).toBe(0.9);
+    expect(material.roughness).toBe(0.24);
+    expect(body.castShadow).toBe(true);
+    expect(body.receiveShadow).toBe(true);
+    expectAllFreed(kit, track, start);
+  });
 
   it('the body falls from the magnet, breaks the beam s below, and the timer stops there', () => {
     let st: Float64Array | null = null;
@@ -69,6 +94,32 @@ describe('measuring g with a light gate in 3D', () => {
 });
 
 describe('the falling ruler in 3D', () => {
+  it('frames the ruler and hands at 1366×768 with time marks and compact readouts', () => {
+    const { kit, track, start } = testKit();
+    const scene = buildRulerScene(kit, {
+      place: testPlace('workshop'),
+      g,
+      d: 0.2,
+      times: [10, 20, 30, 40, 50].map((cm) => ({ cm, text: `${String(cm)} cm` })),
+      read: () => null,
+    });
+    const frame = placeFrameMetrics(scene.bounds, [0.2, 0, 1]);
+    const labelArea = placeLabelAreaShare(scene, [0.2, 0, 1], ['d = … cm', 't = … s']);
+    expect(frame.fits).toBe(true);
+    expect(frame.subjectHeightShare).toBeGreaterThanOrEqual(1 / 3);
+    expect(labelArea).toBeLessThanOrEqual(0.15);
+    for (const name of ['hand-left', 'hand-right']) {
+      const hand = kit.scene.getObjectByName(name) as THREE.Mesh;
+      const material = hand.material as THREE.MeshStandardMaterial;
+      expect(material.transparent).toBe(false);
+      expect(material.opacity).toBe(1);
+      expect(hand.geometry.getAttribute('color')).toBeUndefined();
+      expect(hand.castShadow).toBe(true);
+      expect(hand.receiveShadow).toBe(true);
+    }
+    expectAllFreed(kit, track, start);
+  });
+
   it('falls d, is caught at the mark, and the hands let go and take hold in turn', () => {
     const d = 0.2;
     let st: Float64Array | null = null;
@@ -79,7 +130,6 @@ describe('the falling ruler in 3D', () => {
       d,
       times: [{ cm: 10, text: '0.14 s' }],
       read: () => st,
-      texts: { drop: 'drop', hold: 'hold', d: 'd' },
     });
     const ruler = kit.scene.getObjectByName('ruler');
     const upper = kit.scene.getObjectByName('hand-left') as THREE.Mesh;

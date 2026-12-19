@@ -25,7 +25,7 @@ export function buildThrowScene(
     inp: ProjectileInput;
     /** The predicted path means something only while nobody intervened (as in 2D). */
     showPath: boolean;
-    texts: { H: string | null; L: string | null; h0: string | null; v: string; a: string };
+    texts: { H: string | null; L: string | null; v: string; a: string };
     fmtX: (x: number) => string;
     /** The real place around the throw; null: the plain stage. */
     place: Place | null;
@@ -79,8 +79,6 @@ export function buildThrowScene(
     leftEnd = Math.min(xMin, left - 0.2 * s);
     addTower(kit, inp.h0, T.heightTick, { reach, stop: radius });
     for (const y of T.heights) kit.label(o.fmtX(y), [left - 0.05 * s, y, w / 2], 'scale');
-    // Standing on its height: the mark just below stays in sight.
-    if (o.texts.h0) kit.label(o.texts.h0, [left - 0.14 * s, inp.h0, 0], 'value').center.y = 1;
   }
 
   // The predicted path, H and L.
@@ -129,10 +127,13 @@ export function buildThrowScene(
   }
 
   // The ball, its shadow and its vectors.
-  const ball = kit.mesh(kit.sphere(), kit.solid(kit.color('--chart-2'), { roughness: 0.4 }));
+  const ballMaterial = o.place
+    ? kit.solid(kit.color('--place-steel'), { roughness: 0.22, metalness: 0.88 })
+    : kit.solid(kit.color('--chart-2'), { roughness: 0.4 });
+  const ball = kit.mesh(kit.sphere(), ballMaterial);
   ball.name = 'throw-ball';
   ball.scale.setScalar(radius);
-  ball.castShadow = true;
+  ball.castShadow = ball.receiveShadow = true;
   const shadow = kit.mesh(kit.cylinder(), kit.glass(kit.color('--text'), { opacity: 0.22 }));
   shadow.scale.set(radius, 0.001 * s, radius);
   const vColor = kit.color('--chart-1');

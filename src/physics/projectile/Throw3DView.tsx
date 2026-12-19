@@ -101,7 +101,6 @@ export default function Throw3DView() {
                 Math.abs(r.vx0) > 1e-9 * Math.max(1, inp.v0)
                   ? `L = ${fmtQty(locale, r.range, 'm', 4)}`
                   : null,
-              h0: inp.h0 > 0 ? `h₀ = ${fmtQty(locale, inp.h0, 'm', 3)}` : null,
               v: 'v',
               a: 'a',
             },

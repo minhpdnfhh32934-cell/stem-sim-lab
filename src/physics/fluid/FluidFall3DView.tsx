@@ -94,7 +94,6 @@ export default function FluidFall3DView() {
             texts: {
               fluid,
               vacuum: Lz(L('Chân không', 'Vacuum')),
-              H: `H = ${fmtQty(locale, q.H, 'm', 3)}`,
               // 3D labels are plain text: F_g reads Fg.
               weight: plain(sym(locale).weight).replace('_', ''),
             },

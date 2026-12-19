@@ -31,7 +31,12 @@ export function addTower(
   const bay = band / Math.max(1, Math.round(band / w));
   const bays = Math.max(1, Math.ceil(tall / bay - 1e-9));
   const box = kit.shared('box', () => new THREE.BoxGeometry(1, 1, 1));
-  const steel = kit.instanced(box, kit.solid(NEUTRAL, { roughness: 0.45 }), bays * 12, g);
+  const steel = kit.instanced(
+    box,
+    kit.solid(NEUTRAL, { roughness: 0.48, metalness: 0.45 }),
+    bays * 12,
+    g,
+  );
   const paint = [
     new THREE.Color(kit.color('--place-paint')),
     new THREE.Color(kit.color('--place-steel')),
@@ -79,7 +84,7 @@ export function addTower(
       else beam(x2, y0, z2, x, y1, z, 0.5 * t);
     }
   }
-  const plate = kit.solid(kit.color('--place-steel'), { roughness: 0.6 });
+  const plate = kit.solid(kit.color('--place-steel'), { roughness: 0.42, metalness: 0.7 });
   const plank = kit.mesh(box, plate, g);
   plank.scale.set(reach - stop + w / 2, 0.6 * deck, 0.3 * w);
   plank.position.set((reach - stop - w / 2) / 2, h - 0.3 * deck, 0);

@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
 import { vectorScale } from '../render/draw';
-import { PLACE_BUDGET, testPlace } from '../view3d/placeTesting';
+import {
+  PLACE_BUDGET,
+  placeFrameMetrics,
+  placeLabelAreaShare,
+  testPlace,
+} from '../view3d/placeTesting';
 import { projectile, projectileAt, type ProjectileInput } from './analytic';
 import { PS } from './engine';
 import { PATH_SEGMENTS, throw3d } from './projectile3d';
@@ -15,7 +20,7 @@ const drop: ProjectileInput = { v0: 0, angle: -Math.PI / 2, h0: 45, g: 9.8 };
 
 const up = (v0: number, h0: number): ProjectileInput => ({ v0, angle: Math.PI / 2, h0, g: 9.8 });
 
-const texts = { H: 'H', L: 'L', h0: 'h0', v: 'v', a: 'a' };
+const texts = { H: 'H', L: 'L', v: 'v', a: 'a' };
 
 function state(x: number, y: number, vx: number, vy: number, g: number, landed = 0) {
   const s = new Float64Array(7);
@@ -80,6 +85,29 @@ describe('throw 3D (pure)', () => {
 });
 
 describe('throw 3D scene', () => {
+  it('frames the free-fall tower at 1366×768 with compact labels', () => {
+    const { kit, track, start } = testKit();
+    const scene = buildThrowScene(kit, {
+      inp: drop,
+      showPath: true,
+      texts,
+      fmtX: String,
+      place: testPlace('field'),
+      read: () => null,
+    });
+    const frame = placeFrameMetrics(scene.bounds, [0.3, 0, 1]);
+    const labelArea = placeLabelAreaShare(
+      scene,
+      [0.3, 0, 1],
+      ['v₀ = … m/s, h₀ = … m, g = … m/s²', 't = … s'],
+    );
+    expect(frame.fits).toBe(true);
+    expect(frame.subjectHeightShare).toBeGreaterThanOrEqual(1 / 3);
+    expect(labelArea).toBeLessThanOrEqual(0.15);
+    expect(scene.kit.scene.getObjectByName('throw-ball')?.receiveShadow).toBe(true);
+    expectAllFreed(kit, track, start);
+  });
+
   it('puts the ball where the engine is and frees everything', () => {
     const { kit, track, start } = testKit();
     let s = state(5, 3, 10.6, 2, 9.8);

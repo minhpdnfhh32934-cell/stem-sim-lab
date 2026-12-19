@@ -76,7 +76,6 @@ export default function Timing3DView() {
                   magnet: Lz(L('Nam châm điện', 'Electromagnet')),
                   gate: Lz(L('Cổng quang', 'Light gate')),
                   timer: Lz(L('Đồng hồ hiện số', 'Digital timer')),
-                  s: `s = ${fmtQty(locale, s, 'm', 3)}`,
                 },
               })
             : buildRulerScene(kit, {
@@ -88,11 +87,6 @@ export default function Timing3DView() {
                   cm,
                   text: fmtReading(locale, fallTime(cm / 100, g), 0.01),
                 })),
-                texts: {
-                  drop: Lz(L('Tay người thả', 'Hand that lets go')),
-                  hold: Lz(L('Tay người bắt', 'Hand that catches')),
-                  d: `d = ${fmtQty(locale, d, 'cm', 3)}`,
-                },
               }),
         buildKey: JSON.stringify([scene.id, g, s, d, tau, locale, place !== null]),
         label: `${Lz(scene.title)} (3D): ${chips.join(', ')}`,

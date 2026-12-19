@@ -28,13 +28,14 @@ function dimension(
   x: number,
   side: -1 | 1,
   [y0, y1]: readonly [number, number],
-  text: string,
+  text: string | null,
 ) {
   const color = kit.color('--accent');
   const at = (dx: number, y: number): Vec3 => [x + dx, y, 0.004];
   addLine(kit, [at(0, y0), at(0, y1)], color);
   for (const y of [y0, y1]) addLine(kit, [at(-0.012, y), at(0.012, y)], color);
-  kit.label(text, at(0.018 * side, (y0 + y1) / 2), 'value').center.set(side > 0 ? 0 : 1, 0.5);
+  if (text)
+    kit.label(text, at(0.018 * side, (y0 + y1) / 2), 'value').center.set(side > 0 ? 0 : 1, 0.5);
 }
 
 export interface GateScene extends Bio3DScene {
@@ -47,7 +48,7 @@ export function buildGateScene(
     s: number;
     /** The timer's display `t` seconds after the release. */
     reading: (t: number) => string;
-    texts: { magnet: string; gate: string; timer: string; s: string };
+    texts: { magnet: string; gate: string; timer: string };
   },
 ): GateScene {
   const { release, bodyLength, bodyRadius, magnet, magnetHeight, boxHeight } = STAND;
@@ -58,10 +59,10 @@ export function buildGateScene(
   const rig = new THREE.Group();
   rig.position.y = BENCH;
   kit.scene.add(rig);
-  const alu = kit.solid(kit.color('--place-steel'), { roughness: 0.35, metalness: 0.75 });
-  const dark = kit.solid(kit.color('--place-ink'), { roughness: 0.45 });
-  const steel = kit.solid(kit.color('--place-steel'), { roughness: 0.18, metalness: 1 });
-  const copper = kit.solid(kit.color('--place-coil'), { roughness: 0.4, metalness: 0.5 });
+  const alu = kit.solid(kit.color('--place-steel'), { roughness: 0.38, metalness: 0.72 });
+  const dark = kit.solid(kit.color('--place-ink'), { roughness: 0.42, metalness: 0.35 });
+  const steel = kit.solid(kit.color('--place-steel'), { roughness: 0.24, metalness: 0.9 });
+  const copper = kit.solid(kit.color('--place-coil'), { roughness: 0.38, metalness: 0.72 });
   const parts = new Parts(kit, rig);
 
   // The stand: a foot with three levelling screws, the post with its ruler, the magnet's arm.
@@ -97,7 +98,7 @@ export function buildGateScene(
 
   const body = kit.mesh(kit.cylinder(32), steel, rig);
   body.scale.set(bodyRadius, bodyLength, bodyRadius);
-  body.castShadow = true;
+  body.castShadow = body.receiveShadow = true;
   body.name = 'gate-body';
 
   // The light gate on its clamp, and its beam.
@@ -128,7 +129,7 @@ export function buildGateScene(
   name(o.texts.gate, 0.06, yGate);
   // Under the timer: beside it a narrow picture would cut the name off, above it is the gate's.
   kit.label(o.texts.timer, [0.36, BENCH, 0.1], 'value').center.set(0.5, 0);
-  dimension(kit, post - 0.05, -1, [BENCH + yGate, BENCH + release], o.texts.s);
+  dimension(kit, post - 0.05, -1, [BENCH + yGate, BENCH + release], null);
 
   const v = addMovingArrow(
     kit,
@@ -183,7 +184,6 @@ export function buildRulerScene(
     d: number;
     /** The time the ruler takes to fall to a mark, beside that mark. */
     times: { cm: number; text: string }[];
-    texts: { drop: string; hold: string; d: string };
   },
 ): RulerScene {
   const { length } = RULER;
@@ -214,10 +214,7 @@ export function buildRulerScene(
   });
   const vTag = kit.label('v', [0, 0, 0], 'strong');
   const kv = vectorScale(Math.sqrt(2 * o.g * length), length, 0.25);
-  // Standing above the ruler's end: the highest mark is right below.
-  kit.label(o.texts.drop, [-0.2, CATCH + length + 0.05, 0], 'value').center.y = 1;
-  kit.label(o.texts.hold, [0.2, CATCH - 0.1, 0], 'value');
-  dimension(kit, 0.08, 1, [CATCH, CATCH + o.d], o.texts.d);
+  dimension(kit, 0.08, 1, [CATCH, CATCH + o.d], null);
 
   const times = o.times.map(({ cm, text }) => {
     // Its right end beside the ruler: the marks stay readable on a small picture too.

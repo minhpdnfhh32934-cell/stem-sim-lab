@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
+import { LAYER } from '@/ui/three/layers';
+import { POSTFX_LAYERS } from '@/ui/three/postfx';
 import hand from './hand.json';
 import facts from './places.json';
 import { EYE, enterPlace, type PlaceId } from './place';
 import { testPlace } from './placeTesting';
-import { addHand } from './props';
+import { addBench, addHand } from './props';
 import { addTower, towerWidth } from './tower';
 
 describe('places', () => {
@@ -27,6 +29,8 @@ describe('places', () => {
     expect(kit.scene.userData.environment).toBe(place.light);
     const sun = kit.scene.getObjectByName('place-sun');
     expect(sun).toBeInstanceOf(THREE.DirectionalLight);
+    expect((sun as THREE.DirectionalLight).castShadow).toBe(kit.accents);
+    expect((sun as THREE.DirectionalLight).shadow.camera.layers.mask).toBe(-1);
     const grounds = kit.scene.children.filter((o) => o.name === 'place-ground');
     expect(grounds).toHaveLength(2);
     // The camera frames the subject, not the ground.
@@ -54,6 +58,26 @@ describe('places', () => {
     expect(moved(60)).toBe(0);
     expectAllFreed(kit, track, start);
   });
+
+  it.each(['medium', 'high'] as const)(
+    '%s: the place sun casts its shadow when accents are available',
+    (tier) => {
+      const { kit, track, start } = testKit(tier);
+      enterPlace(kit, testPlace('field'), { ground: 60, shadow: { center: [0, 5, 0], radius: 6 } });
+      const sun = kit.scene.getObjectByName('place-sun') as THREE.DirectionalLight;
+      expect(kit.accents).toBe(true);
+      expect(sun.castShadow).toBe(true);
+      expect(sun.shadow.mapSize.x).toBeGreaterThan(0);
+      const shadowGround = kit.scene.children.find(
+        (object) =>
+          object instanceof THREE.Mesh &&
+          object.name === 'place-ground' &&
+          object.material instanceof THREE.ShadowMaterial,
+      ) as THREE.Mesh | undefined;
+      expect(shadowGround?.receiveShadow).toBe(true);
+      expectAllFreed(kit, track, start);
+    },
+  );
 });
 
 describe('the tower', () => {
@@ -85,6 +109,9 @@ describe('the tower', () => {
     );
     const tower = addTower(kit, h, band, { reach: 1, stop: 0 });
     const steel = tower.children.find((o) => o instanceof THREE.InstancedMesh);
+    const painted = (steel as THREE.InstancedMesh).material as THREE.MeshStandardMaterial;
+    expect(painted.roughness).toBe(0.48);
+    expect(painted.metalness).toBe(0.45);
     const [m, at, turn, size] = [
       new THREE.Matrix4(),
       new THREE.Vector3(),
@@ -111,12 +138,40 @@ describe('the tower', () => {
   });
 });
 
+describe('the workshop bench', () => {
+  it('uses the place wood texture with a matte non-metal material and grounded shadows', () => {
+    const { kit, track, start } = testKit();
+    const wood = testPlace('workshop').things.wood;
+    addBench(kit, wood ?? null, { width: 1.5, depth: 0.65, height: 0.76 });
+    const top = kit.scene.children.find(
+      (object) =>
+        object instanceof THREE.InstancedMesh &&
+        (object.material as THREE.MeshStandardMaterial).map === wood,
+    ) as THREE.InstancedMesh | undefined;
+    const material = top?.material as THREE.MeshStandardMaterial | undefined;
+    expect(material?.map).toBe(wood);
+    expect(material?.roughness).toBe(0.68);
+    expect(material?.metalness).toBe(0);
+    expect(top?.castShadow).toBe(true);
+    expect(top?.receiveShadow).toBe(true);
+    expectAllFreed(kit, track, start);
+  });
+});
+
 describe('the hand', () => {
   it('both poses are the same arm: as many corners, in metres, around the pinch', () => {
     expect(hand.held).toHaveLength(hand.open.length);
     const { kit, track, start } = testKit();
     const right = addHand(kit, kit.scene, 1, null);
     const left = addHand(kit, kit.scene, -1, null);
+    const material = right.mesh.material as THREE.MeshStandardMaterial;
+    expect(material.transparent).toBe(false);
+    expect(material.opacity).toBe(1);
+    expect(right.mesh.geometry.getAttribute('color')).toBeUndefined();
+    expect(right.mesh.layers.isEnabled(LAYER.OPAQUE)).toBe(true);
+    expect((POSTFX_LAYERS.hdr & (1 << LAYER.OPAQUE)) !== 0).toBe(true);
+    expect(right.mesh.castShadow).toBe(true);
+    expect(right.mesh.receiveShadow).toBe(true);
     const held = right.mesh.geometry;
     right.grip(false);
     expect(right.mesh.geometry).not.toBe(held);

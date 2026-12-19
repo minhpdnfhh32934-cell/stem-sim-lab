@@ -69,7 +69,7 @@ export function buildFluidScene(
     /** Height marks of the tower: every `band` metres, with their texts. */
     band: number;
     marks: { y: number; text: string }[];
-    texts: { fluid: string; vacuum: string; H: string; weight: string };
+    texts: { fluid: string; vacuum: string; weight: string };
     read: () => Float64Array | null;
   },
 ): FluidScene {
@@ -94,7 +94,6 @@ export function buildFluidScene(
   tower.position.x += F.ball;
   for (const { y, text } of o.marks) kit.label(text, [-w - 0.05 * H, y, w / 2], 'scale');
   // Standing on its height: the mark just below stays in sight.
-  kit.label(o.texts.H, [-w - 0.1 * H, H, 0], 'value').center.y = 1;
 
   const parts = new Parts(kit, kit.scene);
   if (F.isLiquid) {
@@ -137,9 +136,12 @@ export function buildFluidScene(
   kit.label(o.texts.fluid, [F.ball, over, 0], 'value').center.x = F.compared ? 0.75 : 0.5;
 
   const sphere = () => {
-    const m = kit.mesh(kit.sphere(), kit.solid(kit.color('--chart-2'), { roughness: 0.4 }));
+    const material = o.place
+      ? kit.solid(kit.color('--place-steel'), { roughness: 0.22, metalness: 0.88 })
+      : kit.solid(kit.color('--chart-2'), { roughness: 0.4 });
+    const m = kit.mesh(kit.sphere(), material);
     m.scale.setScalar(R);
-    m.castShadow = true;
+    m.castShadow = m.receiveShadow = true;
     return m;
   };
   const ball = sphere();

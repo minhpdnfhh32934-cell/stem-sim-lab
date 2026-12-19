@@ -89,12 +89,13 @@ export function addBench(
     new THREE.MeshStandardMaterial({
       color: wood ? NEUTRAL : kit.color('--text-muted'),
       map: wood,
-      roughness: 0.5,
+      roughness: 0.68,
+      metalness: 0,
     }),
   );
   const thick = 0.045;
   parts.box(top, [o.width, thick, o.depth], [0, o.height - thick / 2, 0]);
-  const steel = kit.solid(kit.color('--place-ink'), { roughness: 0.5 });
+  const steel = kit.solid(kit.color('--place-ink'), { roughness: 0.5, metalness: 0.38 });
   const leg = 0.045;
   const x = o.width / 2 - 2 * leg;
   const z = o.depth / 2 - leg;
@@ -153,7 +154,8 @@ export function addRuler(
       new THREE.MeshStandardMaterial({
         color: face ? NEUTRAL : kit.color('--place-ruler'),
         map: face,
-        roughness: 0.4,
+        roughness: 0.58,
+        metalness: 0,
       }),
     ),
     parent,
@@ -176,11 +178,11 @@ export function addTimer(
   parent.add(g);
   const [w, h, d]: Vec3 = [0.26, 0.11, 0.16];
   const parts = new Parts(kit, g);
-  const shell = kit.solid(kit.color('--place-steel'), { roughness: 0.55 });
+  const shell = kit.solid(kit.color('--place-steel'), { roughness: 0.48, metalness: 0.38 });
   parts.box(shell, [w, h, d], [0, h / 2, 0]);
-  const dark = kit.solid(kit.color('--place-ink'), { roughness: 0.35 });
+  const dark = kit.solid(kit.color('--place-ink'), { roughness: 0.38, metalness: 0.28 });
   parts.box(dark, [0.92 * w, 0.82 * h, 0.004], [0, h / 2, d / 2 + 0.001]);
-  const button = kit.solid(kit.color('--place-paint'), { roughness: 0.4 });
+  const button = kit.solid(kit.color('--place-paint'), { roughness: 0.42, metalness: 0.2 });
   for (const x of [0.072, 0.1])
     parts.rod(button, 0.008, 0.01, [x, 0.035, d / 2 + 0.006], [Math.PI / 2, 0, 0]);
   parts.done();
@@ -230,18 +232,93 @@ export function addCable(
   m.castShadow = true;
 }
 
-/** A list of whole numbers of `hand.json` in its real unit. */
-const scaled = (list: number[], unit: number) => Float32Array.from(list, (v) => v * unit);
+interface HandVertex {
+  position: [number, number, number];
+  normal: [number, number, number];
+  uv: [number, number];
+  alpha: number;
+}
+
+/** Where the generated arm's fade begins: clip there and draw its forearm fully opaque. */
+const HAND_END_ALPHA = 0.98;
 
 function handShape(position: number[], normal: number[]): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
-  g.setIndex(hand.index);
-  g.setAttribute('position', new THREE.BufferAttribute(scaled(position, 1e-4), 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(scaled(normal, 0.01), 3));
-  g.setAttribute('uv', new THREE.BufferAttribute(scaled(hand.uv, 1 / 4096), 2));
-  // White, so that the skin keeps its colour; the fourth number fades the arm out.
-  const tint = hand.alpha.flatMap((a) => [1, 1, 1, a / 100]);
-  g.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(tint), 4));
+  const vertex = (i: number): HandVertex => {
+    const p = i * 3;
+    const u = i * 2;
+    const n = new THREE.Vector3(
+      (normal[p] ?? 0) * 0.01,
+      (normal[p + 1] ?? 0) * 0.01,
+      (normal[p + 2] ?? 0) * 0.01,
+    ).normalize();
+    return {
+      position: [
+        (position[p] ?? 0) * 1e-4,
+        (position[p + 1] ?? 0) * 1e-4,
+        (position[p + 2] ?? 0) * 1e-4,
+      ],
+      normal: [n.x, n.y, n.z],
+      uv: [(hand.uv[u] ?? 0) / 4096, (hand.uv[u + 1] ?? 0) / 4096],
+      alpha: (hand.alpha[i] ?? 100) / 100,
+    };
+  };
+  const mix = (a: HandVertex, b: HandVertex, t: number): HandVertex => {
+    const vector = (x: readonly number[], y: readonly number[]) =>
+      x.map((v, i) => v + ((y[i] ?? v) - v) * t);
+    const n = new THREE.Vector3(
+      ...(vector(a.normal, b.normal) as [number, number, number]),
+    ).normalize();
+    return {
+      position: vector(a.position, b.position) as [number, number, number],
+      normal: [n.x, n.y, n.z],
+      uv: vector(a.uv, b.uv) as [number, number],
+      alpha: HAND_END_ALPHA,
+    };
+  };
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const uvs: number[] = [];
+  const add = (v: HandVertex) => {
+    positions.push(...v.position);
+    normals.push(...v.normal);
+    uvs.push(...v.uv);
+  };
+  for (let i = 0; i + 2 < hand.index.length; i += 3) {
+    const tri = [
+      vertex(hand.index[i] ?? 0),
+      vertex(hand.index[i + 1] ?? 0),
+      vertex(hand.index[i + 2] ?? 0),
+    ];
+    const polygon: HandVertex[] = [];
+    let previous = tri[tri.length - 1];
+    if (!previous) continue;
+    for (const current of tri) {
+      const wasIn = previous.alpha >= HAND_END_ALPHA;
+      const isIn = current.alpha >= HAND_END_ALPHA;
+      if (wasIn !== isIn) {
+        const t = (HAND_END_ALPHA - previous.alpha) / (current.alpha - previous.alpha);
+        polygon.push(mix(previous, current, t));
+      }
+      if (isIn) polygon.push(current);
+      previous = current;
+    }
+    for (let k = 1; k + 1 < polygon.length; k++) {
+      const a = polygon[0];
+      const b = polygon[k];
+      const c = polygon[k + 1];
+      if (a && b && c) {
+        add(a);
+        add(b);
+        add(c);
+      }
+    }
+  }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
   return g;
 }
 
@@ -254,7 +331,7 @@ export interface Hand {
 /**
  * A person's hand and forearm (`scripts/places/build_hand.py`): the pinch at the origin, the thumb
  * in front of what it holds; `side` 1: a right hand from the right, −1: a left hand from the left.
- * The rest of the person is not drawn: the arm fades out.
+ * The forearm ends cleanly where the source mesh began to fade.
  */
 export function addHand(
   kit: SceneKit,
@@ -269,8 +346,8 @@ export function addHand(
       color: skin ? NEUTRAL : kit.color('--place-skin'),
       ...skin,
       roughness: 0.6,
-      vertexColors: true,
-      transparent: true,
+      metalness: 0,
+      transparent: false,
     }),
   );
   const mesh = kit.mesh(held, material, parent);

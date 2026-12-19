@@ -2,7 +2,12 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
-import { PLACE_BUDGET, testPlace } from '../view3d/placeTesting';
+import {
+  PLACE_BUDGET,
+  placeFrameMetrics,
+  placeLabelAreaShare,
+  testPlace,
+} from '../view3d/placeTesting';
 import type { Params } from '../types';
 import { FluidFallEngine } from './engine';
 import { fallInput, motionAt, vacuumAt } from './model';
@@ -10,7 +15,7 @@ import { buildFluidScene, fluidLayout } from './scene3d';
 import { fluidFall } from './scenes';
 
 const pingPong = { ...fluidFall.defaults, g: 9.8, m: 0.0027, r: 0.02, cd: 0.47, H: 8 };
-const texts = { fluid: 'air', vacuum: 'vacuum', H: 'H', weight: 'P' };
+const texts = { fluid: 'air', vacuum: 'vacuum', weight: 'P' };
 
 function at(p: Params, t: number) {
   const engine = new FluidFallEngine();
@@ -35,6 +40,25 @@ function build(p: Params, read: () => Float64Array | null, inPlace = true) {
 }
 
 describe('air and vacuum in 3D', () => {
+  it('frames the tubes and bodies at 1366×768 with labels and chips under 15%', () => {
+    const { kit, track, start, scene, find } = build(pingPong, () => null);
+    const frame = placeFrameMetrics(scene.bounds, [0.3, 0, 1]);
+    const labelArea = placeLabelAreaShare(
+      scene,
+      [0.3, 0, 1],
+      ['H = … m', 't = … s', 'v = … m/s', 'vₜ = … m/s'],
+    );
+    expect(frame.fits).toBe(true);
+    expect(frame.subjectHeightShare).toBeGreaterThanOrEqual(1 / 3);
+    expect(labelArea).toBeLessThanOrEqual(0.15);
+    const material = (find('fluid-ball') as THREE.Mesh).material as THREE.MeshStandardMaterial;
+    expect(material.metalness).toBe(0.88);
+    expect(material.roughness).toBe(0.22);
+    expect(find('fluid-ball')?.castShadow).toBe(true);
+    expect(find('fluid-ball')?.receiveShadow).toBe(true);
+    expectAllFreed(kit, track, start);
+  });
+
   it('both spheres are where the model puts them, their lowest points at the same height at first', () => {
     let st: Float64Array | null = null;
     const { kit, track, start, scene, find } = build(pingPong, () => st);
