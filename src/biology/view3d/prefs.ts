@@ -43,6 +43,8 @@ export type Bio3DLesson =
   | 'reactionRuler'
   | 'fluidFall'
   | 'horizontalProjectile'
+  | 'droneDrop'
+  | 'tableEdge'
   | 'obliqueProjectile'
   | 'uniformCircularMotion'
   | 'keplerOrbit'
@@ -77,6 +79,8 @@ export const OPT_IN_3D: readonly Bio3DLesson[] = [
   'reactionRuler',
   'fluidFall',
   'horizontalProjectile',
+  'droneDrop',
+  'tableEdge',
   'obliqueProjectile',
   'uniformCircularMotion',
   'keplerOrbit',

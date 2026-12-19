@@ -55,15 +55,28 @@ function frames(n: number) {
 
 let canvas: HTMLCanvasElement;
 let unmount: () => void;
+let rerender: ReturnType<typeof render>['rerender'];
 const ctx = {
   setTransform() {},
   clearRect() {},
   imageSmoothingEnabled: true,
   beginPath() {},
+  closePath() {},
+  save() {},
+  restore() {},
+  moveTo() {},
+  lineTo() {},
+  translate() {},
+  rotate() {},
+  roundRect() {},
   arc: vi.fn(),
   setLineDash() {},
   fill: vi.fn(),
   stroke: vi.fn(),
+  fillText() {},
+  strokeText() {},
+  measureText: (text: string) => ({ width: text.length * 7 }),
+  font: '12px sans-serif',
 };
 
 /** Shows the open lesson in a new canvas, its bodies replaced when given. */
@@ -74,6 +87,7 @@ function mount(bodies?: BodyDef[], extra: Partial<PhysicsScene> = {}) {
   );
   canvas = view.container.querySelector('canvas') as HTMLCanvasElement;
   unmount = view.unmount;
+  rerender = view.rerender;
   frames(3);
 }
 
@@ -164,6 +178,21 @@ describe('StageCanvas while the run is paused (#402)', () => {
         sim.setParam('v0', 12);
       }),
     ).toBe(1);
+  });
+
+  it('draws the new drone scene in its first paused frame (#402)', async () => {
+    const before = grid.drawn;
+    const { droneDrop } = await import('@/physics/projectile/scenes');
+    const draw = vi.spyOn(droneDrop, 'draw');
+    await act(async () => {
+      await sim.open('droneDrop');
+    });
+    act(() => {
+      rerender(<StageCanvas scene={droneDrop} />);
+    });
+    frames(5);
+    expect(grid.drawn).toBeGreaterThan(before);
+    expect(draw).toHaveBeenCalled();
   });
 
   it('a pinned run (the dashed copy)', () => {

@@ -20,7 +20,20 @@ import type {
 } from '../types';
 import { projectile, projectileAt, type ProjectileInput } from './analytic';
 import { formatDeviation } from '@/app/sim/numbers';
+import { formatNumber } from '@/app/i18n';
+import { compareCheck } from '../tolerance';
 import { PS } from './engine';
+import { horizontalDragEstimate } from './dragEstimate';
+import {
+  DELIVERY_DRONE_WIDTH,
+  DRONE_BOX,
+  DRONE_DROP_DEFAULTS,
+  DRONE_LANDING_MAT,
+  DRONE_LANDING_MAT_DISTANCE,
+  GLASS_MARBLE,
+  NEGLIGIBLE_DRAG_ERROR_PERCENT,
+  TABLE_BENCH,
+} from './variants';
 
 /** Converts scene params (any of the three projectile topics) to launch conditions. */
 function launch(p: Params): ProjectileInput {
@@ -41,9 +54,6 @@ function groundStart(inp: ProjectileInput): LocalizedText[] {
         ),
       ];
 }
-
-/** Largest relative deviation the card still calls agreement with the numerical check. */
-const AGREE_TOL = 1e-6;
 
 /**
  * Independent numerical cross-check of the closed-form answers: integrate
@@ -123,13 +133,68 @@ const ball: BodyDef = {
   ],
 };
 
-function draw({ ctx, cam, state, p, opts }: DrawContext): void {
+type ThrowIllustration = 'sphere' | 'parcel' | 'marble';
+
+function draw(
+  { ctx, cam, state, p, opts }: DrawContext,
+  illustration: ThrowIllustration = 'sphere',
+): void {
   const c = opts.colors;
   const inp = launch(p);
   const r = projectile(inp);
   const s = size(p);
   ground(ctx, cam, 0, c);
-  if (inp.h0 > 0) {
+  if (illustration === 'parcel') {
+    const halfWidth = DRONE_LANDING_MAT.width / 2;
+    polygon(
+      ctx,
+      cam,
+      [
+        { x: DRONE_LANDING_MAT_DISTANCE - halfWidth, y: 0 },
+        { x: DRONE_LANDING_MAT_DISTANCE + halfWidth, y: 0 },
+        { x: DRONE_LANDING_MAT_DISTANCE + halfWidth, y: DRONE_LANDING_MAT.thickness },
+        { x: DRONE_LANDING_MAT_DISTANCE - halfWidth, y: DRONE_LANDING_MAT.thickness },
+      ],
+      c.accent,
+      c.text,
+    );
+  }
+  if (illustration === 'marble') {
+    const benchTop = TABLE_BENCH.height;
+    polygon(
+      ctx,
+      cam,
+      [
+        { x: -TABLE_BENCH.width, y: benchTop - 0.045 },
+        { x: 0, y: benchTop - 0.045 },
+        { x: 0, y: benchTop },
+        { x: -TABLE_BENCH.width, y: benchTop },
+      ],
+      c.panel,
+      c.ground,
+    );
+    for (const x of [-1.42, -0.08])
+      polygon(
+        ctx,
+        cam,
+        [
+          { x, y: 0 },
+          { x: x + 0.045, y: 0 },
+          { x: x + 0.045, y: benchTop - 0.045 },
+          { x, y: benchTop - 0.045 },
+        ],
+        c.panel,
+        c.ground,
+      );
+    const marks = Math.ceil(r.range / 0.1);
+    line(ctx, cam, 0, 0.01, Math.max(1.2, marks * 0.1), 0.01, c.muted, 1);
+    for (let i = 0; i <= marks; i++) {
+      const x = i * 0.1;
+      line(ctx, cam, x, 0.01, x, i % 2 === 0 ? 0.075 : 0.045, c.muted, 1);
+      if (i % 2 === 0) text(ctx, cam, x, 0.09, fmtQty(opts.locale, x, 'm', 1), c.muted, 'center');
+    }
+  }
+  if (inp.h0 > 0 && illustration !== 'marble') {
     const w = 0.08 * s;
     polygon(
       ctx,
@@ -204,7 +269,33 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     const ax = x - 0.035 * s;
     arrow(ctx, cam, ax, y, (state[PS.ax] ?? 0) * ka, (state[PS.ay] ?? 0) * ka, c.acceleration, 'a');
   }
-  circle(ctx, cam, x, y, 0.02 * s, opts.selected === 'ball' ? c.accent : c.body, c.text, 6);
+  if (illustration === 'parcel') {
+    const halfW = DRONE_BOX.width / 2;
+    const halfH = DRONE_BOX.height / 2;
+    polygon(
+      ctx,
+      cam,
+      [
+        { x: x - halfW, y: y - halfH },
+        { x: x + halfW, y: y - halfH },
+        { x: x + halfW, y: y + halfH },
+        { x: x - halfW, y: y + halfH },
+      ],
+      opts.selected === 'ball' ? c.accent : c.body,
+      c.text,
+    );
+    const droneX = inp.v0 * opts.time;
+    const droneY = inp.h0 + 0.25;
+    line(ctx, cam, droneX - 0.22, droneY, droneX + 0.22, droneY, c.text, 3);
+    line(ctx, cam, droneX, droneY - 0.04, droneX, droneY + 0.04, c.text, 3);
+    circle(ctx, cam, droneX, droneY, 0.07, c.accent, c.text, 2);
+    for (const rotorX of [-0.25, 0.25])
+      for (const rotorY of [-0.025, 0.025])
+        circle(ctx, cam, droneX + rotorX, droneY + rotorY, 0.035, c.panel, c.text, 1);
+  } else {
+    const radius = illustration === 'marble' ? GLASS_MARBLE.diameter / 2 : 0.02 * s;
+    circle(ctx, cam, x, y, radius, opts.selected === 'ball' ? c.accent : c.body, c.text, 6);
+  }
 }
 
 type ProjectileKind = 'free' | 'horizontal' | 'oblique';
@@ -260,8 +351,12 @@ function card(p: Params, title: ScienceCardData['title'], kind: ProjectileKind):
     Math.abs(check.flightTime - r.flightTime) / r.flightTime,
     r.range !== 0 ? Math.abs(check.range - r.range) / Math.abs(r.range) : 0,
   );
-  // Never claim agreement when the check failed or could not run (e.g. no flight at all).
-  const agrees = Number.isFinite(dev) && dev <= AGREE_TOL;
+  // Use the same relative/absolute comparison as the SolutionPanel and physics tests.
+  const agrees =
+    compareCheck(r.flightTime, check.flightTime).agrees &&
+    compareCheck(r.range, check.range).agrees &&
+    compareCheck(r.maxHeight, check.maxHeight).agrees &&
+    compareCheck(r.impactSpeed, check.impactSpeed).agrees;
   return {
     title,
     model: L(
@@ -298,6 +393,83 @@ function card(p: Params, title: ScienceCardData['title'], kind: ProjectileKind):
     userIntervened: false,
     sources: [kind === 'free' ? sgk10(10) : sgk10(12), SRC.halliday, SRC.hairer],
   };
+}
+
+function variantCard(
+  p: Params,
+  title: ScienceCardData['title'],
+  variant: 'droneDrop' | 'tableEdge',
+): ScienceCardData {
+  const base = card({ ...p, angle: 0 }, title, 'horizontal');
+  const inp = launch({ ...p, angle: 0 });
+  const body =
+    variant === 'droneDrop'
+      ? {
+          mass: p.m ?? DRONE_BOX.mass,
+          dragRadius: Math.sqrt(DRONE_BOX.area / Math.PI),
+          cd: DRONE_BOX.cd,
+        }
+      : {
+          mass: p.m ?? GLASS_MARBLE.mass,
+          dragRadius: GLASS_MARBLE.diameter / 2,
+          cd: GLASS_MARBLE.cd,
+        };
+  const estimate = horizontalDragEstimate(inp, body);
+  const percent = formatNumber('vi', estimate.errorPercent);
+  const delta = fmtQty('vi', estimate.error, 'm', 4);
+  const percentEn = formatNumber('en', estimate.errorPercent);
+  const deltaEn = fmtQty('en', estimate.error, 'm', 4);
+  const sharedAssumptions = [
+    L(
+      'Ước lượng lực cản dùng định luật F_c = b|v|² của cảnh fluidFall, mở rộng sang hai chiều; bỏ qua lực đẩy của không khí, gió và đổi hướng vật.',
+      'The drag estimate extends fluidFall’s F_d = b|v|² law to 2D; buoyancy, wind and changes in object orientation are omitted.',
+    ),
+  ];
+  if (variant === 'droneDrop')
+    sharedAssumptions.push(
+      L(
+        `Kiện hàng là hộp giả định ${fmtQty('vi', DRONE_BOX.width, 'm', 2)} × ${fmtQty('vi', DRONE_BOX.depth, 'm', 2)} × ${fmtQty('vi', DRONE_BOX.height, 'm', 2)}, m = ${fmtQty('vi', body.mass, 'kg', 3)}, C_d = ${formatNumber('vi', DRONE_BOX.cd)}; drone minh họa rộng khoảng ${fmtQty('vi', DELIVERY_DRONE_WIDTH, 'm', 2)}.`,
+        `The parcel is an assumed ${fmtQty('en', DRONE_BOX.width, 'm', 2)} × ${fmtQty('en', DRONE_BOX.depth, 'm', 2)} × ${fmtQty('en', DRONE_BOX.height, 'm', 2)} box, m = ${fmtQty('en', body.mass, 'kg', 3)}, C_d = ${formatNumber('en', DRONE_BOX.cd)}; the illustrative drone is about ${fmtQty('en', DELIVERY_DRONE_WIDTH, 'm', 2)} wide.`,
+      ),
+    );
+  else
+    sharedAssumptions.push(
+      L(
+        `Bi thủy tinh minh họa có đường kính ${fmtQty('vi', GLASS_MARBLE.diameter, 'm', 3)}; khối lượng mặc định được tính từ mật độ giả định ${formatNumber('vi', GLASS_MARBLE.density)} kg/m³ và C_d = ${formatNumber('vi', GLASS_MARBLE.cd)}.`,
+        `The glass marble illustration is ${fmtQty('en', GLASS_MARBLE.diameter, 'm', 3)} in diameter; its default mass uses an assumed density of ${formatNumber('en', GLASS_MARBLE.density)} kg/m³ and C_d = ${formatNumber('en', GLASS_MARBLE.cd)}.`,
+      ),
+    );
+  return {
+    ...base,
+    model: L(
+      'Chất điểm chuyển động ngang trong trọng trường đều; nghiệm chính bỏ qua lực cản không khí.',
+      'A point mass moves horizontally in a uniform gravitational field; the main solution neglects air resistance.',
+    ),
+    assumptions: [...base.assumptions, ...sharedAssumptions],
+    validity:
+      variant === 'droneDrop'
+        ? L(
+            `Mô hình minh họa ném ngang trong khoảng v₀ = 0–60 m/s, h₀ = 0–100 m (h₀ phải lớn hơn 0); không dùng để chọn điểm thả thật. Với hộp giả định này ở v₀ = ${fmtQty('vi', inp.v0, 'm/s', 3)}, h₀ = ${fmtQty('vi', inp.h0, 'm', 3)}, bỏ qua cản làm tầm xa lệch khoảng ${delta} (${percent}%).`,
+            `This model illustrates horizontal motion for v₀ = 0–60 m/s and h₀ = 0–100 m (h₀ must be greater than 0); do not use it to choose a real release point. For this assumed box at v₀ = ${fmtQty('en', inp.v0, 'm/s', 3)}, h₀ = ${fmtQty('en', inp.h0, 'm', 3)}, neglecting drag changes the range by about ${deltaEn} (${percentEn}%).`,
+          )
+        : L(
+            `Bài học bắt đầu tại mép bàn với độ cao tâm bi ${fmtQty('vi', inp.h0, 'm', 3)}; mô hình dùng trong khoảng v₀ = 0–20 m/s, h₀ = 0–3 m (h₀ phải lớn hơn 0). Với bi giả định ở các giá trị hiện tại, bỏ qua cản làm tầm xa lệch khoảng ${delta} (${percent}%).`,
+            `The lesson starts at the table edge with the marble centre ${fmtQty('en', inp.h0, 'm', 3)} high; the model covers v₀ = 0–20 m/s and h₀ = 0–3 m (h₀ must be greater than 0). For the assumed marble at the current settings, neglecting drag changes the range by about ${deltaEn} (${percentEn}%).`,
+          ),
+    confidence:
+      !agreesWithBase(base.confidence) || estimate.errorPercent >= NEGLIGIBLE_DRAG_ERROR_PERCENT
+        ? 'approx'
+        : base.confidence,
+    confidenceNote: L(
+      `${base.confidenceNote?.vi ?? ''} Bỏ qua lực cản làm tầm xa lệch khoảng ${delta} (${percent}%) trong giả thiết trên; đây là ước lượng minh họa, không phải phép đo.`,
+      `${base.confidenceNote?.en ?? ''} Neglecting drag changes the range by about ${deltaEn} (${percentEn}%) under these assumptions; this is an illustrative estimate, not a measurement.`,
+    ),
+    sources: base.sources,
+  };
+}
+
+function agreesWithBase(confidence: ScienceCardData['confidence']): boolean {
+  return confidence === 'exact';
 }
 
 function solveGeneral(p: Params, locale: Locale, kind: ProjectileKind): Solution {
@@ -480,6 +652,83 @@ export const horizontalProjectile: PhysicsScene = {
     card({ ...p, angle: 0 }, L('Ném ngang', 'Horizontal projectile'), 'horizontal'),
   solve: (p, locale) => solveGeneral({ ...p, angle: 0 }, locale, 'horizontal'),
 };
+
+function variantView(p: Params, illustration: 'droneDrop' | 'tableEdge'): WorldBounds {
+  const r = projectile(launch({ ...p, angle: 0 }));
+  if (illustration === 'tableEdge')
+    return {
+      xMin: -TABLE_BENCH.width - 0.15,
+      xMax: Math.max(r.range + 0.2, 1.25),
+      yMin: -0.08,
+      yMax: Math.max(r.maxHeight, TABLE_BENCH.height) + 0.16,
+    };
+  const bounds = view({ ...p, angle: 0 });
+  const matHalfWidth = DRONE_LANDING_MAT.width / 2;
+  return {
+    ...bounds,
+    xMin: Math.min(bounds.xMin, DRONE_LANDING_MAT_DISTANCE - matHalfWidth - 0.12),
+    xMax: Math.max(bounds.xMax, DRONE_LANDING_MAT_DISTANCE + matHalfWidth + 0.12),
+    yMax: Math.max(bounds.yMax, r.maxHeight + 0.35, (p.h0 ?? 0) + 0.45),
+  };
+}
+
+function horizontalVariant(
+  id: 'droneDrop' | 'tableEdge',
+  title: ScienceCardData['title'],
+): PhysicsScene {
+  const illustration: ThrowIllustration = id === 'droneDrop' ? 'parcel' : 'marble';
+  const defaults =
+    id === 'droneDrop'
+      ? { ...DRONE_DROP_DEFAULTS }
+      : {
+          v0: 2,
+          h0: 0.8,
+          m: GLASS_MARBLE.mass,
+          g: 9.81,
+        };
+  const object: BodyDef = {
+    ...ball,
+    label: id === 'droneDrop' ? L('Kiện hàng', 'Parcel') : L('Viên bi', 'Marble'),
+    radius: () =>
+      id === 'droneDrop'
+        ? Math.hypot(DRONE_BOX.width, DRONE_BOX.height) / 2
+        : GLASS_MARBLE.diameter / 2,
+  };
+  return {
+    ...common,
+    id,
+    title,
+    required: ['v0', 'h0'],
+    params: [
+      v0Param(id === 'tableEdge' ? 20 : 60),
+      h0Param(id === 'tableEdge' ? 3 : 100),
+      { ...massParam(), ...(id === 'tableEdge' ? { min: 0.001, step: 0.001 } : {}) },
+      liveGravityParam,
+    ],
+    defaults,
+    engineParams: (p) => ({ ...p, angle: 0 }),
+    validate: (p) =>
+      (p.h0 ?? 0) > 0
+        ? []
+        : [L('Ném ngang cần độ cao ban đầu h₀ > 0.', 'A horizontal throw needs h₀ > 0.')],
+    scienceCard: (p) => variantCard(p, title, id),
+    solve: (p, locale) => solveGeneral({ ...p, angle: 0 }, locale, 'horizontal'),
+    bodies: [object],
+    view: (p) => variantView(p, id),
+    draw: (dc) => {
+      draw(dc, illustration);
+    },
+  };
+}
+
+/** Delivery drone and parcel with its own assumed release conditions. */
+export const droneDrop = horizontalVariant('droneDrop', L('Drone thả hàng', 'Drone delivery drop'));
+
+/** Glass marble leaving a bench; h₀ is the ball-centre launch height. */
+export const tableEdge = horizontalVariant(
+  'tableEdge',
+  L('Bi lăn khỏi mép bàn', 'Marble off the table edge'),
+);
 
 /** Free fall / vertical throw: signed v0 (positive = upward). */
 function freeFallLaunch(p: Params): Params {

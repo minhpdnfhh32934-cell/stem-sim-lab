@@ -11,10 +11,12 @@ import * as THREE from 'three';
 import type { Bio3DCameraMode, Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import { addLine, addMovingArrow, tagBeyond, type Vec3 } from '../view3d/arrow';
 import { enterPlace, type Place } from '../view3d/place';
+import { addBench, addRuler } from '../view3d/props';
 import { addTower, towerWidth } from '../view3d/tower';
 import type { ProjectileInput } from './analytic';
 import {
   drawnThrowBallRadius,
+  FREE_FALL_BALL_RADIUS,
   isThrowBallEnlarged,
   throwDotCoverage,
   type ThrowDrawingState,
@@ -22,6 +24,14 @@ import {
 } from './drawing';
 import { PS } from './engine';
 import { throw3d } from './projectile3d';
+import {
+  DELIVERY_DRONE_WIDTH,
+  DRONE_BOX,
+  DRONE_LANDING_MAT,
+  DRONE_LANDING_MAT_DISTANCE,
+  GLASS_MARBLE,
+  TABLE_BENCH,
+} from './variants';
 
 export interface ThrowScene extends Bio3DScene {
   state(): { x: number; y: number; vx: number; vy: number; landed: boolean; path: number };
@@ -32,6 +42,8 @@ export function buildThrowScene(
   kit: SceneKit,
   o: {
     inp: ProjectileInput;
+    object?: 'sphere' | 'parcel' | 'marble';
+    sceneId?: string;
     /** The predicted path means something only while nobody intervened (as in 2D). */
     showPath: boolean;
     /** Shared with the caption so its wording describes the samples actually drawn. */
@@ -45,11 +57,21 @@ export function buildThrowScene(
   },
 ): ThrowScene {
   const { inp } = o;
+  const object = o.object ?? 'sphere';
+  const tableEdge = o.sceneId === 'tableEdge';
+  const droneDrop = o.sceneId === 'droneDrop';
   const T = throw3d(inp);
   const { r, s, xMin, xMax, zHalf } = T;
-  const top = r.maxHeight + 0.15 * s;
-  // The place caption compares this same applied radius with the cited 2 cm ball.
-  const radius = drawnThrowBallRadius(s, 'overview', 0);
+  const minX = tableEdge ? -TABLE_BENCH.width : xMin;
+  const maxX = tableEdge
+    ? Math.max(xMax, 1.5 + 0.15)
+    : droneDrop
+      ? Math.max(xMax, DRONE_LANDING_MAT_DISTANCE + DRONE_LANDING_MAT.width / 2 + 0.2)
+      : xMax;
+  const top = Math.max(r.maxHeight + 0.15 * s, droneDrop ? inp.h0 + 0.4 : 0);
+  // The legacy sphere is enlarged for visibility; the marble keeps its assumed 16 mm diameter.
+  const radius =
+    object === 'marble' ? GLASS_MARBLE.diameter / 2 : drawnThrowBallRadius(s, 'overview', 0);
 
   const box = kit.shared('box', () => new THREE.BoxGeometry(1, 1, 1));
   const markColor = kit.color('--text-faint');
@@ -57,19 +79,36 @@ export function buildThrowScene(
     enterPlace(kit, o.place, {
       ground: Math.max(60, 5 * s),
       shadow: {
-        center: [(xMin + xMax) / 2, top / 2, 0],
-        radius: 0.7 * Math.hypot(xMax - xMin, top),
+        center: [(minX + maxX) / 2, top / 2, 0],
+        radius: 0.7 * Math.hypot(maxX - minX, top),
       },
     });
   } else {
     // The ground: a slab with its top at y = 0.
     const ground = kit.mesh(box, kit.solid(kit.color('--border'), { roughness: 0.9 }));
     ground.name = 'throw-ground';
-    ground.scale.set(xMax - xMin, 0.02 * s, 2 * zHalf);
-    ground.position.set((xMin + xMax) / 2, -0.01 * s, 0);
+    ground.scale.set(maxX - minX, 0.02 * s, 2 * zHalf);
+    ground.position.set((minX + maxX) / 2, -0.01 * s, 0);
+  }
+  if (tableEdge) {
+    addBench(kit, o.place?.things.wood ?? null, {
+      ...TABLE_BENCH,
+      x: -TABLE_BENCH.width / 2,
+    });
+    const rulerLength = 1.5;
+    const ruler = addRuler(kit, kit.scene, { cm: rulerLength * 100, width: 0.12, zeroAtTop: true });
+    ruler.rotation.set(Math.PI / 2, -Math.PI / 2, 0);
+    ruler.position.set(rulerLength / 2, 0.006, 0.43);
+  }
+  if (droneDrop) {
+    const mat = kit.mesh(box, kit.solid(kit.color('--place-ruler'), { roughness: 0.82 }));
+    mat.name = 'drone-landing-mat';
+    mat.scale.set(DRONE_LANDING_MAT.width, DRONE_LANDING_MAT.thickness, DRONE_LANDING_MAT.depth);
+    mat.position.set(DRONE_LANDING_MAT_DISTANCE, DRONE_LANDING_MAT.thickness / 2 + 0.002, 0);
+    mat.receiveShadow = true;
   }
   // Metre marks along its front edge (a vertical fall has its marks on the tower).
-  for (const x of T.vertical ? [] : T.ticks) {
+  for (const x of T.vertical || tableEdge ? [] : T.ticks) {
     addLine(
       kit,
       [
@@ -82,13 +121,13 @@ export function buildThrowScene(
   }
 
   // The launch platform: a tower whose paint changes at every height mark.
-  let leftEnd = xMin;
-  if (inp.h0 > 0) {
+  let leftEnd = minX;
+  if (inp.h0 > 0 && !tableEdge) {
     const w = towerWidth(inp.h0);
     // Clear of the ball, which is drawn larger for a throw that goes far or high.
     const reach = Math.max(0.7 * w, 1.2 * radius);
     const left = -reach - w;
-    leftEnd = Math.min(xMin, left - 0.2 * s);
+    leftEnd = Math.min(minX, left - 0.2 * s);
     addTower(kit, inp.h0, T.heightTick, { reach, stop: radius });
     for (const y of T.heights) kit.label(o.fmtX(y), [left - 0.05 * s, y, w / 2], 'scale');
   }
@@ -165,15 +204,45 @@ export function buildThrowScene(
   }
 
   // The ball, its shadow and its vectors.
-  const ballMaterial = o.place
-    ? kit.solid(kit.color('--place-steel'), { roughness: 0.22, metalness: 0.88 })
-    : kit.solid(kit.color('--chart-2'), { roughness: 0.4 });
-  const ball = kit.mesh(kit.sphere(), ballMaterial);
-  ball.name = 'throw-ball';
-  ball.scale.setScalar(radius);
+  const ballMaterial =
+    object === 'parcel'
+      ? kit.solid(kit.color('--place-ruler'), { roughness: 0.72 })
+      : o.place
+        ? kit.solid(kit.color('--place-steel'), { roughness: 0.22, metalness: 0.88 })
+        : kit.solid(kit.color('--chart-2'), { roughness: 0.4 });
+  const ball = kit.mesh(object === 'parcel' ? box : kit.sphere(), ballMaterial);
+  ball.name = object === 'parcel' ? 'throw-parcel' : 'throw-ball';
+  if (object === 'parcel') ball.scale.set(DRONE_BOX.width, DRONE_BOX.height, DRONE_BOX.depth);
+  else ball.scale.setScalar(radius);
   ball.castShadow = ball.receiveShadow = true;
   const shadow = kit.mesh(kit.cylinder(), kit.glass(kit.color('--text'), { opacity: 0.22 }));
-  shadow.scale.set(radius, 0.001 * s, radius);
+  const shadowRadius =
+    object === 'parcel' ? Math.max(DRONE_BOX.width, DRONE_BOX.depth) / 2 : radius;
+  shadow.scale.set(shadowRadius, 0.001 * s, shadowRadius);
+  let drone: THREE.Group | null = null;
+  if (droneDrop) {
+    drone = new THREE.Group();
+    drone.name = 'delivery-drone';
+    kit.scene.add(drone);
+    const frame = kit.solid(kit.color('--place-steel'), { roughness: 0.36, metalness: 0.62 });
+    const prop = kit.solid(kit.color('--place-ink'), { roughness: 0.5, metalness: 0.25 });
+    const core = kit.mesh(box, frame, drone);
+    core.name = 'drone-body';
+    core.scale.set(0.18, 0.07, 0.16);
+    const armX = kit.mesh(box, frame, drone);
+    armX.scale.set(DELIVERY_DRONE_WIDTH * 0.9, 0.018, 0.018);
+    const armZ = kit.mesh(box, frame, drone);
+    armZ.scale.set(0.018, 0.018, DELIVERY_DRONE_WIDTH);
+    for (const x of [-0.24, 0.24])
+      for (const z of [-0.24, 0.24]) {
+        const motor = kit.mesh(kit.cylinder(20), frame, drone);
+        motor.scale.set(0.025, 0.018, 0.025);
+        motor.position.set(x, 0.022, z);
+        const rotor = kit.mesh(box, prop, drone);
+        rotor.scale.set(0.11, 0.004, 0.012);
+        rotor.position.set(x, 0.035, z);
+      }
+  }
   const vColor = kit.color('--chart-1');
   const thick = 0.004 * s;
   const overlay = o.place !== null;
@@ -190,7 +259,10 @@ export function buildThrowScene(
   const aTag = kit.label(o.texts.a, [0, 0, 0], 'strong');
 
   const now = { x: 0, y: 0, vx: 0, vy: 0, landed: false };
-  const drawingState: ThrowDrawingState = { ballRadius: radius, accelerationArrow: false };
+  const drawingState: ThrowDrawingState = {
+    ballRadius: object === 'parcel' ? FREE_FALL_BALL_RADIUS : radius,
+    accelerationArrow: false,
+  };
   const initialState = o.read();
   let reportedEnlargedBall = isThrowBallEnlarged(radius);
   let reportedAccelerationArrow =
@@ -201,7 +273,9 @@ export function buildThrowScene(
     reportedAccelerationArrow = drawingState.accelerationArrow;
     o.onDrawingState?.(drawingState);
   };
-  const place = (reportInitialState = false) => {
+  let currentTime = 0;
+  const place = (time = currentTime, reportInitialState = false) => {
+    currentTime = time;
     const st = o.read();
     now.x = st?.[PS.x] ?? 0;
     now.y = st?.[PS.y] ?? inp.h0;
@@ -211,16 +285,23 @@ export function buildThrowScene(
     const ax = st?.[PS.ax] ?? 0;
     const ay = st?.[PS.ay] ?? -inp.g;
     const close = cameraMode === 'follow' && followWindowHeight > 0;
-    const ballRadius = drawnThrowBallRadius(s, cameraMode, followWindowHeight);
+    const ballRadius =
+      object === 'marble'
+        ? GLASS_MARBLE.diameter / 2
+        : object === 'parcel'
+          ? FREE_FALL_BALL_RADIUS
+          : drawnThrowBallRadius(s, cameraMode, followWindowHeight);
     // In a place the ball rests on the grass; low throws keep most of their fall, so there it still
     // sinks a little. The radius used here is only its current drawing radius.
-    const rest = o.place ? Math.min(ballRadius, 0.3 * r.maxHeight) : -Infinity;
+    const restRadius = object === 'parcel' ? DRONE_BOX.height / 2 : ballRadius;
+    const rest = o.place ? Math.min(restRadius, 0.3 * r.maxHeight) : -Infinity;
     const y = Math.max(now.y, rest);
-    ball.scale.setScalar(ballRadius);
-    shadow.scale.set(ballRadius, 0.001 * s, ballRadius);
+    if (object !== 'parcel') ball.scale.setScalar(ballRadius);
+    shadow.scale.set(shadowRadius, 0.001 * s, shadowRadius);
     ball.position.set(now.x, y, 0);
     shadow.position.set(now.x, 0.001 * s, 0);
     shadow.visible = now.y > ballRadius;
+    if (drone) drone.position.set(inp.v0 * currentTime, inp.h0 + 0.25, 0);
     const maxArrowLength = Math.max(Math.hypot(now.vx, now.vy) * T.kv, Math.hypot(ax, ay) * T.ka);
     const arrowScale = close
       ? Math.min(1, followWindowHeight / 3 / Math.max(maxArrowLength, 1e-12))
@@ -252,30 +333,45 @@ export function buildThrowScene(
       reportDrawingState();
     }
   };
-  place(true);
+  place(0, true);
 
   // What the camera keeps in view: the ground with its marks, the path, and the velocity arrows
   // at launch and at landing (the landing one points below the ground).
   const points: Vec3[] = [];
-  for (const x of [leftEnd, xMax])
+  for (const x of [leftEnd, maxX])
     for (const y of [o.place ? 0 : -0.02 * s, top])
       for (const z of [-zHalf, zHalf + 0.06 * s]) points.push([x, y, z]);
   const vyEnd = r.vy0 - inp.g * r.flightTime;
+  if (tableEdge) {
+    points.push([-TABLE_BENCH.width, TABLE_BENCH.height, TABLE_BENCH.depth / 2]);
+    points.push([0, TABLE_BENCH.height, -TABLE_BENCH.depth / 2]);
+    points.push([0, 0, 0.43], [1.5, 0, 0.43]);
+  }
+  if (droneDrop) {
+    points.push(
+      [DRONE_LANDING_MAT_DISTANCE - DRONE_LANDING_MAT.width / 2, 0, -DRONE_LANDING_MAT.depth / 2],
+      [
+        DRONE_LANDING_MAT_DISTANCE + DRONE_LANDING_MAT.width / 2,
+        DRONE_LANDING_MAT.thickness + 0.002,
+        DRONE_LANDING_MAT.depth / 2,
+      ],
+    );
+  }
   points.push([r.vx0 * T.kv, inp.h0 + r.vy0 * T.kv, 0]);
   // In a place the arrow may run below the ground and behind the caption: the tower stays large.
   if (!o.place) points.push([r.range + r.vx0 * T.kv, vyEnd * T.kv - 0.04 * s, 0]);
   return {
     kit,
     bounds: {
-      center: [(xMin + xMax) / 2, top / 2, 0],
-      radius: Math.hypot((xMax - xMin) / 2, top / 2, zHalf),
+      center: [(minX + maxX) / 2, top / 2, 0],
+      radius: Math.hypot((maxX - minX) / 2, top / 2, zHalf),
       points,
     },
-    setTime: () => {
-      place();
+    setTime: (t) => {
+      place(t);
     },
-    tick: () => {
-      place();
+    tick: (dt) => {
+      place(currentTime + dt);
     },
     drawingState: () => ({ ...drawingState }),
     setCameraMode: (mode, viewHeight) => {

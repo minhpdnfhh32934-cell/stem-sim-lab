@@ -16,6 +16,14 @@ import { PATH_SEGMENTS, throw3d } from './projectile3d';
 import { buildThrowScene } from './scene3d';
 import { throwLessonCameraMode } from './camera';
 import { throwPlaceCaptionParts } from '../view3d/placeCaptions';
+import {
+  DELIVERY_DRONE_WIDTH,
+  DRONE_BOX,
+  DRONE_DROP_DEFAULTS,
+  DRONE_LANDING_MAT,
+  DRONE_LANDING_MAT_DISTANCE,
+  TABLE_BENCH,
+} from './variants';
 
 const oblique: ProjectileInput = { v0: 15, angle: Math.PI / 4, h0: 0, g: 9.8 };
 const horizontal: ProjectileInput = { v0: 10, angle: 0, h0: 45, g: 9.8 };
@@ -120,6 +128,74 @@ describe('throw 3D scene', () => {
     expect(frame.subjectHeightShare).toBeGreaterThanOrEqual(1 / 3);
     expect(labelArea).toBeLessThanOrEqual(0.15);
     expect(scene.kit.scene.getObjectByName('throw-ball')?.receiveShadow).toBe(true);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('draws a metre-scaled delivery drone that keeps flying level after release', () => {
+    const { kit, track, start } = testKit();
+    const inp = { ...DRONE_DROP_DEFAULTS, angle: 0 };
+    const scene = buildThrowScene(kit, {
+      inp,
+      object: 'parcel',
+      sceneId: 'droneDrop',
+      showPath: true,
+      texts,
+      fmtX: String,
+      place: testPlace('field'),
+      read: () => state(0, inp.h0, inp.v0, 0, inp.g),
+    });
+    const drone = kit.scene.getObjectByName('delivery-drone') as THREE.Group;
+    const parcel = kit.scene.getObjectByName('throw-parcel') as THREE.Mesh;
+    const mat = kit.scene.getObjectByName('drone-landing-mat') as THREE.Mesh;
+    drone.updateMatrixWorld(true);
+    const droneSize = new THREE.Box3().setFromObject(drone).getSize(new THREE.Vector3());
+    expect(droneSize.x).toBeCloseTo(DELIVERY_DRONE_WIDTH, 1);
+    expect(droneSize.z).toBeCloseTo(DELIVERY_DRONE_WIDTH, 1);
+    expect(parcel.scale.toArray()).toEqual([DRONE_BOX.width, DRONE_BOX.height, DRONE_BOX.depth]);
+    expect(mat.scale.toArray()).toEqual([
+      DRONE_LANDING_MAT.width,
+      DRONE_LANDING_MAT.thickness,
+      DRONE_LANDING_MAT.depth,
+    ]);
+    expect(mat.position.x).toBeCloseTo(DRONE_LANDING_MAT_DISTANCE, 12);
+    expect(placeFrameMetrics(scene.bounds, [0.3, 0, 1]).fits).toBe(true);
+    expect(scene.bounds.points).toContainEqual([
+      DRONE_LANDING_MAT_DISTANCE + DRONE_LANDING_MAT.width / 2,
+      DRONE_LANDING_MAT.thickness + 0.002,
+      DRONE_LANDING_MAT.depth / 2,
+    ]);
+    scene.setTime?.(1.5);
+    expect(drone.position.x).toBeCloseTo(inp.v0 * 1.5, 10);
+    expect(drone.position.y).toBeCloseTo(inp.h0 + 0.25, 10);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('frames the marble, existing-height bench and floor ruler at the short scale', () => {
+    const { kit, track, start } = testKit();
+    const scene = buildThrowScene(kit, {
+      inp: { v0: 2, angle: 0, h0: 0.8, g: 9.8 },
+      object: 'marble',
+      sceneId: 'tableEdge',
+      showPath: true,
+      texts,
+      fmtX: String,
+      place: testPlace('workshop'),
+      read: () => state(0, 0.8, 2, 0, 9.8),
+    });
+    const ruler = kit.scene.getObjectByName('ruler');
+    const marble = kit.scene.getObjectByName('throw-ball') as THREE.Mesh;
+    const frame = placeFrameMetrics(scene.bounds, [0.3, 0, 1]);
+    expect(TABLE_BENCH.height).toBe(0.76);
+    expect(frame.fits).toBe(true);
+    expect(ruler?.position.toArray()).toEqual([0.75, 0.006, 0.43]);
+    expect(ruler?.rotation.x).toBeCloseTo(Math.PI / 2, 10);
+    expect(ruler?.rotation.y).toBeCloseTo(-Math.PI / 2, 10);
+    expect(marble.scale.x).toBeCloseTo(0.008, 10);
+    expect(scene.bounds.points).toContainEqual([
+      -TABLE_BENCH.width,
+      TABLE_BENCH.height,
+      TABLE_BENCH.depth / 2,
+    ]);
     expectAllFreed(kit, track, start);
   });
 

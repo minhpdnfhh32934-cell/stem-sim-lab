@@ -82,9 +82,10 @@ const unitBox = (kit: SceneKit) => kit.shared('box', () => new THREE.BoxGeometry
 export function addBench(
   kit: SceneKit,
   wood: THREE.Texture | null,
-  o: { width: number; depth: number; height: number },
+  o: { width: number; depth: number; height: number; x?: number },
 ): void {
   const parts = new Parts(kit, kit.scene);
+  const x0 = o.x ?? 0;
   const top = kit.own(
     new THREE.MeshStandardMaterial({
       color: wood ? NEUTRAL : kit.color('--text-muted'),
@@ -94,17 +95,17 @@ export function addBench(
     }),
   );
   const thick = 0.045;
-  parts.box(top, [o.width, thick, o.depth], [0, o.height - thick / 2, 0]);
+  parts.box(top, [o.width, thick, o.depth], [x0, o.height - thick / 2, 0]);
   const steel = kit.solid(kit.color('--place-ink'), { roughness: 0.5, metalness: 0.38 });
   const leg = 0.045;
   const x = o.width / 2 - 2 * leg;
   const z = o.depth / 2 - leg;
   const h = o.height - thick;
   for (const sx of [-x, x]) {
-    for (const sz of [-z, z]) parts.box(steel, [leg, h, leg], [sx, h / 2, sz]);
-    parts.box(steel, [leg, leg, 2 * z], [sx, 0.12, 0]);
+    for (const sz of [-z, z]) parts.box(steel, [leg, h, leg], [x0 + sx, h / 2, sz]);
+    parts.box(steel, [leg, leg, 2 * z], [x0 + sx, 0.12, 0]);
   }
-  parts.box(steel, [2 * x, leg, leg], [0, h - leg / 2, -z]);
+  parts.box(steel, [2 * x, leg, leg], [x0, h - leg / 2, -z]);
   parts.done();
 }
 

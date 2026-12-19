@@ -1,5 +1,6 @@
 declare const process: { env: Record<string, string | undefined> };
 import { expect, test, type Page } from '@playwright/test';
+import { loadScene } from '../../src/physics/registry';
 import { openTopic } from './nav';
 
 /**
@@ -111,6 +112,54 @@ test('Ném ngang in 3D: from h₀ = 45 m the ball lands at v₀·√(2h₀/g)', 
   // The given height is in the chips above the view (no second label on the tower, #454).
   await expect(view.locator('.chem-chip', { hasText: /h₀ = 45 m/ })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('horizontal-3d.png') });
+  expect(errors).toEqual([]);
+});
+
+test('the drone and table-edge simulations open from the Ném ngang row in 3D', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  const missing: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('response', (response) => {
+    if (response.url().includes('/places/') && !response.ok()) missing.push(response.url());
+  });
+  const droneScene = await loadScene('droneDrop');
+  const droneDefaults = droneScene.defaults;
+  const droneRange = droneScene
+    .solve({ ...droneDefaults, g: 9.8 }, 'vi')
+    .answers.find((answer) => answer.id === 'range')?.value;
+  if (droneRange === undefined) throw new Error('droneDrop has no solved range');
+  await openTopic(page, 'Vật lý', 'Ném ngang');
+  const row = page.getByRole('tablist', { name: 'Các mô phỏng của bài' });
+  for (const [name, lesson, range] of [
+    ['Drone thả hàng', 'droneDrop', droneRange],
+    ['Bi lăn khỏi mép bàn', 'tableEdge', 2 * Math.sqrt((2 * 0.8) / 9.8)],
+  ] as const) {
+    await row.getByRole('tab', { name }).click();
+    await expect(page.locator('.stage__hud-title')).toHaveText(name, { timeout: 20_000 });
+    await page.locator('.stage__view-switch').getByRole('radio', { name: '3D' }).click();
+    const view = page.locator(`.bio3d.phys3d--place[data-lesson="${lesson}"]`);
+    await expect(view.locator('canvas')).toBeVisible({ timeout: 60_000 });
+    if (lesson === 'droneDrop') {
+      await expect(view.locator('.chem-chip').first()).toContainText(
+        new RegExp(`v₀ = ${droneDefaults.v0} m/s`),
+      );
+      await expect(view.locator('.chem-chip').first()).toContainText(
+        new RegExp(`h₀ = ${droneDefaults.h0} m`),
+      );
+    }
+    await page.getByRole('button', { name: /^Chạy/ }).first().click();
+    await expect
+      .poll(async () => (await throwState(page, lesson))?.landed, { timeout: 60_000 })
+      .toBe(true);
+    const state = await throwState(page, lesson);
+    expect(state?.x ?? NaN).toBeCloseTo(range, 2);
+    expect(state?.y ?? NaN).toBeCloseTo(0, 6);
+    await page.screenshot({ path: testInfo.outputPath(`${lesson}-row-3d.png`) });
+  }
+  expect(missing).toEqual([]);
   expect(errors).toEqual([]);
 });
 

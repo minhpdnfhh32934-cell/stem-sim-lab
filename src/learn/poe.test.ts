@@ -67,6 +67,9 @@ describe('predict – observe – explain', () => {
     const ff = await pick('freeFall.h0');
     expect(ff.out.after / ff.out.before).toBeCloseTo(Math.SQRT2, 6);
     expect(ff.poe.choices[ff.out.correct]).toEqual({ kind: 'ratio', ratio: Math.SQRT2 });
+    const drone = await pick('droneDrop.h0');
+    expect(drone.out.after / drone.out.before).toBeCloseTo(Math.SQRT2, 6);
+    expect(drone.poe.choices[drone.out.correct]).toEqual({ kind: 'ratio', ratio: Math.SQRT2 });
     const ua = await pick('uniformAcceleration.vA');
     expect(ua.out.after / ua.out.before).toBeCloseTo(4, 6);
     const hk = await pick('hookeSpring.m');

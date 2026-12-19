@@ -34,6 +34,7 @@ import { PS } from './engine';
 import { buildThrowScene } from './scene3d';
 import { drawnThrowBallRadius, isThrowBallEnlarged, throwDotCoverage } from './drawing';
 import { throw3d } from './projectile3d';
+import { GLASS_MARBLE } from './variants';
 
 const readThrowBall = (out: Vec3) => setThrowFollowTarget(sim.renderState, out);
 
@@ -78,11 +79,24 @@ const IN_PLACE = {
   ),
 } as const;
 
+const FULL_CAPTION_KEYS = {
+  drone: 'sim3d.placeCaption.drone',
+  parcel: 'sim3d.placeCaption.parcel',
+  landingMat: 'sim3d.placeCaption.landingMat',
+  bench: 'sim3d.placeCaption.table',
+  floorRuler: 'sim3d.placeCaption.floorRuler',
+} as const;
+
 const SHORT_CAPTION_KEYS = {
   tower: 'sim3d.placeCaption.short.tower',
   enlargedBall: 'sim3d.placeCaption.short.enlargedBall',
   velocityArrow: 'sim3d.placeCaption.short.velocityArrow',
   accelerationArrow: 'sim3d.placeCaption.short.accelerationArrow',
+  drone: 'sim3d.placeCaption.short.drone',
+  parcel: 'sim3d.placeCaption.short.parcel',
+  landingMat: 'sim3d.placeCaption.short.landingMat',
+  bench: 'sim3d.placeCaption.short.bench',
+  floorRuler: 'sim3d.placeCaption.short.floorRuler',
 } as const;
 
 export default function Throw3DView() {
@@ -104,9 +118,10 @@ export default function Throw3DView() {
     ballRadius: number;
     accelerationArrow: boolean;
   } | null>(null);
-  const place = usePlace('field');
+  const placeId = scene?.id === 'tableEdge' ? 'workshop' : 'field';
+  const place = usePlace(placeId);
   if (!scene) return null;
-  if (place === undefined) return <StageSkeleton />;
+  if (place === undefined || (place !== null && place.id !== placeId)) return <StageSkeleton />;
   // The launch the engine runs (Ném ngang: α = 0; Rơi tự do: ±90° from the signed v₀).
   const p = scene.engineParams?.(params) ?? params;
   const inp: ProjectileInput = {
@@ -127,6 +142,8 @@ export default function Throw3DView() {
   ].join(', ');
   const t = scrub ?? simTime;
   const isFreeFall = scene.id === 'freeFall';
+  const isDroneDrop = scene.id === 'droneDrop';
+  const isTableEdge = scene.id === 'tableEdge';
   const cameraMode = throwLessonCameraMode(
     scene.id as ThrowLessonId,
     playing,
@@ -142,7 +159,11 @@ export default function Throw3DView() {
     : Math.abs(inp.v0) > 1e-9;
   const buildKey = JSON.stringify([scene.id, inp, intervened, locale, place !== null]);
   const activeDrawingState = drawingState?.buildKey === buildKey ? drawingState : null;
-  const drawnRadius = activeDrawingState?.ballRadius ?? drawnThrowBallRadius(T.s, 'overview', 0);
+  const drawnRadius = isTableEdge
+    ? GLASS_MARBLE.diameter / 2
+    : isDroneDrop
+      ? 0.02
+      : (activeDrawingState?.ballRadius ?? drawnThrowBallRadius(T.s, 'overview', 0));
   const ax = renderState?.[PS.ax] ?? 0;
   const ay = renderState?.[PS.ay] ?? -inp.g;
   const accelerationArrow =
@@ -154,10 +175,15 @@ export default function Throw3DView() {
     upward: r.apexTime > 0,
   });
   const captionParts = throwPlaceCaptionParts({
-    tower: inp.h0 > 0,
+    tower: inp.h0 > 0 && !isDroneDrop && !isTableEdge,
     enlargedBall: place !== null && isThrowBallEnlarged(drawnRadius),
     velocityArrow,
     accelerationArrow,
+    drone: isDroneDrop,
+    parcel: isDroneDrop,
+    landingMat: isDroneDrop,
+    bench: isTableEdge,
+    floorRuler: isTableEdge,
   });
   const dots =
     pathCoverage === 'none'
@@ -170,11 +196,18 @@ export default function Throw3DView() {
   const fullCaption = place
     ? [
         ...(dots ? [dots] : []),
-        IN_PLACE.ball,
+        isDroneDrop
+          ? Lz('sim3d.placeCaption.parcelMotion')
+          : isTableEdge
+            ? Lz('sim3d.placeCaption.marbleMotion')
+            : IN_PLACE.ball,
         ...(captionParts.includes('enlargedBall') ? [IN_PLACE.enlargedBall] : []),
         ...(captionParts.includes('velocityArrow') ? [IN_PLACE.velocity] : []),
         ...(captionParts.includes('accelerationArrow') ? [IN_PLACE.acceleration] : []),
-        ...(r.maxHeight > 0 ? [IN_PLACE.low] : []),
+        ...captionParts
+          .filter((part): part is keyof typeof FULL_CAPTION_KEYS => part in FULL_CAPTION_KEYS)
+          .map((part) => Lz(FULL_CAPTION_KEYS[part])),
+        ...(r.maxHeight > 0 && !isDroneDrop && !isTableEdge ? [IN_PLACE.low] : []),
         captionParts.includes('tower') ? IN_PLACE.photoTower : IN_PLACE.photo,
       ]
     : [
@@ -199,6 +232,8 @@ export default function Throw3DView() {
         build: (kit: SceneKit) =>
           buildThrowScene(kit, {
             inp,
+            object: isDroneDrop ? 'parcel' : isTableEdge ? 'marble' : 'sphere',
+            sceneId: scene.id,
             showPath: !intervened,
             pathCoverage,
             texts: {
@@ -253,7 +288,9 @@ export default function Throw3DView() {
         ) : undefined
       }
       caption={fullCaption.map(Lz).join(' ')}
-      captionSummary={place && isFreeFall ? shortCaption : undefined}
+      captionSummary={
+        place && (isFreeFall || isDroneDrop || isTableEdge) ? shortCaption : undefined
+      }
     />
   );
 }

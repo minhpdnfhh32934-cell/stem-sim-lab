@@ -24,6 +24,8 @@ const SCENES: Record<string, () => Promise<PhysicsScene>> = {
   collisions: () => import('./collision/scenes').then((m) => m.collisions),
   freeFall: () => import('./projectile/scenes').then((m) => m.freeFall),
   horizontalProjectile: () => import('./projectile/scenes').then((m) => m.horizontalProjectile),
+  droneDrop: () => import('./projectile/scenes').then((m) => m.droneDrop),
+  tableEdge: () => import('./projectile/scenes').then((m) => m.tableEdge),
   obliqueProjectile: () => import('./projectile/scenes').then((m) => m.obliqueProjectile),
   uniformCircularMotion: () => import('./circular/scenes').then((m) => m.uniformCircularMotion),
   interference: () => import('./interference/scenes').then((m) => m.interference),
@@ -67,6 +69,7 @@ export interface LessonSim {
 }
 
 const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
+  horizontalProjectile: [{ id: 'horizontalProjectile' }, { id: 'droneDrop' }, { id: 'tableEdge' }],
   freeFall: [
     { id: 'freeFall' },
     { id: 'gravityTiming' },
@@ -84,6 +87,8 @@ export function lessonSims(lesson: string): readonly LessonSim[] {
 
 /** Scenes that open only from their lesson's row: not library topics, not choices for the AI. */
 const SUB_SIMS: Readonly<Record<string, string>> = {
+  droneDrop: 'horizontalProjectile',
+  tableEdge: 'horizontalProjectile',
   gravityTiming: 'freeFall',
   reactionRuler: 'freeFall',
 };

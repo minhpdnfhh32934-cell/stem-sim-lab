@@ -136,6 +136,16 @@ describe('challenges (answers checked by the engine)', () => {
     }
   });
 
+  it('places the drone challenge mat at the default range returned by solve()', async () => {
+    const challenge = CHALLENGES.find((x) => x.id === 'droneDrop.landingMat');
+    if (!challenge || challenge.goal.kind !== 'target')
+      throw new Error('missing drone landing mat');
+    const s = await scene(challenge.topic);
+    const range = s.solve(s.defaults, 'vi').answers.find((answer) => answer.id === 'range')?.value;
+    expect(range).toBeDefined();
+    expect(challenge.goal.value).toBe(range);
+  });
+
   for (const g of [9.81, 9.8, 10]) {
     it(`each challenge starts unsolved and can be solved inside the sliders (g = ${g})`, async () => {
       for (const c of CHALLENGES) {

@@ -56,6 +56,44 @@ describe('the row of simulations of a lesson (#454)', () => {
     expect(tabs()).toEqual([]);
   });
 
+  it('opens the three horizontal scenes with independent default inputs', async () => {
+    render(<LessonSims />);
+    await act(() => openTopic('horizontalProjectile'));
+    const names: Record<string, unknown> = vi.lessonSims;
+    expect(tabs()).toEqual(
+      lessonSims('horizontalProjectile')
+        .filter((s) => hasScene(s.id))
+        .map((s) => names[s.id]),
+    );
+    expect(tab('Ném từ tháp')).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.click(tab('Drone thả hàng'));
+    await loaded('droneDrop');
+    expect(new Set(Object.values(useSimStore.getState().sources))).toEqual(new Set(['default']));
+    expect(useSimStore.getState().params).toMatchObject({ v0: 6, h0: 15, m: 2 });
+    act(() => {
+      sim.setParam('v0', 17);
+    });
+
+    fireEvent.click(tab('Bi lăn khỏi mép bàn'));
+    await loaded('tableEdge');
+    expect(useSimStore.getState().params).toMatchObject({ h0: 0.8, v0: 2 });
+    expect(useSimStore.getState().sources).toMatchObject({ h0: 'default', v0: 'default' });
+    act(() => {
+      sim.setParam('v0', 3.4);
+    });
+
+    fireEvent.click(tab('Drone thả hàng'));
+    await loaded('droneDrop');
+    expect(useSimStore.getState().params.v0).toBe(17);
+    fireEvent.click(tab('Bi lăn khỏi mép bàn'));
+    await loaded('tableEdge');
+    expect(useSimStore.getState().params.v0).toBe(3.4);
+    fireEvent.click(tab('Ném từ tháp'));
+    await loaded('horizontalProjectile');
+    expect(useSimStore.getState().params).toMatchObject({ v0: 10, h0: 45, m: 0.5 });
+  });
+
   it('a library topic opened from the row keeps the row and starts with its values, as defaults', async () => {
     render(<LessonSims />);
     await act(() => openTopic('freeFall'));
