@@ -8,6 +8,10 @@ import type { ParamSource, Params, PhysicsScene } from '@/physics/types';
  */
 export interface SimStoreState {
   scene: PhysicsScene | null;
+  /** The scene last asked for: the one loading, failed or open (null once closed). */
+  requested: string | null;
+  /** The library topic whose row of simulations is on screen (#454); null once closed. */
+  lesson: string | null;
   loading: boolean;
   error: string | null;
   params: Params;
@@ -39,6 +43,8 @@ export interface SimStoreState {
 
 export const useSimStore = create<SimStoreState>()(() => ({
   scene: null,
+  requested: null,
+  lesson: null,
   loading: false,
   error: null,
   params: {},

@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import { formatNumber } from '@/app/i18n';
 import type { Locale } from '@/app/i18n/types';
 import type { LocalizedText } from '@/core/data/dataset';
@@ -539,6 +540,7 @@ export const fluidFall: PhysicsScene = {
     gravityParam,
   ],
   defaults: { fluid: 0, rhoF: 1.29, m: 0.0027, r: 0.02, cd: 0.47, H: 20 },
+  view3d: lazy(() => import('./FluidFall3DView')),
   scienceCard: card,
   solve,
   graphs,

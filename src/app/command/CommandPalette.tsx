@@ -17,7 +17,7 @@ import {
   FlaskConical,
 } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { CATALOG } from '@/app/catalog';
+import { CATALOG, subSims } from '@/app/catalog';
 import { useT, type MessageKey } from '@/app/i18n';
 import { useLayoutStore } from '@/app/layout/layoutStore';
 import { startShowcase } from '@/app/showcase/showcase';
@@ -111,6 +111,17 @@ export function CommandPalette() {
             icon: SUBJECT_ICON[subject],
             run: () => void openTopic(topic.id),
           });
+          for (const sub of subSims(topic.id)) {
+            items.push({
+              id: `topic.${sub.id}`,
+              group: 'topics',
+              label: t(sub.titleKey),
+              hint: `${t(`subjects.${subject}`)} · ${t(topic.titleKey)}`,
+              keywords: t(sub.wordsKey),
+              icon: SUBJECT_ICON[subject],
+              run: () => void openTopic(sub.id),
+            });
+          }
         }
       }
     }

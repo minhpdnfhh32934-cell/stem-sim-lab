@@ -611,6 +611,57 @@
   text-align: center;
   text-wrap: balance;
 }
+.bio3d__caption--compact {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  pointer-events: auto;
+}
+.bio3d__caption-text {
+  min-width: 0;
+}
+.bio3d__caption-toggle {
+  flex: none;
+  width: var(--target);
+  height: var(--target);
+}
+.phys3d--place .bio3d__bottom {
+  align-items: flex-start;
+  justify-self: start;
+  width: min(42rem, 100%);
+  max-width: 100%;
+}
+.phys3d--place .bio3d__caption--compact {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+  min-height: var(--target);
+  height: auto;
+  max-height: none;
+  padding-block: 0;
+  text-align: left;
+}
+.phys3d--place .bio3d__caption-text {
+  overflow: visible;
+  text-align: left;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.phys3d--place .bio3d__caption--expanded {
+  align-items: flex-start;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  padding-block: 2px;
+  text-wrap: pretty;
+}
+.phys3d--place .bio3d__caption--expanded .bio3d__caption-text {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
 /* 3D DNA → mRNA → protein (src/biology/central/dogma3d). */
 /* The two phases and the time slider share one row under the picture. */
 .dogma3d__timeline {

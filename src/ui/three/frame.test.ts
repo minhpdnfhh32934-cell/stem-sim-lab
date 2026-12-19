@@ -5,6 +5,7 @@ import {
   clampInsets,
   fitPoints,
   fitPointsDistance,
+  fitStanding,
   pointsInView,
   viewWindow,
   type Insets,
@@ -91,6 +92,37 @@ describe('fitPoints', () => {
     );
     const { target } = fitPoints(box, [0, 0, 0], [0, 0, 1], FOV, W, H, NO_INSETS);
     for (const c of target) expect(Math.abs(c)).toBeLessThan(1e-9);
+  });
+});
+
+describe('fitStanding', () => {
+  const tower = (h: number): V3[] =>
+    [0, h].flatMap((y): V3[] => [
+      [-h / 8, y, 0],
+      [h / 8, y, 0],
+    ]);
+
+  it.each([1, 2, 8, 45, 200])('%i m high: the camera stays at eye height with all in view', (h) => {
+    const points = tower(h);
+    const eye = 1.6;
+    const fit = fitStanding(points, [0, h / 2, 0], [0.3, 5, 1], eye, 50, W, H, NO_INSETS);
+    expect(Math.hypot(...fit.back)).toBeCloseTo(1, 9);
+    const height = fit.target[1] + fit.back[1] * fit.distance;
+    expect(Math.abs(height - eye)).toBeLessThan(0.02 * Math.max(1, fit.distance));
+    expect(height).toBeGreaterThan(0);
+    // The side asked for, whatever its height.
+    expect(fit.back[0] / fit.back[2]).toBeCloseTo(0.3, 9);
+    const camera = new THREE.PerspectiveCamera(50, W / H, 0.01, 1e5);
+    camera.position
+      .set(...fit.target)
+      .addScaledVector(new THREE.Vector3(...fit.back), fit.distance);
+    camera.lookAt(...fit.target);
+    camera.updateMatrixWorld();
+    for (const p of points) {
+      const q = new THREE.Vector3(...p).project(camera);
+      expect(Math.abs(q.x)).toBeLessThanOrEqual(1.001);
+      expect(Math.abs(q.y)).toBeLessThanOrEqual(1.001);
+    }
   });
 });
 

@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { atom3d } from '@/chemistry/nuclide/atom3d';
@@ -138,6 +138,57 @@ describe('biology 3D canvas', () => {
     expect(probe.calls.disposed).toBe(2);
     expect(renderer.dispose).toHaveBeenCalled();
     expect(renderer.domElement.isConnected).toBe(false);
+  });
+
+  it('resizes the follow drawing on paused camera changes without waking the scene', async () => {
+    const r = fakeRenderer();
+    const probe = probeScene();
+    const windows: number[] = [];
+    const build = (kit: SceneKit): Bio3DScene => ({
+      ...probe.build(kit),
+      setCameraMode: (mode, height) => {
+        if (mode === 'follow' && height !== undefined) windows.push(height);
+      },
+    });
+    const view = render(
+      <Bio3DCanvas
+        lesson="freeFall"
+        build={build}
+        buildKey="follow"
+        label="x"
+        cameraMode="follow"
+        followCamera={{
+          readTarget: (out) => {
+            out[0] = 1;
+            out[1] = 3;
+            out[2] = 0;
+            return true;
+          },
+          offset: [2, 1, 8],
+        }}
+        createRenderer={r.factory}
+      />,
+    );
+    const settle = () => act(() => new Promise((res) => setTimeout(res, 10)));
+    await settle();
+    const renderer = r.made[0];
+    if (!renderer) throw new Error('no renderer');
+    const initialHeight = windows.at(-1);
+    expect(initialHeight).toBeGreaterThan(0);
+    const initialDraws = vi.mocked(renderer.render).mock.calls.length;
+
+    for (let index = 0; index < 12; index++) fireEvent.wheel(renderer.domElement, { deltaY: 100 });
+    await settle();
+    expect(windows.at(-1)).not.toBe(initialHeight);
+    const afterZoomDraws = vi.mocked(renderer.render).mock.calls.length;
+    expect(afterZoomDraws).toBeGreaterThan(initialDraws);
+
+    const changesBeforeOrbit = windows.length;
+    fireEvent.keyDown(view.getByRole('img'), { key: 'ArrowUp' });
+    await settle();
+    expect(windows.length).toBeGreaterThan(changesBeforeOrbit);
+    expect(probe.calls.times).toEqual([]);
+    view.unmount();
   });
 
   it('a renderer that cannot start marks 3D as unavailable (the lessons fall back to 2D)', () => {
@@ -291,6 +342,104 @@ describe('framing a rebuilt subject', () => {
       moleculeOutline(mol('glycerol')),
     );
     expect(seen).toBe(true);
+  });
+
+  /** A tower of height h (m) in a real place, seen from a standing eye. */
+  const standingView = async (first: number) => {
+    const r = fakeRenderer();
+    const stood = vi.fn();
+    const tower = (h: number, resetNonce = 0) => (
+      <Bio3DCanvas
+        lesson="freeFall"
+        build={(kit) => {
+          kit.mesh(kit.sphere(), kit.solid('#808080'));
+          kit.scene.userData.stand = stood;
+          const points = [0, h].flatMap((y): Vec[] => [
+            [-h / 8, y, 0],
+            [h / 8, y, 0],
+          ]);
+          return { kit, bounds: { center: [0, h / 2, 0], radius: 0.6 * h, points } };
+        }}
+        buildKey={String(h)}
+        label="x"
+        eye={1.6}
+        viewDir={[0.3, 0, 1]}
+        resetNonce={resetNonce}
+        createRenderer={r.factory}
+      />
+    );
+    const view = render(tower(first));
+    await settle();
+    const height = () => vi.mocked(r.made[0]!.render).mock.lastCall?.[1]?.position.y ?? NaN;
+    const zoom = async (deltaY: number) => {
+      for (let k = 0; k < 12; k++) {
+        fireEvent.wheel(r.made[0]!.domElement, { deltaY });
+        await settle();
+      }
+    };
+    const orbit = async (key: 'ArrowUp' | 'ArrowDown', times: number, wait = 250) => {
+      for (let k = 0; k < times; k++) fireEvent.keyDown(view.getByRole('img'), { key });
+      await act(() => new Promise((res) => setTimeout(res, wait)));
+    };
+    const show = async (h: number, resetNonce = 0) => {
+      view.rerender(tower(h, resetNonce));
+      await act(() => new Promise((res) => setTimeout(res, 60)));
+    };
+    return { stood, height, zoom, orbit, show };
+  };
+
+  it('in a real place the camera stands at eye height, unless the learner looks from above', async () => {
+    const { stood, height, zoom, orbit, show } = await standingView(45);
+    expect(height()).toBeCloseTo(1.6, 1);
+    expect(stood).toHaveBeenCalledTimes(1);
+    // Far away the camera nears the ground: the reset must not leave it up in the air.
+    await zoom(100);
+    await show(45, 1);
+    expect(height()).toBeCloseTo(1.6, 1);
+    expect(stood).toHaveBeenCalledTimes(2);
+    // Out and in again is no view from above, although the floor tilted it on the way.
+    await zoom(100);
+    await zoom(-100);
+    await show(60, 1);
+    expect(height()).toBeCloseTo(1.6, 1);
+    expect(stood).toHaveBeenCalledTimes(3);
+    // Orbited up, then another height of fall: still from above, and no new place to stand.
+    await orbit('ArrowUp', 8, 60);
+    const above = height();
+    expect(above).toBeGreaterThan(10);
+    // Several times: the orbit still glides at first, and a camera at rest must stay up as well.
+    for (const h of [90, 120, 150, 180]) {
+      await show(h, 1);
+      expect(height()).toBeGreaterThan(above);
+      expect(stood).toHaveBeenCalledTimes(3);
+    }
+  });
+
+  it('in a real place a reset stands at eye height, however the last orbit still glides', async () => {
+    const { height, orbit, show } = await standingView(45);
+    await orbit('ArrowDown', 3);
+    expect(height()).toBeLessThan(1);
+    await show(45, 1);
+    expect(height()).toBeCloseTo(1.6, 1);
+    await orbit('ArrowUp', 8, 0);
+    await show(45, 2);
+    expect(height()).toBeCloseTo(1.6, 1);
+  });
+
+  it('in a real place a view from above is kept on a low subject too, and never ends below the eyes', async () => {
+    const { height, orbit, show } = await standingView(1);
+    const standing = height();
+    await orbit('ArrowUp', 1);
+    const above = height();
+    expect(above).toBeGreaterThan(standing + 0.1);
+    await show(1.01);
+    expect(height()).toBeGreaterThan(standing + 0.1);
+    // A view from above of something tall would be a worm's-eye view of something low.
+    await show(45);
+    await orbit('ArrowUp', 1);
+    expect(height()).toBeGreaterThan(3);
+    await show(1);
+    expect(height()).toBeGreaterThan(1.5);
   });
 });
 

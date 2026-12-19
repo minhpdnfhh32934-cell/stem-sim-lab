@@ -7,7 +7,7 @@ import { Subscripted } from '@/ui/Subscripted';
 import { formatDeviation } from './numbers';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
-import { fmtQty } from '@/physics/common/tex';
+import { fmtAnswer, fmtQty } from '@/physics/common/tex';
 import { compareCheck } from '@/physics/tolerance';
 import type { PhysicsScene, Solution } from '@/physics/types';
 import { Equation } from '@/science-card/Equation';
@@ -113,9 +113,7 @@ function SolutionBody({ scene, solution }: { scene: PhysicsScene; solution: Solu
                           <Subscripted text={L(a.label)} />
                           {asked && <span className="asked-chip">{t('solution.asked')}</span>}
                         </th>
-                        <td className="mono solution__value">
-                          {fmtQty(locale, a.value, a.unit, 4)}
-                        </td>
+                        <td className="mono solution__value">{fmtAnswer(locale, a)}</td>
                         <td className="solution__check">
                           {v?.agrees && (
                             <span data-tip={t('solution.check')}>

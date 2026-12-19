@@ -222,6 +222,12 @@ export function applyStageLook(
   scene: THREE.Scene,
   look: StageLook,
 ): { preset: LookPreset; exposure: number } {
+  if (scene.userData.environment) {
+    // A real place (#454): the light measured in its photo, as it is, in both themes.
+    scene.environmentIntensity = look.envScale;
+    scene.environmentRotation.set(0, 0, 0);
+    return { preset: 'studio', exposure: 1 };
+  }
   const rig = scene.getObjectByName('light-rig');
   const preset: LookPreset = rig?.userData.preset === 'outdoor' ? 'outdoor' : 'studio';
   if (rig && preset === 'studio') {

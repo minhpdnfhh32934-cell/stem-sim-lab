@@ -910,8 +910,18 @@ body[data-resizing] .splitter {
   .shell[data-compact] .shell__center:has(> .bottom-panel) > .splitter {
     display: none;
   }
+  /* A lesson with a row of simulations: one grid row more, over the stage. */
+  .shell[data-compact] .shell__center:has(> .bottom-panel):has(> .lesson-sims) {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .shell[data-compact] .shell__center:has(> .lesson-sims) > .stage {
+    grid-row: 2;
+  }
+  .shell[data-compact] .shell__center:has(> .lesson-sims) > .timeline {
+    grid-row: 3;
+  }
   .shell[data-compact] .shell__center:has(> .bottom-panel) > .bottom-panel {
-    grid-area: 1 / 2 / 3 / 3;
+    grid-area: 1 / 2 / -1 / 3;
     height: auto;
     min-height: 0;
     border-left: 1px solid var(--border);

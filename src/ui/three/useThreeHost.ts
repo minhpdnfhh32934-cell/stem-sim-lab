@@ -55,6 +55,8 @@ export interface ThreeHostOptions {
   insets?: () => Insets;
   /** The canvas or the controls over it changed size; `insetsChanged`: the safe area moved. */
   onLayout?: (host: ThreeHost, insetsChanged: boolean) => void;
+  /** Orbit/zoom changed the camera; runs before the requested frame is drawn. */
+  onCameraChange?: (host: ThreeHost) => void;
   /** The renderer could not start, or its GPU context was lost (never retried). */
   onFail: () => void;
   /** A tap (not a drag, not a pinch) on the canvas: the ray under the pointer. */
@@ -70,6 +72,8 @@ export interface ThreeHostOptions {
    * the camera never goes under the ground. Default: free.
    */
   polarLimits?: readonly [number, number];
+  /** The camera never goes below this height (world units), however it orbits or zooms. */
+  floor?: number;
   /** Development builds: registers read-only test hooks; returns their cleanup. */
   debug?: (host: ThreeHost) => () => void;
 }
@@ -118,6 +122,15 @@ export class ThreeHost {
   private insets: Insets = NO_INSETS;
   private raf = 0;
   private tween: { from: CameraPose; to: Placement; start: number } | null = null;
+  private readonly followedTarget = new THREE.Vector3();
+  private readonly followDelta = new THREE.Vector3();
+  private readonly followPlacement: Placement = {
+    target: [0, 0, 0],
+    position: [0, 0, 0],
+    min: 5,
+    max: 20,
+  };
+  private following = false;
   /** The learner is dragging the camera (orbit or pinch) right now. */
   private held = false;
   private readonly cleanups: (() => void)[] = [];
@@ -134,7 +147,8 @@ export class ThreeHost {
     this.fov = o.fov;
     this.renderer = o.createRenderer({
       antialias: o.quality.antialias,
-      shadows: o.quality.shadows,
+      // A place's sun casts shadows on any real graphics card; without one nothing is drawn.
+      shadows: o.quality.shadows || o.quality.accents,
     });
     this.canvas = this.renderer.domElement;
     this.renderer.localClippingEnabled = true;
@@ -163,6 +177,7 @@ export class ThreeHost {
       this.controls.maxPolarAngle = THREE.MathUtils.degToRad(o.polarLimits[1]);
     }
     const onChange = () => {
+      this.opts().onCameraChange?.(this);
       this.request();
     };
     const onStart = () => {
@@ -214,7 +229,9 @@ export class ThreeHost {
     if (!fx) return;
     fx.setScene(scene);
     fx.setTheme(currentTheme());
-    fx.setSubject(new THREE.Box3().setFromObject(scene));
+    const box = new THREE.Box3();
+    for (const o of scene.children) if (!o.userData.place) box.expandByObject(o);
+    fx.setSubject(box);
     if (!fx.state.transmission) disableTransmission(scene);
   }
 
@@ -269,16 +286,23 @@ export class ThreeHost {
    * always at once when the learner asked for reduced motion.
    */
   place(p: Placement, o: { animate?: boolean } = {}): void {
+    const from = this.pose();
+    // What is left of the last orbit's glide would turn the new pose as well: spend it first.
+    this.controls.enableDamping = false;
+    this.controls.update();
+    this.controls.enableDamping = true;
     if (!o.animate || prefersReducedMotion() || this.frames === 0) {
       this.tween = null;
       this.setPose(p);
       this.controls.minDistance = p.min;
       this.controls.maxDistance = p.max;
+      // The floor's limit of the last view would lift this one; `render` sets its own again.
+      if (this.opts().floor !== undefined) this.controls.maxPolarAngle = Math.PI;
       this.controls.update();
       this.request();
       return;
     }
-    const from = this.pose();
+    this.setPose(from);
     const d0 = this.camera.position.distanceTo(this.controls.target);
     const d1 = Math.hypot(
       p.position[0] - p.target[0],
@@ -290,6 +314,40 @@ export class ThreeHost {
     this.controls.maxDistance = Math.max(p.max, d0, d1);
     this.tween = { from, to: p, start: performance.now() };
     this.request();
+  }
+
+  /**
+   * Keeps a world-space target centred without allocating per frame. The first placement uses the
+   * regular camera helper; later updates translate the camera and target together, preserving the
+   * learner's orbit and zoom.
+   */
+  follow(target: Vec3, offset: Vec3): void {
+    if (!this.following) {
+      const p = this.followPlacement;
+      const distance = Math.hypot(offset[0], offset[1], offset[2]);
+      p.target[0] = target[0];
+      p.target[1] = target[1];
+      p.target[2] = target[2];
+      p.position[0] = target[0] + offset[0];
+      p.position[1] = target[1] + offset[1];
+      p.position[2] = target[2] + offset[2];
+      p.min = distance * 0.65;
+      p.max = distance * 1.8;
+      this.place(p);
+      this.following = true;
+    } else {
+      this.followDelta.set(target[0], target[1], target[2]).sub(this.followedTarget);
+      if (this.followDelta.lengthSq() > 0) {
+        this.controls.target.add(this.followDelta);
+        this.camera.position.add(this.followDelta);
+      }
+    }
+    this.followedTarget.set(target[0], target[1], target[2]);
+  }
+
+  /** Ends camera tracking before the normal overview framing is placed. */
+  stopFollowing(): void {
+    this.following = false;
   }
 
   /** True while an animated camera move is running. */
@@ -398,7 +456,9 @@ export class ThreeHost {
     if (this.disposed || this.contextLost) return;
     const scene = this.scene;
     if (scene) {
-      scene.environment = this.env.texture;
+      // A place lights its scene with its own photo's light (`enterPlace`), else the studio.
+      scene.environment =
+        (scene.userData.environment as THREE.Texture | undefined) ?? this.env.texture;
       if (!this.preparePrograms(scene, this.postfx)) return;
     }
     const tw = this.tween;
@@ -411,6 +471,12 @@ export class ThreeHost {
         this.controls.maxDistance = tw.to.max;
       }
       this.request();
+    }
+    const floor = this.opts().floor;
+    if (floor !== undefined) {
+      const c = this.controls;
+      const down = (floor - c.target.y) / this.camera.position.distanceTo(c.target);
+      c.maxPolarAngle = Math.acos(THREE.MathUtils.clamp(down, -1, 1));
     }
     // Damping: keeps gliding (and asking for frames through 'change') until it settles.
     this.controls.update();
