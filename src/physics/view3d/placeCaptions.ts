@@ -11,6 +11,12 @@ export type FluidPlaceCaptionPart =
   | 'pump'
   | 'vacuum';
 
+export type RulerPlaceCaptionPart = 'hands' | 'people';
+
+export function rulerPlaceCaptionParts(state: { people: boolean }): RulerPlaceCaptionPart[] {
+  return [state.people ? 'people' : 'hands'];
+}
+
 export function throwPlaceCaptionParts(state: {
   tower: boolean;
   enlargedBall: boolean;

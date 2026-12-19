@@ -13,6 +13,8 @@ const vi = {
     placeCaption: {
       short: {
         illustration: 'Minh họa:',
+        hands: 'hai bàn tay',
+        people: 'hai người',
         tower: 'tháp',
         enlargedBall: 'bóng vẽ lớn',
         enlargedBalls: 'các bóng vẽ lớn',
@@ -26,7 +28,6 @@ const vi = {
         background: 'Nền: ảnh chụp thật',
       },
       gravityTiming: 'Minh họa: trụ, cổng đo, tia đỏ · Nền: ảnh chụp thật',
-      reactionRuler: 'Minh họa: thước, bàn tay · Nền: ảnh chụp thật',
       comparedTube: 'Tháp, ống thủy tinh và máy bơm chỉ để minh họa.',
       comparedTubes: 'Tháp, hai ống thủy tinh và máy bơm chỉ để minh họa.',
       showFull: 'Xem chú thích đầy đủ',

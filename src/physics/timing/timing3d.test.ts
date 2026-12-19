@@ -1,4 +1,7 @@
 import type * as THREE from 'three';
+import * as Three from 'three';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
@@ -11,8 +14,42 @@ import {
 } from '../view3d/placeTesting';
 import { RULER, STAND, fallTime, timerReading } from './model';
 import { buildGateScene, buildRulerScene } from './scene3d';
+import type { RulerPeopleAssets, RulerPersonAsset } from './people';
 
 const g = 9.8;
+
+interface SourceGltf {
+  accessors: { count: number }[];
+  materials: { name: string }[];
+  meshes: { primitives: { material: number; indices: number }[] }[];
+}
+
+/** The two shipped source GLBs are the oracle for generated body triangle counts. */
+function sourceMaterialTriangles(name: string): Map<string, number> {
+  const path = join(process.cwd(), 'game', 'public', 'max', 'people', name, 'body.glb');
+  const raw = readFileSync(path);
+  const jsonLength = raw.readUInt32LE(12);
+  const doc = JSON.parse(raw.toString('utf8', 20, 20 + jsonLength)) as SourceGltf;
+  const counts = new Map<string, number>();
+  for (const primitive of doc.meshes[0]?.primitives ?? []) {
+    const material = doc.materials[primitive.material]?.name;
+    const index = doc.accessors[primitive.indices];
+    if (!material || !index) throw new Error(`Incomplete source mesh in ${name}.`);
+    counts.set(material, (counts.get(material) ?? 0) + index.count / 3);
+  }
+  return counts;
+}
+
+function sourceModel(name: string, contactPoint: [number, number, number]): RulerPersonAsset {
+  const model = new Three.Group();
+  for (const triangles of sourceMaterialTriangles(name).values()) {
+    const geometry = new Three.BufferGeometry();
+    geometry.setIndex(new Three.BufferAttribute(new Uint16Array(triangles * 3), 1));
+    geometry.setAttribute('position', new Three.Float32BufferAttribute([0, 0, 0], 3));
+    model.add(new Three.Mesh(geometry, new Three.MeshStandardMaterial()));
+  }
+  return { model, contactPoint };
+}
 
 /** The lesson's own engine after `t` seconds of a fall from `h0`. */
 function at(h0: number, t: number) {
@@ -102,6 +139,7 @@ describe('the falling ruler in 3D', () => {
       d: 0.2,
       times: [10, 20, 30, 40, 50].map((cm) => ({ cm, text: `${String(cm)} cm` })),
       read: () => null,
+      peopleLoader: null,
     });
     const frame = placeFrameMetrics(scene.bounds, [0.2, 0, 1]);
     const labelArea = placeLabelAreaShare(scene, [0.2, 0, 1], ['d = … cm', 't = … s']);
@@ -130,6 +168,7 @@ describe('the falling ruler in 3D', () => {
       d,
       times: [{ cm: 10, text: '0.14 s' }],
       read: () => st,
+      peopleLoader: null,
     });
     const ruler = kit.scene.getObjectByName('ruler');
     const upper = kit.scene.getObjectByName('hand-left') as THREE.Mesh;
@@ -161,5 +200,95 @@ describe('the falling ruler in 3D', () => {
     expect(stats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
     expect(stats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
     expectAllFreed(kit, track, start);
+  });
+
+  it('loads both figures by their contact points and stays within the per-tier place budget', async () => {
+    const female = sourceMaterialTriangles('rocketbox-female-adult-08');
+    const male = sourceMaterialTriangles('rocketbox-male-adult-04');
+    const sourceTriangles = (counts: Map<string, number>) =>
+      [...counts.values()].reduce((sum, count) => sum + count, 0);
+    expect(sourceTriangles(female) + sourceTriangles(male)).toBe(16_960);
+
+    for (const tier of ['medium', 'high'] as const) {
+      const { kit, track, start } = testKit(tier);
+      const dropper = sourceModel('rocketbox-male-adult-04', [0.2, 1.7, -0.04]);
+      const catcher = sourceModel('rocketbox-female-adult-08', [-0.25, 0.8, 0.06]);
+      let reported = false;
+      const scene = buildRulerScene(kit, {
+        place: testPlace('workshop'),
+        g,
+        d: 0.2,
+        times: [],
+        read: () => null,
+        peopleLoader: () => Promise.resolve<RulerPeopleAssets>({ dropper, catcher }),
+        onPeopleDrawn: (drawn) => {
+          reported = drawn;
+        },
+      });
+      await expect(scene.peopleReady).resolves.toBe(true);
+      expect(reported).toBe(true);
+      expect(scene.state().people).toBe(true);
+      expect(scene.frames?.people?.bounds.points).toHaveLength(16);
+      expect(kit.scene.getObjectByName('hand-left')?.visible).toBe(false);
+      expect(kit.scene.getObjectByName('hand-right')?.visible).toBe(false);
+
+      const upper = kit.scene.getObjectByName('ruler-person-dropper') as Three.Group;
+      const lower = kit.scene.getObjectByName('ruler-person-catcher') as Three.Group;
+      expect(upper.position.toArray()).toEqual([
+        -dropper.contactPoint[0],
+        1.2 + RULER.length - dropper.contactPoint[1],
+        -dropper.contactPoint[2],
+      ]);
+      expect(lower.position.toArray()).toEqual([
+        -catcher.contactPoint[0],
+        1.2 - catcher.contactPoint[1],
+        -catcher.contactPoint[2],
+      ]);
+      const stats = drawStats(kit.scene);
+      expect(stats).toEqual({ calls: 13, triangles: 17_130, lines: 0 });
+      expect(stats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
+      expect(stats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+      expectAllFreed(kit, track, start);
+    }
+  });
+
+  it('keeps the hand fallback on Low tier or when either person fails to load', async () => {
+    const low = testKit('low');
+    let lowLoads = 0;
+    const lowScene = buildRulerScene(low.kit, {
+      place: testPlace('workshop'),
+      g,
+      d: 0.2,
+      times: [],
+      read: () => null,
+      peopleLoader: () => {
+        lowLoads++;
+        return Promise.reject(new Error('Low tier should not load people.'));
+      },
+    });
+    await expect(lowScene.peopleReady).resolves.toBe(false);
+    expect(lowLoads).toBe(0);
+    const lowStats = drawStats(low.kit.scene);
+    expect(lowStats).toEqual({ calls: 9, triangles: 2_342, lines: 0 });
+    expect(lowStats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
+    expect(lowStats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+    expect(low.kit.scene.getObjectByName('hand-left')?.visible).toBe(true);
+    expect(low.kit.scene.getObjectByName('hand-right')?.visible).toBe(true);
+    expectAllFreed(low.kit, low.track, low.start);
+
+    const medium = testKit('medium');
+    const failed = buildRulerScene(medium.kit, {
+      place: null,
+      g,
+      d: 0.2,
+      times: [],
+      read: () => null,
+      peopleLoader: () => Promise.reject(new Error('One or both people could not load.')),
+    });
+    await expect(failed.peopleReady).resolves.toBe(false);
+    expect(medium.kit.scene.getObjectByName('hand-left')?.visible).toBe(true);
+    expect(medium.kit.scene.getObjectByName('hand-right')?.visible).toBe(true);
+    expect(failed.state().people).toBe(false);
+    expectAllFreed(medium.kit, medium.track, medium.start);
   });
 });

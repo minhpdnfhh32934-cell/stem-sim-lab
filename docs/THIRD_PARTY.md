@@ -39,6 +39,9 @@ app**; nguồn từng tệp cũng đi kèm app ở `public/places/CREDITS.md`:
 - **Bàn tay và cẳng tay** (`src/physics/view3d/hand.json`, `surfaces/arm*.webp`): cắt từ mô hình Female_Adult_08 của
   Microsoft Rocketbox Avatar Library, **MIT** (phải kèm thông báo bản quyền: nằm trong `CREDITS.md`), tạo lại tư thế
   bằng `scripts/places/build_hand.py`. Tệp gốc đã có sẵn trong `game/public/max/people/`.
+- **Hai người trong mô phỏng thước rơi** (`public/places/people/`): toàn thân của Female_Adult_08 và Male_Adult_04,
+  đã pose và bake từ mô hình Microsoft Rocketbox Avatar Library, **MIT**, bằng `scripts/places/build_people.py`.
+  Script sao chép `LICENSE-Rocketbox.md` vào thư mục asset đã tạo; bản gốc nằm trong `game/public/max/people/`.
 
 ## SimLab 3D (trò chơi, `public/game/`, `docs/GAME.md`)
 

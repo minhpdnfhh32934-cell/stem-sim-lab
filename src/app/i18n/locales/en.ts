@@ -11,6 +11,8 @@ const en: Messages = {
     placeCaption: {
       short: {
         illustration: 'Illustration:',
+        hands: 'two hands',
+        people: 'two people',
         tower: 'tower',
         enlargedBall: 'enlarged ball',
         enlargedBalls: 'enlarged balls',
@@ -24,7 +26,6 @@ const en: Messages = {
         background: 'Background: real photo',
       },
       gravityTiming: 'Illustration: cylinder, sensor gate, red beam · Background: real photo',
-      reactionRuler: 'Illustration: ruler, hands · Background: real photo',
       comparedTube: 'The tower, the glass tube and the pump are illustrations.',
       comparedTubes: 'The tower, the glass tubes and the pump are illustrations.',
       showFull: 'Show full caption',

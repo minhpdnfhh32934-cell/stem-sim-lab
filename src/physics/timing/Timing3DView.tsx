@@ -12,9 +12,11 @@ import { useWorkspaceStore } from '@/app/workspaceStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import type { SceneKit } from '@/biology/view3d/kit';
 import type { Bio3DLesson } from '@/biology/view3d/prefs';
+import { useState } from 'react';
 import { L } from '../common/scene-helpers';
 import { fmtQty } from '../common/tex';
 import { EYE, usePlace } from '../view3d/place';
+import { rulerPlaceCaptionParts } from '../view3d/placeCaptions';
 import { fmtReading } from './draw';
 import { fallTime, measure, timerReading } from './model';
 import { buildGateScene, buildRulerScene } from './scene3d';
@@ -24,9 +26,11 @@ const GATE_CAPTION = L(
   'The steel cylinder is where the app computes it at time t; the distance s and the ruler on the stand are to scale. The timer shows the computed time rounded to its division. The red beam is drawn so that you can see it.',
 );
 const RULER_CAPTION = L(
-  'Thước ở vị trí do app tính tại thời điểm t, vạch chia đúng tỉ lệ. Số bên trái thước là thời gian thước rơi tới vạch đó; vạch tô màu là vạch sẽ bắt được. Hai bàn tay chỉ để minh họa.',
-  'The ruler is where the app computes it at time t, its marks to scale. The numbers on its left are the times it takes to fall to those marks; the coloured mark is the one that will be caught. The two hands are illustrations.',
+  'Thước ở vị trí do app tính tại thời điểm t, vạch chia đúng tỉ lệ. Số bên trái thước là thời gian thước rơi tới vạch đó; vạch tô màu là vạch sẽ bắt được.',
+  'The ruler is where the app computes it at time t, its marks to scale. The numbers on its left are the times it takes to fall to those marks; the coloured mark is the one that will be caught.',
 );
+const RULER_HANDS_CAPTION = L('Hai bàn tay chỉ để minh họa.', 'The two hands are illustrations.');
+const RULER_PEOPLE_CAPTION = L('Hai người chỉ để minh họa.', 'The two people are illustrations.');
 const PHOTO = L('Xưởng là ảnh chụp thật.', 'The workshop is a real photo.');
 
 export default function Timing3DView() {
@@ -36,9 +40,10 @@ export default function Timing3DView() {
   const scene = useSimStore((s) => s.scene);
   const params = useSimStore((s) => s.params);
   const scrub = useSimStore((s) => s.scrubTime);
-  const frame = useSimStore((s) => s.tick);
+  const tick = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
+  const [peopleState, setPeopleState] = useState<{ buildKey: string; drawn: boolean } | null>(null);
   const place = usePlace('workshop');
   if (!scene) return null;
   if (place === undefined) return <StageSkeleton />;
@@ -46,6 +51,10 @@ export default function Timing3DView() {
   const t = scrub ?? simTime;
   const read = () => sim.renderState;
   const gate = scene.id === 'gravityTiming';
+  const buildKey = JSON.stringify([scene.id, g, s, d, tau, locale, place !== null]);
+  const peopleDrawn = peopleState?.buildKey === buildKey && peopleState.drawn;
+  const frame = tick + Number(peopleDrawn);
+  const rulerCaptionParts = rulerPlaceCaptionParts({ people: peopleDrawn });
   const chips = gate
     ? [
         `s = ${fmtQty(locale, s, 'm', 3)}`,
@@ -85,14 +94,19 @@ export default function Timing3DView() {
                 g,
                 d,
                 read,
+                onPeopleDrawn: (drawn) => {
+                  setPeopleState({ buildKey, drawn });
+                },
                 times: [10, 20, 30, 40, 50].map((cm) => ({
                   cm,
                   text: fmtReading(locale, fallTime(cm / 100, g), 0.01),
                 })),
               }),
-        buildKey: JSON.stringify([scene.id, g, s, d, tau, locale, place !== null]),
+        buildKey,
         label: `${Lz(scene.title)} (3D): ${chips.join(', ')}`,
         time: t,
+        ...(!gate && peopleDrawn ? { view: 'people' } : {}),
+        // A completed lazy people load changes the paused drawing once without rebuilding the scene.
         frame,
         running: playing,
         ...(place ? { viewDir: [0.2, 0, 1], eye: EYE } : { viewDir: [0.2, 0.2, 1] }),
@@ -102,12 +116,26 @@ export default function Timing3DView() {
           {c}
         </span>
       ))}
-      caption={[gate ? GATE_CAPTION : RULER_CAPTION, ...(place ? [PHOTO] : [])].map(Lz).join(' ')}
+      caption={[
+        gate ? GATE_CAPTION : RULER_CAPTION,
+        ...(!gate
+          ? [rulerCaptionParts.includes('people') ? RULER_PEOPLE_CAPTION : RULER_HANDS_CAPTION]
+          : []),
+        ...(place ? [PHOTO] : []),
+      ]
+        .map(Lz)
+        .join(' ')}
       captionSummary={
         place
-          ? translate(
-              gate ? 'sim3d.placeCaption.gravityTiming' : 'sim3d.placeCaption.reactionRuler',
-            )
+          ? gate
+            ? translate('sim3d.placeCaption.gravityTiming')
+            : [
+                translate('sim3d.placeCaption.short.illustration'),
+                ...rulerCaptionParts.map((part) =>
+                  translate(`sim3d.placeCaption.short.${part}` as const),
+                ),
+                translate('sim3d.placeCaption.short.background'),
+              ].join(' · ')
           : undefined
       }
     />

@@ -10,6 +10,7 @@ import { vectorScale } from '../render/draw';
 import { addLine, addMovingArrow, tagBeyond } from '../view3d/arrow';
 import { enterPlace, type Place } from '../view3d/place';
 import { Parts, addBench, addCable, addHand, addRuler, addTimer } from '../view3d/props';
+import { disposeGroup, loadRulerPeople, placeRulerPerson, type RulerPeopleAssets } from './people';
 import { RULER, STAND, beamBroken, elapsed, gateHeight, rulerFallen } from './model';
 
 /** Height of the bench top, and of the catching fingers, above the floor (m). */
@@ -175,7 +176,9 @@ export function buildGateScene(
 }
 
 export interface RulerScene extends Bio3DScene {
-  state(): { fallen: number; caught: boolean };
+  /** Whether the two full figures replaced the hand fallback after loading. */
+  peopleReady: Promise<boolean>;
+  state(): { fallen: number; caught: boolean; people: boolean };
 }
 
 export function buildRulerScene(
@@ -184,6 +187,9 @@ export function buildRulerScene(
     d: number;
     /** The time the ruler takes to fall to a mark, beside that mark. */
     times: { cm: number; text: string }[];
+    /** Optional injection for tests; `null` deliberately keeps the existing hands. */
+    peopleLoader?: (() => Promise<RulerPeopleAssets>) | null;
+    onPeopleDrawn?: (drawn: boolean) => void;
   },
 ): RulerScene {
   const { length } = RULER;
@@ -223,7 +229,7 @@ export function buildRulerScene(
     return { at: cm / 100, tag };
   });
 
-  const now = { fallen: 0, caught: false };
+  const now = { fallen: 0, caught: false, people: false };
   let grips = '';
   const place = () => {
     const st = o.read();
@@ -245,17 +251,75 @@ export function buildRulerScene(
     vTag.visible = v.group.visible;
   };
   place();
+  o.onPeopleDrawn?.(false);
 
   const points: Vec3[] = [];
   for (const x of [-0.25, 0.3])
     // The ruler ends `d` lower than it hung.
     for (const y of [CATCH - Math.max(0.12, o.d + 0.02), CATCH + length + 0.06])
       for (const z of [-0.05, 0.05]) points.push([x, y, z]);
+  const peopleBounds = {
+    center: [0, CATCH + length / 2, 0] as Vec3,
+    radius: 0.45,
+    points,
+  };
+
+  let peopleReady: Promise<boolean> = Promise.resolve(false);
+  const loadPeople = o.peopleLoader === null ? null : (o.peopleLoader ?? loadRulerPeople);
+  if (kit.tier !== 'low' && loadPeople) {
+    let alive = true;
+    let attached: THREE.Group[] = [];
+    const release = () => {
+      for (const person of attached) disposeGroup(person);
+      attached = [];
+    };
+    kit.keep({
+      dispose: () => {
+        alive = false;
+        release();
+      },
+    });
+    peopleReady = loadPeople()
+      .then((assets) => {
+        if (!alive) {
+          disposeGroup(assets.dropper.model);
+          disposeGroup(assets.catcher.model);
+          return false;
+        }
+        attached.push(
+          placeRulerPerson(assets.dropper, 'dropper', [0, CATCH + length, 0], kit.scene),
+        );
+        attached.push(placeRulerPerson(assets.catcher, 'catcher', [0, CATCH, 0], kit.scene));
+        const extent = new THREE.Box3();
+        for (const person of attached) extent.expandByObject(person);
+        const corners: Vec3[] = [];
+        for (const x of [extent.min.x, extent.max.x])
+          for (const y of [extent.min.y, extent.max.y])
+            for (const z of [extent.min.z, extent.max.z]) corners.push([x, y, z]);
+        const fullOutline = [...points, ...corners];
+        const framing = new THREE.Box3().setFromPoints(
+          fullOutline.map((point) => new THREE.Vector3(...point)),
+        );
+        const center = framing.getCenter(new THREE.Vector3());
+        peopleBounds.center = center.toArray();
+        peopleBounds.radius = framing.getSize(new THREE.Vector3()).length() / 2;
+        peopleBounds.points = fullOutline;
+        upper.mesh.visible = false;
+        lower.mesh.visible = false;
+        now.people = true;
+        o.onPeopleDrawn?.(true);
+        return true;
+      })
+      .catch(() => false);
+  }
+
   return {
     kit,
     bounds: { center: [0, CATCH + length / 2, 0], radius: 0.45, points },
+    frames: { people: { bounds: peopleBounds } },
     setTime: place,
     tick: place,
+    peopleReady,
     state: () => ({ ...now }),
   };
 }

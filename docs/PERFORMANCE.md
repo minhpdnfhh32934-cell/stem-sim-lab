@@ -441,6 +441,8 @@ liên tục 3 s, bỏ giới hạn khung hình; ms giữa hai khung, trung vị 
 Ngân sách `PLACE_BUDGET` (40 lệnh vẽ, 30 000 tam giác, không tính lượt vẽ bóng) có test. Bóng đổ chỉ có trên card đồ họa thật.
 Tải thêm khi mở lần đầu: bãi cỏ 1,5 MB, xưởng 0,95 MB. Mức Thấp hiện hình 2D. Chưa đo trên điện thoại.
 
+**Thước rơi với hai người:** `timing3d.test.ts` đọc số index của hai GLB Rocketbox nguồn và đo cả cảnh ở từng mức; mỗi người gộp thành ba mẻ vật liệu. Thấp (bàn tay dự phòng): **9 lệnh vẽ, 2 342 tam giác**. Trung bình và Cao: **13 lệnh vẽ, 17 130 tam giác** (trong đó người chiếm 6 lệnh, 16 960 tam giác). Mỗi mức nằm dưới ngân sách `PLACE_BUDGET` (40 lệnh vẽ, 30 000 tam giác); không tính lượt vẽ bóng. Các kiểm tra dùng geometry có đúng số tam giác lấy từ hai GLB nguồn; GLB người đã sinh chưa được kiểm tra do trình thông dịch Python không khởi chạy được.
+
 **Watchdog bộ nhớ** (`src/perf/memory.ts`): 10 giây đọc heap JS một lần (WebView2/Chromium). Khi vượt
 80 % ngân sách 300 MB (hoặc 80 % giới hạn heap), app giải phóng bộ nhớ đệm đã đăng ký (ví dụ: bản
 ghi đồ thị vật lý giữ lại một nửa số mẫu — chỉ giảm độ phân giải đồ thị, không ảnh hưởng mô phỏng)

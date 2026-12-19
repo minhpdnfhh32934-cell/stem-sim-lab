@@ -1125,4 +1125,8 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
   chỉ khi đang vẽ lớn; ống, bơm và chân không chỉ ở chế độ so sánh. Chú thích đầy đủ cũng đổi theo trạng thái, luôn có
   thể mở và trình đọc màn hình vẫn đọc được khi đang thu gọn. Câu chữ ở `src/app/i18n/locales/vi.ts` và `en.ts`; nhờ
   giáo viên xem cách gọi “bóng vẽ lớn”, “cổng đo” và “trụ”.
+  (6) Trong `reactionRuler`, hai người trưởng thành là hình minh họa từ avatar Rocketbox; nhãn “người chỉ để minh họa”
+  chỉ xuất hiện khi cả hai mô hình đã tải thành công, còn mức Thấp hoặc lỗi tải vẫn vẽ hai bàn tay cũ. Các điểm kẹp/bắt
+  được đo trên mô hình đã pose để chạm đúng đầu và vạch 0 của thước; không tham gia phép tính. Nhờ giáo viên xem cách
+  gọi “người” và tư thế tay; `review_status: "pending"`.
   Câu chữ: `IN_PLACE` (`Throw3DView.tsx`), `FluidFall3DView.tsx`, `Timing3DView.tsx`; `review_status: "pending"`.
