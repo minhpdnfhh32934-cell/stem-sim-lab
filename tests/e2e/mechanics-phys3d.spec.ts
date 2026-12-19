@@ -1,6 +1,5 @@
 declare const process: { env: Record<string, string | undefined> };
 import { expect, test, type Page } from '@playwright/test';
-import { loadScene } from '../../src/physics/registry';
 import { openTopic } from './nav';
 
 /**
@@ -125,12 +124,10 @@ test('the drone and table-edge simulations open from the Ném ngang row in 3D', 
   page.on('response', (response) => {
     if (response.url().includes('/places/') && !response.ok()) missing.push(response.url());
   });
-  const droneScene = await loadScene('droneDrop');
-  const droneDefaults = droneScene.defaults;
-  const droneRange = droneScene
-    .solve({ ...droneDefaults, g: 9.8 }, 'vi')
-    .answers.find((answer) => answer.id === 'range')?.value;
-  if (droneRange === undefined) throw new Error('droneDrop has no solved range');
+  // The drone's starting values (droneDrop defaults); the test runner cannot import the scene
+  // module (its JSON imports need the bundler).
+  const droneDefaults = { v0: 6, h0: 15 };
+  const droneRange = droneDefaults.v0 * Math.sqrt((2 * droneDefaults.h0) / 9.8);
   await openTopic(page, 'Vật lý', 'Ném ngang');
   const row = page.getByRole('tablist', { name: 'Các mô phỏng của bài' });
   for (const [name, lesson, range] of [
