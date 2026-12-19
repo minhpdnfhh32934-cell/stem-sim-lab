@@ -163,11 +163,13 @@ export function placeLabelAreaShare(
   return rectUnionShare(rects);
 }
 
-export function testPlace(id: PlaceId): Place {
+export function testPlace(id: PlaceId, skyResolution: '4k' | '8k' = '4k'): Place {
   const t = () => new THREE.Texture();
   return {
     id,
     sky: t(),
+    skyResolution,
+    skyListeners: new Set(),
     light: t(),
     detail: t(),
     things: id === 'workshop' ? { wood: t(), arm: t(), 'arm-normal': t() } : {},

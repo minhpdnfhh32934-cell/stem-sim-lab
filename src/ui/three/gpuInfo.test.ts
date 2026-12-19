@@ -2,12 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   POSTFX_OVERRIDE_KEY,
   detectGpuClass,
+  detectGpuRenderer,
   detectMaxTextureSize,
   gpuClass,
   resetGpuClassCache,
   type GpuClass,
 } from './gpuInfo';
 import { knownDiscrete } from './gpuInfo.shared';
+import { shouldUse8kSky } from '@/physics/view3d/place';
 
 describe('gpuClass', () => {
   const cases: [string, GpuClass][] = [
@@ -160,13 +162,16 @@ describe('detectGpuClass', () => {
   });
 
   it('reads the texture limit from the same cached WebGL2 probe', () => {
+    const loseContext = vi.fn();
     const getParameter = vi.fn((parameter: number) =>
       parameter === 0x0d33 ? 16384 : 'NVIDIA GeForce RTX 4090',
     );
     const gl = {
       MAX_TEXTURE_SIZE: 0x0d33,
       RENDERER: 0x1f01,
-      getExtension: vi.fn(() => null),
+      getExtension: vi.fn((name: string) =>
+        name === 'WEBGL_lose_context' ? { loseContext } : null,
+      ),
       getParameter,
     } as unknown as WebGL2RenderingContext;
     const getContext = vi.fn(() => gl);
@@ -178,5 +183,48 @@ describe('detectGpuClass', () => {
     expect(detectMaxTextureSize()).toBe(16384);
     expect(getContext).toHaveBeenCalledTimes(1);
     expect(getParameter).toHaveBeenCalledWith(gl.MAX_TEXTURE_SIZE);
+    expect(loseContext).toHaveBeenCalledTimes(1);
+  });
+
+  it('releases the probe context in finally when a parameter query throws', () => {
+    const loseContext = vi.fn();
+    const gl = {
+      MAX_TEXTURE_SIZE: 0x0d33,
+      RENDERER: 0x1f01,
+      getExtension: vi.fn((name: string) =>
+        name === 'WEBGL_lose_context' ? { loseContext } : null,
+      ),
+      getParameter: vi.fn((parameter: number) => {
+        if (parameter === 0x0d33) throw new Error('parameter unavailable');
+        return 'SwiftShader';
+      }),
+    } as unknown as WebGL2RenderingContext;
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0' });
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => gl }) });
+
+    expect(detectGpuClass()).toBe('unknown');
+    expect(detectMaxTextureSize()).toBe(0);
+    expect(loseContext).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not let the post-processing dev override qualify an integrated or software renderer for 8K', () => {
+    const loseContext = vi.fn();
+    const gl = {
+      MAX_TEXTURE_SIZE: 0x0d33,
+      RENDERER: 0x1f01,
+      getExtension: vi.fn((name: string) =>
+        name === 'WEBGL_lose_context' ? { loseContext } : null,
+      ),
+      getParameter: vi.fn((parameter: number) =>
+        parameter === 0x0d33 ? 16384 : 'ANGLE (Google, SwiftShader Device)',
+      ),
+    } as unknown as WebGL2RenderingContext;
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0' });
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => gl }) });
+    localStorage.setItem(POSTFX_OVERRIDE_KEY, 'on');
+
+    expect(detectGpuClass()).toBe('discrete');
+    expect(detectGpuRenderer()).toContain('SwiftShader');
+    expect(shouldUse8kSky('high', detectGpuRenderer(), 16384)).toBe(false);
   });
 });

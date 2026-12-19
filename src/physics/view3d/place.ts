@@ -1,20 +1,21 @@
 /**
  * Real places for the physics 3D views (#454): a 360° photo behind the scene, the light measured
- * in that photo on every object (its sky as the environment, its sun as one lamp with shadows),
+ * in that photo on every object, its sun as one lamp with shadows,
  * and a ground in metres painted with the photo itself, as it looked from where the camera first
  * stands. The files and the measured light come from `scripts/places/build_places.py`. A place is
  * a backdrop: no number of a lesson ever depends on it, and without its files a lesson keeps the
  * plain stage.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { effectiveTier, usePerfStore } from '@/perf/perfStore';
 import type { QualityTier } from '@/perf/tiers';
 import type { SceneKit, Vec3 } from '@/biology/view3d/kit';
 import { LAYER } from '@/ui/three/layers';
-import { detectGpuClass, detectMaxTextureSize, type GpuClass } from '@/ui/three/gpuInfo';
-import { fullPostFxEligible } from '@/ui/three/quality3d';
+import { detectGpuRenderer, detectMaxTextureSize } from '@/ui/three/gpuInfo';
+import { knownDiscrete } from '@/ui/three/gpuInfo.shared';
+import type { RendererLike } from '@/ui/three/renderer';
 import facts from './places.json';
 
 export type PlaceId = keyof typeof facts;
@@ -34,6 +35,9 @@ const GROUND: Record<PlaceId, { detail: string; tile: number; things: string[] }
 export interface Place {
   id: PlaceId;
   sky: THREE.Texture;
+  skyResolution: '4k' | '8k';
+  skyListeners: Set<(texture: THREE.Texture) => void>;
+  skyFallback?: Promise<THREE.Texture>;
   light: THREE.Texture;
   detail: THREE.Texture;
   things: Record<string, THREE.Texture>;
@@ -61,7 +65,8 @@ export function configureSkyTexture(
   texture.mapping = THREE.EquirectangularReflectionMapping;
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.flipY = orientation === 'image-loader';
-  // Both skies are sampled at their native scale and share the same shader/environment mapping.
+  texture.wrapS = THREE.RepeatWrapping;
+  // Both skies are sampled at native scale by the same equirectangular backdrop and ground path.
   texture.generateMipmaps = false;
   texture.minFilter = THREE.LinearFilter;
   texture.needsUpdate = true;
@@ -97,9 +102,13 @@ function skyLoaders(): SkyLoaders {
   };
 }
 
-/** The 8K path is the same heavyweight High/discrete path that enables post-processing. */
-export function shouldUse8kSky(tier: QualityTier, gpu: GpuClass, maxTextureSize: number): boolean {
-  return fullPostFxEligible(tier, gpu) && maxTextureSize >= 8192;
+/** Require a positively named discrete GPU; a debug override for post-FX cannot qualify it. */
+export function shouldUse8kSky(
+  tier: QualityTier,
+  renderer: string | null | undefined,
+  maxTextureSize: number,
+): boolean {
+  return tier === 'high' && knownDiscrete(renderer) && maxTextureSize >= 8192;
 }
 
 /** Keep separate place instances for each source resolution, including a cached 8K fallback. */
@@ -118,16 +127,29 @@ export async function loadSkyTexture(
     let texture: THREE.Texture | undefined;
     try {
       texture = await loaders.loadBitmap(url(`${id}/sky-8k.webp`));
-      return configureSkyTexture(texture, 'bitmap-flipped');
+      configureSkyTexture(texture, 'bitmap-flipped');
+      texture.userData.placeSkyResolution = '8k';
+      return texture;
     } catch (error) {
       texture?.dispose();
       warn(`Could not load ${id}/sky-8k.webp; falling back to sky.webp`, error);
     }
   }
-  return configureSkyTexture(await loaders.loadImage(url(`${id}/sky.webp`)), 'image-loader');
+  const texture = configureSkyTexture(
+    await loaders.loadImage(url(`${id}/sky.webp`)),
+    'image-loader',
+  );
+  texture.userData.placeSkyResolution = '4k';
+  return texture;
 }
 
-async function load(id: PlaceId, use8k: boolean): Promise<Place> {
+export interface PlaceAssetLoaders {
+  sky: (id: PlaceId, use8k: boolean) => Promise<THREE.Texture>;
+  light: (path: string) => Promise<THREE.Texture>;
+  surface: (name: string) => Promise<THREE.Texture>;
+}
+
+function placeAssetLoaders(): PlaceAssetLoaders {
   const pictures = new THREE.TextureLoader();
   const surface = async (name: string) => {
     const t = await pictures.loadAsync(url(`surfaces/${name}.webp`));
@@ -136,16 +158,49 @@ async function load(id: PlaceId, use8k: boolean): Promise<Place> {
     if (!name.endsWith('-normal')) t.colorSpace = THREE.SRGBColorSpace;
     return t;
   };
+  return {
+    sky: (id, use8k) => loadSkyTexture(id, use8k),
+    light: (path) => new HDRLoader().loadAsync(path),
+    surface,
+  };
+}
+
+/** Load a place as one owned group; release every successful sibling if any part fails. */
+export async function loadPlace(
+  id: PlaceId,
+  use8k: boolean,
+  loaders: PlaceAssetLoaders = placeAssetLoaders(),
+): Promise<Place> {
   const names = GROUND[id].things;
-  const [sky, light, detail, ...things] = await Promise.all([
-    loadSkyTexture(id, use8k),
-    new HDRLoader().loadAsync(url(`${id}/light.hdr`)),
-    surface(GROUND[id].detail),
-    ...names.map(surface),
+  const settled = await Promise.allSettled([
+    loaders.sky(id, use8k),
+    loaders.light(url(`${id}/light.hdr`)),
+    loaders.surface(GROUND[id].detail),
+    ...names.map((name) => loaders.surface(name)),
   ]);
+  const failures = settled.filter(
+    (entry): entry is PromiseRejectedResult => entry.status === 'rejected',
+  );
+  if (failures.length) {
+    for (const entry of settled) if (entry.status === 'fulfilled') entry.value.dispose();
+    throw failures[0]?.reason;
+  }
+  const [sky, light, detail, ...things] = settled.map((entry) => {
+    if (entry.status !== 'fulfilled') throw entry.reason;
+    return entry.value;
+  });
+  if (!sky || !light || !detail) throw new Error(`Incomplete place assets: ${id}`);
   light.mapping = THREE.EquirectangularReflectionMapping;
   const named = Object.fromEntries(things.map((t, k) => [names[k] ?? '', t] as const));
-  return { id, sky, light, detail, things: named };
+  return {
+    id,
+    sky,
+    skyResolution: sky.userData.placeSkyResolution === '8k' ? '8k' : '4k',
+    skyListeners: new Set(),
+    light,
+    detail,
+    things: named,
+  };
 }
 
 interface PlaceLoad {
@@ -158,22 +213,24 @@ const loaded = new Map<string, PlaceLoad>();
 function disposePlace(place: Place): void {
   const { sky, light, detail, things } = place;
   for (const texture of [sky, light, detail, ...Object.values(things)]) texture.dispose();
+  place.skyListeners.clear();
 }
 
 /** The place: undefined while its files load, null when they cannot be read (the plain stage). */
 export function usePlace(id: PlaceId): Place | null | undefined {
   const tier = usePerfStore(effectiveTier);
-  const use8k = shouldUse8kSky(tier, detectGpuClass(), detectMaxTextureSize());
+  const use8k = shouldUse8kSky(tier, detectGpuRenderer(), detectMaxTextureSize());
   const key = placeCacheKey(id, use8k);
+  const request = useMemo(() => ({ id, key, use8k }), [id, key, use8k]);
   const [result, setResult] = useState<{
-    key: string;
+    request: typeof request;
     place: Place | null | undefined;
-  }>({ key: '', place: undefined });
+  } | null>(null);
   useEffect(() => {
     let gone = false;
     let entry = loaded.get(key);
     if (!entry) {
-      const pending = load(id, use8k).catch((e: unknown) => {
+      const pending = loadPlace(id, use8k).catch((e: unknown) => {
         console.error(e);
         return null;
       });
@@ -187,7 +244,7 @@ export function usePlace(id: PlaceId): Place | null | undefined {
     const active = entry;
     void active.promise.then((p) => {
       if (gone) return;
-      setResult({ key, place: p });
+      setResult({ request, place: p });
     });
     return () => {
       gone = true;
@@ -203,8 +260,8 @@ export function usePlace(id: PlaceId): Place | null | undefined {
         });
       }
     };
-  }, [id, key, use8k]);
-  return result.key === key ? result.place : undefined;
+  }, [id, key, request, use8k]);
+  return result?.request === request ? result.place : undefined;
 }
 
 const GROUND_VERTEX = /* glsl */ `
@@ -213,6 +270,126 @@ void main() {
   vAt = (modelMatrix * vec4(position, 1.0)).xyz;
   gl_Position = projectionMatrix * viewMatrix * vec4(vAt, 1.0);
 }`;
+
+const SKY_BACKDROP_VERTEX = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = vec4(position.xy, 1.0, 1.0);
+}`;
+
+const SKY_BACKDROP_FRAGMENT = /* glsl */ `
+#include <common>
+uniform sampler2D sky;
+uniform float intensity;
+uniform mat4 cameraWorld;
+uniform mat4 inverseProjection;
+varying vec2 vUv;
+void main() {
+  vec4 view = inverseProjection * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
+  vec3 viewDirection = normalize(view.xyz / view.w);
+  vec3 worldDirection = normalize((cameraWorld * vec4(viewDirection, 0.0)).xyz);
+  vec4 texColor = texture2D(sky, equirectUv(worldDirection));
+  texColor.rgb *= intensity;
+  gl_FragColor = texColor;
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+const rejected8kByRenderer = new WeakMap<RendererLike, WeakSet<Place>>();
+
+function rendererRejected8k(renderer: RendererLike, place: Place): boolean {
+  return rejected8kByRenderer.get(renderer)?.has(place) ?? false;
+}
+
+function rememberRejected8k(renderer: RendererLike, place: Place): void {
+  let places = rejected8kByRenderer.get(renderer);
+  if (!places) {
+    places = new WeakSet();
+    rejected8kByRenderer.set(renderer, places);
+  }
+  places.add(place);
+}
+
+function drainGlErrors(gl: WebGLRenderingContext | WebGL2RenderingContext): number[] {
+  const errors: number[] = [];
+  for (let i = 0; i < 32; i++) {
+    const error = gl.getError();
+    if (error === gl.NO_ERROR) break;
+    errors.push(error);
+  }
+  return errors;
+}
+
+/** Force the source texture upload and turn WebGL allocation errors into a recoverable failure. */
+export function uploadSkyTexture(renderer: RendererLike, texture: THREE.Texture): void {
+  if (!renderer.initTexture || !renderer.getContext) return;
+  const gl = renderer.getContext();
+  if (gl.isContextLost()) throw new Error('WebGL context is lost before sky upload');
+  drainGlErrors(gl);
+  renderer.initTexture(texture);
+  const errors = drainGlErrors(gl);
+  if (gl.isContextLost() || errors.length) {
+    const names = errors.map((error) => {
+      if (error === gl.OUT_OF_MEMORY) return 'OUT_OF_MEMORY';
+      if (error === gl.INVALID_VALUE) return 'INVALID_VALUE';
+      if (error === gl.CONTEXT_LOST_WEBGL) return 'CONTEXT_LOST_WEBGL';
+      return `WebGL error ${error}`;
+    });
+    throw new Error(
+      gl.isContextLost() || errors.includes(gl.CONTEXT_LOST_WEBGL)
+        ? 'WebGL context was lost during sky upload'
+        : `Sky texture upload failed: ${names.join(', ')}`,
+    );
+  }
+}
+
+function replaceSky(place: Place, texture: THREE.Texture): void {
+  const previous = place.sky;
+  place.sky = texture;
+  place.skyResolution = '4k';
+  delete place.skyFallback;
+  for (const listener of place.skyListeners) listener(texture);
+  previous.dispose();
+}
+
+export interface PlaceRenderOptions {
+  loadFallbackSky?: (id: PlaceId) => Promise<THREE.Texture>;
+  warn?: (message: string, error: unknown) => void;
+}
+
+async function preparePlaceSky(
+  kit: SceneKit,
+  renderer: RendererLike,
+  place: Place,
+  renderSky: (texture: THREE.Texture) => void,
+  options: PlaceRenderOptions,
+): Promise<void> {
+  if (place.skyResolution !== '8k') return;
+  if (!rendererRejected8k(renderer, place)) {
+    try {
+      uploadSkyTexture(renderer, place.sky);
+      return;
+    } catch (error) {
+      rememberRejected8k(renderer, place);
+      (options.warn ?? console.warn)(
+        `Could not upload ${place.id}/sky-8k.webp; falling back to sky.webp`,
+        error,
+      );
+    }
+  }
+
+  try {
+    const loadFallback = options.loadFallbackSky ?? ((id: PlaceId) => loadSkyTexture(id, false));
+    const fallback = await (place.skyFallback ??= loadFallback(place.id));
+    if (place.sky !== fallback) replaceSky(place, fallback);
+    if (kit.isDisposed) return;
+    renderSky(place.sky);
+    uploadSkyTexture(renderer, place.sky);
+  } catch (error) {
+    throw new Error(`Could not prepare the 4K sky for ${place.id}`, { cause: error });
+  }
+}
 
 /**
  * From `eye`, where the camera first stands, the ground is the photo. The photo knows nothing
@@ -250,13 +427,59 @@ export interface PlaceOptions {
 }
 
 /** Puts the scene in the place: photo, light, sun and ground (at y = 0). */
-export function enterPlace(kit: SceneKit, place: Place, o: PlaceOptions): void {
+export function enterPlace(
+  kit: SceneKit,
+  place: Place,
+  o: PlaceOptions,
+  renderOptions: PlaceRenderOptions = {},
+): void {
   const { scene } = kit;
   const { sun, shade } = facts[place.id];
   scene.remove(kit.rig);
-  scene.background = place.sky;
+  scene.background = null;
+  scene.userData.customBackdrop = true;
   // The host lights the scene with it instead of the studio (`useThreeHost`, `applyStageLook`).
   scene.userData.environment = place.light;
+
+  const skyUniform: THREE.IUniform<THREE.Texture> = { value: place.sky };
+  const cameraWorldUniform = { value: new THREE.Matrix4() };
+  const inverseProjectionUniform = { value: new THREE.Matrix4() };
+  const skyMaterial = kit.own(
+    new THREE.ShaderMaterial({
+      name: 'simlab.place.sky',
+      uniforms: {
+        sky: skyUniform,
+        intensity: { value: 1 },
+        cameraWorld: cameraWorldUniform,
+        inverseProjection: inverseProjectionUniform,
+      },
+      vertexShader: SKY_BACKDROP_VERTEX,
+      fragmentShader: SKY_BACKDROP_FRAGMENT,
+      side: THREE.DoubleSide,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: true,
+    }),
+  );
+  const skyBackdrop = kit.mesh(
+    kit.shared('place-sky', () => new THREE.PlaneGeometry(2, 2)),
+    skyMaterial,
+  );
+  skyBackdrop.name = 'place-sky';
+  skyBackdrop.frustumCulled = false;
+  skyBackdrop.renderOrder = -10_000;
+  skyBackdrop.layers.set(LAYER.BACKDROP);
+  skyBackdrop.userData.layer = LAYER.BACKDROP;
+  const updateSky = (texture: THREE.Texture) => {
+    skyUniform.value = texture;
+  };
+  skyBackdrop.onBeforeRender = (_renderer, _scene, camera) => {
+    cameraWorldUniform.value.copy(camera.matrixWorld);
+    inverseProjectionUniform.value.copy(camera.projectionMatrixInverse);
+  };
+  place.skyListeners.add(updateSky);
+  kit.keep({ dispose: () => place.skyListeners.delete(updateSky) });
+  kit.prepareWith((renderer) => preparePlaceSky(kit, renderer, place, updateSky, renderOptions));
 
   const lamp = new THREE.DirectionalLight(new THREE.Color().setRGB(...(sun.irradiance as Vec3)), 1);
   lamp.name = 'place-sun';
@@ -303,7 +526,7 @@ export function enterPlace(kit: SceneKit, place: Place, o: PlaceOptions): void {
         vertexShader: GROUND_VERTEX,
         fragmentShader: GROUND_FRAGMENT,
         uniforms: {
-          sky: { value: place.sky },
+          sky: skyUniform,
           detail: { value: place.detail },
           eye: { value: eye },
           plain: { value: new THREE.Vector3(...(facts[place.id].ground as Vec3)) },

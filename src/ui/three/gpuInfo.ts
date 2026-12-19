@@ -51,17 +51,23 @@ function probe(): Probe {
   if (typeof document === 'undefined' || typeof navigator === 'undefined') return none;
   // jsdom has no WebGL (and reports every canvas context as "not implemented").
   if (/jsdom/i.test(navigator.userAgent)) return none;
+  let gl: WebGL2RenderingContext | null = null;
   try {
     const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2', { powerPreference: 'low-power' });
+    gl = canvas.getContext('webgl2', { powerPreference: 'low-power' });
     if (!gl) return none;
     const renderer = rendererString(gl);
     const rawMaxTextureSize: unknown = gl.getParameter(gl.MAX_TEXTURE_SIZE);
     const maxTextureSize = typeof rawMaxTextureSize === 'number' ? rawMaxTextureSize : 0;
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
     return { cls: gpuClass(renderer), renderer, maxTextureSize };
   } catch {
     return none;
+  } finally {
+    try {
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    } catch {
+      // A failed probe still attempts cleanup, but cleanup failure does not change the result.
+    }
   }
 }
 

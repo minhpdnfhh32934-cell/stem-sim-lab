@@ -40,15 +40,14 @@ export const POSTFX = {
 
 /** Layers each camera of the chain draws (bit masks). */
 export const POSTFX_LAYERS = {
-  /** HDR half: opaque parts and refracting glass (refraction needs the opaque scene). */
-  hdr: (1 << LAYER.OPAQUE) | (1 << LAYER.GLASS),
+  /** HDR half: the backdrop, opaque parts and refracting glass (refraction needs both). */
+  hdr: (1 << LAYER.BACKDROP) | (1 << LAYER.OPAQUE) | (1 << LAYER.GLASS),
   /** Ambient occlusion: opaque parts only. */
   ao: 1 << LAYER.OPAQUE,
   /** Screen half, forward: see-through shells and haze. */
   forward: (1 << LAYER.SHELL) | (1 << LAYER.FX),
   /**
-   * Screen half, backdrop: a layer no object uses, so the renderer draws only the background
-   * (three.js draws it on every layer; a camera that sees no layer would skip it too).
+   * Screen half, backdrop: only the scene-owned sky mesh is on this layer.
    */
   backdrop: 1 << 31,
 } as const;

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { LAYER } from '@/ui/three/layers';
 import { POSTFX_LAYERS } from '@/ui/three/postfx';
+import type { RendererLike } from '@/ui/three/renderer';
 import hand from './hand.json';
 import facts from './places.json';
 import {
@@ -11,6 +12,7 @@ import {
   configureSkyBitmapLoader,
   configureSkyTexture,
   enterPlace,
+  loadPlace,
   loadSkyTexture,
   placeCacheKey,
   shouldUse8kSky,
@@ -23,15 +25,16 @@ import { addTower, towerWidth } from './tower';
 
 describe('place sky resolution', () => {
   it.each([
-    ['high', 'discrete', 8192, true],
-    ['high', 'discrete', 8191, false],
-    ['high', 'integrated', 16384, false],
-    ['high', 'software', 16384, false],
-    ['high', 'unknown', 16384, false],
-    ['medium', 'discrete', 16384, false],
-    ['low', 'discrete', 16384, false],
-  ] as const)('%s / %s / MAX_TEXTURE_SIZE %i → 8K: %s', (tier, gpu, max, expected) => {
-    expect(shouldUse8kSky(tier, gpu, max)).toBe(expected);
+    ['high', 'NVIDIA GeForce RTX 5060', 8192, true],
+    ['high', 'NVIDIA GeForce RTX 5060', 8191, false],
+    ['high', 'AMD Radeon R7 Graphics', 16384, false],
+    ['high', 'Intel Arc B390 Graphics', 16384, false],
+    ['high', 'AMD Radeon(TM) 780M Graphics', 16384, false],
+    ['high', 'ANGLE (Google, SwiftShader Device, NVIDIA GeForce RTX 5060)', 16384, false],
+    ['medium', 'NVIDIA GeForce RTX 5060', 16384, false],
+    ['low', 'NVIDIA GeForce RTX 5060', 16384, false],
+  ] as const)('%s / %s / MAX_TEXTURE_SIZE %i → 8K: %s', (tier, renderer, max, expected) => {
+    expect(shouldUse8kSky(tier, renderer, max)).toBe(expected);
   });
 
   it('keeps 4K and 8K textures under separate place cache keys', () => {
@@ -71,6 +74,7 @@ describe('place sky resolution', () => {
     for (const texture of [bitmapTexture, imageTexture]) {
       expect(texture.mapping).toBe(THREE.EquirectangularReflectionMapping);
       expect(texture.colorSpace).toBe(THREE.SRGBColorSpace);
+      expect(texture.wrapS).toBe(THREE.RepeatWrapping);
       expect(texture.generateMipmaps).toBe(false);
       expect(texture.minFilter).toBe(THREE.LinearFilter);
     }
@@ -85,6 +89,125 @@ describe('place sky resolution', () => {
     texture.dispose();
 
     expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['light', 'surface'] as const)(
+    'disposes successful siblings and closes the sky bitmap when the %s load fails',
+    async (failed) => {
+      const close = vi.fn();
+      const sky = textureFromSkyBitmap({ close } as unknown as ImageBitmap);
+      const light = new THREE.Texture();
+      const detail = new THREE.Texture();
+      const disposeSky = vi.spyOn(sky, 'dispose');
+      const disposeLight = vi.spyOn(light, 'dispose');
+      const disposeDetail = vi.spyOn(detail, 'dispose');
+      const loaders = {
+        sky: vi.fn().mockResolvedValue(sky),
+        light: vi
+          .fn()
+          .mockImplementation(() =>
+            failed === 'light' ? Promise.reject(new Error('light failed')) : Promise.resolve(light),
+          ),
+        surface: vi
+          .fn()
+          .mockImplementation(() =>
+            failed === 'surface'
+              ? Promise.reject(new Error('surface failed'))
+              : Promise.resolve(detail),
+          ),
+      };
+
+      await expect(loadPlace('field', true, loaders)).rejects.toThrow(`${failed} failed`);
+      expect(disposeSky).toHaveBeenCalledTimes(1);
+      expect(close).toHaveBeenCalledTimes(1);
+      if (failed === 'light') expect(disposeDetail).toHaveBeenCalledTimes(1);
+      else expect(disposeLight).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([0x0505, 0x0501])(
+    'replaces an 8K sky with 4K when texture upload reports WebGL error %i',
+    async (uploadError) => {
+      const { kit, track, start } = testKit();
+      const place = testPlace('field', '8k');
+      const close = vi.fn();
+      const original = textureFromSkyBitmap({ close } as unknown as ImageBitmap);
+      original.userData.placeSkyResolution = '8k';
+      place.sky = original;
+      const fallback = new THREE.Texture();
+      const warn = vi.fn();
+      const errors = [0, uploadError, 0];
+      const gl = {
+        NO_ERROR: 0,
+        INVALID_VALUE: 0x0501,
+        OUT_OF_MEMORY: 0x0505,
+        CONTEXT_LOST_WEBGL: 0x9242,
+        isContextLost: vi.fn(() => false),
+        getError: vi.fn(() => errors.shift() ?? 0),
+      } as unknown as WebGLRenderingContext;
+      const renderer = { initTexture: vi.fn(), getContext: () => gl };
+      enterPlace(
+        kit,
+        place,
+        { ground: 60, shadow: { center: [0, 5, 0], radius: 6 } },
+        { loadFallbackSky: vi.fn().mockResolvedValue(fallback), warn },
+      );
+
+      await kit.prepare(renderer as unknown as RendererLike);
+
+      const sky = kit.scene.getObjectByName('place-sky') as THREE.Mesh<
+        THREE.BufferGeometry,
+        THREE.ShaderMaterial
+      >;
+      const ground = kit.scene.children.find(
+        (object) =>
+          object.name === 'place-ground' &&
+          (object as THREE.Mesh).material instanceof THREE.ShaderMaterial,
+      ) as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+      expect(place.sky).toBe(fallback);
+      expect(place.skyResolution).toBe('4k');
+      expect(sky.material.uniforms.sky?.value).toBe(fallback);
+      expect(ground.material.uniforms.sky?.value).toBe(fallback);
+      expect(close).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('falling back to sky.webp'),
+        expect.any(Error),
+      );
+      expect(renderer.initTexture).toHaveBeenCalledTimes(2);
+      expectAllFreed(kit, track, start);
+    },
+  );
+
+  it('uses the 4K sky after detecting a lost context and does not expose the scene until ready', async () => {
+    const { kit, track, start } = testKit();
+    const place = testPlace('field', '8k');
+    const close = vi.fn();
+    place.sky = textureFromSkyBitmap({ close } as unknown as ImageBitmap);
+    const fallback = new THREE.Texture();
+    const warn = vi.fn();
+    const gl = {
+      NO_ERROR: 0,
+      INVALID_VALUE: 0x0501,
+      OUT_OF_MEMORY: 0x0505,
+      CONTEXT_LOST_WEBGL: 0x9242,
+      isContextLost: vi.fn().mockReturnValueOnce(true).mockReturnValue(false),
+      getError: vi.fn(() => 0),
+    } as unknown as WebGLRenderingContext;
+    const renderer = { initTexture: vi.fn(), getContext: () => gl };
+    enterPlace(
+      kit,
+      place,
+      { ground: 60, shadow: { center: [0, 5, 0], radius: 6 } },
+      { loadFallbackSky: vi.fn().mockResolvedValue(fallback), warn },
+    );
+
+    await kit.prepare(renderer as unknown as RendererLike);
+
+    expect(place.sky).toBe(fallback);
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledOnce();
+    expect(renderer.initTexture).toHaveBeenCalledOnce();
+    expectAllFreed(kit, track, start);
   });
 });
 
@@ -103,8 +226,28 @@ describe('places', () => {
     const { kit, track, start } = testKit();
     const place = testPlace('field');
     enterPlace(kit, place, { ground: 60, shadow: { center: [0, 5, 0], radius: 6 } });
-    expect(kit.scene.background).toBe(place.sky);
+    expect(kit.scene.background).toBeNull();
+    expect(kit.scene.userData.customBackdrop).toBe(true);
     expect(kit.scene.userData.environment).toBe(place.light);
+    const sky = kit.scene.getObjectByName('place-sky') as THREE.Mesh<
+      THREE.BufferGeometry,
+      THREE.ShaderMaterial
+    >;
+    expect(sky.layers.mask).toBe(2 ** LAYER.BACKDROP);
+    expect(sky.userData.layer).toBe(LAYER.BACKDROP);
+    expect(sky.renderOrder).toBeLessThan(-1);
+    expect(sky.material.side).toBe(THREE.DoubleSide);
+    expect(sky.material.depthWrite).toBe(false);
+    expect(sky.material.toneMapped).toBe(true);
+    expect(sky.geometry).toBeInstanceOf(THREE.PlaneGeometry);
+    expect(sky.geometry.index?.count).toBe(6);
+    expect(sky.material.fragmentShader).toContain('equirectUv(worldDirection)');
+    expect(sky.material.fragmentShader).toContain('uniform mat4 cameraWorld');
+    expect(sky.material.fragmentShader).toContain('uniform mat4 inverseProjection');
+    expect(sky.material.fragmentShader).toContain('#include <tonemapping_fragment>');
+    expect(sky.material.fragmentShader).toContain('#include <colorspace_fragment>');
+    expect(POSTFX_LAYERS.hdr & (1 << LAYER.BACKDROP)).not.toBe(0);
+    expect(POSTFX_LAYERS.backdrop).toBe(1 << LAYER.BACKDROP);
     const sun = kit.scene.getObjectByName('place-sun');
     expect(sun).toBeInstanceOf(THREE.DirectionalLight);
     expect((sun as THREE.DirectionalLight).castShadow).toBe(kit.accents);

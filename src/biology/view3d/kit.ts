@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import type { QualityTier } from '@/perf/tiers';
 import type { LabelObstacles } from '@/ui/three/labelLayer';
+import type { RendererLike } from '@/ui/three/renderer';
 import { enableKeyShadow, type LookPreset } from '@/ui/three/lighting';
 import { contactShadow, disposeLightRig, lightRig } from './look';
 import { glass, roundedBox, solid, type GlassOptions, type SolidOptions } from './materials';
@@ -124,6 +125,8 @@ export class SceneKit {
   readonly rig: THREE.Group;
   private readonly token: (name: string) => string;
   private readonly owned: { dispose: () => void }[] = [];
+  private readonly preparations: ((renderer: RendererLike) => void | Promise<void>)[] = [];
+  private disposed = false;
   private readonly materials = new Map<string, THREE.Material>();
   private readonly geometries = new Map<string, THREE.BufferGeometry>();
 
@@ -160,8 +163,33 @@ export class SceneKit {
   }
 
   keep<T extends { dispose: () => void }>(x: T): T {
+    if (this.disposed) {
+      x.dispose();
+      return x;
+    }
     this.owned.push(x);
     return x;
+  }
+
+  /** Work that must finish before a scene is exposed to its renderer. */
+  prepareWith(work: (renderer: RendererLike) => void | Promise<void>): void {
+    if (this.disposed) return;
+    this.preparations.push(work);
+  }
+
+  prepare(renderer: RendererLike): Promise<void> | null {
+    if (this.disposed || this.preparations.length === 0) return null;
+    return this.preparations.reduce<Promise<void>>(
+      (pending, work) =>
+        pending.then(() => {
+          if (!this.disposed) return work(renderer);
+        }),
+      Promise.resolve(),
+    );
+  }
+
+  get isDisposed(): boolean {
+    return this.disposed;
   }
 
   /**
@@ -310,6 +338,8 @@ export class SceneKit {
 
   /** Frees everything made through the kit and empties the scene. */
   dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
     for (const m of this.materials.values()) m.dispose();
     for (const g of this.geometries.values()) g.dispose();
     for (const x of this.sharedStore.values()) x.dispose();
