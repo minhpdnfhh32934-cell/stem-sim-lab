@@ -24,6 +24,7 @@ import { useGameStore } from '@/app/game/gameStore';
 import { HandPanel, HandToggle } from '@/app/sim/HandStage';
 import { useHandOffered } from '@/app/sim/handOffered';
 import { SceneStage } from '@/app/sim/SceneStage';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { Stopwatch } from '@/app/sim/Stopwatch';
 import { ValidationFixes } from '@/app/sim/ValidationFixes';
 import { useSimStore } from '@/app/sim/simStore';
@@ -274,7 +275,7 @@ export const Stage = memo(function Stage() {
         </div>
       )}
 
-      {sim.loading && <Skeleton label={t('stage.loading')} className="stage__skeleton" />}
+      {sim.loading && <StageSkeleton />}
 
       {!hasSimulation && !sim.loading && (
         <div className="stage__empty">

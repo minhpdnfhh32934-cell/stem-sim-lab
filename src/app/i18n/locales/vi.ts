@@ -9,6 +9,35 @@ const vi = {
     name: 'SimLab',
     loadFailed: 'Mình chưa mở được phần này. Em thử mở lại nhé.',
   },
+  sim3d: {
+    placeCaption: {
+      short: {
+        illustration: 'Minh họa:',
+        hands: 'hai bàn tay',
+        people: 'hai người',
+        tower: 'tháp',
+        enlargedBall: 'bóng vẽ lớn',
+        enlargedBalls: 'các bóng vẽ lớn',
+        velocityArrow: 'mũi tên xanh',
+        accelerationArrow: 'mũi tên cam',
+        glassTube: 'ống thủy tinh',
+        glassTubes: 'các ống thủy tinh',
+        liquidColumn: 'cột chất lỏng',
+        pump: 'bơm',
+        vacuum: 'ống chân không',
+        background: 'Nền: ảnh chụp thật',
+      },
+      gravityTiming: 'Minh họa: trụ, cổng đo, tia đỏ · Nền: ảnh chụp thật',
+      comparedTube: 'Tháp, ống thủy tinh và máy bơm chỉ để minh họa.',
+      comparedTubes: 'Tháp, hai ống thủy tinh và máy bơm chỉ để minh họa.',
+      showFull: 'Xem chú thích đầy đủ',
+      showShort: 'Thu gọn chú thích',
+    },
+    camera: {
+      overview: 'Toàn cảnh',
+      follow: 'Theo dõi vật',
+    },
+  },
   subjects: {
     label: 'Môn học',
     physics: 'Vật lý',
@@ -300,6 +329,22 @@ const vi = {
     conservation: 'Sinh thái học phục hồi và bảo tồn đa dạng sinh vật',
     sustainability: 'Phát triển bền vững',
     fourierSeries: 'Họa âm và chuỗi Fourier',
+    // Simulations of a lesson's row (#454): not library topics.
+    gravityTiming: 'Đo gia tốc rơi tự do',
+    reactionRuler: 'Thước rơi và thời gian phản xạ',
+  },
+  lessonSims: {
+    label: 'Các mô phỏng của bài',
+    done: 'Đã làm xong dự đoán và thử thách',
+    freeFall: 'Thả rơi',
+    gravityTiming: 'Đo g bằng cổng quang',
+    fluidFall: 'Không khí và chân không',
+    reactionRuler: 'Thước rơi',
+    // Other names a search knows them by, separated by ", ".
+    words: {
+      gravityTiming: 'đo g, cổng quang, đo g bằng cổng quang, cổng quang điện',
+      reactionRuler: 'thước rơi, thời gian phản xạ',
+    },
   },
   stage: {
     regionLabel: 'Khung mô phỏng',
@@ -3018,6 +3063,7 @@ const vi = {
     goalMin: 'nhỏ nhất có thể',
     successTarget: 'Chính xác! {quantity} = {value}, đúng mục tiêu {goal} (chỉ lệch {diff}).',
     successBest: 'Tuyệt! {quantity} = {value} — giá trị lớn nhất có thể là {best}.',
+    successBestMin: 'Tuyệt! {quantity} = {value} — giá trị nhỏ nhất có thể là {best}.',
     showHint: 'Xem gợi ý',
     badgesTitle: 'Huy hiệu của bạn',
     noBadges: 'Chưa có huy hiệu nào. Huy hiệu hiện ở đây trong lúc bạn học.',

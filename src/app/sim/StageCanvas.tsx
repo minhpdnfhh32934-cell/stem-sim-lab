@@ -66,8 +66,10 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
     wakeRef.current();
   }, [theme, locale, fontScale, presentation]);
 
-  // Focus the canvas when a scene opens so Space/R work immediately (not while typing a problem).
+  // Focus the canvas when a scene opens so Space/R work immediately (not while typing a problem, nor
+  // while the arrow keys move along the lesson's row: the next press would reach the canvas).
   useEffect(() => {
+    if (document.activeElement?.matches('.lesson-sims [role="tab"]:focus-visible')) return;
     focusUnlessTyping(canvasRef.current);
   }, [scene]);
 

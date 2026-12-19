@@ -104,6 +104,11 @@ export const SRC = {
     citation:
       'S. F. Hoerner — Fluid-Dynamic Drag (1965): hệ số cản của quả cầu nhẵn gần như không đổi (≈ 0,47) khi 10³ < Re < 2·10⁵',
   },
+  sciamReaction: {
+    id: 'sciam-reaction-2012',
+    citation:
+      'D. Yuhas — Speedy Science: How Fast Can You React?, Scientific American, 24/5/2012 (thí nghiệm thước rơi; thời gian phản xạ trung bình 150–300 ms), scientificamerican.com/article/bring-science-home-reaction-time',
+  },
 } satisfies Record<string, Source>;
 
 /**
@@ -119,6 +124,8 @@ export const VL10_LESSONS: Readonly<Record<number, readonly [string, number, num
   8: ['Chuyển động biến đổi. Gia tốc', 37, 39],
   9: ['Chuyển động thẳng biến đổi đều', 40, 43],
   10: ['Sự rơi tự do', 44, 46],
+  // A practical lesson: its pages are those of the table of contents, not read in the e-book.
+  11: ['Thực hành: Đo gia tốc rơi tự do', 47, 48],
   12: ['Chuyển động ném', 49, 55],
   13: ['Tổng hợp và phân tích lực. Cân bằng lực', 56, 59],
   14: ['Định luật 1 Newton', 60, 62],

@@ -65,6 +65,14 @@ describe('declutter', () => {
     expect(two.map((f) => f.hidden)).toEqual([false, false]);
   });
 
+  it('never moves a mark of an upright scale: at another height it would be wrong', () => {
+    const mark = (r: Rect): LabelBox => ({ ...tick(r), fixed: true });
+    const fix = declutter([mark(box(0, 0)), mark(box(0, 40)), tag(box(10, 5))]);
+    expect(fix[0]).toEqual({ dy: 0, hidden: true });
+    expect(fix[1]).toEqual({ dy: 0, hidden: false });
+    expect(fix[2]).toEqual({ dy: 0, hidden: false });
+  });
+
   it('keeps a label in place when no free spot is close enough', () => {
     const wall = Array.from({ length: 9 }, (_, i) => tag(box(0, i * 20)));
     const fix = declutter([...wall, tag(box(0, 80))]);
@@ -108,5 +116,9 @@ describe('declutterLayer', () => {
     declutterLayer(layer);
     expect(L.style.visibility).toBe('');
     expect(mark.style.visibility).toBe('hidden');
+    // The value goes out of the picture: the mark is back, also when it is the only label left.
+    L.style.display = 'none';
+    declutterLayer(layer);
+    expect(mark.style.visibility).toBe('');
   });
 });

@@ -75,6 +75,37 @@ export const CHALLENGES: readonly Challenge[] = [
     ),
   },
   {
+    id: 'gravityTiming.bestGate',
+    topic: 'gravityTiming',
+    title: L('Đồng hồ kém mà vẫn đo tốt', 'A good result from a coarse timer'),
+    task: L(
+      'Đồng hồ chỉ có độ chia 0,01 s. Đặt cổng quang ở đâu để độ lệch lớn nhất mà độ chia này có thể gây ra là nhỏ nhất?',
+      'The timer only has a division of 0.01 s. Where should the light gate be so that the largest deviation this division can cause is as small as possible?',
+    ),
+    controls: ['s'],
+    start: { s: 0.3, tau: 0.01 },
+    goal: { answer: 'max_deviation', kind: 'min' },
+    hint: L(
+      'Số chỉ của đồng hồ lệch nhiều nhất nửa độ chia, dù rơi ngắn hay dài. So với thời gian rơi dài, phần lệch đó lớn hay nhỏ? Cổng ở gần vẫn có lúc cho g đúng, nhưng đó là nhờ may.',
+      'The reading is off by half a division at most, for a short fall or a long one. Is that a large or a small part of a long time? A near gate may still give the right g, but only by luck.',
+    ),
+  },
+  {
+    id: 'reactionRuler.t015',
+    topic: 'reactionRuler',
+    title: L('Phản xạ 0,15 giây', 'A reaction time of 0.15 s'),
+    task: L(
+      'Phải bắt thước ở vạch nào để thời gian phản xạ đúng 0,15 s?',
+      'At which mark must the ruler be caught for a reaction time of exactly 0.15 s?',
+    ),
+    controls: ['d'],
+    goal: { answer: 'reaction_time', kind: 'target', value: 0.15, tol: 0.002 },
+    hint: L(
+      'Dãy số bên trái thước ghi thời gian rơi tới từng vạch có ghi số. Vạch cần tìm nằm giữa hai vạch như thế.',
+      'The numbers on the left of the ruler give the time to fall to each numbered mark. The mark you want lies between two of them.',
+    ),
+  },
+  {
     id: 'horizontalProjectile.range40',
     topic: 'horizontalProjectile',
     title: L('Ném trúng đích 40 m', 'Hit a target 40 m away'),

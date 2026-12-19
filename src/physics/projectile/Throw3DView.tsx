@@ -3,28 +3,94 @@
  * learner picks 3D): the scene's own launch (`engineParams`, as the engine runs it), the
  * predicted path from the closed form, and the ball where the engine is (`sim.renderState`).
  */
-import { formatNumber } from '@/app/i18n';
+import { useState } from 'react';
+import { formatNumber, useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { useResolvedMotion } from '@/app/theme/useApplyTheme';
+import { Crosshair, Focus } from 'lucide-react';
 import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useWorkspaceStore } from '@/app/workspaceStore';
+import { effectiveTier, usePerfStore } from '@/perf/perfStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import type { SceneKit } from '@/biology/view3d/kit';
 import type { Bio3DLesson } from '@/biology/view3d/prefs';
+import { IconButton } from '@/ui/IconButton';
+import type { Vec3 } from '@/ui/three/camera';
+import { throwPlaceCaptionParts } from '../view3d/placeCaptions';
 import { L } from '../common/scene-helpers';
 import { fmtQty } from '../common/tex';
+import { EYE, usePlace } from '../view3d/place';
 import { projectile, type ProjectileInput } from './analytic';
+import {
+  setThrowFollowTarget,
+  throwLessonCameraMode,
+  THROW_FOLLOW_OFFSET,
+  type ThrowLessonId,
+} from './camera';
+import { PS } from './engine';
 import { buildThrowScene } from './scene3d';
+import { drawnThrowBallRadius, isThrowBallEnlarged, throwDotCoverage } from './drawing';
+import { throw3d } from './projectile3d';
 
-const CAPTION = L(
-  'Đường chấm chấm là quỹ đạo tính trước bằng công thức; quả bóng ở vị trí do app tính tại thời điểm t, bóng mờ dưới đất giúp nhìn độ cao. Mũi tên xanh: vận tốc v và hai thành phần của nó; mũi tên cam: gia tốc (như hình 2D). Bục ném và mặt đất chỉ để minh họa.',
-  'The dotted line is the path computed beforehand from the formulas; the ball is where the app computes it at time t, and its shadow on the ground helps to see the height. Blue arrows: the velocity v and its two components; orange arrow: the acceleration (as in the 2D picture). The platform and the ground are illustrations.',
-);
+const readThrowBall = (out: Vec3) => setThrowFollowTarget(sim.renderState, out);
+
+const CAPTION = {
+  dots: L(
+    'Các chấm là vị trí tính trước bằng công thức, cách nhau những khoảng thời gian bằng nhau.',
+    'The dots are positions computed beforehand from the formulas, equal times apart.',
+  ),
+  dotsDown: L(
+    'Các chấm là vị trí lúc rơi xuống, tính trước bằng công thức, cách nhau những khoảng thời gian bằng nhau.',
+    'The dots are positions on the way down, computed beforehand from the formulas, equal times apart.',
+  ),
+  dotsUpAndDown: L(
+    'Các chấm là vị trí tính trước bằng công thức trên cả chiều đi lên và chiều rơi xuống.',
+    'The formula dots show positions on both the way up and the way down.',
+  ),
+  ball: L(
+    'Quả bóng ở vị trí do app tính tại thời điểm t.',
+    'The ball is where the app computes it at time t.',
+  ),
+  velocity: L(
+    'Các mũi tên xanh biểu diễn vận tốc và những thành phần khác 0.',
+    'The blue arrows show the velocity and its nonzero components.',
+  ),
+  acceleration: L('Mũi tên cam biểu diễn gia tốc.', 'The orange arrow shows acceleration.'),
+  platform: L('Bục ném chỉ để minh họa.', 'The launch platform is an illustration.'),
+  ground: L('Mặt đất chỉ để minh họa.', 'The ground is an illustration.'),
+};
+/** In a real place: only the sentences true of what is drawn. */
+const IN_PLACE = {
+  ...CAPTION,
+  enlargedBall: L(
+    'Bóng được vẽ lớn hơn thật để dễ thấy.',
+    'The ball is drawn larger than it is so that you can see it.',
+  ),
+  // `rest` in scene3d.ts: a ball that size would be half under the grass.
+  low: L('Sát đất, bóng được vẽ cao hơn một chút.', 'Near the ground it is drawn a little higher.'),
+  photo: L('Cảnh là ảnh chụp thật.', 'The place is a real photo.'),
+  photoTower: L(
+    'Cảnh là ảnh chụp thật; tháp chỉ để minh họa.',
+    'The place is a real photo; the tower is an illustration.',
+  ),
+} as const;
+
+const SHORT_CAPTION_KEYS = {
+  tower: 'sim3d.placeCaption.short.tower',
+  enlargedBall: 'sim3d.placeCaption.short.enlargedBall',
+  velocityArrow: 'sim3d.placeCaption.short.velocityArrow',
+  accelerationArrow: 'sim3d.placeCaption.short.accelerationArrow',
+} as const;
 
 export default function Throw3DView() {
+  const translate = useT();
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
+  const reducedMotion = useResolvedMotion() === 'reduce';
+  const tier = usePerfStore(effectiveTier);
   const scene = useSimStore((s) => s.scene);
   const params = useSimStore((s) => s.params);
   const intervened = useSimStore((s) => s.intervened);
@@ -32,7 +98,15 @@ export default function Throw3DView() {
   const frame = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
+  const [overviewRequested, setOverviewRequested] = useState(false);
+  const [drawingState, setDrawingState] = useState<{
+    buildKey: string;
+    ballRadius: number;
+    accelerationArrow: boolean;
+  } | null>(null);
+  const place = usePlace('field');
   if (!scene) return null;
+  if (place === undefined) return <StageSkeleton />;
   // The launch the engine runs (Ném ngang: α = 0; Rơi tự do: ±90° from the signed v₀).
   const p = scene.engineParams?.(params) ?? params;
   const inp: ProjectileInput = {
@@ -42,44 +116,121 @@ export default function Throw3DView() {
     g: p.g ?? 9.81,
   };
   const r = projectile(inp);
+  const T = throw3d(inp);
   const deg = formatNumber(locale, Number(((inp.angle * 180) / Math.PI).toPrecision(4)));
   const header = [
-    `v₀ = ${fmtQty(locale, inp.v0, 'm/s', 4)}`,
+    // As typed: a ball thrown down has v₀ < 0.
+    `v₀ = ${fmtQty(locale, params.v0 ?? 0, 'm/s', 4)}`,
     ...(scene.id === 'obliqueProjectile' ? [`α = ${deg}°`] : []),
     `h₀ = ${fmtQty(locale, inp.h0, 'm', 4)}`,
     `g = ${fmtQty(locale, inp.g, 'm/s^2', 4)}`,
   ].join(', ');
   const t = scrub ?? simTime;
+  const isFreeFall = scene.id === 'freeFall';
+  const cameraMode = throwLessonCameraMode(
+    scene.id as ThrowLessonId,
+    playing,
+    t,
+    reducedMotion,
+    tier === 'low',
+    overviewRequested,
+  );
+  const canToggleCamera = isFreeFall && !reducedMotion && tier !== 'low' && (playing || t !== 0);
+  const renderState = sim.renderState;
+  const velocityArrow = renderState
+    ? Math.hypot(renderState[PS.vx] ?? 0, renderState[PS.vy] ?? 0) > 1e-9
+    : Math.abs(inp.v0) > 1e-9;
+  const buildKey = JSON.stringify([scene.id, inp, intervened, locale, place !== null]);
+  const activeDrawingState = drawingState?.buildKey === buildKey ? drawingState : null;
+  const drawnRadius = activeDrawingState?.ballRadius ?? drawnThrowBallRadius(T.s, 'overview', 0);
+  const ax = renderState?.[PS.ax] ?? 0;
+  const ay = renderState?.[PS.ay] ?? -inp.g;
+  const accelerationArrow =
+    activeDrawingState?.accelerationArrow ?? Math.hypot(ax * T.ka, ay * T.ka) > 1e-9;
+  const pathCoverage = throwDotCoverage({
+    showPath: !intervened,
+    place: place !== null,
+    vertical: T.vertical,
+    upward: r.apexTime > 0,
+  });
+  const captionParts = throwPlaceCaptionParts({
+    tower: inp.h0 > 0,
+    enlargedBall: place !== null && isThrowBallEnlarged(drawnRadius),
+    velocityArrow,
+    accelerationArrow,
+  });
+  const dots =
+    pathCoverage === 'none'
+      ? null
+      : pathCoverage === 'down'
+        ? IN_PLACE.dotsDown
+        : pathCoverage === 'up-and-down'
+          ? CAPTION.dotsUpAndDown
+          : CAPTION.dots;
+  const fullCaption = place
+    ? [
+        ...(dots ? [dots] : []),
+        IN_PLACE.ball,
+        ...(captionParts.includes('enlargedBall') ? [IN_PLACE.enlargedBall] : []),
+        ...(captionParts.includes('velocityArrow') ? [IN_PLACE.velocity] : []),
+        ...(captionParts.includes('accelerationArrow') ? [IN_PLACE.acceleration] : []),
+        ...(r.maxHeight > 0 ? [IN_PLACE.low] : []),
+        captionParts.includes('tower') ? IN_PLACE.photoTower : IN_PLACE.photo,
+      ]
+    : [
+        ...(dots ? [dots] : []),
+        CAPTION.ball,
+        ...(velocityArrow ? [CAPTION.velocity] : []),
+        ...(captionParts.includes('accelerationArrow') ? [CAPTION.acceleration] : []),
+        ...(inp.h0 > 0 ? [CAPTION.platform] : []),
+        CAPTION.ground,
+      ];
+  const shortCaption = [
+    `${translate('sim3d.placeCaption.short.illustration')} ${captionParts
+      .map((part) => translate(SHORT_CAPTION_KEYS[part]))
+      .join(', ')}`,
+    translate('sim3d.placeCaption.short.background'),
+  ].join(' · ');
   return (
     <Bio3DView
       lesson={scene.id as Bio3DLesson}
-      className="phys3d"
+      className={place ? 'phys3d phys3d--place' : 'phys3d'}
       scene={{
         build: (kit: SceneKit) =>
           buildThrowScene(kit, {
             inp,
             showPath: !intervened,
+            pathCoverage,
             texts: {
               H: r.apexTime > 0 ? `H = ${fmtQty(locale, r.maxHeight, 'm', 4)}` : null,
               L:
                 Math.abs(r.vx0) > 1e-9 * Math.max(1, inp.v0)
                   ? `L = ${fmtQty(locale, r.range, 'm', 4)}`
                   : null,
-              h0: inp.h0 > 0 ? `h₀ = ${fmtQty(locale, inp.h0, 'm', 3)}` : null,
               v: 'v',
               a: 'a',
             },
             fmtX: (x) => fmtQty(locale, x, 'm', 3),
             read: () => sim.renderState,
+            place,
+            onDrawingState: (state) => {
+              setDrawingState({ buildKey, ...state });
+            },
           }),
-        buildKey: JSON.stringify([scene.id, inp, intervened, locale]),
+        buildKey,
         label: Lz(
           L(`${Lz(scene.title)} trong 3D: ${header}`, `${Lz(scene.title)} in 3D: ${header}`),
         ),
         time: t,
         frame,
         running: playing,
-        viewDir: [0.25, 0.25, 1],
+        ...(isFreeFall
+          ? {
+              cameraMode,
+              followCamera: { readTarget: readThrowBall, offset: THROW_FOLLOW_OFFSET },
+            }
+          : {}),
+        ...(place ? { viewDir: [0.3, 0, 1], eye: EYE } : { viewDir: [0.25, 0.25, 1] }),
       }}
       top={
         <>
@@ -87,7 +238,22 @@ export default function Throw3DView() {
           <span className="chem-chip mono">t = {fmtQty(locale, t, 's', 4)}</span>
         </>
       }
-      caption={Lz(CAPTION)}
+      tools={
+        isFreeFall ? (
+          <IconButton
+            icon={cameraMode === 'follow' ? Crosshair : Focus}
+            size="lg"
+            label={translate('sim3d.camera.follow')}
+            active={cameraMode === 'follow'}
+            disabled={!canToggleCamera}
+            onClick={() => {
+              setOverviewRequested((requested) => !requested);
+            }}
+          />
+        ) : undefined
+      }
+      caption={fullCaption.map(Lz).join(' ')}
+      captionSummary={place && isFreeFall ? shortCaption : undefined}
     />
   );
 }

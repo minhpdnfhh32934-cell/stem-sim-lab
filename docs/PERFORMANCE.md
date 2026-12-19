@@ -428,6 +428,21 @@ SwiftShader 1366×768 (Trung bình / Cao): operon lac 11 lệnh vẽ, 9 986 / 26
 liên kết giới tính 36 lệnh vẽ, 9 218 / 14 402 tam giác; liên kết gene 29 lệnh vẽ, 5 422 / 8 014 tam
 giác; đột biến cấu trúc NST 13 lệnh vẽ, 4 578 / 6 866 tam giác. Mức Thấp hiện hình 2D.
 
+**Bối cảnh thật trong bài Vật lí (2026-12-17, #454).** Bốn mô phỏng của bài "Rơi tự do", cửa sổ 1600×900, xoay hình
+liên tục 3 s, bỏ giới hạn khung hình; ms giữa hai khung, trung vị / 95 %, số lệnh vẽ và tam giác kể cả lượt vẽ bóng:
+
+| Mô phỏng (cảnh)         | RTX 5060, Cao (hậu kỳ) | Radeon 780M, Cao   | Radeon 780M, Trung bình   |
+| ----------------------- | ---------------------- | ------------------ | ------------------------- |
+| Thả rơi (bãi cỏ)        | 2,8 / 3,8; 26 lệnh     | 3,4 / 4,3; 15 lệnh | 3,5 / 5,1; 5 548 tam giác |
+| Không khí và chân không | 3,7 / 4,6; 37 lệnh     | 3,8 / 5,5; 23 lệnh | 4,4 / 6,2; 5 492 tam giác |
+| Đo g bằng cổng quang    | 3,1 / 4,0; 55 lệnh     | 4,0 / 5,9; 34 lệnh | 3,9 / 5,8; 3 544 tam giác |
+| Thước rơi (bàn tay)     | 3,4 / 4,9; 19 lệnh     | 4,4 / 6,1; 13 lệnh | 4,2 / 6,0; 4 782 tam giác |
+
+Ngân sách `PLACE_BUDGET` (40 lệnh vẽ, 30 000 tam giác, không tính lượt vẽ bóng) có test. Bóng đổ chỉ có trên card đồ họa thật.
+Tải thêm khi mở lần đầu: bãi cỏ 1,5 MB, xưởng 0,95 MB. Mức Thấp hiện hình 2D. Chưa đo trên điện thoại.
+
+**Thước rơi với hai người:** `timing3d.test.ts` đọc số index của hai GLB Rocketbox nguồn và đo cả cảnh ở từng mức; mỗi người gộp thành ba mẻ vật liệu. Thấp (bàn tay dự phòng): **14 lệnh vẽ, 2 372 tam giác**. Trung bình và Cao: **18 lệnh vẽ, 17 160 tam giác** (người chiếm 6 lệnh, 16 960 tam giác; năm đường nối nhãn chiếm 5 lệnh, 30 tam giác). Cả năm đường nối đều được tính trong kiểm tra ngân sách; mỗi mức nằm dưới `PLACE_BUDGET` (40 lệnh vẽ, 30 000 tam giác), không tính lượt vẽ bóng. Các kiểm tra dùng geometry có đúng số tam giác lấy từ hai GLB nguồn; GLB người đã sinh chưa được kiểm tra do trình thông dịch Python không khởi chạy được.
+
 **Watchdog bộ nhớ** (`src/perf/memory.ts`): 10 giây đọc heap JS một lần (WebView2/Chromium). Khi vượt
 80 % ngân sách 300 MB (hoặc 80 % giới hạn heap), app giải phóng bộ nhớ đệm đã đăng ký (ví dụ: bản
 ghi đồ thị vật lý giữ lại một nửa số mẫu — chỉ giảm độ phân giải đồ thị, không ảnh hưởng mô phỏng)

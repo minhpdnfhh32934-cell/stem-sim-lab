@@ -25,7 +25,7 @@ import { checkInput, outputIsSafe, type InputCheck } from '@/safety/moderation';
 import { currentSafety, logIncident } from '@/safety/safetyStore';
 import type { IncidentKind } from '@/safety/safety';
 import { hasModule } from '@/modules/registry';
-import { hasScene, loadScene } from '@/physics/registry';
+import { hasScene, lessonOf, loadScene } from '@/physics/registry';
 import { GUIDED_TOPICS } from '@/studio/guided/topics';
 import type { ParamSource, Params, PhysicsScene } from '@/physics/types';
 
@@ -367,8 +367,9 @@ function defaultTopic(): string {
  */
 export async function openManual(topicId?: string): Promise<void> {
   cancelAnalyze();
-  const open = useModuleStore.getState().active?.id ?? sim.scene?.id;
-  const id = topicId ?? (open !== undefined && isManualTopic(open) ? open : defaultTopic());
+  // The picker lists library topics: a simulation of a lesson's row gives its lesson (#454).
+  const open = useModuleStore.getState().active?.id ?? (sim.scene && lessonOf(sim.scene.id));
+  const id = topicId ?? (open && isManualTopic(open) ? open : defaultTopic());
   const base = {
     phase: 'review',
     mode: 'manual',

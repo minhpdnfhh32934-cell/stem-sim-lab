@@ -39,6 +39,9 @@ export type Bio3DLesson =
   | 'orbitals'
   | 'atomComposition'
   | 'freeFall'
+  | 'gravityTiming'
+  | 'reactionRuler'
+  | 'fluidFall'
   | 'horizontalProjectile'
   | 'obliqueProjectile'
   | 'uniformCircularMotion'
@@ -70,6 +73,9 @@ export const OPT_IN_3D: readonly Bio3DLesson[] = [
   'orbitals',
   'atomComposition',
   'freeFall',
+  'gravityTiming',
+  'reactionRuler',
+  'fluidFall',
   'horizontalProjectile',
   'obliqueProjectile',
   'uniformCircularMotion',

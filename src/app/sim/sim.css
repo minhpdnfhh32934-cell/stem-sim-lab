@@ -4,6 +4,33 @@
   font-size: var(--text-sm);
 }
 
+/* A lesson's simulations (#454): a row of their own over the stage, never on the picture. */
+.lesson-sims {
+  background: var(--bg-panel);
+}
+.lesson-sims .tabs__list {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  /* The underline ends 1 px below the tabs: without this the row would also scroll up and down. */
+  padding-bottom: 1px;
+}
+.lesson-sims .tabs__tab {
+  flex: none;
+  /* The "done" mark after the name. */
+  flex-direction: row-reverse;
+  min-height: var(--target);
+  /* Four names still fit beside the open chat at 1366 px. */
+  padding-inline: var(--space-2);
+}
+/* The scrolling row clips what lies outside it: the focus ring goes inside the tab. */
+.lesson-sims .tabs__tab:focus-visible {
+  outline-offset: -2px;
+}
+/* Presentation: clear of the exit button, as the HUD. */
+.shell[data-presentation] .lesson-sims {
+  padding-right: calc(var(--space-3) + 56px);
+}
+
 .stage__canvas {
   position: absolute;
   inset: 0;
@@ -647,6 +674,14 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+}
+/* Over a photo the small marks need a ground of their own. */
+.phys3d--place .three-tag--tick {
+  padding: 2px 5px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--bg-panel) 80%, transparent);
+  color: var(--text);
+  text-shadow: none;
 }
 .stage .phys3d .bio3d__hud {
   top: calc(var(--space-3) + 48px);

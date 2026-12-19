@@ -1,6 +1,6 @@
 import { closeModule, openModule, useModuleStore } from '@/modules/moduleStore';
 import { hasModule } from '@/modules/registry';
-import { hasScene } from '@/physics/registry';
+import { hasScene, lessonOf, lessonSims } from '@/physics/registry';
 import { sim, type OpenOptions } from './sim/runtime';
 import { useSimStore } from './sim/simStore';
 import { useWorkspaceStore, type Subject } from './workspaceStore';
@@ -10,13 +10,14 @@ import { useProgressStore } from '@/learn/progressStore';
 import { closeTeacher, useTeacherStore } from '@/teacher/teacherStore';
 import { useNavigationStore } from './navigationStore';
 
-/** Subject that contains a topic id (for switching the subject when opening). */
+/** Subject that contains a topic, or the lesson of a simulation, by id. */
 export function subjectOf(topicId: string): Subject | undefined {
+  const lesson = lessonOf(topicId);
   for (const [subject, chapters] of Object.entries(CATALOG) as [
     Subject,
     (typeof CATALOG)[Subject],
   ][]) {
-    if (chapters.some((c) => c.topics.some((t) => t.id === topicId))) return subject;
+    if (chapters.some((c) => c.topics.some((t) => t.id === lesson))) return subject;
   }
   return undefined;
 }
@@ -34,7 +35,7 @@ export async function openTopic(topicId: string, opts?: OpenOptions): Promise<vo
   if (!isModule && !hasScene(topicId)) return;
   // Remembered right away: going home while the engine is still loading must not lose
   // "Tiếp tục bài đang học".
-  useProfileStore.getState().setLastTopic(topicId);
+  useProfileStore.getState().setLastTopic(topicId, opts?.lesson);
   if (isModule) {
     sim.shutdown();
     await openModule(topicId);
@@ -43,6 +44,18 @@ export async function openTopic(topicId: string, opts?: OpenOptions): Promise<vo
     await sim.open(topicId, opts);
   }
   useProgressStore.getState().markVisited(topicId);
+}
+
+/**
+ * Opens a simulation from its lesson's row (#454): as the learner left it while the lesson stays
+ * open, else with the starting values the row gives it.
+ */
+export function openLessonSim(lesson: string, id: string): Promise<void> {
+  const entry = lessonSims(lesson).find((s) => s.id === id);
+  return openTopic(
+    id,
+    entry && { lesson, resume: true, ...(entry.params ? { params: entry.params } : {}) },
+  );
 }
 
 /** Closes the open topic and shows the home screen ("Hôm nay học gì?"). */
@@ -114,8 +127,16 @@ export function closeTopic(): void {
   openLab();
 }
 
-export function useActiveTopic(): string | null {
+/** What is open itself: one simulation of a lesson has its own id here. */
+export function useOpenTopic(): string | null {
   const scene = useSimStore((s) => s.scene?.id ?? null);
   const mod = useModuleStore((s) => s.active?.id ?? null);
   return mod ?? scene;
+}
+
+/** The library topic of what is open: the lesson, for a simulation of its row (#454). */
+export function useActiveTopic(): string | null {
+  const open = useOpenTopic();
+  const lesson = useSimStore((s) => s.lesson);
+  return open && (lesson ?? open);
 }

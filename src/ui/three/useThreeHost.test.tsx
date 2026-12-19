@@ -498,6 +498,25 @@ describe('useThreeHost', () => {
     }
   });
 
+  it('follows a target at a close offset without losing the learner’s orbit', () => {
+    const { factory } = fakeRenderer();
+    const out = outBox();
+    render(<Host factory={factory} out={out} />);
+    const h = out.host!;
+    const target: [number, number, number] = [1, 45, 0];
+    const offset: [number, number, number] = [2.5, 1.6, 8];
+
+    h.follow(target, offset);
+    expect(h.controls.target.toArray()).toEqual(target);
+    expect(h.camera.position.toArray()).toEqual([3.5, 46.6, 8]);
+
+    target[1] = 42;
+    h.follow(target, offset);
+    expect(h.controls.target.toArray()).toEqual(target);
+    expect(h.camera.position.toArray()).toEqual([3.5, 43.6, 8]);
+    h.stopFollowing();
+  });
+
   it('arrow keys orbit the camera around its target', () => {
     const { factory } = fakeRenderer();
     const out = outBox();

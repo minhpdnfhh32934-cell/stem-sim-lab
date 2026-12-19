@@ -4,6 +4,7 @@ import { setLocalClientForTests } from '@/ai/local/client';
 import { useLocalAiStore } from '@/ai/local/localAiStore';
 import type { LocalRuntimeClient } from '@/ai/local/types';
 import { translate } from '@/app/i18n';
+import { useSimStore } from '@/app/sim/simStore';
 import { setTransportForTests, type LlmTransport } from '@/ai/transport';
 import { AiError } from '@/ai/types';
 import { BrowserSafety, setSafetyBackendForTests, type Incident } from '@/safety/safety';
@@ -165,6 +166,14 @@ describe('AI controller', () => {
     expect(s.mode).toBe('manual');
     expect(s.draft?.missing).toEqual([]);
     expect(Object.values(s.draft?.sources ?? {}).every((v) => v === 'default')).toBe(true);
+  });
+
+  it('manual mode over a simulation of a lesson’s row starts from the lesson (#454)', async () => {
+    const { freeFall } = await import('@/physics/projectile/scenes');
+    useSimStore.setState({ scene: { ...freeFall, id: 'gravityTiming' } });
+    await openManual();
+    useSimStore.setState({ scene: null });
+    expect(useAnalyzeStore.getState().draft?.topic).toBe('freeFall');
   });
 
   it('manual mode never offers a guided textbook lesson: it has nothing to set up', () => {

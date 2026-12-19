@@ -1,16 +1,29 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
+import { drawStats } from '@/ui/three/drawStats';
 import { vectorScale } from '../render/draw';
+import {
+  PLACE_BUDGET,
+  placeFrameMetrics,
+  placeLabelAreaShare,
+  testPlace,
+} from '../view3d/placeTesting';
 import { projectile, projectileAt, type ProjectileInput } from './analytic';
+import { isThrowBallEnlarged, throwDotCoverage, FREE_FALL_BALL_RADIUS } from './drawing';
 import { PS } from './engine';
 import { PATH_SEGMENTS, throw3d } from './projectile3d';
 import { buildThrowScene } from './scene3d';
+import { throwLessonCameraMode } from './camera';
+import { throwPlaceCaptionParts } from '../view3d/placeCaptions';
 
 const oblique: ProjectileInput = { v0: 15, angle: Math.PI / 4, h0: 0, g: 9.8 };
 const horizontal: ProjectileInput = { v0: 10, angle: 0, h0: 45, g: 9.8 };
 const drop: ProjectileInput = { v0: 0, angle: -Math.PI / 2, h0: 45, g: 9.8 };
 
-const texts = { H: 'H', L: 'L', h0: 'h0', v: 'v', a: 'a' };
+const up = (v0: number, h0: number): ProjectileInput => ({ v0, angle: Math.PI / 2, h0, g: 9.8 });
+
+const texts = { H: 'H', L: 'L', v: 'v', a: 'a' };
 
 function state(x: number, y: number, vx: number, vy: number, g: number, landed = 0) {
   const s = new Float64Array(7);
@@ -23,7 +36,19 @@ function state(x: number, y: number, vx: number, vy: number, g: number, landed =
   return s;
 }
 
+function arrowLength(scene: THREE.Scene, name: string): number {
+  const arrow = scene.getObjectByName(name);
+  return arrow?.children.reduce((length, part) => length + part.scale.y, 0) ?? NaN;
+}
+
 describe('throw 3D (pure)', () => {
+  it('follows only the free-fall lesson', () => {
+    const args = [true, 1, false, false, false] as const;
+    expect(throwLessonCameraMode('freeFall', ...args)).toBe('follow');
+    expect(throwLessonCameraMode('horizontalProjectile', ...args)).toBe('overview');
+    expect(throwLessonCameraMode('obliqueProjectile', ...args)).toBe('overview');
+  });
+
   it('the dotted path is the closed form, launch to landing', () => {
     for (const inp of [oblique, horizontal, drop]) {
       const T = throw3d(inp);
@@ -75,6 +100,29 @@ describe('throw 3D (pure)', () => {
 });
 
 describe('throw 3D scene', () => {
+  it('frames the free-fall tower at 1366×768 with compact labels', () => {
+    const { kit, track, start } = testKit();
+    const scene = buildThrowScene(kit, {
+      inp: drop,
+      showPath: true,
+      texts,
+      fmtX: String,
+      place: testPlace('field'),
+      read: () => null,
+    });
+    const frame = placeFrameMetrics(scene.bounds, [0.3, 0, 1]);
+    const labelArea = placeLabelAreaShare(
+      scene,
+      [0.3, 0, 1],
+      ['v₀ = … m/s, h₀ = … m, g = … m/s²', 't = … s'],
+    );
+    expect(frame.fits).toBe(true);
+    expect(frame.subjectHeightShare).toBeGreaterThanOrEqual(1 / 3);
+    expect(labelArea).toBeLessThanOrEqual(0.15);
+    expect(scene.kit.scene.getObjectByName('throw-ball')?.receiveShadow).toBe(true);
+    expectAllFreed(kit, track, start);
+  });
+
   it('puts the ball where the engine is and frees everything', () => {
     const { kit, track, start } = testKit();
     let s = state(5, 3, 10.6, 2, 9.8);
@@ -83,6 +131,7 @@ describe('throw 3D scene', () => {
       showPath: true,
       texts,
       fmtX: String,
+      place: null,
       read: () => s,
     });
     expect(sc.state()).toEqual({
@@ -108,6 +157,7 @@ describe('throw 3D scene', () => {
       showPath: false,
       texts,
       fmtX: String,
+      place: null,
       read: () => state(0, 45, 10, 0, 9.8),
     });
     expect(sc.state().path).toBe(0);
@@ -122,10 +172,253 @@ describe('throw 3D scene', () => {
       showPath: true,
       texts: { ...texts, L: null },
       fmtX: String,
+      place: null,
       read: () => state(0, 45, 0, 0, 9.8),
     });
     expect(kit.scene.getObjectByName('throw-v')?.visible).toBe(false);
     expect(kit.scene.getObjectByName('throw-a')?.visible).toBe(true);
     expectAllFreed(kit, track, start);
+  });
+
+  it('sizes only the follow drawing to its window and preserves the vector ratio', () => {
+    const { kit, track, start } = testKit();
+    const renderState = state(0, 45, 12, -20, 9.8);
+    const sc = buildThrowScene(kit, {
+      inp: drop,
+      showPath: true,
+      texts,
+      fmtX: String,
+      place: testPlace('field'),
+      read: () => renderState,
+    });
+    const ball = kit.scene.getObjectByName('throw-ball');
+    const dots = kit.scene.getObjectByName('throw-path') as THREE.InstancedMesh;
+    const matrix = new THREE.Matrix4();
+    const dotScale = () => {
+      dots.getMatrixAt(0, matrix);
+      return new THREE.Vector3().setFromMatrixScale(matrix).x;
+    };
+    const vArrow = kit.scene.getObjectByName('throw-v');
+    const overview = {
+      ballRadius: ball?.scale.x ?? NaN,
+      dotScale: dotScale(),
+      velocity: arrowLength(kit.scene, 'throw-v'),
+      acceleration: arrowLength(kit.scene, 'throw-a'),
+      shaftRadius: vArrow?.children[0]?.scale.x ?? NaN,
+    };
+    const overviewRatio = overview.velocity / overview.acceleration;
+    const viewHeight = 8;
+
+    sc.setCameraMode?.('follow', viewHeight);
+    const follow = {
+      ballRadius: ball?.scale.x ?? NaN,
+      dotScale: dotScale(),
+      velocity: arrowLength(kit.scene, 'throw-v'),
+      acceleration: arrowLength(kit.scene, 'throw-a'),
+      shaftRadius: vArrow?.children[0]?.scale.x ?? NaN,
+    };
+    expect(follow.ballRadius).toBeLessThan(overview.ballRadius);
+    expect(follow.ballRadius).toBeCloseTo(Math.min(overview.ballRadius, viewHeight * 0.02));
+    expect(follow.dotScale).toBeLessThan(overview.dotScale);
+    expect(follow.dotScale).toBeCloseTo(Math.min(overview.dotScale, viewHeight * 0.005));
+    expect((2 * follow.ballRadius) / follow.dotScale).toBeGreaterThanOrEqual(6);
+    expect(Math.max(follow.velocity, follow.acceleration)).toBeLessThanOrEqual(viewHeight / 3);
+    expect(follow.shaftRadius).toBeLessThan(overview.shaftRadius);
+    expect(follow.shaftRadius).toBeLessThanOrEqual(viewHeight * 0.0025);
+    expect(follow.velocity / follow.acceleration).toBeCloseTo(overviewRatio, 9);
+    expect(sc.state()).toMatchObject({ x: 0, y: 45, vx: 12, vy: -20 });
+
+    sc.setCameraMode?.('overview');
+    expect(ball?.scale.x).toBe(overview.ballRadius);
+    expect(dotScale()).toBe(overview.dotScale);
+    expect(arrowLength(kit.scene, 'throw-v')).toBe(overview.velocity);
+    expect(arrowLength(kit.scene, 'throw-a')).toBe(overview.acceleration);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('reports the applied follow radius and arrow visibility for the caption', () => {
+    const { kit, track, start } = testKit();
+    const threeMetreDrop = { ...drop, h0: 3 };
+    let current = state(0, 3, 0, 0, 9.8);
+    const reports: { ballRadius: number; accelerationArrow: boolean }[] = [];
+    const sc = buildThrowScene(kit, {
+      inp: threeMetreDrop,
+      showPath: true,
+      texts,
+      fmtX: String,
+      place: testPlace('field'),
+      read: () => current,
+      onDrawingState: (value) => reports.push({ ...value }),
+    });
+    const ball = kit.scene.getObjectByName('throw-ball');
+    expect(ball).toBeDefined();
+    expect(reports).toEqual([sc.drawingState()]);
+    reports.length = 0;
+    sc.setCameraMode?.('follow', 8);
+    expect(sc.drawingState().ballRadius).toBe(ball?.scale.x);
+    expect(isThrowBallEnlarged(sc.drawingState().ballRadius)).toBe(true);
+    expect(
+      throwPlaceCaptionParts({
+        tower: true,
+        enlargedBall: isThrowBallEnlarged(sc.drawingState().ballRadius),
+        velocityArrow: false,
+        accelerationArrow: sc.drawingState().accelerationArrow,
+      }),
+    ).toContain('enlargedBall');
+    expect(sc.drawingState().accelerationArrow).toBe(true);
+
+    sc.setCameraMode?.('follow', 5);
+    expect(sc.drawingState().ballRadius).toBeCloseTo(0.1);
+    expect(isThrowBallEnlarged(sc.drawingState().ballRadius)).toBe(true);
+    expect(reports).toHaveLength(0);
+
+    current = state(0, 3, 0, 0, 0);
+    sc.tick?.(1 / 60);
+    expect(sc.drawingState().accelerationArrow).toBe(false);
+    expect(
+      throwPlaceCaptionParts({
+        tower: true,
+        enlargedBall: isThrowBallEnlarged(sc.drawingState().ballRadius),
+        velocityArrow: false,
+        accelerationArrow: sc.drawingState().accelerationArrow,
+      }),
+    ).not.toContain('accelerationArrow');
+
+    sc.setCameraMode?.('follow', 0.5);
+    expect(sc.drawingState().ballRadius).toBeCloseTo(0.01);
+    expect(sc.drawingState().ballRadius).toBeLessThan(FREE_FALL_BALL_RADIUS);
+    expect(isThrowBallEnlarged(sc.drawingState().ballRadius)).toBe(false);
+    expect(reports.at(-1)).toEqual(sc.drawingState());
+    expectAllFreed(kit, track, start);
+  });
+
+  it('uses the up-and-down caption coverage when the plain stage draws both halves', () => {
+    const inp = up(12, 45);
+    const coverage = throwDotCoverage({
+      showPath: true,
+      place: false,
+      vertical: true,
+      upward: true,
+    });
+    expect(coverage).toBe('up-and-down');
+    expect(throwDotCoverage({ showPath: true, place: true, vertical: true, upward: true })).toBe(
+      'down',
+    );
+
+    const { kit, track, start } = testKit();
+    const sc = buildThrowScene(kit, {
+      inp,
+      showPath: true,
+      pathCoverage: coverage,
+      texts,
+      fmtX: String,
+      place: null,
+      read: () => null,
+    });
+    const dots = kit.scene.getObjectByName('throw-path') as THREE.InstancedMesh;
+    const matrix = new THREE.Matrix4();
+    const heights = Array.from({ length: dots.count }, (_, i) => {
+      dots.getMatrixAt(i, matrix);
+      return matrix.elements[13];
+    });
+    const changes = heights.slice(1).map((height, i) => height - (heights[i] ?? height));
+    expect(dots.count).toBe(PATH_SEGMENTS + 1);
+    expect(changes.some((change) => change > 0)).toBe(true);
+    expect(changes.some((change) => change < 0)).toBe(true);
+    expect(sc.state().path).toBe(dots.count);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('in a place: equal times between the dots, the ball clear of the tower, within budget', () => {
+    const far = { ...horizontal, v0: 25, h0: 10 };
+    for (const inp of [
+      drop,
+      horizontal,
+      oblique,
+      { ...drop, h0: 200 },
+      far,
+      up(50, 1),
+      up(12, 45),
+    ]) {
+      const { kit, track, start } = testKit();
+      const sc = buildThrowScene(kit, {
+        inp,
+        showPath: true,
+        texts,
+        fmtX: String,
+        place: testPlace('field'),
+        read: () => null,
+      });
+      const dots = kit.scene.getObjectByName('throw-path') as THREE.InstancedMesh;
+      const m = new THREE.Matrix4();
+      const heights = Array.from({ length: dots.count }, (_, i) => {
+        dots.getMatrixAt(i, m);
+        return m.elements[13];
+      });
+      if (inp.angle < Math.PI / 2) expect(sc.state().path).toBe(PATH_SEGMENTS / 4 + 1);
+      // On one vertical line only the way down: each dot lower, each gap wider.
+      else {
+        expect(dots.count).toBeGreaterThan(5);
+        const gaps = heights.slice(1).map((y, i) => (heights[i] ?? NaN) - y);
+        gaps.forEach((gap, i) => {
+          expect(gap).toBeGreaterThan(i ? (gaps[i - 1] ?? NaN) : 0);
+        });
+      }
+      const tower = kit.scene.getObjectByName('place-tower');
+      if (inp.h0 > 0 && tower) {
+        kit.scene.updateMatrixWorld(true);
+        const ball = kit.scene.getObjectByName('throw-ball');
+        const edge = new THREE.Box3().setFromObject(tower).max.x;
+        expect(edge).toBeLessThanOrEqual(-(ball?.scale.x ?? NaN) + 1e-9);
+      }
+      // The left end of the picture holds the tower and its marks.
+      if (inp.h0 > 0 && tower) {
+        const left = new THREE.Box3().setFromObject(tower).min.x;
+        expect(Math.min(...(sc.bounds.points ?? []).map(([x]) => x))).toBeLessThan(left);
+      }
+      const stats = drawStats(kit.scene);
+      expect(stats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
+      expect(stats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+      expectAllFreed(kit, track, start);
+    }
+  });
+
+  it('in a place the enlarged ball comes to rest on the grass, not half in it', () => {
+    const { kit, track, start } = testKit();
+    buildThrowScene(kit, {
+      inp: drop,
+      showPath: true,
+      texts,
+      fmtX: String,
+      place: testPlace('field'),
+      read: () => state(0, 0, 0, 0, 9.8, 1),
+    });
+    const ball = kit.scene.getObjectByName('throw-ball');
+    expect(ball?.position.y).toBe(ball?.scale.y);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('in a place a low throw is still seen to fall, although its ball is drawn large', () => {
+    const flat = { v0: 60, angle: (5 * Math.PI) / 180, h0: 0, g: 9.8 };
+    for (const inp of [{ ...drop, h0: 0.1 }, { ...horizontal, v0: 60, h0: 1 }, flat]) {
+      const { kit, track, start } = testKit();
+      const { maxHeight } = projectile(inp);
+      let s = state(0, maxHeight, 0, 0, 9.8);
+      const sc = buildThrowScene(kit, {
+        inp,
+        showPath: true,
+        texts,
+        fmtX: String,
+        place: testPlace('field'),
+        read: () => s,
+      });
+      const ball = kit.scene.getObjectByName('throw-ball');
+      for (const share of [1, 0.7, 0.4]) {
+        s = state(0, share * maxHeight, 0, 0, 9.8);
+        sc.tick?.(1 / 60);
+        expect(ball?.position.y).toBe(share * maxHeight);
+      }
+      expectAllFreed(kit, track, start);
+    }
   });
 });

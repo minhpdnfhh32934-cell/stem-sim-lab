@@ -28,6 +28,21 @@ Languages", Meta AI, 2023.
 `vi_VN-vivos`): tinh chỉnh từ giọng `lessac` có dữ liệu gốc chỉ cho phép dùng nghiên cứu, và cần
 espeak-ng (GPL-3) để phiên âm. Chi tiết: `docs/LEGAL_COMPLIANCE.md` mục 2e.
 
+## Bối cảnh thật trong bài Vật lí (`public/places/`, #454)
+
+Ảnh nền và bề mặt của hình 3D bài "Rơi tự do", "Ném ngang", "Ném xiên", "Lực cản của chất lưu" (thêm ngày 17/12/2026), **đóng gói trong
+app**; nguồn từng tệp cũng đi kèm app ở `public/places/CREDITS.md`:
+
+- **Ảnh 360°** (Poly Haven, CC0 1.0): "Air Museum Playground" của Sergej Majboroda (bãi cỏ) và "University Workshop"
+  của Savva Zakharov (xưởng). App dùng bản thu nhỏ và ánh sáng đo từ ảnh (`scripts/places/build_places.py`).
+- **Ảnh bề mặt** (ambientCG, CC0 1.0): Grass004 (cỏ), Concrete048 (bê tông), Wood092 (gỗ).
+- **Bàn tay và cẳng tay** (`src/physics/view3d/hand.json`, `surfaces/arm*.webp`): cắt từ mô hình Female_Adult_08 của
+  Microsoft Rocketbox Avatar Library, **MIT** (phải kèm thông báo bản quyền: nằm trong `CREDITS.md`), tạo lại tư thế
+  bằng `scripts/places/build_hand.py`. Tệp gốc đã có sẵn trong `game/public/max/people/`.
+- **Hai người trong mô phỏng thước rơi** (`public/places/people/`): toàn thân của Female_Adult_08 và Male_Adult_04,
+  đã pose và bake từ mô hình Microsoft Rocketbox Avatar Library, **MIT**, bằng `scripts/places/build_people.py`.
+  Script sao chép `LICENSE-Rocketbox.md` vào thư mục asset đã tạo; bản gốc nằm trong `game/public/max/people/`.
+
 ## SimLab 3D (trò chơi, `public/game/`, `docs/GAME.md`)
 
 Bản dựng sẵn của game phòng thí nghiệm 3D (thêm ngày 12/11/2026):

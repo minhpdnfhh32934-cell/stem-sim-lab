@@ -1,0 +1,51 @@
+export type ThrowPlaceCaptionPart =
+  'tower' | 'enlargedBall' | 'velocityArrow' | 'accelerationArrow';
+
+export type FluidPlaceCaptionPart =
+  | 'tower'
+  | 'enlargedBall'
+  | 'enlargedBalls'
+  | 'glassTube'
+  | 'glassTubes'
+  | 'liquidColumn'
+  | 'pump'
+  | 'vacuum';
+
+export type RulerPlaceCaptionPart = 'hands' | 'people';
+
+export function rulerPlaceCaptionParts(state: { people: boolean }): RulerPlaceCaptionPart[] {
+  return [state.people ? 'people' : 'hands'];
+}
+
+export function throwPlaceCaptionParts(state: {
+  tower: boolean;
+  enlargedBall: boolean;
+  velocityArrow: boolean;
+  accelerationArrow: boolean;
+}): ThrowPlaceCaptionPart[] {
+  return [
+    ...(state.tower ? (['tower'] as const) : []),
+    ...(state.enlargedBall ? (['enlargedBall'] as const) : []),
+    ...(state.velocityArrow ? (['velocityArrow'] as const) : []),
+    ...(state.accelerationArrow ? (['accelerationArrow'] as const) : []),
+  ];
+}
+
+export function fluidPlaceCaptionParts(state: {
+  tubes: readonly ('liquid' | 'vacuum')[];
+  enlarged: boolean;
+}): FluidPlaceCaptionPart[] {
+  const hasLiquid = state.tubes.includes('liquid');
+  const hasVacuum = state.tubes.includes('vacuum');
+  return [
+    'tower',
+    ...(state.tubes.length === 1
+      ? (['glassTube'] as const)
+      : state.tubes.length > 1
+        ? (['glassTubes'] as const)
+        : []),
+    ...(hasLiquid ? (['liquidColumn'] as const) : []),
+    ...(hasVacuum ? (['pump', 'vacuum'] as const) : []),
+    ...(state.enlarged ? [hasVacuum ? ('enlargedBalls' as const) : ('enlargedBall' as const)] : []),
+  ];
+}
