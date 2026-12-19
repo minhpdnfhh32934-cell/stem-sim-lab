@@ -85,6 +85,10 @@ export interface QualityInEffect {
   gpu: GpuClass;
 }
 
+type CompileAttempt = { scene: THREE.Scene; postfx: PostFx | null; version: number };
+
+const PROGRAM_COMPILE_TIMEOUT_MS = 2_000;
+
 /** Read-only hooks of the 3D views for end-to-end tests (dev builds only). */
 declare global {
   interface Window {
@@ -106,6 +110,11 @@ export class ThreeHost {
   private readonly env: Environment;
   private readonly stage = new StageKeeper();
   private postfx: PostFx | null = null;
+  private readonly compiledScenes = new WeakSet<THREE.Scene>();
+  private readonly compiledPostFx = new WeakSet<PostFx>();
+  private compiling: CompileAttempt | null = null;
+  private compileTimer: ReturnType<typeof setTimeout> | null = null;
+  private sceneVersion = 0;
   private readonly guard = new PostFxGuard();
   private readonly fov: number;
   private insets: Insets = NO_INSETS;
@@ -124,6 +133,7 @@ export class ThreeHost {
   private held = false;
   private readonly cleanups: (() => void)[] = [];
   private disposed = false;
+  private contextLost = false;
   private readonly opts: () => ThreeHostOptions;
 
   /** Throws when the renderer cannot start (no WebGL). */
@@ -196,7 +206,8 @@ export class ThreeHost {
     const actual = gpuClass(rendererString(r.getContext()));
     if (postFxOverride() !== 'on' && actual !== 'discrete' && actual !== 'unknown') return;
     void import('./postfx').then(({ createPostFx }) => {
-      if (this.disposed) return;
+      if (this.disposed || this.contextLost) return;
+      this.cancelCompilation();
       this.postfx = createPostFx(r, this.scene ?? new THREE.Scene(), this.camera, {
         width: this.width(),
         height: this.height(),
@@ -240,7 +251,10 @@ export class ThreeHost {
   };
 
   setScene(scene: THREE.Scene | null): void {
+    this.cancelCompilation();
+    this.canvas.style.visibility = 'hidden';
     this.scene = scene;
+    this.sceneVersion++;
     if (scene) {
       assignLayers(scene);
       this.stage.apply(scene, this.renderer, this.quality.envIntensity);
@@ -405,6 +419,7 @@ export class ThreeHost {
 
   dispose(): void {
     this.disposed = true;
+    this.cancelCompilation();
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = 0;
     for (const c of this.cleanups.splice(0)) c();
@@ -435,7 +450,14 @@ export class ThreeHost {
 
   private readonly render = (): void => {
     this.raf = 0;
-    if (this.disposed) return;
+    if (this.disposed || this.contextLost) return;
+    const scene = this.scene;
+    if (scene) {
+      // A place lights its scene with its own photo's light (`enterPlace`), else the studio.
+      scene.environment =
+        (scene.userData.environment as THREE.Texture | undefined) ?? this.env.texture;
+      if (!this.preparePrograms(scene, this.postfx)) return;
+    }
     const tw = this.tween;
     if (tw) {
       const u = (performance.now() - tw.start) / CAMERA_MOVE_MS;
@@ -455,10 +477,7 @@ export class ThreeHost {
     }
     // Damping: keeps gliding (and asking for frames through 'change') until it settles.
     this.controls.update();
-    const scene = this.scene;
     if (!scene) return;
-    scene.environment =
-      (scene.userData.environment as THREE.Texture | undefined) ?? this.env.texture;
     const fx = this.postfx;
     if (fx) {
       // Parts may have turned see-through since the last frame (fades): keep them out of AO.
@@ -469,9 +488,79 @@ export class ThreeHost {
     } else {
       this.renderer.render(scene, this.camera);
     }
+    this.canvas.style.visibility = '';
     this.frames++;
     this.opts().onFrame?.(this);
   };
+
+  /** Holds the first draw until the scene and, when present, its post-processing programs compile. */
+  private preparePrograms(scene: THREE.Scene, fx: PostFx | null): boolean {
+    const compileScene = this.renderer.compileAsync;
+    const needsScene = !!compileScene && !this.compiledScenes.has(scene);
+    const pendingFx = fx && !this.compiledPostFx.has(fx) ? fx : null;
+    const needsFx = pendingFx !== null;
+    if (!needsScene && !needsFx) return true;
+    if (
+      this.compiling?.scene === scene &&
+      this.compiling.postfx === fx &&
+      this.compiling.version === this.sceneVersion
+    ) {
+      return false;
+    }
+
+    const attempt = { scene, postfx: fx, version: this.sceneVersion };
+    this.compiling = attempt;
+    const finish = () => {
+      if (!this.isCurrentCompilation(attempt)) return;
+      this.clearCompileTimer();
+      this.compiling = null;
+      if (needsScene) this.compiledScenes.add(scene);
+      if (pendingFx) this.compiledPostFx.add(pendingFx);
+      this.request();
+    };
+    this.compileTimer = setTimeout(finish, PROGRAM_COMPILE_TIMEOUT_MS);
+    const run = (compile: () => Promise<unknown>) => {
+      try {
+        return Promise.resolve(compile()).catch(() => undefined);
+      } catch {
+        return Promise.resolve();
+      }
+    };
+    let compilation: Promise<unknown> = Promise.resolve();
+    if (needsScene)
+      compilation = run(
+        () => this.renderer.compileAsync?.(scene, this.camera) ?? Promise.resolve(),
+      );
+    if (pendingFx)
+      compilation = compilation.then(() =>
+        this.isCurrentCompilation(attempt) ? run(() => pendingFx.compileAsync()) : undefined,
+      );
+
+    void compilation.then(finish);
+    return false;
+  }
+
+  private isCurrentCompilation(attempt: CompileAttempt): boolean {
+    return (
+      !this.disposed &&
+      !this.contextLost &&
+      this.compiling === attempt &&
+      this.scene === attempt.scene &&
+      this.postfx === attempt.postfx &&
+      this.sceneVersion === attempt.version
+    );
+  }
+
+  private clearCompileTimer(): void {
+    if (this.compileTimer === null) return;
+    clearTimeout(this.compileTimer);
+    this.compileTimer = null;
+  }
+
+  private cancelCompilation(): void {
+    this.clearCompileTimer();
+    this.compiling = null;
+  }
 
   /** Slow animated frames turn off one costly part at a time (visual only, never a number). */
   private watchPostFx(scene: THREE.Scene, fx: PostFx): void {
@@ -521,6 +610,8 @@ export class ThreeHost {
     // A lost GPU context (driver reset) never retries: the 2D view takes over.
     const onLost = (e: Event) => {
       e.preventDefault();
+      this.contextLost = true;
+      this.cancelCompilation();
       this.postfx?.dispose();
       this.postfx = null;
       this.opts().onFail();
