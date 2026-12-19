@@ -15,7 +15,7 @@
       <p class="brand"><a href="./">SimLab</a></p>
       <h1>Chính sách quyền riêng tư</h1>
       <p class="muted">
-        Cập nhật ngày 17/12/2026 · áp dụng cho SimLab 0.5.1 trở lên trên Windows và cho bản Android
+        Cập nhật ngày 19/12/2026 · áp dụng cho SimLab 0.5.1 trở lên trên Windows và cho bản Android
         (tệp APK) (mục ghi “từ 0.6.0” chỉ có từ bản 0.6.0; điểm riêng của bản Android ở mục “Trên
         Android”).
       </p>
@@ -90,17 +90,20 @@
           <tr>
             <td>Bấm “Phân tích đề”, “AI diễn giải”, hoặc hỏi AI Teacher bằng API trực tuyến</td>
             <td>
-              Đề bài / câu hỏi, các kết quả do app tính, đoạn trích liên quan từ thư viện kiến thức;
-              nếu bạn bật “Lấy thông tin từ màn hình”: trạng thái mô phỏng đang mở (dữ liệu của app,
-              không phải ảnh chụp màn hình)
+              Đề bài / câu hỏi, các lượt trò chuyện gần đây vừa với yêu cầu (kể cả lượt bạn hỏi AI
+              trên máy trước khi chuyển sang AI trực tuyến), bản tóm tắt các lượt cũ (nếu có), kết
+              quả app tính và đoạn trích liên quan từ thư viện kiến thức; nếu bạn bật “Lấy thông tin
+              từ màn hình”: trạng thái mô phỏng đang mở (dữ liệu của app, không phải ảnh chụp màn
+              hình)
             </td>
             <td>Nhà cung cấp AI bạn chọn: Google (Gemini), Anthropic (Claude) hoặc Groq</td>
           </tr>
           <tr>
             <td>Bật “Think”</td>
             <td>
-              Câu hỏi và bản nháp câu trả lời (cả bản nháp của Gemma hoặc của AI trên máy khác, từ
-              0.6.0)
+              Câu hỏi, bản nháp câu trả lời (cả bản nháp của Gemma hoặc của AI trên máy khác, từ
+              0.6.0), trích đoạn tài liệu liên quan, bản tóm tắt phần trò chuyện cũ (nếu có) và ngữ
+              cảnh màn hình (nếu bạn bật “Lấy thông tin từ màn hình”)
             </td>
             <td>Nhà cung cấp AI thứ hai bạn chọn để rà soát</td>
           </tr>
@@ -118,7 +121,16 @@
             <td>Google</td>
           </tr>
           <tr>
-            <td>Bật “Tra thêm Wikipedia”</td>
+            <td>
+              Đọc to bằng giọng Windows khi giọng đó đọc trực tuyến: bạn tự chọn giọng trực tuyến
+              của Microsoft, hoặc để “Tự động” trên máy không có giọng tiếng Việt nào đọc ngay trên
+              máy (“Tự động” luôn ưu tiên giọng đọc trên máy)
+            </td>
+            <td>Chữ của câu trả lời (câu trả lời của AI trên máy thì không bao giờ)</td>
+            <td>Microsoft</td>
+          </tr>
+          <tr>
+            <td>Bật “Tra thêm Wikipedia” khi AI sẽ trả lời câu hỏi</td>
             <td>Câu hỏi</td>
             <td>Wikipedia (vi / en)</td>
           </tr>
@@ -275,7 +287,7 @@
       <section id="en" lang="en">
         <h1>Privacy policy</h1>
         <p class="muted">
-          Updated 17 December 2026 · SimLab 0.5.1 and later on Windows, and the Android app (APK)
+          Updated 19 December 2026 · SimLab 0.5.1 and later on Windows, and the Android app (APK)
           (items marked “from 0.6.0” only from version 0.6.0; what differs on Android is under “On
           Android”).
         </p>
@@ -321,18 +333,30 @@
         <ul>
           <li>
             Online AI (problem analysis, explanations, AI Teacher): your question or problem, the
-            results the app computed, related library excerpts and, if you switch it on, the state
-            of the open simulation → the provider you chose (Google Gemini, Anthropic Claude or
-            Groq). “Think” also sends the draft answer to a second provider (also the draft of Gemma
-            or of an AI on this computer, from 0.6.0).
+            recent chat turns that fit (including turns you asked an AI on this computer before
+            switching to online AI), a summary of older turns if any, the app's computed results,
+            related library excerpts and, if you switch it on, the state of the open simulation →
+            the provider you chose (Google Gemini, Anthropic Claude or Groq).
+          </li>
+          <li>
+            “Think”: the question, draft answer (also Gemma's or an AI on this computer, from
+            0.6.0), related library excerpts, the summary of older turns if any, and screen context
+            if you turn it on → the second provider you chose to review it.
           </li>
           <li>
             “Khoanh để hỏi” (Circle to ask) on the board, from 0.6.0: the words and formulas inside
             the circle, with your question → the AI you chose (it stays on the computer when that AI
             runs on it, unless Think is on: then also the reviewer).
           </li>
+          <li>Gemini voice: the answer text → Google.</li>
           <li>
-            Gemini voice: the answer text → Google. Wikipedia lookup: the question → Wikipedia.
+            Windows voice: “Automatic” prefers a voice that reads on this computer. If you choose an
+            online Microsoft voice, or “Automatic” finds no Vietnamese voice that reads on this
+            computer, the answer text → Microsoft (never an answer of an AI on this computer).
+          </li>
+          <li>
+            Wikipedia lookup: when “Tra thêm Wikipedia” is on and an AI will answer the question,
+            the question → Wikipedia.
           </li>
           <li>
             Downloading Gemma, the on-device voice or, on Windows from 0.12.0, the built-in Qwen 3.5
