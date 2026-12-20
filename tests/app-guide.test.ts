@@ -41,13 +41,13 @@ describe('SimLab app guide', () => {
       'Ném ngang (Ném từ tháp, Drone thả hàng, Bi lăn khỏi mép bàn)',
     );
     expect(physics?.vi.text).toContain(
-      'Rơi tự do (Thả rơi, Đo g bằng cổng quang, Không khí và chân không, Thước rơi)',
+      'Rơi tự do (Thả rơi, Đo g bằng cổng quang, Không khí và chân không, Thước rơi, Quả tạ qua vạch màu, Hai quả tạ rơi)',
     );
     expect(physics?.en.text).toContain(
       'Horizontal projectile (From a tower, Drone delivery, Marble from a table)',
     );
     expect(physics?.en.text).toContain(
-      'Free fall (Drop, Measure g, Air and vacuum, Falling ruler)',
+      'Free fall (Drop, Measure g, Air and vacuum, Falling ruler, A shot past a marker, Two shots dropped)',
     );
     expect(physics?.vi.text).not.toContain(
       'Ném ngang (Ném từ tháp, Drone thả hàng, Bi lăn khỏi mép bàn, Thả rơi',

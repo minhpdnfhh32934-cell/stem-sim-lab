@@ -179,7 +179,7 @@ export function buildTwinDropScene(
     );
     kit.label(label, [dimX + side * 0.12, (height + padHeight) / 2, 0.06], 'value');
   };
-  heightMark(-2.4, o.h1, `h₁ = ${fmtQty(o.locale, o.h1, 'm', 1)}`, -1);
+  heightMark(-2.9, o.h1, `h₁ = ${fmtQty(o.locale, o.h1, 'm', 1)}`, -1);
   heightMark(4.6, o.h2, `h₂ = ${fmtQty(o.locale, o.h2, 'm', 1)}`, 1);
 
   const points: Vec3[] = [
