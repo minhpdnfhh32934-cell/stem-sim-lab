@@ -65,7 +65,9 @@ def light_of(rgb: np.ndarray, sun_above: float):
         (weight * np.sin(lat)[:, None]).sum(),
         (weight * np.cos(lat)[:, None] * np.sin(lon)).sum(),
     ])
-    return rgb * keep, d / np.linalg.norm(d), taken.sum(axis=(0, 1))
+    n = np.linalg.norm(d)
+    # A photo with no pixel above `sun_above` has no sun: point the (dark) lamp straight down.
+    return rgb * keep, (d / n if n > 0 else np.array([0.0, 1.0, 0.0])), taken.sum(axis=(0, 1))
 
 
 def irradiance_up(rgb: np.ndarray) -> np.ndarray:
