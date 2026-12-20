@@ -8,6 +8,7 @@ import { applyHostViewportProjection } from '@/ui/three/viewport';
 
 export const PLACE_VIEWPORT = { width: 1366, height: 768, fov: 50 } as const;
 export const THROW_STAGE_VIEWPORT = { width: 808, height: 425, fov: 50 } as const;
+export const NEWTON_STAGE_VIEWPORT = { width: 808, height: 385, fov: 50 } as const;
 
 export type PlaceViewport = { width: number; height: number; fov: number };
 
@@ -23,12 +24,13 @@ function testRect(left: number, top: number, width: number, height: number): DOM
 }
 
 /** Model the compact place HUD, then measure it with the function used by Bio3DCanvas. */
-function placeHudInsets(): Insets {
-  const hostRect = testRect(0, 0, THROW_STAGE_VIEWPORT.width, THROW_STAGE_VIEWPORT.height);
+function placeHudInsets(viewport: PlaceViewport): Insets {
+  const hostRect = testRect(0, 0, viewport.width, viewport.height);
   const controls = [
-    { inset: 'top', rect: testRect(0, 0, THROW_STAGE_VIEWPORT.width, 48) },
-    { inset: 'right', rect: testRect(626, 0, 182, THROW_STAGE_VIEWPORT.height) },
-    { inset: 'bottom', rect: testRect(0, 327, THROW_STAGE_VIEWPORT.width, 98) },
+    // Dynamics3DView has no top chips or info card. Its 3D/2D switch and reset
+    // controls share a 40 px top row; the compact caption and toggle are 40 px tall.
+    { inset: 'top', rect: testRect(16, 12, viewport.width - 32, 40) },
+    { inset: 'bottom', rect: testRect(16, viewport.height - 52, viewport.width - 32, 40) },
   ];
   const host = { getBoundingClientRect: () => hostRect } as HTMLElement;
   const hud = {
@@ -38,16 +40,13 @@ function placeHudInsets(): Insets {
         getBoundingClientRect: () => rect,
       })),
   } as unknown as HTMLElement;
-  return measureInsets(
-    host,
-    hud,
-    NO_INSETS,
-    THROW_STAGE_VIEWPORT.width / THROW_STAGE_VIEWPORT.height,
-  );
+  return measureInsets(host, hud, NO_INSETS, viewport.width / viewport.height);
 }
 
 /** Insets measured with the same production function used by Bio3DCanvas. */
-export const PLACE_VIEW_INSETS: Insets = placeHudInsets();
+export const PLACE_VIEW_INSETS: Insets = placeHudInsets(THROW_STAGE_VIEWPORT);
+/** Insets measured for Newton's production 808×385 stage dimensions. */
+export const NEWTON_VIEW_INSETS: Insets = placeHudInsets(NEWTON_STAGE_VIEWPORT);
 
 function frameCamera(bounds: Bounds, dir: Vec3, insets: Insets, viewport: PlaceViewport) {
   const points = bounds.points ?? [];
@@ -135,7 +134,13 @@ export function placeFrameMetrics(
   dir: Vec3,
   insets: Insets = PLACE_VIEW_INSETS,
   viewport: PlaceViewport = PLACE_VIEWPORT,
-): { subjectHeightShare: number; fits: boolean; camera: THREE.PerspectiveCamera } {
+): {
+  subjectHeightShare: number;
+  fits: boolean;
+  camera: THREE.PerspectiveCamera;
+  cameraDistance: number;
+  cameraTarget: Vec3;
+} {
   const points = bounds.points ?? [];
   const { camera, fit } = frameCamera(bounds, dir, insets, viewport);
   const ys = points.map((p) => new THREE.Vector3(...p).project(camera).y);
@@ -155,7 +160,28 @@ export function placeFrameMetrics(
       insets,
     ),
     camera,
+    cameraDistance: fit.distance,
+    cameraTarget: fit.target,
   };
+}
+
+/** Pixel distance from the world's horizontal horizon ray to the floor at an x position. */
+export function groundBelowHorizonPx(
+  bounds: Bounds,
+  dir: Vec3,
+  x: number,
+  insets: Insets,
+  viewport: PlaceViewport,
+): number {
+  const { camera } = frameCamera(bounds, dir, insets, viewport);
+  const horizon = camera.position
+    .clone()
+    .add(new THREE.Vector3(0, 0, -1000))
+    .project(camera);
+  const floor = new THREE.Vector3(x, 0, 0).project(camera);
+  const horizonY = ((1 - horizon.y) * viewport.height) / 2;
+  const floorY = ((1 - floor.y) * viewport.height) / 2;
+  return floorY - horizonY;
 }
 
 /**

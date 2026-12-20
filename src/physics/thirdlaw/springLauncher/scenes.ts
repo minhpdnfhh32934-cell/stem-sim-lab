@@ -59,11 +59,8 @@ export function springLauncherView(p: Params): WorldBounds {
 const cartBody = (id: 'platform' | 'toy', index: 0 | 1): BodyDef => ({
   id,
   label: id === 'platform' ? L('Bệ phóng', 'Launcher') : L('Xe đồ chơi', 'Toy cart'),
-  position: (s, p) => {
-    const q = springLauncherInput(p);
-    const x = s[index === 0 ? TL.x1 : TL.x2] ?? 0;
-    return { x, y: cartWidth(index === 0 ? q.m1 : q.m2) / 2 };
-  },
+  // The middle of the cart on the track on the bench (dynamicsDrawing), where a click finds it.
+  position: (s) => ({ x: s[index === 0 ? TL.x1 : TL.x2] ?? 0, y: 0.87 }),
   radius: (p) => cartWidth(index === 0 ? springLauncherInput(p).m1 : springLauncherInput(p).m2) / 2,
   draggable: false,
   properties: (s, p) => {

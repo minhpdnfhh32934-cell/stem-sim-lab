@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 import { DIM } from '@/core/units';
-import { L, gravityParam, massParam } from '../../common/scene-helpers';
+import { L, gravityParam } from '../../common/scene-helpers';
 import { SRC, sgk10 } from '../../common/sources';
 import { texQty } from '../../common/tex';
 import type {
@@ -12,7 +12,7 @@ import type {
   Solution,
   WorldBounds,
 } from '../../types';
-import { DYNAMICS_CART } from '../../view3d/dynamicsProps';
+import { DYNAMICS_CART } from '../../view3d/dynamicsDimensions';
 import { drawCargoTow } from '../../view3d/dynamicsDrawing';
 import { numericEnd } from '../scenes';
 import { IS } from '../engine';
@@ -35,6 +35,17 @@ const forceParam = {
   max: 200,
   step: 1,
 };
+const totalMassParam = {
+  key: 'm',
+  label: L('Khối lượng toàn bộ xe và hàng', 'Total cart and cargo mass'),
+  symbol: 'm',
+  kind: 'number' as const,
+  dim: DIM.mass,
+  unit: 'kg',
+  min: 12,
+  max: 100,
+  step: 1,
+};
 const lengthParam = {
   key: 'length',
   label: L('Quãng đường đến vạch đích', 'Distance to the finish line'),
@@ -42,20 +53,20 @@ const lengthParam = {
   kind: 'number' as const,
   dim: DIM.length,
   unit: 'm',
-  min: 0.5,
-  max: 100,
+  min: 2,
+  max: 6,
   step: 0.5,
 };
 
 export function cargoView(p: Params): WorldBounds {
   const length = p.length ?? CARGO_TOW_DEFAULTS.length;
-  return { xMin: -1.3, xMax: length + 2.4, yMin: -0.8, yMax: 1.9 };
+  return { xMin: -1.1, xMax: length + 1, yMin: -0.5, yMax: 1.1 };
 }
 
 const body: BodyDef = {
   id: 'cart',
   label: L('Xe chở hàng', 'Loaded cart'),
-  position: (s) => ({ x: (s[IS.s] ?? 0) + DYNAMICS_CART.length / 2, y: 0.48 }),
+  position: (s) => ({ x: (s[IS.s] ?? 0) - DYNAMICS_CART.length / 2, y: 0.2 }),
   radius: () => DYNAMICS_CART.length / 2,
   draggable: false,
   properties: (s, p) => [
@@ -196,7 +207,7 @@ export const cargoTow: PhysicsScene = {
   engineId: 'phys.incline',
   required: ['m', 'F', 'length'],
   usesGravity: true,
-  params: [massParam('m', 100), forceParam, lengthParam, gravityParam],
+  params: [totalMassParam, forceParam, lengthParam, gravityParam],
   defaults: CARGO_TOW_DEFAULTS,
   engineParams: cargoEngineParams,
   validate: (p) =>

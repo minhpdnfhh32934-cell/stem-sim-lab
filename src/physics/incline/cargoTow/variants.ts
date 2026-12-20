@@ -1,10 +1,9 @@
 import type { Params } from '../../types';
-import { thirdLawInput } from '../../thirdlaw/model';
 import { inclineInput } from '../engine';
 import type { InclineInput } from '../model';
 
-export const EMPTY_CART_MASS = thirdLawInput({}).m1;
-export const CARGO_TOW_DEFAULTS = { m: 5, F: 20, length: 20, g: 9.81 } as const;
+export const EMPTY_CART_MASS = 12;
+export const CARGO_TOW_DEFAULTS = { m: 40, F: 60, length: 4, g: 9.81 } as const;
 export const EMPTY_CART_REFERENCE_FORCE = CARGO_TOW_DEFAULTS.F;
 
 export function cargoInput(p: Params): InclineInput {

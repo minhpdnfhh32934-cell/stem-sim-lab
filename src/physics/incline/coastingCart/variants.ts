@@ -2,7 +2,7 @@ import type { Params } from '../../types';
 import { inclineInput } from '../engine';
 import type { InclineInput } from '../model';
 
-export const COASTING_CART_DEFAULTS = { m: 5, v0: 5, length: 20, g: 9.81 } as const;
+export const COASTING_CART_DEFAULTS = { m: 15, v0: 2, length: 6, g: 9.81 } as const;
 
 export function coastingInput(p: Params): InclineInput {
   return inclineInput({

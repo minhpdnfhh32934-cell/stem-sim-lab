@@ -53,21 +53,21 @@ export default function Dynamics3DView({ mode, buildScene }: Props) {
 
   const summary =
     mode === 'coastingCart'
-      ? `v₀ = ${fmtQty(locale, params.v0 ?? 5, 'm/s', 3)}, L = ${fmtQty(locale, params.length ?? 20, 'm', 3)}`
+      ? `v₀ = ${fmtQty(locale, params.v0 ?? 2, 'm/s', 3)}, L = ${fmtQty(locale, params.length ?? 6, 'm', 3)}`
       : mode === 'cargoTow'
-        ? `m = ${fmtQty(locale, params.m ?? 5, 'kg', 3)}, F = ${fmtQty(locale, params.F ?? 20, 'N', 3)}`
+        ? `m = ${fmtQty(locale, params.m ?? 40, 'kg', 3)}, F = ${fmtQty(locale, params.F ?? 60, 'N', 3)}`
         : `m₁ = ${fmtQty(locale, params.m1 ?? 1, 'kg', 3)}, m₂ = ${fmtQty(locale, params.m2 ?? 2, 'kg', 3)}`;
   const label = `${localize(scene.title)}: ${summary}`;
   const buildKey = JSON.stringify([mode, params, place !== null]);
   const caption =
     mode === 'springLauncher'
       ? localize({
-          vi: 'Hình vẽ dùng kích thước và bề ngoài vật liệu giả định cho bệ, xe, bánh và lò xo; mũi tên lực có tỉ lệ minh họa. Lò xo nhẹ, đàn hồi tuyến tính; ray nhẵn. Ảnh nền chỉ làm phông, không cung cấp dữ liệu cho phép tính. Các kích thước và bề mặt chờ giáo viên duyệt trong DATA_REVIEW.',
-          en: 'The launcher, cart, wheels and spring use assumed illustrative dimensions and material appearance; force arrows use an illustrative scale. The spring is light and linear, and the track is smooth. The background photo is scenery and supplies no simulation data. Dimensions and surfaces await teacher review in DATA_REVIEW.',
+          vi: 'Các kích thước, vật liệu và cách bố trí của bàn, ray, xe, lò xo và quả nặng là giả định minh họa.',
+          en: 'The bench, track, carts, spring and masses use illustrative assumed dimensions, materials and layout.',
         })
       : localize({
-          vi: 'Xe, kiện hàng, ray và bề mặt có kích thước theo mét; các kích thước và bề ngoài vật liệu là giả định minh họa, chờ giáo viên duyệt trong DATA_REVIEW. Ảnh nền chỉ làm phông, không cung cấp dữ liệu cho phép tính. Chuyển động lấy từ engine của bài.',
-          en: 'The cart, cargo, track and surfaces use metre-scaled dimensions; their dimensions and material appearance are illustrative assumptions awaiting teacher review in DATA_REVIEW. The background photo is scenery and supplies no simulation data. Motion comes from the lesson engine.',
+          vi: 'Các kích thước, vật liệu và cách bố trí của xe đẩy, giỏ hoặc thùng hàng, tời và đồng hồ là giả định minh họa.',
+          en: 'The trolley, basket or boxes, winch and timer use illustrative assumed dimensions, materials and layout.',
         });
   const formatTime = (value: number) => fmtQty(locale, value, 's', 2);
   const options: Omit<DynamicsBuildOptions, 'mode'> = {
@@ -82,6 +82,7 @@ export default function Dynamics3DView({ mode, buildScene }: Props) {
     <Bio3DView
       lesson={scene.id as Bio3DLesson}
       className={place ? 'phys3d phys3d--place' : 'phys3d'}
+      sideInset="top"
       scene={{
         build: (kit) => buildScene(kit, options),
         buildKey,

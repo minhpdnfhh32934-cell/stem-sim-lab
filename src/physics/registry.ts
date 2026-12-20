@@ -80,7 +80,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
     { id: 'newtonLaws' },
     {
       id: 'coastingCart',
-      params: { m: 5, v0: 5, length: 20, g: 9.81 },
+      params: { m: 15, v0: 2, length: 6, g: 9.81 },
       question: {
         vi: 'Khi không còn lực đẩy, xe có tự dừng không?',
         en: 'When the push stops, does the cart stop by itself?',
@@ -88,7 +88,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
     },
     {
       id: 'cargoTow',
-      params: { m: 5, F: 20, length: 20, g: 9.81 },
+      params: { m: 40, F: 60, length: 4, g: 9.81 },
       question: {
         vi: 'Phải tăng lực kéo thế nào để xe chở hàng giữ thời gian vận chuyển?',
         en: 'How must the pull change to keep the loaded cart’s travel time?',

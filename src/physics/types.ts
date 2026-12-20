@@ -142,6 +142,12 @@ export interface ThemeColors {
   ground: string;
   body: string;
   bodyAlt: string;
+  /** Real things at true size (`--place-*`, as in 3D); never a chart colour. */
+  wood: string;
+  carton: string;
+  ball: string;
+  metal: string;
+  paint: string;
   accent: string;
   velocity: string;
   acceleration: string;

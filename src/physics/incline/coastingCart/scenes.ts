@@ -1,7 +1,7 @@
 import { lazy } from 'react';
 import type { LocalizedText } from '@/core/data/dataset';
 import { DIM } from '@/core/units';
-import { L, gravityParam, massParam } from '../../common/scene-helpers';
+import { L, gravityParam } from '../../common/scene-helpers';
 import { SRC, sgk10 } from '../../common/sources';
 import { texQty } from '../../common/tex';
 import type {
@@ -13,6 +13,7 @@ import type {
   Solution,
   WorldBounds,
 } from '../../types';
+import { DYNAMICS_CART } from '../../view3d/dynamicsDimensions';
 import { drawCoastingCart } from '../../view3d/dynamicsDrawing';
 import { numericEnd } from '../scenes';
 import { IS } from '../engine';
@@ -24,6 +25,17 @@ import {
 } from './variants';
 
 const speed: LocalizedText = L('Tốc độ ban đầu', 'Initial speed');
+const massParam = {
+  key: 'm',
+  label: L('Khối lượng xe và tải', 'Cart and load mass'),
+  symbol: 'm',
+  kind: 'number' as const,
+  dim: DIM.mass,
+  unit: 'kg',
+  min: 5,
+  max: 60,
+  step: 1,
+};
 const v0Param = {
   key: 'v0',
   label: speed,
@@ -32,7 +44,7 @@ const v0Param = {
   dim: DIM.velocity,
   unit: 'm/s',
   min: 0,
-  max: 20,
+  max: 5,
   step: 0.5,
 };
 const lengthParam = {
@@ -42,21 +54,21 @@ const lengthParam = {
   kind: 'number' as const,
   dim: DIM.length,
   unit: 'm',
-  min: 0.5,
-  max: 100,
+  min: 2,
+  max: 8,
   step: 0.5,
 };
 
 export function coastingView(p: Params): WorldBounds {
   const length = p.length ?? COASTING_CART_DEFAULTS.length;
-  return { xMin: -1.2, xMax: length + 1.8, yMin: -0.8, yMax: 1.7 };
+  return { xMin: -1.1, xMax: length + 0.5, yMin: -0.5, yMax: 1.1 };
 }
 
 const body: BodyDef = {
   id: 'cart',
   label: L('Xe đẩy', 'Cart'),
-  position: (s) => ({ x: (s[IS.s] ?? 0) + 0.6, y: 0.45 }),
-  radius: () => 0.6,
+  position: (s) => ({ x: (s[IS.s] ?? 0) - DYNAMICS_CART.length / 2, y: 0.2 }),
+  radius: () => DYNAMICS_CART.length / 2,
   draggable: false,
   properties: (s, p) => [
     { label: L('Vị trí', 'Position'), symbol: 'x', value: s[IS.s] ?? 0, unit: 'm' },
@@ -160,7 +172,7 @@ export const coastingCart: PhysicsScene = {
   engineId: 'phys.incline',
   required: ['m', 'v0', 'length'],
   usesGravity: true,
-  params: [massParam('m', 100), v0Param, lengthParam, gravityParam],
+  params: [massParam, v0Param, lengthParam, gravityParam],
   defaults: COASTING_CART_DEFAULTS,
   engineParams: coastingEngineParams,
   validate: (p) =>
