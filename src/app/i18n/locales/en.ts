@@ -206,6 +206,9 @@ const en: Messages = {
     shotPut: 'Shot put',
     basketShot: 'Basketball shot',
     basketShotDrag: 'Basketball shot with drag',
+    coastingCart: 'Cart after release',
+    cargoTow: 'Winch and loaded cart',
+    springLauncher: 'Toy launcher',
     obliqueProjectile: 'Oblique projectile',
     forceComposition: 'Adding and resolving forces',
     newtonLaws: "Newton's laws",
@@ -371,6 +374,8 @@ const en: Messages = {
   lessonSims: {
     label: 'Simulations of this lesson',
     done: 'Prediction and challenges done',
+    newtonLaws: "Newton's laws",
+    newtonThirdLaw: "Newton's third law",
     freeFall: 'Drop',
     horizontalProjectile: 'From a tower',
     obliqueProjectile: 'Oblique throw',
@@ -382,6 +387,9 @@ const en: Messages = {
     gravityTiming: 'Measure g',
     fluidFall: 'Air and vacuum',
     reactionRuler: 'Falling ruler',
+    coastingCart: 'Cart after release',
+    cargoTow: 'Winch and loaded cart',
+    springLauncher: 'Toy launcher',
     words: {
       droneDrop: 'drone, delivery, parcel, package drop',
       tableEdge: 'marble, table edge, workbench, horizontal launch',
@@ -390,6 +398,9 @@ const en: Messages = {
       basketShotDrag: 'basketball, shoot a basket, air resistance, drag force, rim',
       gravityTiming: 'measure g, light gate, photogate',
       reactionRuler: 'falling ruler, ruler drop, human reaction time',
+      coastingCart: 'cart, inertia, release, Newton first law',
+      cargoTow: 'winch, loaded cart, Newton second law, pulling force',
+      springLauncher: 'launcher, toy cart, spring, recoil, Newton third law',
     },
   },
   stage: {

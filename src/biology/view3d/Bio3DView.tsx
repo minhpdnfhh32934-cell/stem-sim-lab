@@ -102,6 +102,7 @@ export function Bio3DView({
   info,
   caption,
   captionSummary,
+  sideInset = 'corner',
   className,
   createRenderer,
 }: {
@@ -121,6 +122,8 @@ export function Bio3DView({
   caption?: ReactNode;
   /** Optional one-line place caption; expands to `caption` and keeps the full text screen-reader accessible. */
   captionSummary?: ReactNode;
+  /** Reserve the top row for controls that sit in the top-right corner. */
+  sideInset?: 'corner' | 'top';
   createRenderer?: RendererFactory;
 }) {
   const hudRef = useRef<HTMLDivElement>(null);
@@ -138,7 +141,7 @@ export function Bio3DView({
         <div className="chem-overlay bio3d__top" data-inset="top">
           {top}
         </div>
-        <div className="bio3d__side" data-inset="corner">
+        <div className="bio3d__side" data-inset={sideInset}>
           <Bio3DSwitch lesson={lesson} />
           {tools}
           <ResetView
