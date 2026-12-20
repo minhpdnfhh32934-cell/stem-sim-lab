@@ -21,7 +21,7 @@ import type {
 import { projectile, projectileAt, type ProjectileInput } from './analytic';
 import { formatDeviation } from '@/app/sim/numbers';
 import { formatNumber } from '@/app/i18n';
-import { compareCheck } from '../tolerance';
+import { CHECK_FLOOR, compareCheck } from '../tolerance';
 import { PS } from './engine';
 import {
   basketDopriAnalysis,
@@ -896,8 +896,8 @@ function basketAnalysisCard(p: Params, withDrag: boolean): ScienceCardData {
         'Per FIBA rules, text not checked: rim height 3.05 m, inner diameter 0.45 m; basket centre 1.575 m from the end line and free-throw line 5.80 m from the end line. The release point is directly above the free-throw line.',
       ),
       L(
-        `Bóng cỡ 7 được giả định có khối lượng ${fmtQty('vi', BASKETBALL.mass, 'kg', 2)} và chu vi ${fmtQty('vi', BASKETBALL.circumference, 'm', 3)}; đường kính được tính bằng chu vi chia π. Tâm bóng phải đi xuống qua cao độ vành trong phạm vi ±(${fmtQty('vi', BASKET_COURT.ringInnerDiameter / 2, 'm', 3)} − bán kính bóng).`,
-        `A size 7 ball is assumed to have mass ${fmtQty('en', BASKETBALL.mass, 'kg', 2)} and circumference ${fmtQty('en', BASKETBALL.circumference, 'm', 3)}; diameter is computed as circumference divided by π. Its centre must cross the rim height downward within ±(${fmtQty('en', BASKET_COURT.ringInnerDiameter / 2, 'm', 3)} − ball radius).`,
+        `Bóng cỡ 7 được giả định có khối lượng ${fmtQty('vi', BASKETBALL.mass, 'kg', 2)} và chu vi ${fmtQty('vi', BASKETBALL.circumference, 'm', 3)}; đường kính được tính bằng chu vi chia π. Tâm bóng phải đi xuống qua cao độ vành trong phạm vi ±(${fmtQty('vi', BASKET_COURT.ringInnerDiameter / 2, 'm', 3)} − bán kính bóng). Độ hụt âm là ngắn, dương là dài và bằng 0 khi ghi điểm. Nếu không có lần cắt xuống, độ hụt là khoảng cách từ điểm rơi đến tâm vành trừ biên ghi điểm.`,
+        `A size 7 ball is assumed to have mass ${fmtQty('en', BASKETBALL.mass, 'kg', 2)} and circumference ${fmtQty('en', BASKETBALL.circumference, 'm', 3)}; diameter is computed as circumference divided by π. Its centre must cross the rim height downward within ±(${fmtQty('en', BASKET_COURT.ringInnerDiameter / 2, 'm', 3)} − ball radius). Signed miss is negative when short, positive when long, and zero on a score. Without a downward crossing, it is the landing point's distance to the rim centre minus the scoring margin.`,
       ),
       ...(withDrag
         ? [
@@ -954,23 +954,13 @@ function basketSolve(p: Params, locale: Locale, withDrag: boolean): Solution {
   const requiredSpeed = withDrag ? basketDragCenterSpeed(input) : idealSpeed;
   const n = (value: number) => texNum(locale, value);
   const q = (value: number, unit: string) => texQty(locale, value, unit);
+  // At a 4 m distance, one double-precision ulp is below CHECK_FLOOR and should read as zero.
+  const cleanBasketDistance = (value: number) => (Math.abs(value) < CHECK_FLOOR ? 0 : value);
   const answers: Answer[] = [
     {
-      id: 'basket_score',
-      label: L('Vào rổ', 'Made basket'),
-      value: analysis.scores ? 1 : 0,
-      unit: '1',
-    },
-    {
-      id: 'basket_outcome',
-      label: L('Kết quả (−1 ngắn, 0 vào, +1 dài)', 'Outcome (−1 short, 0 score, +1 long)'),
-      value: analysis.outcome,
-      unit: '1',
-    },
-    {
-      id: 'miss_distance',
-      label: L('Độ hụt', 'Miss distance'),
-      value: analysis.missDistance,
+      id: 'basket_miss',
+      label: L('Độ hụt', 'Signed miss'),
+      value: cleanBasketDistance(analysis.signedMiss),
       unit: 'cm',
     },
     {
@@ -1003,11 +993,11 @@ function basketSolve(p: Params, locale: Locale, withDrag: boolean): Solution {
     answers.push({
       id: 'ring_offset',
       label: L('Độ lệch ngang so với tâm rổ', 'Horizontal offset from basket centre'),
-      value: analysis.crossing.x - BASKET_SHOT_DISTANCE,
+      value: cleanBasketDistance(analysis.crossing.x - BASKET_SHOT_DISTANCE),
       unit: 'cm',
       ...(check.crossing
         ? {
-            check: check.crossing.x - BASKET_SHOT_DISTANCE,
+            check: cleanBasketDistance(check.crossing.x - BASKET_SHOT_DISTANCE),
             ...(withDrag ? { checkTol: BASKET_DRAG_CHECK_TOL } : {}),
           }
         : {}),
@@ -1054,12 +1044,12 @@ function basketSolve(p: Params, locale: Locale, withDrag: boolean): Solution {
             'The ball centre is inside the rim’s scoring width:',
           )
         : L(
-            `Bóng đi ${side.vi} so với vùng ghi điểm; độ hụt tính từ mép vùng hợp lệ:`,
-            `The ball goes ${side.en} of the scoring window; miss distance is measured from its nearest valid edge:`,
+            `Bóng đi ${side.vi} so với vùng ghi điểm; độ hụt có dấu tính từ mép vùng hợp lệ:`,
+            `The ball goes ${side.en} of the scoring window; signed miss is measured from its nearest valid edge:`,
           ),
       tex: analysis.scores
         ? String.raw`|x_{\rm cross} - x_b| = ${q(Math.abs(offset), 'm')} \le ${q(BASKET_RING_SCORING_MARGIN, 'm')}`
-        : String.raw`d_{\rm miss} = |x_{\rm cross}-x_b| - (${n(BASKET_COURT.ringInnerDiameter / 2)} - r_b) = ${q(analysis.missDistance, 'cm')}`,
+        : String.raw`d_{\rm miss} = \operatorname{sgn}(x_{\rm cross}-x_b)(|x_{\rm cross}-x_b| - (${n(BASKET_COURT.ringInnerDiameter / 2)} - r_b)) = ${q(analysis.signedMiss, 'cm')}`,
     });
   } else {
     const side = analysis.outcome < 0 ? L('ngắn', 'short') : L('dài', 'long');
@@ -1068,7 +1058,7 @@ function basketSolve(p: Params, locale: Locale, withDrag: boolean): Solution {
         `Bóng không tới cao độ vành khi đi xuống và tiếp đất ${side.vi} rổ:`,
         `The ball does not reach rim height on the way down and lands ${side.en} of the basket:`,
       ),
-      tex: String.raw`h_{\max} = ${q(analysis.maxHeight, 'm')} < ${q(BASKET_COURT.ringHeight, 'm')},\quad d_{\rm miss} = ${q(analysis.missDistance, 'cm')}`,
+      tex: String.raw`h_{\max} = ${q(analysis.maxHeight, 'm')} < ${q(BASKET_COURT.ringHeight, 'm')},\quad d_{\rm miss} = ${q(analysis.signedMiss, 'cm')}`,
     });
   }
   if (withDrag) {

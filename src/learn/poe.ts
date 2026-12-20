@@ -173,7 +173,7 @@ export const POES: readonly Poe[] = [
     topic: 'basketShot',
     param: 'v0',
     factor: 1.02,
-    answer: 'basket_outcome',
+    answer: 'basket_miss',
     question: L(
       'Ném mạnh hơn một chút thì bóng rơi ngắn hơn, trúng hay dài hơn rổ?',
       'If you throw a little harder, does the ball fall short, score, or go long?',

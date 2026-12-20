@@ -23,8 +23,8 @@ export interface BasketAnalysis {
   scores: boolean;
   /** -1 short, 0 scores, +1 long; used by the POE engine. */
   outcome: -1 | 0 | 1;
-  /** Gap to the nearest edge of the scoring window, in metres. */
-  missDistance: number;
+  /** Signed miss in metres: negative is short, positive is long, and zero means the shot scored. */
+  signedMiss: number;
 }
 
 export interface BasketTrajectoryPoint {
@@ -121,12 +121,16 @@ function classify(
   groundX: number,
 ): BasketAnalysis {
   if (!crossing) {
+    const outcome = groundX < BASKET_SHOT_DISTANCE ? -1 : 1;
+    const distanceToScoringWindow =
+      Math.hypot(groundX - BASKET_SHOT_DISTANCE, BASKET_COURT.ringHeight) -
+      BASKET_RING_SCORING_MARGIN;
     return {
       crossing: null,
       maxHeight,
       scores: false,
-      outcome: groundX < BASKET_SHOT_DISTANCE ? -1 : 1,
-      missDistance: Math.abs(groundX - BASKET_SHOT_DISTANCE),
+      outcome,
+      signedMiss: outcome * distanceToScoringWindow,
     };
   }
   const offset = crossing.x - BASKET_SHOT_DISTANCE;
@@ -137,7 +141,7 @@ function classify(
     maxHeight,
     scores,
     outcome,
-    missDistance: scores ? 0 : Math.abs(offset) - BASKET_RING_SCORING_MARGIN,
+    signedMiss: scores ? 0 : outcome * (Math.abs(offset) - BASKET_RING_SCORING_MARGIN),
   };
 }
 

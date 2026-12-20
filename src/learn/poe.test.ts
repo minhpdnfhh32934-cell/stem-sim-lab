@@ -135,7 +135,7 @@ describe('predict – observe – explain', () => {
       v0: (noDragParams.v0 ?? 0) * noDragPoe.factor,
     };
     const outcome = observe(noDrag, noDragPoe, noDragParams);
-    expect(outcome?.after).toBe(answerValue(noDrag, noDragAfter, 'basket_outcome'));
+    expect(outcome?.after).toBe(answerValue(noDrag, noDragAfter, 'basket_miss'));
     expect(noDragPoe.choices[outcome?.correct ?? -1]).toEqual({
       kind: 'basketOutcome',
       outcome: 'long',

@@ -199,7 +199,7 @@ export const CHALLENGES: readonly Challenge[] = [
     ),
     controls: ['v0'],
     start: { v0: 5.5 },
-    goal: { answer: 'basket_score', kind: 'target', value: 1, tol: 0.25 },
+    goal: { answer: 'basket_miss', kind: 'target', value: 0, tol: 0 },
     hint: L(
       'Bóng phải đi xuống ở cao độ vành; khoảng lệch ngang không được vượt quá nửa đường kính trong của vành trừ bán kính bóng.',
       'The ball must cross rim height while descending; its horizontal offset must fit inside the inner rim radius minus the ball radius.',
@@ -215,7 +215,7 @@ export const CHALLENGES: readonly Challenge[] = [
     ),
     controls: ['v0'],
     start: { v0: 5.5 },
-    goal: { answer: 'basket_score', kind: 'target', value: 1, tol: 0.25 },
+    goal: { answer: 'basket_miss', kind: 'target', value: 0, tol: 0 },
     hint: L(
       'Sức cản làm giảm vận tốc theo phương ngang trong suốt chuyến bay. Hãy dùng từng bước vận tốc nhỏ để tìm khoảng ném trúng.',
       'Drag reduces horizontal speed throughout the flight. Use small speed steps to find the scoring interval.',

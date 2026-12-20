@@ -560,7 +560,7 @@ describe('Throw3DView resolved reduced motion', () => {
             ? 'Vào rổ'
             : `Trượt: ${expectedKind === 'short' ? 'ngắn' : 'dài'} ${formatNumber(
                 'vi',
-                analysis.missDistance * 100,
+                Math.abs(analysis.signedMiss) * 100,
                 { maximumFractionDigits: 1 },
               )} cm`;
         expect(screen.getByTestId('basket-result')).toHaveTextContent(expectedText);
@@ -600,7 +600,7 @@ describe('Throw3DView resolved reduced motion', () => {
         renderState[PS.landed] = 1;
         useSimStore.setState({ tick: 1 });
       });
-      const expectedText = `Trượt: ngắn ${formatNumber('vi', analysis.missDistance * 100, {
+      const expectedText = `Trượt: ngắn ${formatNumber('vi', Math.abs(analysis.signedMiss) * 100, {
         maximumFractionDigits: 1,
       })} cm`;
       expect(screen.getByTestId('basket-result')).toHaveTextContent(expectedText);

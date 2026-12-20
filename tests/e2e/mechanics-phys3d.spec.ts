@@ -134,7 +134,7 @@ test('the drone and table-edge simulations open from the Ném ngang row in 3D', 
     ['Drone thả hàng', 'droneDrop', droneRange],
     ['Bi lăn khỏi mép bàn', 'tableEdge', 2 * Math.sqrt((2 * 0.8) / 9.8)],
   ] as const) {
-    await row.getByRole('tab', { name }).click();
+    await row.getByRole('tab', { name, exact: true }).click();
     await expect(page.locator('.stage__hud-title')).toHaveText(name, { timeout: 20_000 });
     await page.locator('.stage__view-switch').getByRole('radio', { name: '3D' }).click();
     const view = page.locator(`.bio3d.phys3d--place[data-lesson="${lesson}"]`);
@@ -212,7 +212,7 @@ test('both basketball shots open on the court in the oblique-throw row with comp
   await openTopic(page, 'Vật lý', 'Ném xiên');
   const row = page.getByRole('tablist', { name: 'Các mô phỏng của bài' });
   for (const [name, lesson, speed] of targets) {
-    await row.getByRole('tab', { name }).click();
+    await row.getByRole('tab', { name, exact: true }).click();
     await expect(page.locator('.stage__hud-title')).toHaveText(name, { timeout: 20_000 });
     await page.locator('.stage__view-switch').getByRole('radio', { name: '3D' }).click();
     const view = page.locator(`.bio3d.phys3d--place[data-lesson="${lesson}"]`);
@@ -275,7 +275,7 @@ test('the other simulations of Rơi tự do in 3D, each in its real place (#454)
     ['Không khí và chân không', 'fluidFall', { y: 0 }],
     ['Thước rơi', 'reactionRuler', { fallen: 0.2, caught: true }],
   ] as const) {
-    await row.getByRole('tab', { name }).click();
+    await row.getByRole('tab', { name, exact: true }).click();
     await expect(page.locator('.stage__view-switch')).toBeVisible({ timeout: 20_000 });
     await page.locator('.stage__view-switch').getByRole('radio', { name: '3D' }).click();
     const view = page.locator(`.bio3d.phys3d--place[data-lesson="${lesson}"]`);

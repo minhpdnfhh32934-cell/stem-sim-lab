@@ -8,6 +8,7 @@ import {
   basketNoDragCenterSpeed,
   basketRk4Analysis,
 } from './basketPhysics';
+import { basketShot } from './scenes';
 import {
   BASKET_COURT,
   BASKET_DRAG_CHECK_TOL,
@@ -74,6 +75,35 @@ describe('basket shot physics', () => {
     const tangent = basketNoDragAnalysis({ ...defaults, angle: Math.PI / 2, v0: tangentSpeed });
     expect(tangent.crossing).toBeNull();
     expect(tangent.scores).toBe(false);
+    expect(tangent.signedMiss).not.toBe(0);
+    expect(low.signedMiss).toBeLessThan(0);
+  });
+
+  it('exposes a signed miss and rounds centre-shot offset noise to zero', () => {
+    const solution = basketShot.solve(basketShot.defaults, 'vi');
+    const byId = (id: string) => solution.answers.find((answer) => answer.id === id);
+    const ids = solution.answers.map((answer) => answer.id);
+    const offset = byId('ring_offset');
+    const miss = byId('basket_miss');
+
+    expect(ids).not.toContain('basket_score');
+    expect(ids).not.toContain('basket_outcome');
+    expect(ids).toEqual(expect.arrayContaining(['basket_no_drag_speed', 'ring_x']));
+    expect(offset?.value).toBe(0);
+    expect(offset?.check).toBe(0);
+    expect(miss?.label.vi).toBe('Độ hụt');
+    expect(miss?.unit).toBe('cm');
+    expect(miss?.value).toBe(0);
+    expect(compareCheck(offset?.value ?? NaN, offset?.check ?? NaN).agrees).toBe(true);
+  });
+
+  it('uses a signed miss on either side of the scoring interval', () => {
+    const short = basketNoDragAnalysis({ ...defaults, v0: 6.5 });
+    const long = basketNoDragAnalysis({ ...defaults, v0: 8 });
+    expect(short.scores).toBe(false);
+    expect(short.signedMiss).toBeLessThan(0);
+    expect(long.scores).toBe(false);
+    expect(long.signedMiss).toBeGreaterThan(0);
   });
 
   it('checks the RK4 worker path against the DOPRI5 ring event within the declared tolerance', () => {

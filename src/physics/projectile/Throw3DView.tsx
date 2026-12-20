@@ -225,7 +225,7 @@ export default function Throw3DView() {
               ? 'sim3d.placeCaption.result.short'
               : 'sim3d.placeCaption.result.long',
             {
-              distance: formatNumber(locale, basketAnalysis.missDistance * 100, {
+              distance: formatNumber(locale, Math.abs(basketAnalysis.signedMiss) * 100, {
                 maximumFractionDigits: 1,
               }),
             },
