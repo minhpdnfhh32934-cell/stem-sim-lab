@@ -5,25 +5,28 @@ import type { Bio3DScene, Bounds, Vec3 } from '@/biology/view3d/kit';
 import { fitStanding, pointsInView, viewWindow, type Insets } from '@/ui/three/frame';
 
 export const PLACE_VIEWPORT = { width: 1366, height: 768, fov: 50 } as const;
+export const THROW_STAGE_VIEWPORT = { width: 808, height: 425, fov: 50 } as const;
+
+export type PlaceViewport = { width: number; height: number; fov: number };
 
 /** A conservative safe area for the top row, corner controls and caption in Bio3DView. */
 export const PLACE_VIEW_INSETS: Insets = { top: 56, right: 152, bottom: 88, left: 0 };
 
-function frameCamera(bounds: Bounds, dir: Vec3, insets: Insets) {
+function frameCamera(bounds: Bounds, dir: Vec3, insets: Insets, viewport: PlaceViewport) {
   const points = bounds.points ?? [];
   const fit = fitStanding(
     points,
     bounds.center,
     dir,
     1.6,
-    PLACE_VIEWPORT.fov,
-    PLACE_VIEWPORT.width,
-    PLACE_VIEWPORT.height,
+    viewport.fov,
+    viewport.width,
+    viewport.height,
     insets,
   );
-  const win = viewWindow(PLACE_VIEWPORT.width, PLACE_VIEWPORT.height, insets);
+  const win = viewWindow(viewport.width, viewport.height, insets);
   const camera = new THREE.PerspectiveCamera(
-    PLACE_VIEWPORT.fov,
+    viewport.fov,
     win.fullWidth / win.fullHeight,
     0.01,
     1e4,
@@ -38,8 +41,9 @@ function frameCamera(bounds: Bounds, dir: Vec3, insets: Insets) {
 
 function rectUnionShare(
   rects: readonly { left: number; top: number; right: number; bottom: number }[],
+  viewport: PlaceViewport,
 ): number {
-  const { width, height } = PLACE_VIEWPORT;
+  const { width, height } = viewport;
   const clipped = rects
     .map((r) => ({
       left: Math.max(0, r.left),
@@ -88,9 +92,10 @@ export function placeFrameMetrics(
   bounds: Bounds,
   dir: Vec3,
   insets: Insets = PLACE_VIEW_INSETS,
+  viewport: PlaceViewport = PLACE_VIEWPORT,
 ): { subjectHeightShare: number; fits: boolean; camera: THREE.PerspectiveCamera } {
   const points = bounds.points ?? [];
-  const { camera, fit } = frameCamera(bounds, dir, insets);
+  const { camera, fit } = frameCamera(bounds, dir, insets, viewport);
   const ys = points.map((p) => new THREE.Vector3(...p).project(camera).y);
   return {
     subjectHeightShare: ys.length ? (Math.max(...ys) - Math.min(...ys)) / 2 : 0,
@@ -102,9 +107,9 @@ export function placeFrameMetrics(
         fit.target[1] + fit.back[1] * fit.distance,
         fit.target[2] + fit.back[2] * fit.distance,
       ],
-      PLACE_VIEWPORT.fov,
-      PLACE_VIEWPORT.width,
-      PLACE_VIEWPORT.height,
+      viewport.fov,
+      viewport.width,
+      viewport.height,
       insets,
     ),
     camera,
@@ -119,8 +124,10 @@ export function placeLabelAreaShare(
   scene: Bio3DScene,
   dir: Vec3,
   chips: readonly string[],
+  viewport: PlaceViewport = PLACE_VIEWPORT,
+  insets: Insets = PLACE_VIEW_INSETS,
 ): number {
-  const { camera } = frameCamera(scene.bounds, dir, PLACE_VIEW_INSETS);
+  const { camera } = frameCamera(scene.bounds, dir, insets, viewport);
   const rects: { left: number; top: number; right: number; bottom: number }[] = [];
   scene.kit.scene.updateMatrixWorld(true);
   scene.kit.scene.traverse((object) => {
@@ -139,8 +146,8 @@ export function placeLabelAreaShare(
     const tag = label.element.classList.contains('three-tag');
     const w = text.length * 9 + (tag ? 8 : 18);
     const h = tag ? 18 : 26;
-    const x = ((point.x + 1) / 2) * PLACE_VIEWPORT.width;
-    const y = ((1 - point.y) / 2) * PLACE_VIEWPORT.height;
+    const x = ((point.x + 1) / 2) * viewport.width;
+    const y = ((1 - point.y) / 2) * viewport.height;
     rects.push({
       left: x - w * (label.center?.x ?? 0.5),
       top: y - h * (label.center?.y ?? 0.5),
@@ -153,14 +160,67 @@ export function placeLabelAreaShare(
   for (const text of chips) {
     const w = text.length * 9 + 22;
     const h = 30;
-    if (x + w > PLACE_VIEWPORT.width - 160) {
+    if (x + w > viewport.width - 160) {
       x = 16;
       y += h + 8;
     }
     rects.push({ left: x, top: y, right: x + w, bottom: y + h });
     x += w + 8;
   }
-  return rectUnionShare(rects);
+  return rectUnionShare(rects, viewport);
+}
+
+/** Label collisions at the exact viewport and inset sizes used by a place scene. */
+export function placeLabelOverlaps(
+  scene: Bio3DScene,
+  dir: Vec3,
+  viewport: PlaceViewport = PLACE_VIEWPORT,
+  insets: Insets = PLACE_VIEW_INSETS,
+): [string, string][] {
+  const { camera } = frameCamera(scene.bounds, dir, insets, viewport);
+  const labels: { name: string; left: number; top: number; right: number; bottom: number }[] = [];
+  const world = new THREE.Vector3();
+  scene.kit.scene.updateMatrixWorld(true);
+  scene.kit.scene.traverse((object) => {
+    const label = object as THREE.Object3D & { element?: HTMLElement; center?: THREE.Vector2 };
+    if (!label.element || !label.visible) return;
+    const point = label.getWorldPosition(world).project(camera);
+    if (
+      !Number.isFinite(point.x) ||
+      !Number.isFinite(point.y) ||
+      !Number.isFinite(point.z) ||
+      point.z < -1 ||
+      point.z > 1
+    )
+      return;
+    const text = label.element.textContent;
+    const tag = label.element.classList.contains('three-tag');
+    const width = text.length * 9 + (tag ? 8 : 18);
+    const height = tag ? 18 : 26;
+    const x = ((point.x + 1) / 2) * viewport.width;
+    const y = ((1 - point.y) / 2) * viewport.height;
+    const centerX = label.center?.x ?? 0.5;
+    const centerY = label.center?.y ?? 0.5;
+    labels.push({
+      name: label.name || text,
+      left: x - width * centerX,
+      top: y - height * centerY,
+      right: x + width * (1 - centerX),
+      bottom: y + height * (1 - centerY),
+    });
+  });
+  const overlaps: [string, string][] = [];
+  for (let i = 0; i < labels.length; i++) {
+    const a = labels[i];
+    if (!a) continue;
+    for (let j = i + 1; j < labels.length; j++) {
+      const b = labels[j];
+      if (!b) continue;
+      if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top)
+        overlaps.push([a.name, b.name]);
+    }
+  }
+  return overlaps;
 }
 
 export function testPlace(id: PlaceId, skyResolution: '4k' | '8k' = '4k'): Place {

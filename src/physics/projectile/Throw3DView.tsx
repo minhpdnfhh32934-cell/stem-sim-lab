@@ -27,13 +27,25 @@ import { projectile, type ProjectileInput } from './analytic';
 import {
   setThrowFollowTarget,
   throwLessonCameraMode,
+  THROW_DRONE_FOLLOW_OFFSET,
   THROW_FOLLOW_OFFSET,
+  THROW_TABLE_FOLLOW_OFFSET,
   type ThrowLessonId,
 } from './camera';
 import { PS } from './engine';
 import { buildThrowScene } from './scene3d';
-import { drawnThrowBallRadius, isThrowBallEnlarged, throwDotCoverage } from './drawing';
+import {
+  drawnThrowBallRadius,
+  drawnThrowObjectRadius,
+  hasThrowTower,
+  isThrowObjectEnlarged,
+  throwDeliveryIllustrationScale,
+  THROW_MARBLE_RADIUS_SHARE,
+  throwDotCoverage,
+  type ThrowDrawingState,
+} from './drawing';
 import { throw3d } from './projectile3d';
+import { DRONE_BOX, GLASS_MARBLE } from './variants';
 
 const readThrowBall = (out: Vec3) => setThrowFollowTarget(sim.renderState, out);
 
@@ -65,10 +77,6 @@ const CAPTION = {
 /** In a real place: only the sentences true of what is drawn. */
 const IN_PLACE = {
   ...CAPTION,
-  enlargedBall: L(
-    'Bóng được vẽ lớn hơn thật để dễ thấy.',
-    'The ball is drawn larger than it is so that you can see it.',
-  ),
   // `rest` in scene3d.ts: a ball that size would be half under the grass.
   low: L('Sát đất, bóng được vẽ cao hơn một chút.', 'Near the ground it is drawn a little higher.'),
   photo: L('Cảnh là ảnh chụp thật.', 'The place is a real photo.'),
@@ -78,11 +86,26 @@ const IN_PLACE = {
   ),
 } as const;
 
+const FULL_CAPTION_KEYS = {
+  drone: 'sim3d.placeCaption.drone',
+  parcel: 'sim3d.placeCaption.parcel',
+  landingMat: 'sim3d.placeCaption.landingMat',
+  bench: 'sim3d.placeCaption.table',
+  floorRuler: 'sim3d.placeCaption.floorRuler',
+} as const;
+
 const SHORT_CAPTION_KEYS = {
   tower: 'sim3d.placeCaption.short.tower',
   enlargedBall: 'sim3d.placeCaption.short.enlargedBall',
+  enlargedMarble: 'sim3d.placeCaption.short.enlargedMarble',
+  enlargedDeliverySet: 'sim3d.placeCaption.short.enlargedDeliverySet',
   velocityArrow: 'sim3d.placeCaption.short.velocityArrow',
   accelerationArrow: 'sim3d.placeCaption.short.accelerationArrow',
+  drone: 'sim3d.placeCaption.short.drone',
+  parcel: 'sim3d.placeCaption.short.parcel',
+  landingMat: 'sim3d.placeCaption.short.landingMat',
+  bench: 'sim3d.placeCaption.short.bench',
+  floorRuler: 'sim3d.placeCaption.short.floorRuler',
 } as const;
 
 export default function Throw3DView() {
@@ -99,14 +122,14 @@ export default function Throw3DView() {
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   const [overviewRequested, setOverviewRequested] = useState(false);
-  const [drawingState, setDrawingState] = useState<{
-    buildKey: string;
-    ballRadius: number;
-    accelerationArrow: boolean;
-  } | null>(null);
-  const place = usePlace('field');
+  const [followRequested, setFollowRequested] = useState(false);
+  const [drawingState, setDrawingState] = useState<
+    (ThrowDrawingState & { buildKey: string }) | null
+  >(null);
+  const placeId = scene?.id === 'tableEdge' ? 'workshop' : 'field';
+  const place = usePlace(placeId);
   if (!scene) return null;
-  if (place === undefined) return <StageSkeleton />;
+  if (place === undefined || (place !== null && place.id !== placeId)) return <StageSkeleton />;
   // The launch the engine runs (Ném ngang: α = 0; Rơi tự do: ±90° from the signed v₀).
   const p = scene.engineParams?.(params) ?? params;
   const inp: ProjectileInput = {
@@ -126,23 +149,54 @@ export default function Throw3DView() {
     `g = ${fmtQty(locale, inp.g, 'm/s^2', 4)}`,
   ].join(', ');
   const t = scrub ?? simTime;
+  const renderTime = scrub ?? sim.latest?.renderTime ?? t;
   const isFreeFall = scene.id === 'freeFall';
+  const isDroneDrop = scene.id === 'droneDrop';
+  const isTableEdge = scene.id === 'tableEdge';
+  const hasFollowView = isFreeFall || isDroneDrop || isTableEdge;
   const cameraMode = throwLessonCameraMode(
     scene.id as ThrowLessonId,
     playing,
-    t,
+    renderTime,
     reducedMotion,
     tier === 'low',
     overviewRequested,
+    followRequested,
   );
-  const canToggleCamera = isFreeFall && !reducedMotion && tier !== 'low' && (playing || t !== 0);
+  const canToggleCamera =
+    hasFollowView && !reducedMotion && tier !== 'low' && (playing || renderTime !== 0);
   const renderState = sim.renderState;
   const velocityArrow = renderState
     ? Math.hypot(renderState[PS.vx] ?? 0, renderState[PS.vy] ?? 0) > 1e-9
     : Math.abs(inp.v0) > 1e-9;
   const buildKey = JSON.stringify([scene.id, inp, intervened, locale, place !== null]);
-  const activeDrawingState = drawingState?.buildKey === buildKey ? drawingState : null;
-  const drawnRadius = activeDrawingState?.ballRadius ?? drawnThrowBallRadius(T.s, 'overview', 0);
+  const activeDrawingState =
+    drawingState?.buildKey === buildKey && drawingState.cameraMode === cameraMode
+      ? drawingState
+      : null;
+  const followWindowHeight = cameraMode === 'follow' ? 1 : 0;
+  const actualBallRadius = isTableEdge
+    ? GLASS_MARBLE.diameter / 2
+    : isDroneDrop
+      ? DRONE_BOX.height / 2
+      : 0.02;
+  const deliverySetScale =
+    activeDrawingState?.deliverySetScale ??
+    (isDroneDrop
+      ? throwDeliveryIllustrationScale(DRONE_BOX.height, T.s, cameraMode, followWindowHeight)
+      : 1);
+  const defaultBallRadius = isTableEdge
+    ? drawnThrowObjectRadius(
+        actualBallRadius,
+        T.s,
+        cameraMode,
+        followWindowHeight,
+        THROW_MARBLE_RADIUS_SHARE,
+      )
+    : isDroneDrop
+      ? (DRONE_BOX.height * deliverySetScale) / 2
+      : drawnThrowBallRadius(T.s, cameraMode, followWindowHeight);
+  const ballScale = activeDrawingState?.ballScale ?? defaultBallRadius / actualBallRadius;
   const ax = renderState?.[PS.ax] ?? 0;
   const ay = renderState?.[PS.ay] ?? -inp.g;
   const accelerationArrow =
@@ -154,10 +208,25 @@ export default function Throw3DView() {
     upward: r.apexTime > 0,
   });
   const captionParts = throwPlaceCaptionParts({
-    tower: inp.h0 > 0,
-    enlargedBall: place !== null && isThrowBallEnlarged(drawnRadius),
+    tower: hasThrowTower(inp.h0, scene.id),
+    enlargedBall:
+      place !== null &&
+      !isDroneDrop &&
+      !isTableEdge &&
+      isThrowObjectEnlarged(actualBallRadius * ballScale, actualBallRadius),
+    enlargedMarble:
+      place !== null &&
+      isTableEdge &&
+      isThrowObjectEnlarged(actualBallRadius * ballScale, actualBallRadius),
+    enlargedDeliverySet:
+      place !== null && isDroneDrop && isThrowObjectEnlarged(deliverySetScale, 1),
     velocityArrow,
     accelerationArrow,
+    drone: isDroneDrop,
+    parcel: isDroneDrop,
+    landingMat: isDroneDrop,
+    bench: isTableEdge,
+    floorRuler: isTableEdge,
   });
   const dots =
     pathCoverage === 'none'
@@ -167,27 +236,93 @@ export default function Throw3DView() {
         : pathCoverage === 'up-and-down'
           ? CAPTION.dotsUpAndDown
           : CAPTION.dots;
+  const enlargementCaptions = [
+    ...(captionParts.includes('enlargedBall')
+      ? [translate('sim3d.placeCaption.enlargement.ball', { factor: ballScale })]
+      : []),
+    ...(captionParts.includes('enlargedMarble')
+      ? [
+          translate('sim3d.placeCaption.enlargement.marble', {
+            factor: formatNumber(locale, Number(ballScale.toPrecision(2))),
+          }),
+        ]
+      : []),
+    ...(captionParts.includes('enlargedDeliverySet')
+      ? [
+          translate('sim3d.placeCaption.enlargement.deliverySet', {
+            factor: formatNumber(locale, Number(deliverySetScale.toPrecision(2))),
+          }),
+        ]
+      : []),
+  ];
+  const plainStageVariantCaption = isDroneDrop
+    ? [
+        translate('sim3d.placeCaption.drone'),
+        translate('sim3d.placeCaption.parcel'),
+        translate('sim3d.placeCaption.parcelMotion'),
+        translate('sim3d.placeCaption.landingMat'),
+        translate('sim3d.placeCaption.enlargement.deliverySet', {
+          factor: formatNumber(locale, Number(deliverySetScale.toPrecision(2))),
+        }),
+      ]
+    : isTableEdge
+      ? [
+          translate('sim3d.placeCaption.table'),
+          translate('sim3d.placeCaption.marbleMotion'),
+          translate('sim3d.placeCaption.floorRuler'),
+          ...(isThrowObjectEnlarged(actualBallRadius * ballScale, actualBallRadius)
+            ? [
+                translate('sim3d.placeCaption.enlargement.marble', {
+                  factor: formatNumber(locale, Number(ballScale.toPrecision(2))),
+                }),
+              ]
+            : []),
+        ]
+      : [CAPTION.ball, ...(inp.h0 > 0 ? [CAPTION.platform] : [])];
   const fullCaption = place
     ? [
         ...(dots ? [dots] : []),
-        IN_PLACE.ball,
-        ...(captionParts.includes('enlargedBall') ? [IN_PLACE.enlargedBall] : []),
+        isDroneDrop
+          ? translate('sim3d.placeCaption.parcelMotion')
+          : isTableEdge
+            ? translate('sim3d.placeCaption.marbleMotion')
+            : IN_PLACE.ball,
         ...(captionParts.includes('velocityArrow') ? [IN_PLACE.velocity] : []),
         ...(captionParts.includes('accelerationArrow') ? [IN_PLACE.acceleration] : []),
-        ...(r.maxHeight > 0 ? [IN_PLACE.low] : []),
+        ...captionParts
+          .filter((part): part is keyof typeof FULL_CAPTION_KEYS => part in FULL_CAPTION_KEYS)
+          .map((part) => translate(FULL_CAPTION_KEYS[part])),
+        ...enlargementCaptions,
+        ...(r.maxHeight > 0 && !isDroneDrop && !isTableEdge ? [IN_PLACE.low] : []),
         captionParts.includes('tower') ? IN_PLACE.photoTower : IN_PLACE.photo,
       ]
     : [
         ...(dots ? [dots] : []),
-        CAPTION.ball,
+        ...plainStageVariantCaption,
         ...(velocityArrow ? [CAPTION.velocity] : []),
         ...(captionParts.includes('accelerationArrow') ? [CAPTION.acceleration] : []),
-        ...(inp.h0 > 0 ? [CAPTION.platform] : []),
         CAPTION.ground,
       ];
   const shortCaption = [
     `${translate('sim3d.placeCaption.short.illustration')} ${captionParts
-      .map((part) => translate(SHORT_CAPTION_KEYS[part]))
+      .filter(
+        (part) =>
+          !(
+            (part === 'drone' && captionParts.includes('enlargedDeliverySet')) ||
+            (part === 'parcel' && captionParts.includes('enlargedDeliverySet')) ||
+            (part === 'landingMat' && captionParts.includes('enlargedDeliverySet'))
+          ),
+      )
+      .map((part) =>
+        translate(SHORT_CAPTION_KEYS[part], {
+          factor:
+            part === 'enlargedBall'
+              ? formatNumber(locale, Number(ballScale.toPrecision(2)))
+              : part === 'enlargedMarble'
+                ? formatNumber(locale, Number(ballScale.toPrecision(2)))
+                : formatNumber(locale, Number(deliverySetScale.toPrecision(2))),
+        }),
+      )
       .join(', ')}`,
     translate('sim3d.placeCaption.short.background'),
   ].join(' · ');
@@ -199,6 +334,8 @@ export default function Throw3DView() {
         build: (kit: SceneKit) =>
           buildThrowScene(kit, {
             inp,
+            object: isDroneDrop ? 'parcel' : isTableEdge ? 'marble' : 'sphere',
+            sceneId: scene.id,
             showPath: !intervened,
             pathCoverage,
             texts: {
@@ -212,6 +349,7 @@ export default function Throw3DView() {
             },
             fmtX: (x) => fmtQty(locale, x, 'm', 3),
             read: () => sim.renderState,
+            readTime: () => useSimStore.getState().scrubTime ?? sim.latest?.renderTime ?? 0,
             place,
             onDrawingState: (state) => {
               setDrawingState({ buildKey, ...state });
@@ -221,25 +359,33 @@ export default function Throw3DView() {
         label: Lz(
           L(`${Lz(scene.title)} trong 3D: ${header}`, `${Lz(scene.title)} in 3D: ${header}`),
         ),
-        time: t,
+        time: renderTime,
         frame,
         running: playing,
-        ...(isFreeFall
+        ...(hasFollowView
           ? {
               cameraMode,
-              followCamera: { readTarget: readThrowBall, offset: THROW_FOLLOW_OFFSET },
+              followCamera: {
+                readTarget: readThrowBall,
+                offset: isFreeFall
+                  ? THROW_FOLLOW_OFFSET
+                  : isDroneDrop
+                    ? THROW_DRONE_FOLLOW_OFFSET
+                    : THROW_TABLE_FOLLOW_OFFSET,
+              },
             }
           : {}),
-        ...(place ? { viewDir: [0.3, 0, 1], eye: EYE } : { viewDir: [0.25, 0.25, 1] }),
+        viewDir: [0, 0, 1],
+        ...(place ? { eye: EYE } : {}),
       }}
       top={
         <>
           <span className="chem-chip mono">{header}</span>
-          <span className="chem-chip mono">t = {fmtQty(locale, t, 's', 4)}</span>
+          <span className="chem-chip mono">t = {fmtQty(locale, renderTime, 's', 4)}</span>
         </>
       }
       tools={
-        isFreeFall ? (
+        hasFollowView ? (
           <IconButton
             icon={cameraMode === 'follow' ? Crosshair : Focus}
             size="lg"
@@ -247,13 +393,18 @@ export default function Throw3DView() {
             active={cameraMode === 'follow'}
             disabled={!canToggleCamera}
             onClick={() => {
-              setOverviewRequested((requested) => !requested);
+              if (isFreeFall) setOverviewRequested((requested) => !requested);
+              else setFollowRequested((requested) => !requested);
             }}
           />
         ) : undefined
       }
-      caption={fullCaption.map(Lz).join(' ')}
-      captionSummary={place && isFreeFall ? shortCaption : undefined}
+      caption={fullCaption
+        .map((sentence) => (typeof sentence === 'string' ? sentence : Lz(sentence)))
+        .join(' ')}
+      captionSummary={
+        place && (isFreeFall || isDroneDrop || isTableEdge) ? shortCaption : undefined
+      }
     />
   );
 }

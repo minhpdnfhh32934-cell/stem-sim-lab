@@ -5,6 +5,7 @@ import { useLayoutStore } from '@/app/layout/layoutStore';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { usePerfStore } from '@/perf/perfStore';
+import { PS } from '@/physics/projectile/engine';
 import type { BodyDef, PhysicsScene } from '@/physics/types';
 import type { SimulationHost } from '@/workers/host';
 import { useCompareStore } from './compare';
@@ -55,15 +56,28 @@ function frames(n: number) {
 
 let canvas: HTMLCanvasElement;
 let unmount: () => void;
+let rerender: ReturnType<typeof render>['rerender'];
 const ctx = {
   setTransform() {},
   clearRect() {},
   imageSmoothingEnabled: true,
   beginPath() {},
+  closePath() {},
+  save() {},
+  restore() {},
+  moveTo() {},
+  lineTo() {},
+  translate() {},
+  rotate() {},
+  roundRect() {},
   arc: vi.fn(),
   setLineDash() {},
   fill: vi.fn(),
   stroke: vi.fn(),
+  fillText() {},
+  strokeText() {},
+  measureText: (text: string) => ({ width: text.length * 7 }),
+  font: '12px sans-serif',
 };
 
 /** Shows the open lesson in a new canvas, its bodies replaced when given. */
@@ -74,6 +88,7 @@ function mount(bodies?: BodyDef[], extra: Partial<PhysicsScene> = {}) {
   );
   canvas = view.container.querySelector('canvas') as HTMLCanvasElement;
   unmount = view.unmount;
+  rerender = view.rerender;
   frames(3);
 }
 
@@ -164,6 +179,58 @@ describe('StageCanvas while the run is paused (#402)', () => {
         sim.setParam('v0', 12);
       }),
     ).toBe(1);
+  });
+
+  it('draws the new drone scene in its first paused frame (#402)', async () => {
+    const before = grid.drawn;
+    const { droneDrop } = await import('@/physics/projectile/scenes');
+    const draw = vi.spyOn(droneDrop, 'draw');
+    await act(async () => {
+      await sim.open('droneDrop');
+    });
+    act(() => {
+      rerender(<StageCanvas scene={droneDrop} />);
+    });
+    frames(5);
+    expect(grid.drawn).toBeGreaterThan(before);
+    expect(draw).toHaveBeenCalled();
+  });
+
+  it('draws the drone at the interpolated render-state time', async () => {
+    const { droneDrop } = await import('@/physics/projectile/scenes');
+    await act(async () => {
+      await sim.open('droneDrop');
+    });
+    act(() => {
+      rerender(<StageCanvas scene={droneDrop} />);
+    });
+    frames(3);
+
+    const latest = sim.latest;
+    if (!latest) throw new Error('missing latest simulation frame');
+    const renderState = sim.renderState;
+    if (!renderState) throw new Error('missing interpolated render state');
+    const drawnTime = 0.0125;
+    renderState[PS.x] = (useSimStore.getState().params.v0 ?? 0) * drawnTime;
+    sim.latest = { ...latest, t: 1 / 60, renderTime: drawnTime };
+    const draw = vi.spyOn(droneDrop, 'draw');
+    expect(
+      drawnBy(() => {
+        useSimStore.setState({ vectors: !useSimStore.getState().vectors });
+      }),
+    ).toBe(1);
+    let frame = draw.mock.calls.at(-1)?.[0];
+    expect(frame?.state).toBe(sim.renderState);
+    expect(frame?.opts.time).toBeCloseTo((frame?.state[PS.x] ?? 0) / (frame?.p.v0 ?? 1), 12);
+
+    draw.mockClear();
+    expect(
+      drawnBy(() => {
+        useSimStore.setState({ scrubTime: 0 });
+      }),
+    ).toBe(1);
+    frame = draw.mock.calls.at(-1)?.[0];
+    expect(frame?.opts.time).toBe(0);
   });
 
   it('a pinned run (the dashed copy)', () => {

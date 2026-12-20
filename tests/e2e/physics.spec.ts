@@ -152,6 +152,32 @@ test('a lesson with several simulations: each one opens from the row over the st
   expect(errors).toEqual([]);
 });
 
+test('the Ném ngang row opens the tower, drone parcel and table-edge scenes', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  const library = await openPhysicsLibrary(page);
+  const lesson = library.getByRole('button', { name: 'Ném ngang', exact: true });
+  await lesson.click();
+  const row = page.getByRole('tablist', { name: 'Các mô phỏng của bài' });
+  const title = page.locator('.stage__hud-title');
+  const entries = [
+    ['Ném từ tháp', 'Ném ngang'],
+    ['Drone thả hàng', 'Drone thả hàng'],
+    ['Bi lăn khỏi mép bàn', 'Bi lăn khỏi mép bàn'],
+  ] as const;
+  await expect(row.getByRole('tab')).toHaveText(entries.map(([name]) => name));
+  for (const [name, expectedTitle] of entries) {
+    const tab = row.getByRole('tab', { name });
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    await expect(title).toHaveText(expectedTitle, { timeout: 20_000 });
+    await expect(page.locator('.stage').locator('canvas')).toBeVisible();
+    await expect(page.locator('.stage').getByRole('alert')).toHaveCount(0);
+    await expect(lesson).toHaveAttribute('aria-current', 'true');
+  }
+  expect(errors).toEqual([]);
+});
+
 test('phase portraits (#54 item 3): the phase circle of the spring, the phase space of the pendulum', async ({
   page,
 }) => {

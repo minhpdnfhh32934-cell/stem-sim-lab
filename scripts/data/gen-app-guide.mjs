@@ -67,13 +67,22 @@ function catalog() {
 function lessonRows(l) {
   const src = read('src/physics/registry.ts');
   const start = src.indexOf('const LESSON_SIMS');
+  if (start < 0) throw new Error('app-guide: no LESSON_SIMS in physics registry');
+  const end = src.indexOf('\n};', start);
+  if (end < 0) throw new Error('app-guide: unterminated LESSON_SIMS in physics registry');
+  const block = src.slice(start, end);
   const file = read(`src/app/i18n/locales/${l}.ts`);
   const topics = labels(file, 'topics');
   const sims = labels(file, 'lessonSims');
+  const lessons = [...block.matchAll(/(?:^|\n) {2}(\w+): \[/g)];
   return [
-    ...src.slice(start, src.indexOf('\n};', start)).matchAll(/\n {2}(\w+): \[([\s\S]*?)\n {2}\]/g),
+    ...lessons.map((match, i) => {
+      const rowsStart = (match.index ?? 0) + match[0].length;
+      const rowsEnd = lessons[i + 1]?.index ?? block.length;
+      return [match[1], block.slice(rowsStart, rowsEnd)];
+    }),
   ]
-    .map(([, lesson, rows]) => {
+    .map(([lesson, rows]) => {
       const names = [...rows.matchAll(/\bid: '(\w+)'/g)].map(([, id]) => sims[id] ?? id);
       return `${topics[lesson] ?? lesson} (${list(names)})`;
     })

@@ -16,7 +16,15 @@ const vi = {
         hands: 'hai bàn tay',
         people: 'hai người',
         tower: 'tháp',
-        enlargedBall: 'bóng vẽ lớn',
+        drone: 'drone vẽ phía trên kiện hàng',
+        parcel: 'kiện hàng',
+        landingMat: 'tấm đích minh họa; dải tính điểm đúng tỉ lệ',
+        bench: 'bàn thí nghiệm',
+        floorRuler: 'thước trên sàn',
+        enlargedBall: 'bóng vẽ lớn ×{factor}',
+        enlargedMarble: 'viên bi vẽ lớn ×{factor}',
+        enlargedDeliverySet:
+          'drone, kiện hàng và tấm đích minh họa vẽ lớn ×{factor}; drone vẽ phía trên kiện hàng; dải tính điểm đúng tỉ lệ',
         enlargedBalls: 'các bóng vẽ lớn',
         velocityArrow: 'mũi tên xanh',
         accelerationArrow: 'mũi tên cam',
@@ -28,6 +36,25 @@ const vi = {
         background: 'Nền: ảnh chụp thật',
       },
       gravityTiming: 'Minh họa: trụ, cổng đo, tia đỏ · Nền: ảnh chụp thật',
+      droneDrop: 'Minh họa: drone, kiện hàng và tấm đích · Nền: ảnh chụp thật',
+      tableEdge: 'Minh họa: bàn, viên bi và thước sàn · Nền: ảnh chụp thật',
+      drone:
+        'Drone và kiện hàng là hình minh họa; drone bay ngang đều sau khi thả và được vẽ phía trên kiện hàng để hai hình không chồng lấn.',
+      parcel:
+        'Kiện hàng theo nghiệm chất điểm; kích thước hộp là giả định. Tọa độ y của kiện hàng là tâm đáy hộp.',
+      landingMat:
+        'Tấm đích 1 m × 1 m là hình minh họa tại tầm xa giải từ giá trị ban đầu; viền trên đất là dải tính điểm rộng đúng 1 m (±0,5 m).',
+      parcelMotion:
+        'Tâm đáy kiện hàng ở vị trí mô phỏng tại thời điểm t; y = 0 nghĩa là đáy hộp chạm đất.',
+      marbleMotion: 'Vị trí viên bi do mô phỏng tính tại thời điểm t.',
+      enlargement: {
+        ball: 'Bóng được vẽ lớn gấp {factor}× kích thước giả định để dễ thấy.',
+        marble: 'Viên bi được vẽ lớn gấp {factor}× kích thước giả định để dễ thấy.',
+        deliverySet:
+          'Drone, kiện hàng và tấm đích minh họa được vẽ lớn gấp {factor}× kích thước giả định; dải tính điểm vẫn vẽ đúng tỉ lệ.',
+      },
+      table: 'Bàn gỗ cao 0,76 m là hình minh họa.',
+      floorRuler: 'Thước đặt trên sàn, vạch 0 ở hình chiếu chân bàn.',
       comparedTube: 'Tháp, ống thủy tinh và máy bơm chỉ để minh họa.',
       comparedTubes: 'Tháp, hai ống thủy tinh và máy bơm chỉ để minh họa.',
       showFull: 'Xem chú thích đầy đủ',
@@ -170,6 +197,8 @@ const vi = {
     uniformAcceleration: 'Chuyển động thẳng biến đổi đều',
     freeFall: 'Rơi tự do',
     horizontalProjectile: 'Ném ngang',
+    droneDrop: 'Drone thả hàng',
+    tableEdge: 'Bi lăn khỏi mép bàn',
     obliqueProjectile: 'Ném xiên',
     forceComposition: 'Tổng hợp và phân tích lực',
     newtonLaws: 'Các định luật Newton',
@@ -337,11 +366,16 @@ const vi = {
     label: 'Các mô phỏng của bài',
     done: 'Đã làm xong dự đoán và thử thách',
     freeFall: 'Thả rơi',
+    horizontalProjectile: 'Ném từ tháp',
+    droneDrop: 'Drone thả hàng',
+    tableEdge: 'Bi lăn khỏi mép bàn',
     gravityTiming: 'Đo g bằng cổng quang',
     fluidFall: 'Không khí và chân không',
     reactionRuler: 'Thước rơi',
     // Other names a search knows them by, separated by ", ".
     words: {
+      droneDrop: 'drone, máy bay không người lái, thả hàng, giao hàng, kiện hàng',
+      tableEdge: 'viên bi, bi lăn, mép bàn, bàn thí nghiệm, ném ngang từ bàn',
       gravityTiming: 'đo g, cổng quang, đo g bằng cổng quang, cổng quang điện',
       reactionRuler: 'thước rơi, thời gian phản xạ',
     },
