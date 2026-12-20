@@ -167,6 +167,7 @@ class SimRuntime {
         selected: null,
         problem: start.problem ?? null,
         validation: scene.validate?.(params) ?? [],
+        lastChangeOrigin: 'system',
         fitRequest: useSimStore.getState().fitRequest + 1,
       });
       useWorkspaceStore.setState({ hasSimulation: true, playing: false, simTime: 0 });
@@ -484,14 +485,18 @@ class SimRuntime {
   }
 
   /** Replaces all parameters at once (undo/redo) and restarts from t = 0. */
-  applyParams(params: Params, sources: Record<string, ParamSource>): void {
+  applyParams(
+    params: Params,
+    sources: Record<string, ParamSource>,
+    origin: 'learner' | 'observe' | 'system' = 'system',
+  ): void {
     const scene = this.scene;
     if (!scene) return;
     useSimStore.setState({
       params,
       sources,
       validation: scene.validate?.(params) ?? [],
-      lastChangeOrigin: 'learner',
+      lastChangeOrigin: origin,
     });
     this.reset();
     useSimStore.setState({ fitRequest: useSimStore.getState().fitRequest + 1 });

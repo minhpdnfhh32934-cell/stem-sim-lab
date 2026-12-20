@@ -48,7 +48,7 @@ const DELIVERY_DRONE_GAP = 0.02;
 const DRONE_TOP_HEIGHT = 0.053;
 export const SHOT_PUT_DISTANCE_LABEL_LIMIT = 12;
 
-function shotPutMarkStep(distance: number): number {
+export function shotPutMarkStep(distance: number): number {
   const target = Math.max(SHOT_PUT_GROUND_MARK_STEP, distance / SHOT_PUT_DISTANCE_LABEL_LIMIT);
   const power = 10 ** Math.floor(Math.log10(target));
   for (const factor of [1, 2, 5, 10]) {
@@ -102,6 +102,7 @@ export function buildThrowScene(
       ? Math.max(xMax, DRONE_LANDING_MAT_DISTANCE + DRONE_LANDING_MAT.width / 2 + 0.2)
       : xMax;
   const maxX = shotPut ? Math.max(baseMaxX, circleRadius + SHOT_PUT_GROUND_MARK_STEP) : baseMaxX;
+  const groundMarkStep = shotPut ? shotPutMarkStep(maxX - circleRadius) : null;
   const zHalf = shotPut
     ? Math.max(T.zHalf, maxX * Math.tan(SHOT_PUT.sectorAngle / 2) + 0.2)
     : T.zHalf;
@@ -161,7 +162,7 @@ export function buildThrowScene(
     const sectorZ = maxX * Math.tan(halfSector);
     addShotPutSegment([0, circleY, 0], [maxX, circleY, sectorZ]);
     addShotPutSegment([0, circleY, 0], [maxX, circleY, -sectorZ]);
-    const distanceLabelStep = shotPutMarkStep(maxX - circleRadius);
+    const distanceLabelStep = groundMarkStep ?? SHOT_PUT_GROUND_MARK_STEP;
     for (
       let distance = distanceLabelStep;
       circleRadius + distance <= maxX;
@@ -419,6 +420,8 @@ export function buildThrowScene(
   const now = { x: 0, y: 0, vx: 0, vy: 0, landed: false };
   const drawingState: ThrowDrawingState = {
     ballRadius,
+    groundMarkStep,
+    groundOffset: false,
     ballScale:
       object === 'marble'
         ? ballRadius / marbleRadius
@@ -434,12 +437,14 @@ export function buildThrowScene(
   const initialState = o.read();
   let reportedBallScale = drawingState.ballScale;
   let reportedDeliverySetScale = deliverySetScale;
+  let reportedGroundOffset = drawingState.groundOffset;
   let reportedAccelerationArrow =
     Math.hypot((initialState?.[PS.ax] ?? 0) * T.ka, (initialState?.[PS.ay] ?? -inp.g) * T.ka) >
     1e-9;
   const reportDrawingState = () => {
     reportedBallScale = drawingState.ballScale;
     reportedDeliverySetScale = deliverySetScale;
+    reportedGroundOffset = drawingState.groundOffset;
     reportedAccelerationArrow = drawingState.accelerationArrow;
     o.onDrawingState?.(drawingState);
   };
@@ -461,6 +466,7 @@ export function buildThrowScene(
     const rest =
       o.place && object !== 'parcel' ? Math.min(restRadius, 0.3 * r.maxHeight) : -Infinity;
     const y = Math.max(now.y, rest);
+    drawingState.groundOffset = shotPut && now.y < rest;
     if (object === 'parcel')
       ball.scale.set(
         DRONE_BOX.width * deliverySetScale,
@@ -518,12 +524,14 @@ export function buildThrowScene(
     drawingState.deliverySetScale = deliverySetScale;
     drawingState.cameraMode = cameraMode;
     drawingState.accelerationArrow = a.group.visible;
+    const changedGroundOffset = drawingState.groundOffset !== reportedGroundOffset;
     const changedScale =
       Math.abs(drawingState.ballScale - reportedBallScale) > 1e-6 ||
       Math.abs(deliverySetScale - reportedDeliverySetScale) > 1e-6;
     if (
       reportInitialState ||
       changedScale ||
+      changedGroundOffset ||
       drawingState.accelerationArrow !== reportedAccelerationArrow
     ) {
       reportDrawingState();

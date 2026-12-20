@@ -1,8 +1,10 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { sim } from '@/app/sim/runtime';
+import { useSimStore } from '@/app/sim/simStore';
+import { initUndo, redo, undo } from '@/app/project/undo';
 import { useProgressStore } from './progressStore';
 import { ChallengePanel } from './ChallengePanel';
 
@@ -18,6 +20,71 @@ it.each([
     for (const [key, value] of Object.entries(best)) sim.setParams({ [key]: value });
   });
   expect(document.querySelector('.learn-success')).toHaveTextContent(`giá trị ${kind} có thể là`);
+});
+
+it('a wrong POE prediction followed by Observe, Undo and Redo does not complete the challenge', async () => {
+  useSettingsStore.setState({ locale: 'vi' });
+  useProgressStore.getState().reset();
+  await act(() => sim.open('shotPut'));
+  const stopUndo = initUndo();
+  try {
+    render(<ChallengePanel />);
+    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu thử thách' }));
+    expect(useProgressStore.getState().challenges['shotPut.maxRange']).toBeUndefined();
+    await userEvent.click(screen.getAllByRole('radio')[2]!);
+    expect(useProgressStore.getState().challenges['shotPut.maxRange']).toBeUndefined();
+    await userEvent.click(screen.getByRole('button', { name: 'Chạy để kiểm tra' }));
+    expect(useProgressStore.getState().challenges['shotPut.maxRange']).toBeUndefined();
+    expect(useSimStore.getState().lastChangeOrigin).toBe('observe');
+
+    act(() => {
+      expect(undo()).toBe(true);
+    });
+    act(() => {
+      expect(redo()).toBe(true);
+    });
+
+    expect(useSimStore.getState().lastChangeOrigin).toBe('observe');
+    expect(document.querySelector('.learn-success')).toBeNull();
+    expect(screen.queryByText('Đã hoàn thành')).toBeNull();
+    expect(useProgressStore.getState().challenges['shotPut.maxRange']).toBeUndefined();
+  } finally {
+    stopUndo();
+  }
+});
+
+it('a learner-set correct value still counts after Undo and Redo', async () => {
+  useSettingsStore.setState({ locale: 'vi' });
+  useProgressStore.getState().reset();
+  await act(() => sim.open('shotPut'));
+  const stopUndo = initUndo();
+  try {
+    render(<ChallengePanel />);
+    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu thử thách' }));
+    await new Promise((resolve) => setTimeout(resolve, 510));
+    act(() => {
+      sim.setParam('angle', (42 * Math.PI) / 180);
+    });
+    await waitFor(() => {
+      expect(document.querySelector('.learn-success')).not.toBeNull();
+    });
+
+    act(() => {
+      expect(undo()).toBe(true);
+    });
+    await waitFor(() => {
+      expect(document.querySelector('.learn-success')).toBeNull();
+    });
+    act(() => {
+      expect(redo()).toBe(true);
+    });
+    await waitFor(() => {
+      expect(document.querySelector('.learn-success')).not.toBeNull();
+    });
+    expect(useSimStore.getState().lastChangeOrigin).toBe('learner');
+  } finally {
+    stopUndo();
+  }
 });
 
 it('a wrong POE prediction followed by Observe does not complete the shot-put challenge', async () => {

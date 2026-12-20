@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
+import { addInsets } from '@/ui/three/frame';
+import { applyViewportProjection } from '@/ui/three/viewport';
 import { vectorScale } from '../render/draw';
 import {
   PLACE_BUDGET,
@@ -45,9 +47,6 @@ const drop: ProjectileInput = { v0: 0, angle: -Math.PI / 2, h0: 45, g: 9.8 };
 
 const up = (v0: number, h0: number): ProjectileInput => ({ v0, angle: Math.PI / 2, h0, g: 9.8 });
 
-// Insets measured by Bio3DCanvas/useThreeHost for the compact 808×425 place view.
-const PRODUCTION_PLACE_INSETS = { top: 56, right: 190, bottom: 106, left: 0 } as const;
-
 const texts = { H: 'H', L: 'L', v: 'v', a: 'a' };
 
 function state(x: number, y: number, vx: number, vy: number, g: number, landed = 0) {
@@ -74,6 +73,24 @@ function projectedPixelSize(
 ) {
   const box = projectedScreenBox(object, camera, width, height);
   return { width: box.right - box.left, height: box.bottom - box.top };
+}
+
+function productionCameraLike(
+  source: THREE.PerspectiveCamera,
+  viewport: { width: number; height: number; fov: number },
+  insets: typeof PLACE_VIEW_INSETS,
+): THREE.PerspectiveCamera {
+  const camera = new THREE.PerspectiveCamera(
+    viewport.fov,
+    viewport.width / viewport.height,
+    0.01,
+    1e4,
+  );
+  camera.position.copy(source.position);
+  camera.quaternion.copy(source.quaternion);
+  applyViewportProjection(camera, viewport.width, viewport.height, viewport.fov, insets);
+  camera.updateMatrixWorld(true);
+  return camera;
 }
 
 type ScreenBox = { left: number; top: number; right: number; bottom: number };
@@ -551,12 +568,10 @@ describe('throw 3D scene', () => {
       PLACE_VIEW_INSETS,
       THROW_STAGE_VIEWPORT,
     );
-    expect(PLACE_VIEW_INSETS).toEqual(PRODUCTION_PLACE_INSETS);
-    const productionFrame = placeFrameMetrics(
-      scene.bounds,
-      [0, 0, 1],
-      PRODUCTION_PLACE_INSETS,
+    const productionCamera = productionCameraLike(
+      frame.camera,
       THROW_STAGE_VIEWPORT,
+      addInsets(PLACE_VIEW_INSETS, scene.bounds.labelInsets),
     );
     expect(TABLE_BENCH.height).toBe(0.76);
     expect(frame.fits).toBe(true);
@@ -569,9 +584,10 @@ describe('throw 3D scene', () => {
     const rulerBounds = ruler ? new THREE.Box3().setFromObject(ruler) : new THREE.Box3();
     expect(rulerBounds.min.x).toBeCloseTo(0, 6);
     expect(rulerBounds.max.x).toBeCloseTo(1.5, 6);
-    expect(
-      projectedPixelSize(marble, productionFrame.camera, 808, 425).width,
-    ).toBeGreaterThanOrEqual(12);
+    expect(projectedPixelSize(marble, frame.camera, 808, 425).width).toBeCloseTo(
+      projectedPixelSize(marble, productionCamera, 808, 425).width,
+      2,
+    );
     expect(projectedPixelSize(ruler!, frame.camera, 808, 425).width).toBeGreaterThanOrEqual(100);
     expect(scene.bounds.points).toContainEqual([
       -TABLE_BENCH.width,
@@ -1004,7 +1020,9 @@ describe('throw 3D scene', () => {
       for (const point of [start, end])
         expect(Math.hypot(point.x, point.z)).toBeCloseTo(SHOT_PUT.circleInsideDiameter / 2, 6);
     const nearEnds = nearSector;
-    const drawnSectorAngle = 2 * Math.atan2(Math.abs(nearEnds[1].z - nearEnds[0].z), nearEnds[1].x);
+    const nearBearing = Math.atan2(nearEnds[1].z - nearEnds[0].z, nearEnds[1].x - nearEnds[0].x);
+    const farBearing = Math.atan2(farSector[1].z - farSector[0].z, farSector[1].x - farSector[0].x);
+    const drawnSectorAngle = Math.abs(nearBearing - farBearing);
     expect(drawnSectorAngle).toBeCloseTo(SHOT_PUT.sectorAngle, 6);
     expect(nearSector[1].x).toBeGreaterThan(range);
     expect(farSector[1].x).toBeGreaterThan(range);
@@ -1012,10 +1030,19 @@ describe('throw 3D scene', () => {
       SHOT_PUT.circleInsideDiameter / 2 + SHOT_PUT_GROUND_MARK_STEP,
       6,
     );
+    expect(scene.drawingState().groundMarkStep).toBe(SHOT_PUT_GROUND_MARK_STEP);
     expect(kit.scene.getObjectByName('place-tower')).toBeUndefined();
     expect(shot?.scale.x).toBeCloseTo((SHOT_PUT.diameter / 2) * scene.drawingState().ballScale, 10);
     expect(scene.drawingState().ballScale).toBeGreaterThan(1);
-    expect(projectedPixelSize(shot!, frame.camera, 808, 425).width).toBeGreaterThanOrEqual(12);
+    const productionCamera = productionCameraLike(
+      frame.camera,
+      THROW_STAGE_VIEWPORT,
+      addInsets(PLACE_VIEW_INSETS, scene.bounds.labelInsets),
+    );
+    expect(projectedPixelSize(shot!, frame.camera, 808, 425).width).toBeCloseTo(
+      projectedPixelSize(shot!, productionCamera, 808, 425).width,
+      2,
+    );
     expect(scene.bounds.points).toContainEqual([range, 0, 0]);
     expect(kit.scene.getObjectByName('throw-label-v')).toBeDefined();
     expect(kit.scene.getObjectByName('throw-label-a')).toBeDefined();
@@ -1061,13 +1088,22 @@ describe('throw 3D scene', () => {
         read: () => null,
       });
       let labels = 0;
+      const labelXs: number[] = [];
       scene.kit.scene.traverse((object) => {
         const label = object as THREE.Object3D & { element?: HTMLElement };
-        if (/^\d+ m$/.test(label.element?.textContent ?? '')) labels++;
+        if (/^\d+ m$/.test(label.element?.textContent ?? '')) {
+          labels++;
+          if (label.name.startsWith('shot-put-distance-label-')) labelXs.push(label.position.x);
+        }
       });
       expect(labels, `distance labels at g = ${g}`).toBeLessThanOrEqual(
         SHOT_PUT_DISTANCE_LABEL_LIMIT,
       );
+      const spacing = scene.drawingState().groundMarkStep;
+      expect(spacing, `drawn spacing at g = ${g}`).not.toBeNull();
+      labelXs.sort((a, b) => a - b);
+      expect(labelXs[0]! - SHOT_PUT.circleInsideDiameter / 2).toBeCloseTo(spacing ?? NaN, 6);
+      if (labelXs.length > 1) expect(labelXs[1]! - labelXs[0]!).toBeCloseTo(spacing ?? NaN, 6);
       expectAllFreed(kit, track, start);
     }
   });

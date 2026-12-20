@@ -8,6 +8,8 @@ export interface ThrowDrawingState {
   ballRadius: number;
   ballScale: number;
   deliverySetScale: number;
+  groundMarkStep: number | null;
+  groundOffset: boolean;
   cameraMode: ThrowCameraMode;
   accelerationArrow: boolean;
 }

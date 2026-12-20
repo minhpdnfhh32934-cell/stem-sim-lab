@@ -22,9 +22,10 @@ import { effectiveTier, usePerfStore } from '@/perf/perfStore';
 import type { QualityTier } from '@/perf/tiers';
 import { prefersReducedMotion } from './availability';
 import { orbitForKey, tweenCamera, type CameraPose, type Vec3 } from './camera';
-import { NO_INSETS, viewWindow, type Insets } from './frame';
+import { NO_INSETS, type Insets } from './frame';
 import { gpuClass, postFxOverride, rendererString, type GpuClass } from './gpuInfo';
 import { sameInsets } from './insets';
+import { applyViewportProjection } from './viewport';
 import { assignLayers, seeAllLayers } from './layers';
 import { createEnvironment, type Environment } from './lighting';
 import { createTapTracker, ndcFromEvent } from './pick';
@@ -444,11 +445,7 @@ export class ThreeHost {
   }
 
   private applyViewport(): void {
-    const win = viewWindow(this.width(), this.height(), this.insets);
-    this.camera.fov = this.fov;
-    this.camera.aspect = win.fullWidth / win.fullHeight;
-    this.camera.setViewOffset(win.fullWidth, win.fullHeight, win.x, win.y, win.width, win.height);
-    this.camera.updateProjectionMatrix();
+    applyViewportProjection(this.camera, this.width(), this.height(), this.fov, this.insets);
   }
 
   private readonly render = (): void => {

@@ -29,7 +29,7 @@ const vi = {
         shotPut: 'tạ ném',
         throwingCircle: 'vòng đường kính trong 2,135 m',
         sector: 'hai đường biên khu vực ném',
-        groundRuler: 'vạch mỗi 2 m từ mép trước trong của vòng',
+        groundRuler: 'vạch mỗi {spacing} m từ mép trước trong của vòng',
         enlargedBalls: 'các bóng vẽ lớn',
         velocityArrow: 'mũi tên xanh',
         accelerationArrow: 'mũi tên cam',
@@ -60,7 +60,7 @@ const vi = {
       sector:
         'Hai đường biên khu vực ném minh họa góc 34,92° theo thông số World Athletics; đang chờ rà soát.',
       groundRuler:
-        'Các vạch cách nhau 2 m, tính từ mép trước trong của vòng; tầm xa từ điểm buông tay khác cách đo thi đấu từ mép trong ván chặn tới vết rơi gần nhất.',
+        'Các vạch cách nhau {spacing} m, tính từ mép trước trong của vòng; tầm xa từ điểm buông tay khác cách đo thi đấu từ mép trong ván chặn tới vết rơi gần nhất.',
       enlargement: {
         ball: 'Bóng được vẽ lớn gấp {factor}× kích thước giả định để dễ thấy.',
         marble: 'Viên bi được vẽ lớn gấp {factor}× kích thước giả định để dễ thấy.',

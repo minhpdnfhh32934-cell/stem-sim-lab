@@ -4,7 +4,7 @@
  * predicted path from the closed form, and the ball where the engine is (`sim.renderState`).
  */
 import { useState } from 'react';
-import { formatNumber, useT } from '@/app/i18n';
+import { formatNumber, useT, type MessageKey } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useResolvedMotion } from '@/app/theme/useApplyTheme';
@@ -19,7 +19,7 @@ import type { SceneKit } from '@/biology/view3d/kit';
 import type { Bio3DLesson } from '@/biology/view3d/prefs';
 import { IconButton } from '@/ui/IconButton';
 import type { Vec3 } from '@/ui/three/camera';
-import { throwPlaceCaptionParts } from '../view3d/placeCaptions';
+import { throwPlaceCaptionParts, type ThrowPlaceCaptionPart } from '../view3d/placeCaptions';
 import { L } from '../common/scene-helpers';
 import { fmtQty } from '../common/tex';
 import { EYE, usePlace } from '../view3d/place';
@@ -45,7 +45,7 @@ import {
   type ThrowDrawingState,
 } from './drawing';
 import { throw3d } from './projectile3d';
-import { DRONE_BOX, GLASS_MARBLE, SHOT_PUT } from './variants';
+import { DRONE_BOX, GLASS_MARBLE, SHOT_PUT, SHOT_PUT_GROUND_MARK_STEP } from './variants';
 
 const readThrowBall = (out: Vec3) => setThrowFollowTarget(sim.renderState, out);
 
@@ -98,7 +98,7 @@ const FULL_CAPTION_KEYS = {
   groundRuler: 'sim3d.placeCaption.groundRuler',
 } as const;
 
-const SHORT_CAPTION_KEYS = {
+const SHORT_CAPTION_KEYS: Record<Exclude<ThrowPlaceCaptionPart, 'groundOffset'>, MessageKey> = {
   tower: 'sim3d.placeCaption.short.tower',
   enlargedBall: 'sim3d.placeCaption.short.enlargedBall',
   enlargedMarble: 'sim3d.placeCaption.short.enlargedMarble',
@@ -219,6 +219,7 @@ export default function Throw3DView() {
         ? (DRONE_BOX.height * deliverySetScale) / 2
         : drawnThrowBallRadius(T.s, cameraMode, followWindowHeight);
   const ballScale = activeDrawingState?.ballScale ?? defaultBallRadius / actualBallRadius;
+  const groundMarkStep = activeDrawingState?.groundMarkStep ?? SHOT_PUT_GROUND_MARK_STEP;
   const ax = renderState?.[PS.ax] ?? 0;
   const ay = renderState?.[PS.ay] ?? -inp.g;
   const accelerationArrow =
@@ -256,6 +257,7 @@ export default function Throw3DView() {
     throwingCircle: isShotPut,
     sector: isShotPut,
     groundRuler: isShotPut,
+    groundOffset: activeDrawingState?.groundOffset ?? false,
   });
   const dots =
     pathCoverage === 'none'
@@ -319,7 +321,14 @@ export default function Throw3DView() {
             translate('sim3d.placeCaption.shotMotion'),
             ...captionParts
               .filter((part): part is keyof typeof FULL_CAPTION_KEYS => part in FULL_CAPTION_KEYS)
-              .map((part) => translate(FULL_CAPTION_KEYS[part])),
+              .map((part) =>
+                translate(
+                  FULL_CAPTION_KEYS[part],
+                  part === 'groundRuler'
+                    ? { spacing: formatNumber(locale, groundMarkStep) }
+                    : undefined,
+                ),
+              ),
             ...enlargementCaptions,
           ]
         : [CAPTION.ball, ...(inp.h0 > 0 ? [CAPTION.platform] : [])];
@@ -337,8 +346,16 @@ export default function Throw3DView() {
         ...(captionParts.includes('accelerationArrow') ? [IN_PLACE.acceleration] : []),
         ...captionParts
           .filter((part): part is keyof typeof FULL_CAPTION_KEYS => part in FULL_CAPTION_KEYS)
-          .map((part) => translate(FULL_CAPTION_KEYS[part])),
+          .map((part) =>
+            translate(
+              FULL_CAPTION_KEYS[part],
+              part === 'groundRuler'
+                ? { spacing: formatNumber(locale, groundMarkStep) }
+                : undefined,
+            ),
+          ),
         ...enlargementCaptions,
+        ...(captionParts.includes('groundOffset') ? [IN_PLACE.low] : []),
         ...(r.maxHeight > 0 && !isDroneDrop && !isTableEdge && !isShotPut ? [IN_PLACE.low] : []),
         captionParts.includes('tower') ? IN_PLACE.photoTower : IN_PLACE.photo,
       ]
@@ -352,7 +369,8 @@ export default function Throw3DView() {
   const shortCaption = [
     `${translate('sim3d.placeCaption.short.illustration')} ${captionParts
       .filter(
-        (part) =>
+        (part): part is Exclude<ThrowPlaceCaptionPart, 'groundOffset'> =>
+          part !== 'groundOffset' &&
           !(
             (part === 'drone' && captionParts.includes('enlargedDeliverySet')) ||
             (part === 'parcel' && captionParts.includes('enlargedDeliverySet')) ||
@@ -369,9 +387,11 @@ export default function Throw3DView() {
                 : part === 'enlargedShot'
                   ? formatNumber(locale, Number(ballScale.toPrecision(2)))
                   : formatNumber(locale, Number(deliverySetScale.toPrecision(2))),
+          spacing: formatNumber(locale, groundMarkStep),
         }),
       )
       .join(', ')}`,
+    ...(captionParts.includes('groundOffset') ? [Lz(IN_PLACE.low)] : []),
     translate('sim3d.placeCaption.short.background'),
   ].join(' · ');
   return (

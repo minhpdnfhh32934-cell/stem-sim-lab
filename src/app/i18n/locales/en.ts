@@ -27,7 +27,7 @@ const en: Messages = {
         shotPut: 'shot put',
         throwingCircle: '2.135 m inside-diameter circle',
         sector: 'two landing-sector boundary lines',
-        groundRuler: 'marks every 2 m from the circle’s inside front edge',
+        groundRuler: 'marks every {spacing} m from the circle’s inside front edge',
         enlargedBalls: 'enlarged balls',
         velocityArrow: 'blue arrow',
         accelerationArrow: 'orange arrow',
@@ -59,7 +59,7 @@ const en: Messages = {
       sector:
         'The two landing-sector boundaries use 34.92° per World Athletics specifications, review pending.',
       groundRuler:
-        'Ground marks are 2 m apart from the circle’s inside front edge; range from the release point differs from competition measurement from the stop board’s inside edge to the nearest landing mark.',
+        'Ground marks are {spacing} m apart from the circle’s inside front edge; range from the release point differs from competition measurement from the stop board’s inside edge to the nearest landing mark.',
       enlargement: {
         ball: 'The ball is drawn {factor}× its assumed size so that you can see it.',
         marble: 'The marble is drawn {factor}× its assumed size so that you can see it.',

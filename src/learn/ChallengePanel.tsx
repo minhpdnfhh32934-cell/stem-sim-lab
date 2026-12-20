@@ -133,7 +133,7 @@ function PredictCard({ scene, poe }: { scene: PhysicsScene; poe: Poe }) {
     setObserved(out);
     record(poe.id, choice === out.correct);
     // Observe: the simulation runs with the changed value (marked "đã chỉnh").
-    sim.applyParams(start, defaultSources(scene));
+    sim.applyParams(start, defaultSources(scene), 'observe');
     sim.setParam(poe.param, changedValue(poe, start, scene), 'user', 'observe');
     if (!useWorkspaceStore.getState().playing) sim.togglePlay();
   };

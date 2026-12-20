@@ -14,7 +14,8 @@ export type ThrowPlaceCaptionPart =
   | 'shotPut'
   | 'throwingCircle'
   | 'sector'
-  | 'groundRuler';
+  | 'groundRuler'
+  | 'groundOffset';
 
 export type FluidPlaceCaptionPart =
   | 'tower'
@@ -49,6 +50,7 @@ export function throwPlaceCaptionParts(state: {
   throwingCircle?: boolean;
   sector?: boolean;
   groundRuler?: boolean;
+  groundOffset?: boolean;
 }): ThrowPlaceCaptionPart[] {
   return [
     ...(state.tower ? (['tower'] as const) : []),
@@ -70,6 +72,7 @@ export function throwPlaceCaptionParts(state: {
     ...(state.throwingCircle ? (['throwingCircle'] as const) : []),
     ...(state.sector ? (['sector'] as const) : []),
     ...(state.groundRuler ? (['groundRuler'] as const) : []),
+    ...(state.groundOffset ? (['groundOffset'] as const) : []),
   ];
 }
 

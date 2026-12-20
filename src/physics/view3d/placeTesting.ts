@@ -2,15 +2,52 @@
 import * as THREE from 'three';
 import type { Place, PlaceId } from './place';
 import type { Bio3DScene, Bounds, Vec3 } from '@/biology/view3d/kit';
-import { addInsets, fitStanding, pointsInView, viewWindow, type Insets } from '@/ui/three/frame';
+import { addInsets, fitStanding, NO_INSETS, pointsInView, type Insets } from '@/ui/three/frame';
+import { measureInsets } from '@/ui/three/insets';
+import { applyViewportProjection } from '@/ui/three/viewport';
 
 export const PLACE_VIEWPORT = { width: 1366, height: 768, fov: 50 } as const;
 export const THROW_STAGE_VIEWPORT = { width: 808, height: 425, fov: 50 } as const;
 
 export type PlaceViewport = { width: number; height: number; fov: number };
 
-/** `measureInsets()` result from Bio3DCanvas/useThreeHost for the compact 808×425 place view. */
-export const PLACE_VIEW_INSETS: Insets = { top: 56, right: 190, bottom: 106, left: 0 };
+function testRect(left: number, top: number, width: number, height: number): DOMRect {
+  return {
+    left,
+    top,
+    right: left + width,
+    bottom: top + height,
+    width,
+    height,
+  } as DOMRect;
+}
+
+/** Model the compact place HUD, then measure it with the function used by Bio3DCanvas. */
+function placeHudInsets(): Insets {
+  const hostRect = testRect(0, 0, THROW_STAGE_VIEWPORT.width, THROW_STAGE_VIEWPORT.height);
+  const controls = [
+    { inset: 'top', rect: testRect(0, 0, THROW_STAGE_VIEWPORT.width, 48) },
+    { inset: 'right', rect: testRect(626, 0, 182, THROW_STAGE_VIEWPORT.height) },
+    { inset: 'bottom', rect: testRect(0, 327, THROW_STAGE_VIEWPORT.width, 98) },
+  ];
+  const host = { getBoundingClientRect: () => hostRect } as HTMLElement;
+  const hud = {
+    querySelectorAll: () =>
+      controls.map(({ inset, rect }) => ({
+        dataset: { inset },
+        getBoundingClientRect: () => rect,
+      })),
+  } as unknown as HTMLElement;
+  return measureInsets(
+    host,
+    hud,
+    NO_INSETS,
+    THROW_STAGE_VIEWPORT.width / THROW_STAGE_VIEWPORT.height,
+  );
+}
+
+/** Insets measured with the same production function used by Bio3DCanvas. */
+export const PLACE_VIEW_INSETS: Insets = placeHudInsets();
 
 function frameCamera(bounds: Bounds, dir: Vec3, insets: Insets, viewport: PlaceViewport) {
   const points = bounds.points ?? [];
@@ -25,14 +62,13 @@ function frameCamera(bounds: Bounds, dir: Vec3, insets: Insets, viewport: PlaceV
     viewport.height,
     frameInsets,
   );
-  const win = viewWindow(viewport.width, viewport.height, frameInsets);
   const camera = new THREE.PerspectiveCamera(
     viewport.fov,
-    win.fullWidth / win.fullHeight,
+    viewport.width / viewport.height,
     0.01,
     1e4,
   );
-  camera.setViewOffset(win.fullWidth, win.fullHeight, win.x, win.y, win.width, win.height);
+  applyViewportProjection(camera, viewport.width, viewport.height, viewport.fov, frameInsets);
   camera.position.set(...fit.target).addScaledVector(new THREE.Vector3(...fit.back), fit.distance);
   camera.lookAt(...fit.target);
   camera.updateMatrixWorld(true);
