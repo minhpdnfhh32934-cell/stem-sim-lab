@@ -1134,3 +1134,10 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
   được đo trên mô hình đã pose để chạm đúng đầu và vạch 0 của thước; không tham gia phép tính. Nhờ giáo viên xem cách
   gọi “người” và tư thế tay; `review_status: "pending"`.
   Câu chữ: `IN_PLACE` (`Throw3DView.tsx`), `FluidFall3DView.tsx`, `Timing3DView.tsx`; `review_status: "pending"`.
+- **PLACE-COURT — sân bóng ngoài trời (20/12/2026, #454, người dùng cho tải ảnh):** ảnh 360° "Netball Court" (Poly
+  Haven, CC0) làm nền cho các mô phỏng ném bóng rổ sắp tới. Như PLACE-1: ảnh chỉ là nền, không số liệu nào lấy từ
+  ảnh; vạch sơn trên sân trong ảnh là của sân bóng lưới (netball), không phải vạch sân bóng rổ, nên rổ, bảng và vạch
+  ném sẽ được vẽ theo mét, không theo vạch trong ảnh. Ảnh chụp lúc mặt trời sắp mọc hoặc lặn, không thấy mặt trời:
+  `build_places.py` đo được ánh nắng trực tiếp gần bằng 0 (`shade` = 1), nên cảnh chỉ có ánh sáng trời, không có bóng
+  đổ sắc nét. Độ sáng mặt sân đặt `level` = 0,18 (chọn theo mắt, minh họa). Mặt sân dùng vân bê tông
+  (Concrete048) để có chi tiết khi nhìn gần: mặt sân thật là sơn acrylic. `review_status: "pending"`.
