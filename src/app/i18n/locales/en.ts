@@ -13,13 +13,8 @@ const en: Messages = {
       place: 'Illustration · Background: real photo',
     },
     placeCaption: {
-      gravityTiming: 'Illustration: cylinder, sensor gate, red beam · Background: real photo',
-      droneDrop: 'Illustration: drone, parcel and target mat · Background: real photo',
-      tableEdge: 'Illustration: bench, marble and floor ruler · Background: real photo',
       shotPut:
         'Illustration: shot, throwing circle, sector and ground marks · Background: real photo',
-      basketShot:
-        'Illustration: ball, rim, net, backboard, support pole, free-throw line and distance marks · Background: real court photo; painted lines in the photo are not basketball markings.',
       result: {
         made: 'Made basket',
         short: 'Missed: short by {distance} cm',

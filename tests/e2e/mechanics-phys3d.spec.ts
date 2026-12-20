@@ -108,8 +108,8 @@ test('Ném ngang in 3D: from h₀ = 45 m the ball lands at v₀·√(2h₀/g)', 
     10 * Math.sqrt((2 * 45) / 9.8),
     [/^L = /],
   );
-  // The given height is in the chips above the view (no second label on the tower, #454).
-  await expect(view.locator('.chem-chip', { hasText: /h₀ = 45 m/ })).toBeVisible();
+  // The given height is in the Inspector; over the view only when presenting (#454).
+  await expect(view.locator('.chem-chip', { hasText: /h₀ = 45 m/ })).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath('horizontal-3d.png') });
   expect(errors).toEqual([]);
 });
@@ -221,8 +221,13 @@ test('both basketball shots open on the court in the oblique-throw row with comp
     await expect(header).toContainText(new RegExp(`v₀ = ${speed} m/s`));
     await expect(header).toContainText(/α = 52°/);
     await expect(header).toContainText(/h₀ = 2,1 m/);
+    // One line, the whole caption on a click.
     const caption = view.locator('.bio3d__caption');
-    await expect(caption).toContainText('Nền: ảnh sân');
+    const shown = caption.locator('.bio3d__caption-text');
+    await expect(shown).toHaveText('Hình minh họa · Nền: ảnh chụp thật');
+    await caption.getByRole('button').click();
+    await expect(shown).toContainText('không phải vạch kẻ sân bóng rổ');
+    await caption.getByRole('button').click();
     await expect(caption).toContainText('không phải vạch bóng rổ');
     await page.getByRole('button', { name: /^Chạy/ }).first().click();
     await expect
@@ -243,7 +248,7 @@ test('Rơi tự do in 3D: dropped from h₀ = 45 m it lands right below, with no
   test.setTimeout(120_000);
   const { view, errors } = await throwIn3d(page, 'Rơi tự do', 'freeFall', 0, []);
   await expect(view.locator('.bio3d__labels > div', { hasText: /^L = / })).toHaveCount(0);
-  await expect(view.locator('.chem-chip', { hasText: /h₀ = 45 m/ })).toBeVisible();
+  await expect(view.locator('.chem-chip', { hasText: /h₀ = 45 m/ })).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 

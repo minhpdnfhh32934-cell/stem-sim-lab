@@ -288,6 +288,16 @@ describe('SceneExplanation', () => {
     fireEvent(window, new Event('resize'));
     expect(card).not.toHaveAttribute('data-short');
     expect(card.style.maxHeight).toBe('360px');
+    // The long caption goes away with the 3D view: the card comes back down.
+    const caption = document.createElement('div');
+    caption.className = 'bio3d__bottom';
+    caption.getBoundingClientRect = () => box(660, 800, 888, 0);
+    stage.append(caption);
+    fireEvent(window, new Event('resize'));
+    expect(card.style.bottom).toBe('252px');
+    caption.remove();
+    fireEvent(window, new Event('resize'));
+    expect(card.style.bottom).toBe('12px');
   });
 
   it('hides on Reset and on a parameter change', async () => {
@@ -504,7 +514,8 @@ describe('SceneExplanation', () => {
     await advance(5000);
     const close = view.container.querySelector('.scene-explanation__close') as HTMLButtonElement;
     close.focus();
-    fireEvent.click(close);
+    fireEvent.keyDown(close, { key: 'Escape' });
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
     expect(document.activeElement).toBe(view.container.querySelector('.stage'));
   });
 

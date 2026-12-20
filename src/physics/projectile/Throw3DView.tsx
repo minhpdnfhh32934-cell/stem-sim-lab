@@ -511,7 +511,7 @@ export default function Throw3DView() {
       }}
       top={
         <>
-          <span className="chem-chip mono">{header}</span>
+          <span className="chem-chip chem-chip--inputs mono">{header}</span>
           {basketResultText ? (
             <span
               className="chem-chip"

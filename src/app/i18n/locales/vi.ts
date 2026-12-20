@@ -15,12 +15,7 @@ const vi = {
       place: 'Hình minh họa · Nền: ảnh chụp thật',
     },
     placeCaption: {
-      gravityTiming: 'Minh họa: trụ, cổng đo, tia đỏ · Nền: ảnh chụp thật',
-      droneDrop: 'Minh họa: drone, kiện hàng và tấm đích · Nền: ảnh chụp thật',
-      tableEdge: 'Minh họa: bàn, viên bi và thước sàn · Nền: ảnh chụp thật',
       shotPut: 'Minh họa: tạ, vòng ném, khu vực ném và vạch đất · Nền: ảnh chụp thật',
-      basketShot:
-        'Minh họa: bóng, vành, lưới, bảng rổ, trụ đỡ, vạch ném phạt và vạch đo · Nền: ảnh sân thật; các vạch sơn trong ảnh nền không phải vạch bóng rổ.',
       result: {
         made: 'Vào rổ',
         short: 'Trượt: ngắn {distance} cm',

@@ -123,8 +123,11 @@ export default function FluidFall3DView() {
         running: playing,
         ...(place ? { viewDir: [0.3, 0, 1], eye: EYE } : { viewDir: [0.25, 0.25, 1] }),
       }}
-      top={chips.map((c) => (
-        <span key={c.slice(0, 3)} className="chem-chip mono">
+      top={chips.map((c, i) => (
+        <span
+          key={c.slice(0, 3)}
+          className={`chem-chip${i === 0 ? ' chem-chip--inputs' : ''} mono`}
+        >
           {c}
         </span>
       ))}

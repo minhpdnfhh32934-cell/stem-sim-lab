@@ -59,7 +59,7 @@ export default function Pendulum3DView() {
       }}
       top={
         <>
-          <span className="chem-chip mono">{header}</span>
+          <span className="chem-chip chem-chip--inputs mono">{header}</span>
           <span className="chem-chip mono">α = {fmtQty(locale, th, 'deg', 3)}</span>
         </>
       }

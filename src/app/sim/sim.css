@@ -853,8 +853,8 @@
   bottom: calc(var(--space-3) + var(--target) + var(--space-2));
 }
 
-/* The Inspector lists these values; presentation mode has none. */
-.shell:not([data-presentation]) .phys3d .bio3d__top .chem-chip:not([role='status']) {
+/* The Inspector lists the parameters; presentation mode has none. Results and "enlarged" notes stay. */
+.shell:not([data-presentation]) .chem-chip--inputs {
   display: none;
 }
 

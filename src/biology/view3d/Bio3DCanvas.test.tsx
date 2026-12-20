@@ -465,6 +465,10 @@ describe('framing a rebuilt subject', () => {
 
     expect(draw).toHaveBeenCalled();
     expect(lookup).not.toHaveBeenCalledWith('[data-label-priority]');
+    // A label that comes later is found at once, before any frame asks for it.
+    hud.append(document.createElement('i'));
+    await settle();
+    expect(lookup).toHaveBeenCalledWith('[data-label-priority]');
     view.unmount();
   });
 

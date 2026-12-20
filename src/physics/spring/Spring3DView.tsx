@@ -69,7 +69,7 @@ export default function Spring3DView() {
       }}
       top={
         <>
-          <span className="chem-chip mono">{header}</span>
+          <span className="chem-chip chem-chip--inputs mono">{header}</span>
           <span className="chem-chip mono">x = {fmtQty(locale, x, 'cm', 3)}</span>
         </>
       }

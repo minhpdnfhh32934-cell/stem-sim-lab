@@ -495,7 +495,8 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     `${lesson}|${String(aspect)}|${String(eye)}`,
   );
 
-  useLayoutEffect(() => {
+  // Not a layout effect: the page attaches the HUD's ref after this component's layout effects.
+  useEffect(() => {
     const hud = hudRef?.current;
     if (!hud) {
       priorityLabelRef.current = null;

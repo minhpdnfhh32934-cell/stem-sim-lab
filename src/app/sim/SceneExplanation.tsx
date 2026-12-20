@@ -119,7 +119,7 @@ export function SceneExplanation({
           'dialog[open], [data-back-close], .shell__drawer, .file-menu [role="menu"], [data-presentation], [role="tooltip"][popover]',
         );
       if (otherUiIsOpen) return;
-      focusAfterCloseRef.current = false;
+      focusAfterCloseRef.current = cardRef.current?.contains(document.activeElement) ?? false;
       setPhase('hidden');
     };
     window.addEventListener('keydown', closeOnEscape);
@@ -191,6 +191,7 @@ export function SceneExplanation({
 
       const caption = stage.querySelector<HTMLElement>('.bio3d__bottom');
       const captionRect = caption?.getBoundingClientRect();
+      card.style.removeProperty('bottom'); // the style sheet's, not what the last measure set
       const bottomStyle = Number.parseFloat(getComputedStyle(card).bottom);
       const bottom =
         captionRect && captionRect.width > 0 && captionRect.height > 0
