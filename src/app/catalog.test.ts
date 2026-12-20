@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CATALOG, normalizeForSearch } from './catalog';
+import { CATALOG, normalizeForSearch, subSims } from './catalog';
 import { LOCALES, translate } from './i18n';
 
 describe('topic catalog', () => {
@@ -17,6 +17,14 @@ describe('topic catalog', () => {
   it('topic ids are unique', () => {
     const ids = all.flatMap((c) => c.topics.map((t) => t.id));
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('keeps lesson-only Newton scenes out of the catalog while making them searchable', () => {
+    const ids = all.flatMap((chapter) => chapter.topics.map((topic) => topic.id));
+    for (const id of ['coastingCart', 'cargoTow', 'springLauncher'])
+      expect(ids, id).not.toContain(id);
+    expect(subSims('newtonLaws').map(({ id }) => id)).toEqual(['coastingCart', 'cargoTow']);
+    expect(subSims('newtonThirdLaw').map(({ id }) => id)).toEqual(['springLauncher']);
   });
 });
 

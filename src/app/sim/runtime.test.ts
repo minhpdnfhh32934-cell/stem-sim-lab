@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EngineRunner, type Frame } from '@/core/sim/runner';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import type { SimulationHost } from '@/workers/host';
+import { IS } from '@/physics/incline/engine';
+import { TL } from '@/physics/thirdlaw/engine';
 import { sim } from './runtime';
 import { useSimStore } from './simStore';
 
@@ -264,6 +266,49 @@ describe('a paused run asks the engine for nothing until something changes (#402
     vi.restoreAllMocks();
   });
 
+  it('replays a push shorter than a sample exactly, and resumes a run just before its end', async () => {
+    await sim.open('springLauncher', { params: { m1: 0.1, m2: 0.1, k: 2000, d: 0.1 } });
+    play(0.2);
+    sim.scrub(0.007);
+    // F = kd·cos ωt, ω = √(2000/0,05) = 200 rad/s; the line between two samples said 116 N.
+    expect(sim.renderState?.[TL.F12]).toBeCloseTo(200 * Math.cos(200 * 0.007), 9);
+    sim.scrub(0.01);
+    expect(sim.renderState?.[TL.F12]).toBe(0);
+    expect(sim.renderState?.[TL.v1]).toBeCloseTo(-10, 9);
+
+    await sim.open('coastingCart');
+    play(4);
+    expect(useSimStore.getState().finished).toBe(true);
+    sim.scrub(sim.history.duration - 0.005);
+    sim.togglePlay();
+    for (let i = 0; i < 10; i++) sim.tick(1 / 60);
+    expect(useSimStore.getState().finished).toBe(true);
+    // At the line (6 m), not where the replay was taken up.
+    expect(sim.renderState?.[IS.s]).toBeCloseTo(6, 9);
+
+    // A time between two samples of a cart that reaches the line between two engine steps.
+    await sim.open('coastingCart', { params: { v0: 3.5, length: 6 } });
+    play(2.5);
+    sim.scrub(1.711);
+    sim.togglePlay();
+    for (let i = 0; i < 10; i++) sim.tick(1 / 60);
+    expect(useSimStore.getState().finished).toBe(true);
+    expect(sim.renderState?.[IS.s]).toBeCloseTo(6, 9);
+    expect(sim.renderState?.[IS.off]).toBe(1);
+  });
+
+  it('a Step after a replayed moment goes on from a state the engine had', async () => {
+    await sim.open('springLauncher', { params: { m1: 0.1, m2: 0.1, k: 2000, d: 0.1 } });
+    play(0.2);
+    sim.scrub(0.0025);
+    sim.step();
+    sim.tick(1 / 60);
+    const t = sim.latest?.t ?? NaN;
+    expect(t).toBeGreaterThan(0.0025);
+    expect(t).toBeLessThan(0.0025 + 2 / 240);
+    expect(sim.latest?.curr[TL.F12]).toBeCloseTo(200 * Math.cos(200 * t), 9);
+  });
+
   /**
    * Makes the open run's host answer like the worker (#405 review): a frame is computed when it is
    * sent and delivered only on `deliver()`; asks made meanwhile are merged and sent after it. The
@@ -359,6 +404,34 @@ describe('a paused run asks the engine for nothing until something changes (#402
     expect(useWorkspaceStore.getState().scienceCard?.confidence).toBe('approx');
     expect(sim.awake).toBe(false);
     vi.restoreAllMocks();
+  });
+
+  it('a frame that arrives during a replay keeps the replayed moment', async () => {
+    await sim.open('coastingCart', { params: { v0: 3.5, length: 6 } });
+    play(0.5);
+    sim.togglePlay();
+    const late = lateHost();
+    sim.togglePlay();
+    sim.tick(1 / 60); // a frame is on its way ...
+    useWorkspaceStore.setState({ playing: false });
+    sim.scrub(0.25); // ... when the learner goes back
+    late.deliver();
+    expect(sim.renderState?.[IS.s]).toBeCloseTo(3.5 * 0.25, 9);
+    expect(useWorkspaceStore.getState().simTime).toBe(0.25);
+    vi.restoreAllMocks();
+  });
+});
+
+describe('a run that ended at rest, replayed while it still moved', () => {
+  it('moves on from the replayed moment instead of ending at once', async () => {
+    await sim.open('newtonLaws', { params: { F: 0, v0: 2, mu: 0.2 } });
+    play(3);
+    expect(useSimStore.getState().finished).toBe(true);
+    sim.scrub(0.209);
+    sim.togglePlay();
+    sim.tick(1 / 60);
+    expect(useSimStore.getState().finished).toBe(false);
+    expect(useWorkspaceStore.getState().playing).toBe(true);
   });
 });
 

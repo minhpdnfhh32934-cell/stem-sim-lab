@@ -226,6 +226,12 @@
   --place-digits: #ff3b2f;
   --place-coil: #b4622e;
   --place-skin: #d9a487;
+  --place-deck: #8b5b31;
+  --place-ball: #a85b27;
+  --place-carton: #b9864f;
+  --place-tape: #dfc98d;
+  --place-label: #f5f2e9;
+  --place-brass: #b08a45;
   /* Spindle fibres (light steel) and the dark theme's rim-light tint of the 3D stage. */
   --m3d-spindle: #8d99ab;
   --m3d-rim-tint: var(--subject-biology);

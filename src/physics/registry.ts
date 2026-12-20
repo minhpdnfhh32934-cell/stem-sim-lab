@@ -1,3 +1,4 @@
+import type { LocalizedText } from '@/core/data/dataset';
 import type { Params, PhysicsScene } from './types';
 
 /**
@@ -9,7 +10,10 @@ const SCENES: Record<string, () => Promise<PhysicsScene>> = {
   uniformAcceleration: () => import('./linear/scenes').then((m) => m.uniformAcceleration),
   forceComposition: () => import('./forces/scenes').then((m) => m.forceComposition),
   newtonLaws: () => import('./incline/scenes').then((m) => m.newtonLaws),
+  coastingCart: () => import('./incline/coastingCart/scenes').then((m) => m.coastingCart),
+  cargoTow: () => import('./incline/cargoTow/scenes').then((m) => m.cargoTow),
   newtonThirdLaw: () => import('./thirdlaw/scenes').then((m) => m.newtonThirdLaw),
+  springLauncher: () => import('./thirdlaw/springLauncher/scenes').then((m) => m.springLauncher),
   stringTension: () => import('./tension/scenes').then((m) => m.stringTension),
   inclinedPlane: () => import('./incline/scenes').then((m) => m.inclinedPlane),
   pulley: () => import('./pulley/scenes').then((m) => m.pulley),
@@ -71,9 +75,41 @@ export interface LessonSim {
   id: string;
   /** Starting values (SI) when opened from the row; omitted: the scene's defaults. */
   params?: Params;
+  /** The question this scene asks in the lesson row. */
+  question?: LocalizedText;
 }
 
 const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
+  newtonLaws: [
+    { id: 'newtonLaws' },
+    {
+      id: 'coastingCart',
+      params: { m: 15, v0: 2, length: 6 },
+      question: {
+        vi: 'Khi không còn lực đẩy, xe có tự dừng không?',
+        en: 'When the push stops, does the cart stop by itself?',
+      },
+    },
+    {
+      id: 'cargoTow',
+      params: { m: 40, F: 60, length: 4 },
+      question: {
+        vi: 'Phải tăng lực kéo thế nào để xe chở hàng giữ thời gian vận chuyển?',
+        en: 'How must the pull change to keep the loaded cart’s travel time?',
+      },
+    },
+  ],
+  newtonThirdLaw: [
+    { id: 'newtonThirdLaw' },
+    {
+      id: 'springLauncher',
+      params: { m1: 1, m2: 2, k: 20, d: 0.1 },
+      question: {
+        vi: 'Bệ nặng hơn có nhận lực lò xo nhỏ hơn không?',
+        en: 'Does the heavier launcher receive a smaller spring force?',
+      },
+    },
+  ],
   horizontalProjectile: [{ id: 'horizontalProjectile' }, { id: 'droneDrop' }, { id: 'tableEdge' }],
   obliqueProjectile: [
     { id: 'obliqueProjectile' },
@@ -100,6 +136,9 @@ export function lessonSims(lesson: string): readonly LessonSim[] {
 
 /** Scenes that open only from their lesson's row: not library topics, not choices for the AI. */
 const SUB_SIMS: Readonly<Record<string, string>> = {
+  coastingCart: 'newtonLaws',
+  cargoTow: 'newtonLaws',
+  springLauncher: 'newtonThirdLaw',
   droneDrop: 'horizontalProjectile',
   tableEdge: 'horizontalProjectile',
   shotPut: 'obliqueProjectile',

@@ -278,9 +278,13 @@ class SimRuntime {
       return;
     }
     this.latest = f;
-    const out = this.renderState ?? new Float64Array(f.curr.length);
-    lerpState(f.prev, f.curr, f.alpha, out);
-    this.renderState = out;
+    // A frame that arrives while the learner replays a moment keeps the replayed picture and time.
+    const replaying = useSimStore.getState().scrubTime !== null;
+    if (!replaying) {
+      const out = this.renderState ?? new Float64Array(f.curr.length);
+      lerpState(f.prev, f.curr, f.alpha, out);
+      this.renderState = out;
+    }
     // The speed this frame really ran at: 1 for a Step, the reached speed when throttled, 0 paused
     // (ignored), never the speed chosen in the toolbar.
     this.history.setTimeScale(f.stats.effectiveSpeed);
@@ -314,7 +318,7 @@ class SimRuntime {
         dataVersion: store.dataVersion + 1,
         tick: store.tick + 1,
       });
-      useWorkspaceStore.setState({ simTime: f.t });
+      if (!replaying) useWorkspaceStore.setState({ simTime: f.t });
       const speed = useWorkspaceStore.getState().speed;
       const perf = usePerfStore.getState();
       if (useWorkspaceStore.getState().playing && f.stats.steps > 0) {
@@ -338,7 +342,7 @@ class SimRuntime {
     const { playing, speed } = useWorkspaceStore.getState();
     const { scrubTime } = useSimStore.getState();
     if (scrubTime !== null && !playing) {
-      const s = this.history.stateAt(scrubTime);
+      const s = this.replayState(scrubTime);
       if (s) this.renderState = s;
       // A replayed moment comes from the history: nothing to ask the engine.
       this.needsFrame = false;
@@ -379,11 +383,18 @@ class SimRuntime {
   private resumeFromScrub(): void {
     const t = useSimStore.getState().scrubTime;
     if (t === null || !this.host) return;
-    const state = this.history.stateAt(t);
-    if (state) {
+    // From the last state the engine really had: a replayed moment between two samples (or a
+    // closed form between two engine steps) may sit just short of an edge, or mid-way through a
+    // push, where the engine never was.
+    const i = Math.max(0, this.history.indexAt(t));
+    const state = this.history.states[i];
+    const at = this.history.times[i];
+    if (state && at !== undefined) {
       this.pausedAt = null;
-      this.host.seek(state, t);
-      this.history.truncateAfter(t);
+      this.renderState = Float64Array.from(state);
+      this.host.seek(this.renderState, at);
+      this.history.truncateAfter(at);
+      useWorkspaceStore.setState({ simTime: at });
       this.wake();
     }
     useSimStore.setState({ scrubTime: null, finished: false });
@@ -427,11 +438,19 @@ class SimRuntime {
     this.updateCard();
   }
 
+  /** A replayed moment: exact where the scene has a closed form and nobody touched the run. */
+  private replayState(t: number): Float64Array | null {
+    const { scene, intervened } = useSimStore.getState();
+    return scene?.exactState && !intervened
+      ? scene.exactState(this.engineParams(), t)
+      : this.history.stateAt(t);
+  }
+
   scrub(t: number): void {
     const { start, duration } = this.history;
     const at = Math.max(start, Math.min(duration, t));
     // Set before the stores change: a 3D view reads it when the shown time changes.
-    this.renderState = this.history.stateAt(at) ?? this.renderState;
+    this.renderState = this.replayState(at) ?? this.renderState;
     useWorkspaceStore.setState({ playing: false, simTime: at });
     useSimStore.setState({ scrubTime: at });
   }

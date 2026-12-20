@@ -86,6 +86,8 @@ export class WorkerHost implements SimulationHost {
   private pending = new Map<number, (info: LoadedInfo) => void>();
   private nextRequest = 1;
   private seq = 0;
+  /** Frames with a lower `seq` were asked for before the last seek or reset: another run's moment. */
+  private staleBelow = 0;
   private inFlight = false;
   private loaded = false;
   private queued: { frameSeconds: number; speed: number; paused: boolean } | undefined;
@@ -114,7 +116,7 @@ export class WorkerHost implements SimulationHost {
       }
       case 'frame': {
         this.inFlight = false;
-        this.frames.emit(msg.frame);
+        if (msg.seq >= this.staleBelow) this.frames.emit(msg.frame);
         const q = this.queued;
         if (q) {
           this.queued = undefined;
@@ -158,6 +160,7 @@ export class WorkerHost implements SimulationHost {
   }
   reset(params: unknown): void {
     this.queued = undefined;
+    this.staleBelow = this.seq + 1;
     this.send({ type: 'reset', params });
   }
   input(msg: EngineInput): void {
@@ -165,6 +168,7 @@ export class WorkerHost implements SimulationHost {
   }
   seek(state: Float64Array, t: number): void {
     this.queued = undefined;
+    this.staleBelow = this.seq + 1;
     this.send({ type: 'seek', t, state });
   }
   dispose(): void {

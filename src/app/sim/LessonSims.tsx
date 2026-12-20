@@ -2,6 +2,7 @@ import { Award } from 'lucide-react';
 import { useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useT, type MessageKey } from '@/app/i18n';
+import { useLocalized } from '@/app/i18n/localized';
 import { openLessonSim } from '@/app/topics';
 import { topicStatus } from '@/learn/progress';
 import { useProgressStore } from '@/learn/progressStore';
@@ -15,6 +16,7 @@ import { useSimStore } from './simStore';
  */
 export function LessonSims() {
   const t = useT();
+  const localize = useLocalized();
   const { lesson, requested } = useSimStore(
     useShallow((s) => ({ lesson: s.lesson, requested: s.requested })),
   );
@@ -45,13 +47,19 @@ export function LessonSims() {
         const { scene, error } = useSimStore.getState();
         if (scene?.id !== id || error !== null) void openLessonSim(lesson, id);
       }}
-      items={sims.map(({ id }) => ({
-        id,
-        label: t(`lessonSims.${id}` as MessageKey),
-        ...(topicStatus(id, progress).state === 'complete'
-          ? { icon: Award, description: t('lessonSims.done') }
-          : {}),
-      }))}
+      items={sims.map(({ id, question }) => {
+        const done = topicStatus(id, progress).state === 'complete';
+        const descriptions = [
+          question ? localize(question) : '',
+          done ? t('lessonSims.done') : '',
+        ].filter(Boolean);
+        return {
+          id,
+          label: t(`lessonSims.${id}` as MessageKey),
+          ...(done ? { icon: Award } : {}),
+          ...(descriptions.length ? { description: descriptions.join(' · ') } : {}),
+        };
+      })}
     />
   );
 }

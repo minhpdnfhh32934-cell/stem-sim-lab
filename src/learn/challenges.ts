@@ -2,6 +2,9 @@ import type { LocalizedText } from '@/core/data/dataset';
 import { toSI } from '@/core/units';
 import type { ParamSource, Params, PhysicsScene } from '@/physics/types';
 import { DRONE_LANDING_TOLERANCE, DRONE_LANDING_MAT_DISTANCE } from '@/physics/projectile/variants';
+import { COASTING_CART_CHALLENGE } from '@/physics/incline/coastingCart/learning';
+import { CARGO_TOW_CHALLENGE } from '@/physics/incline/cargoTow/learning';
+import { SPRING_LAUNCHER_CHALLENGE } from '@/physics/thirdlaw/springLauncher/learning';
 import { FALL_MARKER_CHALLENGE } from '@/physics/projectile/fallMarker/learning';
 import { TWIN_DROP_CHALLENGE } from '@/physics/projectile/twinDrop/learning';
 
@@ -240,6 +243,8 @@ export const CHALLENGES: readonly Challenge[] = [
       'Friction always opposes. How much larger than friction must the pull be?',
     ),
   },
+  COASTING_CART_CHALLENGE,
+  CARGO_TOW_CHALLENGE,
   {
     id: 'inclinedPlane.t2',
     topic: 'inclinedPlane',
@@ -360,6 +365,7 @@ export const CHALLENGES: readonly Challenge[] = [
       'Both carts get equal forces for the same time: how many times slower is the heavier one?',
     ),
   },
+  SPRING_LAUNCHER_CHALLENGE,
   {
     id: 'fluidFall.vt10',
     topic: 'fluidFall',

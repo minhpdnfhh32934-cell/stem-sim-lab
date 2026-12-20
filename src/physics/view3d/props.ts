@@ -172,7 +172,7 @@ export function addTimer(
   kit: SceneKit,
   parent: THREE.Object3D,
   at: Vec3,
-): { show: (text: string) => void } {
+): { show: (text: string) => void; text: () => string } {
   const g = new THREE.Group();
   g.position.set(...at);
   g.rotation.y = -0.18;
@@ -197,6 +197,7 @@ export function addTimer(
   screen.position.set(-0.035, 0.066, d / 2 + 0.0036);
   let shown = '';
   return {
+    text: () => shown,
     show(text) {
       if (text === shown || !ctx || !texture) return;
       shown = text;

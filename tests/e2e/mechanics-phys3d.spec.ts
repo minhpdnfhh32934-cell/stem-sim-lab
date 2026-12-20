@@ -424,6 +424,54 @@ test('Con lắc lò xo in 3D: the block oscillates within ±A, horizontal then v
   expect(errors).toEqual([]);
 });
 
+test('the Newton simulations open from their rows in 3D and run to the end (#454)', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  const state = (lesson: string) =>
+    page.evaluate((l) => {
+      const all = (
+        window as unknown as {
+          __simlab3d?: Record<string, { state(): Record<string, number> | null } | undefined>;
+        }
+      ).__simlab3d;
+      return all?.[l]?.state() ?? null;
+    }, lesson);
+  for (const [topic, name, lesson] of [
+    ['Các định luật Newton', 'Xe đẩy sau khi buông tay', 'coastingCart'],
+    ['Các định luật Newton', 'Tời kéo xe chở hàng', 'cargoTow'],
+    ['Định luật III Newton', 'Bệ phóng xe đồ chơi', 'springLauncher'],
+  ] as const) {
+    await openTopic(page, 'Vật lý', topic);
+    await page
+      .getByRole('tablist', { name: 'Các mô phỏng của bài' })
+      .getByRole('tab', { name, exact: true })
+      .click();
+    await page.locator('.stage__view-switch').getByRole('radio', { name: '3D' }).click();
+    const view = page.locator(`.bio3d[data-lesson="${lesson}"]`);
+    await expect(view.locator('canvas')).toBeVisible({ timeout: 60_000 });
+    await page.getByRole('button', { name: /^Chạy/ }).first().click();
+    await expect(page.locator('.stage__hud')).toContainText('Kết thúc', { timeout: 60_000 });
+    // The front of the cart stands on the finish line: 6 m and 4 m.
+    if (lesson !== 'springLauncher')
+      await expect
+        .poll(async () => (await state(lesson))?.cartFrontX)
+        .toBeCloseTo(lesson === 'coastingCart' ? 6 : 4, 1);
+    else {
+      // Pushed apart: both carts moved, the spring at its own length, no force left.
+      const end = await state(lesson);
+      expect(end?.launcherX).toBeLessThan(-0.5);
+      expect(end?.toyX).toBeGreaterThan(0.3);
+      expect(end?.springLength).toBeCloseTo(end?.naturalLength ?? NaN, 6);
+      expect(end?.forceLength).toBe(0);
+    }
+    await page.screenshot({ path: testInfo.outputPath(`${lesson}-3d.png`) });
+  }
+  expect(errors).toEqual([]);
+});
+
 test('the two free-fall simulations open from their row in 3D and run to the end (#454)', async ({
   page,
 }) => {
