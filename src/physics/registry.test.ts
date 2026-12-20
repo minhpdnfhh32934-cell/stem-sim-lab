@@ -23,6 +23,15 @@ describe('physics registry', () => {
     }
   });
 
+  it('keeps both basketball variants in the oblique lesson row in the requested order', () => {
+    expect(lessonSims('obliqueProjectile').map((scene) => scene.id)).toEqual([
+      'obliqueProjectile',
+      'shotPut',
+      'basketShot',
+      'basketShotDrag',
+    ]);
+  });
+
   it('a scene marked endless runs on: no end without a caller tEnd (#205 C1)', async () => {
     const { createEngine } = await import('@/core/sim/engine');
     const endless: string[] = [];

@@ -4,7 +4,14 @@ import { PS } from './engine';
 export type ThrowCameraMode = 'overview' | 'follow';
 
 export type ThrowLessonId =
-  'freeFall' | 'horizontalProjectile' | 'droneDrop' | 'tableEdge' | 'obliqueProjectile' | 'shotPut';
+  | 'freeFall'
+  | 'horizontalProjectile'
+  | 'droneDrop'
+  | 'tableEdge'
+  | 'obliqueProjectile'
+  | 'shotPut'
+  | 'basketShot'
+  | 'basketShotDrag';
 
 /** A close view with several metres of ground around the moving ball. */
 export const THROW_FOLLOW_OFFSET: Vec3 = [2.5, 1.6, 8];

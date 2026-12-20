@@ -75,5 +75,39 @@ export const SHOT_PUT_DEFAULTS = {
 
 export const SHOT_PUT_GROUND_MARK_STEP = 2;
 
+/** Basketball and court dimensions used as pending lesson assumptions (docs/DATA_REVIEW.md). */
+export const BASKETBALL = {
+  mass: 0.62,
+  circumference: 0.765,
+  cd: 0.47,
+  get diameter() {
+    return this.circumference / Math.PI;
+  },
+} as const;
+
+export const BASKET_COURT = {
+  ringHeight: 3.05,
+  ringInnerDiameter: 0.45,
+  basketFromEndLine: 1.575,
+  freeThrowFromEndLine: 5.8,
+  airDensity: 1.2,
+  backboardWidth: 1.8,
+  backboardHeight: 1.05,
+  backboardBottom: 2.9,
+  backboardThickness: 0.03,
+  backboardBehindRing: 0.25,
+  poleBehindRing: 1.05,
+  netDrop: 0.52,
+} as const;
+
+/** Computed from the two court distances; release is directly above the free-throw line. */
+export const BASKET_SHOT_DISTANCE =
+  BASKET_COURT.freeThrowFromEndLine - BASKET_COURT.basketFromEndLine;
+
+export const BASKET_RING_SCORING_MARGIN =
+  BASKET_COURT.ringInnerDiameter / 2 - BASKETBALL.diameter / 2;
+
+export const BASKET_DRAG_CHECK_TOL = 1e-4;
+
 /** Relative error below this level is small compared with the scene's displayed precision. */
 export const NEGLIGIBLE_DRAG_ERROR_PERCENT = 1;

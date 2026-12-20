@@ -120,6 +120,7 @@ function PredictCard({ scene, poe }: { scene: PhysicsScene; poe: Poe }) {
     poe.optimum && def
       ? { label: def.label, unit: def.unit ?? '1' }
       : answerMeta(scene, scene.defaults, poe.answer);
+  const observedChoice = observed ? poe.choices[observed.correct] : undefined;
 
   const run = () => {
     const base = scene.usesGravity && g !== undefined ? { ...scene.defaults, g } : scene.defaults;
@@ -204,12 +205,21 @@ function PredictCard({ scene, poe }: { scene: PhysicsScene; poe: Poe }) {
           </p>
           {meta && (
             <p>
-              {t('learn.observed', {
-                quantity: L(meta.label),
-                param: def ? L(def.label) : poe.param,
-                before: fmtQty(locale, observed.before, meta.unit),
-                after: fmtQty(locale, observed.after, meta.unit),
-              })}
+              {poe.compareTo
+                ? t('learn.comparedObserved', {
+                    before: fmtQty(locale, observed.before, meta.unit),
+                    after: fmtQty(locale, observed.after, meta.unit),
+                  })
+                : observedChoice?.kind === 'basketOutcome'
+                  ? t('learn.basketObserved', {
+                      outcome: choiceLabel(t, locale, observedChoice),
+                    })
+                  : t('learn.observed', {
+                      quantity: L(meta.label),
+                      param: def ? L(def.label) : poe.param,
+                      before: fmtQty(locale, observed.before, meta.unit),
+                      after: fmtQty(locale, observed.after, meta.unit),
+                    })}
             </p>
           )}
           <label htmlFor={noteId} className="learn-result__label">

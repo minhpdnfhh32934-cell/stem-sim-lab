@@ -24,6 +24,7 @@ import {
 import { PS } from './engine';
 import { PATH_SEGMENTS, throw3d } from './projectile3d';
 import { buildThrowScene, SHOT_PUT_DISTANCE_LABEL_LIMIT } from './scene3d';
+import { basketDragPath, basketDragCenterSpeed, basketNoDragCenterSpeed } from './basketPhysics';
 import { throwLessonCameraMode } from './camera';
 import { throwPlaceCaptionParts } from '../view3d/placeCaptions';
 import {
@@ -33,6 +34,9 @@ import {
   DRONE_LANDING_MAT,
   DRONE_LANDING_MAT_DISTANCE,
   DRONE_LANDING_TOLERANCE,
+  BASKET_COURT,
+  BASKET_SHOT_DISTANCE,
+  BASKETBALL,
   SHOT_PUT,
   SHOT_PUT_DEFAULTS,
   SHOT_PUT_GROUND_MARK_STEP,
@@ -1067,6 +1071,102 @@ describe('throw 3D scene', () => {
       labelXs.sort((a, b) => a - b);
       expect(labelXs[0]! - SHOT_PUT.circleInsideDiameter / 2).toBeCloseTo(spacing ?? NaN, 6);
       if (labelXs.length > 1) expect(labelXs[1]! - labelXs[0]!).toBeCloseTo(spacing ?? NaN, 6);
+      expectAllFreed(kit, track, start);
+    }
+  });
+
+  it('keeps the basketball and hoop true-size in the court projection and within the place budget', () => {
+    const launch = {
+      angle: (52 * Math.PI) / 180,
+      h0: 2.1,
+      g: 9.81,
+    };
+    const noDragSpeed = basketNoDragCenterSpeed(launch);
+    const dragSpeed = basketDragCenterSpeed(launch);
+    if (dragSpeed === null) throw new Error('drag target speed is missing');
+    for (const [sceneId, v0, drag] of [
+      ['basketShot', noDragSpeed, false],
+      ['basketShotDrag', dragSpeed, true],
+    ] as const) {
+      const { kit, track, start } = testKit();
+      const inp = { ...launch, v0 };
+      const noDragPath = throw3d(inp).path.map(([x, y]) => ({ x, y }));
+      const scene = buildThrowScene(kit, {
+        inp,
+        object: 'basketball',
+        sceneId,
+        showPath: true,
+        pathCoverage: 'trajectory',
+        ...(drag
+          ? {
+              path: basketDragPath(inp),
+              comparisonPath: noDragPath,
+              comparisonLabel: 'No drag',
+            }
+          : {}),
+        basketLabels: {
+          rim: 'Rim',
+          board: 'Backboard',
+          pole: 'Pole',
+          net: 'Net',
+          freeThrowLine: 'Free-throw line',
+          distanceMarks: 'Distance marks',
+        },
+        texts: { H: null, L: null, v: 'v', a: 'a' },
+        fmtX: String,
+        place: testPlace('court'),
+        read: () =>
+          state(0, inp.h0, inp.v0 * Math.cos(inp.angle), inp.v0 * Math.sin(inp.angle), inp.g),
+      });
+      const ball = kit.scene.getObjectByName('basketball-ball');
+      const ring = kit.scene.getObjectByName('basket-ring');
+      expect(ball).toBeDefined();
+      expect(ring).toBeDefined();
+      const { camera } = placeFrameMetrics(
+        scene.bounds,
+        [0, 0, 1],
+        PLACE_VIEW_INSETS,
+        THROW_STAGE_VIEWPORT,
+      );
+      expect(
+        projectedPixelSize(ball!, camera, THROW_STAGE_VIEWPORT.width, THROW_STAGE_VIEWPORT.height)
+          .width,
+      ).toBeGreaterThanOrEqual(12);
+      expect(
+        projectedPixelSize(ring!, camera, THROW_STAGE_VIEWPORT.width, THROW_STAGE_VIEWPORT.height)
+          .width,
+      ).toBeGreaterThanOrEqual(12);
+      const expectedNames = [
+        'basket-label-rim',
+        'basket-label-backboard',
+        'basket-label-pole',
+        'basket-label-net',
+        'basket-label-free-throw-line',
+        'basket-label-distance-marks',
+      ];
+      if (drag) expectedNames.push('basket-no-drag-path-label');
+      for (const name of expectedNames) {
+        const label = kit.scene.getObjectByName(name);
+        expect(label, name).toBeDefined();
+        expectInFreeArea(
+          projectedLabelBox(
+            label!,
+            camera,
+            THROW_STAGE_VIEWPORT.width,
+            THROW_STAGE_VIEWPORT.height,
+          ),
+          name,
+        );
+      }
+      const stats = drawStats(kit.scene);
+      expect(stats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
+      expect(stats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+      expect(kit.scene.getObjectByName('basket-court-lines')).toBeDefined();
+      expect(kit.scene.getObjectByName('basket-net')).toBeDefined();
+      if (drag) expect(kit.scene.getObjectByName('basket-no-drag-path')).toBeDefined();
+      expect(BASKET_COURT.ringInnerDiameter).toBe(0.45);
+      expect(BASKET_SHOT_DISTANCE).toBeCloseTo(4.225, 12);
+      expect(BASKETBALL.diameter).toBeCloseTo(0.765 / Math.PI, 12);
       expectAllFreed(kit, track, start);
     }
   });

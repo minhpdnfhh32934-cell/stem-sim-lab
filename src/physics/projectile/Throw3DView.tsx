@@ -33,7 +33,8 @@ import {
   type ThrowLessonId,
 } from './camera';
 import { PS } from './engine';
-import { buildThrowScene } from './scene3d';
+import { BASKETBALL_3D_DRAW_SCALE, buildThrowScene } from './scene3d';
+import { basketDragPath } from './basketPhysics';
 import {
   drawnThrowBallRadius,
   drawnThrowObjectRadius,
@@ -45,7 +46,13 @@ import {
   type ThrowDrawingState,
 } from './drawing';
 import { throw3d } from './projectile3d';
-import { DRONE_BOX, GLASS_MARBLE, SHOT_PUT, SHOT_PUT_GROUND_MARK_STEP } from './variants';
+import {
+  BASKETBALL,
+  DRONE_BOX,
+  GLASS_MARBLE,
+  SHOT_PUT,
+  SHOT_PUT_GROUND_MARK_STEP,
+} from './variants';
 
 const readThrowBall = (out: Vec3) => setThrowFollowTarget(sim.renderState, out);
 
@@ -61,6 +68,10 @@ const CAPTION = {
   dotsUpAndDown: L(
     'Các chấm là vị trí tính trước bằng công thức trên cả chiều đi lên và chiều rơi xuống.',
     'The formula dots show positions on both the way up and the way down.',
+  ),
+  basketDragDots: L(
+    'CÃ¡c cháº¥m trÃªn quá»¹ Ä‘áº¡o cÃ³ cáº£n Ä‘Æ°á»£c tÃ­nh báº±ng tÃ­ch phÃ¢n DOPRI5, cÃ¡ch nhau theo cÃ¡c bÆ°á»›c thÃ­ch nghi.',
+    'The drag-path dots come from DOPRI5 integration at adaptive time steps.',
   ),
   ball: L(
     'Quả bóng ở vị trí do app tính tại thời điểm t.',
@@ -96,6 +107,14 @@ const FULL_CAPTION_KEYS = {
   throwingCircle: 'sim3d.placeCaption.throwingCircle',
   sector: 'sim3d.placeCaption.sector',
   groundRuler: 'sim3d.placeCaption.groundRuler',
+  basketball: 'sim3d.placeCaption.basketball',
+  backboard: 'sim3d.placeCaption.backboard',
+  hoop: 'sim3d.placeCaption.hoop',
+  pole: 'sim3d.placeCaption.pole',
+  net: 'sim3d.placeCaption.net',
+  freeThrowLine: 'sim3d.placeCaption.freeThrowLine',
+  distanceMarks: 'sim3d.placeCaption.distanceMarks',
+  comparisonPath: 'sim3d.placeCaption.comparisonPath',
 } as const;
 
 const SHORT_CAPTION_KEYS: Record<Exclude<ThrowPlaceCaptionPart, 'groundOffset'>, MessageKey> = {
@@ -115,6 +134,14 @@ const SHORT_CAPTION_KEYS: Record<Exclude<ThrowPlaceCaptionPart, 'groundOffset'>,
   throwingCircle: 'sim3d.placeCaption.short.throwingCircle',
   sector: 'sim3d.placeCaption.short.sector',
   groundRuler: 'sim3d.placeCaption.short.groundRuler',
+  basketball: 'sim3d.placeCaption.short.basketball',
+  backboard: 'sim3d.placeCaption.short.backboard',
+  hoop: 'sim3d.placeCaption.short.hoop',
+  pole: 'sim3d.placeCaption.short.pole',
+  net: 'sim3d.placeCaption.short.net',
+  freeThrowLine: 'sim3d.placeCaption.short.freeThrowLine',
+  distanceMarks: 'sim3d.placeCaption.short.distanceMarks',
+  comparisonPath: 'sim3d.placeCaption.short.comparisonPath',
 } as const;
 
 export default function Throw3DView() {
@@ -135,7 +162,9 @@ export default function Throw3DView() {
   const [drawingState, setDrawingState] = useState<
     (ThrowDrawingState & { buildKey: string }) | null
   >(null);
-  const placeId = scene?.id === 'tableEdge' ? 'workshop' : 'field';
+  const isBasketShot = scene?.id === 'basketShot' || scene?.id === 'basketShotDrag';
+  const isBasketDrag = scene?.id === 'basketShotDrag';
+  const placeId = scene?.id === 'tableEdge' ? 'workshop' : isBasketShot ? 'court' : 'field';
   const place = usePlace(placeId);
   if (!scene) return null;
   if (place === undefined || (place !== null && place.id !== placeId)) return <StageSkeleton />;
@@ -155,7 +184,9 @@ export default function Throw3DView() {
   const header = [
     // As typed: a ball thrown down has v₀ < 0.
     `v₀ = ${fmtQty(locale, params.v0 ?? 0, 'm/s', 4)}`,
-    ...(scene.id === 'obliqueProjectile' || scene.id === 'shotPut' ? [`α = ${deg}°`] : []),
+    ...(scene.id === 'obliqueProjectile' || scene.id === 'shotPut' || isBasketShot
+      ? [`α = ${deg}°`]
+      : []),
     `h₀ = ${fmtQty(locale, inp.h0, 'm', 4)}`,
     `g = ${fmtQty(locale, inp.g, 'm/s^2', 4)}`,
   ].join(', ');
@@ -193,7 +224,9 @@ export default function Throw3DView() {
       ? DRONE_BOX.height / 2
       : isShotPut
         ? SHOT_PUT.diameter / 2
-        : 0.02;
+        : isBasketShot
+          ? BASKETBALL.diameter / 2
+          : 0.02;
   const deliverySetScale =
     activeDrawingState?.deliverySetScale ??
     (isDroneDrop
@@ -215,9 +248,11 @@ export default function Throw3DView() {
           followWindowHeight,
           THROW_MARBLE_RADIUS_SHARE,
         )
-      : isDroneDrop
-        ? (DRONE_BOX.height * deliverySetScale) / 2
-        : drawnThrowBallRadius(T.s, cameraMode, followWindowHeight);
+      : isBasketShot
+        ? actualBallRadius * BASKETBALL_3D_DRAW_SCALE
+        : isDroneDrop
+          ? (DRONE_BOX.height * deliverySetScale) / 2
+          : drawnThrowBallRadius(T.s, cameraMode, followWindowHeight);
   const ballScale = activeDrawingState?.ballScale ?? defaultBallRadius / actualBallRadius;
   const groundMarkStep = activeDrawingState?.groundMarkStep ?? SHOT_PUT_GROUND_MARK_STEP;
   const ax = renderState?.[PS.ax] ?? 0;
@@ -257,6 +292,14 @@ export default function Throw3DView() {
     throwingCircle: isShotPut,
     sector: isShotPut,
     groundRuler: isShotPut,
+    basketball: isBasketShot,
+    backboard: isBasketShot,
+    hoop: isBasketShot,
+    pole: isBasketShot,
+    net: isBasketShot,
+    freeThrowLine: isBasketShot,
+    distanceMarks: isBasketShot,
+    comparisonPath: isBasketDrag,
     groundOffset: activeDrawingState?.groundOffset ?? false,
   });
   const dots =
@@ -331,17 +374,25 @@ export default function Throw3DView() {
               ),
             ...enlargementCaptions,
           ]
-        : [CAPTION.ball, ...(inp.h0 > 0 ? [CAPTION.platform] : [])];
+        : isBasketShot
+          ? captionParts
+              .filter((part): part is keyof typeof FULL_CAPTION_KEYS => part in FULL_CAPTION_KEYS)
+              .map((part) => translate(FULL_CAPTION_KEYS[part]))
+          : [CAPTION.ball, ...(inp.h0 > 0 ? [CAPTION.platform] : [])];
   const fullCaption = place
     ? [
-        ...(dots ? [dots] : []),
-        isDroneDrop
-          ? translate('sim3d.placeCaption.parcelMotion')
-          : isTableEdge
-            ? translate('sim3d.placeCaption.marbleMotion')
-            : isShotPut
-              ? translate('sim3d.placeCaption.shotMotion')
-              : IN_PLACE.ball,
+        ...(dots ? [isBasketDrag ? CAPTION.basketDragDots : dots] : []),
+        ...(!isBasketShot
+          ? [
+              isDroneDrop
+                ? translate('sim3d.placeCaption.parcelMotion')
+                : isTableEdge
+                  ? translate('sim3d.placeCaption.marbleMotion')
+                  : isShotPut
+                    ? translate('sim3d.placeCaption.shotMotion')
+                    : IN_PLACE.ball,
+            ]
+          : []),
         ...(captionParts.includes('velocityArrow') ? [IN_PLACE.velocity] : []),
         ...(captionParts.includes('accelerationArrow') ? [IN_PLACE.acceleration] : []),
         ...captionParts
@@ -354,13 +405,16 @@ export default function Throw3DView() {
                 : undefined,
             ),
           ),
+        ...(isBasketShot ? [translate('sim3d.placeCaption.basketShot')] : []),
         ...enlargementCaptions,
         ...(captionParts.includes('groundOffset') ? [IN_PLACE.low] : []),
-        ...(r.maxHeight > 0 && !isDroneDrop && !isTableEdge && !isShotPut ? [IN_PLACE.low] : []),
+        ...(r.maxHeight > 0 && !isDroneDrop && !isTableEdge && !isShotPut && !isBasketShot
+          ? [IN_PLACE.low]
+          : []),
         captionParts.includes('tower') ? IN_PLACE.photoTower : IN_PLACE.photo,
       ]
     : [
-        ...(dots ? [dots] : []),
+        ...(dots ? [isBasketDrag ? CAPTION.basketDragDots : dots] : []),
         ...plainStageVariantCaption,
         ...(velocityArrow ? [CAPTION.velocity] : []),
         ...(captionParts.includes('accelerationArrow') ? [CAPTION.acceleration] : []),
@@ -391,6 +445,7 @@ export default function Throw3DView() {
         }),
       )
       .join(', ')}`,
+    ...(isBasketShot ? [translate('sim3d.placeCaption.basketShot')] : []),
     ...(captionParts.includes('groundOffset') ? [Lz(IN_PLACE.low)] : []),
     translate('sim3d.placeCaption.short.background'),
   ].join(' · ');
@@ -402,10 +457,37 @@ export default function Throw3DView() {
         build: (kit: SceneKit) =>
           buildThrowScene(kit, {
             inp,
-            object: isDroneDrop ? 'parcel' : isTableEdge ? 'marble' : isShotPut ? 'shot' : 'sphere',
+            object: isBasketShot
+              ? 'basketball'
+              : isDroneDrop
+                ? 'parcel'
+                : isTableEdge
+                  ? 'marble'
+                  : isShotPut
+                    ? 'shot'
+                    : 'sphere',
             sceneId: scene.id,
             showPath: !intervened,
             pathCoverage,
+            ...(isBasketDrag
+              ? {
+                  path: basketDragPath(inp),
+                  comparisonPath: T.path.map(([x, y]) => ({ x, y })),
+                  comparisonLabel: translate('sim3d.placeCaption.short.comparisonPath'),
+                }
+              : {}),
+            ...(isBasketShot
+              ? {
+                  basketLabels: {
+                    rim: translate('sim3d.placeCaption.short.hoop'),
+                    board: translate('sim3d.placeCaption.short.backboard'),
+                    pole: translate('sim3d.placeCaption.short.pole'),
+                    net: translate('sim3d.placeCaption.short.net'),
+                    freeThrowLine: translate('sim3d.placeCaption.short.freeThrowLine'),
+                    distanceMarks: translate('sim3d.placeCaption.short.distanceMarks'),
+                  },
+                }
+              : {}),
             texts: {
               H: showHeight ? `H = ${fmtQty(locale, r.maxHeight, 'm', 4)}` : null,
               L:
@@ -471,7 +553,9 @@ export default function Throw3DView() {
         .map((sentence) => (typeof sentence === 'string' ? sentence : Lz(sentence)))
         .join(' ')}
       captionSummary={
-        place && (isFreeFall || isDroneDrop || isTableEdge || isShotPut) ? shortCaption : undefined
+        place && (isFreeFall || isDroneDrop || isTableEdge || isShotPut || isBasketShot)
+          ? shortCaption
+          : undefined
       }
     />
   );

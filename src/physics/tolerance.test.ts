@@ -39,6 +39,8 @@ const CONDITIONAL_CHECK: Record<string, string> = {
   'interference.beat_frequency': 'only close frequencies and a short enough beat (solution note)',
   'interference.beat_period': 'only close frequencies and a short enough beat (solution note)',
   'electricField.E': 'point charges where E > 0; between plates E = U/d is the definition',
+  'basketShot.ring_x': 'only when the ball crosses rim height while descending',
+  'basketShot.ring_offset': 'only when the ball crosses rim height while descending',
 };
 
 describe('every physics scene: its checks agree over a slider sweep and the slider ends', () => {

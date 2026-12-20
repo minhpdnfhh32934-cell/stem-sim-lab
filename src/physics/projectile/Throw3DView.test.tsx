@@ -10,9 +10,9 @@ import type { SceneSpec } from '@/biology/view3d/Bio3DView';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import type { ReactNode } from 'react';
 import { PS, ProjectileEngine } from './engine';
-import { droneDrop, freeFall, shotPut, tableEdge } from './scenes';
+import { basketShot, basketShotDrag, droneDrop, freeFall, shotPut, tableEdge } from './scenes';
 
-const placeState = vi.hoisted(() => ({ id: null as 'field' | 'workshop' | null }));
+const placeState = vi.hoisted(() => ({ id: null as 'field' | 'workshop' | 'court' | null }));
 
 vi.mock('@/biology/view3d/Bio3DView', async () => {
   const React = await import('react');
@@ -420,5 +420,52 @@ describe('Throw3DView resolved reduced motion', () => {
     const vietnameseSummary = screen.getByTestId('caption-summary').textContent;
     expect(vietnameseCaption.match(/\btạ(?=\s|$)/gi)).toHaveLength(1);
     expect(vietnameseSummary.match(/\btạ(?=\s|$)/gi)).toHaveLength(1);
+  });
+
+  it('describes the basketball court drawing and the drag comparison path', async () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
+    useWorkspaceStore.setState({ simTime: 0, playing: false });
+    placeState.id = 'court';
+    useSimStore.setState({
+      scene: basketShot,
+      params: basketShot.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 0,
+    });
+    const noDragView = render(<Throw3DView />);
+    await waitFor(() => {
+      expect(screen.getByTestId('caption').textContent).toContain('size 7 ball diameter');
+    });
+    const noDragCaption = screen.getByTestId('caption').textContent;
+    for (const text of [
+      'rim',
+      'net',
+      'backboard',
+      'support pole',
+      'free-throw line',
+      'Metre marks',
+    ])
+      expect(noDragCaption).toContain(text);
+    expect(noDragCaption).toContain('drawn 1.55× its assumed size');
+    expect(noDragCaption).toContain('painted lines in the photo are not basketball markings');
+    expect(noDragCaption).not.toContain('no-drag path');
+    noDragView.unmount();
+
+    useSimStore.setState({
+      scene: basketShotDrag,
+      params: basketShotDrag.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 1,
+    });
+    render(<Throw3DView />);
+    await waitFor(() => {
+      expect(screen.getByTestId('caption').textContent).toContain('DOPRI5');
+    });
+    const dragCaption = screen.getByTestId('caption').textContent;
+    expect(dragCaption).toContain('faint dotted path');
+    expect(dragCaption).toContain('without drag');
+    expect(dragCaption).toContain('painted lines in the photo are not basketball markings');
   });
 });

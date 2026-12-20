@@ -28,6 +28,8 @@ const SCENES: Record<string, () => Promise<PhysicsScene>> = {
   tableEdge: () => import('./projectile/scenes').then((m) => m.tableEdge),
   obliqueProjectile: () => import('./projectile/scenes').then((m) => m.obliqueProjectile),
   shotPut: () => import('./projectile/scenes').then((m) => m.shotPut),
+  basketShot: () => import('./projectile/scenes').then((m) => m.basketShot),
+  basketShotDrag: () => import('./projectile/scenes').then((m) => m.basketShotDrag),
   uniformCircularMotion: () => import('./circular/scenes').then((m) => m.uniformCircularMotion),
   interference: () => import('./interference/scenes').then((m) => m.interference),
   standingWave: () => import('./wave/scenes').then((m) => m.standingWave),
@@ -71,7 +73,12 @@ export interface LessonSim {
 
 const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
   horizontalProjectile: [{ id: 'horizontalProjectile' }, { id: 'droneDrop' }, { id: 'tableEdge' }],
-  obliqueProjectile: [{ id: 'obliqueProjectile' }, { id: 'shotPut' }],
+  obliqueProjectile: [
+    { id: 'obliqueProjectile' },
+    { id: 'shotPut' },
+    { id: 'basketShot' },
+    { id: 'basketShotDrag' },
+  ],
   freeFall: [
     { id: 'freeFall' },
     { id: 'gravityTiming' },
@@ -92,6 +99,8 @@ const SUB_SIMS: Readonly<Record<string, string>> = {
   droneDrop: 'horizontalProjectile',
   tableEdge: 'horizontalProjectile',
   shotPut: 'obliqueProjectile',
+  basketShot: 'obliqueProjectile',
+  basketShotDrag: 'obliqueProjectile',
   gravityTiming: 'freeFall',
   reactionRuler: 'freeFall',
 };

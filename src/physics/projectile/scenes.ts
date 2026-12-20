@@ -23,8 +23,21 @@ import { formatDeviation } from '@/app/sim/numbers';
 import { formatNumber } from '@/app/i18n';
 import { compareCheck } from '../tolerance';
 import { PS } from './engine';
+import {
+  basketDopriAnalysis,
+  basketDragCenterSpeed,
+  basketDragPath,
+  basketNoDragAnalysis,
+  basketNoDragCenterSpeed,
+  basketRk4Analysis,
+} from './basketPhysics';
 import { horizontalDragEstimate, obliqueDragEstimate } from './dragEstimate';
 import {
+  BASKET_COURT,
+  BASKET_DRAG_CHECK_TOL,
+  BASKET_RING_SCORING_MARGIN,
+  BASKET_SHOT_DISTANCE,
+  BASKETBALL,
   DELIVERY_DRONE_WIDTH,
   DRONE_BOX,
   DRONE_DROP_DEFAULTS,
@@ -135,7 +148,7 @@ const ball: BodyDef = {
   ],
 };
 
-type ThrowIllustration = 'sphere' | 'parcel' | 'marble' | 'shotPut';
+type ThrowIllustration = 'sphere' | 'parcel' | 'marble' | 'shotPut' | 'basket' | 'basketDrag';
 
 function draw(
   { ctx, cam, state, p, opts }: DrawContext,
@@ -205,7 +218,55 @@ function draw(
         );
     }
   }
-  if (inp.h0 > 0 && illustration !== 'marble' && illustration !== 'shotPut') {
+  const basket = illustration === 'basket' || illustration === 'basketDrag';
+  if (basket) {
+    const backboardX = BASKET_SHOT_DISTANCE + BASKET_COURT.backboardBehindRing;
+    const backboardTop = BASKET_COURT.backboardBottom + BASKET_COURT.backboardHeight;
+    const poleX = BASKET_SHOT_DISTANCE + BASKET_COURT.poleBehindRing;
+    line(ctx, cam, 0, 0.012, 0, 0.16, c.accent, 2);
+    text(ctx, cam, 0, 0.2, 'vâ‚€', c.muted, 'center');
+    line(
+      ctx,
+      cam,
+      BASKET_SHOT_DISTANCE - BASKET_COURT.ringInnerDiameter / 2,
+      BASKET_COURT.ringHeight,
+      BASKET_SHOT_DISTANCE + BASKET_COURT.ringInnerDiameter / 2,
+      BASKET_COURT.ringHeight,
+      c.accent,
+      3,
+    );
+    line(ctx, cam, backboardX, BASKET_COURT.backboardBottom, backboardX, backboardTop, c.text, 5);
+    line(ctx, cam, poleX, 0, poleX, backboardTop + 0.2, c.muted, 5);
+    line(ctx, cam, poleX, backboardTop + 0.15, backboardX, backboardTop - 0.15, c.muted, 3);
+    for (const side of [-1, 1])
+      line(
+        ctx,
+        cam,
+        BASKET_SHOT_DISTANCE + side * BASKET_COURT.ringInnerDiameter * 0.4,
+        BASKET_COURT.ringHeight,
+        BASKET_SHOT_DISTANCE + side * 0.045,
+        BASKET_COURT.ringHeight - BASKET_COURT.netDrop,
+        c.muted,
+        1,
+      );
+    line(ctx, cam, 0, 0.01, BASKET_SHOT_DISTANCE, 0.01, c.muted, 1);
+    for (let mark = 0; mark <= Math.ceil(BASKET_SHOT_DISTANCE); mark++) {
+      const xMark = Math.min(mark, BASKET_SHOT_DISTANCE);
+      line(ctx, cam, xMark, 0.01, xMark, 0.075, c.muted, 1);
+      if (mark < BASKET_SHOT_DISTANCE)
+        text(ctx, cam, xMark, 0.11, `${formatNumber(opts.locale, xMark)} m`, c.muted, 'center');
+    }
+    text(
+      ctx,
+      cam,
+      BASKET_SHOT_DISTANCE,
+      BASKET_COURT.ringHeight + 0.14,
+      fmtQty(opts.locale, BASKET_COURT.ringHeight, 'm', 2),
+      c.muted,
+      'center',
+    );
+  }
+  if (inp.h0 > 0 && illustration !== 'marble' && illustration !== 'shotPut' && !basket) {
     const w = 0.08 * s;
     polygon(
       ctx,
@@ -237,7 +298,11 @@ function draw(
   if (!opts.intervened) {
     const pts = [];
     for (let i = 0; i <= 80; i++) pts.push(projectileAt(inp, (r.flightTime * i) / 80));
-    polyline(ctx, cam, pts, c.faint, 1.2, [5, 5]);
+    if (illustration === 'basketDrag') {
+      const dragPts = basketDragPath(inp);
+      polyline(ctx, cam, dragPts, c.body, 1.6);
+      polyline(ctx, cam, pts, c.faint, 1.2, [5, 5]);
+    } else polyline(ctx, cam, pts, c.faint, 1.2, [5, 5]);
     if (r.apexTime > 0) {
       const apex = projectileAt(inp, r.apexTime);
       line(ctx, cam, apex.x, 0, apex.x, apex.y, c.faint, 1, [2, 4]);
@@ -309,7 +374,9 @@ function draw(
         ? GLASS_MARBLE.diameter / 2
         : illustration === 'shotPut'
           ? SHOT_PUT.diameter / 2
-          : 0.02 * s;
+          : basket
+            ? BASKETBALL.diameter / 2
+            : 0.02 * s;
     circle(ctx, cam, x, y, radius, opts.selected === 'ball' ? c.accent : c.body, c.text, 6);
   }
 }
@@ -744,6 +811,331 @@ export const shotPut: PhysicsScene = {
   scienceCard: (p) => shotPutCard(p, L('Ném tạ', 'Shot put')),
   solve: (p, locale) => solveGeneral(p, locale, 'oblique'),
 };
+
+const BASKET_DEFAULT_INPUT = {
+  angle: (52 * Math.PI) / 180,
+  h0: 2.1,
+  m: BASKETBALL.mass,
+  g: 9.81,
+};
+
+const BASKET_SHOT_DEFAULTS = {
+  ...BASKET_DEFAULT_INPUT,
+  v0: basketNoDragCenterSpeed(BASKET_DEFAULT_INPUT),
+};
+
+const BASKET_DRAG_DEFAULT_SPEED = basketDragCenterSpeed(BASKET_DEFAULT_INPUT);
+if (BASKET_DRAG_DEFAULT_SPEED === null)
+  throw new Error('The default basketball drag shot must have a reachable scoring speed.');
+
+const BASKET_SHOT_DRAG_DEFAULTS = { ...BASKET_DEFAULT_INPUT, v0: BASKET_DRAG_DEFAULT_SPEED };
+
+function basketView(p: Params): WorldBounds {
+  const result = projectile(launch(p));
+  const boardTop = BASKET_COURT.backboardBottom + BASKET_COURT.backboardHeight;
+  return {
+    xMin: -0.35,
+    xMax: BASKET_SHOT_DISTANCE + BASKET_COURT.poleBehindRing + 0.5,
+    yMin: -0.08,
+    yMax: Math.max(result.maxHeight, boardTop) + 0.25,
+  };
+}
+
+function basketAnalysisCard(p: Params, withDrag: boolean): ScienceCardData {
+  const inp = launch(p);
+  const answer = withDrag ? basketDopriAnalysis(inp) : basketNoDragAnalysis(inp);
+  const check = withDrag ? basketRk4Analysis(inp) : basketDopriAnalysis(inp, 0);
+  const crossingDifference =
+    answer.crossing && check.crossing ? Math.abs(answer.crossing.x - check.crossing.x) : 0;
+  const eventMatches = Boolean(answer.crossing) === Boolean(check.crossing);
+  const agrees =
+    eventMatches &&
+    (!answer.crossing ||
+      (check.crossing !== null &&
+        compareCheck(
+          answer.crossing.x,
+          check.crossing.x,
+          withDrag ? BASKET_DRAG_CHECK_TOL : undefined,
+        ).agrees));
+  const difference = fmtQty('vi', crossingDifference, 'm', 7);
+  const differenceEn = fmtQty('en', crossingDifference, 'm', 7);
+  const tolerance = formatNumber('vi', BASKET_DRAG_CHECK_TOL * 100);
+  const toleranceEn = formatNumber('en', BASKET_DRAG_CHECK_TOL * 100);
+  const idealSpeed = basketNoDragCenterSpeed(inp);
+  const dragSpeed = basketDragCenterSpeed(inp);
+  const dragDifference = dragSpeed === null ? null : dragSpeed - idealSpeed;
+  return {
+    title: L(
+      withDrag ? 'Ném bóng rổ có sức cản' : 'Ném bóng rổ không có sức cản',
+      withDrag ? 'Basketball shot with air drag' : 'Basketball shot without air drag',
+    ),
+    model: withDrag
+      ? L(
+          'Chất điểm trong trọng trường đều chịu lực cản bậc hai ngược chiều vận tốc; không mô phỏng độ xoáy của bóng.',
+          'A point mass in a uniform gravitational field experiences quadratic drag opposite its velocity; ball spin is not simulated.',
+        )
+      : L(
+          'Chất điểm trong trọng trường đều; bỏ qua sức cản không khí.',
+          'Point mass in a uniform gravitational field; air resistance is neglected.',
+        ),
+    equations: withDrag
+      ? [
+          { tex: 'F_d = \\tfrac{1}{2}\\rho C_d A v^2' },
+          { tex: '\\vec a = -\\frac{\\rho C_d A}{2m}|\\vec v|\\vec v - g\\,\\hat y' },
+          { tex: 'x = x_b = 4.225\\;\\mathrm{m},\\quad y = 3.05\\;\\mathrm{m},\\quad v_y < 0' },
+        ]
+      : [
+          { tex: 'x = v_0\\cos\\theta\\;t' },
+          { tex: 'y = h_0 + v_0\\sin\\theta\\;t - \\tfrac{1}{2}gt^2' },
+          { tex: 'v_0 = \\frac{x/\\cos\\theta}{\\sqrt{2(x\\tan\\theta-\\Delta h)/g}}' },
+          { tex: 'x = 4.225\\;\\mathrm{m},\\quad y = 3.05\\;\\mathrm{m},\\quad v_y < 0' },
+        ],
+    assumptions: [
+      L(
+        'Theo luật FIBA, chưa đối chiếu văn bản: độ cao vành 3,05 m, đường kính trong 0,45 m; khoảng cách từ tâm rổ tới đường biên cuối 1,575 m và vạch ném phạt tới đường biên cuối 5,80 m. Điểm buông nằm ngay trên vạch ném phạt.',
+        'Per FIBA rules, text not checked: rim height 3.05 m, inner diameter 0.45 m; basket centre 1.575 m from the end line and free-throw line 5.80 m from the end line. The release point is directly above the free-throw line.',
+      ),
+      L(
+        `Bóng cỡ 7 được giả định có khối lượng ${fmtQty('vi', BASKETBALL.mass, 'kg', 2)} và chu vi ${fmtQty('vi', BASKETBALL.circumference, 'm', 3)}; đường kính được tính bằng chu vi chia π. Tâm bóng phải đi xuống qua cao độ vành trong phạm vi ±(${fmtQty('vi', BASKET_COURT.ringInnerDiameter / 2, 'm', 3)} − bán kính bóng).`,
+        `A size 7 ball is assumed to have mass ${fmtQty('en', BASKETBALL.mass, 'kg', 2)} and circumference ${fmtQty('en', BASKETBALL.circumference, 'm', 3)}; diameter is computed as circumference divided by π. Its centre must cross the rim height downward within ±(${fmtQty('en', BASKET_COURT.ringInnerDiameter / 2, 'm', 3)} − ball radius).`,
+      ),
+      ...(withDrag
+        ? [
+            L(
+              `Không khí ở khoảng 20 °C: ρ = ${formatNumber('vi', BASKET_COURT.airDensity)} kg/m³ (giả định); C_d = ${formatNumber('vi', BASKETBALL.cd)} (giả định cho hình cầu). Bỏ qua độ xoáy và hiệu ứng Magnus.`,
+              `Air at about 20 °C: ρ = ${formatNumber('en', BASKET_COURT.airDensity)} kg/m³ (assumed); C_d = ${formatNumber('en', BASKETBALL.cd)} (assumed for a sphere). Spin and the Magnus effect are ignored.`,
+            ),
+          ]
+        : [
+            L('Mô hình chính bỏ qua lực cản không khí.', 'The main model neglects air resistance.'),
+          ]),
+      L(
+        `Kích thước bảng rổ minh họa ${fmtQty('vi', BASKET_COURT.backboardWidth, 'm', 2)} × ${fmtQty('vi', BASKET_COURT.backboardHeight, 'm', 2)}, mép dưới cao ${fmtQty('vi', BASKET_COURT.backboardBottom, 'm', 2)}; các chi tiết trụ và lưới cũng là hình minh họa.`,
+        `The illustrated backboard is ${fmtQty('en', BASKET_COURT.backboardWidth, 'm', 2)} × ${fmtQty('en', BASKET_COURT.backboardHeight, 'm', 2)}, with its lower edge ${fmtQty('en', BASKET_COURT.backboardBottom, 'm', 2)} high; the pole and net are illustrations too.`,
+      ),
+    ],
+    validity: L(
+      'Thanh trượt: v₀ = 5–10 m/s, góc = 30–70°, h₀ = 1,8–2,4 m. Mô hình điểm không tính va chạm với bảng, vành hay lưới.',
+      'Slider range: v₀ = 5–10 m/s, angle = 30–70°, h₀ = 1.8–2.4 m. The point-mass model does not simulate collisions with the board, rim or net.',
+    ),
+    method: withDrag
+      ? L(
+          `Đường đi chính dùng RK4 cố định, 4 bước con trong mỗi Δt = ${fmtQty('vi', 1 / 240, 's', 5)}; nghiệm DOPRI5 định vị sự kiện bóng đi xuống qua cao độ vành. Sai khác ngang RK4–DOPRI5 hiện tại ${difference}; dung sai tương đối đã khai báo ${tolerance}%.`,
+          `The main path uses fixed-step RK4, 4 substeps per Δt = ${fmtQty('en', 1 / 240, 's', 5)}; DOPRI5 locates the downward rim-height event. Current RK4–DOPRI5 horizontal difference is ${differenceEn}; declared relative tolerance is ${toleranceEn}%.`,
+        )
+      : L(
+          `Nghiệm đóng dạng được đối chiếu với DOPRI5 và động cơ gia tốc không đổi; sai khác ngang đóng dạng–DOPRI5 hiện tại ${difference}.`,
+          `The closed form is checked against DOPRI5 and the constant-acceleration engine; current closed-form–DOPRI5 horizontal difference is ${differenceEn}.`,
+        ),
+    confidence: withDrag ? 'approx' : agrees ? 'exact' : 'approx',
+    confidenceNote: withDrag
+      ? L(
+          `Mô hình lực cản dùng các giả định trên. So sánh đường RK4 với DOPRI5 tại sự kiện vành rổ cho sai khác ${difference}; kiểm tra dùng compareCheck với dung sai tương đối ${tolerance}%. Có sức cản cần ném nhanh hơn khoảng ${dragDifference === null ? '—' : fmtQty('vi', dragDifference, 'm/s', 3)} để vào tâm ở góc và độ cao hiện tại.`,
+          `The drag model uses the assumptions above. The RK4 path and DOPRI5 rim event differ by ${differenceEn}; compareCheck uses a ${toleranceEn}% relative tolerance. With drag, the computed centre shot needs about ${dragDifference === null ? '—' : fmtQty('en', dragDifference, 'm/s', 3)} more speed at the current angle and release height.`,
+        )
+      : L(
+          agrees
+            ? `Nghiệm đóng dạng khớp với DOPRI5; sai khác ngang hiện tại ${difference}.`
+            : 'Nghiệm đóng dạng và phép kiểm tra số chưa khớp ở bộ tham số này.',
+          agrees
+            ? `The closed form agrees with DOPRI5; the current horizontal difference is ${differenceEn}.`
+            : 'The closed form and numerical check do not agree for these inputs.',
+        ),
+    userIntervened: false,
+    sources: [sgk10(12), SRC.halliday, SRC.hairer],
+  };
+}
+
+function basketSolve(p: Params, locale: Locale, withDrag: boolean): Solution {
+  const input = launch(p);
+  const analysis = withDrag ? basketDopriAnalysis(input) : basketNoDragAnalysis(input);
+  const check = withDrag ? basketRk4Analysis(input) : basketDopriAnalysis(input, 0);
+  const idealSpeed = basketNoDragCenterSpeed(input);
+  const requiredSpeed = withDrag ? basketDragCenterSpeed(input) : idealSpeed;
+  const n = (value: number) => texNum(locale, value);
+  const q = (value: number, unit: string) => texQty(locale, value, unit);
+  const answers: Answer[] = [
+    {
+      id: 'basket_score',
+      label: L('Vào rổ', 'Made basket'),
+      value: analysis.scores ? 1 : 0,
+      unit: '1',
+    },
+    {
+      id: 'basket_outcome',
+      label: L('Kết quả (−1 ngắn, 0 vào, +1 dài)', 'Outcome (−1 short, 0 score, +1 long)'),
+      value: analysis.outcome,
+      unit: '1',
+    },
+    {
+      id: 'miss_distance',
+      label: L('Độ hụt', 'Miss distance'),
+      value: analysis.missDistance,
+      unit: 'cm',
+    },
+    {
+      id: 'basket_no_drag_speed',
+      label: L('Tốc độ để vào tâm nếu không cản', 'Centre-shot speed without drag'),
+      value: idealSpeed,
+      unit: 'm/s',
+    },
+  ];
+  if (requiredSpeed !== null)
+    answers.push({
+      id: 'basket_required_speed',
+      label: L('Tốc độ tính toán để vào tâm', 'Computed centre-shot speed'),
+      value: requiredSpeed,
+      unit: 'm/s',
+    });
+  if (analysis.crossing) {
+    answers.push({
+      id: 'ring_x',
+      label: L('Hoành độ tâm bóng khi qua cao độ vành', 'Ball-centre x at rim height'),
+      value: analysis.crossing.x,
+      unit: 'm',
+      ...(check.crossing
+        ? {
+            check: check.crossing.x,
+            ...(withDrag ? { checkTol: BASKET_DRAG_CHECK_TOL } : {}),
+          }
+        : {}),
+    });
+    answers.push({
+      id: 'ring_offset',
+      label: L('Độ lệch ngang so với tâm rổ', 'Horizontal offset from basket centre'),
+      value: analysis.crossing.x - BASKET_SHOT_DISTANCE,
+      unit: 'cm',
+      ...(check.crossing
+        ? {
+            check: check.crossing.x - BASKET_SHOT_DISTANCE,
+            ...(withDrag ? { checkTol: BASKET_DRAG_CHECK_TOL } : {}),
+          }
+        : {}),
+    });
+  }
+
+  const steps: SolutionStep[] = [
+    {
+      text: L(
+        'Lấy gốc x tại vạch ném phạt. Khoảng ngang tới tâm rổ được tính từ hai khoảng cách tới đường biên cuối:',
+        'Set x = 0 at the free-throw line. Compute the horizontal distance to the basket centre from the two end-line distances:',
+      ),
+      tex: String.raw`x_b = 5.80 - 1.575 = ${n(BASKET_SHOT_DISTANCE)}\;\mathrm{m}`,
+    },
+    {
+      text: L('Chọn nhánh đi xuống tại cao độ vành:', 'Choose the downward branch at rim height:'),
+      tex: String.raw`y = ${n(BASKET_COURT.ringHeight)}\;\mathrm{m},\qquad v_y < 0`,
+    },
+  ];
+  if (withDrag) {
+    steps.push({
+      text: L(
+        'Tích phân lực cản bậc hai bằng DOPRI5 tới sự kiện tâm bóng đi xuống qua cao độ vành:',
+        'Integrate quadratic drag with DOPRI5 to the event where the ball centre descends through rim height:',
+      ),
+      tex: String.raw`\vec F_d = -\tfrac{1}{2}\rho C_d A|\vec v|\vec v,\quad \Delta x_{\rm RK4-DOPRI5} = ${q(analysis.crossing && check.crossing ? Math.abs(analysis.crossing.x - check.crossing.x) : 0, 'm')}`,
+    });
+  } else {
+    steps.push({
+      text: L(
+        'Với nghiệm đóng dạng, tốc độ đưa tâm bóng qua đúng tâm rổ là:',
+        'From the closed form, the speed that sends the ball centre through the basket centre is:',
+      ),
+      tex: String.raw`v_0 = \frac{x_b/\cos\theta}{\sqrt{2(x_b\tan\theta - (y_b-h_0))/g}} = ${q(idealSpeed, 'm/s')}`,
+    });
+  }
+  if (analysis.crossing) {
+    const offset = analysis.crossing.x - BASKET_SHOT_DISTANCE;
+    const side = offset < 0 ? L('ngắn', 'short') : L('dài', 'long');
+    steps.push({
+      text: analysis.scores
+        ? L(
+            'Tâm bóng nằm trong bề rộng ghi điểm của vành:',
+            'The ball centre is inside the rim’s scoring width:',
+          )
+        : L(
+            `Bóng đi ${side.vi} so với vùng ghi điểm; độ hụt tính từ mép vùng hợp lệ:`,
+            `The ball goes ${side.en} of the scoring window; miss distance is measured from its nearest valid edge:`,
+          ),
+      tex: analysis.scores
+        ? String.raw`|x_{\rm cross} - x_b| = ${q(Math.abs(offset), 'm')} \le ${q(BASKET_RING_SCORING_MARGIN, 'm')}`
+        : String.raw`d_{\rm miss} = |x_{\rm cross}-x_b| - (${n(BASKET_COURT.ringInnerDiameter / 2)} - r_b) = ${q(analysis.missDistance, 'cm')}`,
+    });
+  } else {
+    const side = analysis.outcome < 0 ? L('ngắn', 'short') : L('dài', 'long');
+    steps.push({
+      text: L(
+        `Bóng không tới cao độ vành khi đi xuống và tiếp đất ${side.vi} rổ:`,
+        `The ball does not reach rim height on the way down and lands ${side.en} of the basket:`,
+      ),
+      tex: String.raw`h_{\max} = ${q(analysis.maxHeight, 'm')} < ${q(BASKET_COURT.ringHeight, 'm')},\quad d_{\rm miss} = ${q(analysis.missDistance, 'cm')}`,
+    });
+  }
+  if (withDrag) {
+    const extra = requiredSpeed === null ? null : requiredSpeed - idealSpeed;
+    steps.push({
+      text: L(
+        'Tốc độ để vào tâm được tìm bằng chia đôi trên nghiệm DOPRI5:',
+        'The centre-shot speed is found by bisection over the DOPRI5 solution:',
+      ),
+      ...(requiredSpeed === null
+        ? {}
+        : {
+            tex: String.raw`v_{0,\rm drag} = ${q(requiredSpeed, 'm/s')},\quad \Delta v_0 = ${q(extra ?? 0, 'm/s')}`,
+          }),
+    });
+  }
+  return { answers, steps };
+}
+
+function basketScene(id: 'basketShot' | 'basketShotDrag'): PhysicsScene {
+  const withDrag = id === 'basketShotDrag';
+  const title = withDrag
+    ? L('Ném bóng rổ có sức cản', 'Basketball shot with air drag')
+    : L('Ném bóng rổ', 'Basketball shot');
+  return {
+    ...common,
+    id,
+    engineId: withDrag ? 'phys.projectileDrag' : 'phys.projectile',
+    title,
+    required: ['v0', 'angle'],
+    params: [
+      { ...v0Param(10), min: 5, step: 0.05 },
+      {
+        key: 'angle',
+        label: L('Góc ném (so với phương ngang)', 'Launch angle (above horizontal)'),
+        symbol: '\\theta',
+        kind: 'number',
+        unit: 'deg',
+        min: 30,
+        max: 70,
+        step: 1,
+      },
+      { ...h0Param(2.4), min: 1.8, max: 2.4, step: 0.05 },
+      liveGravityParam,
+    ],
+    defaults: withDrag ? BASKET_SHOT_DRAG_DEFAULTS : BASKET_SHOT_DEFAULTS,
+    validate: (p) => groundStart(launch(p)),
+    bodies: [
+      {
+        ...ball,
+        id: 'ball',
+        label: L('Bóng rổ', 'Basketball'),
+        draggable: false,
+        radius: () => BASKETBALL.diameter / 2,
+      },
+    ],
+    view: basketView,
+    draw: (context) => {
+      draw(context, withDrag ? 'basketDrag' : 'basket');
+    },
+    scienceCard: (p) => basketAnalysisCard(p, withDrag),
+    solve: (p, locale) => basketSolve(p, locale, withDrag),
+  };
+}
+
+export const basketShot = basketScene('basketShot');
+export const basketShotDrag = basketScene('basketShotDrag');
 
 export const horizontalProjectile: PhysicsScene = {
   ...common,
