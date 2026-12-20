@@ -17,7 +17,7 @@ export interface ThrowDrawingState {
 /** Fractions of the throw scene's scale used as the overview's minimum visible extents. */
 export const THROW_MARBLE_RADIUS_SHARE = 0.045;
 /** Minimum parcel height as a share of the throw view's scene scale in overview. */
-export const THROW_DELIVERY_SET_HEIGHT_SHARE = 0.081;
+export const THROW_DELIVERY_SET_HEIGHT_SHARE = 0.087;
 
 /** Enlarge an illustrative object enough to read in an overview; follow views use true size. */
 export function throwIllustrationScale(

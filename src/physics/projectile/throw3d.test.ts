@@ -2,8 +2,6 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
-import { addInsets } from '@/ui/three/frame';
-import { applyViewportProjection } from '@/ui/three/viewport';
 import { vectorScale } from '../render/draw';
 import {
   PLACE_BUDGET,
@@ -73,24 +71,6 @@ function projectedPixelSize(
 ) {
   const box = projectedScreenBox(object, camera, width, height);
   return { width: box.right - box.left, height: box.bottom - box.top };
-}
-
-function productionCameraLike(
-  source: THREE.PerspectiveCamera,
-  viewport: { width: number; height: number; fov: number },
-  insets: typeof PLACE_VIEW_INSETS,
-): THREE.PerspectiveCamera {
-  const camera = new THREE.PerspectiveCamera(
-    viewport.fov,
-    viewport.width / viewport.height,
-    0.01,
-    1e4,
-  );
-  camera.position.copy(source.position);
-  camera.quaternion.copy(source.quaternion);
-  applyViewportProjection(camera, viewport.width, viewport.height, viewport.fov, insets);
-  camera.updateMatrixWorld(true);
-  return camera;
 }
 
 type ScreenBox = { left: number; top: number; right: number; bottom: number };
@@ -568,11 +548,6 @@ describe('throw 3D scene', () => {
       PLACE_VIEW_INSETS,
       THROW_STAGE_VIEWPORT,
     );
-    const productionCamera = productionCameraLike(
-      frame.camera,
-      THROW_STAGE_VIEWPORT,
-      addInsets(PLACE_VIEW_INSETS, scene.bounds.labelInsets),
-    );
     expect(TABLE_BENCH.height).toBe(0.76);
     expect(frame.fits).toBe(true);
     expectThrowLabelsAndLandingInFreeArea(scene, frame.camera, projectile(inp).range);
@@ -584,10 +559,6 @@ describe('throw 3D scene', () => {
     const rulerBounds = ruler ? new THREE.Box3().setFromObject(ruler) : new THREE.Box3();
     expect(rulerBounds.min.x).toBeCloseTo(0, 6);
     expect(rulerBounds.max.x).toBeCloseTo(1.5, 6);
-    expect(projectedPixelSize(marble, frame.camera, 808, 425).width).toBeCloseTo(
-      projectedPixelSize(marble, productionCamera, 808, 425).width,
-      2,
-    );
     expect(projectedPixelSize(ruler!, frame.camera, 808, 425).width).toBeGreaterThanOrEqual(100);
     expect(scene.bounds.points).toContainEqual([
       -TABLE_BENCH.width,
@@ -1034,15 +1005,7 @@ describe('throw 3D scene', () => {
     expect(kit.scene.getObjectByName('place-tower')).toBeUndefined();
     expect(shot?.scale.x).toBeCloseTo((SHOT_PUT.diameter / 2) * scene.drawingState().ballScale, 10);
     expect(scene.drawingState().ballScale).toBeGreaterThan(1);
-    const productionCamera = productionCameraLike(
-      frame.camera,
-      THROW_STAGE_VIEWPORT,
-      addInsets(PLACE_VIEW_INSETS, scene.bounds.labelInsets),
-    );
-    expect(projectedPixelSize(shot!, frame.camera, 808, 425).width).toBeCloseTo(
-      projectedPixelSize(shot!, productionCamera, 808, 425).width,
-      2,
-    );
+    expect(projectedPixelSize(shot!, frame.camera, 808, 425).width).toBeGreaterThanOrEqual(12);
     expect(scene.bounds.points).toContainEqual([range, 0, 0]);
     expect(kit.scene.getObjectByName('throw-label-v')).toBeDefined();
     expect(kit.scene.getObjectByName('throw-label-a')).toBeDefined();

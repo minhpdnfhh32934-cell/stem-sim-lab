@@ -2,6 +2,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { useEffect, useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TIERS } from '@/perf/tiers';
+import { NO_INSETS, type Insets } from './frame';
 import { LAYER } from './layers';
 import * as lighting from './lighting';
 import { lightRig } from './lighting';
@@ -10,6 +11,7 @@ import type { RendererFactory } from './renderer';
 import type { PostFx } from './postfx';
 import { fakeRenderer, withReducedMotion } from './testing';
 import { CAMERA_MOVE_MS, useThreeHost, type ThreeHost } from './useThreeHost';
+import { applyHostViewportProjection } from './viewport';
 import * as THREE from 'three';
 
 /** The post-processing chain must never load for a fake renderer (no WebGL). */
@@ -95,13 +97,17 @@ function Host(props: {
   onFail?: () => void;
   out: Out;
   quality?: Quality3D;
+  fov?: number;
+  viewport?: { width: number; height: number };
+  insets?: Insets;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const host = useThreeHost(ref, {
     createRenderer: props.factory,
     quality: props.quality ?? quality3d('medium', TIERS.medium),
-    fov: 40,
+    fov: props.fov ?? 40,
     canvasClass: 'test-canvas',
+    insets: () => props.insets ?? NO_INSETS,
     onFail: props.onFail ?? (() => undefined),
     debug: (h) => {
       const un = (window.__simlab3d ??= {});
@@ -115,10 +121,46 @@ function Host(props: {
   useEffect(() => {
     out.set(host.current);
   });
-  return <div ref={ref} data-testid="host" />;
+  return (
+    <div
+      ref={(element) => {
+        ref.current = element;
+        const viewport = props.viewport;
+        if (!element || !viewport) return;
+        Object.defineProperties(element, {
+          clientWidth: { configurable: true, get: () => viewport.width },
+          clientHeight: { configurable: true, get: () => viewport.height },
+        });
+      }}
+      data-testid="host"
+    />
+  );
 }
 
 describe('useThreeHost', () => {
+  it('applies projection from the host viewport and inset inputs', () => {
+    const { factory } = fakeRenderer();
+    const out = outBox();
+    const viewport = { width: 808, height: 425 };
+    const insets: Insets = { top: 48, right: 182, bottom: 98, left: 12 };
+    const fov = 50;
+    const view = render(
+      <Host factory={factory} out={out} fov={fov} viewport={viewport} insets={insets} />,
+    );
+    const host = out.host;
+    if (!host) throw new Error('no host');
+    const expected = new THREE.PerspectiveCamera(fov, viewport.width / viewport.height, 0.1, 400);
+    applyHostViewportProjection(expected, {
+      width: () => viewport.width,
+      height: () => viewport.height,
+      projectionFov: () => fov,
+      currentInsets: () => insets,
+    });
+
+    expect(host.camera.projectionMatrix.elements).toEqual(expected.projectionMatrix.elements);
+    view.unmount();
+  });
+
   it('creates the renderer once, draws on demand, frees everything on unmount', () => {
     const { factory, made } = fakeRenderer();
     const out = outBox();

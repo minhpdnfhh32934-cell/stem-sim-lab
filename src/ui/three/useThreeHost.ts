@@ -25,7 +25,7 @@ import { orbitForKey, tweenCamera, type CameraPose, type Vec3 } from './camera';
 import { NO_INSETS, type Insets } from './frame';
 import { gpuClass, postFxOverride, rendererString, type GpuClass } from './gpuInfo';
 import { sameInsets } from './insets';
-import { applyViewportProjection } from './viewport';
+import { applyHostViewportProjection } from './viewport';
 import { assignLayers, seeAllLayers } from './layers';
 import { createEnvironment, type Environment } from './lighting';
 import { createTapTracker, ndcFromEvent } from './pick';
@@ -249,6 +249,10 @@ export class ThreeHost {
     return this.insets;
   }
 
+  projectionFov(): number {
+    return this.fov;
+  }
+
   /** Draws a frame soon (once, however often it is asked before then). */
   request = (): void => {
     if (!this.raf && !this.disposed) this.raf = requestAnimationFrame(this.render);
@@ -445,7 +449,7 @@ export class ThreeHost {
   }
 
   private applyViewport(): void {
-    applyViewportProjection(this.camera, this.width(), this.height(), this.fov, this.insets);
+    applyHostViewportProjection(this.camera, this);
   }
 
   private readonly render = (): void => {

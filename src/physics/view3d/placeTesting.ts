@@ -4,7 +4,7 @@ import type { Place, PlaceId } from './place';
 import type { Bio3DScene, Bounds, Vec3 } from '@/biology/view3d/kit';
 import { addInsets, fitStanding, NO_INSETS, pointsInView, type Insets } from '@/ui/three/frame';
 import { measureInsets } from '@/ui/three/insets';
-import { applyViewportProjection } from '@/ui/three/viewport';
+import { applyHostViewportProjection } from '@/ui/three/viewport';
 
 export const PLACE_VIEWPORT = { width: 1366, height: 768, fov: 50 } as const;
 export const THROW_STAGE_VIEWPORT = { width: 808, height: 425, fov: 50 } as const;
@@ -68,7 +68,12 @@ function frameCamera(bounds: Bounds, dir: Vec3, insets: Insets, viewport: PlaceV
     0.01,
     1e4,
   );
-  applyViewportProjection(camera, viewport.width, viewport.height, viewport.fov, frameInsets);
+  applyHostViewportProjection(camera, {
+    width: () => viewport.width,
+    height: () => viewport.height,
+    projectionFov: () => viewport.fov,
+    currentInsets: () => insets,
+  });
   camera.position.set(...fit.target).addScaledVector(new THREE.Vector3(...fit.back), fit.distance);
   camera.lookAt(...fit.target);
   camera.updateMatrixWorld(true);
