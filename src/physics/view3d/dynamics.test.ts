@@ -86,7 +86,8 @@ function projectedLength(scene: ReturnType<typeof buildDynamicsScene>, mode: Dyn
 
 describe('Newton apparatus in real places', () => {
   it('keeps the main lesson HUD and Newton HUD insets separate', () => {
-    expect(PLACE_VIEW_INSETS).toEqual({ top: 48, right: 182, bottom: 98, left: 0 });
+    // The throw lessons keep the insets they had before the Newton views (main).
+    expect(PLACE_VIEW_INSETS).toEqual({ top: 56, right: 190, bottom: 106, left: 0 });
     expect(NEWTON_VIEW_INSETS).toEqual({ top: 60, right: 0, bottom: 60, left: 0 });
   });
 
