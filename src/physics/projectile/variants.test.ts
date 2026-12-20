@@ -132,6 +132,8 @@ describe('horizontal projectile lesson variants', () => {
     expect(lessonSims('obliqueProjectile').map((sim) => sim.id)).toEqual([
       'obliqueProjectile',
       'shotPut',
+      'basketShot',
+      'basketShotDrag',
     ]);
     expect(lessonOf('shotPut')).toBe('obliqueProjectile');
     expect((await loadScene('shotPut')).engineId).toBe(obliqueProjectile.engineId);

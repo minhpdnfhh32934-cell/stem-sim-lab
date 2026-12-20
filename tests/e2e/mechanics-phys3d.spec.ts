@@ -134,7 +134,7 @@ test('the drone and table-edge simulations open from the Ném ngang row in 3D', 
     ['Drone thả hàng', 'droneDrop', droneRange],
     ['Bi lăn khỏi mép bàn', 'tableEdge', 2 * Math.sqrt((2 * 0.8) / 9.8)],
   ] as const) {
-    await row.getByRole('tab', { name }).click();
+    await row.getByRole('tab', { name, exact: true }).click();
     await expect(page.locator('.stage__hud-title')).toHaveText(name, { timeout: 20_000 });
     await page.locator('.stage__view-switch').getByRole('radio', { name: '3D' }).click();
     const view = page.locator(`.bio3d.phys3d--place[data-lesson="${lesson}"]`);
@@ -197,6 +197,46 @@ test('shot put in the oblique-throw lesson uses its default release and lands at
   expect(errors).toEqual([]);
 });
 
+test('both basketball shots open on the court in the oblique-throw row with computed defaults', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  // Defaults at θ = 52°, h₀ = 2.1 m, g = 9.81 m/s²: no drag 7.1985698096 m/s,
+  // quadratic drag 7.4902160664 m/s (DOPRI5 bisection; scene modules are not imported here).
+  const targets = [
+    ['Ném bóng rổ', 'basketShot', '7,199'],
+    ['Ném bóng rổ có sức cản', 'basketShotDrag', '7,49'],
+  ] as const;
+  await openTopic(page, 'Vật lý', 'Ném xiên');
+  const row = page.getByRole('tablist', { name: 'Các mô phỏng của bài' });
+  for (const [name, lesson, speed] of targets) {
+    await row.getByRole('tab', { name, exact: true }).click();
+    await expect(page.locator('.stage__hud-title')).toHaveText(name, { timeout: 20_000 });
+    await page.locator('.stage__view-switch').getByRole('radio', { name: '3D' }).click();
+    const view = page.locator(`.bio3d.phys3d--place[data-lesson="${lesson}"]`);
+    await expect(view.locator('canvas')).toBeVisible({ timeout: 60_000 });
+    const header = view.locator('.chem-chip').first();
+    await expect(header).toContainText(new RegExp(`v₀ = ${speed} m/s`));
+    await expect(header).toContainText(/α = 52°/);
+    await expect(header).toContainText(/h₀ = 2,1 m/);
+    const caption = view.locator('.bio3d__caption');
+    await expect(caption).toContainText('Nền: ảnh sân');
+    await expect(caption).toContainText('không phải vạch bóng rổ');
+    await page.getByRole('button', { name: /^Chạy/ }).first().click();
+    await expect
+      .poll(async () => (await throwState(page, lesson))?.landed, { timeout: 60_000 })
+      .toBe(true);
+    const state = await throwState(page, lesson);
+    expect(state?.y ?? NaN).toBeCloseTo(0, 6);
+    expect(state?.x ?? NaN).toBeGreaterThan(0);
+    if (lesson === 'basketShotDrag') await expect(caption).toContainText('không cản');
+    await page.screenshot({ path: testInfo.outputPath(`${lesson}-court-3d.png`) });
+  }
+  expect(errors).toEqual([]);
+});
+
 test('Rơi tự do in 3D: dropped from h₀ = 45 m it lands right below, with no range', async ({
   page,
 }) => {
@@ -235,7 +275,7 @@ test('the other simulations of Rơi tự do in 3D, each in its real place (#454)
     ['Không khí và chân không', 'fluidFall', { y: 0 }],
     ['Thước rơi', 'reactionRuler', { fallen: 0.2, caught: true }],
   ] as const) {
-    await row.getByRole('tab', { name }).click();
+    await row.getByRole('tab', { name, exact: true }).click();
     await expect(page.locator('.stage__view-switch')).toBeVisible({ timeout: 20_000 });
     await page.locator('.stage__view-switch').getByRole('radio', { name: '3D' }).click();
     const view = page.locator(`.bio3d.phys3d--place[data-lesson="${lesson}"]`);

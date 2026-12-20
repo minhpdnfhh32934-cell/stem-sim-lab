@@ -24,6 +24,7 @@ import {
 import { PS } from './engine';
 import { PATH_SEGMENTS, throw3d } from './projectile3d';
 import { buildThrowScene, SHOT_PUT_DISTANCE_LABEL_LIMIT } from './scene3d';
+import { basketDragPath, basketDragCenterSpeed, basketNoDragCenterSpeed } from './basketPhysics';
 import { throwLessonCameraMode } from './camera';
 import { throwPlaceCaptionParts } from '../view3d/placeCaptions';
 import {
@@ -33,6 +34,9 @@ import {
   DRONE_LANDING_MAT,
   DRONE_LANDING_MAT_DISTANCE,
   DRONE_LANDING_TOLERANCE,
+  BASKET_COURT,
+  BASKET_SHOT_DISTANCE,
+  BASKETBALL,
   SHOT_PUT,
   SHOT_PUT_DEFAULTS,
   SHOT_PUT_GROUND_MARK_STEP,
@@ -1067,6 +1071,186 @@ describe('throw 3D scene', () => {
       labelXs.sort((a, b) => a - b);
       expect(labelXs[0]! - SHOT_PUT.circleInsideDiameter / 2).toBeCloseTo(spacing ?? NaN, 6);
       if (labelXs.length > 1) expect(labelXs[1]! - labelXs[0]!).toBeCloseTo(spacing ?? NaN, 6);
+      expectAllFreed(kit, track, start);
+    }
+  });
+
+  it('keeps the basketball and hoop true-size in the court projection and within the place budget', () => {
+    const launch = {
+      angle: (52 * Math.PI) / 180,
+      h0: 2.1,
+      g: 9.81,
+    };
+    const noDragSpeed = basketNoDragCenterSpeed(launch);
+    const dragSpeed = basketDragCenterSpeed(launch);
+    if (noDragSpeed === null)
+      throw new Error('the default no-drag shot must cross while descending');
+    if (dragSpeed === null) throw new Error('drag target speed is missing');
+    for (const [sceneId, v0, drag] of [
+      ['basketShot', noDragSpeed, false],
+      ['basketShotDrag', dragSpeed, true],
+    ] as const) {
+      const { kit, track, start } = testKit();
+      const inp = { ...launch, v0 };
+      const noDragPath = throw3d(inp).path.map(([x, y]) => ({ x, y }));
+      const scene = buildThrowScene(kit, {
+        inp,
+        object: 'basketball',
+        sceneId,
+        showPath: true,
+        pathCoverage: 'trajectory',
+        ...(drag
+          ? {
+              path: basketDragPath(inp),
+              comparisonPath: noDragPath,
+            }
+          : {}),
+        texts: { H: null, L: null, v: 'v', a: 'a' },
+        fmtX: String,
+        place: testPlace('court'),
+        read: () =>
+          state(0, inp.h0, inp.v0 * Math.cos(inp.angle), inp.v0 * Math.sin(inp.angle), inp.g),
+      });
+      const ball = kit.scene.getObjectByName('basketball-ball');
+      const ring = kit.scene.getObjectByName('basket-ring');
+      const board = kit.scene.getObjectByName('basket-backboard');
+      const dots = kit.scene.getObjectByName('throw-path') as THREE.InstancedMesh | undefined;
+      expect(ball).toBeDefined();
+      expect(ring).toBeDefined();
+      expect(board).toBeDefined();
+      expect(dots).toBeDefined();
+      const frame = placeFrameMetrics(
+        scene.bounds,
+        [0, 0, 1],
+        PLACE_VIEW_INSETS,
+        THROW_STAGE_VIEWPORT,
+      );
+      expect(frame.fits).toBe(true);
+      expect(frame.camera.position.y).toBeLessThan(BASKET_COURT.ringHeight);
+      const ballSize = projectedPixelSize(
+        ball!,
+        frame.camera,
+        THROW_STAGE_VIEWPORT.width,
+        THROW_STAGE_VIEWPORT.height,
+      );
+      const ringSize = projectedPixelSize(
+        ring!,
+        frame.camera,
+        THROW_STAGE_VIEWPORT.width,
+        THROW_STAGE_VIEWPORT.height,
+      );
+      expect(ballSize.width).toBeGreaterThanOrEqual(12);
+      expect(ringSize.width).toBeGreaterThan(ballSize.width * 1.5);
+      expect(scene.drawingState().ballScale).toBeCloseTo(1);
+      const instanceMatrix = new THREE.Matrix4();
+      dots!.getMatrixAt(0, instanceMatrix);
+      const pathDotRadius = new THREE.Vector3().setFromMatrixScale(instanceMatrix).x;
+      expect(pathDotRadius).toBeCloseTo(0.008 * throw3d(inp).s, 8);
+      expect(pathDotRadius).toBeLessThan(ball!.scale.x);
+      expectInFreeArea(projectedPointBox([0, inp.h0, 0], frame.camera), 'release point');
+      expectInFreeArea(
+        projectedScreenBox(
+          ring!,
+          frame.camera,
+          THROW_STAGE_VIEWPORT.width,
+          THROW_STAGE_VIEWPORT.height,
+        ),
+        'ring',
+      );
+      expectInFreeArea(
+        projectedScreenBox(
+          board!,
+          frame.camera,
+          THROW_STAGE_VIEWPORT.width,
+          THROW_STAGE_VIEWPORT.height,
+        ),
+        'backboard',
+      );
+      const frameXs = (scene.bounds.points ?? []).map(([x]) => x);
+      const frameYs = (scene.bounds.points ?? []).map(([, y]) => y);
+      expect(Math.min(...frameXs)).toBeLessThanOrEqual(0);
+      expect(Math.max(...frameXs)).toBeLessThan(6);
+      expect(Math.min(...frameYs)).toBe(0);
+      expect(Math.max(...frameYs)).toBeCloseTo(4.2, 8);
+      const removedLabels = [
+        'basket-label-rim',
+        'basket-label-backboard',
+        'basket-label-pole',
+        'basket-label-net',
+        'basket-label-free-throw-line',
+        'basket-label-distance-marks',
+        'basket-no-drag-path-label',
+      ];
+      for (const name of removedLabels)
+        expect(kit.scene.getObjectByName(name), name).toBeUndefined();
+      const labelBoxes = ['throw-label-a', 'throw-label-v'].map((name) => {
+        const label = kit.scene.getObjectByName(name);
+        const arrow = kit.scene.getObjectByName(name === 'throw-label-a' ? 'throw-a' : 'throw-v');
+        expect(label, `${name} exists at t = 0`).toBeDefined();
+        expect(arrow, `${name} arrow exists at t = 0`).toBeDefined();
+        const arrowTip = new THREE.Vector3(0, arrowLength(kit.scene, arrow!.name), 0)
+          .applyQuaternion(arrow!.getWorldQuaternion(new THREE.Quaternion()))
+          .add(arrow!.getWorldPosition(new THREE.Vector3()));
+        expect(label!.getWorldPosition(new THREE.Vector3()).distanceTo(arrowTip)).toBeCloseTo(
+          0,
+          10,
+        );
+        const box = projectedLabelBox(
+          label!,
+          frame.camera,
+          THROW_STAGE_VIEWPORT.width,
+          THROW_STAGE_VIEWPORT.height,
+        );
+        expect(
+          overlaps(
+            box,
+            projectedScreenBox(
+              ball!,
+              frame.camera,
+              THROW_STAGE_VIEWPORT.width,
+              THROW_STAGE_VIEWPORT.height,
+            ),
+          ),
+          `${name} overlaps the ball`,
+        ).toBe(false);
+        return { name, box };
+      });
+      const pathMeshes = [
+        dots,
+        kit.scene.getObjectByName('basket-no-drag-path') as THREE.InstancedMesh | undefined,
+      ].filter((mesh): mesh is THREE.InstancedMesh => mesh !== undefined);
+      for (const mesh of pathMeshes)
+        for (let i = 0; i < mesh.count; i++) {
+          mesh.getMatrixAt(i, instanceMatrix);
+          const point = new THREE.Vector3().setFromMatrixPosition(instanceMatrix);
+          const projected = point.project(frame.camera);
+          const x = ((projected.x + 1) / 2) * THROW_STAGE_VIEWPORT.width;
+          const y = ((1 - projected.y) / 2) * THROW_STAGE_VIEWPORT.height;
+          const dotBox = { left: x - 5, right: x + 5, top: y - 5, bottom: y + 5 };
+          for (const { name, box } of labelBoxes)
+            expect(overlaps(box, dotBox), `${name} overlaps ${mesh.name} dot ${i}`).toBe(false);
+        }
+      if (drag) {
+        const comparison = kit.scene.getObjectByName('basket-no-drag-path') as
+          THREE.InstancedMesh | undefined;
+        expect(comparison?.count).toBeGreaterThan(0);
+        comparison?.getMatrixAt(0, instanceMatrix);
+        const comparisonRadius = new THREE.Vector3().setFromMatrixScale(instanceMatrix).x;
+        expect(comparisonRadius).toBeCloseTo(pathDotRadius * 0.72, 8);
+        expect(comparisonRadius).toBeLessThan(ball!.scale.x);
+        expect((comparison?.material as THREE.Material & { opacity: number }).opacity).toBeLessThan(
+          1,
+        );
+      }
+      const stats = drawStats(kit.scene);
+      expect(stats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
+      expect(stats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+      expect(kit.scene.getObjectByName('basket-court-lines')).toBeDefined();
+      expect(kit.scene.getObjectByName('basket-net')).toBeDefined();
+      if (drag) expect(kit.scene.getObjectByName('basket-no-drag-path')).toBeDefined();
+      expect(BASKET_COURT.ringInnerDiameter).toBe(0.45);
+      expect(BASKET_SHOT_DISTANCE).toBeCloseTo(4.225, 12);
+      expect(BASKETBALL.diameter).toBeCloseTo(0.765 / Math.PI, 12);
       expectAllFreed(kit, track, start);
     }
   });

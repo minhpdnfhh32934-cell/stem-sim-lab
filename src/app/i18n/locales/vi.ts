@@ -30,6 +30,18 @@ const vi = {
         throwingCircle: 'vòng đường kính trong 2,135 m',
         sector: 'hai đường biên khu vực ném',
         groundRuler: 'vạch mỗi {spacing} m từ mép trước trong của vòng',
+        basketball: 'bóng rổ cỡ 7',
+        basketCourt:
+          'Minh họa: bảng rổ, vành, lưới, trụ, vạch ném phạt, mốc mét. Nền: ảnh sân; vạch sơn trong ảnh không phải vạch bóng rổ.',
+        basketCourtDrag:
+          'Minh họa: bảng rổ, vành, lưới, trụ, vạch ném phạt, mốc mét, đường không cản mờ. Nền: ảnh sân; vạch sơn trong ảnh không phải vạch bóng rổ.',
+        backboard: 'bảng rổ minh họa',
+        hoop: 'vành rổ minh họa',
+        pole: 'trụ đỡ minh họa',
+        net: 'lưới minh họa',
+        freeThrowLine: 'vạch ném phạt trên sân',
+        distanceMarks: 'vạch đo khoảng cách theo mét',
+        comparisonPath: 'đường không cản vẽ mờ',
         enlargedBalls: 'các bóng vẽ lớn',
         velocityArrow: 'mũi tên xanh',
         accelerationArrow: 'mũi tên cam',
@@ -44,6 +56,13 @@ const vi = {
       droneDrop: 'Minh họa: drone, kiện hàng và tấm đích · Nền: ảnh chụp thật',
       tableEdge: 'Minh họa: bàn, viên bi và thước sàn · Nền: ảnh chụp thật',
       shotPut: 'Minh họa: tạ, vòng ném, khu vực ném và vạch đất · Nền: ảnh chụp thật',
+      basketShot:
+        'Minh họa: bóng, vành, lưới, bảng rổ, trụ đỡ, vạch ném phạt và vạch đo · Nền: ảnh sân thật; các vạch sơn trong ảnh nền không phải vạch bóng rổ.',
+      result: {
+        made: 'Vào rổ',
+        short: 'Trượt: ngắn {distance} cm',
+        long: 'Trượt: dài {distance} cm',
+      },
       drone:
         'Drone và kiện hàng là hình minh họa; drone bay ngang đều sau khi thả và được vẽ phía trên kiện hàng để hai hình không chồng lấn.',
       parcel:
@@ -55,6 +74,19 @@ const vi = {
       marbleMotion: 'Vị trí viên bi do mô phỏng tính tại thời điểm t.',
       shotMotion:
         'Tâm vật ở vị trí mô phỏng tính theo mô hình chất điểm tại thời điểm t; L là tầm xa từ điểm buông tay.',
+      basketball:
+        'Đường kính bóng cỡ 7 được tính từ chu vi giả định; tâm bóng ở vị trí do mô phỏng tính tại thời điểm t.',
+      backboard:
+        'Bảng rổ minh họa {width} m × {height} m; mép dưới cao {bottom} m (giả định theo luật FIBA, chưa đối chiếu văn bản).',
+      hoop: 'Vành rổ minh họa có đường kính trong {diameter} m, cao {height} m (giả định theo luật FIBA, chưa đối chiếu văn bản).',
+      pole: 'Trụ và tay đỡ bảng là hình minh họa, không dùng để tính chuyển động.',
+      net: 'Lưới là hình minh họa, không mô phỏng va chạm với bóng.',
+      freeThrowLine:
+        'Vạch ném phạt được vẽ tại điểm buông; vị trí trong ảnh nền không phải vạch kẻ sân bóng rổ.',
+      distanceMarks:
+        'Các mốc cách vạch ném phạt theo mét; tâm rổ cách vạch này {distance} m, tính bằng {releaseToEnd} m trừ {basketToEnd} m tới đường biên cuối.',
+      comparisonPath:
+        'Đường chấm mờ là quỹ đạo không cản của cùng cú ném để so sánh với quỹ đạo có cản.',
       throwingCircle:
         'Vòng ném có đường kính trong 2,135 m theo thông số World Athletics; đang chờ rà soát.',
       sector:
@@ -215,6 +247,8 @@ const vi = {
     droneDrop: 'Drone thả hàng',
     tableEdge: 'Bi lăn khỏi mép bàn',
     shotPut: 'Ném tạ',
+    basketShot: 'Ném bóng rổ',
+    basketShotDrag: 'Ném bóng rổ có sức cản',
     obliqueProjectile: 'Ném xiên',
     forceComposition: 'Tổng hợp và phân tích lực',
     newtonLaws: 'Các định luật Newton',
@@ -385,6 +419,8 @@ const vi = {
     horizontalProjectile: 'Ném từ tháp',
     obliqueProjectile: 'Ném xiên',
     shotPut: 'Ném tạ',
+    basketShot: 'Ném bóng rổ',
+    basketShotDrag: 'Ném bóng rổ có sức cản',
     droneDrop: 'Drone thả hàng',
     tableEdge: 'Bi lăn khỏi mép bàn',
     gravityTiming: 'Đo g bằng cổng quang',
@@ -395,6 +431,8 @@ const vi = {
       droneDrop: 'drone, máy bay không người lái, thả hàng, giao hàng, kiện hàng',
       tableEdge: 'viên bi, bi lăn, mép bàn, bàn thí nghiệm, ném ngang từ bàn',
       shotPut: 'ném tạ, tạ ném, ném xiên, góc ném, điền kinh',
+      basketShot: 'bóng rổ, ném bóng vào rổ, ném phạt, vành rổ, đường ném phạt',
+      basketShotDrag: 'bóng rổ, ném bóng vào rổ, sức cản không khí, lực cản, vành rổ',
       gravityTiming: 'đo g, cổng quang, đo g bằng cổng quang, cổng quang điện',
       reactionRuler: 'thước rơi, thời gian phản xạ',
     },
@@ -3090,12 +3128,15 @@ const vi = {
     predictRight: 'Bạn dự đoán đúng!',
     predictOther: 'Kết quả khác với dự đoán — rất đáng để suy nghĩ tiếp.',
     observed: 'Khi đổi {param}: {quantity} từ {before} thành {after}.',
+    comparedObserved: 'Tốc độ để vào tâm: không cản {before}; có cản {after}.',
+    basketObserved: 'Sau khi ném mạnh hơn, kết quả tính được là: {outcome}.',
     explainYours: 'Bạn giải thích thế nào?',
     explainPlaceholder:
       'Viết vài dòng bằng lời của bạn (chỉ để bạn tự ghi, không lưu và không gửi đi).',
     explainHint: 'Gợi ý: so sánh với công thức trong thẻ Lời giải hoặc Thẻ Khoa học.',
     predictAgain: 'Dự đoán lại',
     dir: { up: 'Tăng', down: 'Giảm', same: 'Không đổi' },
+    basketOutcome: { short: 'Ngắn', score: 'Vào rổ', long: 'Dài' },
     angleOrder: { less: 'Nhỏ hơn 45°', equal: 'Bằng 45°', greater: 'Lớn hơn 45°' },
     ratio: {
       same: 'Không đổi',

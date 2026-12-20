@@ -190,6 +190,38 @@ export const CHALLENGES: readonly Challenge[] = [
     ),
   },
   {
+    id: 'basketShot.score',
+    topic: 'basketShot',
+    title: L('Ném vào rổ khi không có sức cản', 'Score without air drag'),
+    task: L(
+      'Ở góc ném 52° và độ cao buông 2,1 m, chỉnh vận tốc để tâm bóng đi xuống qua vành và vào rổ.',
+      'At a 52° launch angle and 2.1 m release height, set the speed so the ball centre descends through the rim and scores.',
+    ),
+    controls: ['v0'],
+    start: { v0: 5.5 },
+    goal: { answer: 'basket_miss', kind: 'target', value: 0, tol: 0 },
+    hint: L(
+      'Bóng phải đi xuống ở cao độ vành; khoảng lệch ngang không được vượt quá nửa đường kính trong của vành trừ bán kính bóng.',
+      'The ball must cross rim height while descending; its horizontal offset must fit inside the inner rim radius minus the ball radius.',
+    ),
+  },
+  {
+    id: 'basketShotDrag.score',
+    topic: 'basketShotDrag',
+    title: L('Ném vào rổ khi có sức cản', 'Score with air drag'),
+    task: L(
+      'Ở góc ném 52° và độ cao buông 2,1 m, chỉnh vận tốc để tâm bóng đi xuống qua vành và vào rổ.',
+      'At a 52° launch angle and 2.1 m release height, set the speed so the ball centre descends through the rim and scores.',
+    ),
+    controls: ['v0'],
+    start: { v0: 5.5 },
+    goal: { answer: 'basket_miss', kind: 'target', value: 0, tol: 0 },
+    hint: L(
+      'Sức cản làm giảm vận tốc theo phương ngang trong suốt chuyến bay. Hãy dùng từng bước vận tốc nhỏ để tìm khoảng ném trúng.',
+      'Drag reduces horizontal speed throughout the flight. Use small speed steps to find the scoring interval.',
+    ),
+  },
+  {
     id: 'newtonLaws.a3',
     topic: 'newtonLaws',
     title: L('Gia tốc 3 m/s²', 'Acceleration of 3 m/s²'),

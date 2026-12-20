@@ -53,7 +53,12 @@ describe('the row of simulations of a lesson (#454)', () => {
     );
     expect(tab('Thả rơi')).toHaveAttribute('aria-selected', 'true');
     await act(() => openTopic('obliqueProjectile'));
-    expect(tabs()).toEqual([vi.lessonSims.obliqueProjectile, vi.lessonSims.shotPut]);
+    expect(tabs()).toEqual([
+      vi.lessonSims.obliqueProjectile,
+      vi.lessonSims.shotPut,
+      vi.lessonSims.basketShot,
+      vi.lessonSims.basketShotDrag,
+    ]);
   });
 
   it('opens the three horizontal scenes with independent default inputs', async () => {

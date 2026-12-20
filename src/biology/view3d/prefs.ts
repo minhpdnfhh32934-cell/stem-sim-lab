@@ -47,6 +47,8 @@ export type Bio3DLesson =
   | 'tableEdge'
   | 'obliqueProjectile'
   | 'shotPut'
+  | 'basketShot'
+  | 'basketShotDrag'
   | 'uniformCircularMotion'
   | 'keplerOrbit'
   | 'simplePendulum'
@@ -84,6 +86,8 @@ export const OPT_IN_3D: readonly Bio3DLesson[] = [
   'tableEdge',
   'obliqueProjectile',
   'shotPut',
+  'basketShot',
+  'basketShotDrag',
   'uniformCircularMotion',
   'keplerOrbit',
   'simplePendulum',
