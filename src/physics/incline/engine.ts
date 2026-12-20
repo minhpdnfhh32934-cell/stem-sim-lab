@@ -163,6 +163,8 @@ export class InclineEngine implements SimulationEngine<Params> {
     // A replayed moment between the last two samples has a fraction here: not at the edge yet.
     this.off = (st[IS.off] ?? 0) >= 1;
     this.t = t;
+    // Time at rest counts again from here (it ended a run that had stopped once).
+    this.restTime = 0;
     // Restored mid-motion: decided again from here (its start is not in the saved state).
     this.tie = null;
   }

@@ -278,9 +278,13 @@ class SimRuntime {
       return;
     }
     this.latest = f;
-    const out = this.renderState ?? new Float64Array(f.curr.length);
-    lerpState(f.prev, f.curr, f.alpha, out);
-    this.renderState = out;
+    // A frame that arrives while the learner replays a moment keeps the replayed picture and time.
+    const replaying = useSimStore.getState().scrubTime !== null;
+    if (!replaying) {
+      const out = this.renderState ?? new Float64Array(f.curr.length);
+      lerpState(f.prev, f.curr, f.alpha, out);
+      this.renderState = out;
+    }
     // The speed this frame really ran at: 1 for a Step, the reached speed when throttled, 0 paused
     // (ignored), never the speed chosen in the toolbar.
     this.history.setTimeScale(f.stats.effectiveSpeed);
@@ -314,7 +318,7 @@ class SimRuntime {
         dataVersion: store.dataVersion + 1,
         tick: store.tick + 1,
       });
-      useWorkspaceStore.setState({ simTime: f.t });
+      if (!replaying) useWorkspaceStore.setState({ simTime: f.t });
       const speed = useWorkspaceStore.getState().speed;
       const perf = usePerfStore.getState();
       if (useWorkspaceStore.getState().playing && f.stats.steps > 0) {
