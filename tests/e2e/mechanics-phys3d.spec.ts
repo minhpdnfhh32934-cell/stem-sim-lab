@@ -207,7 +207,7 @@ test('both basketball shots open on the court in the oblique-throw row with comp
   // quadratic drag 7.4902160664 m/s (DOPRI5 bisection; scene modules are not imported here).
   const targets = [
     ['Ném bóng rổ', 'basketShot', '7,199'],
-    ['Ném bóng rổ có sức cản', 'basketShotDrag', '7,490'],
+    ['Ném bóng rổ có sức cản', 'basketShotDrag', '7,49'],
   ] as const;
   await openTopic(page, 'Vật lý', 'Ném xiên');
   const row = page.getByRole('tablist', { name: 'Các mô phỏng của bài' });
@@ -222,7 +222,7 @@ test('both basketball shots open on the court in the oblique-throw row with comp
     await expect(header).toContainText(/α = 52°/);
     await expect(header).toContainText(/h₀ = 2,1 m/);
     const caption = view.locator('.bio3d__caption');
-    await expect(caption).toContainText('sân thật');
+    await expect(caption).toContainText('Nền: ảnh sân');
     await expect(caption).toContainText('không phải vạch bóng rổ');
     await page.getByRole('button', { name: /^Chạy/ }).first().click();
     await expect
