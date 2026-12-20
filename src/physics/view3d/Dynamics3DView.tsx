@@ -49,7 +49,7 @@ export default function Dynamics3DView({ mode, buildScene }: Props) {
         ? `m = ${fmtQty(locale, params.m ?? 40, 'kg', 3)}, F = ${fmtQty(locale, params.F ?? 60, 'N', 3)}`
         : `m₁ = ${fmtQty(locale, params.m1 ?? 1, 'kg', 3)}, m₂ = ${fmtQty(locale, params.m2 ?? 2, 'kg', 3)}`;
   const label = `${localize(scene.title)}: ${summary}`;
-  const buildKey = JSON.stringify([mode, params, place !== null]);
+  const buildKey = JSON.stringify([mode, params, locale, place !== null]);
   const caption =
     mode === 'springLauncher'
       ? localize({

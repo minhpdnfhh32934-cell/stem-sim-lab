@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EngineRunner, type Frame } from '@/core/sim/runner';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import type { SimulationHost } from '@/workers/host';
+import { IS } from '@/physics/incline/engine';
+import { TL } from '@/physics/thirdlaw/engine';
 import { sim } from './runtime';
 import { useSimStore } from './simStore';
 
@@ -262,6 +264,27 @@ describe('a paused run asks the engine for nothing until something changes (#402
     expect(sim.awake).toBe(false);
     off();
     vi.restoreAllMocks();
+  });
+
+  it('replays a push shorter than a sample exactly, and resumes a run just before its end', async () => {
+    await sim.open('springLauncher', { params: { m1: 0.1, m2: 0.1, k: 2000, d: 0.1 } });
+    play(0.2);
+    sim.scrub(0.007);
+    // F = kd·cos ωt, ω = √(2000/0,05) = 200 rad/s; the line between two samples said 116 N.
+    expect(sim.renderState?.[TL.F12]).toBeCloseTo(200 * Math.cos(200 * 0.007), 9);
+    sim.scrub(0.01);
+    expect(sim.renderState?.[TL.F12]).toBe(0);
+    expect(sim.renderState?.[TL.v1]).toBeCloseTo(-10, 9);
+
+    await sim.open('coastingCart');
+    play(4);
+    expect(useSimStore.getState().finished).toBe(true);
+    sim.scrub(sim.history.duration - 0.005);
+    sim.togglePlay();
+    for (let i = 0; i < 10; i++) sim.tick(1 / 60);
+    expect(useSimStore.getState().finished).toBe(true);
+    // At the line (6 m), not where the replay was taken up.
+    expect(sim.renderState?.[IS.s]).toBeCloseTo(6, 9);
   });
 
   /**

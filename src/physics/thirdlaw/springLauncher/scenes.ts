@@ -15,7 +15,7 @@ import type {
 import { drawSpringLauncher } from '../../view3d/dynamicsDrawing';
 import { cartWidth, contactTime, finalVelocities, stateAt } from '../model';
 import { numericSeparation } from '../scenes';
-import { TL, runLength } from '../engine';
+import { TL, exactThirdLawState, runLength } from '../engine';
 import {
   SPRING_LAUNCHER_DEFAULTS,
   springLauncherEngineParams,
@@ -87,6 +87,12 @@ const cartBody = (id: 'platform' | 'toy', index: 0 | 1): BodyDef => ({
   },
 });
 
+/** Two opposite momenta cancel to rounding error (10⁻¹⁷ kg·m/s), which is shown as 0. */
+function totalMomentum(p1: number, p2: number): number {
+  const sum = p1 + p2;
+  return Math.abs(sum) <= 1e-12 * Math.max(Math.abs(p1), Math.abs(p2)) ? 0 : sum;
+}
+
 const graphs: GraphDef[] = [
   {
     id: 'velocity',
@@ -111,7 +117,8 @@ const graphs: GraphDef[] = [
       {
         id: 'p',
         label: L('p₁ + p₂', 'p₁ + p₂'),
-        value: (s, p) => (p.m1 ?? 1) * (s[TL.v1] ?? 0) + (p.m2 ?? 2) * (s[TL.v2] ?? 0),
+        value: (s, p) =>
+          totalMomentum((p.m1 ?? 1) * (s[TL.v1] ?? 0), (p.m2 ?? 2) * (s[TL.v2] ?? 0)),
       },
     ],
   },
@@ -124,7 +131,7 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
   const velocities = finalVelocities(q);
   const check = numericSeparation(q);
   const speedGap = Math.abs(Math.abs(velocities.v1) - Math.abs(velocities.v2));
-  const momentum = q.m1 * velocities.v1 + q.m2 * velocities.v2;
+  const momentum = totalMomentum(q.m1 * velocities.v1, q.m2 * velocities.v2);
   const energy = 0.5 * q.m1 * velocities.v1 ** 2 + 0.5 * q.m2 * velocities.v2 ** 2;
   const stored = 0.5 * q.k * q.d ** 2;
   const N = (value: number, unit: string) => texQty(locale, value, unit);
@@ -236,6 +243,7 @@ export const springLauncher: PhysicsScene = {
   ],
   defaults: SPRING_LAUNCHER_DEFAULTS,
   engineParams: springLauncherEngineParams,
+  exactState: exactThirdLawState,
   validate: (p) =>
     (p.d ?? 0) > 0 && (p.m1 ?? 0) > 0 && (p.m2 ?? 0) > 0 && (p.k ?? 0) > 0
       ? []

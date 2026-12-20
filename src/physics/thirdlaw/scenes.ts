@@ -20,7 +20,7 @@ import type {
   Solution,
   WorldBounds,
 } from '../types';
-import { TL, runLength } from './engine';
+import { TL, exactThirdLawState, runLength } from './engine';
 import {
   DEFAULT_MU,
   cartWidth,
@@ -570,6 +570,7 @@ export const newtonThirdLaw: PhysicsScene = {
   id: 'newtonThirdLaw',
   required: ['m1', 'm2', 'k', 'd'],
   engineId: 'phys.thirdLaw',
+  exactState: exactThirdLawState,
   title: L('Định luật III Newton', "Newton's third law"),
   // g sets the rolling resistance μₗmg on the rough stretches (the push does not depend on it).
   usesGravity: true,

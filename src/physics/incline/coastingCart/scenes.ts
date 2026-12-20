@@ -152,6 +152,7 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
                 'Xe bắt đầu đứng yên và không có lực kéo ngang, nên không đến vạch ở thời gian hữu hạn.',
                 'The cart starts at rest and has no horizontal pull, so it does not reach the line in finite time.',
               ),
+              tex: String.raw`v_0=0\;\Rightarrow\;x(t)=x_0`,
             },
           ]
         : [

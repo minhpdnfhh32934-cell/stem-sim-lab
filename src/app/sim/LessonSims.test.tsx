@@ -295,9 +295,7 @@ describe('a simulation of a lesson’s row outside the row', () => {
     expect(ids).toEqual(expect.arrayContaining(['gravityTiming', 'reactionRuler']));
     for (const texts of [vi, en]) {
       for (const id of ids) {
-        if (['coastingCart', 'cargoTow', 'springLauncher'].includes(id)) {
-          expect((texts.topics as Record<string, string>)[id], id).toBeUndefined();
-        } else expect((texts.topics as Record<string, string>)[id], id).toBeTruthy();
+        expect((texts.topics as Record<string, string>)[id], id).toBeTruthy();
         expect((texts.lessonSims as Record<string, unknown>)[id], id).toBeTruthy();
         // A search finds those the library tree does not list.
         if (lessonOf(id) !== id)

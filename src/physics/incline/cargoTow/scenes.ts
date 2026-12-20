@@ -185,6 +185,7 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
                 'Khi F = 0, xe chở hàng đứng yên nên không đến vạch trong thời gian hữu hạn.',
                 'With F = 0, the loaded cart stays at rest and does not reach the line in finite time.',
               ),
+              tex: String.raw`F=0\;\Rightarrow\;a=0,\quad x(t)=x_0`,
             },
             ...(emptyTime !== null
               ? [
@@ -253,10 +254,13 @@ export const cargoTow: PhysicsScene = {
     equations: [
       { tex: 'a=F/m', label: L('Định luật II Newton', "Newton's second law") },
       {
-        tex: 'L=\\tfrac{1}{2}at^2,\\quad v=at',
+        tex: 'x=x_0+\\tfrac{1}{2}at^2,\\quad v=at',
         label: L('Chuyển động nhanh dần đều', 'Uniform acceleration'),
       },
-      { tex: 'FL=\\tfrac{1}{2}mv^2', label: L('Công và động năng', 'Work and kinetic energy') },
+      {
+        tex: 'F(x-x_0)=\\tfrac{1}{2}mv^2',
+        label: L('Công và động năng', 'Work and kinetic energy'),
+      },
     ],
     assumptions: [
       L(

@@ -459,6 +459,14 @@ test('the Newton simulations open from their rows in 3D and run to the end (#454
       await expect
         .poll(async () => (await state(lesson))?.cartFrontX)
         .toBeCloseTo(lesson === 'coastingCart' ? 6 : 4, 1);
+    else {
+      // Pushed apart: both carts moved, the spring at its own length, no force left.
+      const end = await state(lesson);
+      expect(end?.launcherX).toBeLessThan(-0.5);
+      expect(end?.toyX).toBeGreaterThan(0.3);
+      expect(end?.springLength).toBeCloseTo(end?.naturalLength ?? NaN, 6);
+      expect(end?.forceLength).toBe(0);
+    }
     await page.screenshot({ path: testInfo.outputPath(`${lesson}-3d.png`) });
   }
   expect(errors).toEqual([]);

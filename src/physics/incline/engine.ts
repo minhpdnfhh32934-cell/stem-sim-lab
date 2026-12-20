@@ -160,7 +160,8 @@ export class InclineEngine implements SimulationEngine<Params> {
     this.v = st[IS.v] ?? 0;
     this.a = st[IS.a] ?? 0;
     this.friction = st[IS.friction] ?? 0;
-    this.off = (st[IS.off] ?? 0) > 0.5;
+    // A replayed moment between the last two samples has a fraction here: not at the edge yet.
+    this.off = (st[IS.off] ?? 0) >= 1;
     this.t = t;
     // Restored mid-motion: decided again from here (its start is not in the saved state).
     this.tie = null;

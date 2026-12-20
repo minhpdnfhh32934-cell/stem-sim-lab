@@ -141,14 +141,16 @@ function timerStand(dc: DrawContext, x: number, arrival: number | null): void {
   const { ctx, cam, opts } = dc;
   block(ctx, cam, x, 0.15, 0.35, 0.3, 0, opts.colors.wood, opts.colors.text);
   const reading = timerReading(opts.time, arrival, (value) => fmtQty(opts.locale, value, 's', 2));
-  block(ctx, cam, x, 0.36, 0.26, 0.11, 0, opts.colors.panel, opts.colors.text, reading);
+  block(ctx, cam, x, 0.36, 0.26, 0.11, 0, opts.colors.panel, opts.colors.text);
+  text(ctx, cam, x, 0.36, reading, opts.colors.text, 'center', { x: 0, y: 7 }, false);
 }
 
 function timerOnBench(dc: DrawContext, x: number, arrival: number): void {
   const { ctx, cam, opts } = dc;
   const reading = timerReading(opts.time, arrival, (value) => fmtQty(opts.locale, value, 's', 2));
   block(ctx, cam, x, 0.855, 0.26, 0.11, 0, opts.colors.metal, opts.colors.text);
-  block(ctx, cam, x, 0.855, 0.18, 0.06, 0, opts.colors.panel, opts.colors.text, reading);
+  block(ctx, cam, x, 0.855, 0.18, 0.06, 0, opts.colors.panel, opts.colors.text);
+  text(ctx, cam, x, 0.855, reading, opts.colors.text, 'center', { x: 0, y: 7 }, false);
 }
 
 function winch(dc: DrawContext, length: number, frontX: number): void {

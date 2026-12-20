@@ -338,7 +338,7 @@ class SimRuntime {
     const { playing, speed } = useWorkspaceStore.getState();
     const { scrubTime } = useSimStore.getState();
     if (scrubTime !== null && !playing) {
-      const s = this.history.stateAt(scrubTime);
+      const s = this.replayState(scrubTime);
       if (s) this.renderState = s;
       // A replayed moment comes from the history: nothing to ask the engine.
       this.needsFrame = false;
@@ -379,7 +379,7 @@ class SimRuntime {
   private resumeFromScrub(): void {
     const t = useSimStore.getState().scrubTime;
     if (t === null || !this.host) return;
-    const state = this.history.stateAt(t);
+    const state = this.replayState(t);
     if (state) {
       this.pausedAt = null;
       this.host.seek(state, t);
@@ -427,11 +427,19 @@ class SimRuntime {
     this.updateCard();
   }
 
+  /** A replayed moment: exact where the scene has a closed form and nobody touched the run. */
+  private replayState(t: number): Float64Array | null {
+    const { scene, intervened } = useSimStore.getState();
+    return scene?.exactState && !intervened
+      ? scene.exactState(this.engineParams(), t)
+      : this.history.stateAt(t);
+  }
+
   scrub(t: number): void {
     const { start, duration } = this.history;
     const at = Math.max(start, Math.min(duration, t));
     // Set before the stores change: a 3D view reads it when the shown time changes.
-    this.renderState = this.history.stateAt(at) ?? this.renderState;
+    this.renderState = this.replayState(at) ?? this.renderState;
     useWorkspaceStore.setState({ playing: false, simTime: at });
     useSimStore.setState({ scrubTime: at });
   }
