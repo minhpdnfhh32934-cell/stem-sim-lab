@@ -378,6 +378,8 @@ const en: Messages = {
   lessonSims: {
     label: 'Simulations of this lesson',
     done: 'Prediction and challenges done',
+    newtonLaws: "Newton's laws",
+    newtonThirdLaw: "Newton's third law",
     freeFall: 'Drop',
     horizontalProjectile: 'From a tower',
     obliqueProjectile: 'Oblique throw',
@@ -387,12 +389,18 @@ const en: Messages = {
     gravityTiming: 'Measure g',
     fluidFall: 'Air and vacuum',
     reactionRuler: 'Falling ruler',
+    coastingCart: 'Cart after release',
+    cargoTow: 'Winch and loaded cart',
+    springLauncher: 'Toy launcher',
     words: {
       droneDrop: 'drone, delivery, parcel, package drop',
       tableEdge: 'marble, table edge, workbench, horizontal launch',
       shotPut: 'shot put, athletics, release angle, throwing circle',
       gravityTiming: 'measure g, light gate, photogate',
       reactionRuler: 'falling ruler, ruler drop, human reaction time',
+      coastingCart: 'cart, inertia, release, Newton first law',
+      cargoTow: 'winch, loaded cart, Newton second law, pulling force',
+      springLauncher: 'launcher, toy cart, spring, recoil, Newton third law',
     },
   },
   stage: {

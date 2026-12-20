@@ -1,0 +1,253 @@
+import { lazy } from 'react';
+import { DIM } from '@/core/units';
+import { L, gravityParam, massParam } from '../../common/scene-helpers';
+import { SRC, sgk10 } from '../../common/sources';
+import { texQty } from '../../common/tex';
+import type {
+  Answer,
+  BodyDef,
+  GraphDef,
+  Params,
+  PhysicsScene,
+  Solution,
+  WorldBounds,
+} from '../../types';
+import { DYNAMICS_CART } from '../../view3d/dynamicsProps';
+import { drawCargoTow } from '../../view3d/dynamicsDrawing';
+import { numericEnd } from '../scenes';
+import { IS } from '../engine';
+import {
+  CARGO_TOW_DEFAULTS,
+  cargoArrival,
+  cargoEngineParams,
+  cargoInput,
+  emptyReferenceArrival,
+} from './variants';
+
+const forceParam = {
+  key: 'F',
+  label: L('Lực kéo ngang của tời', 'Horizontal winch pull'),
+  symbol: 'F',
+  kind: 'number' as const,
+  dim: DIM.force,
+  unit: 'N',
+  min: 0,
+  max: 200,
+  step: 1,
+};
+const lengthParam = {
+  key: 'length',
+  label: L('Quãng đường đến vạch đích', 'Distance to the finish line'),
+  symbol: 'L',
+  kind: 'number' as const,
+  dim: DIM.length,
+  unit: 'm',
+  min: 0.5,
+  max: 100,
+  step: 0.5,
+};
+
+export function cargoView(p: Params): WorldBounds {
+  const length = p.length ?? CARGO_TOW_DEFAULTS.length;
+  return { xMin: -1.3, xMax: length + 2.4, yMin: -0.8, yMax: 1.9 };
+}
+
+const body: BodyDef = {
+  id: 'cart',
+  label: L('Xe chở hàng', 'Loaded cart'),
+  position: (s) => ({ x: (s[IS.s] ?? 0) + DYNAMICS_CART.length / 2, y: 0.48 }),
+  radius: () => DYNAMICS_CART.length / 2,
+  draggable: false,
+  properties: (s, p) => [
+    {
+      label: L('Khối lượng tổng', 'Total mass'),
+      symbol: 'm',
+      value: p.m ?? CARGO_TOW_DEFAULTS.m,
+      unit: 'kg',
+    },
+    { label: L('Vị trí', 'Position'), symbol: 'x', value: s[IS.s] ?? 0, unit: 'm' },
+    { label: L('Tốc độ', 'Speed'), symbol: 'v', value: s[IS.v] ?? 0, unit: 'm/s' },
+  ],
+};
+
+const graphs: GraphDef[] = [
+  {
+    id: 'position',
+    title: L('Vị trí theo thời gian', 'Position over time'),
+    yLabel: L('Vị trí (m)', 'Position (m)'),
+    series: [{ id: 's', label: L('x', 'x'), value: (s) => s[IS.s] ?? 0 }],
+  },
+  {
+    id: 'velocity',
+    title: L('Tốc độ theo thời gian', 'Speed over time'),
+    yLabel: L('Tốc độ (m/s)', 'Speed (m/s)'),
+    series: [{ id: 'v', label: L('v', 'v'), value: (s) => s[IS.v] ?? 0 }],
+  },
+];
+
+function solve(p: Params, locale: 'vi' | 'en'): Solution {
+  const q = cargoInput(p);
+  const loadedTime = cargoArrival(p);
+  const emptyTime = emptyReferenceArrival(p);
+  const check = numericEnd(q);
+  const acceleration = q.F / q.m;
+  const endSpeed = loadedTime === null ? 0 : acceleration * loadedTime;
+  const work = q.F * q.length;
+  const kinetic = 0.5 * q.m * endSpeed ** 2;
+  const answers: Answer[] = [
+    {
+      id: 'acceleration',
+      label: L('Gia tốc xe đầy', 'Loaded cart acceleration'),
+      value: acceleration,
+      unit: 'm/s^2',
+    },
+    { id: 'work', label: L('Công của lực kéo', 'Work by the pull'), value: work, unit: 'J' },
+    {
+      id: 'kinetic_end',
+      label: L('Động năng tại vạch', 'Kinetic energy at the line'),
+      value: kinetic,
+      unit: 'J',
+      ...(check ? { check: 0.5 * q.m * check.v ** 2 } : {}),
+    },
+    {
+      id: 'speed_end',
+      label: L('Tốc độ tại vạch', 'Speed at the line'),
+      value: endSpeed,
+      unit: 'm/s',
+      ...(check ? { check: check.v } : {}),
+    },
+  ];
+  if (loadedTime !== null && emptyTime !== null) {
+    answers.push(
+      {
+        id: 'time_end',
+        label: L('Thời gian xe đầy đến vạch', 'Loaded cart arrival time'),
+        value: loadedTime,
+        unit: 's',
+        ...(check ? { check: check.t } : {}),
+      },
+      {
+        id: 'empty_time',
+        label: L('Thời gian xe rỗng ở lực kéo mặc định', 'Empty cart time at the default pull'),
+        value: emptyTime,
+        unit: 's',
+      },
+      {
+        id: 'arrival_gap',
+        label: L('Độ lệch thời gian đến vạch', 'Arrival-time difference'),
+        value: Math.abs(loadedTime - emptyTime),
+        unit: 's',
+        check: Math.abs((check?.t ?? loadedTime) - emptyTime),
+      },
+    );
+  }
+  const N = (value: number, unit: string) => texQty(locale, value, unit);
+  return {
+    answers,
+    steps: [
+      {
+        text: L(
+          'Đường ngang nhẵn; lực kéo không đổi là hợp lực ngang.',
+          'The level track is smooth; the constant pull is the net horizontal force.',
+        ),
+        tex: `a=F/m=${N(q.F, 'N')}/${N(q.m, 'kg')}=${N(acceleration, 'm/s^2')}`,
+      },
+      ...(loadedTime === null || emptyTime === null
+        ? [
+            {
+              text: L(
+                'Khi F = 0, cả hai xe đứng yên nên không có thời gian đến vạch hữu hạn.',
+                'With F = 0, both carts stay at rest and have no finite arrival time.',
+              ),
+            },
+          ]
+        : [
+            {
+              text: L(
+                'Xe xuất phát từ nghỉ và gia tốc đều đến vạch.',
+                'The cart starts from rest and accelerates uniformly to the line.',
+              ),
+              tex: `t=\\sqrt{\\frac{2L}{a}}=${N(loadedTime, 's')}`,
+            },
+            {
+              text: L(
+                'Mốc xe rỗng dùng cùng quãng đường và lực kéo mặc định của tời.',
+                'The empty-cart reference uses the same distance and the winch’s default pull.',
+              ),
+              tex: `t_{\\mathrm{empty}}=${N(emptyTime, 's')},\\qquad\\Delta t=|t_{\\mathrm{loaded}}-t_{\\mathrm{empty}}|=${N(Math.abs(loadedTime - emptyTime), 's')}`,
+            },
+          ]),
+      {
+        text: L(
+          'Công của lực kéo bằng độ tăng động năng trong mô hình không ma sát.',
+          'The pull’s work equals the kinetic-energy increase in the frictionless model.',
+        ),
+        tex: `FL=${N(work, 'J')},\\qquad\\frac{1}{2}mv^2=${N(kinetic, 'J')}`,
+      },
+    ],
+  };
+}
+
+const view3d = lazy(() => import('./View3D'));
+
+export const cargoTow: PhysicsScene = {
+  id: 'cargoTow',
+  title: L('Tời kéo xe chở hàng', 'Winch pulling a loaded cart'),
+  engineId: 'phys.incline',
+  required: ['m', 'F', 'length'],
+  usesGravity: true,
+  params: [massParam('m', 100), forceParam, lengthParam, gravityParam],
+  defaults: CARGO_TOW_DEFAULTS,
+  engineParams: cargoEngineParams,
+  validate: (p) =>
+    (p.m ?? 0) > 0 && (p.length ?? 0) > 0
+      ? []
+      : [L('Khối lượng và quãng đường phải dương.', 'Mass and distance must be positive.')],
+  scienceCard: () => ({
+    title: L('Định luật II Newton', "Newton's second law"),
+    model: L(
+      'Một tời kéo xe chở hàng trên đường ngang; lực kéo không đổi từ lúc nghỉ đến vạch đích.',
+      'A winch pulls a loaded cart along a level track with constant force from rest to the finish line.',
+    ),
+    equations: [
+      { tex: 'a=F/m', label: L('Định luật II Newton', "Newton's second law") },
+      {
+        tex: 'L=\\tfrac{1}{2}at^2,\\quad v=at',
+        label: L('Chuyển động nhanh dần đều', 'Uniform acceleration'),
+      },
+      { tex: 'FL=\\tfrac{1}{2}mv^2', label: L('Công và động năng', 'Work and kinetic energy') },
+    ],
+    assumptions: [
+      L(
+        'Dây nằm ngang, lực kéo không đổi; bỏ qua ma sát, cản khí và khối lượng dây.',
+        'The rope is horizontal and the pull is constant; friction, air drag and rope mass are omitted.',
+      ),
+      L(
+        'Xe rỗng dùng khối lượng xe 1 của mô hình Định luật III Newton; kiện hàng, kích thước và bề mặt được giả định để minh họa.',
+        'The empty cart uses cart 1’s mass from the Newton’s third-law model; cargo, dimensions and surface appearance are illustrative assumptions.',
+      ),
+    ],
+    validity: L(
+      'm > 0, F ≥ 0, đường ngang nhẵn, lực kéo cùng chiều chuyển động.',
+      'm > 0, F ≥ 0, smooth level track, and the pull is along the motion.',
+    ),
+    confidence: 'exact',
+    confidenceNote: L(
+      'Nghiệm đóng được so với engine phys.incline và tích phân DOPRI5 cho sự kiện đến vạch.',
+      'The closed form is compared with the phys.incline engine and a DOPRI5 finish-line event.',
+    ),
+    method: L(
+      'Engine dùng bước gia tốc không đổi chính xác; xe dừng tại mép đường.',
+      'The engine uses exact constant-acceleration steps and stops at the track edge.',
+    ),
+    userIntervened: false,
+    sources: [sgk10(15), SRC.halliday],
+  }),
+  solve,
+  graphs,
+  bodies: [body],
+  view: cargoView,
+  draw: drawCargoTow,
+  trail: (s) => [{ x: s[IS.s] ?? 0, y: 0.48 }],
+  view3d,
+};

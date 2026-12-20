@@ -1,6 +1,9 @@
 import type { LocalizedText } from '@/core/data/dataset';
 import type { Params, PhysicsScene } from '@/physics/types';
 import { answerValue, optimum, type Challenge } from './challenges';
+import { COASTING_CART_POE } from '@/physics/incline/coastingCart/learning';
+import { CARGO_TOW_POE } from '@/physics/incline/cargoTow/learning';
+import { SPRING_LAUNCHER_POE } from '@/physics/thirdlaw/springLauncher/learning';
 
 /**
  * "Dự đoán trước" — Predict, Observe, Explain (PROMPT_PHAN_2 A4.1). One question per topic:
@@ -42,6 +45,9 @@ const ANGLE_ORDER: PoeChoice[] = [
 const ratios = (...r: number[]): PoeChoice[] => r.map((ratio) => ({ kind: 'ratio', ratio }));
 
 export const POES: readonly Poe[] = [
+  COASTING_CART_POE,
+  CARGO_TOW_POE,
+  SPRING_LAUNCHER_POE,
   {
     id: 'uniformMotion.vA',
     topic: 'uniformMotion',

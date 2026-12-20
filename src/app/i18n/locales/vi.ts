@@ -381,6 +381,8 @@ const vi = {
   lessonSims: {
     label: 'Các mô phỏng của bài',
     done: 'Đã làm xong dự đoán và thử thách',
+    newtonLaws: 'Các định luật Newton',
+    newtonThirdLaw: 'Định luật III Newton',
     freeFall: 'Thả rơi',
     horizontalProjectile: 'Ném từ tháp',
     obliqueProjectile: 'Ném xiên',
@@ -390,6 +392,9 @@ const vi = {
     gravityTiming: 'Đo g bằng cổng quang',
     fluidFall: 'Không khí và chân không',
     reactionRuler: 'Thước rơi',
+    coastingCart: 'Xe đẩy sau khi buông tay',
+    cargoTow: 'Tời kéo xe chở hàng',
+    springLauncher: 'Bệ phóng xe đồ chơi',
     // Other names a search knows them by, separated by ", ".
     words: {
       droneDrop: 'drone, máy bay không người lái, thả hàng, giao hàng, kiện hàng',
@@ -397,6 +402,9 @@ const vi = {
       shotPut: 'ném tạ, tạ ném, ném xiên, góc ném, điền kinh',
       gravityTiming: 'đo g, cổng quang, đo g bằng cổng quang, cổng quang điện',
       reactionRuler: 'thước rơi, thời gian phản xạ',
+      coastingCart: 'xe đẩy, quán tính, buông tay, định luật I Newton',
+      cargoTow: 'tời, kéo xe hàng, định luật II Newton, lực kéo',
+      springLauncher: 'bệ phóng, xe đồ chơi, lò xo, giật lùi, định luật III Newton',
     },
   },
   stage: {

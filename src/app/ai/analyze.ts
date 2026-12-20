@@ -347,7 +347,8 @@ export function cancelAnalyze(): void {
  * have nothing to set up, so they are left out of the picker and of the default.
  */
 export function isManualTopic(id: string): boolean {
-  return (hasScene(id) || hasModule(id)) && !(GUIDED_TOPICS as readonly string[]).includes(id);
+  const available = hasScene(id) ? lessonOf(id) === id : hasModule(id);
+  return available && !(GUIDED_TOPICS as readonly string[]).includes(id);
 }
 
 /** First manual topic of the current subject (manual mode with nothing open). */

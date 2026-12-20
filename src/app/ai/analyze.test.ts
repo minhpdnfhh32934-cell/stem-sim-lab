@@ -180,6 +180,8 @@ describe('AI controller', () => {
     for (const id of GUIDED_TOPICS) expect(isManualTopic(id), id).toBe(false);
     expect(isManualTopic('mitosis')).toBe(true);
     expect(isManualTopic('freeFall')).toBe(true);
+    for (const id of ['coastingCart', 'cargoTow', 'springLauncher', 'droneDrop', 'shotPut'])
+      expect(isManualTopic(id), id).toBe(false);
     expect(isManualTopic('nope')).toBe(false);
   });
 

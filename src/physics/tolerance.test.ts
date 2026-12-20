@@ -34,6 +34,9 @@ describe('compareCheck: one rule for "khớp" (#119)', () => {
  * Every other answer that is checked somewhere is checked on every swept input.
  */
 const CONDITIONAL_CHECK: Record<string, string> = {
+  'coastingCart.speed_end': 'only when v₀ > 0; at rest DOPRI5 has no finish-line event',
+  'cargoTow.kinetic_end': 'only when F > 0; at rest DOPRI5 has no finish-line event',
+  'cargoTow.speed_end': 'only when F > 0; at rest DOPRI5 has no finish-line event',
   'simplePendulum.period': 'only without damping and when the pendulum swings back',
   'energyConservation.v_low': 'not from the lowest point, nor when the body never gets there',
   'interference.beat_frequency': 'only close frequencies and a short enough beat (solution note)',
