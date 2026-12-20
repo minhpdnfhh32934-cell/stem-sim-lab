@@ -9,6 +9,7 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { sci } from '@/ui/sciNumber';
+import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import { L } from './card';
 import { magnetic3d } from './magnetic3d';
 import { MAGNETIC_VIEW, buildMagneticScene } from './scene3d';
@@ -33,6 +34,7 @@ export function Magnetic3DView({ top, label }: { top: ReactNode; label: string }
   return (
     <Bio3DView
       lesson="magneticForce"
+      className="phys3d"
       scene={{
         build: (kit: SceneKit) => buildMagneticScene(kit, { model, alpha, texts }),
         buildKey: [B, I, len, alpha, reversed, locale].join('|'),
@@ -41,6 +43,7 @@ export function Magnetic3DView({ top, label }: { top: ReactNode; label: string }
       }}
       top={top}
       caption={Lz(MAGNETIC_3D_CAPTION)}
+      captionSummary={<PhysicsCaptionSummary />}
     />
   );
 }

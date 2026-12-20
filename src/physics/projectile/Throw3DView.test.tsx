@@ -1,4 +1,5 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formatNumber } from '@/app/i18n';
 import { DEFAULT_SETTINGS, useSettingsStore } from '@/app/settings/settingsStore';
@@ -6,13 +7,29 @@ import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { usePerfStore } from '@/perf/perfStore';
+import * as projectile3d from './projectile3d';
+import {
+  basketDopriAnalysis,
+  basketDragCenterSpeed,
+  basketNoDragAnalysis,
+  basketNoDragCenterSpeed,
+} from './basketPhysics';
 import type { SceneSpec } from '@/biology/view3d/Bio3DView';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import type { ReactNode } from 'react';
 import { PS, ProjectileEngine } from './engine';
-import { droneDrop, freeFall, shotPut, tableEdge } from './scenes';
+import {
+  basketShot,
+  basketShotDrag,
+  droneDrop,
+  freeFall,
+  obliqueProjectile,
+  shotPut,
+  tableEdge,
+} from './scenes';
+import { OBLIQUE_PLACE_VIEW_DIR } from './scene3d';
 
-const placeState = vi.hoisted(() => ({ id: null as 'field' | 'workshop' | null }));
+const placeState = vi.hoisted(() => ({ id: null as 'field' | 'workshop' | 'court' | null }));
 
 vi.mock('@/biology/view3d/Bio3DView', async () => {
   const React = await import('react');
@@ -20,10 +37,12 @@ vi.mock('@/biology/view3d/Bio3DView', async () => {
   return {
     Bio3DView: ({
       scene,
+      top,
       caption,
       captionSummary,
     }: {
       scene: SceneSpec & { cameraMode?: string };
+      top?: ReactNode;
       caption?: ReactNode;
       captionSummary?: ReactNode;
     }) => {
@@ -81,13 +100,28 @@ vi.mock('@/biology/view3d/Bio3DView', async () => {
             }
           ).drawingState().groundMarkStep
         : undefined;
+      const basketLabels = [
+        'basket-label-rim',
+        'basket-label-backboard',
+        'basket-label-pole',
+        'basket-label-net',
+        'basket-label-free-throw-line',
+        'basket-label-distance-marks',
+        'basket-no-drag-path-label',
+        'throw-label-H',
+        'throw-label-L',
+      ].filter((name) => active.current?.kit.scene.getObjectByName(name));
 
       return (
         <>
           <div data-testid="camera-mode">{scene.cameraMode ?? 'overview'}</div>
           <div data-testid="view-direction">{scene.viewDir?.join(',') ?? ''}</div>
+          <div data-testid="top">{top}</div>
           <div data-testid="caption">{caption}</div>
           <div data-testid="caption-summary">{captionSummary}</div>
+          <div data-testid="basket-drawn-labels">
+            {active.current ? basketLabels.join(',') : 'not-built'}
+          </div>
           <div data-testid="drawn-ground-spacing">{groundMarkStep ?? ''}</div>
           <div data-testid="acceleration-arrow">
             {String(active.current?.kit.scene.getObjectByName('throw-a')?.visible ?? false)}
@@ -258,8 +292,8 @@ describe('Throw3DView resolved reduced motion', () => {
     expect(parcelCaption).not.toContain('sim3d.placeCaption.');
     expect(parcelCaption).not.toContain('{factor}');
     const parcelSummary = screen.getByTestId('caption-summary').textContent;
-    expect(parcelSummary).toContain('drone shown above parcel');
-    expect(parcelSummary).toContain('true-size scoring band');
+    expect(parcelSummary).toBe('Illustration \u00b7 Background: real photo');
+    expect(parcelSummary.length).toBeLessThanOrEqual(60);
     parcelView.unmount();
 
     placeState.id = 'workshop';
@@ -277,6 +311,9 @@ describe('Throw3DView resolved reduced motion', () => {
     expect(marbleCaption).toContain('floor ruler');
     expect(marbleCaption).not.toContain('sim3d.placeCaption.');
     expect(marbleCaption).not.toContain('{factor}');
+    expect(screen.getByTestId('caption-summary').textContent).toBe(
+      'Illustration \u00b7 Background: real photo',
+    );
   });
 
   it('describes the drone set and table marble on the plain-stage fallback', () => {
@@ -355,10 +392,10 @@ describe('Throw3DView resolved reduced motion', () => {
   );
 
   it.each([
-    ['defaults', shotPut.defaults.g ?? 9.81, 2],
+    ['defaults', shotPut.defaults.g ?? 9.81, 5],
     ['minimum gravity', 1, null],
   ] as const)(
-    'shows the drawn ground-mark spacing in both captions at %s',
+    'keeps the drawn ground-mark spacing in the expanded caption at %s',
     async (_label, g, expected) => {
       useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
       useWorkspaceStore.setState({ simTime: 0, playing: false });
@@ -376,10 +413,10 @@ describe('Throw3DView resolved reduced motion', () => {
         const step = Number(screen.getByTestId('drawn-ground-spacing').textContent);
         expect(Number.isFinite(step) && step > 0).toBe(true);
         if (expected !== null) expect(step).toBe(expected);
-        else expect(step).toBeGreaterThan(2);
+        else expect(step).toBeGreaterThan(5);
         const spacing = `${formatNumber('en', step)} m`;
         expect(screen.getByTestId('caption').textContent).toContain(`${spacing} apart`);
-        expect(screen.getByTestId('caption-summary').textContent).toContain(spacing);
+        expect(screen.getByTestId('caption-summary').textContent.length).toBeLessThanOrEqual(60);
       });
     },
   );
@@ -401,24 +438,363 @@ describe('Throw3DView resolved reduced motion', () => {
     expect(screen.getByTestId('view-direction')).toHaveTextContent('0,0,1');
     expect(caption).toContain('2.135 m inside diameter');
     expect(caption).toContain('34.92°');
-    expect(caption).toContain('2 m apart');
+    expect(caption).toContain('5 m apart');
     expect(caption).toContain('release point');
     expect(caption).toContain('stop board’s inside edge');
     expect(caption).toMatch(/drawn \d+× its assumed diameter/);
     expect(caption).not.toContain('tower');
-    expect(summary).toContain('enlarged shot');
-    expect(summary).not.toContain('shot put');
-    expect(summary).toContain('inside-diameter circle');
-    expect(summary).toContain('sector');
+    expect(summary).toBe('Illustration \u00b7 Background: real photo');
+    expect(summary.length).toBeLessThanOrEqual(60);
     expect(caption.match(/\bshot\b/gi)).toHaveLength(1);
-    expect(summary.match(/\bshot\b/gi)).toHaveLength(1);
 
     act(() => {
       useSettingsStore.setState({ locale: 'vi' });
     });
     const vietnameseCaption = screen.getByTestId('caption').textContent;
     const vietnameseSummary = screen.getByTestId('caption-summary').textContent;
+    expect(vietnameseSummary).toBe('Hình minh họa \u00b7 Nền: ảnh chụp thật');
     expect(vietnameseCaption.match(/\btạ(?=\s|$)/gi)).toHaveLength(1);
-    expect(vietnameseSummary.match(/\btạ(?=\s|$)/gi)).toHaveLength(1);
+    expect(vietnameseSummary.length).toBeLessThanOrEqual(60);
   });
+
+  it('aims the oblique field side view at the open-grass photo sector', () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'vi' });
+    useWorkspaceStore.setState({ simTime: 0, playing: false });
+    placeState.id = 'field';
+    useSimStore.setState({
+      scene: obliqueProjectile,
+      params: obliqueProjectile.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 0,
+    });
+
+    render(<Throw3DView />);
+
+    expect(screen.getByTestId('camera-mode')).toHaveTextContent('overview');
+    expect(screen.getByTestId('view-direction')).toHaveTextContent(
+      OBLIQUE_PLACE_VIEW_DIR.join(','),
+    );
+  });
+
+  it('uses the plain direction and keeps the enlarged-ball note when the field photo is absent', () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
+    useWorkspaceStore.setState({ simTime: 0, playing: false });
+    placeState.id = null;
+    useSimStore.setState({
+      scene: obliqueProjectile,
+      params: obliqueProjectile.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 0,
+    });
+
+    render(<Throw3DView />);
+
+    expect(screen.getByTestId('view-direction')).toHaveTextContent('0,0,1');
+    expect(screen.getByTestId('caption').textContent).toContain('×');
+  });
+
+  it('does not describe a real-photo background when the basketball court photo is absent', () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
+    useWorkspaceStore.setState({ simTime: 0, playing: false });
+    placeState.id = null;
+    useSimStore.setState({
+      scene: basketShot,
+      params: basketShot.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 0,
+    });
+
+    render(<Throw3DView />);
+
+    expect(screen.getByTestId('caption').textContent).not.toMatch(/background|photo/i);
+    expect(screen.getByTestId('caption-summary')).toHaveTextContent(
+      'Illustration · expand for details',
+    );
+  });
+
+  it('describes the basketball court drawing and the drag comparison path', async () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
+    useWorkspaceStore.setState({ simTime: 0, playing: false });
+    placeState.id = 'court';
+    useSimStore.setState({
+      scene: basketShot,
+      params: basketShot.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 0,
+    });
+    const noDragView = render(<Throw3DView />);
+    await waitFor(() => {
+      expect(screen.getByTestId('caption').textContent).toContain('size 7 ball diameter');
+    });
+    const noDragCaption = screen.getByTestId('caption').textContent;
+    const noDragSummary = screen.getByTestId('caption-summary').textContent;
+    await waitFor(() => {
+      expect(screen.getByTestId('basket-drawn-labels').textContent).not.toBe('not-built');
+    });
+    expect(screen.getByTestId('basket-drawn-labels').textContent).toBe('');
+    for (const text of [
+      'rim',
+      'net',
+      'backboard',
+      'pole and board support',
+      'free-throw line',
+      'Metre marks',
+    ])
+      expect(noDragCaption).toContain(text);
+    expect(noDragCaption).not.toMatch(/enlarged|enlargement|drawn \d+×/i);
+    expect(noDragCaption).toContain(
+      'lines in the background photo are not basketball court markings',
+    );
+    expect(noDragCaption).not.toContain('no-drag path');
+    expect(noDragSummary).toBe('Illustration \u00b7 Background: real photo');
+    expect(noDragSummary.length).toBeLessThanOrEqual(60);
+    noDragView.unmount();
+
+    useSimStore.setState({
+      scene: basketShotDrag,
+      params: basketShotDrag.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 1,
+    });
+    render(<Throw3DView />);
+    await waitFor(() => {
+      expect(screen.getByTestId('caption').textContent).toContain('DOPRI5');
+      expect(screen.getByTestId('basket-drawn-labels').textContent).not.toBe('not-built');
+    });
+    const dragCaption = screen.getByTestId('caption').textContent;
+    const dragSummary = screen.getByTestId('caption-summary').textContent;
+    expect(dragCaption).toContain('faint dotted path');
+    expect(dragCaption).toContain('without drag');
+    expect(dragCaption).toContain(
+      'lines in the background photo are not basketball court markings',
+    );
+    expect(screen.getByTestId('basket-drawn-labels').textContent).toBe('');
+    expect(dragSummary).toBe('Illustration \u00b7 Background: real photo');
+  });
+
+  it('does not name the hidden no-drag path after a live intervention', async () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
+    useWorkspaceStore.setState({ simTime: 0, playing: false });
+    placeState.id = 'court';
+    useSimStore.setState({
+      scene: basketShotDrag,
+      params: basketShotDrag.defaults,
+      intervened: true,
+      scrubTime: 0,
+      tick: 1,
+    });
+    render(<Throw3DView />);
+    await waitFor(() => {
+      expect(screen.getByTestId('caption').textContent).toContain('size 7 ball diameter');
+    });
+    expect(screen.getByTestId('caption').textContent).not.toContain('faint dotted path');
+    expect(screen.getByTestId('caption').textContent).not.toContain('without drag');
+    expect(screen.getByTestId('caption-summary').textContent).not.toContain('faint no-drag path');
+  });
+
+  it('restores the Vietnamese adaptive-path caption', async () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'vi' });
+    useWorkspaceStore.setState({ simTime: 0, playing: false });
+    placeState.id = 'court';
+    useSimStore.setState({
+      scene: basketShotDrag,
+      params: basketShotDrag.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 0,
+    });
+    render(<Throw3DView />);
+    await waitFor(() => {
+      expect(screen.getByTestId('caption').textContent).toContain(
+        'Các chấm trên quỹ đạo có cản được tính bằng tích phân DOPRI5',
+      );
+    });
+  });
+
+  it('hides an earned basket result after a live gravity intervention instead of changing it', () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'vi' });
+    useWorkspaceStore.setState({ simTime: 0, playing: false });
+    placeState.id = 'court';
+    const scene = basketShot;
+    const analysis = basketNoDragAnalysis({
+      v0: scene.defaults.v0 ?? 0,
+      angle: scene.defaults.angle ?? 0,
+      h0: scene.defaults.h0 ?? 0,
+      g: scene.defaults.g ?? 9.81,
+    });
+    if (!analysis.crossing || !analysis.scores) throw new Error('default should score');
+    sim.renderState = new Float64Array(7);
+    useSimStore.setState({
+      scene,
+      params: scene.defaults,
+      intervened: false,
+      scrubTime: analysis.crossing.time,
+      tick: 0,
+    });
+    render(<Throw3DView />);
+    expect(screen.getByTestId('basket-result')).toHaveTextContent('Vào rổ');
+
+    act(() => {
+      useSimStore.setState({
+        params: { ...scene.defaults, g: 15 },
+        intervened: true,
+        tick: 1,
+      });
+    });
+    expect(screen.queryByTestId('basket-result')).toBeNull();
+  });
+
+  it('discloses the basketball ground offset when its centre rests on the court', async () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
+    useWorkspaceStore.setState({ simTime: 1, playing: false });
+    placeState.id = 'court';
+    const renderState = new Float64Array(7);
+    renderState[PS.y] = 0;
+    renderState[PS.landed] = 1;
+    sim.renderState = renderState;
+    useSimStore.setState({
+      scene: basketShot,
+      params: basketShot.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 1,
+    });
+    render(<Throw3DView />);
+    await waitFor(() => {
+      expect(screen.getByTestId('caption').textContent).toContain(
+        'Near the ground it is drawn a little higher.',
+      );
+    });
+  });
+
+  it('reuses the 81-point throw path when only the renderer frame changes', () => {
+    const spy = vi.spyOn(projectile3d, 'throw3d');
+    useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
+    useWorkspaceStore.setState({ simTime: 0, playing: false });
+    useSimStore.setState({
+      scene: basketShot,
+      params: basketShot.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 0,
+    });
+    render(<Throw3DView />);
+    const initialCalls = spy.mock.calls.length;
+    act(() => {
+      useSimStore.setState({ tick: 1 });
+    });
+    expect(spy).toHaveBeenCalledTimes(initialCalls);
+  });
+
+  it('keeps DATA_REVIEW aligned with the true-size basketball drawing', () => {
+    const dataReview = readFileSync('docs/DATA_REVIEW.md', 'utf8');
+    const placeEntry = dataReview.split('\n').find((line) => line.startsWith('| PLACE-L10A-4 '));
+    expect(placeEntry).toBeDefined();
+    expect(placeEntry).not.toContain('1.55×');
+    expect(placeEntry).toContain('đúng kích thước giả định');
+  });
+
+  it.each([
+    ['no drag', basketShot, false],
+    ['drag', basketShotDrag, true],
+  ] as const)(
+    'shows the computed basket result after the downward crossing (%s)',
+    (_label, scene, drag) => {
+      useSettingsStore.setState({ motion: 'reduce', locale: 'vi' });
+      useWorkspaceStore.setState({ simTime: 0, playing: false });
+      placeState.id = 'court';
+      const angle = scene.defaults.angle ?? (52 * Math.PI) / 180;
+      const h0 = scene.defaults.h0 ?? 2.1;
+      const g = scene.defaults.g ?? 9.81;
+      const launch = { angle, h0, g };
+      const centerSpeed = drag ? basketDragCenterSpeed(launch) : basketNoDragCenterSpeed(launch);
+      if (centerSpeed === null) throw new Error('the default drag shot must reach the hoop');
+
+      for (const [offset, expectedKind] of [
+        [-0.8, 'short'],
+        [0, 'made'],
+        [0.8, 'long'],
+      ] as const) {
+        const input = { ...launch, v0: centerSpeed + offset };
+        const analysis = drag ? basketDopriAnalysis(input) : basketNoDragAnalysis(input);
+        if (!analysis.crossing) throw new Error('expected a downward ring crossing');
+        const crossingTime = analysis.crossing.time;
+        expect(analysis.outcome).toBe(
+          expectedKind === 'short' ? -1 : expectedKind === 'long' ? 1 : 0,
+        );
+        const renderState = new Float64Array(7);
+        renderState[PS.y] = h0;
+        renderState[PS.vx] = input.v0 * Math.cos(angle);
+        renderState[PS.vy] = input.v0 * Math.sin(angle);
+        renderState[PS.ay] = -g;
+        sim.renderState = renderState;
+        useSimStore.setState({
+          scene,
+          params: { ...scene.defaults, ...input },
+          intervened: false,
+          scrubTime: crossingTime - 0.01,
+          tick: 0,
+        });
+        const view = render(<Throw3DView />);
+        expect(screen.queryByTestId('basket-result')).toBeNull();
+
+        act(() => {
+          useSimStore.setState({ scrubTime: crossingTime, tick: 1 });
+        });
+        const expectedText =
+          expectedKind === 'made'
+            ? 'Vào rổ'
+            : `Trượt: ${expectedKind === 'short' ? 'ngắn' : 'dài'} ${formatNumber(
+                'vi',
+                Math.abs(analysis.signedMiss) * 100,
+                { maximumFractionDigits: 1 },
+              )} cm`;
+        expect(screen.getByTestId('basket-result')).toHaveTextContent(expectedText);
+        view.unmount();
+      }
+    },
+  );
+
+  it.each([
+    ['no drag', basketShot, false],
+    ['drag', basketShotDrag, true],
+  ] as const)(
+    'waits for landing when the ball never reaches ring height (%s)',
+    (_label, scene, drag) => {
+      useSettingsStore.setState({ motion: 'reduce', locale: 'vi' });
+      useWorkspaceStore.setState({ simTime: 0, playing: false });
+      placeState.id = 'court';
+      const input = { v0: 5, angle: Math.PI / 6, h0: 1.8, g: 9.81 };
+      const analysis = drag ? basketDopriAnalysis(input) : basketNoDragAnalysis(input);
+      expect(analysis.crossing).toBeNull();
+      expect(analysis.outcome).toBe(-1);
+      const renderState = new Float64Array(7);
+      renderState[PS.y] = input.h0;
+      renderState[PS.landed] = 0;
+      sim.renderState = renderState;
+      useSimStore.setState({
+        scene,
+        params: { ...scene.defaults, ...input },
+        intervened: false,
+        scrubTime: 0,
+        tick: 0,
+      });
+      render(<Throw3DView />);
+      expect(screen.queryByTestId('basket-result')).toBeNull();
+
+      act(() => {
+        renderState[PS.landed] = 1;
+        useSimStore.setState({ tick: 1 });
+      });
+      const expectedText = `Trượt: ngắn ${formatNumber('vi', Math.abs(analysis.signedMiss) * 100, {
+        maximumFractionDigits: 1,
+      })} cm`;
+      expect(screen.getByTestId('basket-result')).toHaveTextContent(expectedText);
+    },
+  );
 });

@@ -7,8 +7,13 @@ import { useWorkspaceStore } from '@/app/workspaceStore';
 vi.mock('@/biology/view3d/Bio3DView', async () => {
   const React = await import('react');
   return {
-    Bio3DView: ({ captionSummary }: { captionSummary?: string }) =>
-      React.createElement('div', { 'data-testid': 'caption' }, captionSummary),
+    Bio3DView: ({ caption, captionSummary }: { caption?: string; captionSummary?: string }) =>
+      React.createElement(
+        React.Fragment,
+        null,
+        React.createElement('div', { 'data-testid': 'caption' }, caption),
+        React.createElement('div', { 'data-testid': 'caption-summary' }, captionSummary),
+      ),
   };
 });
 
@@ -35,6 +40,10 @@ describe('FluidFall3DView place caption', () => {
     render(<FluidFall3DView />);
     const caption = screen.getByTestId('caption').textContent;
     expect(caption).not.toContain('{factor}');
-    expect(caption).toMatch(/×\s*\d/);
+    expect(caption).toMatch(/\u00d7\s*\d/);
+    expect(caption).not.toMatch(locale === 'vi' ? /vẽ to hơn thật/ : /drawn larger than they are/);
+    const factor = caption.match(/\u00d7\s*([\d,.]+)/)?.[1] ?? '';
+    expect(factor).not.toMatch(/[,.]/);
+    expect(screen.getByTestId('caption-summary').textContent.length).toBeLessThanOrEqual(60);
   });
 });

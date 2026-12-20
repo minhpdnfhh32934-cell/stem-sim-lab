@@ -8,6 +8,7 @@ import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
+import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { L } from '../common/scene-helpers';
 import { plain, sym } from '../common/symbols';
@@ -68,11 +69,12 @@ export default function Spring3DView() {
       }}
       top={
         <>
-          <span className="chem-chip mono">{header}</span>
+          <span className="chem-chip chem-chip--inputs mono">{header}</span>
           <span className="chem-chip mono">x = {fmtQty(locale, x, 'cm', 3)}</span>
         </>
       }
       caption={Lz(q.vertical ? CAPTION.vertical : CAPTION.horizontal)}
+      captionSummary={<PhysicsCaptionSummary />}
     />
   );
 }

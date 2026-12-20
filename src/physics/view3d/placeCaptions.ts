@@ -15,7 +15,15 @@ export type ThrowPlaceCaptionPart =
   | 'throwingCircle'
   | 'sector'
   | 'groundRuler'
-  | 'groundOffset';
+  | 'groundOffset'
+  | 'basketball'
+  | 'backboard'
+  | 'hoop'
+  | 'pole'
+  | 'net'
+  | 'freeThrowLine'
+  | 'distanceMarks'
+  | 'comparisonPath';
 
 export type FluidPlaceCaptionPart =
   | 'tower'
@@ -51,6 +59,14 @@ export function throwPlaceCaptionParts(state: {
   sector?: boolean;
   groundRuler?: boolean;
   groundOffset?: boolean;
+  basketball?: boolean;
+  backboard?: boolean;
+  hoop?: boolean;
+  pole?: boolean;
+  net?: boolean;
+  freeThrowLine?: boolean;
+  distanceMarks?: boolean;
+  comparisonPath?: boolean;
 }): ThrowPlaceCaptionPart[] {
   return [
     ...(state.tower ? (['tower'] as const) : []),
@@ -73,6 +89,14 @@ export function throwPlaceCaptionParts(state: {
     ...(state.sector ? (['sector'] as const) : []),
     ...(state.groundRuler ? (['groundRuler'] as const) : []),
     ...(state.groundOffset ? (['groundOffset'] as const) : []),
+    ...(state.basketball ? (['basketball'] as const) : []),
+    ...(state.backboard ? (['backboard'] as const) : []),
+    ...(state.hoop ? (['hoop'] as const) : []),
+    ...(state.pole ? (['pole'] as const) : []),
+    ...(state.net ? (['net'] as const) : []),
+    ...(state.freeThrowLine ? (['freeThrowLine'] as const) : []),
+    ...(state.distanceMarks ? (['distanceMarks'] as const) : []),
+    ...(state.comparisonPath ? (['comparisonPath'] as const) : []),
   ];
 }
 

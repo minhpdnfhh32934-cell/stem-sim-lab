@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useT } from '@/app/i18n';
 import { formatNumber } from '@/app/i18n';
 import { useLayoutStore } from '@/app/layout/layoutStore';
@@ -35,10 +35,23 @@ const LATE_MS = 300;
  * (select, drag with spring constraint, pan, zoom) and measuring tools. It draws every frame while
  * the run plays; paused, only when something it draws changed (#402: battery).
  */
-export function StageCanvas({ scene }: { scene: PhysicsScene }) {
+export function StageCanvas({
+  scene,
+  insetRight = 0,
+  insetBottom = 0,
+}: {
+  scene: PhysicsScene;
+  /** Pixels a panel covers along the right edge: the picture keeps clear of them. */
+  insetRight?: number;
+  /** Pixels a bottom sheet covers: the picture keeps the landing clear of it. */
+  insetBottom?: number;
+}) {
   const t = useT();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const camRef = useRef(new Camera());
+  const insetRef = useRef({ right: insetRight, bottom: insetBottom });
+  // The view as last fitted: any other view is the learner's own.
+  const fittedRef = useRef({ scale: 0, cx: 0, cy: 0 });
   const colorsRef = useRef<ThemeColors | null>(null);
   const measureRef = useRef<Measure | null>(null);
   const theme = useResolvedTheme();
@@ -73,6 +86,28 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
     focusUnlessTyping(canvasRef.current);
   }, [scene]);
 
+  const fit = useCallback(() => {
+    const cam = camRef.current;
+    cam.fit(
+      scene.view(useSimStore.getState().params),
+      undefined,
+      insetRef.current.right,
+      insetRef.current.bottom,
+    );
+    fittedRef.current = { scale: cam.scale, cx: cam.cx, cy: cam.cy };
+  }, [scene]);
+
+  // A panel came or went over the right edge: fit again, unless the learner moved the view.
+  useEffect(() => {
+    if (insetRef.current.right === insetRight && insetRef.current.bottom === insetBottom) return;
+    insetRef.current = { right: insetRight, bottom: insetBottom };
+    const cam = camRef.current;
+    const fitted = fittedRef.current;
+    if (cam.scale !== fitted.scale || cam.cx !== fitted.cx || cam.cy !== fitted.cy) return;
+    fit();
+    wakeRef.current();
+  }, [insetBottom, insetRight, fit]);
+
   // Frame the scene on open / parameter change / "fit view".
   useEffect(() => {
     const cam = camRef.current;
@@ -80,9 +115,9 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
     if (!canvas) return;
     const r = canvas.getBoundingClientRect();
     cam.resize(r.width, r.height);
-    cam.fit(scene.view(useSimStore.getState().params));
+    fit();
     wakeRef.current();
-  }, [scene, fitRequest]);
+  }, [fit, fitRequest]);
 
   // Resize + render loop.
   useEffect(() => {
@@ -103,7 +138,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       canvas.height = Math.max(1, Math.round(r.height * dpr));
       const first = cam.width === 800 && cam.height === 600;
       cam.resize(r.width, r.height);
-      if (first) cam.fit(scene.view(useSimStore.getState().params));
+      if (first) fit();
     };
     resize();
 
@@ -327,7 +362,7 @@ export function StageCanvas({ scene }: { scene: PhysicsScene }) {
       wakeRef.current = () => {};
       usePerfStore.getState().setFps(null);
     };
-  }, [scene, tier]);
+  }, [fit, scene, tier]);
 
   // Pointer interaction: the mouse (or touch) and each virtual pointer keep their own drag. A press
   // is ignored while another pointer is busy, except that two hands may hold two bodies

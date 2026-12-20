@@ -16,6 +16,7 @@ import {
   springVisualState,
   surface,
   towRopeEndpoints,
+  WINCH_AXIS_Y,
 } from './dynamicsProps';
 import { cartWidth, contactTime, stateAt, thirdLawInput } from '../thirdlaw/model';
 import { TL, runLength } from '../thirdlaw/engine';
@@ -72,7 +73,7 @@ function makeWinch(kit: SceneKit, x: number): Winch {
 
   const drum = new THREE.Group();
   drum.name = 'cargo-winch-drum';
-  drum.position.set(x, 0.18, 0);
+  drum.position.set(x, WINCH_AXIS_Y, 0);
   kit.scene.add(drum);
   const drumParts = kit.instanced(kit.cylinder(32), steel, 3, drum);
   drumParts.name = 'cargo-winch-drum-parts';

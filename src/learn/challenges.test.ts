@@ -163,6 +163,14 @@ describe('challenges (answers checked by the engine)', () => {
     }
   });
 
+  it('targets an exact scoring zero for both basket challenges', () => {
+    const basket = CHALLENGES.filter((challenge) => challenge.topic.startsWith('basketShot'));
+    expect(basket).toHaveLength(2);
+    for (const challenge of basket) {
+      expect(challenge.goal).toEqual({ answer: 'basket_miss', kind: 'target', value: 0, tol: 0 });
+    }
+  });
+
   for (const g of [9.81, 9.8, 10]) {
     it(`each challenge starts unsolved and can be solved inside the sliders (g = ${g})`, async () => {
       for (const c of CHALLENGES) {

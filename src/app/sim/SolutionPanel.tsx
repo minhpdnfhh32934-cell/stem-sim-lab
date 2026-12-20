@@ -9,7 +9,7 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { fmtAnswer, fmtQty } from '@/physics/common/tex';
 import { compareCheck } from '@/physics/tolerance';
-import type { PhysicsScene, Solution } from '@/physics/types';
+import type { PhysicsScene, Solution, SolutionStep } from '@/physics/types';
 import { Equation } from '@/science-card/Equation';
 import { EmptyState } from '@/ui/EmptyState';
 import { useSimStore } from './simStore';
@@ -147,14 +147,7 @@ function SolutionBody({ scene, solution }: { scene: PhysicsScene; solution: Solu
         </section>
         <section>
           <h3 className="solution__heading">{t('solution.steps')}</h3>
-          <ol className="solution__steps">
-            {solution.steps.slice(0, shown).map((s, i) => (
-              <li key={i}>
-                <p>{L(s.text)}</p>
-                {s.tex && <Equation tex={s.tex} />}
-              </li>
-            ))}
-          </ol>
+          <SolutionSteps steps={solution.steps} count={shown} />
           {full ? (
             solution.notes?.map((n) => (
               <p key={n.vi} className="muted small">
@@ -178,5 +171,26 @@ function SolutionBody({ scene, solution }: { scene: PhysicsScene; solution: Solu
         </section>
       </div>
     </div>
+  );
+}
+
+/** Shared step renderer for the full solution and the short stage explanation. */
+export function SolutionSteps({
+  steps,
+  count = steps.length,
+}: {
+  steps: readonly SolutionStep[];
+  count?: number;
+}) {
+  const L = useLocalized();
+  return (
+    <ol className="solution__steps">
+      {steps.slice(0, count).map((step, i) => (
+        <li key={i}>
+          <p>{L(step.text)}</p>
+          {step.tex && <Equation tex={step.tex} />}
+        </li>
+      ))}
+    </ol>
   );
 }

@@ -8,41 +8,18 @@ const en: Messages = {
     loadFailed: 'I could not open this yet. Please try again.',
   },
   sim3d: {
+    captionSummary: {
+      general: 'Illustration · expand for details',
+      place: 'Illustration · Background: real photo',
+    },
     placeCaption: {
-      short: {
-        illustration: 'Illustration:',
-        hands: 'two hands',
-        people: 'two people',
-        tower: 'tower',
-        drone: 'drone shown above the parcel',
-        parcel: 'parcel',
-        landingMat: 'target mat illustration; true-size scoring band',
-        bench: 'bench',
-        floorRuler: 'floor ruler',
-        enlargedBall: 'enlarged ball ×{factor}',
-        enlargedMarble: 'enlarged marble ×{factor}',
-        enlargedShot: 'enlarged shot ×{factor}',
-        enlargedDeliverySet:
-          'drone, parcel and target mat illustration enlarged ×{factor}; drone shown above parcel; true-size scoring band',
-        shotPut: 'shot put',
-        throwingCircle: '2.135 m inside-diameter circle',
-        sector: 'two landing-sector boundary lines',
-        groundRuler: 'marks every {spacing} m from the circle’s inside front edge',
-        enlargedBalls: 'enlarged balls',
-        velocityArrow: 'blue arrow',
-        accelerationArrow: 'orange arrow',
-        glassTube: 'glass tube',
-        glassTubes: 'glass tubes',
-        liquidColumn: 'liquid column',
-        pump: 'pump',
-        vacuum: 'vacuum tube',
-        background: 'Background: real photo',
-      },
-      gravityTiming: 'Illustration: cylinder, sensor gate, red beam · Background: real photo',
-      droneDrop: 'Illustration: drone, parcel and target mat · Background: real photo',
-      tableEdge: 'Illustration: bench, marble and floor ruler · Background: real photo',
       shotPut:
         'Illustration: shot, throwing circle, sector and ground marks · Background: real photo',
+      result: {
+        made: 'Made basket',
+        short: 'Missed: short by {distance} cm',
+        long: 'Missed: long by {distance} cm',
+      },
       drone:
         'The drone and parcel are illustrations; the drone flies level after release and is drawn above the parcel to keep them visually separate.',
       parcel:
@@ -54,6 +31,19 @@ const en: Messages = {
       marbleMotion: 'The simulation computes the marble position at time t.',
       shotMotion:
         'The object’s centre follows the point-mass model at time t; L is the horizontal range from the release point.',
+      basketball:
+        'The size 7 ball diameter is computed from its assumed circumference; its centre follows the simulated position at time t.',
+      backboard:
+        'Illustrated backboard: {width} m × {height} m, lower edge {bottom} m high (assumed per FIBA rules; text not checked).',
+      hoop: 'Illustrated rim: {diameter} m inner diameter, {height} m high (assumed per FIBA rules; text not checked).',
+      pole: 'The pole and board support are illustrations; they do not affect the motion calculation.',
+      net: 'The net is an illustration; ball collisions with it are not simulated.',
+      freeThrowLine:
+        'The free-throw line is drawn at the release point; lines in the background photo are not basketball court markings.',
+      distanceMarks:
+        'Metre marks start at the free-throw line; the basket is {distance} m away, computed as {releaseToEnd} m minus {basketToEnd} m from the end line.',
+      comparisonPath:
+        'The faint dotted path is the same throw without drag, shown for comparison with the drag path.',
       throwingCircle:
         'The throwing circle uses a 2.135 m inside diameter per World Athletics specifications, review pending.',
       sector:
@@ -61,6 +51,7 @@ const en: Messages = {
       groundRuler:
         'Ground marks are {spacing} m apart from the circle’s inside front edge; range from the release point differs from competition measurement from the stop board’s inside edge to the nearest landing mark.',
       enlargement: {
+        fluid: 'The sphere illustration is drawn about ×{factor} its assumed size.',
         ball: 'The ball is drawn {factor}× its assumed size so that you can see it.',
         marble: 'The marble is drawn {factor}× its assumed size so that you can see it.',
         shot: 'The shot is drawn {factor}× its assumed diameter so that you can see it.',
@@ -213,6 +204,8 @@ const en: Messages = {
     droneDrop: 'Drone delivery drop',
     tableEdge: 'Marble off the table edge',
     shotPut: 'Shot put',
+    basketShot: 'Basketball shot',
+    basketShotDrag: 'Basketball shot with drag',
     obliqueProjectile: 'Oblique projectile',
     forceComposition: 'Adding and resolving forces',
     newtonLaws: "Newton's laws",
@@ -384,6 +377,8 @@ const en: Messages = {
     horizontalProjectile: 'From a tower',
     obliqueProjectile: 'Oblique throw',
     shotPut: 'Shot put',
+    basketShot: 'Basketball shot',
+    basketShotDrag: 'Basketball shot with drag',
     droneDrop: 'Drone delivery',
     tableEdge: 'Marble from a table',
     gravityTiming: 'Measure g',
@@ -396,6 +391,8 @@ const en: Messages = {
       droneDrop: 'drone, delivery, parcel, package drop',
       tableEdge: 'marble, table edge, workbench, horizontal launch',
       shotPut: 'shot put, athletics, release angle, throwing circle',
+      basketShot: 'basketball, shoot a basket, free throw, rim, free-throw line',
+      basketShotDrag: 'basketball, shoot a basket, air resistance, drag force, rim',
       gravityTiming: 'measure g, light gate, photogate',
       reactionRuler: 'falling ruler, ruler drop, human reaction time',
       coastingCart: 'cart, inertia, release, Newton first law',
@@ -797,6 +794,15 @@ const en: Messages = {
     explainUnsafe:
       'The explanation was hidden because it contained unsuitable content. The program’s results are still correct.',
     answers: 'Answers',
+    resultTitle: 'Why did this happen?',
+    paramsUsed: 'Parameters used',
+    result: 'Result',
+    why: 'Why',
+    defaultsSummary: 'Default values',
+    viewFull: 'View the full solution',
+    closeResult: 'Close explanation',
+    enabled: 'On',
+    disabled: 'Off',
     steps: 'Step-by-step solution',
     check: 'Numerical check',
     agree: 'agrees, deviation {value}',
@@ -3119,11 +3125,14 @@ const en: Messages = {
     predictRight: 'Your prediction was right!',
     predictOther: 'The result differs from your prediction — well worth thinking about.',
     observed: 'Changing {param}: {quantity} went from {before} to {after}.',
+    comparedObserved: 'Centre-shot speed without drag: {before}; with drag: {after}.',
+    basketObserved: 'After increasing the speed, the computed result is: {outcome}.',
     explainYours: 'How would you explain it?',
     explainPlaceholder: 'Write a few lines in your own words (for you only: not saved, not sent).',
     explainHint: 'Tip: compare with the formulas in the Solution tab or the Science Card.',
     predictAgain: 'Predict again',
     dir: { up: 'Increases', down: 'Decreases', same: 'Stays the same' },
+    basketOutcome: { short: 'Short', score: 'Scores', long: 'Long' },
     angleOrder: { less: 'Less than 45°', equal: 'Equal to 45°', greater: 'Greater than 45°' },
     ratio: {
       same: 'Stays the same',

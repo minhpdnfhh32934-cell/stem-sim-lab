@@ -310,6 +310,44 @@ describe('StageCanvas while the run is paused (#402)', () => {
     ).toBe(1);
   });
 
+  it('a panel over the right edge: fitted clear of it, never over a view the learner chose', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 800, 400),
+    );
+    let seen: { scale: number; cx: number; cy: number } = { scale: 0, cx: 0, cy: 0 };
+    const scene: PhysicsScene = {
+      ...(useSimStore.getState().scene as PhysicsScene),
+      draw: ({ cam }) => {
+        seen = { scale: cam.scale, cx: cam.cx, cy: cam.cy };
+      },
+    };
+    const cover = (right: number, bottom = 0) =>
+      drawnBy(() => {
+        rerender(<StageCanvas scene={scene} insetRight={right} insetBottom={bottom} />);
+      });
+    cover(0);
+    const open = { ...seen };
+    expect(cover(300)).toBe(1);
+    expect(seen.scale).toBeLessThan(open.scale);
+    expect(seen.cx).toBeGreaterThan(open.cx);
+    cover(0);
+    expect(seen).toEqual(open);
+    expect(cover(0, 160)).toBe(1);
+    expect(seen.scale).toBeLessThan(open.scale);
+    expect(seen.cy).toBeLessThan(open.cy);
+    cover(0, 0);
+    expect(seen).toEqual(open);
+
+    act(() => {
+      fireEvent.wheel(canvas, { deltaY: -120, clientX: 200, clientY: 100 });
+    });
+    frames(5);
+    const own = { ...seen };
+    expect(own).not.toEqual(open);
+    cover(300, 160);
+    expect(seen).toEqual(own);
+  });
+
   it('leaving a measuring tool (its line goes)', () => {
     act(() => {
       useWorkspaceStore.setState({ activeTool: 'ruler' });

@@ -316,7 +316,7 @@ export function makeTrolley(
     root,
   );
   hook.name = `${o.name}-front-hook`;
-  hook.position.set(0.42, 0.17, 0);
+  hook.position.set(0.42, 0.175, 0);
   hook.castShadow = hook.receiveShadow = true;
 
   const wheels = addWheels(
@@ -430,8 +430,12 @@ export function addCourseTimer(kit: SceneKit, at: Vec3) {
   return addTimer(kit, kit.scene, at);
 }
 
+/** The cart's hook and the top of the winch drum (its axis + 0.06 m): the rope pulls along the floor. */
+const ROPE_Y = 0.175;
+export const WINCH_AXIS_Y = ROPE_Y - 0.06;
+
 export function towRopeEndpoints(hookX: number, drumX: number): { hook: Vec3; drum: Vec3 } {
-  return { hook: [hookX, 0.24, 0], drum: [drumX, 0.24, 0] };
+  return { hook: [hookX, ROPE_Y, 0], drum: [drumX, ROPE_Y, 0] };
 }
 
 export function springVisualState(

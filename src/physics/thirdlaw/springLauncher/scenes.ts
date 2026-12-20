@@ -56,11 +56,13 @@ export function springLauncherView(p: Params): WorldBounds {
   return { xMin: left, xMax: right, yMin: -0.45, yMax: 1.05 };
 }
 
+/** The middle of a cart on the track on the bench (dynamicsDrawing): its click target and trail. */
+const CART_Y = 0.87;
+
 const cartBody = (id: 'platform' | 'toy', index: 0 | 1): BodyDef => ({
   id,
   label: id === 'platform' ? L('Bệ phóng', 'Launcher') : L('Xe đồ chơi', 'Toy cart'),
-  // The middle of the cart on the track on the bench (dynamicsDrawing), where a click finds it.
-  position: (s) => ({ x: s[index === 0 ? TL.x1 : TL.x2] ?? 0, y: 0.87 }),
+  position: (s) => ({ x: s[index === 0 ? TL.x1 : TL.x2] ?? 0, y: CART_Y }),
   radius: (p) => cartWidth(index === 0 ? springLauncherInput(p).m1 : springLauncherInput(p).m2) / 2,
   draggable: false,
   properties: (s, p) => {
@@ -297,8 +299,8 @@ export const springLauncher: PhysicsScene = {
     drawSpringLauncher(dc, springLauncherInput(dc.p));
   },
   trail: (s) => [
-    { x: s[TL.x1] ?? 0, y: 0.12 },
-    { x: s[TL.x2] ?? 0, y: 0.12 },
+    { x: s[TL.x1] ?? 0, y: CART_Y },
+    { x: s[TL.x2] ?? 0, y: CART_Y },
   ],
   view3d,
 };

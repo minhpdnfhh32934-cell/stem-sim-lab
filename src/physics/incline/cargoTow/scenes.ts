@@ -127,13 +127,13 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
   ];
   if (loadedTime !== null) {
     answers.push(
-      { id: 'work', label: L('Công của lực kéo', 'Work by the pull'), value: work, unit: 'J' },
+      // The first three are what the explanation card shows.
       {
-        id: 'kinetic_end',
-        label: L('Động năng tại vạch', 'Kinetic energy at the line'),
-        value: kinetic,
-        unit: 'J',
-        ...(check ? { check: 0.5 * q.m * check.v ** 2 } : {}),
+        id: 'time_end',
+        label: L('Thời gian xe đầy đến vạch', 'Loaded cart arrival time'),
+        value: loadedTime,
+        unit: 's',
+        ...(check ? { check: check.t } : {}),
       },
       {
         id: 'speed_end',
@@ -142,12 +142,13 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
         unit: 'm/s',
         ...(check ? { check: check.v } : {}),
       },
+      { id: 'work', label: L('Công của lực kéo', 'Work by the pull'), value: work, unit: 'J' },
       {
-        id: 'time_end',
-        label: L('Thời gian xe đầy đến vạch', 'Loaded cart arrival time'),
-        value: loadedTime,
-        unit: 's',
-        ...(check ? { check: check.t } : {}),
+        id: 'kinetic_end',
+        label: L('Động năng tại vạch', 'Kinetic energy at the line'),
+        value: kinetic,
+        unit: 'J',
+        ...(check ? { check: 0.5 * q.m * check.v ** 2 } : {}),
       },
     );
   }

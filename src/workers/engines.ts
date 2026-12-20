@@ -14,6 +14,11 @@ registerEngine('phys.projectile', async () => {
   return () => new ProjectileEngine();
 });
 
+registerEngine('phys.projectileDrag', async () => {
+  const { BasketDragEngine } = await import('@/physics/projectile/basketDragEngine');
+  return () => new BasketDragEngine();
+});
+
 registerEngine('phys.linear', async () => {
   const { LinearEngine } = await import('@/physics/linear/engine');
   return () => new LinearEngine();

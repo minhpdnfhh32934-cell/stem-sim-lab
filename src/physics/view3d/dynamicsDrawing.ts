@@ -12,7 +12,7 @@ import {
 import { cargoArrival } from '../incline/cargoTow/variants';
 import { coastingArrival } from '../incline/coastingCart/variants';
 import { TL, runLength } from '../thirdlaw/engine';
-import { springVisualState, timerReading, towRopeEndpoints } from './dynamicsProps';
+import { WINCH_AXIS_Y, springVisualState, timerReading, towRopeEndpoints } from './dynamicsProps';
 
 const TROLLEY_LENGTH = 0.9;
 const WHEEL_RADIUS = 0.065;
@@ -162,9 +162,9 @@ function winch(dc: DrawContext, length: number, frontX: number): void {
     line(ctx, cam, x - 0.35 + i * 0.035, 0.035, x - 0.35 + i * 0.035, 0.165, opts.colors.text, 1);
   line(ctx, cam, x - 0.12, 0.12, x - 0.12, 0.24, opts.colors.text, 3);
   line(ctx, cam, x + 0.12, 0.12, x + 0.12, 0.24, opts.colors.text, 3);
-  circle(ctx, cam, x, 0.18, 0.1, opts.colors.metal, opts.colors.text, 3);
-  circle(ctx, cam, x, 0.18, 0.06, opts.colors.panel, opts.colors.text, 2);
-  line(ctx, cam, x - 0.04, 0.18, x + 0.04, 0.18, opts.colors.text, 1);
+  circle(ctx, cam, x, WINCH_AXIS_Y, 0.1, opts.colors.metal, opts.colors.text, 3);
+  circle(ctx, cam, x, WINCH_AXIS_Y, 0.06, opts.colors.panel, opts.colors.text, 2);
+  line(ctx, cam, x - 0.04, WINCH_AXIS_Y, x + 0.04, WINCH_AXIS_Y, opts.colors.text, 1);
 }
 
 export function drawCoastingCart(dc: DrawContext): void {

@@ -5,6 +5,7 @@ import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import type { SceneKit } from '@/biology/view3d/kit';
 import type { Bio3DLesson } from '@/biology/view3d/prefs';
 import { useLocalized } from '@/app/i18n/localized';
+import { useT } from '@/app/i18n';
 import { fmtQty } from '@/physics/common/tex';
 import type { DynamicsBuildOptions, DynamicsMode } from './dynamicsScene';
 import { buildDynamicsScene } from './dynamicsScene';
@@ -27,18 +28,8 @@ const PLACE: Record<DynamicsMode, 'court' | 'workshop'> = {
   springLauncher: 'workshop',
 };
 
-const SHORT_CAPTION = {
-  vi: {
-    photo: 'Hình minh họa · Nền: ảnh chụp thật',
-    plain: 'Hình minh họa · Nền: sân khấu mô phỏng',
-  },
-  en: {
-    photo: 'Illustration · Background: real photo',
-    plain: 'Illustration · Background: simulated stage',
-  },
-} as const;
-
 export default function Dynamics3DView({ mode, buildScene }: Props) {
+  const t = useT();
   const localize = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const scene = useSimStore((s) => s.scene);
@@ -94,7 +85,7 @@ export default function Dynamics3DView({ mode, buildScene }: Props) {
         ...(place ? { eye: EYE } : {}),
       }}
       caption={caption}
-      captionSummary={SHORT_CAPTION[locale][place ? 'photo' : 'plain']}
+      captionSummary={t(place ? 'sim3d.captionSummary.place' : 'sim3d.captionSummary.general')}
     />
   );
 }
