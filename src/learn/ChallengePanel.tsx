@@ -274,8 +274,13 @@ function ChallengeCard({ scene, challenge: c }: { scene: PhysicsScene; challenge
         : undefined,
     [active, scene, c, g],
   );
+  // The card always shows where the values stand; only the learner's own values can solve it
+  // (a demonstration or the app's start values, also when undo/redo brings them back, never do).
+  const measured = active ? evaluate(scene, c, params, sources, best) : null;
   const status =
-    active && lastChangeOrigin === 'learner' ? evaluate(scene, c, params, sources, best) : null;
+    measured?.state === 'done' && lastChangeOrigin !== 'learner'
+      ? { ...measured, state: 'trying' as const }
+      : measured;
   const meta = answerMeta(scene, scene.defaults, c.goal.answer);
   const controls = c.controls
     .map((k) => scene.params.find((d) => d.key === k))

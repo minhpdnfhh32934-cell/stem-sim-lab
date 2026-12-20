@@ -101,3 +101,16 @@ it('a wrong POE prediction followed by Observe does not complete the shot-put ch
   expect(screen.queryByText('Đã hoàn thành')).toBeNull();
   expect(useProgressStore.getState().challenges['shotPut.maxRange']).toBeUndefined();
 });
+
+it('a started challenge shows the current value before the learner changes anything', async () => {
+  useSettingsStore.setState({ locale: 'vi' });
+  useProgressStore.getState().reset();
+  await act(() => sim.open('horizontalProjectile'));
+  render(<ChallengePanel />);
+  await userEvent.click(screen.getAllByRole('button', { name: 'Bắt đầu thử thách' })[0]!);
+  expect(useSimStore.getState().lastChangeOrigin).toBe('system');
+  await waitFor(() => {
+    expect(screen.getAllByText(/Hiện tại/).length).toBeGreaterThan(0);
+  });
+  expect(document.querySelector('.learn-success')).toBeNull();
+});
