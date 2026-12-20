@@ -455,7 +455,7 @@ describe('the falling ruler in 3D', () => {
         -catcher.contactPoint[2],
       ]);
       const stats = drawStats(kit.scene);
-      expect(stats).toEqual({ calls: 18, triangles: 17_160, lines: 0 });
+      expect(stats).toEqual({ calls: 19, triangles: 17_162, lines: 0 });
       expect(stats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
       expect(stats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
       expectAllFreed(kit, track, start);
@@ -479,7 +479,7 @@ describe('the falling ruler in 3D', () => {
     await expect(lowScene.peopleReady).resolves.toBe(false);
     expect(lowLoads).toBe(0);
     const lowStats = drawStats(low.kit.scene);
-    expect(lowStats).toEqual({ calls: 14, triangles: 2_372, lines: 0 });
+    expect(lowStats).toEqual({ calls: 15, triangles: 2_374, lines: 0 });
     expect(lowStats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
     expect(lowStats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
     expect(low.kit.scene.getObjectByName('hand-left')?.visible).toBe(true);

@@ -63,7 +63,12 @@ export class StageKeeper {
       this.texture = stageBackdrop(tokens.backdrop, tokens.theme, preset);
     }
     const own = scene.background;
-    if (own === null || (own instanceof THREE.Texture && own.userData.stageBackdrop === true)) {
+    if (scene.userData.customBackdrop === true) {
+      scene.background = null;
+    } else if (
+      own === null ||
+      (own instanceof THREE.Texture && own.userData.stageBackdrop === true)
+    ) {
       if (this.texture) this.texture.userData.stageBackdrop = true;
       scene.background = this.texture;
     }
