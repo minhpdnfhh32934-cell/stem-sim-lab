@@ -436,15 +436,25 @@ class SimRuntime {
   }
 
   /** Changes a parameter. Live-editable params apply mid-run (as an intervention). */
-  setParam(key: string, value: number, source: ParamSource = 'user'): void {
-    this.setParams({ [key]: value }, source);
+  setParam(
+    key: string,
+    value: number,
+    source: ParamSource = 'user',
+    origin: 'learner' | 'observe' = 'learner',
+  ): void {
+    this.setParams({ [key]: value }, source, true, origin);
   }
 
   /**
    * Changes several parameters at once (a dragged source: `BodyDef.dragTo`). `fit: false` keeps
    * the camera where it is, so the dragged body stays under the pointer.
    */
-  setParams(values: Params, source: ParamSource = 'user', fit = true): void {
+  setParams(
+    values: Params,
+    source: ParamSource = 'user',
+    fit = true,
+    origin: 'learner' | 'observe' = 'learner',
+  ): void {
     const sim = useSimStore.getState();
     const scene = sim.scene;
     if (!scene) return;
@@ -459,6 +469,7 @@ class SimRuntime {
       params,
       sources,
       validation: scene.validate?.(params) ?? [],
+      lastChangeOrigin: origin,
     });
     if (running && live && (scene.validate?.(params) ?? []).length === 0) {
       const ep = scene.engineParams?.(params) ?? params;
@@ -476,7 +487,12 @@ class SimRuntime {
   applyParams(params: Params, sources: Record<string, ParamSource>): void {
     const scene = this.scene;
     if (!scene) return;
-    useSimStore.setState({ params, sources, validation: scene.validate?.(params) ?? [] });
+    useSimStore.setState({
+      params,
+      sources,
+      validation: scene.validate?.(params) ?? [],
+      lastChangeOrigin: 'learner',
+    });
     this.reset();
     useSimStore.setState({ fitRequest: useSimStore.getState().fitRequest + 1 });
   }

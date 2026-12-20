@@ -201,6 +201,10 @@ describe('challenges (answers checked by the engine)', () => {
       const start = startParams(s, challenge, g);
       const best = optimum(s, challenge, start);
       const bestAngleDegrees = ((best.params.angle ?? 0) * 180) / Math.PI;
+      const v0 = start.v0 ?? 0;
+      const h0 = start.h0 ?? 0;
+      const closedFormAngle = Math.atan(v0 / Math.sqrt(v0 ** 2 + 2 * g * h0));
+      expect(best.params.angle, `closed form, g = ${g}`).toBeCloseTo(closedFormAngle, 4);
       expect(bestAngleDegrees, `g = ${g}`).toBeGreaterThan(41);
       expect(bestAngleDegrees, `g = ${g}`).toBeLessThan(43);
       expect(bestAngleDegrees, `g = ${g}`).toBeLessThan(45);
@@ -208,13 +212,22 @@ describe('challenges (answers checked by the engine)', () => {
       const minimum = angle.min ?? 0;
       const steps = Math.floor(((angle.max ?? minimum) - minimum) / angle.step + 1e-9);
       let sliderBest = -Infinity;
+      let sliderBestParams = start;
       for (let i = 0; i <= steps; i++) {
         const candidate = { ...start, angle: toSI(minimum + i * angle.step, angle.unit) };
-        sliderBest = Math.max(sliderBest, answerValue(s, candidate, 'range') ?? -Infinity);
+        const value = answerValue(s, candidate, 'range') ?? -Infinity;
+        if (value > sliderBest) {
+          sliderBest = value;
+          sliderBestParams = candidate;
+        }
       }
       expect((best.value - sliderBest) / Math.abs(best.value), `g = ${g}`).toBeLessThanOrEqual(
         OPTIMUM_TOL,
       );
+      expect(
+        evaluate(s, challenge, sliderBestParams, { angle: 'user' }, best.value).state,
+        `slider candidate accepted, g = ${g}`,
+      ).toBe('done');
     }
   });
 

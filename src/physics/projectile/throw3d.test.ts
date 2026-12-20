@@ -23,7 +23,7 @@ import {
 } from './drawing';
 import { PS } from './engine';
 import { PATH_SEGMENTS, throw3d } from './projectile3d';
-import { buildThrowScene } from './scene3d';
+import { buildThrowScene, SHOT_PUT_DISTANCE_LABEL_LIMIT } from './scene3d';
 import { throwLessonCameraMode } from './camera';
 import { throwPlaceCaptionParts } from '../view3d/placeCaptions';
 import {
@@ -44,6 +44,9 @@ const horizontal: ProjectileInput = { v0: 10, angle: 0, h0: 45, g: 9.8 };
 const drop: ProjectileInput = { v0: 0, angle: -Math.PI / 2, h0: 45, g: 9.8 };
 
 const up = (v0: number, h0: number): ProjectileInput => ({ v0, angle: Math.PI / 2, h0, g: 9.8 });
+
+// Insets measured by Bio3DCanvas/useThreeHost for the compact 808×425 place view.
+const PRODUCTION_PLACE_INSETS = { top: 56, right: 190, bottom: 106, left: 0 } as const;
 
 const texts = { H: 'H', L: 'L', v: 'v', a: 'a' };
 
@@ -143,14 +146,14 @@ function projectedPointBox(point: [number, number, number], camera: THREE.Camera
   return { left: x - radius, top: y - radius, right: x + radius, bottom: y + radius };
 }
 
-function lineEndpoints(line: THREE.Object3D): [THREE.Vector3, THREE.Vector3] {
+function lineSegments(line: THREE.Object3D): [THREE.Vector3, THREE.Vector3][] {
   const geometry = (line as THREE.Object3D & { geometry: THREE.BufferGeometry }).geometry;
   const start = geometry.getAttribute('instanceStart');
   const end = geometry.getAttribute('instanceEnd');
-  return [
-    new THREE.Vector3(start.getX(0), start.getY(0), start.getZ(0)),
-    new THREE.Vector3(end.getX(0), end.getY(0), end.getZ(0)),
-  ];
+  return Array.from({ length: Math.min(start.count, end.count) }, (_, i) => [
+    new THREE.Vector3(start.getX(i), start.getY(i), start.getZ(i)),
+    new THREE.Vector3(end.getX(i), end.getY(i), end.getZ(i)),
+  ]);
 }
 
 function expectLightGroundLine(line: THREE.Object3D, color: number): void {
@@ -548,6 +551,13 @@ describe('throw 3D scene', () => {
       PLACE_VIEW_INSETS,
       THROW_STAGE_VIEWPORT,
     );
+    expect(PLACE_VIEW_INSETS).toEqual(PRODUCTION_PLACE_INSETS);
+    const productionFrame = placeFrameMetrics(
+      scene.bounds,
+      [0, 0, 1],
+      PRODUCTION_PLACE_INSETS,
+      THROW_STAGE_VIEWPORT,
+    );
     expect(TABLE_BENCH.height).toBe(0.76);
     expect(frame.fits).toBe(true);
     expectThrowLabelsAndLandingInFreeArea(scene, frame.camera, projectile(inp).range);
@@ -557,8 +567,11 @@ describe('throw 3D scene', () => {
     expect(projectedPixelSize(marble, frame.camera, 808, 425).width).toBeGreaterThanOrEqual(12);
     ruler?.updateWorldMatrix(true, true);
     const rulerBounds = ruler ? new THREE.Box3().setFromObject(ruler) : new THREE.Box3();
-    expect(rulerBounds.min.x).toBeCloseTo(0, 2);
-    expect(rulerBounds.max.x).toBeCloseTo(1.5, 2);
+    expect(rulerBounds.min.x).toBeCloseTo(0, 6);
+    expect(rulerBounds.max.x).toBeCloseTo(1.5, 6);
+    expect(
+      projectedPixelSize(marble, productionFrame.camera, 808, 425).width,
+    ).toBeGreaterThanOrEqual(12);
     expect(projectedPixelSize(ruler!, frame.camera, 808, 425).width).toBeGreaterThanOrEqual(100);
     expect(scene.bounds.points).toContainEqual([
       -TABLE_BENCH.width,
@@ -964,10 +977,7 @@ describe('throw 3D scene', () => {
       read: () => current,
     });
     const shot = kit.scene.getObjectByName('shot-put-ball') as THREE.Mesh | undefined;
-    const circle = kit.scene.getObjectByName('shot-put-circle-0');
-    const nearSector = kit.scene.getObjectByName('shot-put-sector-near');
-    const farSector = kit.scene.getObjectByName('shot-put-sector-far');
-    const firstMark = kit.scene.getObjectByName(`shot-put-mark-${SHOT_PUT_GROUND_MARK_STEP}`);
+    const groundLines = kit.scene.getObjectByName('shot-put-ground-lines');
     const rangeLabel = kit.scene.getObjectByName('throw-label-L');
     const frame = placeFrameMetrics(
       scene.bounds,
@@ -979,23 +989,29 @@ describe('throw 3D scene', () => {
     expectThrowLabelsAndLandingInFreeArea(scene, frame.camera, range);
     expect(scene.state().path).toBeGreaterThan(15);
     expect(shot).toBeDefined();
-    expect(circle).toBeDefined();
-    expect(nearSector).toBeDefined();
-    expect(farSector).toBeDefined();
-    expect(firstMark).toBeDefined();
+    expect(groundLines).toBeDefined();
     expect(rangeLabel).toBeDefined();
     expect(rangeLabel?.position.y).toBeLessThan(0);
     const groundColor = new THREE.Color('#f3ead0').getHex();
-    const circleSegments = Array.from({ length: 40 }, (_, i) =>
-      kit.scene.getObjectByName(`shot-put-circle-${i}`),
-    ).filter((line): line is THREE.Object3D => line !== undefined);
+    expectLightGroundLine(groundLines!, groundColor);
+    const segments = lineSegments(groundLines!);
+    const circleSegments = segments.slice(0, 40);
+    const nearSector = segments[40]!;
+    const farSector = segments[41]!;
+    const firstMark = segments[42]!;
     expect(circleSegments).toHaveLength(40);
-    for (const line of [...circleSegments, nearSector!, farSector!, firstMark!])
-      expectLightGroundLine(line, groundColor);
-    for (const point of circleSegments.flatMap(lineEndpoints))
-      expect(Math.hypot(point.x, point.z)).toBeCloseTo(SHOT_PUT.circleInsideDiameter / 2, 6);
-    expect(lineEndpoints(nearSector!)[1].x).toBeGreaterThan(range);
-    expect(lineEndpoints(farSector!)[1].x).toBeGreaterThan(range);
+    for (const [start, end] of circleSegments)
+      for (const point of [start, end])
+        expect(Math.hypot(point.x, point.z)).toBeCloseTo(SHOT_PUT.circleInsideDiameter / 2, 6);
+    const nearEnds = nearSector;
+    const drawnSectorAngle = 2 * Math.atan2(Math.abs(nearEnds[1].z - nearEnds[0].z), nearEnds[1].x);
+    expect(drawnSectorAngle).toBeCloseTo(SHOT_PUT.sectorAngle, 6);
+    expect(nearSector[1].x).toBeGreaterThan(range);
+    expect(farSector[1].x).toBeGreaterThan(range);
+    expect(firstMark[0].x).toBeCloseTo(
+      SHOT_PUT.circleInsideDiameter / 2 + SHOT_PUT_GROUND_MARK_STEP,
+      6,
+    );
     expect(kit.scene.getObjectByName('place-tower')).toBeUndefined();
     expect(shot?.scale.x).toBeCloseTo((SHOT_PUT.diameter / 2) * scene.drawingState().ballScale, 10);
     expect(scene.drawingState().ballScale).toBeGreaterThan(1);
@@ -1007,8 +1023,18 @@ describe('throw 3D scene', () => {
     expect(SHOT_PUT.sectorAngle).toBeCloseTo((34.92 * Math.PI) / 180, 12);
     expect(SHOT_PUT_DEFAULTS.h0).toBe(2);
 
-    current = state(range, 0, inp.v0 * Math.cos(inp.angle), -projectile(inp).impactSpeed, inp.g, 1);
-    scene.setTime?.(projectile(inp).flightTime);
+    const landing = projectile(inp);
+    current = state(
+      range,
+      0,
+      inp.v0 * Math.cos(inp.angle),
+      inp.v0 * Math.sin(inp.angle) - inp.g * landing.flightTime,
+      inp.g,
+      1,
+    );
+    scene.setTime?.(landing.flightTime);
+    expect(shot?.position.y).toBeCloseTo(shot?.scale.y ?? NaN, 10);
+    expect((shot?.position.y ?? NaN) - (shot?.scale.y ?? NaN)).toBeCloseTo(0, 10);
     const endFrame = placeFrameMetrics(
       scene.bounds,
       [0, 0, 1],
@@ -1016,6 +1042,33 @@ describe('throw 3D scene', () => {
       THROW_STAGE_VIEWPORT,
     );
     expectThrowLabelsAndLandingInFreeArea(scene, endFrame.camera, range);
+    expect(drawStats(kit.scene).calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
     expectAllFreed(kit, track, start);
+  });
+
+  it('keeps shot-put distance labels under the limit at the gravity slider extremes', () => {
+    for (const g of [1, 25]) {
+      const { kit, track, start } = testKit();
+      const inp = { ...SHOT_PUT_DEFAULTS, v0: 15, angle: Math.PI / 4, h0: 2.3, g };
+      const scene = buildThrowScene(kit, {
+        inp,
+        object: 'shot',
+        sceneId: 'shotPut',
+        showPath: false,
+        texts: { ...texts, H: null },
+        fmtX: (distance) => `${distance.toFixed(0)} m`,
+        place: testPlace('field'),
+        read: () => null,
+      });
+      let labels = 0;
+      scene.kit.scene.traverse((object) => {
+        const label = object as THREE.Object3D & { element?: HTMLElement };
+        if (/^\d+ m$/.test(label.element?.textContent ?? '')) labels++;
+      });
+      expect(labels, `distance labels at g = ${g}`).toBeLessThanOrEqual(
+        SHOT_PUT_DISTANCE_LABEL_LIMIT,
+      );
+      expectAllFreed(kit, track, start);
+    }
   });
 });

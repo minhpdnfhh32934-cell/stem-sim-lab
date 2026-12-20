@@ -10,6 +10,7 @@ import { answerValue, optimum, type Challenge } from './challenges';
  */
 export type PoeChoice =
   | { kind: 'direction'; dir: 'up' | 'down' | 'same' }
+  | { kind: 'angleOrder'; relation: 'less' | 'equal' | 'greater' }
   /** after / before ratio offered as a choice. */
   | { kind: 'ratio'; ratio: number };
 
@@ -32,6 +33,11 @@ const DIRS: PoeChoice[] = [
   { kind: 'direction', dir: 'up' },
   { kind: 'direction', dir: 'down' },
   { kind: 'direction', dir: 'same' },
+];
+const ANGLE_ORDER: PoeChoice[] = [
+  { kind: 'angleOrder', relation: 'less' },
+  { kind: 'angleOrder', relation: 'equal' },
+  { kind: 'angleOrder', relation: 'greater' },
 ];
 const ratios = (...r: number[]): PoeChoice[] => r.map((ratio) => ({ kind: 'ratio', ratio }));
 
@@ -155,7 +161,7 @@ export const POES: readonly Poe[] = [
       'Buông tạ từ độ cao 2 m: góc ném xa nhất nhỏ hơn, bằng hay lớn hơn 45°?',
       'Released from 2 m, is the angle for maximum range less than, equal to, or greater than 45°?',
     ),
-    choices: DIRS,
+    choices: ANGLE_ORDER,
     start: { v0: 12, angle: Math.PI / 4, h0: 2, m: 7.26 },
     optimum: { reference: Math.PI / 4 },
   },
@@ -521,11 +527,13 @@ export function observe(scene: PhysicsScene, poe: Poe, params: Params): PoeOutco
     if (after === null) return null;
     const before = poe.optimum.reference;
     const diff = after - before;
-    const dir = Math.abs(diff) < 1e-9 ? 'same' : diff > 0 ? 'up' : 'down';
+    const relation = Math.abs(diff) < 1e-9 ? 'equal' : diff > 0 ? 'greater' : 'less';
     return {
       before,
       after,
-      correct: poe.choices.findIndex((choice) => choice.kind === 'direction' && choice.dir === dir),
+      correct: poe.choices.findIndex(
+        (choice) => choice.kind === 'angleOrder' && choice.relation === relation,
+      ),
     };
   }
   const before = answerValue(scene, params, poe.answer);

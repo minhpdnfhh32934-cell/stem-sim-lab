@@ -9,8 +9,11 @@
  * advance physics.
  */
 import * as THREE from 'three';
+import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import type { Bio3DCameraMode, Bio3DScene, SceneKit } from '@/biology/view3d/kit';
-import { addLine, addMovingArrow, tagBeyond, type Vec3 } from '../view3d/arrow';
+import { addLine, addMovingArrow, LINE_PX, tagBeyond, type Vec3 } from '../view3d/arrow';
 import { enterPlace, type Place } from '../view3d/place';
 import { addBench, addRuler } from '../view3d/props';
 import { addTower, towerWidth } from '../view3d/tower';
@@ -43,6 +46,17 @@ import {
 const DRONE_BODY_HALF_HEIGHT = 0.035;
 const DELIVERY_DRONE_GAP = 0.02;
 const DRONE_TOP_HEIGHT = 0.053;
+export const SHOT_PUT_DISTANCE_LABEL_LIMIT = 12;
+
+function shotPutMarkStep(distance: number): number {
+  const target = Math.max(SHOT_PUT_GROUND_MARK_STEP, distance / SHOT_PUT_DISTANCE_LABEL_LIMIT);
+  const power = 10 ** Math.floor(Math.log10(target));
+  for (const factor of [1, 2, 5, 10]) {
+    const step = factor * power;
+    if (step >= target) return step;
+  }
+  return 10 * power;
+}
 
 export interface ThrowScene extends Bio3DScene {
   state(): { x: number; y: number; vx: number; vy: number; landed: boolean; path: number };
@@ -130,57 +144,40 @@ export function buildThrowScene(
   if (shotPut) {
     const circleY = 0.003;
     const groundLineColor = kit.color('--place-ruler');
+    const shotPutSegments: number[] = [];
+    const addShotPutSegment = (from: Vec3, to: Vec3) => {
+      shotPutSegments.push(...from, ...to);
+    };
     const ringSegments = 40;
     for (let i = 0; i < ringSegments; i++) {
       const a0 = (i / ringSegments) * 2 * Math.PI;
       const a1 = ((i + 1) / ringSegments) * 2 * Math.PI;
-      addLine(
-        kit,
-        [
-          [circleRadius * Math.cos(a0), circleY, circleRadius * Math.sin(a0)],
-          [circleRadius * Math.cos(a1), circleY, circleRadius * Math.sin(a1)],
-        ],
-        groundLineColor,
-        `shot-put-circle-${i}`,
+      addShotPutSegment(
+        [circleRadius * Math.cos(a0), circleY, circleRadius * Math.sin(a0)],
+        [circleRadius * Math.cos(a1), circleY, circleRadius * Math.sin(a1)],
       );
     }
     const halfSector = SHOT_PUT.sectorAngle / 2;
     const sectorZ = maxX * Math.tan(halfSector);
-    addLine(
-      kit,
-      [
-        [0, circleY, 0],
-        [maxX, circleY, sectorZ],
-      ],
-      groundLineColor,
-      'shot-put-sector-near',
-    );
-    addLine(
-      kit,
-      [
-        [0, circleY, 0],
-        [maxX, circleY, -sectorZ],
-      ],
-      groundLineColor,
-      'shot-put-sector-far',
-    );
+    addShotPutSegment([0, circleY, 0], [maxX, circleY, sectorZ]);
+    addShotPutSegment([0, circleY, 0], [maxX, circleY, -sectorZ]);
+    const distanceLabelStep = shotPutMarkStep(maxX - circleRadius);
     for (
-      let distance = SHOT_PUT_GROUND_MARK_STEP;
+      let distance = distanceLabelStep;
       circleRadius + distance <= maxX;
-      distance += SHOT_PUT_GROUND_MARK_STEP
+      distance += distanceLabelStep
     ) {
       const x = circleRadius + distance;
-      addLine(
-        kit,
-        [
-          [x, circleY, -0.12],
-          [x, circleY, 0.12],
-        ],
-        groundLineColor,
-        `shot-put-mark-${distance}`,
-      );
-      kit.label(o.fmtX(distance), [x, 0, 0.16], 'muted');
+      addShotPutSegment([x, circleY, -0.12], [x, circleY, 0.12]);
+      const label = kit.label(o.fmtX(distance), [x, 0, 0.16], 'muted');
+      label.name = `shot-put-distance-label-${distance}`;
     }
+    const groundLines = new LineSegments2(
+      kit.geometry(new LineSegmentsGeometry().setPositions(shotPutSegments)),
+      kit.own(new LineMaterial({ color: groundLineColor, linewidth: LINE_PX })),
+    );
+    groundLines.name = 'shot-put-ground-lines';
+    kit.scene.add(groundLines);
   }
   if (tableEdge) {
     addBench(kit, o.place?.things.wood ?? null, {

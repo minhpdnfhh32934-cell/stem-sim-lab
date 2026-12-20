@@ -465,8 +465,8 @@ function variantCard(
     validity:
       variant === 'droneDrop'
         ? L(
-            `Mô hình minh họa ném ngang trong khoảng v₀ = 0–60 m/s, h₀ = 0–100 m (h₀ phải lớn hơn 0); không dùng để chọn điểm thả thật. Với hộp giả định này ở v₀ = ${fmtQty('vi', inp.v0, 'm/s', 3)}, h₀ = ${fmtQty('vi', inp.h0, 'm', 3)}, bỏ qua cản làm tầm xa lệch khoảng ${delta} (${percent}%).`,
-            `This model illustrates horizontal motion for v₀ = 0–60 m/s and h₀ = 0–100 m (h₀ must be greater than 0); do not use it to choose a real release point. For this assumed box at v₀ = ${fmtQty('en', inp.v0, 'm/s', 3)}, h₀ = ${fmtQty('en', inp.h0, 'm', 3)}, neglecting drag changes the range by about ${deltaEn} (${percentEn}%).`,
+            `Mô hình minh họa ném ngang trong khoảng v₀ = 0–60 m/s, h₀ = 0–100 m (h₀ phải lớn hơn 0); không dùng để chọn điểm thả thật. Với các giá trị đang đặt cho hộp giả định này (v₀ = ${fmtQty('vi', inp.v0, 'm/s', 3)}, h₀ = ${fmtQty('vi', inp.h0, 'm', 3)}), bỏ qua cản làm tầm xa lệch khoảng ${delta} (${percent}%).`,
+            `This model illustrates horizontal motion for v₀ = 0–60 m/s and h₀ = 0–100 m (h₀ must be greater than 0); do not use it to choose a real release point. With the current settings for this assumed box (v₀ = ${fmtQty('en', inp.v0, 'm/s', 3)}, h₀ = ${fmtQty('en', inp.h0, 'm', 3)}), neglecting drag changes the range by about ${deltaEn} (${percentEn}%).`,
           )
         : L(
             `Bài học bắt đầu tại mép bàn với độ cao tâm bi ${fmtQty('vi', inp.h0, 'm', 3)}; mô hình dùng trong khoảng v₀ = 0–20 m/s, h₀ = 0–3 m (h₀ phải lớn hơn 0). Với bi giả định ở các giá trị hiện tại, bỏ qua cản làm tầm xa lệch khoảng ${delta} (${percent}%).`,
@@ -529,8 +529,8 @@ function shotPutCard(p: Params, title: ScienceCardData['title']): ScienceCardDat
       ),
     ],
     validity: L(
-      `Thanh trượt: góc 0–80°, v₀ = 6–15 m/s, h₀ = 1,5–2,3 m. Ở giá trị mặc định, bỏ qua cản làm tầm xa lệch khoảng ${delta} (${percent}%).`,
-      `Slider range: angle 0–80°, v₀ = 6–15 m/s, h₀ = 1.5–2.3 m. At the defaults, neglecting drag changes the range by about ${deltaEn} (${percentEn}%).`,
+      `Thanh trượt: góc 0–80°, v₀ = 6–15 m/s, h₀ = 1,5–2,3 m. Với các giá trị đang đặt, bỏ qua cản làm tầm xa lệch khoảng ${delta} (${percent}%).`,
+      `Slider range: angle 0–80°, v₀ = 6–15 m/s, h₀ = 1.5–2.3 m. With the current settings, neglecting drag changes the range by about ${deltaEn} (${percentEn}%).`,
     ),
     confidence:
       base.confidence === 'exact' && estimate.errorPercent < NEGLIGIBLE_DRAG_ERROR_PERCENT

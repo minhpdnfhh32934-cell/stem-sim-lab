@@ -3,6 +3,7 @@ import { tFor } from '@/app/i18n';
 import { fromSI } from '@/core/units';
 import { loadScene, sceneIds } from '@/physics/registry';
 import type { Params } from '@/physics/types';
+import { choiceLabel } from './poeLabels';
 import { changedValue, observe, POES, poeFor } from './poe';
 import { CHALLENGES, optimum, startParams } from './challenges';
 
@@ -34,14 +35,20 @@ describe('predict – observe – explain', () => {
     for (const poe of POES) {
       // "sớm hơn, muộn hơn hay…" / "lâu hơn, ngắn hơn hay…": words no button uses.
       expect(poe.question.vi, poe.id).not.toMatch(/hơn, .* hơn hay/);
-      if (poe.choices.some((c) => c.kind === 'direction')) {
-        if (poe.optimum) {
-          expect(poe.question.vi, poe.id).toContain('nhỏ hơn, bằng hay lớn hơn 45°');
-          expect(poe.question.en, poe.id).toContain('less than, equal to, or greater than 45°');
-        } else {
-          expect(poe.question.vi, poe.id).toContain('tăng, giảm hay không đổi');
-          expect(poe.question.en, poe.id).toMatch(/go up, (go )?down or stay/);
-        }
+      if (poe.optimum) {
+        expect(poe.question.vi, poe.id).toContain('nhỏ hơn, bằng hay lớn hơn 45°');
+        expect(poe.question.en, poe.id).toContain('less than, equal to, or greater than 45°');
+        expect(
+          poe.choices.map((choice) => choiceLabel(tFor('vi'), 'vi', choice)),
+          poe.id,
+        ).toEqual(['Nhỏ hơn 45°', 'Bằng 45°', 'Lớn hơn 45°']);
+        expect(
+          poe.choices.map((choice) => choiceLabel(tFor('en'), 'en', choice)),
+          poe.id,
+        ).toEqual(['Less than 45°', 'Equal to 45°', 'Greater than 45°']);
+      } else if (poe.choices.some((c) => c.kind === 'direction')) {
+        expect(poe.question.vi, poe.id).toContain('tăng, giảm hay không đổi');
+        expect(poe.question.en, poe.id).toMatch(/go up, (go )?down or stay/);
       }
     }
   });
@@ -110,7 +117,7 @@ describe('predict – observe – explain', () => {
       const out = observe(s, poe, { ...params, angle: poe.optimum.reference });
       expect(out?.before).toBe(poe.optimum.reference);
       expect(out?.after).toBeCloseTo(expected ?? NaN, 12);
-      expect(out?.correct).toBe(1); // choice 1 is lower than 45°
+      expect(out?.correct).toBe(0); // choice 0 is lower than 45°
       expect(changedValue(poe, params, s)).toBeCloseTo(expected ?? NaN, 12);
     }
   });

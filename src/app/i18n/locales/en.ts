@@ -3116,6 +3116,7 @@ const en: Messages = {
     explainHint: 'Tip: compare with the formulas in the Solution tab or the Science Card.',
     predictAgain: 'Predict again',
     dir: { up: 'Increases', down: 'Decreases', same: 'Stays the same' },
+    angleOrder: { less: 'Less than 45°', equal: 'Equal to 45°', greater: 'Greater than 45°' },
     ratio: {
       same: 'Stays the same',
       half: 'Halves',

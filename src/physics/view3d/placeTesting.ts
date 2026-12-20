@@ -9,8 +9,8 @@ export const THROW_STAGE_VIEWPORT = { width: 808, height: 425, fov: 50 } as cons
 
 export type PlaceViewport = { width: number; height: number; fov: number };
 
-/** A conservative safe area for the top row, corner controls and caption in Bio3DView. */
-export const PLACE_VIEW_INSETS: Insets = { top: 56, right: 152, bottom: 88, left: 0 };
+/** `measureInsets()` result from Bio3DCanvas/useThreeHost for the compact 808×425 place view. */
+export const PLACE_VIEW_INSETS: Insets = { top: 56, right: 190, bottom: 106, left: 0 };
 
 function frameCamera(bounds: Bounds, dir: Vec3, insets: Insets, viewport: PlaceViewport) {
   const points = bounds.points ?? [];

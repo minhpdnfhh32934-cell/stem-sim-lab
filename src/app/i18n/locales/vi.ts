@@ -3096,6 +3096,7 @@ const vi = {
     explainHint: 'Gợi ý: so sánh với công thức trong thẻ Lời giải hoặc Thẻ Khoa học.',
     predictAgain: 'Dự đoán lại',
     dir: { up: 'Tăng', down: 'Giảm', same: 'Không đổi' },
+    angleOrder: { less: 'Nhỏ hơn 45°', equal: 'Bằng 45°', greater: 'Lớn hơn 45°' },
     ratio: {
       same: 'Không đổi',
       half: 'Giảm còn một nửa',
