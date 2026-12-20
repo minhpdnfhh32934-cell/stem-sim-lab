@@ -212,3 +212,31 @@ test('phase portraits (#54 item 3): the phase circle of the spring, the phase sp
   expect(overflow).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
 });
+
+test('five seconds after a run ends, a card says why it came out so (#454)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  const library = await openPhysicsLibrary(page);
+  await library.getByRole('button', { name: 'Ném xiên', exact: true }).click();
+  await expect(page.locator('.stage__hud-title')).toHaveText('Ném xiên', { timeout: 20_000 });
+  await page.locator('.stage__view-switch').getByRole('radio', { name: '2D' }).click();
+  await page.getByRole('button', { name: 'Chạy (Space)' }).first().click();
+  await expect(page.locator('.stage__hud')).toContainText('Kết thúc', { timeout: 20_000 });
+  const card = page.locator('.scene-explanation');
+  await page.waitForTimeout(2000);
+  await expect(card).toBeHidden();
+  await expect(card).toBeVisible({ timeout: 10_000 });
+  await expect(card).toContainText('Tầm xa');
+  await expect(card.locator('.solution__steps .katex').first()).toBeVisible();
+
+  // Inside the stage, clear of the controls over it.
+  const stage = await page.locator('.stage').boundingBox();
+  const box = await card.boundingBox();
+  if (!stage || !box) throw new Error('no stage or card');
+  expect(box.x + box.width).toBeLessThanOrEqual(stage.x + stage.width);
+  expect(box.y + box.height).toBeLessThanOrEqual(stage.y + stage.height);
+
+  await page.keyboard.press('Escape');
+  await expect(card).toBeHidden();
+  expect(errors).toEqual([]);
+});

@@ -104,6 +104,8 @@ export const BASKET_COURT = {
 export const BASKET_SHOT_DISTANCE =
   BASKET_COURT.freeThrowFromEndLine - BASKET_COURT.basketFromEndLine;
 
+export const BASKET_SHOT_MAX_SPEED = 10;
+
 export const BASKET_RING_SCORING_MARGIN =
   BASKET_COURT.ringInnerDiameter / 2 - BASKETBALL.diameter / 2;
 

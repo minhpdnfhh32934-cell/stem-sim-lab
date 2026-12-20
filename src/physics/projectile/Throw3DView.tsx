@@ -48,7 +48,9 @@ import {
 } from './drawing';
 import { throw3d } from './projectile3d';
 import {
+  BASKET_COURT,
   BASKETBALL,
+  BASKET_SHOT_DISTANCE,
   DRONE_BOX,
   GLASS_MARBLE,
   SHOT_PUT,
@@ -71,7 +73,7 @@ const CAPTION = {
     'The formula dots show positions on both the way up and the way down.',
   ),
   basketDragDots: L(
-    'CÃ¡c cháº¥m trÃªn quá»¹ Ä‘áº¡o cÃ³ cáº£n Ä‘Æ°á»£c tÃ­nh báº±ng tÃ­ch phÃ¢n DOPRI5, cÃ¡ch nhau theo cÃ¡c bÆ°á»›c thÃ­ch nghi.',
+    'Các chấm trên quỹ đạo có cản được tính bằng tích phân DOPRI5, cách nhau theo các bước thích nghi.',
     'The drag-path dots come from DOPRI5 integration at adaptive time steps.',
   ),
   ball: L(
@@ -146,6 +148,7 @@ export default function Throw3DView() {
   const h0 = p.h0 ?? 0;
   const g = p.g ?? 9.81;
   const inp: ProjectileInput = { v0, angle, h0, g };
+  const T = useMemo(() => throw3d({ v0, angle, h0, g }), [angle, g, h0, v0]);
   const basketAnalysis = useMemo(() => {
     if (!isBasketShot) return null;
     const input = { v0, angle, h0, g };
@@ -157,7 +160,6 @@ export default function Throw3DView() {
   const r = projectile(inp);
   const showHeight =
     r.maxHeight > 0 && (r.apexTime > 0 || scene.id === 'droneDrop' || scene.id === 'tableEdge');
-  const T = throw3d(inp);
   const deg = formatNumber(locale, Number(((inp.angle * 180) / Math.PI).toPrecision(4)));
   const header = [
     // As typed: a ball thrown down has v₀ < 0.
@@ -188,6 +190,7 @@ export default function Throw3DView() {
     hasFollowView && !reducedMotion && tier !== 'low' && (playing || renderTime !== 0);
   const renderState = sim.renderState;
   const basketResultText =
+    !intervened &&
     basketAnalysis !== null &&
     (basketAnalysis.crossing
       ? renderTime >= basketAnalysis.crossing.time
@@ -199,7 +202,7 @@ export default function Throw3DView() {
               ? 'sim3d.placeCaption.result.short'
               : 'sim3d.placeCaption.result.long',
             {
-              distance: formatNumber(locale, basketAnalysis.missDistance * 100, {
+              distance: formatNumber(locale, Math.abs(basketAnalysis.signedMiss) * 100, {
                 maximumFractionDigits: 1,
               }),
             },
@@ -294,9 +297,32 @@ export default function Throw3DView() {
     net: isBasketShot,
     freeThrowLine: isBasketShot && place !== null,
     distanceMarks: isBasketShot,
-    comparisonPath: isBasketDrag,
+    comparisonPath: isBasketDrag && !intervened,
     groundOffset: activeDrawingState?.groundOffset ?? false,
   });
+  const basketCaptionParams = (part: keyof typeof FULL_CAPTION_KEYS) => {
+    const fixed = (value: number) =>
+      formatNumber(locale, value, { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+    if (part === 'groundRuler') return { spacing: formatNumber(locale, groundMarkStep) };
+    if (part === 'distanceMarks')
+      return {
+        distance: fixed(BASKET_SHOT_DISTANCE),
+        releaseToEnd: fixed(BASKET_COURT.freeThrowFromEndLine),
+        basketToEnd: fixed(BASKET_COURT.basketFromEndLine),
+      };
+    if (part === 'backboard')
+      return {
+        width: fixed(BASKET_COURT.backboardWidth),
+        height: fixed(BASKET_COURT.backboardHeight),
+        bottom: fixed(BASKET_COURT.backboardBottom),
+      };
+    if (part === 'hoop')
+      return {
+        diameter: fixed(BASKET_COURT.ringInnerDiameter),
+        height: fixed(BASKET_COURT.ringHeight),
+      };
+    return undefined;
+  };
   const dots =
     pathCoverage === 'none'
       ? null
@@ -363,20 +389,13 @@ export default function Throw3DView() {
             translate('sim3d.placeCaption.shotMotion'),
             ...captionParts
               .filter((part): part is keyof typeof FULL_CAPTION_KEYS => part in FULL_CAPTION_KEYS)
-              .map((part) =>
-                translate(
-                  FULL_CAPTION_KEYS[part],
-                  part === 'groundRuler'
-                    ? { spacing: formatNumber(locale, groundMarkStep) }
-                    : undefined,
-                ),
-              ),
+              .map((part) => translate(FULL_CAPTION_KEYS[part], basketCaptionParams(part))),
             ...enlargementCaptions,
           ]
         : isBasketShot
           ? captionParts
               .filter((part): part is keyof typeof FULL_CAPTION_KEYS => part in FULL_CAPTION_KEYS)
-              .map((part) => translate(FULL_CAPTION_KEYS[part]))
+              .map((part) => translate(FULL_CAPTION_KEYS[part], basketCaptionParams(part)))
           : [
               CAPTION.ball,
               ...(captionParts.includes('enlargedBall')
@@ -406,14 +425,7 @@ export default function Throw3DView() {
         ...(captionParts.includes('accelerationArrow') ? [IN_PLACE.acceleration] : []),
         ...captionParts
           .filter((part): part is keyof typeof FULL_CAPTION_KEYS => part in FULL_CAPTION_KEYS)
-          .map((part) =>
-            translate(
-              FULL_CAPTION_KEYS[part],
-              part === 'groundRuler'
-                ? { spacing: formatNumber(locale, groundMarkStep) }
-                : undefined,
-            ),
-          ),
+          .map((part) => translate(FULL_CAPTION_KEYS[part], basketCaptionParams(part))),
         ...enlargementCaptions,
         ...(captionParts.includes('groundOffset') ? [IN_PLACE.low] : []),
         ...(r.maxHeight > 0 && !isDroneDrop && !isTableEdge && !isShotPut && !isBasketShot

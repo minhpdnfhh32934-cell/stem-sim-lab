@@ -40,14 +40,14 @@ const vi = {
       basketball:
         'Đường kính bóng cỡ 7 được tính từ chu vi giả định; tâm bóng ở vị trí do mô phỏng tính tại thời điểm t.',
       backboard:
-        'Bảng rổ minh họa 1,80 m × 1,05 m; mép dưới cao 2,90 m (giả định theo luật FIBA, chưa đối chiếu văn bản).',
-      hoop: 'Vành rổ minh họa có đường kính trong 0,45 m, cao 3,05 m (giả định theo luật FIBA, chưa đối chiếu văn bản).',
+        'Bảng rổ minh họa {width} m × {height} m; mép dưới cao {bottom} m (giả định theo luật FIBA, chưa đối chiếu văn bản).',
+      hoop: 'Vành rổ minh họa có đường kính trong {diameter} m, cao {height} m (giả định theo luật FIBA, chưa đối chiếu văn bản).',
       pole: 'Trụ và tay đỡ bảng là hình minh họa, không dùng để tính chuyển động.',
       net: 'Lưới là hình minh họa, không mô phỏng va chạm với bóng.',
       freeThrowLine:
         'Vạch ném phạt được vẽ tại điểm buông; vị trí trong ảnh nền không phải vạch kẻ sân bóng rổ.',
       distanceMarks:
-        'Các mốc cách vạch ném phạt theo mét; tâm rổ cách vạch này 4,225 m theo hai khoảng cách giả định tới đường biên cuối.',
+        'Các mốc cách vạch ném phạt theo mét; tâm rổ cách vạch này {distance} m, tính bằng {releaseToEnd} m trừ {basketToEnd} m tới đường biên cuối.',
       comparisonPath:
         'Đường chấm mờ là quỹ đạo không cản của cùng cú ném để so sánh với quỹ đạo có cản.',
       throwingCircle:

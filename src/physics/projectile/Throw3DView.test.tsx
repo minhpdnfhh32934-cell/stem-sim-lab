@@ -1,4 +1,5 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formatNumber } from '@/app/i18n';
 import { DEFAULT_SETTINGS, useSettingsStore } from '@/app/settings/settingsStore';
@@ -6,6 +7,7 @@ import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { usePerfStore } from '@/perf/perfStore';
+import * as projectile3d from './projectile3d';
 import {
   basketDopriAnalysis,
   basketDragCenterSpeed,
@@ -575,6 +577,128 @@ describe('Throw3DView resolved reduced motion', () => {
     expect(dragSummary).toBe('Illustration \u00b7 Background: real photo');
   });
 
+  it('does not name the hidden no-drag path after a live intervention', async () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
+    useWorkspaceStore.setState({ simTime: 0, playing: false });
+    placeState.id = 'court';
+    useSimStore.setState({
+      scene: basketShotDrag,
+      params: basketShotDrag.defaults,
+      intervened: true,
+      scrubTime: 0,
+      tick: 1,
+    });
+    render(<Throw3DView />);
+    await waitFor(() => {
+      expect(screen.getByTestId('caption').textContent).toContain('size 7 ball diameter');
+    });
+    expect(screen.getByTestId('caption').textContent).not.toContain('faint dotted path');
+    expect(screen.getByTestId('caption').textContent).not.toContain('without drag');
+    expect(screen.getByTestId('caption-summary').textContent).not.toContain('faint no-drag path');
+  });
+
+  it('restores the Vietnamese adaptive-path caption', async () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'vi' });
+    useWorkspaceStore.setState({ simTime: 0, playing: false });
+    placeState.id = 'court';
+    useSimStore.setState({
+      scene: basketShotDrag,
+      params: basketShotDrag.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 0,
+    });
+    render(<Throw3DView />);
+    await waitFor(() => {
+      expect(screen.getByTestId('caption').textContent).toContain(
+        'Các chấm trên quỹ đạo có cản được tính bằng tích phân DOPRI5',
+      );
+    });
+  });
+
+  it('hides an earned basket result after a live gravity intervention instead of changing it', () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'vi' });
+    useWorkspaceStore.setState({ simTime: 0, playing: false });
+    placeState.id = 'court';
+    const scene = basketShot;
+    const analysis = basketNoDragAnalysis({
+      v0: scene.defaults.v0 ?? 0,
+      angle: scene.defaults.angle ?? 0,
+      h0: scene.defaults.h0 ?? 0,
+      g: scene.defaults.g ?? 9.81,
+    });
+    if (!analysis.crossing || !analysis.scores) throw new Error('default should score');
+    sim.renderState = new Float64Array(7);
+    useSimStore.setState({
+      scene,
+      params: scene.defaults,
+      intervened: false,
+      scrubTime: analysis.crossing.time,
+      tick: 0,
+    });
+    render(<Throw3DView />);
+    expect(screen.getByTestId('basket-result')).toHaveTextContent('Vào rổ');
+
+    act(() => {
+      useSimStore.setState({
+        params: { ...scene.defaults, g: 15 },
+        intervened: true,
+        tick: 1,
+      });
+    });
+    expect(screen.queryByTestId('basket-result')).toBeNull();
+  });
+
+  it('discloses the basketball ground offset when its centre rests on the court', async () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
+    useWorkspaceStore.setState({ simTime: 1, playing: false });
+    placeState.id = 'court';
+    const renderState = new Float64Array(7);
+    renderState[PS.y] = 0;
+    renderState[PS.landed] = 1;
+    sim.renderState = renderState;
+    useSimStore.setState({
+      scene: basketShot,
+      params: basketShot.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 1,
+    });
+    render(<Throw3DView />);
+    await waitFor(() => {
+      expect(screen.getByTestId('caption').textContent).toContain(
+        'Near the ground it is drawn a little higher.',
+      );
+    });
+  });
+
+  it('reuses the 81-point throw path when only the renderer frame changes', () => {
+    const spy = vi.spyOn(projectile3d, 'throw3d');
+    useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
+    useWorkspaceStore.setState({ simTime: 0, playing: false });
+    useSimStore.setState({
+      scene: basketShot,
+      params: basketShot.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 0,
+    });
+    render(<Throw3DView />);
+    const initialCalls = spy.mock.calls.length;
+    act(() => {
+      useSimStore.setState({ tick: 1 });
+    });
+    expect(spy).toHaveBeenCalledTimes(initialCalls);
+  });
+
+  it('keeps DATA_REVIEW aligned with the true-size basketball drawing', () => {
+    const dataReview = readFileSync('docs/DATA_REVIEW.md', 'utf8');
+    const placeEntry = dataReview.split('\n').find((line) => line.startsWith('| PLACE-L10A-4 '));
+    expect(placeEntry).toBeDefined();
+    expect(placeEntry).not.toContain('1.55×');
+    expect(placeEntry).toContain('đúng kích thước giả định');
+  });
+
   it.each([
     ['no drag', basketShot, false],
     ['drag', basketShotDrag, true],
@@ -627,7 +751,7 @@ describe('Throw3DView resolved reduced motion', () => {
             ? 'Vào rổ'
             : `Trượt: ${expectedKind === 'short' ? 'ngắn' : 'dài'} ${formatNumber(
                 'vi',
-                analysis.missDistance * 100,
+                Math.abs(analysis.signedMiss) * 100,
                 { maximumFractionDigits: 1 },
               )} cm`;
         expect(screen.getByTestId('basket-result')).toHaveTextContent(expectedText);
@@ -667,7 +791,7 @@ describe('Throw3DView resolved reduced motion', () => {
         renderState[PS.landed] = 1;
         useSimStore.setState({ tick: 1 });
       });
-      const expectedText = `Trượt: ngắn ${formatNumber('vi', analysis.missDistance * 100, {
+      const expectedText = `Trượt: ngắn ${formatNumber('vi', Math.abs(analysis.signedMiss) * 100, {
         maximumFractionDigits: 1,
       })} cm`;
       expect(screen.getByTestId('basket-result')).toHaveTextContent(expectedText);

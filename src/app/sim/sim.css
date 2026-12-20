@@ -853,11 +853,8 @@
   bottom: calc(var(--space-3) + var(--target) + var(--space-2));
 }
 
-/* The Inspector already lists these 3D values. Keep stage chips for layouts without it. */
-.shell:not([data-presentation]):not([data-compact])
-  .phys3d
-  .bio3d__top
-  .chem-chip:not([role='status']) {
+/* The Inspector lists these values; presentation mode has none. */
+.shell:not([data-presentation]) .phys3d .bio3d__top .chem-chip:not([role='status']) {
   display: none;
 }
 
@@ -1070,4 +1067,19 @@
 }
 .scene-explanation[hidden] {
   display: none;
+}
+/* A phone's stage is too low for the card: one line and the way to the solution. */
+.shell[data-compact] .scene-explanation[data-short] {
+  flex-direction: row;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100% - 2 * var(--space-2));
+  padding: var(--space-1);
+}
+.scene-explanation[data-short] > :not(header, .scene-explanation__full),
+.scene-explanation[data-short] h2 {
+  display: none;
+}
+.scene-explanation[data-short] .scene-explanation__header {
+  order: 1;
 }

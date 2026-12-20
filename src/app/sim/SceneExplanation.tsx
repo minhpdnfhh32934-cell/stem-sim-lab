@@ -189,14 +189,6 @@ export function SceneExplanation({
       }
       const top = Math.max(gap, controlsBottom - stageRect.top + gap);
 
-      if (isCompact) {
-        card.style.top = 'auto';
-        card.style.bottom = `${gap}px`;
-        card.style.maxHeight = `${Math.min(stageRect.height * 0.45, Math.max(0, stageRect.height - 2 * gap))}px`;
-        onCover?.({ right: 0, bottom: Math.max(0, card.getBoundingClientRect().height) });
-        return;
-      }
-
       const caption = stage.querySelector<HTMLElement>('.bio3d__bottom');
       const captionRect = caption?.getBoundingClientRect();
       const bottomStyle = Number.parseFloat(getComputedStyle(card).bottom);
@@ -206,10 +198,22 @@ export function SceneExplanation({
           : Number.isFinite(bottomStyle)
             ? bottomStyle
             : gap;
+      if (isCompact) {
+        // A phone's stage: one line (sim.css), over the caption where even that leaves no room.
+        card.toggleAttribute('data-short', stageRect.height < 420);
+        const under = stageRect.height < 260 ? gap : bottom;
+        card.style.top = 'auto';
+        card.style.bottom = `${under}px`;
+        card.style.maxHeight = `${Math.min(stageRect.height * 0.45, Math.max(0, stageRect.height - gap - under))}px`;
+        onCover?.({ right: 0, bottom: under - gap + card.getBoundingClientRect().height });
+        return;
+      }
+
       const remaining = Math.max(0, stageRect.height - top - bottom);
       const desired = Math.min(stageRect.height * 0.8, remaining);
       const maxHeight = Math.min(remaining, Math.max(120, desired));
 
+      card.removeAttribute('data-short');
       card.style.top = `${top}px`;
       card.style.bottom = `${bottom}px`;
       card.style.maxHeight = `${maxHeight}px`;

@@ -282,6 +282,12 @@ describe('SceneExplanation', () => {
     expect(card.style.bottom).toBe('12px');
     expect(card.style.maxHeight).toBe('180px');
     expect(onCover).toHaveBeenLastCalledWith({ right: 0, bottom: 168 });
+    // 400 px: a phone's stage, one line; a tablet's has room for the sheet.
+    expect(card).toHaveAttribute('data-short');
+    stage.getBoundingClientRect = () => box(100, 800, 900, 0);
+    fireEvent(window, new Event('resize'));
+    expect(card).not.toHaveAttribute('data-short');
+    expect(card.style.maxHeight).toBe('360px');
   });
 
   it('hides on Reset and on a parameter change', async () => {
