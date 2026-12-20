@@ -16,6 +16,8 @@ export interface SimStoreState {
   error: string | null;
   params: Params;
   sources: Record<string, ParamSource>;
+  /** The current values came from the learner, a demonstration, or programmatic setup. */
+  lastChangeOrigin: 'learner' | 'observe' | 'system';
   validation: LocalizedText[];
   intervened: boolean;
   /** Measured relative energy drift (one significant digit) above `DRIFT_WARN`, else 0 (#205 C2). */
@@ -49,6 +51,7 @@ export const useSimStore = create<SimStoreState>()(() => ({
   error: null,
   params: {},
   sources: {},
+  lastChangeOrigin: 'system',
   validation: [],
   intervened: false,
   energyDrift: 0,

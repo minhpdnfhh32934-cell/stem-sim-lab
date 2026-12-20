@@ -55,5 +55,25 @@ export const GLASS_MARBLE = {
   },
 } as const;
 
+/** Men's competition shot specifications and illustrative aerodynamic inputs; pending review. */
+export const SHOT_PUT = {
+  mass: 7.26,
+  diameter: 0.12,
+  cd: 0.47,
+  circleInsideDiameter: 2.135,
+  sectorAngle: (34.92 * Math.PI) / 180,
+} as const;
+
+/** New-scene starting inputs; runtime.open marks these parameters as source `default`. */
+export const SHOT_PUT_DEFAULTS = {
+  v0: 12,
+  angle: (40 * Math.PI) / 180,
+  h0: 2,
+  m: SHOT_PUT.mass,
+  g: 9.81,
+} as const;
+
+export const SHOT_PUT_GROUND_MARK_STEP = 2;
+
 /** Relative error below this level is small compared with the scene's displayed precision. */
 export const NEGLIGIBLE_DRAG_ERROR_PERCENT = 1;

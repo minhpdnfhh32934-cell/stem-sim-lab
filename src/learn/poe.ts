@@ -1,6 +1,6 @@
 import type { LocalizedText } from '@/core/data/dataset';
 import type { Params, PhysicsScene } from '@/physics/types';
-import { answerValue } from './challenges';
+import { answerValue, optimum, type Challenge } from './challenges';
 
 /**
  * "Dự đoán trước" — Predict, Observe, Explain (PROMPT_PHAN_2 A4.1). One question per topic:
@@ -10,6 +10,7 @@ import { answerValue } from './challenges';
  */
 export type PoeChoice =
   | { kind: 'direction'; dir: 'up' | 'down' | 'same' }
+  | { kind: 'angleOrder'; relation: 'less' | 'equal' | 'greater' }
   /** after / before ratio offered as a choice. */
   | { kind: 'ratio'; ratio: number };
 
@@ -23,6 +24,8 @@ export interface Poe {
   question: LocalizedText;
   choices: PoeChoice[];
   start?: Params;
+  /** Compare the solver's optimal value of `param` with this reference via the challenge grid. */
+  optimum?: { reference: number };
 }
 
 const L = (vi: string, en: string): LocalizedText => ({ vi, en });
@@ -30,6 +33,11 @@ const DIRS: PoeChoice[] = [
   { kind: 'direction', dir: 'up' },
   { kind: 'direction', dir: 'down' },
   { kind: 'direction', dir: 'same' },
+];
+const ANGLE_ORDER: PoeChoice[] = [
+  { kind: 'angleOrder', relation: 'less' },
+  { kind: 'angleOrder', relation: 'equal' },
+  { kind: 'angleOrder', relation: 'greater' },
 ];
 const ratios = (...r: number[]): PoeChoice[] => r.map((ratio) => ({ kind: 'ratio', ratio }));
 
@@ -142,6 +150,20 @@ export const POES: readonly Poe[] = [
       'Ignoring air resistance: if the object is twice as heavy, how does the range change?',
     ),
     choices: ratios(0.5, 1, 2),
+  },
+  {
+    id: 'shotPut.optimumAngle',
+    topic: 'shotPut',
+    param: 'angle',
+    factor: 1,
+    answer: 'range',
+    question: L(
+      'Buông tạ từ độ cao 2 m: góc ném xa nhất nhỏ hơn, bằng hay lớn hơn 45°?',
+      'Released from 2 m, is the angle for maximum range less than, equal to, or greater than 45°?',
+    ),
+    choices: ANGLE_ORDER,
+    start: { v0: 12, angle: Math.PI / 4, h0: 2, m: 7.26 },
+    optimum: { reference: Math.PI / 4 },
   },
   {
     id: 'newtonLaws.m',
@@ -484,8 +506,36 @@ export interface PoeOutcome {
   correct: number;
 }
 
+function optimumParameter(scene: PhysicsScene, poe: Poe, params: Params): number | null {
+  if (!poe.optimum) return null;
+  const challenge: Challenge = {
+    id: `${poe.id}.grid`,
+    topic: poe.topic,
+    title: poe.question,
+    task: poe.question,
+    controls: [poe.param],
+    goal: { answer: poe.answer, kind: 'max' },
+    hint: poe.question,
+  };
+  return optimum(scene, challenge, params).params[poe.param] ?? null;
+}
+
 /** Computes the observation: the answer before and after the change, and the right choice. */
 export function observe(scene: PhysicsScene, poe: Poe, params: Params): PoeOutcome | null {
+  if (poe.optimum) {
+    const after = optimumParameter(scene, poe, params);
+    if (after === null) return null;
+    const before = poe.optimum.reference;
+    const diff = after - before;
+    const relation = Math.abs(diff) < 1e-9 ? 'equal' : diff > 0 ? 'greater' : 'less';
+    return {
+      before,
+      after,
+      correct: poe.choices.findIndex(
+        (choice) => choice.kind === 'angleOrder' && choice.relation === relation,
+      ),
+    };
+  }
   const before = answerValue(scene, params, poe.answer);
   const changed = { ...params, [poe.param]: (params[poe.param] ?? 0) * poe.factor };
   const after = answerValue(scene, changed, poe.answer);
@@ -513,6 +563,7 @@ export function observe(scene: PhysicsScene, poe: Poe, params: Params): PoeOutco
 }
 
 /** The changed parameter value (SI), for "Quan sát" (applied to the simulation). */
-export function changedValue(poe: Poe, params: Params): number {
+export function changedValue(poe: Poe, params: Params, scene?: PhysicsScene): number {
+  if (scene && poe.optimum) return optimumParameter(scene, poe, params) ?? params[poe.param] ?? 0;
   return (params[poe.param] ?? 0) * poe.factor;
 }

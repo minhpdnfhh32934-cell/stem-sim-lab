@@ -9,7 +9,13 @@ export type ThrowPlaceCaptionPart =
   | 'parcel'
   | 'landingMat'
   | 'bench'
-  | 'floorRuler';
+  | 'floorRuler'
+  | 'enlargedShot'
+  | 'shotPut'
+  | 'throwingCircle'
+  | 'sector'
+  | 'groundRuler'
+  | 'groundOffset';
 
 export type FluidPlaceCaptionPart =
   | 'tower'
@@ -39,6 +45,12 @@ export function throwPlaceCaptionParts(state: {
   landingMat?: boolean;
   bench?: boolean;
   floorRuler?: boolean;
+  enlargedShot?: boolean;
+  shotPut?: boolean;
+  throwingCircle?: boolean;
+  sector?: boolean;
+  groundRuler?: boolean;
+  groundOffset?: boolean;
 }): ThrowPlaceCaptionPart[] {
   return [
     ...(state.tower ? (['tower'] as const) : []),
@@ -52,6 +64,15 @@ export function throwPlaceCaptionParts(state: {
     ...(state.landingMat ? (['landingMat'] as const) : []),
     ...(state.bench ? (['bench'] as const) : []),
     ...(state.floorRuler ? (['floorRuler'] as const) : []),
+    ...(state.enlargedShot
+      ? (['enlargedShot'] as const)
+      : state.shotPut
+        ? (['shotPut'] as const)
+        : []),
+    ...(state.throwingCircle ? (['throwingCircle'] as const) : []),
+    ...(state.sector ? (['sector'] as const) : []),
+    ...(state.groundRuler ? (['groundRuler'] as const) : []),
+    ...(state.groundOffset ? (['groundOffset'] as const) : []),
   ];
 }
 

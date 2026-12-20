@@ -43,7 +43,9 @@ for (const size of SIZES) {
     await expect(library(page)).toHaveCount(0);
     await libraryToggle(page).click();
     await expect(libraryToggle(page)).toHaveAttribute('aria-pressed', 'true');
-    await library(page).getByRole('button', { name: 'Ném xiên', exact: true }).click();
+    // A lesson without a row of simulations: lessons with one (Ném xiên since #454) keep the row
+    // over the stage, checked by "a lesson with several simulations" below.
+    await library(page).getByRole('button', { name: 'Chuyển động tròn đều', exact: true }).click();
     await expect(library(page)).toHaveCount(0);
 
     await expect(page.locator('.stage')).toBeVisible();

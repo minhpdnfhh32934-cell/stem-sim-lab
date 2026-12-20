@@ -46,6 +46,7 @@ export type Bio3DLesson =
   | 'droneDrop'
   | 'tableEdge'
   | 'obliqueProjectile'
+  | 'shotPut'
   | 'uniformCircularMotion'
   | 'keplerOrbit'
   | 'simplePendulum'
@@ -82,6 +83,7 @@ export const OPT_IN_3D: readonly Bio3DLesson[] = [
   'droneDrop',
   'tableEdge',
   'obliqueProjectile',
+  'shotPut',
   'uniformCircularMotion',
   'keplerOrbit',
   'simplePendulum',

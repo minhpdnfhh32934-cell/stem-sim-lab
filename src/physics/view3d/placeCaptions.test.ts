@@ -112,15 +112,53 @@ describe('place caption contents', () => {
         floorRuler: true,
       }),
     ).toEqual(['bench', 'floorRuler']);
+    expect(
+      throwPlaceCaptionParts({
+        tower: false,
+        enlargedBall: false,
+        enlargedShot: true,
+        velocityArrow: true,
+        accelerationArrow: true,
+        shotPut: true,
+        throwingCircle: true,
+        sector: true,
+        groundRuler: true,
+      }),
+    ).toEqual([
+      'velocityArrow',
+      'accelerationArrow',
+      'enlargedShot',
+      'throwingCircle',
+      'sector',
+      'groundRuler',
+    ]);
+    expect(
+      throwPlaceCaptionParts({
+        tower: false,
+        enlargedBall: false,
+        enlargedShot: false,
+        velocityArrow: true,
+        accelerationArrow: true,
+        shotPut: true,
+      }),
+    ).toEqual(['velocityArrow', 'accelerationArrow', 'shotPut']);
     for (const locale of ['vi', 'en'] as const) {
       for (const part of ['drone', 'parcel', 'landingMat', 'bench', 'floorRuler'] as const)
         expect(translate(locale, `sim3d.placeCaption.short.${part}`)).not.toBe('');
       for (const part of ['enlargedBall', 'enlargedMarble', 'enlargedDeliverySet'] as const)
         expect(translate(locale, `sim3d.placeCaption.short.${part}`, { factor: 2 })).toContain('2');
+      for (const part of ['shotPut', 'throwingCircle', 'sector', 'groundRuler'] as const)
+        expect(translate(locale, `sim3d.placeCaption.short.${part}`)).not.toBe('');
+      expect(translate(locale, 'sim3d.placeCaption.short.enlargedShot', { factor: 3 })).toContain(
+        '3',
+      );
       for (const part of ['ball', 'marble', 'deliverySet'] as const)
         expect(
           translate(locale, `sim3d.placeCaption.enlargement.${part}`, { factor: 2 }),
         ).toContain('2');
+      expect(translate(locale, 'sim3d.placeCaption.enlargement.shot', { factor: 3 })).toContain(
+        '3',
+      );
       expect(translate(locale, 'sim3d.placeCaption.short.enlargedMarble', { factor: 3 })).toContain(
         locale === 'vi' ? 'viên bi' : 'marble',
       );
@@ -134,6 +172,12 @@ describe('place caption contents', () => {
       expect(deliveryCaption.match(/×3/g)).toHaveLength(1);
       expect(translate(locale, 'sim3d.placeCaption.parcelMotion')).not.toBe('');
       expect(translate(locale, 'sim3d.placeCaption.marbleMotion')).not.toBe('');
+      expect(translate(locale, 'sim3d.placeCaption.shotMotion')).toContain(
+        locale === 'vi' ? 'điểm buông tay' : 'release point',
+      );
+      expect(translate(locale, 'sim3d.placeCaption.groundRuler')).toContain(
+        locale === 'vi' ? 'mép trước trong' : 'inside front edge',
+      );
     }
   });
 

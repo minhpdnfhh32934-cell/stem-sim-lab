@@ -53,7 +53,7 @@ describe('the row of simulations of a lesson (#454)', () => {
     );
     expect(tab('Thả rơi')).toHaveAttribute('aria-selected', 'true');
     await act(() => openTopic('obliqueProjectile'));
-    expect(tabs()).toEqual([]);
+    expect(tabs()).toEqual([vi.lessonSims.obliqueProjectile, vi.lessonSims.shotPut]);
   });
 
   it('opens the three horizontal scenes with independent default inputs', async () => {
@@ -92,6 +92,29 @@ describe('the row of simulations of a lesson (#454)', () => {
     fireEvent.click(tab('Ném từ tháp'));
     await loaded('horizontalProjectile');
     expect(useSimStore.getState().params).toMatchObject({ v0: 10, h0: 45, m: 0.5 });
+  });
+
+  it('opens shot put with its own default source values and remembers its release angle', async () => {
+    render(<LessonSims />);
+    await act(() => openTopic('obliqueProjectile'));
+    fireEvent.click(tab('Ném tạ'));
+    await loaded('shotPut');
+    expect(useSimStore.getState().params).toMatchObject({
+      v0: 12,
+      angle: (40 * Math.PI) / 180,
+      h0: 2,
+      m: 7.26,
+    });
+    expect(new Set(Object.values(useSimStore.getState().sources))).toEqual(new Set(['default']));
+    act(() => {
+      sim.setParam('angle', (52 * Math.PI) / 180);
+    });
+    fireEvent.click(tab('Ném xiên'));
+    await loaded('obliqueProjectile');
+    expect(useSimStore.getState().params.angle).toBeCloseTo(Math.PI / 4, 12);
+    fireEvent.click(tab('Ném tạ'));
+    await loaded('shotPut');
+    expect(useSimStore.getState().params.angle).toBeCloseTo((52 * Math.PI) / 180, 12);
   });
 
   it('a library topic opened from the row keeps the row and starts with its values, as defaults', async () => {
@@ -276,6 +299,10 @@ describe('a simulation of a lesson’s row outside the row', () => {
     }
     expect(subjectOf('gravityTiming')).toBe('physics');
     expect(subjectOf('reactionRuler')).toBe('physics');
+    expect(subjectOf('shotPut')).toBe('physics');
+    expect(
+      CATALOG.physics.flatMap((category) => category.topics).map((topic) => topic.id),
+    ).not.toContain('shotPut');
   });
 
   it('the library and Studio see the lesson; files, history and AI Teacher the simulation', async () => {

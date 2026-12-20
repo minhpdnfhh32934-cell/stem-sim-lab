@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import type { QualityTier } from '@/perf/tiers';
+import type { Insets } from '@/ui/three/frame';
 import type { LabelObstacles } from '@/ui/three/labelLayer';
 import type { RendererLike } from '@/ui/three/renderer';
 import { enableKeyShadow, type LookPreset } from '@/ui/three/lighting';
@@ -52,6 +53,8 @@ export interface Bounds {
   center: Vec3;
   radius: number;
   points?: Vec3[];
+  /** Extra screen space reserved around projected labels, added to the measured HUD insets. */
+  labelInsets?: Partial<Insets>;
 }
 
 /** A named framing of a scene besides the whole subject (a close-up). */

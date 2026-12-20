@@ -18,11 +18,10 @@ export interface DragEstimate {
 }
 
 /**
- * Extend fluidFall's F_d = b|v|² law to horizontal 2D motion. Buoyancy, wind and orientation
- * changes are omitted. For a box, the drag calculation treats it as a sphere of equal assumed
- * frontal area; callers keep that area constant while the box does not tumble.
+ * Extend fluidFall's F_d = b|v|² law to oblique 2D motion. Buoyancy, wind and orientation changes
+ * are omitted. For a box, callers can use the equivalent sphere radius for its frontal area.
  */
-export function horizontalDragEstimate(inp: ProjectileInput, body: DragBody): DragEstimate {
+export function obliqueDragEstimate(inp: ProjectileInput, body: DragBody): DragEstimate {
   const q = fallInput({
     fluid: 0,
     m: body.mass,
@@ -42,7 +41,7 @@ export function horizontalDragEstimate(inp: ProjectileInput, body: DragBody): Dr
       d[2] = (-b * speed * vx) / body.mass;
       d[3] = -inp.g - (b * speed * vy) / body.mass;
     },
-    [0, inp.h0, inp.v0, 0],
+    [0, inp.h0, inp.v0 * Math.cos(inp.angle), inp.v0 * Math.sin(inp.angle)],
     0,
     1e3,
     {
@@ -51,7 +50,7 @@ export function horizontalDragEstimate(inp: ProjectileInput, body: DragBody): Dr
       events: [{ id: 'ground', g: (_t, s) => s[1] ?? 0, direction: -1, terminal: true }],
     },
   );
-  const idealRange = projectile({ ...inp, angle: 0 }).range;
+  const idealRange = projectile(inp).range;
   const dragRange = integrated.y[0] ?? 0;
   const error = Math.abs(idealRange - dragRange);
   return {
@@ -60,4 +59,9 @@ export function horizontalDragEstimate(inp: ProjectileInput, body: DragBody): Dr
     error,
     errorPercent: idealRange === 0 ? 0 : (100 * error) / Math.abs(idealRange),
   };
+}
+
+/** Horizontal projectile compatibility wrapper. */
+export function horizontalDragEstimate(inp: ProjectileInput, body: DragBody): DragEstimate {
+  return obliqueDragEstimate({ ...inp, angle: 0 }, body);
 }

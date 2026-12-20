@@ -15,6 +15,7 @@ export const TOPICS_3D: ReadonlySet<string> = new Set([
   'droneDrop',
   'tableEdge',
   'obliqueProjectile',
+  'shotPut',
   'uniformCircularMotion',
   'keplerOrbit',
   'simplePendulum',

@@ -1,5 +1,6 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { formatNumber } from '@/app/i18n';
 import { DEFAULT_SETTINGS, useSettingsStore } from '@/app/settings/settingsStore';
 import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
@@ -8,8 +9,8 @@ import { usePerfStore } from '@/perf/perfStore';
 import type { SceneSpec } from '@/biology/view3d/Bio3DView';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import type { ReactNode } from 'react';
-import { ProjectileEngine } from './engine';
-import { droneDrop, freeFall, tableEdge } from './scenes';
+import { PS, ProjectileEngine } from './engine';
+import { droneDrop, freeFall, shotPut, tableEdge } from './scenes';
 
 const placeState = vi.hoisted(() => ({ id: null as 'field' | 'workshop' | null }));
 
@@ -73,6 +74,13 @@ vi.mock('@/biology/view3d/Bio3DView', async () => {
         },
         [],
       );
+      const groundMarkStep = active.current
+        ? (
+            active.current.built as Bio3DScene & {
+              drawingState: () => { groundMarkStep?: number };
+            }
+          ).drawingState().groundMarkStep
+        : undefined;
 
       return (
         <>
@@ -80,6 +88,7 @@ vi.mock('@/biology/view3d/Bio3DView', async () => {
           <div data-testid="view-direction">{scene.viewDir?.join(',') ?? ''}</div>
           <div data-testid="caption">{caption}</div>
           <div data-testid="caption-summary">{captionSummary}</div>
+          <div data-testid="drawn-ground-spacing">{groundMarkStep ?? ''}</div>
           <div data-testid="acceleration-arrow">
             {String(active.current?.kit.scene.getObjectByName('throw-a')?.visible ?? false)}
           </div>
@@ -301,5 +310,115 @@ describe('Throw3DView resolved reduced motion', () => {
     expect(marbleCaption).toContain('marble');
     expect(marbleCaption).toContain('floor ruler');
     expect(marbleCaption).toMatch(/\d+× its assumed size/);
+  });
+
+  it.each([
+    ['en', 'Near the ground it is drawn a little higher.'],
+    ['vi', 'Sát đất, bóng được vẽ cao hơn một chút.'],
+  ] as const)(
+    'shows the shot ground-offset caption only while it applies (%s)',
+    async (locale, text) => {
+      useSettingsStore.setState({ motion: 'reduce', locale });
+      useWorkspaceStore.setState({ simTime: 0, playing: false });
+      placeState.id = 'field';
+      const renderState = new Float64Array(7);
+      renderState[PS.y] = 2;
+      sim.renderState = renderState;
+      useSimStore.setState({
+        scene: shotPut,
+        params: shotPut.defaults,
+        intervened: false,
+        scrubTime: null,
+        tick: 0,
+      });
+      render(<Throw3DView />);
+      await waitFor(() => {
+        expect(screen.getByTestId('caption').textContent).not.toContain(text);
+      });
+
+      act(() => {
+        renderState[PS.y] = 0;
+        useWorkspaceStore.setState({ simTime: 1 });
+      });
+      await waitFor(() => {
+        expect(screen.getByTestId('caption').textContent).toContain(text);
+      });
+
+      act(() => {
+        renderState[PS.y] = 2;
+        useWorkspaceStore.setState({ simTime: 2 });
+      });
+      await waitFor(() => {
+        expect(screen.getByTestId('caption').textContent).not.toContain(text);
+      });
+    },
+  );
+
+  it.each([
+    ['defaults', shotPut.defaults.g ?? 9.81, 2],
+    ['minimum gravity', 1, null],
+  ] as const)(
+    'shows the drawn ground-mark spacing in both captions at %s',
+    async (_label, g, expected) => {
+      useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
+      useWorkspaceStore.setState({ simTime: 0, playing: false });
+      placeState.id = 'field';
+      useSimStore.setState({
+        scene: shotPut,
+        params: { ...shotPut.defaults, g },
+        intervened: false,
+        scrubTime: null,
+        tick: 0,
+      });
+      render(<Throw3DView />);
+
+      await waitFor(() => {
+        const step = Number(screen.getByTestId('drawn-ground-spacing').textContent);
+        expect(Number.isFinite(step) && step > 0).toBe(true);
+        if (expected !== null) expect(step).toBe(expected);
+        else expect(step).toBeGreaterThan(2);
+        const spacing = `${formatNumber('en', step)} m`;
+        expect(screen.getByTestId('caption').textContent).toContain(`${spacing} apart`);
+        expect(screen.getByTestId('caption-summary').textContent).toContain(spacing);
+      });
+    },
+  );
+
+  it('uses the field place and discloses the shot, circle, sector, ruler and release-point range', () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
+    useWorkspaceStore.setState({ simTime: 0, playing: false });
+    placeState.id = 'field';
+    useSimStore.setState({
+      scene: shotPut,
+      params: shotPut.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 0,
+    });
+    render(<Throw3DView />);
+    const caption = screen.getByTestId('caption').textContent;
+    const summary = screen.getByTestId('caption-summary').textContent;
+    expect(screen.getByTestId('view-direction')).toHaveTextContent('0,0,1');
+    expect(caption).toContain('2.135 m inside diameter');
+    expect(caption).toContain('34.92°');
+    expect(caption).toContain('2 m apart');
+    expect(caption).toContain('release point');
+    expect(caption).toContain('stop board’s inside edge');
+    expect(caption).toMatch(/drawn \d+× its assumed diameter/);
+    expect(caption).not.toContain('tower');
+    expect(summary).toContain('enlarged shot');
+    expect(summary).not.toContain('shot put');
+    expect(summary).toContain('inside-diameter circle');
+    expect(summary).toContain('sector');
+    expect(caption.match(/\bshot\b/gi)).toHaveLength(1);
+    expect(summary.match(/\bshot\b/gi)).toHaveLength(1);
+
+    act(() => {
+      useSettingsStore.setState({ locale: 'vi' });
+    });
+    const vietnameseCaption = screen.getByTestId('caption').textContent;
+    const vietnameseSummary = screen.getByTestId('caption-summary').textContent;
+    expect(vietnameseCaption.match(/\btạ(?=\s|$)/gi)).toHaveLength(1);
+    expect(vietnameseSummary.match(/\btạ(?=\s|$)/gi)).toHaveLength(1);
   });
 });

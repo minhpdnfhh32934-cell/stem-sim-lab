@@ -2,12 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { Camera } from '../render/camera';
 import { lessonOf, lessonSims, loadScene } from '../registry';
 import type { DrawOptions, ThemeColors } from '../types';
-import { droneDrop, horizontalProjectile, tableEdge } from './scenes';
+import { droneDrop, horizontalProjectile, obliqueProjectile, shotPut, tableEdge } from './scenes';
 import {
   DRONE_DROP_DEFAULTS,
   DRONE_LANDING_MAT,
   DRONE_LANDING_MAT_DISTANCE,
   GLASS_MARBLE,
+  SHOT_PUT,
+  SHOT_PUT_DEFAULTS,
 } from './variants';
 
 const colors = new Proxy({}, { get: () => '#000' }) as ThemeColors;
@@ -121,5 +123,34 @@ describe('horizontal projectile lesson variants', () => {
     expect(ctx.arc.mock.calls.length).toBeGreaterThan(0);
     expect(ctx.fill.mock.calls.length).toBeGreaterThan(0);
     expect(ctx.stroke.mock.calls.length).toBeGreaterThan(0);
+  });
+
+  it('adds shot put as a lesson-only projectile with the requested defaults and sliders', async () => {
+    expect(shotPut.engineId).toBe('phys.projectile');
+    expect(shotPut.defaults).toEqual(SHOT_PUT_DEFAULTS);
+    expect(SHOT_PUT).toMatchObject({ mass: 7.26, diameter: 0.12, cd: 0.47 });
+    expect(lessonSims('obliqueProjectile').map((sim) => sim.id)).toEqual([
+      'obliqueProjectile',
+      'shotPut',
+    ]);
+    expect(lessonOf('shotPut')).toBe('obliqueProjectile');
+    expect((await loadScene('shotPut')).engineId).toBe(obliqueProjectile.engineId);
+    expect((await loadScene('shotPut')).id).toBe('shotPut');
+    expect(shotPut.params.find((param) => param.key === 'angle')).toMatchObject({
+      min: 0,
+      max: 80,
+      step: 1,
+      unit: 'deg',
+    });
+    expect(shotPut.params.find((param) => param.key === 'v0')).toMatchObject({ min: 6, max: 15 });
+    expect(shotPut.params.find((param) => param.key === 'h0')).toMatchObject({
+      min: 1.5,
+      max: 2.3,
+      step: 0.1,
+    });
+    const range = shotPut
+      .solve(shotPut.defaults, 'vi')
+      .answers.find((answer) => answer.id === 'range');
+    expect(range?.value).toBeGreaterThan(0);
   });
 });

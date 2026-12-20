@@ -8,14 +8,16 @@ export interface ThrowDrawingState {
   ballRadius: number;
   ballScale: number;
   deliverySetScale: number;
+  groundMarkStep: number | null;
+  groundOffset: boolean;
   cameraMode: ThrowCameraMode;
   accelerationArrow: boolean;
 }
 
 /** Fractions of the throw scene's scale used as the overview's minimum visible extents. */
-export const THROW_MARBLE_RADIUS_SHARE = 0.04;
+export const THROW_MARBLE_RADIUS_SHARE = 0.045;
 /** Minimum parcel height as a share of the throw view's scene scale in overview. */
-export const THROW_DELIVERY_SET_HEIGHT_SHARE = 0.08;
+export const THROW_DELIVERY_SET_HEIGHT_SHARE = 0.087;
 
 /** Enlarge an illustrative object enough to read in an overview; follow views use true size. */
 export function throwIllustrationScale(
@@ -64,7 +66,7 @@ export function isThrowObjectEnlarged(drawnExtent: number, actualExtent: number)
 
 /** The tower is drawn only for elevated launches that do not already have their own apparatus. */
 export function hasThrowTower(h0: number, sceneId?: string): boolean {
-  return h0 > 0 && sceneId !== 'droneDrop' && sceneId !== 'tableEdge';
+  return h0 > 0 && sceneId !== 'droneDrop' && sceneId !== 'tableEdge' && sceneId !== 'shotPut';
 }
 
 /** The exact sphere radius used by the scene in its current camera window. */

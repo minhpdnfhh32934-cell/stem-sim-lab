@@ -5,6 +5,7 @@ import type { PoeChoice } from './poe';
 /** Text of a POE choice ("Tăng √2 ≈ 1,41 lần", "Không đổi" …) in the UI locale. */
 export function choiceLabel(t: TFunction, locale: Locale, c: PoeChoice): string {
   if (c.kind === 'direction') return t(`learn.dir.${c.dir}`);
+  if (c.kind === 'angleOrder') return t(`learn.angleOrder.${c.relation}`);
   if (Math.abs(c.ratio - 1) < 1e-9) return t('learn.ratio.same');
   if (Math.abs(c.ratio - 0.5) < 1e-9) return t('learn.ratio.half');
   if (Math.abs(c.ratio - Math.SQRT2) < 1e-9) return t('learn.ratio.sqrt2');

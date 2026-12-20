@@ -9,6 +9,7 @@ import {
   horizontalProjectile,
   numericCheck,
   obliqueProjectile,
+  shotPut,
   tableEdge,
 } from './scenes';
 import { compareCheck } from '../tolerance';
@@ -158,6 +159,20 @@ describe('a launch from the ground with no upward velocity', () => {
       expect(note?.vi).not.toMatch(/\de[+-]\d/);
       expect(note?.en).not.toMatch(/\de[+-]\d/);
       expect(note?.vi).toMatch(/sai lệch tương đối (0|\d·10[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)\)/);
+    }
+  });
+});
+
+describe('projectile drag cards', () => {
+  it('labels live drag estimates as current settings for each throw illustration', () => {
+    for (const scene of [shotPut, droneDrop, tableEdge]) {
+      const params = { ...scene.defaults, v0: (scene.defaults.v0 ?? 0) + 1 };
+      const validity = scene.scienceCard(params).validity;
+      const defaultValidity = scene.scienceCard(scene.defaults).validity;
+      expect(validity?.vi, scene.id).toMatch(/giá trị (đang đặt|hiện tại)/);
+      expect(validity?.en, scene.id).toMatch(/current settings/i);
+      expect(validity?.en, scene.id).not.toMatch(/defaults/i);
+      expect(validity?.en, scene.id).not.toBe(defaultValidity?.en);
     }
   });
 });

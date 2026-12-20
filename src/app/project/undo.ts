@@ -12,7 +12,12 @@ import type { ParamSource, Params } from '@/physics/types';
  */
 
 type Entry =
-  | { kind: 'physics'; params: Params; sources: Record<string, ParamSource> }
+  | {
+      kind: 'physics';
+      params: Params;
+      sources: Record<string, ParamSource>;
+      origin: 'learner' | 'observe' | 'system';
+    }
   | { kind: 'module'; state: Record<string, unknown> };
 
 /** Target the history applies to: read and write its inputs, and watch for changes. */
@@ -127,10 +132,15 @@ function moduleTarget(binding: ModuleStateBinding): UndoTarget {
 const physicsTarget: UndoTarget = {
   read: () => {
     const s = useSimStore.getState();
-    return { kind: 'physics', params: s.params, sources: s.sources };
+    return {
+      kind: 'physics',
+      params: s.params,
+      sources: s.sources,
+      origin: s.lastChangeOrigin,
+    };
   },
   write: (e) => {
-    if (e.kind === 'physics') sim.applyParams(e.params, e.sources);
+    if (e.kind === 'physics') sim.applyParams(e.params, e.sources, e.origin);
   },
   subscribe: (cb) =>
     useSimStore.subscribe((s, prev) => {
