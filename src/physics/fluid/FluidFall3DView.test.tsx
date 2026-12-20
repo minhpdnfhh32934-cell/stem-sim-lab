@@ -41,6 +41,7 @@ describe('FluidFall3DView place caption', () => {
     const caption = screen.getByTestId('caption').textContent;
     expect(caption).not.toContain('{factor}');
     expect(caption).toMatch(/\u00d7\s*\d/);
+    expect(caption).not.toMatch(locale === 'vi' ? /vẽ to hơn thật/ : /drawn larger than they are/);
     const factor = caption.match(/\u00d7\s*([\d,.]+)/)?.[1] ?? '';
     expect(factor).not.toMatch(/[,.]/);
     expect(screen.getByTestId('caption-summary').textContent.length).toBeLessThanOrEqual(60);

@@ -30,10 +30,6 @@ const ONE = L(
   'Quả cầu ở vị trí do app tính tại thời điểm t, độ cao đúng tỉ lệ.',
   'The sphere is where the app computes it at time t, heights to scale.',
 );
-const LARGER = L(
-  'Quả cầu vẽ to hơn thật để dễ thấy.',
-  'Spheres are drawn larger than they are so that you can see them.',
-);
 const FORCES = L(
   'Lực quá nhỏ thì không vẽ mũi tên (xem đồ thị các lực).',
   'A force too small has no arrow (see the graph of the forces).',
@@ -76,7 +72,7 @@ export default function FluidFall3DView() {
   const caption = [
     compared ? TWO : ONE,
     ...(radius > q.r
-      ? [LARGER, translate('sim3d.placeCaption.enlargement.fluid', { factor: enlargementFactor })]
+      ? [translate('sim3d.placeCaption.enlargement.fluid', { factor: enlargementFactor })]
       : []),
     FORCES,
     ...(place ? [PHOTO] : []),

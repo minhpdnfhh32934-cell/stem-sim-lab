@@ -182,13 +182,26 @@ function expectThrowLabelsAndLandingInFreeArea(
   scene: ReturnType<typeof buildThrowScene>,
   camera: THREE.Camera,
   range: number,
+  turned = false,
 ): void {
   for (const name of ['throw-label-L', 'throw-label-a', 'throw-label-v', 'throw-label-H']) {
     const label = scene.kit.scene.getObjectByName(name);
     expect(label, `${name} is present`).toBeDefined();
     if (label) expectInFreeArea(projectedLabelBox(label, camera, 808, 425), name);
   }
-  expectInFreeArea(projectedPointBox(obliquePlacePoint([range, 0, 0]), camera), 'landing point');
+  const landing: [number, number, number] = [range, 0, 0];
+  const obliqueGroup = scene.kit.scene.getObjectByName('oblique-field-throw');
+  expect(!!obliqueGroup).toBe(turned);
+  const actualLanding = new THREE.Vector3(...landing);
+  if (obliqueGroup) {
+    obliqueGroup.updateWorldMatrix(true, false);
+    obliqueGroup.localToWorld(actualLanding);
+  }
+  const expectedLanding = turned ? obliquePlacePoint(landing) : landing;
+  expect(expectedLanding[0]).toBeCloseTo(actualLanding.x, 9);
+  expect(expectedLanding[1]).toBeCloseTo(actualLanding.y, 9);
+  expect(expectedLanding[2]).toBeCloseTo(actualLanding.z, 9);
+  expectInFreeArea(projectedPointBox(expectedLanding, camera), 'landing point');
 }
 
 function overlaps(a: ScreenBox, b: ScreenBox): boolean {
@@ -228,7 +241,7 @@ describe('throw 3D (pure)', () => {
     const pathRight = Math.max(...path.map((point) => point.x));
     expect(frame.fits).toBe(true);
     expect(((pathRight - pathLeft) / 2) * THROW_STAGE_VIEWPORT.width).toBeGreaterThanOrEqual(404);
-    expectThrowLabelsAndLandingInFreeArea(scene, frame.camera, projectile(inp).range);
+    expectThrowLabelsAndLandingInFreeArea(scene, frame.camera, projectile(inp).range, true);
     expect(
       placeLabelOverlaps(scene, OBLIQUE_PLACE_VIEW_DIR, THROW_STAGE_VIEWPORT, PLACE_VIEW_INSETS),
     ).toEqual([]);

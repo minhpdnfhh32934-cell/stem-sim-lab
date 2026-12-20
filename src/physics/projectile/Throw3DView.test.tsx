@@ -475,6 +475,44 @@ describe('Throw3DView resolved reduced motion', () => {
     );
   });
 
+  it('uses the plain direction and keeps the enlarged-ball note when the field photo is absent', () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
+    useWorkspaceStore.setState({ simTime: 0, playing: false });
+    placeState.id = null;
+    useSimStore.setState({
+      scene: obliqueProjectile,
+      params: obliqueProjectile.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 0,
+    });
+
+    render(<Throw3DView />);
+
+    expect(screen.getByTestId('view-direction')).toHaveTextContent('0,0,1');
+    expect(screen.getByTestId('caption').textContent).toContain('×');
+  });
+
+  it('does not describe a real-photo background when the basketball court photo is absent', () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
+    useWorkspaceStore.setState({ simTime: 0, playing: false });
+    placeState.id = null;
+    useSimStore.setState({
+      scene: basketShot,
+      params: basketShot.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 0,
+    });
+
+    render(<Throw3DView />);
+
+    expect(screen.getByTestId('caption').textContent).not.toMatch(/background|photo/i);
+    expect(screen.getByTestId('caption-summary')).toHaveTextContent(
+      'Illustration · expand for details',
+    );
+  });
+
   it('describes the basketball court drawing and the drag comparison path', async () => {
     useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
     useWorkspaceStore.setState({ simTime: 0, playing: false });

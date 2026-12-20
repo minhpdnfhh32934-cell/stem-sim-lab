@@ -38,15 +38,18 @@ const LATE_MS = 300;
 export function StageCanvas({
   scene,
   insetRight = 0,
+  insetBottom = 0,
 }: {
   scene: PhysicsScene;
   /** Pixels a panel covers along the right edge: the picture keeps clear of them. */
   insetRight?: number;
+  /** Pixels a bottom sheet covers: the picture keeps the landing clear of it. */
+  insetBottom?: number;
 }) {
   const t = useT();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const camRef = useRef(new Camera());
-  const insetRef = useRef(insetRight);
+  const insetRef = useRef({ right: insetRight, bottom: insetBottom });
   // The view as last fitted: any other view is the learner's own.
   const fittedRef = useRef({ scale: 0, cx: 0, cy: 0 });
   const colorsRef = useRef<ThemeColors | null>(null);
@@ -85,20 +88,25 @@ export function StageCanvas({
 
   const fit = useCallback(() => {
     const cam = camRef.current;
-    cam.fit(scene.view(useSimStore.getState().params), undefined, insetRef.current);
+    cam.fit(
+      scene.view(useSimStore.getState().params),
+      undefined,
+      insetRef.current.right,
+      insetRef.current.bottom,
+    );
     fittedRef.current = { scale: cam.scale, cx: cam.cx, cy: cam.cy };
   }, [scene]);
 
   // A panel came or went over the right edge: fit again, unless the learner moved the view.
   useEffect(() => {
-    if (insetRef.current === insetRight) return;
-    insetRef.current = insetRight;
+    if (insetRef.current.right === insetRight && insetRef.current.bottom === insetBottom) return;
+    insetRef.current = { right: insetRight, bottom: insetBottom };
     const cam = camRef.current;
     const fitted = fittedRef.current;
     if (cam.scale !== fitted.scale || cam.cx !== fitted.cx || cam.cy !== fitted.cy) return;
     fit();
     wakeRef.current();
-  }, [insetRight, fit]);
+  }, [insetBottom, insetRight, fit]);
 
   // Frame the scene on open / parameter change / "fit view".
   useEffect(() => {

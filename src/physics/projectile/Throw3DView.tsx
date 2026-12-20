@@ -104,7 +104,7 @@ const FULL_CAPTION_KEYS = {
   landingMat: 'sim3d.placeCaption.landingMat',
   bench: 'sim3d.placeCaption.table',
   floorRuler: 'sim3d.placeCaption.floorRuler',
-  shotPut: 'sim3d.placeCaption.short.shotPut',
+  shotPut: 'sim3d.placeCaption.shotPut',
   throwingCircle: 'sim3d.placeCaption.throwingCircle',
   sector: 'sim3d.placeCaption.sector',
   groundRuler: 'sim3d.placeCaption.groundRuler',
@@ -264,7 +264,6 @@ export default function Throw3DView() {
   const captionParts = throwPlaceCaptionParts({
     tower: hasThrowTower(inp.h0, scene.id),
     enlargedBall:
-      place !== null &&
       !isDroneDrop &&
       !isTableEdge &&
       !isShotPut &&
@@ -293,7 +292,7 @@ export default function Throw3DView() {
     hoop: isBasketShot,
     pole: isBasketShot,
     net: isBasketShot,
-    freeThrowLine: isBasketShot,
+    freeThrowLine: isBasketShot && place !== null,
     distanceMarks: isBasketShot,
     comparisonPath: isBasketDrag,
     groundOffset: activeDrawingState?.groundOffset ?? false,
@@ -378,7 +377,6 @@ export default function Throw3DView() {
           ? captionParts
               .filter((part): part is keyof typeof FULL_CAPTION_KEYS => part in FULL_CAPTION_KEYS)
               .map((part) => translate(FULL_CAPTION_KEYS[part]))
-              .concat(translate('sim3d.placeCaption.short.background'))
           : [
               CAPTION.ball,
               ...(captionParts.includes('enlargedBall')
@@ -496,7 +494,7 @@ export default function Throw3DView() {
               },
             }
           : {}),
-        viewDir: scene.id === 'obliqueProjectile' ? OBLIQUE_PLACE_VIEW_DIR : [0, 0, 1],
+        viewDir: place && scene.id === 'obliqueProjectile' ? OBLIQUE_PLACE_VIEW_DIR : [0, 0, 1],
         ...(place ? { eye: EYE } : {}),
       }}
       top={

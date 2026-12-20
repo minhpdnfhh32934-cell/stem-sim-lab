@@ -50,18 +50,18 @@ export function SceneStage({ scene }: { scene: PhysicsScene }) {
   const View3D = scene.view3d;
   const on = View3D !== undefined && show3d;
   useEngineClock(on);
-  const [covered, setCovered] = useState(0);
+  const [covered, setCovered] = useState({ right: 0, bottom: 0 });
   return (
     <>
       {!View3D ? (
-        <StageCanvas scene={scene} insetRight={covered} />
+        <StageCanvas scene={scene} insetRight={covered.right} insetBottom={covered.bottom} />
       ) : on ? (
         <Suspense fallback={<StageSkeleton />}>
           <View3D />
         </Suspense>
       ) : (
         <>
-          <StageCanvas scene={scene} insetRight={covered} />
+          <StageCanvas scene={scene} insetRight={covered.right} insetBottom={covered.bottom} />
           <div className="stage__view-switch">
             <Bio3DToolbar lesson={lesson} />
           </div>

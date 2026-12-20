@@ -116,3 +116,14 @@
 - The 2D picture is fitted clear of the card too, unless the learner moved the view.
 - Shot put: three marks spread over the throw (5, 10, 15 m); marble, 2D: ruler numbers no longer
   overlap.
+
+## Follow-up: run-aware card, safe insets, and fallback captions
+
+- **Date/time:** 2026-12-20 22:33:59 +07:00
+- **Status:** PASS
+- **Acceptance:** intervened runs show only their intervention note; typed problems show the card while answers and steps stay behind the full-solution button; scrubbing hides the card and playback restarts its delay only after returning to the live end; Escape respects higher-priority UI; short landscape layouts retain at least 120 px of usable card height; compact layouts use a scrolling bottom sheet and report both 2D insets; unsafe 2D insets are ignored without collapsing camera scale; the title uses one persistent polite live region and keyboard close restores focus; dismissal uses the hidden state.
+- **Acceptance (3D and captions):** biology inset changes reframe only an untouched, non-dragging camera and preserve main-branch lesson/selection behavior; frame rendering does not query the HUD; no-photo projectile direction and enlargement captions remain accurate; only oblique lessons use the rotated landing projection; redundant fluid wording and unused short-caption keys are removed.
+- **Pre-edit gate:** `npx.cmd vitest run src/physics/projectile/throw3d.test.ts` — PASS, 1 file / 25 tests.
+- **Checks:** focused Vitest PASS, 8 files / 152 tests; `SceneExplanation.test.tsx` PASS, 1 file / 26 tests; `npm.cmd run lint` PASS; `npm.cmd run typecheck` PASS; `npx.cmd prettier --check` on changed files PASS.
+- **Regression evidence:** forcing the 156° landing transform for every lesson failed 3 non-oblique cases; restoring the lesson-specific transform passed. Restoring the per-frame priority-label query failed its new regression test.
+- **E2E:** SKIPPED per instruction.

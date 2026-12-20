@@ -197,7 +197,49 @@ describe('SceneExplanation', () => {
     expect(card.style.maxHeight).toBe('336px');
   });
 
+  it('does not count lower-half controls as top controls in a short landscape stage', async () => {
+    useSimStore.setState({
+      scene: freeFall,
+      requested: freeFall.id,
+      lesson: freeFall.id,
+      params,
+      sources: {},
+      validation: [],
+      finished: false,
+      intervened: false,
+    });
+    const view = render(
+      <div className="stage">
+        <div className="stage__view-switch" />
+        <SceneExplanation scene={freeFall} />
+      </div>,
+    );
+    const stage = view.container.querySelector('.stage') as HTMLElement;
+    const switcher = view.container.querySelector('.stage__view-switch') as HTMLElement;
+    const box = (top: number, right: number, bottom: number, left: number): DOMRect =>
+      ({
+        x: left,
+        y: top,
+        top,
+        right,
+        bottom,
+        left,
+        width: right - left,
+        height: bottom - top,
+      }) as DOMRect;
+    stage.getBoundingClientRect = () => box(0, 748, 360, 0);
+    switcher.getBoundingClientRect = () => box(286, 748, 350, 0);
+
+    await finish();
+    await advance(5000);
+
+    const card = view.container.querySelector('.scene-explanation') as HTMLElement;
+    expect(card.style.top).toBe('0px');
+    expect(Number.parseFloat(card.style.maxHeight)).toBeGreaterThanOrEqual(120);
+  });
+
   it('uses a bottom inset sheet capped at 45% of a compact stage', async () => {
+    const onCover = vi.fn();
     useSimStore.setState({
       scene: freeFall,
       requested: freeFall.id,
@@ -211,11 +253,12 @@ describe('SceneExplanation', () => {
     const view = render(
       <div className="shell" data-compact>
         <div className="stage">
-          <SceneExplanation scene={freeFall} />
+          <SceneExplanation scene={freeFall} onCover={onCover} />
         </div>
       </div>,
     );
     const stage = view.container.querySelector('.stage') as HTMLElement;
+    const card = view.container.querySelector('.scene-explanation') as HTMLElement;
     const box = (top: number, right: number, bottom: number, left: number): DOMRect =>
       ({
         x: left,
@@ -229,13 +272,16 @@ describe('SceneExplanation', () => {
       }) as DOMRect;
     stage.style.setProperty('--space-3', '12px');
     stage.getBoundingClientRect = () => box(100, 800, 500, 0);
+    card.getBoundingClientRect = () => box(320, 800, 488, 0);
 
     await finish();
     await advance(5000);
 
-    const card = view.container.querySelector('.scene-explanation') as HTMLElement;
     expect(card).toHaveAttribute('data-inset', 'bottom');
+    expect(card.style.top).toBe('auto');
+    expect(card.style.bottom).toBe('12px');
     expect(card.style.maxHeight).toBe('180px');
+    expect(onCover).toHaveBeenLastCalledWith({ right: 0, bottom: 168 });
   });
 
   it('hides on Reset and on a parameter change', async () => {
@@ -285,6 +331,62 @@ describe('SceneExplanation', () => {
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
   });
 
+  it('hides while scrubbing and starts a new delay after playback returns to the live end', async () => {
+    mount();
+    await finish();
+    await advance(2500);
+    act(() => {
+      useSimStore.setState({ scrubTime: 1 });
+    });
+    await advance(3000);
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+
+    act(() => {
+      useSimStore.setState({ scrubTime: null, finished: false });
+    });
+    await finish();
+    await advance(4999);
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+    await advance(1);
+    expect(resultCard()).toBeTruthy();
+  });
+
+  it.each([
+    ['an open dialog', '<dialog open></dialog>'],
+    ['a back-close overlay', '<div data-back-close></div>'],
+    ['a compact drawer', '<div class="shell__drawer"></div>'],
+    ['an open menu', '<div class="file-menu"><div role="menu"></div></div>'],
+    ['presentation mode', '<div data-presentation></div>'],
+    ['a hover tooltip', '<div role="tooltip" popover="manual"></div>'],
+  ])('leaves the card open while %s claims Escape', async (_name, markup) => {
+    mount();
+    await finish();
+    await advance(5000);
+    const gate = document.createElement('div');
+    gate.innerHTML = markup;
+    document.body.append(gate);
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    expect(resultCard()).toBeTruthy();
+    gate.remove();
+  });
+
+  it('respects an Escape event already claimed during capture', async () => {
+    mount();
+    await finish();
+    await advance(5000);
+    const claim = (event: KeyboardEvent) => {
+      event.preventDefault();
+    };
+    document.addEventListener('keydown', claim, true);
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+    document.removeEventListener('keydown', claim, true);
+    expect(resultCard()).toBeTruthy();
+  });
+
   it('omits the entrance animation when reduced motion is selected', async () => {
     document.documentElement.dataset.motion = 'reduce';
     mount();
@@ -294,13 +396,19 @@ describe('SceneExplanation', () => {
   });
 
   it('starts with the intervention note when the run was changed by the learner', async () => {
-    mount();
+    const solve = vi.fn(freeFall.solve);
+    mount({ ...freeFall, solve });
     await finish(true);
     await advance(5000);
     const card = resultCard().closest('.scene-explanation');
     expect(card?.querySelector('.scene-explanation__intervened')?.textContent).toContain(
-      'Đã có can thiệp',
+      'Sau khi can thiệp, hãy dùng số liệu mô phỏng',
     );
+    expect(card?.querySelector('.scene-explanation__results')).toBeNull();
+    expect(card?.querySelector('.scene-explanation__why')).toBeNull();
+    expect(card?.querySelector('.scene-explanation__params')).toBeTruthy();
+    expect(card?.querySelector('.scene-explanation__full')).toBeTruthy();
+    expect(solve).not.toHaveBeenCalled();
   });
 
   it('solves only once it shows, not on every parameter change', async () => {
@@ -316,16 +424,82 @@ describe('SceneExplanation', () => {
     expect(solve).toHaveBeenCalled();
   });
 
-  it("keeps a typed-in problem's steps behind the button (hints first)", async () => {
-    mount();
+  it("keeps a typed-in problem's answers and steps behind the button (hints first)", async () => {
+    const solve = vi.fn(freeFall.solve);
+    mount({ ...freeFall, solve });
     act(() => {
       useSimStore.setState({ problem: { text: 'Một vật rơi từ 12 m.', questions: [] } });
     });
     await finish();
     await advance(5000);
     expect(resultCard()).toBeTruthy();
+    expect(document.querySelector('.scene-explanation .scene-explanation__results')).toBeNull();
+    expect(document.querySelector('.scene-explanation .scene-explanation__params')).toBeTruthy();
     expect(document.querySelector('.scene-explanation .solution__steps')).toBeNull();
     expect(screen.getByRole('button', { name: 'Xem lời giải đầy đủ' })).toBeTruthy();
+    expect(solve).not.toHaveBeenCalled();
+  });
+
+  it('keeps one mounted polite title region and restores keyboard focus to the timeline', async () => {
+    useSimStore.setState({
+      scene: freeFall,
+      requested: freeFall.id,
+      lesson: freeFall.id,
+      params,
+      sources: {},
+      validation: [],
+      finished: false,
+      intervened: false,
+    });
+    const view = render(
+      <div data-timeline>
+        <div className="timeline">
+          <button type="button">Play</button>
+        </div>
+        <div className="stage" tabIndex={-1}>
+          <SceneExplanation scene={freeFall} />
+        </div>
+      </div>,
+    );
+    const live = document.querySelector('[aria-live="polite"]');
+    expect(document.querySelectorAll('[aria-live="polite"]')).toHaveLength(1);
+    expect(live).toHaveTextContent('');
+    expect(document.activeElement).not.toBe(
+      view.container.querySelector('.scene-explanation__close'),
+    );
+
+    await finish();
+    await advance(5000);
+    expect(live).toHaveTextContent('Vì sao có kết quả này?');
+    expect(document.querySelectorAll('[aria-live="polite"]')).toHaveLength(1);
+    const close = view.container.querySelector('.scene-explanation__close') as HTMLButtonElement;
+    close.focus();
+    fireEvent.click(close);
+    expect(document.activeElement).toBe(view.container.querySelector('.timeline button'));
+  });
+
+  it('returns keyboard focus to the stage when the timeline is absent', async () => {
+    useSimStore.setState({
+      scene: freeFall,
+      requested: freeFall.id,
+      lesson: freeFall.id,
+      params,
+      sources: {},
+      validation: [],
+      finished: false,
+      intervened: false,
+    });
+    const view = render(
+      <div className="stage" tabIndex={-1}>
+        <SceneExplanation scene={freeFall} />
+      </div>,
+    );
+    await finish();
+    await advance(5000);
+    const close = view.container.querySelector('.scene-explanation__close') as HTMLButtonElement;
+    close.focus();
+    fireEvent.click(close);
+    expect(document.activeElement).toBe(view.container.querySelector('.stage'));
   });
 
   it('gives the reasons with their numbers: only steps that have a formula', async () => {
@@ -343,7 +517,7 @@ describe('SceneExplanation', () => {
     );
   });
 
-  it('tells the 2D stage how much of its right edge it covers, and 0 once it is gone', async () => {
+  it('tells the 2D stage its right inset, and clears both insets once gone', async () => {
     const onCover = vi.fn();
     mount().unmount();
     render(
@@ -361,9 +535,9 @@ describe('SceneExplanation', () => {
     await finish();
     expect(onCover).not.toHaveBeenCalled();
     await advance(5000);
-    expect(onCover).toHaveBeenLastCalledWith(332);
+    expect(onCover).toHaveBeenLastCalledWith({ right: 332, bottom: 0 });
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(onCover).toHaveBeenLastCalledWith(0);
+    expect(onCover).toHaveBeenLastCalledWith({ right: 0, bottom: 0 });
     for (const spy of spies) spy.mockRestore();
   });
 

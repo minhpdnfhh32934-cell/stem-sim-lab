@@ -38,28 +38,40 @@ export function SceneExplanation({
   onCover,
 }: {
   scene: PhysicsScene;
-  /** Pixels the card covers along the stage's right edge: 0 when hidden or a bottom sheet. */
-  onCover?: (right: number) => void;
+  /** Stage area covered by the card; zero on both edges when hidden. */
+  onCover?: (inset: { right: number; bottom: number }) => void;
 }) {
   const t = useT();
   const L = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
-  const { openScene, lesson, params, sources, validation, finished, intervened, problem } =
-    useSimStore(
-      useShallow((s) => ({
-        openScene: s.scene,
-        lesson: s.lesson,
-        params: s.params,
-        sources: s.sources,
-        validation: s.validation,
-        finished: s.finished,
-        intervened: s.intervened,
-        problem: s.problem,
-      })),
-    );
-  const [phase, setPhase] = useState<'hidden' | 'pending' | 'visible' | 'dismissed'>('hidden');
+  const {
+    openScene,
+    lesson,
+    params,
+    sources,
+    validation,
+    finished,
+    scrubTime,
+    intervened,
+    problem,
+  } = useSimStore(
+    useShallow((s) => ({
+      openScene: s.scene,
+      lesson: s.lesson,
+      params: s.params,
+      sources: s.sources,
+      validation: s.validation,
+      finished: s.finished,
+      scrubTime: s.scrubTime,
+      intervened: s.intervened,
+      problem: s.problem,
+    })),
+  );
+  const [phase, setPhase] = useState<'hidden' | 'visible'>('hidden');
   const [compact, setCompact] = useState(false);
   const cardRef = useRef<HTMLElement | null>(null);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const focusAfterCloseRef = useRef(false);
   const previous = useRef({
     sceneId: scene.id,
     openScene,
@@ -79,12 +91,12 @@ export function SceneExplanation({
       before.sources !== sources;
     previous.current = { sceneId: scene.id, openScene, lesson, params, sources, finished };
 
-    if (changed || !finished || scene.endless || openScene?.id !== scene.id) {
+    if (changed || !finished || scrubTime !== null || scene.endless || openScene?.id !== scene.id) {
       setPhase('hidden');
       return;
     }
     if (!before.finished) {
-      setPhase('pending');
+      setPhase('hidden');
       const timeout = window.setTimeout(() => {
         setPhase('visible');
       }, DELAY_MS);
@@ -93,14 +105,22 @@ export function SceneExplanation({
       };
     }
     return;
-  }, [finished, lesson, openScene, params, scene.endless, scene.id, sources]);
+  }, [finished, lesson, openScene, params, scene.endless, scene.id, scrubTime, sources]);
 
   useEffect(() => {
     if (phase !== 'visible') return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setPhase('dismissed');
-      }
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      const layout = useLayoutStore.getState();
+      const otherUiIsOpen =
+        layout.presentation ||
+        layout.compactPanel !== null ||
+        document.querySelector(
+          'dialog[open], [data-back-close], .shell__drawer, .file-menu [role="menu"], [data-presentation], [role="tooltip"][popover]',
+        );
+      if (otherUiIsOpen) return;
+      focusAfterCloseRef.current = false;
+      setPhase('hidden');
     };
     window.addEventListener('keydown', closeOnEscape);
     return () => {
@@ -108,19 +128,43 @@ export function SceneExplanation({
     };
   }, [phase]);
 
+  useLayoutEffect(() => {
+    if (phase !== 'hidden' || !focusAfterCloseRef.current) return;
+    focusAfterCloseRef.current = false;
+    const play = document.querySelector<HTMLButtonElement>(
+      '[data-timeline] .timeline button:first-child',
+    );
+    if (play) {
+      play.focus();
+      return;
+    }
+    const stage = cardRef.current?.closest<HTMLElement>('.stage');
+    if (!stage) return;
+    if (!stage.hasAttribute('tabindex')) stage.tabIndex = -1;
+    stage.focus();
+  }, [phase]);
+
   const visible = phase === 'visible';
   // Solved only while shown: some scenes integrate and search in solve(), too slow for every drag.
   const solution = useMemo(() => {
-    if (!visible || !openScene || openScene.id !== scene.id || validation.length > 0) return null;
+    if (
+      !visible ||
+      intervened ||
+      problem ||
+      !openScene ||
+      openScene.id !== scene.id ||
+      validation.length > 0
+    )
+      return null;
     try {
       return openScene.solve(params, locale);
     } catch {
       return null;
     }
-  }, [visible, locale, openScene, params, scene.id, validation]);
+  }, [intervened, locale, openScene, params, problem, scene.id, validation, visible]);
 
   useLayoutEffect(() => {
-    if (phase !== 'visible' || !solution || !openScene) return;
+    if (phase !== 'visible' || !openScene) return;
     const card = cardRef.current;
     const stage = card?.closest<HTMLElement>('.stage');
     if (!card || !stage) return;
@@ -136,10 +180,22 @@ export function SceneExplanation({
       let controlsBottom = stageRect.top;
       for (const control of stage.querySelectorAll<HTMLElement>(TOP_CONTROL_SELECTOR)) {
         const rect = control.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0)
+        if (
+          rect.width > 0 &&
+          rect.height > 0 &&
+          rect.bottom <= stageRect.top + stageRect.height / 2
+        )
           controlsBottom = Math.max(controlsBottom, rect.bottom);
       }
       const top = Math.max(gap, controlsBottom - stageRect.top + gap);
+
+      if (isCompact) {
+        card.style.top = 'auto';
+        card.style.bottom = `${gap}px`;
+        card.style.maxHeight = `${Math.min(stageRect.height * 0.45, Math.max(0, stageRect.height - 2 * gap))}px`;
+        onCover?.({ right: 0, bottom: Math.max(0, card.getBoundingClientRect().height) });
+        return;
+      }
 
       const caption = stage.querySelector<HTMLElement>('.bio3d__bottom');
       const captionRect = caption?.getBoundingClientRect();
@@ -151,13 +207,14 @@ export function SceneExplanation({
             ? bottomStyle
             : gap;
       const remaining = Math.max(0, stageRect.height - top - bottom);
-      const heightRatio = isCompact ? 0.45 : 0.8;
+      const desired = Math.min(stageRect.height * 0.8, remaining);
+      const maxHeight = Math.min(remaining, Math.max(120, desired));
 
       card.style.top = `${top}px`;
       card.style.bottom = `${bottom}px`;
-      card.style.maxHeight = `${Math.min(stageRect.height * heightRatio, remaining)}px`;
+      card.style.maxHeight = `${maxHeight}px`;
       // offsetLeft: where the card comes to rest, not where its entrance has got to.
-      onCover?.(isCompact ? 0 : stage.clientWidth - card.offsetLeft);
+      onCover?.({ right: stage.clientWidth - card.offsetLeft, bottom: 0 });
     };
 
     measure();
@@ -190,125 +247,133 @@ export function SceneExplanation({
       resizeObserver?.disconnect();
       mutationObserver?.disconnect();
       window.removeEventListener('resize', measure);
-      onCover?.(0);
+      onCover?.({ right: 0, bottom: 0 });
     };
-  }, [onCover, openScene, phase, solution]);
+  }, [intervened, onCover, openScene, phase, problem, solution]);
 
-  const shown = phase === 'visible' && Boolean(solution && openScene);
-  const activeParams =
-    shown && openScene ? openScene.params.filter((def) => !def.when || def.when(params)) : [];
+  const shown = phase === 'visible' && openScene?.id === scene.id && validation.length === 0;
+  const showSolution = shown && Boolean(solution && !intervened && !problem);
+  const activeParams = shown ? openScene.params.filter((def) => !def.when || def.when(params)) : [];
   const paramEntries = activeParams.map((def) => ({
     def,
     value: params[def.key] ?? openScene?.defaults[def.key] ?? 0,
     isDefault: (sources[def.key] ?? 'default') === 'default',
   }));
   const allDefault = paramEntries.length > 0 && paramEntries.every((entry) => entry.isDefault);
-  const answers = solution?.answers.slice(0, 3) ?? [];
+  const answers = showSolution ? (solution?.answers.slice(0, 3) ?? []) : [];
   // The reasons with their numbers: a step without a formula ("choose the origin…") says no why.
-  const steps = solution?.steps.filter((step) => step.tex) ?? [];
+  const steps = showSolution ? (solution?.steps.filter((step) => step.tex) ?? []) : [];
 
   return (
-    <section
-      ref={cardRef}
-      className={`scene-explanation${shown && !prefersReducedMotion() ? ' scene-explanation--enter' : ''}`}
-      data-inset={shown ? (compact ? 'bottom' : 'right') : undefined}
-      hidden={!shown}
-      aria-labelledby="scene-explanation-title"
-    >
-      <header className="scene-explanation__header">
-        <h2 id="scene-explanation-title" aria-live="polite" aria-atomic="true">
-          {t('solution.resultTitle')}
-        </h2>
-        <button
-          type="button"
-          className="scene-explanation__close"
-          aria-label={t('solution.closeResult')}
-          onClick={() => {
-            setPhase('dismissed');
-          }}
-        >
-          <X size={18} strokeWidth={1.75} aria-hidden="true" />
-        </button>
-      </header>
-      {intervened && (
-        <p className="scene-explanation__intervened" role="note">
-          {t('science.intervened')}
-        </p>
-      )}
-      <section className="scene-explanation__section scene-explanation__results">
-        <h3>{t('solution.result')}</h3>
-        <dl>
-          {answers.map((answer) => (
-            <div key={answer.id} className="scene-explanation__row">
-              <dt>
-                <Subscripted text={L(answer.label)} />
-              </dt>
-              <dd>
-                <span className="mono scene-explanation__value">{fmtAnswer(locale, answer)}</span>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-      {/* A typed-in problem gives hints first (SolutionPanel): its steps stay behind the button. */}
-      {!problem && (
-        <section className="scene-explanation__section scene-explanation__why">
-          <h3>{t('solution.why')}</h3>
-          <SolutionSteps steps={steps} count={4} />
-        </section>
-      )}
-      <section className="scene-explanation__section scene-explanation__params">
-        <h3>{t('solution.paramsUsed')}</h3>
-        <div className="scene-explanation__params-list" role="list">
-          {paramEntries.map(({ def, value, isDefault }) => {
-            const label = L(def.label);
-            const formatted = paramText(def, value, locale, t, L);
-            const defaultText = isDefault && !allDefault ? `, ${t('params.source.default')}` : '';
-            return (
-              <span
-                key={def.key}
-                className="scene-explanation__param"
-                role="listitem"
-                aria-label={`${label}: ${formatted}${defaultText}`}
-              >
-                <span className="scene-explanation__param-symbol">
-                  {def.symbol ? (
-                    <span role="math" aria-label={label}>
-                      <Equation tex={L(def.symbol)} display={false} />
+    <>
+      <span className="scene-explanation__live" aria-live="polite" aria-atomic="true">
+        {shown ? t('solution.resultTitle') : ''}
+      </span>
+      <section
+        ref={cardRef}
+        className={`scene-explanation${shown && !prefersReducedMotion() ? ' scene-explanation--enter' : ''}`}
+        data-inset={shown ? (compact ? 'bottom' : 'right') : undefined}
+        hidden={!shown}
+        aria-labelledby="scene-explanation-title"
+      >
+        <header className="scene-explanation__header">
+          <h2 id="scene-explanation-title">{t('solution.resultTitle')}</h2>
+          <button
+            ref={closeRef}
+            type="button"
+            className="scene-explanation__close"
+            aria-label={t('solution.closeResult')}
+            onClick={() => {
+              focusAfterCloseRef.current = document.activeElement === closeRef.current;
+              setPhase('hidden');
+            }}
+          >
+            <X size={18} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        </header>
+        {intervened && (
+          <p className="scene-explanation__intervened" role="note">
+            {t('solution.intervenedNote')}
+          </p>
+        )}
+        {showSolution && (
+          <>
+            <section className="scene-explanation__section scene-explanation__results">
+              <h3>{t('solution.result')}</h3>
+              <dl>
+                {answers.map((answer) => (
+                  <div key={answer.id} className="scene-explanation__row">
+                    <dt>
+                      <Subscripted text={L(answer.label)} />
+                    </dt>
+                    <dd>
+                      <span className="mono scene-explanation__value">
+                        {fmtAnswer(locale, answer)}
+                      </span>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+            <section className="scene-explanation__section scene-explanation__why">
+              <h3>{t('solution.why')}</h3>
+              <SolutionSteps steps={steps} count={4} />
+            </section>
+          </>
+        )}
+        <section className="scene-explanation__section scene-explanation__params">
+          <h3>{t('solution.paramsUsed')}</h3>
+          <div className="scene-explanation__params-list" role="list">
+            {paramEntries.map(({ def, value, isDefault }) => {
+              const label = L(def.label);
+              const formatted = paramText(def, value, locale, t, L);
+              const defaultText = isDefault && !allDefault ? `, ${t('params.source.default')}` : '';
+              return (
+                <span
+                  key={def.key}
+                  className="scene-explanation__param"
+                  role="listitem"
+                  aria-label={`${label}: ${formatted}${defaultText}`}
+                >
+                  <span className="scene-explanation__param-symbol">
+                    {def.symbol ? (
+                      <span role="math" aria-label={label}>
+                        <Equation tex={L(def.symbol)} display={false} />
+                      </span>
+                    ) : (
+                      <Subscripted text={label} />
+                    )}
+                  </span>
+                  <span aria-hidden="true"> = </span>
+                  <span className="scene-explanation__value" aria-hidden="true">
+                    {formatted}
+                  </span>
+                  {isDefault && !allDefault && (
+                    <span className="scene-explanation__default" aria-hidden="true">
+                      {t('params.source.default')}
                     </span>
-                  ) : (
-                    <Subscripted text={label} />
                   )}
                 </span>
-                <span aria-hidden="true"> = </span>
-                <span className="scene-explanation__value" aria-hidden="true">
-                  {formatted}
-                </span>
-                {isDefault && !allDefault && (
-                  <span className="scene-explanation__default" aria-hidden="true">
-                    {t('params.source.default')}
-                  </span>
-                )}
-              </span>
-            );
-          })}
-        </div>
-        {allDefault && (
-          <p className="scene-explanation__defaults">{t('solution.defaultsSummary')}</p>
-        )}
+              );
+            })}
+          </div>
+          {allDefault && (
+            <p className="scene-explanation__defaults">{t('solution.defaultsSummary')}</p>
+          )}
+        </section>
+        <button
+          type="button"
+          className="btn btn--accent scene-explanation__full"
+          onClick={() => {
+            const layout = useLayoutStore.getState();
+            if (layout.presentation) layout.setPresentation(false);
+            layout.setBottomTab('solution');
+          }}
+        >
+          <ListOrdered size={16} strokeWidth={1.75} aria-hidden="true" />
+          {t('solution.viewFull')}
+        </button>
       </section>
-      <button
-        type="button"
-        className="btn btn--accent scene-explanation__full"
-        onClick={() => {
-          const layout = useLayoutStore.getState();
-          if (layout.presentation) layout.setPresentation(false);
-          layout.setBottomTab('solution');
-        }}
-      >
-        <ListOrdered size={16} strokeWidth={1.75} aria-hidden="true" />
-        {t('solution.viewFull')}
-      </button>
-    </section>
+    </>
   );
 }
