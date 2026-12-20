@@ -18,6 +18,7 @@ import { GROUND_POLAR_LIMITS, VIEW_FOV } from '@/ui/three/camera';
 import {
   DEFAULT_VIEW,
   NO_INSETS,
+  addInsets,
   fitPoints,
   fitPointsDistance,
   fitSphereDistance,
@@ -231,7 +232,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
         : h.camera.position.clone().sub(h.controls.target).normalize();
     if (d.lengthSq() < 1e-9) d.set(...viewRef.current).normalize();
     const b = f.bounds;
-    const insets = h.currentInsets();
+    const insets = addInsets(h.currentInsets(), b.labelInsets);
     const standing =
       eye !== undefined && b.points
         ? fitStanding(b.points, b.center, [d.x, d.y, d.z], eye, FOV, h.width(), h.height(), insets)

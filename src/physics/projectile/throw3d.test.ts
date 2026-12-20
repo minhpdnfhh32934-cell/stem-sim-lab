@@ -33,6 +33,9 @@ import {
   DRONE_LANDING_MAT,
   DRONE_LANDING_MAT_DISTANCE,
   DRONE_LANDING_TOLERANCE,
+  SHOT_PUT,
+  SHOT_PUT_DEFAULTS,
+  SHOT_PUT_GROUND_MARK_STEP,
   TABLE_BENCH,
 } from './variants';
 
@@ -119,6 +122,59 @@ function projectedLabelBox(
     right: x + labelWidth * (1 - centerX),
     bottom: y + labelHeight * (1 - centerY),
   };
+}
+
+function expectInFreeArea(box: ScreenBox, label: string): void {
+  expect(box.left, `${label} left`).toBeGreaterThanOrEqual(PLACE_VIEW_INSETS.left);
+  expect(box.right, `${label} right`).toBeLessThanOrEqual(
+    THROW_STAGE_VIEWPORT.width - PLACE_VIEW_INSETS.right,
+  );
+  expect(box.top, `${label} top`).toBeGreaterThanOrEqual(PLACE_VIEW_INSETS.top);
+  expect(box.bottom, `${label} bottom`).toBeLessThanOrEqual(
+    THROW_STAGE_VIEWPORT.height - PLACE_VIEW_INSETS.bottom,
+  );
+}
+
+function projectedPointBox(point: [number, number, number], camera: THREE.Camera): ScreenBox {
+  const projected = new THREE.Vector3(...point).project(camera);
+  const x = ((projected.x + 1) / 2) * THROW_STAGE_VIEWPORT.width;
+  const y = ((1 - projected.y) / 2) * THROW_STAGE_VIEWPORT.height;
+  const radius = 6;
+  return { left: x - radius, top: y - radius, right: x + radius, bottom: y + radius };
+}
+
+function lineEndpoints(line: THREE.Object3D): [THREE.Vector3, THREE.Vector3] {
+  const geometry = (line as THREE.Object3D & { geometry: THREE.BufferGeometry }).geometry;
+  const start = geometry.getAttribute('instanceStart');
+  const end = geometry.getAttribute('instanceEnd');
+  return [
+    new THREE.Vector3(start.getX(0), start.getY(0), start.getZ(0)),
+    new THREE.Vector3(end.getX(0), end.getY(0), end.getZ(0)),
+  ];
+}
+
+function expectLightGroundLine(line: THREE.Object3D, color: number): void {
+  const material = (
+    line as THREE.Object3D & {
+      material: THREE.Material & { color: THREE.Color; linewidth: number };
+    }
+  ).material;
+  expect(material.linewidth).toBeGreaterThan(0);
+  expect(material.opacity).toBeGreaterThan(0);
+  expect(material.color.getHex()).toBe(color);
+}
+
+function expectThrowLabelsAndLandingInFreeArea(
+  scene: ReturnType<typeof buildThrowScene>,
+  camera: THREE.Camera,
+  range: number,
+): void {
+  for (const name of ['throw-label-L', 'throw-label-a', 'throw-label-v', 'throw-label-H']) {
+    const label = scene.kit.scene.getObjectByName(name);
+    expect(label, `${name} is present`).toBeDefined();
+    if (label) expectInFreeArea(projectedLabelBox(label, camera, 808, 425), name);
+  }
+  expectInFreeArea(projectedPointBox([range, 0, 0], camera), 'landing point');
 }
 
 function overlaps(a: ScreenBox, b: ScreenBox): boolean {
@@ -314,7 +370,7 @@ describe('throw 3D scene', () => {
       object: 'parcel',
       sceneId: 'droneDrop',
       showPath: true,
-      texts: { H: null, L: 'L = 10,5 m', v: 'v', a: 'a' },
+      texts: { H: 'H = 15 m', L: 'L = 10,5 m', v: 'v', a: 'a' },
       fmtX: String,
       place: testPlace('field'),
       read: () => current,
@@ -366,6 +422,7 @@ describe('throw 3D scene', () => {
       THROW_STAGE_VIEWPORT,
     );
     expect(frame.fits).toBe(true);
+    expectThrowLabelsAndLandingInFreeArea(scene, frame.camera, projectile(inp).range);
     const dronePixels = projectedPixelSize(drone, frame.camera, 808, 425);
     const parcelPixels = projectedPixelSize(parcel, frame.camera, 808, 425);
     const matPixels = projectedPixelSize(mat, frame.camera, 808, 425);
@@ -417,6 +474,7 @@ describe('throw 3D scene', () => {
       PLACE_VIEW_INSETS,
       THROW_STAGE_VIEWPORT,
     );
+    expectThrowLabelsAndLandingInFreeArea(scene, endFrame.camera, landing.range);
     const rangeTag = kit.scene.getObjectByName('throw-label-L');
     expect(rangeTag?.position.y).toBeLessThan(0);
     expect(
@@ -492,6 +550,7 @@ describe('throw 3D scene', () => {
     );
     expect(TABLE_BENCH.height).toBe(0.76);
     expect(frame.fits).toBe(true);
+    expectThrowLabelsAndLandingInFreeArea(scene, frame.camera, projectile(inp).range);
     expect(ruler?.position.toArray()).toEqual([0.75, 0.006, 0.43]);
     expect(marble.scale.x).toBeCloseTo(0.008 * scene.drawingState().ballScale, 10);
     expect(scene.drawingState().ballScale).toBeGreaterThan(1);
@@ -540,6 +599,7 @@ describe('throw 3D scene', () => {
       PLACE_VIEW_INSETS,
       THROW_STAGE_VIEWPORT,
     );
+    expectThrowLabelsAndLandingInFreeArea(scene, endFrame.camera, projectile(inp).range);
     const lTag = kit.scene.getObjectByName('throw-label-L');
     const aTag = kit.scene.getObjectByName('throw-label-a');
     const vTag = kit.scene.getObjectByName('throw-label-v');
@@ -878,5 +938,84 @@ describe('throw 3D scene', () => {
       }
       expectAllFreed(kit, track, start);
     }
+  });
+
+  it('draws the shot-put path, throwing circle, sector, ground marks and release-point L in the field', () => {
+    const { kit, track, start } = testKit('medium', 4000, (name) =>
+      name === '--place-ruler' ? '#f3ead0' : '#656e80',
+    );
+    const inp: ProjectileInput = SHOT_PUT_DEFAULTS;
+    let current = state(
+      0,
+      inp.h0,
+      inp.v0 * Math.cos(inp.angle),
+      inp.v0 * Math.sin(inp.angle),
+      inp.g,
+    );
+    const range = projectile(inp).range;
+    const scene = buildThrowScene(kit, {
+      inp,
+      object: 'shot',
+      sceneId: 'shotPut',
+      showPath: true,
+      texts: { ...texts, L: `L = ${range.toFixed(3)} m` },
+      fmtX: (distance) => `${distance.toFixed(0)} m`,
+      place: testPlace('field'),
+      read: () => current,
+    });
+    const shot = kit.scene.getObjectByName('shot-put-ball') as THREE.Mesh | undefined;
+    const circle = kit.scene.getObjectByName('shot-put-circle-0');
+    const nearSector = kit.scene.getObjectByName('shot-put-sector-near');
+    const farSector = kit.scene.getObjectByName('shot-put-sector-far');
+    const firstMark = kit.scene.getObjectByName(`shot-put-mark-${SHOT_PUT_GROUND_MARK_STEP}`);
+    const rangeLabel = kit.scene.getObjectByName('throw-label-L');
+    const frame = placeFrameMetrics(
+      scene.bounds,
+      [0, 0, 1],
+      PLACE_VIEW_INSETS,
+      THROW_STAGE_VIEWPORT,
+    );
+    expect(frame.fits).toBe(true);
+    expectThrowLabelsAndLandingInFreeArea(scene, frame.camera, range);
+    expect(scene.state().path).toBeGreaterThan(15);
+    expect(shot).toBeDefined();
+    expect(circle).toBeDefined();
+    expect(nearSector).toBeDefined();
+    expect(farSector).toBeDefined();
+    expect(firstMark).toBeDefined();
+    expect(rangeLabel).toBeDefined();
+    expect(rangeLabel?.position.y).toBeLessThan(0);
+    const groundColor = new THREE.Color('#f3ead0').getHex();
+    const circleSegments = Array.from({ length: 40 }, (_, i) =>
+      kit.scene.getObjectByName(`shot-put-circle-${i}`),
+    ).filter((line): line is THREE.Object3D => line !== undefined);
+    expect(circleSegments).toHaveLength(40);
+    for (const line of [...circleSegments, nearSector!, farSector!, firstMark!])
+      expectLightGroundLine(line, groundColor);
+    for (const point of circleSegments.flatMap(lineEndpoints))
+      expect(Math.hypot(point.x, point.z)).toBeCloseTo(SHOT_PUT.circleInsideDiameter / 2, 6);
+    expect(lineEndpoints(nearSector!)[1].x).toBeGreaterThan(range);
+    expect(lineEndpoints(farSector!)[1].x).toBeGreaterThan(range);
+    expect(kit.scene.getObjectByName('place-tower')).toBeUndefined();
+    expect(shot?.scale.x).toBeCloseTo((SHOT_PUT.diameter / 2) * scene.drawingState().ballScale, 10);
+    expect(scene.drawingState().ballScale).toBeGreaterThan(1);
+    expect(projectedPixelSize(shot!, frame.camera, 808, 425).width).toBeGreaterThanOrEqual(12);
+    expect(scene.bounds.points).toContainEqual([range, 0, 0]);
+    expect(kit.scene.getObjectByName('throw-label-v')).toBeDefined();
+    expect(kit.scene.getObjectByName('throw-label-a')).toBeDefined();
+    expect(SHOT_PUT.circleInsideDiameter).toBe(2.135);
+    expect(SHOT_PUT.sectorAngle).toBeCloseTo((34.92 * Math.PI) / 180, 12);
+    expect(SHOT_PUT_DEFAULTS.h0).toBe(2);
+
+    current = state(range, 0, inp.v0 * Math.cos(inp.angle), -projectile(inp).impactSpeed, inp.g, 1);
+    scene.setTime?.(projectile(inp).flightTime);
+    const endFrame = placeFrameMetrics(
+      scene.bounds,
+      [0, 0, 1],
+      PLACE_VIEW_INSETS,
+      THROW_STAGE_VIEWPORT,
+    );
+    expectThrowLabelsAndLandingInFreeArea(scene, endFrame.camera, range);
+    expectAllFreed(kit, track, start);
   });
 });

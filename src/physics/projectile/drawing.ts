@@ -64,7 +64,7 @@ export function isThrowObjectEnlarged(drawnExtent: number, actualExtent: number)
 
 /** The tower is drawn only for elevated launches that do not already have their own apparatus. */
 export function hasThrowTower(h0: number, sceneId?: string): boolean {
-  return h0 > 0 && sceneId !== 'droneDrop' && sceneId !== 'tableEdge';
+  return h0 > 0 && sceneId !== 'droneDrop' && sceneId !== 'tableEdge' && sceneId !== 'shotPut';
 }
 
 /** The exact sphere radius used by the scene in its current camera window. */

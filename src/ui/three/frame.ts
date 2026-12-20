@@ -15,6 +15,16 @@ export interface Insets {
 
 export const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
+/** Add screen-space room for scene labels to the insets measured from the view controls. */
+export function addInsets(insets: Insets, extra: Partial<Insets> = {}): Insets {
+  return {
+    top: insets.top + Math.max(0, extra.top ?? 0),
+    right: insets.right + Math.max(0, extra.right ?? 0),
+    bottom: insets.bottom + Math.max(0, extra.bottom ?? 0),
+    left: insets.left + Math.max(0, extra.left ?? 0),
+  };
+}
+
 /** Default viewing direction of a 3D view: slightly from the side and above. */
 export const DEFAULT_VIEW: [number, number, number] = [0.45, 0.5, 1];
 

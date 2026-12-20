@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Place, PlaceId } from './place';
 import type { Bio3DScene, Bounds, Vec3 } from '@/biology/view3d/kit';
-import { fitStanding, pointsInView, viewWindow, type Insets } from '@/ui/three/frame';
+import { addInsets, fitStanding, pointsInView, viewWindow, type Insets } from '@/ui/three/frame';
 
 export const PLACE_VIEWPORT = { width: 1366, height: 768, fov: 50 } as const;
 export const THROW_STAGE_VIEWPORT = { width: 808, height: 425, fov: 50 } as const;
@@ -14,6 +14,7 @@ export const PLACE_VIEW_INSETS: Insets = { top: 56, right: 152, bottom: 88, left
 
 function frameCamera(bounds: Bounds, dir: Vec3, insets: Insets, viewport: PlaceViewport) {
   const points = bounds.points ?? [];
+  const frameInsets = addInsets(insets, bounds.labelInsets);
   const fit = fitStanding(
     points,
     bounds.center,
@@ -22,9 +23,9 @@ function frameCamera(bounds: Bounds, dir: Vec3, insets: Insets, viewport: PlaceV
     viewport.fov,
     viewport.width,
     viewport.height,
-    insets,
+    frameInsets,
   );
-  const win = viewWindow(viewport.width, viewport.height, insets);
+  const win = viewWindow(viewport.width, viewport.height, frameInsets);
   const camera = new THREE.PerspectiveCamera(
     viewport.fov,
     win.fullWidth / win.fullHeight,

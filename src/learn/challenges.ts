@@ -174,6 +174,22 @@ export const CHALLENGES: readonly Challenge[] = [
     ),
   },
   {
+    id: 'shotPut.maxRange',
+    topic: 'shotPut',
+    title: L('Tìm góc ném xa nhất', 'Find the farthest release angle'),
+    task: L(
+      'Giữ nguyên độ cao buông và vận tốc ban đầu, tìm góc buông tạ cho tầm xa lớn nhất.',
+      'Keep the release height and initial speed fixed, then find the release angle that gives the greatest range.',
+    ),
+    controls: ['angle'],
+    start: { angle: (20 * Math.PI) / 180 },
+    goal: { answer: 'range', kind: 'max' },
+    hint: L(
+      'So sánh các góc quanh 45°. Độ cao buông tạ làm thời gian bay khác với khi ném từ mặt đất.',
+      'Compare angles near 45°. A raised release point gives a different flight time from a ground-level throw.',
+    ),
+  },
+  {
     id: 'newtonLaws.a3',
     topic: 'newtonLaws',
     title: L('Gia tốc 3 m/s²', 'Acceleration of 3 m/s²'),

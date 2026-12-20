@@ -23,8 +23,13 @@ const vi = {
         floorRuler: 'thước trên sàn',
         enlargedBall: 'bóng vẽ lớn ×{factor}',
         enlargedMarble: 'viên bi vẽ lớn ×{factor}',
+        enlargedShot: 'tạ vẽ lớn ×{factor}',
         enlargedDeliverySet:
           'drone, kiện hàng và tấm đích minh họa vẽ lớn ×{factor}; drone vẽ phía trên kiện hàng; dải tính điểm đúng tỉ lệ',
+        shotPut: 'tạ ném',
+        throwingCircle: 'vòng đường kính trong 2,135 m',
+        sector: 'hai đường biên khu vực ném',
+        groundRuler: 'vạch mỗi 2 m từ mép trước trong của vòng',
         enlargedBalls: 'các bóng vẽ lớn',
         velocityArrow: 'mũi tên xanh',
         accelerationArrow: 'mũi tên cam',
@@ -38,6 +43,7 @@ const vi = {
       gravityTiming: 'Minh họa: trụ, cổng đo, tia đỏ · Nền: ảnh chụp thật',
       droneDrop: 'Minh họa: drone, kiện hàng và tấm đích · Nền: ảnh chụp thật',
       tableEdge: 'Minh họa: bàn, viên bi và thước sàn · Nền: ảnh chụp thật',
+      shotPut: 'Minh họa: tạ, vòng ném, khu vực ném và vạch đất · Nền: ảnh chụp thật',
       drone:
         'Drone và kiện hàng là hình minh họa; drone bay ngang đều sau khi thả và được vẽ phía trên kiện hàng để hai hình không chồng lấn.',
       parcel:
@@ -47,9 +53,18 @@ const vi = {
       parcelMotion:
         'Tâm đáy kiện hàng ở vị trí mô phỏng tại thời điểm t; y = 0 nghĩa là đáy hộp chạm đất.',
       marbleMotion: 'Vị trí viên bi do mô phỏng tính tại thời điểm t.',
+      shotMotion:
+        'Tâm vật ở vị trí mô phỏng tính theo mô hình chất điểm tại thời điểm t; L là tầm xa từ điểm buông tay.',
+      throwingCircle:
+        'Vòng ném có đường kính trong 2,135 m theo thông số World Athletics; đang chờ rà soát.',
+      sector:
+        'Hai đường biên khu vực ném minh họa góc 34,92° theo thông số World Athletics; đang chờ rà soát.',
+      groundRuler:
+        'Các vạch cách nhau 2 m, tính từ mép trước trong của vòng; tầm xa từ điểm buông tay khác cách đo thi đấu từ mép trong ván chặn tới vết rơi gần nhất.',
       enlargement: {
         ball: 'Bóng được vẽ lớn gấp {factor}× kích thước giả định để dễ thấy.',
         marble: 'Viên bi được vẽ lớn gấp {factor}× kích thước giả định để dễ thấy.',
+        shot: 'Tạ được vẽ lớn gấp {factor}× đường kính giả định để dễ thấy.',
         deliverySet:
           'Drone, kiện hàng và tấm đích minh họa được vẽ lớn gấp {factor}× kích thước giả định; dải tính điểm vẫn vẽ đúng tỉ lệ.',
       },
@@ -199,6 +214,7 @@ const vi = {
     horizontalProjectile: 'Ném ngang',
     droneDrop: 'Drone thả hàng',
     tableEdge: 'Bi lăn khỏi mép bàn',
+    shotPut: 'Ném tạ',
     obliqueProjectile: 'Ném xiên',
     forceComposition: 'Tổng hợp và phân tích lực',
     newtonLaws: 'Các định luật Newton',
@@ -367,6 +383,8 @@ const vi = {
     done: 'Đã làm xong dự đoán và thử thách',
     freeFall: 'Thả rơi',
     horizontalProjectile: 'Ném từ tháp',
+    obliqueProjectile: 'Ném xiên',
+    shotPut: 'Ném tạ',
     droneDrop: 'Drone thả hàng',
     tableEdge: 'Bi lăn khỏi mép bàn',
     gravityTiming: 'Đo g bằng cổng quang',
@@ -376,6 +394,7 @@ const vi = {
     words: {
       droneDrop: 'drone, máy bay không người lái, thả hàng, giao hàng, kiện hàng',
       tableEdge: 'viên bi, bi lăn, mép bàn, bàn thí nghiệm, ném ngang từ bàn',
+      shotPut: 'ném tạ, tạ ném, ném xiên, góc ném, điền kinh',
       gravityTiming: 'đo g, cổng quang, đo g bằng cổng quang, cổng quang điện',
       reactionRuler: 'thước rơi, thời gian phản xạ',
     },

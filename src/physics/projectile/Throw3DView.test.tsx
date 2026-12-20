@@ -9,7 +9,7 @@ import type { SceneSpec } from '@/biology/view3d/Bio3DView';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import type { ReactNode } from 'react';
 import { ProjectileEngine } from './engine';
-import { droneDrop, freeFall, tableEdge } from './scenes';
+import { droneDrop, freeFall, shotPut, tableEdge } from './scenes';
 
 const placeState = vi.hoisted(() => ({ id: null as 'field' | 'workshop' | null }));
 
@@ -301,5 +301,43 @@ describe('Throw3DView resolved reduced motion', () => {
     expect(marbleCaption).toContain('marble');
     expect(marbleCaption).toContain('floor ruler');
     expect(marbleCaption).toMatch(/\d+× its assumed size/);
+  });
+
+  it('uses the field place and discloses the shot, circle, sector, ruler and release-point range', () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
+    useWorkspaceStore.setState({ simTime: 0, playing: false });
+    placeState.id = 'field';
+    useSimStore.setState({
+      scene: shotPut,
+      params: shotPut.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 0,
+    });
+    render(<Throw3DView />);
+    const caption = screen.getByTestId('caption').textContent;
+    const summary = screen.getByTestId('caption-summary').textContent;
+    expect(screen.getByTestId('view-direction')).toHaveTextContent('0,0,1');
+    expect(caption).toContain('2.135 m inside diameter');
+    expect(caption).toContain('34.92°');
+    expect(caption).toContain('2 m apart');
+    expect(caption).toContain('release point');
+    expect(caption).toContain('stop board’s inside edge');
+    expect(caption).toMatch(/drawn \d+× its assumed diameter/);
+    expect(caption).not.toContain('tower');
+    expect(summary).toContain('enlarged shot');
+    expect(summary).not.toContain('shot put');
+    expect(summary).toContain('inside-diameter circle');
+    expect(summary).toContain('sector');
+    expect(caption.match(/\bshot\b/gi)).toHaveLength(1);
+    expect(summary.match(/\bshot\b/gi)).toHaveLength(1);
+
+    act(() => {
+      useSettingsStore.setState({ locale: 'vi' });
+    });
+    const vietnameseCaption = screen.getByTestId('caption').textContent;
+    const vietnameseSummary = screen.getByTestId('caption-summary').textContent;
+    expect(vietnameseCaption.match(/\btạ(?=\s|$)/gi)).toHaveLength(1);
+    expect(vietnameseSummary.match(/\btạ(?=\s|$)/gi)).toHaveLength(1);
   });
 });

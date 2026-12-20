@@ -23,7 +23,7 @@ import { formatDeviation } from '@/app/sim/numbers';
 import { formatNumber } from '@/app/i18n';
 import { compareCheck } from '../tolerance';
 import { PS } from './engine';
-import { horizontalDragEstimate } from './dragEstimate';
+import { horizontalDragEstimate, obliqueDragEstimate } from './dragEstimate';
 import {
   DELIVERY_DRONE_WIDTH,
   DRONE_BOX,
@@ -32,6 +32,8 @@ import {
   DRONE_LANDING_MAT_DISTANCE,
   GLASS_MARBLE,
   NEGLIGIBLE_DRAG_ERROR_PERCENT,
+  SHOT_PUT,
+  SHOT_PUT_DEFAULTS,
   TABLE_BENCH,
 } from './variants';
 
@@ -133,7 +135,7 @@ const ball: BodyDef = {
   ],
 };
 
-type ThrowIllustration = 'sphere' | 'parcel' | 'marble';
+type ThrowIllustration = 'sphere' | 'parcel' | 'marble' | 'shotPut';
 
 function draw(
   { ctx, cam, state, p, opts }: DrawContext,
@@ -203,7 +205,7 @@ function draw(
         );
     }
   }
-  if (inp.h0 > 0 && illustration !== 'marble') {
+  if (inp.h0 > 0 && illustration !== 'marble' && illustration !== 'shotPut') {
     const w = 0.08 * s;
     polygon(
       ctx,
@@ -302,7 +304,12 @@ function draw(
       for (const rotorY of [-0.025, 0.025])
         circle(ctx, cam, droneX + rotorX, droneY + rotorY, 0.035, c.panel, c.text, 1);
   } else {
-    const radius = illustration === 'marble' ? GLASS_MARBLE.diameter / 2 : 0.02 * s;
+    const radius =
+      illustration === 'marble'
+        ? GLASS_MARBLE.diameter / 2
+        : illustration === 'shotPut'
+          ? SHOT_PUT.diameter / 2
+          : 0.02 * s;
     circle(ctx, cam, x, y, radius, opts.selected === 'ball' ? c.accent : c.body, c.text, 6);
   }
 }
@@ -477,6 +484,65 @@ function variantCard(
   };
 }
 
+function shotPutCard(p: Params, title: ScienceCardData['title']): ScienceCardData {
+  const base = card(p, title, 'oblique');
+  const inp = launch(p);
+  const estimate = obliqueDragEstimate(inp, {
+    mass: p.m ?? SHOT_PUT.mass,
+    dragRadius: SHOT_PUT.diameter / 2,
+    cd: SHOT_PUT.cd,
+  });
+  const percent = formatNumber('vi', estimate.errorPercent);
+  const delta = fmtQty('vi', estimate.error, 'm', 4);
+  const percentEn = formatNumber('en', estimate.errorPercent);
+  const deltaEn = fmtQty('en', estimate.error, 'm', 4);
+  return {
+    ...base,
+    model: L(
+      'Mô hình chính coi tạ là chất điểm trong trọng trường đều và bỏ qua lực cản không khí; lực cản chỉ được ước lượng riêng để so sánh.',
+      'The main model treats the shot as a point mass in a uniform gravitational field and neglects air resistance; drag is estimated separately for comparison.',
+    ),
+    equations: [
+      { tex: 'x = v_0\\cos\\alpha\\;t' },
+      { tex: 'y = h_0 + v_0\\sin\\alpha\\;t - \\tfrac{1}{2} g t^2' },
+      {
+        tex: 't_L = \\frac{v_0\\sin\\alpha + \\sqrt{(v_0\\sin\\alpha)^2 + 2gh_0}}{g},\\quad L = v_0\\cos\\alpha\\;t_L',
+        label: L(
+          'Thời gian bay và tầm xa từ điểm buông tay',
+          'Flight time and range from the release point',
+        ),
+      },
+    ],
+    assumptions: [
+      ...base.assumptions,
+      L(
+        `Tạ nam 7,26 kg và khoảng đường kính 110–130 mm là thông số theo quy định World Athletics, đang chờ rà soát; mô hình minh họa dùng đường kính ${fmtQty('vi', SHOT_PUT.diameter, 'm', 2)}.`,
+        `The 7.26 kg mass and 110–130 mm diameter range are men's shot specifications per World Athletics rules, review pending; this illustration uses diameter ${fmtQty('en', SHOT_PUT.diameter, 'm', 2)}.`,
+      ),
+      L(
+        `Ước lượng lực cản riêng mở rộng định luật bậc hai của fluidFall sang hai chiều, dùng C_d = ${formatNumber('vi', SHOT_PUT.cd)} giả định cho hình cầu; bỏ qua lực đẩy của không khí và gió.`,
+        `The separate drag estimate extends fluidFall's quadratic drag law to 2D, using assumed C_d = ${formatNumber('en', SHOT_PUT.cd)} for a sphere; buoyancy and wind are omitted.`,
+      ),
+      L(
+        'Tầm xa L trong mô hình đo theo phương ngang từ điểm buông tay; thi đấu thực đo từ mép trong của ván chặn tới vết rơi gần nhất.',
+        'The model’s L is horizontal distance from the release point; competition measures from the inside edge of the stop board to the nearest landing mark.',
+      ),
+    ],
+    validity: L(
+      `Thanh trượt: góc 0–80°, v₀ = 6–15 m/s, h₀ = 1,5–2,3 m. Ở giá trị mặc định, bỏ qua cản làm tầm xa lệch khoảng ${delta} (${percent}%).`,
+      `Slider range: angle 0–80°, v₀ = 6–15 m/s, h₀ = 1.5–2.3 m. At the defaults, neglecting drag changes the range by about ${deltaEn} (${percentEn}%).`,
+    ),
+    confidence:
+      base.confidence === 'exact' && estimate.errorPercent < NEGLIGIBLE_DRAG_ERROR_PERCENT
+        ? 'exact'
+        : 'approx',
+    confidenceNote: L(
+      `Nghiệm lý tưởng khớp với tích phân không cản; ước lượng riêng cho lực cản cho sai khác khoảng ${delta} (${percent}%) với các giả thiết trên.`,
+      `The ideal solution agrees with the no-drag integration; the separate drag estimate differs by about ${deltaEn} (${percentEn}%) under the assumptions above.`,
+    ),
+  };
+}
+
 function agreesWithBase(confidence: ScienceCardData['confidence']): boolean {
   return confidence === 'exact';
 }
@@ -642,6 +708,40 @@ export const obliqueProjectile: PhysicsScene = {
   defaults: { v0: 15, angle: Math.PI / 4, h0: 0, m: 0.5, g: 9.81 },
   validate: (p) => groundStart(launch(p)),
   scienceCard: (p) => card(p, L('Ném xiên', 'Oblique projectile'), 'oblique'),
+  solve: (p, locale) => solveGeneral(p, locale, 'oblique'),
+};
+
+export const shotPut: PhysicsScene = {
+  ...common,
+  id: 'shotPut',
+  required: ['v0', 'angle'],
+  title: L('Ném tạ', 'Shot put'),
+  params: [
+    { ...v0Param(15), min: 6 },
+    {
+      key: 'angle',
+      label: L('Góc buông tạ (so với phương ngang)', 'Release angle (above horizontal)'),
+      symbol: '\\alpha',
+      kind: 'number',
+      unit: 'deg',
+      min: 0,
+      max: 80,
+      step: 1,
+    },
+    { ...h0Param(2.3), min: 1.5, step: 0.1 },
+    liveGravityParam,
+  ],
+  defaults: SHOT_PUT_DEFAULTS,
+  validate: (p) => groundStart(launch(p)),
+  draw: (context) => {
+    draw(context, 'shotPut');
+  },
+  view: (p) => {
+    const bounds = view(p);
+    const radius = SHOT_PUT.circleInsideDiameter / 2;
+    return { ...bounds, xMin: Math.min(bounds.xMin, -radius - 0.15) };
+  },
+  scienceCard: (p) => shotPutCard(p, L('Ném tạ', 'Shot put')),
   solve: (p, locale) => solveGeneral(p, locale, 'oblique'),
 };
 

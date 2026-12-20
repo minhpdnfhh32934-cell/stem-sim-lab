@@ -116,7 +116,10 @@ function PredictCard({ scene, poe }: { scene: PhysicsScene; poe: Poe }) {
   const groupId = useId();
   const noteId = useId();
   const def = scene.params.find((d) => d.key === poe.param);
-  const meta = answerMeta(scene, scene.defaults, poe.answer);
+  const meta =
+    poe.optimum && def
+      ? { label: def.label, unit: def.unit ?? '1' }
+      : answerMeta(scene, scene.defaults, poe.answer);
 
   const run = () => {
     const base = scene.usesGravity && g !== undefined ? { ...scene.defaults, g } : scene.defaults;
@@ -131,7 +134,7 @@ function PredictCard({ scene, poe }: { scene: PhysicsScene; poe: Poe }) {
     record(poe.id, choice === out.correct);
     // Observe: the simulation runs with the changed value (marked "đã chỉnh").
     sim.applyParams(start, defaultSources(scene));
-    sim.setParam(poe.param, changedValue(poe, start), 'user');
+    sim.setParam(poe.param, changedValue(poe, start, scene), 'user');
     if (!useWorkspaceStore.getState().playing) sim.togglePlay();
   };
 

@@ -21,8 +21,13 @@ const en: Messages = {
         floorRuler: 'floor ruler',
         enlargedBall: 'enlarged ball ×{factor}',
         enlargedMarble: 'enlarged marble ×{factor}',
+        enlargedShot: 'enlarged shot ×{factor}',
         enlargedDeliverySet:
           'drone, parcel and target mat illustration enlarged ×{factor}; drone shown above parcel; true-size scoring band',
+        shotPut: 'shot put',
+        throwingCircle: '2.135 m inside-diameter circle',
+        sector: 'two landing-sector boundary lines',
+        groundRuler: 'marks every 2 m from the circle’s inside front edge',
         enlargedBalls: 'enlarged balls',
         velocityArrow: 'blue arrow',
         accelerationArrow: 'orange arrow',
@@ -36,6 +41,8 @@ const en: Messages = {
       gravityTiming: 'Illustration: cylinder, sensor gate, red beam · Background: real photo',
       droneDrop: 'Illustration: drone, parcel and target mat · Background: real photo',
       tableEdge: 'Illustration: bench, marble and floor ruler · Background: real photo',
+      shotPut:
+        'Illustration: shot, throwing circle, sector and ground marks · Background: real photo',
       drone:
         'The drone and parcel are illustrations; the drone flies level after release and is drawn above the parcel to keep them visually separate.',
       parcel:
@@ -45,9 +52,18 @@ const en: Messages = {
       parcelMotion:
         'The parcel’s bottom-centre follows the simulation at time t; y = 0 means the box bottom touches the ground.',
       marbleMotion: 'The simulation computes the marble position at time t.',
+      shotMotion:
+        'The object’s centre follows the point-mass model at time t; L is the horizontal range from the release point.',
+      throwingCircle:
+        'The throwing circle uses a 2.135 m inside diameter per World Athletics specifications, review pending.',
+      sector:
+        'The two landing-sector boundaries use 34.92° per World Athletics specifications, review pending.',
+      groundRuler:
+        'Ground marks are 2 m apart from the circle’s inside front edge; range from the release point differs from competition measurement from the stop board’s inside edge to the nearest landing mark.',
       enlargement: {
         ball: 'The ball is drawn {factor}× its assumed size so that you can see it.',
         marble: 'The marble is drawn {factor}× its assumed size so that you can see it.',
+        shot: 'The shot is drawn {factor}× its assumed diameter so that you can see it.',
         deliverySet:
           'The drone, parcel and illustrative mat are drawn {factor}× their assumed sizes; the scoring band stays true-size.',
       },
@@ -196,6 +212,7 @@ const en: Messages = {
     horizontalProjectile: 'Horizontal projectile',
     droneDrop: 'Drone delivery drop',
     tableEdge: 'Marble off the table edge',
+    shotPut: 'Shot put',
     obliqueProjectile: 'Oblique projectile',
     forceComposition: 'Adding and resolving forces',
     newtonLaws: "Newton's laws",
@@ -363,6 +380,8 @@ const en: Messages = {
     done: 'Prediction and challenges done',
     freeFall: 'Drop',
     horizontalProjectile: 'From a tower',
+    obliqueProjectile: 'Oblique throw',
+    shotPut: 'Shot put',
     droneDrop: 'Drone delivery',
     tableEdge: 'Marble from a table',
     gravityTiming: 'Measure g',
@@ -371,6 +390,7 @@ const en: Messages = {
     words: {
       droneDrop: 'drone, delivery, parcel, package drop',
       tableEdge: 'marble, table edge, workbench, horizontal launch',
+      shotPut: 'shot put, athletics, release angle, throwing circle',
       gravityTiming: 'measure g, light gate, photogate',
       reactionRuler: 'falling ruler, ruler drop, human reaction time',
     },

@@ -24,6 +24,7 @@ describe('projectile camera', () => {
 
   it('keeps new throw scenes in overview until a close view is requested', () => {
     expect(throwLessonCameraMode('droneDrop', true, 1, false, false, false)).toBe('overview');
+    expect(throwLessonCameraMode('shotPut', true, 1, false, false, false)).toBe('overview');
     expect(throwLessonCameraMode('tableEdge', true, 1, false, false, false, true)).toBe('follow');
     expect(throwLessonCameraMode('droneDrop', true, 1, true, false, false, true)).toBe('overview');
     expect(throwLessonCameraMode('tableEdge', true, 1, false, true, false, true)).toBe('overview');

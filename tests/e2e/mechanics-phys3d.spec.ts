@@ -160,6 +160,43 @@ test('the drone and table-edge simulations open from the Ném ngang row in 3D', 
   expect(errors).toEqual([]);
 });
 
+test('shot put in the oblique-throw lesson uses its default release and lands at the ideal range', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  // Keep these explicit: the E2E test must not import the bundled scene module.
+  const release = { v0: 12, angleDegrees: 40, h0: 2 };
+  const g = 9.8;
+  const angle = (release.angleDegrees * Math.PI) / 180;
+  const vy = release.v0 * Math.sin(angle);
+  const expectedRange =
+    release.v0 * Math.cos(angle) * ((vy + Math.sqrt(vy ** 2 + 2 * g * release.h0)) / g);
+
+  await openTopic(page, 'Vật lý', 'Ném xiên');
+  const row = page.getByRole('tablist', { name: 'Các mô phỏng của bài' });
+  await row.getByRole('tab', { name: 'Ném tạ' }).click();
+  await expect(page.locator('.stage__hud-title')).toHaveText('Ném tạ', { timeout: 20_000 });
+  await page.locator('.stage__view-switch').getByRole('radio', { name: '3D' }).click();
+  const view = page.locator('.bio3d.phys3d--place[data-lesson="shotPut"]');
+  await expect(view.locator('canvas')).toBeVisible({ timeout: 60_000 });
+  const header = view.locator('.chem-chip').first();
+  await expect(header).toContainText(/v₀ = 12 m\/s/);
+  await expect(header).toContainText(/α = 40°/);
+  await expect(header).toContainText(/h₀ = 2 m/);
+  await expect.poll(async () => (await throwState(page, 'shotPut'))?.path).toBe(21);
+  await page.getByRole('button', { name: /^Chạy/ }).first().click();
+  await expect
+    .poll(async () => (await throwState(page, 'shotPut'))?.landed, { timeout: 60_000 })
+    .toBe(true);
+  const state = await throwState(page, 'shotPut');
+  expect(state?.x ?? NaN).toBeCloseTo(expectedRange, 2);
+  expect(state?.y ?? NaN).toBeCloseTo(0, 6);
+  await page.screenshot({ path: testInfo.outputPath('shotPut-row-3d.png') });
+  expect(errors).toEqual([]);
+});
+
 test('Rơi tự do in 3D: dropped from h₀ = 45 m it lands right below, with no range', async ({
   page,
 }) => {
