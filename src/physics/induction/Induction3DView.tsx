@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
+import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { sci } from '@/ui/sciNumber';
 import { L } from './card';
@@ -49,6 +50,7 @@ export function Induction3DView({ top }: { top: ReactNode }) {
   return (
     <Bio3DView
       lesson="induction"
+      className="phys3d"
       scene={{
         build: (kit: SceneKit) => buildInductionScene(kit, { model, texts }),
         buildKey: [...key, locale].join('|'),
@@ -56,6 +58,7 @@ export function Induction3DView({ top }: { top: ReactNode }) {
       }}
       top={top}
       caption={Lz(INDUCTION_3D_CAPTION)}
+      captionSummary={<PhysicsCaptionSummary />}
     />
   );
 }

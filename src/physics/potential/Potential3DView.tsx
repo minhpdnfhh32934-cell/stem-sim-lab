@@ -9,6 +9,7 @@ import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
+import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { L } from '../common/scene-helpers';
 import { fmtQty } from '../common/tex';
@@ -62,6 +63,7 @@ export default function Potential3DView() {
         viewDir: POTENTIAL_VIEW,
       }}
       caption={Lz(CAPTION)}
+      captionSummary={<PhysicsCaptionSummary />}
     />
   );
 }

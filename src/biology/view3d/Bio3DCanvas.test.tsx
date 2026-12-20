@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createRef } from 'react';
 import { atom3d } from '@/chemistry/nuclide/atom3d';
 import { buildAtomScene, outline } from '@/chemistry/nuclide/scene3d';
 import { usePerfStore } from '@/perf/perfStore';
@@ -12,6 +13,7 @@ import type { Bio3DScene, SceneKit } from './kit';
 import { BIO3D_LESSONS, set3d, useBio3DHealth, useBio3DPrefs } from './prefs';
 import type { RendererFactory, RendererLike } from './renderer';
 import { resetWebgl2Cache } from './support';
+import { ThreeHost } from '@/ui/three/useThreeHost';
 import { Bio3DSwitch } from './switch';
 
 // The 2D charts' plot library is not under test here (it needs matchMedia and a canvas).
@@ -41,6 +43,8 @@ function fakeRenderer() {
   };
   return { factory, made };
 }
+
+const debugHook = (lesson: string) => window.__simlab3d?.[lesson] as Bio3DDebug | undefined;
 
 /** A scene that records what the canvas does with it. */
 function probeScene() {
@@ -72,7 +76,10 @@ function probeScene() {
   return { build, calls };
 }
 
+let resizeCallbacks: (() => void)[] = [];
+
 beforeEach(() => {
+  resizeCallbacks = [];
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) =>
     setTimeout(() => {
       cb(performance.now());
@@ -81,6 +88,16 @@ beforeEach(() => {
   vi.stubGlobal('cancelAnimationFrame', (id: number) => {
     clearTimeout(id);
   });
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        resizeCallbacks.push(callback);
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
   useBio3DHealth.setState({ failed: false });
   useBio3DPrefs.setState({ off: [] });
   usePerfStore.setState({ preference: 'medium', degraded: false });
@@ -317,6 +334,143 @@ describe('framing a rebuilt subject', () => {
       return !!q && q[0] > -1 && q[0] < W + 1 && q[1] > -1 && q[1] < H + 1;
     });
   const settle = () => act(() => new Promise((res) => setTimeout(res, 5)));
+
+  it('glides clear of the card that explains a run and back, never over a view the learner chose', async () => {
+    const r = fakeRenderer();
+    const probe = probeScene();
+    const place = vi.spyOn(ThreeHost.prototype, 'place');
+    const hudRef = createRef<HTMLDivElement>();
+    const renderCanvas = (inset: 'none' | 'right' | 'bottom', card = true) => (
+      <div className="stage">
+        <Bio3DCanvas
+          lesson="logistic"
+          build={probe.build}
+          buildKey="inset-selection"
+          label="x"
+          selected="selected-card"
+          hudRef={hudRef}
+          createRenderer={r.factory}
+        />
+        <div className="bio3d__hud" ref={hudRef} />
+        {inset !== 'none' && (
+          <div
+            className={card ? 'scene-explanation' : undefined}
+            data-inset={inset}
+            ref={(element) => {
+              if (element)
+                element.getBoundingClientRect = () =>
+                  inset === 'right' ? new DOMRect(700, 0, 200, 80) : new DOMRect(0, 440, 900, 80);
+            }}
+          />
+        )}
+      </div>
+    );
+    const view = render(renderCanvas('none'));
+    await settle();
+    const project = () => debugHook('logistic')?.project([0.3, 0.2, 0.1]);
+    const full = project();
+    if (!full) throw new Error('missing biology camera');
+    const remeasure = () => {
+      act(() => {
+        resizeCallbacks.forEach((callback) => {
+          callback();
+        });
+      });
+    };
+
+    view.rerender(renderCanvas('right'));
+    remeasure();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 800)));
+    const covered = project();
+    expect(covered).not.toEqual(full);
+    expect(probe.calls.selections.at(-1)).toBe('selected-card');
+
+    view.rerender(renderCanvas('none'));
+    remeasure();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 800)));
+    const restored = project();
+    expect(restored?.[0]).toBeCloseTo(full[0], 0);
+    expect(restored?.[1]).toBeCloseTo(full[1], 0);
+
+    Object.assign(r.made[0]!.domElement, {
+      setPointerCapture: () => undefined,
+      hasPointerCapture: () => false,
+      releasePointerCapture: () => undefined,
+    });
+    const placedBeforePointer = place.mock.calls.length;
+    fireEvent.pointerDown(r.made[0]!.domElement, { pointerId: 1, clientX: 300, clientY: 200 });
+    view.rerender(renderCanvas('bottom'));
+    remeasure();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 800)));
+    expect(place).toHaveBeenCalledTimes(placedBeforePointer);
+    fireEvent.pointerUp(r.made[0]!.domElement, { pointerId: 1, clientX: 300, clientY: 200 });
+    view.rerender(renderCanvas('none'));
+    remeasure();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 800)));
+
+    const beforeOrbit = project();
+    if (!beforeOrbit) throw new Error('missing biology camera before orbit');
+    fireEvent.keyDown(r.made[0]!.domElement.parentElement!, { key: 'ArrowLeft' });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 800)));
+    const learnerView = project();
+    if (!learnerView) throw new Error('missing biology camera after orbit');
+    expect(learnerView).not.toEqual(beforeOrbit);
+    const placementsBeforeInset = place.mock.calls.length;
+    view.rerender(renderCanvas('right'));
+    remeasure();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 800)));
+    expect(place).toHaveBeenCalledTimes(placementsBeforeInset);
+    expect(probe.calls.selections.at(-1)).toBe('selected-card');
+
+    // Any other control fits the view at once, as before, whatever the learner did.
+    view.rerender(renderCanvas('none'));
+    remeasure();
+    await settle();
+    const placementsBeforeControl = place.mock.calls.length;
+    view.rerender(renderCanvas('right', false));
+    remeasure();
+    await settle();
+    expect(place.mock.calls.length).toBeGreaterThan(placementsBeforeControl);
+    view.unmount();
+  });
+
+  it('keeps the priority label lookup off rendered frames', async () => {
+    const r = fakeRenderer();
+    const probe = probeScene();
+    const hudRef = createRef<HTMLDivElement>();
+    const view = render(
+      <div className="stage">
+        <Bio3DCanvas
+          lesson="logistic"
+          build={probe.build}
+          buildKey="priority-label"
+          label="x"
+          hudRef={hudRef}
+          createRenderer={r.factory}
+        />
+        <div className="bio3d__hud" ref={hudRef}>
+          <span data-label-priority />
+        </div>
+      </div>,
+    );
+    await settle();
+    const hud = hudRef.current;
+    if (!hud) throw new Error('missing biology HUD');
+    const lookup = vi.spyOn(hud, 'querySelector');
+    const draw = vi.spyOn(r.made[0]!, 'render');
+    draw.mockClear();
+
+    fireEvent.wheel(r.made[0]!.domElement, { deltaY: 120 });
+    await settle();
+
+    expect(draw).toHaveBeenCalled();
+    expect(lookup).not.toHaveBeenCalledWith('[data-label-priority]');
+    // A label that comes later is found at once, before any frame asks for it.
+    hud.append(document.createElement('i'));
+    await settle();
+    expect(lookup).toHaveBeenCalledWith('[data-label-priority]');
+    view.unmount();
+  });
 
   /**
    * Shows `first`, then rebuilds with `then` (a new buildKey, as a slider or an opened file does):

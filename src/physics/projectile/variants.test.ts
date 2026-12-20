@@ -90,23 +90,33 @@ describe('horizontal projectile lesson variants', () => {
     expect(GLASS_MARBLE.diameter).toBe(0.016);
   });
 
-  it('labels nearby ruler marks with enough digits to distinguish them', () => {
-    const ctx = canvasContext();
-    const cam = new Camera();
+  it('numbers the ruler with digits that tell marks apart, and never over one another', () => {
     const p = { ...tableEdge.defaults, v0: 4 };
-    cam.fit(tableEdge.view(p));
-    tableEdge.draw({
-      ctx,
-      cam,
-      state: new Float64Array(16),
-      p,
-      opts: { ...opts, locale: 'en' },
-    });
-
-    const labels = ctx.fillText.mock.calls.map(([label]) => String(label));
-    expect(labels).toContain('1.2 m');
-    expect(labels).toContain('1.4 m');
-    expect(labels.indexOf('1.2 m')).not.toBe(labels.indexOf('1.4 m'));
+    const ruler = (width: number) => {
+      const ctx = canvasContext();
+      const cam = new Camera();
+      cam.resize(width, 600);
+      cam.fit(tableEdge.view(p));
+      tableEdge.draw({
+        ctx,
+        cam,
+        state: new Float64Array(16),
+        p,
+        opts: { ...opts, locale: 'en' },
+      });
+      return ctx.fillText.mock.calls
+        .map((call) => ({ text: String(call[0]), x: Number(call[1]) }))
+        .filter(({ text }) => /^\d\.\d m$|^\d m$/.test(text));
+    };
+    const wide = ruler(1400).map(({ text }) => text);
+    expect(wide).toContain('1.2 m');
+    expect(wide).toContain('1.4 m');
+    for (const width of [480, 800, 1400]) {
+      const xs = ruler(width).map(({ x }) => x);
+      expect(xs.length).toBeGreaterThanOrEqual(2);
+      for (let i = 1; i < xs.length; i++)
+        expect((xs[i] ?? 0) - (xs[i - 1] ?? 0)).toBeGreaterThanOrEqual(50);
+    }
   });
 
   it('draws the drone and parcel as separate 2D shapes', () => {

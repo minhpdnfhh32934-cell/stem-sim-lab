@@ -78,6 +78,12 @@ describe('declutter', () => {
     const fix = declutter([...wall, tag(box(0, 80))]);
     expect(fix.at(-1)).toEqual({ dy: 0, hidden: false });
   });
+
+  it('keeps only the highest-priority member of an overlapping scene-tag group', () => {
+    const priorities = [10, 20, 30, 40, 50, 60];
+    const fix = declutter(priorities.map((priority) => ({ ...tag(box(0, 0)), priority })));
+    expect(fix.map(({ hidden }) => hidden)).toEqual([true, true, true, true, true, false]);
+  });
 });
 
 describe('declutterLayer', () => {
@@ -120,5 +126,22 @@ describe('declutterLayer', () => {
     L.style.display = 'none';
     declutterLayer(layer);
     expect(mark.style.visibility).toBe('');
+  });
+
+  it('uses an on-screen result chip as a priority obstacle for scene labels', () => {
+    const layer = document.createElement('div');
+    const height = document.createElement('div');
+    height.dataset.labelPriority = '50';
+    const result = document.createElement('div');
+    result.dataset.labelPriority = '40';
+    layer.append(height);
+    const rect = { ...box(0, 0), x: 0, y: 0, width: 60, height: 20 } as DOMRect;
+    height.getBoundingClientRect = () => rect;
+    result.getBoundingClientRect = () => rect;
+
+    declutterLayer(layer, result);
+
+    expect(height.style.visibility).toBe('');
+    expect(result.style.visibility).toBe('hidden');
   });
 });

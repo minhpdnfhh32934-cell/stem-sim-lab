@@ -4,7 +4,7 @@
  * predicted path from the closed form, and the ball where the engine is (`sim.renderState`).
  */
 import { useMemo, useState } from 'react';
-import { formatNumber, useT, type MessageKey } from '@/app/i18n';
+import { formatNumber, useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useResolvedMotion } from '@/app/theme/useApplyTheme';
@@ -15,11 +15,12 @@ import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { effectiveTier, usePerfStore } from '@/perf/perfStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
+import { formatEnlargementFactor } from '../view3d/captionFormat';
 import type { SceneKit } from '@/biology/view3d/kit';
 import type { Bio3DLesson } from '@/biology/view3d/prefs';
 import { IconButton } from '@/ui/IconButton';
 import type { Vec3 } from '@/ui/three/camera';
-import { throwPlaceCaptionParts, type ThrowPlaceCaptionPart } from '../view3d/placeCaptions';
+import { throwPlaceCaptionParts } from '../view3d/placeCaptions';
 import { L } from '../common/scene-helpers';
 import { fmtQty } from '../common/tex';
 import { EYE, usePlace } from '../view3d/place';
@@ -33,7 +34,7 @@ import {
   type ThrowLessonId,
 } from './camera';
 import { PS } from './engine';
-import { buildThrowScene } from './scene3d';
+import { buildThrowScene, OBLIQUE_PLACE_VIEW_DIR } from './scene3d';
 import { basketDopriAnalysis, basketDragPath, basketNoDragAnalysis } from './basketPhysics';
 import {
   drawnThrowBallRadius,
@@ -105,7 +106,7 @@ const FULL_CAPTION_KEYS = {
   landingMat: 'sim3d.placeCaption.landingMat',
   bench: 'sim3d.placeCaption.table',
   floorRuler: 'sim3d.placeCaption.floorRuler',
-  shotPut: 'sim3d.placeCaption.short.shotPut',
+  shotPut: 'sim3d.placeCaption.shotPut',
   throwingCircle: 'sim3d.placeCaption.throwingCircle',
   sector: 'sim3d.placeCaption.sector',
   groundRuler: 'sim3d.placeCaption.groundRuler',
@@ -117,33 +118,6 @@ const FULL_CAPTION_KEYS = {
   freeThrowLine: 'sim3d.placeCaption.freeThrowLine',
   distanceMarks: 'sim3d.placeCaption.distanceMarks',
   comparisonPath: 'sim3d.placeCaption.comparisonPath',
-} as const;
-
-const SHORT_CAPTION_KEYS: Record<Exclude<ThrowPlaceCaptionPart, 'groundOffset'>, MessageKey> = {
-  tower: 'sim3d.placeCaption.short.tower',
-  enlargedBall: 'sim3d.placeCaption.short.enlargedBall',
-  enlargedMarble: 'sim3d.placeCaption.short.enlargedMarble',
-  enlargedDeliverySet: 'sim3d.placeCaption.short.enlargedDeliverySet',
-  velocityArrow: 'sim3d.placeCaption.short.velocityArrow',
-  accelerationArrow: 'sim3d.placeCaption.short.accelerationArrow',
-  drone: 'sim3d.placeCaption.short.drone',
-  parcel: 'sim3d.placeCaption.short.parcel',
-  landingMat: 'sim3d.placeCaption.short.landingMat',
-  bench: 'sim3d.placeCaption.short.bench',
-  floorRuler: 'sim3d.placeCaption.short.floorRuler',
-  enlargedShot: 'sim3d.placeCaption.short.enlargedShot',
-  shotPut: 'sim3d.placeCaption.short.shotPut',
-  throwingCircle: 'sim3d.placeCaption.short.throwingCircle',
-  sector: 'sim3d.placeCaption.short.sector',
-  groundRuler: 'sim3d.placeCaption.short.groundRuler',
-  basketball: 'sim3d.placeCaption.short.basketball',
-  backboard: 'sim3d.placeCaption.short.backboard',
-  hoop: 'sim3d.placeCaption.short.hoop',
-  pole: 'sim3d.placeCaption.short.pole',
-  net: 'sim3d.placeCaption.short.net',
-  freeThrowLine: 'sim3d.placeCaption.short.freeThrowLine',
-  distanceMarks: 'sim3d.placeCaption.short.distanceMarks',
-  comparisonPath: 'sim3d.placeCaption.short.comparisonPath',
 } as const;
 
 export default function Throw3DView() {
@@ -293,7 +267,6 @@ export default function Throw3DView() {
   const captionParts = throwPlaceCaptionParts({
     tower: hasThrowTower(inp.h0, scene.id),
     enlargedBall:
-      place !== null &&
       !isDroneDrop &&
       !isTableEdge &&
       !isShotPut &&
@@ -322,7 +295,7 @@ export default function Throw3DView() {
     hoop: isBasketShot,
     pole: isBasketShot,
     net: isBasketShot,
-    freeThrowLine: isBasketShot,
+    freeThrowLine: isBasketShot && place !== null,
     distanceMarks: isBasketShot,
     comparisonPath: isBasketDrag && !intervened,
     groundOffset: activeDrawingState?.groundOffset ?? false,
@@ -360,26 +333,30 @@ export default function Throw3DView() {
           : CAPTION.dots;
   const enlargementCaptions = [
     ...(captionParts.includes('enlargedBall')
-      ? [translate('sim3d.placeCaption.enlargement.ball', { factor: ballScale })]
+      ? [
+          translate('sim3d.placeCaption.enlargement.ball', {
+            factor: formatEnlargementFactor(locale, ballScale),
+          }),
+        ]
       : []),
     ...(captionParts.includes('enlargedMarble')
       ? [
           translate('sim3d.placeCaption.enlargement.marble', {
-            factor: formatNumber(locale, Number(ballScale.toPrecision(2))),
+            factor: formatEnlargementFactor(locale, ballScale),
           }),
         ]
       : []),
     ...(captionParts.includes('enlargedShot')
       ? [
           translate('sim3d.placeCaption.enlargement.shot', {
-            factor: formatNumber(locale, Number(ballScale.toPrecision(2))),
+            factor: formatEnlargementFactor(locale, ballScale),
           }),
         ]
       : []),
     ...(captionParts.includes('enlargedDeliverySet')
       ? [
           translate('sim3d.placeCaption.enlargement.deliverySet', {
-            factor: formatNumber(locale, Number(deliverySetScale.toPrecision(2))),
+            factor: formatEnlargementFactor(locale, deliverySetScale),
           }),
         ]
       : []),
@@ -391,7 +368,7 @@ export default function Throw3DView() {
         translate('sim3d.placeCaption.parcelMotion'),
         translate('sim3d.placeCaption.landingMat'),
         translate('sim3d.placeCaption.enlargement.deliverySet', {
-          factor: formatNumber(locale, Number(deliverySetScale.toPrecision(2))),
+          factor: formatEnlargementFactor(locale, deliverySetScale),
         }),
       ]
     : isTableEdge
@@ -402,7 +379,7 @@ export default function Throw3DView() {
           ...(isThrowObjectEnlarged(actualBallRadius * ballScale, actualBallRadius)
             ? [
                 translate('sim3d.placeCaption.enlargement.marble', {
-                  factor: formatNumber(locale, Number(ballScale.toPrecision(2))),
+                  factor: formatEnlargementFactor(locale, ballScale),
                 }),
               ]
             : []),
@@ -419,7 +396,17 @@ export default function Throw3DView() {
           ? captionParts
               .filter((part): part is keyof typeof FULL_CAPTION_KEYS => part in FULL_CAPTION_KEYS)
               .map((part) => translate(FULL_CAPTION_KEYS[part], basketCaptionParams(part)))
-          : [CAPTION.ball, ...(inp.h0 > 0 ? [CAPTION.platform] : [])];
+          : [
+              CAPTION.ball,
+              ...(captionParts.includes('enlargedBall')
+                ? [
+                    translate('sim3d.placeCaption.enlargement.ball', {
+                      factor: formatEnlargementFactor(locale, ballScale),
+                    }),
+                  ]
+                : []),
+              ...(inp.h0 > 0 ? [CAPTION.platform] : []),
+            ];
   const fullCaption = place
     ? [
         ...(dots ? [isBasketDrag ? CAPTION.basketDragDots : dots] : []),
@@ -453,40 +440,9 @@ export default function Throw3DView() {
         ...(captionParts.includes('accelerationArrow') ? [CAPTION.acceleration] : []),
         CAPTION.ground,
       ];
-  const shortCaption = isBasketShot
-    ? translate(
-        isBasketDrag && !intervened
-          ? 'sim3d.placeCaption.short.basketCourtDrag'
-          : 'sim3d.placeCaption.short.basketCourt',
-      )
-    : [
-        `${translate('sim3d.placeCaption.short.illustration')} ${captionParts
-          .filter(
-            (part): part is Exclude<ThrowPlaceCaptionPart, 'groundOffset'> =>
-              part !== 'groundOffset' &&
-              !(
-                (part === 'drone' && captionParts.includes('enlargedDeliverySet')) ||
-                (part === 'parcel' && captionParts.includes('enlargedDeliverySet')) ||
-                (part === 'landingMat' && captionParts.includes('enlargedDeliverySet'))
-              ),
-          )
-          .map((part) =>
-            translate(SHORT_CAPTION_KEYS[part], {
-              factor:
-                part === 'enlargedBall'
-                  ? formatNumber(locale, Number(ballScale.toPrecision(2)))
-                  : part === 'enlargedMarble'
-                    ? formatNumber(locale, Number(ballScale.toPrecision(2)))
-                    : part === 'enlargedShot'
-                      ? formatNumber(locale, Number(ballScale.toPrecision(2)))
-                      : formatNumber(locale, Number(deliverySetScale.toPrecision(2))),
-              spacing: formatNumber(locale, groundMarkStep),
-            }),
-          )
-          .join(', ')}`,
-        ...(captionParts.includes('groundOffset') ? [Lz(IN_PLACE.low)] : []),
-        translate('sim3d.placeCaption.short.background'),
-      ].join(' · ');
+  const shortCaption = translate(
+    place ? 'sim3d.captionSummary.place' : 'sim3d.captionSummary.general',
+  );
   return (
     <Bio3DView
       lesson={scene.id as Bio3DLesson}
@@ -550,16 +506,16 @@ export default function Throw3DView() {
               },
             }
           : {}),
-        viewDir: [0, 0, 1],
+        viewDir: place && scene.id === 'obliqueProjectile' ? OBLIQUE_PLACE_VIEW_DIR : [0, 0, 1],
         ...(place ? { eye: EYE } : {}),
       }}
       top={
         <>
-          <span className="chem-chip mono">{header}</span>
-          <span className="chem-chip mono">t = {fmtQty(locale, renderTime, 's', 4)}</span>
+          <span className="chem-chip chem-chip--inputs mono">{header}</span>
           {basketResultText ? (
             <span
               className="chem-chip"
+              data-label-priority="40"
               role="status"
               aria-live="polite"
               data-testid="basket-result"
@@ -587,11 +543,7 @@ export default function Throw3DView() {
       caption={fullCaption
         .map((sentence) => (typeof sentence === 'string' ? sentence : Lz(sentence)))
         .join(' ')}
-      captionSummary={
-        place && (isFreeFall || isDroneDrop || isTableEdge || isShotPut || isBasketShot)
-          ? shortCaption
-          : undefined
-      }
+      captionSummary={shortCaption}
     />
   );
 }

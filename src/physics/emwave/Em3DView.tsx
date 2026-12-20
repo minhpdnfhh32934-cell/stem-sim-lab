@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
+import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { prefersReducedMotion } from '@/ui/three/availability';
 import { L } from './card';
@@ -27,6 +28,7 @@ export function Em3DView({ top, label }: { top: ReactNode; label: string }) {
   return (
     <Bio3DView
       lesson="emWave"
+      className="phys3d"
       scene={{
         build: (kit: SceneKit) => buildEmScene(kit, { texts }),
         buildKey: `${String(lambda)}|${locale}`,
@@ -35,6 +37,7 @@ export function Em3DView({ top, label }: { top: ReactNode; label: string }) {
       }}
       top={top}
       caption={Lz(EM_3D_CAPTION)}
+      captionSummary={<PhysicsCaptionSummary />}
     />
   );
 }

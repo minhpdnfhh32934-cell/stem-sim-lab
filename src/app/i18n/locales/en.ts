@@ -8,55 +8,13 @@ const en: Messages = {
     loadFailed: 'I could not open this yet. Please try again.',
   },
   sim3d: {
+    captionSummary: {
+      general: 'Illustration · expand for details',
+      place: 'Illustration · Background: real photo',
+    },
     placeCaption: {
-      short: {
-        illustration: 'Illustration:',
-        hands: 'two hands',
-        people: 'two people',
-        tower: 'tower',
-        drone: 'drone shown above the parcel',
-        parcel: 'parcel',
-        landingMat: 'target mat illustration; true-size scoring band',
-        bench: 'bench',
-        floorRuler: 'floor ruler',
-        enlargedBall: 'enlarged ball ×{factor}',
-        enlargedMarble: 'enlarged marble ×{factor}',
-        enlargedShot: 'enlarged shot ×{factor}',
-        enlargedDeliverySet:
-          'drone, parcel and target mat illustration enlarged ×{factor}; drone shown above parcel; true-size scoring band',
-        shotPut: 'shot put',
-        throwingCircle: '2.135 m inside-diameter circle',
-        sector: 'two landing-sector boundary lines',
-        groundRuler: 'marks every {spacing} m from the circle’s inside front edge',
-        basketball: 'size 7 basketball',
-        basketCourt:
-          'Illustration: backboard, rim, net, pole, free-throw line and metre marks. Background: court photo; painted lines in the photo are not basketball markings.',
-        basketCourtDrag:
-          'Illustration: backboard, rim, net, pole, free-throw line, metre marks and faint no-drag path. Background: court photo; painted lines in the photo are not basketball markings.',
-        backboard: 'illustrated backboard',
-        hoop: 'illustrated rim',
-        pole: 'illustrated support pole',
-        net: 'illustrated net',
-        freeThrowLine: 'free-throw line on the court',
-        distanceMarks: 'metre distance marks',
-        comparisonPath: 'faint no-drag path',
-        enlargedBalls: 'enlarged balls',
-        velocityArrow: 'blue arrow',
-        accelerationArrow: 'orange arrow',
-        glassTube: 'glass tube',
-        glassTubes: 'glass tubes',
-        liquidColumn: 'liquid column',
-        pump: 'pump',
-        vacuum: 'vacuum tube',
-        background: 'Background: real photo',
-      },
-      gravityTiming: 'Illustration: cylinder, sensor gate, red beam · Background: real photo',
-      droneDrop: 'Illustration: drone, parcel and target mat · Background: real photo',
-      tableEdge: 'Illustration: bench, marble and floor ruler · Background: real photo',
       shotPut:
         'Illustration: shot, throwing circle, sector and ground marks · Background: real photo',
-      basketShot:
-        'Illustration: ball, rim, net, backboard, support pole, free-throw line and distance marks · Background: real court photo; painted lines in the photo are not basketball markings.',
       result: {
         made: 'Made basket',
         short: 'Missed: short by {distance} cm',
@@ -93,6 +51,7 @@ const en: Messages = {
       groundRuler:
         'Ground marks are {spacing} m apart from the circle’s inside front edge; range from the release point differs from competition measurement from the stop board’s inside edge to the nearest landing mark.',
       enlargement: {
+        fluid: 'The sphere illustration is drawn about ×{factor} its assumed size.',
         ball: 'The ball is drawn {factor}× its assumed size so that you can see it.',
         marble: 'The marble is drawn {factor}× its assumed size so that you can see it.',
         shot: 'The shot is drawn {factor}× its assumed diameter so that you can see it.',
@@ -833,6 +792,15 @@ const en: Messages = {
     explainUnsafe:
       'The explanation was hidden because it contained unsuitable content. The program’s results are still correct.',
     answers: 'Answers',
+    resultTitle: 'Why did this happen?',
+    paramsUsed: 'Parameters used',
+    result: 'Result',
+    why: 'Why',
+    defaultsSummary: 'Default values',
+    viewFull: 'View the full solution',
+    closeResult: 'Close explanation',
+    enabled: 'On',
+    disabled: 'Off',
     steps: 'Step-by-step solution',
     check: 'Numerical check',
     agree: 'agrees, deviation {value}',

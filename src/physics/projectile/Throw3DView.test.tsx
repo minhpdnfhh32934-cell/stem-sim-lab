@@ -18,7 +18,16 @@ import type { SceneSpec } from '@/biology/view3d/Bio3DView';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import type { ReactNode } from 'react';
 import { PS, ProjectileEngine } from './engine';
-import { basketShot, basketShotDrag, droneDrop, freeFall, shotPut, tableEdge } from './scenes';
+import {
+  basketShot,
+  basketShotDrag,
+  droneDrop,
+  freeFall,
+  obliqueProjectile,
+  shotPut,
+  tableEdge,
+} from './scenes';
+import { OBLIQUE_PLACE_VIEW_DIR } from './scene3d';
 
 const placeState = vi.hoisted(() => ({ id: null as 'field' | 'workshop' | 'court' | null }));
 
@@ -283,8 +292,8 @@ describe('Throw3DView resolved reduced motion', () => {
     expect(parcelCaption).not.toContain('sim3d.placeCaption.');
     expect(parcelCaption).not.toContain('{factor}');
     const parcelSummary = screen.getByTestId('caption-summary').textContent;
-    expect(parcelSummary).toContain('drone shown above parcel');
-    expect(parcelSummary).toContain('true-size scoring band');
+    expect(parcelSummary).toBe('Illustration \u00b7 Background: real photo');
+    expect(parcelSummary.length).toBeLessThanOrEqual(60);
     parcelView.unmount();
 
     placeState.id = 'workshop';
@@ -302,6 +311,9 @@ describe('Throw3DView resolved reduced motion', () => {
     expect(marbleCaption).toContain('floor ruler');
     expect(marbleCaption).not.toContain('sim3d.placeCaption.');
     expect(marbleCaption).not.toContain('{factor}');
+    expect(screen.getByTestId('caption-summary').textContent).toBe(
+      'Illustration \u00b7 Background: real photo',
+    );
   });
 
   it('describes the drone set and table marble on the plain-stage fallback', () => {
@@ -380,10 +392,10 @@ describe('Throw3DView resolved reduced motion', () => {
   );
 
   it.each([
-    ['defaults', shotPut.defaults.g ?? 9.81, 2],
+    ['defaults', shotPut.defaults.g ?? 9.81, 5],
     ['minimum gravity', 1, null],
   ] as const)(
-    'shows the drawn ground-mark spacing in both captions at %s',
+    'keeps the drawn ground-mark spacing in the expanded caption at %s',
     async (_label, g, expected) => {
       useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
       useWorkspaceStore.setState({ simTime: 0, playing: false });
@@ -401,10 +413,10 @@ describe('Throw3DView resolved reduced motion', () => {
         const step = Number(screen.getByTestId('drawn-ground-spacing').textContent);
         expect(Number.isFinite(step) && step > 0).toBe(true);
         if (expected !== null) expect(step).toBe(expected);
-        else expect(step).toBeGreaterThan(2);
+        else expect(step).toBeGreaterThan(5);
         const spacing = `${formatNumber('en', step)} m`;
         expect(screen.getByTestId('caption').textContent).toContain(`${spacing} apart`);
-        expect(screen.getByTestId('caption-summary').textContent).toContain(spacing);
+        expect(screen.getByTestId('caption-summary').textContent.length).toBeLessThanOrEqual(60);
       });
     },
   );
@@ -426,25 +438,81 @@ describe('Throw3DView resolved reduced motion', () => {
     expect(screen.getByTestId('view-direction')).toHaveTextContent('0,0,1');
     expect(caption).toContain('2.135 m inside diameter');
     expect(caption).toContain('34.92°');
-    expect(caption).toContain('2 m apart');
+    expect(caption).toContain('5 m apart');
     expect(caption).toContain('release point');
     expect(caption).toContain('stop board’s inside edge');
     expect(caption).toMatch(/drawn \d+× its assumed diameter/);
     expect(caption).not.toContain('tower');
-    expect(summary).toContain('enlarged shot');
-    expect(summary).not.toContain('shot put');
-    expect(summary).toContain('inside-diameter circle');
-    expect(summary).toContain('sector');
+    expect(summary).toBe('Illustration \u00b7 Background: real photo');
+    expect(summary.length).toBeLessThanOrEqual(60);
     expect(caption.match(/\bshot\b/gi)).toHaveLength(1);
-    expect(summary.match(/\bshot\b/gi)).toHaveLength(1);
 
     act(() => {
       useSettingsStore.setState({ locale: 'vi' });
     });
     const vietnameseCaption = screen.getByTestId('caption').textContent;
     const vietnameseSummary = screen.getByTestId('caption-summary').textContent;
+    expect(vietnameseSummary).toBe('Hình minh họa \u00b7 Nền: ảnh chụp thật');
     expect(vietnameseCaption.match(/\btạ(?=\s|$)/gi)).toHaveLength(1);
-    expect(vietnameseSummary.match(/\btạ(?=\s|$)/gi)).toHaveLength(1);
+    expect(vietnameseSummary.length).toBeLessThanOrEqual(60);
+  });
+
+  it('aims the oblique field side view at the open-grass photo sector', () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'vi' });
+    useWorkspaceStore.setState({ simTime: 0, playing: false });
+    placeState.id = 'field';
+    useSimStore.setState({
+      scene: obliqueProjectile,
+      params: obliqueProjectile.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 0,
+    });
+
+    render(<Throw3DView />);
+
+    expect(screen.getByTestId('camera-mode')).toHaveTextContent('overview');
+    expect(screen.getByTestId('view-direction')).toHaveTextContent(
+      OBLIQUE_PLACE_VIEW_DIR.join(','),
+    );
+  });
+
+  it('uses the plain direction and keeps the enlarged-ball note when the field photo is absent', () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
+    useWorkspaceStore.setState({ simTime: 0, playing: false });
+    placeState.id = null;
+    useSimStore.setState({
+      scene: obliqueProjectile,
+      params: obliqueProjectile.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 0,
+    });
+
+    render(<Throw3DView />);
+
+    expect(screen.getByTestId('view-direction')).toHaveTextContent('0,0,1');
+    expect(screen.getByTestId('caption').textContent).toContain('×');
+  });
+
+  it('does not describe a real-photo background when the basketball court photo is absent', () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
+    useWorkspaceStore.setState({ simTime: 0, playing: false });
+    placeState.id = null;
+    useSimStore.setState({
+      scene: basketShot,
+      params: basketShot.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 0,
+    });
+
+    render(<Throw3DView />);
+
+    expect(screen.getByTestId('caption').textContent).not.toMatch(/background|photo/i);
+    expect(screen.getByTestId('caption-summary')).toHaveTextContent(
+      'Illustration · expand for details',
+    );
   });
 
   it('describes the basketball court drawing and the drag comparison path', async () => {
@@ -478,13 +546,12 @@ describe('Throw3DView resolved reduced motion', () => {
     ])
       expect(noDragCaption).toContain(text);
     expect(noDragCaption).not.toMatch(/enlarged|enlargement|drawn \d+×/i);
-    expect(noDragSummary).toContain('painted lines in the photo are not basketball markings');
-    expect(noDragCaption).not.toContain('no-drag path');
-    expect(noDragSummary).toBe(
-      'Illustration: backboard, rim, net, pole, free-throw line and metre marks. Background: court photo; painted lines in the photo are not basketball markings.',
+    expect(noDragCaption).toContain(
+      'lines in the background photo are not basketball court markings',
     );
-    expect(noDragSummary.match(/Illustration:/g)).toHaveLength(1);
-    expect(noDragSummary.match(/Background:/g)).toHaveLength(1);
+    expect(noDragCaption).not.toContain('no-drag path');
+    expect(noDragSummary).toBe('Illustration \u00b7 Background: real photo');
+    expect(noDragSummary.length).toBeLessThanOrEqual(60);
     noDragView.unmount();
 
     useSimStore.setState({
@@ -503,11 +570,11 @@ describe('Throw3DView resolved reduced motion', () => {
     const dragSummary = screen.getByTestId('caption-summary').textContent;
     expect(dragCaption).toContain('faint dotted path');
     expect(dragCaption).toContain('without drag');
-    expect(dragSummary).toContain('painted lines in the photo are not basketball markings');
+    expect(dragCaption).toContain(
+      'lines in the background photo are not basketball court markings',
+    );
     expect(screen.getByTestId('basket-drawn-labels').textContent).toBe('');
-    expect(dragSummary).toContain('faint no-drag path');
-    expect(dragSummary.match(/Illustration:/g)).toHaveLength(1);
-    expect(dragSummary.match(/Background:/g)).toHaveLength(1);
+    expect(dragSummary).toBe('Illustration \u00b7 Background: real photo');
   });
 
   it('does not name the hidden no-drag path after a live intervention', async () => {

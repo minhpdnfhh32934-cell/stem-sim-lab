@@ -328,11 +328,17 @@ export class SceneKit {
    * A text label drawn by the page (sharp at any zoom) at a point of the scene. The text comes
    * from the lesson (its model's names and values), never invented here.
    */
-  label(text: string, at: Vec3, variant: keyof typeof LABEL_CLASS = 'plain'): CSS2DObject {
+  label(
+    text: string,
+    at: Vec3,
+    variant: keyof typeof LABEL_CLASS = 'plain',
+    priority?: number,
+  ): CSS2DObject {
     const el = document.createElement('div');
     // The shared 3D tag look (ui.css): a glass pill, a heading pill, or a muted tick.
     el.className = LABEL_CLASS[variant];
     el.textContent = text;
+    if (priority !== undefined) el.dataset.labelPriority = String(priority);
     const o = new CSS2DObject(el);
     o.position.set(...at);
     this.scene.add(o);
