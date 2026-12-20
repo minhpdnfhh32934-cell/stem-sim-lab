@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareCheck } from '../tolerance';
+import { CHECK_FLOOR, compareCheck } from '../tolerance';
 import { Camera } from '../render/camera';
 import type { DrawOptions, ThemeColors } from '../types';
 import {
@@ -79,6 +79,13 @@ describe('basket shot physics', () => {
     expect(exact.scores).toBe(true);
   });
 
+  it('does not count exact apex tangency as a downward crossing', () => {
+    const input = { v0: 8.4, angle: Math.PI / 6, h0: 2.15, g: 9.8 };
+    expect(basketNoDragAnalysis(input).crossing).toBeNull();
+    expect(basketDopriAnalysis(input, 0).crossing).toBeNull();
+    expect(basketRk4Analysis(input, 0).crossing).toBeNull();
+  });
+
   it('uses the physical inner-ring margin and requires a descending crossing', () => {
     const centerSpeed = basketNoDragAnalysis({ ...defaults, v0: 7.2 });
     expect(BASKET_RING_SCORING_MARGIN).toBeGreaterThan(0);
@@ -97,22 +104,30 @@ describe('basket shot physics', () => {
     expect(low.signedMiss).toBeLessThan(0);
   });
 
-  it('exposes a signed miss and rounds centre-shot offset noise to zero', () => {
-    const solution = basketShot.solve(basketShot.defaults, 'vi');
+  it('keeps the raw derived ring offset and leaves its check to ring x', () => {
+    const solution = basketShotDrag.solve(basketShotDrag.defaults, 'vi');
     const byId = (id: string) => solution.answers.find((answer) => answer.id === id);
     const ids = solution.answers.map((answer) => answer.id);
     const offset = byId('ring_offset');
+    const ringX = byId('ring_x');
     const miss = byId('basket_miss');
 
     expect(ids).not.toContain('basket_score');
     expect(ids).not.toContain('basket_outcome');
     expect(ids).toEqual(expect.arrayContaining(['basket_no_drag_speed', 'ring_x']));
-    expect(offset?.value).toBe(0);
-    expect(offset?.check).toBe(0);
+    if (!offset || !ringX) throw new Error('missing basket ring answers');
+    expect(ringX.check).toBeDefined();
+    const rawOffset = ringX.value - BASKET_SHOT_DISTANCE;
+    expect(offset.value).toBe(Math.abs(rawOffset) < CHECK_FLOOR ? 0 : rawOffset);
+    expect(offset.check).toBeUndefined();
+    expect(
+      basketShot
+        .solve(basketShot.defaults, 'vi')
+        .answers.find((answer) => answer.id === 'ring_offset')?.check,
+    ).toBeUndefined();
     expect(miss?.label.vi).toBe('Độ hụt');
     expect(miss?.unit).toBe('cm');
     expect(miss?.value).toBe(0);
-    expect(compareCheck(offset?.value ?? NaN, offset?.check ?? NaN).agrees).toBe(true);
   });
 
   it('uses a signed miss on either side of the scoring interval', () => {
@@ -138,14 +153,108 @@ describe('basket shot physics', () => {
     expect(compareCheck(dopri.crossing.x, rk4.crossing.x, BASKET_DRAG_CHECK_TOL).agrees).toBe(true);
   });
 
-  it('compares both unsnapped drag ring offsets at the default', () => {
-    const offset = basketShotDrag
-      .solve(basketShotDrag.defaults, 'vi')
-      .answers.find((answer) => answer.id === 'ring_offset');
-    expect(offset?.check).toBeDefined();
-    expect(compareCheck(offset?.value ?? NaN, offset?.check ?? NaN, offset?.checkTol).agrees).toBe(
-      true,
-    );
+  it('keeps the drag ring x solver check and leaves the derived offset unchecked', () => {
+    const answers = basketShotDrag.solve(basketShotDrag.defaults, 'vi').answers;
+    const offset = answers.find((answer) => answer.id === 'ring_offset');
+    const ringX = answers.find((answer) => answer.id === 'ring_x');
+    if (!offset || !ringX || ringX.check === undefined)
+      throw new Error('missing drag ring answers or solver check');
+    expect(offset.check).toBeUndefined();
+    expect(Math.abs(ringX.check - ringX.value)).toBeGreaterThan(CHECK_FLOOR);
+    expect(compareCheck(ringX.value, ringX.check, ringX.checkTol).agrees).toBe(true);
+  });
+
+  it('shows the rim height as 3.05 m and preserves basketball length precision', () => {
+    for (const [locale, expected] of [
+      ['en', '3.05 m'],
+      ['vi', '3,05 m'],
+    ] as const) {
+      const labels: string[] = [];
+      const ctx = new Proxy({} as CanvasRenderingContext2D, {
+        get: (_target, key) =>
+          key === 'font'
+            ? '12px sans-serif'
+            : key === 'textAlign'
+              ? 'center'
+              : key === 'measureText'
+                ? (value: string) => ({ width: value.length * 7 })
+                : key === 'fillText'
+                  ? (value: string) => labels.push(value)
+                  : () => undefined,
+        set: () => true,
+      });
+      const cam = new Camera();
+      cam.fit(basketShot.view(basketShot.defaults));
+      const colors = new Proxy({}, { get: () => '#000' }) as ThemeColors;
+      basketShot.draw({
+        ctx,
+        cam,
+        state: new Float64Array(7),
+        p: basketShot.defaults,
+        opts: {
+          vectors: false,
+          intervened: false,
+          trail: false,
+          selected: null,
+          locale,
+          colors,
+          time: 0,
+        },
+      });
+      expect(labels).toContain(expected);
+    }
+
+    const assumptions = basketShot
+      .scienceCard(basketShot.defaults)
+      .assumptions.map((item) => item.en)
+      .join(' ');
+    expect(assumptions).toContain('3.05 m');
+    expect(assumptions).toContain('0.45 m');
+    expect(assumptions).toContain('0.765 m');
+    expect(assumptions).toContain('1.575 m');
+    expect(assumptions).toContain('5.80 m');
+    expect(assumptions).toContain('4.225 m');
+    expect(assumptions).toContain('1.80 m × 1.05 m');
+    expect(assumptions).toContain('2.90 m');
+  });
+
+  it('reports when the drag solvers disagree about whether a downward crossing exists', () => {
+    const input = { v0: 7.55, angle: Math.PI / 6, h0: 2.349716240988683, g: 9.8 };
+    const dopri = basketDopriAnalysis(input);
+    const rk4 = basketRk4Analysis(input);
+    expect(Boolean(dopri.crossing)).not.toBe(Boolean(rk4.crossing));
+
+    const solution = basketShotDrag.solve(input, 'en');
+    const ringX = solution.answers.find((answer) => answer.id === 'ring_x');
+    expect(ringX).toBeDefined();
+    expect(ringX?.check).toBeUndefined();
+    expect(solution.answers.every((answer) => answer.check === undefined)).toBe(true);
+    expect(solution.steps.some((step) => /DOPRI5.*RK4.*disagree/i.test(step.text.en))).toBe(true);
+
+    const card = basketShotDrag.scienceCard(input);
+    expect(card.confidence).toBe('approx');
+    expect(`${card.method?.en} ${card.confidenceNote?.en}`).toMatch(/DOPRI5.*RK4.*disagree/i);
+  });
+
+  it('reports the no-drag-to-slider range when no drag centre speed is reachable', () => {
+    const launch = { angle: Math.PI / 6, h0: 1.8, g: 9.8 };
+    const denominator =
+      BASKET_SHOT_DISTANCE * Math.tan(launch.angle) - (BASKET_COURT.ringHeight - launch.h0);
+    const noDragCandidate =
+      (BASKET_SHOT_DISTANCE / Math.cos(launch.angle)) * Math.sqrt(launch.g / (2 * denominator));
+    expect(basketNoDragCenterSpeed(launch)).toBeNull();
+    expect(noDragCandidate).toBeGreaterThan(9.9);
+    expect(noDragCandidate).toBeLessThan(10);
+    expect(basketDragCenterSpeed(launch)).toBeNull();
+
+    const input = { ...launch, v0: 10 };
+    const solution = basketShotDrag.solve(input, 'en');
+    const solutionText = solution.steps.map((step) => step.text.en).join(' ');
+    expect(solutionText).toContain(noDragCandidate.toFixed(2));
+    expect(solutionText).toContain('10 m/s');
+    const card = basketShotDrag.scienceCard(input);
+    expect(card.confidenceNote?.en).toContain(noDragCandidate.toFixed(2));
+    expect(card.confidenceNote?.en).toContain('10 m/s');
   });
 
   it('does not report a zero solver discrepancy when neither solver finds a crossing', () => {

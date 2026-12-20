@@ -27,6 +27,7 @@ import {
   basketDopriAnalysis,
   basketDragCenterSpeed,
   basketDragPath,
+  basketNoDragCenterSpeedCandidate,
   basketNoDragAnalysis,
   basketNoDragCenterSpeed,
   basketRk4Analysis,
@@ -37,6 +38,7 @@ import {
   BASKET_DRAG_CHECK_TOL,
   BASKET_RING_SCORING_MARGIN,
   BASKET_SHOT_DISTANCE,
+  BASKET_SHOT_MAX_SPEED,
   BASKETBALL,
   DELIVERY_DRONE_WIDTH,
   DRONE_BOX,
@@ -261,7 +263,7 @@ function draw(
       cam,
       BASKET_SHOT_DISTANCE,
       BASKET_COURT.ringHeight + 0.14,
-      fmtQty(opts.locale, BASKET_COURT.ringHeight, 'm', 2),
+      fmtQty(opts.locale, BASKET_COURT.ringHeight, 'm', 3),
       c.muted,
       'center',
     );
@@ -863,6 +865,54 @@ function basketLength(locale: Locale, value: number): string {
   return formatNumber(locale, value, { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 }
 
+function basketSolverDisagreement(withDrag: boolean, primaryCrosses: boolean): LocalizedText {
+  if (withDrag)
+    return primaryCrosses
+      ? L(
+          'DOPRI5 và RK4 bất đồng: DOPRI5 tìm thấy lần cắt xuống qua cao độ vành, còn RK4 thì không.',
+          'DOPRI5 and RK4 disagree: DOPRI5 finds a descending rim-height crossing, but RK4 does not.',
+        )
+      : L(
+          'DOPRI5 và RK4 bất đồng: RK4 tìm thấy lần cắt xuống qua cao độ vành, còn DOPRI5 thì không.',
+          'DOPRI5 and RK4 disagree: RK4 finds a descending rim-height crossing, but DOPRI5 does not.',
+        );
+  return primaryCrosses
+    ? L(
+        'Nghiệm giải tích và DOPRI5 bất đồng: nghiệm giải tích tìm thấy lần cắt xuống qua cao độ vành, còn DOPRI5 thì không.',
+        'The closed form and DOPRI5 disagree: the closed form finds a descending rim-height crossing, but DOPRI5 does not.',
+      )
+    : L(
+        'Nghiệm giải tích và DOPRI5 bất đồng: DOPRI5 tìm thấy lần cắt xuống qua cao độ vành, còn nghiệm giải tích thì không.',
+        'The closed form and DOPRI5 disagree: DOPRI5 finds a descending rim-height crossing, but the closed form does not.',
+      );
+}
+
+function basketDragSearchRangeText(input: Omit<ProjectileInput, 'v0'>): LocalizedText {
+  const start = basketNoDragCenterSpeedCandidate(input);
+  const maximumVi = fmtQty('vi', BASKET_SHOT_MAX_SPEED, 'm/s', 5);
+  const maximumEn = fmtQty('en', BASKET_SHOT_MAX_SPEED, 'm/s', 5);
+  if (start === null)
+    return L(
+      'Không có mốc tốc độ không cản để giới hạn phép tìm tốc độ vào tâm có sức cản ở bộ tham số này.',
+      'These inputs have no no-drag centre-speed reference to bound the drag search.',
+    );
+  const startVi = fmtQty('vi', start, 'm/s', 5);
+  const startEn = fmtQty('en', start, 'm/s', 5);
+  if (start > BASKET_SHOT_MAX_SPEED)
+    return L(
+      `Mốc tốc độ không cản ${startVi} đã vượt quá giới hạn thanh trượt ${maximumVi}; không có khoảng tốc độ khả dụng để tìm nghiệm có sức cản.`,
+      `The no-drag centre-speed reference of ${startEn} already exceeds the slider maximum of ${maximumEn}, so no speed range is available for the drag search.`,
+    );
+  const ascendingNote =
+    basketNoDragCenterSpeed(input) === null
+      ? L(' (mốc này nằm trên nhánh đi lên)', ' (this reference is on the ascending branch)')
+      : L('', '');
+  return L(
+    `Không tìm thấy tốc độ vào tâm theo nhánh đi xuống trong khoảng từ ${startVi}${ascendingNote.vi} đến giới hạn thanh trượt ${maximumVi}.`,
+    `No descending centre-shot speed was found in the search range from ${startEn}${ascendingNote.en} to the slider maximum of ${maximumEn}.`,
+  );
+}
+
 function basketAnalysisCard(p: Params, withDrag: boolean): ScienceCardData {
   const inp = launch(p);
   const answer = withDrag ? basketDopriAnalysis(inp) : basketNoDragAnalysis(inp);
@@ -882,8 +932,9 @@ function basketAnalysisCard(p: Params, withDrag: boolean): ScienceCardData {
   const difference = crossingDifference === null ? null : fmtQty('vi', crossingDifference, 'm', 7);
   const differenceEn =
     crossingDifference === null ? null : fmtQty('en', crossingDifference, 'm', 7);
-  const differencePhrase =
-    difference === null || differenceEn === null
+  const differencePhrase = !eventMatches
+    ? basketSolverDisagreement(withDrag, Boolean(answer.crossing))
+    : difference === null || differenceEn === null
       ? L(
           'chưa xác định vì cần cả hai phép tính tìm được lần cắt xuống qua cao độ vành',
           'unavailable unless both solvers find a descending rim-height crossing',
@@ -894,6 +945,23 @@ function basketAnalysisCard(p: Params, withDrag: boolean): ScienceCardData {
   const idealSpeed = basketNoDragCenterSpeed(inp);
   const dragSpeed = basketDragCenterSpeed(inp);
   const dragDifference = dragSpeed === null || idealSpeed === null ? null : dragSpeed - idealSpeed;
+  const dragSpeedNote =
+    dragSpeed === null
+      ? basketDragSearchRangeText(inp)
+      : idealSpeed === null
+        ? L(
+            `Tốc độ tâm có sức cản là ${fmtQty('vi', dragSpeed, 'm/s', 5)}; không có nghiệm tâm đi xuống không cản để so sánh.`,
+            `The drag centre speed is ${fmtQty('en', dragSpeed, 'm/s', 5)}; no descending no-drag centre speed is available for comparison.`,
+          )
+        : dragDifference === null
+          ? L(
+              'Không xác định được sai khác tốc độ tâm ở bộ tham số này.',
+              'The centre-speed difference is unavailable for these inputs.',
+            )
+          : L(
+              `Có sức cản cần ném nhanh hơn khoảng ${fmtQty('vi', dragDifference, 'm/s', 3)} để vào tâm ở góc và độ cao hiện tại.`,
+              `With drag, the computed centre shot needs about ${fmtQty('en', dragDifference, 'm/s', 3)} more speed at the current angle and release height.`,
+            );
   const exactNumber = (value: number) => texNum('en', value);
   return {
     title: L(
@@ -955,25 +1023,29 @@ function basketAnalysisCard(p: Params, withDrag: boolean): ScienceCardData {
     ),
     method: withDrag
       ? L(
-          `Đường đi chính dùng RK4 cố định, 4 bước con trong mỗi Δt = ${fmtQty('vi', 1 / 240, 's', 5)}; nghiệm DOPRI5 định vị sự kiện bóng đi xuống qua cao độ vành. Sai khác ngang RK4–DOPRI5 ${differencePhrase.vi}; dung sai tương đối đã khai báo ${tolerance}%.`,
-          `The main path uses fixed-step RK4, 4 substeps per Δt = ${fmtQty('en', 1 / 240, 's', 5)}; DOPRI5 locates the downward rim-height event. The RK4–DOPRI5 horizontal difference is ${differencePhrase.en}; declared relative tolerance is ${toleranceEn}%.`,
+          !eventMatches
+            ? differencePhrase.vi
+            : `Đường đi chính dùng RK4 cố định, 4 bước con trong mỗi Δt = ${fmtQty('vi', 1 / 240, 's', 5)}; nghiệm DOPRI5 định vị sự kiện bóng đi xuống qua cao độ vành. Sai khác ngang RK4–DOPRI5 ${differencePhrase.vi}; dung sai tương đối đã khai báo ${tolerance}%.`,
+          !eventMatches
+            ? differencePhrase.en
+            : `The main path uses fixed-step RK4, 4 substeps per Δt = ${fmtQty('en', 1 / 240, 's', 5)}; DOPRI5 locates the downward rim-height event. The RK4–DOPRI5 horizontal difference is ${differencePhrase.en}; declared relative tolerance is ${toleranceEn}%.`,
         )
       : L(
-          `Nghiệm đóng dạng được đối chiếu với DOPRI5 và động cơ gia tốc không đổi; sai khác ngang đóng dạng–DOPRI5 ${differencePhrase.vi}.`,
+          `Nghiệm giải tích được đối chiếu với DOPRI5 và động cơ gia tốc không đổi; sai khác ngang đóng dạng–DOPRI5 ${differencePhrase.vi}.`,
           `The closed form is checked against DOPRI5 and the constant-acceleration engine; the closed-form–DOPRI5 horizontal difference is ${differencePhrase.en}.`,
         ),
     confidence: withDrag ? 'approx' : agrees ? 'exact' : 'approx',
     confidenceNote: withDrag
       ? L(
-          `Mô hình lực cản dùng các giả định trên. Sai khác giữa đường RK4 và sự kiện vành DOPRI5 là ${differencePhrase.vi}; kiểm tra dùng compareCheck với dung sai tương đối ${tolerance}%. ${dragDifference === null ? 'Không có tốc độ vào tâm theo nhánh đi xuống ở bộ tham số này.' : `Có sức cản cần ném nhanh hơn khoảng ${fmtQty('vi', dragDifference, 'm/s', 3)} để vào tâm ở góc và độ cao hiện tại.`}`,
-          `The drag model uses the assumptions above. The difference between the RK4 path and the DOPRI5 rim event is ${differencePhrase.en}; compareCheck uses a ${toleranceEn}% relative tolerance. ${dragDifference === null ? 'There is no descending centre-shot speed at these settings.' : `With drag, the computed centre shot needs about ${fmtQty('en', dragDifference, 'm/s', 3)} more speed at the current angle and release height.`}`,
+          `Mô hình lực cản dùng các giả định trên. ${eventMatches ? `Sai khác giữa đường RK4 và sự kiện vành DOPRI5 là ${differencePhrase.vi}; kiểm tra dùng compareCheck với dung sai tương đối ${tolerance}%.` : differencePhrase.vi} ${dragSpeedNote.vi}`,
+          `The drag model uses the assumptions above. ${eventMatches ? `The difference between the RK4 path and the DOPRI5 rim event is ${differencePhrase.en}; compareCheck uses a ${toleranceEn}% relative tolerance.` : differencePhrase.en} ${dragSpeedNote.en}`,
         )
       : L(
           agrees && difference !== null
-            ? `Nghiệm đóng dạng khớp với DOPRI5; sai khác ngang hiện tại ${difference}.`
+            ? `Nghiệm giải tích khớp với DOPRI5; sai khác ngang hiện tại ${difference}.`
             : agrees
               ? 'Cả hai phép tính đều không tìm được lần cắt xuống; không có sai khác ngang để so sánh.'
-              : 'Nghiệm đóng dạng và phép kiểm tra số chưa khớp ở bộ tham số này.',
+              : 'Nghiệm giải tích và phép kiểm tra số chưa khớp ở bộ tham số này.',
           agrees && differenceEn !== null
             ? `The closed form agrees with DOPRI5; the current horizontal difference is ${differenceEn}.`
             : agrees
@@ -995,10 +1067,7 @@ function basketSolve(p: Params, locale: Locale, withDrag: boolean): Solution {
   const q = (value: number, unit: string) => texQty(locale, value, unit);
   // At a 4 m distance, one double-precision ulp is below CHECK_FLOOR and should read as zero.
   const cleanBasketDistance = (value: number) => (Math.abs(value) < CHECK_FLOOR ? 0 : value);
-  // Round both crossing positions at the same precision before subtracting the shared centre.
-  // This removes sub-precision residuals from the derived offset without changing CHECK_FLOOR.
-  const basketRingOffset = (x: number) =>
-    Number(x.toPrecision(12)) - Number(BASKET_SHOT_DISTANCE.toPrecision(12));
+  const basketRingOffset = (x: number) => cleanBasketDistance(x - BASKET_SHOT_DISTANCE);
   const answers: Answer[] = [
     {
       id: 'basket_miss',
@@ -1039,12 +1108,6 @@ function basketSolve(p: Params, locale: Locale, withDrag: boolean): Solution {
       label: L('Độ lệch ngang so với tâm rổ', 'Horizontal offset from basket centre'),
       value: basketRingOffset(analysis.crossing.x),
       unit: 'cm',
-      ...(check.crossing
-        ? {
-            check: basketRingOffset(check.crossing.x),
-            ...(withDrag ? { checkTol: BASKET_DRAG_CHECK_TOL } : {}),
-          }
-        : {}),
     });
   }
 
@@ -1062,21 +1125,26 @@ function basketSolve(p: Params, locale: Locale, withDrag: boolean): Solution {
     },
   ];
   if (withDrag) {
+    const eventMatches = Boolean(analysis.crossing) === Boolean(check.crossing);
     steps.push({
       text: L(
-        analysis.crossing && check.crossing
-          ? 'Tích phân lực cản bậc hai bằng DOPRI5 tới sự kiện tâm bóng đi xuống qua cao độ vành; so sánh vị trí với RK4:'
-          : 'Không có sai khác ngang để so sánh vì cần cả hai phép tính tìm được lần cắt xuống qua cao độ vành.',
-        analysis.crossing && check.crossing
-          ? 'Integrate quadratic drag with DOPRI5 to the ball-centre descending rim event and compare it with RK4:'
-          : 'No horizontal difference is available because both solvers must find a descending rim-height crossing.',
+        !eventMatches
+          ? basketSolverDisagreement(true, Boolean(analysis.crossing)).vi
+          : analysis.crossing && check.crossing
+            ? 'Tích phân lực cản bậc hai bằng DOPRI5 tới sự kiện tâm bóng đi xuống qua cao độ vành; so sánh vị trí với RK4:'
+            : 'Không có sai khác ngang để so sánh vì cần cả hai phép tính tìm được lần cắt xuống qua cao độ vành.',
+        !eventMatches
+          ? basketSolverDisagreement(true, Boolean(analysis.crossing)).en
+          : analysis.crossing && check.crossing
+            ? 'Integrate quadratic drag with DOPRI5 to the ball-centre descending rim event and compare it with RK4:'
+            : 'No horizontal difference is available because both solvers must find a descending rim-height crossing.',
       ),
       tex: String.raw`\vec F_d = -\tfrac{1}{2}\rho C_d A|\vec v|\vec v${analysis.crossing && check.crossing ? String.raw`,\quad \Delta x_{\rm RK4-DOPRI5} = ${q(Math.abs(analysis.crossing.x - check.crossing.x), 'm')}` : ''}`,
     });
   } else if (idealSpeed !== null) {
     steps.push({
       text: L(
-        'Với nghiệm đóng dạng, tốc độ đưa tâm bóng qua đúng tâm rổ là:',
+        'Với nghiệm giải tích, tốc độ đưa tâm bóng qua đúng tâm rổ là:',
         'From the closed form, the speed that sends the ball centre through the basket centre is:',
       ),
       tex: String.raw`v_0 = \frac{x_b/\cos\theta}{\sqrt{2(x_b\tan\theta - (y_b-h_0))/g}} = ${q(idealSpeed, 'm/s')}`,
@@ -1119,14 +1187,13 @@ function basketSolve(p: Params, locale: Locale, withDrag: boolean): Solution {
   if (withDrag) {
     const extra = requiredSpeed === null || idealSpeed === null ? null : requiredSpeed - idealSpeed;
     steps.push({
-      text: L(
+      text:
         requiredSpeed === null
-          ? 'Ở bộ tham số này không có tốc độ để vào tâm rổ theo nhánh đi xuống.'
-          : 'Tốc độ để vào tâm được tìm bằng chia đôi trên nghiệm DOPRI5:',
-        requiredSpeed === null
-          ? 'These settings have no DOPRI5 speed that centres the descending rim crossing.'
-          : 'The centre-shot speed is found by bisection over the DOPRI5 solution:',
-      ),
+          ? basketDragSearchRangeText(input)
+          : L(
+              'Tốc độ để vào tâm được tìm bằng chia đôi trên nghiệm DOPRI5:',
+              'The centre-shot speed is found by bisection over the DOPRI5 solution:',
+            ),
       ...(requiredSpeed === null
         ? {}
         : {
@@ -1152,7 +1219,7 @@ function basketScene(id: 'basketShot' | 'basketShotDrag'): PhysicsScene {
     title,
     required: ['v0', 'angle'],
     params: [
-      { ...v0Param(10), min: 5, step: 0.05 },
+      { ...v0Param(BASKET_SHOT_MAX_SPEED), min: 5, step: 0.05 },
       {
         key: 'angle',
         label: L('Góc ném (so với phương ngang)', 'Launch angle (above horizontal)'),

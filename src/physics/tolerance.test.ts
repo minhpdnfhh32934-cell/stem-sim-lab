@@ -42,16 +42,14 @@ const CONDITIONAL_CHECK: Record<string, string> = {
 };
 
 describe('every physics scene: its checks agree over a slider sweep and the slider ends', () => {
-  it('keeps the no-drag basket check when the specified input has a descending crossing', async () => {
+  it('keeps the no-drag ring x check and leaves the derived offset unchecked', async () => {
     const basket = await loadScene('basketShot');
     const answers = basket.solve(
       { ...basket.defaults, v0: 8.85, angle: Math.PI / 6, h0: 2.1, g: 9.8 },
       'en',
     ).answers;
-    for (const id of ['ring_x', 'ring_offset']) {
-      const answer = answers.find((item) => item.id === id);
-      expect(answer?.check, id).toBeDefined();
-    }
+    expect(answers.find((item) => item.id === 'ring_x')?.check).toBeDefined();
+    expect(answers.find((item) => item.id === 'ring_offset')?.check).toBeUndefined();
   });
 
   it('no answer reads "chưa khớp", and no check goes missing', async () => {

@@ -7,6 +7,7 @@ import {
   BASKET_DRAG_CHECK_TOL,
   BASKET_RING_SCORING_MARGIN,
   BASKET_SHOT_DISTANCE,
+  BASKET_SHOT_MAX_SPEED,
   BASKETBALL,
 } from './variants';
 
@@ -72,6 +73,11 @@ function integrateBasket(
       : {}),
   });
   const apex = ascent.events.find((event) => event.id === 'apex');
+  const apexHeight = apex?.y[1] ?? input.h0;
+  const tangentTolerance =
+    16 * Number.EPSILON * Math.max(Math.abs(apexHeight), BASKET_COURT.ringHeight, 1);
+  const hasDownwardRingCrossing =
+    apex === undefined || apexHeight - BASKET_COURT.ringHeight > tangentTolerance;
   if (options.collectPath && apex) path.push({ x: apex.y[0] ?? 0, y: apex.y[1] ?? 0 });
   const descentStart = apex?.t ?? ascent.t;
   const descentState = apex?.y ?? ascent.y;
@@ -79,12 +85,16 @@ function integrateBasket(
     rtol: 1e-11,
     atol: 1e-12,
     events: [
-      {
-        id: 'ring',
-        g: (_t, state) => (state[1] ?? 0) - BASKET_COURT.ringHeight,
-        direction: -1,
-        terminal: options.stopAtRing ?? false,
-      },
+      ...(hasDownwardRingCrossing
+        ? [
+            {
+              id: 'ring',
+              g: (_t: number, state: Float64Array) => (state[1] ?? 0) - BASKET_COURT.ringHeight,
+              direction: -1 as const,
+              terminal: options.stopAtRing ?? false,
+            },
+          ]
+        : []),
       { id: 'ground', g: (_t, state) => state[1] ?? 0, direction: -1, terminal: true },
     ],
     ...(options.collectPath
@@ -114,18 +124,27 @@ function integrateBasket(
           vy: ring.y[3] ?? 0,
         }
       : null,
-    maxHeight: apex?.y[1] ?? input.h0,
+    maxHeight: apexHeight,
     groundX: ground?.y[0] ?? descent.y[0] ?? 0,
     path,
   };
 }
 
-export function basketNoDragCenterSpeed(input: Omit<ProjectileInput, 'v0'>): number | null {
+/** No-drag speed whose trajectory passes the rim centre; may be on the ascending branch. */
+export function basketNoDragCenterSpeedCandidate(
+  input: Omit<ProjectileInput, 'v0'>,
+): number | null {
   const deltaHeight = BASKET_COURT.ringHeight - input.h0;
   const denominator = BASKET_SHOT_DISTANCE * Math.tan(input.angle) - deltaHeight;
   const cosine = Math.cos(input.angle);
   if (!(denominator > 0 && cosine > 0 && input.g > 0)) return null;
-  const speed = (BASKET_SHOT_DISTANCE / cosine) * Math.sqrt(input.g / (2 * denominator));
+  return (BASKET_SHOT_DISTANCE / cosine) * Math.sqrt(input.g / (2 * denominator));
+}
+
+export function basketNoDragCenterSpeed(input: Omit<ProjectileInput, 'v0'>): number | null {
+  const speed = basketNoDragCenterSpeedCandidate(input);
+  if (speed === null) return null;
+  const cosine = Math.cos(input.angle);
   const crossingTime = BASKET_SHOT_DISTANCE / (speed * cosine);
   return speed * Math.sin(input.angle) - input.g * crossingTime < 0 ? speed : null;
 }
@@ -271,7 +290,10 @@ export function basketRk4Analysis(input: ProjectileInput, dragScale = 1): Basket
       const apexTime = (apexLow + apexHigh) / 2;
       const apexState = atDuration(apexTime);
       maxHeight = Math.max(maxHeight, apexState[PS.y] ?? 0);
-      if ((apexState[PS.y] ?? 0) > BASKET_COURT.ringHeight) {
+      const apexHeight = apexState[PS.y] ?? 0;
+      const tangentTolerance =
+        16 * Number.EPSILON * Math.max(Math.abs(apexHeight), BASKET_COURT.ringHeight, 1);
+      if (apexHeight - BASKET_COURT.ringHeight > tangentTolerance) {
         let low = apexTime;
         let high = stepDuration;
         for (let j = 0; j < 32; j++) {
@@ -345,15 +367,26 @@ export function basketDragCenterSpeed(input: Omit<ProjectileInput, 'v0'>): numbe
   const key = `${input.angle}/${input.h0}/${input.g}`;
   const cached = dragTargetCache.get(key);
   if (cached !== undefined) return cached;
+  const startSpeed = basketNoDragCenterSpeedCandidate(input);
+  let high = BASKET_SHOT_MAX_SPEED;
+  if (startSpeed === null || startSpeed > high) {
+    dragTargetCache.set(key, null);
+    return null;
+  }
+  let low = startSpeed;
   const crossingOffset = (speed: number) => {
     const result = basketDopriAnalysis({ ...input, v0: speed }, 1, true).crossing;
     return result ? result.x - BASKET_SHOT_DISTANCE : -BASKET_SHOT_DISTANCE;
   };
-  let low = 5;
-  let high = 10;
-  if (!(crossingOffset(low) <= 0 && crossingOffset(high) >= 0)) {
+  const lowOffset = crossingOffset(low);
+  const highOffset = crossingOffset(high);
+  if (!(lowOffset <= 0 && highOffset >= 0)) {
     dragTargetCache.set(key, null);
     return null;
+  }
+  if (low === high) {
+    dragTargetCache.set(key, low);
+    return low;
   }
   for (let i = 0; i < 48; i++) {
     const middle = (low + high) / 2;
