@@ -29,9 +29,9 @@ const lengthParam = {
   kind: 'number' as const,
   dim: DIM.length,
   unit: 'cm',
-  min: 0.005,
-  max: 0.12,
-  step: 0.005,
+  min: 0.5,
+  max: 12,
+  step: 0.5,
 };
 const springParam = {
   key: 'k',
@@ -190,8 +190,8 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
       },
       {
         text: L(
-          'Không có ngoại lực ngang nên tổng động lượng bằng không; năng lượng lò xo thành động năng hai xe.',
-          'There is no external horizontal force, so total momentum stays zero; spring energy becomes the carts’ kinetic energy.',
+          'Không có ngoại lực ngang nên tổng động lượng bằng không. Sau khi tách, năng lượng lò xo thành động năng hai xe; trước đó một phần còn trong lò xo.',
+          'There is no external horizontal force, so total momentum stays zero. After separation, spring energy is the kinetic energy of both carts; before then, some remains in the spring.',
         ),
         tex: `m_1v_1+m_2v_2=${N(momentum, 'kg*m/s')},\\quad\\frac{1}{2}kd^2=${N(stored, 'J')}`,
       },
@@ -257,7 +257,10 @@ export const springLauncher: PhysicsScene = {
       { tex: 'F_0=kd', label: L('Lực lò xo lúc thả', 'Spring force at release') },
       {
         tex: 'm_1v_1+m_2v_2=0,\\qquad\\tfrac12kd^2=\\tfrac12m_1v_1^2+\\tfrac12m_2v_2^2',
-        label: L('Bảo toàn động lượng và năng lượng', 'Momentum and energy conservation'),
+        label: L(
+          'Sau khi tách, thế năng lò xo thành động năng hai xe; trước đó, một phần năng lượng còn trong lò xo.',
+          'After separation, the spring energy is the kinetic energy of both carts; before then, some of it remains in the spring.',
+        ),
       },
     ],
     assumptions: [

@@ -18,11 +18,22 @@ import { numericEnd } from '../scenes';
 import { IS } from '../engine';
 import {
   CARGO_TOW_DEFAULTS,
+  EMPTY_CART_MASS,
+  EMPTY_CART_REFERENCE_FORCE,
   cargoArrival,
   cargoEngineParams,
   cargoInput,
   emptyReferenceArrival,
 } from './variants';
+
+export function numericArrivalGap(
+  p: Params,
+  integrate: (input: ReturnType<typeof cargoInput>) => ReturnType<typeof numericEnd> = numericEnd,
+): number | null {
+  const loaded = integrate(cargoInput(p));
+  const empty = integrate(cargoInput({ ...p, m: EMPTY_CART_MASS, F: EMPTY_CART_REFERENCE_FORCE }));
+  return loaded && empty ? Math.abs(loaded.t - empty.t) : null;
+}
 
 const forceParam = {
   key: 'F',
@@ -101,6 +112,7 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
   const loadedTime = cargoArrival(p);
   const emptyTime = emptyReferenceArrival(p);
   const check = numericEnd(q);
+  const gapCheck = loadedTime !== null && emptyTime !== null ? numericArrivalGap(p) : null;
   const acceleration = q.F / q.m;
   const endSpeed = loadedTime === null ? 0 : acceleration * loadedTime;
   const work = q.F * q.length;
@@ -112,24 +124,24 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
       value: acceleration,
       unit: 'm/s^2',
     },
-    { id: 'work', label: L('Công của lực kéo', 'Work by the pull'), value: work, unit: 'J' },
-    {
-      id: 'kinetic_end',
-      label: L('Động năng tại vạch', 'Kinetic energy at the line'),
-      value: kinetic,
-      unit: 'J',
-      ...(check ? { check: 0.5 * q.m * check.v ** 2 } : {}),
-    },
-    {
-      id: 'speed_end',
-      label: L('Tốc độ tại vạch', 'Speed at the line'),
-      value: endSpeed,
-      unit: 'm/s',
-      ...(check ? { check: check.v } : {}),
-    },
   ];
-  if (loadedTime !== null && emptyTime !== null) {
+  if (loadedTime !== null) {
     answers.push(
+      { id: 'work', label: L('Công của lực kéo', 'Work by the pull'), value: work, unit: 'J' },
+      {
+        id: 'kinetic_end',
+        label: L('Động năng tại vạch', 'Kinetic energy at the line'),
+        value: kinetic,
+        unit: 'J',
+        ...(check ? { check: 0.5 * q.m * check.v ** 2 } : {}),
+      },
+      {
+        id: 'speed_end',
+        label: L('Tốc độ tại vạch', 'Speed at the line'),
+        value: endSpeed,
+        unit: 'm/s',
+        ...(check ? { check: check.v } : {}),
+      },
       {
         id: 'time_end',
         label: L('Thời gian xe đầy đến vạch', 'Loaded cart arrival time'),
@@ -137,21 +149,23 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
         unit: 's',
         ...(check ? { check: check.t } : {}),
       },
-      {
-        id: 'empty_time',
-        label: L('Thời gian xe rỗng ở lực kéo mặc định', 'Empty cart time at the default pull'),
-        value: emptyTime,
-        unit: 's',
-      },
-      {
-        id: 'arrival_gap',
-        label: L('Độ lệch thời gian đến vạch', 'Arrival-time difference'),
-        value: Math.abs(loadedTime - emptyTime),
-        unit: 's',
-        check: Math.abs((check?.t ?? loadedTime) - emptyTime),
-      },
     );
   }
+  if (emptyTime !== null)
+    answers.push({
+      id: 'empty_time',
+      label: L('Thời gian xe rỗng ở lực kéo mặc định', 'Empty cart time at the default pull'),
+      value: emptyTime,
+      unit: 's',
+    });
+  if (loadedTime !== null && emptyTime !== null)
+    answers.push({
+      id: 'arrival_gap',
+      label: L('Độ lệch thời gian đến vạch', 'Arrival-time difference'),
+      value: Math.abs(loadedTime - emptyTime),
+      unit: 's',
+      ...(gapCheck !== null ? { check: gapCheck } : {}),
+    });
   const N = (value: number, unit: string) => texQty(locale, value, unit);
   return {
     answers,
@@ -163,14 +177,25 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
         ),
         tex: `a=F/m=${N(q.F, 'N')}/${N(q.m, 'kg')}=${N(acceleration, 'm/s^2')}`,
       },
-      ...(loadedTime === null || emptyTime === null
+      ...(loadedTime === null
         ? [
             {
               text: L(
-                'Khi F = 0, cả hai xe đứng yên nên không có thời gian đến vạch hữu hạn.',
-                'With F = 0, both carts stay at rest and have no finite arrival time.',
+                'Khi F = 0, xe chở hàng đứng yên nên không đến vạch trong thời gian hữu hạn.',
+                'With F = 0, the loaded cart stays at rest and does not reach the line in finite time.',
               ),
             },
+            ...(emptyTime !== null
+              ? [
+                  {
+                    text: L(
+                      'Xe rỗng tham chiếu vẫn dùng lực kéo mặc định của tời và đến vạch sau:',
+                      'The empty reference cart still uses the winch’s default pull and reaches the line after:',
+                    ),
+                    tex: `t_{\\mathrm{empty}}=${N(emptyTime, 's')}`,
+                  },
+                ]
+              : []),
           ]
         : [
             {
@@ -180,21 +205,25 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
               ),
               tex: `t=\\sqrt{\\frac{2L}{a}}=${N(loadedTime, 's')}`,
             },
+            ...(emptyTime !== null
+              ? [
+                  {
+                    text: L(
+                      'Mốc xe rỗng dùng cùng quãng đường và lực kéo mặc định của tời.',
+                      'The empty-cart reference uses the same distance and the winch’s default pull.',
+                    ),
+                    tex: `t_{\\mathrm{empty}}=${N(emptyTime, 's')},\\qquad\\Delta t=|t_{\\mathrm{loaded}}-t_{\\mathrm{empty}}|=${N(Math.abs(loadedTime - emptyTime), 's')}`,
+                  },
+                ]
+              : []),
             {
               text: L(
-                'Mốc xe rỗng dùng cùng quãng đường và lực kéo mặc định của tời.',
-                'The empty-cart reference uses the same distance and the winch’s default pull.',
+                'Công của lực kéo bằng độ tăng động năng trong mô hình không ma sát.',
+                'The pull’s work equals the kinetic-energy increase in the frictionless model.',
               ),
-              tex: `t_{\\mathrm{empty}}=${N(emptyTime, 's')},\\qquad\\Delta t=|t_{\\mathrm{loaded}}-t_{\\mathrm{empty}}|=${N(Math.abs(loadedTime - emptyTime), 's')}`,
+              tex: `FL=${N(work, 'J')},\\qquad\\frac{1}{2}mv^2=${N(kinetic, 'J')}`,
             },
           ]),
-      {
-        text: L(
-          'Công của lực kéo bằng độ tăng động năng trong mô hình không ma sát.',
-          'The pull’s work equals the kinetic-energy increase in the frictionless model.',
-        ),
-        tex: `FL=${N(work, 'J')},\\qquad\\frac{1}{2}mv^2=${N(kinetic, 'J')}`,
-      },
     ],
   };
 }
@@ -234,8 +263,8 @@ export const cargoTow: PhysicsScene = {
         'The rope is horizontal and the pull is constant; friction, air drag and rope mass are omitted.',
       ),
       L(
-        'Xe rỗng dùng khối lượng xe 1 của mô hình Định luật III Newton; kiện hàng, kích thước và bề mặt được giả định để minh họa.',
-        'The empty cart uses cart 1’s mass from the Newton’s third-law model; cargo, dimensions and surface appearance are illustrative assumptions.',
+        'Xe rỗng tham chiếu có khối lượng minh họa 12 kg, đang chờ giáo viên xác nhận; kiện hàng, kích thước và bề mặt cũng là giả định minh họa.',
+        'The empty reference cart has an illustrative mass of 12 kg, pending teacher review; cargo, dimensions and surface appearance are also illustrative assumptions.',
       ),
     ],
     validity: L(

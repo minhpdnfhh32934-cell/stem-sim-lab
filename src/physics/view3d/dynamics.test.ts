@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
 import {
   NEWTON_STAGE_VIEWPORT,
   NEWTON_VIEW_INSETS,
+  PLACE_VIEW_INSETS,
   PLACE_BUDGET,
   groundBelowHorizonPx,
   placeFrameMetrics,
@@ -20,6 +21,7 @@ import { TL, ThirdLawEngine } from '../thirdlaw/engine';
 import { cartWidth } from '../thirdlaw/model';
 import { buildDynamicsScene, type DynamicsMode } from './dynamicsScene';
 import { BASKET_BALL_CENTERS, CARTON_LAYOUT, DYNAMICS_CART, SURFACES } from './dynamicsProps';
+import { setTimerOnce, springVisualState, timerReading, towRopeEndpoints } from './dynamicsProps';
 
 const VIEWPORT = NEWTON_STAGE_VIEWPORT;
 
@@ -83,6 +85,43 @@ function projectedLength(scene: ReturnType<typeof buildDynamicsScene>, mode: Dyn
 }
 
 describe('Newton apparatus in real places', () => {
+  it('keeps the main lesson HUD and Newton HUD insets separate', () => {
+    expect(PLACE_VIEW_INSETS).toEqual({ top: 48, right: 182, bottom: 98, left: 0 });
+    expect(NEWTON_VIEW_INSETS).toEqual({ top: 60, right: 0, bottom: 60, left: 0 });
+  });
+
+  it('shows arrival at engine rounding error, avoids repeat draws, and clears when scrubbed back', () => {
+    const finish = 1;
+    const format = (value: number) => `${value.toFixed(2)} s`;
+    expect(timerReading(finish - 1e-12, finish, format)).toBe('1.00 s');
+    expect(timerReading(finish - 1e-6, finish, format)).toBe('');
+
+    let shown = '';
+    const show = vi.fn((text: string) => {
+      shown = text;
+    });
+    const timer = { show, text: () => shown };
+    setTimerOnce(timer, finish - 1e-12, finish, format);
+    setTimerOnce(timer, finish - 1e-12, finish, format);
+    expect(shown).toBe('1.00 s');
+    expect(show).toHaveBeenCalledTimes(1);
+    setTimerOnce(timer, finish - 1e-6, finish, format);
+    setTimerOnce(timer, finish - 1e-6, finish, format);
+    expect(shown).toBe('');
+    expect(show).toHaveBeenCalledTimes(2);
+  });
+
+  it('uses the requested rope anchors at equal heights and makes a horizontal rope in both views', () => {
+    const ends = towRopeEndpoints(0.1, 4.65);
+    expect(ends.hook[1]).toBe(ends.drum[1]);
+    const direction = new THREE.Vector3(
+      ends.drum[0] - ends.hook[0],
+      ends.drum[1] - ends.hook[1],
+      0,
+    );
+    expect(direction.y).toBe(0);
+  });
+
   it.each([
     ['coastingCart', 'court'],
     ['cargoTow', 'workshop'],
@@ -261,6 +300,8 @@ describe('Newton apparatus in real places', () => {
     const rope = kit.scene.getObjectByName('cargo-tow-rope') as THREE.Mesh;
     const thick = new THREE.Box3().setFromObject(rope).getSize(new THREE.Vector3());
     expect(thick.z, 'a rope, not a pipe').toBeLessThan(0.03);
+    const ropeAxis = new THREE.Vector3(1, 0, 0).applyQuaternion(rope.quaternion);
+    expect(ropeAxis.y).toBeCloseTo(0, 12);
     expect(kit.scene.getObjectByName('cargo-winch-motor')).toBeDefined();
     kit.scene.updateMatrixWorld(true);
     for (let index = 1; index <= 4; index++) {
@@ -286,7 +327,7 @@ describe('Newton apparatus in real places', () => {
     expectAllFreed(kit, track, start);
   });
 
-  it('keeps spring natural length after contact and puts both lab carts on the track', () => {
+  it('uses time rather than a stale force sample at separation and after scrubbing', () => {
     const params = springLauncher.defaults;
     let state = stateAtTime('springLauncher', params, 0);
     const { kit, track, start } = testKit('low');
@@ -306,17 +347,25 @@ describe('Newton apparatus in real places', () => {
     };
     expect(before.springLength).toBeCloseTo(before.naturalLength - 0.1, 8);
     const contactTime = (scene.state?.() as { contactTime: number }).contactTime;
-    state = stateAtTime('springLauncher', params, contactTime);
-    scene.setTime?.(contactTime);
-    expect((scene.state?.() as { springLength: number }).springLength).toBeCloseTo(
+    const dt = new ThirdLawEngine().dt;
+    state = stateAtTime('springLauncher', params, contactTime - 2 * dt);
+    scene.setTime?.(contactTime - dt);
+    const sampledBefore = scene.state?.() as { springLength: number; forceLength: number };
+    expect(sampledBefore.springLength).toBeLessThan(before.naturalLength);
+    expect(sampledBefore.forceLength).toBeGreaterThan(0);
+    const visual = springVisualState(
+      contactTime + dt / 2,
+      contactTime,
       before.naturalLength,
-      7,
+      sampledBefore.springLength,
+      10,
     );
-    state = stateAtTime('springLauncher', params, contactTime + 0.5);
-    scene.setTime?.(contactTime + 0.5);
+    expect(visual).toEqual({ springLength: before.naturalLength, force: 0 });
+    scene.setTime?.(contactTime + dt / 2);
     const after = scene.state?.() as {
       springLength: number;
       naturalLength: number;
+      forceLength: number;
       force1Visible: boolean;
       force2Visible: boolean;
       latchOpen: boolean;
@@ -324,6 +373,7 @@ describe('Newton apparatus in real places', () => {
       benchWidth: number;
     };
     expect(after.springLength).toBeCloseTo(after.naturalLength, 7);
+    expect(after.forceLength).toBe(0);
     expect(after.force1Visible).toBe(false);
     expect(after.force2Visible).toBe(false);
     expect(after.latchOpen).toBe(true);
@@ -335,6 +385,10 @@ describe('Newton apparatus in real places', () => {
       after.trackTop,
       12,
     );
+    scene.setTime?.(contactTime - dt);
+    const scrubbed = scene.state?.() as { springLength: number; forceLength: number };
+    expect(scrubbed.springLength).toBeLessThan(before.naturalLength);
+    expect(scrubbed.forceLength).toBeGreaterThan(0);
     expectAllFreed(kit, track, start);
   });
 

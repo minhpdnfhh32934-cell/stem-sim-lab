@@ -13,7 +13,9 @@ import {
   makeLabCart,
   makeTrolley,
   setTimerOnce,
+  springVisualState,
   surface,
+  towRopeEndpoints,
 } from './dynamicsProps';
 import { cartWidth, contactTime, stateAt, thirdLawInput } from '../thirdlaw/model';
 import { TL, runLength } from '../thirdlaw/engine';
@@ -150,8 +152,9 @@ function makeWinch(kit: SceneKit, x: number): Winch {
   const midpoint = new THREE.Vector3();
   const set = (distance: number, frontX: number) => {
     drum.rotation.z = -distance / 0.06;
-    from.set(frontX, 0.17, 0);
-    to.set(x, 0.24, 0);
+    const ends = towRopeEndpoints(frontX, x);
+    from.set(...ends.hook);
+    to.set(...ends.drum);
     direction.subVectors(to, from);
     const length = direction.length();
     midpoint.addVectors(from, to).multiplyScalar(0.5);
@@ -189,7 +192,6 @@ function buildCartCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
   });
   addTimerStand(kit, o.place, [timerX, 0.15, -0.75]);
   const timer = addCourseTimer(kit, [timerX, 0.3, -0.75]);
-  const timerMemo = { shown: false };
   const winch = cargo ? makeWinch(kit, winchX) : null;
   const points = boundsPoints(xMin, xMax, 1.02, 1.05);
   const bounds = sceneBounds(points, (xMin + xMax) / 2, 0.52, xMax - xMin);
@@ -202,7 +204,7 @@ function buildCartCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
       const frontX = s;
       trolley.place(frontX - DYNAMICS_CART.length / 2, 0, s);
       winch?.set(s, frontX);
-      setTimerOnce(timer, t, arrival, o.formatTime, timerMemo);
+      setTimerOnce(timer, t, arrival, o.formatTime);
     },
     state: () => ({
       distanceMarks,
@@ -220,13 +222,18 @@ function buildCartCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
 
 function addHelix(kit: SceneKit): THREE.Mesh {
   class UnitHelix extends THREE.Curve<THREE.Vector3> {
+    constructor(arcLengthDivisions: number) {
+      super();
+      this.arcLengthDivisions = arcLengthDivisions;
+    }
+
     override getPoint(t: number, target = new THREE.Vector3()): THREE.Vector3 {
       const angle = t * Math.PI * 18;
       return target.set(t, 0.016 * Math.cos(angle), 0.016 * Math.sin(angle));
     }
   }
   const mesh = kit.mesh(
-    kit.geometry(new THREE.TubeGeometry(new UnitHelix(), 216, 0.0018, 6, false)),
+    kit.geometry(new THREE.TubeGeometry(new UnitHelix(216), 216, 0.0018, 6, false)),
     surface(kit, 'steel'),
   );
   mesh.name = 'launcher-spring-helix';
@@ -342,7 +349,6 @@ function buildSpringCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
   const label2 = kit.label('F₂', [0, springY + 0.04, 0], 'muted');
   label2.name = 'launcher-force-label-2';
   const timer = addCourseTimer(kit, [middle, benchTop, -0.2]);
-  const timerMemo = { shown: false };
   const points = boundsPoints(frameMin, frameMax, 1.02, 0.3).map(
     ([x, y, z]) => [x, Math.max(benchTop, y), z] as Vec3,
   );
@@ -356,12 +362,15 @@ function buildSpringCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
       const state = o.read();
       const x1 = state?.[TL.x1] ?? start.x1;
       const x2 = state?.[TL.x2] ?? start.x2;
-      const force = Math.abs(state?.[TL.F12] ?? (t < tSpring ? q.k * q.d : 0));
+      const sampledForce = state?.[TL.F12] ?? (t < tSpring ? q.k * q.d : 0);
       platform.place(x1, 0, x1 - start.x1, trackTop);
       toy.place(x2, 0, x2 - start.x2, trackTop);
       const from = x1 + length1 / 2;
       const gapToToy = x2 - length2 / 2;
-      currentSpringLength = Math.min(Math.max(0, gapToToy - from), q.l0);
+      const sampledLength = Math.min(Math.max(0, gapToToy - from), q.l0);
+      const visual = springVisualState(t, tSpring, q.l0, sampledLength, sampledForce);
+      const force = visual.force;
+      currentSpringLength = visual.springLength;
       spring.position.set(from, springY, 0);
       spring.scale.set(currentSpringLength, 1, 1);
       const forceScale = 0.22 / Math.max(q.k * q.d, 1e-9);
@@ -378,7 +387,7 @@ function buildSpringCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
         0,
       );
       latch.rotation.z = t > 0 ? -Math.PI / 2 : 0;
-      setTimerOnce(timer, t, tSpring, o.formatTime, timerMemo);
+      setTimerOnce(timer, t, tSpring, o.formatTime);
     },
     state: () => ({
       launcherX: platform.group.position.x,

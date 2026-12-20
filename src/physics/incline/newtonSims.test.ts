@@ -1,4 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { pickTex } from '@/core/data/dataset';
+import { fromSI } from '@/core/units';
+import { useSettingsStore } from '@/app/settings/settingsStore';
+import { sim } from '@/app/sim/runtime';
+import { useSimStore } from '@/app/sim/simStore';
 import { evaluate } from '@/learn/challenges';
 import { observe } from '@/learn/poe';
 import { CHALLENGES } from '@/learn/challenges';
@@ -6,12 +11,13 @@ import { POES } from '@/learn/poe';
 import type { PhysicsScene } from '../types';
 import { lessonOf, lessonSims, loadScene } from '../registry';
 import { InclineEngine, IS } from './engine';
-import { cargoTow } from './cargoTow/scenes';
+import { cargoTow, numericArrivalGap } from './cargoTow/scenes';
 import { CARGO_TOW_CHALLENGE, CARGO_TOW_POE } from './cargoTow/learning';
 import { COASTING_CART_CHALLENGE, COASTING_CART_POE } from './coastingCart/learning';
 import { coastingCart } from './coastingCart/scenes';
 import { cargoArrival, cargoEngineParams } from './cargoTow/variants';
 import { coastingArrival, coastingEngineParams } from './coastingCart/variants';
+import { springLauncher } from '../thirdlaw/springLauncher/scenes';
 
 function answer(scene: PhysicsScene, params: Record<string, number>, id: string) {
   const result = scene.solve(params, 'vi').answers.find((item) => item.id === id);
@@ -47,17 +53,21 @@ describe('Newton lesson cart scenes', () => {
       m: 15,
       v0: 2,
       length: 6,
-      g: 9.81,
     });
     expect(lessonSims('newtonLaws').find(({ id }) => id === 'cargoTow')?.params).toEqual({
       m: 40,
       F: 60,
       length: 4,
-      g: 9.81,
+    });
+    expect(lessonSims('newtonThirdLaw').find(({ id }) => id === 'springLauncher')?.params).toEqual({
+      m1: 1,
+      m2: 2,
+      k: 20,
+      d: 0.1,
     });
   });
 
-  it('uses the revised slider ranges and puts the 2D cart front at distance s', () => {
+  it('uses valid slider ranges and steps for every default, and puts the 2D cart front at distance s', () => {
     const params = (scene: PhysicsScene) =>
       Object.fromEntries(scene.params.map(({ key, min, max }) => [key, [min, max]]));
     expect(params(coastingCart)).toMatchObject({
@@ -70,6 +80,25 @@ describe('Newton lesson cart scenes', () => {
       F: [0, 200],
       length: [2, 6],
     });
+    expect(params(springLauncher)).toMatchObject({ d: [0.5, 12] });
+    const scenes = [coastingCart, cargoTow, springLauncher];
+    for (const scene of scenes) {
+      for (const def of scene.params.filter((param) => param.kind === 'number')) {
+        const initial = scene.defaults[def.key];
+        if (initial === undefined) continue;
+        const shown = fromSI(initial, def.unit ?? '1');
+        expect(shown, `${scene.id}/${def.key}: minimum`).toBeGreaterThanOrEqual(
+          def.min ?? -Infinity,
+        );
+        expect(shown, `${scene.id}/${def.key}: maximum`).toBeLessThanOrEqual(def.max ?? Infinity);
+        if (def.step !== undefined && def.min !== undefined) {
+          const steps = (shown - def.min) / def.step;
+          expect(Math.abs(steps - Math.round(steps)), `${scene.id}/${def.key}: step`).toBeLessThan(
+            1e-8,
+          );
+        }
+      }
+    }
     const s = 1.37;
     const state = new Float64Array(10);
     state[IS.s] = s;
@@ -98,7 +127,23 @@ describe('Newton lesson cart scenes', () => {
   it('reports no finite coasting arrival from rest', () => {
     const p = { ...coastingCart.defaults, v0: 0 };
     expect(coastingArrival(p)).toBeNull();
-    expect(coastingCart.solve(p, 'vi').answers.some((item) => item.id === 'time_end')).toBe(false);
+    const solution = coastingCart.solve(p, 'vi');
+    expect(solution.answers.map((item) => item.id)).toEqual(['acceleration']);
+    expect(
+      coastingCart
+        .scienceCard(p)
+        .equations.map((equation) => equation.tex)
+        .map((tex) => pickTex(tex, 'vi'))
+        .join(' '),
+    ).not.toContain('L/v_0');
+    expect(
+      coastingCart
+        .scienceCard({ ...p, v0: 2 })
+        .equations.map((equation) => equation.tex)
+        .map((tex) => pickTex(tex, 'vi'))
+        .join(' '),
+    ).toContain('L/v_0');
+    expect(solution.steps.map((step) => step.text.vi).join(' ')).toContain('không đến vạch');
     const result = runIncline(coastingEngineParams(p));
     expect(result.engine.finished()).toBe(true);
     expect(result.state[IS.v]).toBe(0);
@@ -117,6 +162,68 @@ describe('Newton lesson cart scenes', () => {
     expect(result.engine.finished()).toBe(true);
     expect(result.state[IS.s]).toBeCloseTo(p.length ?? 20, 8);
     expect(result.state[IS.v]).toBeCloseTo(Math.sqrt(12), 7);
+  });
+
+  it('keeps the empty reference moving when F = 0 and withholds unreachable finish quantities', () => {
+    const p = { ...cargoTow.defaults, F: 0 };
+    const solution = cargoTow.solve(p, 'vi');
+    expect(solution.answers.map((item) => item.id)).toEqual(['acceleration', 'empty_time']);
+    expect(answer(cargoTow, p, 'empty_time').value).toBeCloseTo(Math.sqrt(1.6), 12);
+    expect(solution.steps.map((step) => step.text.vi).join(' ')).toContain(
+      'Xe rỗng tham chiếu vẫn dùng lực kéo',
+    );
+    expect(solution.steps.map((step) => step.text.vi).join(' ')).toContain('không đến vạch');
+    expect(solution.steps.map((step) => step.tex ?? '').join(' ')).not.toContain('FL=');
+    const assumptions = cargoTow
+      .scienceCard(p)
+      .assumptions.map((text) => text.vi)
+      .join(' ');
+    expect(assumptions).toContain('12 kg');
+    expect(assumptions).toContain('giả định minh họa');
+    expect(
+      cargoTow
+        .scienceCard(p)
+        .assumptions.map((text) => text.en)
+        .join(' '),
+    ).toContain('pending teacher review');
+  });
+
+  it('checks the loaded and empty arrival gap with two independent event integrations', () => {
+    const p = cargoTow.defaults;
+    const inputs: ReturnType<typeof import('./cargoTow/variants').cargoInput>[] = [];
+    const eventTimes = [7, 2] as const;
+    const gap = numericArrivalGap(p, (input) => {
+      inputs.push(input);
+      return { t: eventTimes[inputs.length - 1] ?? 0, v: 0 };
+    });
+    expect(inputs).toHaveLength(2);
+    expect(inputs[0]).toMatchObject({ m: p.m, F: p.F, length: p.length });
+    expect(inputs[1]).toMatchObject({ m: 12, F: 60, length: p.length });
+    expect(gap).toBe(5);
+    expect(answer(cargoTow, p, 'arrival_gap').check).toBe(numericArrivalGap(p));
+  });
+
+  it('opens each Newton row preset with the learner’s gravity setting', async () => {
+    const previous = useSettingsStore.getState().defaultGravity;
+    useSettingsStore.setState({ defaultGravity: 10 });
+    try {
+      for (const [lesson, id] of [
+        ['newtonLaws', 'coastingCart'],
+        ['newtonLaws', 'cargoTow'],
+        ['newtonThirdLaw', 'springLauncher'],
+      ] as const) {
+        const entry = lessonSims(lesson).find((item) => item.id === id);
+        await sim.open(id, {
+          lesson,
+          resume: false,
+          ...(entry?.params ? { params: entry.params } : {}),
+        });
+        expect(useSimStore.getState().params.g, id).toBe(10);
+      }
+    } finally {
+      sim.shutdown();
+      useSettingsStore.setState({ defaultGravity: previous });
+    }
   });
 
   it('keeps the prediction answers computed and the target challenges reachable at three g values', () => {

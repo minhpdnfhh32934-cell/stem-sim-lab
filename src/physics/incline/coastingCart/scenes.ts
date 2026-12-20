@@ -108,22 +108,25 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
       value: 0,
       unit: 'm/s^2',
     },
-    {
-      id: 'speed_end',
-      label: L('Tốc độ tại vạch đích', 'Speed at the finish line'),
-      value: q.v0,
-      unit: 'm/s',
-      ...(check ? { check: check.v } : {}),
-    },
   ];
-  if (time !== null)
-    answers.push({
-      id: 'time_end',
-      label: L('Thời gian đến vạch đích', 'Time to the finish line'),
-      value: time,
-      unit: 's',
-      ...(check ? { check: check.t } : {}),
-    });
+  if (time !== null) {
+    answers.push(
+      {
+        id: 'speed_end',
+        label: L('Tốc độ tại vạch đích', 'Speed at the finish line'),
+        value: q.v0,
+        unit: 'm/s',
+        ...(check ? { check: check.v } : {}),
+      },
+      {
+        id: 'time_end',
+        label: L('Thời gian đến vạch đích', 'Time to the finish line'),
+        value: time,
+        unit: 's',
+        ...(check ? { check: check.t } : {}),
+      },
+    );
+  }
   const n = (value: number, unit: string) => texQty(locale, value, unit);
   return {
     answers,
@@ -184,7 +187,7 @@ export const coastingCart: PhysicsScene = {
             'Speed must be non-negative and distance must be positive.',
           ),
         ],
-  scienceCard: () => ({
+  scienceCard: (p) => ({
     title: L('Định luật I Newton', "Newton's first law"),
     model: L(
       'Xe đẩy trên đường nằm ngang tiếp tục chuyển động sau khi lực đẩy thôi tác dụng.',
@@ -196,7 +199,10 @@ export const coastingCart: PhysicsScene = {
         label: L('Hợp lực và gia tốc ngang', 'Net horizontal force and acceleration'),
       },
       {
-        tex: 'x=x_0+v_0t,\\qquad t_{\\mathrm{end}}=L/v_0',
+        tex:
+          (p.v0 ?? COASTING_CART_DEFAULTS.v0) > 0
+            ? 'x=x_0+v_0t,\\qquad t_{\\mathrm{end}}=L/v_0'
+            : 'x=x_0+v_0t',
         label: L('Chuyển động thẳng đều', 'Uniform motion'),
       },
     ],

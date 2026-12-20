@@ -12,6 +12,7 @@ import {
 import { cargoArrival } from '../incline/cargoTow/variants';
 import { coastingArrival } from '../incline/coastingCart/variants';
 import { TL, runLength } from '../thirdlaw/engine';
+import { springVisualState, timerReading, towRopeEndpoints } from './dynamicsProps';
 
 const TROLLEY_LENGTH = 0.9;
 const WHEEL_RADIUS = 0.065;
@@ -139,14 +140,13 @@ function trolley(
 function timerStand(dc: DrawContext, x: number, arrival: number | null): void {
   const { ctx, cam, opts } = dc;
   block(ctx, cam, x, 0.15, 0.35, 0.3, 0, opts.colors.wood, opts.colors.text);
-  const reading =
-    arrival !== null && opts.time >= arrival ? fmtQty(opts.locale, arrival, 's', 2) : '';
+  const reading = timerReading(opts.time, arrival, (value) => fmtQty(opts.locale, value, 's', 2));
   block(ctx, cam, x, 0.36, 0.26, 0.11, 0, opts.colors.panel, opts.colors.text, reading);
 }
 
 function timerOnBench(dc: DrawContext, x: number, arrival: number): void {
   const { ctx, cam, opts } = dc;
-  const reading = opts.time >= arrival ? fmtQty(opts.locale, arrival, 's', 2) : '';
+  const reading = timerReading(opts.time, arrival, (value) => fmtQty(opts.locale, value, 's', 2));
   block(ctx, cam, x, 0.855, 0.26, 0.11, 0, opts.colors.metal, opts.colors.text);
   block(ctx, cam, x, 0.855, 0.18, 0.06, 0, opts.colors.panel, opts.colors.text, reading);
 }
@@ -154,7 +154,8 @@ function timerOnBench(dc: DrawContext, x: number, arrival: number): void {
 function winch(dc: DrawContext, length: number, frontX: number): void {
   const { ctx, cam, opts } = dc;
   const x = length + 0.65;
-  line(ctx, cam, frontX, 0.17, x, 0.24, opts.colors.text, 3);
+  const ends = towRopeEndpoints(frontX, x);
+  line(ctx, cam, ends.hook[0], ends.hook[1], ends.drum[0], ends.drum[1], opts.colors.text, 3);
   block(ctx, cam, x, 0.0075, 0.5, 0.015, 0, opts.colors.metal, opts.colors.text);
   block(ctx, cam, x - 0.28, 0.1, 0.17, 0.17, 0, opts.colors.metal, opts.colors.text);
   for (let i = 0; i < 5; i++)
@@ -309,8 +310,16 @@ export function drawSpringLauncher(dc: DrawContext, input: ThirdLawInput): void 
 
   const from = x1 + width1 / 2;
   const gapToToy = x2 - width2 / 2;
-  const force = Math.abs(state[TL.F12] ?? 0);
-  const springLength = Math.min(Math.max(0, gapToToy - from), q.l0);
+  const sampledLength = Math.min(Math.max(0, gapToToy - from), q.l0);
+  const visual = springVisualState(
+    opts.time,
+    contactTime(q),
+    q.l0,
+    sampledLength,
+    state[TL.F12] ?? 0,
+  );
+  const force = visual.force;
+  const springLength = visual.springLength;
   const springEnd = from + springLength;
   const springY = 0.82 + 0.0495;
   spring(ctx, cam, from, springY, springEnd, springY, opts.colors.spring, 9, 5);

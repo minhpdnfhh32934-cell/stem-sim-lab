@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { pickTex } from '@/core/data/dataset';
 import { evaluate } from '@/learn/challenges';
 import { observe } from '@/learn/poe';
 import { CHALLENGES } from '@/learn/challenges';
@@ -54,6 +55,15 @@ describe('spring launcher lesson scene', () => {
     expect(state[TL.v1]).toBeCloseTo(expected.v1, 9);
     expect(state[TL.x2]).toBeCloseTo(expected.x2, 9);
     expect(state[TL.v2]).toBeCloseTo(expected.v2, 9);
+  });
+
+  it('states when the spring energy has become the carts’ kinetic energy', () => {
+    const equations = springLauncher.scienceCard(springLauncher.defaults).equations;
+    const energy = equations.find((equation) => pickTex(equation.tex, 'vi').includes('kd^2'));
+    expect(energy?.label?.vi).toContain('Sau khi tách');
+    expect(energy?.label?.vi).toContain('trước đó');
+    expect(energy?.label?.en).toContain('After separation');
+    expect(energy?.label?.en).toContain('remains in the spring');
   });
 
   it('makes its equal-speed challenge reachable at g = 9.8, 9.81 and 10', () => {

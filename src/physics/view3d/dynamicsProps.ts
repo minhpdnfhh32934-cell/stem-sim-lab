@@ -430,20 +430,43 @@ export function addCourseTimer(kit: SceneKit, at: Vec3) {
   return addTimer(kit, kit.scene, at);
 }
 
-export function setTimerOnce(
-  timer: { show: (text: string) => void },
+export function towRopeEndpoints(hookX: number, drumX: number): { hook: Vec3; drum: Vec3 } {
+  return { hook: [hookX, 0.24, 0], drum: [drumX, 0.24, 0] };
+}
+
+export function springVisualState(
+  time: number,
+  contactAt: number,
+  naturalLength: number,
+  sampledLength: number,
+  sampledForce: number,
+): { springLength: number; force: number } {
+  return time >= contactAt
+    ? { springLength: naturalLength, force: 0 }
+    : { springLength: sampledLength, force: Math.abs(sampledForce) };
+}
+
+export function hasReachedTime(time: number, finishAt: number | null): boolean {
+  if (finishAt === null || !Number.isFinite(time) || !Number.isFinite(finishAt)) return false;
+  return time >= finishAt || finishAt - time <= Math.abs(finishAt) * 1e-9;
+}
+
+export function timerReading(
   time: number,
   finishAt: number | null,
   format: (value: number) => string,
-  memo: { shown: boolean },
+): string {
+  return hasReachedTime(time, finishAt) && finishAt !== null ? format(finishAt) : '';
+}
+
+export function setTimerOnce(
+  timer: { show: (text: string) => void; text: () => string },
+  time: number,
+  finishAt: number | null,
+  format: (value: number) => string,
 ): void {
-  if (finishAt !== null && Number.isFinite(finishAt) && time >= finishAt && !memo.shown) {
-    timer.show(format(finishAt));
-    memo.shown = true;
-  } else if (time <= 0 && memo.shown) {
-    timer.show('');
-    memo.shown = false;
-  }
+  const text = timerReading(time, finishAt, format);
+  if (timer.text() !== text) timer.show(text);
 }
 
 export function boundsPoints(xMin: number, xMax: number, yMax: number, zHalf: number): Vec3[] {
