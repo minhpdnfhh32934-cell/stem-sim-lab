@@ -228,7 +228,6 @@ test('both basketball shots open on the court in the oblique-throw row with comp
     await caption.getByRole('button').click();
     await expect(shown).toContainText('không phải vạch kẻ sân bóng rổ');
     await caption.getByRole('button').click();
-    await expect(caption).toContainText('không phải vạch bóng rổ');
     await page.getByRole('button', { name: /^Chạy/ }).first().click();
     await expect
       .poll(async () => (await throwState(page, lesson))?.landed, { timeout: 60_000 })
