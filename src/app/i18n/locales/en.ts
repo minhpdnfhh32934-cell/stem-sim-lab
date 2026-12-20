@@ -29,6 +29,10 @@ const en: Messages = {
         sector: 'two landing-sector boundary lines',
         groundRuler: 'marks every {spacing} m from the circle’s inside front edge',
         basketball: 'size 7 basketball',
+        basketCourt:
+          'Illustration: backboard, rim, net, pole, free-throw line and metre marks. Background: court photo; painted lines in the photo are not basketball markings.',
+        basketCourtDrag:
+          'Illustration: backboard, rim, net, pole, free-throw line, metre marks and faint no-drag path. Background: court photo; painted lines in the photo are not basketball markings.',
         backboard: 'illustrated backboard',
         hoop: 'illustrated rim',
         pole: 'illustrated support pole',
@@ -53,6 +57,11 @@ const en: Messages = {
         'Illustration: shot, throwing circle, sector and ground marks · Background: real photo',
       basketShot:
         'Illustration: ball, rim, net, backboard, support pole, free-throw line and distance marks · Background: real court photo; painted lines in the photo are not basketball markings.',
+      result: {
+        made: 'Made basket',
+        short: 'Missed: short by {distance} cm',
+        long: 'Missed: long by {distance} cm',
+      },
       drone:
         'The drone and parcel are illustrations; the drone flies level after release and is drawn above the parcel to keep them visually separate.',
       parcel:

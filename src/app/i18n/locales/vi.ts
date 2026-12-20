@@ -31,6 +31,10 @@ const vi = {
         sector: 'hai đường biên khu vực ném',
         groundRuler: 'vạch mỗi {spacing} m từ mép trước trong của vòng',
         basketball: 'bóng rổ cỡ 7',
+        basketCourt:
+          'Minh họa: bảng rổ, vành, lưới, trụ, vạch ném phạt, mốc mét. Nền: ảnh sân; vạch sơn trong ảnh không phải vạch bóng rổ.',
+        basketCourtDrag:
+          'Minh họa: bảng rổ, vành, lưới, trụ, vạch ném phạt, mốc mét, đường không cản mờ. Nền: ảnh sân; vạch sơn trong ảnh không phải vạch bóng rổ.',
         backboard: 'bảng rổ minh họa',
         hoop: 'vành rổ minh họa',
         pole: 'trụ đỡ minh họa',
@@ -54,6 +58,11 @@ const vi = {
       shotPut: 'Minh họa: tạ, vòng ném, khu vực ném và vạch đất · Nền: ảnh chụp thật',
       basketShot:
         'Minh họa: bóng, vành, lưới, bảng rổ, trụ đỡ, vạch ném phạt và vạch đo · Nền: ảnh sân thật; các vạch sơn trong ảnh nền không phải vạch bóng rổ.',
+      result: {
+        made: 'Vào rổ',
+        short: 'Trượt: ngắn {distance} cm',
+        long: 'Trượt: dài {distance} cm',
+      },
       drone:
         'Drone và kiện hàng là hình minh họa; drone bay ngang đều sau khi thả và được vẽ phía trên kiện hàng để hai hình không chồng lấn.',
       parcel:

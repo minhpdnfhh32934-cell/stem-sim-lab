@@ -3,15 +3,6 @@ import type { SceneKit } from '@/biology/view3d/kit';
 import { Parts } from '../view3d/props';
 import { BASKET_COURT, BASKET_SHOT_DISTANCE } from './variants';
 
-export interface BasketCourtLabels {
-  rim: string;
-  board: string;
-  pole: string;
-  net: string;
-  freeThrowLine: string;
-  distanceMarks: string;
-}
-
 function addSegments(kit: SceneKit, name: string, coordinates: number[], color: string): void {
   const geometry = kit.geometry(new THREE.BufferGeometry());
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(coordinates, 3));
@@ -21,7 +12,7 @@ function addSegments(kit: SceneKit, name: string, coordinates: number[], color: 
 }
 
 /** Static side-view hoop and ground markings, with one batched mesh per fixed line group. */
-export function addBasketCourt3d(kit: SceneKit, labels: BasketCourtLabels): void {
+export function addBasketCourt3d(kit: SceneKit): void {
   const ringX = BASKET_SHOT_DISTANCE;
   const ringRadius = BASKET_COURT.ringInnerDiameter / 2 + 0.015;
   const ringTube = 0.015;
@@ -103,14 +94,4 @@ export function addBasketCourt3d(kit: SceneKit, labels: BasketCourtLabels): void
     groundLines.push(x, 0.008, 0.7, x, 0.008, 1.0);
   }
   addSegments(kit, 'basket-court-lines', groundLines, kit.color('--place-ruler'));
-
-  kit.label(labels.rim, [ringX + 0.1, BASKET_COURT.ringHeight + 0.17, 0.22], 'value').name =
-    'basket-label-rim';
-  kit.label(labels.board, [boardX + 0.1, boardTop + 0.03, 0.2], 'muted').name =
-    'basket-label-backboard';
-  kit.label(labels.pole, [poleX, boardTop + 0.32, 0.2], 'muted').name = 'basket-label-pole';
-  kit.label(labels.net, [ringX, netBottom - 0.1, 0.16], 'muted').name = 'basket-label-net';
-  kit.label(labels.freeThrowLine, [-0.06, 0.13, 0.8], 'muted').name =
-    'basket-label-free-throw-line';
-  kit.label(labels.distanceMarks, [2.1, 0.13, 1.02], 'muted').name = 'basket-label-distance-marks';
 }

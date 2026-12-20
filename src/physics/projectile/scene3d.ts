@@ -18,7 +18,7 @@ import { enterPlace, type Place } from '../view3d/place';
 import { addBench, addRuler } from '../view3d/props';
 import { addTower, towerWidth } from '../view3d/tower';
 import type { ProjectileInput } from './analytic';
-import { addBasketCourt3d, type BasketCourtLabels } from './basketCourt3d';
+import { addBasketCourt3d } from './basketCourt3d';
 import {
   drawnThrowBallRadius,
   drawnThrowObjectRadius,
@@ -51,8 +51,9 @@ const DRONE_BODY_HALF_HEIGHT = 0.035;
 const DELIVERY_DRONE_GAP = 0.02;
 const DRONE_TOP_HEIGHT = 0.053;
 export const SHOT_PUT_DISTANCE_LABEL_LIMIT = 12;
-/** Court camera test puts a true-size basketball below 12 px; disclose this 1.55× view scale. */
-export const BASKETBALL_3D_DRAW_SCALE = 1.55;
+const BASKET_VIEW_MIN_X = -0.25;
+const BASKET_VIEW_MAX_X = BASKET_SHOT_DISTANCE + BASKET_COURT.poleBehindRing + 0.25;
+const BASKET_VIEW_TOP = 4.2;
 
 export function shotPutMarkStep(distance: number): number {
   const target = Math.max(SHOT_PUT_GROUND_MARK_STEP, distance / SHOT_PUT_DISTANCE_LABEL_LIMIT);
@@ -89,8 +90,6 @@ export function buildThrowScene(
     onDrawingState?: (state: Readonly<ThrowDrawingState>) => void;
     path?: readonly { x: number; y: number }[];
     comparisonPath?: readonly { x: number; y: number }[];
-    comparisonLabel?: string;
-    basketLabels?: BasketCourtLabels;
   },
 ): ThrowScene {
   const { inp } = o;
@@ -141,7 +140,7 @@ export function buildThrowScene(
       : object === 'shot'
         ? drawnThrowObjectRadius(shotRadius, s, 'overview', 0, THROW_MARBLE_RADIUS_SHARE)
         : object === 'basketball'
-          ? (BASKETBALL.diameter / 2) * BASKETBALL_3D_DRAW_SCALE
+          ? BASKETBALL.diameter / 2
           : drawnThrowBallRadius(s, 'overview', 0);
   let deliverySetScale = droneDrop
     ? throwDeliveryIllustrationScale(DRONE_BOX.height, s, 'overview', 0)
@@ -166,8 +165,7 @@ export function buildThrowScene(
     ground.position.set((minX + maxX) / 2, -0.01 * s, 0);
   }
   if (basketShot) {
-    if (!o.basketLabels) throw new Error('Basket court labels must be localized by its view.');
-    addBasketCourt3d(kit, o.basketLabels);
+    addBasketCourt3d(kit);
   }
   if (shotPut) {
     const circleY = 0.003;
@@ -333,7 +331,7 @@ export function buildThrowScene(
     dots.name = 'throw-path';
     drawDots();
     pathCount = pathPoints.length;
-    if (o.comparisonPath?.length && o.comparisonLabel) {
+    if (o.comparisonPath?.length) {
       const comparisonPoints = o.comparisonPath.filter((_, i) => !o.place || i % 4 === 0);
       const comparisonMaterial = kit.own(
         new THREE.MeshBasicMaterial({ color: markColor, transparent: true, opacity: 0.32 }),
@@ -351,12 +349,6 @@ export function buildThrowScene(
         ),
       );
       comparisonDots.instanceMatrix.needsUpdate = true;
-      const labelPoint = comparisonPoints[Math.floor(comparisonPoints.length * 0.62)] ?? {
-        x: BASKET_SHOT_DISTANCE / 2,
-        y: inp.h0,
-      };
-      kit.label(o.comparisonLabel, [labelPoint.x, labelPoint.y + 0.22 * s, -0.08], 'muted').name =
-        'basket-no-drag-path-label';
     }
     const hasHeightMark = r.apexTime > 0 || droneDrop || tableEdge;
     if (hasHeightMark && o.texts.H) {
@@ -490,7 +482,7 @@ export function buildThrowScene(
         : object === 'shot'
           ? ballRadius / shotRadius
           : object === 'basketball'
-            ? BASKETBALL_3D_DRAW_SCALE
+            ? 1
             : object === 'parcel'
               ? deliverySetScale
               : ballRadius / FREE_FALL_BALL_RADIUS,
@@ -565,6 +557,9 @@ export function buildThrowScene(
     if (tableEdge) {
       // Keep labels anchored at their arrow tips, on different sides of the near-ground arrows.
       vTag.center.set(0, 0);
+    } else if (basketShot) {
+      // The launch velocity follows the path, so keep its tip-anchored label above and left of it.
+      vTag.center.set(1, 1);
     }
     vTag.visible = v.group.visible;
     // Beside the ball, as in 2D: g points down like v_y, and on it the two would merge (in a place
@@ -583,7 +578,7 @@ export function buildThrowScene(
         : object === 'shot'
           ? ballRadius / shotRadius
           : object === 'basketball'
-            ? BASKETBALL_3D_DRAW_SCALE
+            ? 1
             : object === 'parcel'
               ? deliverySetScale
               : ballRadius / FREE_FALL_BALL_RADIUS;
@@ -684,13 +679,47 @@ export function buildThrowScene(
   }
   // In a place the arrow may run below the ground and behind the caption: the tower stays large.
   if (!o.place) points.push([r.range + r.vx0 * T.kv, vyEnd * T.kv - 0.04 * s, 0]);
+  const framePoints: Vec3[] = basketShot
+    ? [
+        [BASKET_VIEW_MIN_X, 0, -zHalf],
+        [BASKET_VIEW_MIN_X, 0, zHalf],
+        [BASKET_VIEW_MAX_X, 0, -zHalf],
+        [BASKET_VIEW_MAX_X, 0, zHalf],
+        [BASKET_VIEW_MIN_X, BASKET_VIEW_TOP, -zHalf],
+        [BASKET_VIEW_MIN_X, BASKET_VIEW_TOP, zHalf],
+        [BASKET_VIEW_MAX_X, BASKET_VIEW_TOP, -zHalf],
+        [BASKET_VIEW_MAX_X, BASKET_VIEW_TOP, zHalf],
+        [0, inp.h0, 0],
+        [BASKET_SHOT_DISTANCE, BASKET_COURT.ringHeight, 0],
+        [
+          BASKET_SHOT_DISTANCE + BASKET_COURT.backboardBehindRing,
+          BASKET_COURT.backboardBottom,
+          -BASKET_COURT.backboardWidth / 2,
+        ],
+        [
+          BASKET_SHOT_DISTANCE + BASKET_COURT.backboardBehindRing,
+          BASKET_COURT.backboardBottom + BASKET_COURT.backboardHeight,
+          BASKET_COURT.backboardWidth / 2,
+        ],
+        [BASKET_SHOT_DISTANCE + BASKET_COURT.poleBehindRing, 0, 0],
+        [BASKET_SHOT_DISTANCE + BASKET_COURT.poleBehindRing, BASKET_VIEW_TOP, 0],
+      ]
+    : points;
+  const frameCenter: Vec3 = basketShot
+    ? [(BASKET_VIEW_MIN_X + BASKET_VIEW_MAX_X) / 2, BASKET_VIEW_TOP / 2, 0]
+    : [(minX + maxX) / 2, top / 2, 0];
+  const frameRadius = basketShot
+    ? Math.hypot((BASKET_VIEW_MAX_X - BASKET_VIEW_MIN_X) / 2, BASKET_VIEW_TOP / 2, zHalf)
+    : Math.hypot((maxX - minX) / 2, top / 2, zHalf);
   return {
     kit,
     bounds: {
-      center: [(minX + maxX) / 2, top / 2, 0],
-      radius: Math.hypot((maxX - minX) / 2, top / 2, zHalf),
-      points,
-      ...(o.place ? { labelInsets: { top: 16, right: 56, bottom: 48, left: 56 } } : {}),
+      center: frameCenter,
+      radius: frameRadius,
+      points: framePoints,
+      ...(o.place && !basketShot
+        ? { labelInsets: { top: 16, right: 56, bottom: 48, left: 56 } }
+        : {}),
     },
     setTime: (t) => {
       place(t);
@@ -728,7 +757,7 @@ export function buildThrowScene(
                 THROW_MARBLE_RADIUS_SHARE,
               )
             : object === 'basketball'
-              ? (BASKETBALL.diameter / 2) * BASKETBALL_3D_DRAW_SCALE
+              ? BASKETBALL.diameter / 2
               : object === 'parcel'
                 ? (DRONE_BOX.height * deliverySetScale) / 2
                 : drawnThrowBallRadius(s, mode, followWindowHeight);

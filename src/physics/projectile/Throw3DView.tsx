@@ -3,7 +3,7 @@
  * learner picks 3D): the scene's own launch (`engineParams`, as the engine runs it), the
  * predicted path from the closed form, and the ball where the engine is (`sim.renderState`).
  */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { formatNumber, useT, type MessageKey } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -33,8 +33,8 @@ import {
   type ThrowLessonId,
 } from './camera';
 import { PS } from './engine';
-import { BASKETBALL_3D_DRAW_SCALE, buildThrowScene } from './scene3d';
-import { basketDragPath } from './basketPhysics';
+import { buildThrowScene } from './scene3d';
+import { basketDopriAnalysis, basketDragPath, basketNoDragAnalysis } from './basketPhysics';
 import {
   drawnThrowBallRadius,
   drawnThrowObjectRadius,
@@ -166,16 +166,20 @@ export default function Throw3DView() {
   const isBasketDrag = scene?.id === 'basketShotDrag';
   const placeId = scene?.id === 'tableEdge' ? 'workshop' : isBasketShot ? 'court' : 'field';
   const place = usePlace(placeId);
+  const p = scene?.engineParams?.(params) ?? params;
+  const v0 = p.v0 ?? 0;
+  const angle = p.angle ?? 0;
+  const h0 = p.h0 ?? 0;
+  const g = p.g ?? 9.81;
+  const inp: ProjectileInput = { v0, angle, h0, g };
+  const basketAnalysis = useMemo(() => {
+    if (!isBasketShot) return null;
+    const input = { v0, angle, h0, g };
+    return isBasketDrag ? basketDopriAnalysis(input) : basketNoDragAnalysis(input);
+  }, [angle, g, h0, isBasketDrag, isBasketShot, v0]);
   if (!scene) return null;
   if (place === undefined || (place !== null && place.id !== placeId)) return <StageSkeleton />;
   // The launch the engine runs (Ném ngang: α = 0; Rơi tự do: ±90° from the signed v₀).
-  const p = scene.engineParams?.(params) ?? params;
-  const inp: ProjectileInput = {
-    v0: p.v0 ?? 0,
-    angle: p.angle ?? 0,
-    h0: p.h0 ?? 0,
-    g: p.g ?? 9.81,
-  };
   const r = projectile(inp);
   const showHeight =
     r.maxHeight > 0 && (r.apexTime > 0 || scene.id === 'droneDrop' || scene.id === 'tableEdge');
@@ -209,6 +213,24 @@ export default function Throw3DView() {
   const canToggleCamera =
     hasFollowView && !reducedMotion && tier !== 'low' && (playing || renderTime !== 0);
   const renderState = sim.renderState;
+  const basketResultText =
+    basketAnalysis !== null &&
+    (basketAnalysis.crossing
+      ? renderTime >= basketAnalysis.crossing.time
+      : (renderState?.[PS.landed] ?? 0) > 0.5)
+      ? basketAnalysis.scores
+        ? translate('sim3d.placeCaption.result.made')
+        : translate(
+            basketAnalysis.outcome < 0
+              ? 'sim3d.placeCaption.result.short'
+              : 'sim3d.placeCaption.result.long',
+            {
+              distance: formatNumber(locale, basketAnalysis.missDistance * 100, {
+                maximumFractionDigits: 1,
+              }),
+            },
+          )
+      : null;
   const velocityArrow = renderState
     ? Math.hypot(renderState[PS.vx] ?? 0, renderState[PS.vy] ?? 0) > 1e-9
     : Math.abs(inp.v0) > 1e-9;
@@ -249,7 +271,7 @@ export default function Throw3DView() {
           THROW_MARBLE_RADIUS_SHARE,
         )
       : isBasketShot
-        ? actualBallRadius * BASKETBALL_3D_DRAW_SCALE
+        ? actualBallRadius
         : isDroneDrop
           ? (DRONE_BOX.height * deliverySetScale) / 2
           : drawnThrowBallRadius(T.s, cameraMode, followWindowHeight);
@@ -405,7 +427,6 @@ export default function Throw3DView() {
                 : undefined,
             ),
           ),
-        ...(isBasketShot ? [translate('sim3d.placeCaption.basketShot')] : []),
         ...enlargementCaptions,
         ...(captionParts.includes('groundOffset') ? [IN_PLACE.low] : []),
         ...(r.maxHeight > 0 && !isDroneDrop && !isTableEdge && !isShotPut && !isBasketShot
@@ -420,35 +441,40 @@ export default function Throw3DView() {
         ...(captionParts.includes('accelerationArrow') ? [CAPTION.acceleration] : []),
         CAPTION.ground,
       ];
-  const shortCaption = [
-    `${translate('sim3d.placeCaption.short.illustration')} ${captionParts
-      .filter(
-        (part): part is Exclude<ThrowPlaceCaptionPart, 'groundOffset'> =>
-          part !== 'groundOffset' &&
-          !(
-            (part === 'drone' && captionParts.includes('enlargedDeliverySet')) ||
-            (part === 'parcel' && captionParts.includes('enlargedDeliverySet')) ||
-            (part === 'landingMat' && captionParts.includes('enlargedDeliverySet'))
-          ),
+  const shortCaption = isBasketShot
+    ? translate(
+        isBasketDrag
+          ? 'sim3d.placeCaption.short.basketCourtDrag'
+          : 'sim3d.placeCaption.short.basketCourt',
       )
-      .map((part) =>
-        translate(SHORT_CAPTION_KEYS[part], {
-          factor:
-            part === 'enlargedBall'
-              ? formatNumber(locale, Number(ballScale.toPrecision(2)))
-              : part === 'enlargedMarble'
-                ? formatNumber(locale, Number(ballScale.toPrecision(2)))
-                : part === 'enlargedShot'
+    : [
+        `${translate('sim3d.placeCaption.short.illustration')} ${captionParts
+          .filter(
+            (part): part is Exclude<ThrowPlaceCaptionPart, 'groundOffset'> =>
+              part !== 'groundOffset' &&
+              !(
+                (part === 'drone' && captionParts.includes('enlargedDeliverySet')) ||
+                (part === 'parcel' && captionParts.includes('enlargedDeliverySet')) ||
+                (part === 'landingMat' && captionParts.includes('enlargedDeliverySet'))
+              ),
+          )
+          .map((part) =>
+            translate(SHORT_CAPTION_KEYS[part], {
+              factor:
+                part === 'enlargedBall'
                   ? formatNumber(locale, Number(ballScale.toPrecision(2)))
-                  : formatNumber(locale, Number(deliverySetScale.toPrecision(2))),
-          spacing: formatNumber(locale, groundMarkStep),
-        }),
-      )
-      .join(', ')}`,
-    ...(isBasketShot ? [translate('sim3d.placeCaption.basketShot')] : []),
-    ...(captionParts.includes('groundOffset') ? [Lz(IN_PLACE.low)] : []),
-    translate('sim3d.placeCaption.short.background'),
-  ].join(' · ');
+                  : part === 'enlargedMarble'
+                    ? formatNumber(locale, Number(ballScale.toPrecision(2)))
+                    : part === 'enlargedShot'
+                      ? formatNumber(locale, Number(ballScale.toPrecision(2)))
+                      : formatNumber(locale, Number(deliverySetScale.toPrecision(2))),
+              spacing: formatNumber(locale, groundMarkStep),
+            }),
+          )
+          .join(', ')}`,
+        ...(captionParts.includes('groundOffset') ? [Lz(IN_PLACE.low)] : []),
+        translate('sim3d.placeCaption.short.background'),
+      ].join(' · ');
   return (
     <Bio3DView
       lesson={scene.id as Bio3DLesson}
@@ -473,25 +499,12 @@ export default function Throw3DView() {
               ? {
                   path: basketDragPath(inp),
                   comparisonPath: T.path.map(([x, y]) => ({ x, y })),
-                  comparisonLabel: translate('sim3d.placeCaption.short.comparisonPath'),
-                }
-              : {}),
-            ...(isBasketShot
-              ? {
-                  basketLabels: {
-                    rim: translate('sim3d.placeCaption.short.hoop'),
-                    board: translate('sim3d.placeCaption.short.backboard'),
-                    pole: translate('sim3d.placeCaption.short.pole'),
-                    net: translate('sim3d.placeCaption.short.net'),
-                    freeThrowLine: translate('sim3d.placeCaption.short.freeThrowLine'),
-                    distanceMarks: translate('sim3d.placeCaption.short.distanceMarks'),
-                  },
                 }
               : {}),
             texts: {
-              H: showHeight ? `H = ${fmtQty(locale, r.maxHeight, 'm', 4)}` : null,
+              H: showHeight && !isBasketShot ? `H = ${fmtQty(locale, r.maxHeight, 'm', 4)}` : null,
               L:
-                Math.abs(r.vx0) > 1e-9 * Math.max(1, inp.v0)
+                !isBasketShot && Math.abs(r.vx0) > 1e-9 * Math.max(1, inp.v0)
                   ? `L = ${fmtQty(locale, r.range, 'm', 4)}`
                   : null,
               v: 'v',
@@ -532,6 +545,16 @@ export default function Throw3DView() {
         <>
           <span className="chem-chip mono">{header}</span>
           <span className="chem-chip mono">t = {fmtQty(locale, renderTime, 's', 4)}</span>
+          {basketResultText ? (
+            <span
+              className="chem-chip"
+              role="status"
+              aria-live="polite"
+              data-testid="basket-result"
+            >
+              {basketResultText}
+            </span>
+          ) : null}
         </>
       }
       tools={

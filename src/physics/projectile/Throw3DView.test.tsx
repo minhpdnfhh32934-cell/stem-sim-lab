@@ -6,6 +6,12 @@ import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { usePerfStore } from '@/perf/perfStore';
+import {
+  basketDopriAnalysis,
+  basketDragCenterSpeed,
+  basketNoDragAnalysis,
+  basketNoDragCenterSpeed,
+} from './basketPhysics';
 import type { SceneSpec } from '@/biology/view3d/Bio3DView';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import type { ReactNode } from 'react';
@@ -20,10 +26,12 @@ vi.mock('@/biology/view3d/Bio3DView', async () => {
   return {
     Bio3DView: ({
       scene,
+      top,
       caption,
       captionSummary,
     }: {
       scene: SceneSpec & { cameraMode?: string };
+      top?: ReactNode;
       caption?: ReactNode;
       captionSummary?: ReactNode;
     }) => {
@@ -81,13 +89,28 @@ vi.mock('@/biology/view3d/Bio3DView', async () => {
             }
           ).drawingState().groundMarkStep
         : undefined;
+      const basketLabels = [
+        'basket-label-rim',
+        'basket-label-backboard',
+        'basket-label-pole',
+        'basket-label-net',
+        'basket-label-free-throw-line',
+        'basket-label-distance-marks',
+        'basket-no-drag-path-label',
+        'throw-label-H',
+        'throw-label-L',
+      ].filter((name) => active.current?.kit.scene.getObjectByName(name));
 
       return (
         <>
           <div data-testid="camera-mode">{scene.cameraMode ?? 'overview'}</div>
           <div data-testid="view-direction">{scene.viewDir?.join(',') ?? ''}</div>
+          <div data-testid="top">{top}</div>
           <div data-testid="caption">{caption}</div>
           <div data-testid="caption-summary">{captionSummary}</div>
+          <div data-testid="basket-drawn-labels">
+            {active.current ? basketLabels.join(',') : 'not-built'}
+          </div>
           <div data-testid="drawn-ground-spacing">{groundMarkStep ?? ''}</div>
           <div data-testid="acceleration-arrow">
             {String(active.current?.kit.scene.getObjectByName('throw-a')?.visible ?? false)}
@@ -438,18 +461,28 @@ describe('Throw3DView resolved reduced motion', () => {
       expect(screen.getByTestId('caption').textContent).toContain('size 7 ball diameter');
     });
     const noDragCaption = screen.getByTestId('caption').textContent;
+    const noDragSummary = screen.getByTestId('caption-summary').textContent;
+    await waitFor(() => {
+      expect(screen.getByTestId('basket-drawn-labels').textContent).not.toBe('not-built');
+    });
+    expect(screen.getByTestId('basket-drawn-labels').textContent).toBe('');
     for (const text of [
       'rim',
       'net',
       'backboard',
-      'support pole',
+      'pole and board support',
       'free-throw line',
       'Metre marks',
     ])
       expect(noDragCaption).toContain(text);
-    expect(noDragCaption).toContain('drawn 1.55× its assumed size');
-    expect(noDragCaption).toContain('painted lines in the photo are not basketball markings');
+    expect(noDragCaption).not.toMatch(/enlarged|enlargement|drawn \d+×/i);
+    expect(noDragSummary).toContain('painted lines in the photo are not basketball markings');
     expect(noDragCaption).not.toContain('no-drag path');
+    expect(noDragSummary).toBe(
+      'Illustration: backboard, rim, net, pole, free-throw line and metre marks. Background: court photo; painted lines in the photo are not basketball markings.',
+    );
+    expect(noDragSummary.match(/Illustration:/g)).toHaveLength(1);
+    expect(noDragSummary.match(/Background:/g)).toHaveLength(1);
     noDragView.unmount();
 
     useSimStore.setState({
@@ -462,10 +495,115 @@ describe('Throw3DView resolved reduced motion', () => {
     render(<Throw3DView />);
     await waitFor(() => {
       expect(screen.getByTestId('caption').textContent).toContain('DOPRI5');
+      expect(screen.getByTestId('basket-drawn-labels').textContent).not.toBe('not-built');
     });
     const dragCaption = screen.getByTestId('caption').textContent;
+    const dragSummary = screen.getByTestId('caption-summary').textContent;
     expect(dragCaption).toContain('faint dotted path');
     expect(dragCaption).toContain('without drag');
-    expect(dragCaption).toContain('painted lines in the photo are not basketball markings');
+    expect(dragSummary).toContain('painted lines in the photo are not basketball markings');
+    expect(screen.getByTestId('basket-drawn-labels').textContent).toBe('');
+    expect(dragSummary).toContain('faint no-drag path');
+    expect(dragSummary.match(/Illustration:/g)).toHaveLength(1);
+    expect(dragSummary.match(/Background:/g)).toHaveLength(1);
   });
+
+  it.each([
+    ['no drag', basketShot, false],
+    ['drag', basketShotDrag, true],
+  ] as const)(
+    'shows the computed basket result after the downward crossing (%s)',
+    (_label, scene, drag) => {
+      useSettingsStore.setState({ motion: 'reduce', locale: 'vi' });
+      useWorkspaceStore.setState({ simTime: 0, playing: false });
+      placeState.id = 'court';
+      const angle = scene.defaults.angle ?? (52 * Math.PI) / 180;
+      const h0 = scene.defaults.h0 ?? 2.1;
+      const g = scene.defaults.g ?? 9.81;
+      const launch = { angle, h0, g };
+      const centerSpeed = drag ? basketDragCenterSpeed(launch) : basketNoDragCenterSpeed(launch);
+      if (centerSpeed === null) throw new Error('the default drag shot must reach the hoop');
+
+      for (const [offset, expectedKind] of [
+        [-0.8, 'short'],
+        [0, 'made'],
+        [0.8, 'long'],
+      ] as const) {
+        const input = { ...launch, v0: centerSpeed + offset };
+        const analysis = drag ? basketDopriAnalysis(input) : basketNoDragAnalysis(input);
+        if (!analysis.crossing) throw new Error('expected a downward ring crossing');
+        const crossingTime = analysis.crossing.time;
+        expect(analysis.outcome).toBe(
+          expectedKind === 'short' ? -1 : expectedKind === 'long' ? 1 : 0,
+        );
+        const renderState = new Float64Array(7);
+        renderState[PS.y] = h0;
+        renderState[PS.vx] = input.v0 * Math.cos(angle);
+        renderState[PS.vy] = input.v0 * Math.sin(angle);
+        renderState[PS.ay] = -g;
+        sim.renderState = renderState;
+        useSimStore.setState({
+          scene,
+          params: { ...scene.defaults, ...input },
+          intervened: false,
+          scrubTime: crossingTime - 0.01,
+          tick: 0,
+        });
+        const view = render(<Throw3DView />);
+        expect(screen.queryByTestId('basket-result')).toBeNull();
+
+        act(() => {
+          useSimStore.setState({ scrubTime: crossingTime, tick: 1 });
+        });
+        const expectedText =
+          expectedKind === 'made'
+            ? 'Vào rổ'
+            : `Trượt: ${expectedKind === 'short' ? 'ngắn' : 'dài'} ${formatNumber(
+                'vi',
+                analysis.missDistance * 100,
+                { maximumFractionDigits: 1 },
+              )} cm`;
+        expect(screen.getByTestId('basket-result')).toHaveTextContent(expectedText);
+        view.unmount();
+      }
+    },
+  );
+
+  it.each([
+    ['no drag', basketShot, false],
+    ['drag', basketShotDrag, true],
+  ] as const)(
+    'waits for landing when the ball never reaches ring height (%s)',
+    (_label, scene, drag) => {
+      useSettingsStore.setState({ motion: 'reduce', locale: 'vi' });
+      useWorkspaceStore.setState({ simTime: 0, playing: false });
+      placeState.id = 'court';
+      const input = { v0: 5, angle: Math.PI / 6, h0: 1.8, g: 9.81 };
+      const analysis = drag ? basketDopriAnalysis(input) : basketNoDragAnalysis(input);
+      expect(analysis.crossing).toBeNull();
+      expect(analysis.outcome).toBe(-1);
+      const renderState = new Float64Array(7);
+      renderState[PS.y] = input.h0;
+      renderState[PS.landed] = 0;
+      sim.renderState = renderState;
+      useSimStore.setState({
+        scene,
+        params: { ...scene.defaults, ...input },
+        intervened: false,
+        scrubTime: 0,
+        tick: 0,
+      });
+      render(<Throw3DView />);
+      expect(screen.queryByTestId('basket-result')).toBeNull();
+
+      act(() => {
+        renderState[PS.landed] = 1;
+        useSimStore.setState({ tick: 1 });
+      });
+      const expectedText = `Trượt: ngắn ${formatNumber('vi', analysis.missDistance * 100, {
+        maximumFractionDigits: 1,
+      })} cm`;
+      expect(screen.getByTestId('basket-result')).toHaveTextContent(expectedText);
+    },
+  );
 });
