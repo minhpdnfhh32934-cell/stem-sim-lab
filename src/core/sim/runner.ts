@@ -40,6 +40,8 @@ export class EngineRunner {
   readonly clock: FixedStepClock;
   private prev: Float64Array;
   private curr: Float64Array;
+  /** Engine time of `prev` (equal to the current time after a reset, seek or recovery). */
+  private prevT = 0;
   private lastGood: Float64Array;
   private lastGoodT = 0;
   private reference: Record<string, number> | undefined;
@@ -61,6 +63,7 @@ export class EngineRunner {
   private captureInitial() {
     this.engine.readState(this.curr);
     this.prev.set(this.curr);
+    this.prevT = this.engine.time();
     this.lastGood.set(this.curr);
     this.lastGoodT = this.engine.time();
     this.reference = this.engine.diagnostics?.().invariants;
@@ -80,6 +83,7 @@ export class EngineRunner {
     this.engine.writeState(state, t);
     this.engine.readState(this.curr);
     this.prev.set(this.curr);
+    this.prevT = this.engine.time();
     this.lastGood.set(this.curr);
     this.lastGoodT = t;
     this.clock.reset();
@@ -108,6 +112,7 @@ export class EngineRunner {
       alpha = adv.alpha;
       for (let i = 0; i < adv.steps; i++) {
         this.prev.set(this.curr);
+        this.prevT = this.engine.time();
         try {
           this.engine.step();
         } catch (e) {
@@ -120,6 +125,7 @@ export class EngineRunner {
           this.engine.writeState(this.lastGood, this.lastGoodT);
           this.engine.readState(this.curr);
           this.prev.set(this.curr);
+          this.prevT = this.engine.time();
           this.clock.reset();
           return { code: 'nonFinite', t: this.lastGoodT };
         }
@@ -144,7 +150,7 @@ export class EngineRunner {
     return {
       t,
       alpha: renderAlpha,
-      renderTime: t - (1 - renderAlpha) * this.engine.dt,
+      renderTime: this.prevT + renderAlpha * (t - this.prevT),
       prev: Float64Array.from(this.prev),
       curr: Float64Array.from(this.curr),
       stats: {

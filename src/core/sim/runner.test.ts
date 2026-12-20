@@ -51,6 +51,22 @@ describe('EngineRunner', () => {
     expect(frame.renderTime).toBeCloseTo(frame.t - (1 - frame.alpha) * engine.dt, 12);
   });
 
+  it('never draws a time before the start or before a seek (prev is curr there)', () => {
+    const engine = new OscillatorEngine(params);
+    const runner = new EngineRunner(engine, 1000);
+    // Less than one step: no step taken, prev and curr are both the t = 0 state.
+    const start = runner.frame(engine.dt / 2, 1);
+    if (isRunnerError(start)) throw new Error('unexpected');
+    expect(start.stats.steps).toBe(0);
+    expect(start.renderTime).toBe(0);
+    const state = Float64Array.from(start.curr);
+    runner.seek(state, 0.5);
+    const after = runner.frame(engine.dt / 2, 1);
+    if (isRunnerError(after)) throw new Error('unexpected');
+    expect(after.stats.steps).toBe(0);
+    expect(after.renderTime).toBeCloseTo(0.5, 12);
+  });
+
   it('recovers from NaN by restoring the last valid state', () => {
     const engine = new OscillatorEngine(params);
     const runner = new EngineRunner(engine, 1000);
