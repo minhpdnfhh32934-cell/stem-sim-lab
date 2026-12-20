@@ -68,6 +68,8 @@ export function buildTwinDropScene(
 
   const box = kit.shared('box', () => new THREE.BoxGeometry(1, 1, 1));
   const steel = kit.solid(kit.color('--place-steel'), { roughness: 0.3, metalness: 0.72 });
+  // The release bars are painted dark: bare steel against the sky cannot be seen.
+  const bar = kit.solid(kit.color('--place-ink'), { roughness: 0.55, metalness: 0.3 });
   const paint = kit.solid(kit.color('--place-paint'), { roughness: 0.55, metalness: 0.08 });
   const apparatus = new Parts(kit, kit.scene);
   apparatus.box(paint, [1.1, padHeight, 0.9], [x1, padHeight / 2, 0]);
@@ -76,8 +78,8 @@ export function buildTwinDropScene(
     [x1, barY1],
     [x2, barY2],
   ] as const) {
-    apparatus.box(steel, [x - towerRight + 0.1, 0.09, 0.09], [(towerRight + x) / 2, barY, 0]);
-    apparatus.box(steel, [0.09, 0.28, 0.09], [towerRight, barY - 0.14, 0]);
+    apparatus.box(bar, [x - towerRight + 0.1, 0.09, 0.09], [(towerRight + x) / 2, barY, 0]);
+    apparatus.box(bar, [0.09, 0.28, 0.09], [towerRight, barY - 0.14, 0]);
   }
   apparatus.done();
 
@@ -177,8 +179,8 @@ export function buildTwinDropScene(
     );
     kit.label(label, [dimX + side * 0.12, (height + padHeight) / 2, 0.06], 'value');
   };
-  heightMark(-2.4, o.h1, `h₁=${fmtQty(o.locale, o.h1, 'm', 1)}`, -1);
-  heightMark(4.6, o.h2, `h₂=${fmtQty(o.locale, o.h2, 'm', 1)}`, 1);
+  heightMark(-2.4, o.h1, `h₁ = ${fmtQty(o.locale, o.h1, 'm', 1)}`, -1);
+  heightMark(4.6, o.h2, `h₂ = ${fmtQty(o.locale, o.h2, 'm', 1)}`, 1);
 
   const points: Vec3[] = [
     [towerCenterX - width, -0.2, -width],

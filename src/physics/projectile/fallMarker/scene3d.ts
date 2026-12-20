@@ -65,6 +65,8 @@ export function buildFallMarkerScene(
   const yellow = kit.solid(kit.color('--place-paint-yellow'), { roughness: 0.52, metalness: 0.08 });
   const white = kit.solid(kit.color('--place-paint-white'), { roughness: 0.52, metalness: 0.02 });
   const steel = kit.solid(kit.color('--place-steel'), { roughness: 0.35, metalness: 0.7 });
+  // Painted dark: a bare steel rod against the sky cannot be seen.
+  const rod = kit.solid(kit.color('--place-ink'), { roughness: 0.55, metalness: 0.3 });
   const bandHeight = 0.12;
   const half = width / 2 + 0.025;
   const centerZ = width / 2 + 0.018;
@@ -98,13 +100,13 @@ export function buildFallMarkerScene(
   const flag = new THREE.Group();
   flag.name = 'fall-marker-flag';
   const flagBox = kit.shared('fall-marker-flag-box', () => new THREE.BoxGeometry(1, 1, 1));
-  const arm = kit.mesh(flagBox, steel, flag);
+  const arm = kit.mesh(flagBox, rod, flag);
   arm.name = 'fall-marker-flag-arm';
-  arm.scale.set(0.5, 0.025, 0.025);
+  arm.scale.set(0.5, 0.04, 0.04);
   arm.position.set(towerRight + 0.25, markerY, flagZ);
-  const pole = kit.mesh(flagBox, steel, flag);
+  const pole = kit.mesh(flagBox, rod, flag);
   pole.name = 'fall-marker-flag-pole';
-  pole.scale.set(0.025, 0.5, 0.025);
+  pole.scale.set(0.04, 0.5, 0.04);
   pole.position.set(flagX, markerY, flagZ);
   const upperFlag = kit.mesh(flagBox, yellow, flag);
   upperFlag.name = 'fall-marker-flag-yellow';
