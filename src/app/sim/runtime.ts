@@ -379,11 +379,18 @@ class SimRuntime {
   private resumeFromScrub(): void {
     const t = useSimStore.getState().scrubTime;
     if (t === null || !this.host) return;
-    const state = this.replayState(t);
-    if (state) {
+    // From the last state the engine really had: a replayed moment between two samples (or a
+    // closed form between two engine steps) may sit just short of an edge, or mid-way through a
+    // push, where the engine never was.
+    const i = Math.max(0, this.history.indexAt(t));
+    const state = this.history.states[i];
+    const at = this.history.times[i];
+    if (state && at !== undefined) {
       this.pausedAt = null;
-      this.host.seek(state, t);
-      this.history.truncateAfter(t);
+      this.renderState = Float64Array.from(state);
+      this.host.seek(this.renderState, at);
+      this.history.truncateAfter(at);
+      useWorkspaceStore.setState({ simTime: at });
       this.wake();
     }
     useSimStore.setState({ scrubTime: null, finished: false });

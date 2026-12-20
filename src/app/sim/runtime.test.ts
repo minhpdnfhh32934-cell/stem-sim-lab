@@ -285,6 +285,28 @@ describe('a paused run asks the engine for nothing until something changes (#402
     expect(useSimStore.getState().finished).toBe(true);
     // At the line (6 m), not where the replay was taken up.
     expect(sim.renderState?.[IS.s]).toBeCloseTo(6, 9);
+
+    // A time between two samples of a cart that reaches the line between two engine steps.
+    await sim.open('coastingCart', { params: { v0: 3.5, length: 6 } });
+    play(2.5);
+    sim.scrub(1.711);
+    sim.togglePlay();
+    for (let i = 0; i < 10; i++) sim.tick(1 / 60);
+    expect(useSimStore.getState().finished).toBe(true);
+    expect(sim.renderState?.[IS.s]).toBeCloseTo(6, 9);
+    expect(sim.renderState?.[IS.off]).toBe(1);
+  });
+
+  it('a Step after a replayed moment goes on from a state the engine had', async () => {
+    await sim.open('springLauncher', { params: { m1: 0.1, m2: 0.1, k: 2000, d: 0.1 } });
+    play(0.2);
+    sim.scrub(0.0025);
+    sim.step();
+    sim.tick(1 / 60);
+    const t = sim.latest?.t ?? NaN;
+    expect(t).toBeGreaterThan(0.0025);
+    expect(t).toBeLessThan(0.0025 + 2 / 240);
+    expect(sim.latest?.curr[TL.F12]).toBeCloseTo(200 * Math.cos(200 * t), 9);
   });
 
   /**
