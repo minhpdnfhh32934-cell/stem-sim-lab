@@ -2,7 +2,6 @@
  * The 3D view of the two timed falls ('gravityTiming', 'reactionRuler'; #454): the apparatus in a
  * real workshop, the moving part where the lesson's engine puts it (`sim.renderState`).
  */
-import { useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { sim } from '@/app/sim/runtime';
@@ -10,6 +9,7 @@ import { useSimStore } from '@/app/sim/simStore';
 import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
+import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import type { Bio3DLesson } from '@/biology/view3d/prefs';
 import { useState } from 'react';
@@ -34,7 +34,6 @@ const RULER_PEOPLE_CAPTION = L('Hai người chỉ để minh họa.', 'The two 
 const PHOTO = L('Xưởng là ảnh chụp thật.', 'The workshop is a real photo.');
 
 export default function Timing3DView() {
-  const translate = useT();
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const scene = useSimStore((s) => s.scene);
@@ -66,10 +65,7 @@ export default function Timing3DView() {
             ]
           : []),
       ]
-    : [
-        `d = ${fmtQty(locale, d, 'cm', 3)}`,
-        `t = ${fmtQty(locale, Math.min(t, fallTime(d, g)), 's', 3)}`,
-      ];
+    : [`d = ${fmtQty(locale, d, 'cm', 3)}`];
   return (
     <Bio3DView
       lesson={scene.id as Bio3DLesson}
@@ -125,19 +121,7 @@ export default function Timing3DView() {
       ]
         .map(Lz)
         .join(' ')}
-      captionSummary={
-        place
-          ? gate
-            ? translate('sim3d.placeCaption.gravityTiming')
-            : [
-                translate('sim3d.placeCaption.short.illustration'),
-                ...rulerCaptionParts.map((part) =>
-                  translate(`sim3d.placeCaption.short.${part}` as const),
-                ),
-                translate('sim3d.placeCaption.short.background'),
-              ].join(' · ')
-          : undefined
-      }
+      captionSummary={<PhysicsCaptionSummary place={place !== null} />}
     />
   );
 }

@@ -360,14 +360,28 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
       // Every population lives on the ground: the orbit never goes under it.
       // (A real place lets it look up from just above the ground.)
       ...(eye === undefined ? { polarLimits: GROUND_POLAR_LIMITS } : { floor: 0.15 * eye }),
-      insets: () =>
-        hostRef.current
-          ? measureInsets(hostRef.current, hudRef?.current ?? null, NO_INSETS, aspect)
-          : NO_INSETS,
-      observe: () => hudRef?.current?.querySelectorAll('[data-inset]') ?? [],
-      onLayout: (h) => {
+      insets: () => {
+        const hud = hudRef?.current ?? null;
+        const insetRoot = hud?.closest<HTMLElement>('.stage') ?? hud;
+        return hostRef.current
+          ? measureInsets(hostRef.current, insetRoot, NO_INSETS, aspect)
+          : NO_INSETS;
+      },
+      observe: () => {
+        const hud = hudRef?.current ?? null;
+        const root = hud?.closest<HTMLElement>('.stage') ?? hud;
+        if (!root) return [];
+        const elements = [...root.querySelectorAll<HTMLElement>('[data-inset]')];
+        // The explanation is mounted hidden before its five-second delay, so the host observes it
+        // from the start and remeasures when it becomes a visible stage inset.
+        const explanation = root.querySelector<HTMLElement>('.scene-explanation');
+        if (explanation) elements.push(explanation);
+        return elements;
+      },
+      onLayout: (h, insetsChanged) => {
         labelsRef.current?.setSize(h.width(), h.height());
-        frame(h, null);
+        // Keep the learner's orbit direction; only the safe window changes when an inset appears.
+        frame(h, null, insetsChanged);
       },
       onCameraChange: resizeFollowWindow,
       onFail: () => {
@@ -377,7 +391,10 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
         const labels = labelsRef.current;
         if (h.scene && labels) {
           labels.render(h.scene, h.camera);
-          declutterLayer(labels.domElement);
+          declutterLayer(
+            labels.domElement,
+            hudRef?.current?.querySelector<HTMLElement>('[data-label-priority]') ?? undefined,
+          );
         }
         drawCallouts(h);
         // Down at the eyes or lower it is the floor that tilts the view, not the learner.

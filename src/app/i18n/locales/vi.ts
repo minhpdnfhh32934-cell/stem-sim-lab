@@ -10,6 +10,10 @@ const vi = {
     loadFailed: 'Mình chưa mở được phần này. Em thử mở lại nhé.',
   },
   sim3d: {
+    captionSummary: {
+      general: 'Hình minh họa · mở rộng để xem chi tiết',
+      place: 'Hình minh họa · Nền: ảnh chụp thật',
+    },
     placeCaption: {
       short: {
         illustration: 'Minh họa:',
@@ -94,6 +98,7 @@ const vi = {
       groundRuler:
         'Các vạch cách nhau {spacing} m, tính từ mép trước trong của vòng; tầm xa từ điểm buông tay khác cách đo thi đấu từ mép trong ván chặn tới vết rơi gần nhất.',
       enlargement: {
+        fluid: 'Quả cầu minh họa được vẽ lớn khoảng ×{factor} so với kích thước giả định.',
         ball: 'Bóng được vẽ lớn gấp {factor}× kích thước giả định để dễ thấy.',
         marble: 'Viên bi được vẽ lớn gấp {factor}× kích thước giả định để dễ thấy.',
         shot: 'Tạ được vẽ lớn gấp {factor}× đường kính giả định để dễ thấy.',
@@ -831,6 +836,15 @@ const vi = {
     explainUnsafe:
       'Đoạn diễn giải đã bị ẩn vì có nội dung không phù hợp. Các kết quả do chương trình tính vẫn đúng.',
     answers: 'Đáp số',
+    resultTitle: 'Vì sao có kết quả này?',
+    paramsUsed: 'Thông số đã dùng',
+    result: 'Kết quả',
+    why: 'Vì sao',
+    defaultsSummary: 'Giá trị mặc định',
+    viewFull: 'Xem lời giải đầy đủ',
+    closeResult: 'Đóng phần giải thích',
+    enabled: 'Bật',
+    disabled: 'Tắt',
     steps: 'Lời giải từng bước',
     check: 'Kiểm chứng số',
     agree: 'khớp, sai lệch {value}',

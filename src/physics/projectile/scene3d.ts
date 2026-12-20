@@ -31,7 +31,7 @@ import {
   type ThrowDotCoverage,
 } from './drawing';
 import { PS } from './engine';
-import { throw3d } from './projectile3d';
+import { throw3d, visibleDistanceMarks } from './projectile3d';
 import {
   BASKET_COURT,
   BASKET_SHOT_DISTANCE,
@@ -50,13 +50,34 @@ import {
 const DRONE_BODY_HALF_HEIGHT = 0.035;
 const DELIVERY_DRONE_GAP = 0.02;
 const DRONE_TOP_HEIGHT = 0.053;
-export const SHOT_PUT_DISTANCE_LABEL_LIMIT = 12;
+export const SHOT_PUT_DISTANCE_LABEL_LIMIT = 3;
 const BASKET_VIEW_MIN_X = -0.25;
 const BASKET_VIEW_MAX_X = BASKET_SHOT_DISTANCE + BASKET_COURT.poleBehindRing + 0.25;
 const BASKET_VIEW_TOP = 4.2;
 
+/**
+ * Turns the field throw to the side of the photo with open grass and sky behind the whole path
+ * (chosen by eye among 15 directions: elsewhere trees, buildings or café tables are behind it).
+ */
+export const OBLIQUE_PLACE_YAW = (156 * Math.PI) / 180;
+export const OBLIQUE_PLACE_VIEW_DIR: Vec3 = [
+  Math.sin(OBLIQUE_PLACE_YAW),
+  0,
+  Math.cos(OBLIQUE_PLACE_YAW),
+];
+
+function rotatePlacePoint([x, y, z]: Vec3): Vec3 {
+  const sin = Math.sin(OBLIQUE_PLACE_YAW);
+  const cos = Math.cos(OBLIQUE_PLACE_YAW);
+  return [cos * x + sin * z, y, -sin * x + cos * z];
+}
+
 export function shotPutMarkStep(distance: number): number {
-  const target = Math.max(SHOT_PUT_GROUND_MARK_STEP, distance / SHOT_PUT_DISTANCE_LABEL_LIMIT);
+  // Steps longer than a quarter of the distance leave at most three marks inside it.
+  const target = Math.max(
+    SHOT_PUT_GROUND_MARK_STEP,
+    distance / (SHOT_PUT_DISTANCE_LABEL_LIMIT + 1),
+  );
   const power = 10 ** Math.floor(Math.log10(target));
   for (const factor of [1, 2, 5, 10]) {
     const step = factor * power;
@@ -98,6 +119,7 @@ export function buildThrowScene(
   const droneDrop = o.sceneId === 'droneDrop';
   const shotPut = o.sceneId === 'shotPut';
   const basketShot = o.sceneId === 'basketShot' || o.sceneId === 'basketShotDrag';
+  const obliquePlace = o.place !== null && o.sceneId === 'obliqueProjectile' && object === 'sphere';
   const T = throw3d(inp);
   const { r, s, xMin, xMax } = T;
   const circleRadius = SHOT_PUT.circleInsideDiameter / 2;
@@ -130,7 +152,7 @@ export function buildThrowScene(
   const hasRangeLabel = Math.abs(r.vx0) > 1e-9 * Math.max(1, inp.v0) && Boolean(o.texts.L);
   const rangeLabelX = tableEdge ? r.range - 0.1 * s : r.range;
   const rangeLabelY = droneDrop || tableEdge || shotPut ? -0.1 * s : 0.05 * s;
-  const rangeLabelZ = tableEdge ? 0.43 : droneDrop ? zHalf + 0.08 * s : 0.08 * s;
+  const rangeLabelZ = tableEdge ? 0.06 : droneDrop ? zHalf + 0.08 * s : 0.08 * s;
   const marbleRadius = GLASS_MARBLE.diameter / 2;
   const shotRadius = SHOT_PUT.diameter / 2;
   // Scene scale sets overview illustration sizes; close views restore every assumed dimension.
@@ -164,6 +186,7 @@ export function buildThrowScene(
     ground.scale.set(maxX - minX, 0.02 * s, 2 * zHalf);
     ground.position.set((minX + maxX) / 2, -0.01 * s, 0);
   }
+  const placeObjects = new Set(kit.scene.children);
   if (basketShot) {
     addBasketCourt3d(kit);
   }
@@ -188,14 +211,16 @@ export function buildThrowScene(
     addShotPutSegment([0, circleY, 0], [maxX, circleY, sectorZ]);
     addShotPutSegment([0, circleY, 0], [maxX, circleY, -sectorZ]);
     const distanceLabelStep = groundMarkStep ?? SHOT_PUT_GROUND_MARK_STEP;
+    let distanceMarkCount = 0;
     for (
       let distance = distanceLabelStep;
-      circleRadius + distance <= maxX;
+      circleRadius + distance <= maxX && distanceMarkCount < SHOT_PUT_DISTANCE_LABEL_LIMIT;
       distance += distanceLabelStep
     ) {
+      distanceMarkCount++;
       const x = circleRadius + distance;
       addShotPutSegment([x, circleY, -0.12], [x, circleY, 0.12]);
-      const label = kit.label(o.fmtX(distance), [x, 0, 0.16], 'muted');
+      const label = kit.label(o.fmtX(distance), [x, 0, 0.16], 'muted', 10);
       label.name = `shot-put-distance-label-${distance}`;
     }
     const groundLines = new LineSegments2(
@@ -220,7 +245,7 @@ export function buildThrowScene(
         new THREE.Vector3(0, 1, 0),
       ),
     );
-    ruler.position.set(rulerLength / 2, 0.006, 0.43);
+    ruler.position.set(rulerLength / 2, 0.006, 0);
   }
   let landingMat: THREE.LineSegments | null = null;
   if (droneDrop) {
@@ -259,7 +284,8 @@ export function buildThrowScene(
     kit.scene.add(scoringFootprint);
   }
   // Metre marks along its front edge (a vertical fall has its marks on the tower).
-  for (const x of T.vertical || tableEdge || shotPut ? [] : T.ticks) {
+  const distanceMarks = visibleDistanceMarks(T.ticks, r.range, 3, obliquePlace);
+  for (const x of T.vertical || tableEdge || shotPut ? [] : distanceMarks) {
     addLine(
       kit,
       [
@@ -268,7 +294,14 @@ export function buildThrowScene(
       ],
       markColor,
     );
-    kit.label(o.fmtX(x), [x, 0, zHalf + 0.03 * s], 'muted');
+    const launchMark = obliquePlace && x === 0;
+    const label = kit.label(
+      o.fmtX(x),
+      [x, 0, zHalf + 0.03 * s],
+      launchMark ? 'value' : 'muted',
+      launchMark ? 70 : 10,
+    );
+    label.name = `throw-distance-label-${x}`;
   }
 
   // The launch platform: a tower whose paint changes at every height mark.
@@ -302,7 +335,7 @@ export function buildThrowScene(
   const one = new THREE.Quaternion();
   const dotPosition = new THREE.Vector3();
   const dotScale = new THREE.Vector3();
-  const overviewDotSize = (o.place ? 0.008 : 0.005) * s;
+  const overviewDotSize = (tableEdge ? 0.035 : o.place ? 0.008 : 0.005) * s;
   const drawDots = () => {
     if (!dots) return;
     const size =
@@ -367,8 +400,8 @@ export function buildThrowScene(
         );
       // On the right: h₀ has the left.
       const hTag = beside
-        ? kit.label(o.texts.H, [1.5 * radius, r.maxHeight, 0], 'value')
-        : kit.label(o.texts.H, [ax, r.maxHeight + 0.06 * s, 0], 'value');
+        ? kit.label(o.texts.H, [1.5 * radius, r.maxHeight, 0], 'value', 50)
+        : kit.label(o.texts.H, [ax, r.maxHeight + 0.06 * s, 0], 'value', 50);
       if (beside) hTag.center.set(0, 0.5);
       hTag.name = 'throw-label-H';
     }
@@ -377,7 +410,7 @@ export function buildThrowScene(
       const mark = kit.mesh(kit.cylinder(), kit.solid(markColor));
       mark.scale.set(0.03 * s, 0.002 * s, 0.03 * s);
       mark.position.set(r.range, 0.001 * s, 0);
-      const lTag = kit.label(o.texts.L, [rangeLabelX, rangeLabelY, rangeLabelZ], 'value');
+      const lTag = kit.label(o.texts.L, [rangeLabelX, rangeLabelY, rangeLabelZ], 'value', 60);
       if (droneDrop || tableEdge) {
         // Right-align the range under the landing mark, clear of the landing object's label space.
         lTag.center.set(1, 0.5);
@@ -466,8 +499,8 @@ export function buildThrowScene(
     name: 'throw-a',
     overlay,
   });
-  const vTag = kit.label(o.texts.v, [0, 0, 0], 'strong');
-  const aTag = kit.label(o.texts.a, [0, 0, 0], 'strong');
+  const vTag = kit.label(o.texts.v, [0, 0, 0], 'strong', 30);
+  const aTag = kit.label(o.texts.a, [0, 0, 0], 'strong', 20);
   vTag.name = 'throw-label-v';
   aTag.name = 'throw-label-a';
 
@@ -616,7 +649,7 @@ export function buildThrowScene(
     );
     points.push([-TABLE_BENCH.width, TABLE_BENCH.height, TABLE_BENCH.depth / 2]);
     points.push([0, TABLE_BENCH.height, -TABLE_BENCH.depth / 2]);
-    points.push([0, 0.0045, 0.37], [1.5, 0.0075, 0.49]);
+    points.push([0, 0.006, 0], [1.5, 0.006, 0]);
   }
   if (shotPut) points.push([0, inp.h0, 0], [r.range, 0, 0]);
   if (basketShot)
@@ -704,19 +737,42 @@ export function buildThrowScene(
         [BASKET_SHOT_DISTANCE + BASKET_COURT.poleBehindRing, 0, 0],
         [BASKET_SHOT_DISTANCE + BASKET_COURT.poleBehindRing, BASKET_VIEW_TOP, 0],
       ]
-    : points;
+    : obliquePlace
+      ? [
+          [-radius, 0, 0],
+          [r.range + radius, 0, 0],
+          [r.vx0 * r.apexTime, r.maxHeight + 0.06 * s, 0],
+          [rangeLabelX, rangeLabelY, rangeLabelZ],
+          [r.vx0 * T.kv, inp.h0 + r.vy0 * T.kv, 0],
+        ]
+      : points;
   const frameCenter: Vec3 = basketShot
     ? [(BASKET_VIEW_MIN_X + BASKET_VIEW_MAX_X) / 2, BASKET_VIEW_TOP / 2, 0]
-    : [(minX + maxX) / 2, top / 2, 0];
+    : obliquePlace
+      ? [r.range / 2, r.maxHeight / 2, 0]
+      : [(minX + maxX) / 2, top / 2, 0];
   const frameRadius = basketShot
     ? Math.hypot((BASKET_VIEW_MAX_X - BASKET_VIEW_MIN_X) / 2, BASKET_VIEW_TOP / 2, zHalf)
-    : Math.hypot((maxX - minX) / 2, top / 2, zHalf);
+    : obliquePlace
+      ? Math.hypot(r.range / 2 + radius, r.maxHeight / 2, radius)
+      : Math.hypot((maxX - minX) / 2, top / 2, zHalf);
+  if (obliquePlace) {
+    const throwGroup = new THREE.Group();
+    throwGroup.name = 'oblique-field-throw';
+    for (const child of [...kit.scene.children]) {
+      if (!placeObjects.has(child)) throwGroup.add(child);
+    }
+    throwGroup.rotation.y = OBLIQUE_PLACE_YAW;
+    kit.scene.add(throwGroup);
+  }
+  const boundsCenter = obliquePlace ? rotatePlacePoint(frameCenter) : frameCenter;
+  const boundsPoints = obliquePlace ? framePoints.map(rotatePlacePoint) : framePoints;
   return {
     kit,
     bounds: {
-      center: frameCenter,
+      center: boundsCenter,
       radius: frameRadius,
-      points: framePoints,
+      points: boundsPoints,
       ...(o.place && !basketShot
         ? { labelInsets: { top: 16, right: 56, bottom: 48, left: 56 } }
         : {}),

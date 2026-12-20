@@ -31,14 +31,17 @@ export class Camera {
     };
   }
 
-  /** Frames `b` with `padding` CSS pixels of margin on every side. */
-  fit(b: WorldBounds, padding = 48): void {
+  /**
+   * Frames `b` with `padding` CSS pixels of margin on every side, clear of `right` pixels that a
+   * panel covers along the right edge.
+   */
+  fit(b: WorldBounds, padding = 48, right = 0): void {
     const w = Math.max(b.xMax - b.xMin, 1e-6);
     const h = Math.max(b.yMax - b.yMin, 1e-6);
-    const sx = (this.width - 2 * padding) / w;
+    const sx = (this.width - right - 2 * padding) / w;
     const sy = (this.height - 2 * padding) / h;
     this.scale = Math.max(1e-6, Math.min(sx, sy));
-    this.cx = (b.xMin + b.xMax) / 2;
+    this.cx = (b.xMin + b.xMax) / 2 + right / 2 / this.scale;
     this.cy = (b.yMin + b.yMax) / 2;
   }
 

@@ -8,6 +8,10 @@ const en: Messages = {
     loadFailed: 'I could not open this yet. Please try again.',
   },
   sim3d: {
+    captionSummary: {
+      general: 'Illustration · expand for details',
+      place: 'Illustration · Background: real photo',
+    },
     placeCaption: {
       short: {
         illustration: 'Illustration:',
@@ -93,6 +97,7 @@ const en: Messages = {
       groundRuler:
         'Ground marks are {spacing} m apart from the circle’s inside front edge; range from the release point differs from competition measurement from the stop board’s inside edge to the nearest landing mark.',
       enlargement: {
+        fluid: 'The sphere illustration is drawn about ×{factor} its assumed size.',
         ball: 'The ball is drawn {factor}× its assumed size so that you can see it.',
         marble: 'The marble is drawn {factor}× its assumed size so that you can see it.',
         shot: 'The shot is drawn {factor}× its assumed diameter so that you can see it.',
@@ -827,6 +832,15 @@ const en: Messages = {
     explainUnsafe:
       'The explanation was hidden because it contained unsuitable content. The program’s results are still correct.',
     answers: 'Answers',
+    resultTitle: 'Why did this happen?',
+    paramsUsed: 'Parameters used',
+    result: 'Result',
+    why: 'Why',
+    defaultsSummary: 'Default values',
+    viewFull: 'View the full solution',
+    closeResult: 'Close explanation',
+    enabled: 'On',
+    disabled: 'Off',
     steps: 'Step-by-step solution',
     check: 'Numerical check',
     agree: 'agrees, deviation {value}',

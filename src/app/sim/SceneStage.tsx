@@ -4,11 +4,12 @@
  * engine state as the canvas; while it is shown this keeps the engine running (the canvas, which
  * normally drives it, is not mounted).
  */
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import type { Bio3DLesson } from '@/biology/view3d/prefs';
 import { useShow3d } from '@/biology/view3d/support';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
 import type { PhysicsScene } from '@/physics/types';
+import { SceneExplanation } from './SceneExplanation';
 import { sim } from './runtime';
 import { StageCanvas } from './StageCanvas';
 import { StageSkeleton } from './StageSkeleton';
@@ -49,17 +50,24 @@ export function SceneStage({ scene }: { scene: PhysicsScene }) {
   const View3D = scene.view3d;
   const on = View3D !== undefined && show3d;
   useEngineClock(on);
-  if (!View3D) return <StageCanvas scene={scene} />;
-  return on ? (
-    <Suspense fallback={<StageSkeleton />}>
-      <View3D />
-    </Suspense>
-  ) : (
+  const [covered, setCovered] = useState(0);
+  return (
     <>
-      <StageCanvas scene={scene} />
-      <div className="stage__view-switch">
-        <Bio3DToolbar lesson={lesson} />
-      </div>
+      {!View3D ? (
+        <StageCanvas scene={scene} insetRight={covered} />
+      ) : on ? (
+        <Suspense fallback={<StageSkeleton />}>
+          <View3D />
+        </Suspense>
+      ) : (
+        <>
+          <StageCanvas scene={scene} insetRight={covered} />
+          <div className="stage__view-switch">
+            <Bio3DToolbar lesson={lesson} />
+          </div>
+        </>
+      )}
+      <SceneExplanation scene={scene} onCover={setCovered} />
     </>
   );
 }

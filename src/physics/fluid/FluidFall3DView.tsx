@@ -2,7 +2,7 @@
  * The 3D view of 'fluidFall' (#454): the sphere in the fluid and the one in a vacuum, side by side
  * in the open field, where the lesson's engine puts them (`sim.renderState`).
  */
-import { formatNumber, useT } from '@/app/i18n';
+import { useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { sim } from '@/app/sim/runtime';
@@ -11,6 +11,7 @@ import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import type { SceneKit } from '@/biology/view3d/kit';
+import { formatEnlargementFactor } from '../view3d/captionFormat';
 import { fluidPlaceCaptionParts } from '../view3d/placeCaptions';
 import { L } from '../common/scene-helpers';
 import { plain, sym } from '../common/symbols';
@@ -53,17 +54,6 @@ const FLUID = [
   L('Chất lưu tự nhập', 'The fluid typed in'),
 ] as const;
 
-const SHORT_CAPTION_KEYS = {
-  tower: 'sim3d.placeCaption.short.tower',
-  enlargedBall: 'sim3d.placeCaption.short.enlargedBall',
-  enlargedBalls: 'sim3d.placeCaption.short.enlargedBalls',
-  glassTube: 'sim3d.placeCaption.short.glassTube',
-  glassTubes: 'sim3d.placeCaption.short.glassTubes',
-  liquidColumn: 'sim3d.placeCaption.short.liquidColumn',
-  pump: 'sim3d.placeCaption.short.pump',
-  vacuum: 'sim3d.placeCaption.short.vacuum',
-} as const;
-
 export default function FluidFall3DView() {
   const translate = useT();
   const Lz = useLocalized();
@@ -82,10 +72,12 @@ export default function FluidFall3DView() {
   const marks = heightMarks(q.H);
   const { compared, radius, tubes } = fluidLayout(q);
   const captionParts = fluidPlaceCaptionParts({ tubes, enlarged: radius > q.r });
-  const enlargementFactor = formatNumber(locale, Number((radius / q.r).toPrecision(2)));
+  const enlargementFactor = formatEnlargementFactor(locale, radius / q.r);
   const caption = [
     compared ? TWO : ONE,
-    ...(radius > q.r ? [LARGER] : []),
+    ...(radius > q.r
+      ? [LARGER, translate('sim3d.placeCaption.enlargement.fluid', { factor: enlargementFactor })]
+      : []),
     FORCES,
     ...(place ? [PHOTO] : []),
     ...(captionParts.includes('liquidColumn') ? [LIQUID_COLUMN] : []),
@@ -101,15 +93,11 @@ export default function FluidFall3DView() {
       : []),
     ...(!captionParts.includes('liquidColumn') && !captionParts.includes('pump') ? [TOWER] : []),
   ];
-  const shortCaption = [
-    `${translate('sim3d.placeCaption.short.illustration')} ${captionParts
-      .map((part) => translate(SHORT_CAPTION_KEYS[part], { factor: enlargementFactor }))
-      .join(', ')}`,
-    translate('sim3d.placeCaption.short.background'),
-  ].join(' · ');
+  const shortCaption = translate(
+    place ? 'sim3d.captionSummary.place' : 'sim3d.captionSummary.general',
+  );
   const chips = [
     `H = ${fmtQty(locale, q.H, 'm', 3)}`,
-    `t = ${fmtQty(locale, t, 's', 4)}`,
     `v = ${fmtQty(locale, motionAt(q, t).v, 'm/s', 3)}`,
     ...(direction(q) === 0 ? [] : [`vₜ = ${fmtQty(locale, terminalSpeed(q), 'm/s', 3)}`]),
   ];
@@ -145,7 +133,7 @@ export default function FluidFall3DView() {
         </span>
       ))}
       caption={caption.map(Lz).join(' ')}
-      captionSummary={place ? shortCaption : undefined}
+      captionSummary={shortCaption}
     />
   );
 }

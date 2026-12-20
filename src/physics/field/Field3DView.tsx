@@ -8,6 +8,7 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useSimStore } from '@/app/sim/simStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
+import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { L } from '../common/scene-helpers';
 import { fmtQty } from '../common/tex';
@@ -66,6 +67,7 @@ export default function Field3DView() {
         </span>
       }
       caption={Lz(CAPTION[model.mode])}
+      captionSummary={<PhysicsCaptionSummary />}
     />
   );
 }

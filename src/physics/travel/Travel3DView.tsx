@@ -8,6 +8,7 @@ import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
+import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { Bio3DSwitch } from '@/biology/view3d/switch';
 import { formatNumber } from '@/app/i18n';
@@ -93,6 +94,7 @@ export default function Travel3DView() {
         </>
       }
       caption={Lz(CAPTION[q.kind as keyof typeof CAPTION])}
+      captionSummary={<PhysicsCaptionSummary />}
     />
   );
 }

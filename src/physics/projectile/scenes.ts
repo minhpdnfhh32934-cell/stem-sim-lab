@@ -203,10 +203,12 @@ function draw(
       );
     const marks = Math.ceil(r.range / 0.1);
     line(ctx, cam, 0, 0.01, Math.max(1.2, marks * 0.1), 0.01, c.muted, 1);
+    // A number every 0.2, 0.5 or 1 m: the closest that leaves room for "0,5 m" (56 px).
+    const every = [2, 5, 10].find((n) => n * 0.1 * cam.scale >= 56) ?? 10;
     for (let i = 0; i <= marks; i++) {
       const x = i * 0.1;
-      line(ctx, cam, x, 0.01, x, i % 2 === 0 ? 0.075 : 0.045, c.muted, 1);
-      if (i % 2 === 0)
+      line(ctx, cam, x, 0.01, x, i % every === 0 ? 0.075 : 0.045, c.muted, 1);
+      if (i % every === 0)
         text(
           ctx,
           cam,
