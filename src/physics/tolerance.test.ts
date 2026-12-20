@@ -39,11 +39,21 @@ const CONDITIONAL_CHECK: Record<string, string> = {
   'interference.beat_frequency': 'only close frequencies and a short enough beat (solution note)',
   'interference.beat_period': 'only close frequencies and a short enough beat (solution note)',
   'electricField.E': 'point charges where E > 0; between plates E = U/d is the definition',
-  'basketShot.ring_x': 'only when the ball crosses rim height while descending',
-  'basketShot.ring_offset': 'only when the ball crosses rim height while descending',
 };
 
 describe('every physics scene: its checks agree over a slider sweep and the slider ends', () => {
+  it('keeps the no-drag basket check when the specified input has a descending crossing', async () => {
+    const basket = await loadScene('basketShot');
+    const answers = basket.solve(
+      { ...basket.defaults, v0: 8.85, angle: Math.PI / 6, h0: 2.1, g: 9.8 },
+      'en',
+    ).answers;
+    for (const id of ['ring_x', 'ring_offset']) {
+      const answer = answers.find((item) => item.id === id);
+      expect(answer?.check, id).toBeDefined();
+    }
+  });
+
   it('no answer reads "chưa khớp", and no check goes missing', async () => {
     const misses: string[] = [];
     const seen = new Map<string, { checked: number; missing: string[] }>();

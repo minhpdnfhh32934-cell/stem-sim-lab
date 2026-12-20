@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { compareCheck } from '../tolerance';
+import { Camera } from '../render/camera';
+import type { DrawOptions, ThemeColors } from '../types';
 import {
   basketDopriAnalysis,
   basketDragCenterSpeed,
@@ -8,7 +10,9 @@ import {
   basketNoDragCenterSpeed,
   basketRk4Analysis,
 } from './basketPhysics';
-import { basketShot } from './scenes';
+import { basketShot, basketShotDrag } from './scenes';
+import en from '@/app/i18n/locales/en';
+import vi from '@/app/i18n/locales/vi';
 import {
   BASKET_COURT,
   BASKET_DRAG_CHECK_TOL,
@@ -28,6 +32,7 @@ describe('basket shot physics', () => {
       const launch = { ...defaults, g };
       const noDragSpeed = basketNoDragCenterSpeed(launch);
       const dragSpeed = basketDragCenterSpeed(launch);
+      if (noDragSpeed === null) throw new Error(`no descending no-drag centre speed at g=${g}`);
       const noDragSliderSpeed = Math.round(noDragSpeed * 10) / 10;
       expect(
         basketNoDragAnalysis({ ...launch, v0: noDragSliderSpeed }).scores,
@@ -40,6 +45,19 @@ describe('basket shot physics', () => {
         `drag 0.1 m/s slider step g=${g}`,
       ).toBe(true);
     }
+  });
+
+  it('finds the descending rim crossing when one DOPRI5 step spans both crossings', () => {
+    const input = { v0: 7.55, angle: Math.PI / 6, h0: 2.35, g: 9.8 };
+    const dopri = basketDopriAnalysis(input);
+    const rk4 = basketRk4Analysis(input);
+    expect(dopri.crossing).not.toBeNull();
+    expect(dopri.crossing?.vy).toBeLessThan(0);
+    expect(dopri.crossing?.x).toBeCloseTo(rk4.crossing?.x ?? NaN, 4);
+  });
+
+  it('returns no no-drag centre speed when the centre crossing would be ascending', () => {
+    expect(basketNoDragCenterSpeed({ angle: Math.PI / 6, h0: 1.8, g: 9.8 })).toBeNull();
   });
 
   it('localizes the no-drag descending ring crossing in the closed form and worker engine', () => {
@@ -118,6 +136,81 @@ describe('basket shot physics', () => {
       Math.max(BASKET_DRAG_CHECK_TOL * Math.abs(dopri.crossing.x), 1e-12),
     );
     expect(compareCheck(dopri.crossing.x, rk4.crossing.x, BASKET_DRAG_CHECK_TOL).agrees).toBe(true);
+  });
+
+  it('compares both unsnapped drag ring offsets at the default', () => {
+    const offset = basketShotDrag
+      .solve(basketShotDrag.defaults, 'vi')
+      .answers.find((answer) => answer.id === 'ring_offset');
+    expect(offset?.check).toBeDefined();
+    expect(compareCheck(offset?.value ?? NaN, offset?.check ?? NaN, offset?.checkTol).agrees).toBe(
+      true,
+    );
+  });
+
+  it('does not report a zero solver discrepancy when neither solver finds a crossing', () => {
+    const card = basketShot.scienceCard({
+      ...basketShot.defaults,
+      v0: 5,
+      angle: Math.PI / 6,
+      h0: 1.8,
+      g: 9.81,
+    });
+    expect(card.method?.en ?? '').not.toMatch(/difference is 0(?:\.0+)? m/);
+  });
+
+  it('keeps displayed backboard dimensions at their stated precision', () => {
+    const assumption = basketShot.scienceCard(basketShot.defaults).assumptions.at(-1);
+    expect(assumption?.en).toContain('1.80 m × 1.05 m');
+    expect(assumption?.en).toContain('2.90 m high');
+    expect(assumption?.vi).toContain('1,80 m × 1,05 m');
+    expect(assumption?.vi).toContain('2,90 m');
+  });
+
+  it('draws drag H/L labels as the no-drag comparison and restores v₀', () => {
+    const labels: string[] = [];
+    const ctx = new Proxy({} as CanvasRenderingContext2D, {
+      get: (_target, key) =>
+        key === 'font'
+          ? '12px sans-serif'
+          : key === 'textAlign'
+            ? 'center'
+            : key === 'measureText'
+              ? (value: string) => ({ width: value.length * 7 })
+              : key === 'fillText'
+                ? (value: string) => labels.push(value)
+                : () => undefined,
+      set: () => true,
+    });
+    const cam = new Camera();
+    cam.fit(basketShotDrag.view(basketShotDrag.defaults));
+    const colors = new Proxy({}, { get: () => '#000' }) as ThemeColors;
+    const opts: DrawOptions = {
+      vectors: false,
+      intervened: false,
+      trail: false,
+      selected: null,
+      locale: 'en',
+      colors,
+      time: 0,
+    };
+    basketShotDrag.draw({
+      ctx,
+      cam,
+      state: new Float64Array(7),
+      p: basketShotDrag.defaults,
+      opts,
+    });
+    expect(labels).toContain('v₀');
+    expect(labels.some((label) => label.startsWith('H (no drag) ='))).toBe(true);
+    expect(labels.some((label) => label.startsWith('L (no drag) ='))).toBe(true);
+  });
+
+  it('uses the derived basket distance as an i18n interpolation value', () => {
+    expect(en.sim3d.placeCaption.distanceMarks).toContain('{distance}');
+    expect(vi.sim3d.placeCaption.distanceMarks).toContain('{distance}');
+    expect(en.sim3d.placeCaption.distanceMarks).not.toContain('4.225');
+    expect(vi.sim3d.placeCaption.distanceMarks).not.toContain('4,225');
   });
 
   it('zero drag reproduces the no-drag closed form', () => {

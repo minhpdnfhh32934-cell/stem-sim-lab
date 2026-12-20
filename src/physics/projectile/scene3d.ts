@@ -522,7 +522,7 @@ export function buildThrowScene(
     const rest =
       o.place && object !== 'parcel' ? Math.min(restRadius, 0.3 * r.maxHeight) : -Infinity;
     const y = Math.max(now.y, rest);
-    drawingState.groundOffset = shotPut && now.y < rest;
+    drawingState.groundOffset = (shotPut || basketShot) && now.y < rest;
     if (object === 'parcel')
       ball.scale.set(
         DRONE_BOX.width * deliverySetScale,

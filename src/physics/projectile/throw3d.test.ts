@@ -1083,6 +1083,8 @@ describe('throw 3D scene', () => {
     };
     const noDragSpeed = basketNoDragCenterSpeed(launch);
     const dragSpeed = basketDragCenterSpeed(launch);
+    if (noDragSpeed === null)
+      throw new Error('the default no-drag shot must cross while descending');
     if (dragSpeed === null) throw new Error('drag target speed is missing');
     for (const [sceneId, v0, drag] of [
       ['basketShot', noDragSpeed, false],

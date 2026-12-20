@@ -76,14 +76,14 @@ const en: Messages = {
       basketball:
         'The size 7 ball diameter is computed from its assumed circumference; its centre follows the simulated position at time t.',
       backboard:
-        'Illustrated backboard: 1.80 m × 1.05 m, lower edge 2.90 m high (assumed per FIBA rules; text not checked).',
-      hoop: 'Illustrated rim: 0.45 m inner diameter, 3.05 m high (assumed per FIBA rules; text not checked).',
+        'Illustrated backboard: {width} m × {height} m, lower edge {bottom} m high (assumed per FIBA rules; text not checked).',
+      hoop: 'Illustrated rim: {diameter} m inner diameter, {height} m high (assumed per FIBA rules; text not checked).',
       pole: 'The pole and board support are illustrations; they do not affect the motion calculation.',
       net: 'The net is an illustration; ball collisions with it are not simulated.',
       freeThrowLine:
         'The free-throw line is drawn at the release point; lines in the background photo are not basketball court markings.',
       distanceMarks:
-        'Metre marks start at the free-throw line; the basket is 4.225 m away, computed from the two assumed end-line distances.',
+        'Metre marks start at the free-throw line; the basket is {distance} m away, computed as {releaseToEnd} m minus {basketToEnd} m from the end line.',
       comparisonPath:
         'The faint dotted path is the same throw without drag, shown for comparison with the drag path.',
       throwingCircle:

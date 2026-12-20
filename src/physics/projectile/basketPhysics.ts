@@ -45,50 +45,64 @@ function integrateBasket(
 ) {
   const path: BasketTrajectoryPoint[] = [{ x: 0, y: input.h0 }];
   const k = dragPerMass(BASKETBALL.mass, dragScale);
-  const result = dopri5(
-    (_t, state, derivative) => {
-      const vx = state[2] ?? 0;
-      const vy = state[3] ?? 0;
-      const drag = k * Math.hypot(vx, vy);
-      derivative[0] = vx;
-      derivative[1] = vy;
-      derivative[2] = -drag * vx;
-      derivative[3] = -input.g - drag * vy;
-    },
-    [0, input.h0, input.v0 * Math.cos(input.angle), input.v0 * Math.sin(input.angle)],
-    0,
-    20,
-    {
-      rtol: 1e-11,
-      atol: 1e-12,
-      events: [
-        { id: 'apex', g: (_t, state) => state[3] ?? 0, direction: -1 },
-        {
-          id: 'ring',
-          g: (_t, state) => (state[1] ?? 0) - BASKET_COURT.ringHeight,
-          direction: -1,
-          terminal: options.stopAtRing ?? false,
-        },
-        { id: 'ground', g: (_t, state) => state[1] ?? 0, direction: -1, terminal: true },
-      ],
-      ...(options.collectPath
-        ? {
-            onStep: (_time: number, state: Float64Array) => {
-              path.push({ x: state[0] ?? 0, y: state[1] ?? 0 });
-              return true;
-            },
-          }
-        : {}),
-    },
-  );
-  const apex = result.events.find((event) => event.id === 'apex');
-  const ring = result.events.find((event) => event.id === 'ring');
-  const ground = result.events.find((event) => event.id === 'ground');
+  const derivative = (_t: number, state: Float64Array, out: Float64Array) => {
+    const vx = state[2] ?? 0;
+    const vy = state[3] ?? 0;
+    const drag = k * Math.hypot(vx, vy);
+    out[0] = vx;
+    out[1] = vy;
+    out[2] = -drag * vx;
+    out[3] = -input.g - drag * vy;
+  };
+  const launch = [0, input.h0, input.v0 * Math.cos(input.angle), input.v0 * Math.sin(input.angle)];
+  const ascent = dopri5(derivative, launch, 0, 20, {
+    rtol: 1e-11,
+    atol: 1e-12,
+    events: [
+      { id: 'apex', g: (_t, state) => state[3] ?? 0, direction: -1, terminal: true },
+      { id: 'ground', g: (_t, state) => state[1] ?? 0, direction: -1, terminal: true },
+    ],
+    ...(options.collectPath
+      ? {
+          onStep: (_time: number, state: Float64Array) => {
+            path.push({ x: state[0] ?? 0, y: state[1] ?? 0 });
+            return true;
+          },
+        }
+      : {}),
+  });
+  const apex = ascent.events.find((event) => event.id === 'apex');
+  if (options.collectPath && apex) path.push({ x: apex.y[0] ?? 0, y: apex.y[1] ?? 0 });
+  const descentStart = apex?.t ?? ascent.t;
+  const descentState = apex?.y ?? ascent.y;
+  const descent = dopri5(derivative, descentState, descentStart, 20, {
+    rtol: 1e-11,
+    atol: 1e-12,
+    events: [
+      {
+        id: 'ring',
+        g: (_t, state) => (state[1] ?? 0) - BASKET_COURT.ringHeight,
+        direction: -1,
+        terminal: options.stopAtRing ?? false,
+      },
+      { id: 'ground', g: (_t, state) => state[1] ?? 0, direction: -1, terminal: true },
+    ],
+    ...(options.collectPath
+      ? {
+          onStep: (_time: number, state: Float64Array) => {
+            path.push({ x: state[0] ?? 0, y: state[1] ?? 0 });
+            return true;
+          },
+        }
+      : {}),
+  });
+  const ring = descent.events.find((event) => event.id === 'ring');
+  const ground = descent.events.find((event) => event.id === 'ground');
   if (options.collectPath) {
     for (const event of [ring, ground])
       if (event) path.push({ x: event.y[0] ?? 0, y: event.y[1] ?? 0 });
     path.sort((a, b) => a.x - b.x);
-    const final = { x: result.y[0] ?? 0, y: result.y[1] ?? 0 };
+    const final = { x: descent.y[0] ?? 0, y: descent.y[1] ?? 0 };
     if (path.at(-1)?.x !== final.x || path.at(-1)?.y !== final.y) path.push(final);
   }
   return {
@@ -101,18 +115,19 @@ function integrateBasket(
         }
       : null,
     maxHeight: apex?.y[1] ?? input.h0,
-    groundX: ground?.y[0] ?? result.y[0] ?? 0,
+    groundX: ground?.y[0] ?? descent.y[0] ?? 0,
     path,
   };
 }
 
-export function basketNoDragCenterSpeed(input: Omit<ProjectileInput, 'v0'>): number {
+export function basketNoDragCenterSpeed(input: Omit<ProjectileInput, 'v0'>): number | null {
   const deltaHeight = BASKET_COURT.ringHeight - input.h0;
   const denominator = BASKET_SHOT_DISTANCE * Math.tan(input.angle) - deltaHeight;
   const cosine = Math.cos(input.angle);
-  if (!(denominator > 0 && cosine > 0 && input.g > 0))
-    throw new RangeError('The requested basket shot has no upward dead-centre solution.');
-  return (BASKET_SHOT_DISTANCE / cosine) * Math.sqrt(input.g / (2 * denominator));
+  if (!(denominator > 0 && cosine > 0 && input.g > 0)) return null;
+  const speed = (BASKET_SHOT_DISTANCE / cosine) * Math.sqrt(input.g / (2 * denominator));
+  const crossingTime = BASKET_SHOT_DISTANCE / (speed * cosine);
+  return speed * Math.sin(input.angle) - input.g * crossingTime < 0 ? speed : null;
 }
 
 function classify(
@@ -199,6 +214,7 @@ export function basketRk4Analysis(input: ProjectileInput, dragScale = 1): Basket
   engine.readState(before);
   for (let i = 0; i < 20_000 && !engine.finished(); i++) {
     const t0 = engine.time();
+    const stepDuration = engine.dt;
     const y0 = before[PS.y] ?? 0;
     engine.step();
     engine.readState(after);
@@ -230,6 +246,52 @@ export function basketRk4Analysis(input: ProjectileInput, dragScale = 1): Basket
         vy: after[PS.vy] ?? 0,
       };
       break;
+    }
+    if (
+      y0 <= BASKET_COURT.ringHeight &&
+      y1 < BASKET_COURT.ringHeight &&
+      (before[PS.vy] ?? 0) > 0 &&
+      (after[PS.vy] ?? 0) < 0
+    ) {
+      const stepEnd = Float64Array.from(after);
+      const atDuration = (duration: number) => {
+        engine.writeState(before, t0);
+        engine.dt = duration;
+        engine.step();
+        engine.readState(after);
+        return after;
+      };
+      let apexLow = 0;
+      let apexHigh = stepDuration;
+      for (let j = 0; j < 32; j++) {
+        const middle = (apexLow + apexHigh) / 2;
+        if ((atDuration(middle)[PS.vy] ?? 0) > 0) apexLow = middle;
+        else apexHigh = middle;
+      }
+      const apexTime = (apexLow + apexHigh) / 2;
+      const apexState = atDuration(apexTime);
+      maxHeight = Math.max(maxHeight, apexState[PS.y] ?? 0);
+      if ((apexState[PS.y] ?? 0) > BASKET_COURT.ringHeight) {
+        let low = apexTime;
+        let high = stepDuration;
+        for (let j = 0; j < 32; j++) {
+          const middle = (low + high) / 2;
+          if ((atDuration(middle)[PS.y] ?? 0) > BASKET_COURT.ringHeight) low = middle;
+          else high = middle;
+        }
+        const ringState = atDuration((low + high) / 2);
+        crossing = {
+          time: t0 + (low + high) / 2,
+          x: ringState[PS.x] ?? 0,
+          vx: ringState[PS.vx] ?? 0,
+          vy: ringState[PS.vy] ?? 0,
+        };
+        engine.dt = stepDuration;
+        break;
+      }
+      engine.dt = stepDuration;
+      engine.writeState(stepEnd, t0 + stepDuration);
+      after.set(stepEnd);
     }
     before.set(after);
   }
