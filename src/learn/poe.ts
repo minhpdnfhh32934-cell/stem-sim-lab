@@ -1,6 +1,8 @@
 import type { LocalizedText } from '@/core/data/dataset';
 import type { Params, PhysicsScene } from '@/physics/types';
 import { answerValue, optimum, type Challenge } from './challenges';
+import { FALL_MARKER_POE } from '@/physics/projectile/fallMarker/learning';
+import { TWIN_DROP_POE } from '@/physics/projectile/twinDrop/learning';
 
 /**
  * "Dự đoán trước" — Predict, Observe, Explain (PROMPT_PHAN_2 A4.1). One question per topic:
@@ -94,6 +96,8 @@ export const POES: readonly Poe[] = [
     choices: ratios(1, 2, 4, 16),
     start: { s: 0.2 },
   },
+  FALL_MARKER_POE,
+  TWIN_DROP_POE,
   {
     id: 'reactionRuler.d',
     topic: 'reactionRuler',

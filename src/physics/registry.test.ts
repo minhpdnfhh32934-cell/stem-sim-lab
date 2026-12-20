@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { pickTex } from '@/core/data/dataset';
 import { registeredEngines } from '@/core/sim/engine';
 import '@/workers/engines';
-import { hasScene, lessonSims, loadScene, sceneIds } from './registry';
+import { hasScene, lessonOf, lessonSims, loadScene, sceneIds } from './registry';
 import { Camera } from './render/camera';
 import type { DrawOptions, ThemeColors } from './types';
+import { TOPICS_3D } from '@/app/topicView';
 
 describe('physics registry', () => {
   it('every scene has its engine registered in src/workers/engines.ts', async () => {
@@ -30,6 +31,22 @@ describe('physics registry', () => {
       'basketShot',
       'basketShotDrag',
     ]);
+  });
+
+  it('adds the Bài 10 sub-simulations in order without expanding the AI topic list', async () => {
+    const row = lessonSims('freeFall').map((entry) => entry.id);
+    expect(row.slice(-2)).toEqual(['fallMarker', 'twinDrop']);
+    expect(lessonOf('fallMarker')).toBe('freeFall');
+    expect(lessonOf('twinDrop')).toBe('freeFall');
+    const aiTopics = sceneIds().filter((id) => lessonOf(id) === id);
+    expect(aiTopics).not.toContain('fallMarker');
+    expect(aiTopics).not.toContain('twinDrop');
+    expect(TOPICS_3D.has('fallMarker')).toBe(true);
+    expect(TOPICS_3D.has('twinDrop')).toBe(true);
+    for (const id of ['fallMarker', 'twinDrop']) {
+      expect(hasScene(id)).toBe(true);
+      expect((await loadScene(id)).view3d).toBeDefined();
+    }
   });
 
   it('a scene marked endless runs on: no end without a caller tEnd (#205 C1)', async () => {

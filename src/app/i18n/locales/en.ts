@@ -241,6 +241,8 @@ const en: Messages = {
     uniformMotion: 'Uniform linear motion',
     uniformAcceleration: 'Uniformly accelerated motion',
     freeFall: 'Free fall',
+    fallMarker: 'Ball through a marker',
+    twinDrop: 'Two falling spheres',
     horizontalProjectile: 'Horizontal projectile',
     droneDrop: 'Drone delivery drop',
     tableEdge: 'Marble off the table edge',
@@ -423,6 +425,8 @@ const en: Messages = {
     gravityTiming: 'Measure g',
     fluidFall: 'Air and vacuum',
     reactionRuler: 'Falling ruler',
+    fallMarker: 'Ball through a marker',
+    twinDrop: 'Two falling spheres',
     words: {
       droneDrop: 'drone, delivery, parcel, package drop',
       tableEdge: 'marble, table edge, workbench, horizontal launch',
@@ -431,6 +435,8 @@ const en: Messages = {
       basketShotDrag: 'basketball, shoot a basket, air resistance, drag force, rim',
       gravityTiming: 'measure g, light gate, photogate',
       reactionRuler: 'falling ruler, ruler drop, human reaction time',
+      fallMarker: 'falling ball, painted marker, equal fall intervals, fall time',
+      twinDrop: 'two spheres, drop, mass, land at the same time',
     },
   },
   stage: {

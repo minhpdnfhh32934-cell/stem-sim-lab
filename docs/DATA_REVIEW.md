@@ -1155,3 +1155,12 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
   `build_places.py` đo được ánh nắng trực tiếp gần bằng 0 (`shade` = 1), nên cảnh chỉ có ánh sáng trời, không có bóng
   đổ sắc nét. Độ sáng mặt sân đặt `level` = 0,18 (chọn theo mắt, minh họa). Mặt sân dùng vân bê tông
   (Concrete048) để có chi tiết khi nhìn gần: mặt sân thật là sơn acrylic. `review_status: "pending"`.
+
+## FF+ — Bài 10
+
+- **ID:** L10-FF-1
+- **review_status:** "pending"
+- **Files:** `src/physics/projectile/fallMarker/`, `src/physics/projectile/twinDrop/`, `src/physics/projectile/steelSphere.ts`
+- **Assumptions to review:** The steel density value `7850 kg/m³` is used only to calculate a comparison diameter for the illustrations. The sphere render radii and height-based twin-drop enlargement, plus the eye bolts, clamps, cords, release bar, tower details, timer box, and landing pads, are illustration dimensions and do not enter either physics solve. Lesson defaults/ranges `H = 8 m`, `hA = 8 m`, `hB = 15 m`, `mA = 1 kg`, `mB = 2 kg`, and the `200 m` height ceiling follow the FF+ plan and need teacher review.
+- **Source:** `.agent-logs/plan-l10bc.md` section 4 for the lesson inputs. No measured apparatus or steel-sphere data was supplied for the illustration dimensions/density.
+- **TODO:** A teacher should review the lesson defaults, steel-density assumption, and all depicted apparatus dimensions before release.
