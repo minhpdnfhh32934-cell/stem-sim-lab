@@ -42,6 +42,28 @@ export function heightMarks(h: number): { band: number; heights: number[] } {
   return { band, heights };
 }
 
+/** At most three positive in-range labels, spaced across the throw; optionally retain the origin. */
+export function visibleDistanceMarks(
+  ticks: readonly number[],
+  range: number,
+  limit = 3,
+  includeLaunch = false,
+): number[] {
+  const count = Math.max(0, Math.floor(limit));
+  const launch = includeLaunch && ticks.includes(0) ? [0] : [];
+  if (count === 0) return launch;
+  const marks = ticks.filter((x) => x > 0 && x < range);
+  if (marks.length <= count) return [...launch, ...marks];
+  if (count === 1) return [...launch, marks[Math.floor((marks.length - 1) / 2)] ?? 0];
+  return [
+    ...launch,
+    ...Array.from({ length: count }, (_, i) => {
+      const index = Math.round((i * (marks.length - 1)) / (count - 1));
+      return marks[index] ?? 0;
+    }),
+  ];
+}
+
 export function throw3d(inp: ProjectileInput): Throw3D {
   const r = projectile(inp);
   const s = Math.max(Math.abs(r.range), r.maxHeight, 1);

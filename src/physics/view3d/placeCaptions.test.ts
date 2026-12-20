@@ -61,10 +61,8 @@ describe('place caption contents', () => {
   it('uses localized singular and plural captions for the number of drawn tubes', () => {
     expect(translate('en', 'sim3d.placeCaption.comparedTube')).toContain('the glass tube');
     expect(translate('en', 'sim3d.placeCaption.comparedTubes')).toContain('the glass tubes');
-    expect(translate('en', 'sim3d.placeCaption.short.glassTubes')).toBe('glass tubes');
     expect(translate('vi', 'sim3d.placeCaption.comparedTube')).toContain('ống thủy tinh');
     expect(translate('vi', 'sim3d.placeCaption.comparedTubes')).toContain('hai ống thủy tinh');
-    expect(translate('vi', 'sim3d.placeCaption.short.glassTubes')).toBe('các ống thủy tinh');
   });
 
   it('names the drone, parcel, mat, marble, bench and ruler that each throw view draws', () => {
@@ -143,15 +141,26 @@ describe('place caption contents', () => {
       }),
     ).toEqual(['velocityArrow', 'accelerationArrow', 'shotPut']);
     for (const locale of ['vi', 'en'] as const) {
-      for (const part of ['drone', 'parcel', 'landingMat', 'bench', 'floorRuler'] as const)
-        expect(translate(locale, `sim3d.placeCaption.short.${part}`)).not.toBe('');
-      for (const part of ['enlargedBall', 'enlargedMarble', 'enlargedDeliverySet'] as const)
-        expect(translate(locale, `sim3d.placeCaption.short.${part}`, { factor: 2 })).toContain('2');
-      for (const part of ['shotPut', 'throwingCircle', 'sector', 'groundRuler'] as const)
-        expect(translate(locale, `sim3d.placeCaption.short.${part}`)).not.toBe('');
-      expect(translate(locale, 'sim3d.placeCaption.short.enlargedShot', { factor: 3 })).toContain(
-        '3',
-      );
+      for (const part of [
+        'drone',
+        'parcel',
+        'landingMat',
+        'table',
+        'floorRuler',
+        'shotPut',
+        'throwingCircle',
+        'sector',
+        'groundRuler',
+        'basketball',
+        'backboard',
+        'hoop',
+        'pole',
+        'net',
+        'freeThrowLine',
+        'distanceMarks',
+        'comparisonPath',
+      ] as const)
+        expect(translate(locale, `sim3d.placeCaption.${part}`)).not.toBe('');
       for (const part of ['ball', 'marble', 'deliverySet'] as const)
         expect(
           translate(locale, `sim3d.placeCaption.enlargement.${part}`, { factor: 2 }),
@@ -159,17 +168,9 @@ describe('place caption contents', () => {
       expect(translate(locale, 'sim3d.placeCaption.enlargement.shot', { factor: 3 })).toContain(
         '3',
       );
-      expect(translate(locale, 'sim3d.placeCaption.short.enlargedMarble', { factor: 3 })).toContain(
-        locale === 'vi' ? 'viên bi' : 'marble',
-      );
-      const deliveryCaption = translate(locale, 'sim3d.placeCaption.short.enlargedDeliverySet', {
-        factor: 3,
-      });
-      for (const name of locale === 'vi'
-        ? ['drone', 'kiện hàng', 'tấm đích']
-        : ['drone', 'parcel', 'target mat'])
-        expect(deliveryCaption).toContain(name);
-      expect(deliveryCaption.match(/×3/g)).toHaveLength(1);
+      expect(
+        translate(locale, 'sim3d.placeCaption.enlargement.deliverySet', { factor: 3 }),
+      ).toContain('3');
       expect(translate(locale, 'sim3d.placeCaption.parcelMotion')).not.toBe('');
       expect(translate(locale, 'sim3d.placeCaption.marbleMotion')).not.toBe('');
       expect(translate(locale, 'sim3d.placeCaption.shotMotion')).toContain(
@@ -184,9 +185,5 @@ describe('place caption contents', () => {
   it('names people only when both full figures replace the hand fallback', () => {
     expect(rulerPlaceCaptionParts({ people: false })).toEqual(['hands']);
     expect(rulerPlaceCaptionParts({ people: true })).toEqual(['people']);
-    expect(translate('vi', 'sim3d.placeCaption.short.people')).toBe('hai người');
-    expect(translate('en', 'sim3d.placeCaption.short.people')).toBe('two people');
-    expect(translate('vi', 'sim3d.placeCaption.short.hands')).toBe('hai bàn tay');
-    expect(translate('en', 'sim3d.placeCaption.short.hands')).toBe('two hands');
   });
 });

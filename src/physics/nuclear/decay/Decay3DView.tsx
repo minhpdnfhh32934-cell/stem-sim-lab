@@ -8,6 +8,7 @@ import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
+import { PhysicsCaptionSummary } from '../../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { prefersReducedMotion } from '@/ui/three/availability';
 import { SAMPLE, STEPS, lawLeft, randomRun } from '../nuclear3d';
@@ -50,6 +51,7 @@ export function Decay3DView({ top, tab }: { top: ReactNode; tab: 'law' | 'random
       // Law ↔ random: a different picture, started afresh.
       key={tab}
       lesson="radioactivity"
+      className="phys3d"
       scene={{
         build: (kit: SceneKit) => buildDecayScene(kit, { seed, left, text, still }),
         buildKey: JSON.stringify([tab, T, t, seed, locale]),
@@ -59,6 +61,7 @@ export function Decay3DView({ top, tab }: { top: ReactNode; tab: 'law' | 'random
       }}
       top={top}
       caption={Lz(CAPTION[tab])}
+      captionSummary={<PhysicsCaptionSummary />}
     />
   );
 }

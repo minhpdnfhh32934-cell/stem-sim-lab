@@ -121,6 +121,10 @@ export interface Bio3DCanvasProps {
   callouts?: Readonly<Record<string, string>> | null;
 }
 
+/** The stage around the view, with the cards the page lays over it; the view's own HUD without one. */
+const stageOf = (hudRef?: RefObject<HTMLElement | null>): HTMLElement | null =>
+  hudRef?.current?.closest<HTMLElement>('.stage') ?? hudRef?.current ?? null;
+
 function tokenReader(): (name: string) => string {
   const css = getComputedStyle(document.documentElement);
   // Theme tokens only; the neutral fallback is for environments without the stylesheet.
@@ -176,6 +180,8 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
   const followTargetRef = useRef<Vec3>([0, 0, 0]);
   const previousCameraModeRef = useRef<Bio3DCameraMode | undefined>(undefined);
   const calloutLayerRef = useRef<LabelLayer | null>(null);
+  const priorityLabelRef = useRef<HTMLElement | null>(null);
+  const coveredRef = useRef(false);
   /**
    * What the camera framed last (a new subject size is framed again). In a real place also the tilt
    * of someone who stands there (`up`) and the learner's own, when a view from above was `kept`.
@@ -186,6 +192,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     up: number;
     kept: number | null;
   } | null>(null);
+  const framedPoseRef = useRef<{ position: Vec3; target: Vec3 } | null>(null);
   // The latest props for the effects below (layout effects run before them).
   useLayoutEffect(() => {
     buildRef.current = props.build;
@@ -222,6 +229,16 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
    * Fits the framing in effect from `dir` ('view': the framing's own direction, else the view's;
    * null: keep the learner's direction), at once or (`animate`) gliding there.
    */
+  /** The camera is still where `frame` put it: the learner has not turned or zoomed the view. */
+  const asFramed = (h: ThreeHost): boolean => {
+    const pose = framedPoseRef.current;
+    const at = (v: THREE.Vector3, p: Vec3) =>
+      (v.x - p[0]) ** 2 + (v.y - p[1]) ** 2 + (v.z - p[2]) ** 2 < 1e-8;
+    return (
+      pose !== null && at(h.camera.position, pose.position) && at(h.controls.target, pose.target)
+    );
+  };
+
   const frame = (h: ThreeHost, dir: 'view' | null, animate = false) => {
     const s = sceneRef.current;
     if (!s) return;
@@ -271,10 +288,12 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     cam.far = dist * 20;
     cam.updateProjectionMatrix();
     const [cx, cy, cz] = fit.target;
+    const target: Vec3 = [cx, cy, cz];
+    const position: Vec3 = [cx + d.x * dist, cy + d.y * dist, cz + d.z * dist];
     h.place(
       {
-        target: [cx, cy, cz],
-        position: [cx + d.x * dist, cy + d.y * dist, cz + d.z * dist],
+        target,
+        position,
         // Zooming in stops outside the subject's sphere (or, for a flat subject, at a third of
         // the framing distance); out, at three times it.
         min: b.points?.length ? dist * 0.3 : Math.max(b.radius * 1.05, dist * 0.35),
@@ -282,6 +301,12 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
       },
       { animate },
     );
+    framedPoseRef.current = h.moving()
+      ? { position, target }
+      : {
+          position: [cam.position.x, cam.position.y, cam.position.z],
+          target: [h.controls.target.x, h.controls.target.y, h.controls.target.z],
+        };
     framedRef.current = {
       radius: b.radius,
       center: [...b.center],
@@ -360,14 +385,30 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
       // Every population lives on the ground: the orbit never goes under it.
       // (A real place lets it look up from just above the ground.)
       ...(eye === undefined ? { polarLimits: GROUND_POLAR_LIMITS } : { floor: 0.15 * eye }),
-      insets: () =>
-        hostRef.current
-          ? measureInsets(hostRef.current, hudRef?.current ?? null, NO_INSETS, aspect)
-          : NO_INSETS,
-      observe: () => hudRef?.current?.querySelectorAll('[data-inset]') ?? [],
+      insets: () => {
+        return hostRef.current
+          ? measureInsets(hostRef.current, stageOf(hudRef), NO_INSETS, aspect)
+          : NO_INSETS;
+      },
+      observe: () => {
+        const root = stageOf(hudRef);
+        if (!root) return [];
+        const elements = [...root.querySelectorAll<HTMLElement>('[data-inset]')];
+        // The explanation is mounted hidden before its five-second delay, so the host observes it
+        // from the start and remeasures when it becomes a visible stage inset.
+        const explanation = root.querySelector<HTMLElement>('.scene-explanation');
+        if (explanation) elements.push(explanation);
+        return elements;
+      },
       onLayout: (h) => {
         labelsRef.current?.setSize(h.width(), h.height());
-        frame(h, null);
+        // The card that explains a run came, went or moved: the picture glides clear of it and
+        // back, unless the learner has chosen their own view. Any other change fits at once.
+        const covered = Boolean(stageOf(hudRef)?.querySelector('.scene-explanation[data-inset]'));
+        const byCard = covered || coveredRef.current;
+        coveredRef.current = covered;
+        if (byCard && (h.dragging() || !(h.moving() || asFramed(h)))) return;
+        frame(h, null, byCard);
       },
       onCameraChange: resizeFollowWindow,
       onFail: () => {
@@ -377,7 +418,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
         const labels = labelsRef.current;
         if (h.scene && labels) {
           labels.render(h.scene, h.camera);
-          declutterLayer(labels.domElement);
+          declutterLayer(labels.domElement, priorityLabelRef.current ?? undefined);
         }
         drawCallouts(h);
         // Down at the eyes or lower it is the floor that tilts the view, not the learner.
@@ -453,6 +494,22 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     },
     `${lesson}|${String(aspect)}|${String(eye)}`,
   );
+
+  // Not a layout effect: the page attaches the HUD's ref after this component's layout effects.
+  useEffect(() => {
+    const hud = hudRef?.current;
+    if (!hud) {
+      priorityLabelRef.current = null;
+      return;
+    }
+    const update = () => {
+      priorityLabelRef.current = hud.querySelector<HTMLElement>('[data-label-priority]');
+    };
+    update();
+    const observer = typeof MutationObserver === 'undefined' ? null : new MutationObserver(update);
+    observer?.observe(hud, { childList: true, subtree: true });
+    return () => observer?.disconnect();
+  }, [hudRef]);
 
   // Page-drawn labels (sharp at any zoom), one layer per renderer.
   useEffect(() => {
