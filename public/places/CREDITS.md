@@ -3,14 +3,15 @@
 Made by `scripts/places/build_places.py` and `scripts/places/build_hand.py`; notes in
 `docs/THIRD_PARTY.md`.
 
-| File                                                 | Source                                                                      | Licence |
-| ---------------------------------------------------- | --------------------------------------------------------------------------- | ------- |
-| `field/`                                             | "Air Museum Playground", Sergej Majboroda, Poly Haven (polyhaven.com)       | CC0 1.0 |
-| `workshop/`                                          | "University Workshop", Savva Zakharov, Poly Haven (polyhaven.com)           | CC0 1.0 |
-| `surfaces/grass.webp`                                | Grass004, ambientCG (ambientcg.com)                                         | CC0 1.0 |
-| `surfaces/concrete.webp`                             | Concrete048, ambientCG (ambientcg.com)                                      | CC0 1.0 |
-| `surfaces/wood.webp`                                 | Wood092, ambientCG (ambientcg.com)                                          | CC0 1.0 |
-| `surfaces/arm.webp`, `arm-normal.webp`, and the hand | Microsoft Rocketbox Avatar Library, Female_Adult_08: right arm, posed again | MIT     |
+| File                                                 | Source                                                                       | Licence |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------- | ------- |
+| `field/`                                             | "Air Museum Playground", Sergej Majboroda, Poly Haven (polyhaven.com)        | CC0 1.0 |
+| `workshop/`                                          | "University Workshop", Savva Zakharov, Poly Haven (polyhaven.com)            | CC0 1.0 |
+| `court/`                                             | "Netball Court", Dimitrios Savva and Jarod Guest, Poly Haven (polyhaven.com) | CC0 1.0 |
+| `surfaces/grass.webp`                                | Grass004, ambientCG (ambientcg.com)                                          | CC0 1.0 |
+| `surfaces/concrete.webp`                             | Concrete048, ambientCG (ambientcg.com)                                       | CC0 1.0 |
+| `surfaces/wood.webp`                                 | Wood092, ambientCG (ambientcg.com)                                           | CC0 1.0 |
+| `surfaces/arm.webp`, `arm-normal.webp`, and the hand | Microsoft Rocketbox Avatar Library, Female_Adult_08: right arm, posed again  | MIT     |
 
 ## Microsoft Rocketbox Avatar Library
 

@@ -217,9 +217,26 @@ describe('places', () => {
     expect(Math.hypot(...sun.direction)).toBeCloseTo(1, 3);
     expect(sun.direction[1]).toBeGreaterThan(0.1);
     for (const x of [...sun.irradiance, ...ground]) expect(x).toBeGreaterThan(0);
-    // The share of the light that reaches a shadow.
+    // The share of the light that reaches a shadow: 1 only where the photo shows no direct sun.
     expect(shade).toBeGreaterThan(0);
-    expect(shade).toBeLessThan(1);
+    const [r = 0, g = 0, b = 0] = sun.irradiance;
+    const sunLight = r * 0.2126 + g * 0.7152 + b * 0.0722;
+    if (sunLight < 1e-3) expect(shade).toBe(1);
+    else expect(shade).toBeLessThan(1);
+  });
+
+  it('casts no sharp shadow in a place without direct sun (the court, at dawn)', () => {
+    expect(facts.court.shade).toBe(1);
+    const { kit } = testKit();
+    enterPlace(kit, testPlace('court'), { ground: 60, shadow: { center: [0, 5, 0], radius: 6 } });
+    const lamp = kit.scene.getObjectByName('place-sun') as THREE.DirectionalLight;
+    expect(lamp.castShadow).toBe(false);
+    // The same kit casts shadows in a place with a sun.
+    const sunny = testKit().kit;
+    enterPlace(sunny, testPlace('field'), { ground: 60, shadow: { center: [0, 5, 0], radius: 6 } });
+    expect((sunny.scene.getObjectByName('place-sun') as THREE.DirectionalLight).castShadow).toBe(
+      true,
+    );
   });
 
   it('surrounds the scene with the photo, its light and its ground, and frees them', () => {

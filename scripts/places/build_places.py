@@ -36,6 +36,9 @@ PLACES = {
     "workshop": dict(asset="university_workshop", front=0.2, ground=(20, 60), level=0.3, sun=20,
                      sha="f3c5838d0e3f656c08af3e00cf32982e6cbecf7d398913eedd6d410906ae4b4d",
                      sha8k="2e487c7441a49193060d850207bf418c8a03cf2e044ca3b63e6850b6f808ef5d"),
+    "court": dict(asset="netball_court", front=0.63, ground=(4, 20), level=0.18, sun=20,
+                  sha="c432998b4b80803507310762f2803f3e04984720d56727211bf3dc6bf4a118e8",
+                  sha8k="daa3479455615e72ec9b70c7a34068bc028bfcbc105adf1f05147ede3822802e"),
 }
 GRASS_SHA = "4b63495f459db8481f4d5144e4e9069345c81cf898cc71f2216f5dd3bb344469"
 

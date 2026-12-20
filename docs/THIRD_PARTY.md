@@ -39,6 +39,10 @@ app**; nguồn từng tệp cũng đi kèm app ở `public/places/CREDITS.md`:
   `air_museum_playground_8k.hdr` — 101.379.581 B, SHA-256
   `8ced666e441a5c9b755c38253e0f15ed6030d51e272fdf41649a0488df2acb80`; `university_workshop_8k.hdr` —
   102.717.494 B, SHA-256 `2e487c7441a49193060d850207bf418c8a03cf2e044ca3b63e6850b6f808ef5d`.
+  "Netball Court" (sân bóng ngoài trời; chụp: Dimitrios Savva, xử lí: Jarod Guest; thêm 20/12/2026, người dùng cho
+  tải): `netball_court_4k.hdr` — 25.017.682 B, SHA-256
+  `c432998b4b80803507310762f2803f3e04984720d56727211bf3dc6bf4a118e8`; `netball_court_8k.hdr` — 97.027.606 B,
+  SHA-256 `daa3479455615e72ec9b70c7a34068bc028bfcbc105adf1f05147ede3822802e` (MD5 khớp danh sách của Poly Haven).
 - **Ảnh bề mặt** (ambientCG, CC0 1.0): Grass004 (cỏ), Concrete048 (bê tông), Wood092 (gỗ).
 - **Bàn tay và cẳng tay** (`src/physics/view3d/hand.json`, `surfaces/arm*.webp`): cắt từ mô hình Female_Adult_08 của
   Microsoft Rocketbox Avatar Library, **MIT** (phải kèm thông báo bản quyền: nằm trong `CREDITS.md`), tạo lại tư thế

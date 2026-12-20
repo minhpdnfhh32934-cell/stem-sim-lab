@@ -30,6 +30,8 @@ export const EYE = 1.6;
 const GROUND: Record<PlaceId, { detail: string; tile: number; things: string[] }> = {
   field: { detail: 'grass', tile: 2, things: [] },
   workshop: { detail: 'concrete', tile: 3, things: ['wood', 'arm', 'arm-normal'] },
+  // An outdoor sports court (acrylic over asphalt): the concrete grain is the closest surface we ship.
+  court: { detail: 'concrete', tile: 3, things: [] },
 };
 
 export interface Place {
@@ -487,8 +489,9 @@ export function enterPlace(
   lamp.position
     .copy(lamp.target.position)
     .addScaledVector(new THREE.Vector3(...(sun.direction as Vec3)), 2 * r);
-  // Software WebGL pays for every texel with CPU time: no shadow map there.
-  lamp.castShadow = kit.accents;
+  // Software WebGL pays for every texel with CPU time: no shadow map there. A photo without direct
+  // sun (dawn, `shade` 1) has nothing to cast a sharp shadow.
+  lamp.castShadow = kit.accents && shade < 1;
   lamp.shadow.mapSize.set(2048, 2048);
   lamp.shadow.bias = -0.0005;
   lamp.shadow.normalBias = r / 1500;
