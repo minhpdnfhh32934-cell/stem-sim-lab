@@ -85,6 +85,26 @@ describe('.stemsim snapshots', () => {
     goHome();
   });
 
+  it('opens a version-1 horizontalProjectile file with the original topic id and inputs', async () => {
+    const oldFile = {
+      format: 'stemsim',
+      version: 1,
+      app: 'SimLab',
+      savedAt: '2026-12-01T00:00:00.000Z',
+      topicId: 'horizontalProjectile',
+      physics: {
+        params: { v0: 7.5, h0: 12, m: 0.73, g: 10 },
+        sources: { v0: 'user', h0: 'user', m: 'user', g: 'user' },
+        problem: null,
+      },
+    };
+    const parsed = parseSnapshot(JSON.stringify(oldFile));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) await restoreSnapshot(parsed.snapshot);
+    expect(useSimStore.getState().scene?.id).toBe('horizontalProjectile');
+    expect(useSimStore.getState().params).toMatchObject({ v0: 7.5, h0: 12, m: 0.73, g: 10 });
+  });
+
   it.each<AppScreen>(['home', 'studio', 'teacher'])(
     'opening a project from the %s screen shows it in the lab',
     async (screen) => {

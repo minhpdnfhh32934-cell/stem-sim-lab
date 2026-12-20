@@ -3,7 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { EngineRunner, isRunnerError } from '@/core/sim/runner';
 import { projectile } from './analytic';
 import { PS, ProjectileEngine } from './engine';
-import { freeFall, horizontalProjectile, numericCheck, obliqueProjectile } from './scenes';
+import {
+  droneDrop,
+  freeFall,
+  horizontalProjectile,
+  numericCheck,
+  obliqueProjectile,
+  tableEdge,
+} from './scenes';
+import { compareCheck } from '../tolerance';
 
 const deg = (d: number) => (d * Math.PI) / 180;
 
@@ -82,15 +90,15 @@ describe('projectile engine', () => {
 
 describe('projectile scenes', () => {
   it('each scene produces a solution whose answers agree with the numeric check', () => {
-    for (const scene of [obliqueProjectile, horizontalProjectile, freeFall]) {
+    for (const scene of [obliqueProjectile, horizontalProjectile, droneDrop, tableEdge, freeFall]) {
       const sol = scene.solve(scene.defaults, 'vi');
       expect(sol.answers.length).toBeGreaterThan(1);
       for (const a of sol.answers) {
         if (a.check === undefined) continue;
-        expect(Math.abs(a.value - a.check)).toBeLessThan(1e-7 * Math.max(1, Math.abs(a.value)));
+        expect(compareCheck(a.value, a.check).agrees).toBe(true);
       }
       const card = scene.scienceCard(scene.defaults);
-      expect(card.confidence).toBe('exact');
+      expect(card.confidence).toBe(scene.id === 'droneDrop' ? 'approx' : 'exact');
       expect(card.sources.length).toBeGreaterThan(0);
     }
   });

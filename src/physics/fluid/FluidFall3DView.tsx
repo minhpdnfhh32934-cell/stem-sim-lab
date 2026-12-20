@@ -2,7 +2,7 @@
  * The 3D view of 'fluidFall' (#454): the sphere in the fluid and the one in a vacuum, side by side
  * in the open field, where the lesson's engine puts them (`sim.renderState`).
  */
-import { useT } from '@/app/i18n';
+import { formatNumber, useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { sim } from '@/app/sim/runtime';
@@ -82,6 +82,7 @@ export default function FluidFall3DView() {
   const marks = heightMarks(q.H);
   const { compared, radius, tubes } = fluidLayout(q);
   const captionParts = fluidPlaceCaptionParts({ tubes, enlarged: radius > q.r });
+  const enlargementFactor = formatNumber(locale, Number((radius / q.r).toPrecision(2)));
   const caption = [
     compared ? TWO : ONE,
     ...(radius > q.r ? [LARGER] : []),
@@ -102,7 +103,7 @@ export default function FluidFall3DView() {
   ];
   const shortCaption = [
     `${translate('sim3d.placeCaption.short.illustration')} ${captionParts
-      .map((part) => translate(SHORT_CAPTION_KEYS[part]))
+      .map((part) => translate(SHORT_CAPTION_KEYS[part], { factor: enlargementFactor }))
       .join(', ')}`,
     translate('sim3d.placeCaption.short.background'),
   ].join(' · ');

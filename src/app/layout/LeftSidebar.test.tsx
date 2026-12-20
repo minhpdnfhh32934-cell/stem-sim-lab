@@ -57,7 +57,8 @@ describe('library marks: learned, steps left, complete', () => {
       target: { value: 'ném ngang' },
     });
     expect(screen.queryByLabelText(/chủ đề đã mở/)).toBeNull();
-    expect(screen.getByRole('button', { name: /Động học/ })).toHaveTextContent(/1$/);
+    // The topic and the table-edge alias both match this query.
+    expect(screen.getByRole('button', { name: /Động học/ })).toHaveTextContent(/2$/);
   });
 
   it('every step done → the "Hoàn thành" mark instead of the tick and the count', () => {

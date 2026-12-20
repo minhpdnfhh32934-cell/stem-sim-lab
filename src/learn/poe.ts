@@ -108,6 +108,30 @@ export const POES: readonly Poe[] = [
     choices: ratios(0.5, 1, 2),
   },
   {
+    id: 'droneDrop.h0',
+    topic: 'droneDrop',
+    param: 'h0',
+    factor: 2,
+    answer: 'range',
+    question: L(
+      'Giữ nguyên tốc độ drone, nếu tăng gấp đôi độ cao thả thì kiện hàng rơi xa hơn bao nhiêu lần trong mô hình?',
+      'Keeping the drone speed the same, how many times farther does the parcel travel if the release height doubles?',
+    ),
+    choices: ratios(1, Math.SQRT2, 2),
+  },
+  {
+    id: 'tableEdge.v0',
+    topic: 'tableEdge',
+    param: 'v0',
+    factor: 2,
+    answer: 'range',
+    question: L(
+      'Nếu viên bi rời mép bàn nhanh gấp đôi, khoảng cách từ chân bàn đến chỗ rơi thay đổi thế nào?',
+      'If the marble leaves the table twice as fast, how does its distance from the table foot change?',
+    ),
+    choices: ratios(1, 2, 4),
+  },
+  {
     id: 'obliqueProjectile.m',
     topic: 'obliqueProjectile',
     param: 'm',

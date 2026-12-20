@@ -1,6 +1,7 @@
 import type { LocalizedText } from '@/core/data/dataset';
 import { toSI } from '@/core/units';
 import type { ParamSource, Params, PhysicsScene } from '@/physics/types';
+import { DRONE_LANDING_TOLERANCE, DRONE_LANDING_MAT_DISTANCE } from '@/physics/projectile/variants';
 
 /**
  * "Thử thách nhỏ" (PROMPT_PHAN_2 A4.1): the learner changes one or two parameters to reach a
@@ -118,6 +119,42 @@ export const CHALLENGES: readonly Challenge[] = [
     hint: L(
       'Độ cao không đổi nên thời gian rơi không đổi. Tầm xa phụ thuộc vận tốc ném thế nào?',
       'The height is fixed, so the fall time is fixed. How does the range depend on the speed?',
+    ),
+  },
+  {
+    id: 'droneDrop.landingMat',
+    topic: 'droneDrop',
+    title: L('Thả hàng vào tấm đích', 'Drop onto the landing mat'),
+    task: L(
+      'Chỉnh độ cao thả để kiện hàng rơi lên tấm đích trong mô hình.',
+      'Adjust the release height so the parcel lands on the target mat in the model.',
+    ),
+    controls: ['h0'],
+    start: { h0: 10 },
+    goal: {
+      answer: 'range',
+      kind: 'target',
+      value: DRONE_LANDING_MAT_DISTANCE,
+      tol: DRONE_LANDING_TOLERANCE,
+    },
+    hint: L(
+      'Tấm đích nằm tại tầm xa của giá trị ban đầu. Tăng độ cao thả để kiện hàng bay lâu hơn và chạm tấm.',
+      'The mat is at the default range. Increase the release height to keep the parcel in the air longer and reach it.',
+    ),
+  },
+  {
+    id: 'tableEdge.mat1',
+    topic: 'tableEdge',
+    title: L('Bi rơi cách chân bàn khoảng 1 m', 'Land about 1 m from the table foot'),
+    task: L(
+      'Chỉnh tốc độ lúc viên bi rời mép bàn để nó rơi cách chân bàn khoảng 1 m (sai lệch tối đa 5 cm).',
+      'Set the marble’s speed as it leaves the table so it lands about 1 m from the table foot (within 5 cm).',
+    ),
+    controls: ['v0'],
+    goal: { answer: 'range', kind: 'target', value: 1, tol: 0.05 },
+    hint: L(
+      'Độ cao bàn quyết định thời gian rơi; trong thời gian đó, vận tốc ngang quyết định tầm xa.',
+      'The table height determines the fall time; during that time, horizontal speed sets the range.',
     ),
   },
   {

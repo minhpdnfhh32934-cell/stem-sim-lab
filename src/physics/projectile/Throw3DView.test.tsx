@@ -9,7 +9,9 @@ import type { SceneSpec } from '@/biology/view3d/Bio3DView';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import type { ReactNode } from 'react';
 import { ProjectileEngine } from './engine';
-import { freeFall } from './scenes';
+import { droneDrop, freeFall, tableEdge } from './scenes';
+
+const placeState = vi.hoisted(() => ({ id: null as 'field' | 'workshop' | null }));
 
 vi.mock('@/biology/view3d/Bio3DView', async () => {
   const React = await import('react');
@@ -18,9 +20,11 @@ vi.mock('@/biology/view3d/Bio3DView', async () => {
     Bio3DView: ({
       scene,
       caption,
+      captionSummary,
     }: {
       scene: SceneSpec & { cameraMode?: string };
       caption?: ReactNode;
+      captionSummary?: ReactNode;
     }) => {
       const active = React.useRef<{
         buildKey: string;
@@ -73,7 +77,9 @@ vi.mock('@/biology/view3d/Bio3DView', async () => {
       return (
         <>
           <div data-testid="camera-mode">{scene.cameraMode ?? 'overview'}</div>
+          <div data-testid="view-direction">{scene.viewDir?.join(',') ?? ''}</div>
           <div data-testid="caption">{caption}</div>
+          <div data-testid="caption-summary">{captionSummary}</div>
           <div data-testid="acceleration-arrow">
             {String(active.current?.kit.scene.getObjectByName('throw-a')?.visible ?? false)}
           </div>
@@ -83,7 +89,11 @@ vi.mock('@/biology/view3d/Bio3DView', async () => {
   };
 });
 
-vi.mock('../view3d/place', () => ({ EYE: 1.6, usePlace: () => null }));
+vi.mock('../view3d/place', () => ({
+  EYE: 1.6,
+  usePlace: () => (placeState.id ? { id: placeState.id, things: {} } : null),
+  enterPlace: () => {},
+}));
 
 import Throw3DView from './Throw3DView';
 
@@ -94,6 +104,7 @@ describe('Throw3DView resolved reduced motion', () => {
     useSimStore.setState({ scene: null, params: {}, intervened: false, scrubTime: null, tick: 0 });
     useWorkspaceStore.setState({ simTime: 0, playing: false });
     usePerfStore.setState({ preference: 'high', degraded: false });
+    placeState.id = null;
     sim.renderState = null;
     vi.restoreAllMocks();
   });
@@ -138,6 +149,28 @@ describe('Throw3DView resolved reduced motion', () => {
     } finally {
       if (originalMatchMedia) Object.defineProperty(window, 'matchMedia', originalMatchMedia);
       else Reflect.deleteProperty(window, 'matchMedia');
+    }
+  });
+
+  it('keeps both new throw overviews side-on during playback', () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
+    useWorkspaceStore.setState({ simTime: 1, playing: true });
+    for (const [throwScene, params] of [
+      [droneDrop, { v0: 6, angle: 0, h0: 15, g: 9.81 }],
+      [tableEdge, { v0: 2, angle: 0, h0: 0.8, g: 9.8 }],
+    ] as const) {
+      useSimStore.setState({
+        scene: throwScene,
+        params,
+        intervened: false,
+        scrubTime: null,
+        tick: 1,
+      });
+      render(<Throw3DView />);
+
+      expect(screen.getByTestId('camera-mode')).toHaveTextContent('overview');
+      expect(screen.getByTestId('view-direction')).toHaveTextContent('0,0,1');
+      cleanup();
     }
   });
 
@@ -196,5 +229,77 @@ describe('Throw3DView resolved reduced motion', () => {
       publish(4, true);
     });
     expectCaptionToMatchArrow(false);
+  });
+
+  it('translates the real-place captions for both new throw scenes', () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
+    useWorkspaceStore.setState({ simTime: 0, playing: false });
+    placeState.id = 'field';
+    useSimStore.setState({
+      scene: droneDrop,
+      params: droneDrop.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 0,
+    });
+    const parcelView = render(<Throw3DView />);
+    const parcelCaption = screen.getByTestId('caption').textContent;
+    expect(parcelCaption).toContain('The drone and parcel');
+    expect(parcelCaption).toContain('bottom-centre');
+    expect(parcelCaption).not.toContain('sim3d.placeCaption.');
+    expect(parcelCaption).not.toContain('{factor}');
+    const parcelSummary = screen.getByTestId('caption-summary').textContent;
+    expect(parcelSummary).toContain('drone shown above parcel');
+    expect(parcelSummary).toContain('true-size scoring band');
+    parcelView.unmount();
+
+    placeState.id = 'workshop';
+    useSimStore.setState({
+      scene: tableEdge,
+      params: tableEdge.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 0,
+    });
+    render(<Throw3DView />);
+    const marbleCaption = screen.getByTestId('caption').textContent;
+    expect(marbleCaption).toContain('marble');
+    expect(marbleCaption).toContain('bench');
+    expect(marbleCaption).toContain('floor ruler');
+    expect(marbleCaption).not.toContain('sim3d.placeCaption.');
+    expect(marbleCaption).not.toContain('{factor}');
+  });
+
+  it('describes the drone set and table marble on the plain-stage fallback', () => {
+    useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
+    useWorkspaceStore.setState({ simTime: 0, playing: false });
+    useSimStore.setState({
+      scene: droneDrop,
+      params: droneDrop.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 0,
+    });
+    const parcelView = render(<Throw3DView />);
+    const parcelCaption = screen.getByTestId('caption').textContent;
+    expect(parcelCaption).toContain('drone');
+    expect(parcelCaption).toContain('parcel');
+    expect(parcelCaption).toContain('target mat');
+    expect(parcelCaption).toContain('drawn');
+    parcelView.unmount();
+
+    useSimStore.setState({
+      scene: tableEdge,
+      params: tableEdge.defaults,
+      intervened: false,
+      scrubTime: null,
+      tick: 0,
+    });
+    render(<Throw3DView />);
+    const marbleCaption = screen.getByTestId('caption').textContent;
+    expect(marbleCaption).toContain('bench');
+    expect(marbleCaption).toContain('marble');
+    expect(marbleCaption).toContain('floor ruler');
+    expect(marbleCaption).toMatch(/\d+× its assumed size/);
   });
 });

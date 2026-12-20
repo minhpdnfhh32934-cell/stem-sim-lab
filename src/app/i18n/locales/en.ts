@@ -14,7 +14,15 @@ const en: Messages = {
         hands: 'two hands',
         people: 'two people',
         tower: 'tower',
-        enlargedBall: 'enlarged ball',
+        drone: 'drone shown above the parcel',
+        parcel: 'parcel',
+        landingMat: 'target mat illustration; true-size scoring band',
+        bench: 'bench',
+        floorRuler: 'floor ruler',
+        enlargedBall: 'enlarged ball ×{factor}',
+        enlargedMarble: 'enlarged marble ×{factor}',
+        enlargedDeliverySet:
+          'drone, parcel and target mat illustration enlarged ×{factor}; drone shown above parcel; true-size scoring band',
         enlargedBalls: 'enlarged balls',
         velocityArrow: 'blue arrow',
         accelerationArrow: 'orange arrow',
@@ -26,6 +34,25 @@ const en: Messages = {
         background: 'Background: real photo',
       },
       gravityTiming: 'Illustration: cylinder, sensor gate, red beam · Background: real photo',
+      droneDrop: 'Illustration: drone, parcel and target mat · Background: real photo',
+      tableEdge: 'Illustration: bench, marble and floor ruler · Background: real photo',
+      drone:
+        'The drone and parcel are illustrations; the drone flies level after release and is drawn above the parcel to keep them visually separate.',
+      parcel:
+        'The parcel follows the point-mass solution; its box dimensions are assumptions. Its y coordinate is the box’s bottom-centre.',
+      landingMat:
+        'The 1 m × 1 m target mat is an illustration at the default solved range; the ground outline is the true-size 1 m scoring band (±0.5 m).',
+      parcelMotion:
+        'The parcel’s bottom-centre follows the simulation at time t; y = 0 means the box bottom touches the ground.',
+      marbleMotion: 'The simulation computes the marble position at time t.',
+      enlargement: {
+        ball: 'The ball is drawn {factor}× its assumed size so that you can see it.',
+        marble: 'The marble is drawn {factor}× its assumed size so that you can see it.',
+        deliverySet:
+          'The drone, parcel and illustrative mat are drawn {factor}× their assumed sizes; the scoring band stays true-size.',
+      },
+      table: 'The 0.76 m wooden bench is an illustration.',
+      floorRuler: 'The floor ruler starts at the bench foot.',
       comparedTube: 'The tower, the glass tube and the pump are illustrations.',
       comparedTubes: 'The tower, the glass tubes and the pump are illustrations.',
       showFull: 'Show full caption',
@@ -33,7 +60,7 @@ const en: Messages = {
     },
     camera: {
       overview: 'Overview',
-      follow: 'Follow the ball',
+      follow: 'Follow the object',
     },
   },
   subjects: {
@@ -167,6 +194,8 @@ const en: Messages = {
     uniformAcceleration: 'Uniformly accelerated motion',
     freeFall: 'Free fall',
     horizontalProjectile: 'Horizontal projectile',
+    droneDrop: 'Drone delivery drop',
+    tableEdge: 'Marble off the table edge',
     obliqueProjectile: 'Oblique projectile',
     forceComposition: 'Adding and resolving forces',
     newtonLaws: "Newton's laws",
@@ -333,10 +362,15 @@ const en: Messages = {
     label: 'Simulations of this lesson',
     done: 'Prediction and challenges done',
     freeFall: 'Drop',
+    horizontalProjectile: 'From a tower',
+    droneDrop: 'Drone delivery',
+    tableEdge: 'Marble from a table',
     gravityTiming: 'Measure g',
     fluidFall: 'Air and vacuum',
     reactionRuler: 'Falling ruler',
     words: {
+      droneDrop: 'drone, delivery, parcel, package drop',
+      tableEdge: 'marble, table edge, workbench, horizontal launch',
       gravityTiming: 'measure g, light gate, photogate',
       reactionRuler: 'falling ruler, ruler drop, human reaction time',
     },
