@@ -13,8 +13,9 @@ import { EYE, usePlace } from '@/physics/view3d/place';
 import { L } from '@/physics/common/scene-helpers';
 import { fmtQty } from '@/physics/common/tex';
 import { steelSphereDiameter } from '@/physics/projectile/steelSphere';
+import { solveFallMarker } from './model';
 import { buildFallMarkerScene } from './scene3d';
-import { FALL_MARKER_DEFAULTS, FALL_MARKER_DRAW_RADIUS, FALL_MARKER_HEIGHT } from './variants';
+import { FALL_MARKER_DEFAULTS, FALL_MARKER_ENLARGEMENT, FALL_MARKER_HEIGHT } from './variants';
 
 export default function FallMarker3DView() {
   const translate = useT();
@@ -34,16 +35,11 @@ export default function FallMarker3DView() {
   const g = params.g ?? FALL_MARKER_DEFAULTS.g;
   const mass = params.m ?? FALL_MARKER_DEFAULTS.m;
   const t = scrub ?? simTime;
-  const enlargement = formatNumber(
-    locale,
-    (2 * FALL_MARKER_DRAW_RADIUS) / steelSphereDiameter(mass),
-    {
-      maximumFractionDigits: 1,
-    },
-  );
+  const enlargement = formatNumber(locale, FALL_MARKER_ENLARGEMENT, { maximumFractionDigits: 1 });
+  const eventTime = solveFallMarker({ H: FALL_MARKER_HEIGHT, s, g }).tFirst;
   const fullCaption = L(
-    `Quả cầu thép có móc mắt đi theo chuyển động của mô hình; đường kính trên hình được phóng lớn ×${enlargement} so với quả cầu thép đặc có cùng khối lượng. Vạch sơn và lá cờ quấn quanh tháp; các khoảng cách được tính từ vị trí thả.`,
-    `The eye-bolted steel sphere follows the model motion; its drawn diameter is enlarged ×${enlargement} relative to a solid steel sphere of the same mass. A painted strip and flag wrap around the tower; distances are measured from the release point.`,
+    `Quả tạ thép có móc mắt được giữ trên thanh nhả bằng một kẹp; kẹp mở khi t > 0. Đường kính trên hình được phóng lớn ×${enlargement} so với quả tạ thép đặc có cùng khối lượng. Vạch sơn rộng 0,12 m có cờ trên một tay đỡ dài 0,5 m; các khoảng cách được tính từ vị trí thả.`,
+    `The eye-bolted steel shot is held by a clamp on a release bar; the clamp opens when t > 0. Its drawn diameter is enlarged ×${enlargement} relative to a solid steel shot of the same mass. The 0.12 m painted band carries a flag on a 0.5 m arm; distances are measured from the release point.`,
   );
   const distanceLabels = {
     height: `H = ${fmtQty(locale, FALL_MARKER_HEIGHT, 'm', 1)}`,
@@ -61,13 +57,23 @@ export default function FallMarker3DView() {
   const buildKey = JSON.stringify([scene.id, params, locale, place !== null]);
   const read = () => sim.renderState;
   const photo = place !== null;
+  const diameter = steelSphereDiameter(mass) * FALL_MARKER_ENLARGEMENT;
   return (
     <Bio3DView
       lesson={scene.id as Bio3DLesson}
       className={photo ? 'phys3d phys3d--place' : 'phys3d'}
       scene={{
         build: (kit: SceneKit) =>
-          buildFallMarkerScene(kit, { place, s, mass, read, distanceLabels }),
+          buildFallMarkerScene(kit, {
+            place,
+            s,
+            mass,
+            eventTime,
+            diameter,
+            locale,
+            read,
+            distanceLabels,
+          }),
         buildKey,
         label: `${Lz(scene.title)} (3D): ${chips.join(', ')}`,
         time: t,
@@ -77,7 +83,7 @@ export default function FallMarker3DView() {
         ...(photo ? { eye: EYE } : {}),
       }}
       top={chips.map((chip) => (
-        <span key={chip.slice(0, 1)} className="chem-chip mono">
+        <span key={chip.slice(0, 1)} className="chem-chip chem-chip--inputs mono">
           {chip}
         </span>
       ))}
@@ -87,11 +93,9 @@ export default function FallMarker3DView() {
       ]
         .map(Lz)
         .join(' ')}
-      captionSummary={
-        photo
-          ? `${translate('sim3d.placeCaption.short.illustration').replace(/[:：]\s*$/, '')} · ${translate('sim3d.placeCaption.short.background')}`
-          : undefined
-      }
+      captionSummary={translate(
+        photo ? 'sim3d.captionSummary.place' : 'sim3d.captionSummary.general',
+      )}
     />
   );
 }

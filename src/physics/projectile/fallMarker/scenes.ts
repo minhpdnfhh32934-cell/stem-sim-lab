@@ -11,19 +11,22 @@ import type { Answer, GraphDef, Params, PhysicsScene, Solution } from '@/physics
 import { PS } from '@/physics/projectile/engine';
 import { checkFallMarker, fallMarkerInput, solveFallMarker } from './model';
 import { drawFallMarker } from './draw';
-import { FALL_MARKER_DEFAULTS, FALL_MARKER_DRAW_RADIUS, FALL_MARKER_HEIGHT } from './variants';
+import { FALL_MARKER_DEFAULTS, FALL_MARKER_HEIGHT, fallMarkerDrawRadius } from './variants';
 
-const TITLE = L('Quả bóng qua vạch màu', 'A ball passing the painted marker');
+const TITLE = L('Quả tạ qua vạch màu', 'A shot past a marker');
 const FallMarker3DView = lazy(() => import('./View3D'));
 const gOf = (p: Params) => p.g ?? FALL_MARKER_DEFAULTS.g;
 const sOf = (p: Params) => p.s ?? FALL_MARKER_DEFAULTS.s;
 
 function answers(p: Params): {
   result: ReturnType<typeof solveFallMarker>;
-  check: ReturnType<typeof checkFallMarker>;
+  check: NonNullable<ReturnType<typeof checkFallMarker>>;
 } {
-  const result = solveFallMarker(fallMarkerInput(sOf(p), gOf(p)));
-  return { result, check: checkFallMarker(fallMarkerInput(sOf(p), gOf(p))) };
+  const input = fallMarkerInput(sOf(p), gOf(p));
+  const result = solveFallMarker(input);
+  const check = checkFallMarker(input);
+  if (!check) throw new Error('DOPRI5 could not check the fall-marker input');
+  return { result, check };
 }
 
 function solve(p: Params, locale: Locale): Solution {
@@ -38,7 +41,7 @@ function solve(p: Params, locale: Locale): Solution {
     ),
     value: result.timeGap,
     unit: 's',
-    check: check ? check.tSecond - check.tFirst : result.timeGap,
+    check: check.tSecond - check.tFirst,
   };
   return {
     answers: [
@@ -47,14 +50,14 @@ function solve(p: Params, locale: Locale): Solution {
         label: L('Thời gian rơi đến vạch', 'Time to the marker'),
         value: result.tFirst,
         unit: 's',
-        check: check?.tFirst ?? result.tFirst,
+        check: check.tFirst,
       },
       {
         id: 'tSecond',
         label: L('Thời gian rơi từ vạch đến đất', 'Time from the marker to the ground'),
         value: result.tSecond,
         unit: 's',
-        check: check?.tSecond ?? result.tSecond,
+        check: check.tSecond,
       },
       comparison,
       {
@@ -62,7 +65,7 @@ function solve(p: Params, locale: Locale): Solution {
         label: L('Tốc độ lúc qua vạch', 'Speed at the marker'),
         value: result.speedAtMarker,
         unit: 'm/s',
-        check: check?.speedAtMarker ?? result.speedAtMarker,
+        check: check.speedAtMarker,
       },
     ],
     steps: [
@@ -88,31 +91,44 @@ function solve(p: Params, locale: Locale): Solution {
         tex: `v_s = \\sqrt{2gs} = \\sqrt{2\\cdot ${n(gOf(p))}\\cdot ${n(sOf(p))}} = ${q(result.speedAtMarker, 'm/s')}`,
       },
     ],
-    notes: [
-      L(
-        'Tại s = 0, vạch ở điểm thả nên đoạn đầu và tốc độ tại vạch bằng 0. Tại s = H, vạch ở mặt đất nên đoạn sau bằng 0.',
-        'At s = 0 the marker is at release, so the first interval and marker speed are zero. At s = H the marker is at the ground, so the second interval is zero.',
-      ),
-    ],
+    notes:
+      sOf(p) === 0
+        ? [
+            L(
+              'Vạch ở điểm thả nên quả tạ bắt đầu ngay tại vạch; không có lần đi qua vạch sau khi thả.',
+              'The marker is at release, so the shot starts at the marker and does not cross it after release.',
+            ),
+          ]
+        : sOf(p) === FALL_MARKER_HEIGHT
+          ? [
+              L(
+                'Vạch ở mặt đất nên lần qua vạch trùng với lúc chạm đất; không có đoạn rơi riêng phía dưới.',
+                'The marker is at ground level, so crossing it coincides with landing; there is no separate lower fall interval.',
+              ),
+            ]
+          : [
+              L(
+                'Vạch nằm giữa điểm thả và mặt đất; hai khoảng thời gian được đo từ điểm thả đến vạch và từ vạch đến đất.',
+                'The marker lies between release and the ground; the intervals run from release to the marker and from the marker to the ground.',
+              ),
+            ],
   };
 }
 
 function scienceCard(p: Params): ScienceCardData {
   const { result, check } = answers(p);
-  const deviation = check
-    ? Math.max(
-        relDiff(result.tFirst, check.tFirst),
-        relDiff(result.tSecond, check.tSecond),
-        relDiff(result.speedAtMarker, check.speedAtMarker),
-      )
-    : 0;
+  const deviation = Math.max(
+    relDiff(result.tFirst, check.tFirst),
+    relDiff(result.tSecond, check.tSecond),
+    relDiff(result.speedAtMarker, check.speedAtMarker),
+  );
   const agreed = deviation <= CHECK_TOL;
-  const boundary = check === null;
+  const boundary = sOf(p) === 0 || sOf(p) === FALL_MARKER_HEIGHT;
   return {
     title: TITLE,
     model: L(
-      'Một quả cầu được thả nghỉ từ độ cao H; s là quãng đường rơi đến vạch sơn trên tháp. Cầu được mô hình hóa là chất điểm.',
-      'A sphere is released from rest at height H; s is the distance fallen to a painted marker on the tower. The sphere is modeled as a point mass.',
+      'Một quả tạ thép được thả nghỉ từ độ cao H; s là quãng đường rơi đến vạch sơn trên tháp. Quả tạ được mô hình hóa là chất điểm.',
+      'A steel shot is released from rest at height H; s is the distance fallen to a painted marker on the tower. The shot is modeled as a point mass.',
     ),
     equations: [
       { tex: 't_1 = \\sqrt{\\frac{2s}{g}}' },
@@ -122,15 +138,15 @@ function scienceCard(p: Params): ScienceCardData {
     assumptions: [
       L(
         'Thả từ nghỉ, rơi thẳng đứng trong trọng trường đều và bỏ qua lực cản không khí.',
-        'The sphere is released from rest, falls vertically in a uniform gravitational field, and air resistance is neglected.',
+        'The shot is released from rest, falls vertically in a uniform gravitational field, and air resistance is neglected.',
       ),
       L(
         'Khối lượng không làm đổi kết quả trong mô hình không có lực cản.',
         'Mass does not change the result in this no-drag model.',
       ),
       L(
-        'Vạch sơn và quả cầu trong hình được phóng lớn để dễ nhìn; kích thước hình không tham gia phép tính.',
-        'The painted marker and sphere are enlarged in the picture for visibility; their drawn sizes do not enter the calculation.',
+        'Vạch sơn và quả tạ trong hình được phóng lớn để dễ nhìn; kích thước hình không tham gia phép tính.',
+        'The painted marker and shot are enlarged in the picture for visibility; their drawn sizes do not enter the calculation.',
       ),
     ],
     validity: L(
@@ -160,6 +176,7 @@ function scienceCard(p: Params): ScienceCardData {
 const fallDistance = (state: Float64Array) =>
   FALL_MARKER_HEIGHT - (state[PS.y] ?? FALL_MARKER_HEIGHT);
 const speed = (state: Float64Array) => Math.abs(state[PS.vy] ?? 0);
+const sphereRadius = (p: Params) => fallMarkerDrawRadius(p.m ?? FALL_MARKER_DEFAULTS.m);
 
 const graphs: GraphDef[] = [
   {
@@ -196,7 +213,7 @@ export const fallMarker: PhysicsScene = {
       unit: 'm',
       min: 0,
       max: FALL_MARKER_HEIGHT,
-      step: 0.1,
+      step: 0.05,
     },
     massParam(),
     gravityParam,
@@ -222,12 +239,12 @@ export const fallMarker: PhysicsScene = {
   bodies: [
     {
       id: 'ball',
-      label: L('Quả cầu thép', 'Steel sphere'),
-      position: (state) => ({
+      label: L('Quả tạ thép', 'Steel shot'),
+      position: (state, p) => ({
         x: 0,
-        y: (state[PS.y] ?? FALL_MARKER_HEIGHT) + FALL_MARKER_DRAW_RADIUS,
+        y: Math.max(0, state[PS.y] ?? FALL_MARKER_HEIGHT) + sphereRadius(p),
       }),
-      radius: () => FALL_MARKER_DRAW_RADIUS,
+      radius: (p) => sphereRadius(p),
       draggable: false,
       properties: (state, p) => [
         {
@@ -246,6 +263,14 @@ export const fallMarker: PhysicsScene = {
       ],
     },
   ],
-  view: () => ({ xMin: -2.05, xMax: 2.05, yMin: -0.35, yMax: FALL_MARKER_HEIGHT + 1.15 }),
+  trail: (state, p) => [
+    { x: 0, y: Math.max(0, state[PS.y] ?? FALL_MARKER_HEIGHT) + sphereRadius(p) },
+  ],
+  view: (p) => ({
+    xMin: -2.05,
+    xMax: 2.05,
+    yMin: -0.35,
+    yMax: FALL_MARKER_HEIGHT + 2 * sphereRadius(p) + 0.9,
+  }),
   draw: drawFallMarker,
 };

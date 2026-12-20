@@ -17,13 +17,13 @@ import {
   twinDropDrawRadius,
 } from './variants';
 
-const TITLE = L('Hai quả cầu rơi cùng lúc', 'Two spheres dropped together');
+const TITLE = L('Hai quả tạ rơi', 'Two shots dropped');
 const TwinDrop3DView = lazy(() => import('./View3D'));
 const input = (p: Params): TwinDropInput => ({
-  hA: p.hA ?? TWIN_DROP_DEFAULTS.hA,
-  hB: p.hB ?? TWIN_DROP_DEFAULTS.hB,
-  mA: p.mA ?? TWIN_DROP_DEFAULTS.mA,
-  mB: p.mB ?? TWIN_DROP_DEFAULTS.mB,
+  h1: p.h1 ?? TWIN_DROP_DEFAULTS.h1,
+  h2: p.h2 ?? TWIN_DROP_DEFAULTS.h2,
+  m1: p.m1 ?? TWIN_DROP_DEFAULTS.m1,
+  m2: p.m2 ?? TWIN_DROP_DEFAULTS.m2,
   g: p.g ?? TWIN_DROP_DEFAULTS.g,
 });
 
@@ -34,6 +34,7 @@ function measured(p: Params) {
 
 function solve(p: Params, locale: Locale): Solution {
   const { result, check } = measured(p);
+  const values = input(p);
   const n = (v: number) => texNum(locale, v);
   const q = (v: number, unit: string) => texQty(locale, v, unit);
   const gap: Answer = {
@@ -41,64 +42,71 @@ function solve(p: Params, locale: Locale): Solution {
     label: L('Độ chênh thời điểm chạm đất', 'Difference in landing times'),
     value: result.arrivalGap,
     unit: 's',
-    check: p.hA === p.hB ? 0 : Math.abs(check.tA - check.tB),
+    check: values.h1 === values.h2 ? 0 : Math.abs(check.t1 - check.t2),
   };
   return {
     answers: [
       {
-        id: 'tA',
-        label: L('Thời gian quả A chạm đất', 'Landing time of sphere A'),
-        value: result.tA,
+        id: 't1',
+        label: L('Thời gian quả tạ 1 chạm đất', 'Landing time of shot 1'),
+        value: result.t1,
         unit: 's',
-        check: check.tA,
+        check: check.t1,
       },
       {
-        id: 'tB',
-        label: L('Thời gian quả B chạm đất', 'Landing time of sphere B'),
-        value: result.tB,
+        id: 't2',
+        label: L('Thời gian quả tạ 2 chạm đất', 'Landing time of shot 2'),
+        value: result.t2,
         unit: 's',
-        check: check.tB,
+        check: check.t2,
       },
       gap,
       {
-        id: 'vA',
-        label: L('Tốc độ quả A khi chạm đất', 'Impact speed of sphere A'),
-        value: result.impactSpeedA,
-        unit: 'm/s',
-        check: check.impactSpeedA,
+        id: 'arrival_signed_gap',
+        label: L('Thời gian quả tạ 2 trừ quả tạ 1', 'Shot 2 landing time minus shot 1'),
+        value: result.t2 - result.t1,
+        unit: 's',
+        check: check.t2 - check.t1,
       },
       {
-        id: 'vB',
-        label: L('Tốc độ quả B khi chạm đất', 'Impact speed of sphere B'),
-        value: result.impactSpeedB,
+        id: 'v1',
+        label: L('Tốc độ quả tạ 1 khi chạm đất', 'Impact speed of shot 1'),
+        value: result.impactSpeed1,
         unit: 'm/s',
-        check: check.impactSpeedB,
+        check: check.impactSpeed1,
+      },
+      {
+        id: 'v2',
+        label: L('Tốc độ quả tạ 2 khi chạm đất', 'Impact speed of shot 2'),
+        value: result.impactSpeed2,
+        unit: 'm/s',
+        check: check.impactSpeed2,
       },
     ],
     steps: [
       {
         text: L(
-          'Cả hai quả được thả từ nghỉ và cùng chịu gia tốc g. Tính thời gian riêng từ độ cao của từng quả:',
-          'Both spheres are released from rest and have the same gravitational acceleration g. Find each landing time from its height:',
+          'Cả hai quả tạ được thả từ nghỉ và cùng chịu gia tốc g. Tính thời gian chạm đất của quả tạ 1 và 2 từ độ cao tương ứng:',
+          'Both shots are released from rest and have the same gravitational acceleration g. Find each landing time from its height:',
         ),
-        tex: `t_A = \\sqrt{\\frac{2h_A}{g}} = \\sqrt{\\frac{2\\cdot ${n(input(p).hA)}}{${n(input(p).g)}}} = ${q(result.tA, 's')},\\quad t_B = \\sqrt{\\frac{2h_B}{g}} = \\sqrt{\\frac{2\\cdot ${n(input(p).hB)}}{${n(input(p).g)}}} = ${q(result.tB, 's')}`,
+        tex: `t_1 = \\sqrt{\\frac{2h_1}{g}} = \\sqrt{\\frac{2\\cdot ${n(values.h1)}}{${n(values.g)}}} = ${q(result.t1, 's')},\\quad t_2 = \\sqrt{\\frac{2h_2}{g}} = \\sqrt{\\frac{2\\cdot ${n(values.h2)}}{${n(values.g)}}} = ${q(result.t2, 's')}`,
       },
       {
         text: L('Vì vậy độ chênh thời điểm chạm đất là:', 'The difference in landing times is:'),
-        tex: `\\Delta t = |t_A - t_B| = |${n(result.tA)} - ${n(result.tB)}| = ${q(result.arrivalGap, 's')}`,
+        tex: `\\Delta t = |t_1 - t_2| = |${n(result.t1)} - ${n(result.t2)}| = ${q(result.arrivalGap, 's')}`,
       },
       {
         text: L(
-          'Khối lượng không xuất hiện trong các công thức: khi bỏ qua không khí, quả nặng hơn không chạm đất trước chỉ vì nặng hơn.',
-          'Mass does not appear in these equations: with air resistance neglected, the heavier sphere does not land first just because it is heavier.',
+          'Khối lượng không xuất hiện trong các công thức: khi bỏ qua sức cản không khí, quả tạ nặng hơn không chạm đất trước chỉ vì nặng hơn.',
+          'Mass does not appear in these equations: with air resistance neglected, the heavier shot does not land first just because it is heavier.',
         ),
-        tex: `v_A = \\sqrt{2gh_A} = ${q(result.impactSpeedA, 'm/s')},\\quad v_B = \\sqrt{2gh_B} = ${q(result.impactSpeedB, 'm/s')}`,
+        tex: `v_1 = \\sqrt{2gh_1} = ${q(result.impactSpeed1, 'm/s')},\\quad v_2 = \\sqrt{2gh_2} = ${q(result.impactSpeed2, 'm/s')}`,
       },
     ],
     notes: [
       L(
-        'Hai vật dùng cùng một đồng hồ. Quả đã chạm đất giữ nguyên trên tấm đích trong khi quả kia tiếp tục rơi.',
-        'Both bodies use one clock. A sphere that lands stays on its target pad while the other continues falling.',
+        'Hai quả tạ dùng cùng một đồng hồ. Quả nào chạm đất trước sẽ nằm yên trên tấm đích trong khi quả kia tiếp tục rơi.',
+        'Both shots use one clock. The first shot to land stays on its target pad while the other continues falling.',
       ),
     ],
   };
@@ -107,35 +115,35 @@ function solve(p: Params, locale: Locale): Solution {
 function scienceCard(p: Params): ScienceCardData {
   const { result, check } = measured(p);
   const exact = Math.max(
-    relDiff(result.tA, check.tA),
-    relDiff(result.tB, check.tB),
-    relDiff(result.impactSpeedA, check.impactSpeedA),
-    relDiff(result.impactSpeedB, check.impactSpeedB),
+    relDiff(result.t1, check.t1),
+    relDiff(result.t2, check.t2),
+    relDiff(result.impactSpeed1, check.impactSpeed1),
+    relDiff(result.impactSpeed2, check.impactSpeed2),
   );
   const agreed = exact <= CHECK_TOL;
   return {
     title: TITLE,
     model: L(
-      'Hai chất điểm được thả cùng lúc từ hai độ cao khác nhau trong cùng một trọng trường đều.',
-      'Two point masses are released at the same time from different heights in the same uniform gravitational field.',
+      'Hai quả tạ thép được thả cùng lúc từ hai độ cao trong cùng một trọng trường đều; mỗi quả được mô hình hóa là chất điểm.',
+      'Two steel shots are released at the same time from two heights in the same uniform gravitational field; each is modeled as a point mass.',
     ),
     equations: [
-      { tex: 't_A = \\sqrt{\\frac{2h_A}{g}}, \\qquad t_B = \\sqrt{\\frac{2h_B}{g}}' },
-      { tex: '\\Delta t = |t_A - t_B|' },
-      { tex: 'v_A = \\sqrt{2gh_A}, \\qquad v_B = \\sqrt{2gh_B}' },
+      { tex: 't_1 = \\sqrt{\\frac{2h_1}{g}}, \\qquad t_2 = \\sqrt{\\frac{2h_2}{g}}' },
+      { tex: '\\Delta t = |t_1 - t_2|' },
+      { tex: 'v_1 = \\sqrt{2gh_1}, \\qquad v_2 = \\sqrt{2gh_2}' },
     ],
     assumptions: [
       L(
-        'Hai quả được thả từ nghỉ, cùng lúc; trọng trường đều và bỏ qua lực cản không khí.',
-        'Both spheres are released from rest at the same time; gravity is uniform and air resistance is neglected.',
+        'Hai quả tạ được thả từ nghỉ, cùng lúc; trọng trường đều và bỏ qua lực cản không khí.',
+        'Both shots are released from rest at the same time; gravity is uniform and air resistance is neglected.',
       ),
       L(
-        'Hai quả không va chạm nhau; khối lượng không đổi gia tốc rơi trong mô hình này.',
-        'The spheres do not collide; mass does not change the fall acceleration in this model.',
+        'Hai quả tạ không va chạm nhau; khối lượng không đổi gia tốc rơi trong mô hình này.',
+        'The shots do not collide; mass does not change the fall acceleration in this model.',
       ),
       L(
-        'Quả cầu thép, móc treo, dây, kẹp và tấm đích trong hình là minh họa; kích thước quả cầu được phóng lớn.',
-        'The steel spheres, eye bolts, cords, clamps, and target pads are illustrations; the spheres are enlarged.',
+        'Quả tạ thép, móc treo, thanh nhả, kẹp và tấm đích là hình minh họa; đường kính quả tạ được phóng lớn cùng một hệ số.',
+        'The steel shots, eye bolts, release bars, clamps, and target pads are illustrations; both diameters use one enlargement factor.',
       ),
     ],
     validity: L(
@@ -145,11 +153,11 @@ function scienceCard(p: Params): ScienceCardData {
     confidence: agreed ? 'exact' : 'approx',
     confidenceNote: L(
       `Thời gian và tốc độ khớp với DOPRI5 tích phân đồng thời hai vật (độ lệch tương đối ${formatDeviation('vi', exact)}).`,
-      `Times and speeds agree with DOPRI5 integrating both bodies together (relative deviation ${formatDeviation('en', exact)}).`,
+      `Times and speeds agree with DOPRI5 integrating both shots together (relative deviation ${formatDeviation('en', exact)}).`,
     ),
     method: L(
-      'Nghiệm đóng cho hai vật dưới gia tốc không đổi; DOPRI5 định vị riêng hai sự kiện chạm đất.',
-      'Closed form for two bodies under constant acceleration; DOPRI5 locates both ground-impact events.',
+      'Nghiệm đóng cho hai vật dưới gia tốc không đổi; DOPRI5 định vị riêng hai lần chạm đất.',
+      'Closed form for two shots under constant acceleration; DOPRI5 locates both ground-impact events.',
     ),
     sources: [sgk10(10), SRC.halliday, SRC.hairer],
     userIntervened: false,
@@ -157,7 +165,8 @@ function scienceCard(p: Params): ScienceCardData {
   };
 }
 
-const sceneRadius = (p: Params) => twinDropDrawRadius(Math.max(p.hA ?? 0, p.hB ?? 0));
+const sceneRadius1 = (p: Params) => twinDropDrawRadius(p.m1 ?? TWIN_DROP_DEFAULTS.m1);
+const sceneRadius2 = (p: Params) => twinDropDrawRadius(p.m2 ?? TWIN_DROP_DEFAULTS.m2);
 const speed = (state: Float64Array, index: number) => Math.abs(state[index] ?? 0);
 
 const graphs: GraphDef[] = [
@@ -166,8 +175,16 @@ const graphs: GraphDef[] = [
     title: L('Độ cao theo thời gian', 'Height vs time'),
     yLabel: L('Độ cao (m)', 'Height (m)'),
     series: [
-      { id: 'hA', label: L('Độ cao quả A', 'Height of sphere A'), value: (state) => state[0] ?? 0 },
-      { id: 'hB', label: L('Độ cao quả B', 'Height of sphere B'), value: (state) => state[2] ?? 0 },
+      {
+        id: 'h1',
+        label: L('Độ cao quả tạ 1', 'Height of shot 1'),
+        value: (state) => state[0] ?? 0,
+      },
+      {
+        id: 'h2',
+        label: L('Độ cao quả tạ 2', 'Height of shot 2'),
+        value: (state) => state[2] ?? 0,
+      },
     ],
   },
   {
@@ -176,13 +193,13 @@ const graphs: GraphDef[] = [
     yLabel: L('Tốc độ (m/s)', 'Speed (m/s)'),
     series: [
       {
-        id: 'vA',
-        label: L('Tốc độ quả A', 'Speed of sphere A'),
+        id: 'v1',
+        label: L('Tốc độ quả tạ 1', 'Speed of shot 1'),
         value: (state) => speed(state, 1),
       },
       {
-        id: 'vB',
-        label: L('Tốc độ quả B', 'Speed of sphere B'),
+        id: 'v2',
+        label: L('Tốc độ quả tạ 2', 'Speed of shot 2'),
         value: (state) => speed(state, 3),
       },
     ],
@@ -195,9 +212,9 @@ export const twinDrop: PhysicsScene = {
   title: TITLE,
   params: [
     {
-      key: 'hA',
-      label: L('Độ cao thả quả A', 'Release height of sphere A'),
-      symbol: 'h_A',
+      key: 'h1',
+      label: L('Độ cao thả quả tạ 1', 'Release height of shot 1'),
+      symbol: 'h_1',
       kind: 'number',
       dim: DIM.length,
       unit: 'm',
@@ -206,9 +223,9 @@ export const twinDrop: PhysicsScene = {
       step: 0.1,
     },
     {
-      key: 'hB',
-      label: L('Độ cao thả quả B', 'Release height of sphere B'),
-      symbol: 'h_B',
+      key: 'h2',
+      label: L('Độ cao thả quả tạ 2', 'Release height of shot 2'),
+      symbol: 'h_2',
       kind: 'number',
       dim: DIM.length,
       unit: 'm',
@@ -216,29 +233,29 @@ export const twinDrop: PhysicsScene = {
       max: TWIN_DROP_MAX_HEIGHT,
       step: 0.1,
     },
-    { ...massParam('mA', 20, 'm_A'), label: L('Khối lượng quả A', 'Mass of sphere A') },
-    { ...massParam('mB', 20, 'm_B'), label: L('Khối lượng quả B', 'Mass of sphere B') },
+    { ...massParam('m1', 20, 'm_1'), label: L('Khối lượng quả tạ 1', 'Mass of shot 1') },
+    { ...massParam('m2', 20, 'm_2'), label: L('Khối lượng quả tạ 2', 'Mass of shot 2') },
     gravityParam,
   ],
-  required: ['hA', 'hB'],
+  required: ['h1', 'h2'],
   defaults: TWIN_DROP_DEFAULTS,
   usesGravity: true,
   suggestedSpeed: () => 0.35,
   view3d: TwinDrop3DView,
   validate: (p) => {
     const values = input(p);
-    return values.hA >= TWIN_DROP_MIN_HEIGHT &&
-      values.hA <= TWIN_DROP_MAX_HEIGHT &&
-      values.hB >= TWIN_DROP_MIN_HEIGHT &&
-      values.hB <= TWIN_DROP_MAX_HEIGHT &&
-      values.mA > 0 &&
-      values.mB > 0 &&
+    return values.h1 >= TWIN_DROP_MIN_HEIGHT &&
+      values.h1 <= TWIN_DROP_MAX_HEIGHT &&
+      values.h2 >= TWIN_DROP_MIN_HEIGHT &&
+      values.h2 <= TWIN_DROP_MAX_HEIGHT &&
+      values.m1 > 0 &&
+      values.m2 > 0 &&
       values.g > 0
       ? []
       : [
           L(
-            'Hai độ cao phải nằm trong khoảng 0,1–200 m; khối lượng và g phải dương.',
-            'Both heights must be in the 0.1–200 m range; masses and g must be positive.',
+            'Độ cao của hai quả tạ phải nằm trong khoảng 0,1–200 m; khối lượng và g phải dương.',
+            'Both shot heights must be in the 0.1–200 m range; masses and g must be positive.',
           ),
         ];
   },
@@ -247,10 +264,10 @@ export const twinDrop: PhysicsScene = {
   graphs,
   bodies: [
     {
-      id: 'A',
-      label: L('Quả cầu A', 'Sphere A'),
-      position: (state, p) => ({ x: -0.65, y: (state[0] ?? 0) + sceneRadius(p) }),
-      radius: sceneRadius,
+      id: '1',
+      label: L('Quả tạ 1', 'Shot 1'),
+      position: (state, p) => ({ x: -0.65, y: Math.max(0, state[0] ?? 0) + sceneRadius1(p) }),
+      radius: sceneRadius1,
       draggable: false,
       properties: (state, p) => [
         {
@@ -263,24 +280,24 @@ export const twinDrop: PhysicsScene = {
           unit: 'm/s',
         },
         {
-          label: L('Khối lượng', 'Mass'),
-          symbol: 'm_A',
-          value: p.mA ?? TWIN_DROP_DEFAULTS.mA,
+          label: L('Khối lượng quả tạ 1', 'Mass of shot 1'),
+          symbol: 'm_1',
+          value: p.m1 ?? TWIN_DROP_DEFAULTS.m1,
           unit: 'kg',
         },
         {
           label: L('Độ cao ban đầu', 'Initial height'),
-          symbol: 'h_A',
-          value: p.hA ?? TWIN_DROP_DEFAULTS.hA,
+          symbol: 'h_1',
+          value: p.h1 ?? TWIN_DROP_DEFAULTS.h1,
           unit: 'm',
         },
       ],
     },
     {
-      id: 'B',
-      label: L('Quả cầu B', 'Sphere B'),
-      position: (state, p) => ({ x: 0.65, y: (state[2] ?? 0) + sceneRadius(p) }),
-      radius: sceneRadius,
+      id: '2',
+      label: L('Quả tạ 2', 'Shot 2'),
+      position: (state, p) => ({ x: 0.65, y: Math.max(0, state[2] ?? 0) + sceneRadius2(p) }),
+      radius: sceneRadius2,
       draggable: false,
       properties: (state, p) => [
         {
@@ -293,24 +310,28 @@ export const twinDrop: PhysicsScene = {
           unit: 'm/s',
         },
         {
-          label: L('Khối lượng', 'Mass'),
-          symbol: 'm_B',
-          value: p.mB ?? TWIN_DROP_DEFAULTS.mB,
+          label: L('Khối lượng quả tạ 2', 'Mass of shot 2'),
+          symbol: 'm_2',
+          value: p.m2 ?? TWIN_DROP_DEFAULTS.m2,
           unit: 'kg',
         },
         {
           label: L('Độ cao ban đầu', 'Initial height'),
-          symbol: 'h_B',
-          value: p.hB ?? TWIN_DROP_DEFAULTS.hB,
+          symbol: 'h_2',
+          value: p.h2 ?? TWIN_DROP_DEFAULTS.h2,
           unit: 'm',
         },
       ],
     },
   ],
+  trail: (state, p) => [
+    { x: -0.65, y: Math.max(0, state[0] ?? 0) + sceneRadius1(p) },
+    { x: 0.65, y: Math.max(0, state[2] ?? 0) + sceneRadius2(p) },
+  ],
   view: (p) => {
-    const high = Math.max(p.hA ?? TWIN_DROP_DEFAULTS.hA, p.hB ?? TWIN_DROP_DEFAULTS.hB);
-    const r = twinDropDrawRadius(high);
-    return { xMin: -3.6, xMax: 3.6, yMin: -0.35, yMax: high + 2 * r + 0.8 };
+    const high = Math.max(p.h1 ?? TWIN_DROP_DEFAULTS.h1, p.h2 ?? TWIN_DROP_DEFAULTS.h2);
+    const radius = Math.max(sceneRadius1(p), sceneRadius2(p));
+    return { xMin: -3.6, xMax: 3.6, yMin: -0.35, yMax: high + 2 * radius + 0.8 };
   },
   draw: drawTwinDrop,
 };

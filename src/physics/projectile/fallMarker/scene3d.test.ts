@@ -11,8 +11,10 @@ import {
   placeLabelOverlaps,
   testPlace,
 } from '@/physics/view3d/placeTesting';
+import { steelSphereDiameter } from '@/physics/projectile/steelSphere';
+import { solveFallMarker } from './model';
 import { buildFallMarkerScene } from './scene3d';
-import { FALL_MARKER_HEIGHT } from './variants';
+import { FALL_MARKER_DEFAULTS, FALL_MARKER_ENLARGEMENT, FALL_MARKER_HEIGHT } from './variants';
 
 const compact = { width: 808, height: 385, fov: 50 };
 
@@ -32,37 +34,142 @@ function projectedHeight(object: THREE.Object3D, camera: THREE.Camera): number {
   return Math.abs(top - bottom) * (compact.height / 2);
 }
 
+function labelOverlapsSphere(
+  scene: ReturnType<typeof buildFallMarkerScene>,
+  sphere: THREE.Object3D,
+  camera: THREE.Camera,
+  lowY?: number,
+  highY?: number,
+) {
+  scene.kit.scene.updateMatrixWorld(true);
+  const center = sphere.getWorldPosition(new THREE.Vector3());
+  const radius = (sphere as THREE.Mesh).scale.x;
+  const box =
+    lowY === undefined || highY === undefined
+      ? new THREE.Box3().setFromObject(sphere)
+      : new THREE.Box3(
+          new THREE.Vector3(center.x - radius, lowY, center.z - radius),
+          new THREE.Vector3(center.x + radius, highY, center.z + radius),
+        );
+  const projected = [
+    new THREE.Vector3(box.min.x, box.min.y, box.min.z),
+    new THREE.Vector3(box.min.x, box.min.y, box.max.z),
+    new THREE.Vector3(box.min.x, box.max.y, box.min.z),
+    new THREE.Vector3(box.min.x, box.max.y, box.max.z),
+    new THREE.Vector3(box.max.x, box.min.y, box.min.z),
+    new THREE.Vector3(box.max.x, box.min.y, box.max.z),
+    new THREE.Vector3(box.max.x, box.max.y, box.min.z),
+    new THREE.Vector3(box.max.x, box.max.y, box.max.z),
+  ].map((point) => point.project(camera));
+  const sphereRect = {
+    left: ((Math.min(...projected.map((point) => point.x)) + 1) * compact.width) / 2,
+    right: ((Math.max(...projected.map((point) => point.x)) + 1) * compact.width) / 2,
+    top: ((1 - Math.max(...projected.map((point) => point.y))) * compact.height) / 2,
+    bottom: ((1 - Math.min(...projected.map((point) => point.y))) * compact.height) / 2,
+  };
+  const overlaps: string[] = [];
+  scene.kit.scene.traverse((object) => {
+    const label = object as THREE.Object3D & { element?: HTMLElement; center?: THREE.Vector2 };
+    if (!label.element || !label.visible) return;
+    const point = label.getWorldPosition(new THREE.Vector3()).project(camera);
+    const width = label.element.textContent.length * 9 + 18;
+    const height = 26;
+    const centerX = label.center?.x ?? 0.5;
+    const centerY = label.center?.y ?? 0.5;
+    const left = ((point.x + 1) * compact.width) / 2 - width * centerX;
+    const top = ((1 - point.y) * compact.height) / 2 - height * centerY;
+    if (
+      left < sphereRect.right &&
+      left + width > sphereRect.left &&
+      top < sphereRect.bottom &&
+      top + height > sphereRect.top
+    )
+      overlaps.push(label.name || label.element.textContent || 'label');
+  });
+  return overlaps;
+}
+
 describe('fallMarker place scene', () => {
-  it('frames the full fall from a side camera and keeps the moving steel sphere at least 30 px high', () => {
+  it('uses steel size, a visible band/flag, and labels that stay off the sphere path', () => {
     const { kit, track, start } = testKit();
     let current: Float64Array | null = null;
+    const markerTime = solveFallMarker({
+      H: FALL_MARKER_HEIGHT,
+      s: FALL_MARKER_DEFAULTS.s,
+      g: FALL_MARKER_DEFAULTS.g,
+    }).tFirst;
+    const landingTime = Math.sqrt((2 * FALL_MARKER_HEIGHT) / FALL_MARKER_DEFAULTS.g);
     const scene = buildFallMarkerScene(kit, {
       place: testPlace('field'),
-      s: 4,
-      mass: 1,
+      s: FALL_MARKER_DEFAULTS.s,
+      mass: FALL_MARKER_DEFAULTS.m,
+      eventTime: markerTime,
+      diameter: steelSphereDiameter(FALL_MARKER_DEFAULTS.m) * FALL_MARKER_ENLARGEMENT,
+      locale: 'en',
       read: () => current,
-      distanceLabels: { height: 'H = 8 m', upper: 's = 4 m', lower: 'H − s = 4 m' },
+      distanceLabels: { height: 'H = 5 m', upper: 's = 2 m', lower: 'H − s = 3 m' },
     });
     const frame = placeFrameMetrics(scene.bounds, [0, 0, 1], PLACE_VIEW_INSETS, compact);
     const sphere = kit.scene.getObjectByName('fall-marker-sphere');
     expect(frame.fits).toBe(true);
     expect(sphere).toBeDefined();
-    expect(projectedHeight(sphere as THREE.Object3D, frame.camera)).toBeGreaterThanOrEqual(30);
+    expect(projectedHeight(sphere as THREE.Object3D, frame.camera)).toBeGreaterThanOrEqual(16);
+    expect(projectedHeight(sphere as THREE.Object3D, frame.camera)).toBeLessThan(30);
+    expect(scene.state().bandHeight).toBe(0.12);
+    expect(scene.state().flagRodLength).toBe(0.5);
+    expect(scene.state().flagHeight).toBeGreaterThanOrEqual(0.4);
+    const flagArm = kit.scene.getObjectByName('fall-marker-flag-arm') as THREE.Mesh | undefined;
+    const flagPole = kit.scene.getObjectByName('fall-marker-flag-pole');
+    expect(flagArm?.scale.x).toBe(0.5);
+    expect(projectedHeight(flagPole as THREE.Object3D, frame.camera)).toBeGreaterThanOrEqual(12);
+    expect(scene.state().releaseBarY).toBeGreaterThan(FALL_MARKER_HEIGHT);
+    expect(kit.scene.getObjectByName('fall-marker-release-clamp')).toBeDefined();
     expect(placeLabelOverlaps(scene, [0, 0, 1], compact, PLACE_VIEW_INSETS)).toEqual([]);
     expect(
       placeLabelAreaShare(
         scene,
         [0, 0, 1],
-        ['H = 8 m', 's = 4 m', 'g = 9.81 m/s²'],
+        ['H = 5 m', 's = 2 m', 'g = 9.81 m/s²'],
         compact,
         PLACE_VIEW_INSETS,
       ),
     ).toBeLessThanOrEqual(0.15);
+
     const before = kit.scene.children.length;
-    current = new Float64Array([0, FALL_MARKER_HEIGHT / 2, 0, -1, 0, -9.81, 0]);
-    scene.setTime?.(1);
+    for (const time of [0, markerTime / 2, markerTime, landingTime * 0.8, landingTime]) {
+      const y = Math.max(0, FALL_MARKER_HEIGHT - 0.5 * FALL_MARKER_DEFAULTS.g * time * time);
+      current = new Float64Array([
+        0,
+        y,
+        0,
+        -FALL_MARKER_DEFAULTS.g * time,
+        0,
+        -FALL_MARKER_DEFAULTS.g,
+        0,
+      ]);
+      scene.setTime?.(time);
+      expect(placeLabelOverlaps(scene, [0, 0, 1], compact, PLACE_VIEW_INSETS)).toEqual([]);
+    }
+    expect(
+      labelOverlapsSphere(
+        scene,
+        sphere as THREE.Object3D,
+        frame.camera,
+        0,
+        FALL_MARKER_HEIGHT + steelSphereDiameter(FALL_MARKER_DEFAULTS.m) * FALL_MARKER_ENLARGEMENT,
+      ),
+    ).toEqual([]);
+    expect(scene.state().markerTime).toBeCloseTo(markerTime, 12);
+    scene.setTime?.(markerTime - 0.01);
+    expect(scene.state().markerTime).toBeNull();
+    scene.setTime?.(markerTime - 1e-7);
+    expect(scene.state().markerTime).toBeCloseTo(markerTime, 12);
+    scene.setTime?.(0.01);
+    const openX = kit.scene.getObjectByName('fall-marker-release-clamp')?.position.x;
+    expect(scene.state().released).toBe(true);
+    scene.setTime?.(0.02);
+    expect(kit.scene.getObjectByName('fall-marker-release-clamp')?.position.x).toBe(openX);
     expect(kit.scene.children.length).toBe(before);
-    expect(scene.state().y).toBeCloseTo(FALL_MARKER_HEIGHT / 2, 12);
     const stats = drawStats(kit.scene);
     expect(stats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
     expect(stats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);

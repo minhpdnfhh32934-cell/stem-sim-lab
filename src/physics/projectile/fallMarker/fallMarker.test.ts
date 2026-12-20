@@ -11,17 +11,33 @@ describe('fallMarker', () => {
     expect(atRelease.tFirst).toBe(0);
     expect(atRelease.speedAtMarker).toBe(0);
     expect(atRelease.tSecond).toBe(atRelease.landingTime);
+    const releaseCheck = checkFallMarker(fallMarkerInput(0, 9.81));
+    expect(releaseCheck).not.toBeNull();
+    expect(releaseCheck?.tFirst).toBe(0);
+    expect(releaseCheck?.tSecond).toBeCloseTo(atRelease.landingTime, 9);
 
     const atGround = solveFallMarker({ H: FALL_MARKER_HEIGHT, s: FALL_MARKER_HEIGHT, g: 9.81 });
     expect(atGround.tFirst).toBe(atGround.landingTime);
     expect(atGround.tSecond).toBe(0);
     expect(atGround.speedAtMarker).toBeGreaterThan(0);
-    expect(checkFallMarker(fallMarkerInput(0, 9.81))).toBeNull();
-    expect(checkFallMarker(fallMarkerInput(FALL_MARKER_HEIGHT, 9.81))).toBeNull();
+    const groundCheck = checkFallMarker(fallMarkerInput(FALL_MARKER_HEIGHT, 9.81));
+    expect(groundCheck).not.toBeNull();
+    expect(groundCheck?.tFirst).toBeCloseTo(atGround.tFirst, 9);
+    expect(groundCheck?.tSecond).toBe(0);
+    expect(groundCheck?.speedAtMarker).toBeCloseTo(atGround.speedAtMarker, 9);
+
+    for (const s of [0, FALL_MARKER_HEIGHT]) {
+      const solution = fallMarker.solve({ ...fallMarker.defaults, s }, 'en');
+      expect(solution.answers.every((answer) => Number.isFinite(answer.value))).toBe(true);
+      expect(solution.answers.every((answer) => Number.isFinite(answer.check ?? NaN))).toBe(true);
+    }
+    expect(
+      fallMarker.solve({ ...fallMarker.defaults, s: FALL_MARKER_HEIGHT }, 'en').notes?.[0]?.en,
+    ).toContain('no separate lower fall interval');
   });
 
   it('matches a two-event DOPRI5 check for interior marker positions', () => {
-    for (const s of [0.1, 2, 4, 7.9]) {
+    for (const s of [0.1, 2, 4.9]) {
       const exact = solveFallMarker({ H: FALL_MARKER_HEIGHT, s, g: 9.8 });
       const numeric = checkFallMarker({ H: FALL_MARKER_HEIGHT, s, g: 9.8 });
       expect(numeric).not.toBeNull();
@@ -31,15 +47,22 @@ describe('fallMarker', () => {
     }
   });
 
-  it('uses the engine’s finite landing time and exposes only solve-derived answers', () => {
-    const params = { ...fallMarker.defaults, s: 4, g: 9.81 };
+  it('uses DOPRI5-only cross-checks and the engine’s finite landing time', () => {
+    const params = { ...fallMarker.defaults, s: 2, g: 9.81 };
     const result = solveFallMarker({ H: FALL_MARKER_HEIGHT, s: params.s, g: params.g });
+    const independent = checkFallMarker({ H: FALL_MARKER_HEIGHT, s: params.s, g: params.g });
+    expect(independent).not.toBeNull();
+    if (!independent) throw new Error('DOPRI5 did not return the interior marker check');
     const answer = (id: string) =>
       fallMarker.solve(params, 'en').answers.find((item) => item.id === id);
     expect(answer('tFirst')?.value).toBe(result.tFirst);
+    expect(answer('tFirst')?.check).toBe(independent.tFirst);
     expect(answer('tSecond')?.value).toBe(result.tSecond);
+    expect(answer('tSecond')?.check).toBe(independent.tSecond);
     expect(answer('time_gap')?.value).toBe(result.timeGap);
+    expect(answer('time_gap')?.check).toBe(independent.tSecond - independent.tFirst);
     expect(answer('speed_at_marker')?.value).toBe(result.speedAtMarker);
+    expect(answer('speed_at_marker')?.check).toBe(independent.speedAtMarker);
 
     const engine = new ProjectileEngine();
     engine.reset(fallMarker.engineParams?.(params) ?? params);
@@ -52,11 +75,25 @@ describe('fallMarker', () => {
     expect(state[PS.landed]).toBe(1);
   });
 
+  it('keeps the picked body and trail at the drawn sphere centre', () => {
+    const p = { ...fallMarker.defaults, m: 4 };
+    const state = new Float64Array(7);
+    state[PS.y] = 1.25;
+    const body = fallMarker.bodies[0]!;
+    const center = body.position(state, p);
+    expect(center.y).toBe(1.25 + body.radius(p));
+    expect(fallMarker.trail?.(state, p)[0]).toEqual(center);
+    state[PS.y] = -0.01;
+    expect(body.position(state, p).y).toBe(body.radius(p));
+    expect(fallMarker.trail?.(state, p)[0]).toEqual(body.position(state, p));
+  });
+
   it('is lesson-only, follows freeFall, and has pending assumptions on its Science Card', async () => {
     expect((await loadScene('fallMarker')).id).toBe('fallMarker');
     expect(lessonSims('freeFall').map((scene) => scene.id)).toContain('fallMarker');
     const card = fallMarker.scienceCard(fallMarker.defaults);
     expect(card.reviewStatus).toBe('pending');
     expect(card.assumptions.map((item) => item.en).join(' ')).toContain('air resistance');
+    expect(fallMarker.title).toEqual({ vi: 'Quả tạ qua vạch màu', en: 'A shot past a marker' });
   });
 });

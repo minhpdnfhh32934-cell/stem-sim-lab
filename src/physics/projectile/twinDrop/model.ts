@@ -1,49 +1,49 @@
 import { dopri5 } from '@/core/ode/dopri5';
 
 export interface TwinDropInput {
-  hA: number;
-  hB: number;
-  mA: number;
-  mB: number;
+  h1: number;
+  h2: number;
+  m1: number;
+  m2: number;
   g: number;
 }
 
 export interface TwinDropResult {
-  tA: number;
-  tB: number;
+  t1: number;
+  t2: number;
   arrivalGap: number;
-  impactSpeedA: number;
-  impactSpeedB: number;
+  impactSpeed1: number;
+  impactSpeed2: number;
   laterLanding: number;
 }
 
 /** Both point masses start from rest and share one clock; mass is absent from the equations. */
-export function solveTwinDrop({ hA, hB, mA, mB, g }: TwinDropInput): TwinDropResult {
-  if (!(hA > 0) || !(hB > 0) || !(mA > 0) || !(mB > 0) || !(g > 0)) {
+export function solveTwinDrop({ h1, h2, m1, m2, g }: TwinDropInput): TwinDropResult {
+  if (!(h1 > 0) || !(h2 > 0) || !(m1 > 0) || !(m2 > 0) || !(g > 0)) {
     throw new RangeError('Both drop heights, masses, and gravity must be positive');
   }
-  const tA = Math.sqrt((2 * hA) / g);
-  const tB = Math.sqrt((2 * hB) / g);
+  const t1 = Math.sqrt((2 * h1) / g);
+  const t2 = Math.sqrt((2 * h2) / g);
   return {
-    tA,
-    tB,
-    arrivalGap: hA === hB ? 0 : Math.abs(tA - tB),
-    impactSpeedA: Math.sqrt(2 * g * hA),
-    impactSpeedB: Math.sqrt(2 * g * hB),
-    laterLanding: Math.max(tA, tB),
+    t1,
+    t2,
+    arrivalGap: h1 === h2 ? 0 : Math.abs(t1 - t2),
+    impactSpeed1: Math.sqrt(2 * g * h1),
+    impactSpeed2: Math.sqrt(2 * g * h2),
+    laterLanding: Math.max(t1, t2),
   };
 }
 
 export interface TwinDropDopriCheck {
-  tA: number;
-  tB: number;
-  impactSpeedA: number;
-  impactSpeedB: number;
+  t1: number;
+  t2: number;
+  impactSpeed1: number;
+  impactSpeed2: number;
 }
 
 /** DOPRI5 integrates both heights at once and locates each ground event independently. */
 export function checkTwinDrop(input: TwinDropInput): TwinDropDopriCheck {
-  const exact = solveTwinDrop(input);
+  const eventWindow = Math.sqrt((2 * Math.max(input.h1, input.h2)) / input.g) * 1.05;
   const integration = dopri5(
     (_t, state, derivative) => {
       derivative[0] = -(state[1] ?? 0);
@@ -51,25 +51,25 @@ export function checkTwinDrop(input: TwinDropInput): TwinDropDopriCheck {
       derivative[2] = -(state[3] ?? 0);
       derivative[3] = input.g;
     },
-    [input.hA, 0, input.hB, 0],
+    [input.h1, 0, input.h2, 0],
     0,
-    exact.laterLanding * 1.05,
+    eventWindow,
     {
       rtol: 1e-11,
       atol: 1e-12,
       events: [
-        { id: 'A', g: (_t, state) => state[0] ?? 0, direction: -1 },
-        { id: 'B', g: (_t, state) => state[2] ?? 0, direction: -1 },
+        { id: '1', g: (_t, state) => state[0] ?? 0, direction: -1 },
+        { id: '2', g: (_t, state) => state[2] ?? 0, direction: -1 },
       ],
     },
   );
-  const impactA = integration.events.find((event) => event.id === 'A');
-  const impactB = integration.events.find((event) => event.id === 'B');
-  if (!impactA || !impactB) throw new Error('DOPRI5 did not find both twin-drop impacts');
+  const impact1 = integration.events.find((event) => event.id === '1');
+  const impact2 = integration.events.find((event) => event.id === '2');
+  if (!impact1 || !impact2) throw new Error('DOPRI5 did not find both twin-drop impacts');
   return {
-    tA: impactA.t,
-    tB: impactB.t,
-    impactSpeedA: impactA.y[1] ?? 0,
-    impactSpeedB: impactB.y[3] ?? 0,
+    t1: impact1.t,
+    t2: impact2.t,
+    impactSpeed1: impact1.y[1] ?? 0,
+    impactSpeed2: impact2.y[3] ?? 0,
   };
 }

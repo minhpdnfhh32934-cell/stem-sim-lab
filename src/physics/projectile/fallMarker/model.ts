@@ -37,8 +37,25 @@ export interface FallMarkerDopriCheck {
 /** Independent two-event integration. Coincident endpoint events are checked by their explicit forms. */
 export function checkFallMarker(input: FallMarkerInput): FallMarkerDopriCheck | null {
   const { H, s, g } = input;
-  if (s <= 0 || s >= H) return null;
-  const exact = solveFallMarker(input);
+  if (!(H > 0) || !(g > 0) || s < 0 || s > H) return null;
+  const eventWindow = Math.sqrt((2 * H) / g) * 1.05;
+  const events = [
+    ...(s > 0 && s < H
+      ? [
+          {
+            id: 'marker',
+            g: (_t: number, state: Float64Array) => (state[0] ?? 0) - (H - s),
+            direction: -1 as const,
+          },
+        ]
+      : []),
+    {
+      id: 'ground',
+      g: (_t: number, state: Float64Array) => state[0] ?? 0,
+      direction: -1 as const,
+      terminal: true,
+    },
+  ];
   const integration = dopri5(
     (_t, state, derivative) => {
       derivative[0] = -(state[1] ?? 0);
@@ -46,19 +63,25 @@ export function checkFallMarker(input: FallMarkerInput): FallMarkerDopriCheck | 
     },
     [H, 0],
     0,
-    exact.landingTime * 1.05,
+    eventWindow,
     {
       rtol: 1e-11,
       atol: 1e-12,
-      events: [
-        { id: 'marker', g: (_t, state) => (state[0] ?? 0) - (H - s), direction: -1 },
-        { id: 'ground', g: (_t, state) => state[0] ?? 0, direction: -1, terminal: true },
-      ],
+      events,
     },
   );
-  const marker = integration.events.find((event) => event.id === 'marker');
   const ground = integration.events.find((event) => event.id === 'ground');
-  if (!marker || !ground) throw new Error('DOPRI5 did not find both fall-marker events');
+  if (!ground) throw new Error('DOPRI5 did not find the fall-marker ground event');
+  if (s === 0) return { tFirst: 0, tSecond: ground.t, speedAtMarker: 0, landingTime: ground.t };
+  if (s === H)
+    return {
+      tFirst: ground.t,
+      tSecond: 0,
+      speedAtMarker: ground.y[1] ?? 0,
+      landingTime: ground.t,
+    };
+  const marker = integration.events.find((event) => event.id === 'marker');
+  if (!marker) throw new Error('DOPRI5 did not find the fall-marker crossing event');
   return {
     tFirst: marker.t,
     tSecond: ground.t - marker.t,

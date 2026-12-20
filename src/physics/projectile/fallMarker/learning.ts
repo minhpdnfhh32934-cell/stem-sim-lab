@@ -7,15 +7,15 @@ export const FALL_MARKER_CHALLENGE: Challenge = {
   topic: 'fallMarker',
   title: L('Hai đoạn rơi mất thời gian bằng nhau', 'Make the two fall intervals take equal time'),
   task: L(
-    'Kéo vạch sơn để thời gian rơi đến vạch bằng thời gian từ vạch đến đất.',
-    'Move the painted marker so the time to reach it equals the time from the marker to the ground.',
+    'Kéo vạch sơn để thời gian quả tạ rơi đến vạch bằng thời gian từ vạch đến đất.',
+    'Move the painted marker so the shot takes the same time to reach it as to fall from the marker to the ground.',
   ),
   controls: ['s'],
   start: { s: 4 },
   goal: { answer: 'time_gap', kind: 'target', value: 0, tol: 0.02 },
   hint: L(
-    'Đoạn dưới bắt đầu khi quả cầu đã có tốc độ. Hãy thử đặt vạch sao cho hai quãng đường có độ dài phù hợp với hai tốc độ khác nhau.',
-    'The lower segment starts after the sphere has gained speed. Try placing the marker so the two distances fit the different speeds.',
+    'Đoạn dưới bắt đầu khi quả tạ đã có tốc độ. Hãy thử đặt vạch sao cho hai quãng đường phù hợp với hai tốc độ khác nhau.',
+    'The lower segment starts after the shot has gained speed. Try placing the marker so the two distances fit the different speeds.',
   ),
 };
 

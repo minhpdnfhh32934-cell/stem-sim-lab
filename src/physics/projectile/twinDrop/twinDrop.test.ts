@@ -3,36 +3,65 @@ import { loadScene, lessonSims } from '@/physics/registry';
 import { TwinDropEngine } from './engine';
 import { checkTwinDrop, solveTwinDrop } from './model';
 import { twinDrop } from './scenes';
+import { TWIN_DROP_DEFAULTS } from './variants';
 
 describe('twinDrop', () => {
   it('gives an exactly zero gap at equal heights and does not use mass', () => {
-    const equal = solveTwinDrop({ hA: 8, hB: 8, mA: 1, mB: 2, g: 9.8 });
-    const changedMass = solveTwinDrop({ hA: 8, hB: 8, mA: 1, mB: 20, g: 9.8 });
+    const equal = solveTwinDrop({ h1: 4, h2: 4, m1: 4, m2: 7, g: 9.8 });
+    const changedMass = solveTwinDrop({ h1: 4, h2: 4, m1: 0.01, m2: 20, g: 9.8 });
     expect(equal.arrivalGap).toBe(0);
-    expect(equal.tA).toBe(equal.tB);
-    expect(changedMass.tA).toBe(equal.tA);
-    expect(changedMass.tB).toBe(equal.tB);
-    expect(changedMass.impactSpeedB).toBe(equal.impactSpeedB);
+    expect(equal.t1).toBe(equal.t2);
+    expect(changedMass.t1).toBe(equal.t1);
+    expect(changedMass.t2).toBe(equal.t2);
+    expect(changedMass.impactSpeed2).toBe(equal.impactSpeed2);
+    const numeric = checkTwinDrop({ h1: 4, h2: 4, m1: 4, m2: 7, g: 9.8 });
+    expect(numeric.t1).toBeCloseTo(equal.t1, 9);
+    expect(numeric.t2).toBeCloseTo(equal.t2, 9);
   });
 
-  it('checks both impacts and speeds against DOPRI5 on a shared clock', () => {
+  it('checks both impacts and speeds with independent DOPRI5 event integration', () => {
     for (const g of [9.8, 9.81, 10]) {
-      const input = { hA: 8, hB: 15, mA: 1, mB: 2, g };
+      const input = { ...TWIN_DROP_DEFAULTS, g };
       const exact = solveTwinDrop(input);
       const numeric = checkTwinDrop(input);
-      expect(numeric.tA).toBeCloseTo(exact.tA, 9);
-      expect(numeric.tB).toBeCloseTo(exact.tB, 9);
-      expect(numeric.impactSpeedA).toBeCloseTo(exact.impactSpeedA, 9);
-      expect(numeric.impactSpeedB).toBeCloseTo(exact.impactSpeedB, 9);
+      expect(numeric.t1).toBeCloseTo(exact.t1, 9);
+      expect(numeric.t2).toBeCloseTo(exact.t2, 9);
+      expect(numeric.impactSpeed1).toBeCloseTo(exact.impactSpeed1, 9);
+      expect(numeric.impactSpeed2).toBeCloseTo(exact.impactSpeed2, 9);
     }
   });
 
-  it('keeps the first landed sphere on the ground while the later fall continues, then finishes', () => {
-    const params = { hA: 8, hB: 15, mA: 1, mB: 2, g: 9.81 };
+  it('handles the smallest equal-height inputs without a zero denominator or missing event', () => {
+    const input = { h1: 0.1, h2: 0.1, m1: 0.01, m2: 0.01, g: 10 };
+    const exact = solveTwinDrop(input);
+    const numeric = checkTwinDrop(input);
+    expect(exact.arrivalGap).toBe(0);
+    expect(numeric.t1).toBeGreaterThan(0);
+    expect(numeric.t1).toBeCloseTo(numeric.t2, 10);
+    expect(Object.values(exact).every(Number.isFinite)).toBe(true);
+    expect(Object.values(numeric).every(Number.isFinite)).toBe(true);
+  });
+
+  it('keeps both picked bodies and trails at their separately sized drawn centres', () => {
+    const p = { ...TWIN_DROP_DEFAULTS };
+    const state = new Float64Array([1.25, 0, 2.5, 0, 0, 0]);
+    for (const [index, body] of twinDrop.bodies.entries()) {
+      const center = body.position(state, p);
+      expect(center.y).toBe((index === 0 ? 1.25 : 2.5) + body.radius(p));
+      expect(twinDrop.trail?.(state, p)[index]).toEqual(center);
+    }
+    state[0] = -0.01;
+    const grounded = twinDrop.bodies[0]!.position(state, p);
+    expect(grounded.y).toBe(twinDrop.bodies[0]!.radius(p));
+    expect(twinDrop.trail?.(state, p)[0]).toEqual(grounded);
+  });
+
+  it('keeps the first landed shot on the ground while the later fall continues, then finishes', () => {
+    const params = { h1: 4, h2: 8, m1: 4, m2: 7, g: 9.81 };
     const exact = solveTwinDrop(params);
     const engine = new TwinDropEngine();
     engine.reset(params);
-    while (engine.time() < exact.tA + 0.25) engine.step();
+    while (engine.time() < exact.t1 + 0.25) engine.step();
     const middle = new Float64Array(engine.stateSize);
     engine.readState(middle);
     expect(middle[0]).toBe(0);
@@ -50,14 +79,24 @@ describe('twinDrop', () => {
     expect(end[5]).toBe(1);
   });
 
-  it('uses solve results and discloses its pending model assumptions', async () => {
-    const params = { hA: 8, hB: 15, mA: 1, mB: 2, g: 9.81 };
+  it('uses DOPRI5 checks, exposes shot 1/2, and keeps pending model assumptions', async () => {
+    const params = { ...TWIN_DROP_DEFAULTS };
     const solved = solveTwinDrop(params);
+    const checked = checkTwinDrop(params);
     const answers = twinDrop.solve(params, 'en').answers;
-    expect(answers.find((answer) => answer.id === 'tA')?.value).toBe(solved.tA);
-    expect(answers.find((answer) => answer.id === 'tB')?.value).toBe(solved.tB);
+    expect(answers.find((answer) => answer.id === 't1')?.value).toBe(solved.t1);
+    expect(answers.find((answer) => answer.id === 't1')?.check).toBe(checked.t1);
+    expect(answers.find((answer) => answer.id === 't2')?.value).toBe(solved.t2);
+    expect(answers.find((answer) => answer.id === 't2')?.check).toBe(checked.t2);
     expect(answers.find((answer) => answer.id === 'arrival_gap')?.value).toBe(solved.arrivalGap);
+    expect(answers.find((answer) => answer.id === 'arrival_signed_gap')?.value).toBe(
+      solved.t2 - solved.t1,
+    );
+    expect(answers.find((answer) => answer.id === 'arrival_signed_gap')?.check).toBe(
+      checked.t2 - checked.t1,
+    );
     expect(twinDrop.scienceCard(params).reviewStatus).toBe('pending');
+    expect(twinDrop.title).toEqual({ vi: 'Hai quả tạ rơi', en: 'Two shots dropped' });
     expect((await loadScene('twinDrop')).engineId).toBe('phys.twinDrop');
     expect(lessonSims('freeFall').map((scene) => scene.id)).toContain('twinDrop');
   });

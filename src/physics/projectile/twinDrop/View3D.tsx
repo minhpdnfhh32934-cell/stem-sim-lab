@@ -12,9 +12,9 @@ import { useWorkspaceStore } from '@/app/workspaceStore';
 import { EYE, usePlace } from '@/physics/view3d/place';
 import { L } from '@/physics/common/scene-helpers';
 import { fmtQty } from '@/physics/common/tex';
-import { steelSphereDiameter } from '@/physics/projectile/steelSphere';
+import { solveTwinDrop } from './model';
 import { buildTwinDropScene } from './scene3d';
-import { TWIN_DROP_DEFAULTS, twinDropDrawRadius } from './variants';
+import { TWIN_DROP_DEFAULTS, TWIN_DROP_ENLARGEMENT } from './variants';
 
 export default function TwinDrop3DView() {
   const translate = useT();
@@ -30,30 +30,39 @@ export default function TwinDrop3DView() {
   if (!scene) return null;
   if (place === undefined) return <StageSkeleton />;
 
-  const hA = params.hA ?? TWIN_DROP_DEFAULTS.hA;
-  const hB = params.hB ?? TWIN_DROP_DEFAULTS.hB;
-  const mA = params.mA ?? TWIN_DROP_DEFAULTS.mA;
-  const mB = params.mB ?? TWIN_DROP_DEFAULTS.mB;
-  const maxHeight = Math.max(hA, hB);
-  const radius = twinDropDrawRadius(maxHeight);
-  const factorA = (2 * radius) / steelSphereDiameter(mA);
-  const factorB = (2 * radius) / steelSphereDiameter(mB);
+  const h1 = params.h1 ?? TWIN_DROP_DEFAULTS.h1;
+  const h2 = params.h2 ?? TWIN_DROP_DEFAULTS.h2;
+  const m1 = params.m1 ?? TWIN_DROP_DEFAULTS.m1;
+  const m2 = params.m2 ?? TWIN_DROP_DEFAULTS.m2;
+  const g = params.g ?? TWIN_DROP_DEFAULTS.g;
+  const events = solveTwinDrop({ h1, h2, m1, m2, g });
   const t = scrub ?? simTime;
-  const chips = [`h_A = ${fmtQty(locale, hA, 'm', 1)}`, `h_B = ${fmtQty(locale, hB, 'm', 1)}`];
+  const chips = [`h₁ = ${fmtQty(locale, h1, 'm', 1)}`, `h₂ = ${fmtQty(locale, h2, 'm', 1)}`];
   const buildKey = JSON.stringify([scene.id, params, locale, place !== null]);
   const read = () => sim.renderState;
   const photo = place !== null;
-  const factor = (value: number) => formatNumber(locale, value, { maximumFractionDigits: 1 });
+  const enlargement = formatNumber(locale, TWIN_DROP_ENLARGEMENT, { maximumFractionDigits: 1 });
   const caption = L(
-    `Hai quả cầu thép có móc mắt được giữ trên thanh nhả bằng hai kẹp; kẹp mở khi t > 0. Đường kính hình của quả A được phóng lớn ×${factor(factorA)}, quả B ×${factor(factorB)} so với quả cầu thép đặc có cùng khối lượng. Dây, tấm đích, tháp và hộp đỡ đồng hồ là minh họa; quả đã chạm tấm nằm yên trên mặt đất.`,
-    `Two eye-bolted steel spheres hang from a release bar on two clamps; the clamps open when t > 0. Sphere A is enlarged ×${factor(factorA)} and sphere B ×${factor(factorB)} relative to solid steel spheres of the same masses. The cords, target pads, tower, and timer stand are illustrations; a sphere stays at rest on the ground after landing.`,
+    `Hai quả tạ thép được giữ bằng hai kẹp trên thanh nhả riêng ở độ cao h₁ và h₂; kẹp mở khi t > 0. Hai đường kính trên hình cùng được phóng lớn ×${enlargement} so với quả tạ thép đặc có cùng khối lượng. Tháp, tấm đích và hộp đồng hồ là hình minh họa. Mỗi quả tạ nằm yên trên tấm đích sau khi chạm đất.`,
+    `Two steel shots are held by clamps on separate release bars at heights h₁ and h₂; the clamps open when t > 0. Both drawn diameters use the same ×${enlargement} enlargement relative to solid steel shots of their respective masses. The tower, target pads, and timer boxes are illustrations. Each shot stays on its pad after landing.`,
   );
   return (
     <Bio3DView
       lesson={scene.id as Bio3DLesson}
       className={photo ? 'phys3d phys3d--place' : 'phys3d'}
       scene={{
-        build: (kit: SceneKit) => buildTwinDropScene(kit, { place, hA, hB, mA, mB, locale, read }),
+        build: (kit: SceneKit) =>
+          buildTwinDropScene(kit, {
+            place,
+            h1,
+            h2,
+            m1,
+            m2,
+            locale,
+            eventTime1: events.t1,
+            eventTime2: events.t2,
+            read,
+          }),
         buildKey,
         label: `${Lz(scene.title)} (3D): ${chips.join(', ')}`,
         time: t,
@@ -63,7 +72,7 @@ export default function TwinDrop3DView() {
         ...(photo ? { eye: EYE } : {}),
       }}
       top={chips.map((chip) => (
-        <span key={chip.slice(0, 3)} className="chem-chip mono">
+        <span key={chip.slice(0, 2)} className="chem-chip chem-chip--inputs mono">
           {chip}
         </span>
       ))}
@@ -73,11 +82,9 @@ export default function TwinDrop3DView() {
       ]
         .map(Lz)
         .join(' ')}
-      captionSummary={
-        photo
-          ? `${translate('sim3d.placeCaption.short.illustration').replace(/[:：]\s*$/, '')} · ${translate('sim3d.placeCaption.short.background')}`
-          : undefined
-      }
+      captionSummary={translate(
+        photo ? 'sim3d.captionSummary.place' : 'sim3d.captionSummary.general',
+      )}
     />
   );
 }

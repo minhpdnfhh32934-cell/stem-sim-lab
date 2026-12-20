@@ -202,8 +202,8 @@ const vi = {
     uniformMotion: 'Chuyển động thẳng đều',
     uniformAcceleration: 'Chuyển động thẳng biến đổi đều',
     freeFall: 'Rơi tự do',
-    fallMarker: 'Quả cầu qua vạch',
-    twinDrop: 'Hai quả cầu rơi',
+    fallMarker: 'Quả tạ qua vạch màu',
+    twinDrop: 'Hai quả tạ rơi',
     horizontalProjectile: 'Ném ngang',
     droneDrop: 'Drone thả hàng',
     tableEdge: 'Bi lăn khỏi mép bàn',
@@ -387,8 +387,8 @@ const vi = {
     gravityTiming: 'Đo g bằng cổng quang',
     fluidFall: 'Không khí và chân không',
     reactionRuler: 'Thước rơi',
-    fallMarker: 'Quả cầu qua vạch',
-    twinDrop: 'Hai quả cầu rơi',
+    fallMarker: 'Quả tạ qua vạch màu',
+    twinDrop: 'Hai quả tạ rơi',
     // Other names a search knows them by, separated by ", ".
     words: {
       droneDrop: 'drone, máy bay không người lái, thả hàng, giao hàng, kiện hàng',
@@ -398,8 +398,8 @@ const vi = {
       basketShotDrag: 'bóng rổ, ném bóng vào rổ, sức cản không khí, lực cản, vành rổ',
       gravityTiming: 'đo g, cổng quang, đo g bằng cổng quang, cổng quang điện',
       reactionRuler: 'thước rơi, thời gian phản xạ',
-      fallMarker: 'quả cầu rơi, vạch sơn, hai quãng đường rơi, thời gian rơi',
-      twinDrop: 'hai quả cầu, thả rơi, khối lượng, chạm đất cùng lúc',
+      fallMarker: 'quả tạ thép, vạch sơn, hai quãng đường rơi, thời gian qua vạch',
+      twinDrop: 'hai quả tạ thép, độ cao thả, khối lượng, thời gian chạm đất',
     },
   },
   stage: {
