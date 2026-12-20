@@ -56,6 +56,18 @@ describe('basket shot physics', () => {
     expect(dopri.crossing?.x).toBeCloseTo(rk4.crossing?.x ?? NaN, 4);
   });
 
+  it('says nothing false when the highest point is exactly at the rim', () => {
+    const touching = { v0: 7.55, angle: Math.PI / 6, h0: 2.34971624098813, g: 9.8 };
+    const miss = basketShotDrag.solve(touching, 'en').steps.map((step) => step.tex ?? '');
+    expect(miss.some((tex) => tex.includes('h_{\\max}') && tex.includes('\\le'))).toBe(true);
+    expect(miss.join(' ')).not.toContain('3.05\\;\\mathrm{m} < 3.05');
+
+    const level = { v0: 10, angle: Math.PI / 6, h0: 1.8303475563369156, g: 9.78 };
+    const note = basketShotDrag.scienceCard(level).confidenceNote;
+    expect(note?.en).toContain('not yet falling at the basket centre');
+    expect(note?.vi).toContain('chưa đi xuống khi tới tâm rổ');
+  });
+
   it('returns no no-drag centre speed when the centre crossing would be ascending', () => {
     expect(basketNoDragCenterSpeed({ angle: Math.PI / 6, h0: 1.8, g: 9.8 })).toBeNull();
   });

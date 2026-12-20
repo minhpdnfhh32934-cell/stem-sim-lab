@@ -130,7 +130,7 @@ function integrateBasket(
   };
 }
 
-/** No-drag speed whose trajectory passes the rim centre; may be on the ascending branch. */
+/** No-drag speed whose trajectory passes the rim centre; the ball may not be falling there yet. */
 export function basketNoDragCenterSpeedCandidate(
   input: Omit<ProjectileInput, 'v0'>,
 ): number | null {

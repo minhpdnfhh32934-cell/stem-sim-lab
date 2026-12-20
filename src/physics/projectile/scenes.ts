@@ -905,7 +905,10 @@ function basketDragSearchRangeText(input: Omit<ProjectileInput, 'v0'>): Localize
     );
   const ascendingNote =
     basketNoDragCenterSpeed(input) === null
-      ? L(' (mốc này nằm trên nhánh đi lên)', ' (this reference is on the ascending branch)')
+      ? L(
+          ' (ở mốc này bóng chưa đi xuống khi tới tâm rổ)',
+          ' (at this reference the ball is not yet falling at the basket centre)',
+        )
       : L('', '');
   return L(
     `Không tìm thấy tốc độ vào tâm theo nhánh đi xuống trong khoảng từ ${startVi}${ascendingNote.vi} đến giới hạn thanh trượt ${maximumVi}.`,
@@ -1178,10 +1181,10 @@ function basketSolve(p: Params, locale: Locale, withDrag: boolean): Solution {
     const side = analysis.outcome < 0 ? L('ngắn', 'short') : L('dài', 'long');
     steps.push({
       text: L(
-        `Bóng không tới cao độ vành khi đi xuống và tiếp đất ${side.vi} rổ:`,
-        `The ball does not reach rim height on the way down and lands ${side.en} of the basket:`,
+        `Bóng không rơi qua cao độ vành và tiếp đất ${side.vi} rổ:`,
+        `The ball does not fall through rim height and lands ${side.en} of the basket:`,
       ),
-      tex: String.raw`h_{\max} = ${q(analysis.maxHeight, 'm')} < ${q(BASKET_COURT.ringHeight, 'm')},\quad d_{\rm miss} = ${q(analysis.signedMiss, 'cm')}`,
+      tex: String.raw`h_{\max} = ${q(analysis.maxHeight, 'm')} \le ${q(BASKET_COURT.ringHeight, 'm')},\quad d_{\rm miss} = ${q(analysis.signedMiss, 'cm')}`,
     });
   }
   if (withDrag) {
