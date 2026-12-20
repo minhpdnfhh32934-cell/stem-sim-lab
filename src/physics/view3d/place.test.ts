@@ -216,11 +216,48 @@ describe('places', () => {
     const { sun, ground, shade } = facts[id];
     expect(Math.hypot(...sun.direction)).toBeCloseTo(1, 3);
     expect(sun.direction[1]).toBeGreaterThan(0.1);
-    for (const x of [...sun.irradiance, ...ground]) expect(x).toBeGreaterThan(0);
-    // The share of the light that reaches a shadow.
+    for (const x of sun.irradiance) expect(x).toBeGreaterThanOrEqual(0);
+    for (const x of ground) expect(x).toBeGreaterThan(0);
+    // The share of the light that reaches a shadow: 1 only where the photo shows no direct sun.
     expect(shade).toBeGreaterThan(0);
-    expect(shade).toBeLessThan(1);
+    const [r = 0, g = 0, b = 0] = sun.irradiance;
+    const sunLight = r * 0.2126 + g * 0.7152 + b * 0.0722;
+    if (sunLight < 1e-3) expect(shade).toBe(1);
+    else expect(shade).toBeLessThan(1);
   });
+
+  it.each([true, false])(
+    'casts no sharp shadow in a place without direct sun (the court, at dawn), accents %s',
+    (accents) => {
+      expect(facts.court.shade).toBe(1);
+      const parts = (id: PlaceId) => {
+        const { kit } = testKit();
+        Object.assign(kit, { accents });
+        enterPlace(kit, testPlace(id), { ground: 60, shadow: { center: [0, 5, 0], radius: 6 } });
+        const lamp = kit.scene.getObjectByName('place-sun') as THREE.DirectionalLight;
+        const grounds: THREE.Mesh[] = [];
+        kit.scene.traverse((o) => {
+          if (o.name === 'place-ground') grounds.push(o as THREE.Mesh);
+        });
+        const shadow = grounds.find((m) => m.material instanceof THREE.ShadowMaterial);
+        const photo = grounds.find((m) => m.material instanceof THREE.ShaderMaterial);
+        return { lamp, shadow: shadow?.material as THREE.ShadowMaterial, photo };
+      };
+      const court = parts('court');
+      // The lamp is the photo's (near-zero) sunlight, and no shadow darkens the ground.
+      expect(court.lamp.castShadow).toBe(false);
+      expect(court.lamp.color.r).toBeCloseTo(facts.court.sun.irradiance[0] ?? NaN, 6);
+      expect(court.lamp.color.r).toBeLessThan(1e-3);
+      expect(court.shadow.opacity).toBe(0);
+      const plain = (court.photo?.material as THREE.ShaderMaterial).uniforms.plain
+        ?.value as THREE.Vector3;
+      expect(plain.toArray()).toEqual(facts.court.ground);
+      // A place with a sun casts shadows with the same kit (when accents are on).
+      const field = parts('field');
+      expect(field.lamp.castShadow).toBe(accents);
+      expect(field.shadow.opacity).toBeCloseTo(1 - facts.field.shade, 6);
+    },
+  );
 
   it('surrounds the scene with the photo, its light and its ground, and frees them', () => {
     const { kit, track, start } = testKit();
