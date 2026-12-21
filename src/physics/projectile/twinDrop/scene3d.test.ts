@@ -11,7 +11,9 @@ import {
   placeLabelOverlaps,
   testPlace,
   fallPathHits,
+  insideFixedPart,
 } from '@/physics/view3d/placeTesting';
+import { towerWidth } from '@/physics/view3d/tower';
 import { solveTwinDrop } from './model';
 import { buildTwinDropScene } from './scene3d';
 import {
@@ -91,6 +93,9 @@ function labelOverlapsSphere(
   });
   return overlaps;
 }
+
+const clampOf = (scene: THREE.Scene, n: number) =>
+  (scene.getObjectByName(`release-clamp-${n}`) as THREE.Object3D).position;
 
 describe('twinDrop place scene', () => {
   it('shows steel-sized shots on separate brackets, clears labels from their paths, and freezes event readings', () => {
@@ -376,6 +381,18 @@ describe('twinDrop place scene', () => {
           eventTime2: events.t2,
           read: () => null,
         });
+        // Held by the tower's legs, and holding both clamps, shut and open.
+        const top = Math.max(...[1, 2].map((n) => clampOf(kit.scene, n).y)) + 0.35;
+        for (const n of [1, 2]) {
+          const { x, y } = clampOf(kit.scene, n);
+          for (const at of [x, x + (n === 1 ? -0.16 : 0.16)])
+            expect(insideFixedPart(kit.scene, at, y, 0), `clamp ${n} at ${at}`).toBe(true);
+          for (const leg of [-1, 1])
+            expect(
+              insideFixedPart(kit.scene, -0.82, y, leg * 0.47 * towerWidth(top)),
+              `leg ${leg}, bar ${n}, h ${h1}/${h2}`,
+            ).toBe(true);
+        }
         for (const [n, h] of [
           [1, h1],
           [2, h2],

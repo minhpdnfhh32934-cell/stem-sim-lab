@@ -41,11 +41,12 @@ export function buildFallMarkerScene(
   const markerY = H - o.s;
   const radius = o.diameter / 2;
   const reach = 0.85;
-  const width = towerWidth(H);
-  const towerCenterX = -reach - width / 2;
-  const towerRight = towerCenterX + width / 2;
   const barY = H + 2 * radius + 0.26;
   const top = barY + 0.32;
+  // The width of the tower that is drawn, not of one as high as H.
+  const width = towerWidth(top);
+  const towerCenterX = -reach - width / 2;
+  const towerRight = towerCenterX + width / 2;
   const shadow = { center: [0, H / 2, 0] as Vec3, radius: H + 2 };
 
   if (o.place) enterPlace(kit, o.place, { ground: 60, shadow });
@@ -150,6 +151,8 @@ export function buildFallMarkerScene(
 
   const barParts = new Parts(kit, kit.scene);
   barParts.box(steel, [0.15 - towerRight, 0.09, 0.1], [(towerRight + 0.15) / 2, barY, 0]);
+  // Across the tower's two right legs: legs stand at every height.
+  barParts.box(steel, [0.09, 0.09, width], [towerRight, barY, 0]);
   barParts.done();
   const clamp = new THREE.Group();
   clamp.name = 'fall-marker-release-clamp';

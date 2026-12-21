@@ -12,6 +12,7 @@ import {
   placeLabelOverlaps,
   testPlace,
   fallPathHits,
+  insideFixedPart,
 } from '@/physics/view3d/placeTesting';
 import { steelSphereDiameter } from '@/physics/projectile/steelSphere';
 import { solveFallMarker } from './model';
@@ -295,6 +296,16 @@ describe('fallMarker place scene', () => {
           distanceLabels: { height: 'H = 5 m', upper: null, lower: null },
         });
         expect(fallPathHits(kit.scene, 0, diameter / 2, 5), `m=${mass} s=${s}`).toEqual([]);
+        // The release bar is held by the tower's two right legs.
+        const barY = (kit.scene.getObjectByName('fall-marker-release-clamp') as THREE.Object3D)
+          .position.y;
+        const tower = kit.scene.getObjectByName('place-tower') as THREE.Object3D;
+        const size = new THREE.Box3().setFromObject(tower).getSize(new THREE.Vector3());
+        for (const leg of [-1, 1])
+          expect(
+            insideFixedPart(kit.scene, tower.position.x - 0.01, barY, leg * 0.4 * size.z),
+            `leg ${leg}, m=${mass}`,
+          ).toBe(true);
         // Thin parts slip between rays: measure them exactly (boxes along the axes).
         kit.scene.updateMatrixWorld(true);
         for (const part of ['arm', 'tie', 'pole', 'yellow', 'white']) {

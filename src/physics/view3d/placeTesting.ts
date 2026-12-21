@@ -337,3 +337,19 @@ export function fallPathHits(scene: THREE.Scene, x: number, radius: number, bott
   }
   return [...names];
 }
+
+/** Is the point inside one of the fixed boxes (`Parts`) of the scene? The lattice tower is left out. */
+export function insideFixedPart(scene: THREE.Scene, x: number, y: number, z: number): boolean {
+  scene.updateMatrixWorld(true);
+  const m = new THREE.Matrix4();
+  return scene.children.some((mesh) => {
+    if (!(mesh instanceof THREE.InstancedMesh) || !(mesh.geometry instanceof THREE.BoxGeometry))
+      return false;
+    for (let i = 0; i < mesh.count; i += 1) {
+      mesh.getMatrixAt(i, m);
+      const p = new THREE.Vector3(x, y, z).applyMatrix4(m.premultiply(mesh.matrixWorld).invert());
+      if (Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) <= 0.5) return true;
+    }
+    return false;
+  });
+}

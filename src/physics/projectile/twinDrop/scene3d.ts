@@ -28,6 +28,9 @@ export interface TwinDrop3DScene extends Bio3DScene {
 }
 
 /** Each steel shot hangs from a clamp on a bar fixed to the tower at its own height. */
+/** How far a clamp slides aside when it lets go (m). */
+const CLAMP_TRAVEL = 0.16;
+
 export function buildTwinDropScene(
   kit: SceneKit,
   o: {
@@ -81,14 +84,25 @@ export function buildTwinDropScene(
   apparatus.box(paint, [TWIN_DROP_3D_PAD_WIDTH, padHeight, 0.9], [x2, -padHeight / 2, 0]);
   // Each bar runs behind both paths and reaches forward to its clamp, so no shot falls through it.
   const barZ = -(Math.max(r1, r2) + 0.1);
-  for (const [x, barY] of [
-    [x1, barY1],
-    [x2, barY2],
+  // A cross-beam over the tower's two right legs carries it: legs stand at every height.
+  const beamBack = Math.max(width / 2, -barZ) + 0.045;
+  for (const [x, barY, opening] of [
+    [x1, barY1, -1],
+    [x2, barY2, 1],
   ] as const) {
     apparatus.box(bar, [x - towerRight + 0.1, 0.09, 0.09], [(towerRight + x) / 2, barY, barZ]);
     apparatus.box(bar, [0.09, 0.09, 0.045 - barZ], [x, barY, (barZ + 0.045) / 2]);
-    apparatus.box(bar, [0.09, 0.09, 0.045 - barZ], [towerRight, barY, (barZ + 0.045) / 2]);
-    apparatus.box(bar, [0.09, 0.28, 0.09], [towerRight, barY - 0.14, 0]);
+    // The rail the clamp slides along when it opens.
+    apparatus.box(
+      bar,
+      [0.09 + CLAMP_TRAVEL, 0.09, 0.09],
+      [x + (opening * CLAMP_TRAVEL) / 2, barY, 0],
+    );
+    apparatus.box(
+      bar,
+      [0.09, 0.09, width / 2 + beamBack],
+      [towerRight, barY, (width / 2 - beamBack) / 2],
+    );
   }
   apparatus.done();
 
@@ -211,8 +225,8 @@ export function buildTwinDropScene(
     ball1.position.set(x1, y1 + r1, 0);
     ball2.position.set(x2, y2 + r2, 0);
     const released = time > 0;
-    clamp1.clamp.position.x = x1 + (released ? clamp1.opening * 0.16 : 0);
-    clamp2.clamp.position.x = x2 + (released ? clamp2.opening * 0.16 : 0);
+    clamp1.clamp.position.x = x1 + (released ? clamp1.opening * CLAMP_TRAVEL : 0);
+    clamp2.clamp.position.x = x2 + (released ? clamp2.opening * CLAMP_TRAVEL : 0);
     link1.visible = !released;
     link2.visible = !released;
     const reached1 =
