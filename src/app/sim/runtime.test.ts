@@ -809,37 +809,77 @@ describe('buttons pressed before the worker has answered', () => {
     }
   });
 
-  it('a Step pressed while the engine is still loading waits for it', async () => {
+  it('every Step pressed while the engine is still loading waits for it', async () => {
     const { settle } = await openOnWorker('twinDrop', {}, () => {
       sim.step();
       sim.tick(1 / 60);
+      sim.step();
     });
     settle();
-    expect(sim.latest?.t).toBeCloseTo(1 / 240, 12);
+    expect(sim.latest?.t).toBeCloseTo(2 / 240, 12);
   });
 
-  it('an engine that finishes loading after another topic was opened changes nothing', async () => {
-    let release = () => {};
-    const held = new Promise<void>((resolve) => (release = resolve));
-    vi.spyOn(InProcessHost.prototype, 'load').mockImplementationOnce(async () => {
-      await held;
-      return { stateSize: 6, dt: 1 / 240 };
+  it('a topic that opens starts at t = 0 with nothing drawn, not at the last topic’s time', async () => {
+    const { settle } = await openOnWorker('springPendulum');
+    sim.step();
+    settle();
+    expect(sim.renderTime).toBeGreaterThan(0);
+    await openOnWorker('twinDrop', {}, () => {
+      expect(sim.renderState).toBeNull();
+      expect(sim.renderTime).toBe(0);
     });
-    const first = sim.open('twinDrop');
-    await vi.waitFor(() => {
-      expect(useSimStore.getState().scene?.id).toBe('twinDrop');
-    });
-    sim.setParam('h1', 8);
-    await sim.open('fallMarker');
-    play(0.2);
-    const shown = Float64Array.from(sim.renderState ?? []);
-    const rows = sim.history.length;
-    expect(rows).toBeGreaterThan(1);
-    release();
-    await first;
-    expect(sim.renderState).toEqual(shown);
-    expect(sim.history.length).toBe(rows);
   });
+
+  it('g changed right after a Reset is not an intervention in the new run', async () => {
+    const { deliver, settle } = await openOnWorker('freeFall');
+    sim.togglePlay();
+    for (let i = 0; i < 12; i++) {
+      sim.tick(1 / 60);
+      deliver();
+    }
+    sim.reset();
+    sim.setParam('g', 10);
+    settle();
+    expect(sim.latest?.t).toBe(0);
+    expect(useSimStore.getState().intervened).toBe(false);
+  });
+
+  it.each([
+    ['finishes', false],
+    ['fails', true],
+  ])(
+    'an engine that %s loading after another topic was opened changes nothing',
+    async (_, fails) => {
+      let release = () => {};
+      let fail = (_e: Error) => {};
+      const held = new Promise<void>((resolve, reject) => {
+        release = resolve;
+        fail = reject;
+      });
+      vi.spyOn(InProcessHost.prototype, 'load').mockImplementationOnce(async () => {
+        await held;
+        return { stateSize: 6, dt: 1 / 240 };
+      });
+      const first = sim.open('twinDrop');
+      await vi.waitFor(() => {
+        expect(useSimStore.getState().scene?.id).toBe('twinDrop');
+      });
+      sim.setParam('h1', 8);
+      await sim.open('fallMarker');
+      play(0.2);
+      const shown = Float64Array.from(sim.renderState ?? []);
+      const rows = sim.history.length;
+      expect(rows).toBeGreaterThan(1);
+      useWorkspaceStore.setState({ scienceCard: null });
+      if (fails) fail(new Error('late'));
+      else release();
+      await first;
+      expect(sim.renderState).toEqual(shown);
+      expect(sim.history.length).toBe(rows);
+      expect(useSimStore.getState().error).toBeNull();
+      expect(useWorkspaceStore.getState().scienceCard).toBeNull();
+    },
+  );
 
   it('Play after a Step through an event does not show the state before it again', async () => {
     const { deliver, settle } = await openOnWorker('springLauncher', {

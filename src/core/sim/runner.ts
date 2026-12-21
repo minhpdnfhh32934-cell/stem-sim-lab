@@ -134,7 +134,7 @@ export class EngineRunner {
           return { code: 'nonFinite', t: this.lastGoodT };
         }
         if (this.engine.finished?.()) break;
-        if (now() - start > this.budgetMs && i < wanted - 1) {
+        if (i >= extraSteps && now() - start > this.budgetMs && i < wanted - 1) {
           throttled = true;
           this.clock.reset();
           alpha = 1;

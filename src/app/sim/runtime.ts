@@ -62,7 +62,8 @@ class SimRuntime {
   /** The moment `renderState` shows: always read the two together. */
   renderTime = 0;
   private lastUi = 0;
-  private stepping = false;
+  /** Steps pressed and not asked for yet (the engine may still be loading). */
+  private stepping = 0;
   /** Whether the engine of the open topic has loaded. */
   private ready = false;
   /**
@@ -176,8 +177,11 @@ class SimRuntime {
       });
       useWorkspaceStore.setState({ hasSimulation: true, playing: false, simTime: 0 });
       await this.startEngine();
+      if (seq !== this.openSeq) return;
       this.updateCard();
     } catch (e) {
+      // Another topic was opened meanwhile: this failure is not that one's.
+      if (seq !== this.openSeq) return;
       console.error(e);
       useSimStore.setState({ loading: false, error: e instanceof Error ? e.message : String(e) });
     }
@@ -269,10 +273,11 @@ class SimRuntime {
     this.host?.dispose();
     this.host = null;
     this.ready = false;
-    this.stepping = false;
+    this.stepping = 0;
     this.latest = null;
     this.pausedAt = null;
     this.renderState = null;
+    this.renderTime = 0;
     this.history.clear();
     useWorkspaceStore.setState({
       hasSimulation: false,
@@ -367,9 +372,9 @@ class SimRuntime {
     }
     // Nothing answers before the engine has loaded: a Step pressed then waits for it.
     if (!this.ready) return;
-    if (this.stepping) {
-      this.stepping = false;
-      this.ask(host, 0, 1, false, 1);
+    if (this.stepping > 0) {
+      this.ask(host, 0, 1, false, this.stepping);
+      this.stepping = 0;
       return;
     }
     if (!playing && !this.needsFrame) return;
@@ -443,7 +448,7 @@ class SimRuntime {
     // Stops as Pause does: play still on its way would run on, behind the step or added to it.
     if (ws.playing) this.togglePlay();
     this.pausedAt = null;
-    this.stepping = true;
+    this.stepping++;
     this.wake();
   }
 
@@ -455,7 +460,7 @@ class SimRuntime {
 
   private restart(): void {
     this.restarts++;
-    this.stepping = false;
+    this.stepping = 0;
     if (!this.host) return;
     this.pausedAt = null;
     this.host.reset(this.engineParams());
@@ -523,7 +528,8 @@ class SimRuntime {
     for (const k of keys) sources[k] = source;
     const params = applyAutoDefaults(scene, { ...sim.params, ...values }, sources);
     const live = keys.every((k) => scene.params.find((d) => d.key === k)?.live);
-    const running = (this.latest?.t ?? 0) > 0 && !sim.finished;
+    // With no sample yet, `latest` is still the previous run's.
+    const running = this.history.length > 0 && (this.latest?.t ?? 0) > 0 && !sim.finished;
     useSimStore.setState({
       params,
       sources,
