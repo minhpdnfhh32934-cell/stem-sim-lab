@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { translate, type MessageKey } from '@/app/i18n';
+import { normalizeForSearch, subSims } from '@/app/catalog';
 import type { ChatMessageRecord } from './chatStore';
 import { latestTopic, questionBefore, topicForText } from './topicLink';
 
@@ -40,6 +42,28 @@ describe('answer → simulation link (audit EDU-03)', () => {
     ])
       expect(['dumpBed', 'bagSlide'], q).not.toContain(topicForText(q, 'vi')?.id);
     expect(topicForText('A dump truck accelerates from rest', 'en')?.id).not.toBe('dumpBed');
+    // The bag of the lesson never leaves the floor: a throw is not about it.
+    expect(
+      topicForText('Ném túi đậu với v0 = 5 m/s, góc 30° thì tầm xa bao nhiêu?', 'vi'),
+    ).toBeNull();
+    expect(topicForText('A bean bag is thrown horizontally from a table', 'en')).toBeNull();
+  });
+
+  it('the library finds the friction simulations by "ma sát" and "friction"', () => {
+    for (const [locale, query] of [
+      ['vi', 'ma sát'],
+      ['vi', 'lực ma sát'],
+      ['en', 'friction'],
+    ] as const) {
+      const t = (key: MessageKey) => translate(locale, key);
+      const found = subSims('newtonLaws').filter((s) =>
+        normalizeForSearch(t(s.wordsKey)).includes(normalizeForSearch(query)),
+      );
+      expect(
+        found.map((s) => s.id),
+        query,
+      ).toEqual(expect.arrayContaining(['dumpBed', 'bagSlide']));
+    }
   });
 
   it('the reaction time of a chemistry question is not the falling ruler', () => {

@@ -56,14 +56,18 @@ describe('bean bag slide scene', () => {
   });
 
   it('draws a court target box at L and labels the start and target with one unit each', () => {
-    const p = { ...bagSlide.defaults, L: 3, v0: 8, mu: 0.1 };
+    const p = { ...bagSlide.defaults, L: 3, v0: 5, mu: 0.2, g: 8 };
+    expect(bagSlide.validate?.(p)).toEqual([]);
     const court = bagCourtLayout(p);
     const labels = bagDistanceLabels('en', p.L);
     expect(court.start).toBe(0);
     expect(court.target).toBe(3);
-    expect(court.stop).toBeCloseTo(64 / (0.2 * 9.81), 12);
-    expect(court.end).toBeGreaterThan(court.stop);
-    expect(court.targetBox).toEqual({ left: 2.75, right: 3.25, bottom: 0.015, top: 0.3 });
+    expect(court.stop).toBeCloseTo(7.8125, 12);
+    expect(court.end).toBe(8);
+    // The box is the challenge's own margin.
+    const tol = BAG_SLIDE_CHALLENGE.goal.kind === 'target' ? BAG_SLIDE_CHALLENGE.goal.tol : NaN;
+    expect(court.targetBox.right - 3).toBeCloseTo(tol, 12);
+    expect(3 - court.targetBox.left).toBeCloseTo(tol, 12);
     expect(labels).toEqual({ start: '0 m', target: '3 m' });
     expect(bagDistanceLabels('vi', 2.35).target).toBe('2,35 m');
   });
@@ -182,13 +186,17 @@ describe('bean bag slide scene', () => {
     expect(answer(p, 'stop_time').check).toBe(0);
     expect(answer(p, 'friction_work').value).toBe(0);
     expect(bagSlide.solve(p, 'vi').answers.some((item) => item.id === 'line_speed')).toBe(false);
-    expect(bagSlide.solve(p, 'vi').steps[0]?.tex).toContain('x_{\\mathrm{stop}}=0');
-    expect(bagSlide.solve(p, 'vi').steps[2]?.tex).toContain('t_{\\mathrm{stop}}=0');
+    expect(bagSlide.solve(p, 'vi').steps[0]?.tex).toContain('s=0');
+    expect(bagSlide.solve(p, 'vi').steps[2]?.tex).toContain('t=0');
     const exactLine: Params = {
       ...p,
       v0: Math.sqrt(2 * (p.mu ?? 0.4) * (p.g ?? 9.81) * (p.L ?? 3)),
     };
-    expect(bagSlide.solve(exactLine, 'vi').answers[1]?.label.vi).toBe('Dừng đúng vạch');
+    expect(answer(exactLine, 'gap').value).toBe(0);
+    // The challenge card takes the name from the defaults: it must be true past the line too.
+    const past: Params = { ...bagSlide.defaults, v0: 5 };
+    expect(answer(past, 'gap').value).toBeLessThan(0);
+    expect(answer(past, 'gap').label).toEqual(answer(bagSlide.defaults, 'gap').label);
   });
 
   it('keeps exact replay continuous at release and the stop, and ends the engine at the stop', () => {
@@ -242,8 +250,9 @@ describe('bean bag slide scene', () => {
   });
 
   it('can stop within 10 cm of the line whatever g the settings use', () => {
-    for (const g of [9.8, 9.81, 10]) {
-      const start: Params = { ...bagSlide.defaults, g };
+    for (const g of [1, 1.62, 9.8, 9.81, 10, 25]) {
+      const start: Params = { ...bagSlide.defaults, ...BAG_SLIDE_CHALLENGE.start, g };
+      expect(evaluate(bagSlide, BAG_SLIDE_CHALLENGE, start, {}).state).not.toBe('done');
       const speeds = Array.from({ length: 101 }, (_, k) => k * 0.05);
       expect(
         speeds.some(
