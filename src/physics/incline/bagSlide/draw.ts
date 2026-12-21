@@ -87,15 +87,18 @@ export function drawBagSlide({ ctx, cam, state, p, opts }: DrawContext): void {
   if (!opts.vectors) return;
   const velocity = state[IS.v] ?? 0;
   const friction = state[IS.friction] ?? 0;
-  // The scales of the 3D view: each arrow follows its own quantity only.
-  if (velocity > 1e-9) arrow(ctx, cam, x, 0.16, velocity * 0.18, 0, c.velocity, 'v');
+  // Each arrow follows its own quantity only, at one length on screen whatever the court shown;
+  // friction starts at the bag's rear edge, where the bag does not hide it.
+  const { xMin, xMax } = bagSlideView(p);
+  const wide = xMax - xMin;
+  if (velocity > 1e-9) arrow(ctx, cam, x, 0.16, velocity * 0.045 * wide, 0, c.velocity, 'v');
   if (Math.abs(friction) > 1e-9)
     arrow(
       ctx,
       cam,
-      x,
-      0.04,
-      (friction * 0.5) / (q.m * q.g),
+      x - BAG_SIZE.length / 2,
+      0.05,
+      (friction * 0.1 * wide) / (q.m * q.g),
       0,
       c.acceleration,
       plain(sym(opts.locale).friction),
