@@ -587,6 +587,38 @@ describe('buttons pressed before the worker has answered', () => {
     },
   );
 
+  it.each([
+    [0, 'waiting'],
+    [1 / 60, 'being computed'],
+  ])(
+    'a Step after a Pause leaves out the play still on its way (first frame %d s: %s)',
+    async (first) => {
+      const { deliver, settle } = await openOnWorker('springPendulum');
+      sim.togglePlay();
+      sim.tick(first);
+      sim.tick(1 / 60);
+      sim.togglePlay();
+      sim.tick(1 / 60);
+      if (first === 0) deliver();
+      sim.step();
+      settle();
+      expect(sim.latest?.t).toBeCloseTo(1 / 240, 12);
+      expect(useWorkspaceStore.getState().simTime).toBe(sim.latest?.t);
+    },
+  );
+
+  it('a reset keeps the drawn time with the drawn state until the new run answers', async () => {
+    const { settle } = await openOnWorker('droneDrop');
+    sim.step();
+    settle();
+    const drawn = Float64Array.from(sim.renderState ?? []);
+    sim.reset();
+    expect(sim.renderState).toEqual(drawn);
+    expect(sim.latest?.renderTime).toBeCloseTo(1 / 240, 12);
+    settle();
+    expect(sim.latest?.renderTime).toBe(0);
+  });
+
   it('Play after a Step through an event does not show the state before it again', async () => {
     const { deliver, settle } = await openOnWorker('springLauncher', {
       m1: 0.1,

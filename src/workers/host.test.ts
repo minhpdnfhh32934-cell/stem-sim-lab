@@ -65,7 +65,8 @@ describe('worker host', () => {
     expect(sent.filter((m) => m.type === 'frame')).toHaveLength(3);
   });
 
-  it('merges waiting asks of one kind only: a Step is neither replaced nor lengthened', async () => {
+  /** A loaded worker host whose worker answers by hand. */
+  async function loadedHost() {
     const sent: ToWorker[] = [];
     class FakeWorker {
       onmessage: ((ev: { data: FromWorker }) => void) | null = null;
@@ -80,29 +81,71 @@ describe('worker host', () => {
     worker.onmessage?.({ data: { type: 'loaded', requestId: 1, stateSize: 2, dt: 0.01 } });
     await loading;
     sent.length = 0;
+    const errors: string[] = [];
+    host.onError((e) => errors.push(e.code));
+    let seq = 0;
+    return {
+      host,
+      errors,
+      /** What the worker was asked since the last call; `paused` frames run no time. */
+      asked: () =>
+        sent
+          .splice(0)
+          .map((m) => (m.type !== 'frame' ? m.type : m.paused ? 'paused' : m.frameSeconds)),
+      answer: () =>
+        worker.onmessage?.({ data: { type: 'frame', seq: ++seq, frame: { t: 0 } as Frame } }),
+      fail: () => {
+        seq++;
+        worker.onmessage?.({ data: { type: 'error', error: { code: 'nonFinite', t: 0 } } });
+      },
+    };
+  }
 
+  it('a waiting Step is neither replaced nor lengthened by paused asks, and nothing piles up', async () => {
+    const { host, asked, answer } = await loadedHost();
     host.requestFrame(0, 1, true); // on its way
     host.requestFrame(1 / 60, 1, true);
     host.requestFrame(1 / 60, 1, true);
     host.requestFrame(1 / 240, 1, false); // two Steps
     host.requestFrame(1 / 240, 1, false);
     host.requestFrame(1 / 60, 4, true);
-    for (let seq = 1; seq <= 4; seq++)
-      worker.onmessage?.({ data: { type: 'frame', seq, frame: { t: 0 } as Frame } });
-    expect(sent).toEqual([
-      { type: 'frame', seq: 1, frameSeconds: 0, speed: 1, paused: true },
-      { type: 'frame', seq: 2, frameSeconds: 1 / 30, speed: 1, paused: true },
-      { type: 'frame', seq: 3, frameSeconds: 1 / 120, speed: 1, paused: false },
-      { type: 'frame', seq: 4, frameSeconds: 1 / 60, speed: 4, paused: true },
-    ]);
+    host.requestFrame(1 / 240, 1, false);
+    for (let i = 0; i < 6; i++) answer();
+    expect(asked()).toEqual(['paused', 3 / 240, 'paused']);
+  });
 
-    // An engine error stops the run: the time that waited behind it does not run.
-    sent.length = 0;
-    host.requestFrame(1 / 60, 1, false);
-    host.requestFrame(1 / 60, 1, false);
-    worker.onmessage?.({ data: { type: 'error', error: { code: 'nonFinite', t: 0 } } });
+  it('hold drops the play still on its way, and only that', async () => {
+    const { host, asked, answer } = await loadedHost();
     host.requestFrame(0, 1, true);
-    worker.onmessage?.({ data: { type: 'frame', seq: 6, frame: { t: 0 } as Frame } });
-    expect(sent.map((m) => m.type === 'frame' && m.paused)).toEqual([false, true]);
+    host.hold(new Float64Array(2), 0.5);
+    expect(asked()).toEqual(['paused']); // no time on its way: the engine is left alone
+    host.requestFrame(1 / 60, 1, false);
+    host.hold(new Float64Array(2), 0.5);
+    expect(asked()).toEqual(['seek']);
+    host.requestFrame(1 / 240, 1, false);
+    const shown = vi.fn();
+    host.onFrame(shown);
+    answer(); // asked for before the hold, like the time that waited behind it
+    expect(shown).not.toHaveBeenCalled();
+    expect(asked()).toEqual([1 / 240]);
+    host.hold(new Float64Array(2), 0.5);
+    expect(asked()).toEqual(['seek']);
+  });
+
+  it('an engine error stops the time that waits, but not a run started since', async () => {
+    const { host, errors, asked, fail } = await loadedHost();
+    host.requestFrame(1 / 60, 1, false);
+    host.requestFrame(1 / 60, 1, false);
+    host.requestFrame(0, 1, true);
+    fail();
+    expect(errors).toEqual(['nonFinite']);
+    expect(asked()).toEqual([1 / 60, 'paused']);
+    fail();
+    host.requestFrame(1 / 60, 1, false);
+    host.reset({});
+    host.requestFrame(1 / 240, 1, false);
+    fail(); // the old run's error
+    expect(errors).toHaveLength(2);
+    expect(asked()).toEqual([1 / 60, 'reset', 1 / 240]);
   });
 });
