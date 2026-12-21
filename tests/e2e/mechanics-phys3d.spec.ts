@@ -472,17 +472,19 @@ test('the Newton simulations open from their rows in 3D and run to the end (#454
   expect(errors).toEqual([]);
 });
 
-test('the two free-fall simulations open from their row in 3D and run to the end (#454)', async ({
+test('the free-fall and drag simulations open from their rows in 3D and run to the end (#454)', async ({
   page,
 }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  for (const [name, lesson] of [
-    ['Quả tạ qua vạch màu', 'fallMarker'],
-    ['Hai quả tạ rơi', 'twinDrop'],
+  for (const [topic, name, lesson] of [
+    ['Rơi tự do', 'Quả tạ qua vạch màu', 'fallMarker'],
+    ['Rơi tự do', 'Hai quả tạ rơi', 'twinDrop'],
+    ['Lực cản của chất lưu', 'Quả bóng nổi', 'ballRise'],
+    ['Lực cản của chất lưu', 'Diều trong gió', 'kiteBalance'],
   ] as const) {
-    await openTopic(page, 'Vật lý', 'Rơi tự do');
+    await openTopic(page, 'Vật lý', topic);
     await page
       .getByRole('tablist', { name: 'Các mô phỏng của bài' })
       .getByRole('tab', { name, exact: true })

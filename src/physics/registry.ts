@@ -77,6 +77,8 @@ export interface LessonSim {
   id: string;
   /** Starting values (SI) when opened from the row; omitted: the scene's defaults. */
   params?: Params;
+  /** Its name in this row, when the shared one (`lessonSims.<id>`) says what another lesson uses it for. */
+  name?: LocalizedText;
   /** The question this scene asks in the lesson row. */
   question?: LocalizedText;
 }
@@ -129,7 +131,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
     { id: 'twinDrop' },
   ],
   fluidFall: [
-    { id: 'fluidFall' },
+    { id: 'fluidFall', name: { vi: 'Rơi trong chất lưu', en: 'Falling in a fluid' } },
     {
       id: 'ballRise',
       question: {

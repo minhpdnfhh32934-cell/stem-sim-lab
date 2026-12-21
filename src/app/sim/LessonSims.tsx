@@ -47,7 +47,7 @@ export function LessonSims() {
         const { scene, error } = useSimStore.getState();
         if (scene?.id !== id || error !== null) void openLessonSim(lesson, id);
       }}
-      items={sims.map(({ id, question }) => {
+      items={sims.map(({ id, name, question }) => {
         const done = topicStatus(id, progress).state === 'complete';
         const descriptions = [
           question ? localize(question) : '',
@@ -55,7 +55,7 @@ export function LessonSims() {
         ].filter(Boolean);
         return {
           id,
-          label: t(`lessonSims.${id}` as MessageKey),
+          label: name ? localize(name) : t(`lessonSims.${id}` as MessageKey),
           ...(done ? { icon: Award } : {}),
           ...(descriptions.length ? { description: descriptions.join(' · ') } : {}),
         };

@@ -146,7 +146,7 @@ test('a lesson with several simulations: each one opens from the row over the st
   // fluidFall from the library uses its own row; both new scenes open there.
   await library.getByRole('button', { name: 'Lực cản của chất lưu', exact: true }).click();
   await expect(title).toHaveText('Lực cản của chất lưu', { timeout: 20_000 });
-  const fluidNames = ['Lực cản của chất lưu', 'Quả bóng nổi', 'Diều trong gió'];
+  const fluidNames = ['Rơi trong chất lưu', 'Quả bóng nổi', 'Diều trong gió'];
   await expect(row.getByRole('tab')).toHaveText(fluidNames);
   await row.getByRole('tab', { name: 'Quả bóng nổi', exact: true }).click();
   await expect(title).toHaveText('Quả bóng nổi trong bể nước', { timeout: 20_000 });
