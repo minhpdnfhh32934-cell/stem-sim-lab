@@ -111,7 +111,14 @@ test('a lesson with several simulations: each one opens from the row over the st
   const row = page.getByRole('tablist', { name: 'Các mô phỏng của bài' });
   const title = page.locator('.stage__hud-title');
   await expect(title).toHaveText('Rơi tự do và ném thẳng đứng', { timeout: 20_000 });
-  const names = ['Thả rơi', 'Đo g bằng cổng quang', 'Không khí và chân không', 'Thước rơi'];
+  const names = [
+    'Thả rơi',
+    'Đo g bằng cổng quang',
+    'Không khí và chân không',
+    'Thước rơi',
+    'Quả tạ qua vạch màu',
+    'Hai quả tạ rơi',
+  ];
   await expect(row.getByRole('tab')).toHaveText(names);
 
   // Back to the first one at the end.

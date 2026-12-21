@@ -20,7 +20,7 @@ import { sim } from './runtime';
 import { useSimStore } from './simStore';
 
 beforeEach(() => {
-  useSettingsStore.setState({ locale: 'vi' });
+  useSettingsStore.setState({ locale: 'vi', defaultGravity: 9.8 });
   useProgressStore.getState().reset();
 });
 afterEach(() => {
@@ -59,6 +59,20 @@ describe('the row of simulations of a lesson (#454)', () => {
       vi.lessonSims.basketShot,
       vi.lessonSims.basketShotDrag,
     ]);
+  });
+
+  it('keeps Settings gravity when opening each free-fall lesson simulation', async () => {
+    useSettingsStore.setState({ defaultGravity: 10 });
+    render(<LessonSims />);
+    await act(() => openTopic('freeFall'));
+
+    fireEvent.click(tab(vi.lessonSims.fallMarker));
+    await loaded('fallMarker');
+    expect(useSimStore.getState().params.g).toBe(10);
+
+    fireEvent.click(tab(vi.lessonSims.twinDrop));
+    await loaded('twinDrop');
+    expect(useSimStore.getState().params.g).toBe(10);
   });
 
   it('opens the three horizontal scenes with independent default inputs', async () => {

@@ -91,7 +91,15 @@ describe('worker host', () => {
       asked: () =>
         sent
           .splice(0)
-          .map((m) => (m.type !== 'frame' ? m.type : m.paused ? 'paused' : m.frameSeconds)),
+          .map((m) =>
+            m.type !== 'frame'
+              ? m.type
+              : m.paused
+                ? 'paused'
+                : m.steps
+                  ? `${m.steps} steps`
+                  : m.frameSeconds,
+          ),
       answer: () =>
         worker.onmessage?.({ data: { type: 'frame', seq: ++seq, frame: { t: 0 } as Frame } }),
       fail: () => {
@@ -106,12 +114,12 @@ describe('worker host', () => {
     host.requestFrame(0, 1, true); // on its way
     host.requestFrame(1 / 60, 1, true);
     host.requestFrame(1 / 60, 1, true);
-    host.requestFrame(1 / 240, 1, false); // two Steps
-    host.requestFrame(1 / 240, 1, false);
+    host.requestFrame(0, 1, false, 1); // two Steps
+    host.requestFrame(0, 1, false, 1);
     host.requestFrame(1 / 60, 4, true);
-    host.requestFrame(1 / 240, 1, false);
+    host.requestFrame(0, 1, false, 1);
     for (let i = 0; i < 6; i++) answer();
-    expect(asked()).toEqual(['paused', 3 / 240, 'paused']);
+    expect(asked()).toEqual(['paused', '3 steps', 'paused']);
   });
 
   it('hold drops the play still on its way, and only that', async () => {
@@ -126,12 +134,12 @@ describe('worker host', () => {
     host.requestFrame(1 / 60, 1, false);
     host.hold(new Float64Array(2), 0.5);
     expect(asked()).toEqual(['seek']);
-    host.requestFrame(1 / 240, 1, false);
+    host.requestFrame(0, 1, false, 1);
     const shown = vi.fn();
     host.onFrame(shown);
     answer(); // asked for before the hold, like the time that waited behind it
     expect(shown).not.toHaveBeenCalled();
-    expect(asked()).toEqual([1 / 240]);
+    expect(asked()).toEqual(['1 steps']);
     host.hold(new Float64Array(2), 0.5);
     expect(asked()).toEqual(['seek']);
   });

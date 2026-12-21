@@ -314,3 +314,42 @@ export function testPlace(id: PlaceId, skyResolution: '4k' | '8k' = '4k'): Place
 
 /** What a lesson in a place may cost at Medium (#454): draw calls without shadows, triangles. */
 export const PLACE_BUDGET = { calls: 40, triangles: 30_000 };
+
+/** Meshes a sphere falling straight down from `bottomY` at (x, 0) would pass through: must be none. */
+export function fallPathHits(scene: THREE.Scene, x: number, radius: number, bottomY: number) {
+  scene.updateMatrixWorld(true);
+  const meshes: THREE.Object3D[] = [];
+  scene.traverseVisible((o) => {
+    if (o instanceof THREE.Mesh) meshes.push(o);
+  });
+  const ray = new THREE.Raycaster();
+  ray.far = bottomY - 0.01;
+  const names = new Set<string>();
+  for (let i = 0; i < 25; i += 1) {
+    const r = i === 0 ? 0 : i < 9 ? radius * 0.5 : radius * 0.98;
+    const a = ((i % 8) * Math.PI) / 4 + (i > 16 ? Math.PI / 8 : 0);
+    ray.set(
+      new THREE.Vector3(x + r * Math.cos(a), bottomY - 0.001, r * Math.sin(a)),
+      new THREE.Vector3(0, -1, 0),
+    );
+    for (const hit of ray.intersectObjects(meshes, false))
+      names.add(hit.object.name || hit.object.type);
+  }
+  return [...names];
+}
+
+/** Is the point inside one of the fixed boxes (`Parts`) of the scene? The lattice tower is left out. */
+export function insideFixedPart(scene: THREE.Scene, x: number, y: number, z: number): boolean {
+  scene.updateMatrixWorld(true);
+  const m = new THREE.Matrix4();
+  return scene.children.some((mesh) => {
+    if (!(mesh instanceof THREE.InstancedMesh) || !(mesh.geometry instanceof THREE.BoxGeometry))
+      return false;
+    for (let i = 0; i < mesh.count; i += 1) {
+      mesh.getMatrixAt(i, m);
+      const p = new THREE.Vector3(x, y, z).applyMatrix4(m.premultiply(mesh.matrixWorld).invert());
+      if (Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) <= 0.5) return true;
+    }
+    return false;
+  });
+}

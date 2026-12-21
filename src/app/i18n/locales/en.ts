@@ -200,6 +200,8 @@ const en: Messages = {
     uniformMotion: 'Uniform linear motion',
     uniformAcceleration: 'Uniformly accelerated motion',
     freeFall: 'Free fall',
+    fallMarker: 'A shot past a marker',
+    twinDrop: 'Two shots dropped',
     horizontalProjectile: 'Horizontal projectile',
     droneDrop: 'Drone delivery drop',
     tableEdge: 'Marble off the table edge',
@@ -390,6 +392,8 @@ const en: Messages = {
     coastingCart: 'Cart after release',
     cargoTow: 'Winch and loaded cart',
     springLauncher: 'Toy launcher',
+    fallMarker: 'A shot past a marker',
+    twinDrop: 'Two shots dropped',
     words: {
       droneDrop: 'drone, delivery, parcel, package drop',
       tableEdge: 'marble, table edge, workbench, horizontal launch',
@@ -401,6 +405,8 @@ const en: Messages = {
       coastingCart: 'cart, inertia, release, Newton first law',
       cargoTow: 'winch, loaded cart, Newton second law, pulling force',
       springLauncher: 'launcher, toy cart, spring, recoil, Newton third law',
+      fallMarker: 'steel shot, painted marker, fall intervals, marker time',
+      twinDrop: 'two steel shots, release heights, mass, landing time',
     },
   },
   stage: {

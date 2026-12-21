@@ -1158,3 +1158,12 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
   `build_places.py` đo được ánh nắng trực tiếp gần bằng 0 (`shade` = 1), nên cảnh chỉ có ánh sáng trời, không có bóng
   đổ sắc nét. Độ sáng mặt sân đặt `level` = 0,18 (chọn theo mắt, minh họa). Mặt sân dùng vân bê tông
   (Concrete048) để có chi tiết khi nhìn gần: mặt sân thật là sơn acrylic. `review_status: "pending"`.
+
+## FF+ — Bài 10
+
+- **ID:** L10-FF-1
+- **review_status:** "pending"
+- **Files:** `src/physics/projectile/fallMarker/`, `src/physics/projectile/twinDrop/`, `src/physics/projectile/steelSphere.ts`
+- **Assumptions to review:** The steel density value `7850 kg/m³` is used only to calculate comparison diameters. The sphere render radii and enlargement factors (×5.5 for fallMarker; ×6 in 2D and ×10 in 3D for twinDrop, shared by both shots in each view), plus the eye bolts, clamps, cords, release bars, tower details, timer boxes, band/flag, and landing pads, are illustration dimensions and do not enter either physics solve. Illustrative lesson defaults are `H = 5 m`, `s = 2 m`, `m = 4 kg`, `h₁ = 4 m`, `h₂ = 8 m`, `m₁ = 4 kg`, and `m₂ = 7 kg`. The corresponding slider ranges and steps (`s`: 0–5 m by 0.05 m; each height: 0.1–200 m by 0.1 m; each mass: 0.01–20 kg by 0.01 kg) need teacher review.
+- **Source:** The defaults and visual dimensions are illustrative choices requested for L10-FF-2; no measured apparatus or steel-shot data was supplied for them or the density assumption.
+- **TODO:** A teacher should review the illustrative lesson defaults, steel-density assumption, and all depicted apparatus dimensions before release.

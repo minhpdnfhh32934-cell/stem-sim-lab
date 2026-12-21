@@ -471,3 +471,28 @@ test('the Newton simulations open from their rows in 3D and run to the end (#454
   }
   expect(errors).toEqual([]);
 });
+
+test('the two free-fall simulations open from their row in 3D and run to the end (#454)', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  for (const [name, lesson] of [
+    ['Quả tạ qua vạch màu', 'fallMarker'],
+    ['Hai quả tạ rơi', 'twinDrop'],
+  ] as const) {
+    await openTopic(page, 'Vật lý', 'Rơi tự do');
+    await page
+      .getByRole('tablist', { name: 'Các mô phỏng của bài' })
+      .getByRole('tab', { name, exact: true })
+      .click();
+    await page.locator('.stage__view-switch').getByRole('radio', { name: '3D' }).click();
+    await expect(page.locator(`.bio3d[data-lesson="${lesson}"] canvas`)).toBeVisible({
+      timeout: 60_000,
+    });
+    await page.getByRole('button', { name: /^Chạy/ }).first().click();
+    await expect(page.locator('.stage__hud')).toContainText('Kết thúc', { timeout: 60_000 });
+  }
+  expect(errors).toEqual([]);
+});

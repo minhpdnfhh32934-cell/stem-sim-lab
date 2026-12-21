@@ -202,6 +202,8 @@ const vi = {
     uniformMotion: 'Chuyển động thẳng đều',
     uniformAcceleration: 'Chuyển động thẳng biến đổi đều',
     freeFall: 'Rơi tự do',
+    fallMarker: 'Quả tạ qua vạch màu',
+    twinDrop: 'Hai quả tạ rơi',
     horizontalProjectile: 'Ném ngang',
     droneDrop: 'Drone thả hàng',
     tableEdge: 'Bi lăn khỏi mép bàn',
@@ -393,6 +395,8 @@ const vi = {
     coastingCart: 'Xe đẩy sau khi buông tay',
     cargoTow: 'Tời kéo xe chở hàng',
     springLauncher: 'Bệ phóng xe đồ chơi',
+    fallMarker: 'Quả tạ qua vạch màu',
+    twinDrop: 'Hai quả tạ rơi',
     // Other names a search knows them by, separated by ", ".
     words: {
       droneDrop: 'drone, máy bay không người lái, thả hàng, giao hàng, kiện hàng',
@@ -405,6 +409,8 @@ const vi = {
       coastingCart: 'xe đẩy, quán tính, buông tay, định luật I Newton',
       cargoTow: 'tời, kéo xe hàng, định luật II Newton, lực kéo',
       springLauncher: 'bệ phóng, xe đồ chơi, lò xo, giật lùi, định luật III Newton',
+      fallMarker: 'quả tạ thép, vạch sơn, hai quãng đường rơi, thời gian qua vạch',
+      twinDrop: 'hai quả tạ thép, độ cao thả, khối lượng, thời gian chạm đất',
     },
   },
   stage: {

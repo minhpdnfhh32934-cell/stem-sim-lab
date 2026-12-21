@@ -8,6 +8,8 @@
 export const TOPICS_3D: ReadonlySet<string> = new Set([
   // Physics: scenes with a `view3d` (#302) …
   'freeFall',
+  'fallMarker',
+  'twinDrop',
   'gravityTiming',
   'reactionRuler',
   'fluidFall',

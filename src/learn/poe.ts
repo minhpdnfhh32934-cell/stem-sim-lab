@@ -4,6 +4,8 @@ import { answerValue, optimum, type Challenge } from './challenges';
 import { COASTING_CART_POE } from '@/physics/incline/coastingCart/learning';
 import { CARGO_TOW_POE } from '@/physics/incline/cargoTow/learning';
 import { SPRING_LAUNCHER_POE } from '@/physics/thirdlaw/springLauncher/learning';
+import { FALL_MARKER_POE } from '@/physics/projectile/fallMarker/learning';
+import { TWIN_DROP_POE } from '@/physics/projectile/twinDrop/learning';
 
 /**
  * "Dự đoán trước" — Predict, Observe, Explain (PROMPT_PHAN_2 A4.1). One question per topic:
@@ -100,6 +102,8 @@ export const POES: readonly Poe[] = [
     choices: ratios(1, 2, 4, 16),
     start: { s: 0.2 },
   },
+  FALL_MARKER_POE,
+  TWIN_DROP_POE,
   {
     id: 'reactionRuler.d',
     topic: 'reactionRuler',

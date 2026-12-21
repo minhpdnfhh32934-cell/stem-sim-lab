@@ -5,6 +5,8 @@ import { DRONE_LANDING_TOLERANCE, DRONE_LANDING_MAT_DISTANCE } from '@/physics/p
 import { COASTING_CART_CHALLENGE } from '@/physics/incline/coastingCart/learning';
 import { CARGO_TOW_CHALLENGE } from '@/physics/incline/cargoTow/learning';
 import { SPRING_LAUNCHER_CHALLENGE } from '@/physics/thirdlaw/springLauncher/learning';
+import { FALL_MARKER_CHALLENGE } from '@/physics/projectile/fallMarker/learning';
+import { TWIN_DROP_CHALLENGE } from '@/physics/projectile/twinDrop/learning';
 
 /**
  * "Thử thách nhỏ" (PROMPT_PHAN_2 A4.1): the learner changes one or two parameters to reach a
@@ -94,6 +96,8 @@ export const CHALLENGES: readonly Challenge[] = [
       'The reading is off by half a division at most, for a short fall or a long one. Is that a large or a small part of a long time? A near gate may still give the right g, but only by luck.',
     ),
   },
+  FALL_MARKER_CHALLENGE,
+  TWIN_DROP_CHALLENGE,
   {
     id: 'reactionRuler.t015',
     topic: 'reactionRuler',

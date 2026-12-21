@@ -17,8 +17,11 @@ export interface LoadedInfo {
  */
 export interface SimulationHost {
   load(engineId: string, params: unknown): Promise<LoadedInfo>;
-  /** Requests the next frame. Calls made while one is in flight are merged. */
-  requestFrame(frameSeconds: number, speed: number, paused: boolean): void;
+  /**
+   * Requests the next frame. Calls made while one is in flight are merged. `steps`: engine steps to
+   * run besides the time (the Step button), whatever the engine's own step is.
+   */
+  requestFrame(frameSeconds: number, speed: number, paused: boolean, steps?: number): void;
   onFrame(cb: (frame: Frame) => void): () => void;
   onError(cb: (error: HostError) => void): () => void;
   reset(params: unknown): void;
@@ -54,9 +57,9 @@ export class InProcessHost implements SimulationHost {
     return { stateSize: engine.stateSize, dt: engine.dt };
   }
 
-  requestFrame(frameSeconds: number, speed: number, paused: boolean): void {
+  requestFrame(frameSeconds: number, speed: number, paused: boolean, steps = 0): void {
     if (!this.runner) return;
-    const out = this.runner.frame(frameSeconds, speed, paused);
+    const out = this.runner.frame(frameSeconds, speed, paused, steps);
     if ('code' in out) this.errors.emit(out);
     else this.frames.emit(out);
   }
@@ -93,11 +96,11 @@ export class WorkerHost implements SimulationHost {
   private seq = 0;
   /** Frames with a lower `seq` were asked for before the last seek or reset: another run's moment. */
   private staleBelow = 0;
-  /** Seconds the ask in flight runs (0: a paused frame); undefined when none is. */
-  private inFlight: number | undefined;
+  /** Whether the ask in flight moves the run (a paused frame does not); undefined when none is. */
+  private inFlight: boolean | undefined;
   private loaded = false;
-  /** Merged time waiting for the answer in flight, and whether a paused frame is owed after it. */
-  private queued: { frameSeconds: number; speed: number } | undefined;
+  /** Merged time and steps waiting for the answer in flight; whether a paused frame is owed after. */
+  private queued: { frameSeconds: number; speed: number; steps: number } | undefined;
   private pausedQueued = false;
 
   constructor() {
@@ -147,7 +150,7 @@ export class WorkerHost implements SimulationHost {
     const q = this.queued;
     if (q) {
       this.queued = undefined;
-      this.requestFrame(q.frameSeconds, q.speed, false);
+      this.requestFrame(q.frameSeconds, q.speed, false, q.steps);
     } else if (this.pausedQueued) {
       this.pausedQueued = false;
       this.requestFrame(0, 1, true);
@@ -162,7 +165,7 @@ export class WorkerHost implements SimulationHost {
     });
   }
 
-  requestFrame(frameSeconds: number, speed: number, paused: boolean): void {
+  requestFrame(frameSeconds: number, speed: number, paused: boolean, steps = 0): void {
     // Frames requested before the engine has loaded would be dropped by the worker.
     if (!this.loaded) return;
     if (this.inFlight !== undefined) {
@@ -170,13 +173,16 @@ export class WorkerHost implements SimulationHost {
       // it: it must not replace a Step, nor add its seconds to one.
       if (paused) this.pausedQueued = true;
       else {
-        const prev = this.queued?.frameSeconds ?? 0;
-        this.queued = { frameSeconds: prev + frameSeconds, speed };
+        const { frameSeconds: seconds, steps: before } = this.queued ?? {
+          frameSeconds: 0,
+          steps: 0,
+        };
+        this.queued = { frameSeconds: seconds + frameSeconds, speed, steps: before + steps };
       }
       return;
     }
-    this.inFlight = paused ? 0 : frameSeconds;
-    this.send({ type: 'frame', seq: ++this.seq, frameSeconds, speed, paused });
+    this.inFlight = !paused && (frameSeconds > 0 || steps > 0);
+    this.send({ type: 'frame', seq: ++this.seq, frameSeconds, speed, paused, steps });
   }
 
   onFrame(cb: (frame: Frame) => void) {
@@ -203,7 +209,8 @@ export class WorkerHost implements SimulationHost {
     this.send({ type: 'seek', t, state });
   }
   hold(state: Float64Array, t: number): void {
-    if ((this.inFlight ?? 0) + (this.queued?.frameSeconds ?? 0) > 0) this.seek(state, t);
+    const q = this.queued;
+    if (this.inFlight || (q && q.frameSeconds + q.steps > 0)) this.seek(state, t);
   }
   dispose(): void {
     this.worker.terminate();
