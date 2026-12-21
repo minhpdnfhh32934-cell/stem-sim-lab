@@ -61,7 +61,8 @@ const ball: BodyDef = {
 
 function view(p: Params) {
   const H = p.H ?? BALL_RISE_DEFAULTS.H;
-  return { xMin: -0.95, xMax: 0.95, yMin: -0.08, yMax: H + 0.4 };
+  // Room under the floor for the weight's name while the ball is still held.
+  return { xMin: -0.95, xMax: 0.95, yMin: -0.08 - 0.1 * H, yMax: H + 0.4 };
 }
 
 const fmt = (locale: Locale, v: number) => formatNumber(locale, v, { maximumSignificantDigits: 4 });
@@ -72,6 +73,8 @@ function solve(p: Params, locale: Locale): Solution {
   const Q = (v: number, unit: string) => texQty(locale, v, unit);
   const P = sym(locale).weight;
   const net = result.upthrustExcess;
+  const share = n(result.terminalShare);
+  const reached = share === '1';
   const answers: Answer[] = [
     {
       id: 'terminal_speed',
@@ -85,7 +88,6 @@ function solve(p: Params, locale: Locale): Solution {
       label: L('Lực đẩy trừ trọng lực lúc đầu', 'Initial upthrust minus weight'),
       value: net,
       unit: 'N',
-      check: check.upthrustExcess,
     },
     {
       id: 'start_acceleration',
@@ -95,7 +97,6 @@ function solve(p: Params, locale: Locale): Solution {
       ),
       value: result.startAcceleration,
       unit: 'm/s^2',
-      check: check.startAcceleration,
     },
     {
       id: 'surface_time',
@@ -131,7 +132,7 @@ function solve(p: Params, locale: Locale): Solution {
         'Lúc thả, lực đẩy Archimedes lớn hơn trọng lực nên quả bóng đi lên:',
         'At release Archimedes’ upthrust is larger than the weight, so the ball goes up:',
       ),
-      tex: `F_A - ${P} = (\\rho_f V - m)\\,g = ${Q(net, 'N')}`,
+      tex: `F_A - ${P} = (\\rho_f V - m)\\,g = (${n(q.fluid.rho)}\\cdot ${n(volume(q))} - ${n(q.m)})\\cdot ${n(q.g)} = ${Q(net, 'N')}`,
     },
     {
       text: L(
@@ -155,11 +156,13 @@ function solve(p: Params, locale: Locale): Solution {
       tex: `t_H = \\frac{v_t}{a_0}\\,\\mathrm{arcosh}\\,e^{a_0 H/v_t^2} = ${Q(result.surfaceTime, 's')},\\qquad v_H = v_t\\tanh\\frac{a_0 t_H}{v_t} = ${Q(result.surfaceSpeed, 'm/s')}`,
     },
     {
-      text: L(
-        'Phần tốc độ giới hạn đã đạt lúc đó:',
-        'Share of the terminal speed reached by then:',
-      ),
-      tex: `\\frac{v_H}{v_t} = ${n(result.terminalShare)}`,
+      text: reached
+        ? L(
+            'Tốc độ lúc đó rất gần tốc độ giới hạn, nhưng vẫn nhỏ hơn một chút:',
+            'By then the speed is very close to the terminal speed, but still a little below it:',
+          )
+        : L('Phần tốc độ giới hạn đã đạt lúc đó:', 'Share of the terminal speed reached by then:'),
+      tex: `\\frac{v_H}{v_t} ${reached ? '\\approx 1' : `= ${share}`}`,
     },
   ];
   const notes: LocalizedText[] = [
@@ -181,12 +184,11 @@ function solve(p: Params, locale: Locale): Solution {
 }
 
 function card(p: Params): ScienceCardData {
-  const { result } = measured(p);
+  const { q } = measured(p);
   const answers = solve(p, 'vi').answers.filter((answer) => answer.check !== undefined);
   const verdicts = answers.map((answer) => compareCheck(answer.value, answer.check ?? Number.NaN));
-  const agreed = verdicts.every((verdict) => verdict.agrees);
   const deviation = Math.max(...verdicts.map((verdict) => verdict.deviation));
-  const reValid = result.reynolds >= RE_CONSTANT_CD[0] && result.reynolds <= RE_CONSTANT_CD[1];
+  const rho = (locale: Locale) => fmt(locale, q.fluid.rho);
   return {
     title: TITLE,
     model: L(
@@ -214,8 +216,12 @@ function card(p: Params): ScienceCardData {
         'The ball is lighter than the displaced water throughout the mass range; radius 0.05 m and C_d = 0.47 are fixed illustrative assumptions.',
       ),
       L(
-        'Nước đứng yên và được coi rộng vô hạn; ảnh hưởng thành bể, mặt thoáng và lực phụ thuộc lịch sử bị bỏ qua. Khối lượng kèm theo được lấy bằng nửa khối lượng nước bị chiếm chỗ.',
-        'Water is still and treated as unbounded; tank walls, the free surface and history-dependent forces are ignored. Added mass is half the displaced water mass.',
+        `Nước ở 20 °C, khối lượng riêng ${rho('vi')} kg/m³, đứng yên và được coi rộng vô hạn; ảnh hưởng thành bể, mặt thoáng và lực phụ thuộc lịch sử bị bỏ qua. Khối lượng kèm theo được lấy bằng nửa khối lượng nước bị chiếm chỗ.`,
+        `Water at 20 °C, density ${rho('en')} kg/m³, is still and treated as unbounded; tank walls, the free surface and history-dependent forces are ignored. Added mass is half the displaced water mass.`,
+      ),
+      L(
+        'Bóng nổi thẳng đứng, với hệ số cản đo trên quả cầu giữ yên. Bóng nhẹ thật thường lượn hoặc xoắn khi nổi, nên lên chậm hơn.',
+        'The ball rises straight up with the drag coefficient measured on a sphere held still. A real light ball often sways or spirals as it rises, so it goes up more slowly.',
       ),
       L(
         'H là quãng đường từ lúc thả đến khi đỉnh bóng vừa chạm mặt nước; sau đó mô hình chìm hoàn toàn không còn áp dụng.',
@@ -226,16 +232,25 @@ function card(p: Params): ScienceCardData {
       'Hệ số cản không đổi chỉ được dùng trong khoảng Re = 10³–2·10⁵; ngoài khoảng này lời giải đánh dấu gần đúng. Chuyển động được tính đến sự kiện mặt nước, không mô tả bóng trồi lên.',
       'The constant drag coefficient is used only for Re = 10³–2·10⁵; outside this range the solution is marked approximate. Motion is computed to the surface event and does not describe the ball emerging.',
     ),
-    confidence: agreed && reValid ? 'exact' : 'approx',
+    // The history force left out is not small in water, so the speeding-up phase is approximate.
+    confidence: 'approx',
     confidenceNote: L(
-      `Thời gian, các tốc độ, gia tốc và lực đều so với tích phân số DOPRI5 (lệch nhiều nhất ${formatDeviation('vi', deviation)}).`,
-      `The time, speeds, acceleration and force are all compared with a DOPRI5 integration (largest deviation ${formatDeviation('en', deviation)}).`,
+      `Mô hình bỏ qua lực phụ thuộc lịch sử chuyển động nên giai đoạn tăng tốc (thời gian, tốc độ cuối) chỉ gần đúng; tốc độ giới hạn không phụ thuộc giả thiết này. Thời gian và các tốc độ của mô hình khớp với tích phân số DOPRI5 (lệch nhiều nhất ${formatDeviation('vi', deviation)}).`,
+      `The model ignores history-dependent forces, so the speeding-up phase (time, final speed) is approximate; the terminal speed does not depend on this. The model’s time and speeds agree with a DOPRI5 integration (largest deviation ${formatDeviation('en', deviation)}).`,
     ),
     method: L(
-      'Công thức chính xác của chuyển động có lực cản bậc hai. DOPRI5 tích phân cùng phương trình để tìm lúc chạm mặt nước và tốc độ giới hạn; lực cản ở tốc độ ấy cho lại phần lực đẩy còn dư.',
-      'Exact formula of motion with quadratic drag. DOPRI5 integrates the same equation to find the moment at the surface and the terminal speed; the drag at that speed gives back what is left of the upthrust.',
+      'Công thức chính xác của chuyển động có lực cản bậc hai. DOPRI5 tích phân cùng phương trình để tìm lúc chạm mặt nước, tốc độ lúc đó và tốc độ giới hạn.',
+      'Exact formula of motion with quadratic drag. DOPRI5 integrates the same equation to find the moment at the surface, the speed there and the terminal speed.',
     ),
-    sources: [sgk10(19), SRC.halliday, SRC.hairer],
+    sources: [
+      sgk10(19),
+      sgk10(34),
+      SRC.halliday,
+      SRC.hoerner,
+      SRC.lamb,
+      SRC.iapwsWater,
+      SRC.hairer,
+    ],
     userIntervened: false,
     reviewStatus: 'pending',
   };

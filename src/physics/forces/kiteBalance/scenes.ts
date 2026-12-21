@@ -32,7 +32,10 @@ function measured(p: Params) {
 const kite: BodyDef = {
   id: 'kite',
   label: L('Diều', 'Kite'),
-  position: (state) => ({ x: state[FC.x] ?? 0, y: state[FC.y] ?? 0 }),
+  position: (_state, p) => {
+    const [x, y] = kiteLayout(kiteBalanceInput(p)).centre;
+    return { x, y };
+  },
   radius: () => 0.5,
   draggable: false,
   properties: (_state, p) => {
@@ -221,8 +224,8 @@ function card(p: Params): ScienceCardData {
       `The forces agree with string-axis projection and zero resultant (largest deviation ${formatDeviation('en', deviation)}).`,
     ),
     method: L(
-      'Cân bằng lực theo phương ngang và phương thẳng đứng. Kiểm tra bằng đường khác: chiếu theo dây và vuông góc với dây, dùng tam giác lực, và cộng ba lực theo góc.',
-      'Force balance along the horizontal and the vertical. Checked another way: projections along and across the string, the triangle of forces, and the sum of the three forces from their angles.',
+      'Cân bằng lực theo phương ngang và phương thẳng đứng. Kiểm tra bằng đường khác: chiếu theo dây và vuông góc với dây, dùng tam giác lực, và cộng ba lực theo từng trục.',
+      'Force balance along the horizontal and the vertical. Checked another way: projections along and across the string, the triangle of forces, and the sum of the three forces along each axis.',
     ),
     sources: [sgk10(13), sgk10(19), SRC.halliday],
     userIntervened: false,

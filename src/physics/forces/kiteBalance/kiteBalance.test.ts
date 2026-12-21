@@ -41,6 +41,22 @@ describe('kiteBalance', () => {
         }
   });
 
+  it('is exact at every corner, wherever it stands', () => {
+    for (const p of CORNERS)
+      for (const g of [1.62, 9.8, 9.81, 24.8])
+        expect(kiteBalance.scienceCard({ ...p, g }).confidence, JSON.stringify({ ...p, g })).toBe(
+          'exact',
+        );
+  });
+
+  it('the kite of the 2D picture is picked where it is drawn', () => {
+    const p = { ...kiteBalance.defaults, g: 9.81 };
+    const at = kiteBalance.bodies[0]?.position(new Float64Array(4), p);
+    const [x, y] = kiteLayout(kiteBalanceInput(p)).centre;
+    expect(at).toEqual({ x, y });
+    expect(y).toBeGreaterThan(2);
+  });
+
   it('the lift is the weight and the string’s downward pull; the drag does not depend on the mass', () => {
     expect(answer({}, 'lift')).toBeCloseTo(0.3 * 9.81 + 10 * Math.sin(rad(50)), 12);
     expect(answer({}, 'drag')).toBeCloseTo(answer({ m: 0.6 }, 'drag'), 12);

@@ -16,7 +16,9 @@ import {
   testPlace,
 } from '@/physics/view3d/placeTesting';
 import { drawStats } from '@/ui/three/drawStats';
+import { evaluate } from '@/learn/challenges';
 import { ballRise } from './scenes';
+import { BALL_RISE_CHALLENGE } from './learning';
 import { ballRiseInput, ballRiseState } from './model';
 import { buildBallRiseScene } from './scene3d';
 import { BALL_RISE_RADIUS, BALL_RISE_START_CENTRE } from './variants';
@@ -77,6 +79,28 @@ describe('ballRise', () => {
     expect(v / terminalSpeed(q)).toBeGreaterThan(0.99);
   });
 
+  it('every ballast that rises more slowly than 0.4 m/s wins the challenge, and no other', () => {
+    for (const m of [0.05, 0.3, 0.45, 0.49, 0.5, 0.51, 0.52]) {
+      const p = { ...ballRise.defaults, m, g: 9.81 };
+      expect(evaluate(ballRise, BALL_RISE_CHALLENGE, p, { m: 'user' }).state, `m = ${m}`).toBe(
+        terminalSpeed(ballRiseInput(p)) < 0.4 ? 'done' : 'trying',
+      );
+    }
+  });
+
+  it('is an approximation in water, and says why', () => {
+    const card = ballRise.scienceCard({ ...ballRise.defaults, g: 9.81 });
+    expect(card.confidence).toBe('approx');
+    expect(card.confidenceNote?.vi).toContain('lịch sử');
+    expect(card.assumptions.map((a) => a.vi).join(' ')).toContain('999 kg/m³');
+  });
+
+  it('a share that rounds to 1 is said to be close to it, never equal', () => {
+    const last = (p: object) => ballRise.solve({ ...ballRise.defaults, g: 9.81, ...p }, 'vi').steps;
+    expect(last({ H: 2 }).at(-1)?.tex).toContain('\\approx 1');
+    expect(last({ m: 0.52, H: 0.5 }).at(-1)?.tex).toContain('= 0');
+  });
+
   it('writes the weight as each language does, and no Vietnamese in the English page', () => {
     const tex = (l: 'vi' | 'en') =>
       ballRise
@@ -124,9 +148,10 @@ describe('ballRise in 3D', () => {
 
   it('is in view, readable and within the budget at the size of the stage', () => {
     for (const locale of ['vi', 'en'] as const)
-      for (const p of CORNERS) {
+      for (const p of [...CORNERS, { m: 0.25, H: 1 }]) {
         const q = ballRiseInput({ ...p, g: 9.81 });
-        const { kit, scene, track, start } = build(p, () => ballRiseState(q, 0), locale);
+        let t = 0;
+        const { kit, scene, track, start } = build(p, () => ballRiseState(q, t), locale);
         const frame = placeFrameMetrics(
           scene.bounds,
           dir,
@@ -138,9 +163,15 @@ describe('ballRise in 3D', () => {
           (2 * BALL_RISE_RADIUS * NEWTON_STAGE_VIEWPORT.height) /
           (2 * frame.cameraDistance * Math.tan((25 * Math.PI) / 180));
         expect(px, `ball px, H=${p.H}`).toBeGreaterThanOrEqual(p.H > 1 ? 7 : 11);
-        expect(placeLabelOverlaps(scene, dir, NEWTON_STAGE_VIEWPORT, NEWTON_VIEW_INSETS)).toEqual(
-          [],
-        );
+        // The names stay apart while the drag grows, up to the surface.
+        for (const part of [0, 0.1, 0.3, 0.6, 1]) {
+          t = part * travelTime(q);
+          scene.setTime?.(t);
+          expect(
+            placeLabelOverlaps(scene, dir, NEWTON_STAGE_VIEWPORT, NEWTON_VIEW_INSETS),
+            `${locale} ${JSON.stringify(p)} ${part}`,
+          ).toEqual([]);
+        }
         const stats = drawStats(kit.scene);
         expect(stats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
         expect(stats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);

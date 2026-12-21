@@ -1,5 +1,5 @@
 import type { Params } from '@/physics/types';
-import { forceSet, resultantByAngles } from '@/physics/forces/model';
+import { forceSet, resultant } from '@/physics/forces/model';
 import {
   KITE_BALANCE_DEFAULTS,
   KITE_BALANCE_LENGTH,
@@ -155,6 +155,6 @@ export function checkKiteBalance(q: KiteBalanceInput): KiteBalanceCheck {
     drag,
     airForce,
     airAngle: Math.acos(drag / airForce),
-    residual: resultantByAngles(forceSet(kiteForceParams(q))),
+    residual: resultant(forceSet(kiteForceParams(q))).size,
   };
 }

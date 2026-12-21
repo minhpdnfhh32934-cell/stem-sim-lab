@@ -23,6 +23,8 @@ export function buildBallRiseScene(
     place: Place | null;
     locale: 'vi' | 'en';
     read: () => Float64Array | null;
+    /** The moment `read` shows, for every frame drawn; without it, the time given to `setTime`. */
+    readTime?: () => number;
   },
 ): BallRiseScene {
   const q = ballRiseInput(o.p);
@@ -133,11 +135,14 @@ export function buildBallRiseScene(
       ],
       kit.color('--place-ink'),
     );
-  kit.label(
+  const height = kit.label(
     `H = ${fmtQty(o.locale, q.H, 'm')}`,
-    [rulerX + 0.06, from + q.H / 2, rulerZ],
+    [rulerX + 0.06 + 0.15 * q.H, from + q.H / 2, rulerZ],
     'value',
-  ).name = 'ball-rise-height';
+  );
+  height.name = 'ball-rise-height';
+  // Written outwards from the ruler, further for a tall tank (drawn smaller): clear of F_D's name.
+  height.center.x = 0;
 
   // Plywood timer box and a digital display that records only the surface event.
   const timerX = -0.72;
@@ -174,10 +179,10 @@ export function buildBallRiseScene(
     'ball-rise-weight',
     plain(sym(o.locale).weight),
     kit.color('--chart-3'),
-    1.25,
+    -1.25,
   );
   const upthrust = makeForce('ball-rise-upthrust', 'F_A', kit.color('--chart-3'), -1.25);
-  const drag = makeForce('ball-rise-drag', 'F_D', kit.color('--chart-4'), 2.2);
+  const drag = makeForce('ball-rise-drag', 'F_D', kit.color('--chart-4'), 1.25);
 
   const now = {
     y: BALL_RISE_START_CENTRE,
@@ -204,7 +209,7 @@ export function buildBallRiseScene(
     }
     now.surfaceReading = reading;
   };
-  update(0);
+  update(o.readTime?.() ?? 0);
 
   const points: Vec3[] = [];
   for (const x of [-0.95, 0.48])
@@ -216,7 +221,12 @@ export function buildBallRiseScene(
       radius: Math.hypot(0.72, (rim + 0.12) / 2, 0.28),
       points,
     },
-    setTime: update,
+    setTime: (time) => {
+      update(o.readTime?.() ?? time);
+    },
+    tick: () => {
+      if (o.readTime) update(o.readTime());
+    },
     state: () => ({ ...now }),
   };
 }

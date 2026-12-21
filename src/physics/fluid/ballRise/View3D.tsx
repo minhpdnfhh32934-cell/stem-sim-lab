@@ -51,7 +51,13 @@ export default function BallRise3DView() {
       className={place ? 'phys3d phys3d--place' : 'phys3d'}
       scene={{
         build: (kit: SceneKit) =>
-          buildBallRiseScene(kit, { p: params, place, locale, read: () => sim.renderState }),
+          buildBallRiseScene(kit, {
+            p: params,
+            place,
+            locale,
+            read: () => sim.renderState,
+            readTime: () => sim.renderTime,
+          }),
         buildKey: JSON.stringify([params, locale, place !== null]),
         label: `${Lz({ vi: 'Quả bóng nổi trong bể nước', en: 'A ball rising in a tank' })} (3D): ${chips.join(', ')}`,
         time,
@@ -69,7 +75,9 @@ export default function BallRise3DView() {
         </span>
       ))}
       caption={caption.join(' ')}
-      captionSummary={translate('sim3d.captionSummary.place')}
+      captionSummary={translate(
+        place ? 'sim3d.captionSummary.place' : 'sim3d.captionSummary.general',
+      )}
     />
   );
 }

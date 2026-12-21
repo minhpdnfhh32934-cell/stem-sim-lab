@@ -33,8 +33,6 @@ export interface BallRiseResult {
 
 export interface BallRiseCheck {
   terminalSpeed: number;
-  upthrustExcess: number;
-  startAcceleration: number;
   surfaceTime: number;
   surfaceSpeed: number;
   terminalShare: number;
@@ -58,17 +56,13 @@ export function solveBallRise(q: FallInput): BallRiseResult {
   };
 }
 
-/** DOPRI5 gives the crossing and the late speed; the drag there gives the force left at the start. */
+/** DOPRI5 on the same equation: the crossing, the speed there and the late speed. */
 export function checkBallRise(q: FallInput): BallRiseCheck {
   const numeric = numericFall(q);
   if (!numeric || direction(q) >= 0)
     throw new Error('The rising-ball DOPRI5 check requires a ball that rises in water');
-  // The drag at the integrated terminal speed balances what is left of the upthrust.
-  const excess = dragB(q) * numeric.vt * numeric.vt;
   return {
     terminalSpeed: numeric.vt,
-    upthrustExcess: excess,
-    startAcceleration: excess / inertia(q),
     surfaceTime: numeric.t,
     surfaceSpeed: numeric.v,
     terminalShare: numeric.v / numeric.vt,

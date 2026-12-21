@@ -6,7 +6,8 @@ import { uniformMotion } from '../linear/scenes';
 import { energyConservation } from '../track/scenes';
 import type { DrawOptions, PhysicsScene, ThemeColors } from '../types';
 import { Camera } from './camera';
-import { arrow, drawGrid, labelRuns, text } from './draw';
+import { labelRuns } from '@/ui/labelRuns';
+import { arrow, drawGrid, text } from './draw';
 
 interface Call {
   op: 'fillText' | 'strokeText' | 'fill';

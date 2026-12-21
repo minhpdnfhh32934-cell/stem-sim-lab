@@ -416,7 +416,7 @@ const vi = {
       fallMarker: 'quả tạ thép, vạch sơn, hai quãng đường rơi, thời gian qua vạch',
       twinDrop: 'hai quả tạ thép, độ cao thả, khối lượng, thời gian chạm đất',
       ballRise: 'bóng nổi, bóng dưới nước, bóng nổi lên',
-      kiteBalance: 'thả diều, cánh diều, con diều',
+      kiteBalance: 'thả diều, dây diều, diều trong gió',
     },
   },
   stage: {

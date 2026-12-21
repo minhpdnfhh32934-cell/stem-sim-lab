@@ -12,7 +12,8 @@ export const BALL_RISE_CHALLENGE: Challenge = {
   ),
   controls: ['m'],
   start: { m: 0.05, H: 1 },
-  goal: { answer: 'terminal_speed', kind: 'target', value: 0.35, tol: 0.04 },
+  // From just above 0 up to 0.4 m/s: the heaviest ball of the slider still rises at 0.08 m/s.
+  goal: { answer: 'terminal_speed', kind: 'target', value: 0.2, tol: 0.2 },
   hint: L(
     'Bóng nặng hơn thì phần lực đẩy còn dư nhỏ hơn, nên lực cản cân bằng với nó ở tốc độ thấp hơn.',
     'A heavier ball leaves less upthrust over, so the drag balances it at a lower speed.',

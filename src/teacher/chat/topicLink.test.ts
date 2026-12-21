@@ -30,6 +30,12 @@ describe('answer → simulation link (audit EDU-03)', () => {
     expect(topicForText('What is the human reaction time?', 'en')?.id).toBe('reactionRuler');
   });
 
+  it('a textbook called “Cánh Diều” is not the kite', () => {
+    expect(topicForText('Giảm phân trong sách Cánh Diều', 'vi')?.id).toBe('meiosis');
+    expect(topicForText('Vì sao thả diều phải giữ dây?', 'vi')?.id).toBe('kiteBalance');
+    expect(topicForText('How do I hold a kite string?', 'en')?.id).toBe('kiteBalance');
+  });
+
   it('the reaction time of a chemistry question is not the falling ruler', () => {
     for (const q of [
       'How does temperature affect the reaction time?',

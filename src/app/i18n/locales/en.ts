@@ -412,7 +412,7 @@ const en: Messages = {
       fallMarker: 'steel shot, painted marker, fall intervals, marker time',
       twinDrop: 'two steel shots, release heights, mass, landing time',
       ballRise: 'floating ball, ball under water, rising ball',
-      kiteBalance: 'flying a kite, kite string, kite',
+      kiteBalance: 'flying a kite, kite string',
     },
   },
   stage: {

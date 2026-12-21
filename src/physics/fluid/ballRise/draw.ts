@@ -85,12 +85,12 @@ export function drawBallRise({ ctx, cam, state, p, opts }: DrawContext): void {
   text(
     ctx,
     cam,
-    -0.77,
+    -0.36,
     0.38,
     `${opts.locale === 'vi' ? 't mặt nước' : 'surface time'} = ${timer}`,
     c.text,
-    'left',
-    { x: 0, y: -4 },
+    'right',
+    { x: -4, y: -4 },
   );
 
   // Coloured plastic ball with its seam, drawn at its exact 0.05 m radius.
@@ -103,7 +103,7 @@ export function drawBallRise({ ctx, cam, state, p, opts }: DrawContext): void {
     const scale = vectorScale(Math.max(weight, upthrust), q.H + 0.3, 0.24);
     if (upthrust !== 0) arrow(ctx, cam, cx - 0.055, cy, 0, upthrust * scale, c.force, 'F_A');
     if (weight !== 0)
-      arrow(ctx, cam, cx + 0.055, cy, 0, -weight * scale, c.force, plain(sym(opts.locale).weight));
-    if (drag !== 0) arrow(ctx, cam, cx + 0.1, cy, 0, -drag * scale, c.acceleration, 'F_D');
+      arrow(ctx, cam, cx - 0.055, cy, 0, -weight * scale, c.force, plain(sym(opts.locale).weight));
+    if (drag !== 0) arrow(ctx, cam, cx + 0.055, cy, 0, -drag * scale, c.acceleration, 'F_D');
   }
 }
