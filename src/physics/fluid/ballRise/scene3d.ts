@@ -73,7 +73,7 @@ export function buildBallRiseScene(
   const waterH = surface - 0.045;
   const water = kit.mesh(
     kit.shared('box', () => new THREE.BoxGeometry(1, 1, 1)),
-    kit.glass(kit.color('--bio3d-liquid'), { opacity: 0.22 }),
+    kit.glass(kit.color('--place-water'), { opacity: 0.34 }),
   );
   water.name = 'ball-rise-water';
   water.scale.set(2 * halfX - 0.02, waterH, 2 * halfZ - 0.02);
@@ -211,14 +211,17 @@ export function buildBallRiseScene(
   };
   update(o.readTime?.() ?? 0);
 
+  // In view: the tank, the weight's arrow at the start and the upthrust's at the end.
+  const low = Math.min(0, BALL_RISE_START_CENTRE - W * scale);
+  const high = Math.max(rim + 0.12, surface - BALL_RISE_RADIUS + FA * scale);
   const points: Vec3[] = [];
   for (const x of [-0.95, 0.48])
-    for (const y of [0, rim + 0.12]) for (const z of [-0.28, 0.28]) points.push([x, y, z]);
+    for (const y of [low, high]) for (const z of [-0.28, 0.28]) points.push([x, y, z]);
   return {
     kit,
     bounds: {
-      center: [-0.22, (rim + 0.12) / 2, 0],
-      radius: Math.hypot(0.72, (rim + 0.12) / 2, 0.28),
+      center: [-0.22, (low + high) / 2, 0],
+      radius: Math.hypot(0.72, (high - low) / 2, 0.28),
       points,
     },
     setTime: (time) => {

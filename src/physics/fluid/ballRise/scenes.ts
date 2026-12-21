@@ -61,8 +61,9 @@ const ball: BodyDef = {
 
 function view(p: Params) {
   const H = p.H ?? BALL_RISE_DEFAULTS.H;
-  // Room under the floor for the weight's name while the ball is still held.
-  return { xMin: -0.95, xMax: 0.95, yMin: -0.08 - 0.1 * H, yMax: H + 0.4 };
+  // Room for the names of the forces: the weight's under the floor while the ball is held, the
+  // upthrust's above the tank at the end.
+  return { xMin: -0.95, xMax: 0.95, yMin: -0.08 - 0.1 * H, yMax: 1.3 * H + 0.25 };
 }
 
 const fmt = (locale: Locale, v: number) => formatNumber(locale, v, { maximumSignificantDigits: 4 });

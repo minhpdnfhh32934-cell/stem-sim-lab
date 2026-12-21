@@ -101,9 +101,11 @@ export function drawBallRise({ ctx, cam, state, p, opts }: DrawContext): void {
     const upthrust = q.fluid.rho * volume(q) * q.g;
     const drag = -(state[FL.Fd] ?? 0);
     const scale = vectorScale(Math.max(weight, upthrust), q.H + 0.3, 0.24);
-    if (upthrust !== 0) arrow(ctx, cam, cx - 0.055, cy, 0, upthrust * scale, c.force, 'F_A');
+    // Two columns beside the ball, further apart in a tall tank (drawn smaller).
+    const aside = 0.055 * Math.max(1, q.H);
+    if (upthrust !== 0) arrow(ctx, cam, cx - aside, cy, 0, upthrust * scale, c.force, 'F_A');
     if (weight !== 0)
-      arrow(ctx, cam, cx - 0.055, cy, 0, -weight * scale, c.force, plain(sym(opts.locale).weight));
-    if (drag !== 0) arrow(ctx, cam, cx + 0.055, cy, 0, -drag * scale, c.acceleration, 'F_D');
+      arrow(ctx, cam, cx - aside, cy, 0, -weight * scale, c.force, plain(sym(opts.locale).weight));
+    if (drag !== 0) arrow(ctx, cam, cx + aside, cy, 0, -drag * scale, c.acceleration, 'F_D');
   }
 }
