@@ -149,7 +149,9 @@ describe('fallMarker', () => {
         const rootH = Math.sqrt(FALL_MARKER_HEIGHT);
         const rootS = Math.sqrt(s);
         expect(exact.tFirst).toBe(scale * rootS);
-        expect(exact.tSecond).toBe(scale * (rootH - rootS));
+        // Full digits next to the ground too: ½g(T + t₁)·t₂ = H − s.
+        const lower = 0.5 * g * (exact.landingTime + exact.tFirst) * exact.tSecond;
+        expect(lower / (FALL_MARKER_HEIGHT - s)).toBeCloseTo(1, 12);
         expect(exact.timeGap).toBe(scale * (rootH - 2 * rootS));
 
         const solution = fallMarker.solve(params, 'en');

@@ -34,7 +34,12 @@ export function solveFallMarker({ H, s, g }: FallMarkerInput): FallMarkerResult 
   const tFirst =
     endpoint === 'release' ? 0 : endpoint === 'ground' ? landingTime : timeScale * rootS;
   const tSecond =
-    endpoint === 'ground' ? 0 : endpoint === 'release' ? landingTime : timeScale * (rootH - rootS);
+    endpoint === 'ground'
+      ? 0
+      : endpoint === 'release'
+        ? landingTime
+        : // √H − √s without cancellation next to the ground.
+          (timeScale * (H - s)) / (rootH + rootS);
   const timeGap = timeScale * (rootH - 2 * rootS);
   const speedAtMarker =
     endpoint === 'release' ? 0 : Math.sqrt(2 * g * (endpoint === 'ground' ? H : s));
