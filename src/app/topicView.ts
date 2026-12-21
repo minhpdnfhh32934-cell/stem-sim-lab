@@ -16,6 +16,8 @@ export const TOPICS_3D: ReadonlySet<string> = new Set([
   'tableEdge',
   'coastingCart',
   'cargoTow',
+  'dumpBed',
+  'bagSlide',
   'springLauncher',
   'obliqueProjectile',
   'shotPut',

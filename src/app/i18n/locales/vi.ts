@@ -210,6 +210,8 @@ const vi = {
     basketShotDrag: 'Ném bóng rổ có sức cản',
     coastingCart: 'Xe đẩy sau khi buông tay',
     cargoTow: 'Tời kéo xe chở hàng',
+    dumpBed: 'Thùng hàng trên xe ben',
+    bagSlide: 'Đẩy túi đậu vào vạch',
     springLauncher: 'Bệ phóng xe đồ chơi',
     obliqueProjectile: 'Ném xiên',
     forceComposition: 'Tổng hợp và phân tích lực',
@@ -392,6 +394,8 @@ const vi = {
     reactionRuler: 'Thước rơi',
     coastingCart: 'Xe đẩy sau khi buông tay',
     cargoTow: 'Tời kéo xe chở hàng',
+    dumpBed: 'Thùng hàng trên xe ben',
+    bagSlide: 'Đẩy túi đậu vào vạch',
     springLauncher: 'Bệ phóng xe đồ chơi',
     // Other names a search knows them by, separated by ", ".
     words: {
@@ -404,6 +408,8 @@ const vi = {
       reactionRuler: 'thước rơi, thời gian phản xạ',
       coastingCart: 'xe đẩy, quán tính, buông tay, định luật I Newton',
       cargoTow: 'tời, kéo xe hàng, định luật II Newton, lực kéo',
+      dumpBed: 'xe ben, thùng hàng, sàn ben, góc trượt, ma sát nghỉ',
+      bagSlide: 'túi đậu, bao đậu, trượt trên sân, dừng đúng vạch, ma sát',
       springLauncher: 'bệ phóng, xe đồ chơi, lò xo, giật lùi, định luật III Newton',
     },
   },

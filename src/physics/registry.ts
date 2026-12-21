@@ -12,6 +12,8 @@ const SCENES: Record<string, () => Promise<PhysicsScene>> = {
   newtonLaws: () => import('./incline/scenes').then((m) => m.newtonLaws),
   coastingCart: () => import('./incline/coastingCart/scenes').then((m) => m.coastingCart),
   cargoTow: () => import('./incline/cargoTow/scenes').then((m) => m.cargoTow),
+  dumpBed: () => import('./incline/dumpBed/scenes').then((m) => m.dumpBed),
+  bagSlide: () => import('./incline/bagSlide/scenes').then((m) => m.bagSlide),
   newtonThirdLaw: () => import('./thirdlaw/scenes').then((m) => m.newtonThirdLaw),
   springLauncher: () => import('./thirdlaw/springLauncher/scenes').then((m) => m.springLauncher),
   stringTension: () => import('./tension/scenes').then((m) => m.stringTension),
@@ -96,6 +98,22 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         en: 'How must the pull change to keep the loaded cart’s travel time?',
       },
     },
+    {
+      id: 'dumpBed',
+      params: { theta: (25 * Math.PI) / 180, muS: 0.4, muK: 0.3, m: 40, d: 2.4 },
+      question: {
+        vi: 'Nâng sàn xe tới góc nào thì thùng hàng trượt?',
+        en: 'At which bed angle does the crate slide?',
+      },
+    },
+    {
+      id: 'bagSlide',
+      params: { v0: 4, mu: 0.4, m: 1, L: 3 },
+      question: {
+        vi: 'Phải đẩy nhanh bao nhiêu để túi dừng đúng vạch?',
+        en: 'How fast must the push be for the bag to stop on the line?',
+      },
+    },
   ],
   newtonThirdLaw: [
     { id: 'newtonThirdLaw' },
@@ -134,6 +152,8 @@ export function lessonSims(lesson: string): readonly LessonSim[] {
 const SUB_SIMS: Readonly<Record<string, string>> = {
   coastingCart: 'newtonLaws',
   cargoTow: 'newtonLaws',
+  dumpBed: 'newtonLaws',
+  bagSlide: 'newtonLaws',
   springLauncher: 'newtonThirdLaw',
   droneDrop: 'horizontalProjectile',
   tableEdge: 'horizontalProjectile',

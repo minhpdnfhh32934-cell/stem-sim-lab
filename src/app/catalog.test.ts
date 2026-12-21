@@ -21,9 +21,14 @@ describe('topic catalog', () => {
 
   it('keeps lesson-only Newton scenes out of the catalog while making them searchable', () => {
     const ids = all.flatMap((chapter) => chapter.topics.map((topic) => topic.id));
-    for (const id of ['coastingCart', 'cargoTow', 'springLauncher'])
+    for (const id of ['coastingCart', 'cargoTow', 'dumpBed', 'bagSlide', 'springLauncher'])
       expect(ids, id).not.toContain(id);
-    expect(subSims('newtonLaws').map(({ id }) => id)).toEqual(['coastingCart', 'cargoTow']);
+    expect(subSims('newtonLaws').map(({ id }) => id)).toEqual([
+      'coastingCart',
+      'cargoTow',
+      'dumpBed',
+      'bagSlide',
+    ]);
     expect(subSims('newtonThirdLaw').map(({ id }) => id)).toEqual(['springLauncher']);
   });
 });

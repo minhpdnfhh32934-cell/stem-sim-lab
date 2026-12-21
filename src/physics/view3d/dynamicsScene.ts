@@ -22,16 +22,20 @@ import { cartWidth, contactTime, stateAt, thirdLawInput } from '../thirdlaw/mode
 import { TL, runLength } from '../thirdlaw/engine';
 import { cargoArrival } from '../incline/cargoTow/variants';
 import { coastingArrival } from '../incline/coastingCart/variants';
+import { buildInclinePlaceScene } from './inclinePlaceScene';
+import type { Locale } from '@/app/i18n/types';
 
-export type DynamicsMode = 'coastingCart' | 'cargoTow' | 'springLauncher';
+export type DynamicsMode = 'coastingCart' | 'cargoTow' | 'springLauncher' | 'dumpBed' | 'bagSlide';
 
 export interface DynamicsBuildOptions {
   mode: DynamicsMode;
   params: Record<string, number>;
   place: Place | null;
   read: () => Float64Array | null;
+  locale?: Locale;
   formatDistance: (value: number) => string;
   formatTime: (value: number) => string;
+  formatAngle?: (value: number) => string;
 }
 
 function fallbackGround(kit: SceneKit, xMin: number, xMax: number): void {
@@ -410,5 +414,7 @@ function buildSpringCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
 }
 
 export function buildDynamicsScene(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
-  return o.mode === 'springLauncher' ? buildSpringCourse(kit, o) : buildCartCourse(kit, o);
+  if (o.mode === 'springLauncher') return buildSpringCourse(kit, o);
+  if (o.mode === 'dumpBed' || o.mode === 'bagSlide') return buildInclinePlaceScene(kit, o.mode, o);
+  return buildCartCourse(kit, o);
 }

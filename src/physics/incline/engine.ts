@@ -54,6 +54,7 @@ export class InclineEngine implements SimulationEngine<Params> {
   private tEnd = 30;
   private drag: number | null = null;
   private restTime = 0;
+  private restFor = 1;
   /**
    * Whether the current motion stops on an edge (stopsOnEdge), decided once when it starts —
    * as the exact solution decides it per segment — and kept: re-deciding with the current speed
@@ -65,6 +66,7 @@ export class InclineEngine implements SimulationEngine<Params> {
   reset(params: Params): void {
     this.p = inclineInput(params);
     this.tEnd = params.tEnd ?? 30;
+    this.restFor = params.restFor ?? 1;
     this.t = 0;
     this.s = this.p.s0;
     this.v = this.p.v0;
@@ -194,6 +196,6 @@ export class InclineEngine implements SimulationEngine<Params> {
 
   finished(): boolean {
     if (this.drag !== null) return false;
-    return this.off || this.t >= this.tEnd || this.restTime > 1;
+    return this.off || this.t >= this.tEnd || this.restTime > this.restFor;
   }
 }

@@ -4,6 +4,8 @@ import type { ParamSource, Params, PhysicsScene } from '@/physics/types';
 import { DRONE_LANDING_TOLERANCE, DRONE_LANDING_MAT_DISTANCE } from '@/physics/projectile/variants';
 import { COASTING_CART_CHALLENGE } from '@/physics/incline/coastingCart/learning';
 import { CARGO_TOW_CHALLENGE } from '@/physics/incline/cargoTow/learning';
+import { DUMP_BED_CHALLENGE } from '@/physics/incline/dumpBed/learning';
+import { BAG_SLIDE_CHALLENGE } from '@/physics/incline/bagSlide/learning';
 import { SPRING_LAUNCHER_CHALLENGE } from '@/physics/thirdlaw/springLauncher/learning';
 
 /**
@@ -33,6 +35,8 @@ export interface Challenge {
 const L = (vi: string, en: string): LocalizedText => ({ vi, en });
 
 export const CHALLENGES: readonly Challenge[] = [
+  DUMP_BED_CHALLENGE,
+  BAG_SLIDE_CHALLENGE,
   {
     id: 'uniformMotion.meet5',
     topic: 'uniformMotion',

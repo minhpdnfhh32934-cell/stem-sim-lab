@@ -1,0 +1,378 @@
+import { lazy } from 'react';
+import { DIM } from '@/core/units';
+import { L, gravityParam, pairFriction } from '../../common/scene-helpers';
+import { SRC, sgk10 } from '../../common/sources';
+import { SYM } from '../../common/symbols';
+import { texQty } from '../../common/tex';
+import { drawDumpBed, dumpCrateCenter } from './draw';
+import type {
+  Answer,
+  BodyDef,
+  GraphDef,
+  ParamDef,
+  Params,
+  PhysicsScene,
+  Solution,
+  WorldBounds,
+} from '../../types';
+import { IS } from '../engine';
+import { segments, stateAt } from '../model';
+import {
+  dumpAcceleration,
+  dumpCriticalAngle,
+  dumpEdgeSpeed,
+  dumpEdgeTime,
+  dumpEngineParams,
+  dumpInput,
+  dumpSlides,
+  forceCriticalAngle,
+  isFirstSlidingStep,
+  numericDumpEdge,
+  DUMP_BED_DEFAULTS,
+} from './variants';
+import { accelFor, forces } from '../model';
+
+const angle: ParamDef = {
+  key: 'theta',
+  label: L('Góc nâng sàn', 'Bed angle'),
+  symbol: '\\theta',
+  kind: 'number',
+  dim: DIM.none,
+  unit: 'deg',
+  min: 0,
+  max: 50,
+  step: 1,
+};
+const muStatic: ParamDef = {
+  key: 'muS',
+  label: L('Hệ số ma sát nghỉ', 'Static friction coefficient'),
+  symbol: SYM.muStatic,
+  kind: 'number',
+  dim: DIM.none,
+  unit: '1',
+  min: 0,
+  max: 1,
+  step: 0.05,
+};
+const muKinetic: ParamDef = {
+  key: 'muK',
+  label: L('Hệ số ma sát trượt', 'Kinetic friction coefficient'),
+  symbol: SYM.muKinetic,
+  kind: 'number',
+  dim: DIM.none,
+  unit: '1',
+  min: 0,
+  max: 1,
+  step: 0.05,
+};
+const mass: ParamDef = {
+  key: 'm',
+  label: L('Khối lượng thùng', 'Crate mass'),
+  symbol: 'm',
+  kind: 'number',
+  dim: DIM.mass,
+  unit: 'kg',
+  min: 5,
+  max: 100,
+  step: 5,
+};
+const tailGap: ParamDef = {
+  key: 'd',
+  label: L('Khoảng cách đến mép đuôi', 'Distance to the tail edge'),
+  symbol: 'd',
+  kind: 'number',
+  dim: DIM.length,
+  unit: 'm',
+  min: 1,
+  max: 3,
+  step: 0.1,
+};
+
+function view(): WorldBounds {
+  return { xMin: -0.5, xMax: 5.3, yMin: -0.45, yMax: 4.45 };
+}
+
+const body: BodyDef = {
+  id: 'crate',
+  label: L('Thùng hàng', 'Crate'),
+  position: (s, p) => dumpCrateCenter(p, s),
+  radius: () => 0.43,
+  draggable: false,
+  properties: (s, p) => [
+    {
+      label: L('Khoảng cách mép dưới đến đuôi', 'Lower edge to tail'),
+      symbol: 'd',
+      value: s[IS.s] ?? p.d ?? 2.4,
+      unit: 'm',
+    },
+    {
+      label: L('Vận tốc dọc sàn', 'Velocity along the bed'),
+      symbol: 'v',
+      value: s[IS.v] ?? 0,
+      unit: 'm/s',
+    },
+    {
+      label: L('Lực ma sát', 'Friction force'),
+      symbol: SYM.friction,
+      value: s[IS.friction] ?? 0,
+      unit: 'N',
+    },
+    { label: L('Phản lực', 'Normal force'), symbol: 'N', value: s[IS.N] ?? 0, unit: 'N' },
+  ],
+};
+
+const graphs: GraphDef[] = [
+  {
+    id: 'position',
+    title: L('Vị trí mép thùng', 'Crate lower-edge position'),
+    yLabel: L('s (m)', 's (m)'),
+    series: [{ id: 's', label: L('s', 's'), value: (s) => s[IS.s] ?? 0 }],
+  },
+  {
+    id: 'velocity',
+    title: L('Vận tốc dọc sàn', 'Velocity along the bed'),
+    yLabel: L('v (m/s)', 'v (m/s)'),
+    series: [{ id: 'v', label: L('v', 'v'), value: (s) => s[IS.v] ?? 0 }],
+  },
+  {
+    id: 'friction',
+    title: L('Lực ma sát', 'Friction force'),
+    yLabel: L('Lực (N)', 'Force (N)'),
+    series: [{ id: 'F_ms', label: SYM.friction, value: (s) => s[IS.friction] ?? 0 }],
+  },
+];
+
+function solve(p: Params, locale: 'vi' | 'en'): Solution {
+  const q = dumpInput(p);
+  const critical = dumpCriticalAngle(p);
+  const slides = dumpSlides(p);
+  const acceleration = dumpAcceleration(p);
+  const time = dumpEdgeTime(p);
+  const speed = dumpEdgeSpeed(p);
+  const numeric = slides ? numericDumpEdge(q, q.s0) : null;
+  const componentForces = forces(q);
+  const angleCheck = forceCriticalAngle(p);
+  const N = (v: number, u: string) => texQty(locale, v, u);
+  const answers: Answer[] = [
+    {
+      id: 'critical_angle',
+      label: L('Góc tới hạn để bắt đầu trượt', 'Critical angle to start sliding'),
+      value: critical,
+      unit: 'deg',
+      check: angleCheck,
+    },
+  ];
+  if (slides && time !== null && speed !== null) {
+    answers.push(
+      {
+        id: 'acceleration',
+        label: L('Gia tốc dọc sàn', 'Acceleration along the bed'),
+        value: acceleration,
+        unit: 'm/s^2',
+        check: Math.abs(accelFor(q, 0).a),
+      },
+      {
+        id: 'time_edge',
+        label: L('Thời gian tới mép đuôi', 'Time to the tail edge'),
+        value: time,
+        unit: 's',
+        ...(numeric ? { check: numeric.t } : {}),
+      },
+      {
+        id: 'speed_edge',
+        label: L('Tốc độ ở mép đuôi', 'Speed at the tail edge'),
+        value: speed,
+        unit: 'm/s',
+        ...(numeric ? { check: Math.abs(numeric.v) } : {}),
+      },
+      {
+        id: 'friction_heat',
+        label: L('Nhiệt do ma sát tạo ra', 'Heat made by friction'),
+        value: (p.muK ?? 0.3) * componentForces.N * q.s0,
+        unit: 'J',
+        ...(numeric ? { check: numeric.heat } : {}),
+      },
+    );
+  } else {
+    answers.push(
+      {
+        id: 'static_friction',
+        label: L('Lực ma sát nghỉ cần có', 'Required static friction'),
+        value: Math.abs(componentForces.drive),
+        unit: 'N',
+        check: Math.abs(componentForces.drive),
+      },
+      {
+        id: 'max_static_friction',
+        label: L('Lực ma sát nghỉ cực đại', 'Maximum static friction'),
+        value: componentForces.staticMax,
+        unit: 'N',
+        check: componentForces.staticMax,
+      },
+    );
+  }
+  answers.push({
+    id: 'first_slide_step',
+    label: L('Đúng bậc góc đầu tiên gây trượt', 'First angle step that causes sliding'),
+    value: isFirstSlidingStep(p) ? 1 : 0,
+    unit: '1',
+  });
+
+  const steps = [
+    {
+      text: L(
+        'So sánh thành phần trọng lực dọc sàn với ma sát nghỉ cực đại để tìm góc tới hạn.',
+        'Compare gravity along the bed with maximum static friction to find the critical angle.',
+      ),
+      tex: `mg\\sin\\theta_c=\\mu_smg\\cos\\theta_c,\\qquad\\theta_c=\\arctan\\mu_s=${N(critical, 'deg')}`,
+    },
+  ];
+  if (slides && time !== null && speed !== null) {
+    steps.push(
+      {
+        text: L(
+          'Vì θ lớn hơn góc tới hạn, thùng trượt xuống dọc sàn; ma sát trượt hướng lên sàn.',
+          'Since θ exceeds the critical angle, the crate slides downhill and kinetic friction points uphill.',
+        ),
+        tex: `a=g(\\sin\\theta-\\mu_k\\cos\\theta)=${N(acceleration, 'm/s^2')}`,
+      },
+      {
+        text: L(
+          'Thùng bắt đầu từ nghỉ và dừng ở mép đuôi; khoảng d được đi hết trước khi kết thúc.',
+          'The crate starts from rest and stops at the tail edge after travelling distance d.',
+        ),
+        tex: `t=\\sqrt{\\frac{2d}{a}}=${N(time, 's')},\\qquad v=\\sqrt{2ad}=${N(speed, 'm/s')}`,
+      },
+      {
+        text: L(
+          'Công của lực ma sát chuyển thành nhiệt trong mô hình.',
+          'Friction work is converted to heat in this model.',
+        ),
+        tex: `Q=\\mu_kNd=${N((p.muK ?? 0.3) * componentForces.N * q.s0, 'J')}`,
+      },
+    );
+  } else {
+    steps.push(
+      {
+        text: L(
+          'Ngay cả ở đúng góc tới hạn, ma sát nghỉ vẫn cân bằng thành phần trọng lực nên thùng đứng yên.',
+          'At the exact critical angle, static friction still balances gravity along the bed, so the crate stays at rest.',
+        ),
+        tex: `F_{\\mathrm{ms}}=mg\\sin\\theta=${N(Math.abs(componentForces.drive), 'N')},\\quad F_{\\mathrm{ms,max}}=\\mu_sN=${N(componentForces.staticMax, 'N')}`,
+      },
+      {
+        text: L(
+          'Hợp lực dọc sàn bằng không nên gia tốc bằng không; không có thời gian hay tốc độ tới mép để báo cáo.',
+          'The net force along the bed is zero, so acceleration is zero; there is no edge-arrival time or speed to report.',
+        ),
+        tex: String.raw`F_{net}=F_{ms}-mg\sin\theta=0\;\Rightarrow\;a=0`,
+      },
+    );
+  }
+  return { answers, steps };
+}
+
+const view3d = lazy(() => import('./View3D'));
+
+export const dumpBed: PhysicsScene = {
+  id: 'dumpBed',
+  title: L('Thùng hàng trên xe ben', 'A crate on a tipper bed'),
+  engineId: 'phys.incline',
+  required: ['theta', 'muS', 'muK', 'm', 'd'],
+  usesGravity: true,
+  params: [angle, muStatic, muKinetic, mass, tailGap, gravityParam],
+  defaults: DUMP_BED_DEFAULTS,
+  autoDefaults: (p, src) => pairFriction(p, src),
+  engineParams: dumpEngineParams,
+  exactState: (p, t) => {
+    const q = dumpInput(p);
+    const motion = segments(q);
+    const queryTime = Math.max(0, t);
+    const value = stateAt(motion, queryTime);
+    const tail = motion.find((segment) => segment.end === 'bottom');
+    const edgeTolerance = tail ? 1e-10 * Math.max(1, Math.abs(tail.t1)) : 0;
+    const off = tail !== undefined && queryTime >= tail.t1 - edgeTolerance;
+    const out = new Float64Array(6);
+    out[IS.s] = off ? 0 : value.s;
+    out[IS.v] = off ? 0 : value.v;
+    out[IS.a] = off ? 0 : value.a;
+    out[IS.friction] = value.friction;
+    out[IS.N] = forces(q).N;
+    out[IS.off] = off ? 1 : 0;
+    return out;
+  },
+  validate: (p) =>
+    (p.muK ?? 0.3) <= (p.muS ?? 0.4)
+      ? []
+      : [
+          L(
+            'Ma sát trượt không được lớn hơn ma sát nghỉ.',
+            'Kinetic friction cannot exceed static friction.',
+          ),
+        ],
+  scienceCard: () => ({
+    title: L('Lực ma sát', 'Friction'),
+    model: L(
+      'Thùng trên sàn xe ben nghiêng cố định; s là khoảng cách mép dưới của thùng tới mép đuôi.',
+      'A crate sits on a fixed-angle tipper bed; s is the distance from its lower edge to the tail.',
+    ),
+    equations: [
+      { tex: '\\theta_c=\\arctan\\mu_s', label: L('Góc tới hạn', 'Critical angle') },
+      { tex: 'N=mg\\cos\\theta', label: L('Phản lực', 'Normal force') },
+      {
+        tex: 'a=g(\\sin\\theta-\\mu_k\\cos\\theta)',
+        label: L('Gia tốc khi trượt', 'Acceleration while sliding'),
+      },
+      {
+        tex: 'F_{\\mathrm{ms}}=mg\\sin\\theta\\le\\mu_sN',
+        label: L('Điều kiện đứng yên', 'Static balance condition'),
+      },
+      {
+        tex: 'Q=\\mu_kN\\ell',
+        label: L(
+          'Nhiệt ma sát (ℓ là quãng trượt; ℓ = 0 khi đứng yên)',
+          'Friction heat (ℓ is sliding distance; ℓ = 0 at rest)',
+        ),
+      },
+    ],
+    assumptions: [
+      L(
+        'Ma sát Coulomb; μk ≤ μs; góc sàn không đổi trong một lượt chạy.',
+        'Coulomb friction; μk ≤ μs; the bed angle stays fixed during a run.',
+      ),
+      L(
+        'Thùng trượt tịnh tiến; không lật, không lăn; bỏ qua cản không khí và biến dạng.',
+        'The crate translates without tipping or rolling; air drag and deformation are omitted.',
+      ),
+      L(
+        'Khối lượng, kích thước xe và thùng, vật liệu và hình dáng đều là giả định minh họa đang chờ rà soát.',
+        'Mass, truck and crate dimensions, materials and appearance are illustrative assumptions pending review.',
+      ),
+    ],
+    validity: L(
+      '0° ≤ θ ≤ 50°, m > 0, 0 ≤ μk ≤ μs ≤ 1; mặt sàn đủ dài để thùng tới mép đuôi.',
+      '0° ≤ θ ≤ 50°, m > 0, 0 ≤ μk ≤ μs ≤ 1; the bed is long enough for the crate to reach its tail.',
+    ),
+    confidence: 'exact',
+    confidenceNote: L(
+      'Nghiệm chuyển động được so với sự kiện mép đuôi tích phân bằng DOPRI5 và các thành phần lực.',
+      'Motion is checked against a DOPRI5 tail-edge event and force components.',
+    ),
+    method: L(
+      'Giữa các sự kiện, engine phys.incline dùng gia tốc không đổi chính xác.',
+      'Between events, phys.incline uses exact constant-acceleration steps.',
+    ),
+    userIntervened: false,
+    sources: [sgk10(15), sgk10(18), SRC.halliday],
+  }),
+  solve,
+  graphs,
+  bodies: [body],
+  view,
+  draw: drawDumpBed,
+  trail: (s, p) => {
+    const point = dumpCrateCenter(p, s);
+    return [point];
+  },
+  view3d,
+};

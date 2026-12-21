@@ -13,6 +13,8 @@ import { EYE, usePlace } from './place';
 import { useSimStore } from '@/app/sim/simStore';
 import { sim } from '@/app/sim/runtime';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import type { PlaceId } from './place';
+import { BAG_COURT_LENGTH, bagStopDistance } from '../incline/bagSlide/variants';
 
 interface Props {
   mode: DynamicsMode;
@@ -22,10 +24,12 @@ interface Props {
   ) => ReturnType<typeof buildDynamicsScene>;
 }
 
-const PLACE: Record<DynamicsMode, 'court' | 'workshop'> = {
+const PLACE: Record<DynamicsMode, PlaceId> = {
   coastingCart: 'court',
   cargoTow: 'workshop',
   springLauncher: 'workshop',
+  dumpBed: 'field',
+  bagSlide: 'court',
 };
 
 export default function Dynamics3DView({ mode, buildScene }: Props) {
@@ -42,31 +46,53 @@ export default function Dynamics3DView({ mode, buildScene }: Props) {
   if (!scene) return null;
   if (place === undefined || (place !== null && place.id !== placeId)) return <StageSkeleton />;
 
-  const summary =
-    mode === 'coastingCart'
-      ? `v₀ = ${fmtQty(locale, params.v0 ?? 2, 'm/s', 3)}, L = ${fmtQty(locale, params.length ?? 6, 'm', 3)}`
-      : mode === 'cargoTow'
-        ? `m = ${fmtQty(locale, params.m ?? 40, 'kg', 3)}, F = ${fmtQty(locale, params.F ?? 60, 'N', 3)}`
-        : `m₁ = ${fmtQty(locale, params.m1 ?? 1, 'kg', 3)}, m₂ = ${fmtQty(locale, params.m2 ?? 2, 'kg', 3)}`;
+  const summary = (() => {
+    if (mode === 'coastingCart')
+      return `v₀ = ${fmtQty(locale, params.v0 ?? 2, 'm/s', 3)}, L = ${fmtQty(locale, params.length ?? 6, 'm', 3)}`;
+    if (mode === 'cargoTow')
+      return `m = ${fmtQty(locale, params.m ?? 40, 'kg', 3)}, F = ${fmtQty(locale, params.F ?? 60, 'N', 3)}`;
+    if (mode === 'dumpBed')
+      return `θ = ${fmtQty(locale, params.theta ?? (25 * Math.PI) / 180, 'deg', 3)}, μₛ = ${fmtQty(locale, params.muS ?? 0.4, '1', 3)}, d = ${fmtQty(locale, params.d ?? 2.4, 'm', 3)}`;
+    if (mode === 'bagSlide')
+      return `v₀ = ${fmtQty(locale, params.v0 ?? 4, 'm/s', 3)}, μ = ${fmtQty(locale, params.mu ?? 0.4, '1', 3)}, L = ${fmtQty(locale, params.L ?? 3, 'm', 3)}`;
+    return `m₁ = ${fmtQty(locale, params.m1 ?? 1, 'kg', 3)}, m₂ = ${fmtQty(locale, params.m2 ?? 2, 'kg', 3)}`;
+  })();
   const label = `${localize(scene.title)}: ${summary}`;
   const buildKey = JSON.stringify([mode, params, locale, place !== null]);
+  const stopBeyondCourt = mode === 'bagSlide' && bagStopDistance(params) > BAG_COURT_LENGTH;
   const caption =
-    mode === 'springLauncher'
+    mode === 'dumpBed'
       ? localize({
-          vi: 'Các kích thước, vật liệu và cách bố trí của bàn, ray, xe, lò xo và quả nặng là giả định minh họa.',
-          en: 'The bench, track, carts, spring and masses use illustrative assumed dimensions, materials and layout.',
+          vi: 'Xe ben, sàn nâng, thùng và kích thước được vẽ theo tỉ lệ; vật liệu và cách bố trí là giả định minh họa.',
+          en: 'The tipper, raised bed and crate are drawn to scale; materials and layout are illustrative assumptions.',
         })
-      : localize({
-          vi: 'Các kích thước, vật liệu và cách bố trí của xe đẩy, giỏ hoặc thùng hàng, tời và đồng hồ là giả định minh họa.',
-          en: 'The trolley, basket or boxes, winch and timer use illustrative assumed dimensions, materials and layout.',
-        });
+      : mode === 'bagSlide'
+        ? localize({
+            vi: stopBeyondCourt
+              ? 'Túi vải được vẽ đúng kích thước 0,22 m; điểm dừng nằm ngoài đoạn sân 8 m đang vẽ.'
+              : 'Túi vải được vẽ đúng kích thước 0,22 m; sân và vạch được vẽ theo mét.',
+            en: stopBeyondCourt
+              ? 'The cloth bag is drawn at its 0.22 m length; its stopping point lies beyond the pictured 8 m court.'
+              : 'The cloth bag is drawn at its 0.22 m length; the court and line are drawn in metres.',
+          })
+        : mode === 'springLauncher'
+          ? localize({
+              vi: 'Các kích thước, vật liệu và cách bố trí của bàn, ray, xe, lò xo và quả nặng là giả định minh họa.',
+              en: 'The bench, track, carts, spring and masses use illustrative assumed dimensions, materials and layout.',
+            })
+          : localize({
+              vi: 'Các kích thước, vật liệu và cách bố trí của xe đẩy, giỏ hoặc thùng hàng, tời và đồng hồ là giả định minh họa.',
+              en: 'The trolley, basket or boxes, winch and timer use illustrative assumed dimensions, materials and layout.',
+            });
   const formatTime = (value: number) => fmtQty(locale, value, 's', 2);
   const options: Omit<DynamicsBuildOptions, 'mode'> = {
     params,
     place,
     read: () => sim.renderState,
+    locale,
     formatDistance: (value) => fmtQty(locale, value, 'm', 2),
     formatTime,
+    formatAngle: (value) => fmtQty(locale, value, 'deg', 2),
   };
 
   return (
