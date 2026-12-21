@@ -3,17 +3,16 @@ import type { Poe } from '@/learn/poe';
 import { L } from '@/physics/common/scene-helpers';
 
 export const BALL_RISE_CHALLENGE: Challenge = {
-  id: 'ballRise.belowFourTenths',
+  id: 'ballRise.threeTenths',
   topic: 'ballRise',
   title: L('Nổi chậm lại', 'Rise more slowly'),
   task: L(
-    'Thêm vật dằn vào bóng để tốc độ giới hạn nhỏ hơn 0,4 m/s (bóng vẫn nổi lên).',
-    'Add ballast to the ball until its terminal speed is below 0.4 m/s (it still rises).',
+    'Thêm vật dằn vào bóng để tốc độ giới hạn khoảng 0,3 m/s (sai lệch tối đa 0,1 m/s).',
+    'Add ballast to the ball until its terminal speed is about 0.3 m/s (within 0.1 m/s).',
   ),
   controls: ['m'],
   start: { m: 0.05, H: 1 },
-  // From just above 0 up to 0.4 m/s: the heaviest ball of the slider still rises at 0.08 m/s.
-  goal: { answer: 'terminal_speed', kind: 'target', value: 0.2, tol: 0.2 },
+  goal: { answer: 'terminal_speed', kind: 'target', value: 0.3, tol: 0.1 },
   hint: L(
     'Bóng nặng hơn thì phần lực đẩy còn dư nhỏ hơn, nên lực cản cân bằng với nó ở tốc độ thấp hơn.',
     'A heavier ball leaves less upthrust over, so the drag balances it at a lower speed.',

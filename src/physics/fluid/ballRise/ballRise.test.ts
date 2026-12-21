@@ -79,12 +79,21 @@ describe('ballRise', () => {
     expect(v / terminalSpeed(q)).toBeGreaterThan(0.99);
   });
 
-  it('every ballast that rises more slowly than 0.4 m/s wins the challenge, and no other', () => {
+  it('the ballasts that rise at 0.3 ± 0.1 m/s win the challenge, and no other, whatever g is', () => {
     for (const m of [0.05, 0.3, 0.45, 0.49, 0.5, 0.51, 0.52]) {
       const p = { ...ballRise.defaults, m, g: 9.81 };
       expect(evaluate(ballRise, BALL_RISE_CHALLENGE, p, { m: 'user' }).state, `m = ${m}`).toBe(
-        terminalSpeed(ballRiseInput(p)) < 0.4 ? 'done' : 'trying',
+        m === 0.5 || m === 0.51 ? 'done' : 'trying',
       );
+    }
+    for (const g of [1, 1.62, 9.8, 10, 25]) {
+      const steps = Array.from({ length: 48 }, (_, k) => ({ m: 0.05 + 0.01 * k }));
+      const won = steps.filter(
+        (s) =>
+          evaluate(ballRise, BALL_RISE_CHALLENGE, { ...ballRise.defaults, ...s, g }, { m: 'user' })
+            .state === 'done',
+      );
+      expect(won.length, `g = ${g}`).toBeGreaterThan(0);
     }
   });
 

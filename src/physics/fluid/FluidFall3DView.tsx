@@ -111,8 +111,7 @@ export default function FluidFall3DView() {
             texts: {
               fluid,
               vacuum: Lz(L('Chân không', 'Vacuum')),
-              // 3D labels are plain text: F_g reads Fg.
-              weight: plain(sym(locale).weight).replace('_', ''),
+              weight: plain(sym(locale).weight),
             },
             read: () => sim.renderState,
           }),

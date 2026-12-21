@@ -49,9 +49,8 @@ export default function Spring3DView() {
             q,
             texts: {
               v: 'v',
-              // 3D labels are plain text: F_đh reads Fđh (no subscript).
-              F: plain(S.springForce).replace('_', ''),
-              P: plain(S.weight).replace('_', ''),
+              F: plain(S.springForce),
+              P: plain(S.weight),
               O: 'O',
               eq: Lz(L('VTCB', 'equilibrium')),
               l0: 'l₀',

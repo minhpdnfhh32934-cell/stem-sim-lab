@@ -419,7 +419,7 @@ const en: Messages = {
       springLauncher: 'launcher, toy cart, spring, recoil, Newton third law',
       fallMarker: 'steel shot, painted marker, fall intervals, marker time',
       twinDrop: 'two steel shots, release heights, mass, landing time',
-      ballRise: 'floating ball, ball under water, rising ball',
+      ballRise: 'floating ball, rising ball',
       kiteBalance: 'flying a kite, kite string',
     },
   },

@@ -422,8 +422,8 @@ const vi = {
       springLauncher: 'bệ phóng, xe đồ chơi, lò xo, giật lùi, định luật III Newton',
       fallMarker: 'quả tạ thép, vạch sơn, hai quãng đường rơi, thời gian qua vạch',
       twinDrop: 'hai quả tạ thép, độ cao thả, khối lượng, thời gian chạm đất',
-      ballRise: 'bóng nổi, bóng dưới nước, bóng nổi lên',
-      kiteBalance: 'thả diều, dây diều, diều trong gió',
+      ballRise: 'quả bóng nổi',
+      kiteBalance: 'thả diều, sợi dây diều, con diều trong gió',
     },
   },
   stage: {

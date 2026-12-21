@@ -213,6 +213,10 @@ function card(p: Params): ScienceCardData {
         'Lực nâng này là lực khí động do chuyển động tương đối của không khí, không phải lực đẩy Archimedes.',
         'This lift is an aerodynamic force from relative air motion, not Archimedes’ upthrust.',
       ),
+      L(
+        'Chỉ xét cân bằng lực, không xét moment: các lực đều vẽ từ tâm diều, góc nghiêng của diều chỉ là minh họa.',
+        'Only the balance of forces is considered, not moments: all forces are drawn from the kite’s centre, and the tilt of the kite is an illustration.',
+      ),
     ],
     validity: L(
       'Chỉ mô tả cân bằng lực tĩnh với gió đều; không mô tả dao động, xoáy, hình dạng khí động hay lực tác dụng lên diều đang chuyển động. Không thể tìm tốc độ gió hoặc hệ số nâng khi chưa có dữ kiện bổ sung.',

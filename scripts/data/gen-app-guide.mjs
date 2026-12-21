@@ -83,7 +83,10 @@ function lessonRows(l) {
     }),
   ]
     .map(([lesson, rows]) => {
-      const names = [...rows.matchAll(/\bid: '(\w+)'/g)].map(([, id]) => sims[id] ?? id);
+      // An entry's own `name` is what its button shows; the others are named in `lessonSims`.
+      const names = [
+        ...rows.matchAll(/\bid: '(\w+)'(?:,\s*name: \{ vi: '([^']+)', en: '([^']+)' \})?/g),
+      ].map(([, id, vi, en]) => (l === 'vi' ? vi : en) ?? sims[id] ?? id);
       return `${topics[lesson] ?? lesson} (${list(names)})`;
     })
     .join('; ');

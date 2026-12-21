@@ -191,8 +191,8 @@ export function buildFluidScene(
   const red = kit.color('--chart-3');
   const weight = force(red, 'fluid-weight', o.texts.weight, 0);
   // Beside the sphere, so that it stays in sight.
-  const upthrust = force(red, 'fluid-upthrust', 'FA', -1.3);
-  const drag = force(kit.color('--chart-4'), 'fluid-drag', 'FD', 1.3);
+  const upthrust = force(red, 'fluid-upthrust', 'F_A', -1.3);
+  const drag = force(kit.color('--chart-4'), 'fluid-drag', 'F_D', 1.3);
 
   const start = direction(q) < 0 ? 0 : H;
   const now: ReturnType<FluidScene['state']> = { y: start, yVacuum: other ? H : null };
