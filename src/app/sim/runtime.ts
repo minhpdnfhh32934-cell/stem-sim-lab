@@ -368,8 +368,13 @@ class SimRuntime {
     if (ws.playing) {
       // The shown time lags the engine by up to one UI update (100 ms): settle it now, so the
       // pause is announced once, with the time it really stopped at.
-      useWorkspaceStore.setState({ playing: false, simTime: this.latest?.t ?? ws.simTime });
-      this.pausedAt = this.latest;
+      // With no sample yet, `latest` is still the previous run's: nothing of this one was shown.
+      const shown = this.history.length > 0 ? this.latest : null;
+      useWorkspaceStore.setState({ playing: false, simTime: shown?.t ?? ws.simTime });
+      this.pausedAt = shown;
+      // Play still on its way must not move the run, not even behind a Step pressed next.
+      if (shown) this.host?.hold(shown.curr, shown.t);
+      else this.restart();
       return;
     }
     this.pausedAt = null;
@@ -394,6 +399,11 @@ class SimRuntime {
       this.renderState = Float64Array.from(state);
       this.host.seek(this.renderState, at);
       this.history.truncateAfter(at);
+      // The run is here now: a Pause before the engine answers must not go back to the old end.
+      if (this.latest) {
+        const stats = { ...this.latest.stats, steps: 0, finished: false };
+        this.latest = { t: at, renderTime: at, alpha: 1, prev: state, curr: state, stats };
+      }
       useWorkspaceStore.setState({ simTime: at });
       this.wake();
     }

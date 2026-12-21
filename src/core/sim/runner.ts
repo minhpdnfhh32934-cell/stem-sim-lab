@@ -147,6 +147,11 @@ export class EngineRunner {
     const finished = this.engine.finished?.() ?? false;
     const t = this.engine.time();
     const renderAlpha = finished || paused ? 1 : alpha;
+    if (renderAlpha === 1) {
+      // `curr` is what the learner sees now: the next frame must not draw an older state.
+      this.prev.set(this.curr);
+      this.prevT = t;
+    }
     return {
       t,
       alpha: renderAlpha,

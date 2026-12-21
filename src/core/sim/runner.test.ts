@@ -67,6 +67,22 @@ describe('EngineRunner', () => {
     expect(after.renderTime).toBeCloseTo(0.5, 12);
   });
 
+  it('playing on from a pause never draws a state older than the paused one', () => {
+    const engine = new OscillatorEngine(params);
+    const runner = new EngineRunner(engine, 1000);
+    runner.frame(engine.dt * 3.5, 1);
+    const paused = runner.frame(0, 1, true);
+    if (isRunnerError(paused)) throw new Error('unexpected');
+    expect(paused.renderTime).toBe(paused.t);
+    for (const seconds of [0, engine.dt / 4]) {
+      const next = runner.frame(seconds, 1);
+      if (isRunnerError(next)) throw new Error('unexpected');
+      expect(next.stats.steps).toBe(0);
+      expect(next.renderTime).toBe(paused.t);
+      expect(next.prev).toEqual(paused.curr);
+    }
+  });
+
   it('recovers from NaN by restoring the last valid state', () => {
     const engine = new OscillatorEngine(params);
     const runner = new EngineRunner(engine, 1000);
