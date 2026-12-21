@@ -3,6 +3,8 @@ import type { Params, PhysicsScene } from '@/physics/types';
 import { answerValue, optimum, type Challenge } from './challenges';
 import { COASTING_CART_POE } from '@/physics/incline/coastingCart/learning';
 import { CARGO_TOW_POE } from '@/physics/incline/cargoTow/learning';
+import { DUMP_BED_POE } from '@/physics/incline/dumpBed/learning';
+import { BAG_SLIDE_POE } from '@/physics/incline/bagSlide/learning';
 import { SPRING_LAUNCHER_POE } from '@/physics/thirdlaw/springLauncher/learning';
 import { FALL_MARKER_POE } from '@/physics/projectile/fallMarker/learning';
 import { TWIN_DROP_POE } from '@/physics/projectile/twinDrop/learning';
@@ -52,6 +54,8 @@ const ANGLE_ORDER: PoeChoice[] = [
 const ratios = (...r: number[]): PoeChoice[] => r.map((ratio) => ({ kind: 'ratio', ratio }));
 
 export const POES: readonly Poe[] = [
+  DUMP_BED_POE,
+  BAG_SLIDE_POE,
   COASTING_CART_POE,
   CARGO_TOW_POE,
   SPRING_LAUNCHER_POE,

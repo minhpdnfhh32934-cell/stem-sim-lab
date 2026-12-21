@@ -40,9 +40,6 @@ export function subInterval(v: number, a: number, h: number): { tau: number; sto
   return { tau: h, stops: vEnd === 0 || Math.sign(vEnd) !== Math.sign(v) };
 }
 
-/** A body at rest this long ends the run (s): just over 1 s, so that rounding decides nothing. */
-const REST_TIME = 1 + 1e-9;
-
 export class InclineEngine implements SimulationEngine<Params> {
   readonly id = 'phys.incline';
   readonly stateSize = 6;
@@ -56,7 +53,8 @@ export class InclineEngine implements SimulationEngine<Params> {
   private p: InclineInput = inclineInput({});
   private tEnd = 30;
   private drag: number | null = null;
-  private restTime = 0;
+  /** When the rest it is in began (s); null while it moves. A moment, not a sum: a rewind keeps it. */
+  private restSince: number | null = null;
   /**
    * Whether the current motion stops on an edge (stopsOnEdge), decided once when it starts —
    * as the exact solution decides it per segment — and kept: re-deciding with the current speed
@@ -73,7 +71,7 @@ export class InclineEngine implements SimulationEngine<Params> {
     this.v = this.p.v0;
     this.off = false;
     this.drag = null;
-    this.restTime = 0;
+    this.restSince = null;
     this.tie = null;
     const r = accelFor(this.p, this.v);
     this.a = r.a;
@@ -89,6 +87,7 @@ export class InclineEngine implements SimulationEngine<Params> {
       this.v += acc * h;
       this.s = Math.min(this.p.length, Math.max(0, this.s + this.v * h));
       this.a = acc;
+      this.restSince = null;
       this.tie = null;
       return;
     }
@@ -99,11 +98,11 @@ export class InclineEngine implements SimulationEngine<Params> {
       this.friction = r.friction;
       if (r.regime === 'static') {
         this.v = 0;
-        this.restTime += h;
+        this.restSince ??= this.t - h;
         this.tie = null;
         break;
       }
-      this.restTime = 0;
+      this.restSince = null;
       const startV = this.v;
       const { tau, stops } = subInterval(startV, r.a, h);
       // Leaving the surface (s = 0 or s = L) inside this sub-interval — or right now, when
@@ -165,9 +164,8 @@ export class InclineEngine implements SimulationEngine<Params> {
     this.friction = st[IS.friction] ?? 0;
     // A replayed moment between the last two samples has a fraction here: not at the edge yet.
     this.off = (st[IS.off] ?? 0) >= 1;
-    // The time at rest as it was at that moment: none when the body still moved then (before a
-    // drag it is not known, and counts again from here).
-    this.restTime = t <= this.t ? Math.max(0, this.restTime - (this.t - t)) : 0;
+    // Still moving at that moment (a rest before a drag is not known: it counts again from here).
+    if (this.restSince !== null && t < this.restSince) this.restSince = null;
     this.t = t;
     // Restored mid-motion: decided again from here (its start is not in the saved state).
     this.tie = null;
@@ -200,6 +198,7 @@ export class InclineEngine implements SimulationEngine<Params> {
 
   finished(): boolean {
     if (this.drag !== null) return false;
-    return this.off || this.t >= this.tEnd || this.restTime > REST_TIME;
+    const rested = this.restSince !== null && this.t - this.restSince > 1;
+    return this.off || this.t >= this.tEnd || rested;
   }
 }

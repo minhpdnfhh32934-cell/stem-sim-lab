@@ -36,6 +36,18 @@ describe('answer → simulation link (audit EDU-03)', () => {
     expect(topicForText('How do I hold a kite string?', 'en')?.id).toBe('kiteBalance');
   });
 
+  it('names of the friction simulations are not everyday words', () => {
+    expect(topicForText('Vì sao thùng hàng trượt trên xe ben?', 'vi')?.id).toBe('dumpBed');
+    expect(topicForText('Túi đậu dừng ở đâu khi đẩy túi đậu?', 'vi')?.id).toBe('bagSlide');
+    for (const q of [
+      'Hai xe bên nhau chuyển động thế nào?',
+      'Tui dau hieu bai nay',
+      'Một bao đậu nặng 50 kg có trọng lượng bao nhiêu?',
+    ])
+      expect(['dumpBed', 'bagSlide'], q).not.toContain(topicForText(q, 'vi')?.id);
+    expect(topicForText('A dump truck accelerates from rest', 'en')?.id).not.toBe('dumpBed');
+  });
+
   it('the reaction time of a chemistry question is not the falling ruler', () => {
     for (const q of [
       'How does temperature affect the reaction time?',

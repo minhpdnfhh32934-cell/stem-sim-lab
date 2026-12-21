@@ -402,6 +402,7 @@ class SimRuntime {
       const shown = this.history.length > 0 ? this.latest : null;
       useWorkspaceStore.setState({ playing: false, simTime: shown?.t ?? ws.simTime });
       this.pausedAt = shown;
+      this.stepping = 0;
       // Play still on its way must not move the run, not even behind a Step pressed next.
       if (shown) this.host?.hold(shown.curr, shown.t);
       else this.restart();
@@ -492,6 +493,8 @@ class SimRuntime {
   scrub(t: number): void {
     const { start, duration } = this.history;
     const at = Math.max(start, Math.min(duration, t));
+    // A Step not asked for yet was one from the moment left.
+    this.stepping = 0;
     // Set before the stores change: a 3D view reads it when the shown time changes.
     this.renderState = this.replayState(at) ?? this.renderState;
     this.renderTime = at;

@@ -122,24 +122,30 @@ describe('incline engine', () => {
     expect(st[IS.v]).toBeCloseTo(exact.v, 6);
   });
 
-  it('a run sent back a moment still ends one second after it came to rest', () => {
-    const params = { m: 1, theta: 0, muS: 0.5, muK: 0.5, F: 0, beta: 0, s0: 0, v0: 0 };
-    const end = (back: boolean) => {
+  it('a run sent back, to any moment, ends exactly when it did, one second after it stopped', () => {
+    const floor = { theta: 0, beta: 0, s0: 0, tEnd: 30 };
+    for (const p of [
+      { m: 1, F: 0, muS: 0.5, muK: 0.5, v0: 0, g: 9.81, length: 5 },
+      { m: 5, F: 0, muS: 0.1, muK: 0.1, v0: 4.9, g: 9.8, length: 20 },
+      { m: 5.0001, F: 0.0002, muS: 0.2, muK: 0.2, v0: 4.9999, g: 10, length: 20 },
+    ]) {
       const e = new InclineEngine();
-      e.reset({ ...params, length: 5, g: 9.81, tEnd: 30 });
-      for (let i = 0; i < 200; i++) e.step();
-      const st = new Float64Array(6);
-      e.readState(st);
-      const t = e.time();
-      if (back) {
-        for (let i = 0; i < 8; i++) e.step();
-        e.writeState(st, t);
+      e.reset({ ...floor, ...p });
+      const past: { st: Float64Array; t: number }[] = [];
+      while (!e.finished()) {
+        const st = new Float64Array(6);
+        e.readState(st);
+        past.push({ st, t: e.time() });
+        e.step();
       }
-      while (!e.finished()) e.step();
-      return e.time();
-    };
-    expect(end(true)).toBeCloseTo(end(false), 9);
-    expect(end(false)).toBeLessThan(1.01);
+      const end = e.time();
+      expect(end - p.v0 / (p.muK * p.g - p.F / p.m)).toBeCloseTo(1, 1);
+      for (let i = past.length - 1; i >= 0; i -= 41) {
+        e.writeState(past[i]!.st, past[i]!.t);
+        while (!e.finished()) e.step();
+        expect(e.time(), `back to ${String(past[i]!.t)}`).toBe(end);
+      }
+    }
   });
 
   it('the engine decides a tie once per motion, with the band the exact solution uses', () => {

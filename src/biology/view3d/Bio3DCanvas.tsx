@@ -250,9 +250,20 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     if (d.lengthSq() < 1e-9) d.set(...viewRef.current).normalize();
     const b = f.bounds;
     const insets = addInsets(h.currentInsets(), b.labelInsets);
+    const standingEye = b.fitEye ?? eye;
     const standing =
-      eye !== undefined && b.points
-        ? fitStanding(b.points, b.center, [d.x, d.y, d.z], eye, FOV, h.width(), h.height(), insets)
+      standingEye !== undefined && b.points
+        ? fitStanding(
+            b.points,
+            b.center,
+            [d.x, d.y, d.z],
+            standingEye,
+            FOV,
+            h.width(),
+            h.height(),
+            insets,
+            b.fitMargin,
+          )
         : null;
     const toCamera: [number, number, number] = [d.x, d.y, d.z];
     const far = (distance: number) =>
@@ -262,7 +273,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     // centre, or a tight fit leaves them no room and they disappear. A sphere: about its centre.
     const free =
       b.points?.length && !s.callouts
-        ? fitPoints(b.points, b.center, toCamera, FOV, h.width(), h.height(), insets)
+        ? fitPoints(b.points, b.center, toCamera, FOV, h.width(), h.height(), insets, b.fitMargin)
         : {
             target: b.center,
             distance: b.points?.length
@@ -275,10 +286,10 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     const above =
       dir === null &&
       was !== null &&
-      eye !== undefined &&
+      standingEye !== undefined &&
       ((was.kept !== null && Math.abs(d.y - was.kept) < 0.02) ||
-        (Math.abs(d.y - was.up) > 0.02 && h.camera.position.y > 1.05 * eye)) &&
-      free.target[1] + d.y * far(free.distance) >= eye;
+        (Math.abs(d.y - was.up) > 0.02 && h.camera.position.y > 1.05 * standingEye)) &&
+      free.target[1] + d.y * far(free.distance) >= standingEye;
     const stand = above ? null : standing;
     if (stand) d.set(...stand.back);
     const fit = stand ?? free;

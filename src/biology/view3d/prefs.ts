@@ -55,6 +55,8 @@ export type Bio3DLesson =
   | 'basketShotDrag'
   | 'coastingCart'
   | 'cargoTow'
+  | 'dumpBed'
+  | 'bagSlide'
   | 'springLauncher'
   | 'uniformCircularMotion'
   | 'keplerOrbit'
@@ -101,6 +103,8 @@ export const OPT_IN_3D: readonly Bio3DLesson[] = [
   'basketShotDrag',
   'coastingCart',
   'cargoTow',
+  'dumpBed',
+  'bagSlide',
   'springLauncher',
   'uniformCircularMotion',
   'keplerOrbit',

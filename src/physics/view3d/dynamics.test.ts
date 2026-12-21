@@ -16,9 +16,19 @@ import {
 import { InclineEngine } from '../incline/engine';
 import { cargoTow } from '../incline/cargoTow/scenes';
 import { coastingCart } from '../incline/coastingCart/scenes';
+import { dumpBed } from '../incline/dumpBed/scenes';
+import { bagSlide } from '../incline/bagSlide/scenes';
+import {
+  BAG_SIZE,
+  bagCourtLength,
+  bagStopDistance,
+  bagStopTime,
+} from '../incline/bagSlide/variants';
+import { DUMP_TRUCK_LAYOUT } from '../incline/dumpBed/variants';
 import { springLauncher } from '../thirdlaw/springLauncher/scenes';
 import { TL, ThirdLawEngine } from '../thirdlaw/engine';
 import { cartWidth } from '../thirdlaw/model';
+import { fmtQty } from '../common/tex';
 import { buildDynamicsScene, type DynamicsMode } from './dynamicsScene';
 import { BASKET_BALL_CENTERS, CARTON_LAYOUT, DYNAMICS_CART, SURFACES } from './dynamicsProps';
 import { setTimerOnce, springVisualState, timerReading, towRopeEndpoints } from './dynamicsProps';
@@ -28,6 +38,8 @@ const VIEWPORT = NEWTON_STAGE_VIEWPORT;
 function paramsFor(mode: DynamicsMode): Record<string, number> {
   if (mode === 'coastingCart') return coastingCart.defaults;
   if (mode === 'cargoTow') return cargoTow.defaults;
+  if (mode === 'dumpBed') return dumpBed.defaults;
+  if (mode === 'bagSlide') return bagSlide.defaults;
   return springLauncher.defaults;
 }
 
@@ -40,7 +52,14 @@ function stateAtTime(mode: DynamicsMode, params: Record<string, number>, t: numb
     engine.readState(state);
     return state;
   }
-  const scene = mode === 'cargoTow' ? cargoTow : coastingCart;
+  const scene =
+    mode === 'cargoTow'
+      ? cargoTow
+      : mode === 'dumpBed'
+        ? dumpBed
+        : mode === 'bagSlide'
+          ? bagSlide
+          : coastingCart;
   const engine = new InclineEngine();
   engine.reset(scene.engineParams?.(params) ?? params);
   for (let i = 0; i < Math.ceil(t / engine.dt); i++) engine.step();
@@ -64,6 +83,22 @@ function geometryCount(scene: THREE.Scene): number {
 }
 
 function projectedLength(scene: ReturnType<typeof buildDynamicsScene>, mode: DynamicsMode): number {
+  if (mode === 'dumpBed' || mode === 'bagSlide') {
+    const name = mode === 'dumpBed' ? 'dump-crate' : 'bag-slide-bag';
+    const size = mode === 'dumpBed' ? 0.6 : 0.22;
+    const body = scene.kit.scene.getObjectByName(name);
+    const world = body?.getWorldPosition(new THREE.Vector3()) ?? new THREE.Vector3();
+    const rotation = body?.getWorldQuaternion(new THREE.Quaternion()) ?? new THREE.Quaternion();
+    const half = new THREE.Vector3(size / 2, 0, 0).applyQuaternion(rotation);
+    const frame = placeFrameMetrics(scene.bounds, [0, 0, 1], NEWTON_VIEW_INSETS, VIEWPORT);
+    const left = new THREE.Vector3(world.x - half.x, world.y - half.y, world.z - half.z).project(
+      frame.camera,
+    );
+    const right = new THREE.Vector3(world.x + half.x, world.y + half.y, world.z + half.z).project(
+      frame.camera,
+    );
+    return (Math.abs(right.x - left.x) * VIEWPORT.width) / 2;
+  }
   const bodyName =
     mode === 'springLauncher'
       ? 'spring-launcher-platform'
@@ -82,6 +117,39 @@ function projectedLength(scene: ReturnType<typeof buildDynamicsScene>, mode: Dyn
     frame.camera,
   );
   return (Math.abs(right.x - left.x) * VIEWPORT.width) / 2;
+}
+
+/** Labels that hide a part of one of the objects: rays through a grid of points of each label. */
+function dumpLabelObjectOverlaps(
+  scene: ReturnType<typeof buildDynamicsScene>,
+  labels: readonly string[],
+  objects: readonly string[],
+): [string, string][] {
+  const { camera } = placeFrameMetrics(scene.bounds, [0, 0, 1], NEWTON_VIEW_INSETS, VIEWPORT);
+  camera.updateMatrixWorld(true);
+  scene.kit.scene.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster();
+  const overlaps: [string, string][] = [];
+  for (const name of labels) {
+    const label = scene.kit.scene.getObjectByName(name) as
+      (THREE.Object3D & { element?: HTMLElement }) | undefined;
+    if (!label?.visible || !label.element) continue;
+    const at = label.getWorldPosition(new THREE.Vector3()).project(camera);
+    const width = label.element.textContent.length * 9 + 18;
+    for (const object of objects) {
+      const target = scene.kit.scene.getObjectByName(object) as THREE.Object3D;
+      let hides = false;
+      for (let i = 0; i <= 8; i += 1)
+        for (let k = 0; k <= 4; k += 1) {
+          const dx = ((i / 8 - 0.5) * width * 2) / VIEWPORT.width;
+          const dy = ((k / 4 - 0.5) * 26 * 2) / VIEWPORT.height;
+          ray.setFromCamera(new THREE.Vector2(at.x + dx, at.y + dy), camera);
+          hides ||= ray.intersectObject(target, true).length > 0;
+        }
+      if (hides) overlaps.push([name, object]);
+    }
+  }
+  return overlaps;
 }
 
 describe('Newton apparatus in real places', () => {
@@ -139,6 +207,7 @@ describe('Newton apparatus in real places', () => {
         read: () => state,
         formatDistance: (value) => `${value.toFixed(1)} m`,
         formatTime: (value) => `${value.toFixed(2)} s`,
+        formatAngle: (value) => fmtQty('vi', value, 'deg', 2),
       });
       scene.setTime?.(mode === 'springLauncher' ? 0.1 : 1.1);
 
@@ -205,6 +274,437 @@ describe('Newton apparatus in real places', () => {
       expectAllFreed(kit, track, start);
     },
   );
+
+  it.each([
+    ['dumpBed', 'field'],
+    ['bagSlide', 'court'],
+  ] as const)(
+    '%s fits the 808×385 place view, keeps the moving arrows, stays within budget, and disposes',
+    (mode, placeId) => {
+      const params = paramsFor(mode);
+      const { kit, track, start } = testKit('medium');
+      let state = stateAtTime(mode, params, 0.5);
+      const scene = buildDynamicsScene(kit, {
+        mode,
+        params,
+        place: testPlace(placeId),
+        read: () => state,
+        locale: 'vi',
+        formatDistance: (value) => `${value.toFixed(1)} m`,
+        formatTime: (value) => `${value.toFixed(2)} s`,
+      });
+      scene.setTime?.(0.5);
+
+      const frame = placeFrameMetrics(scene.bounds, [0, 0, 1], NEWTON_VIEW_INSETS, VIEWPORT);
+      const measured = {
+        camera: Number(frame.cameraDistance.toFixed(3)),
+        bodyPx: Number(projectedLength(scene, mode).toFixed(2)),
+        ...drawStats(kit.scene),
+      };
+      const measuredExpected =
+        mode === 'dumpBed'
+          ? { camera: 4.71, bodyPx: 47.55, calls: 33, triangles: 2728, lines: 10 }
+          : { camera: 2.168, bodyPx: 40.36, calls: 15, triangles: 2452, lines: 0 };
+      expect(measured).toEqual(measuredExpected);
+      expect(frame.fits).toBe(true);
+      if (mode === 'bagSlide') {
+        const bagState = scene.state?.() as { timerStandX: number };
+        expect(bagState.timerStandX + 0.175).toBeLessThanOrEqual(
+          scene.bounds.points?.[2]?.[0] ?? -Infinity,
+        );
+      }
+      expect(projectedLength(scene, mode)).toBeGreaterThanOrEqual(mode === 'dumpBed' ? 40 : 24);
+      for (const at of [0, 0.5, 60]) {
+        state = stateAtTime(mode, params, at);
+        scene.setTime?.(at);
+        expect(
+          placeLabelOverlaps(scene, [0, 0, 1], VIEWPORT, NEWTON_VIEW_INSETS),
+          `labels at ${at} s`,
+        ).toEqual([]);
+        // The mark of the stop must not give the answer away before the bag has stopped.
+        if (mode === 'bagSlide')
+          expect(kit.scene.getObjectByName('bag-stop-marker')?.visible).toBe(at === 60);
+      }
+      state = stateAtTime(mode, params, 0.5);
+      scene.setTime?.(0.5);
+      expect(
+        placeLabelAreaShare(scene, [0, 0, 1], [], VIEWPORT, NEWTON_VIEW_INSETS),
+      ).toBeLessThanOrEqual(0.15);
+      const arrowNames =
+        mode === 'dumpBed'
+          ? ['dump-weight-arrow', 'dump-normal-arrow', 'dump-friction-arrow']
+          : ['bag-velocity-arrow', 'bag-friction-arrow'];
+      for (const name of arrowNames)
+        expect(kit.scene.getObjectByName(name)?.visible, name).toBe(true);
+      const beforeObjects = objectCount(kit.scene);
+      const beforeGeometry = geometryCount(kit.scene);
+      for (let frameIndex = 0; frameIndex < 30; frameIndex++) {
+        const t = 0.5 + frameIndex / 240;
+        state = stateAtTime(mode, params, t);
+        scene.setTime?.(t);
+      }
+      expect(objectCount(kit.scene)).toBe(beforeObjects);
+      expect(geometryCount(kit.scene)).toBe(beforeGeometry);
+      const budget = drawStats(kit.scene);
+      expect(budget.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
+      expect(budget.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+      expectAllFreed(kit, track, start);
+    },
+  );
+
+  it.each([0, 25, 50])(
+    'keeps the tipper wheels and crate on their supports at θ = %s°',
+    (theta) => {
+      const angle = (theta * Math.PI) / 180;
+      const params = { ...dumpBed.defaults, theta: angle };
+      const { kit, track, start } = testKit('low');
+      const state = stateAtTime('dumpBed', params, 0);
+      const scene = buildDynamicsScene(kit, {
+        mode: 'dumpBed',
+        params,
+        place: testPlace('field'),
+        read: () => state,
+        locale: 'vi',
+        formatDistance: (value) => `${value} m`,
+        formatTime: (value) => `${value} s`,
+        formatAngle: (value) => fmtQty('vi', value, 'deg', 2),
+      });
+      scene.setTime?.(0);
+      kit.scene.updateMatrixWorld(true);
+
+      const bed = kit.scene.getObjectByName('dump-bed') as THREE.Group;
+      const crate = kit.scene.getObjectByName('dump-crate') as THREE.Group;
+      const tyres = kit.scene.getObjectByName('dump-truck-tyres') as THREE.InstancedMesh;
+      const bedBoxes = bed.children.find(
+        (child) => child instanceof THREE.InstancedMesh,
+      ) as THREE.InstancedMesh;
+      const crateBoxes = crate.children.find(
+        (child) => child instanceof THREE.InstancedMesh,
+      ) as THREE.InstancedMesh;
+      const floorMatrix = new THREE.Matrix4();
+      const crateMatrix = new THREE.Matrix4();
+      const floorPosition = new THREE.Vector3();
+      const cratePosition = new THREE.Vector3();
+      const floorScale = new THREE.Vector3();
+      const crateScale = new THREE.Vector3();
+      const rotation = new THREE.Quaternion();
+      bedBoxes.getMatrixAt(0, floorMatrix);
+      crateBoxes.getMatrixAt(0, crateMatrix);
+      floorMatrix.decompose(floorPosition, rotation, floorScale);
+      crateMatrix.decompose(cratePosition, rotation, crateScale);
+      const tyreMatrix = new THREE.Matrix4();
+      const tyrePosition = new THREE.Vector3();
+      const tyreScale = new THREE.Vector3();
+      tyres.getMatrixAt(0, tyreMatrix);
+      tyreMatrix.decompose(tyrePosition, rotation, tyreScale);
+
+      expect(bed.rotation.z).toBeCloseTo(angle, 12);
+      expect(tyrePosition.y - tyreScale.x).toBeCloseTo(0, 12);
+      expect(crate.position.y + cratePosition.y - crateScale.y / 2).toBeCloseTo(
+        floorPosition.y + floorScale.y / 2,
+        8,
+      );
+      const shape = scene.state?.() as {
+        tailX: number;
+        tailY: number;
+        hinge: number[];
+        railTopY: number;
+        rearAxleX: number;
+        frontAxleX: number;
+        cabStartX: number;
+        cabEndX: number;
+        cabBottomY: number;
+        cabTopY: number;
+        cabWidth: number;
+        wheelCenterY: number;
+        wheelRadius: number;
+        cylinderBetweenAxles: boolean;
+        cylinderFoot: number[];
+        cylinderAttach: number[];
+        cylinderOuterLength: number;
+        cylinderInnerLength: number;
+      };
+      expect(shape.tailX).toBeCloseTo(0.15 - 0.15 * Math.cos(angle), 12);
+      expect(shape.tailY).toBeCloseTo(0.9 - 0.15 * Math.sin(angle), 12);
+      expect(shape.hinge).toEqual([0.15, 0.9, 0]);
+      expect(shape.railTopY).toBe(0.9);
+      expect(shape.rearAxleX).toBeCloseTo(0.7, 12);
+      expect(shape.frontAxleX).toBeCloseTo(4.35, 12);
+      expect(shape.cabStartX).toBeCloseTo(3.55, 12);
+      expect(shape.cabEndX).toBeCloseTo(5.15, 12);
+      expect(shape.cabBottomY).toBe(shape.railTopY);
+      expect(shape.cabTopY - shape.cabBottomY).toBeCloseTo(1.6, 12);
+      expect(shape.cabWidth).toBe(2);
+      expect(shape.frontAxleX).toBeCloseTo((shape.cabStartX + shape.cabEndX) / 2, 12);
+      expect(shape.rearAxleX - shape.hinge[0]!).toBeLessThan(0.6);
+      expect(shape.wheelCenterY - shape.wheelRadius).toBe(0);
+      expect(shape.cylinderBetweenAxles).toBe(true);
+
+      const chassis = kit.scene.getObjectByName('dump-truck-chassis');
+      const cab = kit.scene.getObjectByName('dump-truck-cab');
+      const cabShell = kit.scene.getObjectByName('dump-truck-cab-shell');
+      const frontAxle = kit.scene.getObjectByName('dump-front-axle');
+      const rearAxle = kit.scene.getObjectByName('dump-rear-axle');
+      expect(chassis).toBeDefined();
+      for (const joined of [cab, bed, frontAxle, rearAxle, tyres])
+        expect(joined?.parent).toBe(chassis);
+      for (const side of ['left', 'right']) {
+        const rail = kit.scene.getObjectByName(`dump-chassis-rail-${side}`);
+        expect(rail?.parent).toBe(chassis);
+        const railBox = new THREE.Box3().setFromObject(rail ?? kit.scene);
+        expect(railBox.min.x).toBeCloseTo(shape.hinge[0]!, 6);
+        expect(railBox.max.x).toBeCloseTo(DUMP_TRUCK_LAYOUT.rails.endX, 6);
+        expect(railBox.min.y).toBeCloseTo(DUMP_TRUCK_LAYOUT.rails.bottom, 6);
+        expect(railBox.max.y).toBeCloseTo(shape.railTopY, 8);
+      }
+      // The cylinder stands on a cross member: looked at beside it, between the two rails.
+      const [footX = NaN, footY = NaN] = shape.cylinderFoot;
+      kit.scene.updateMatrixWorld(true);
+      const under = new THREE.Raycaster(
+        new THREE.Vector3(footX, footY + 0.05, 0.3),
+        new THREE.Vector3(0, -1, 0),
+        0,
+        0.2,
+      ).intersectObject(chassis ?? kit.scene);
+      expect(under.some((hit) => Math.abs(hit.point.y - shape.railTopY) < 1e-6)).toBe(true);
+      const cabBox = new THREE.Box3().setFromObject(cabShell ?? kit.scene);
+      expect(cabBox.min.y).toBeCloseTo(shape.cabBottomY, 7);
+      expect(cabBox.max.y).toBeCloseTo(shape.cabTopY, 7);
+      expect(cabBox.max.z - cabBox.min.z).toBeCloseTo(shape.cabWidth, 7);
+      expect(frontAxle?.position.x).toBeCloseTo(shape.cabStartX + 0.8, 12);
+      expect(rearAxle?.position.x).toBeCloseTo(shape.rearAxleX, 12);
+      expect(cabShell?.parent).toBe(cab);
+      expect(kit.scene.getObjectByName('dump-truck-dark-glass')?.parent).toBe(cab);
+      expect(kit.scene.getObjectByName('dump-truck-headlights')?.parent).toBe(cab);
+      expect(kit.scene.getObjectByName('dump-truck-door-lines')?.parent).toBe(cab);
+      expect(kit.scene.getObjectByName('dump-truck-front-bumper')?.parent).toBe(cab);
+      expect(kit.scene.getObjectByName('dump-bed-hinge-pin')?.parent).toBe(chassis);
+      expect(kit.scene.getObjectByName('dump-hydraulic-sleeve')?.parent).toBe(chassis);
+      expect(kit.scene.getObjectByName('dump-hydraulic-rod')?.parent).toBe(chassis);
+      // Both side windows and the windscreen lie on the cab's skin; tank and mudguards by the rails.
+      for (const name of ['dump-truck-side-windows', 'dump-truck-dark-glass']) {
+        const box = new THREE.Box3().setFromObject(kit.scene.getObjectByName(name) ?? kit.scene);
+        expect(box.intersectsBox(cabBox), name).toBe(true);
+        expect(cabBox.clone().expandByScalar(0.03).containsBox(box), name).toBe(true);
+      }
+      const railsBox = new THREE.Box3()
+        .setFromObject(kit.scene.getObjectByName('dump-chassis-rail-left') ?? kit.scene)
+        .union(
+          new THREE.Box3().setFromObject(
+            kit.scene.getObjectByName('dump-chassis-rail-right') ?? kit.scene,
+          ),
+        );
+      for (const name of ['dump-truck-tank', 'dump-truck-mudguards']) {
+        const box = new THREE.Box3().setFromObject(kit.scene.getObjectByName(name) ?? kit.scene);
+        expect(box.intersectsBox(railsBox), name).toBe(true);
+        expect(box.min.y, name).toBeGreaterThan(0);
+      }
+      // A name stands beside the arrow it names, and θ in its angle.
+      const at = (name: string) =>
+        (kit.scene.getObjectByName(name) as THREE.Object3D).getWorldPosition(new THREE.Vector3());
+      const middle = crate.localToWorld(new THREE.Vector3(0, 0.34, 0));
+      expect(at('dump-weight-label').x).toBeCloseTo(middle.x, 6);
+      expect(at('dump-weight-label').y).toBeLessThan(middle.y);
+      expect(at('dump-normal-label').y).toBeGreaterThan(middle.y);
+      expect(at('dump-protractor-label').x).toBeLessThan(DUMP_TRUCK_LAYOUT.cab.startX);
+      expect(
+        (kit.scene.getObjectByName('dump-truck-headlights') as THREE.InstancedMesh | undefined)
+          ?.count,
+      ).toBe(2);
+      expect(kit.scene.getObjectByName('dump-truck-door-lines')).toBeDefined();
+      expect(kit.scene.getObjectByName('dump-truck-front-bumper')).toBeDefined();
+
+      for (let index = 0; index < tyres.count; index++) {
+        const matrix = new THREE.Matrix4();
+        const center = new THREE.Vector3();
+        const scale = new THREE.Vector3();
+        tyres.getMatrixAt(index, matrix);
+        matrix.decompose(center, new THREE.Quaternion(), scale);
+        expect(center.y - scale.x).toBeCloseTo(0, 12);
+      }
+      expect(
+        dumpLabelObjectOverlaps(
+          scene,
+          [
+            'dump-protractor-label',
+            'dump-weight-label',
+            'dump-normal-label',
+            'dump-friction-label',
+          ],
+          ['dump-crate', 'dump-truck-tyres'],
+        ),
+      ).toEqual([]);
+      const cylinderLength = Math.hypot(
+        (shape.cylinderAttach[0] ?? 0) - (shape.cylinderFoot[0] ?? 0),
+        (shape.cylinderAttach[1] ?? 0) - (shape.cylinderFoot[1] ?? 0),
+        (shape.cylinderAttach[2] ?? 0) - (shape.cylinderFoot[2] ?? 0),
+      );
+      expect(shape.cylinderOuterLength + shape.cylinderInnerLength).toBeCloseTo(cylinderLength, 12);
+      expectAllFreed(kit, track, start);
+    },
+  );
+
+  it('frames the long bag run to its stopping point and clears its timer on rewind', () => {
+    const params = { ...bagSlide.defaults, v0: 5, mu: 0.2, L: 6 };
+    const state = bagSlide.exactState?.(params, 0) ?? new Float64Array(6);
+    const { kit, track, start } = testKit('low');
+    const scene = buildDynamicsScene(kit, {
+      mode: 'bagSlide',
+      params,
+      place: testPlace('court'),
+      read: () => state,
+      locale: 'vi',
+      formatDistance: (value) => `${value} m`,
+      formatTime: (value) => `${value.toFixed(2)} s`,
+    });
+    const frame = placeFrameMetrics(scene.bounds, [0, 0, 1], NEWTON_VIEW_INSETS, VIEWPORT);
+    const bagState = scene.state?.() as { timerStandX: number };
+    expect(scene.bounds.points?.[2]?.[0]).toBeCloseTo(
+      Math.max(params.L + 0.1, bagStopDistance(params) + 0.1, bagState.timerStandX + 0.175),
+      12,
+    );
+    expect(bagCourtLength(params)).toBeGreaterThan(bagStopDistance(params));
+    expect(frame.fits).toBe(true);
+    const bag = kit.scene.getObjectByName('bag-slide-bag');
+    kit.scene.updateMatrixWorld(true);
+    const bagBounds = new THREE.Box3().setFromObject(bag ?? kit.scene);
+    const bagSize = bagBounds.getSize(new THREE.Vector3());
+    expect(bagBounds.min.y).toBeCloseTo(0, 12);
+    expect(bagSize.x).toBeCloseTo(BAG_SIZE.length, 2);
+    expect(bagSize.y).toBeCloseTo(BAG_SIZE.height, 2);
+    expect(bagSize.z).toBeCloseTo(BAG_SIZE.width, 2);
+    expect((kit.scene.getObjectByName('bag-stop-marker') as THREE.Mesh).position.x).toBeCloseTo(
+      bagStopDistance(params),
+      12,
+    );
+    const target = kit.scene.getObjectByName('bag-target-distance') as THREE.Object3D & {
+      element?: HTMLElement;
+    };
+    expect(target.element?.textContent).toBe('6 m');
+
+    const stop = bagStopTime(params);
+    const exact = bagSlide.exactState;
+    if (!exact) throw new Error('missing bag exact state');
+    let current = exact(params, stop - 1e-6);
+    const timerScene = buildDynamicsScene(kit, {
+      mode: 'bagSlide',
+      params,
+      place: null,
+      read: () => current,
+      locale: 'vi',
+      formatDistance: (value) => `${value} m`,
+      formatTime: (value) => `${value.toFixed(2)} s`,
+    });
+    timerScene.setTime?.(stop - 1e-6);
+    expect((timerScene.state?.() as { timer: string }).timer).toBe('');
+    current = exact(params, stop);
+    timerScene.setTime?.(stop);
+    expect((timerScene.state?.() as { timer: string }).timer).toBe('2.55 s');
+    current = exact(params, stop - 1e-6);
+    timerScene.setTime?.(stop - 1e-6);
+    expect((timerScene.state?.() as { timer: string }).timer).toBe('');
+    expectAllFreed(kit, track, start);
+  });
+
+  it('places the bag at the shown moment on every drawn frame, not only when the panels update', () => {
+    const params = { ...bagSlide.defaults };
+    let time = 0;
+    const { kit, track, start } = testKit('low');
+    const scene = buildDynamicsScene(kit, {
+      mode: 'bagSlide',
+      params,
+      place: null,
+      read: () => bagSlide.exactState?.(params, time) ?? null,
+      readTime: () => time,
+      formatDistance: String,
+      formatTime: String,
+    });
+    scene.setTime?.(0);
+    time = 0.2;
+    scene.tick?.(1 / 60);
+    const x = bagSlide.exactState?.(params, time)[0] ?? NaN;
+    expect(x).toBeGreaterThan(0.5);
+    expect(kit.scene.getObjectByName('bag-slide-bag')?.position.x).toBeCloseTo(x, 9);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('shows both bag labels and keeps the true-size bag readable with start, target and stop in view', () => {
+    const params = { ...bagSlide.defaults };
+    let state = bagSlide.exactState?.(params, 0) ?? new Float64Array(6);
+    const { kit, track, start } = testKit('low');
+    const scene = buildDynamicsScene(kit, {
+      mode: 'bagSlide',
+      params,
+      place: testPlace('court'),
+      read: () => state,
+      locale: 'vi',
+      formatDistance: (value) => `${value} m`,
+      formatTime: (value) => `${value} s`,
+    });
+    scene.setTime?.(0);
+    for (const [name, expected] of [
+      ['bag-release-distance', '0 m'],
+      ['bag-target-distance', '3 m'],
+    ] as const) {
+      const label = kit.scene.getObjectByName(name) as
+        (THREE.Object3D & { element?: HTMLElement }) | null;
+      expect(label?.element?.textContent, name).toBe(expected);
+    }
+    const frame = placeFrameMetrics(scene.bounds, [0, 0, 1], NEWTON_VIEW_INSETS, VIEWPORT);
+    const visible = [0, params.L ?? 3, bagStopDistance(params)].map((x) =>
+      new THREE.Vector3(x, 0.05, 0).project(frame.camera),
+    );
+    expect(
+      visible.every((point) => point.x > -1 && point.x < 1 && point.y > -1 && point.y < 1),
+    ).toBe(true);
+    const atStartPx = projectedLength(scene, 'bagSlide');
+    state = bagSlide.exactState?.(params, bagStopTime(params)) ?? state;
+    scene.setTime?.(bagStopTime(params));
+    const atStopPx = projectedLength(scene, 'bagSlide');
+    expect(atStartPx).toBeGreaterThanOrEqual(40);
+    expect(atStopPx).toBeGreaterThanOrEqual(40);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('hides zero arrows for the level stationary crate and a bag released at rest', () => {
+    const cases = [
+      {
+        mode: 'dumpBed' as const,
+        params: { ...dumpBed.defaults, theta: 0 },
+        names: ['dump-weight-arrow', 'dump-normal-arrow', 'dump-friction-arrow'],
+        hidden: ['dump-friction-arrow'],
+      },
+      {
+        mode: 'bagSlide' as const,
+        params: { ...bagSlide.defaults, v0: 0 },
+        names: ['bag-velocity-arrow', 'bag-friction-arrow'],
+        hidden: ['bag-velocity-arrow', 'bag-friction-arrow'],
+      },
+    ];
+    for (const { mode, params, names, hidden } of cases) {
+      const { kit, track, start } = testKit('low');
+      const state =
+        mode === 'dumpBed'
+          ? stateAtTime(mode, params, 0)
+          : (bagSlide.exactState?.(params, 0) ?? new Float64Array(6));
+      const scene = buildDynamicsScene(kit, {
+        mode,
+        params,
+        place: null,
+        read: () => state,
+        locale: 'vi',
+        formatDistance: (value) => `${value} m`,
+        formatTime: (value) => `${value} s`,
+      });
+      scene.setTime?.(0);
+      for (const name of names) {
+        const arrow = kit.scene.getObjectByName(name);
+        expect(arrow, name).toBeDefined();
+        expect(arrow?.visible, name).toBe(!hidden.includes(name));
+      }
+      expectAllFreed(kit, track, start);
+    }
+  });
 
   it('has a plain-stage fallback when place assets are unavailable', () => {
     const { kit, track, start } = testKit('low');

@@ -626,6 +626,7 @@ describe('buttons pressed before the worker has answered', () => {
           whileLoading?.();
         } else if (msg.type === 'reset') runner?.reset(msg.params);
         else if (msg.type === 'seek') runner?.seek(msg.state, msg.t);
+        else if (msg.type === 'input') runner?.input(msg.msg);
         else if (msg.type === 'frame' && runner) {
           const frame = runner.frame(msg.frameSeconds, msg.speed, msg.paused, msg.steps);
           if (isRunnerError(frame)) throw new Error(frame.code);
@@ -817,6 +818,34 @@ describe('buttons pressed before the worker has answered', () => {
     });
     settle();
     expect(sim.latest?.t).toBeCloseTo(2 / 240, 12);
+  });
+
+  it.each([
+    [
+      'a scrub',
+      () => {
+        sim.scrub(0.05);
+      },
+    ],
+    [
+      'Play and Pause',
+      () => {
+        sim.togglePlay();
+        sim.togglePlay();
+      },
+    ],
+  ])('a Step not asked for yet is dropped by %s', async (_, leave) => {
+    const { settle } = await openOnWorker('freeFall');
+    for (let i = 0; i < 24; i++) {
+      sim.step();
+      settle();
+    }
+    sim.step();
+    leave();
+    const from = useSimStore.getState().scrubTime ?? sim.latest?.t ?? NaN;
+    sim.step();
+    settle();
+    expect(sim.latest?.t).toBeCloseTo(from + 1 / 240, 9);
   });
 
   it('a topic that opens starts at t = 0 with nothing drawn, not at the last topic’s time', async () => {
