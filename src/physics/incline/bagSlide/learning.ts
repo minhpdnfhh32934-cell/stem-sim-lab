@@ -13,6 +13,8 @@ export const BAG_SLIDE_CHALLENGE: Challenge = {
     'Change only the release speed so that the bag stops within 10 cm of the line.',
   ),
   controls: ['v0'],
+  // Near enough for the slowest and the fastest push to reach it with g from 1 to 25 m/s².
+  start: { L: 1.2 },
   goal: { answer: 'gap', kind: 'target', value: 0, tol: 0.1 },
   hint: L(
     'Tốc độ cần thiết tỉ lệ với căn bậc hai của quãng đường; thử quanh √(2μₜgL).',

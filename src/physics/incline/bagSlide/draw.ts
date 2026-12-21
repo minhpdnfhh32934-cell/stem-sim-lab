@@ -1,9 +1,9 @@
 import { fmtQty } from '../../common/tex';
 import { plain, sym } from '../../common/symbols';
-import { arrow, ground, line, polygon, text, vectorScale } from '../../render/draw';
+import { arrow, ground, line, polygon, text } from '../../render/draw';
 import type { DrawContext, Params } from '../../types';
 import { IS } from '../engine';
-import { BAG_SIZE, bagCourtLength, bagInput, bagPictureEnd, bagStopDistance } from './variants';
+import { BAG_COURT_LENGTH, BAG_SIZE, bagInput, bagPictureEnd, bagStopDistance } from './variants';
 
 export function bagSlideView(p: Params) {
   const end = bagPictureEnd(p);
@@ -13,11 +13,11 @@ export function bagSlideView(p: Params) {
 export function bagCourtLayout(p: Params) {
   const target = p.L ?? 3;
   return {
-    end: bagCourtLength(p),
+    end: BAG_COURT_LENGTH,
     start: 0,
     target,
     stop: bagStopDistance(p),
-    targetBox: { left: target - 0.25, right: target + 0.25, bottom: 0.015, top: 0.3 },
+    targetBox: { left: target - 0.1, right: target + 0.1, bottom: 0.015, top: 0.3 },
   };
 }
 
@@ -87,9 +87,17 @@ export function drawBagSlide({ ctx, cam, state, p, opts }: DrawContext): void {
   if (!opts.vectors) return;
   const velocity = state[IS.v] ?? 0;
   const friction = state[IS.friction] ?? 0;
-  const ref = Math.max(q.v0, q.muK * q.m * q.g, 1e-9);
-  const k = vectorScale(ref, 1.4, 0.3);
-  if (velocity > 1e-9) arrow(ctx, cam, x, 0.16, velocity * k, 0, c.velocity, 'v');
+  // The scales of the 3D view: each arrow follows its own quantity only.
+  if (velocity > 1e-9) arrow(ctx, cam, x, 0.16, velocity * 0.18, 0, c.velocity, 'v');
   if (Math.abs(friction) > 1e-9)
-    arrow(ctx, cam, x, 0.04, friction * k, 0, c.acceleration, plain(sym(opts.locale).friction));
+    arrow(
+      ctx,
+      cam,
+      x,
+      0.04,
+      (friction * 0.5) / (q.m * q.g),
+      0,
+      c.acceleration,
+      plain(sym(opts.locale).friction),
+    );
 }

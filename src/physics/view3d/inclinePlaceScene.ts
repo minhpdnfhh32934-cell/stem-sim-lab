@@ -12,7 +12,7 @@ import { DUMP_BED_LENGTH, DUMP_TRUCK_LAYOUT, dumpInput } from '../incline/dumpBe
 import {
   BAG_SIZE,
   bagInput,
-  bagCourtLength,
+  BAG_COURT_LENGTH,
   bagPictureEnd,
   bagStopDistance,
   bagStopTime,
@@ -558,7 +558,7 @@ function buildDump(kit: SceneKit, o: PlaceOptions): Bio3DScene {
       shadow: { center: [2.4, 0.5, 0], radius: 3.2 },
     });
   else floorFallback(kit, 13);
-  kit.shadow(0.015, 2.6, 1.2, 0.18);
+  kit.shadow(0.015, 2.6, 1.2, 0.18).position.x = 2.75; // under the truck, from its tail on
 
   const truck = addTruck(kit, o.params.d ?? 2.4, q, o.locale ?? 'vi');
   truck.update(o.params.d ?? 2.4, o.read());
@@ -604,7 +604,7 @@ function buildDump(kit: SceneKit, o: PlaceOptions): Bio3DScene {
 function buildBag(kit: SceneKit, o: PlaceOptions): Bio3DScene {
   const p = o.params;
   const end = bagPictureEnd(p);
-  const courtEnd = bagCourtLength(p);
+  const courtEnd = BAG_COURT_LENGTH;
   const standX = Math.min(end - 0.15, Math.max(3.7, end - 0.35));
   if (o.place)
     enterPlace(kit, o.place, {
@@ -622,7 +622,7 @@ function buildBag(kit: SceneKit, o: PlaceOptions): Bio3DScene {
   }
   for (const x of [(p.L ?? 3) - 0.1, (p.L ?? 3) + 0.1])
     marks.box(ruler, [0.025, 0.002, 0.5], [x, 0.002, 0]);
-  for (let i = 0; i <= Math.ceil(courtEnd * 4); i++) {
+  for (let i = 0; i <= courtEnd * 4; i++) {
     const x = i / 4;
     marks.box(ruler, [0.012, 0.002, i % 4 === 0 ? 0.24 : 0.12], [x, 0.002, 0]);
   }

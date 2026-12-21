@@ -76,7 +76,7 @@ export default function Dynamics3DView({ mode, buildScene }: Props) {
               vi: 'Các kích thước, vật liệu và cách bố trí của xe đẩy, giỏ hoặc thùng hàng, tời và đồng hồ là giả định minh họa.',
               en: 'The trolley, basket or boxes, winch and timer use illustrative assumed dimensions, materials and layout.',
             });
-  const formatTime = (value: number) => fmtQty(locale, value, 's', 2);
+  const formatTime = (value: number) => fmtQty(locale, value, 's', 3);
   const options: Omit<DynamicsBuildOptions, 'mode'> = {
     params,
     place,

@@ -116,7 +116,7 @@ const body: BodyDef = {
   properties: (s, p) => [
     {
       label: L('Khoảng cách mép dưới đến đuôi', 'Lower edge to tail'),
-      symbol: 'd',
+      symbol: 's',
       value: s[IS.s] ?? p.d ?? 2.4,
       unit: 'm',
     },
@@ -253,8 +253,8 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
       },
       {
         text: L(
-          'Thùng bắt đầu từ nghỉ, rời sàn ở mép đuôi với tốc độ tính được; lượt chạy kết thúc tại mép.',
-          'The crate starts from rest, leaves the bed at the tail with the calculated speed, and the run ends at that edge.',
+          'Thùng bắt đầu từ nghỉ; khi mép dưới của thùng tới mép đuôi, tốc độ là v và lượt chạy kết thúc.',
+          'The crate starts from rest; when its lower edge reaches the tail its speed is v, and the run ends.',
         ),
         tex: `t=\\sqrt{\\frac{2d}{a}}=${N(time, 's')},\\qquad v=\\sqrt{2ad}=${N(speed, 'm/s')}`,
       },
@@ -323,15 +323,15 @@ export const dumpBed: PhysicsScene = {
       ? []
       : [
           L(
-            'Ma sát trượt không được lớn hơn ma sát nghỉ.',
-            'Kinetic friction cannot exceed static friction.',
+            'Hệ số ma sát trượt không được lớn hơn hệ số ma sát nghỉ.',
+            'The kinetic friction coefficient cannot exceed the static one.',
           ),
         ],
   scienceCard: () => ({
     title: L('Lực ma sát', 'Friction'),
     model: L(
-      'Thùng trên sàn xe ben nghiêng cố định; s là khoảng cách mép dưới của thùng tới mép đuôi.',
-      'A crate sits on a fixed-angle tipper bed; s is the distance from its lower edge to the tail.',
+      'Thùng trên sàn xe ben nghiêng cố định; s là khoảng cách mép dưới của thùng tới mép đuôi. Chiều dương hướng lên dọc sàn nên v âm khi thùng trượt xuống.',
+      'A crate sits on a fixed-angle tipper bed; s is the distance from its lower edge to the tail. Positive is up the bed, so v is negative while the crate slides down.',
     ),
     equations: [
       {

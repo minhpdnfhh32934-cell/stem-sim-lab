@@ -204,7 +204,7 @@ describe('dump bed friction scene', () => {
     expect(edge[IS.a]).toBe(0);
     expect(exact(p, time.value + 1e-8)[IS.s]).toBe(0);
     expect(exact(p, time.value + 1e-8)[IS.v]).toBeCloseTo(-speed.value, 9);
-    expect(dumpBed.solve(p, 'en').steps[2]?.text.en).toContain('leaves the bed');
+    expect(dumpBed.solve(p, 'en').steps[2]?.text.en).toContain('its lower edge reaches the tail');
     expect(dumpBed.solve(p, 'en').steps[2]?.text.en).not.toContain('stops at the tail');
 
     const oneMetre = { ...p, d: 1, g: 9.8 };

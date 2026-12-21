@@ -133,12 +133,6 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
   const rawGap = (p.L ?? BAG_SLIDE_DEFAULTS.L) - distance;
   const gap =
     Math.abs(rawGap) <= 1e-10 * Math.max(distance, p.L ?? BAG_SLIDE_DEFAULTS.L, 1) ? 0 : rawGap;
-  const gapLabel =
-    gap < 0
-      ? L('Đã vượt qua vạch', 'Past the line')
-      : gap > 0
-        ? L('Còn thiếu đến vạch', 'Short of the line')
-        : L('Dừng đúng vạch', 'Stopped on the line');
   const answers: Answer[] = [
     {
       id: 'stop_distance',
@@ -149,7 +143,11 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
     },
     {
       id: 'gap',
-      label: gapLabel,
+      // One name for both signs: the challenge card names it from the defaults.
+      label: L(
+        'Khoảng còn lại đến vạch (âm: đã vượt qua)',
+        'Distance left to the line (negative: past it)',
+      ),
       value: gap,
       unit: 'm',
       ...(numeric ? { check: (p.L ?? 3) - numeric.s } : {}),
@@ -186,7 +184,7 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
               'Túi được thả khi đã đứng yên nên giữ nguyên tại chỗ; vạch còn cách đúng L.',
               'The bag is released from rest and stays where it is; the line remains a distance L away.',
             ),
-            tex: String.raw`v_0=0\;\Rightarrow\;x_{\mathrm{stop}}=0,\quad\Delta=L`,
+            tex: String.raw`v_0=0\;\Rightarrow\;s=0,\quad\Delta=L`,
           },
           {
             text: L(
@@ -200,7 +198,7 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
               'Thời gian đến trạng thái dừng và công ma sát đều bằng không.',
               'The time until the stopped state and friction work are both zero.',
             ),
-            tex: `t_{\\mathrm{stop}}=0,\\qquad ${S.workFriction}=0`,
+            tex: `t=0,\\qquad ${S.workFriction}=0`,
           },
         ]
       : [
@@ -209,26 +207,26 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
               'Sau khi buông tay, chỉ có ma sát trượt làm chậm túi; gia tốc hãm có độ lớn μₜg.',
               'After release, kinetic friction alone slows the bag; the braking acceleration has magnitude μₖg.',
             ),
-            tex: `a_{\\mathrm{brake}}=${mu}g=${N(bagDeceleration(p), 'm/s^2')}`,
+            tex: `|a|=${mu}g=${N(bagDeceleration(p), 'm/s^2')}`,
           },
           {
             text: L(
-              'Dùng công thức chuyển động chậm dần đều để tìm vị trí và thời điểm dừng.',
-              'Use constant deceleration to find the stopping position and time.',
+              'Dùng công thức chuyển động chậm dần đều để tìm quãng đường dừng s và thời gian dừng t.',
+              'Use constant deceleration to find the stopping distance s and the stopping time t.',
             ),
-            tex: `x_{\\mathrm{stop}}=\\frac{v_0^2}{2${mu}g}=${N(distance, 'm')},\\qquad t_{\\mathrm{stop}}=\\frac{v_0}{${mu}g}=${N(time, 's')}`,
+            tex: `s=\\frac{v_0^2}{2${mu}g}=${N(distance, 'm')},\\qquad t=\\frac{v_0}{${mu}g}=${N(time, 's')}`,
           },
           {
             text: L(
               'Độ lệch có dấu bằng khoảng cách tới vạch trừ quãng đường dừng: dương là còn thiếu, âm là vượt qua.',
               'The signed gap is line distance minus stopping distance: positive means short, negative means past the line.',
             ),
-            tex: `\\Delta=L-x_{\\mathrm{stop}}=${N(gap, 'm')}`,
+            tex: `\\Delta=L-s=${N(gap, 'm')}`,
           },
           {
             text: L(
-              'Công của ma sát bằng độ giảm động năng; ở v₀ = 0, túi đã đứng yên ngay khi thả và vẫn ở chỗ cũ.',
-              'Friction work equals the loss of kinetic energy; at v₀ = 0, the bag is already at rest on release and stays there.',
+              'Công của lực ma sát bằng độ biến thiên động năng: động năng giảm nên công âm.',
+              'The work done by friction equals the change in kinetic energy: it decreases, so the work is negative.',
             ),
             tex: `${S.workFriction}=-\\frac{1}{2}mv_0^2=${N(work, 'J')}`,
           },
@@ -296,11 +294,11 @@ export const bagSlide: PhysicsScene = {
         label: L('Gia tốc do ma sát khi trượt', 'Friction acceleration while sliding'),
       },
       {
-        tex: both((s) => `x_{\\mathrm{stop}}=\\frac{v_0^2}{2${s.muKinetic}g}`),
+        tex: both((s) => `s=\\frac{v_0^2}{2${s.muKinetic}g}`),
         label: L('Quãng đường dừng', 'Stopping distance'),
       },
       {
-        tex: both((s) => `t_{\\mathrm{stop}}=\\frac{v_0}{${s.muKinetic}g}`),
+        tex: both((s) => `t=\\frac{v_0}{${s.muKinetic}g}`),
         label: L('Thời gian dừng', 'Stopping time'),
       },
       {
@@ -308,9 +306,7 @@ export const bagSlide: PhysicsScene = {
         label: L('Công của ma sát', 'Work by friction'),
       },
       {
-        tex: both(
-          (s) => `x_{\\mathrm{stop}}>L\\;\\Rightarrow\\;v_L=\\sqrt{v_0^2-2${s.muKinetic}gL}`,
-        ),
+        tex: both((s) => `s>L\\;\\Rightarrow\\;v_L=\\sqrt{v_0^2-2${s.muKinetic}gL}`),
         label: L('Tốc độ ở vạch khi túi đi qua', 'Speed at the line when the bag passes it'),
       },
     ],
