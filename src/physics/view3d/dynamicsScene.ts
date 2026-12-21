@@ -32,6 +32,8 @@ export interface DynamicsBuildOptions {
   params: Record<string, number>;
   place: Place | null;
   read: () => Float64Array | null;
+  /** The moment `read` shows, for every frame drawn; without it, the time given to `setTime`. */
+  readTime?: () => number;
   locale?: Locale;
   formatDistance: (value: number) => string;
   formatTime: (value: number) => string;
@@ -414,7 +416,17 @@ function buildSpringCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
 }
 
 export function buildDynamicsScene(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
-  if (o.mode === 'springLauncher') return buildSpringCourse(kit, o);
-  if (o.mode === 'dumpBed' || o.mode === 'bagSlide') return buildInclinePlaceScene(kit, o.mode, o);
-  return buildCartCourse(kit, o);
+  const scene =
+    o.mode === 'springLauncher'
+      ? buildSpringCourse(kit, o)
+      : o.mode === 'dumpBed' || o.mode === 'bagSlide'
+        ? buildInclinePlaceScene(kit, o.mode, o)
+        : buildCartCourse(kit, o);
+  const { readTime } = o;
+  const { setTime } = scene;
+  if (!readTime || !setTime) return scene;
+  const place = () => {
+    setTime(readTime());
+  };
+  return { ...scene, setTime: place, tick: place };
 }

@@ -16,8 +16,7 @@ const vi = {
     },
     placeCaption: {
       shotPut: 'Minh họa: tạ, vòng ném, khu vực ném và vạch đất · Nền: ảnh chụp thật',
-      bagSlide:
-        'Túi vải được vẽ đúng kích thước 0,22 m; sân và vạch được vẽ theo mét, qua cả điểm dừng.',
+      bagSlide: 'Túi vải dài 0,22 m; sân và vạch được vẽ theo mét, qua cả điểm dừng.',
       result: {
         made: 'Vào rổ',
         short: 'Trượt: ngắn {distance} cm',
@@ -410,8 +409,8 @@ const vi = {
       reactionRuler: 'thước rơi, thời gian phản xạ',
       coastingCart: 'xe đẩy, quán tính, buông tay, định luật I Newton',
       cargoTow: 'tời, kéo xe hàng, định luật II Newton, lực kéo',
-      dumpBed: 'xe ben, xe tải ben, sàn ben',
-      bagSlide: 'túi đậu, bao đậu, trượt túi',
+      dumpBed: 'xe tải ben, trượt trên xe ben',
+      bagSlide: 'ném túi đậu, đẩy túi đậu, trượt túi',
       springLauncher: 'bệ phóng, xe đồ chơi, lò xo, giật lùi, định luật III Newton',
     },
   },

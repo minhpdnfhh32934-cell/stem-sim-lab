@@ -12,6 +12,7 @@ export const BAG_SLIDE_DEFAULTS = {
   g: 9.81,
 } as const;
 
+/** Length of the court (m): also the farthest the bag may slide. */
 export const BAG_COURT_LENGTH = 8;
 export const BAG_SIZE = { length: 0.22, height: 0.1, width: 0.18 } as const;
 
@@ -73,8 +74,8 @@ export function bagEngineParams(p: Params): Params {
   return {
     ...bagInput(p),
     mu: p.mu ?? BAG_SLIDE_DEFAULTS.mu,
-    restFor: Number.POSITIVE_INFINITY,
-    tEnd: bagStopTime(p),
+    // One engine step past the stop, so that the last frame is the bag at rest.
+    tEnd: bagStopTime(p) + 1 / 240,
   };
 }
 

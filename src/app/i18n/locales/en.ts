@@ -16,7 +16,7 @@ const en: Messages = {
       shotPut:
         'Illustration: shot, throwing circle, sector and ground marks · Background: real photo',
       bagSlide:
-        'The cloth bag is drawn at its 0.22 m length; the court and line are drawn in metres, past the stopping point.',
+        'The cloth bag is 0.22 m long; the court and line are drawn in metres, past the stopping point.',
       result: {
         made: 'Made basket',
         short: 'Missed: short by {distance} cm',
@@ -406,7 +406,7 @@ const en: Messages = {
       reactionRuler: 'falling ruler, ruler drop, human reaction time',
       coastingCart: 'cart, inertia, release, Newton first law',
       cargoTow: 'winch, loaded cart, Newton second law, pulling force',
-      dumpBed: 'tipper truck, dump truck, tipper bed',
+      dumpBed: 'tipper truck, tipper bed',
       bagSlide: 'bean bag, beanbag, sliding bag',
       springLauncher: 'launcher, toy cart, spring, recoil, Newton third law',
     },

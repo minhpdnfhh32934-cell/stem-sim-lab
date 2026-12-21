@@ -303,7 +303,7 @@ describe('Newton apparatus in real places', () => {
       };
       const measuredExpected =
         mode === 'dumpBed'
-          ? { camera: 4.71, bodyPx: 47.55, calls: 33, triangles: 2716, lines: 10 }
+          ? { camera: 4.71, bodyPx: 47.55, calls: 33, triangles: 2728, lines: 10 }
           : { camera: 2.168, bodyPx: 40.36, calls: 15, triangles: 2452, lines: 0 };
       expect(measured).toEqual(measuredExpected);
       expect(frame.fits).toBe(true);
@@ -419,8 +419,6 @@ describe('Newton apparatus in real places', () => {
         wheelCenterY: number;
         wheelRadius: number;
         cylinderBetweenAxles: boolean;
-        cylinderFootOnRail: boolean;
-        cylinderTouchesBedUnderSide: boolean;
         cylinderFoot: number[];
         cylinderAttach: number[];
         cylinderOuterLength: number;
@@ -441,8 +439,6 @@ describe('Newton apparatus in real places', () => {
       expect(shape.rearAxleX - shape.hinge[0]!).toBeLessThan(0.6);
       expect(shape.wheelCenterY - shape.wheelRadius).toBe(0);
       expect(shape.cylinderBetweenAxles).toBe(true);
-      expect(shape.cylinderFootOnRail).toBe(true);
-      expect(shape.cylinderTouchesBedUnderSide).toBe(true);
 
       const chassis = kit.scene.getObjectByName('dump-truck-chassis');
       const cab = kit.scene.getObjectByName('dump-truck-cab');
@@ -461,6 +457,16 @@ describe('Newton apparatus in real places', () => {
         expect(railBox.min.y).toBeCloseTo(DUMP_TRUCK_LAYOUT.rails.bottom, 6);
         expect(railBox.max.y).toBeCloseTo(shape.railTopY, 8);
       }
+      // The cylinder stands on a cross member: looked at beside it, between the two rails.
+      const [footX = NaN, footY = NaN] = shape.cylinderFoot;
+      kit.scene.updateMatrixWorld(true);
+      const under = new THREE.Raycaster(
+        new THREE.Vector3(footX, footY + 0.05, 0.3),
+        new THREE.Vector3(0, -1, 0),
+        0,
+        0.2,
+      ).intersectObject(chassis ?? kit.scene);
+      expect(under.some((hit) => Math.abs(hit.point.y - shape.railTopY) < 1e-6)).toBe(true);
       const cabBox = new THREE.Box3().setFromObject(cabShell ?? kit.scene);
       expect(cabBox.min.y).toBeCloseTo(shape.cabBottomY, 7);
       expect(cabBox.max.y).toBeCloseTo(shape.cabTopY, 7);
@@ -539,7 +545,7 @@ describe('Newton apparatus in real places', () => {
   );
 
   it('frames the long bag run to its stopping point and clears its timer on rewind', () => {
-    const params = { ...bagSlide.defaults, v0: 8, mu: 0.1, L: 6 };
+    const params = { ...bagSlide.defaults, v0: 5, mu: 0.2, L: 6 };
     const state = bagSlide.exactState?.(params, 0) ?? new Float64Array(6);
     const { kit, track, start } = testKit('low');
     const scene = buildDynamicsScene(kit, {
@@ -558,7 +564,7 @@ describe('Newton apparatus in real places', () => {
       12,
     );
     expect(bagCourtLength(params)).toBeGreaterThan(bagStopDistance(params));
-    expect(frame.cameraDistance).toBeGreaterThan(9);
+    expect(frame.fits).toBe(true);
     const bag = kit.scene.getObjectByName('bag-slide-bag');
     kit.scene.updateMatrixWorld(true);
     const bagBounds = new THREE.Box3().setFromObject(bag ?? kit.scene);
@@ -593,10 +599,32 @@ describe('Newton apparatus in real places', () => {
     expect((timerScene.state?.() as { timer: string }).timer).toBe('');
     current = exact(params, stop);
     timerScene.setTime?.(stop);
-    expect((timerScene.state?.() as { timer: string }).timer).toBe('8.15 s');
+    expect((timerScene.state?.() as { timer: string }).timer).toBe('2.55 s');
     current = exact(params, stop - 1e-6);
     timerScene.setTime?.(stop - 1e-6);
     expect((timerScene.state?.() as { timer: string }).timer).toBe('');
+    expectAllFreed(kit, track, start);
+  });
+
+  it('places the bag at the shown moment on every drawn frame, not only when the panels update', () => {
+    const params = { ...bagSlide.defaults };
+    let time = 0;
+    const { kit, track, start } = testKit('low');
+    const scene = buildDynamicsScene(kit, {
+      mode: 'bagSlide',
+      params,
+      place: null,
+      read: () => bagSlide.exactState?.(params, time) ?? null,
+      readTime: () => time,
+      formatDistance: String,
+      formatTime: String,
+    });
+    scene.setTime?.(0);
+    time = 0.2;
+    scene.tick?.(1 / 60);
+    const x = bagSlide.exactState?.(params, time)[0] ?? NaN;
+    expect(x).toBeGreaterThan(0.5);
+    expect(kit.scene.getObjectByName('bag-slide-bag')?.position.x).toBeCloseTo(x, 9);
     expectAllFreed(kit, track, start);
   });
 

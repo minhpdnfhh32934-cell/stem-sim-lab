@@ -16,10 +16,16 @@ export const DUMP_BED_CHALLENGE: Challenge = {
     'Set the bed angle to the first 1° step that makes the crate slide; the step before it must still be at rest.',
   ),
   controls: ['theta'],
-  goal: { answer: 'first_slide_step', kind: 'target', value: 1, tol: 0 },
+  // Of the 1° steps only the first one that slides is this near the critical angle.
+  goal: {
+    answer: 'angle_excess',
+    kind: 'target',
+    value: (0.2 * Math.PI) / 180,
+    tol: (0.1 * Math.PI) / 180,
+  },
   hint: L(
-    'Tìm góc tới hạn từ μs, nhớ rằng đúng bằng ngưỡng thì ma sát nghỉ vẫn giữ thùng.',
-    'Find the threshold from μs, remembering that static friction still holds at exact equality.',
+    'Tìm góc tới hạn từ μₙ, nhớ rằng đúng bằng ngưỡng thì ma sát nghỉ vẫn giữ thùng.',
+    'Find the threshold from μₛ, remembering that static friction still holds at exact equality.',
   ),
 };
 
@@ -30,8 +36,8 @@ export const DUMP_BED_POE: Poe = {
   factor: 0.5,
   answer: 'critical_angle',
   question: L(
-    'Nếu giảm một nửa μk, góc tới hạn tăng, giảm hay không đổi?',
-    'If μk is halved, does the critical angle go up, down or stay the same?',
+    'Nếu giảm một nửa μₜ, góc tới hạn tăng, giảm hay không đổi?',
+    'If μₖ is halved, does the critical angle go up, down or stay the same?',
   ),
   choices: [
     { kind: 'direction', dir: 'up' },

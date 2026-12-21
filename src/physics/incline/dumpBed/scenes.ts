@@ -2,7 +2,7 @@ import { lazy } from 'react';
 import { DIM } from '@/core/units';
 import { L, gravityParam } from '../../common/scene-helpers';
 import { SRC, sgk10 } from '../../common/sources';
-import { SYM } from '../../common/symbols';
+import { SYM, both, sym } from '../../common/symbols';
 import { texQty } from '../../common/tex';
 import { drawDumpBed, dumpCrateCenter } from './draw';
 import type {
@@ -26,7 +26,6 @@ import {
   dumpInput,
   dumpSlides,
   forceCriticalAngle,
-  isFirstSlidingStep,
   numericDumpEdge,
   DUMP_TRUCK_LAYOUT,
   DUMP_BED_DEFAULTS,
@@ -38,11 +37,11 @@ function dumpAutoDefaults(
   sources: Record<string, 'problem' | 'default' | 'user'>,
 ): Params {
   const out = { ...params };
-  // A single coefficient supplied in a problem describes both types. A learner changing μk
-  // controls μk only; the independent static coefficient must not move with it.
+  // A single coefficient supplied in a problem describes both types. A learner changing one of
+  // them changes that one only: static and kinetic friction are what this lesson compares.
   if (sources.muS === 'default' && sources.muK === 'problem' && params.muK !== undefined)
     out.muS = params.muK;
-  if (sources.muK === 'default' && sources.muS !== 'default' && params.muS !== undefined)
+  if (sources.muK === 'default' && sources.muS === 'problem' && params.muS !== undefined)
     out.muK = params.muS;
   return out;
 }
@@ -99,7 +98,8 @@ const tailGap: ParamDef = {
   dim: DIM.length,
   unit: 'm',
   min: 1,
-  max: 3,
+  // Farther up, the crate would stand in the headboard.
+  max: 2.7,
   step: 0.1,
 };
 
@@ -168,6 +168,7 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
   const componentForces = forces(q);
   const angleCheck = forceCriticalAngle(p);
   const N = (v: number, u: string) => texQty(locale, v, u);
+  const S = sym(locale);
   const answers: Answer[] = [
     {
       id: 'critical_angle',
@@ -215,22 +216,21 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
         label: L('Lực ma sát nghỉ cần có', 'Required static friction'),
         value: Math.abs(componentForces.drive),
         unit: 'N',
-        check: Math.abs(q.m * q.g * Math.sin(q.theta)),
       },
       {
         id: 'max_static_friction',
         label: L('Lực ma sát nghỉ cực đại', 'Maximum static friction'),
         value: componentForces.staticMax,
         unit: 'N',
-        check: q.muS * q.m * q.g * Math.cos(q.theta),
       },
     );
   }
   answers.push({
-    id: 'first_slide_step',
-    label: L('Đúng bậc góc đầu tiên gây trượt', 'First angle step that causes sliding'),
-    value: isFirstSlidingStep(p) ? 1 : 0,
-    unit: '1',
+    id: 'angle_excess',
+    label: L('Góc sàn trừ góc tới hạn', 'Bed angle minus the critical angle'),
+    value: q.theta - critical,
+    unit: 'deg',
+    check: q.theta - angleCheck,
   });
 
   const steps = [
@@ -239,17 +239,17 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
         'So sánh thành phần trọng lực dọc sàn với ma sát nghỉ cực đại để tìm góc tới hạn.',
         'Compare gravity along the bed with maximum static friction to find the critical angle.',
       ),
-      tex: `mg\\sin\\theta_c=\\mu_smg\\cos\\theta_c,\\qquad\\theta_c=\\arctan\\mu_s=${N(critical, 'deg')}`,
+      tex: `mg\\sin\\theta_c=${S.muStatic}mg\\cos\\theta_c,\\qquad\\theta_c=\\arctan${S.muStatic}=${N(critical, 'deg')}`,
     },
   ];
   if (slides && time !== null && speed !== null) {
     steps.push(
       {
         text: L(
-          'Vì θ lớn hơn góc tới hạn, thùng trượt xuống dọc sàn; ma sát trượt hướng lên sàn.',
+          'Vì θ lớn hơn góc tới hạn, thùng trượt xuống dọc sàn; ma sát trượt hướng lên dốc, dọc theo sàn.',
           'Since θ exceeds the critical angle, the crate slides downhill and kinetic friction points uphill.',
         ),
-        tex: `a=g(\\sin\\theta-\\mu_k\\cos\\theta)=${N(acceleration, 'm/s^2')}`,
+        tex: `a=g(\\sin\\theta-${S.muKinetic}\\cos\\theta)=${N(acceleration, 'm/s^2')}`,
       },
       {
         text: L(
@@ -263,7 +263,7 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
           'Công của lực ma sát chuyển thành nhiệt trong mô hình.',
           'Friction work is converted to heat in this model.',
         ),
-        tex: `Q=\\mu_kNd=${N((p.muK ?? 0.3) * componentForces.N * q.s0, 'J')}`,
+        tex: `Q=${S.muKinetic}Nd=${N((p.muK ?? 0.3) * componentForces.N * q.s0, 'J')}`,
       },
     );
   } else {
@@ -273,14 +273,14 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
           'Ngay cả ở đúng góc tới hạn, ma sát nghỉ vẫn cân bằng thành phần trọng lực nên thùng đứng yên.',
           'At the exact critical angle, static friction still balances gravity along the bed, so the crate stays at rest.',
         ),
-        tex: `F_{\\mathrm{ms}}=mg\\sin\\theta=${N(Math.abs(componentForces.drive), 'N')},\\quad F_{\\mathrm{ms,max}}=\\mu_sN=${N(componentForces.staticMax, 'N')}`,
+        tex: `${S.staticFriction}=mg\\sin\\theta=${N(Math.abs(componentForces.drive), 'N')}\\;\\le\\;${S.muStatic}N=${N(componentForces.staticMax, 'N')}`,
       },
       {
         text: L(
           'Hợp lực dọc sàn bằng không nên gia tốc bằng không; không có thời gian hay tốc độ tới mép để báo cáo.',
           'The net force along the bed is zero, so acceleration is zero; there is no edge-arrival time or speed to report.',
         ),
-        tex: String.raw`F_{net}=F_{ms}-mg\sin\theta=0\;\Rightarrow\;a=0`,
+        tex: `${S.resultant}=${S.staticFriction}-mg\\sin\\theta=0\\;\\Rightarrow\\;a=0`,
       },
     );
   }
@@ -305,8 +305,10 @@ export const dumpBed: PhysicsScene = {
     const queryTime = Math.max(0, t);
     const value = stateAt(motion, queryTime);
     const tail = motion.find((segment) => segment.end === 'bottom');
-    const edgeTolerance = tail ? 1e-10 * Math.max(1, Math.abs(tail.t1)) : 0;
-    const off = tail !== undefined && queryTime >= tail.t1 - edgeTolerance;
+    // At the edge by the engine's own rule: past the event, or as near to it as rounding.
+    const off =
+      tail !== undefined &&
+      (queryTime >= tail.t1 || (value.v < 0 && value.s <= 1e-12 * (q.length + 1)));
     const out = new Float64Array(6);
     out[IS.s] = off ? 0 : value.s;
     out[IS.v] = value.v;
@@ -332,18 +334,21 @@ export const dumpBed: PhysicsScene = {
       'A crate sits on a fixed-angle tipper bed; s is the distance from its lower edge to the tail.',
     ),
     equations: [
-      { tex: '\\theta_c=\\arctan\\mu_s', label: L('Góc tới hạn', 'Critical angle') },
+      {
+        tex: both((s) => `\\theta_c=\\arctan${s.muStatic}`),
+        label: L('Góc tới hạn', 'Critical angle'),
+      },
       { tex: 'N=mg\\cos\\theta', label: L('Phản lực', 'Normal force') },
       {
-        tex: 'a=g(\\sin\\theta-\\mu_k\\cos\\theta)',
+        tex: both((s) => `a=g(\\sin\\theta-${s.muKinetic}\\cos\\theta)`),
         label: L('Gia tốc khi trượt', 'Acceleration while sliding'),
       },
       {
-        tex: 'F_{\\mathrm{ms}}=mg\\sin\\theta\\le\\mu_sN',
+        tex: both((s) => `${s.staticFriction}=mg\\sin\\theta\\le${s.muStatic}N`),
         label: L('Điều kiện đứng yên', 'Static balance condition'),
       },
       {
-        tex: 'Q=\\mu_kN\\ell',
+        tex: both((s) => `Q=${s.muKinetic}N\\ell`),
         label: L(
           'Nhiệt ma sát (ℓ là quãng trượt; ℓ = 0 khi đứng yên)',
           'Friction heat (ℓ is sliding distance; ℓ = 0 at rest)',
@@ -352,8 +357,8 @@ export const dumpBed: PhysicsScene = {
     ],
     assumptions: [
       L(
-        'Ma sát Coulomb; μk ≤ μs; góc sàn không đổi trong một lượt chạy.',
-        'Coulomb friction; μk ≤ μs; the bed angle stays fixed during a run.',
+        'Ma sát Coulomb; μₜ ≤ μₙ; góc sàn không đổi trong một lượt chạy.',
+        'Coulomb friction; μₖ ≤ μₛ; the bed angle stays fixed during a run.',
       ),
       L(
         'Thùng trượt tịnh tiến; không lật, không lăn; bỏ qua cản không khí và biến dạng.',
@@ -365,8 +370,8 @@ export const dumpBed: PhysicsScene = {
       ),
     ],
     validity: L(
-      '0° ≤ θ ≤ 50°, m > 0, 0 ≤ μk ≤ μs ≤ 1; mặt sàn đủ dài để thùng tới mép đuôi.',
-      '0° ≤ θ ≤ 50°, m > 0, 0 ≤ μk ≤ μs ≤ 1; the bed is long enough for the crate to reach its tail.',
+      '0° ≤ θ ≤ 50°, m > 0, 0 ≤ μₜ ≤ μₙ ≤ 1; mặt sàn đủ dài để thùng tới mép đuôi.',
+      '0° ≤ θ ≤ 50°, m > 0, 0 ≤ μₖ ≤ μₛ ≤ 1; the bed is long enough for the crate to reach its tail.',
     ),
     confidence: 'exact',
     confidenceNote: L(

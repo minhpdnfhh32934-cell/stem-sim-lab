@@ -2,7 +2,7 @@ import { lazy } from 'react';
 import { DIM } from '@/core/units';
 import { L, gravityParam } from '../../common/scene-helpers';
 import { SRC, sgk10 } from '../../common/sources';
-import { SYM } from '../../common/symbols';
+import { SYM, both, sym } from '../../common/symbols';
 import { texQty } from '../../common/tex';
 import { drawBagSlide, bagSlideView } from './draw';
 import type {
@@ -13,7 +13,6 @@ import type {
   Params,
   PhysicsScene,
   Solution,
-  WorldBounds,
 } from '../../types';
 import { IS } from '../engine';
 import {
@@ -40,7 +39,7 @@ const initialSpeed: ParamDef = {
   dim: DIM.velocity,
   unit: 'm/s',
   min: 0,
-  max: 8,
+  max: 5,
   step: 0.05,
 };
 const friction: ParamDef = {
@@ -50,7 +49,7 @@ const friction: ParamDef = {
   kind: 'number',
   dim: DIM.none,
   unit: '1',
-  min: 0.1,
+  min: 0.2,
   max: 1,
   step: 0.05,
 };
@@ -80,8 +79,8 @@ const line: ParamDef = {
 const body: BodyDef = {
   id: 'beanBag',
   label: L('Túi đậu', 'Bean bag'),
-  position: (s) => ({ x: s[IS.s] ?? 0, y: 0.05 }),
-  radius: () => 0.11,
+  position: (s) => ({ x: s[IS.s] ?? 0, y: BAG_SIZE.height / 2 }),
+  radius: () => BAG_SIZE.length / 2,
   draggable: false,
   properties: (s, p) => [
     { label: L('Vị trí', 'Position'), symbol: 'x', value: s[IS.s] ?? 0, unit: 'm' },
@@ -117,15 +116,6 @@ const graphs: GraphDef[] = [
   },
 ];
 
-function pictureEnd(p: Params): number {
-  return Math.min(BAG_COURT_LENGTH, Math.max((p.L ?? 3) + 1, bagStopDistance(p) + 0.5));
-}
-
-export function bagView(p: Params): WorldBounds {
-  const end = pictureEnd(p);
-  return { xMin: -0.75, xMax: end + 0.45, yMin: -0.35, yMax: 1.45 };
-}
-
 function solve(p: Params, locale: 'vi' | 'en'): Solution {
   const q = bagInput(p);
   const distance = bagStopDistance(p);
@@ -138,6 +128,8 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
   const lineSpeed = passed ? Math.sqrt(Math.max(0, q.v0 * q.v0 - 2 * q.muK * q.g * line)) : null;
   const work = q.v0 === 0 ? 0 : -0.5 * q.m * q.v0 * q.v0;
   const N = (value: number, unit: string) => texQty(locale, value, unit);
+  const S = sym(locale);
+  const mu = S.muKinetic;
   const rawGap = (p.L ?? BAG_SLIDE_DEFAULTS.L) - distance;
   const gap =
     Math.abs(rawGap) <= 1e-10 * Math.max(distance, p.L ?? BAG_SLIDE_DEFAULTS.L, 1) ? 0 : rawGap;
@@ -201,30 +193,30 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
               'Khi túi đứng yên trên sân ngang, ma sát nghỉ cần bằng không và gia tốc bằng không.',
               'At rest on the level court, the required static friction and acceleration are both zero.',
             ),
-            tex: String.raw`F_{\mathrm{ms}}=0\;\Rightarrow\;a=0`,
+            tex: `${S.friction}=0\\;\\Rightarrow\\;a=0`,
           },
           {
             text: L(
               'Thời gian đến trạng thái dừng và công ma sát đều bằng không.',
               'The time until the stopped state and friction work are both zero.',
             ),
-            tex: String.raw`t_{\mathrm{stop}}=0,\qquad W_{\mathrm{ms}}=0`,
+            tex: `t_{\\mathrm{stop}}=0,\\qquad ${S.workFriction}=0`,
           },
         ]
       : [
           {
             text: L(
-              'Sau khi buông tay, chỉ có ma sát trượt làm chậm túi; gia tốc hãm có độ lớn μg.',
-              'After release, kinetic friction alone slows the bag; the braking acceleration has magnitude μg.',
+              'Sau khi buông tay, chỉ có ma sát trượt làm chậm túi; gia tốc hãm có độ lớn μₜg.',
+              'After release, kinetic friction alone slows the bag; the braking acceleration has magnitude μₖg.',
             ),
-            tex: `a_{\\mathrm{brake}}=\\mu g=${N(bagDeceleration(p), 'm/s^2')}`,
+            tex: `a_{\\mathrm{brake}}=${mu}g=${N(bagDeceleration(p), 'm/s^2')}`,
           },
           {
             text: L(
               'Dùng công thức chuyển động chậm dần đều để tìm vị trí và thời điểm dừng.',
               'Use constant deceleration to find the stopping position and time.',
             ),
-            tex: `x_{\\mathrm{stop}}=\\frac{v_0^2}{2\\mu g}=${N(distance, 'm')},\\qquad t_{\\mathrm{stop}}=\\frac{v_0}{\\mu g}=${N(time, 's')}`,
+            tex: `x_{\\mathrm{stop}}=\\frac{v_0^2}{2${mu}g}=${N(distance, 'm')},\\qquad t_{\\mathrm{stop}}=\\frac{v_0}{${mu}g}=${N(time, 's')}`,
           },
           {
             text: L(
@@ -238,7 +230,7 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
               'Công của ma sát bằng độ giảm động năng; ở v₀ = 0, túi đã đứng yên ngay khi thả và vẫn ở chỗ cũ.',
               'Friction work equals the loss of kinetic energy; at v₀ = 0, the bag is already at rest on release and stays there.',
             ),
-            tex: `W_{\\mathrm{ms}}=-\\frac{1}{2}mv_0^2=${N(work, 'J')}`,
+            tex: `${S.workFriction}=-\\frac{1}{2}mv_0^2=${N(work, 'J')}`,
           },
         ];
   if (passed && lineSpeed !== null)
@@ -247,7 +239,7 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
         'Túi đi qua vạch trước khi dừng nên tốc độ tại vạch có nghĩa.',
         'The bag passes the line before it stops, so its speed at the line is defined.',
       ),
-      tex: `v_L=\\sqrt{v_0^2-2\\mu gL}=${N(lineSpeed, 'm/s')}`,
+      tex: `v_L=\\sqrt{v_0^2-2${mu}gL}=${N(lineSpeed, 'm/s')}`,
     });
   return { answers, steps };
 }
@@ -275,15 +267,23 @@ export const bagSlide: PhysicsScene = {
     out[IS.off] = 0;
     return out;
   },
-  validate: (p) =>
-    (p.mu ?? 0) > 0 && (p.m ?? 0) > 0 && (p.L ?? 0) > 0
+  validate: (p) => {
+    if (!((p.mu ?? 0) > 0 && (p.m ?? 0) > 0 && (p.L ?? 0) > 0))
+      return [
+        L(
+          'Hệ số ma sát, khối lượng và khoảng cách phải dương.',
+          'Friction, mass and distance must be positive.',
+        ),
+      ];
+    return bagStopDistance(p) <= BAG_COURT_LENGTH
       ? []
       : [
           L(
-            'Hệ số ma sát, khối lượng và khoảng cách phải dương.',
-            'Friction, mass and distance must be positive.',
+            `Sân chỉ dài ${BAG_COURT_LENGTH} m, túi sẽ trượt ra ngoài. Hãy giảm tốc độ lúc thả hoặc tăng hệ số ma sát.`,
+            `The court is only ${BAG_COURT_LENGTH} m long: the bag would slide off it. Lower the release speed or raise the friction coefficient.`,
           ),
-        ],
+        ];
+  },
   scienceCard: () => ({
     title: L('Lực ma sát', 'Friction'),
     model: L(
@@ -292,23 +292,25 @@ export const bagSlide: PhysicsScene = {
     ),
     equations: [
       {
-        tex: 'v>0\\;\\Rightarrow\\;a=-\\mu g',
+        tex: both((s) => `v>0\\;\\Rightarrow\\;a=-${s.muKinetic}g`),
         label: L('Gia tốc do ma sát khi trượt', 'Friction acceleration while sliding'),
       },
       {
-        tex: 'x_{\\mathrm{stop}}=\\frac{v_0^2}{2\\mu g}',
+        tex: both((s) => `x_{\\mathrm{stop}}=\\frac{v_0^2}{2${s.muKinetic}g}`),
         label: L('Quãng đường dừng', 'Stopping distance'),
       },
       {
-        tex: 't_{\\mathrm{stop}}=\\frac{v_0}{\\mu g}',
+        tex: both((s) => `t_{\\mathrm{stop}}=\\frac{v_0}{${s.muKinetic}g}`),
         label: L('Thời gian dừng', 'Stopping time'),
       },
       {
-        tex: 'W_{\\mathrm{ms}}=-\\frac{1}{2}mv_0^2',
+        tex: both((s) => `${s.workFriction}=-\\frac{1}{2}mv_0^2`),
         label: L('Công của ma sát', 'Work by friction'),
       },
       {
-        tex: 'x_{\\mathrm{stop}}>L\\;\\Rightarrow\\;v_L=\\sqrt{v_0^2-2\\mu gL}',
+        tex: both(
+          (s) => `x_{\\mathrm{stop}}>L\\;\\Rightarrow\\;v_L=\\sqrt{v_0^2-2${s.muKinetic}gL}`,
+        ),
         label: L('Tốc độ ở vạch khi túi đi qua', 'Speed at the line when the bag passes it'),
       },
     ],
@@ -327,8 +329,8 @@ export const bagSlide: PhysicsScene = {
       ),
     ],
     validity: L(
-      '0 ≤ v₀ ≤ 8 m/s, 0,1 ≤ μ ≤ 1, m > 0, L > 0; vạch có thể nằm sau hoặc trước điểm dừng.',
-      '0 ≤ v₀ ≤ 8 m/s, 0.1 ≤ μ ≤ 1, m > 0, L > 0; the line may lie before or after the stopping point.',
+      `0 ≤ v₀ ≤ 5 m/s, 0,2 ≤ μₜ ≤ 1, m > 0, L > 0, quãng đường dừng không quá ${BAG_COURT_LENGTH} m; vạch có thể nằm sau hoặc trước điểm dừng.`,
+      `0 ≤ v₀ ≤ 5 m/s, 0.2 ≤ μₖ ≤ 1, m > 0, L > 0, stopping within ${BAG_COURT_LENGTH} m; the line may lie before or after the stopping point.`,
     ),
     confidence: 'exact',
     confidenceNote: L(

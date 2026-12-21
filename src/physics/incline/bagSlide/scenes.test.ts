@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { evaluate } from '@/learn/challenges';
 import { observe } from '@/learn/poe';
 import { InclineEngine, IS } from '../engine';
 import { bagSlide } from './scenes';
 import { bagCourtLayout, bagDistanceLabels, drawBagSlide } from './draw';
 import { Camera } from '../../render/camera';
-import { BAG_SLIDE_POE } from './learning';
+import { BAG_SLIDE_CHALLENGE, BAG_SLIDE_POE } from './learning';
 import {
   BAG_SIZE,
   bagEngineParams,
@@ -26,8 +27,8 @@ describe('bean bag slide scene', () => {
   it('keeps each requested slider range, step and default consistent', () => {
     expect(bagSlide.defaults).toMatchObject({ v0: 4, mu: 0.4, m: 1, L: 3 });
     const expected: Record<'v0' | 'mu' | 'm' | 'L', readonly [number, number, number]> = {
-      v0: [0, 8, 0.05],
-      mu: [0.1, 1, 0.05],
+      v0: [0, 5, 0.05],
+      mu: [0.2, 1, 0.05],
       m: [0.5, 5, 0.5],
       L: [1, 6, 0.1],
     };
@@ -55,15 +56,16 @@ describe('bean bag slide scene', () => {
   });
 
   it('draws a court target box at L and labels the start and target with one unit each', () => {
-    const p = { ...bagSlide.defaults, L: 3, v0: 8, mu: 0.1, g: 1 };
+    const p = { ...bagSlide.defaults, L: 3, v0: 8, mu: 0.1 };
     const court = bagCourtLayout(p);
     const labels = bagDistanceLabels('en', p.L);
     expect(court.start).toBe(0);
     expect(court.target).toBe(3);
-    expect(court.stop).toBeCloseTo(320, 12);
+    expect(court.stop).toBeCloseTo(64 / (0.2 * 9.81), 12);
     expect(court.end).toBeGreaterThan(court.stop);
     expect(court.targetBox).toEqual({ left: 2.75, right: 3.25, bottom: 0.015, top: 0.3 });
     expect(labels).toEqual({ start: '0 m', target: '3 m' });
+    expect(bagDistanceLabels('vi', 2.35).target).toBe('2,35 m');
   });
 
   it('draws the court surface, start and target lines, and a box around the target at L', () => {
@@ -161,11 +163,10 @@ describe('bean bag slide scene', () => {
     expect(answer(p, 'gap').value).toBeGreaterThan(0);
     expect(bagSlide.solve(p, 'vi').answers.some((item) => item.id === 'line_speed')).toBe(false);
 
-    const passing = { ...p, v0: 8, mu: 0.1, L: 6, g: 1 };
+    const passing = { ...p, v0: 8, mu: 0.1, L: 6 };
     expect(bagStopDistance(passing)).toBeGreaterThan(8);
     expect(answer(passing, 'line_speed').value).toBeGreaterThan(0);
     expect(bagEngineParams(passing).length).toBeGreaterThan(bagStopDistance(passing));
-    expect(bagEngineParams(passing).length).toBeGreaterThan(320);
     expect(bagPictureEnd(passing)).toBeGreaterThan(bagStopDistance(passing));
   });
 
@@ -213,27 +214,64 @@ describe('bean bag slide scene', () => {
     expect(bagInput(longRun).length).toBeGreaterThan(bagStopDistance(longRun));
   });
 
-  it('ends exactly at a non-default stop with zero speed, friction and acceleration', () => {
-    const p = { ...bagSlide.defaults, v0: 0.3, mu: 0.15, m: 1, g: 10 };
-    const stop = bagStopTime(p);
-    const engine = new InclineEngine();
-    engine.reset(bagEngineParams(p));
-    for (let i = 0; i < 100 && !engine.finished(); i++) engine.step();
-    const state = new Float64Array(engine.stateSize);
-    engine.readState(state);
-    expect(engine.finished()).toBe(true);
-    expect(engine.time()).toBe(stop);
-    expect(state[IS.s]).toBeCloseTo(bagStopDistance(p), 12);
-    expect(state[IS.v]).toBe(0);
-    expect(state[IS.friction]).toBe(0);
-    expect(state[IS.a]).toBe(0);
-    expect(bagSlide.exactState?.(bagEngineParams(p), stop)[IS.friction]).toBe(0);
+  it('ends at rest on the stopping point, in the engine and in the replay, whatever the numbers', () => {
+    for (const mu of [0.1, 0.15, 0.3, 0.35, 0.4, 1])
+      for (const v0 of [0.05, 0.3, 2.5, 4, 8])
+        for (const m of [1, 2.5, 4.5])
+          for (const g of [1.62, 9.8, 9.81, 10]) {
+            const p = { ...bagSlide.defaults, v0, mu, m, g };
+            const engine = new InclineEngine();
+            engine.reset(bagEngineParams(p));
+            while (!engine.finished()) engine.step();
+            const state = new Float64Array(engine.stateSize);
+            engine.readState(state);
+            const name = JSON.stringify({ v0, mu, m, g });
+            expect(engine.time() - bagStopTime(p), name).toBeLessThan(2.01 / 240);
+            const replay = bagSlide.exactState?.(bagEngineParams(p), engine.time());
+            for (const end of [state, replay]) {
+              expect(end?.[IS.s], name).toBeCloseTo(bagStopDistance(p), 7);
+              for (const index of [IS.v, IS.a, IS.friction])
+                expect(Math.abs(end?.[index] ?? NaN), name).toBe(0);
+            }
+          }
+  });
+
+  it('asks for another push when the bag would slide off the court', () => {
+    expect(bagSlide.validate?.(bagSlide.defaults)).toEqual([]);
+    expect(bagSlide.validate?.({ ...bagSlide.defaults, g: 1.62 })[0]?.vi).toContain('8 m');
+  });
+
+  it('can stop within 10 cm of the line whatever g the settings use', () => {
+    for (const g of [9.8, 9.81, 10]) {
+      const start: Params = { ...bagSlide.defaults, g };
+      const speeds = Array.from({ length: 101 }, (_, k) => k * 0.05);
+      expect(
+        speeds.some(
+          (v0) => evaluate(bagSlide, BAG_SLIDE_CHALLENGE, { ...start, v0 }, {}).state === 'done',
+        ),
+        `g = ${g}`,
+      ).toBe(true);
+    }
+  });
+
+  it('shows the whole slide at every value the sliders offer on Earth, the bag still in sight', () => {
+    const p = { ...bagSlide.defaults, v0: 5, mu: 0.2, g: 9.8 };
+    expect(bagSlide.validate?.(p)).toEqual([]);
+    const view = bagSlide.view(p);
+    expect(view.xMax).toBeGreaterThan(bagStopDistance(p));
+    expect((BAG_SIZE.length * 808) / (view.xMax - view.xMin)).toBeGreaterThanOrEqual(20);
   });
 
   it('predicts stopping distance ×4 when release speed doubles', () => {
-    const result = observe(bagSlide, BAG_SLIDE_POE, bagSlide.defaults);
-    if (!result) throw new Error('missing prediction result');
-    expect(result.after / result.before).toBeCloseTo(4, 10);
-    expect(BAG_SLIDE_POE.choices[result.correct]).toEqual({ kind: 'ratio', ratio: 4 });
+    for (const g of [1, 1.62, 9.81, 25]) {
+      const result = observe(bagSlide, BAG_SLIDE_POE, {
+        ...bagSlide.defaults,
+        ...BAG_SLIDE_POE.start,
+        g,
+      });
+      if (!result) throw new Error('missing prediction result');
+      expect(result.after / result.before).toBeCloseTo(4, 10);
+      expect(BAG_SLIDE_POE.choices[result.correct]).toEqual({ kind: 'ratio', ratio: 4 });
+    }
   });
 });

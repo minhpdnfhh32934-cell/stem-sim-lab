@@ -9,14 +9,14 @@ export const BAG_SLIDE_CHALLENGE: Challenge = {
   topic: 'bagSlide',
   title: L('Dừng túi gần đúng vạch', 'Stop the bag close to the line'),
   task: L(
-    'Chỉ chỉnh tốc độ lúc thả để túi dừng trong khoảng cách mà một bước 0,05 m/s có thể làm thay đổi.',
-    'Change only the release speed so the bag stops within the distance one 0.05 m/s step can change.',
+    'Chỉ chỉnh tốc độ lúc thả để túi dừng cách vạch không quá 10 cm.',
+    'Change only the release speed so that the bag stops within 10 cm of the line.',
   ),
   controls: ['v0'],
-  goal: { answer: 'gap', kind: 'target', value: 0, tol: 0.08 },
+  goal: { answer: 'gap', kind: 'target', value: 0, tol: 0.1 },
   hint: L(
-    'Tốc độ cần thiết tỉ lệ với căn bậc hai của quãng đường; thử quanh √(2μgL).',
-    'The required speed scales with the square root of distance; try values around √(2μgL).',
+    'Tốc độ cần thiết tỉ lệ với căn bậc hai của quãng đường; thử quanh √(2μₜgL).',
+    'The required speed scales with the square root of distance; try values around √(2μₖgL).',
   ),
 };
 
@@ -35,4 +35,5 @@ export const BAG_SLIDE_POE: Poe = {
     { kind: 'ratio', ratio: 2 },
     { kind: 'ratio', ratio: 4 },
   ],
+  start: { v0: 1.25 },
 };

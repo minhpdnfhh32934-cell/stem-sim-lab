@@ -6,6 +6,7 @@ import type { SceneKit } from '@/biology/view3d/kit';
 import type { Bio3DLesson } from '@/biology/view3d/prefs';
 import { useLocalized } from '@/app/i18n/localized';
 import { useT } from '@/app/i18n';
+import { plain, sym } from '@/physics/common/symbols';
 import { fmtQty } from '@/physics/common/tex';
 import type { DynamicsBuildOptions, DynamicsMode } from './dynamicsScene';
 import { buildDynamicsScene } from './dynamicsScene';
@@ -51,9 +52,9 @@ export default function Dynamics3DView({ mode, buildScene }: Props) {
     if (mode === 'cargoTow')
       return `m = ${fmtQty(locale, params.m ?? 40, 'kg', 3)}, F = ${fmtQty(locale, params.F ?? 60, 'N', 3)}`;
     if (mode === 'dumpBed')
-      return `θ = ${fmtQty(locale, params.theta ?? (25 * Math.PI) / 180, 'deg', 3)}, μₛ = ${fmtQty(locale, params.muS ?? 0.4, '1', 3)}, d = ${fmtQty(locale, params.d ?? 2.4, 'm', 3)}`;
+      return `θ = ${fmtQty(locale, params.theta ?? (25 * Math.PI) / 180, 'deg', 3)}, ${plain(sym(locale).muStatic)} = ${fmtQty(locale, params.muS ?? 0.4, '1', 3)}, d = ${fmtQty(locale, params.d ?? 2.4, 'm', 3)}`;
     if (mode === 'bagSlide')
-      return `v₀ = ${fmtQty(locale, params.v0 ?? 4, 'm/s', 3)}, μ = ${fmtQty(locale, params.mu ?? 0.4, '1', 3)}, L = ${fmtQty(locale, params.L ?? 3, 'm', 3)}`;
+      return `v₀ = ${fmtQty(locale, params.v0 ?? 4, 'm/s', 3)}, ${plain(sym(locale).muKinetic)} = ${fmtQty(locale, params.mu ?? 0.4, '1', 3)}, L = ${fmtQty(locale, params.L ?? 3, 'm', 3)}`;
     return `m₁ = ${fmtQty(locale, params.m1 ?? 1, 'kg', 3)}, m₂ = ${fmtQty(locale, params.m2 ?? 2, 'kg', 3)}`;
   })();
   const label = `${localize(scene.title)}: ${summary}`;
@@ -80,10 +81,11 @@ export default function Dynamics3DView({ mode, buildScene }: Props) {
     params,
     place,
     read: () => sim.renderState,
+    readTime: () => useSimStore.getState().scrubTime ?? sim.latest?.renderTime ?? 0,
     locale,
-    formatDistance: (value) => fmtQty(locale, value, 'm', 2),
+    formatDistance: (value) => fmtQty(locale, value, 'm'),
     formatTime,
-    formatAngle: (value) => fmtQty(locale, value, 'deg', 2),
+    formatAngle: (value) => fmtQty(locale, value, 'deg', 3),
   };
 
   return (

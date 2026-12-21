@@ -5,8 +5,6 @@ import type { DrawContext, Params } from '../../types';
 import { IS } from '../engine';
 import { BAG_SIZE, bagCourtLength, bagInput, bagPictureEnd, bagStopDistance } from './variants';
 
-export { bagPictureEnd } from './variants';
-
 export function bagSlideView(p: Params) {
   const end = bagPictureEnd(p);
   return { xMin: -0.5, xMax: end + 0.2, yMin: -0.35, yMax: 1.45 };
@@ -25,8 +23,8 @@ export function bagCourtLayout(p: Params) {
 
 export function bagDistanceLabels(locale: 'vi' | 'en', target: number) {
   return {
-    start: fmtQty(locale, 0, 'm', 1),
-    target: fmtQty(locale, target, 'm', 2),
+    start: fmtQty(locale, 0, 'm'),
+    target: fmtQty(locale, target, 'm'),
   };
 }
 
@@ -64,15 +62,17 @@ export function drawBagSlide({ ctx, cam, state, p, opts }: DrawContext): void {
     line(ctx, cam, court.stop, 0.015, court.stop, 0.32, c.accent, 2.2);
   const labels = bagDistanceLabels(opts.locale, lineAt);
   text(ctx, cam, -0.42, 0.26, labels.start, c.text);
-  text(ctx, cam, lineAt, 0.26, labels.target, c.text, 'center');
-  text(ctx, cam, court.end, 0.26, fmtQty(opts.locale, court.end, 'm', 1), c.text, 'right');
+  // Above the start's name where the two marks are near each other on a long court.
+  const above = lineAt * cam.scale < 48 ? -20 : -6;
+  text(ctx, cam, lineAt, 0.26, labels.target, c.text, 'center', { x: 0, y: above });
+  text(ctx, cam, court.end, 0.26, fmtQty(opts.locale, court.end, 'm', 3), c.text, 'right');
 
   if (x > 0.01) line(ctx, cam, 0, 0.035, x, 0.035, c.velocity, 1.3, [4, 4]);
   const bagY = BAG_SIZE.height / 2;
   ctx.save();
   const center = cam.toScreen(x, bagY);
-  const width = Math.max(6, BAG_SIZE.length * cam.scale);
-  const height = Math.max(6, BAG_SIZE.height * cam.scale);
+  const width = BAG_SIZE.length * cam.scale;
+  const height = BAG_SIZE.height * cam.scale;
   ctx.translate(center.sx, center.sy);
   ctx.fillStyle = c.ball;
   ctx.strokeStyle = c.text;

@@ -164,7 +164,7 @@ export function drawDumpBed(dc: DrawContext): void {
   }
   polyline(ctx, cam, arc, c.muted, 1.3);
   const angleAt = bedPoint(theta / 2, 0.75, 0);
-  text(ctx, cam, angleAt.x, angleAt.y, `θ = ${fmtQty(opts.locale, q.theta, 'deg', 2)}`, c.text);
+  text(ctx, cam, angleAt.x, angleAt.y, `θ = ${fmtQty(opts.locale, q.theta, 'deg', 3)}`, c.text);
 
   if (!opts.vectors) return;
   const forces = dumpInput(p);

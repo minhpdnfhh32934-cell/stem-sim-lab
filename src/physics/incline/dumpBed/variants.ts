@@ -122,24 +122,12 @@ export function forceCriticalAngle(p: Params): number {
   return (lo + hi) / 2;
 }
 
-/** True only at the first integer-degree slider step that exceeds the threshold. */
-export function isFirstSlidingStep(p: Params): boolean {
-  const theta = p.theta ?? DUMP_BED_DEFAULTS.theta;
-  const criticalDegrees = (dumpCriticalAngle(p) * 180) / Math.PI;
-  const firstDegrees =
-    Math.floor(criticalDegrees + 8 * Number.EPSILON * Math.max(1, Math.abs(criticalDegrees))) + 1;
-  const firstAngle = (firstDegrees * Math.PI) / 180;
-  const tolerance = 8 * Number.EPSILON * Math.max(1, Math.abs(firstAngle));
-  return dumpSlides(p) && Math.abs(theta - firstAngle) <= tolerance;
-}
-
 export function dumpEngineParams(p: Params): Params {
   const q = dumpInput(p);
   const edgeTime = dumpEdgeTime(p);
   const margin = edgeTime === null ? 0 : Math.max(1 / 240, edgeTime * 0.1);
   return {
     ...q,
-    restFor: Number.POSITIVE_INFINITY,
     tEnd: edgeTime === null ? 2 : edgeTime + margin,
   };
 }

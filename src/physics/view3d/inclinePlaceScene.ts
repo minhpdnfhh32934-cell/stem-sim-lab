@@ -47,6 +47,8 @@ function bounds(x0: number, x1: number, y1: number, z1: number): Bounds {
   };
 }
 
+/** The cross member that carries the foot of the hydraulic cylinder (m). */
+const CYLINDER_FOOT_X = 1.65;
 /** Height of the cab's window sill (m). */
 const WAIST = 1.72;
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
@@ -150,7 +152,13 @@ function addTruck(
     );
   }
   const chassisParts = new Parts(kit, chassis);
-  for (const x of [layout.hinge.x, layout.rearAxleX, layout.frontAxleX, layout.rails.endX])
+  for (const x of [
+    layout.hinge.x,
+    layout.rearAxleX,
+    CYLINDER_FOOT_X,
+    layout.frontAxleX,
+    layout.rails.endX,
+  ])
     chassisParts.box(ink, [0.14, 0.12, 1.42], [x, (layout.rails.top + layout.rails.bottom) / 2, 0]);
   for (const x of [layout.rearAxleX, layout.frontAxleX]) {
     for (const z of [-layout.rails.halfWidth, layout.rails.halfWidth])
@@ -399,7 +407,7 @@ function addTruck(
   gateParts.box(steel, [0.04, 0.36, 1.7], [0, -0.18, 0]);
   gateParts.done();
 
-  const foot = new THREE.Vector3(1.65, layout.rails.top, 0);
+  const foot = new THREE.Vector3(CYLINDER_FOOT_X, layout.rails.top, 0);
   const attach = new THREE.Vector3();
   const innerStart = new THREE.Vector3();
   const direction = new THREE.Vector3();
@@ -427,7 +435,8 @@ function addTruck(
     name: 'dump-friction-arrow',
     overlay: true,
   });
-  const weightLabel = kit.label(plain(sym(locale).weight), [0, 0, 0], 'muted');
+  // 'value': where two of these names meet, one moves aside and neither is hidden.
+  const weightLabel = kit.label(plain(sym(locale).weight), [0, 0, 0], 'value');
   weightLabel.name = 'dump-weight-label';
   const normalLabel = kit.label('N', [0, 0, 0], 'muted');
   normalLabel.name = 'dump-normal-label';
@@ -459,7 +468,7 @@ function addTruck(
   const label = kit.label(
     `θ = ${Number(kit.scene.userData.dumpAngleDegrees ?? 25).toFixed(0)}°`,
     [layout.hinge.x + 1.5, layout.hinge.y, 0.96],
-    'muted',
+    'value',
   );
   label.name = 'dump-protractor-label';
 
@@ -524,9 +533,7 @@ function addTruck(
       cabWidth: layout.cab.width,
       hinge: [layout.hinge.x, layout.hinge.y, 0],
       cylinderBetweenAxles: foot.x > layout.rearAxleX && foot.x < layout.frontAxleX,
-      cylinderFootOnRail: foot.y === layout.rails.top,
       bedAngle: bed.rotation.z,
-      crateRestsOnBed: true,
       /** The crate's lower edge from the tail edge, along the bed (m). */
       crateEdge: crate.position.x - 0.3 + 0.15,
       crateBase: [crate.position.x - 0.3, crate.position.y, crate.position.z],
@@ -535,7 +542,6 @@ function addTruck(
       tailY: gate.position.y,
       cylinderFoot: foot.toArray(),
       cylinderAttach: attach.toArray(),
-      cylinderTouchesBedUnderSide: true,
       cylinderOuterLength: outerRod.scale.y,
       cylinderInnerLength: innerRod.scale.y,
     }),
@@ -704,6 +710,7 @@ function buildBag(kit: SceneKit, o: PlaceOptions): Bio3DScene {
   const frictionLabel = kit.label(plain(sym(locale).friction), [0, 0, 0], 'muted');
   frictionLabel.name = 'bag-friction-label';
   const forceScale = 0.5 / (q.m * q.g);
+  const y = BAG_SIZE.height / 2;
 
   addTimerStand(kit, o.place, [standX, 0.15, -0.75]);
   const timer = addCourseTimer(kit, [standX, 0.3, -0.75]);
@@ -730,30 +737,12 @@ function buildBag(kit: SceneKit, o: PlaceOptions): Bio3DScene {
       const speed = state?.[IS.v] ?? q.v0;
       const friction = state?.[IS.friction] ?? (q.v0 > 0 ? accelFor(q, q.v0).friction : 0);
       bag.position.set(x, 0, 0);
-      const velocityLength = Math.min(0.9, Math.max(0, speed * 0.18));
+      const velocityLength = Math.max(0, speed * 0.18);
       const frictionLength = friction * forceScale;
-      velocityArrow.set(x, BAG_SIZE.height / 2, 0, velocityLength, 0, 0);
-      frictionArrow.set(x, BAG_SIZE.height / 2, 0, frictionLength, 0, 0);
-      moveLabel(
-        velocityLabel,
-        velocityArrow.group.visible,
-        x,
-        BAG_SIZE.height / 2,
-        0,
-        velocityLength,
-        0,
-        0,
-      );
-      moveLabel(
-        frictionLabel,
-        frictionArrow.group.visible,
-        x,
-        BAG_SIZE.height / 2,
-        0,
-        frictionLength,
-        0,
-        0,
-      );
+      velocityArrow.set(x, y, 0, velocityLength, 0, 0);
+      frictionArrow.set(x, y, 0, frictionLength, 0, 0);
+      moveLabel(velocityLabel, velocityArrow.group.visible, x, y, 0, velocityLength, 0, 0);
+      moveLabel(frictionLabel, frictionArrow.group.visible, x, y, 0, frictionLength, 0, 0);
       const stopped = t >= stopAt || stopAt - t <= Math.abs(stopAt) * 1e-9;
       stopMark.visible = stopped && q.v0 > 0;
       const reading = stopped ? o.formatTime(stopAt) : '';
