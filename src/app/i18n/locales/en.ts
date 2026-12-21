@@ -202,6 +202,8 @@ const en: Messages = {
     uniformMotion: 'Uniform linear motion',
     uniformAcceleration: 'Uniformly accelerated motion',
     freeFall: 'Free fall',
+    fallMarker: 'A shot past a marker',
+    twinDrop: 'Two shots dropped',
     horizontalProjectile: 'Horizontal projectile',
     droneDrop: 'Drone delivery drop',
     tableEdge: 'Marble off the table edge',
@@ -396,6 +398,8 @@ const en: Messages = {
     dumpBed: 'A crate on a tipper bed',
     bagSlide: 'Slide a bean bag to the line',
     springLauncher: 'Toy launcher',
+    fallMarker: 'A shot past a marker',
+    twinDrop: 'Two shots dropped',
     words: {
       droneDrop: 'drone, delivery, parcel, package drop',
       tableEdge: 'marble, table edge, workbench, horizontal launch',
@@ -409,6 +413,8 @@ const en: Messages = {
       dumpBed: 'tipper truck, tipper bed',
       bagSlide: 'bean bag, beanbag, sliding bag',
       springLauncher: 'launcher, toy cart, spring, recoil, Newton third law',
+      fallMarker: 'steel shot, painted marker, fall intervals, marker time',
+      twinDrop: 'two steel shots, release heights, mass, landing time',
     },
   },
   stage: {

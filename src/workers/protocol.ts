@@ -4,7 +4,14 @@ import type { Frame, RunnerError } from '@/core/sim/runner';
 /** Messages from the UI thread to the simulation worker. */
 export type ToWorker =
   | { type: 'load'; requestId: number; engineId: string; params: unknown }
-  | { type: 'frame'; seq: number; frameSeconds: number; speed: number; paused: boolean }
+  | {
+      type: 'frame';
+      seq: number;
+      frameSeconds: number;
+      speed: number;
+      paused: boolean;
+      steps: number;
+    }
   | { type: 'reset'; params: unknown }
   | { type: 'input'; msg: EngineInput }
   | { type: 'seek'; t: number; state: Float64Array }

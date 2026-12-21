@@ -131,7 +131,6 @@ export default function Throw3DView() {
   const intervened = useSimStore((s) => s.intervened);
   const scrub = useSimStore((s) => s.scrubTime);
   const frame = useSimStore((s) => s.tick);
-  const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   const [overviewRequested, setOverviewRequested] = useState(false);
   const [followRequested, setFollowRequested] = useState(false);
@@ -170,8 +169,7 @@ export default function Throw3DView() {
     `h₀ = ${fmtQty(locale, inp.h0, 'm', 4)}`,
     `g = ${fmtQty(locale, inp.g, 'm/s^2', 4)}`,
   ].join(', ');
-  const t = scrub ?? simTime;
-  const renderTime = scrub ?? sim.latest?.renderTime ?? t;
+  const renderTime = scrub ?? sim.renderTime;
   const isFreeFall = scene.id === 'freeFall';
   const isDroneDrop = scene.id === 'droneDrop';
   const isTableEdge = scene.id === 'tableEdge';
@@ -480,7 +478,7 @@ export default function Throw3DView() {
             },
             fmtX: (x) => fmtQty(locale, x, 'm', 3),
             read: () => sim.renderState,
-            readTime: () => useSimStore.getState().scrubTime ?? sim.latest?.renderTime ?? 0,
+            readTime: () => sim.renderTime,
             place,
             onDrawingState: (state) => {
               setDrawingState({ buildKey, ...state });

@@ -29,6 +29,8 @@ const SCENES: Record<string, () => Promise<PhysicsScene>> = {
   energyConservation: () => import('./track/scenes').then((m) => m.energyConservation),
   collisions: () => import('./collision/scenes').then((m) => m.collisions),
   freeFall: () => import('./projectile/scenes').then((m) => m.freeFall),
+  fallMarker: () => import('./projectile/fallMarker/scenes').then((m) => m.fallMarker),
+  twinDrop: () => import('./projectile/twinDrop/scenes').then((m) => m.twinDrop),
   horizontalProjectile: () => import('./projectile/scenes').then((m) => m.horizontalProjectile),
   droneDrop: () => import('./projectile/scenes').then((m) => m.droneDrop),
   tableEdge: () => import('./projectile/scenes').then((m) => m.tableEdge),
@@ -139,6 +141,8 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
     // A table-tennis ball from 8 m: in air it lands a quarter of a second after the one in vacuum.
     { id: 'fluidFall', params: { fluid: 0, m: 0.0027, r: 0.02, cd: 0.47, H: 8 } },
     { id: 'reactionRuler' },
+    { id: 'fallMarker' },
+    { id: 'twinDrop' },
   ],
 };
 
@@ -162,6 +166,8 @@ const SUB_SIMS: Readonly<Record<string, string>> = {
   basketShotDrag: 'obliqueProjectile',
   gravityTiming: 'freeFall',
   reactionRuler: 'freeFall',
+  fallMarker: 'freeFall',
+  twinDrop: 'freeFall',
 };
 
 /** The library topic a scene belongs to: itself, or the lesson of a simulation in its row. */

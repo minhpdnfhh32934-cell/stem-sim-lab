@@ -59,8 +59,13 @@ class SimRuntime {
   readonly history = new History();
   latest: Frame | null = null;
   renderState: Float64Array | null = null;
+  /** The moment `renderState` shows: always read the two together. */
+  renderTime = 0;
   private lastUi = 0;
-  private stepping = false;
+  /** Steps pressed and not asked for yet (the engine may still be loading). */
+  private stepping = 0;
+  /** Whether the engine of the open topic has loaded. */
+  private ready = false;
   /**
    * The frame shown when the learner paused. A frame requested just before the pause still comes
    * back advanced (one request is in flight to the worker): it is not shown and the engine goes
@@ -172,8 +177,11 @@ class SimRuntime {
       });
       useWorkspaceStore.setState({ hasSimulation: true, playing: false, simTime: 0 });
       await this.startEngine();
+      if (seq !== this.openSeq) return;
       this.updateCard();
     } catch (e) {
+      // Another topic was opened meanwhile: this failure is not that one's.
+      if (seq !== this.openSeq) return;
       console.error(e);
       useSimStore.setState({ loading: false, error: e instanceof Error ? e.message : String(e) });
     }
@@ -200,10 +208,17 @@ class SimRuntime {
         });
       }),
     );
+    const restarts = this.restarts;
     const info = await host.load(scene.engineId, this.engineParams());
+    // Another topic was opened meanwhile: this run is not the one on the screen.
+    if (this.host !== host) return;
+    // A value changed while the engine loaded found no run to start over.
+    if (this.restarts !== restarts) host.reset(this.engineParams());
     this.history.clear();
     this.history.setWindowed(scene.endless === true);
     this.renderState = new Float64Array(info.stateSize);
+    this.renderTime = 0;
+    this.ready = true;
     // Prime the first frame so the scene is drawn before playing.
     this.wake();
     this.ask(host, 0, 1, true);
@@ -257,9 +272,12 @@ class SimRuntime {
     this.unsubscribers = [];
     this.host?.dispose();
     this.host = null;
+    this.ready = false;
+    this.stepping = 0;
     this.latest = null;
     this.pausedAt = null;
     this.renderState = null;
+    this.renderTime = 0;
     this.history.clear();
     useWorkspaceStore.setState({
       hasSimulation: false,
@@ -284,6 +302,7 @@ class SimRuntime {
       const out = this.renderState ?? new Float64Array(f.curr.length);
       lerpState(f.prev, f.curr, f.alpha, out);
       this.renderState = out;
+      this.renderTime = f.renderTime;
     }
     // The speed this frame really ran at: 1 for a Step, the reached speed when throttled, 0 paused
     // (ignored), never the speed chosen in the toolbar.
@@ -343,23 +362,34 @@ class SimRuntime {
     const { scrubTime } = useSimStore.getState();
     if (scrubTime !== null && !playing) {
       const s = this.replayState(scrubTime);
-      if (s) this.renderState = s;
+      if (s) {
+        this.renderState = s;
+        this.renderTime = scrubTime;
+      }
       // A replayed moment comes from the history: nothing to ask the engine.
       this.needsFrame = false;
       return;
     }
-    if (this.stepping) {
-      this.stepping = false;
-      this.ask(host, 1 / 240, 1, false);
+    // Nothing answers before the engine has loaded: a Step pressed then waits for it.
+    if (!this.ready) return;
+    if (this.stepping > 0) {
+      this.ask(host, 0, 1, false, this.stepping);
+      this.stepping = 0;
       return;
     }
     if (!playing && !this.needsFrame) return;
     this.ask(host, frameSeconds, speed, !playing);
   }
 
-  private ask(host: SimulationHost, frameSeconds: number, speed: number, paused: boolean): void {
+  private ask(
+    host: SimulationHost,
+    frameSeconds: number,
+    speed: number,
+    paused: boolean,
+    steps = 0,
+  ): void {
     this.askedAt = this.wakes;
-    host.requestFrame(frameSeconds, speed, paused);
+    host.requestFrame(frameSeconds, speed, paused, steps);
   }
 
   togglePlay(): void {
@@ -368,8 +398,14 @@ class SimRuntime {
     if (ws.playing) {
       // The shown time lags the engine by up to one UI update (100 ms): settle it now, so the
       // pause is announced once, with the time it really stopped at.
-      useWorkspaceStore.setState({ playing: false, simTime: this.latest?.t ?? ws.simTime });
-      this.pausedAt = this.latest;
+      // With no sample yet, `latest` is still the previous run's: nothing of this one was shown.
+      const shown = this.history.length > 0 ? this.latest : null;
+      useWorkspaceStore.setState({ playing: false, simTime: shown?.t ?? ws.simTime });
+      this.pausedAt = shown;
+      this.stepping = 0;
+      // Play still on its way must not move the run, not even behind a Step pressed next.
+      if (shown) this.host?.hold(shown.curr, shown.t);
+      else this.restart();
       return;
     }
     this.pausedAt = null;
@@ -392,8 +428,14 @@ class SimRuntime {
     if (state && at !== undefined) {
       this.pausedAt = null;
       this.renderState = Float64Array.from(state);
+      this.renderTime = at;
       this.host.seek(this.renderState, at);
       this.history.truncateAfter(at);
+      // The run is here now: a Pause before the engine answers must not go back to the old end.
+      if (this.latest) {
+        const stats = { ...this.latest.stats, steps: 0, finished: false };
+        this.latest = { t: at, renderTime: at, alpha: 1, prev: state, curr: state, stats };
+      }
       useWorkspaceStore.setState({ simTime: at });
       this.wake();
     }
@@ -404,9 +446,10 @@ class SimRuntime {
     const ws = useWorkspaceStore.getState();
     if (!ws.hasSimulation || useSimStore.getState().validation.length > 0) return;
     if (useSimStore.getState().scrubTime !== null) this.resumeFromScrub();
-    useWorkspaceStore.setState({ playing: false });
+    // Stops as Pause does: play still on its way would run on, behind the step or added to it.
+    if (ws.playing) this.togglePlay();
     this.pausedAt = null;
-    this.stepping = true;
+    this.stepping++;
     this.wake();
   }
 
@@ -418,6 +461,7 @@ class SimRuntime {
 
   private restart(): void {
     this.restarts++;
+    this.stepping = 0;
     if (!this.host) return;
     this.pausedAt = null;
     this.host.reset(this.engineParams());
@@ -449,8 +493,11 @@ class SimRuntime {
   scrub(t: number): void {
     const { start, duration } = this.history;
     const at = Math.max(start, Math.min(duration, t));
+    // A Step not asked for yet was one from the moment left.
+    this.stepping = 0;
     // Set before the stores change: a 3D view reads it when the shown time changes.
     this.renderState = this.replayState(at) ?? this.renderState;
+    this.renderTime = at;
     useWorkspaceStore.setState({ playing: false, simTime: at });
     useSimStore.setState({ scrubTime: at });
   }
@@ -484,7 +531,8 @@ class SimRuntime {
     for (const k of keys) sources[k] = source;
     const params = applyAutoDefaults(scene, { ...sim.params, ...values }, sources);
     const live = keys.every((k) => scene.params.find((d) => d.key === k)?.live);
-    const running = (this.latest?.t ?? 0) > 0 && !sim.finished;
+    // With no sample yet, `latest` is still the previous run's.
+    const running = this.history.length > 0 && (this.latest?.t ?? 0) > 0 && !sim.finished;
     useSimStore.setState({
       params,
       sources,

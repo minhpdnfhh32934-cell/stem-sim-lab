@@ -1,0 +1,92 @@
+import { fmtQty } from '@/physics/common/tex';
+import { ground, line, text } from '@/physics/render/draw';
+import type { DrawContext } from '@/physics/types';
+import {
+  TWIN_DROP_2D_PAD_WIDTH,
+  TWIN_DROP_DEFAULTS,
+  twinDropDrawRadius,
+  twinDropSeparation,
+} from './variants';
+
+/** Two steel shots, each held by a clamp on its own tower bracket. */
+export function drawTwinDrop({ ctx, cam, state, p, opts }: DrawContext): void {
+  const { colors, locale } = opts;
+  const h1 = p.h1 ?? TWIN_DROP_DEFAULTS.h1;
+  const h2 = p.h2 ?? TWIN_DROP_DEFAULTS.h2;
+  const r1 = twinDropDrawRadius(p.m1 ?? TWIN_DROP_DEFAULTS.m1);
+  const r2 = twinDropDrawRadius(p.m2 ?? TWIN_DROP_DEFAULTS.m2);
+  const separation = twinDropSeparation(r1, r2, TWIN_DROP_2D_PAD_WIDTH);
+  const x1 = -separation / 2;
+  const x2 = separation / 2;
+  const bar1 = h1 + 2 * r1 + 0.24;
+  const bar2 = h2 + 2 * r2 + 0.24;
+  const top = Math.max(bar1, bar2) + 0.3;
+  const towerLeft = -1.75;
+  const towerRight = -1.25;
+  const released = opts.time > 0;
+
+  ground(ctx, cam, 0, colors);
+  line(ctx, cam, towerLeft, 0, towerLeft, top, colors.wood, 5);
+  line(ctx, cam, towerRight, 0, towerRight, top, colors.wood, 5);
+  for (let y = 1; y < top; y += Math.max(1, top / 12))
+    line(ctx, cam, towerLeft, y, towerRight, y, colors.wood, 2);
+
+  for (const [x, height, radius] of [
+    [x1, h1, r1],
+    [x2, h2, r2],
+  ] as const) {
+    const barY = height + 2 * radius + 0.24;
+    line(ctx, cam, towerRight, barY, x + 0.18, barY, colors.metal, 5);
+    const spread = released ? 0.16 : 0;
+    line(ctx, cam, x - 0.12 - spread, barY - 0.05, x - 0.12 - spread, barY + 0.05, colors.paint, 4);
+    line(ctx, cam, x + 0.12 + spread, barY - 0.05, x + 0.12 + spread, barY + 0.05, colors.paint, 4);
+    if (!released) line(ctx, cam, x, barY - 0.04, x, height + 2 * radius + 0.12, colors.metal, 2);
+  }
+
+  for (const x of [x1, x2])
+    line(
+      ctx,
+      cam,
+      x - TWIN_DROP_2D_PAD_WIDTH / 2,
+      0.02,
+      x + TWIN_DROP_2D_PAD_WIDTH / 2,
+      0.02,
+      colors.paint,
+      5,
+    );
+
+  const y1 = Math.max(0, state[0] ?? h1) + r1;
+  const y2 = Math.max(0, state[2] ?? h2) + r2;
+  for (const [x, y, radius] of [
+    [x1, y1, r1],
+    [x2, y2, r2],
+  ] as const) {
+    const point = cam.toScreen(x, y);
+    const r = radius * cam.scale;
+    ctx.save();
+    const steel = ctx.createRadialGradient(
+      point.sx - r * 0.35,
+      point.sy - r * 0.4,
+      r * 0.08,
+      point.sx,
+      point.sy,
+      r,
+    );
+    steel.addColorStop(0, '#f5f7f8');
+    steel.addColorStop(0.35, colors.metal);
+    steel.addColorStop(1, '#26313a');
+    ctx.beginPath();
+    ctx.arc(point.sx, point.sy, r, 0, Math.PI * 2);
+    ctx.fillStyle = steel;
+    ctx.fill();
+    ctx.strokeStyle = colors.wood;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  line(ctx, cam, -2.2, 0, -2.2, h1, colors.accent, 1.5);
+  line(ctx, cam, 1.9, 0, 1.9, h2, colors.accent, 1.5);
+  text(ctx, cam, -2.2, h1 / 2, `h₁ = ${fmtQty(locale, h1, 'm')}`, colors.text, 'right');
+  text(ctx, cam, 1.9, h2 / 2, `h₂ = ${fmtQty(locale, h2, 'm')}`, colors.text, 'left');
+}

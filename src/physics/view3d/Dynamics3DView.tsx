@@ -81,7 +81,7 @@ export default function Dynamics3DView({ mode, buildScene }: Props) {
     params,
     place,
     read: () => sim.renderState,
-    readTime: () => useSimStore.getState().scrubTime ?? sim.latest?.renderTime ?? 0,
+    readTime: () => sim.renderTime,
     locale,
     formatDistance: (value) => fmtQty(locale, value, 'm'),
     formatTime,
