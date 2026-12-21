@@ -56,6 +56,15 @@ describe('twinDrop', () => {
     expect(twinDrop.trail?.(state, p)[0]).toEqual(grounded);
   });
 
+  it('the object panel never shows a speed between the fall and the rest after it', () => {
+    // The runtime blends the frames before and after the landing inside one engine step.
+    const blended = new Float64Array([0.02, 5.58, 4, 8.84, 0.37, 0]);
+    const p = { ...TWIN_DROP_DEFAULTS };
+    const speed = twinDrop.bodies[0]!.properties?.(blended, p)[0];
+    expect(speed?.label.en).toBe('Speed at landing');
+    expect(speed?.value).toBe(solveTwinDrop(p).impactSpeed1);
+  });
+
   it('keeps the first landed shot on the ground while the later fall continues, then finishes', () => {
     const params = { h1: 4, h2: 8, m1: 4, m2: 7, g: 9.81 };
     const exact = solveTwinDrop(params);

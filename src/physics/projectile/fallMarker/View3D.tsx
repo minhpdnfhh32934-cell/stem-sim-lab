@@ -56,6 +56,7 @@ export default function FallMarker3DView() {
   ];
   const buildKey = JSON.stringify([scene.id, params, locale, place !== null]);
   const read = () => sim.renderState;
+  const readTime = () => useSimStore.getState().scrubTime ?? sim.latest?.renderTime ?? 0;
   const photo = place !== null;
   const diameter = steelSphereDiameter(mass) * FALL_MARKER_ENLARGEMENT;
   return (
@@ -72,6 +73,7 @@ export default function FallMarker3DView() {
             diameter,
             locale,
             read,
+            readTime,
             distanceLabels,
           }),
         buildKey,

@@ -40,6 +40,7 @@ export default function TwinDrop3DView() {
   const chips = twinDropHeightChips(locale, h1, h2);
   const buildKey = JSON.stringify([scene.id, params, locale, place !== null]);
   const read = () => sim.renderState;
+  const readTime = () => useSimStore.getState().scrubTime ?? sim.latest?.renderTime ?? 0;
   const photo = place !== null;
   const enlargement = formatNumber(locale, TWIN_DROP_ENLARGEMENT, { maximumFractionDigits: 1 });
   const caption = L(
@@ -62,6 +63,7 @@ export default function TwinDrop3DView() {
             eventTime1: events.t1,
             eventTime2: events.t2,
             read,
+            readTime,
           }),
         buildKey,
         label: twinDrop3DLabel(Lz(scene.title), chips),

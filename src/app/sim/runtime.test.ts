@@ -601,7 +601,11 @@ describe('buttons pressed before the worker has answered', () => {
    * Opens a topic on the app's own `WorkerHost`, over a worker that computes a frame when asked
    * but whose answer arrives only on `deliver()`.
    */
-  async function openOnWorker(topic: string, params: Record<string, number> = {}) {
+  async function openOnWorker(
+    topic: string,
+    params: Record<string, number> = {},
+    whileLoading?: () => void,
+  ) {
     const answers: FromWorker[] = [];
     let onmessage: ((ev: { data: FromWorker }) => void) | null = null;
     class LateWorker {
@@ -618,6 +622,7 @@ describe('buttons pressed before the worker has answered', () => {
             const { stateSize, dt } = engine;
             onmessage?.({ data: { type: 'loaded', requestId: msg.requestId, stateSize, dt } });
           });
+          whileLoading?.();
         } else if (msg.type === 'reset') runner?.reset(msg.params);
         else if (msg.type === 'seek') runner?.seek(msg.state, msg.t);
         else if (msg.type === 'frame' && runner) {
@@ -724,6 +729,34 @@ describe('buttons pressed before the worker has answered', () => {
       expect(useWorkspaceStore.getState().simTime).toBe(sim.latest?.t);
     },
   );
+
+  it('a Step pressed while playing goes one step on from the shown moment, whatever was on its way', async () => {
+    const { deliver, settle } = await openOnWorker('twinDrop');
+    useWorkspaceStore.setState({ speed: 0.25 });
+    sim.togglePlay();
+    for (let i = 0; i < 20; i++) {
+      sim.tick(1 / 60);
+      deliver();
+    }
+    sim.tick(1 / 60); // one frame is being computed ...
+    sim.tick(1 / 60); // ... and another waits behind it
+    const shown = sim.latest?.t ?? Number.NaN;
+    expect(shown).toBeGreaterThan(0);
+    sim.step();
+    settle();
+    expect(sim.latest?.t).toBeCloseTo(shown + 1 / 240, 12);
+    expect(useWorkspaceStore.getState().playing).toBe(false);
+  });
+
+  it('a value changed while the engine is still loading is the one it runs with', async () => {
+    const { settle } = await openOnWorker('twinDrop', { h1: 4 }, () => {
+      sim.setParam('h1', 8);
+    });
+    settle();
+    expect(useSimStore.getState().params.h1).toBe(8);
+    expect(sim.renderState?.[0]).toBe(8);
+    expect(sim.latest?.curr[0]).toBe(8);
+  });
 
   it('a reset keeps the drawn time with the drawn state until the new run answers', async () => {
     const { settle } = await openOnWorker('droneDrop');

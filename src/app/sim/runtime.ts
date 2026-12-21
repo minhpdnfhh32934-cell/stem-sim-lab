@@ -200,7 +200,10 @@ class SimRuntime {
         });
       }),
     );
+    const restarts = this.restarts;
     const info = await host.load(scene.engineId, this.engineParams());
+    // A value changed while the engine loaded found no run to start over.
+    if (this.restarts !== restarts) host.reset(this.engineParams());
     this.history.clear();
     this.history.setWindowed(scene.endless === true);
     this.renderState = new Float64Array(info.stateSize);
@@ -414,7 +417,8 @@ class SimRuntime {
     const ws = useWorkspaceStore.getState();
     if (!ws.hasSimulation || useSimStore.getState().validation.length > 0) return;
     if (useSimStore.getState().scrubTime !== null) this.resumeFromScrub();
-    useWorkspaceStore.setState({ playing: false });
+    // Stops as Pause does: play still on its way would run on, behind the step or added to it.
+    if (ws.playing) this.togglePlay();
     this.pausedAt = null;
     this.stepping = true;
     this.wake();
