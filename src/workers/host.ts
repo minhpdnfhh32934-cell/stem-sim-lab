@@ -93,7 +93,8 @@ export class WorkerHost implements SimulationHost {
   private seq = 0;
   /** Frames with a lower `seq` were asked for before the last seek or reset: another run's moment. */
   private staleBelow = 0;
-  private inFlight: { paused: boolean } | undefined;
+  /** Seconds the ask in flight runs (0: a paused frame); undefined when none is. */
+  private inFlight: number | undefined;
   private loaded = false;
   /** Merged time waiting for the answer in flight, and whether a paused frame is owed after it. */
   private queued: { frameSeconds: number; speed: number } | undefined;
@@ -164,7 +165,7 @@ export class WorkerHost implements SimulationHost {
   requestFrame(frameSeconds: number, speed: number, paused: boolean): void {
     // Frames requested before the engine has loaded would be dropped by the worker.
     if (!this.loaded) return;
-    if (this.inFlight) {
+    if (this.inFlight !== undefined) {
       // Backpressure: merge elapsed time instead of queueing many frames. A paused ask waits behind
       // it: it must not replace a Step, nor add its seconds to one.
       if (paused) this.pausedQueued = true;
@@ -174,7 +175,7 @@ export class WorkerHost implements SimulationHost {
       }
       return;
     }
-    this.inFlight = { paused };
+    this.inFlight = paused ? 0 : frameSeconds;
     this.send({ type: 'frame', seq: ++this.seq, frameSeconds, speed, paused });
   }
 
@@ -202,7 +203,7 @@ export class WorkerHost implements SimulationHost {
     this.send({ type: 'seek', t, state });
   }
   hold(state: Float64Array, t: number): void {
-    if (this.queued || this.inFlight?.paused === false) this.seek(state, t);
+    if ((this.inFlight ?? 0) + (this.queued?.frameSeconds ?? 0) > 0) this.seek(state, t);
   }
   dispose(): void {
     this.worker.terminate();

@@ -116,9 +116,13 @@ describe('worker host', () => {
 
   it('hold drops the play still on its way, and only that', async () => {
     const { host, asked, answer } = await loadedHost();
+    // No time on its way: the engine is left alone (it keeps the part of a step it has saved up).
     host.requestFrame(0, 1, true);
     host.hold(new Float64Array(2), 0.5);
-    expect(asked()).toEqual(['paused']); // no time on its way: the engine is left alone
+    answer();
+    host.requestFrame(0, 1, false);
+    host.hold(new Float64Array(2), 0.5);
+    expect(asked()).toEqual(['paused', 0]);
     host.requestFrame(1 / 60, 1, false);
     host.hold(new Float64Array(2), 0.5);
     expect(asked()).toEqual(['seek']);
