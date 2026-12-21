@@ -405,6 +405,34 @@ describe('a paused run asks the engine for nothing until something changes (#402
     expect(sim.awake).toBe(false);
     vi.restoreAllMocks();
   });
+
+  it('a frame that arrives during a replay keeps the replayed moment', async () => {
+    await sim.open('coastingCart', { params: { v0: 3.5, length: 6 } });
+    play(0.5);
+    sim.togglePlay();
+    const late = lateHost();
+    sim.togglePlay();
+    sim.tick(1 / 60); // a frame is on its way ...
+    useWorkspaceStore.setState({ playing: false });
+    sim.scrub(0.25); // ... when the learner goes back
+    late.deliver();
+    expect(sim.renderState?.[IS.s]).toBeCloseTo(3.5 * 0.25, 9);
+    expect(useWorkspaceStore.getState().simTime).toBe(0.25);
+    vi.restoreAllMocks();
+  });
+});
+
+describe('a run that ended at rest, replayed while it still moved', () => {
+  it('moves on from the replayed moment instead of ending at once', async () => {
+    await sim.open('newtonLaws', { params: { F: 0, v0: 2, mu: 0.2 } });
+    play(3);
+    expect(useSimStore.getState().finished).toBe(true);
+    sim.scrub(0.209);
+    sim.togglePlay();
+    sim.tick(1 / 60);
+    expect(useSimStore.getState().finished).toBe(false);
+    expect(useWorkspaceStore.getState().playing).toBe(true);
+  });
 });
 
 describe('energy drift reaches the Science Card (#205 C2)', () => {
