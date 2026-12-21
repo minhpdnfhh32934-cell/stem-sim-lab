@@ -37,7 +37,7 @@ self.onmessage = async (ev: MessageEvent<ToWorker>) => {
     }
     case 'frame': {
       if (!runner) return;
-      const out = runner.frame(msg.frameSeconds, msg.speed, msg.paused);
+      const out = runner.frame(msg.frameSeconds, msg.speed, msg.paused, msg.steps);
       if ('code' in out) post({ type: 'error', error: out });
       else post({ type: 'frame', seq: msg.seq, frame: out });
       return;

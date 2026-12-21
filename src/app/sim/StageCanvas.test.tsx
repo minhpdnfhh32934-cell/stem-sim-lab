@@ -206,13 +206,11 @@ describe('StageCanvas while the run is paused (#402)', () => {
     });
     frames(3);
 
-    const latest = sim.latest;
-    if (!latest) throw new Error('missing latest simulation frame');
     const renderState = sim.renderState;
     if (!renderState) throw new Error('missing interpolated render state');
     const drawnTime = 0.0125;
     renderState[PS.x] = (useSimStore.getState().params.v0 ?? 0) * drawnTime;
-    sim.latest = { ...latest, t: 1 / 60, renderTime: drawnTime };
+    sim.renderTime = drawnTime;
     const draw = vi.spyOn(droneDrop, 'draw');
     expect(
       drawnBy(() => {

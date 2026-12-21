@@ -162,9 +162,9 @@ export class InclineEngine implements SimulationEngine<Params> {
     this.friction = st[IS.friction] ?? 0;
     // A replayed moment between the last two samples has a fraction here: not at the edge yet.
     this.off = (st[IS.off] ?? 0) >= 1;
+    // The time at rest as it was at that moment: none when the body still moved then.
+    this.restTime = t <= this.t ? Math.max(0, this.restTime - (this.t - t)) : 0;
     this.t = t;
-    // Time at rest counts again from here (it ended a run that had stopped once).
-    this.restTime = 0;
     // Restored mid-motion: decided again from here (its start is not in the saved state).
     this.tie = null;
   }

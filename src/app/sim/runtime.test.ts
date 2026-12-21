@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createEngine } from '@/core/sim/engine';
 import { EngineRunner, isRunnerError, type Frame } from '@/core/sim/runner';
 import { useWorkspaceStore } from '@/app/workspaceStore';
-import type { SimulationHost } from '@/workers/host';
+import { InProcessHost, type SimulationHost } from '@/workers/host';
 import type { FromWorker, ToWorker } from '@/workers/protocol';
 import { IS } from '@/physics/incline/engine';
 import { ProjectileEngine, PS } from '@/physics/projectile/engine';
@@ -440,15 +440,16 @@ describe('a paused run asks the engine for nothing until something changes (#402
     const runner = Reflect.get(host, 'runner') as EngineRunner;
     const frames = Reflect.get(host, 'frames') as { emit(f: Frame): void };
     let inFlight: Frame | null = null;
-    let queued: [number, number, boolean] | null = null;
-    const send = (seconds: number, speed: number, paused: boolean) => {
-      const out = runner.frame(seconds, speed, paused);
+    let queued: [number, number, boolean, number] | null = null;
+    const send = (seconds: number, speed: number, paused: boolean, steps = 0) => {
+      const out = runner.frame(seconds, speed, paused, steps);
       if ('code' in out) throw new Error(out.code);
       inFlight = out;
     };
-    vi.spyOn(host, 'requestFrame').mockImplementation((seconds, speed, paused) => {
-      if (inFlight) queued = [(queued?.[0] ?? 0) + seconds, speed, paused];
-      else send(seconds, speed, paused);
+    vi.spyOn(host, 'requestFrame').mockImplementation((seconds, speed, paused, steps = 0) => {
+      if (inFlight)
+        queued = [(queued?.[0] ?? 0) + seconds, speed, paused, (queued?.[3] ?? 0) + steps];
+      else send(seconds, speed, paused, steps);
     });
     return {
       deliver() {
@@ -626,7 +627,7 @@ describe('buttons pressed before the worker has answered', () => {
         } else if (msg.type === 'reset') runner?.reset(msg.params);
         else if (msg.type === 'seek') runner?.seek(msg.state, msg.t);
         else if (msg.type === 'frame' && runner) {
-          const frame = runner.frame(msg.frameSeconds, msg.speed, msg.paused);
+          const frame = runner.frame(msg.frameSeconds, msg.speed, msg.paused, msg.steps);
           if (isRunnerError(frame)) throw new Error(frame.code);
           answers.push({ type: 'frame', seq: msg.seq, frame });
         }
@@ -765,9 +766,79 @@ describe('buttons pressed before the worker has answered', () => {
     const drawn = Float64Array.from(sim.renderState ?? []);
     sim.reset();
     expect(sim.renderState).toEqual(drawn);
-    expect(sim.latest?.renderTime).toBeCloseTo(1 / 240, 12);
+    expect(sim.renderTime).toBeCloseTo(1 / 240, 12);
     settle();
-    expect(sim.latest?.renderTime).toBe(0);
+    expect(sim.renderTime).toBe(0);
+  });
+
+  it('a reset after a replay keeps the replayed time with the replayed state', async () => {
+    const { deliver, settle } = await openOnWorker('twinDrop');
+    sim.togglePlay();
+    for (let i = 0; i < 300 && useWorkspaceStore.getState().playing; i++) {
+      sim.tick(1 / 60);
+      deliver();
+    }
+    expect(useSimStore.getState().finished).toBe(true);
+    sim.scrub(0.1);
+    const drawn = Float64Array.from(sim.renderState ?? []);
+    sim.reset();
+    expect(sim.renderState).toEqual(drawn);
+    expect(sim.renderTime).toBe(0.1);
+    settle();
+    expect(sim.renderTime).toBe(0);
+  });
+
+  it.each([
+    ['travellingWave', { f: 6 }],
+    ['uniformMotion', { tEnd: 240 }],
+    ['twinDrop', {}],
+  ])('Step is one step of the engine itself: %s', async (topic, params) => {
+    const { settle } = await openOnWorker(topic);
+    for (const [key, value] of Object.entries(params)) sim.setParam(key, value);
+    settle();
+    const { scene } = sim;
+    const engine = await createEngine(scene?.engineId ?? '');
+    const now = useSimStore.getState().params;
+    engine.reset(scene?.engineParams?.(now) ?? now);
+    if (topic !== 'twinDrop') expect(engine.dt).not.toBeCloseTo(1 / 240, 6);
+    for (let i = 1; i <= 3; i++) {
+      engine.step();
+      sim.step();
+      settle();
+      expect(sim.latest?.t).toBeCloseTo(engine.time(), 12);
+    }
+  });
+
+  it('a Step pressed while the engine is still loading waits for it', async () => {
+    const { settle } = await openOnWorker('twinDrop', {}, () => {
+      sim.step();
+      sim.tick(1 / 60);
+    });
+    settle();
+    expect(sim.latest?.t).toBeCloseTo(1 / 240, 12);
+  });
+
+  it('an engine that finishes loading after another topic was opened changes nothing', async () => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    vi.spyOn(InProcessHost.prototype, 'load').mockImplementationOnce(async () => {
+      await held;
+      return { stateSize: 6, dt: 1 / 240 };
+    });
+    const first = sim.open('twinDrop');
+    await vi.waitFor(() => {
+      expect(useSimStore.getState().scene?.id).toBe('twinDrop');
+    });
+    sim.setParam('h1', 8);
+    await sim.open('fallMarker');
+    play(0.2);
+    const shown = Float64Array.from(sim.renderState ?? []);
+    const rows = sim.history.length;
+    expect(rows).toBeGreaterThan(1);
+    release();
+    await first;
+    expect(sim.renderState).toEqual(shown);
+    expect(sim.history.length).toBe(rows);
   });
 
   it('Play after a Step through an event does not show the state before it again', async () => {

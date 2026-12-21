@@ -122,6 +122,26 @@ describe('incline engine', () => {
     expect(st[IS.v]).toBeCloseTo(exact.v, 6);
   });
 
+  it('a run sent back a moment still ends one second after it came to rest', () => {
+    const params = { m: 1, theta: 0, muS: 0.5, muK: 0.5, F: 0, beta: 0, s0: 0, v0: 0 };
+    const end = (back: boolean) => {
+      const e = new InclineEngine();
+      e.reset({ ...params, length: 5, g: 9.81, tEnd: 30 });
+      for (let i = 0; i < 200; i++) e.step();
+      const st = new Float64Array(6);
+      e.readState(st);
+      const t = e.time();
+      if (back) {
+        for (let i = 0; i < 8; i++) e.step();
+        e.writeState(st, t);
+      }
+      while (!e.finished()) e.step();
+      return e.time();
+    };
+    expect(end(true)).toBeCloseTo(end(false), 9);
+    expect(end(false)).toBeLessThan(1.01);
+  });
+
   it('the engine decides a tie once per motion, with the band the exact solution uses', () => {
     // Stop 2,5e-10·L beyond the top: inside the band at the start, 1e-10·(|s0| + v0²/|a| + L)
     // ≈ 2,7e-10·L, but outside the band re-computed near the stop (v → 0: ≈ 2e-10·L).
