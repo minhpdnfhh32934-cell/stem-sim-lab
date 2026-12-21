@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
+import { ProjectileEngine, PS } from '@/physics/projectile/engine';
 import {
   PLACE_BUDGET,
   PLACE_VIEW_INSETS,
@@ -14,6 +15,7 @@ import {
 import { steelSphereDiameter } from '@/physics/projectile/steelSphere';
 import { solveFallMarker } from './model';
 import { buildFallMarkerScene } from './scene3d';
+import { fallMarker } from './scenes';
 import { FALL_MARKER_DEFAULTS, FALL_MARKER_ENLARGEMENT, FALL_MARKER_HEIGHT } from './variants';
 
 const compact = { width: 808, height: 385, fov: 50 };
@@ -164,6 +166,8 @@ describe('fallMarker place scene', () => {
     expect(scene.state().markerTime).toBeNull();
     scene.setTime?.(markerTime - 1e-7);
     expect(scene.state().markerTime).toBeNull();
+    scene.setTime?.(markerTime - markerTime * 5e-10);
+    expect(scene.state().markerTime).toBeCloseTo(markerTime, 12);
     scene.setTime?.(markerTime);
     expect(scene.state().markerTime).toBeCloseTo(markerTime, 12);
     scene.setTime?.(0.01);
@@ -206,5 +210,37 @@ describe('fallMarker place scene', () => {
     expect(scene.state().markerTime).toBe(events.tFirst);
     expect(flag?.visible).toBe(false);
     expectAllFreed(kit, track, start);
+  });
+
+  it('shows a ground-marker reading from the landed flag at recorded engine finishes across g', () => {
+    const gravity = fallMarker.params.find((param) => param.key === 'g');
+    if (gravity?.min === undefined || gravity.max === undefined)
+      throw new Error('fallMarker gravity slider bounds are missing');
+    for (const g of [gravity.min, FALL_MARKER_DEFAULTS.g, gravity.max]) {
+      const { kit, track, start } = testKit();
+      const events = solveFallMarker({ H: FALL_MARKER_HEIGHT, s: FALL_MARKER_HEIGHT, g });
+      const engine = new ProjectileEngine();
+      engine.reset({ v0: 0, angle: 0, h0: FALL_MARKER_HEIGHT, g });
+      for (let i = 0; i < 10000 && !engine.finished(); i++) engine.step();
+      const current = new Float64Array(engine.stateSize);
+      engine.readState(current);
+      expect(engine.finished()).toBe(true);
+      expect(current[PS.landed]).toBe(1);
+      if (g === FALL_MARKER_DEFAULTS.g) expect(engine.time()).toBeLessThan(events.tFirst);
+
+      const scene = buildFallMarkerScene(kit, {
+        place: testPlace('field'),
+        s: FALL_MARKER_HEIGHT,
+        mass: FALL_MARKER_DEFAULTS.m,
+        eventTime: events.tFirst,
+        diameter: steelSphereDiameter(FALL_MARKER_DEFAULTS.m) * FALL_MARKER_ENLARGEMENT,
+        locale: 'en',
+        read: () => current,
+        distanceLabels: { height: 'H = 5 m', upper: null, lower: null },
+      });
+      scene.setTime?.(engine.time());
+      expect(scene.state().markerTime).toBe(events.tFirst);
+      expectAllFreed(kit, track, start);
+    }
   });
 });

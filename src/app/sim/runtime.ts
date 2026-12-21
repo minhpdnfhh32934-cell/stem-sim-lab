@@ -383,12 +383,15 @@ class SimRuntime {
   private resumeFromScrub(): void {
     const t = useSimStore.getState().scrubTime;
     if (t === null || !this.host) return;
-    // From the last state the engine really had: a replayed moment between two samples (or a
-    // closed form between two engine steps) may sit just short of an edge, or mid-way through a
-    // push, where the engine never was.
+    const { scene, intervened } = useSimStore.getState();
+    const exact =
+      scene?.exactState && !intervened ? scene.exactState(this.engineParams(), t) : null;
+    // Scenes with a closed form can resume at the exact replayed time. Other scenes resume from
+    // the last state the engine recorded, because the replayed interpolation may not be a state
+    // the engine can continue from.
     const i = Math.max(0, this.history.indexAt(t));
-    const state = this.history.states[i];
-    const at = this.history.times[i];
+    const state = exact ?? this.history.states[i];
+    const at = exact ? t : this.history.times[i];
     if (state && at !== undefined) {
       this.pausedAt = null;
       this.renderState = Float64Array.from(state);

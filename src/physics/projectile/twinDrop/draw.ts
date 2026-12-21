@@ -1,7 +1,12 @@
 import { fmtQty } from '@/physics/common/tex';
 import { ground, line, text } from '@/physics/render/draw';
 import type { DrawContext } from '@/physics/types';
-import { TWIN_DROP_DEFAULTS, twinDropDrawRadius } from './variants';
+import {
+  TWIN_DROP_2D_PAD_WIDTH,
+  TWIN_DROP_DEFAULTS,
+  twinDropDrawRadius,
+  twinDropSeparation,
+} from './variants';
 
 /** Two steel shots, each held by a clamp on its own tower bracket. */
 export function drawTwinDrop({ ctx, cam, state, p, opts }: DrawContext): void {
@@ -10,7 +15,7 @@ export function drawTwinDrop({ ctx, cam, state, p, opts }: DrawContext): void {
   const h2 = p.h2 ?? TWIN_DROP_DEFAULTS.h2;
   const r1 = twinDropDrawRadius(p.m1 ?? TWIN_DROP_DEFAULTS.m1);
   const r2 = twinDropDrawRadius(p.m2 ?? TWIN_DROP_DEFAULTS.m2);
-  const separation = r1 + r2 + 0.25;
+  const separation = twinDropSeparation(r1, r2, TWIN_DROP_2D_PAD_WIDTH);
   const x1 = -separation / 2;
   const x2 = separation / 2;
   const bar1 = h1 + 2 * r1 + 0.24;
@@ -37,6 +42,18 @@ export function drawTwinDrop({ ctx, cam, state, p, opts }: DrawContext): void {
     line(ctx, cam, x + 0.12 + spread, barY - 0.05, x + 0.12 + spread, barY + 0.05, colors.paint, 4);
     if (!released) line(ctx, cam, x, barY - 0.04, x, height + 2 * radius + 0.12, colors.metal, 2);
   }
+
+  for (const x of [x1, x2])
+    line(
+      ctx,
+      cam,
+      x - TWIN_DROP_2D_PAD_WIDTH / 2,
+      0.02,
+      x + TWIN_DROP_2D_PAD_WIDTH / 2,
+      0.02,
+      colors.paint,
+      5,
+    );
 
   const y1 = Math.max(0, state[0] ?? h1) + r1;
   const y2 = Math.max(0, state[2] ?? h2) + r2;
@@ -68,7 +85,6 @@ export function drawTwinDrop({ ctx, cam, state, p, opts }: DrawContext): void {
     ctx.restore();
   }
 
-  for (const x of [x1, x2]) line(ctx, cam, x - 0.48, 0.02, x + 0.48, 0.02, colors.paint, 5);
   line(ctx, cam, -2.2, 0, -2.2, h1, colors.accent, 1.5);
   line(ctx, cam, 1.9, 0, 1.9, h2, colors.accent, 1.5);
   text(ctx, cam, -2.2, h1 / 2, `h₁ = ${fmtQty(locale, h1, 'm')}`, colors.text, 'right');

@@ -13,7 +13,13 @@ import {
 } from '@/physics/view3d/placeTesting';
 import { solveTwinDrop } from './model';
 import { buildTwinDropScene } from './scene3d';
-import { TWIN_DROP_DEFAULTS, TWIN_DROP_ENLARGEMENT, twinDropDrawRadius } from './variants';
+import {
+  TWIN_DROP_3D_PAD_WIDTH,
+  TWIN_DROP_DEFAULTS,
+  TWIN_DROP_ENLARGEMENT,
+  TWIN_DROP_PAD_GAP,
+  twinDropDrawRadius,
+} from './variants';
 
 const compact = { width: 808, height: 385, fov: 50 };
 
@@ -172,14 +178,28 @@ describe('twinDrop place scene', () => {
     expect(scene.state().reading1).toBeCloseTo(events.t1, 12);
     expect(scene.state().reading2).toBeCloseTo(events.t2, 12);
 
-    scene.setTime?.(events.t1 - 0.01);
+    const beforeFirstLanding = events.t1 - 0.01;
+    current = new Float64Array([
+      TWIN_DROP_DEFAULTS.h1 - 0.5 * TWIN_DROP_DEFAULTS.g * beforeFirstLanding ** 2,
+      TWIN_DROP_DEFAULTS.g * beforeFirstLanding,
+      TWIN_DROP_DEFAULTS.h2 - 0.5 * TWIN_DROP_DEFAULTS.g * beforeFirstLanding ** 2,
+      TWIN_DROP_DEFAULTS.g * beforeFirstLanding,
+      0,
+      0,
+    ]);
+    scene.setTime?.(beforeFirstLanding);
     expect(scene.state().reading1).toBeNull();
     expect(scene.state().reading2).toBeNull();
     scene.setTime?.(events.t1 - 1e-7);
     expect(scene.state().reading1).toBeNull();
     expect(scene.state().reading2).toBeNull();
+    current = new Float64Array([0, 0, TWIN_DROP_DEFAULTS.h2, 0, 1, 0]);
     scene.setTime?.(events.t1);
     expect(scene.state().reading1).toBeCloseTo(events.t1, 12);
+    expect(scene.state().reading2).toBeNull();
+    current = new Float64Array([0, 0, TWIN_DROP_DEFAULTS.h2, 0, 1, 0]);
+    scene.setTime?.(events.t1 - 1e-15);
+    expect(scene.state().reading1).toBe(events.t1);
     expect(scene.state().reading2).toBeNull();
     const open1 = kit.scene.getObjectByName('release-clamp-1')?.position.x;
     const open2 = kit.scene.getObjectByName('release-clamp-2')?.position.x;
@@ -230,6 +250,9 @@ describe('twinDrop place scene', () => {
       const x2 = sphere2?.getWorldPosition(new THREE.Vector3()).x ?? 0;
       expect(frame.fits).toBe(true);
       expect(Math.abs(x2 - x1)).toBeGreaterThanOrEqual(r1 + r2 + 0.25 - 1e-12);
+      expect(Math.abs(x2 - x1)).toBeGreaterThanOrEqual(
+        TWIN_DROP_3D_PAD_WIDTH + TWIN_DROP_PAD_GAP - 1e-12,
+      );
       for (const time of [0, events.t1 / 2, events.t1, events.t2 / 2, events.t2]) {
         const landed1 = time >= events.t1;
         const landed2 = time >= events.t2;

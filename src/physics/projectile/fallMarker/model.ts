@@ -16,10 +16,8 @@ export interface FallMarkerResult {
 }
 
 function markerEndpoint(H: number, s: number): 'release' | 'ground' | null {
-  const remaining = H - s;
-  const resolution = Number.EPSILON * H;
-  if (s === 0 || remaining === H) return 'release';
-  if (s === H || remaining <= resolution) return 'ground';
+  if (s === 0) return 'release';
+  if (s === H) return 'ground';
   return null;
 }
 
@@ -32,7 +30,7 @@ export function solveFallMarker({ H, s, g }: FallMarkerInput): FallMarkerResult 
   const landingTime = Math.sqrt((2 * H) / g);
   const tFirst =
     endpoint === 'release' ? 0 : endpoint === 'ground' ? landingTime : Math.sqrt((2 * s) / g);
-  const tSecond = endpoint === 'ground' ? 0 : landingTime - tFirst;
+  const tSecond = endpoint === 'ground' ? 0 : (2 * (H - s)) / (g * (landingTime + tFirst));
   const speedAtMarker =
     endpoint === 'release' ? 0 : Math.sqrt(2 * g * (endpoint === 'ground' ? H : s));
   return { tFirst, tSecond, timeGap: tSecond - tFirst, speedAtMarker, landingTime };
@@ -45,35 +43,30 @@ export interface FallMarkerDopriCheck {
   landingTime: number;
 }
 
-/** Independent two-event integration. Coincident endpoint events are checked by their explicit forms. */
+/** Independent two-event integration over distance fallen. Exact coincident endpoints use their formulas. */
 export function checkFallMarker(input: FallMarkerInput): FallMarkerDopriCheck | null {
   const { H, s, g } = input;
   if (!(H > 0) || !(g > 0) || s < 0 || s > H) return null;
   const endpoint = markerEndpoint(H, s);
   const eventWindow = Math.sqrt((2 * H) / g) * 1.05;
   const events = [
-    ...(endpoint === null
-      ? [
-          {
-            id: 'marker',
-            g: (_t: number, state: Float64Array) => (state[0] ?? 0) - (H - s),
-            direction: -1 as const,
-          },
-        ]
-      : []),
+    {
+      id: 'marker',
+      g: (_t: number, state: Float64Array) => (state[0] ?? 0) - s,
+      direction: 1 as const,
+    },
     {
       id: 'ground',
-      g: (_t: number, state: Float64Array) => state[0] ?? 0,
-      direction: -1 as const,
-      terminal: true,
+      g: (_t: number, state: Float64Array) => (state[0] ?? 0) - H,
+      direction: 1 as const,
     },
   ];
   const integration = dopri5(
     (_t, state, derivative) => {
-      derivative[0] = -(state[1] ?? 0);
+      derivative[0] = state[1] ?? 0;
       derivative[1] = g;
     },
-    [H, 0],
+    [0, 0],
     0,
     eventWindow,
     {
@@ -95,9 +88,31 @@ export function checkFallMarker(input: FallMarkerInput): FallMarkerDopriCheck | 
     };
   const marker = integration.events.find((event) => event.id === 'marker');
   if (!marker) throw new Error('DOPRI5 did not find the fall-marker crossing event');
+  const lower = dopri5(
+    (_t, state, derivative) => {
+      derivative[0] = state[1] ?? 0;
+      derivative[1] = g;
+    },
+    [0, marker.y[1] ?? 0],
+    0,
+    eventWindow,
+    {
+      rtol: 1e-11,
+      atol: 1e-12,
+      events: [
+        {
+          id: 'lower-ground',
+          g: (_t, state) => (state[0] ?? 0) - (H - s),
+          direction: 1,
+        },
+      ],
+    },
+  );
+  const lowerGround = lower.events.find((event) => event.id === 'lower-ground');
+  if (!lowerGround) throw new Error('DOPRI5 did not resolve the fall-marker lower interval');
   return {
     tFirst: marker.t,
-    tSecond: ground.t - marker.t,
+    tSecond: lowerGround.t,
     speedAtMarker: marker.y[1] ?? 0,
     landingTime: ground.t,
   };

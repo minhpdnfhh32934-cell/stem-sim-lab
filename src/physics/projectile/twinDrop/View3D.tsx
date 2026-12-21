@@ -11,7 +11,7 @@ import { useSimStore } from '@/app/sim/simStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { EYE, usePlace } from '@/physics/view3d/place';
 import { L } from '@/physics/common/scene-helpers';
-import { fmtQty } from '@/physics/common/tex';
+import { twinDrop3DLabel, twinDropHeightChips } from './presentation';
 import { solveTwinDrop } from './model';
 import { buildTwinDropScene } from './scene3d';
 import { TWIN_DROP_DEFAULTS, TWIN_DROP_ENLARGEMENT } from './variants';
@@ -37,7 +37,7 @@ export default function TwinDrop3DView() {
   const g = params.g ?? TWIN_DROP_DEFAULTS.g;
   const events = solveTwinDrop({ h1, h2, m1, m2, g });
   const t = scrub ?? simTime;
-  const chips = [`h₁ = ${fmtQty(locale, h1, 'm', 1)}`, `h₂ = ${fmtQty(locale, h2, 'm', 1)}`];
+  const chips = twinDropHeightChips(locale, h1, h2);
   const buildKey = JSON.stringify([scene.id, params, locale, place !== null]);
   const read = () => sim.renderState;
   const photo = place !== null;
@@ -64,7 +64,7 @@ export default function TwinDrop3DView() {
             read,
           }),
         buildKey,
-        label: `${Lz(scene.title)} (3D): ${chips.join(', ')}`,
+        label: twinDrop3DLabel(Lz(scene.title), chips),
         time: t,
         frame: tick,
         running: playing,

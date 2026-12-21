@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fmtQty } from '@/physics/common/tex';
 import { loadScene, lessonSims } from '@/physics/registry';
 import { ProjectileEngine, PS } from '@/physics/projectile/engine';
+import { compareCheck } from '@/physics/tolerance';
 import { fallMarker } from './scenes';
 import { checkFallMarker, fallMarkerInput, solveFallMarker } from './model';
 import { FALL_MARKER_HEIGHT } from './variants';
@@ -86,23 +87,74 @@ describe('fallMarker', () => {
     expect(engine.finished()).toBe(true);
     expect(engine.time()).toBeCloseTo(result.landingTime, 12);
     expect(state[PS.y]).toBe(0);
-    expect(state[PS.vy]).toBe(0);
-    expect(state[PS.ay]).toBe(0);
+    expect(state[PS.vy]).toBeCloseTo(-Math.sqrt(2 * params.g * FALL_MARKER_HEIGHT), 12);
+    expect(state[PS.ay]).toBe(-params.g);
     expect(state[PS.landed]).toBe(1);
   });
 
-  it('treats markers within floating-point endpoint resolution as endpoints', () => {
-    for (const s of [1e-16, FALL_MARKER_HEIGHT - 1e-15]) {
-      const exact = solveFallMarker({ H: FALL_MARKER_HEIGHT, s, g: 9.81 });
-      const numeric = checkFallMarker({ H: FALL_MARKER_HEIGHT, s, g: 9.81 });
-      expect(numeric).not.toBeNull();
-      expect(exact.tFirst === 0 || exact.tSecond === 0).toBe(true);
-      expect(numeric?.tFirst).toBeCloseTo(exact.tFirst, 9);
-      expect(numeric?.tSecond).toBeCloseTo(exact.tSecond, 9);
-      expect(numeric?.speedAtMarker).toBeCloseTo(exact.speedAtMarker, 9);
-      expect(() => fallMarker.solve({ ...fallMarker.defaults, s }, 'en')).not.toThrow();
-      expect(() => fallMarker.scienceCard({ ...fallMarker.defaults, s })).not.toThrow();
+  it('keeps every representable interior marker and agrees with DOPRI5 at both ends', () => {
+    const gravity = fallMarker.params.find((param) => param.key === 'g');
+    if (gravity?.min === undefined || gravity.max === undefined)
+      throw new Error('fallMarker gravity slider bounds are missing');
+    const gravities = [gravity.min, 1.19, 9.81, gravity.max];
+    const markers = [
+      1e-16,
+      1e-12,
+      1e-6,
+      FALL_MARKER_HEIGHT - 1e-6,
+      FALL_MARKER_HEIGHT - 1e-12,
+      4.999999999999998,
+      4.999999999999999,
+    ];
+
+    for (const s of markers) {
+      for (const g of gravities) {
+        const params = { ...fallMarker.defaults, s, g };
+        const exact = solveFallMarker({ H: FALL_MARKER_HEIGHT, s, g });
+        const numeric = checkFallMarker({ H: FALL_MARKER_HEIGHT, s, g });
+        expect(numeric, `DOPRI5 result for s=${s}, g=${g}`).not.toBeNull();
+        expect(numeric?.tFirst, `marker event for s=${s}, g=${g}`).toBeGreaterThan(0);
+        expect(numeric?.tSecond, `lower event for s=${s}, g=${g}`).toBeGreaterThan(0);
+        expect(exact.tFirst).toBeGreaterThan(0);
+        expect(exact.tSecond).toBeGreaterThan(0);
+        expect(exact.tFirst).toBe(Math.sqrt((2 * s) / g));
+        expect(exact.tSecond).toBe(
+          (2 * (FALL_MARKER_HEIGHT - s)) / (g * (exact.landingTime + exact.tFirst)),
+        );
+
+        const solution = fallMarker.solve(params, 'en');
+        expect(solution.steps.some((step) => step.tex?.includes('s = 0'))).toBe(false);
+        expect(solution.steps.some((step) => step.tex?.includes('s = H'))).toBe(false);
+        expect(
+          () => fallMarker.scienceCard(params),
+          `Science Card for s=${s}, g=${g}`,
+        ).not.toThrow();
+        for (const answer of solution.answers) {
+          expect(answer.check, `missing check for ${answer.id}, s=${s}, g=${g}`).toBeDefined();
+          const verdict = compareCheck(answer.value, answer.check ?? Number.NaN);
+          expect(
+            verdict.agrees,
+            `${answer.id}: s=${s}, g=${g}, value=${answer.value}, check=${answer.check}, gap=${verdict.deviation}`,
+          ).toBe(true);
+        }
+      }
     }
+  });
+
+  it('labels the landed object-panel speed as its impact speed', () => {
+    const params = { ...fallMarker.defaults, g: 9.81 };
+    const state = new Float64Array([
+      0,
+      0,
+      0,
+      -Math.sqrt(2 * params.g * FALL_MARKER_HEIGHT),
+      0,
+      -params.g,
+      1,
+    ]);
+    const properties = fallMarker.bodies[0]?.properties?.(state, params);
+    expect(properties?.[1]?.label).toEqual({ vi: 'Tốc độ lúc chạm đất', en: 'Speed at landing' });
+    expect(properties?.[1]?.value).toBeCloseTo(Math.sqrt(2 * params.g * FALL_MARKER_HEIGHT), 12);
   });
 
   it('keeps slider and typed metre values at the default significant-digit precision', () => {

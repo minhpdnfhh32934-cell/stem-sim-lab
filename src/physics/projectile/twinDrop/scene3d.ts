@@ -6,7 +6,12 @@ import { Parts, addTimer } from '@/physics/view3d/props';
 import { addTower, towerWidth } from '@/physics/view3d/tower';
 import { steelSphereDiameter } from '@/physics/projectile/steelSphere';
 import { fmtQty } from '@/physics/common/tex';
-import { TWIN_DROP_ENLARGEMENT, twinDropDrawRadius } from './variants';
+import {
+  TWIN_DROP_3D_PAD_WIDTH,
+  TWIN_DROP_ENLARGEMENT,
+  twinDropDrawRadius,
+  twinDropSeparation,
+} from './variants';
 
 export interface TwinDrop3DScene extends Bio3DScene {
   state(): {
@@ -40,7 +45,7 @@ export function buildTwinDropScene(
   const r1 = twinDropDrawRadius(o.m1, TWIN_DROP_ENLARGEMENT);
   const r2 = twinDropDrawRadius(o.m2, TWIN_DROP_ENLARGEMENT);
   const x1 = 0.15;
-  const x2 = x1 + r1 + r2 + 0.25;
+  const x2 = x1 + twinDropSeparation(r1, r2, TWIN_DROP_3D_PAD_WIDTH);
   const barY1 = o.h1 + 2 * r1 + 0.24;
   const barY2 = o.h2 + 2 * r2 + 0.24;
   const top = Math.max(barY1, barY2) + 0.35;
@@ -72,8 +77,8 @@ export function buildTwinDropScene(
   const bar = kit.solid(kit.color('--place-ink'), { roughness: 0.55, metalness: 0.3 });
   const paint = kit.solid(kit.color('--place-paint'), { roughness: 0.55, metalness: 0.08 });
   const apparatus = new Parts(kit, kit.scene);
-  apparatus.box(paint, [1.1, padHeight, 0.9], [x1, -padHeight / 2, 0]);
-  apparatus.box(paint, [1.1, padHeight, 0.9], [x2, -padHeight / 2, 0]);
+  apparatus.box(paint, [TWIN_DROP_3D_PAD_WIDTH, padHeight, 0.9], [x1, -padHeight / 2, 0]);
+  apparatus.box(paint, [TWIN_DROP_3D_PAD_WIDTH, padHeight, 0.9], [x2, -padHeight / 2, 0]);
   for (const [x, barY] of [
     [x1, barY1],
     [x2, barY2],
@@ -206,10 +211,8 @@ export function buildTwinDropScene(
     clamp2.clamp.position.x = x2 + (released ? clamp2.opening * 0.16 : 0);
     link1.visible = !released;
     link2.visible = !released;
-    const next1 =
-      (state?.[4] ?? 0) > 0.5 && state?.[0] === 0 && time >= o.eventTime1 ? o.eventTime1 : null;
-    const next2 =
-      (state?.[5] ?? 0) > 0.5 && state?.[2] === 0 && time >= o.eventTime2 ? o.eventTime2 : null;
+    const next1 = (state?.[4] ?? 0) > 0.5 && state?.[0] === 0 ? o.eventTime1 : null;
+    const next2 = (state?.[5] ?? 0) > 0.5 && state?.[2] === 0 ? o.eventTime2 : null;
     reading1 = next1;
     reading2 = next2;
     const text1 = next1 === null ? '' : fixedReading1;

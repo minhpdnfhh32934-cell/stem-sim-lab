@@ -180,7 +180,11 @@ describe('closed-form replay across free-fall landings at ×4 history spacing', 
       sim.scrub(time);
       if (seek === 'the landing instant') {
         expect(sim.renderState?.[PS.y]).toBe(0);
-        expect(sim.renderState?.[PS.vy]).toBe(0);
+        expect(sim.renderState?.[PS.vy]).toBeCloseTo(
+          -Math.sqrt(2 * params.g * FALL_MARKER_HEIGHT),
+          12,
+        );
+        expect(sim.renderState?.[PS.ay]).toBe(-params.g);
         expect(sim.renderState?.[PS.landed]).toBe(1);
       } else {
         expect(sim.renderState?.[PS.y]).toBeGreaterThan(0);
@@ -191,7 +195,10 @@ describe('closed-form replay across free-fall landings at ×4 history spacing', 
       expect(useSimStore.getState().finished).toBe(true);
       expect(sim.latest?.t).toBeCloseTo(landingTime, 12);
       expect(sim.renderState?.[PS.y]).toBe(0);
-      expect(sim.renderState?.[PS.vy]).toBe(0);
+      expect(sim.renderState?.[PS.vy]).toBeCloseTo(
+        -Math.sqrt(2 * params.g * FALL_MARKER_HEIGHT),
+        12,
+      );
       expect(sim.renderState?.[PS.landed]).toBe(1);
     },
   );
@@ -228,6 +235,93 @@ describe('closed-form replay across free-fall landings at ×4 history spacing', 
       expect(sim.renderState?.[5]).toBe(1);
     },
   );
+
+  it('resumes twinDrop at the first landing on Play and Step without moving time or shot 1 backward', async () => {
+    const params = { h1: 0.1, h2: 0.4, m1: 0.01, m2: 0.01, g: 9.81 };
+    const events = solveTwinDrop(params);
+
+    for (const action of ['Play', 'Step'] as const) {
+      await sim.open('twinDrop', { params });
+      playAtFour();
+      expect(useSimStore.getState().finished).toBe(true);
+      sim.scrub(events.t1);
+      const scrubTime = useWorkspaceStore.getState().simTime;
+      expect(sim.renderState?.[0]).toBe(0);
+      expect(sim.renderState?.[4]).toBe(1);
+
+      if (action === 'Play') sim.togglePlay();
+      else sim.step();
+
+      let previousTime = scrubTime;
+      const frames = action === 'Play' ? 8 : 1;
+      for (let i = 0; i < frames; i++) {
+        sim.tick(1 / 60);
+        const time = sim.latest?.t ?? Number.NaN;
+        expect(time).toBeGreaterThanOrEqual(previousTime);
+        expect(time).toBeGreaterThanOrEqual(scrubTime);
+        expect(sim.renderState?.[0]).toBe(0);
+        expect(sim.renderState?.[4]).toBe(1);
+        previousTime = time;
+      }
+      expect(sim.latest?.t).toBeGreaterThan(scrubTime);
+    }
+  });
+
+  it('keeps the exact fallMarker body moving forward when resumed just before landing', async () => {
+    const params = { s: 2, g: 9.81 };
+    const landingTime = solveFallMarker({ H: FALL_MARKER_HEIGHT, ...params }).landingTime;
+    const scrubTime = landingTime - 1e-4;
+    await sim.open('fallMarker', { params });
+    playAtFour();
+    sim.scrub(scrubTime);
+    const scrubbedY = sim.renderState?.[PS.y] ?? Number.NaN;
+    expect(scrubbedY).toBeGreaterThan(0);
+    sim.togglePlay();
+
+    let previousTime = scrubTime;
+    let previousY = scrubbedY;
+    for (let i = 0; i < 12 && !useSimStore.getState().finished; i++) {
+      sim.tick(1 / 60);
+      const time = sim.latest?.t ?? Number.NaN;
+      const y = sim.renderState?.[PS.y] ?? Number.NaN;
+      expect(time).toBeGreaterThanOrEqual(previousTime);
+      expect(y).toBeLessThanOrEqual(previousY);
+      previousTime = time;
+      previousY = y;
+    }
+    expect(useSimStore.getState().finished).toBe(true);
+    expect(sim.renderState?.[PS.landed]).toBe(1);
+  });
+
+  it('recognizes recorded fallMarker finishes and keeps the Science Card exact across g', async () => {
+    await sim.open('fallMarker');
+    const gravity = useSimStore.getState().scene?.params.find((param) => param.key === 'g');
+    if (gravity?.min === undefined || gravity.max === undefined)
+      throw new Error('fallMarker gravity slider bounds are missing');
+    const gMin = gravity.min;
+    const gMax = gravity.max;
+    const sweep = Array.from({ length: 13 }, (_, i) => gMin + ((gMax - gMin) * i) / 12);
+    const gravities = [...new Set([...sweep, 9.81])];
+
+    for (const g of gravities) {
+      const params = { s: 2, g };
+      const landingTime = solveFallMarker({ H: FALL_MARKER_HEIGHT, ...params }).landingTime;
+      await sim.open('fallMarker', { params });
+      useWorkspaceStore.setState({ speed: 4 as never });
+      sim.togglePlay();
+      for (let i = 0; i < Math.ceil(landingTime * 15) + 4 && !useSimStore.getState().finished; i++)
+        sim.tick(1 / 60);
+      expect(useSimStore.getState().finished, `run did not finish for g=${g}`).toBe(true);
+      const recordedFinish = sim.history.duration;
+      sim.scrub(recordedFinish);
+      expect(sim.renderState?.[PS.landed], `recorded finish g=${g}`).toBe(1);
+      expect(sim.renderState?.[PS.vy]).toBeCloseTo(-Math.sqrt(2 * g * FALL_MARKER_HEIGHT), 12);
+      const card = sim.currentCard();
+      expect(card?.confidence, `card confidence at g=${g}`).toBe('exact');
+      expect(card?.energyDrift, `drift note at g=${g}`).toBeUndefined();
+      expect(useSimStore.getState().energyDrift, `runtime drift at g=${g}`).toBe(0);
+    }
+  });
 });
 
 describe('a paused run asks the engine for nothing until something changes (#402)', () => {

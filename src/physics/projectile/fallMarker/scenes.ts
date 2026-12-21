@@ -21,8 +21,9 @@ const sOf = (p: Params) => p.s ?? FALL_MARKER_DEFAULTS.s;
 function exactFallMarkerState(p: Params, time: number): Float64Array {
   const g = gOf(p);
   const landingTime = Math.sqrt((2 * FALL_MARKER_HEIGHT) / g);
-  const roundoff = 4 * Number.EPSILON * Math.max(1, landingTime);
-  if (time >= landingTime - roundoff) return new Float64Array([0, 0, 0, 0, 0, 0, 1]);
+  const roundoff = 1e-9 * landingTime;
+  if (time >= landingTime - roundoff)
+    return new Float64Array([0, 0, 0, -Math.sqrt(2 * g * FALL_MARKER_HEIGHT), 0, -g, 1]);
   const t = Math.max(0, time);
   return new Float64Array([0, FALL_MARKER_HEIGHT - 0.5 * g * t * t, 0, -g * t, 0, -g, 0]);
 }
@@ -261,7 +262,6 @@ export const fallMarker: PhysicsScene = {
     angle: 0,
     h0: FALL_MARKER_HEIGHT,
     g: gOf(p),
-    stopOnLanding: 1,
   }),
   validate: (p) =>
     sOf(p) >= 0 && sOf(p) <= FALL_MARKER_HEIGHT
@@ -292,7 +292,15 @@ export const fallMarker: PhysicsScene = {
           value: fallDistance(state),
           unit: 'm',
         },
-        { label: L('Tốc độ', 'Speed'), symbol: 'v', value: speed(state), unit: 'm/s' },
+        {
+          label:
+            (state[PS.landed] ?? 0) > 0.5
+              ? L('Tốc độ lúc chạm đất', 'Speed at landing')
+              : L('Tốc độ', 'Speed'),
+          symbol: 'v',
+          value: speed(state),
+          unit: 'm/s',
+        },
         {
           label: L('Khối lượng', 'Mass'),
           symbol: 'm',

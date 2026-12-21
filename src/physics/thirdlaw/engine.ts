@@ -74,12 +74,14 @@ export class ThirdLawEngine implements SimulationEngine<Params> {
   readonly stateSize = STATE_SIZE;
   dt = 1 / 240;
   private steps = 0;
+  private baseTime = 0;
   private q: ThirdLawInput = thirdLawInput({});
   private tEnd = 1;
 
   reset(p: Params): void {
     this.q = thirdLawInput(p);
     this.steps = 0;
+    this.baseTime = 0;
     this.tEnd = p.tEnd ?? runLength(this.q);
   }
 
@@ -88,7 +90,7 @@ export class ThirdLawEngine implements SimulationEngine<Params> {
   }
 
   time(): number {
-    return this.steps * this.dt;
+    return this.baseTime + this.steps * this.dt;
   }
 
   readState(out: Float64Array): void {
@@ -97,7 +99,8 @@ export class ThirdLawEngine implements SimulationEngine<Params> {
 
   writeState(_s: Float64Array, t: number): void {
     // The state is a function of time only: restoring a time restores the state.
-    this.steps = Math.round(t / this.dt);
+    this.baseTime = t;
+    this.steps = 0;
   }
 
   diagnostics() {

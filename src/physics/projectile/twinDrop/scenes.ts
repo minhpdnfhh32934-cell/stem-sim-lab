@@ -12,9 +12,11 @@ import { checkTwinDrop, solveTwinDrop, type TwinDropInput } from './model';
 import { drawTwinDrop } from './draw';
 import {
   TWIN_DROP_DEFAULTS,
+  TWIN_DROP_2D_PAD_WIDTH,
   TWIN_DROP_MAX_HEIGHT,
   TWIN_DROP_MIN_HEIGHT,
   twinDropDrawRadius,
+  twinDropSeparation,
 } from './variants';
 
 const TITLE = L('Hai quả tạ rơi', 'Two shots dropped');
@@ -184,6 +186,8 @@ function scienceCard(p: Params): ScienceCardData {
 
 const sceneRadius1 = (p: Params) => twinDropDrawRadius(p.m1 ?? TWIN_DROP_DEFAULTS.m1);
 const sceneRadius2 = (p: Params) => twinDropDrawRadius(p.m2 ?? TWIN_DROP_DEFAULTS.m2);
+const sceneSeparation = (p: Params) =>
+  twinDropSeparation(sceneRadius1(p), sceneRadius2(p), TWIN_DROP_2D_PAD_WIDTH);
 const speed = (state: Float64Array, index: number) => Math.abs(state[index] ?? 0);
 
 const graphs: GraphDef[] = [
@@ -285,7 +289,7 @@ export const twinDrop: PhysicsScene = {
       id: '1',
       label: L('Quả tạ 1', 'Shot 1'),
       position: (state, p) => ({
-        x: -(sceneRadius1(p) + sceneRadius2(p) + 0.25) / 2,
+        x: -sceneSeparation(p) / 2,
         y: Math.max(0, state[0] ?? 0) + sceneRadius1(p),
       }),
       radius: sceneRadius1,
@@ -318,7 +322,7 @@ export const twinDrop: PhysicsScene = {
       id: '2',
       label: L('Quả tạ 2', 'Shot 2'),
       position: (state, p) => ({
-        x: (sceneRadius1(p) + sceneRadius2(p) + 0.25) / 2,
+        x: sceneSeparation(p) / 2,
         y: Math.max(0, state[2] ?? 0) + sceneRadius2(p),
       }),
       radius: sceneRadius2,
@@ -350,11 +354,11 @@ export const twinDrop: PhysicsScene = {
   ],
   trail: (state, p) => [
     {
-      x: -(sceneRadius1(p) + sceneRadius2(p) + 0.25) / 2,
+      x: -sceneSeparation(p) / 2,
       y: Math.max(0, state[0] ?? 0) + sceneRadius1(p),
     },
     {
-      x: (sceneRadius1(p) + sceneRadius2(p) + 0.25) / 2,
+      x: sceneSeparation(p) / 2,
       y: Math.max(0, state[2] ?? 0) + sceneRadius2(p),
     },
   ],
