@@ -154,7 +154,7 @@ describe('twinDrop place scene', () => {
         scene,
         sphere1 as THREE.Object3D,
         frame.camera,
-        0.04,
+        0,
         TWIN_DROP_DEFAULTS.h1 +
           2 * twinDropDrawRadius(TWIN_DROP_DEFAULTS.m1, TWIN_DROP_ENLARGEMENT),
       ),
@@ -164,7 +164,7 @@ describe('twinDrop place scene', () => {
         scene,
         sphere2 as THREE.Object3D,
         frame.camera,
-        0.04,
+        0,
         TWIN_DROP_DEFAULTS.h2 +
           2 * twinDropDrawRadius(TWIN_DROP_DEFAULTS.m2, TWIN_DROP_ENLARGEMENT),
       ),
@@ -176,21 +176,129 @@ describe('twinDrop place scene', () => {
     expect(scene.state().reading1).toBeNull();
     expect(scene.state().reading2).toBeNull();
     scene.setTime?.(events.t1 - 1e-7);
+    expect(scene.state().reading1).toBeNull();
+    expect(scene.state().reading2).toBeNull();
+    scene.setTime?.(events.t1);
     expect(scene.state().reading1).toBeCloseTo(events.t1, 12);
     expect(scene.state().reading2).toBeNull();
     const open1 = kit.scene.getObjectByName('release-clamp-1')?.position.x;
     const open2 = kit.scene.getObjectByName('release-clamp-2')?.position.x;
     current = new Float64Array([0.001, 0, 0.01, 0, 1, 0]);
     scene.setTime?.(events.t1 + 0.001);
-    expect(scene.state().y1).toBeCloseTo(0.04, 12);
+    expect(scene.state().y1).toBeCloseTo(0.001, 12);
     expect(scene.state().released).toBe(true);
     expect(kit.scene.getObjectByName('release-link-1')?.visible).toBe(false);
     expect(kit.scene.getObjectByName('release-clamp-1')?.position.x).toBe(open1);
     expect(kit.scene.getObjectByName('release-clamp-2')?.position.x).toBe(open2);
     expect(kit.scene.children.length).toBe(before);
+    expect(scene.state().reading1).toBeNull();
+    current = new Float64Array([0, 0, 0.01, 0, 1, 0]);
+    scene.setTime?.(events.t1 + 0.001);
+    expect(scene.state().y1).toBe(0);
+    expect(scene.state().reading1).toBe(events.t1);
     const stats = drawStats(kit.scene);
     expect(stats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
     expect(stats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('keeps both paths clear of labels at the mass and height extremes', () => {
+    const cases = [
+      { h1: 4, h2: 8, m1: 20, m2: 20 },
+      { h1: 200, h2: 200, m1: 20, m2: 20 },
+      { h1: 0.1, h2: 0.1, m1: 0.01, m2: 0.01 },
+    ];
+    for (const values of cases) {
+      const { kit, track, start } = testKit();
+      let current: Float64Array | null = null;
+      const params = { ...values, g: 9.81 };
+      const events = solveTwinDrop(params);
+      const scene = buildTwinDropScene(kit, {
+        place: testPlace('field'),
+        ...values,
+        locale: 'en',
+        eventTime1: events.t1,
+        eventTime2: events.t2,
+        read: () => current,
+      });
+      const frame = placeFrameMetrics(scene.bounds, [0, 0, 1], PLACE_VIEW_INSETS, compact);
+      const sphere1 = kit.scene.getObjectByName('steel-shot-1-sphere');
+      const sphere2 = kit.scene.getObjectByName('steel-shot-2-sphere');
+      const r1 = twinDropDrawRadius(values.m1, TWIN_DROP_ENLARGEMENT);
+      const r2 = twinDropDrawRadius(values.m2, TWIN_DROP_ENLARGEMENT);
+      const x1 = sphere1?.getWorldPosition(new THREE.Vector3()).x ?? 0;
+      const x2 = sphere2?.getWorldPosition(new THREE.Vector3()).x ?? 0;
+      expect(frame.fits).toBe(true);
+      expect(Math.abs(x2 - x1)).toBeGreaterThanOrEqual(r1 + r2 + 0.25 - 1e-12);
+      for (const time of [0, events.t1 / 2, events.t1, events.t2 / 2, events.t2]) {
+        const landed1 = time >= events.t1;
+        const landed2 = time >= events.t2;
+        current = new Float64Array([
+          landed1 ? 0 : values.h1 - 0.5 * params.g * time * time,
+          landed1 ? 0 : params.g * time,
+          landed2 ? 0 : values.h2 - 0.5 * params.g * time * time,
+          landed2 ? 0 : params.g * time,
+          landed1 ? 1 : 0,
+          landed2 ? 1 : 0,
+        ]);
+        scene.setTime?.(time);
+        expect(placeLabelOverlaps(scene, [0, 0, 1], compact, PLACE_VIEW_INSETS)).toEqual([]);
+      }
+      expect(
+        labelOverlapsSphere(scene, sphere1 as THREE.Object3D, frame.camera, 0, values.h1 + 2 * r1),
+      ).toEqual([]);
+      expect(
+        labelOverlapsSphere(scene, sphere2 as THREE.Object3D, frame.camera, 0, values.h2 + 2 * r2),
+      ).toEqual([]);
+      expectAllFreed(kit, track, start);
+    }
+  });
+
+  it('drops a 0.1 m fall onto the pad with the sphere bottom and pad top at y = 0', () => {
+    const { kit, track, start } = testKit();
+    let current: Float64Array | null = new Float64Array([0.1, 0, 0.1, 0, 0, 0]);
+    const values = { h1: 0.1, h2: 0.1, m1: 0.01, m2: 0.01 };
+    const params = { ...values, g: 9.81 };
+    const events = solveTwinDrop(params);
+    const scene = buildTwinDropScene(kit, {
+      place: testPlace('field'),
+      ...values,
+      locale: 'en',
+      eventTime1: events.t1,
+      eventTime2: events.t2,
+      read: () => current,
+    });
+    const shot = kit.scene.getObjectByName('steel-shot-1');
+    const shotCenter = shot?.getWorldPosition(new THREE.Vector3()).y ?? NaN;
+    const radius = twinDropDrawRadius(values.m1, TWIN_DROP_ENLARGEMENT);
+    expect(scene.state().y1).toBeCloseTo(0.1, 12);
+    expect(shotCenter - radius).toBeCloseTo(0.1, 12);
+
+    const padTops: number[] = [];
+    kit.scene.traverse((object) => {
+      if (!(object instanceof THREE.InstancedMesh)) return;
+      const matrix = new THREE.Matrix4();
+      const position = new THREE.Vector3();
+      const scale = new THREE.Vector3();
+      for (let i = 0; i < object.count; i++) {
+        object.getMatrixAt(i, matrix);
+        matrix.decompose(position, new THREE.Quaternion(), scale);
+        if (
+          Math.abs(position.x - 0.15) < 1e-6 &&
+          Math.abs(position.y + 0.02) < 1e-6 &&
+          Math.abs(scale.x - 1.1) < 1e-6
+        )
+          padTops.push(position.y + scale.y / 2);
+      }
+    });
+    expect(padTops).toHaveLength(1);
+    expect(padTops[0]).toBeCloseTo(0, 12);
+
+    current = new Float64Array([0, 0, 0, 0, 1, 1]);
+    scene.setTime?.(events.t1);
+    const landedCenter = shot?.getWorldPosition(new THREE.Vector3()).y ?? NaN;
+    expect(scene.state().y1).toBe(0);
+    expect(landedCenter - radius).toBe(0);
     expectAllFreed(kit, track, start);
   });
 });

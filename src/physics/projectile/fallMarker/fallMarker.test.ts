@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fmtQty } from '@/physics/common/tex';
 import { loadScene, lessonSims } from '@/physics/registry';
 import { ProjectileEngine, PS } from '@/physics/projectile/engine';
 import { fallMarker } from './scenes';
@@ -25,6 +26,19 @@ describe('fallMarker', () => {
     expect(groundCheck?.tFirst).toBeCloseTo(atGround.tFirst, 9);
     expect(groundCheck?.tSecond).toBe(0);
     expect(groundCheck?.speedAtMarker).toBeCloseTo(atGround.speedAtMarker, 9);
+
+    const releaseSolution = fallMarker.solve({ ...fallMarker.defaults, s: 0 }, 'en');
+    expect(releaseSolution.steps.some((step) => step.tex?.includes('t_1 = 0'))).toBe(true);
+    const groundSolution = fallMarker.solve(
+      { ...fallMarker.defaults, s: FALL_MARKER_HEIGHT },
+      'en',
+    );
+    expect(groundSolution.steps.some((step) => step.tex?.includes('t_2 = 0'))).toBe(true);
+    const cardEquations = fallMarker
+      .scienceCard(fallMarker.defaults)
+      .equations.map((item) => item.tex);
+    expect(cardEquations).toContain('t_2 = \\sqrt{\\frac{2H}{g}} - \\sqrt{\\frac{2s}{g}}');
+    expect(cardEquations).not.toContain('t_2 = \\sqrt{\\frac{2(H-s)}{g}}');
 
     for (const s of [0, FALL_MARKER_HEIGHT]) {
       const solution = fallMarker.solve({ ...fallMarker.defaults, s }, 'en');
@@ -72,7 +86,28 @@ describe('fallMarker', () => {
     expect(engine.finished()).toBe(true);
     expect(engine.time()).toBeCloseTo(result.landingTime, 12);
     expect(state[PS.y]).toBe(0);
+    expect(state[PS.vy]).toBe(0);
+    expect(state[PS.ay]).toBe(0);
     expect(state[PS.landed]).toBe(1);
+  });
+
+  it('treats markers within floating-point endpoint resolution as endpoints', () => {
+    for (const s of [1e-16, FALL_MARKER_HEIGHT - 1e-15]) {
+      const exact = solveFallMarker({ H: FALL_MARKER_HEIGHT, s, g: 9.81 });
+      const numeric = checkFallMarker({ H: FALL_MARKER_HEIGHT, s, g: 9.81 });
+      expect(numeric).not.toBeNull();
+      expect(exact.tFirst === 0 || exact.tSecond === 0).toBe(true);
+      expect(numeric?.tFirst).toBeCloseTo(exact.tFirst, 9);
+      expect(numeric?.tSecond).toBeCloseTo(exact.tSecond, 9);
+      expect(numeric?.speedAtMarker).toBeCloseTo(exact.speedAtMarker, 9);
+      expect(() => fallMarker.solve({ ...fallMarker.defaults, s }, 'en')).not.toThrow();
+      expect(() => fallMarker.scienceCard({ ...fallMarker.defaults, s })).not.toThrow();
+    }
+  });
+
+  it('keeps slider and typed metre values at the default significant-digit precision', () => {
+    expect(fmtQty('vi', 1.25, 'm')).toBe('1,25 m');
+    expect(fmtQty('vi', 149, 'm')).toBe('149 m');
   });
 
   it('keeps the picked body and trail at the drawn sphere centre', () => {

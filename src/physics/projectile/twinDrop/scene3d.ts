@@ -40,7 +40,7 @@ export function buildTwinDropScene(
   const r1 = twinDropDrawRadius(o.m1, TWIN_DROP_ENLARGEMENT);
   const r2 = twinDropDrawRadius(o.m2, TWIN_DROP_ENLARGEMENT);
   const x1 = 0.15;
-  const x2 = 1.65;
+  const x2 = x1 + r1 + r2 + 0.25;
   const barY1 = o.h1 + 2 * r1 + 0.24;
   const barY2 = o.h2 + 2 * r2 + 0.24;
   const top = Math.max(barY1, barY2) + 0.35;
@@ -72,8 +72,8 @@ export function buildTwinDropScene(
   const bar = kit.solid(kit.color('--place-ink'), { roughness: 0.55, metalness: 0.3 });
   const paint = kit.solid(kit.color('--place-paint'), { roughness: 0.55, metalness: 0.08 });
   const apparatus = new Parts(kit, kit.scene);
-  apparatus.box(paint, [1.1, padHeight, 0.9], [x1, padHeight / 2, 0]);
-  apparatus.box(paint, [1.1, padHeight, 0.9], [x2, padHeight / 2, 0]);
+  apparatus.box(paint, [1.1, padHeight, 0.9], [x1, -padHeight / 2, 0]);
+  apparatus.box(paint, [1.1, padHeight, 0.9], [x2, -padHeight / 2, 0]);
   for (const [x, barY] of [
     [x1, barY1],
     [x2, barY2],
@@ -147,6 +147,8 @@ export function buildTwinDropScene(
   timerStand.done();
   const timer1 = addTimer(kit, kit.scene, [timerX, 0.42, 0]);
   const timer2 = addTimer(kit, kit.scene, [timerX - 0.7, 0.42, 0]);
+  const fixedReading1 = fmtQty(o.locale, o.eventTime1, 's', 2);
+  const fixedReading2 = fmtQty(o.locale, o.eventTime2, 's', 2);
   let reading1: number | null = null;
   let reading2: number | null = null;
   let shown1 = '';
@@ -156,7 +158,7 @@ export function buildTwinDropScene(
     addLine(
       kit,
       [
-        [dimX, padHeight, 0.06],
+        [dimX, 0, 0.06],
         [dimX, height, 0.06],
       ],
       kit.color('--place-ruler'),
@@ -164,8 +166,8 @@ export function buildTwinDropScene(
     addLine(
       kit,
       [
-        [dimX - 0.07, padHeight, 0.06],
-        [dimX + 0.07, padHeight, 0.06],
+        [dimX - 0.07, 0, 0.06],
+        [dimX + 0.07, 0, 0.06],
       ],
       kit.color('--place-ruler'),
     );
@@ -177,21 +179,26 @@ export function buildTwinDropScene(
       ],
       kit.color('--place-ruler'),
     );
-    kit.label(label, [dimX + side * 0.12, (height + padHeight) / 2, 0.06], 'value');
+    kit.label(label, [dimX + side * 0.12, height / 2, 0.06], 'value');
   };
-  heightMark(-2.9, o.h1, `h₁ = ${fmtQty(o.locale, o.h1, 'm', 1)}`, -1);
-  heightMark(4.6, o.h2, `h₂ = ${fmtQty(o.locale, o.h2, 'm', 1)}`, 1);
+  const dimSpread = Math.max(8, Math.max(o.h1, o.h2) * 0.6);
+  const dimX1 = -dimSpread;
+  const dimX2 = dimSpread;
+  heightMark(dimX1, o.h1, `h₁ = ${fmtQty(o.locale, o.h1, 'm')}`, -1);
+  heightMark(dimX2, o.h2, `h₂ = ${fmtQty(o.locale, o.h2, 'm')}`, 1);
 
   const points: Vec3[] = [
     [towerCenterX - width, -0.2, -width],
     [x2 + 5, top + 0.6, width],
     [timerX - 2, 0, -0.6],
     [x1 - 1, 0, 0.6],
+    [dimX1 - 1.2, o.h1 / 2, 0.06],
+    [dimX2 + 1.2, o.h2 / 2, 0.06],
   ];
   const setTime = (time: number) => {
     const state = o.read();
-    const y1 = Math.max(padHeight, state?.[0] ?? o.h1);
-    const y2 = Math.max(padHeight, state?.[2] ?? o.h2);
+    const y1 = Math.max(0, state?.[0] ?? o.h1);
+    const y2 = Math.max(0, state?.[2] ?? o.h2);
     ball1.position.set(x1, y1 + r1, 0);
     ball2.position.set(x2, y2 + r2, 0);
     const released = time > 0;
@@ -199,12 +206,14 @@ export function buildTwinDropScene(
     clamp2.clamp.position.x = x2 + (released ? clamp2.opening * 0.16 : 0);
     link1.visible = !released;
     link2.visible = !released;
-    const next1 = time + 1e-6 >= o.eventTime1 ? o.eventTime1 : null;
-    const next2 = time + 1e-6 >= o.eventTime2 ? o.eventTime2 : null;
+    const next1 =
+      (state?.[4] ?? 0) > 0.5 && state?.[0] === 0 && time >= o.eventTime1 ? o.eventTime1 : null;
+    const next2 =
+      (state?.[5] ?? 0) > 0.5 && state?.[2] === 0 && time >= o.eventTime2 ? o.eventTime2 : null;
     reading1 = next1;
     reading2 = next2;
-    const text1 = next1 === null ? '' : fmtQty(o.locale, next1, 's', 2);
-    const text2 = next2 === null ? '' : fmtQty(o.locale, next2, 's', 2);
+    const text1 = next1 === null ? '' : fixedReading1;
+    const text2 = next2 === null ? '' : fixedReading2;
     if (text1 !== shown1) {
       shown1 = text1;
       timer1.show(text1);

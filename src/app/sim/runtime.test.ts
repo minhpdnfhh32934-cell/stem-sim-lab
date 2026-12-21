@@ -3,6 +3,10 @@ import { EngineRunner, type Frame } from '@/core/sim/runner';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import type { SimulationHost } from '@/workers/host';
 import { IS } from '@/physics/incline/engine';
+import { PS } from '@/physics/projectile/engine';
+import { solveFallMarker } from '@/physics/projectile/fallMarker/model';
+import { FALL_MARKER_HEIGHT } from '@/physics/projectile/fallMarker/variants';
+import { solveTwinDrop } from '@/physics/projectile/twinDrop/model';
 import { TL } from '@/physics/thirdlaw/engine';
 import { sim } from './runtime';
 import { useSimStore } from './simStore';
@@ -12,6 +16,12 @@ function play(seconds: number): void {
   useWorkspaceStore.setState({ speed: 1 });
   if (!useWorkspaceStore.getState().playing) sim.togglePlay();
   for (let i = 0; i < Math.ceil(seconds * 60); i++) sim.tick(1 / 60);
+}
+
+function playAtFour(): void {
+  useWorkspaceStore.setState({ speed: 4 as never });
+  if (!useWorkspaceStore.getState().playing) sim.togglePlay();
+  for (let i = 0; i < 60 && useWorkspaceStore.getState().playing; i++) sim.tick(1 / 60);
 }
 
 afterEach(() => {
@@ -155,6 +165,69 @@ describe('pausing', () => {
     sim.tick(1 / 60);
     expect(sim.latest?.t ?? 0).toBeGreaterThan(t);
   });
+});
+
+describe('closed-form replay across free-fall landings at ×4 history spacing', () => {
+  it.each(['the landing instant', 'just before landing'])(
+    'resumes fallMarker from %s',
+    async (seek) => {
+      const params = { s: 2, g: 9.81 };
+      const landingTime = solveFallMarker({ H: FALL_MARKER_HEIGHT, ...params }).landingTime;
+      const time = seek === 'the landing instant' ? landingTime : landingTime - 1e-4;
+      await sim.open('fallMarker', { params });
+      playAtFour();
+      expect(useSimStore.getState().finished).toBe(true);
+      sim.scrub(time);
+      if (seek === 'the landing instant') {
+        expect(sim.renderState?.[PS.y]).toBe(0);
+        expect(sim.renderState?.[PS.vy]).toBe(0);
+        expect(sim.renderState?.[PS.landed]).toBe(1);
+      } else {
+        expect(sim.renderState?.[PS.y]).toBeGreaterThan(0);
+        expect(sim.renderState?.[PS.landed]).toBe(0);
+      }
+      sim.togglePlay();
+      for (let i = 0; i < 60 && !useSimStore.getState().finished; i++) sim.tick(1 / 60);
+      expect(useSimStore.getState().finished).toBe(true);
+      expect(sim.latest?.t).toBeCloseTo(landingTime, 12);
+      expect(sim.renderState?.[PS.y]).toBe(0);
+      expect(sim.renderState?.[PS.vy]).toBe(0);
+      expect(sim.renderState?.[PS.landed]).toBe(1);
+    },
+  );
+
+  it.each(['the first landing instant', 'just before the first landing'])(
+    'resumes twinDrop from %s and reaches the later landing',
+    async (seek) => {
+      const params = { h1: 0.1, h2: 0.4, m1: 0.01, m2: 0.01, g: 9.81 };
+      const events = solveTwinDrop(params);
+      const time = seek === 'the first landing instant' ? events.t1 : events.t1 - 1e-4;
+      await sim.open('twinDrop', { params });
+      playAtFour();
+      expect(useSimStore.getState().finished).toBe(true);
+      sim.scrub(time);
+      if (seek === 'the first landing instant') {
+        expect(sim.renderState?.[0]).toBe(0);
+        expect(sim.renderState?.[1]).toBe(0);
+        expect(sim.renderState?.[4]).toBe(1);
+        expect(sim.renderState?.[2]).toBeGreaterThan(0);
+        expect(sim.renderState?.[5]).toBe(0);
+      } else {
+        expect(sim.renderState?.[0]).toBeGreaterThan(0);
+        expect(sim.renderState?.[4]).toBe(0);
+      }
+      sim.togglePlay();
+      for (let i = 0; i < 60 && !useSimStore.getState().finished; i++) sim.tick(1 / 60);
+      expect(useSimStore.getState().finished).toBe(true);
+      expect(sim.latest?.t).toBeCloseTo(events.laterLanding, 12);
+      expect(sim.renderState?.[0]).toBe(0);
+      expect(sim.renderState?.[1]).toBe(0);
+      expect(sim.renderState?.[2]).toBe(0);
+      expect(sim.renderState?.[3]).toBe(0);
+      expect(sim.renderState?.[4]).toBe(1);
+      expect(sim.renderState?.[5]).toBe(1);
+    },
+  );
 });
 
 describe('a paused run asks the engine for nothing until something changes (#402)', () => {

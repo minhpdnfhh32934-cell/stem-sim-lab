@@ -116,6 +116,7 @@ export function buildFallMarkerScene(
   lowerFlag.name = 'fall-marker-flag-white';
   lowerFlag.scale.set(0.16, 0.25, 0.018);
   lowerFlag.position.set(flagX + 0.08, markerY - 0.125, flagZ + 0.02);
+  flag.visible = markerY >= 0.25;
   kit.scene.add(flag);
 
   const dimension = (x: number, y0: number, y1: number, label: string, side: -1 | 1) => {
@@ -194,6 +195,7 @@ export function buildFallMarkerScene(
   timerStand.box(steel, [0.56, 0.42, 0.42], [timerX, 0.21, 0]);
   timerStand.done();
   const timer = addTimer(kit, kit.scene, [timerX, 0.42, 0]);
+  const fixedReading = fmtQty(o.locale, o.eventTime, 's', 2);
   let markerTime: number | null = null;
   let shown = '';
 
@@ -210,9 +212,9 @@ export function buildFallMarkerScene(
     const released = time > 0;
     clamp.position.x = released ? 0.14 : 0;
     connector.visible = !released;
-    const reached = o.s > 0 && time + 1e-6 >= o.eventTime;
+    const reached = o.eventTime > 0 && time >= o.eventTime;
     markerTime = reached ? o.eventTime : null;
-    const next = markerTime === null ? '' : fmtQty(o.locale, markerTime, 's', 2);
+    const next = markerTime === null ? '' : fixedReading;
     if (next !== shown) {
       shown = next;
       timer.show(next);

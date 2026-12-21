@@ -32,6 +32,23 @@ function measured(p: Params) {
   return { result: solveTwinDrop(values), check: checkTwinDrop(values) };
 }
 
+function exactTwinDropState(p: Params, time: number): Float64Array {
+  const values = input(p);
+  const t = Math.max(0, time);
+  const t1 = Math.sqrt((2 * values.h1) / values.g);
+  const t2 = Math.sqrt((2 * values.h2) / values.g);
+  const landed1 = t >= t1;
+  const landed2 = t >= t2;
+  return new Float64Array([
+    landed1 ? 0 : values.h1 - 0.5 * values.g * t * t,
+    landed1 ? 0 : values.g * t,
+    landed2 ? 0 : values.h2 - 0.5 * values.g * t * t,
+    landed2 ? 0 : values.g * t,
+    landed1 ? 1 : 0,
+    landed2 ? 1 : 0,
+  ]);
+}
+
 function solve(p: Params, locale: Locale): Solution {
   const { result, check } = measured(p);
   const values = input(p);
@@ -42,7 +59,7 @@ function solve(p: Params, locale: Locale): Solution {
     label: L('Độ chênh thời điểm chạm đất', 'Difference in landing times'),
     value: result.arrivalGap,
     unit: 's',
-    check: values.h1 === values.h2 ? 0 : Math.abs(check.t1 - check.t2),
+    check: Math.abs(check.t1 - check.t2),
   };
   return {
     answers: [
@@ -209,6 +226,7 @@ const graphs: GraphDef[] = [
 export const twinDrop: PhysicsScene = {
   id: 'twinDrop',
   engineId: 'phys.twinDrop',
+  exactState: exactTwinDropState,
   title: TITLE,
   params: [
     {
@@ -266,7 +284,10 @@ export const twinDrop: PhysicsScene = {
     {
       id: '1',
       label: L('Quả tạ 1', 'Shot 1'),
-      position: (state, p) => ({ x: -0.65, y: Math.max(0, state[0] ?? 0) + sceneRadius1(p) }),
+      position: (state, p) => ({
+        x: -(sceneRadius1(p) + sceneRadius2(p) + 0.25) / 2,
+        y: Math.max(0, state[0] ?? 0) + sceneRadius1(p),
+      }),
       radius: sceneRadius1,
       draggable: false,
       properties: (state, p) => [
@@ -276,7 +297,7 @@ export const twinDrop: PhysicsScene = {
               ? L('Tốc độ lúc chạm đất', 'Speed at landing')
               : L('Tốc độ', 'Speed'),
           symbol: 'v',
-          value: speed(state, 1),
+          value: (state[4] ?? 0) > 0.5 ? solveTwinDrop(input(p)).impactSpeed1 : speed(state, 1),
           unit: 'm/s',
         },
         {
@@ -296,7 +317,10 @@ export const twinDrop: PhysicsScene = {
     {
       id: '2',
       label: L('Quả tạ 2', 'Shot 2'),
-      position: (state, p) => ({ x: 0.65, y: Math.max(0, state[2] ?? 0) + sceneRadius2(p) }),
+      position: (state, p) => ({
+        x: (sceneRadius1(p) + sceneRadius2(p) + 0.25) / 2,
+        y: Math.max(0, state[2] ?? 0) + sceneRadius2(p),
+      }),
       radius: sceneRadius2,
       draggable: false,
       properties: (state, p) => [
@@ -306,7 +330,7 @@ export const twinDrop: PhysicsScene = {
               ? L('Tốc độ lúc chạm đất', 'Speed at landing')
               : L('Tốc độ', 'Speed'),
           symbol: 'v',
-          value: speed(state, 3),
+          value: (state[5] ?? 0) > 0.5 ? solveTwinDrop(input(p)).impactSpeed2 : speed(state, 3),
           unit: 'm/s',
         },
         {
@@ -325,8 +349,14 @@ export const twinDrop: PhysicsScene = {
     },
   ],
   trail: (state, p) => [
-    { x: -0.65, y: Math.max(0, state[0] ?? 0) + sceneRadius1(p) },
-    { x: 0.65, y: Math.max(0, state[2] ?? 0) + sceneRadius2(p) },
+    {
+      x: -(sceneRadius1(p) + sceneRadius2(p) + 0.25) / 2,
+      y: Math.max(0, state[0] ?? 0) + sceneRadius1(p),
+    },
+    {
+      x: (sceneRadius1(p) + sceneRadius2(p) + 0.25) / 2,
+      y: Math.max(0, state[2] ?? 0) + sceneRadius2(p),
+    },
   ],
   view: (p) => {
     const high = Math.max(p.h1 ?? TWIN_DROP_DEFAULTS.h1, p.h2 ?? TWIN_DROP_DEFAULTS.h2);

@@ -15,15 +15,26 @@ export interface FallMarkerResult {
   landingTime: number;
 }
 
+function markerEndpoint(H: number, s: number): 'release' | 'ground' | null {
+  const remaining = H - s;
+  const resolution = Number.EPSILON * H;
+  if (s === 0 || remaining === H) return 'release';
+  if (s === H || remaining <= resolution) return 'ground';
+  return null;
+}
+
 /** Closed-form fall from rest; `s = 0` and `s = H` are explicit endpoint cases. */
 export function solveFallMarker({ H, s, g }: FallMarkerInput): FallMarkerResult {
   if (!(H > 0) || !(g > 0) || s < 0 || s > H) {
     throw new RangeError('Fall-marker height and gravity must be positive, with 0 ≤ s ≤ H');
   }
+  const endpoint = markerEndpoint(H, s);
   const landingTime = Math.sqrt((2 * H) / g);
-  const tFirst = s === 0 ? 0 : Math.sqrt((2 * s) / g);
-  const tSecond = s === H ? 0 : landingTime - tFirst;
-  const speedAtMarker = s === 0 ? 0 : Math.sqrt(2 * g * s);
+  const tFirst =
+    endpoint === 'release' ? 0 : endpoint === 'ground' ? landingTime : Math.sqrt((2 * s) / g);
+  const tSecond = endpoint === 'ground' ? 0 : landingTime - tFirst;
+  const speedAtMarker =
+    endpoint === 'release' ? 0 : Math.sqrt(2 * g * (endpoint === 'ground' ? H : s));
   return { tFirst, tSecond, timeGap: tSecond - tFirst, speedAtMarker, landingTime };
 }
 
@@ -38,9 +49,10 @@ export interface FallMarkerDopriCheck {
 export function checkFallMarker(input: FallMarkerInput): FallMarkerDopriCheck | null {
   const { H, s, g } = input;
   if (!(H > 0) || !(g > 0) || s < 0 || s > H) return null;
+  const endpoint = markerEndpoint(H, s);
   const eventWindow = Math.sqrt((2 * H) / g) * 1.05;
   const events = [
-    ...(s > 0 && s < H
+    ...(endpoint === null
       ? [
           {
             id: 'marker',
@@ -72,8 +84,9 @@ export function checkFallMarker(input: FallMarkerInput): FallMarkerDopriCheck | 
   );
   const ground = integration.events.find((event) => event.id === 'ground');
   if (!ground) throw new Error('DOPRI5 did not find the fall-marker ground event');
-  if (s === 0) return { tFirst: 0, tSecond: ground.t, speedAtMarker: 0, landingTime: ground.t };
-  if (s === H)
+  if (endpoint === 'release')
+    return { tFirst: 0, tSecond: ground.t, speedAtMarker: 0, landingTime: ground.t };
+  if (endpoint === 'ground')
     return {
       tFirst: ground.t,
       tSecond: 0,

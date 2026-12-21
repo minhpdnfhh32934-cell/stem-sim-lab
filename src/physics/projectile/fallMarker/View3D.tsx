@@ -42,16 +42,16 @@ export default function FallMarker3DView() {
     `The eye-bolted steel shot is held by a clamp on a release bar; the clamp opens when t > 0. Its drawn diameter is enlarged ×${enlargement} relative to a solid steel shot of the same mass. The 0.12 m painted band carries a flag on a 0.5 m arm; distances are measured from the release point.`,
   );
   const distanceLabels = {
-    height: `H = ${fmtQty(locale, FALL_MARKER_HEIGHT, 'm', 1)}`,
-    upper: s > 0.7 && FALL_MARKER_HEIGHT - s > 1.3 ? `s = ${fmtQty(locale, s, 'm', 1)}` : null,
+    height: `H = ${fmtQty(locale, FALL_MARKER_HEIGHT, 'm')}`,
+    upper: s > 0.7 && FALL_MARKER_HEIGHT - s > 1.3 ? `s = ${fmtQty(locale, s, 'm')}` : null,
     lower:
       FALL_MARKER_HEIGHT - s > 0.7 && s > 1.3
-        ? `H − s = ${fmtQty(locale, FALL_MARKER_HEIGHT - s, 'm', 1)}`
+        ? `H − s = ${fmtQty(locale, FALL_MARKER_HEIGHT - s, 'm')}`
         : null,
   };
   const chips = [
-    `H = ${fmtQty(locale, FALL_MARKER_HEIGHT, 'm', 1)}`,
-    `s = ${fmtQty(locale, s, 'm', 1)}`,
+    `H = ${fmtQty(locale, FALL_MARKER_HEIGHT, 'm')}`,
+    `s = ${fmtQty(locale, s, 'm')}`,
     `g = ${fmtQty(locale, g, 'm/s^2', 2)}`,
   ];
   const buildKey = JSON.stringify([scene.id, params, locale, place !== null]);

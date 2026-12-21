@@ -10,8 +10,9 @@ export function drawTwinDrop({ ctx, cam, state, p, opts }: DrawContext): void {
   const h2 = p.h2 ?? TWIN_DROP_DEFAULTS.h2;
   const r1 = twinDropDrawRadius(p.m1 ?? TWIN_DROP_DEFAULTS.m1);
   const r2 = twinDropDrawRadius(p.m2 ?? TWIN_DROP_DEFAULTS.m2);
-  const x1 = -0.65;
-  const x2 = 0.65;
+  const separation = r1 + r2 + 0.25;
+  const x1 = -separation / 2;
+  const x2 = separation / 2;
   const bar1 = h1 + 2 * r1 + 0.24;
   const bar2 = h2 + 2 * r2 + 0.24;
   const top = Math.max(bar1, bar2) + 0.3;
@@ -70,6 +71,6 @@ export function drawTwinDrop({ ctx, cam, state, p, opts }: DrawContext): void {
   for (const x of [x1, x2]) line(ctx, cam, x - 0.48, 0.02, x + 0.48, 0.02, colors.paint, 5);
   line(ctx, cam, -2.2, 0, -2.2, h1, colors.accent, 1.5);
   line(ctx, cam, 1.9, 0, 1.9, h2, colors.accent, 1.5);
-  text(ctx, cam, -2.2, h1 / 2, `h₁ = ${fmtQty(locale, h1, 'm', 1)}`, colors.text, 'right');
-  text(ctx, cam, 1.9, h2 / 2, `h₂ = ${fmtQty(locale, h2, 'm', 1)}`, colors.text, 'left');
+  text(ctx, cam, -2.2, h1 / 2, `h₁ = ${fmtQty(locale, h1, 'm')}`, colors.text, 'right');
+  text(ctx, cam, 1.9, h2 / 2, `h₂ = ${fmtQty(locale, h2, 'm')}`, colors.text, 'left');
 }

@@ -37,10 +37,12 @@ export function drawFallMarker({ ctx, cam, state, p, opts }: DrawContext): void 
   );
   // The 0.5 m arm reaches beside the path; the 0.5 m flag stays easy to see in the compact view.
   const flagX = towerX + towerHalfWidth + 0.5;
-  line(ctx, cam, towerX + towerHalfWidth, markerY, flagX, markerY, colors.metal, 4);
-  line(ctx, cam, flagX, markerY - 0.25, flagX, markerY + 0.25, colors.paint, 4);
-  line(ctx, cam, flagX, markerY + 0.25, flagX + 0.24, markerY + 0.25, colors.paint, 3);
-  line(ctx, cam, flagX, markerY, flagX + 0.24, markerY, colors.metal, 3);
+  if (markerY >= 0.25) {
+    line(ctx, cam, towerX + towerHalfWidth, markerY, flagX, markerY, colors.metal, 4);
+    line(ctx, cam, flagX, markerY - 0.25, flagX, markerY + 0.25, colors.paint, 4);
+    line(ctx, cam, flagX, markerY + 0.25, flagX + 0.24, markerY + 0.25, colors.paint, 3);
+    line(ctx, cam, flagX, markerY, flagX + 0.24, markerY, colors.metal, 3);
+  }
 
   // One top bar and clamp hold the shot until t > 0; the open jaw remains out of the way.
   line(ctx, cam, towerX + towerHalfWidth, releaseBarY, 0, releaseBarY, colors.metal, 5);
@@ -88,9 +90,9 @@ export function drawFallMarker({ ctx, cam, state, p, opts }: DrawContext): void 
     line(ctx, cam, x - 0.05, y1, x + 0.05, y1, colors.accent, 1.5);
     text(ctx, cam, x, (y0 + y1) / 2, label, colors.text, x < towerX ? 'right' : 'left');
   };
-  distance(0, FALL_MARKER_HEIGHT, -1.08, `H = ${fmtQty(locale, FALL_MARKER_HEIGHT, 'm', 1)}`);
+  distance(0, FALL_MARKER_HEIGHT, -1.08, `H = ${fmtQty(locale, FALL_MARKER_HEIGHT, 'm')}`);
   if (mark > 0.7 && FALL_MARKER_HEIGHT - mark > 1.3)
-    distance(markerY, FALL_MARKER_HEIGHT, 0.74, `s = ${fmtQty(locale, mark, 'm', 1)}`);
+    distance(markerY, FALL_MARKER_HEIGHT, 0.74, `s = ${fmtQty(locale, mark, 'm')}`);
   if (FALL_MARKER_HEIGHT - mark > 0.7 && mark > 1.3)
-    distance(0, markerY, 1.38, `H − s = ${fmtQty(locale, FALL_MARKER_HEIGHT - mark, 'm', 1)}`);
+    distance(0, markerY, 1.38, `H − s = ${fmtQty(locale, FALL_MARKER_HEIGHT - mark, 'm')}`);
 }

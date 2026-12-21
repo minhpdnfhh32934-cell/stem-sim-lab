@@ -163,6 +163,8 @@ describe('fallMarker place scene', () => {
     scene.setTime?.(markerTime - 0.01);
     expect(scene.state().markerTime).toBeNull();
     scene.setTime?.(markerTime - 1e-7);
+    expect(scene.state().markerTime).toBeNull();
+    scene.setTime?.(markerTime);
     expect(scene.state().markerTime).toBeCloseTo(markerTime, 12);
     scene.setTime?.(0.01);
     const openX = kit.scene.getObjectByName('fall-marker-release-clamp')?.position.x;
@@ -173,6 +175,36 @@ describe('fallMarker place scene', () => {
     const stats = drawStats(kit.scene);
     expect(stats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
     expect(stats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('hides the flag when the marker is on the ground', () => {
+    const { kit, track, start } = testKit();
+    let current: Float64Array | null = new Float64Array([0, 0, 0, 0, 0, 0, 0]);
+    const events = solveFallMarker({
+      H: FALL_MARKER_HEIGHT,
+      s: FALL_MARKER_HEIGHT,
+      g: FALL_MARKER_DEFAULTS.g,
+    });
+    const scene = buildFallMarkerScene(kit, {
+      place: testPlace('field'),
+      s: FALL_MARKER_HEIGHT,
+      mass: FALL_MARKER_DEFAULTS.m,
+      eventTime: events.tFirst,
+      diameter: steelSphereDiameter(FALL_MARKER_DEFAULTS.m) * FALL_MARKER_ENLARGEMENT,
+      locale: 'en',
+      read: () => current,
+      distanceLabels: { height: 'H = 5 m', upper: null, lower: null },
+    });
+    const flag = kit.scene.getObjectByName('fall-marker-flag');
+    expect(scene.state().markerY).toBe(0);
+    expect(flag?.visible).toBe(false);
+    scene.setTime?.(events.tFirst - 1e-7);
+    expect(scene.state().markerTime).toBeNull();
+    current = new Float64Array([0, 0, 0, 0, 0, 0, 1]);
+    scene.setTime?.(events.tFirst);
+    expect(scene.state().markerTime).toBe(events.tFirst);
+    expect(flag?.visible).toBe(false);
     expectAllFreed(kit, track, start);
   });
 });

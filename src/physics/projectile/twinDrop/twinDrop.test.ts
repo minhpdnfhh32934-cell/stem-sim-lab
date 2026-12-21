@@ -79,6 +79,37 @@ describe('twinDrop', () => {
     expect(end[5]).toBe(1);
   });
 
+  it('does not report an impact while either shot is still above the ground', () => {
+    const params = { h1: 0.1, h2: 0.4, m1: 0.01, m2: 0.01, g: 9.81 };
+    const { t1 } = solveTwinDrop(params);
+    const engine = new TwinDropEngine();
+    engine.reset(params);
+    while (engine.time() + engine.dt < t1) engine.step();
+
+    const before = new Float64Array(engine.stateSize);
+    engine.readState(before);
+    expect(engine.time()).toBeLessThan(t1);
+    expect(before[0]).toBeGreaterThan(0);
+    expect(before[4]).toBe(0);
+
+    engine.step();
+    const atLanding = new Float64Array(engine.stateSize);
+    engine.readState(atLanding);
+    expect(engine.time()).toBeGreaterThanOrEqual(t1);
+    expect(atLanding[0]).toBe(0);
+    expect(atLanding[4]).toBe(1);
+  });
+
+  it("shows each landed shot's model impact speed in its object panel", () => {
+    const params = { ...TWIN_DROP_DEFAULTS };
+    const solved = solveTwinDrop(params);
+    const state = new Float64Array([0, 0, 0, 0, 1, 1]);
+    const properties1 = twinDrop.bodies[0]?.properties?.(state, params);
+    const properties2 = twinDrop.bodies[1]?.properties?.(state, params);
+    expect(properties1?.[0]?.value).toBe(solved.impactSpeed1);
+    expect(properties2?.[0]?.value).toBe(solved.impactSpeed2);
+  });
+
   it('uses DOPRI5 checks, exposes shot 1/2, and keeps pending model assumptions', async () => {
     const params = { ...TWIN_DROP_DEFAULTS };
     const solved = solveTwinDrop(params);
@@ -89,6 +120,9 @@ describe('twinDrop', () => {
     expect(answers.find((answer) => answer.id === 't2')?.value).toBe(solved.t2);
     expect(answers.find((answer) => answer.id === 't2')?.check).toBe(checked.t2);
     expect(answers.find((answer) => answer.id === 'arrival_gap')?.value).toBe(solved.arrivalGap);
+    expect(answers.find((answer) => answer.id === 'arrival_gap')?.check).toBe(
+      Math.abs(checked.t1 - checked.t2),
+    );
     expect(answers.find((answer) => answer.id === 'arrival_signed_gap')?.value).toBe(
       solved.t2 - solved.t1,
     );

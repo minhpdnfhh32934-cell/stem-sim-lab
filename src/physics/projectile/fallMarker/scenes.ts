@@ -18,6 +18,15 @@ const FallMarker3DView = lazy(() => import('./View3D'));
 const gOf = (p: Params) => p.g ?? FALL_MARKER_DEFAULTS.g;
 const sOf = (p: Params) => p.s ?? FALL_MARKER_DEFAULTS.s;
 
+function exactFallMarkerState(p: Params, time: number): Float64Array {
+  const g = gOf(p);
+  const landingTime = Math.sqrt((2 * FALL_MARKER_HEIGHT) / g);
+  const roundoff = 4 * Number.EPSILON * Math.max(1, landingTime);
+  if (time >= landingTime - roundoff) return new Float64Array([0, 0, 0, 0, 0, 0, 1]);
+  const t = Math.max(0, time);
+  return new Float64Array([0, FALL_MARKER_HEIGHT - 0.5 * g * t * t, 0, -g * t, 0, -g, 0]);
+}
+
 function answers(p: Params): {
   result: ReturnType<typeof solveFallMarker>;
   check: NonNullable<ReturnType<typeof checkFallMarker>>;
@@ -43,6 +52,28 @@ function solve(p: Params, locale: Locale): Solution {
     unit: 's',
     check: check.tSecond - check.tFirst,
   };
+  const endpointSteps =
+    result.tFirst === 0
+      ? [
+          {
+            text: L(
+              'Vì vạch ở đúng điểm thả nên thời gian đến vạch bằng 0:',
+              'The marker is at the release point, so the time to the marker is zero:',
+            ),
+            tex: `s = 0 \u21d2 t_1 = ${q(0, 's')}`,
+          },
+        ]
+      : result.tSecond === 0
+        ? [
+            {
+              text: L(
+                'Vì vạch ở đúng mặt đất nên không còn đoạn rơi phía dưới:',
+                'The marker is at ground level, so there is no lower fall interval:',
+              ),
+              tex: `s = H \u21d2 t_2 = ${q(0, 's')}`,
+            },
+          ]
+        : [];
   return {
     answers: [
       {
@@ -74,8 +105,9 @@ function solve(p: Params, locale: Locale): Solution {
           'Đoạn trên bắt đầu từ nghỉ và dài s; đoạn dưới bắt đầu ở tốc độ vạch và dài H − s. So sánh hai thời gian theo các công thức rơi tự do:',
           'The upper segment starts from rest and has length s; the lower segment starts at the marker speed and has length H − s. Compare their free-fall times:',
         ),
-        tex: `t_1 = \\sqrt{\\frac{2s}{g}} = \\sqrt{\\frac{2\\cdot ${n(sOf(p))}}{${n(gOf(p))}}} = ${q(result.tFirst, 's')},\\quad t_2 = \\sqrt{\\frac{2(H-s)}{g}} = ${q(result.tSecond, 's')}`,
+        tex: `t_1 = \\sqrt{\\frac{2s}{g}} = \\sqrt{\\frac{2\\cdot ${n(sOf(p))}}{${n(gOf(p))}}} = ${q(result.tFirst, 's')},\\quad t_2 = \\sqrt{\\frac{2H}{g}} - \\sqrt{\\frac{2s}{g}} = \\sqrt{\\frac{2\\cdot ${n(FALL_MARKER_HEIGHT)}}{${n(gOf(p))}}} - \\sqrt{\\frac{2\\cdot ${n(sOf(p))}}{${n(gOf(p))}}} = ${q(result.tSecond, 's')}`,
       },
+      ...endpointSteps,
       {
         text: L(
           'Hiệu có dấu cho biết đoạn nào lâu hơn: giá trị dương nghĩa là đoạn dưới lâu hơn; âm nghĩa là đoạn trên lâu hơn.',
@@ -92,14 +124,14 @@ function solve(p: Params, locale: Locale): Solution {
       },
     ],
     notes:
-      sOf(p) === 0
+      result.tFirst === 0
         ? [
             L(
               'Vạch ở điểm thả nên quả tạ bắt đầu ngay tại vạch; không có lần đi qua vạch sau khi thả.',
               'The marker is at release, so the shot starts at the marker and does not cross it after release.',
             ),
           ]
-        : sOf(p) === FALL_MARKER_HEIGHT
+        : result.tSecond === 0
           ? [
               L(
                 'Vạch ở mặt đất nên lần qua vạch trùng với lúc chạm đất; không có đoạn rơi riêng phía dưới.',
@@ -132,7 +164,7 @@ function scienceCard(p: Params): ScienceCardData {
     ),
     equations: [
       { tex: 't_1 = \\sqrt{\\frac{2s}{g}}' },
-      { tex: 't_2 = \\sqrt{\\frac{2(H-s)}{g}}' },
+      { tex: 't_2 = \\sqrt{\\frac{2H}{g}} - \\sqrt{\\frac{2s}{g}}' },
       { tex: '\\Delta t = t_2 - t_1, \\qquad v_s = \\sqrt{2gs}' },
     ],
     assumptions: [
@@ -202,6 +234,7 @@ const graphs: GraphDef[] = [
 export const fallMarker: PhysicsScene = {
   id: 'fallMarker',
   engineId: 'phys.projectile',
+  exactState: exactFallMarkerState,
   title: TITLE,
   params: [
     {
@@ -223,7 +256,13 @@ export const fallMarker: PhysicsScene = {
   usesGravity: true,
   suggestedSpeed: () => 0.25,
   view3d: FallMarker3DView,
-  engineParams: (p) => ({ v0: 0, angle: 0, h0: FALL_MARKER_HEIGHT, g: gOf(p) }),
+  engineParams: (p) => ({
+    v0: 0,
+    angle: 0,
+    h0: FALL_MARKER_HEIGHT,
+    g: gOf(p),
+    stopOnLanding: 1,
+  }),
   validate: (p) =>
     sOf(p) >= 0 && sOf(p) <= FALL_MARKER_HEIGHT
       ? []

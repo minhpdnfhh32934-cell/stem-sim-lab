@@ -24,10 +24,12 @@ export class ProjectileEngine implements SimulationEngine<Params> {
   private ay = 0;
   private landed = false;
   private g = 9.81;
+  private stopOnLanding = false;
   private drag: { x: number; y: number } | null = null;
 
   reset(p: Params): void {
     this.g = p.g ?? 9.81;
+    this.stopOnLanding = (p.stopOnLanding ?? 0) > 0.5;
     const v0 = p.v0 ?? 0;
     const angle = p.angle ?? 0;
     this.t = 0;
@@ -77,7 +79,7 @@ export class ProjectileEngine implements SimulationEngine<Params> {
       nx = this.x + this.vx * sc;
       ny = 0;
       nvx = this.vx;
-      nvy = this.vy + ay * sc;
+      nvy = this.stopOnLanding ? 0 : this.vy + ay * sc;
       this.landed = true;
       this.t += sc;
       this.x = nx;
@@ -85,7 +87,7 @@ export class ProjectileEngine implements SimulationEngine<Params> {
       this.vx = nvx;
       this.vy = nvy;
       this.ax = ax;
-      this.ay = ay;
+      this.ay = this.stopOnLanding ? 0 : ay;
       return;
     }
     this.t += h;
