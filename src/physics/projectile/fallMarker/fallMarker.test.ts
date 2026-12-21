@@ -238,4 +238,12 @@ describe('fallMarker', () => {
     expect(card.assumptions.map((item) => item.en).join(' ')).toContain('air resistance');
     expect(fallMarker.title).toEqual({ vi: 'Quả tạ qua vạch màu', en: 'A shot past a marker' });
   });
+
+  it('never writes a difference of rounded numbers next to a result they do not make', () => {
+    for (const change of [{ s: 1.2499 }, { s: 4.9999 }, { s: 2 }])
+      for (const step of fallMarker.solve({ ...fallMarker.defaults, ...change }, 'vi').steps)
+        expect(step.tex ?? '', step.text.vi).not.toMatch(
+          /\d - \d[\d{},.]*\|? = |- \\sqrt\{\\frac\{2\\cdot/,
+        );
+  });
 });

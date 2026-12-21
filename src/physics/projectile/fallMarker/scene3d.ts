@@ -94,7 +94,8 @@ export function buildFallMarkerScene(
   marker.box(white, [0.055, bandHeight, width + 0.05], [towerCenterX + half, markerY, 0]);
 
   const flagX = towerRight + 0.5;
-  const flagZ = centerZ;
+  // Behind the path of the largest shot: it falls in front of the flag, never through it.
+  const flagZ = -(radius + 0.06);
   marker.done();
 
   const flag = new THREE.Group();
@@ -104,6 +105,10 @@ export function buildFallMarkerScene(
   arm.name = 'fall-marker-flag-arm';
   arm.scale.set(0.5, 0.04, 0.04);
   arm.position.set(towerRight + 0.25, markerY, flagZ);
+  const tie = kit.mesh(flagBox, rod, flag);
+  tie.name = 'fall-marker-flag-tie';
+  tie.scale.set(0.04, 0.04, -flagZ);
+  tie.position.set(towerRight, markerY, flagZ / 2);
   const pole = kit.mesh(flagBox, rod, flag);
   pole.name = 'fall-marker-flag-pole';
   pole.scale.set(0.04, 0.5, 0.04);

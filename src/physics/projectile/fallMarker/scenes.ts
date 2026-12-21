@@ -106,7 +106,7 @@ function solve(p: Params, locale: Locale): Solution {
           'Đoạn trên bắt đầu từ nghỉ và dài s; đoạn dưới bắt đầu ở tốc độ vạch và dài H − s. So sánh hai thời gian theo các công thức rơi tự do:',
           'The upper segment starts from rest and has length s; the lower segment starts at the marker speed and has length H − s. Compare their free-fall times:',
         ),
-        tex: `t_1 = \\sqrt{\\frac{2s}{g}} = \\sqrt{\\frac{2\\cdot ${n(sOf(p))}}{${n(gOf(p))}}} = ${q(result.tFirst, 's')},\\quad t_2 = \\sqrt{\\frac{2H}{g}} - \\sqrt{\\frac{2s}{g}} = \\sqrt{\\frac{2\\cdot ${n(FALL_MARKER_HEIGHT)}}{${n(gOf(p))}}} - \\sqrt{\\frac{2\\cdot ${n(sOf(p))}}{${n(gOf(p))}}} = ${q(result.tSecond, 's')}`,
+        tex: `t_1 = \\sqrt{\\frac{2s}{g}} = \\sqrt{\\frac{2\\cdot ${n(sOf(p))}}{${n(gOf(p))}}} = ${q(result.tFirst, 's')},\\quad t_2 = \\sqrt{\\frac{2H}{g}} - \\sqrt{\\frac{2s}{g}} = ${q(result.tSecond, 's')}`,
       },
       ...endpointSteps,
       {
@@ -114,7 +114,8 @@ function solve(p: Params, locale: Locale): Solution {
           'Hiệu có dấu cho biết đoạn nào lâu hơn: giá trị dương nghĩa là đoạn dưới lâu hơn; âm nghĩa là đoạn trên lâu hơn.',
           'The signed difference shows which segment takes longer: positive means the lower segment; negative means the upper segment.',
         ),
-        tex: `\\Delta t = t_2 - t_1 = ${n(result.tSecond)} - ${n(result.tFirst)} = ${q(result.timeGap, 's')}`,
+        // No rounded numbers here: 0,5048 − 0,5048 would not make the result shown.
+        tex: `\\Delta t = t_2 - t_1 = \\sqrt{\\frac{2}{g}}\\,\\left(\\sqrt{H} - 2\\sqrt{s}\\right) = ${q(result.timeGap, 's')}`,
       },
       {
         text: L(

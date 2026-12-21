@@ -79,11 +79,15 @@ export function buildTwinDropScene(
   const apparatus = new Parts(kit, kit.scene);
   apparatus.box(paint, [TWIN_DROP_3D_PAD_WIDTH, padHeight, 0.9], [x1, -padHeight / 2, 0]);
   apparatus.box(paint, [TWIN_DROP_3D_PAD_WIDTH, padHeight, 0.9], [x2, -padHeight / 2, 0]);
+  // Each bar runs behind both paths and reaches forward to its clamp, so no shot falls through it.
+  const barZ = -(Math.max(r1, r2) + 0.1);
   for (const [x, barY] of [
     [x1, barY1],
     [x2, barY2],
   ] as const) {
-    apparatus.box(bar, [x - towerRight + 0.1, 0.09, 0.09], [(towerRight + x) / 2, barY, 0]);
+    apparatus.box(bar, [x - towerRight + 0.1, 0.09, 0.09], [(towerRight + x) / 2, barY, barZ]);
+    apparatus.box(bar, [0.09, 0.09, 0.045 - barZ], [x, barY, (barZ + 0.045) / 2]);
+    apparatus.box(bar, [0.09, 0.09, 0.045 - barZ], [towerRight, barY, (barZ + 0.045) / 2]);
     apparatus.box(bar, [0.09, 0.28, 0.09], [towerRight, barY - 0.14, 0]);
   }
   apparatus.done();

@@ -112,7 +112,8 @@ function solve(p: Params, locale: Locale): Solution {
       },
       {
         text: L('Vì vậy độ chênh thời điểm chạm đất là:', 'The difference in landing times is:'),
-        tex: `\\Delta t = |t_1 - t_2| = |${n(result.t1)} - ${n(result.t2)}| = ${q(result.arrivalGap, 's')}`,
+        // No rounded numbers here: |10,01 − 10,01| would not make the result shown.
+        tex: `\\Delta t = |t_1 - t_2| = \\sqrt{\\frac{2}{g}}\\,\\left|\\sqrt{h_1} - \\sqrt{h_2}\\right| = ${q(result.arrivalGap, 's')}`,
       },
       {
         text: L(

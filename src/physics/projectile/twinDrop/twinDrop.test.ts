@@ -134,4 +134,15 @@ describe('twinDrop', () => {
     expect((await loadScene('twinDrop')).engineId).toBe('phys.twinDrop');
     expect(lessonSims('freeFall').map((scene) => scene.id)).toContain('twinDrop');
   });
+
+  it('never writes a difference of rounded numbers next to a result they do not make', () => {
+    for (const change of [
+      { h1: 81.1, h2: 81.2, g: 1.62 },
+      { h1: 4, h2: 8 },
+    ])
+      for (const step of twinDrop.solve({ ...twinDrop.defaults, ...change }, 'vi').steps)
+        expect(step.tex ?? '', step.text.vi).not.toMatch(
+          /\d - \d[\d{},.]*\|? = |- \\sqrt\{\\frac\{2\\cdot/,
+        );
+  });
 });

@@ -52,7 +52,7 @@ export default function FallMarker3DView() {
   const chips = [
     `H = ${fmtQty(locale, FALL_MARKER_HEIGHT, 'm')}`,
     `s = ${fmtQty(locale, s, 'm')}`,
-    `g = ${fmtQty(locale, g, 'm/s^2', 2)}`,
+    `g = ${fmtQty(locale, g, 'm/s^2')}`,
   ];
   const buildKey = JSON.stringify([scene.id, params, locale, place !== null]);
   const read = () => sim.renderState;

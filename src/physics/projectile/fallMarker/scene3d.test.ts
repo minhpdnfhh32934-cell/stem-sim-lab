@@ -11,6 +11,7 @@ import {
   placeLabelAreaShare,
   placeLabelOverlaps,
   testPlace,
+  fallPathHits,
 } from '@/physics/view3d/placeTesting';
 import { steelSphereDiameter } from '@/physics/projectile/steelSphere';
 import { solveFallMarker } from './model';
@@ -276,5 +277,35 @@ describe('fallMarker place scene', () => {
     scene.setTime?.(0);
     expect(scene.state().markerTime).toBeNull();
     expectAllFreed(kit, track, start);
+  });
+
+  it('lets even the largest shot fall past the flag without touching it', () => {
+    for (const mass of [0.01, 4, 20])
+      for (const s of [0.5, 2, 4.5]) {
+        const { kit } = testKit();
+        const diameter = steelSphereDiameter(mass) * FALL_MARKER_ENLARGEMENT;
+        buildFallMarkerScene(kit, {
+          place: testPlace('field'),
+          s,
+          mass,
+          eventTime: Math.sqrt((2 * s) / 9.81),
+          diameter,
+          locale: 'en',
+          read: () => null,
+          distanceLabels: { height: 'H = 5 m', upper: null, lower: null },
+        });
+        expect(fallPathHits(kit.scene, 0, diameter / 2, 5), `m=${mass} s=${s}`).toEqual([]);
+        // Thin parts slip between rays: measure them exactly (boxes along the axes).
+        kit.scene.updateMatrixWorld(true);
+        for (const part of ['arm', 'tie', 'pole', 'yellow', 'white']) {
+          const mesh = kit.scene.getObjectByName(`fall-marker-flag-${part}`) as THREE.Mesh;
+          const box = new THREE.Box3().setFromObject(mesh);
+          const nearest = Math.hypot(
+            THREE.MathUtils.clamp(0, box.min.x, box.max.x),
+            THREE.MathUtils.clamp(0, box.min.z, box.max.z),
+          );
+          expect(nearest, `${part}, m=${mass}`).toBeGreaterThan(diameter / 2);
+        }
+      }
   });
 });

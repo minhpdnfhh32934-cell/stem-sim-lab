@@ -314,3 +314,26 @@ export function testPlace(id: PlaceId, skyResolution: '4k' | '8k' = '4k'): Place
 
 /** What a lesson in a place may cost at Medium (#454): draw calls without shadows, triangles. */
 export const PLACE_BUDGET = { calls: 40, triangles: 30_000 };
+
+/** Meshes a sphere falling straight down from `bottomY` at (x, 0) would pass through: must be none. */
+export function fallPathHits(scene: THREE.Scene, x: number, radius: number, bottomY: number) {
+  scene.updateMatrixWorld(true);
+  const meshes: THREE.Object3D[] = [];
+  scene.traverseVisible((o) => {
+    if (o instanceof THREE.Mesh) meshes.push(o);
+  });
+  const ray = new THREE.Raycaster();
+  ray.far = bottomY - 0.01;
+  const names = new Set<string>();
+  for (let i = 0; i < 25; i += 1) {
+    const r = i === 0 ? 0 : i < 9 ? radius * 0.5 : radius * 0.98;
+    const a = ((i % 8) * Math.PI) / 4 + (i > 16 ? Math.PI / 8 : 0);
+    ray.set(
+      new THREE.Vector3(x + r * Math.cos(a), bottomY - 0.001, r * Math.sin(a)),
+      new THREE.Vector3(0, -1, 0),
+    );
+    for (const hit of ray.intersectObjects(meshes, false))
+      names.add(hit.object.name || hit.object.type);
+  }
+  return [...names];
+}

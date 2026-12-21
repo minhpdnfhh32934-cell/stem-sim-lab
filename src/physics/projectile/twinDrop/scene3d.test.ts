@@ -10,6 +10,7 @@ import {
   placeLabelAreaShare,
   placeLabelOverlaps,
   testPlace,
+  fallPathHits,
 } from '@/physics/view3d/placeTesting';
 import { solveTwinDrop } from './model';
 import { buildTwinDropScene } from './scene3d';
@@ -349,5 +350,44 @@ describe('twinDrop place scene', () => {
     expect(scene.state().reading1).toBeNull();
     expect(scene.state().reading2).toBeNull();
     expectAllFreed(kit, track, start);
+  });
+
+  it('lets both shots fall past every bar, whichever starts higher', () => {
+    for (const [h1, h2] of [
+      [8, 4],
+      [4, 8],
+      [200, 0.5],
+    ] as const)
+      for (const [m1, m2] of [
+        [4, 7],
+        [20, 20],
+        [0.01, 20],
+      ] as const) {
+        const { kit } = testKit();
+        const events = solveTwinDrop({ ...TWIN_DROP_DEFAULTS, h1, h2, m1, m2 });
+        buildTwinDropScene(kit, {
+          place: testPlace('field'),
+          h1,
+          h2,
+          m1,
+          m2,
+          locale: 'en',
+          eventTime1: events.t1,
+          eventTime2: events.t2,
+          read: () => null,
+        });
+        for (const [n, h] of [
+          [1, h1],
+          [2, h2],
+        ] as const) {
+          const sphere = kit.scene.getObjectByName(`steel-shot-${n}-sphere`) as THREE.Mesh;
+          const centre = sphere.getWorldPosition(new THREE.Vector3());
+          const radius = new THREE.Box3().setFromObject(sphere).getSize(new THREE.Vector3()).x / 2;
+          expect(
+            fallPathHits(kit.scene, centre.x, radius, h),
+            `shot ${n}, h ${h1}/${h2}, m ${m1}/${m2}`,
+          ).toEqual([]);
+        }
+      }
   });
 });
