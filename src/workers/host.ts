@@ -24,6 +24,8 @@ export interface SimulationHost {
   reset(params: unknown): void;
   input(msg: EngineInput): void;
   seek(state: Float64Array, t: number): void;
+  /** Keeps the run at this shown state: play still on its way is dropped, the engine goes back. */
+  hold(state: Float64Array, t: number): void;
   dispose(): void;
 }
 
@@ -74,6 +76,9 @@ export class InProcessHost implements SimulationHost {
   seek(state: Float64Array, t: number): void {
     this.runner?.seek(state, t);
   }
+  hold(): void {
+    // Every ask is answered at once: nothing is ever on its way.
+  }
   dispose(): void {
     this.runner = undefined;
   }
@@ -88,9 +93,12 @@ export class WorkerHost implements SimulationHost {
   private seq = 0;
   /** Frames with a lower `seq` were asked for before the last seek or reset: another run's moment. */
   private staleBelow = 0;
-  private inFlight = false;
+  /** Seconds the ask in flight runs (0: a paused frame); undefined when none is. */
+  private inFlight: number | undefined;
   private loaded = false;
-  private queued: { frameSeconds: number; speed: number; paused: boolean } | undefined;
+  /** Merged time waiting for the answer in flight, and whether a paused frame is owed after it. */
+  private queued: { frameSeconds: number; speed: number } | undefined;
+  private pausedQueued = false;
 
   constructor() {
     this.worker = new Worker(new URL('./sim.worker.ts', import.meta.url), { type: 'module' });
@@ -115,19 +123,34 @@ export class WorkerHost implements SimulationHost {
         return;
       }
       case 'frame': {
-        this.inFlight = false;
+        this.inFlight = undefined;
         if (msg.seq >= this.staleBelow) this.frames.emit(msg.frame);
-        const q = this.queued;
-        if (q) {
-          this.queued = undefined;
-          this.requestFrame(q.frameSeconds, q.speed, q.paused);
-        }
+        this.sendQueued();
         return;
       }
-      case 'error':
-        this.inFlight = false;
-        this.errors.emit(msg.error);
+      case 'error': {
+        // One ask is in flight at a time, the last one sent: before a seek or reset, another run's.
+        const stale = this.inFlight !== undefined && this.seq < this.staleBelow;
+        this.inFlight = undefined;
+        if (!stale) {
+          // The run stops here: time that waited must not run on after it.
+          this.queued = undefined;
+          this.errors.emit(msg.error);
+        }
+        this.sendQueued();
         return;
+      }
+    }
+  }
+
+  private sendQueued(): void {
+    const q = this.queued;
+    if (q) {
+      this.queued = undefined;
+      this.requestFrame(q.frameSeconds, q.speed, false);
+    } else if (this.pausedQueued) {
+      this.pausedQueued = false;
+      this.requestFrame(0, 1, true);
     }
   }
 
@@ -142,13 +165,17 @@ export class WorkerHost implements SimulationHost {
   requestFrame(frameSeconds: number, speed: number, paused: boolean): void {
     // Frames requested before the engine has loaded would be dropped by the worker.
     if (!this.loaded) return;
-    if (this.inFlight) {
-      // Backpressure: merge elapsed time instead of queueing many frames.
-      const prev = this.queued?.frameSeconds ?? 0;
-      this.queued = { frameSeconds: prev + frameSeconds, speed, paused };
+    if (this.inFlight !== undefined) {
+      // Backpressure: merge elapsed time instead of queueing many frames. A paused ask waits behind
+      // it: it must not replace a Step, nor add its seconds to one.
+      if (paused) this.pausedQueued = true;
+      else {
+        const prev = this.queued?.frameSeconds ?? 0;
+        this.queued = { frameSeconds: prev + frameSeconds, speed };
+      }
       return;
     }
-    this.inFlight = true;
+    this.inFlight = paused ? 0 : frameSeconds;
     this.send({ type: 'frame', seq: ++this.seq, frameSeconds, speed, paused });
   }
 
@@ -158,18 +185,25 @@ export class WorkerHost implements SimulationHost {
   onError(cb: (error: HostError) => void) {
     return this.errors.add(cb);
   }
-  reset(params: unknown): void {
+  /** From here on the worker's answers are another moment's: what waits goes, the rest is dropped. */
+  private dropAsks(): void {
     this.queued = undefined;
+    this.pausedQueued = false;
     this.staleBelow = this.seq + 1;
+  }
+  reset(params: unknown): void {
+    this.dropAsks();
     this.send({ type: 'reset', params });
   }
   input(msg: EngineInput): void {
     this.send({ type: 'input', msg });
   }
   seek(state: Float64Array, t: number): void {
-    this.queued = undefined;
-    this.staleBelow = this.seq + 1;
+    this.dropAsks();
     this.send({ type: 'seek', t, state });
+  }
+  hold(state: Float64Array, t: number): void {
+    if ((this.inFlight ?? 0) + (this.queued?.frameSeconds ?? 0) > 0) this.seek(state, t);
   }
   dispose(): void {
     this.worker.terminate();
