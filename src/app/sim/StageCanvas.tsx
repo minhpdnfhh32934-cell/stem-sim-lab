@@ -298,7 +298,7 @@ export function StageCanvas({
           locale,
           colors,
           // Keep time aligned with the interpolated state passed above, including while scrubbing.
-          time: sstate.scrubTime ?? sim.latest?.renderTime ?? 0,
+          time: sim.renderTime,
         },
       });
       drawMeasure(c, colors, locale);

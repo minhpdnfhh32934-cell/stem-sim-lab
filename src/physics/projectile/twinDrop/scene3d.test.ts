@@ -357,6 +357,34 @@ describe('twinDrop place scene', () => {
     expectAllFreed(kit, track, start);
   });
 
+  it('moves at every frame, and shows one moment while a reset waits for the engine', () => {
+    const { kit, track, start } = testKit();
+    const events = solveTwinDrop({ ...TWIN_DROP_DEFAULTS });
+    let current = new Float64Array([4, 0, 8, 0, 0, 0]);
+    let at = 0;
+    const scene = buildTwinDropScene(kit, {
+      place: null,
+      ...TWIN_DROP_DEFAULTS,
+      locale: 'en',
+      eventTime1: events.t1,
+      eventTime2: events.t2,
+      read: () => current,
+      readTime: () => at,
+    });
+    expect(scene.state()).toMatchObject({ y1: 4, y2: 8, released: false });
+    current = new Float64Array([3, 4.4, 7, 4.4, 0, 0]);
+    at = 0.45;
+    scene.tick?.(1 / 60);
+    expect(scene.state().y1).toBeCloseTo(3, 9);
+    expect(scene.state().released).toBe(true);
+    // Reset: the page's clock is at 0 already, the frame drawn is still the landed one.
+    current = new Float64Array([0, 0, 0, 0, 1, 1]);
+    at = events.t2;
+    scene.setTime?.(0);
+    expect(scene.state()).toMatchObject({ released: true, reading1: events.t1 });
+    expectAllFreed(kit, track, start);
+  });
+
   it('lets both shots fall past every bar, whichever starts higher', () => {
     for (const [h1, h2] of [
       [8, 4],

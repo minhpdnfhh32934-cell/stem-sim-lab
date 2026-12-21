@@ -149,6 +149,7 @@ describe('Throw3DView resolved reduced motion', () => {
     usePerfStore.setState({ preference: 'high', degraded: false });
     placeState.id = null;
     sim.renderState = null;
+    sim.renderTime = 0;
     vi.restoreAllMocks();
   });
 
@@ -173,6 +174,7 @@ describe('Throw3DView resolved reduced motion', () => {
     useSettingsStore.setState({ motion: 'system', locale: 'en' });
     useSimStore.setState({ scene: freeFall, params: { h0: 45, v0: 0, g: 9.8 } });
     useWorkspaceStore.setState({ simTime: 1, playing: false });
+    sim.renderTime = 1;
 
     try {
       render(<Throw3DView />);
@@ -198,6 +200,7 @@ describe('Throw3DView resolved reduced motion', () => {
   it('keeps both new throw overviews side-on during playback', () => {
     useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
     useWorkspaceStore.setState({ simTime: 1, playing: true });
+    sim.renderTime = 1;
     for (const [throwScene, params] of [
       [droneDrop, { v0: 6, angle: 0, h0: 15, g: 9.81 }],
       [tableEdge, { v0: 2, angle: 0, h0: 0.8, g: 9.8 }],
@@ -375,7 +378,8 @@ describe('Throw3DView resolved reduced motion', () => {
 
       act(() => {
         renderState[PS.y] = 0;
-        useWorkspaceStore.setState({ simTime: 1 });
+        sim.renderTime = 1;
+        useSimStore.setState({ tick: 1 });
       });
       await waitFor(() => {
         expect(screen.getByTestId('caption').textContent).toContain(text);
@@ -383,7 +387,8 @@ describe('Throw3DView resolved reduced motion', () => {
 
       act(() => {
         renderState[PS.y] = 2;
-        useWorkspaceStore.setState({ simTime: 2 });
+        sim.renderTime = 2;
+        useSimStore.setState({ tick: 2 });
       });
       await waitFor(() => {
         expect(screen.getByTestId('caption').textContent).not.toContain(text);
@@ -652,6 +657,7 @@ describe('Throw3DView resolved reduced motion', () => {
   it('discloses the basketball ground offset when its centre rests on the court', async () => {
     useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
     useWorkspaceStore.setState({ simTime: 1, playing: false });
+    sim.renderTime = 1;
     placeState.id = 'court';
     const renderState = new Float64Array(7);
     renderState[PS.y] = 0;

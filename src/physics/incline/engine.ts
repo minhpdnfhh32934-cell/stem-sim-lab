@@ -40,6 +40,9 @@ export function subInterval(v: number, a: number, h: number): { tau: number; sto
   return { tau: h, stops: vEnd === 0 || Math.sign(vEnd) !== Math.sign(v) };
 }
 
+/** A body at rest this long ends the run (s): just over 1 s, so that rounding decides nothing. */
+const REST_TIME = 1 + 1e-9;
+
 export class InclineEngine implements SimulationEngine<Params> {
   readonly id = 'phys.incline';
   readonly stateSize = 6;
@@ -162,9 +165,10 @@ export class InclineEngine implements SimulationEngine<Params> {
     this.friction = st[IS.friction] ?? 0;
     // A replayed moment between the last two samples has a fraction here: not at the edge yet.
     this.off = (st[IS.off] ?? 0) >= 1;
+    // The time at rest as it was at that moment: none when the body still moved then (before a
+    // drag it is not known, and counts again from here).
+    this.restTime = t <= this.t ? Math.max(0, this.restTime - (this.t - t)) : 0;
     this.t = t;
-    // Time at rest counts again from here (it ended a run that had stopped once).
-    this.restTime = 0;
     // Restored mid-motion: decided again from here (its start is not in the saved state).
     this.tie = null;
   }
@@ -196,6 +200,6 @@ export class InclineEngine implements SimulationEngine<Params> {
 
   finished(): boolean {
     if (this.drag !== null) return false;
-    return this.off || this.t >= this.tEnd || this.restTime > 1;
+    return this.off || this.t >= this.tEnd || this.restTime > REST_TIME;
   }
 }

@@ -43,6 +43,8 @@ export function buildTwinDropScene(
     eventTime1: number;
     eventTime2: number;
     read: () => Float64Array | null;
+    /** The moment `read` shows, for every frame drawn; without it, the time given to `setTime`. */
+    readTime?: () => number;
   },
 ): TwinDrop3DScene {
   const r1 = twinDropDrawRadius(o.m1, TWIN_DROP_ENLARGEMENT);
@@ -218,7 +220,7 @@ export function buildTwinDropScene(
     [dimX1 - 1.2, o.h1 / 2, 0.06],
     [dimX2 + 1.2, o.h2 / 2, 0.06],
   ];
-  const setTime = (time: number) => {
+  const place = (time: number) => {
     const state = o.read();
     const y1 = Math.max(0, state?.[0] ?? o.h1);
     const y2 = Math.max(0, state?.[2] ?? o.h2);
@@ -252,7 +254,7 @@ export function buildTwinDropScene(
       timer2.show(text2);
     }
   };
-  setTime(0);
+  place(o.readTime?.() ?? 0);
 
   const magnification1 = (2 * r1) / steelSphereDiameter(o.m1);
   const magnification2 = (2 * r2) / steelSphereDiameter(o.m2);
@@ -264,7 +266,12 @@ export function buildTwinDropScene(
       points,
       labelInsets: { left: 42, right: 42 },
     },
-    setTime,
+    setTime: (time) => {
+      place(o.readTime?.() ?? time);
+    },
+    tick: () => {
+      if (o.readTime) place(o.readTime());
+    },
     state: () => ({
       y1: ball1.position.y - r1,
       y2: ball2.position.y - r2,

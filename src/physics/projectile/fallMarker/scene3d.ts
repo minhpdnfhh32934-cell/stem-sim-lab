@@ -34,6 +34,8 @@ export function buildFallMarkerScene(
     diameter: number;
     locale: 'vi' | 'en';
     read: () => Float64Array | null;
+    /** The moment `read` shows, for every frame drawn; without it, the time given to `setTime`. */
+    readTime?: () => number;
     distanceLabels: { height: string; upper: string | null; lower: string | null };
   },
 ): FallMarker3DScene {
@@ -214,7 +216,7 @@ export function buildFallMarkerScene(
     [-2.4, 0, -1],
     [1.7, H + radius * 2 + 0.4, 1],
   ];
-  const setTime = (time: number) => {
+  const place = (time: number) => {
     const state = o.read();
     weight.position.set(0, Math.max(0, state?.[PS.y] ?? H) + radius, 0);
     const released = time > 0;
@@ -231,7 +233,7 @@ export function buildFallMarkerScene(
       timer.show(next);
     }
   };
-  setTime(0);
+  place(o.readTime?.() ?? 0);
 
   return {
     kit,
@@ -241,7 +243,12 @@ export function buildFallMarkerScene(
       points,
       labelInsets: { left: 42, right: 42 },
     },
-    setTime,
+    setTime: (time) => {
+      place(o.readTime?.() ?? time);
+    },
+    tick: () => {
+      if (o.readTime) place(o.readTime());
+    },
     state: () => ({
       y: weight.position.y - radius,
       markerY,

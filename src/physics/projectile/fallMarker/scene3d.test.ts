@@ -280,6 +280,42 @@ describe('fallMarker place scene', () => {
     expectAllFreed(kit, track, start);
   });
 
+  it('moves at every frame, and shows one moment while a reset waits for the engine', () => {
+    const { kit, track, start } = testKit();
+    const s = 2;
+    const eventTime = Math.sqrt((2 * s) / FALL_MARKER_DEFAULTS.g);
+    const state = (y: number, landed: number) => {
+      const now = new Float64Array(8);
+      now[PS.y] = y;
+      now[PS.landed] = landed;
+      return now;
+    };
+    let current = state(FALL_MARKER_HEIGHT, 0);
+    let at = 0;
+    const scene = buildFallMarkerScene(kit, {
+      place: null,
+      s,
+      mass: FALL_MARKER_DEFAULTS.m,
+      eventTime,
+      diameter: steelSphereDiameter(FALL_MARKER_DEFAULTS.m) * FALL_MARKER_ENLARGEMENT,
+      locale: 'en',
+      read: () => current,
+      readTime: () => at,
+      distanceLabels: { height: 'H = 5 m', upper: null, lower: null },
+    });
+    expect(scene.state().y).toBeCloseTo(FALL_MARKER_HEIGHT, 9);
+    current = state(2.5, 0);
+    at = 0.7;
+    scene.tick?.(1 / 60);
+    expect(scene.state().y).toBeCloseTo(2.5, 9);
+    // Reset: the page's clock is at 0 already, the frame drawn is still the landed one.
+    current = state(0, 1);
+    at = 1.01;
+    scene.setTime?.(0);
+    expect(scene.state().markerTime).toBe(eventTime);
+    expectAllFreed(kit, track, start);
+  });
+
   it('lets even the largest shot fall past the flag without touching it', () => {
     for (const mass of [0.01, 4, 20])
       for (const s of [0.5, 2, 4.5]) {

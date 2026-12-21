@@ -298,11 +298,11 @@ export const twinDrop: PhysicsScene = {
       properties: (state, p) => [
         {
           label:
-            (state[4] ?? 0) > 0.5
+            (state[4] ?? 0) > 0
               ? L('Tốc độ lúc chạm đất', 'Speed at landing')
               : L('Tốc độ', 'Speed'),
           symbol: 'v',
-          value: (state[4] ?? 0) > 0.5 ? solveTwinDrop(input(p)).impactSpeed1 : speed(state, 1),
+          value: (state[4] ?? 0) > 0 ? solveTwinDrop(input(p)).impactSpeed1 : speed(state, 1),
           unit: 'm/s',
         },
         {
@@ -331,11 +331,11 @@ export const twinDrop: PhysicsScene = {
       properties: (state, p) => [
         {
           label:
-            (state[5] ?? 0) > 0.5
+            (state[5] ?? 0) > 0
               ? L('Tốc độ lúc chạm đất', 'Speed at landing')
               : L('Tốc độ', 'Speed'),
           symbol: 'v',
-          value: (state[5] ?? 0) > 0.5 ? solveTwinDrop(input(p)).impactSpeed2 : speed(state, 3),
+          value: (state[5] ?? 0) > 0 ? solveTwinDrop(input(p)).impactSpeed2 : speed(state, 3),
           unit: 'm/s',
         },
         {
