@@ -213,6 +213,7 @@ export function buildFallMarkerScene(
     clamp.position.x = released ? 0.14 : 0;
     connector.visible = !released;
     const reached =
+      time > 0 &&
       o.eventTime > 0 &&
       ((state?.[PS.landed] ?? 0) > 0.5 || time >= o.eventTime - o.eventTime * 1e-9);
     markerTime = reached ? o.eventTime : null;

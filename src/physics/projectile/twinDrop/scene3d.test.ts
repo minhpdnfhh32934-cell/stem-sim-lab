@@ -211,7 +211,7 @@ describe('twinDrop place scene', () => {
     expect(kit.scene.getObjectByName('release-clamp-1')?.position.x).toBe(open1);
     expect(kit.scene.getObjectByName('release-clamp-2')?.position.x).toBe(open2);
     expect(kit.scene.children.length).toBe(before);
-    expect(scene.state().reading1).toBeNull();
+    expect(scene.state().reading1).toBe(events.t1);
     current = new Float64Array([0, 0, 0.01, 0, 1, 0]);
     scene.setTime?.(events.t1 + 0.001);
     expect(scene.state().y1).toBe(0);
@@ -322,6 +322,32 @@ describe('twinDrop place scene', () => {
     const landedCenter = shot?.getWorldPosition(new THREE.Vector3()).y ?? NaN;
     expect(scene.state().y1).toBe(0);
     expect(landedCenter - radius).toBe(0);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('clears both stale landed readings immediately when time resets to zero', () => {
+    const { kit, track, start } = testKit();
+    const values = { ...TWIN_DROP_DEFAULTS };
+    const events = solveTwinDrop(values);
+    const current = new Float64Array([0, 0, 0, 0, 1, 1]);
+    const scene = buildTwinDropScene(kit, {
+      place: testPlace('field'),
+      h1: values.h1,
+      h2: values.h2,
+      m1: values.m1,
+      m2: values.m2,
+      locale: 'en',
+      eventTime1: events.t1,
+      eventTime2: events.t2,
+      read: () => current,
+    });
+
+    scene.setTime?.(events.t2);
+    expect(scene.state().reading1).toBe(events.t1);
+    expect(scene.state().reading2).toBe(events.t2);
+    scene.setTime?.(0);
+    expect(scene.state().reading1).toBeNull();
+    expect(scene.state().reading2).toBeNull();
     expectAllFreed(kit, track, start);
   });
 });

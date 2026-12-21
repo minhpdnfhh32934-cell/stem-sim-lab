@@ -3,9 +3,10 @@ import { fmtQty } from '@/physics/common/tex';
 import { loadScene, lessonSims } from '@/physics/registry';
 import { ProjectileEngine, PS } from '@/physics/projectile/engine';
 import { compareCheck } from '@/physics/tolerance';
+import { FALL_MARKER_CHALLENGE } from './learning';
 import { fallMarker } from './scenes';
 import { checkFallMarker, fallMarkerInput, solveFallMarker } from './model';
-import { FALL_MARKER_HEIGHT } from './variants';
+import { FALL_MARKER_DEFAULTS, FALL_MARKER_HEIGHT } from './variants';
 
 describe('fallMarker', () => {
   it('handles both endpoint markers directly without division by zero', () => {
@@ -60,6 +61,33 @@ describe('fallMarker', () => {
       expect(numeric?.tSecond).toBeCloseTo(exact.tSecond, 9);
       expect(numeric?.speedAtMarker).toBeCloseTo(exact.speedAtMarker, 9);
     }
+  });
+
+  it('returns an exact equal-time gap across the gravity slider and in its challenge', () => {
+    const gravity = fallMarker.params.find((param) => param.key === 'g');
+    if (gravity?.min === undefined || gravity.max === undefined)
+      throw new Error('fallMarker gravity slider bounds are missing');
+    const gravities = Array.from(
+      { length: 2401 },
+      (_, i) => gravity.min! + ((gravity.max! - gravity.min!) * i) / 2400,
+    );
+    for (const g of gravities) {
+      expect(
+        solveFallMarker({ H: FALL_MARKER_HEIGHT, s: FALL_MARKER_HEIGHT / 4, g }).timeGap,
+        `equal-time gap at g=${g}`,
+      ).toBe(0);
+    }
+
+    expect(FALL_MARKER_CHALLENGE.goal).toEqual({
+      answer: 'time_gap',
+      kind: 'target',
+      value: 0,
+      tol: 0.02,
+    });
+    const challengeAnswer = fallMarker
+      .solve({ ...fallMarker.defaults, s: FALL_MARKER_HEIGHT / 4 }, 'en')
+      .answers.find((answer) => answer.id === FALL_MARKER_CHALLENGE.goal.answer);
+    expect(challengeAnswer?.value).toBe(0);
   });
 
   it('uses DOPRI5-only cross-checks and the engine’s finite landing time', () => {
@@ -117,10 +145,12 @@ describe('fallMarker', () => {
         expect(numeric?.tSecond, `lower event for s=${s}, g=${g}`).toBeGreaterThan(0);
         expect(exact.tFirst).toBeGreaterThan(0);
         expect(exact.tSecond).toBeGreaterThan(0);
-        expect(exact.tFirst).toBe(Math.sqrt((2 * s) / g));
-        expect(exact.tSecond).toBe(
-          (2 * (FALL_MARKER_HEIGHT - s)) / (g * (exact.landingTime + exact.tFirst)),
-        );
+        const scale = Math.sqrt(2 / g);
+        const rootH = Math.sqrt(FALL_MARKER_HEIGHT);
+        const rootS = Math.sqrt(s);
+        expect(exact.tFirst).toBe(scale * rootS);
+        expect(exact.tSecond).toBe(scale * (rootH - rootS));
+        expect(exact.timeGap).toBe(scale * (rootH - 2 * rootS));
 
         const solution = fallMarker.solve(params, 'en');
         expect(solution.steps.some((step) => step.tex?.includes('s = 0'))).toBe(false);
@@ -137,6 +167,29 @@ describe('fallMarker', () => {
             `${answer.id}: s=${s}, g=${g}, value=${answer.value}, check=${answer.check}, gap=${verdict.deviation}`,
           ).toBe(true);
         }
+      }
+    }
+  });
+
+  it('keeps the Science Card exact near both endpoints across the gravity slider', () => {
+    const gravity = fallMarker.params.find((param) => param.key === 'g');
+    if (gravity?.min === undefined || gravity.max === undefined)
+      throw new Error('fallMarker gravity slider bounds are missing');
+    const sweep = Array.from(
+      { length: 13 },
+      (_, i) => gravity.min! + ((gravity.max! - gravity.min!) * i) / 12,
+    );
+    const gravities = [...new Set([...sweep, FALL_MARKER_DEFAULTS.g])];
+    for (const s of [1e-12, FALL_MARKER_HEIGHT - 1e-12]) {
+      for (const g of gravities) {
+        const params = { ...fallMarker.defaults, s, g };
+        const solution = fallMarker.solve(params, 'en');
+        for (const answer of solution.answers) {
+          expect(
+            compareCheck(answer.value, answer.check ?? Number.NaN, answer.checkTol).agrees,
+          ).toBe(true);
+        }
+        expect(fallMarker.scienceCard(params).confidence, `s=${s}, g=${g}`).toBe('exact');
       }
     }
   });

@@ -28,12 +28,17 @@ export function solveFallMarker({ H, s, g }: FallMarkerInput): FallMarkerResult 
   }
   const endpoint = markerEndpoint(H, s);
   const landingTime = Math.sqrt((2 * H) / g);
+  const timeScale = Math.sqrt(2 / g);
+  const rootH = Math.sqrt(H);
+  const rootS = Math.sqrt(s);
   const tFirst =
-    endpoint === 'release' ? 0 : endpoint === 'ground' ? landingTime : Math.sqrt((2 * s) / g);
-  const tSecond = endpoint === 'ground' ? 0 : (2 * (H - s)) / (g * (landingTime + tFirst));
+    endpoint === 'release' ? 0 : endpoint === 'ground' ? landingTime : timeScale * rootS;
+  const tSecond =
+    endpoint === 'ground' ? 0 : endpoint === 'release' ? landingTime : timeScale * (rootH - rootS);
+  const timeGap = timeScale * (rootH - 2 * rootS);
   const speedAtMarker =
     endpoint === 'release' ? 0 : Math.sqrt(2 * g * (endpoint === 'ground' ? H : s));
-  return { tFirst, tSecond, timeGap: tSecond - tFirst, speedAtMarker, landingTime };
+  return { tFirst, tSecond, timeGap, speedAtMarker, landingTime };
 }
 
 export interface FallMarkerDopriCheck {

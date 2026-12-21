@@ -243,4 +243,38 @@ describe('fallMarker place scene', () => {
       expectAllFreed(kit, track, start);
     }
   });
+
+  it('clears a stale landed reading immediately when time resets to zero', () => {
+    const { kit, track, start } = testKit();
+    const events = solveFallMarker({
+      H: FALL_MARKER_HEIGHT,
+      s: FALL_MARKER_HEIGHT,
+      g: FALL_MARKER_DEFAULTS.g,
+    });
+    const current = new Float64Array([
+      0,
+      0,
+      0,
+      -Math.sqrt(2 * FALL_MARKER_DEFAULTS.g * FALL_MARKER_HEIGHT),
+      0,
+      -FALL_MARKER_DEFAULTS.g,
+      1,
+    ]);
+    const scene = buildFallMarkerScene(kit, {
+      place: testPlace('field'),
+      s: FALL_MARKER_HEIGHT,
+      mass: FALL_MARKER_DEFAULTS.m,
+      eventTime: events.tFirst,
+      diameter: steelSphereDiameter(FALL_MARKER_DEFAULTS.m) * FALL_MARKER_ENLARGEMENT,
+      locale: 'en',
+      read: () => current,
+      distanceLabels: { height: 'H = 5 m', upper: null, lower: null },
+    });
+
+    scene.setTime?.(events.tFirst);
+    expect(scene.state().markerTime).toBe(events.tFirst);
+    scene.setTime?.(0);
+    expect(scene.state().markerTime).toBeNull();
+    expectAllFreed(kit, track, start);
+  });
 });

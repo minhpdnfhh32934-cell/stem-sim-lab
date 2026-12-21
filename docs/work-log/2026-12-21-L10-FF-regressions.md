@@ -51,3 +51,37 @@
 ## Next steps and limits
 
 - No scoped implementation or verification work remains. E2E was not run, per instruction.
+
+## Lead boundary and numeric/view regressions
+
+- **Goal:** Restore the shared runtime and Newton engine to `origin/main`, remove scrub-resume expectations while retaining exact-state coverage, and fix the three requested fallMarker/twinDrop regressions.
+- **Date/time:** 2026-12-21 (Asia/Saigon)
+- **Status:** PASS
+- **Branch / base:** `feat/454-l10-ff` / `origin/main`
+
+### Acceptance
+
+- `runtime.ts` and `thirdlaw/engine.ts` match `origin/main`; runtime tests from `origin/main` remain unchanged, with only scrub-resume expectations removed or rewritten and exact-state coverage retained.
+- `projectile/engine.ts` has no diff from `origin/main`.
+- fallMarker uses the factored equal-time difference, returns exactly zero for `s = H/4` over all 2401 gravity slider values, and the equal-time challenge reads zero.
+- Science Card confidence applies `compareCheck` to each answer and stays exact near both marker endpoints across samples spanning the gravity slider.
+- fallMarker and twinDrop 3D event readings clear immediately at time zero even if their read state is stale and landed.
+- Requested typecheck, changed-file lint/format checks, and broad Vitest set pass. E2E remains unrun as instructed.
+
+### Commands run
+
+- `npx.cmd vitest run src/physics/projectile/fallMarker/fallMarker.test.ts` — PASS, 1 file / 8 tests (permission preflight).
+- Regression tests before the fixes — expected failures for the nonzero equal-time gap, approximate card confidence, and stale reset readings.
+- Focused fallMarker, 3D reading, and runtime tests after the fixes — PASS, 4 files / 49 tests.
+- `npm.cmd run typecheck` — PASS.
+- `npx.cmd eslint` on changed TypeScript files — PASS.
+- `npx.cmd prettier --check` on all 44 files changed from `origin/main` — PASS.
+- Requested broad Vitest set — PASS, 48 files / 464 tests.
+- `git diff --check` — PASS.
+- `git diff origin/main -- src/app/sim/runtime.ts src/physics/thirdlaw/engine.ts src/physics/projectile/engine.ts` — empty.
+- E2E — SKIPPED as instructed.
+
+### Next steps and limits
+
+- No scoped implementation or verification work remains.
+- No E2E, package install, commit, push, or branch operation.

@@ -211,8 +211,16 @@ export function buildTwinDropScene(
     clamp2.clamp.position.x = x2 + (released ? clamp2.opening * 0.16 : 0);
     link1.visible = !released;
     link2.visible = !released;
-    const next1 = (state?.[4] ?? 0) > 0.5 && state?.[0] === 0 ? o.eventTime1 : null;
-    const next2 = (state?.[5] ?? 0) > 0.5 && state?.[2] === 0 ? o.eventTime2 : null;
+    const reached1 =
+      time > 0 &&
+      o.eventTime1 > 0 &&
+      ((state?.[4] ?? 0) > 0.5 || time >= o.eventTime1 - o.eventTime1 * 1e-9);
+    const reached2 =
+      time > 0 &&
+      o.eventTime2 > 0 &&
+      ((state?.[5] ?? 0) > 0.5 || time >= o.eventTime2 - o.eventTime2 * 1e-9);
+    const next1 = reached1 ? o.eventTime1 : null;
+    const next2 = reached2 ? o.eventTime2 : null;
     reading1 = next1;
     reading2 = next2;
     const text1 = next1 === null ? '' : fixedReading1;

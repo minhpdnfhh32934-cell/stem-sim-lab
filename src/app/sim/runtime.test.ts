@@ -3,10 +3,11 @@ import { EngineRunner, type Frame } from '@/core/sim/runner';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import type { SimulationHost } from '@/workers/host';
 import { IS } from '@/physics/incline/engine';
-import { PS } from '@/physics/projectile/engine';
+import { ProjectileEngine, PS } from '@/physics/projectile/engine';
 import { solveFallMarker } from '@/physics/projectile/fallMarker/model';
 import { FALL_MARKER_HEIGHT } from '@/physics/projectile/fallMarker/variants';
 import { solveTwinDrop } from '@/physics/projectile/twinDrop/model';
+import { TwinDropEngine } from '@/physics/projectile/twinDrop/engine';
 import { TL } from '@/physics/thirdlaw/engine';
 import { sim } from './runtime';
 import { useSimStore } from './simStore';
@@ -22,6 +23,19 @@ function playAtFour(): void {
   useWorkspaceStore.setState({ speed: 4 as never });
   if (!useWorkspaceStore.getState().playing) sim.togglePlay();
   for (let i = 0; i < 60 && useWorkspaceStore.getState().playing; i++) sim.tick(1 / 60);
+}
+
+function expectEngineState(
+  actual: Float64Array | null,
+  expected: Float64Array,
+  flagIndices: number[],
+): void {
+  if (!actual) throw new Error('The replay did not produce a state');
+  expect(actual).toHaveLength(expected.length);
+  for (let i = 0; i < expected.length; i++) {
+    if (flagIndices.includes(i)) expect(actual[i]).toBe(expected[i]);
+    else expect(actual[i]).toBeCloseTo(expected[i] ?? Number.NaN, 12);
+  }
 }
 
 afterEach(() => {
@@ -169,7 +183,7 @@ describe('pausing', () => {
 
 describe('closed-form replay across free-fall landings at ×4 history spacing', () => {
   it.each(['the landing instant', 'just before landing'])(
-    'resumes fallMarker from %s',
+    'keeps fallMarker exact at %s',
     async (seek) => {
       const params = { s: 2, g: 9.81 };
       const landingTime = solveFallMarker({ H: FALL_MARKER_HEIGHT, ...params }).landingTime;
@@ -178,6 +192,13 @@ describe('closed-form replay across free-fall landings at ×4 history spacing', 
       playAtFour();
       expect(useSimStore.getState().finished).toBe(true);
       sim.scrub(time);
+      const engine = new ProjectileEngine();
+      engine.dt = time;
+      engine.reset({ v0: 0, angle: 0, h0: FALL_MARKER_HEIGHT, g: params.g });
+      engine.step();
+      const engineState = new Float64Array(engine.stateSize);
+      engine.readState(engineState);
+      expectEngineState(sim.renderState, engineState, [PS.landed]);
       if (seek === 'the landing instant') {
         expect(sim.renderState?.[PS.y]).toBe(0);
         expect(sim.renderState?.[PS.vy]).toBeCloseTo(
@@ -190,21 +211,11 @@ describe('closed-form replay across free-fall landings at ×4 history spacing', 
         expect(sim.renderState?.[PS.y]).toBeGreaterThan(0);
         expect(sim.renderState?.[PS.landed]).toBe(0);
       }
-      sim.togglePlay();
-      for (let i = 0; i < 60 && !useSimStore.getState().finished; i++) sim.tick(1 / 60);
-      expect(useSimStore.getState().finished).toBe(true);
-      expect(sim.latest?.t).toBeCloseTo(landingTime, 12);
-      expect(sim.renderState?.[PS.y]).toBe(0);
-      expect(sim.renderState?.[PS.vy]).toBeCloseTo(
-        -Math.sqrt(2 * params.g * FALL_MARKER_HEIGHT),
-        12,
-      );
-      expect(sim.renderState?.[PS.landed]).toBe(1);
     },
   );
 
   it.each(['the first landing instant', 'just before the first landing'])(
-    'resumes twinDrop from %s and reaches the later landing',
+    'keeps twinDrop exact at %s',
     async (seek) => {
       const params = { h1: 0.1, h2: 0.4, m1: 0.01, m2: 0.01, g: 9.81 };
       const events = solveTwinDrop(params);
@@ -213,6 +224,13 @@ describe('closed-form replay across free-fall landings at ×4 history spacing', 
       playAtFour();
       expect(useSimStore.getState().finished).toBe(true);
       sim.scrub(time);
+      const engine = new TwinDropEngine();
+      engine.dt = time;
+      engine.reset(params);
+      engine.step();
+      const engineState = new Float64Array(engine.stateSize);
+      engine.readState(engineState);
+      expectEngineState(sim.renderState, engineState, [4, 5]);
       if (seek === 'the first landing instant') {
         expect(sim.renderState?.[0]).toBe(0);
         expect(sim.renderState?.[1]).toBe(0);
@@ -223,75 +241,8 @@ describe('closed-form replay across free-fall landings at ×4 history spacing', 
         expect(sim.renderState?.[0]).toBeGreaterThan(0);
         expect(sim.renderState?.[4]).toBe(0);
       }
-      sim.togglePlay();
-      for (let i = 0; i < 60 && !useSimStore.getState().finished; i++) sim.tick(1 / 60);
-      expect(useSimStore.getState().finished).toBe(true);
-      expect(sim.latest?.t).toBeCloseTo(events.laterLanding, 12);
-      expect(sim.renderState?.[0]).toBe(0);
-      expect(sim.renderState?.[1]).toBe(0);
-      expect(sim.renderState?.[2]).toBe(0);
-      expect(sim.renderState?.[3]).toBe(0);
-      expect(sim.renderState?.[4]).toBe(1);
-      expect(sim.renderState?.[5]).toBe(1);
     },
   );
-
-  it('resumes twinDrop at the first landing on Play and Step without moving time or shot 1 backward', async () => {
-    const params = { h1: 0.1, h2: 0.4, m1: 0.01, m2: 0.01, g: 9.81 };
-    const events = solveTwinDrop(params);
-
-    for (const action of ['Play', 'Step'] as const) {
-      await sim.open('twinDrop', { params });
-      playAtFour();
-      expect(useSimStore.getState().finished).toBe(true);
-      sim.scrub(events.t1);
-      const scrubTime = useWorkspaceStore.getState().simTime;
-      expect(sim.renderState?.[0]).toBe(0);
-      expect(sim.renderState?.[4]).toBe(1);
-
-      if (action === 'Play') sim.togglePlay();
-      else sim.step();
-
-      let previousTime = scrubTime;
-      const frames = action === 'Play' ? 8 : 1;
-      for (let i = 0; i < frames; i++) {
-        sim.tick(1 / 60);
-        const time = sim.latest?.t ?? Number.NaN;
-        expect(time).toBeGreaterThanOrEqual(previousTime);
-        expect(time).toBeGreaterThanOrEqual(scrubTime);
-        expect(sim.renderState?.[0]).toBe(0);
-        expect(sim.renderState?.[4]).toBe(1);
-        previousTime = time;
-      }
-      expect(sim.latest?.t).toBeGreaterThan(scrubTime);
-    }
-  });
-
-  it('keeps the exact fallMarker body moving forward when resumed just before landing', async () => {
-    const params = { s: 2, g: 9.81 };
-    const landingTime = solveFallMarker({ H: FALL_MARKER_HEIGHT, ...params }).landingTime;
-    const scrubTime = landingTime - 1e-4;
-    await sim.open('fallMarker', { params });
-    playAtFour();
-    sim.scrub(scrubTime);
-    const scrubbedY = sim.renderState?.[PS.y] ?? Number.NaN;
-    expect(scrubbedY).toBeGreaterThan(0);
-    sim.togglePlay();
-
-    let previousTime = scrubTime;
-    let previousY = scrubbedY;
-    for (let i = 0; i < 12 && !useSimStore.getState().finished; i++) {
-      sim.tick(1 / 60);
-      const time = sim.latest?.t ?? Number.NaN;
-      const y = sim.renderState?.[PS.y] ?? Number.NaN;
-      expect(time).toBeGreaterThanOrEqual(previousTime);
-      expect(y).toBeLessThanOrEqual(previousY);
-      previousTime = time;
-      previousY = y;
-    }
-    expect(useSimStore.getState().finished).toBe(true);
-    expect(sim.renderState?.[PS.landed]).toBe(1);
-  });
 
   it('recognizes recorded fallMarker finishes and keeps the Science Card exact across g', async () => {
     await sim.open('fallMarker');

@@ -3,10 +3,10 @@ import type { Locale } from '@/app/i18n/types';
 import { formatDeviation } from '@/app/sim/numbers';
 import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
-import { L, gravityParam, massParam, relDiff } from '@/physics/common/scene-helpers';
+import { L, gravityParam, massParam } from '@/physics/common/scene-helpers';
 import { SRC, sgk10 } from '@/physics/common/sources';
 import { texNum, texQty } from '@/physics/common/tex';
-import { CHECK_TOL } from '@/physics/tolerance';
+import { compareCheck } from '@/physics/tolerance';
 import type { Answer, GraphDef, Params, PhysicsScene, Solution } from '@/physics/types';
 import { PS } from '@/physics/projectile/engine';
 import { checkFallMarker, fallMarkerInput, solveFallMarker } from './model';
@@ -150,12 +150,17 @@ function solve(p: Params, locale: Locale): Solution {
 
 function scienceCard(p: Params): ScienceCardData {
   const { result, check } = answers(p);
+  const verdicts = [
+    compareCheck(result.tFirst, check.tFirst),
+    compareCheck(result.tSecond, check.tSecond),
+    compareCheck(result.timeGap, check.tSecond - check.tFirst),
+    compareCheck(result.speedAtMarker, check.speedAtMarker),
+  ];
+  const agreed = verdicts.every((verdict) => verdict.agrees);
   const deviation = Math.max(
-    relDiff(result.tFirst, check.tFirst),
-    relDiff(result.tSecond, check.tSecond),
-    relDiff(result.speedAtMarker, check.speedAtMarker),
+    0,
+    ...verdicts.filter((verdict) => verdict.relative).map((verdict) => verdict.deviation),
   );
-  const agreed = deviation <= CHECK_TOL;
   const boundary = sOf(p) === 0 || sOf(p) === FALL_MARKER_HEIGHT;
   return {
     title: TITLE,
