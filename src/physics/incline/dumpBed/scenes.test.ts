@@ -5,9 +5,12 @@ import { dumpBed } from './scenes';
 import { DUMP_BED_POE } from './learning';
 import {
   dumpCriticalAngle,
+  dumpEdgeTime,
   dumpEngineParams,
   dumpInput,
   dumpSlides,
+  DUMP_BED_LENGTH,
+  DUMP_TRUCK_LAYOUT,
   forceCriticalAngle,
   isFirstSlidingStep,
   numericDumpEdge,
@@ -22,6 +25,22 @@ function answer(params: Record<string, number>, id: string) {
 }
 
 describe('dump bed friction scene', () => {
+  it('shares one 2D and 3D truck layout with a cab over the front axle and a bed hinge on the rails', () => {
+    expect(DUMP_TRUCK_LAYOUT.rails.startX).toBe(DUMP_TRUCK_LAYOUT.hinge.x);
+    expect(DUMP_TRUCK_LAYOUT.rails.top).toBe(DUMP_TRUCK_LAYOUT.cab.bottom);
+    expect(DUMP_TRUCK_LAYOUT.cab.startX).toBeCloseTo(
+      DUMP_TRUCK_LAYOUT.hinge.x + DUMP_BED_LENGTH,
+      12,
+    );
+    expect(DUMP_TRUCK_LAYOUT.frontAxleX).toBeGreaterThanOrEqual(DUMP_TRUCK_LAYOUT.cab.startX);
+    expect(DUMP_TRUCK_LAYOUT.frontAxleX).toBeLessThanOrEqual(
+      DUMP_TRUCK_LAYOUT.cab.startX + DUMP_TRUCK_LAYOUT.cab.length,
+    );
+    expect(DUMP_TRUCK_LAYOUT.rearAxleX - DUMP_TRUCK_LAYOUT.hinge.x).toBeLessThan(0.6);
+    expect(DUMP_TRUCK_LAYOUT.wheelRadius).toBe(0.38);
+    expect(DUMP_TRUCK_LAYOUT.rails.endX).toBeGreaterThan(DUMP_TRUCK_LAYOUT.cab.startX + 1.6);
+  });
+
   it('keeps all defaults on their controls and enforces μk ≤ μs', () => {
     expect(dumpBed.defaults).toMatchObject({
       theta: (25 * Math.PI) / 180,
@@ -43,7 +62,7 @@ describe('dump bed friction scene', () => {
     expect(dumpBed.validate?.({ ...dumpBed.defaults, muS: 0.3, muK: 0.35 })).toHaveLength(1);
   });
 
-  it('pairs one supplied friction coefficient with the default coefficient', () => {
+  it('pairs one problem coefficient, but keeps learner-changed μk independent of μs', () => {
     expect(
       dumpBed.autoDefaults?.(
         { ...dumpBed.defaults, muS: 0.2, muK: 0.3 },
@@ -54,6 +73,19 @@ describe('dump bed friction scene', () => {
       dumpBed.autoDefaults?.(
         { ...dumpBed.defaults, muS: 0.4, muK: 0.25 },
         { theta: 'default', muS: 'default', muK: 'user', m: 'default', d: 'default', g: 'default' },
+      ),
+    ).toMatchObject({ muS: 0.4, muK: 0.25 });
+    expect(
+      dumpBed.autoDefaults?.(
+        { ...dumpBed.defaults, muS: 0.4, muK: 0.25 },
+        {
+          theta: 'default',
+          muS: 'default',
+          muK: 'problem',
+          m: 'default',
+          d: 'default',
+          g: 'default',
+        },
       ),
     ).toMatchObject({ muS: 0.25, muK: 0.25 });
   });
@@ -86,6 +118,24 @@ describe('dump bed friction scene', () => {
     engine.readState(state);
     expect(state[IS.s]).toBeCloseTo(threshold.d ?? 2.4, 12);
     expect(state[IS.v]).toBe(0);
+
+    const forceThreshold = {
+      ...dumpBed.defaults,
+      theta: Math.atan(0.6),
+      muS: 0.6,
+      muK: 0.3,
+      m: 40,
+      g: 9.8,
+    };
+    expect(dumpSlides(forceThreshold)).toBe(false);
+    const thresholdEngine = new InclineEngine();
+    thresholdEngine.reset(dumpEngineParams(forceThreshold));
+    for (let i = 0; i < 600 && !thresholdEngine.finished(); i++) thresholdEngine.step();
+    const thresholdState = new Float64Array(thresholdEngine.stateSize);
+    thresholdEngine.readState(thresholdState);
+    expect(thresholdState[IS.s]).toBeCloseTo(2.4, 12);
+    expect(thresholdState[IS.v]).toBe(0);
+    expect(dumpBed.solve(forceThreshold, 'en').steps[1]?.text.en).toContain('stays at rest');
   });
 
   it('keeps the 2D body and trail at the drawn crate centre', () => {
@@ -97,6 +147,16 @@ describe('dump bed friction scene', () => {
     expect(body.position(state, p)).toEqual(dumpCrateCenter(p, state));
     expect(dumpBed.trail?.(state, p)).toEqual([dumpCrateCenter(p, state)]);
     expect(body.radius(p)).toBeCloseTo(Math.hypot(0.3, 0.3) + 0.005, 2);
+    const theta = p.theta ?? 0;
+    const localX = (state[IS.s] ?? 0) + 0.15;
+    expect(dumpCrateCenter(p, state).x).toBeCloseTo(
+      0.15 + localX * Math.cos(theta) - 0.3 * Math.sin(theta),
+      12,
+    );
+    expect(dumpCrateCenter(p, state).y).toBeCloseTo(
+      0.9 + localX * Math.sin(theta) + 0.3 * Math.cos(theta),
+      12,
+    );
   });
 
   it('uses the first whole-degree sliding step and keeps exact replay through the tail event', () => {
@@ -104,6 +164,7 @@ describe('dump bed friction scene', () => {
     const first = ((Math.floor((critical * 180) / Math.PI) + 1) * Math.PI) / 180;
     expect(isFirstSlidingStep({ ...dumpBed.defaults, theta: first })).toBe(true);
     expect(isFirstSlidingStep({ ...dumpBed.defaults, theta: first - Math.PI / 180 })).toBe(false);
+    expect(isFirstSlidingStep({ ...dumpBed.defaults, theta: (22.5 * Math.PI) / 180 })).toBe(false);
     expect(dumpSlides({ ...dumpBed.defaults, theta: first - Math.PI / 180 })).toBe(false);
 
     const p = dumpBed.defaults;
@@ -124,10 +185,63 @@ describe('dump bed friction scene', () => {
     expect(exact(p, time.value - 1e-8)[IS.s]).toBeGreaterThan(0);
     const edge = exact(p, time.value);
     expect(edge[IS.s]).toBe(0);
-    expect(edge[IS.v]).toBe(0);
+    expect(edge[IS.v]).toBeCloseTo(-speed.value, 9);
     expect(edge[IS.off]).toBe(1);
     expect(edge[IS.a]).toBe(0);
     expect(exact(p, time.value + 1e-8)[IS.s]).toBe(0);
+    expect(exact(p, time.value + 1e-8)[IS.v]).toBeCloseTo(-speed.value, 9);
+    expect(dumpBed.solve(p, 'en').steps[2]?.text.en).toContain('leaves the bed');
+    expect(dumpBed.solve(p, 'en').steps[2]?.text.en).not.toContain('stops at the tail');
+
+    const oneMetre = { ...p, d: 1, g: 9.8 };
+    const engineParams = dumpEngineParams(oneMetre);
+    const engine = new InclineEngine();
+    engine.reset(engineParams);
+    const compare = () => {
+      const engineState = new Float64Array(engine.stateSize);
+      engine.readState(engineState);
+      const replay = exact(engineParams, engine.time());
+      for (const index of [IS.s, IS.v, IS.a, IS.friction, IS.N, IS.off])
+        expect(replay[index], `replay at t=${engine.time()}, state ${index}`).toBeCloseTo(
+          engineState[index] ?? 0,
+          9,
+        );
+    };
+    compare();
+    for (let i = 0; i < 2000 && !engine.finished(); i++) {
+      engine.step();
+      compare();
+    }
+    expect(engine.finished()).toBe(true);
+    const tail = new Float64Array(engine.stateSize);
+    engine.readState(tail);
+    expect(tail[IS.off]).toBe(1);
+    expect(tail[IS.v]).toBeLessThan(0);
+    expect(engineParams.tEnd).toBeGreaterThan(dumpEdgeTime(oneMetre) ?? Infinity);
+  });
+
+  it('uses independent static-force checks and keeps the kinetic-friction prediction faithful', () => {
+    const p: Params = { ...dumpBed.defaults, theta: 0.2, g: 9.8 };
+    const theta = p.theta ?? 0.2;
+    const required = answer(p, 'static_friction');
+    const maximum = answer(p, 'max_static_friction');
+    expect(required.check).toBeCloseTo((p.m ?? 40) * (p.g ?? 9.8) * Math.sin(theta), 12);
+    expect(maximum.check).toBeCloseTo(
+      (p.muS ?? 0.4) * (p.m ?? 40) * (p.g ?? 9.8) * Math.cos(theta),
+      12,
+    );
+
+    const changed = dumpBed.autoDefaults?.(
+      { ...dumpBed.defaults, muK: 0.15 },
+      { theta: 'default', muS: 'default', muK: 'user', m: 'default', d: 'default', g: 'default' },
+    );
+    expect(changed).toMatchObject({ muS: 0.4, muK: 0.15 });
+    const result = observe(dumpBed, DUMP_BED_POE, dumpBed.defaults);
+    expect(result).not.toBeNull();
+    expect(DUMP_BED_POE.choices[result?.correct ?? -1]).toEqual({ kind: 'direction', dir: 'same' });
+    expect(
+      answer({ ...dumpBed.defaults, muS: 0.4, muK: 0.15 }, 'critical_angle').value,
+    ).toBeCloseTo(dumpCriticalAngle(dumpBed.defaults));
   });
 
   it('predicts that halving kinetic friction leaves the critical angle unchanged', () => {

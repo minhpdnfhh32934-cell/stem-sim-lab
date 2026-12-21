@@ -274,16 +274,17 @@ export function fitStanding(
   width: number,
   height: number,
   insets: Insets,
+  margin = 1.06,
 ): { target: V3; distance: number; back: V3 } {
   const flat = Math.hypot(dir[0], dir[2]) || 1;
   let back: V3 = [dir[0] / flat, 0, dir[2] / flat];
-  let fit = fitPoints(points, center, back, fovDeg, width, height, insets);
+  let fit = fitPoints(points, center, back, fovDeg, width, height, insets, margin);
   // Where the camera ends depends on how it tilts, and the other way round: a few rounds settle it.
   for (let k = 0; k < 12; k++) {
     const sin = Math.min(LOOK_DOWN, (eye - fit.target[1]) / fit.distance);
     const cos = Math.sqrt(1 - sin * sin);
     back = [(cos * dir[0]) / flat, sin, (cos * dir[2]) / flat];
-    fit = fitPoints(points, center, back, fovDeg, width, height, insets);
+    fit = fitPoints(points, center, back, fovDeg, width, height, insets, margin);
   }
   // A low subject: a step back, instead of bending over it.
   const distance = Math.max(fit.distance, (eye - fit.target[1]) / LOOK_DOWN);

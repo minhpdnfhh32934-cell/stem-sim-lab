@@ -36,6 +36,8 @@ export function subInterval(v: number, a: number, h: number): { tau: number; sto
   if (v === 0 || a === 0 || Math.sign(a) === Math.sign(v)) return { tau: h, stops: false };
   const ts = -v / a;
   if (ts <= h) return { tau: ts, stops: true };
+  if (ts - h <= 4 * Number.EPSILON * Math.max(1, Math.abs(ts), Math.abs(h)))
+    return { tau: h, stops: true };
   const vEnd = v + a * h;
   return { tau: h, stops: vEnd === 0 || Math.sign(vEnd) !== Math.sign(v) };
 }
@@ -80,8 +82,9 @@ export class InclineEngine implements SimulationEngine<Params> {
   }
 
   step(): void {
-    let h = this.dt;
-    this.t += h;
+    let h = Math.min(this.dt, Math.max(0, this.tEnd - this.t));
+    if (h === 0) return;
+    this.t = h >= this.tEnd - this.t ? this.tEnd : this.t + h;
     if (this.off) return;
     if (this.drag !== null) {
       const acc = dragAccel(this.drag, this.s, this.v);
@@ -138,8 +141,13 @@ export class InclineEngine implements SimulationEngine<Params> {
         // Stopped: a stop on an edge sits on it, and the next motion decides afresh.
         if (tie) this.s = Math.min(this.p.length, Math.max(0, this.s));
         this.tie = null;
+        this.v = 0;
+        const atRest = accelFor(this.p, 0);
+        this.a = atRest.a;
+        this.friction = atRest.friction === 0 ? 0 : atRest.friction;
+      } else {
+        this.v += r.a * tau;
       }
-      this.v = stops ? 0 : this.v + r.a * tau;
       h -= tau;
     }
   }

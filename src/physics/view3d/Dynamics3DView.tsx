@@ -14,7 +14,6 @@ import { useSimStore } from '@/app/sim/simStore';
 import { sim } from '@/app/sim/runtime';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { PlaceId } from './place';
-import { BAG_COURT_LENGTH, bagStopDistance } from '../incline/bagSlide/variants';
 
 interface Props {
   mode: DynamicsMode;
@@ -59,7 +58,6 @@ export default function Dynamics3DView({ mode, buildScene }: Props) {
   })();
   const label = `${localize(scene.title)}: ${summary}`;
   const buildKey = JSON.stringify([mode, params, locale, place !== null]);
-  const stopBeyondCourt = mode === 'bagSlide' && bagStopDistance(params) > BAG_COURT_LENGTH;
   const caption =
     mode === 'dumpBed'
       ? localize({
@@ -67,14 +65,7 @@ export default function Dynamics3DView({ mode, buildScene }: Props) {
           en: 'The tipper, raised bed and crate are drawn to scale; materials and layout are illustrative assumptions.',
         })
       : mode === 'bagSlide'
-        ? localize({
-            vi: stopBeyondCourt
-              ? 'Túi vải được vẽ đúng kích thước 0,22 m; điểm dừng nằm ngoài đoạn sân 8 m đang vẽ.'
-              : 'Túi vải được vẽ đúng kích thước 0,22 m; sân và vạch được vẽ theo mét.',
-            en: stopBeyondCourt
-              ? 'The cloth bag is drawn at its 0.22 m length; its stopping point lies beyond the pictured 8 m court.'
-              : 'The cloth bag is drawn at its 0.22 m length; the court and line are drawn in metres.',
-          })
+        ? t('sim3d.placeCaption.bagSlide')
         : mode === 'springLauncher'
           ? localize({
               vi: 'Các kích thước, vật liệu và cách bố trí của bàn, ray, xe, lò xo và quả nặng là giả định minh họa.',

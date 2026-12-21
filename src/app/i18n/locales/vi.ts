@@ -16,6 +16,8 @@ const vi = {
     },
     placeCaption: {
       shotPut: 'Minh họa: tạ, vòng ném, khu vực ném và vạch đất · Nền: ảnh chụp thật',
+      bagSlide:
+        'Túi vải được vẽ đúng kích thước 0,22 m; sân và vạch được vẽ theo mét, qua cả điểm dừng.',
       result: {
         made: 'Vào rổ',
         short: 'Trượt: ngắn {distance} cm',

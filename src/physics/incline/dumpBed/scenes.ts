@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 import { DIM } from '@/core/units';
-import { L, gravityParam, pairFriction } from '../../common/scene-helpers';
+import { L, gravityParam } from '../../common/scene-helpers';
 import { SRC, sgk10 } from '../../common/sources';
 import { SYM } from '../../common/symbols';
 import { texQty } from '../../common/tex';
@@ -28,9 +28,24 @@ import {
   forceCriticalAngle,
   isFirstSlidingStep,
   numericDumpEdge,
+  DUMP_TRUCK_LAYOUT,
   DUMP_BED_DEFAULTS,
 } from './variants';
 import { accelFor, forces } from '../model';
+
+function dumpAutoDefaults(
+  params: Params,
+  sources: Record<string, 'problem' | 'default' | 'user'>,
+): Params {
+  const out = { ...params };
+  // A single coefficient supplied in a problem describes both types. A learner changing μk
+  // controls μk only; the independent static coefficient must not move with it.
+  if (sources.muS === 'default' && sources.muK === 'problem' && params.muK !== undefined)
+    out.muS = params.muK;
+  if (sources.muK === 'default' && sources.muS !== 'default' && params.muS !== undefined)
+    out.muK = params.muS;
+  return out;
+}
 
 const angle: ParamDef = {
   key: 'theta',
@@ -89,7 +104,7 @@ const tailGap: ParamDef = {
 };
 
 function view(): WorldBounds {
-  return { xMin: -0.5, xMax: 5.3, yMin: -0.45, yMax: 4.45 };
+  return { xMin: -0.5, xMax: DUMP_TRUCK_LAYOUT.rails.endX + 0.4, yMin: -0.45, yMax: 4.45 };
 }
 
 const body: BodyDef = {
@@ -200,14 +215,14 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
         label: L('Lực ma sát nghỉ cần có', 'Required static friction'),
         value: Math.abs(componentForces.drive),
         unit: 'N',
-        check: Math.abs(componentForces.drive),
+        check: Math.abs(q.m * q.g * Math.sin(q.theta)),
       },
       {
         id: 'max_static_friction',
         label: L('Lực ma sát nghỉ cực đại', 'Maximum static friction'),
         value: componentForces.staticMax,
         unit: 'N',
-        check: componentForces.staticMax,
+        check: q.muS * q.m * q.g * Math.cos(q.theta),
       },
     );
   }
@@ -238,8 +253,8 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
       },
       {
         text: L(
-          'Thùng bắt đầu từ nghỉ và dừng ở mép đuôi; khoảng d được đi hết trước khi kết thúc.',
-          'The crate starts from rest and stops at the tail edge after travelling distance d.',
+          'Thùng bắt đầu từ nghỉ, rời sàn ở mép đuôi với tốc độ tính được; lượt chạy kết thúc tại mép.',
+          'The crate starts from rest, leaves the bed at the tail with the calculated speed, and the run ends at that edge.',
         ),
         tex: `t=\\sqrt{\\frac{2d}{a}}=${N(time, 's')},\\qquad v=\\sqrt{2ad}=${N(speed, 'm/s')}`,
       },
@@ -282,7 +297,7 @@ export const dumpBed: PhysicsScene = {
   usesGravity: true,
   params: [angle, muStatic, muKinetic, mass, tailGap, gravityParam],
   defaults: DUMP_BED_DEFAULTS,
-  autoDefaults: (p, src) => pairFriction(p, src),
+  autoDefaults: dumpAutoDefaults,
   engineParams: dumpEngineParams,
   exactState: (p, t) => {
     const q = dumpInput(p);
@@ -294,7 +309,7 @@ export const dumpBed: PhysicsScene = {
     const off = tail !== undefined && queryTime >= tail.t1 - edgeTolerance;
     const out = new Float64Array(6);
     out[IS.s] = off ? 0 : value.s;
-    out[IS.v] = off ? 0 : value.v;
+    out[IS.v] = value.v;
     out[IS.a] = off ? 0 : value.a;
     out[IS.friction] = value.friction;
     out[IS.N] = forces(q).N;

@@ -186,7 +186,6 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
     ...(workCheck !== null ? { check: workCheck } : {}),
   });
 
-  const outside = distance > BAG_COURT_LENGTH;
   const steps =
     q.v0 === 0
       ? [
@@ -250,14 +249,6 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
       ),
       tex: `v_L=\\sqrt{v_0^2-2\\mu gL}=${N(lineSpeed, 'm/s')}`,
     });
-  if (outside)
-    steps.push({
-      text: L(
-        'Điểm dừng nằm ngoài đoạn sân 8 m đang vẽ; engine vẫn tính chuyển động đến khi túi dừng.',
-        'The stopping point lies beyond the pictured 8 m court; the engine still computes the motion until the bag stops.',
-      ),
-      tex: `x_{\\mathrm{stop}}=${N(distance, 'm')}>${N(BAG_COURT_LENGTH, 'm')}`,
-    });
   return { answers, steps };
 }
 
@@ -279,7 +270,7 @@ export const bagSlide: PhysicsScene = {
     out[IS.s] = value.s;
     out[IS.v] = value.v;
     out[IS.a] = value.a;
-    out[IS.friction] = value.friction;
+    out[IS.friction] = value.friction === 0 ? 0 : value.friction;
     out[IS.N] = q.m * q.g;
     out[IS.off] = 0;
     return out;

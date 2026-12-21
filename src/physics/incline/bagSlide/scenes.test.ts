@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { observe } from '@/learn/poe';
 import { InclineEngine, IS } from '../engine';
 import { bagSlide } from './scenes';
+import { bagCourtLayout, bagDistanceLabels, drawBagSlide } from './draw';
+import { Camera } from '../../render/camera';
 import { BAG_SLIDE_POE } from './learning';
 import {
   BAG_SIZE,
@@ -12,6 +14,7 @@ import {
   bagStopTime,
 } from './variants';
 import type { Params } from '../../types';
+import type { ThemeColors } from '../../types';
 
 function answer(params: Record<string, number>, id: string) {
   const found = bagSlide.solve(params, 'vi').answers.find((item) => item.id === id);
@@ -51,6 +54,103 @@ describe('bean bag slide scene', () => {
     expect(bagSlide.trail?.(state, p)).toEqual([{ x: 1.25, y: BAG_SIZE.height / 2 }]);
   });
 
+  it('draws a court target box at L and labels the start and target with one unit each', () => {
+    const p = { ...bagSlide.defaults, L: 3, v0: 8, mu: 0.1, g: 1 };
+    const court = bagCourtLayout(p);
+    const labels = bagDistanceLabels('en', p.L);
+    expect(court.start).toBe(0);
+    expect(court.target).toBe(3);
+    expect(court.stop).toBeCloseTo(320, 12);
+    expect(court.end).toBeGreaterThan(court.stop);
+    expect(court.targetBox).toEqual({ left: 2.75, right: 3.25, bottom: 0.015, top: 0.3 });
+    expect(labels).toEqual({ start: '0 m', target: '3 m' });
+  });
+
+  it('draws the court surface, start and target lines, and a box around the target at L', () => {
+    const p = { ...bagSlide.defaults, L: 3 };
+    const court = bagCourtLayout(p);
+    const points: [number, number][] = [];
+    const camera = new Camera();
+    const project = camera.toScreen.bind(camera);
+    camera.toScreen = (x, y) => {
+      points.push([x, y]);
+      return project(x, y);
+    };
+    const noop = () => undefined;
+    const ctx = {
+      save: noop,
+      restore: noop,
+      beginPath: noop,
+      moveTo: noop,
+      lineTo: noop,
+      stroke: noop,
+      fill: noop,
+      closePath: noop,
+      setLineDash: noop,
+      translate: noop,
+      roundRect: noop,
+      fillText: noop,
+      strokeText: noop,
+      measureText: (value: string) => ({ width: value.length * 6 }),
+      font: '12px system-ui',
+      textAlign: 'left',
+      textBaseline: 'alphabetic',
+    } as unknown as CanvasRenderingContext2D;
+    const colors = Object.fromEntries(
+      [
+        'text',
+        'muted',
+        'faint',
+        'grid',
+        'gridMajor',
+        'ground',
+        'body',
+        'bodyAlt',
+        'wood',
+        'carton',
+        'ball',
+        'metal',
+        'paint',
+        'accent',
+        'velocity',
+        'acceleration',
+        'force',
+        'spring',
+        'panel',
+        'stage',
+      ].map((key) => [key, '#000']),
+    ) as unknown as ThemeColors;
+    drawBagSlide({
+      ctx,
+      cam: camera,
+      state: new Float64Array(6),
+      p,
+      opts: {
+        vectors: false,
+        intervened: false,
+        trail: true,
+        selected: null,
+        locale: 'en',
+        colors,
+        time: 0,
+      },
+    });
+
+    for (const point of [
+      [-0.5, 0],
+      [court.end, 0],
+      [court.start, 0.01],
+      [court.start, 1.2],
+      [court.target, 0.01],
+      [court.target, 1.2],
+      [court.targetBox.left, court.targetBox.bottom],
+      [court.targetBox.right, court.targetBox.bottom],
+      [court.targetBox.right, court.targetBox.top],
+      [court.targetBox.left, court.targetBox.top],
+    ])
+      expect(points).toContainEqual(point);
+  });
+
   it('checks stopping distance, time, work and signed gap independently', () => {
     const p = bagSlide.defaults;
     expect(bagStopDistance(p)).toBeCloseTo(16 / (2 * 0.4 * 9.81), 12);
@@ -61,14 +161,12 @@ describe('bean bag slide scene', () => {
     expect(answer(p, 'gap').value).toBeGreaterThan(0);
     expect(bagSlide.solve(p, 'vi').answers.some((item) => item.id === 'line_speed')).toBe(false);
 
-    const passing = { ...p, v0: 8, mu: 0.1, L: 6 };
+    const passing = { ...p, v0: 8, mu: 0.1, L: 6, g: 1 };
     expect(bagStopDistance(passing)).toBeGreaterThan(8);
     expect(answer(passing, 'line_speed').value).toBeGreaterThan(0);
-    expect(
-      bagSlide
-        .solve(passing, 'en')
-        .steps.some((step) => step.text.en.includes('beyond the pictured 8 m court')),
-    ).toBe(true);
+    expect(bagEngineParams(passing).length).toBeGreaterThan(bagStopDistance(passing));
+    expect(bagEngineParams(passing).length).toBeGreaterThan(320);
+    expect(bagPictureEnd(passing)).toBeGreaterThan(bagStopDistance(passing));
   });
 
   it('handles release from rest without division by zero or a nonexistent line speed', () => {
@@ -111,7 +209,25 @@ describe('bean bag slide scene', () => {
     engine.readState(state);
     expect(state[IS.s]).toBeCloseTo(bagStopDistance(p), 7);
     expect(Math.abs(state[IS.v] ?? 0)).toBeLessThan(1e-8);
-    expect(bagInput(p).length).toBeGreaterThan(bagStopDistance({ ...p, v0: 8, mu: 0.1 }));
+    const longRun = { ...p, v0: 8, mu: 0.1 };
+    expect(bagInput(longRun).length).toBeGreaterThan(bagStopDistance(longRun));
+  });
+
+  it('ends exactly at a non-default stop with zero speed, friction and acceleration', () => {
+    const p = { ...bagSlide.defaults, v0: 0.3, mu: 0.15, m: 1, g: 10 };
+    const stop = bagStopTime(p);
+    const engine = new InclineEngine();
+    engine.reset(bagEngineParams(p));
+    for (let i = 0; i < 100 && !engine.finished(); i++) engine.step();
+    const state = new Float64Array(engine.stateSize);
+    engine.readState(state);
+    expect(engine.finished()).toBe(true);
+    expect(engine.time()).toBe(stop);
+    expect(state[IS.s]).toBeCloseTo(bagStopDistance(p), 12);
+    expect(state[IS.v]).toBe(0);
+    expect(state[IS.friction]).toBe(0);
+    expect(state[IS.a]).toBe(0);
+    expect(bagSlide.exactState?.(bagEngineParams(p), stop)[IS.friction]).toBe(0);
   });
 
   it('predicts stopping distance ×4 when release speed doubles', () => {

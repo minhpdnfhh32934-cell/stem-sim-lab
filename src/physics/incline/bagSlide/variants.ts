@@ -14,7 +14,18 @@ export const BAG_SLIDE_DEFAULTS = {
 
 export const BAG_COURT_LENGTH = 8;
 export const BAG_SIZE = { length: 0.22, height: 0.1, width: 0.18 } as const;
-export const BAG_MOTION_LENGTH = 100;
+
+function stoppingDistance(p: Params): number {
+  const v0 = p.v0 ?? BAG_SLIDE_DEFAULTS.v0;
+  const mu = p.mu ?? BAG_SLIDE_DEFAULTS.mu;
+  const g = p.g ?? BAG_SLIDE_DEFAULTS.g;
+  return (v0 * v0) / (2 * mu * g);
+}
+
+/** The painted court extends beyond the stop, so its end is never an engine event. */
+export function bagCourtLength(p: Params): number {
+  return Math.max(BAG_COURT_LENGTH, stoppingDistance(p) + 0.5, (p.L ?? BAG_SLIDE_DEFAULTS.L) + 0.5);
+}
 
 export function bagInput(p: Params): InclineInput {
   const mu = p.mu ?? BAG_SLIDE_DEFAULTS.mu;
@@ -28,7 +39,7 @@ export function bagInput(p: Params): InclineInput {
     muK: mu,
     s0: 0,
     v0: p.v0 ?? BAG_SLIDE_DEFAULTS.v0,
-    length: BAG_MOTION_LENGTH,
+    length: p.length ?? bagCourtLength(p),
   });
 }
 
@@ -37,12 +48,9 @@ export function bagStopDistance(p: Params): number {
   return (q.v0 * q.v0) / (2 * q.muK * q.g);
 }
 
-/** Right end of the current framing: a margin after both the line and the stopping point. */
+/** Right end of the current framing: the target and stopping point both stay visible. */
 export function bagPictureEnd(p: Params): number {
-  return Math.min(
-    BAG_COURT_LENGTH,
-    Math.max((p.L ?? BAG_SLIDE_DEFAULTS.L) + 0.5, bagStopDistance(p) + 0.35),
-  );
+  return Math.max((p.L ?? BAG_SLIDE_DEFAULTS.L) + 0.25, bagStopDistance(p) + 0.2);
 }
 
 export function bagStopTime(p: Params): number {
@@ -65,7 +73,6 @@ export function bagEngineParams(p: Params): Params {
   return {
     ...bagInput(p),
     mu: p.mu ?? BAG_SLIDE_DEFAULTS.mu,
-    length: BAG_MOTION_LENGTH,
     restFor: Number.POSITIVE_INFINITY,
     tEnd: bagStopTime(p),
   };

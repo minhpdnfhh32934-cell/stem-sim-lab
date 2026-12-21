@@ -14,14 +14,27 @@ export const DUMP_BED_DEFAULTS = {
 
 export const DUMP_BED_LENGTH = 3.4;
 export const DUMP_CRATE = { length: 0.6, width: 0.5, height: 0.6 } as const;
+export const DUMP_TRUCK_LAYOUT = {
+  hinge: { x: 0.15, y: 0.9 },
+  rails: { startX: 0.15, endX: 5.35, top: 0.9, bottom: 0.78, halfWidth: 0.65 },
+  rearAxleX: 0.7,
+  frontAxleX: 4.35,
+  wheelRadius: 0.38,
+  cab: { startX: 3.55, length: 1.6, bottom: 0.9, height: 1.6, width: 2 },
+  bumperX: 5.25,
+} as const;
 
 export function dumpInput(p: Params): InclineInput {
   const theta = p.theta ?? DUMP_BED_DEFAULTS.theta;
   const muS = p.muS ?? DUMP_BED_DEFAULTS.muS;
-  // tan(atan(μs)) can round one ulp below μs. Keep the mathematical threshold static.
   const critical = Math.atan(muS);
+  const angleTolerance = 8 * Number.EPSILON * Math.max(1, Math.abs(theta), Math.abs(critical));
+  // tan(atan(μs)) can round just below μs. Keep the explicit equality rule static.
   const engineMuS =
-    Math.abs(theta - critical) <= 8 * Number.EPSILON ? Math.max(muS, Math.tan(theta)) : muS;
+    Math.abs(theta - critical) <= angleTolerance
+      ? Math.max(muS, Math.tan(theta) * (1 + 8 * Number.EPSILON))
+      : muS;
+  const d = p.s0 ?? p.d ?? DUMP_BED_DEFAULTS.d;
   return inclineInput({
     m: p.m ?? DUMP_BED_DEFAULTS.m,
     g: p.g ?? DUMP_BED_DEFAULTS.g,
@@ -30,9 +43,9 @@ export function dumpInput(p: Params): InclineInput {
     beta: 0,
     muS: engineMuS,
     muK: p.muK ?? DUMP_BED_DEFAULTS.muK,
-    s0: p.d ?? DUMP_BED_DEFAULTS.d,
+    s0: d,
     v0: 0,
-    length: p.d ?? DUMP_BED_DEFAULTS.d,
+    length: p.length ?? p.d ?? DUMP_BED_DEFAULTS.d,
   });
 }
 
@@ -41,7 +54,10 @@ export function dumpCriticalAngle(p: Params): number {
 }
 
 export function dumpSlides(p: Params): boolean {
-  return (p.theta ?? DUMP_BED_DEFAULTS.theta) > dumpCriticalAngle(p);
+  const theta = p.theta ?? DUMP_BED_DEFAULTS.theta;
+  const critical = dumpCriticalAngle(p);
+  const tolerance = 8 * Number.EPSILON * Math.max(1, Math.abs(theta), Math.abs(critical));
+  return theta > critical + tolerance;
 }
 
 export function dumpAcceleration(p: Params): number {
@@ -52,13 +68,13 @@ export function dumpAcceleration(p: Params): number {
 
 export function dumpEdgeTime(p: Params): number | null {
   const a = dumpAcceleration(p);
-  const d = p.d ?? DUMP_BED_DEFAULTS.d;
+  const d = p.s0 ?? p.d ?? DUMP_BED_DEFAULTS.d;
   return a > 0 ? Math.sqrt((2 * d) / a) : null;
 }
 
 export function dumpEdgeSpeed(p: Params): number | null {
   const a = dumpAcceleration(p);
-  const d = p.d ?? DUMP_BED_DEFAULTS.d;
+  const d = p.s0 ?? p.d ?? DUMP_BED_DEFAULTS.d;
   return a > 0 ? Math.sqrt(2 * a * d) : null;
 }
 
@@ -109,14 +125,21 @@ export function forceCriticalAngle(p: Params): number {
 /** True only at the first integer-degree slider step that exceeds the threshold. */
 export function isFirstSlidingStep(p: Params): boolean {
   const theta = p.theta ?? DUMP_BED_DEFAULTS.theta;
-  return dumpSlides(p) && theta - Math.PI / 180 <= dumpCriticalAngle(p);
+  const criticalDegrees = (dumpCriticalAngle(p) * 180) / Math.PI;
+  const firstDegrees =
+    Math.floor(criticalDegrees + 8 * Number.EPSILON * Math.max(1, Math.abs(criticalDegrees))) + 1;
+  const firstAngle = (firstDegrees * Math.PI) / 180;
+  const tolerance = 8 * Number.EPSILON * Math.max(1, Math.abs(firstAngle));
+  return dumpSlides(p) && Math.abs(theta - firstAngle) <= tolerance;
 }
 
 export function dumpEngineParams(p: Params): Params {
+  const q = dumpInput(p);
+  const edgeTime = dumpEdgeTime(p);
+  const margin = edgeTime === null ? 0 : Math.max(1 / 240, edgeTime * 0.1);
   return {
-    ...dumpInput(p),
-    theta: dumpInput(p).theta,
+    ...q,
     restFor: Number.POSITIVE_INFINITY,
-    tEnd: dumpSlides(p) ? 60 : 2,
+    tEnd: edgeTime === null ? 2 : edgeTime + margin,
   };
 }

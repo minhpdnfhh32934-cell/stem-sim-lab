@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { pickTex } from '@/core/data/dataset';
 import { registeredEngines } from '@/core/sim/engine';
 import '@/workers/engines';
+import { OPT_IN_3D } from '@/biology/view3d/prefs';
 import { hasScene, lessonSims, loadScene, sceneIds } from './registry';
 import { Camera } from './render/camera';
 import type { DrawOptions, ThemeColors } from './types';
@@ -14,6 +15,11 @@ describe('physics registry', () => {
       expect(scene.id, id).toBe(id);
       expect(engines, `${id} → ${scene.engineId}`).toContain(scene.engineId);
     }
+  });
+
+  it('every scene with a 3D view opens in 2D and remembers a switch to 3D', async () => {
+    for (const id of sceneIds())
+      if ((await loadScene(id)).view3d) expect(OPT_IN_3D, id).toContain(id);
   });
 
   it('a name every object has is neither a scene nor a lesson (a file may hold any text)', () => {

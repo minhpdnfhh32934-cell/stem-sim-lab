@@ -12,15 +12,21 @@ import {
 } from '../../render/draw';
 import type { DrawContext, Params } from '../../types';
 import { IS } from '../engine';
-import { dumpInput, DUMP_BED_LENGTH, DUMP_CRATE } from './variants';
-
-const hingeX = 0.15;
-const hingeY = 0.85;
+import {
+  dumpInput,
+  DUMP_BED_DEFAULTS,
+  DUMP_BED_LENGTH,
+  DUMP_CRATE,
+  DUMP_TRUCK_LAYOUT,
+} from './variants';
 
 function bedPoint(theta: number, x: number, y: number) {
   const c = Math.cos(theta);
   const s = Math.sin(theta);
-  return { x: hingeX + x * c - y * s, y: hingeY + x * s + y * c };
+  return {
+    x: DUMP_TRUCK_LAYOUT.hinge.x + x * c - y * s,
+    y: DUMP_TRUCK_LAYOUT.hinge.y + x * s + y * c,
+  };
 }
 
 function rectangle(theta: number, x: number, y: number, w: number, h: number) {
@@ -48,24 +54,48 @@ export function drawDumpBed(dc: DrawContext): void {
   const q = dumpInput(p);
   const theta = q.theta;
   const s = state[IS.s] ?? p.d ?? 0;
-  const hinge = { x: hingeX, y: hingeY };
+  const hinge = DUMP_TRUCK_LAYOUT.hinge;
   const tail = bedPoint(theta, -0.15, 0);
-  const front = bedPoint(theta, 3.25, 0);
+  const front = bedPoint(theta, DUMP_BED_LENGTH - 0.15, 0);
 
-  ground(ctx, cam, 0, c, -0.5, 5.3);
-  for (const x of [0.7, 2.7]) wheel(ctx, dc, x);
-  line(ctx, cam, 0.1, 0.62, 3.3, 0.62, c.metal, 8);
-  line(ctx, cam, 0.15, 0.52, 3.2, 0.52, c.paint, 5);
+  ground(ctx, cam, 0, c, -0.5, DUMP_TRUCK_LAYOUT.rails.endX + 0.4);
+  for (const x of [DUMP_TRUCK_LAYOUT.rearAxleX, DUMP_TRUCK_LAYOUT.frontAxleX]) wheel(ctx, dc, x);
+  line(
+    ctx,
+    cam,
+    DUMP_TRUCK_LAYOUT.rails.startX,
+    DUMP_TRUCK_LAYOUT.rails.top,
+    DUMP_TRUCK_LAYOUT.rails.endX,
+    DUMP_TRUCK_LAYOUT.rails.top,
+    c.metal,
+    8,
+  );
+  line(
+    ctx,
+    cam,
+    DUMP_TRUCK_LAYOUT.rails.startX,
+    DUMP_TRUCK_LAYOUT.rails.bottom,
+    DUMP_TRUCK_LAYOUT.rails.endX,
+    DUMP_TRUCK_LAYOUT.rails.bottom,
+    c.paint,
+    5,
+  );
+  for (const x of [DUMP_TRUCK_LAYOUT.rearAxleX, DUMP_TRUCK_LAYOUT.frontAxleX])
+    line(ctx, cam, x, 0.38, x, DUMP_TRUCK_LAYOUT.rails.bottom, c.metal, 4);
 
+  // The side of the 3D cab: windscreen leaning back, one window behind it.
+  const cab = DUMP_TRUCK_LAYOUT.cab;
+  const [back, nose, roof] = [cab.startX, cab.startX + cab.length, cab.bottom + cab.height];
   polygon(
     ctx,
     cam,
     [
-      { x: 3.45, y: 0.62 },
-      { x: 4.95, y: 0.62 },
-      { x: 4.95, y: 1.95 },
-      { x: 4.65, y: 2.12 },
-      { x: 3.45, y: 2.12 },
+      { x: back, y: cab.bottom },
+      { x: nose, y: cab.bottom },
+      { x: nose, y: 1.72 },
+      { x: nose - 0.34, y: roof },
+      { x: back + 0.1, y: roof },
+      { x: back, y: roof - 0.12 },
     ],
     c.paint,
     c.text,
@@ -74,18 +104,17 @@ export function drawDumpBed(dc: DrawContext): void {
     ctx,
     cam,
     [
-      { x: 3.58, y: 1.62 },
-      { x: 4.54, y: 1.62 },
-      { x: 4.6, y: 1.96 },
-      { x: 3.58, y: 1.96 },
+      { x: back + 0.42, y: 1.77 },
+      { x: nose - 0.16, y: 1.77 },
+      { x: nose - 0.44, y: roof - 0.17 },
+      { x: back + 0.42, y: roof - 0.17 },
     ],
     c.stage,
     c.text,
   );
-  line(ctx, cam, 4.13, 0.68, 4.13, 1.56, c.metal, 1.2);
-  line(ctx, cam, 4.15, 1.14, 4.25, 1.14, c.metal, 1.2);
-  circle(ctx, cam, 4.86, 0.95, 0.055, c.carton, c.text);
-  circle(ctx, cam, 4.86, 1.14, 0.035, c.ball, c.text);
+  line(ctx, cam, back + 0.36, 0.98, back + 0.36, roof - 0.1, c.text, 1.2);
+  line(ctx, cam, back + 0.47, 1.52, back + 0.63, 1.52, c.text, 2);
+  line(ctx, cam, DUMP_TRUCK_LAYOUT.bumperX, 0.78, DUMP_TRUCK_LAYOUT.bumperX, 1.06, c.metal, 7);
 
   // Both boards start at the floor top; the lower near board leaves the crate visible.
   polygon(ctx, cam, rectangle(theta, 1.55, -0.02, DUMP_BED_LENGTH, 0.04), c.metal, c.text);
@@ -93,8 +122,8 @@ export function drawDumpBed(dc: DrawContext): void {
   polygon(ctx, cam, rectangle(theta, 1.55, 0.06, DUMP_BED_LENGTH, 0.12), c.metal, c.text);
   line(ctx, cam, hinge.x, hinge.y - 0.18, front.x, front.y - 0.18, c.metal, 3);
 
-  const cylinderFoot = { x: 1.0, y: 0.62 };
-  const cylinderHead = bedPoint(theta, 2.5, 0);
+  const cylinderFoot = { x: 1.65, y: DUMP_TRUCK_LAYOUT.rails.top - 0.04 };
+  const cylinderHead = bedPoint(theta, 2.35, -0.04);
   line(ctx, cam, cylinderFoot.x, cylinderFoot.y, cylinderHead.x, cylinderHead.y, c.metal, 8);
   line(ctx, cam, cylinderFoot.x, cylinderFoot.y, cylinderHead.x, cylinderHead.y, c.text, 1.3);
   circle(ctx, cam, hinge.x, hinge.y, 0.07, c.metal, c.text);
@@ -131,18 +160,11 @@ export function drawDumpBed(dc: DrawContext): void {
   const arc: { x: number; y: number }[] = [];
   for (let i = 0; i <= 18; i++) {
     const a = (theta * i) / 18;
-    arc.push({ x: hingeX + 0.7 * Math.cos(a), y: hingeY + 0.7 * Math.sin(a) });
+    arc.push({ x: hinge.x + 0.7 * Math.cos(a), y: hinge.y + 0.7 * Math.sin(a) });
   }
   polyline(ctx, cam, arc, c.muted, 1.3);
   const angleAt = bedPoint(theta / 2, 0.75, 0);
-  text(
-    ctx,
-    cam,
-    angleAt.x,
-    angleAt.y,
-    `θ = ${fmtQty(opts.locale, p.theta ?? 25, 'deg', 2)}`,
-    c.text,
-  );
+  text(ctx, cam, angleAt.x, angleAt.y, `θ = ${fmtQty(opts.locale, q.theta, 'deg', 2)}`, c.text);
 
   if (!opts.vectors) return;
   const forces = dumpInput(p);
@@ -186,6 +208,6 @@ export function drawDumpBed(dc: DrawContext): void {
 }
 
 export function dumpCrateCenter(p: Params, state: Float64Array) {
-  const theta = ((p.theta ?? 25) * Math.PI) / 180;
+  const theta = p.theta ?? DUMP_BED_DEFAULTS.theta;
   return bedPoint(theta, (state[IS.s] ?? p.d ?? 0) + 0.15, 0.3);
 }
