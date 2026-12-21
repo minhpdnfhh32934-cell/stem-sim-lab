@@ -57,6 +57,7 @@ class SimRuntime {
   private runSeq = 0;
   private restarts = 0;
   readonly history = new History();
+  /** The run's moment as last known: null until the engine answers in a new run. */
   latest: Frame | null = null;
   renderState: Float64Array | null = null;
   private lastUi = 0;
@@ -370,6 +371,8 @@ class SimRuntime {
       // pause is announced once, with the time it really stopped at.
       useWorkspaceStore.setState({ playing: false, simTime: this.latest?.t ?? ws.simTime });
       this.pausedAt = this.latest;
+      // Nothing of this run was shown yet: back to its start, or a frame on its way would move it.
+      if (!this.latest) this.restart();
       return;
     }
     this.pausedAt = null;
@@ -394,6 +397,11 @@ class SimRuntime {
       this.renderState = Float64Array.from(state);
       this.host.seek(this.renderState, at);
       this.history.truncateAfter(at);
+      // The run is here now: a Pause before the engine answers must not go back to the old end.
+      if (this.latest) {
+        const stats = { ...this.latest.stats, steps: 0, finished: false };
+        this.latest = { t: at, renderTime: at, alpha: 1, prev: state, curr: state, stats };
+      }
       useWorkspaceStore.setState({ simTime: at });
       this.wake();
     }
@@ -433,6 +441,8 @@ class SimRuntime {
     });
     usePerfStore.getState().setTimeScale(1);
     useWorkspaceStore.setState({ playing: false, simTime: 0 });
+    // After the stop above: the run log reads the old run's last frame.
+    this.latest = null;
     this.wake();
     this.ask(this.host, 0, 1, true);
     this.updateCard();

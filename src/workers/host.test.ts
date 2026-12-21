@@ -64,4 +64,45 @@ describe('worker host', () => {
     expect(shown).toEqual([0.52]);
     expect(sent.filter((m) => m.type === 'frame')).toHaveLength(3);
   });
+
+  it('merges waiting asks of one kind only: a Step is neither replaced nor lengthened', async () => {
+    const sent: ToWorker[] = [];
+    class FakeWorker {
+      onmessage: ((ev: { data: FromWorker }) => void) | null = null;
+      postMessage(msg: ToWorker) {
+        sent.push(msg);
+      }
+    }
+    vi.stubGlobal('Worker', FakeWorker);
+    const host = new WorkerHost();
+    const worker = Reflect.get(host, 'worker') as FakeWorker;
+    const loading = host.load('demo.oscillator', {});
+    worker.onmessage?.({ data: { type: 'loaded', requestId: 1, stateSize: 2, dt: 0.01 } });
+    await loading;
+    sent.length = 0;
+
+    host.requestFrame(0, 1, true); // on its way
+    host.requestFrame(1 / 60, 1, true);
+    host.requestFrame(1 / 60, 1, true);
+    host.requestFrame(1 / 240, 1, false); // two Steps
+    host.requestFrame(1 / 240, 1, false);
+    host.requestFrame(1 / 60, 4, true);
+    for (let seq = 1; seq <= 4; seq++)
+      worker.onmessage?.({ data: { type: 'frame', seq, frame: { t: 0 } as Frame } });
+    expect(sent).toEqual([
+      { type: 'frame', seq: 1, frameSeconds: 0, speed: 1, paused: true },
+      { type: 'frame', seq: 2, frameSeconds: 1 / 30, speed: 1, paused: true },
+      { type: 'frame', seq: 3, frameSeconds: 1 / 120, speed: 1, paused: false },
+      { type: 'frame', seq: 4, frameSeconds: 1 / 60, speed: 4, paused: true },
+    ]);
+
+    // An engine error stops the run: the time that waited behind it does not run.
+    sent.length = 0;
+    host.requestFrame(1 / 60, 1, false);
+    host.requestFrame(1 / 60, 1, false);
+    worker.onmessage?.({ data: { type: 'error', error: { code: 'nonFinite', t: 0 } } });
+    host.requestFrame(0, 1, true);
+    worker.onmessage?.({ data: { type: 'frame', seq: 6, frame: { t: 0 } as Frame } });
+    expect(sent.map((m) => m.type === 'frame' && m.paused)).toEqual([false, true]);
+  });
 });

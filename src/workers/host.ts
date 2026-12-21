@@ -90,7 +90,8 @@ export class WorkerHost implements SimulationHost {
   private staleBelow = 0;
   private inFlight = false;
   private loaded = false;
-  private queued: { frameSeconds: number; speed: number; paused: boolean } | undefined;
+  /** Asks waiting for the answer in flight, in order; two in a row are never of the same kind. */
+  private queued: { frameSeconds: number; speed: number; paused: boolean }[] = [];
 
   constructor() {
     this.worker = new Worker(new URL('./sim.worker.ts', import.meta.url), { type: 'module' });
@@ -117,15 +118,14 @@ export class WorkerHost implements SimulationHost {
       case 'frame': {
         this.inFlight = false;
         if (msg.seq >= this.staleBelow) this.frames.emit(msg.frame);
-        const q = this.queued;
-        if (q) {
-          this.queued = undefined;
-          this.requestFrame(q.frameSeconds, q.speed, q.paused);
-        }
+        const q = this.queued.shift();
+        if (q) this.requestFrame(q.frameSeconds, q.speed, q.paused);
         return;
       }
       case 'error':
         this.inFlight = false;
+        // The run stops here: time that waited must not run on after it.
+        this.queued = [];
         this.errors.emit(msg.error);
         return;
     }
@@ -143,9 +143,13 @@ export class WorkerHost implements SimulationHost {
     // Frames requested before the engine has loaded would be dropped by the worker.
     if (!this.loaded) return;
     if (this.inFlight) {
-      // Backpressure: merge elapsed time instead of queueing many frames.
-      const prev = this.queued?.frameSeconds ?? 0;
-      this.queued = { frameSeconds: prev + frameSeconds, speed, paused };
+      // Backpressure: merge elapsed time instead of queueing many frames. Only asks of one kind:
+      // a paused ask must not replace a Step that waits, nor add its seconds to one.
+      const last = this.queued.at(-1);
+      if (last?.paused === paused) {
+        last.frameSeconds += frameSeconds;
+        last.speed = speed;
+      } else this.queued.push({ frameSeconds, speed, paused });
       return;
     }
     this.inFlight = true;
@@ -159,7 +163,7 @@ export class WorkerHost implements SimulationHost {
     return this.errors.add(cb);
   }
   reset(params: unknown): void {
-    this.queued = undefined;
+    this.queued = [];
     this.staleBelow = this.seq + 1;
     this.send({ type: 'reset', params });
   }
@@ -167,7 +171,7 @@ export class WorkerHost implements SimulationHost {
     this.send({ type: 'input', msg });
   }
   seek(state: Float64Array, t: number): void {
-    this.queued = undefined;
+    this.queued = [];
     this.staleBelow = this.seq + 1;
     this.send({ type: 'seek', t, state });
   }
