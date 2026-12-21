@@ -347,8 +347,21 @@ describe('a simulation of a lesson’s row outside the row', () => {
     await loaded('fluidFall');
     expect(useSimStore.getState()).toMatchObject({ lesson: 'freeFall', params: { H: 8 } });
 
-    // Opened from the library since: no row any more.
+    // Opened from the library: fluidFall uses its own lesson row.
     await act(() => openTopic('fluidFall'));
     expect(useProfileStore.getState()).toMatchObject({ lastTopic: 'fluidFall', lastLesson: null });
+    render(<LessonSims />);
+    expect(tabs()).toEqual([
+      vi.lessonSims.fluidFall,
+      vi.lessonSims.ballRise,
+      vi.lessonSims.kiteBalance,
+    ]);
+    expect(tab(vi.lessonSims.fluidFall)).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(tab(vi.lessonSims.ballRise));
+    await loaded('ballRise');
+    expect(useSimStore.getState()).toMatchObject({ lesson: 'fluidFall', requested: 'ballRise' });
+    fireEvent.click(tab(vi.lessonSims.kiteBalance));
+    await loaded('kiteBalance');
+    expect(useSimStore.getState()).toMatchObject({ lesson: 'fluidFall', requested: 'kiteBalance' });
   });
 });

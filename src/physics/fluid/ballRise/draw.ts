@@ -1,0 +1,109 @@
+import { arrow, circle, ground, line, polygon, text, vectorScale } from '@/physics/render/draw';
+import { plain, sym } from '@/physics/common/symbols';
+import { fmtQty } from '@/physics/common/tex';
+import type { DrawContext } from '@/physics/types';
+import { FL } from '@/physics/fluid/engine';
+import { volume } from '@/physics/fluid/model';
+import { ballRiseInput } from './model';
+import { travelTime } from '@/physics/fluid/model';
+import { BALL_RISE_RADIUS } from './variants';
+
+const TANK_HALF_WIDTH = 0.3;
+const WATER_FLOOR = 0.05;
+const START_CENTRE = 0.1;
+
+export function drawBallRise({ ctx, cam, state, p, opts }: DrawContext): void {
+  const c = opts.colors;
+  const q = ballRiseInput(p);
+  const surface = q.H + 0.15;
+  const rim = surface + 0.08;
+  const cx = 0;
+  const cy = START_CENTRE + (state[FL.y] ?? 0);
+  const r = BALL_RISE_RADIUS;
+  const release = opts.time > 0;
+
+  ground(ctx, cam, 0, c, -0.9, 0.9);
+  // The water, the clear walls between steel posts, and the base plate.
+  ctx.save();
+  ctx.globalAlpha = 0.14;
+  polygon(
+    ctx,
+    cam,
+    [
+      { x: -TANK_HALF_WIDTH, y: WATER_FLOOR },
+      { x: TANK_HALF_WIDTH, y: WATER_FLOOR },
+      { x: TANK_HALF_WIDTH, y: surface },
+      { x: -TANK_HALF_WIDTH, y: surface },
+    ],
+    c.velocity,
+  );
+  ctx.restore();
+  line(ctx, cam, -TANK_HALF_WIDTH, surface, TANK_HALF_WIDTH, surface, c.velocity, 2);
+  for (const x of [-TANK_HALF_WIDTH, TANK_HALF_WIDTH]) line(ctx, cam, x, 0.04, x, rim, c.muted, 3);
+  line(ctx, cam, -0.34, 0.03, 0.34, 0.03, c.muted, 6);
+
+  // The two keeper arms support the ball only at release, then swing clear of its path.
+  const armL = release ? [-0.15, 0.07] : [-0.04, 0.09];
+  const armR = release ? [0.15, 0.07] : [0.04, 0.09];
+  line(ctx, cam, -0.13, 0.04, armL[0] ?? 0, armL[1] ?? 0, c.muted, 3);
+  line(ctx, cam, 0.13, 0.04, armR[0] ?? 0, armR[1] ?? 0, c.muted, 3);
+
+  // The way H, from the top of the held ball to the surface.
+  const rulerX = 0.37;
+  line(ctx, cam, rulerX, surface - q.H, rulerX, surface, c.wood, 5);
+  for (const y of [surface - q.H, surface])
+    line(ctx, cam, rulerX - 0.04, y, rulerX + 0.04, y, c.text, 1.2);
+  text(
+    ctx,
+    cam,
+    rulerX + 0.06,
+    surface - q.H / 2,
+    `H = ${fmtQty(opts.locale, q.H, 'm')}`,
+    c.text,
+    'left',
+    {
+      x: 5,
+      y: 0,
+    },
+  );
+
+  // Plywood timer box beside the tank. Its readout appears only at the surface event.
+  polygon(
+    ctx,
+    cam,
+    [
+      { x: -0.79, y: 0.04 },
+      { x: -0.52, y: 0.04 },
+      { x: -0.52, y: 0.23 },
+      { x: -0.79, y: 0.23 },
+    ],
+    c.carton,
+    c.muted,
+  );
+  const surfaceTime = travelTime(q);
+  const timer = opts.time >= surfaceTime - 1e-9 ? fmtQty(opts.locale, surfaceTime, 's', 3) : '—';
+  text(
+    ctx,
+    cam,
+    -0.77,
+    0.38,
+    `${opts.locale === 'vi' ? 't mặt nước' : 'surface time'} = ${timer}`,
+    c.text,
+    'left',
+    { x: 0, y: -4 },
+  );
+
+  // Coloured plastic ball with its seam, drawn at its exact 0.05 m radius.
+  circle(ctx, cam, cx, cy, r, c.paint, c.text, 1.5);
+  line(ctx, cam, cx - r * 0.62, cy + r * 0.45, cx + r * 0.62, cy - r * 0.45, c.text, 1);
+  if (opts.vectors) {
+    const weight = q.m * q.g;
+    const upthrust = q.fluid.rho * volume(q) * q.g;
+    const drag = -(state[FL.Fd] ?? 0);
+    const scale = vectorScale(Math.max(weight, upthrust), q.H + 0.3, 0.24);
+    if (upthrust !== 0) arrow(ctx, cam, cx - 0.055, cy, 0, upthrust * scale, c.force, 'F_A');
+    if (weight !== 0)
+      arrow(ctx, cam, cx + 0.055, cy, 0, -weight * scale, c.force, plain(sym(opts.locale).weight));
+    if (drag !== 0) arrow(ctx, cam, cx + 0.1, cy, 0, -drag * scale, c.acceleration, 'F_D');
+  }
+}

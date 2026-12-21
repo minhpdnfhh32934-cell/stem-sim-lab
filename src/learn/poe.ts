@@ -6,6 +6,8 @@ import { CARGO_TOW_POE } from '@/physics/incline/cargoTow/learning';
 import { SPRING_LAUNCHER_POE } from '@/physics/thirdlaw/springLauncher/learning';
 import { FALL_MARKER_POE } from '@/physics/projectile/fallMarker/learning';
 import { TWIN_DROP_POE } from '@/physics/projectile/twinDrop/learning';
+import { BALL_RISE_POE } from '@/physics/fluid/ballRise/learning';
+import { KITE_BALANCE_POE } from '@/physics/forces/kiteBalance/learning';
 
 /**
  * "Dự đoán trước" — Predict, Observe, Explain (PROMPT_PHAN_2 A4.1). One question per topic:
@@ -104,6 +106,8 @@ export const POES: readonly Poe[] = [
   },
   FALL_MARKER_POE,
   TWIN_DROP_POE,
+  BALL_RISE_POE,
+  KITE_BALANCE_POE,
   {
     id: 'reactionRuler.d',
     topic: 'reactionRuler',
