@@ -148,6 +148,8 @@ describe('the grid', () => {
     expect(lines(1e6)).toBeGreaterThan(0);
     expect(lines(1e30)).toBe(0);
     expect(lines(-1e30)).toBe(0);
+    expect(lines(Infinity)).toBe(0);
+    expect(lines(NaN)).toBe(0);
   });
 });
 
