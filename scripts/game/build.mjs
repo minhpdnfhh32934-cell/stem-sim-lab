@@ -28,7 +28,10 @@ function run(cmd, args, env = {}) {
 // The game's own dependencies, always exactly as game/package-lock.json says (a changed lockfile is
 // never built with old ones); no install scripts are run.
 run('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund']);
-run('npx', ['vite', 'build', '--base', './', '--outDir', out, '--emptyOutDir'], { VITE_SIMLAB_EMBED: '1' });
+run('npx', ['vite', 'build', '--base', './', '--outDir', out, '--emptyOutDir'], {
+  VITE_SIMLAB_EMBED: '1',
+  VITE_ALL_SUBJECTS: '', // never the tests' switch (main.ts): the shipped game has the open subjects only
+});
 // Not shipped in SimLab: High's photographed surfaces (`ultra`, 107 MB), the scanned people SimLab's
 // own generators read (`max`) and the MediaPipe models (no in-app model).
 for (const dir of ['ultra', 'max', 'models']) rmSync(join(out, dir), { recursive: true, force: true });

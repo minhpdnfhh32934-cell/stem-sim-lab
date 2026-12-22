@@ -48,14 +48,29 @@
       { "kind": "stand", "at": [0, -8.4], "heading": 3.14159, "seconds": 25, "gesture": "read" },
       {
         "kind": "stand",
+        "subject": "chemistry",
         "at": [-1.5, -10.6],
         "heading": -0.7854,
         "seconds": 10,
         "gesture": "wait"
       },
       { "kind": "stand", "at": [-5.6, -10.7], "heading": 0, "seconds": 14, "gesture": "idle" },
-      { "kind": "stand", "at": [-11.5, -6.6], "heading": 1.5708, "seconds": 10, "gesture": "idle" },
-      { "kind": "stand", "at": [-11.4, -4.5], "heading": 2.3562, "seconds": 10, "gesture": "wait" },
+      {
+        "kind": "stand",
+        "subject": "biology",
+        "at": [-11.5, -6.6],
+        "heading": 1.5708,
+        "seconds": 10,
+        "gesture": "idle"
+      },
+      {
+        "kind": "stand",
+        "subject": "biology",
+        "at": [-11.4, -4.5],
+        "heading": 2.3562,
+        "seconds": 10,
+        "gesture": "wait"
+      },
       {
         "kind": "sit",
         "at": [-3.394, 0.394],

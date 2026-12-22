@@ -85,6 +85,8 @@ export default defineConfig({
       command: `npx vite --port ${DEV_PORT} --strictPort`,
       url: `http://localhost:${DEV_PORT}`,
       reuseExistingServer: true,
+      // Chemistry and Biology, closed to players (content/openSubjects.ts), stay tested.
+      env: { VITE_ALL_SUBJECTS: '1' },
     },
     ...(process.env.SIMLAB_DEV_ONLY
       ? []

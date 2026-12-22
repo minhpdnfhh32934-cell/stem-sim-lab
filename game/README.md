@@ -1,8 +1,9 @@
 # SIMLAB 3D
 
 A first-person 3D scientific laboratory simulation game. Players prepare in the Preparation
-Room, walk through the SIMLAB Hub into the Physics, Chemistry and Biology laboratories, interact
-with equipment and run experiments.
+Room, walk through the SIMLAB Hub into the Physics laboratory, interact with equipment and run
+experiments. (The Chemistry and Biology laboratories are closed since 2026-12-22, their content kept:
+`src/content/openSubjects.ts`.)
 
 **Status: Phase 14C — the spring laboratory.** Phase 1 built the architecture, core
 systems, grey-box rooms and a proof-of-concept experiment (free fall); Phase 2 added Rapier

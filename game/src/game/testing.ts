@@ -5,6 +5,7 @@ import type { Vec3 } from '../core/math';
 import { Logger, type LogLevel } from '../core/Logger';
 import { MemorySaveStorage, type SaveStorage } from '../persistence/SaveSystem';
 import { Game, type GameOptions } from './Game';
+import { SUBJECTS } from './progressSummary';
 
 export interface CapturedLog {
   level: LogLevel;
@@ -58,6 +59,9 @@ export async function bootTestGame(options: TestGameOptions = {}) {
   const game = await Game.boot({
     // The attach-on-request policy the older tests assume; a test of attaching ahead asks for it.
     prepareDoorsAhead: false,
+    // Every subject, the closed ones too: their content stays tested. `openSubjects: OPEN_SUBJECTS`
+    // gives the game as a player finds it.
+    openSubjects: SUBJECTS,
     logSink: (level, channel, message) => entries.push({ level, channel, message }),
     ...gameOptions,
     storage: withDefaults(storage, {

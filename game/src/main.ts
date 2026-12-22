@@ -4,6 +4,7 @@ import { Logger } from './core/Logger';
 import { loadDeviceMode, saveDeviceMode } from './persistence/settings';
 import { AudioLoader } from './platform/audio/AudioLoader';
 import { BootError, Game } from './game/Game';
+import { SUBJECTS } from './game/progressSummary';
 import { BrowserInput } from './platform/BrowserInput';
 import { AppIntro, type IntroPhases } from './platform/ui/AppIntro';
 import { detectDevice } from './platform/device';
@@ -69,6 +70,8 @@ async function start(app: HTMLElement, opening: IntroPhases, gpu: string | null)
 
   const game = await Game.boot({
     storage,
+    // The end-to-end tests' servers open the closed subjects too (playwright.config.ts).
+    ...(import.meta.env.VITE_ALL_SUBJECTS === '1' ? { openSubjects: SUBJECTS } : {}),
     // A neighbour scene comes in a few placements a frame, its door still shut (SceneManager):
     // a frame between slices (back-to-back timers ran several slices in one frame).
     pause: () => new Promise((done) => requestAnimationFrame(() => done())),

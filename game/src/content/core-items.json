@@ -2410,10 +2410,10 @@
   {
     "id": "hub-laptop",
     "displayName": "Gaming laptop",
-    "description": "A 16-inch gaming laptop on the reception counter, its light bar glowing. Open it (E): the SimLab knowledge books for Physics, Chemistry and Biology, grades 10 to 12.",
+    "description": "A 16-inch gaming laptop on the reception counter, its light bar glowing. Open it (E): the SimLab knowledge books, grades 10 to 12.",
     "vi": {
       "displayName": "Laptop gaming",
-      "description": "Laptop gaming 16 inch trên quầy lễ tân, dải đèn RGB phát sáng. Mở máy (E): bộ sách kiến thức SimLab môn Vật lí, Hóa học, Sinh học lớp 10, 11, 12."
+      "description": "Laptop gaming 16 inch trên quầy lễ tân, dải đèn RGB phát sáng. Mở máy (E): bộ sách kiến thức SimLab lớp 10, 11, 12."
     },
     "category": "equipment",
     "tags": ["laptop"],

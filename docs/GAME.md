@@ -36,13 +36,24 @@ Có tiếng Việt và tiếng Anh.
 
 ### Bản cập nhật 22/12/2026
 
-- Tệp `SimLab3D-source-825419c.zip` người dùng đưa ngày 22/12/2026: "Đây là phiên bản game mới nhất, đã loại bỏ phòng sinh và hóa. Chỉ tập trung vào vật lí". **Trong tệp nhận được, hai phòng Hóa học, Sinh học và 42 thí nghiệm của chúng vẫn còn** (79 thí nghiệm, 37 của Vật lý); đã báo và hỏi người dùng.
+- Tệp `SimLab3D-source-825419c.zip` người dùng đưa ngày 22/12/2026: "Đây là phiên bản game mới nhất, đã loại bỏ phòng sinh và hóa. Chỉ tập trung vào vật lí". **Trong tệp nhận được, hai phòng Hóa học, Sinh học và 42 thí nghiệm của chúng vẫn còn** (79 thí nghiệm, 37 của Vật lý); đã báo và hỏi người dùng. Người dùng quyết định cùng ngày: **"Đóng phòng hóa và sinh"** (mục "Môn đang mở" bên dưới).
 - Cách đưa vào: **ghép ba bên**, không thay cả thư mục. Commit `6ef1b2f1` đặt bản zip lên bản nhập ngày 19/11/2026, rồi gộp với `main`; nhờ vậy mọi phần SimLab đã sửa trong `game/` vẫn còn (bản nhúng, phòng LAN, cảm ứng, chơi bằng tay, chính tả). Lần sau cũng làm như vậy: đặt zip mới lên `6ef1b2f1` thành một commit, rồi gộp vào nhánh.
 - Có gì mới: khu Vật lý chia thành mười phòng theo mảng kiến thức, mỗi thí nghiệm một bàn, tự lắp và kéo từng bộ phận bằng tay, không còn bàn điều khiển ở khu này; máy tính bảng đọc đồ thị và kết quả; phím F, G xem mô hình 3D của bộ phận; mặc định tự chạy, giữ Shift để đi chậm; đồ họa còn ba mức, Cao là mức cao nhất (mức Ultra và mô hình người, vải của nó đã bỏ).
 - **Không đưa vào kho**, như lần trước: vỏ Electron, phần đóng gói hình nền, thử âm thanh, mô hình MediaPipe.
 - `game/public/max/people` có hai người Microsoft Rocketbox (MIT) mà bản zip đã bỏ. SimLab giữ lại vì chính SimLab đọc chúng: `scripts/places/build_hand.py`, `build_people.py` và một test. Game không dùng và không đóng gói.
 - Máy chủ phòng LAN (`src-tauri/src/rooms/`) nhận thêm các tin mới của game (đặt lại cả trạm, leo trèo, vấp ngã) và từ chối vào phòng khi hai máy khác bản nội dung game. `tests/room-protocol.test.ts` so danh sách từ của hai bên. Đây là thay đổi phần native: bản phát hành sau phải tăng cả hai số phiên bản.
 - **Chưa làm được bằng tay qua camera:** kéo bộ phận của dụng cụ (giữ chuột trái). Tám thí nghiệm chỉ bắt đầu bằng cách kéo nên lúc này cần chuột.
+
+## Môn đang mở (người dùng quyết định 22/12/2026)
+
+Người chơi chỉ vào được phòng Vật lý. Phòng Hóa học và phòng Sinh học **đóng, không xóa**: nội dung của chúng vẫn nằm trong `game/src/content/` và vẫn được test.
+
+- **Một chỗ quyết định:** `game/src/content/open-subjects.json` (`["physics"]`). `openSubjects.ts` lọc nội dung trước khi game đọc: phòng, cảnh, thí nghiệm, chủ đề, nhiệm vụ, câu hỏi, và những gì ở Sảnh có ghi `"subject"` trong `rooms.json`, `npcs.json` (cửa, biển, đèn lối đi, mô hình ADN, chặng đi của thầy Quang). Laptop, Bảng Tiến độ và danh sách thí nghiệm tự theo.
+- **Bảng tuần hoàn và mô hình nguyên tử vẫn ở Sảnh** vì Vật lý cũng dùng. Màn mở đầu tên lửa vẫn nhắc cả ba môn.
+- **Tệp lưu cũ:** người đang đứng trong phòng đã đóng sẽ chơi tiếp ở Sảnh. Thí nghiệm Hóa, Sinh đã làm vẫn nằm trong tệp lưu nhưng không còn được đếm; dụng cụ của hai phòng này trong túi bị bỏ; điểm bài kiểm tra cũ vẫn tính vào trung bình.
+- **Nhiệm vụ hướng dẫn (phím T):** sáu nhiệm vụ viết sẵn đều thuộc phòng Hóa học nên không còn. Khu Vật lý dùng hướng dẫn của từng thí nghiệm, mở từ màn hình tường; phím T dừng hướng dẫn đang theo, và Bảng Tiến độ đếm các hướng dẫn này (0/37).
+- **Test** chạy với cả ba môn (`bootTestGame`; máy chủ E2E đặt `VITE_ALL_SUBJECTS=1`, bản dựng phát hành luôn bỏ biến này). `openSubjects.test.ts` kiểm tra đúng bản người chơi nhận.
+- **Mở lại một môn:** thêm nó vào `open-subjects.json`, chạy `npm run game-guide`, chụp lại `game/public/menu/live-still.jpg`, rồi `npm run build:game`.
 
 ## Dựng lại bản dùng trong SimLab (`public/game/`)
 

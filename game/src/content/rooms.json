@@ -757,12 +757,14 @@
     ],
     "openings": [
       {
+        "subject": "biology",
         "wall": "west",
         "center": -3,
         "width": 0.9,
         "height": 2
       },
       {
+        "subject": "chemistry",
         "wall": "north",
         "center": 0,
         "width": 0.9,
@@ -784,6 +786,7 @@
     "placements": [
       {
         "id": "door-chemistry",
+        "subject": "chemistry",
         "item": "sliding-door",
         "position": [0, 0, -11.95],
         "params": {
@@ -811,6 +814,7 @@
       },
       {
         "id": "door-biology",
+        "subject": "biology",
         "item": "sliding-door",
         "position": [-12.95, 0, -3],
         "rotationY": 1.5708,
@@ -1062,6 +1066,7 @@
       },
       {
         "id": "sign-chemistry",
+        "subject": "chemistry",
         "item": "sign-hub-chemistry",
         "position": [0, 3.05, -11.91]
       },
@@ -1073,6 +1078,7 @@
       },
       {
         "id": "sign-biology",
+        "subject": "biology",
         "item": "sign-hub-biology",
         "position": [-12.91, 3.05, -3],
         "rotationY": 1.5708
@@ -1139,11 +1145,13 @@
       },
       {
         "id": "path-light-1",
+        "subject": "chemistry",
         "item": "hub-path-light",
         "position": [-1.25, -0.006, -9.25]
       },
       {
         "id": "path-light-2",
+        "subject": "chemistry",
         "item": "hub-path-light",
         "position": [1.25, -0.006, -9.25]
       },
@@ -1159,12 +1167,14 @@
       },
       {
         "id": "path-light-5",
+        "subject": "biology",
         "item": "hub-path-light",
         "position": [-10.2, -0.006, -4],
         "rotationY": 1.5708
       },
       {
         "id": "path-light-6",
+        "subject": "biology",
         "item": "hub-path-light",
         "position": [-10.2, -0.006, -2],
         "rotationY": 1.5708
@@ -1234,6 +1244,7 @@
       },
       {
         "id": "sign-mount-chemistry",
+        "subject": "chemistry",
         "item": "hub-sign-mount-chemistry",
         "position": [0, 2.8, -11.965]
       },
@@ -1245,6 +1256,7 @@
       },
       {
         "id": "sign-mount-biology",
+        "subject": "biology",
         "item": "hub-sign-mount-biology",
         "position": [-12.965, 2.8, -3],
         "rotationY": 1.5708
@@ -1273,6 +1285,7 @@
       },
       {
         "id": "dna-display",
+        "subject": "biology",
         "item": "hub-dna-display",
         "position": [-12.9, 1.5, -6.6],
         "rotationY": 1.5708
@@ -1358,16 +1371,19 @@
       },
       {
         "id": "door-chemistry-header",
+        "subject": "chemistry",
         "item": "door-header-lobby",
         "position": [0.44, 2.2, -11.93]
       },
       {
         "id": "door-chemistry-rail",
+        "subject": "chemistry",
         "item": "door-rail",
         "position": [0.5, 2.11, -11.98]
       },
       {
         "id": "door-chemistry-jamb",
+        "subject": "chemistry",
         "item": "door-jamb-lobby",
         "position": [-0.55, 0, -11.9775]
       },
@@ -1391,18 +1407,21 @@
       },
       {
         "id": "door-biology-header",
+        "subject": "biology",
         "item": "door-header-lobby",
         "position": [-12.93, 2.2, -3.44],
         "rotationY": 1.5708
       },
       {
         "id": "door-biology-rail",
+        "subject": "biology",
         "item": "door-rail",
         "position": [-12.98, 2.11, -3.5],
         "rotationY": 1.5708
       },
       {
         "id": "door-biology-jamb",
+        "subject": "biology",
         "item": "door-jamb-lobby",
         "position": [-12.9775, 0, -2.45],
         "rotationY": 1.5708

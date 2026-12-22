@@ -3,6 +3,7 @@ import type { GameSystem } from '../../core/SystemRunner';
 import type * as BooksModule from '../../content/books';
 import type { Book, BookSubject, Lesson } from '../../content/books';
 import type { Game } from '../../game/Game';
+import { subjectsOf } from '../../game/progressSummary';
 import { experimentStatusIn } from '../../simulation/experiment';
 import { clockText } from '../../world/clock';
 import { listen } from '../BrowserInput';
@@ -11,7 +12,6 @@ import { formulaNodes } from './formulaHtml';
 
 type Books = typeof BooksModule;
 
-const SUBJECTS: readonly BookSubject[] = ['physics', 'chemistry', 'biology'];
 const GRADES = [10, 11, 12] as const;
 /** The start-up's length (ms). */
 const BOOT_MS = 5600;
@@ -144,7 +144,7 @@ export class LaptopView implements GameSystem {
     const tagline = el(
       'div',
       'laptop-boot-tagline',
-      t.ui('laptop.tagline', 'Science you can touch: Physics · Chemistry · Biology'),
+      t.ui('laptop.tagline', 'Science you can touch'),
     );
     const bar = el('div', 'laptop-boot-bar');
     bar.append(el('div', 'laptop-boot-bar-fill'));
@@ -177,7 +177,7 @@ export class LaptopView implements GameSystem {
       ),
     );
     const columns = el('div', 'laptop-columns');
-    for (const subject of SUBJECTS) {
+    for (const subject of subjectsOf(this.game.content)) {
       const column = el('section', `laptop-column subject-${subject}`);
       column.append(el('h2', undefined, subjectName(t, subject)));
       for (const grade of GRADES) {
@@ -357,10 +357,12 @@ export class LaptopView implements GameSystem {
       answer,
     );
     page.append(check);
-    if (lesson.lab) {
-      const experiment = this.game.content.experiments.tryGet(lesson.lab);
-      const name = experiment ? this.game.texts.of(experiment, 'name') : lesson.lab;
-      const planned = experimentStatusIn(this.game.content.topics.all(), lesson.lab) === 'planned';
+    // None for an experiment of a closed subject (four Physics lessons name one of Chemistry's).
+    const experiment = lesson.lab ? this.game.content.experiments.tryGet(lesson.lab) : undefined;
+    if (experiment) {
+      const name = this.game.texts.of(experiment, 'name');
+      const planned =
+        experimentStatusIn(this.game.content.topics.all(), experiment.id) === 'planned';
       const box = el(
         'div',
         `laptop-lab${planned ? ' planned' : ''}`,

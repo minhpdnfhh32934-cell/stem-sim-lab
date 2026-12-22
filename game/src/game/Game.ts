@@ -7,6 +7,13 @@ import { fail, ok, type Result } from '../core/schema';
 import { describeError, type GameSystem, SystemRunner } from '../core/SystemRunner';
 import { ActionSystem } from '../gameplay/action/ActionSystem';
 import { coreContent } from '../content/core';
+import {
+  closedIds,
+  OPEN_SUBJECTS,
+  openCore,
+  openLab,
+  openQuestions,
+} from '../content/openSubjects';
 import { type CharacterDefinition, CUSTOM_ID, eyeHeightOf } from '../gameplay/character';
 import { DoorSystem, slidingPairs } from '../gameplay/door/DoorSystem';
 import { HingeSystem } from '../gameplay/door/HingeSystem';
@@ -125,6 +132,7 @@ import {
 } from './content';
 import type { GameEvents } from './GameEvents';
 import { createGameState, resetPlaythrough, type GameState } from './GameState';
+import type { Subject } from './progressSummary';
 
 export interface GameOptions {
   storage: SaveStorage;
@@ -138,6 +146,8 @@ export interface GameOptions {
    * whole fixtures; their experiments and topics then stand for the pack's, checked when it loads.
    */
   content?: RawContent;
+  /** The subjects of the bundled content a player finds (default: `OPEN_SUBJECTS`); a fixture is whole. */
+  openSubjects?: readonly Subject[];
   /** Defaults to the lab pack's simulation models; tests pass fixtures. */
   models?: readonly SimulationModel[];
   /** Loads the lab pack in place of its own chunk and the fixtures above (tests). */
@@ -179,6 +189,8 @@ interface CoreServices {
   state: GameState;
   storage: SaveStorage;
   history: RunHistoryStore;
+  /** What the closed subjects had: a save may still name it. */
+  closed: ReturnType<typeof closedIds>;
   labPack: () => Promise<LabPack>;
   /** The question banks, unvalidated (Phase Y-4): a chunk of their own. */
   questions: () => Promise<unknown>;
@@ -303,6 +315,7 @@ export class Game {
   private readonly storage: SaveStorage;
   private readonly history: RunHistoryStore;
   private readonly code: CodeRegistries;
+  private readonly closed: ReturnType<typeof closedIds>;
   private readonly importLab: () => Promise<LabPack>;
   private readonly importQuestions: () => Promise<unknown>;
   /** The question banks' load (shared like the lab pack's); null after a failure. */
@@ -335,6 +348,7 @@ export class Game {
     this.storage = core.storage;
     this.history = core.history;
     this.code = core.code;
+    this.closed = core.closed;
     this.importLab = core.labPack;
     this.importQuestions = core.questions;
     this.currentLanguage = loadLanguage(core.storage, log.child('Settings'));
@@ -1047,7 +1061,8 @@ export class Game {
         behaviors: new Registry('behaviour', BUILT_IN_BEHAVIORS),
         models: new Registry('simulation model'), // the lab pack's, when it loads
       };
-      const content = buildCoreContent(options.content ?? coreContent, code);
+      const subjects = options.openSubjects ?? OPEN_SUBJECTS;
+      const content = buildCoreContent(options.content ?? openCore(coreContent, subjects), code);
       content.scenes.get(config.game.initialScene);
       if (content.scenes.get(config.game.newGameScene).kind !== 'world') {
         throw new Error(`New-game scene "${config.game.newGameScene}" must be a world scene`);
@@ -1066,8 +1081,9 @@ export class Game {
         state,
         storage: options.storage,
         history: options.history ?? new MemoryRunHistoryStore(),
-        labPack: options.labPack ?? (() => importLabPack(options)),
-        questions: () => importQuestions(options),
+        closed: closedIds(subjects),
+        labPack: options.labPack ?? (() => importLabPack(options, subjects)),
+        questions: () => importQuestions(options, subjects),
         ...(options.pause ? { pause: options.pause } : {}),
         ...(options.prepareDoorsAhead === undefined
           ? {}
@@ -1276,7 +1292,7 @@ export class Game {
   ): { scene: string | null; character: string | null; completed: number } | null {
     const loaded = this.saves.load(slotId);
     if (!loaded.ok) return null;
-    const { player, progression } = loaded.value;
+    const { player, progression } = this.outOfClosed(loaded.value);
     const scene = this.content.scenes.tryGet(player.sceneId);
     const character =
       player.custom && player.characterId === CUSTOM_ID
@@ -1285,7 +1301,9 @@ export class Game {
     return {
       scene: scene ? this.texts.of(scene, 'displayName') : null,
       character: character ? this.texts.of(character, 'displayName') : null,
-      completed: new Set(progression.completedExperiments).size,
+      completed: new Set(
+        progression.completedExperiments.filter((id) => !this.closed.experiments.has(id)),
+      ).size,
     };
   }
 
@@ -1350,11 +1368,22 @@ export class Game {
     return ok(data);
   }
 
+  /** A save made in a laboratory closed since goes on in the hub, whose door led there. */
+  private outOfClosed(data: SaveData): SaveData {
+    const hub = this.content.scenes.tryGet('simlab-hub');
+    if (!this.closed.scenes.has(data.player.sceneId) || hub?.kind !== 'world') return data;
+    const { position, yaw } = hub.spawn;
+    return {
+      ...data,
+      player: { ...data.player, sceneId: hub.id, position: [...position], yaw, pitch: 0 },
+    };
+  }
+
   /** The save Continue loads (its backup if it is damaged), if its character and scene exist. */
   private readSave() {
     const loaded = this.saves.load(this.slot);
     if (!loaded.ok) return loaded;
-    const data = loaded.value;
+    const data = this.outOfClosed(loaded.value);
     const character =
       data.player.custom && data.player.characterId === CUSTOM_ID
         ? { ...data.player.custom, id: CUSTOM_ID }
@@ -1716,17 +1745,23 @@ export class Game {
  * whole: its items and placements are in the core already, so the pack adds none.
  */
 /** The question banks from their own chunk (`content/questions.ts`); a fixture's own, if it has any. */
-async function importQuestions({ content }: GameOptions): Promise<unknown> {
+async function importQuestions(
+  { content }: GameOptions,
+  subjects: readonly Subject[],
+): Promise<unknown> {
   if (content) return content.questions ?? [];
   const { questionBanks } = await import('../content/questions');
-  return questionBanks;
+  return openQuestions(questionBanks, subjects);
 }
 
-async function importLabPack({ content, models }: GameOptions): Promise<LabPack> {
+async function importLabPack(
+  { content, models }: GameOptions,
+  subjects: readonly Subject[],
+): Promise<LabPack> {
   const { labPack } = await import('./labPack');
   const { experiments, topics, tasks, items, placements } = content
     ? { ...content, items: [], placements: [] }
-    : labPack;
+    : openLab(labPack, subjects);
   // A fixture without actions of its own plays the bundled ones.
   const actions = content?.actions ?? labPack.actions;
   return {

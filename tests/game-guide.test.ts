@@ -16,13 +16,36 @@ describe('SimLab 3D guide', () => {
     const ids = guide.sections.map((s) => s.id);
     expect(ids[0]).toBe('overview');
     expect(new Set(ids).size).toBe(ids.length);
-    const content = 'game/src/content/';
-    const experiments = readdirSync(`${content}experiments`).filter((f) => f.endsWith('.json'));
-    const rooms = JSON.parse(readFileSync(`${content}rooms.json`, 'utf8')) as { id: string }[];
-    const tasks = JSON.parse(readFileSync(`${content}tasks.json`, 'utf8')) as { id: string }[];
-    for (const f of experiments) expect(ids).toContain(`experiment:${f.replace(/\.json$/, '')}`);
-    for (const r of rooms) expect(ids).toContain(`room:${r.id}`);
-    for (const t of tasks) expect(ids).toContain(`task:${t.id}`);
+    const read = (file: string): unknown =>
+      JSON.parse(readFileSync(`game/src/content/${file}`, 'utf8'));
+    // The closed laboratories (game/src/content/openSubjects.ts) have no section of their own.
+    const open = read('open-subjects.json') as string[];
+    const labs = read('laboratories.json') as {
+      type: string;
+      rooms: string[];
+      experiments: string[];
+    }[];
+    const closed = labs.filter((lab) => !open.includes(lab.type));
+    const shut = new Set(closed.flatMap((lab) => [...lab.rooms, ...lab.experiments]));
+    expect(shut.size).toBeGreaterThan(0);
+    const covers = (id: string, prefix: string, name = id) => {
+      expect(ids.includes(`${prefix}:${name}`), `${prefix}:${name}`).toBe(!shut.has(id));
+    };
+    for (const f of readdirSync('game/src/content/experiments').filter((f) => f.endsWith('.json')))
+      covers(f.replace(/\.json$/, ''), 'experiment');
+    for (const r of read('rooms.json') as { id: string }[]) covers(r.id, 'room');
+    for (const t of read('tasks.json') as { id: string; room: string }[])
+      covers(t.room, 'task', t.id);
+  });
+
+  it('says once that the closed laboratories are closed, and never sends a player there', () => {
+    const [overview, ...others] = guide.sections;
+    expect(overview?.vi.text).toMatch(/Hóa học và .*Sinh học đang đóng/);
+    expect(overview?.en.text).toContain('closed for now');
+    for (const s of others) {
+      expect(s.vi.text, s.id).not.toMatch(/[Pp]hòng (thí nghiệm )?(Hóa|Sinh) học|\bADN\b/);
+      expect(s.en.text, s.id).not.toMatch(/(Chemistry|Biology) (Lab|door|room)|\bDNA\b/);
+    }
   });
 
   it('has a title and text in both languages, with no missing value', () => {
@@ -59,8 +82,8 @@ describe('SimLab 3D guide', () => {
     }
     expect(ids).not.toContain('lan-details');
     const papers = guide.sections.find((s) => s.id === 'test-papers');
-    expect(papers?.vi.text).toContain('1580');
-    expect(guide.sections.find((s) => s.id === 'laptop-books')?.vi.text).toContain('233 bài học');
+    expect(papers?.vi.text).toContain('740');
+    expect(guide.sections.find((s) => s.id === 'laptop-books')?.vi.text).toContain('85 bài học');
     expect(guide.sections.find((s) => s.id === 'characters')?.vi.text).toContain('Linh');
     for (const s of guide.sections) {
       for (const locale of ['vi', 'en'] as const) {
