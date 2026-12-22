@@ -119,8 +119,8 @@ export class ThreeHost {
   private env: Environment | null = null;
   private readonly stage = new StageKeeper();
   private postfx: PostFx | null = null;
-  private readonly compiledScenes = new WeakSet<THREE.Scene>();
-  private readonly compiledPostFx = new WeakSet<PostFx>();
+  /** What each scene's programs were compiled for: the chain, or null for the direct path. */
+  private readonly compiled = new WeakMap<THREE.Scene, PostFx | null>();
   private compiling: CompileAttempt | null = null;
   private compileTimer: ReturnType<typeof setTimeout> | null = null;
   private sceneVersion = 0;
@@ -558,11 +558,7 @@ export class ThreeHost {
 
   /** Holds the first draw until the scene and, when present, its post-processing programs compile. */
   private preparePrograms(scene: THREE.Scene, fx: PostFx | null): boolean {
-    const compileScene = this.renderer.compileAsync;
-    const needsScene = !!compileScene && !this.compiledScenes.has(scene);
-    const pendingFx = fx && !this.compiledPostFx.has(fx) ? fx : null;
-    const needsFx = pendingFx !== null;
-    if (!needsScene && !needsFx) return true;
+    if (this.compiled.get(scene) === fx || (!fx && !this.renderer.compileAsync)) return true;
     if (
       this.compiling?.scene === scene &&
       this.compiling.postfx === fx &&
@@ -577,29 +573,17 @@ export class ThreeHost {
       if (!this.isCurrentCompilation(attempt)) return;
       this.clearCompileTimer();
       this.compiling = null;
-      if (needsScene) this.compiledScenes.add(scene);
-      if (pendingFx) this.compiledPostFx.add(pendingFx);
+      this.compiled.set(scene, fx);
       this.request();
     };
     this.compileTimer = setTimeout(finish, PROGRAM_COMPILE_TIMEOUT_MS);
-    const run = (compile: () => Promise<unknown>) => {
-      try {
-        return Promise.resolve(compile()).catch(() => undefined);
-      } catch {
-        return Promise.resolve();
-      }
-    };
-    let compilation: Promise<unknown> = Promise.resolve();
-    if (needsScene)
-      compilation = run(
-        () => this.renderer.compileAsync?.(scene, this.camera) ?? Promise.resolve(),
-      );
-    if (pendingFx)
-      compilation = compilation.then(() =>
-        this.isCurrentCompilation(attempt) ? run(() => pendingFx.compileAsync()) : undefined,
-      );
-
-    void compilation.then(finish);
+    let compilation: Promise<unknown> | undefined;
+    try {
+      compilation = fx ? fx.compileAsync() : this.renderer.compileAsync?.(scene, this.camera);
+    } catch {
+      // Compiled at the first draw instead.
+    }
+    void Promise.resolve(compilation).then(finish, finish);
     return false;
   }
 

@@ -84,6 +84,7 @@ function fakeRenderer(maxSamples = 4) {
     shadowMap: { autoUpdate: true },
     info: { autoReset: true, reset },
     getPixelRatio: () => 1,
+    getRenderTarget: () => target,
     setRenderTarget(t: THREE.WebGLRenderTarget | null) {
       target = t;
     },
@@ -114,13 +115,29 @@ afterEach(() => {
 });
 
 describe('post-processing chain (High tier, discrete GPU)', () => {
-  it('compiles post-processing materials asynchronously when the renderer supports it', async () => {
+  it('compiles ahead what each half draws, for the target it is drawn into (#481)', async () => {
     const { renderer } = fakeRenderer();
-    const compileAsync = vi.fn((scene: THREE.Object3D, _camera: THREE.Camera) =>
-      Promise.resolve(scene),
-    );
-    renderer.compileAsync = compileAsync;
-    const fx = createPostFx(renderer, new THREE.Scene(), new THREE.PerspectiveCamera(), opts);
+    const compiled: { into: THREE.RenderTarget | null; materials: THREE.Material[] }[] = [];
+    renderer.compileAsync = vi.fn((part: THREE.Object3D) => {
+      const materials: THREE.Material[] = [];
+      part.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        materials.push(o.material as THREE.Material);
+        // As `FullScreenQuad` draws them: a geometry with normals would be another program.
+        if (o.material instanceof THREE.ShaderMaterial)
+          expect((o.geometry as THREE.BufferGeometry).hasAttribute('normal')).toBe(false);
+      });
+      compiled.push({ into: renderer.getRenderTarget(), materials });
+      return Promise.resolve(part);
+    });
+    const solid = new THREE.MeshStandardMaterial();
+    const shell = new THREE.MeshStandardMaterial();
+    const scene = new THREE.Scene();
+    const geometry = new THREE.BufferGeometry();
+    const shellMesh = new THREE.Mesh(geometry, shell);
+    shellMesh.layers.set(LAYER.SHELL);
+    scene.add(new THREE.Mesh(geometry, solid), shellMesh);
+    const fx = createPostFx(renderer, scene, new THREE.PerspectiveCamera(), opts);
     const passMaterial = new THREE.ShaderMaterial();
     const gtao = pass('gtao');
     if (!gtao) throw new Error('GTAO pass was not created');
@@ -128,12 +145,17 @@ describe('post-processing chain (High tier, discrete GPU)', () => {
 
     await fx.compileAsync();
 
-    expect(compileAsync).toHaveBeenCalledTimes(1);
-    const scene = compileAsync.mock.calls[0]?.[0] as THREE.Scene;
-    expect(scene.children.map((child) => (child as THREE.Mesh).material)).toContain(passMaterial);
-    expect(scene.children.map((child) => (child as THREE.Mesh).material)).toContainEqual(
-      expect.objectContaining({ name: 'simlab.postfx.composite' }),
-    );
+    const into = (m: THREE.Material) =>
+      compiled.filter((c) => c.materials.includes(m)).map((c) => (c.into ? 'target' : 'screen'));
+    expect(into(solid)).toEqual(['target']);
+    expect(into(shell)).toEqual(['screen']);
+    expect(into(passMaterial)).toEqual(['target']);
+    expect(renderer.getRenderTarget()).toBeNull();
+    // The passes' own materials once, whatever scene comes next.
+    compiled.length = 0;
+    fx.setScene(new THREE.Scene());
+    await fx.compileAsync();
+    expect(into(passMaterial)).toEqual([]);
     fx.dispose();
     passMaterial.dispose();
   });

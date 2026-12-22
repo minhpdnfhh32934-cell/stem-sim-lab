@@ -292,44 +292,52 @@ describe('useThreeHost', () => {
     expect(made[0]?.render).toHaveBeenCalledTimes(1);
   });
 
-  it('does not start postfx compilation after its scene attempt becomes stale', async () => {
+  it('with the chain: compiles every scene for it, and never draws a stale one', async () => {
     const { factory } = fakeRenderer();
     const pending: ReturnType<typeof deferred<undefined>>[] = [];
-    const withCompilation: RendererFactory = (options) => {
-      const renderer = factory(options);
-      renderer.compileAsync = vi.fn(() => {
-        const task = deferred<undefined>();
-        pending.push(task);
-        return task.promise;
-      });
-      return renderer;
+    const later = () => {
+      const task = deferred<undefined>();
+      pending.push(task);
+      return task.promise;
     };
-    const { postfx: fx, compile: compileFx, render: renderFx } = fakePostFx();
+    const direct = vi.fn(() => Promise.resolve());
+    const withCompilation: RendererFactory = (options) =>
+      Object.assign(factory(options), { compileAsync: direct });
+    const { postfx: fx, compile: compileFx, render: renderFx } = fakePostFx(later);
     const out = outBox();
     const view = render(<Host factory={withCompilation} out={out} />);
+    const settle = (k: number) =>
+      act(async () => {
+        pending[k]!.resolve(undefined);
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+    // Drawn directly first: the chain is loaded while the picture is already there.
+    out.host!.setScene(new THREE.Scene());
+    flush();
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    flush();
+    expect(direct).toHaveBeenCalledTimes(1);
     (out.host as unknown as { postfx: PostFx | null }).postfx = fx;
-    out.host!.setScene(new THREE.Scene());
+    out.host!.request();
     flush();
-    out.host!.setScene(new THREE.Scene());
-    flush();
-
-    await act(async () => {
-      pending[0]!.resolve(undefined);
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    flush();
-    expect(compileFx).not.toHaveBeenCalled();
-
-    await act(async () => {
-      pending[1]!.resolve(undefined);
-      await Promise.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
+    // Its programs are others than the screen's: this scene is compiled again, for the chain.
     expect(compileFx).toHaveBeenCalledTimes(1);
+
+    out.host!.setScene(new THREE.Scene());
+    flush();
+    expect(compileFx).toHaveBeenCalledTimes(2);
+    await settle(0);
+    flush();
+    expect(renderFx).not.toHaveBeenCalled();
+    await settle(1);
     flush();
     expect(renderFx).toHaveBeenCalledTimes(1);
+    expect(direct).toHaveBeenCalledTimes(1);
     view.unmount();
   });
 
@@ -441,7 +449,7 @@ describe('useThreeHost', () => {
     let waitingFor: THREE.Scene | null = null;
     const withCompilation: RendererFactory = (options) => {
       const renderer = factory(options);
-      renderer.compileAsync = vi.fn((scene: THREE.Scene) =>
+      renderer.compileAsync = vi.fn((scene: THREE.Object3D) =>
         scene === waitingFor ? pending.promise : Promise.resolve(),
       );
       return renderer;
