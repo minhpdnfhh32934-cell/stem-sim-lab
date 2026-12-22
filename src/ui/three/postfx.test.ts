@@ -167,7 +167,17 @@ describe('post-processing chain (High tier, discrete GPU)', () => {
     expect(ready).toBe(false);
     linked = true;
     await wait;
+    // The view closes first: nobody asks any more.
+    const isReady = vi.fn(() => false);
+    Object.assign(renderer.info, { programs: [{ isReady }] });
+    const abandoned = fx.compileAsync();
+    await new Promise((done) => setTimeout(done, 30));
+    expect(isReady).toHaveBeenCalled();
     fx.dispose();
+    await abandoned;
+    const asked = isReady.mock.calls.length;
+    await new Promise((done) => setTimeout(done, 30));
+    expect(isReady).toHaveBeenCalledTimes(asked);
     passMaterial.dispose();
   });
 

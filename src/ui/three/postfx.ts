@@ -182,12 +182,15 @@ function materialsOf(pass: object): THREE.Material[] {
  * Every program of the renderer is linked. `compileAsync` asks only for the one its material used
  * last, which is another as soon as the scene is drawn without the chain meanwhile.
  */
-async function programsReady(renderer: THREE.WebGLRenderer): Promise<void> {
+async function programsReady(renderer: THREE.WebGLRenderer, gone: () => boolean): Promise<void> {
   const linking = () =>
     (renderer.info.programs as { isReady(): boolean }[] | null | undefined)?.some(
       (p) => !p.isReady(),
     );
-  while (linking()) await new Promise((next) => setTimeout(next, 10));
+  // 200 times: the host waits no longer than that either (`PROGRAM_COMPILE_TIMEOUT_MS`).
+  for (let i = 0; i < 200 && !gone() && linking(); i++) {
+    await new Promise((next) => setTimeout(next, 10));
+  }
 }
 
 /** The scene as `camera` draws it, for `compile`, which looks at every object it is given. */
@@ -282,6 +285,8 @@ export function createPostFx(
   const state: PostFxState = { ao: true, bloom: true, transmission: true };
   let highlight = false;
   let passesCompiled = false;
+  /** Also on a lost context: the host frees the chain then. */
+  let disposed = false;
   const sync = () => {
     gtao.enabled = state.ao;
     bloom.enabled = state.bloom && highlight;
@@ -411,7 +416,7 @@ export function createPostFx(
         }
       };
       return start()
-        .then(() => programsReady(renderer))
+        .then(() => programsReady(renderer, () => disposed))
         .finally(() => {
           surface.dispose();
           screenQuad.dispose();
@@ -427,6 +432,7 @@ export function createPostFx(
       return next;
     },
     dispose() {
+      disposed = true;
       renderer.transmissionResolutionScale = previousTransmissionScale;
       gtao.dispose();
       bloom.dispose();

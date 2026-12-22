@@ -41,6 +41,7 @@ export function frameMeter() {
       }
       if (monitor.overloaded) {
         report3dOverload();
+        ({ coarse } = usePerfStore.getState());
         monitor.resetOverload();
       }
       if (now - lastFpsPush > FPS_PUSH_MS) {
