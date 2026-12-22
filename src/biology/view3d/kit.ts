@@ -55,6 +55,10 @@ export interface Bounds {
   points?: Vec3[];
   /** Extra screen space reserved around projected labels, added to the measured HUD insets. */
   labelInsets?: Partial<Insets>;
+  /** Override the usual camera-fit margin for scenes with a deliberately tight close view. */
+  fitMargin?: number;
+  /** Eye height for scenes framed from a closer standing viewpoint. */
+  fitEye?: number;
 }
 
 /** A named framing of a scene besides the whole subject (a close-up). */

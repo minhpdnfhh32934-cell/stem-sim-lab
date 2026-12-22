@@ -199,8 +199,9 @@ export function addTimer(
   return {
     text: () => shown,
     show(text) {
-      if (text === shown || !ctx || !texture) return;
+      if (text === shown) return;
       shown = text;
+      if (!ctx || !texture) return;
       ctx.fillStyle = kit.color('--place-ink');
       ctx.fillRect(0, 0, 512, 192);
       ctx.fillStyle = kit.color('--place-digits');

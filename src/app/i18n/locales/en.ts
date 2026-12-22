@@ -15,6 +15,7 @@ const en: Messages = {
     placeCaption: {
       shotPut:
         'Illustration: shot, throwing circle, sector and ground marks · Background: real photo',
+      bagSlide: 'The cloth bag is 0.22 m long; the court and line are drawn in metres.',
       result: {
         made: 'Made basket',
         short: 'Missed: short by {distance} cm',
@@ -210,6 +211,8 @@ const en: Messages = {
     basketShotDrag: 'Basketball shot with drag',
     coastingCart: 'Cart after release',
     cargoTow: 'Winch and loaded cart',
+    dumpBed: 'A crate on a tipper bed',
+    bagSlide: 'Slide a bean bag to the line',
     springLauncher: 'Toy launcher',
     obliqueProjectile: 'Oblique projectile',
     forceComposition: 'Adding and resolving forces',
@@ -391,6 +394,8 @@ const en: Messages = {
     reactionRuler: 'Falling ruler',
     coastingCart: 'Cart after release',
     cargoTow: 'Winch and loaded cart',
+    dumpBed: 'A crate on a tipper bed',
+    bagSlide: 'Slide a bean bag to the line',
     springLauncher: 'Toy launcher',
     fallMarker: 'A shot past a marker',
     twinDrop: 'Two shots dropped',
@@ -404,6 +409,8 @@ const en: Messages = {
       reactionRuler: 'falling ruler, ruler drop, human reaction time',
       coastingCart: 'cart, inertia, release, Newton first law',
       cargoTow: 'winch, loaded cart, Newton second law, pulling force',
+      dumpBed: 'tipper truck, tipper bed, static friction on a tipper bed',
+      bagSlide: 'sliding bean bag, sliding beanbag, sliding bag, kinetic friction of a bean bag',
       springLauncher: 'launcher, toy cart, spring, recoil, Newton third law',
       fallMarker: 'steel shot, painted marker, fall intervals, marker time',
       twinDrop: 'two steel shots, release heights, mass, landing time',
