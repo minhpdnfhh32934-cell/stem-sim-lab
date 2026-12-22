@@ -12,6 +12,8 @@ import type { Page } from '@playwright/test';
 /** One context's live objects by kind, and its draw calls so far. */
 interface Counted {
   live: Record<string, Set<unknown>>;
+  /** Buffers created so far, deleted ones too. */
+  buffersMade: number;
   draws: number;
 }
 interface Probe {
@@ -34,7 +36,7 @@ export function countWebGL(): void {
     let counted = contexts.get(gl);
     if (!counted) {
       const live = Object.fromEntries(kinds.map((kind) => [kind, new Set<unknown>()]));
-      counted = { live, draws: 0 };
+      counted = { live, buffersMade: 0, draws: 0 };
       contexts.set(gl, counted);
     }
     return counted;
@@ -49,6 +51,7 @@ export function countWebGL(): void {
     proto[`create${kind}`] = function (this: WebGL2RenderingContext, ...args: unknown[]) {
       const made = create.apply(this, args);
       if (made) of(this).live[kind]!.add(made);
+      if (made && kind === 'Buffer') of(this).buffersMade++;
       return made;
     };
     proto[`delete${kind}`] = function (this: WebGL2RenderingContext, ...args: unknown[]) {
@@ -75,6 +78,8 @@ export function countWebGL(): void {
 export interface WebGLCounts {
   /** Live objects by kind: the seven kinds countWebGL wraps, in its order. */
   live: Record<string, number>;
+  /** Buffers created so far, deleted ones too: a room falling asleep does not lower it. */
+  buffersMade: number;
   /** Draw calls in one display frame: one game frame, its shadow pass included. */
   draws: number;
   /** Live objects of every other context, summed. */
@@ -109,7 +114,8 @@ export function webglCounts(page: Page): Promise<WebGLCounts> {
           const live = Object.fromEntries(
             Object.entries(counted.live).map(([kind, set]) => [kind, set.size]),
           );
-          done({ live, draws: counted.draws - before, elsewhere, renderer });
+          const { buffersMade } = counted;
+          done({ live, buffersMade, draws: counted.draws - before, elsewhere, renderer });
         });
       });
     });

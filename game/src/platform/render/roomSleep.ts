@@ -135,8 +135,12 @@ export class RoomSleep {
     this.judge(x, z);
   }
 
-  /** Judges at once (a scene loaded or attached, the setting changed, or a door opened). */
-  judge(x: number, z: number): void {
+  /**
+   * Judges at once (a scene loaded or attached, the setting changed, or a door opened). `hide`
+   * false: the rooms behind a shut door stay drawn until the next judging (a world entry readies
+   * them with what is seen: they are shown without a warm-up of their own).
+   */
+  judge(x: number, z: number, hide = true): void {
     this.dirty = false;
     const { deps } = this;
     const rooms = deps.rooms();
@@ -173,7 +177,7 @@ export class RoomSleep {
       }
       if (visible.has(id)) {
         if (this.hidden.has(id)) this.show(id);
-      } else if (!this.hidden.has(id)) {
+      } else if (hide && !this.hidden.has(id)) {
         this.hide(id);
       }
     }

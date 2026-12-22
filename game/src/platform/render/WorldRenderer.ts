@@ -101,6 +101,7 @@ import { ShadowCache } from './shadowCache';
 import { depthOnlyShadows } from './depthOnlyShadows';
 import { timeGpuFrames } from './gpuFrameTime';
 import { drawFormula, TextWidths } from './formulaCanvas';
+import { PaintedTexture } from './paintedTexture';
 import { decimalComma, layoutFormula } from '../../core/formula';
 import {
   INTEGRATED_GPU,
@@ -230,6 +231,8 @@ const GPU_DRAIN_MAX_MS = 3000;
 const DISPLAY_LOOK_S = 1.5;
 /** How long a world entry's build may run before a frame goes through (ms; buildEntry). */
 const ENTRY_SLICE_MS = 40;
+/** The same for a room waking while the player walks (ms; warmRoom). */
+const WAKE_SLICE_MS = 2;
 /** The layer of the objects being drawn off screen once (warmDraw), and how many a frame. */
 const WARM_LAYER = 30;
 const WARM_BATCH = 40;
@@ -260,6 +263,8 @@ const WARM_MAX_S = 1;
  * page waited 100–130 ms on the GPU process (RTX 5070, High; 2026-11-14).
  */
 const WARM_BYTES = 8e6;
+/** The same for a room waking while the player walks: 8 MB made frames of 50–60 ms (RTX 5060, #481). */
+const WAKE_BYTES = 2e6;
 /**
  * A world entry's warm-up, under the entering transition (prepareEntry): the milliseconds of first
  * draws a frame, and its budgets against a 60 Hz frame's (warmPace). In play a lab's 1412 first
@@ -423,8 +428,6 @@ export class WorldRenderer implements GameSystem {
   /** An attached scene's decor still to build (buildAttachedDecor), and its rooms meanwhile. */
   private readonly attachDecor = new Map<string, (() => void)[]>();
   private readonly holdDecor = new Set<string>();
-  /** Labels made while a scene loaded, their text not painted yet (drawLabel, prepareEntry). */
-  private readonly labelPaints: (() => void)[] = [];
   /** A loaded scene's decor and people being built over frames (buildEntry): nothing is drawn. */
   private building = false;
   /** The loaded scene's first-frame preparation (prepareEntry), awaited by the entry. */
@@ -448,6 +451,8 @@ export class WorldRenderer implements GameSystem {
      * follows its own drawing time (entryWarmBatch) instead of the frame's; null in play.
      */
     targetMs: number | null;
+    /** New texture data a batch may upload (bytes), at a 60 Hz frame's pace. */
+    bytes: number;
     /** When its last batch was drawn (ms, performance.now), under a covering screen. */
     lastAt: number | null;
     done: (frames: number) => void;
@@ -642,6 +647,7 @@ export class WorldRenderer implements GameSystem {
     scene: this.scene,
     warm: (objects) => this.warmRoom(objects),
     hurry: () => {
+      this.hurried = true;
       this.warming?.done(this.warming.frames);
       this.warming = null;
     },
@@ -650,6 +656,8 @@ export class WorldRenderer implements GameSystem {
       this.showWalls();
     },
   });
+  /** A door opened on a room still waking: it is shown as it is (warmRoom). */
+  private hurried = false;
   private readonly subscriptions = new Disposables();
   private focusedId: string | null = null;
   private readonly hands: HandsView;
@@ -1893,7 +1901,6 @@ export class WorldRenderer implements GameSystem {
       this.buildDecor(sceneId);
       this.prewarmNeighbours(sceneId, true);
       this.npcActors.prepare(people);
-      this.flushLabels();
       this.compileHidden();
       return;
     }
@@ -1951,11 +1958,16 @@ export class WorldRenderer implements GameSystem {
   private async prepareEntry(entry: number): Promise<void> {
     const renderer = this.renderer;
     if (!renderer) {
-      this.flushLabels();
       this.compileHidden();
       return;
     }
     const start = performance.now();
+    // The far rooms to sleep before anything is readied, not in the first moments of play: their
+    // labels, uploads and first draws wait until someone comes near (#481).
+    // Their places are worked out first: done as a room wakes, they took 30 ms of one frame.
+    this.scene.updateMatrixWorld();
+    const [x, , z] = this.game.state.player.position;
+    this.sleep.judge(x, z, false);
     const all: THREE.Object3D[] = [];
     const pending: THREE.Object3D[] = [];
     const masks: number[] = [];
@@ -1975,13 +1987,11 @@ export class WorldRenderer implements GameSystem {
         () => (compile.done = true),
         () => (compile.done = true), // awaited below, after the labels
       );
-      // The labels made while it loaded painted meanwhile, a slice a frame (their textures are
-      // uploaded by the warm-up below).
+      // The labels of the rooms awake painted meanwhile, a slice a frame (uploaded by the warm-up
+      // below); a room asleep has its own painted as it wakes.
       const slices = new Slicer(ENTRY_SLICE_MS, nextFrame);
-      for (const paint of this.labelPaints.splice(0)) {
-        await slices.tick();
-        paint();
-      }
+      this.hurried = false;
+      await this.paintLabels(pending, slices);
       // The scenes next door's props, labels and dressings (prewarmNeighbours) while it still
       // compiles: the rest in the play's idle time (all of a hub's four neighbours took 7–12 s
       // with the CPU slowed 4×).
@@ -2122,7 +2132,11 @@ export class WorldRenderer implements GameSystem {
    * Draws `objects` once, a batch a frame (warmStep): the driver's work at an object's first draw
    * (~65 ms of GPU-process time for a lab, in one frame) is spread out while the door is closed.
    */
-  private warmDraw(objects: THREE.Object3D[], targetMs: number | null = null): Promise<number> {
+  private warmDraw(
+    objects: THREE.Object3D[],
+    targetMs: number | null = null,
+    bytes = WARM_BYTES,
+  ): Promise<number> {
     const w = this.warming;
     w?.done(w.frames); // superseded (a second attach): its objects are shown unwarmed
     const pace = targetMs === null ? warmPace(this.frameDt) : ENTRY_WARM_PACE;
@@ -2137,6 +2151,7 @@ export class WorldRenderer implements GameSystem {
         frames: 0,
         pace,
         targetMs,
+        bytes,
         lastAt: null,
         done,
       };
@@ -2171,7 +2186,7 @@ export class WorldRenderer implements GameSystem {
       w.next,
       w.batch,
       (object) => newTextureBytes(renderer, object),
-      WARM_BYTES * w.pace,
+      w.bytes * w.pace,
     );
     let shadows = false; // a shadow program or caster of a kind not drawn yet
     for (let i = w.next; i < end; i++) {
@@ -4118,8 +4133,22 @@ export class WorldRenderer implements GameSystem {
     const renderer = this.renderer;
     for (const object of objects) object.layers.set(PENDING_LAYER);
     if (!renderer) return;
+    this.hurried = false;
     await this.compileOnly(renderer, objects);
-    await this.warmDraw(this.firstDraws(renderer, objects));
+    // One label a frame: the warm-up's batches painted three or four in one (60 ms, #481).
+    await this.paintLabels(objects, new Slicer(WAKE_SLICE_MS, nextFrame, { share: 0.2 }));
+    await this.warmDraw(this.firstDraws(renderer, objects), null, WAKE_BYTES);
+  }
+
+  /** The labels among `objects` painted ahead of their upload, until a door opens on their room. */
+  private async paintLabels(objects: readonly THREE.Object3D[], slices: Slicer): Promise<void> {
+    for (const object of objects) {
+      const { map } = (object as THREE.Mesh).material as Partial<THREE.MeshStandardMaterial>;
+      if (!(map instanceof PaintedTexture)) continue;
+      await slices.tick();
+      if (this.hurried) return;
+      map.prepare();
+    }
   }
 
   private addEntity(entity: WorldEntity): void {
@@ -4133,18 +4162,11 @@ export class WorldRenderer implements GameSystem {
     // Station parts-shelf signs and tier chips are drawn by ShelfSigns (N11, 2026-12-14): return
     // early so no plain box EntityView or generic sticker label plane is created behind them.
     if (
-      this.shelfSigns.add(
-        entity,
-        this.game.language,
-        (roomId, root, texture) => {
-          if (texture) this.finishes.texture(texture);
-          this.sleep.adopt(roomId, root);
-          this.holdForAttach(roomId, [root]);
-        },
-        this.game.state.session.phase === 'loading' || this.building
-          ? (paint) => this.labelPaints.push(paint)
-          : undefined,
-      )
+      this.shelfSigns.add(entity, this.game.language, (roomId, root, texture) => {
+        if (texture) this.finishes.texture(texture);
+        this.sleep.adopt(roomId, root);
+        this.holdForAttach(roomId, [root]);
+      })
     ) {
       return;
     }
@@ -4810,19 +4832,11 @@ export class WorldRenderer implements GameSystem {
     w: number,
     h: number,
   ): { geometry: THREE.PlaneGeometry; material: THREE.MeshStandardMaterial } {
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.min(LABEL_MAX_PX, Math.round(w * LABEL_PX_PER_M));
-    canvas.height = Math.max(16, Math.round((canvas.width * h) / w));
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    const paint = () => {
+    const width = Math.min(LABEL_MAX_PX, Math.round(w * LABEL_PX_PER_M));
+    const height = Math.max(16, Math.round((width * h) / w));
+    const texture = new PaintedTexture(width, height, (canvas) => {
       this.paintLabel(canvas, text, label);
-      texture.needsUpdate = true;
-    };
-    // While a scene loads, painted later, while its shaders compile (prepareEntry): nothing is
-    // drawn before then (2026-12-13, N11 loading).
-    if (this.game.state.session.phase === 'loading' || this.building) this.labelPaints.push(paint);
-    else paint();
+    });
     return {
       geometry: new THREE.PlaneGeometry(w * 0.98, h * 0.96),
       material: new THREE.MeshStandardMaterial({
@@ -4889,11 +4903,6 @@ export class WorldRenderer implements GameSystem {
         );
       });
     }
-  }
-
-  /** Labels made while a scene loaded, painted now (all, at once). */
-  private flushLabels(): void {
-    for (const paint of this.labelPaints.splice(0)) paint();
   }
 
   /** The world scene listing room `roomId` (content puts a room in one at most). */
