@@ -885,7 +885,7 @@ describe('contact shadows under vessels (audit F14)', () => {
   });
 
   /** Something loose at (1, 1, 2) in a renderer, and the shadow it has after two frames. */
-  async function loose(size: number[], grounded: boolean) {
+  async function loose(size: number[], grounded: boolean, shape = 'box') {
     const { game, view } = await follow('low');
     const physics = { loose: true, below: size[1]! / 2 }; // on its bench
     vi.spyOn(game.physics, 'loose').mockImplementation(() => physics.loose);
@@ -897,7 +897,7 @@ describe('contact shadows under vessels (audit F14)', () => {
       group,
       mesh,
       grounded,
-      entity: { id: 'thing', item: { visual: { size } } },
+      entity: { id: 'thing', item: { visual: { size, shape } } },
       rested: {
         at: new THREE.Vector3(Infinity),
         turn: new THREE.Quaternion(),
@@ -952,6 +952,27 @@ describe('contact shadows under vessels (audit F14)', () => {
     group.position.x += 1;
     physics.below = 0.4;
     expect(settle()).toBe(false); // hanging: the bench is 30 cm below it
+  });
+
+  it('at the foot of a ball however it rolled, and of a cylinder standing or lying', async () => {
+    const ball = await loose([0.06, 0.06, 0.06], false, 'sphere');
+    ball.group.rotation.z = Math.PI / 18;
+    expect(ball.settle()).toBe(true);
+    expect(ball.shadow().y).toBeCloseTo(1 - 0.03 + 0.001, 6);
+    ball.group.rotation.z = Math.PI / 4;
+    expect(ball.settle()).toBe(true);
+    expect(ball.shadow().y).toBeCloseTo(1 - 0.03 + 0.001, 6);
+
+    const rod = await loose([0.04, 0.3, 0.04], false, 'cylinder');
+    expect(rod.settle()).toBe(true);
+    expect(rod.shadow().y).toBeCloseTo(1 - 0.15 + 0.001, 6);
+    rod.physics.below = 0.02;
+    rod.group.rotation.set(0, Math.PI / 4, Math.PI / 2); // lying, turned about the upright
+    expect(rod.settle()).toBe(true);
+    expect(rod.shadow().y).toBeCloseTo(1 - 0.02 + 0.001, 6);
+    rod.group.rotation.set(Math.PI / 4, 0, Math.PI / 2); // rolled about its own length
+    expect(rod.settle()).toBe(true);
+    expect(rod.shadow().y).toBeCloseTo(1 - 0.02 + 0.001, 6);
   });
 
   it('none while clamped, loaded or not yet simulated, or its room is not drawn; then again', async () => {

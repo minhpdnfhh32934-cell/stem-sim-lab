@@ -4579,7 +4579,7 @@ export class WorldRenderer implements GameSystem {
   }
 
   /**
-   * A loose thing's contact shadow under its drawn box's lowest point, only where it truly stands:
+   * A loose thing's contact shadow under its lowest point, only where it truly stands:
    * put there once it has kept its place and something is right under it, gone as it is picked up,
    * moves or leaves the picture with its room. What hangs, is clamped, flies or floats on its track
    * has none. Called every frame: a look at its place, one ray when it settles.
@@ -4604,17 +4604,24 @@ export class WorldRenderer implements GameSystem {
     }
     if (rested.looked) return;
     rested.looked = true;
-    const [w, h, d] = entity.item.visual.size;
+    const { shape, size } = entity.item.visual;
+    const [w, h, d] = size;
     const { x, y, z, w: s } = group.quaternion;
     const up = 1 - 2 * (x * x + z * z);
-    // Half the box's height in the world: its axes' vertical parts (the rotation's second row).
+    // From its centre down to its foot: a ball's, a cylinder's, a box's axes' vertical parts.
     const reach =
-      (Math.abs(2 * (x * y + s * z)) * w + Math.abs(up) * h + Math.abs(2 * (y * z - s * x)) * d) /
-      2;
+      shape === 'sphere'
+        ? w / 2
+        : shape === 'cylinder'
+          ? (Math.abs(up) * h + Math.sqrt(Math.max(0, 1 - up * up)) * w) / 2
+          : (Math.abs(2 * (x * y + s * z)) * w +
+              Math.abs(up) * h +
+              Math.abs(2 * (y * z - s * x)) * d) /
+            2;
     if (this.game.physics.groundBelow(entity.id) - reach > RESTS_M) return;
     rested.shown = true;
     const wide = (Math.max(w, d) / 2) * CONTACT_SPREAD;
-    const round = view.grounded || up < 0.98; // glass, or what lies on its side
+    const round = view.grounded || shape === 'sphere' || up < 0.98; // glass, a ball, or lying down
     const [rx, rz] = round ? [wide, wide] : [w / 2 + REST_SPREAD_M, d / 2 + REST_SPREAD_M];
     this.contact.place(entity.id, p.x, p.y - reach, p.z, rx, rz, 2 * Math.atan2(y, s));
   }
