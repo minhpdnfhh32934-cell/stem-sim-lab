@@ -324,6 +324,8 @@ async function loadIntoWorker(
   if (loadedId === modelId) return;
   // Qwen in the app leaves the card first: the two never run on it together (#190).
   await import('./builtin/client').then((m) => m.stopBuiltin()).catch(() => undefined);
+  // Cancelled meanwhile: the listener below would never hear of it.
+  if (signal?.aborted) throw new Error('cancelled');
   const w = ensureWorker();
   const waiting = waitFor(-3);
   progressListener = (p) => {
@@ -400,7 +402,10 @@ export async function downloadWebGemma(
     // Free the card memory: chatting reloads from the warm cache on demand.
     unloadWebGemma();
   };
-  await abortable(inTurn(task), opts.signal);
+  // Waiting for an answer to end can be cancelled at once; from then on the task sees to it, so a
+  // model already stored is never reported as cancelled.
+  await abortable(queue, opts.signal);
+  await inTurn(task);
 }
 
 function unloadWebGemma(): void {

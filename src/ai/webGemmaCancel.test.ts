@@ -1,4 +1,5 @@
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { setBuiltinClientForTests, type BuiltinClient } from './builtin/client';
 import { useGemmaPrefs } from './gemmaPrefs';
 import { allowGemmaAgain, gemmaBlockedByGpuFault } from './gpuSafety';
 import { answeringHere } from './onDevice';
@@ -175,5 +176,29 @@ describe('webGemmaChat after "Dừng"', () => {
     expect(answeringHere()).toBe(false);
     current()?.answer({ kind: 'loaded', modelId: 'gemma3-270m', gpu: null });
     await expect(download).resolves.toBeUndefined();
+  });
+
+  it('a download cancelled while Qwen leaves the card never starts', async () => {
+    freeGemmaMemory();
+    sent.length = 0;
+    let left = () => {};
+    const stop = vi.fn(() => new Promise<void>((done) => (left = done)));
+    setBuiltinClientForTests({ stop } as unknown as BuiltinClient);
+    try {
+      const controller = new AbortController();
+      const download = downloadWebGemma('gemma3-270m', () => undefined, {
+        signal: controller.signal,
+      });
+      const refused = expect(download).rejects.toThrow('cancelled');
+      await vi.waitFor(() => {
+        expect(stop).toHaveBeenCalled();
+      });
+      controller.abort();
+      left();
+      await refused;
+      expect(lastSent('load')).toBeUndefined();
+    } finally {
+      setBuiltinClientForTests(null);
+    }
   });
 });
