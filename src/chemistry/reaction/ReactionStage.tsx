@@ -12,6 +12,7 @@ import {
 import { useEffect, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLocalized } from '@/app/i18n/localized';
+import { frameDue } from '@/perf/frameDue';
 import { IconButton } from '@/ui/IconButton';
 import { cx } from '@/ui/cx';
 import { L, usePublishCard } from '../common';
@@ -70,6 +71,10 @@ export function ReactionStage() {
     let raf = 0;
     let prev = performance.now();
     const tick = (now: number) => {
+      if (!frameDue(now)) {
+        raf = requestAnimationFrame(tick);
+        return;
+      }
       const dt = Math.min(0.1, (now - prev) / 1000);
       prev = now;
       const s = useReactionStore.getState();

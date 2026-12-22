@@ -1,7 +1,11 @@
 import { create } from 'zustand';
+import { stopBuiltin } from '@/ai/builtin/client';
+import { freeGemmaMemory } from '@/ai/webGemma';
 import { sim } from '@/app/sim/runtime';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { handControl } from '@/input/hand/handControl';
+import { coverPage } from '@/perf/frameDue';
+import { useChatStore } from '@/teacher/chat/chatStore';
 
 /** "SimLab 3D", the 3D lab game, shown over the app in a window of its own (docs/GAME.md). */
 interface GameState {
@@ -27,9 +31,17 @@ export function openGame(locale: 'vi' | 'en'): void {
   // The game covers the app: a lesson left playing behind it only spends the battery (#402).
   // Closing the game does not play it again: the learner does.
   if (useWorkspaceStore.getState().playing) sim.togglePlay();
+  // The other lessons keep their own play state: their loops wait and go on when it closes.
+  coverPage(true);
+  // AI Teacher's models leave the graphics memory to the game (#481); the next question loads them.
+  if (!useChatStore.getState().answering) {
+    freeGemmaMemory();
+    void stopBuiltin();
+  }
   useGameStore.setState({ open: true });
 }
 
 export function closeGame(): void {
+  coverPage(false);
   useGameStore.setState({ open: false });
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
 import { FrameMonitor } from '@/perf/frameMonitor';
+import { frameDue } from '@/perf/frameDue';
 import { reportOverload, useTierConfig } from '@/perf/perfStore';
 import { prefersReducedMotion } from '@/ui/three/availability';
 
@@ -17,8 +18,8 @@ export interface DrawContext {
 
 /**
  * A 2D canvas that fills its parent, handles device-pixel ratio and resizes, and redraws
- * on theme changes. With `animate`, it redraws every frame (paused when the tab is hidden
- * and frozen when the user prefers reduced motion).
+ * on theme changes. With `animate`, it redraws at most 60 times a second (paused when the tab is
+ * hidden and frozen when the user prefers reduced motion).
  */
 export function useCanvas(draw: (d: DrawContext) => void, animate: boolean, deps: unknown[]) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -61,6 +62,10 @@ export function useCanvas(draw: (d: DrawContext) => void, animate: boolean, deps
     const monitor = new FrameMonitor(1 / 60);
     let last = performance.now();
     const loop = (now: number) => {
+      if (!frameDue(now)) {
+        raf = requestAnimationFrame(loop);
+        return;
+      }
       if (document.visibilityState === 'visible') {
         monitor.record((now - last) / 1000);
         if (monitor.overloaded) {

@@ -9,6 +9,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import { FrameMonitor } from '@/perf/frameMonitor';
+import { frameDue } from '@/perf/frameDue';
 import { reportOverload, usePerfStore } from '@/perf/perfStore';
 
 export { prefersReducedMotion } from './availability';
@@ -20,7 +21,7 @@ export const MAX_FRAME_STEP = 0.1;
 const FPS_PUSH_MS = 400;
 
 /**
- * Calls `onFrame(dt)` every animation frame while `running` (dt in seconds, at most 0.1).
+ * Calls `onFrame(dt)` at most 60 times a second while `running` (dt in seconds, at most 0.1).
  * `onFrame` returning false stops the loop until `running` changes. Raw frame times go to a
  * `FrameMonitor` (30 fps budget) while the page is visible, and its smoothed rate to the perf
  * store every `FPS_PUSH_MS`; the store's fps goes back to null when the loop stops or unmounts.
@@ -40,6 +41,10 @@ export function useFrameLoop(running: boolean, onFrame: (dt: number) => unknown)
       usePerfStore.getState().setFps(null);
     };
     const step = (now: number) => {
+      if (!frameDue(now)) {
+        raf = requestAnimationFrame(step);
+        return;
+      }
       const elapsed = Math.max(0, (now - prev) / 1000);
       prev = now;
       // The monitor gets the raw frame time (it skips pauses itself); hidden tabs are not frames.

@@ -6,6 +6,7 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { ScienceCardData } from '@/science-card/types';
 import { useCanvas } from '@/ui/canvas/useCanvas';
+import { frameDue } from '@/perf/frameDue';
 import { prefersReducedMotion } from '@/ui/three/availability';
 import { IconButton } from '@/ui/IconButton';
 import { CSRC, L, usePublishCard } from '../common';
@@ -139,6 +140,10 @@ export function GasStage({ mode }: { mode: GasMode }) {
     let acc = 0;
     let lastUi = 0;
     const tick = (now: number) => {
+      if (!frameDue(now)) {
+        raf = requestAnimationFrame(tick);
+        return;
+      }
       const dt = Math.min(0.05, (now - prev) / 1000);
       prev = now;
       const g = gasRuntime.gas;

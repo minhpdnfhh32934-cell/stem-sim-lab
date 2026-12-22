@@ -6,6 +6,7 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import { focusUnlessTyping } from '@/app/shortcuts/shortcuts';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
 import { useWorkspaceStore } from '@/app/workspaceStore';
+import { frameDue } from '@/perf/frameDue';
 import { FrameMonitor } from '@/perf/frameMonitor';
 import { reportOverload, usePerfStore, useTierConfig } from '@/perf/perfStore';
 import { Camera } from '@/physics/render/camera';
@@ -150,6 +151,10 @@ export function StageCanvas({
     let raf = 0;
     let dirty = true;
     const loop = (now: number) => {
+      if (!frameDue(now)) {
+        raf = requestAnimationFrame(loop);
+        return;
+      }
       const dt = last < 0 ? 0 : (now - last) / 1000;
       last = now;
       const playing = useWorkspaceStore.getState().playing;

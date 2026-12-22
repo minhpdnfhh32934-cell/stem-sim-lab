@@ -46,7 +46,7 @@ let now = 0;
 function frames(n: number) {
   act(() => {
     for (let i = 0; i < n; i++) {
-      now = Math.max(now, performance.now()) + 16;
+      now = Math.max(now, performance.now()) + 1000 / 60;
       const due = [...queue.values()];
       queue = new Map();
       for (const cb of due) cb(now);
