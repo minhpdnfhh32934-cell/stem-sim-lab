@@ -215,6 +215,8 @@ export function buildGameGuide() {
   const countBy = (field, value) => allQuestions.filter((q) => q[field] === value).length;
   const perExperiment = banks.length ? allQuestions.length / banks.length : 0;
   const fill = (tpl, set = {}) => tpl.replace(/\{(\w+)\}/g, (m, k) => (k in set ? String(set[k]) : m));
+  const examplesOf = (e, locale) =>
+    (e.examples ?? []).map((ex) => fill(text(ex, 'question', locale), ex.set)).filter((q) => !q.includes('{'));
   const itemLabel = (id, locale) => text(itemName.get(id), 'displayName', locale) || id;
   const roomName = (id, locale) => text(roomOf.get(id), 'displayName', locale) || id;
   /** A room and the laboratory it is in: "Động học – Phòng thí nghiệm Vật lý". */
@@ -572,8 +574,9 @@ export function buildGameGuide() {
         e.explain?.steps?.length
           ? `${l === 'vi' ? 'Giải thích từng bước' : 'Step-by-step principle'}: ${e.explain.steps.map((s, i) => `${i + 1}. ${text(s, 'text', l)}`).join(' ')}`
           : '',
-        e.examples?.length
-          ? `${l === 'vi' ? 'Ví dụ thầy Quang giảng trên bảng' : 'Worked examples Mr. Quang writes on the board'}: ${e.examples.map((ex) => fill(text(ex, 'question', l), ex.set)).join(' | ')}`
+        // (An example whose question quotes a computed value has no number to give here.)
+        examplesOf(e, l).length
+          ? `${l === 'vi' ? 'Ví dụ thầy Quang giảng trên bảng' : 'Worked examples Mr. Quang writes on the board'}: ${examplesOf(e, l).join(' | ')}`
           : '',
       ]
         .filter(Boolean)

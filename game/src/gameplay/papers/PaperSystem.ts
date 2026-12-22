@@ -242,17 +242,18 @@ export class PaperSystem implements GameSystem {
     return typeof paper === 'string' ? 0 : paper.length;
   }
 
-  /** Asks about an experiment the game no longer has: it is never marked, nor its mark worked out again. */
+  /** Asks about an experiment the game no longer has (a closed room's): it is never marked. */
   private gone(paper: PaperRecord): boolean {
     return paper.items.some((item) => !this.deps.experiments.tryGet(item.experiment));
   }
 
-  /** A paper's mark worked out again from its answers (its sheet), or null: not marked, or `gone`. */
+  /**
+   * A paper's mark worked out again from its answers (its sheet), or null before it is marked. A
+   * question of an experiment the game no longer has counts for nothing (`max` 0).
+   */
   grade(id: string): PaperGrade | null {
     const paper = this.paper(id);
-    return paper?.marked && !this.gone(paper)
-      ? gradePaper(this.deps.banks, paper.items, paper.answers)
-      : null;
+    return paper?.marked ? gradePaper(this.deps.banks, paper.items, paper.answers) : null;
   }
 
   update(): void {

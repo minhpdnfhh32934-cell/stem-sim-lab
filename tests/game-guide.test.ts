@@ -56,7 +56,7 @@ describe('SimLab 3D guide', () => {
     for (const s of guide.sections) {
       for (const locale of ['vi', 'en'] as const) {
         expect(s[locale].title, s.id).not.toBe('');
-        expect(s[locale].text, s.id).not.toMatch(/undefined|\[object |NaN/);
+        expect(s[locale].text, s.id).not.toMatch(/undefined|\[object |NaN|\{[@=\w]/);
       }
     }
     expect(guide.reviewStatus).toBe('pending');
