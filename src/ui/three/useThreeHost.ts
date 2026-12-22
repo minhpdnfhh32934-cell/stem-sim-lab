@@ -19,7 +19,7 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { cancelFrame, requestFrame } from '@/perf/frames';
-import { effectiveTier, usePerfStore } from '@/perf/perfStore';
+import { effectiveTier, loweredByApp, usePerfStore } from '@/perf/perfStore';
 import type { QualityTier } from '@/perf/tiers';
 import { prefersReducedMotion } from './availability';
 import { orbitForKey, tweenCamera, type CameraPose, type Vec3 } from './camera';
@@ -93,6 +93,8 @@ type CompileAttempt = { scene: THREE.Scene; postfx: PostFx | null; version: numb
 
 const PROGRAM_COMPILE_TIMEOUT_MS = 2_000;
 const OLD_PICTURE_MS = 150;
+/** Pixels per side once 3D was too slow (`perfStore.coarse`): half as many to fill. */
+export const COARSE_PIXELS = 0.7;
 
 /** Read-only hooks of the 3D views for end-to-end tests (dev builds only). */
 declare global {
@@ -161,8 +163,7 @@ export class ThreeHost {
     });
     this.canvas = this.renderer.domElement;
     this.renderer.localClippingEnabled = true;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, o.quality.pixelRatioCap));
-    this.renderer.setSize(this.width(), this.height());
+    this.fitPixels();
     this.canvas.className = o.canvasClass;
     el.appendChild(this.canvas);
     // Studio lighting for every scene this renderer draws (none with a fake renderer).
@@ -242,6 +243,17 @@ export class ThreeHost {
     for (const o of scene.children) if (!o.userData.place) box.expandByObject(o);
     fx.setSubject(box);
     if (!fx.state.transmission) disableTransmission(scene);
+  }
+
+  /** The canvas at the element's size, with the tier's pixels (fewer once 3D was too slow). */
+  private fitPixels(): void {
+    const r = this.renderer;
+    const ratio = Math.min(window.devicePixelRatio || 1, this.quality.pixelRatioCap);
+    r.setPixelRatio(usePerfStore.getState().coarse ? ratio * COARSE_PIXELS : ratio);
+    r.setSize(this.width(), this.height());
+    if (this.postfx && isWebGLRenderer(r)) {
+      this.postfx.setSize(this.width(), this.height(), r.getPixelRatio());
+    }
   }
 
   width(): number {
@@ -431,7 +443,7 @@ export class ThreeHost {
   /** Quality tier in effect, and whether the app lowered it by itself (overload). */
   static tierInEffect(): { tier: QualityTier; degraded: boolean } {
     const perf = usePerfStore.getState();
-    return { tier: effectiveTier(perf), degraded: perf.degraded };
+    return { tier: effectiveTier(perf), degraded: loweredByApp(perf) };
   }
 
   /** The tier in effect plus what this host draws with (post-processing, GPU class). */
@@ -674,13 +686,20 @@ export class ThreeHost {
       this.el.removeEventListener('keydown', onKey);
     });
 
+    this.cleanups.push(
+      usePerfStore.subscribe((s, before) => {
+        if (s.coarse === before.coarse) return;
+        this.fitPixels();
+        if (!this.drawn) return;
+        // At once: a resized canvas is empty until it is drawn.
+        cancelFrame(this.raf);
+        this.render();
+      }),
+    );
+
     if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(() => {
-      this.renderer.setSize(this.width(), this.height());
-      const r = this.renderer;
-      if (this.postfx && isWebGLRenderer(r)) {
-        this.postfx.setSize(this.width(), this.height(), r.getPixelRatio());
-      }
+      this.fitPixels();
       const next = this.opts().insets?.() ?? NO_INSETS;
       const changed = !sameInsets(next, this.insets);
       this.insets = next;

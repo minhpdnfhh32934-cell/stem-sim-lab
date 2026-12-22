@@ -1,6 +1,7 @@
 import { act, fireEvent, render } from '@testing-library/react';
 import { useEffect, useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { usePerfStore } from '@/perf/perfStore';
 import { TIERS } from '@/perf/tiers';
 import { NO_INSETS, type Insets } from './frame';
 import { LAYER } from './layers';
@@ -10,7 +11,7 @@ import { quality3d, type Quality3D } from './quality3d';
 import type { RendererFactory } from './renderer';
 import type { PostFx } from './postfx';
 import { fakeRenderer, withReducedMotion } from './testing';
-import { CAMERA_MOVE_MS, useThreeHost, type ThreeHost } from './useThreeHost';
+import { CAMERA_MOVE_MS, COARSE_PIXELS, useThreeHost, type ThreeHost } from './useThreeHost';
 import { applyHostViewportProjection } from './viewport';
 import * as THREE from 'three';
 
@@ -140,6 +141,29 @@ function Host(props: {
 }
 
 describe('useThreeHost', () => {
+  it('too slow: the same host draws with fewer pixels, at once (#481)', () => {
+    const { factory, made } = fakeRenderer();
+    const out = outBox();
+    const view = render(<Host factory={factory} out={out} />);
+    const r = made[0]!;
+    out.host?.setScene(new THREE.Scene());
+    flush();
+    vi.mocked(r.render).mockClear();
+    expect(r.setPixelRatio).toHaveBeenLastCalledWith(1);
+    act(() => {
+      usePerfStore.setState({ coarse: true });
+    });
+    expect(r.setPixelRatio).toHaveBeenLastCalledWith(COARSE_PIXELS);
+    // The resized canvas is empty: drawn before the browser shows it.
+    expect(r.render).toHaveBeenCalledTimes(1);
+    expect(made).toHaveLength(1);
+    view.unmount();
+    act(() => {
+      usePerfStore.setState({ coarse: false });
+    });
+    expect(r.setPixelRatio).toHaveBeenLastCalledWith(COARSE_PIXELS);
+  });
+
   it('applies projection from the host viewport and inset inputs', () => {
     const { factory } = fakeRenderer();
     const out = outBox();

@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { classify, cpuProbe, hasWebGL2 } from './benchmark';
 import { FrameMonitor } from './frameMonitor';
-import { E2E_NO_OVERLOAD_KEY, effectiveTier, reportOverload, usePerfStore } from './perfStore';
+import {
+  E2E_NO_OVERLOAD_KEY,
+  effectiveTier,
+  report3dOverload,
+  reportOverload,
+  usePerfStore,
+} from './perfStore';
 import { TIERS, lowerTier } from './tiers';
 
 describe('quality tiers', () => {
@@ -38,6 +44,20 @@ describe('quality tiers', () => {
     reportOverload();
     expect(usePerfStore.getState().degraded).toBe(true);
     usePerfStore.setState({ preference: 'auto', degraded: false });
+  });
+
+  it('a slow 3D view loses pixels before it loses its tier (3D stays)', () => {
+    usePerfStore.setState({ preference: 'medium', degraded: false, coarse: false });
+    localStorage.setItem(E2E_NO_OVERLOAD_KEY, '1');
+    report3dOverload();
+    expect(usePerfStore.getState()).toMatchObject({ coarse: false, degraded: false });
+    localStorage.removeItem(E2E_NO_OVERLOAD_KEY);
+    report3dOverload();
+    expect(usePerfStore.getState()).toMatchObject({ coarse: true, degraded: false });
+    expect(effectiveTier(usePerfStore.getState())).toBe('medium');
+    report3dOverload();
+    expect(effectiveTier(usePerfStore.getState())).toBe('low');
+    usePerfStore.setState({ preference: 'auto', degraded: false, coarse: false });
   });
 
   it('cpu probe returns a positive score within its budget', () => {

@@ -24,7 +24,7 @@ let seq = 0;
 export async function openModule(id: string): Promise<void> {
   const mine = ++seq;
   useModuleStore.setState({ loading: true, error: null, requested: id });
-  usePerfStore.setState({ degraded: false });
+  usePerfStore.setState({ degraded: false, coarse: false });
   try {
     const view = await loadModule(id);
     if (mine !== seq) return;

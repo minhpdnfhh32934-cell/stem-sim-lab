@@ -11,7 +11,7 @@ import {
 import { memo, useEffect, useState } from 'react';
 import { formatNumber, useT } from '@/app/i18n';
 import { useSettingsStore } from '@/app/settings/settingsStore';
-import { effectiveTier, usePerfStore } from '@/perf/perfStore';
+import { effectiveTier, loweredByApp, usePerfStore } from '@/perf/perfStore';
 import { getAppInfo, type AppInfo } from '@/app/tauri';
 import { useUpdateStore } from '@/app/update/updater';
 import { useHandStore } from '@/input/hand/handStore';
@@ -26,7 +26,7 @@ export const StatusBar = memo(function StatusBar() {
   const hasBenchmark = usePerfStore((s) => s.benchmark !== null);
   const fps = usePerfStore((s) => s.fps);
   const timeScale = usePerfStore((s) => s.timeScale);
-  const degraded = usePerfStore((s) => s.degraded);
+  const degraded = usePerfStore(loweredByApp);
   const memoryMB = usePerfStore((s) => s.memoryMB);
   const handSlowed = useHandStore((s) => s.slowed);
   // Quality tier, FPS and RAM are for Advanced mode; warnings (slow motion, lower quality)
