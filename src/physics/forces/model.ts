@@ -25,8 +25,17 @@ export function forceSet(p: Params): ForceSet {
   return { F, a, m: p.m ?? 1 };
 }
 
-/** Resultant by components: R = ΣF (N). */
-export function resultant(s: ForceSet): { x: number; y: number; size: number; angle: number } {
+/**
+ * Resultant by components: R = ΣF (N). `balanced`: the forces cancel, only the rounding of their
+ * sum is left, and the resultant is 0. Relative to the forces, so a tiny resultant of tiny forces is still one.
+ */
+export function resultant(s: ForceSet): {
+  x: number;
+  y: number;
+  size: number;
+  angle: number;
+  balanced: boolean;
+} {
   let x = 0;
   let y = 0;
   s.F.forEach((F, i) => {
@@ -34,7 +43,10 @@ export function resultant(s: ForceSet): { x: number; y: number; size: number; an
     x += F * Math.cos(a);
     y += F * Math.sin(a);
   });
-  return { x, y, size: Math.hypot(x, y), angle: Math.atan2(y, x) };
+  const size = Math.hypot(x, y);
+  const balanced = size <= 16 * Number.EPSILON * s.F.reduce((sum, F) => sum + Math.abs(F), 0);
+  if (balanced) return { x: 0, y: 0, size: 0, angle: 0, balanced };
+  return { x, y, size, angle: Math.atan2(y, x), balanced };
 }
 
 /**
@@ -53,11 +65,8 @@ export function resultantByAngles(s: ForceSet): number {
   return Math.sqrt(Math.max(0, r2));
 }
 
-/** The ring is at rest when the resultant is below this (N): rounding of balanced forces. */
-export const BALANCED = 1e-9;
-
 /** Run length: until the ring has moved 1.5 m (at most 3 s); 2 s when it stays at rest. */
 export function runLength(s: ForceSet): number {
-  const a = resultant(s).size / s.m;
-  return a < BALANCED ? 2 : Math.min(3, Math.sqrt((2 * 1.5) / a));
+  const R = resultant(s);
+  return R.balanced ? 2 : Math.min(3, Math.sqrt((2 * 1.5 * s.m) / R.size));
 }

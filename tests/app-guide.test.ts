@@ -49,6 +49,13 @@ describe('SimLab app guide', () => {
     expect(physics?.en.text).toContain(
       'Free fall (Drop, Measure g, Air and vacuum, Falling ruler, A shot past a marker, Two shots dropped)',
     );
+    // The first button of this row has a name of its own (`LESSON_SIMS`).
+    expect(physics?.vi.text).toContain(
+      'Lực cản của chất lưu (Rơi trong chất lưu, Quả bóng nổi, Diều trong gió)',
+    );
+    expect(physics?.en.text).toContain(
+      'Drag in a fluid (Falling in a fluid, Rising ball, Kite in wind)',
+    );
     expect(physics?.vi.text).not.toContain(
       'Ném ngang (Ném từ tháp, Drone thả hàng, Bi lăn khỏi mép bàn, Thả rơi',
     );

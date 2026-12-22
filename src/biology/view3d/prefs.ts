@@ -44,6 +44,8 @@ export type Bio3DLesson =
   | 'gravityTiming'
   | 'reactionRuler'
   | 'fluidFall'
+  | 'ballRise'
+  | 'kiteBalance'
   | 'horizontalProjectile'
   | 'droneDrop'
   | 'tableEdge'
@@ -90,6 +92,8 @@ export const OPT_IN_3D: readonly Bio3DLesson[] = [
   'gravityTiming',
   'reactionRuler',
   'fluidFall',
+  'ballRise',
+  'kiteBalance',
   'horizontalProjectile',
   'droneDrop',
   'tableEdge',

@@ -13,6 +13,8 @@ export const TOPICS_3D: ReadonlySet<string> = new Set([
   'gravityTiming',
   'reactionRuler',
   'fluidFall',
+  'ballRise',
+  'kiteBalance',
   'horizontalProjectile',
   'droneDrop',
   'tableEdge',

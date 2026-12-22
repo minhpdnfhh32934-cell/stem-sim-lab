@@ -53,7 +53,11 @@ export function texQty(locale: Locale, valueSI: number, unit: string, sig = 4): 
   const v = fromSI(valueSI, unit);
   const u = unitLabel(unit);
   if (!u) return texNum(locale, v, sig);
-  if (unit === 'deg') return `${texNum(locale, v, sig)}^\\circ`;
+  if (unit === 'deg') {
+    const num = texNum(locale, v, sig);
+    // A power of ten cannot take a second superscript.
+    return `${num}${num.includes('^') ? '{}' : ''}^\\circ`;
+  }
   return `${texNum(locale, v, sig)}\\,${texUnit(u)}`;
 }
 

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createEngine } from '@/core/sim/engine';
 import { EngineRunner, isRunnerError, type Frame } from '@/core/sim/runner';
+import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { InProcessHost, type SimulationHost } from '@/workers/host';
 import type { FromWorker, ToWorker } from '@/workers/protocol';
@@ -45,6 +46,12 @@ afterEach(() => {
 });
 
 describe('changing g during a run', () => {
+  it('names the g of Settings as a default, also in a scene whose own defaults leave it out', async () => {
+    await sim.open('kiteBalance');
+    expect(useSimStore.getState().params.g).toBe(useSettingsStore.getState().defaultGravity);
+    expect(useSimStore.getState().sources.g).toBe('default');
+  });
+
   it('restarts engines that cannot apply g live (pendulum), so the run never keeps the old g', async () => {
     await sim.open('simplePendulum', { params: { theta0: 0.1 } });
     play(1.2);

@@ -68,6 +68,9 @@ function useCurrentG(): number | undefined {
   return useSimStore((s) => s.params.g);
 }
 
+/** g of a new start: the one from Settings. With a g left on the slider some goals are out of reach. */
+const startG = () => useSettingsStore.getState().defaultGravity;
+
 /* ---------------- Predict – Observe – Explain ---------------- */
 
 /** "Dự đoán trước" of a topic whose prediction is a Science Studio lesson's first step. */
@@ -103,7 +106,6 @@ function PredictCard({ scene, poe }: { scene: PhysicsScene; poe: Poe }) {
   const t = useT();
   const L = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
-  const g = useCurrentG();
   const record = useProgressStore((s) => s.recordPrediction);
   const [choice, setChoice] = useState<number | null>(null);
   const [observed, setObserved] = useState<{
@@ -123,7 +125,7 @@ function PredictCard({ scene, poe }: { scene: PhysicsScene; poe: Poe }) {
   const observedChoice = observed ? poe.choices[observed.correct] : undefined;
 
   const run = () => {
-    const base = scene.usesGravity && g !== undefined ? { ...scene.defaults, g } : scene.defaults;
+    const base = scene.usesGravity ? { ...scene.defaults, g: startG() } : scene.defaults;
     const start = { ...base, ...poe.start };
     const out = observe(scene, poe, start);
     if (!out || choice === null) {
@@ -294,7 +296,7 @@ function ChallengeCard({ scene, challenge: c }: { scene: PhysicsScene; challenge
   }, [solved, complete, c.id]);
 
   const start = () => {
-    sim.applyParams(startParams(scene, c, g), defaultSources(scene));
+    sim.applyParams(startParams(scene, c, startG()), defaultSources(scene));
     setActive(true);
     setHint(false);
   };

@@ -32,6 +32,27 @@ describe('answer → simulation link (audit EDU-03)', () => {
     expect(topicForText('What is the human reaction time?', 'en')?.id).toBe('reactionRuler');
   });
 
+  it('a textbook called “Cánh Diều” is not the kite', () => {
+    expect(topicForText('Giảm phân trong sách Cánh Diều', 'vi')?.id).toBe('meiosis');
+    expect(topicForText('Vì sao thả diều phải giữ dây?', 'vi')?.id).toBe('kiteBalance');
+    expect(topicForText('How do I hold a kite string?', 'en')?.id).toBe('kiteBalance');
+    for (const q of ['Bai nay day dieu gi?', 'Trong gio hoc nay co dieu gi moi?'])
+      expect(topicForText(q, 'vi')?.id, q).not.toBe('kiteBalance');
+  });
+
+  it('bubbles and a ball held under water are not the rising ball', () => {
+    expect(topicForText('Vì sao quả bóng nổi lên khi thả trong nước?', 'vi')?.id).toBe('ballRise');
+    for (const q of [
+      'Vì sao nước sôi có bong bóng nổi lên?',
+      'Cho Zn vào HCl thấy bong bóng nổi lên, viết phương trình',
+      'Vì sao bóng dưới nước của cái cây bị lộn ngược?',
+    ])
+      expect(topicForText(q, 'vi')?.id, q).not.toBe('ballRise');
+    expect(
+      topicForText('a rubber ball under water at 5 m depth: what is the pressure?', 'en')?.id,
+    ).not.toBe('ballRise');
+  });
+
   it('names of the friction simulations are not everyday words', () => {
     expect(topicForText('Vì sao thùng hàng trượt trên xe ben?', 'vi')?.id).toBe('dumpBed');
     expect(topicForText('Túi đậu dừng ở đâu khi đẩy túi đậu?', 'vi')?.id).toBe('bagSlide');

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import katex from 'katex';
 import { dopri5 } from '@/core/ode/dopri5';
 import { checkMisses, sliderEnds, sliderSweep } from '../testing';
 import { FC, ForcesEngine } from './engine';
@@ -80,6 +81,34 @@ describe('adding and resolving forces (VL10 Bài 13)', () => {
     expect(s[FC.vx]).toBeCloseTo(ref.y[2] ?? 0, 10);
     // It moves along the resultant.
     expect(Math.atan2(s[FC.y] ?? 0, s[FC.x] ?? 0)).toBeCloseTo(R.angle, 10);
+  });
+
+  it('tiny forces still move the ring; only forces that cancel leave it still', () => {
+    const end = (p: Record<string, number>) => {
+      const e = new ForcesEngine();
+      e.reset(p);
+      while (!e.finished()) e.step();
+      const s = new Float64Array(e.stateSize);
+      e.readState(s);
+      return { t: e.time(), x: s[FC.x] ?? NaN, y: s[FC.y] ?? NaN };
+    };
+    const pull = { ...base, count: 2, F1: 2e-10, F2: 3e-10, a1: 0, a2: 0, m: 0.1 };
+    const tiny = end(pull);
+    expect(tiny.x / (0.5 * 5e-9 * tiny.t ** 2)).toBeCloseTo(1, 12);
+    // The solution says the same as the picture, in formulas KaTeX can write.
+    expect(forceComposition.solve(pull, 'vi').answers.map((x) => x.id)).toContain('theta');
+    // The last two have a direction, or the balancing force one, of about 1e-5°.
+    const side = { ...pull, count: 3, F3: 1e-16, a3: 90 * D };
+    for (const p of [pull, side, { ...side, a1: Math.PI, a2: Math.PI }, { ...pull, a2: 1e-7 * D }])
+      for (const locale of ['vi', 'en'] as const)
+        for (const step of forceComposition.solve(p, locale).steps)
+          katex.renderToString(step.tex ?? '', { throwOnError: true, strict: 'error' });
+    // It pulls for the whole 3 s, not the 2 s of a ring at rest.
+    expect(end({ ...pull, m: 1 }).t).toBeCloseTo(3, 2);
+    const still = end({ ...base, count: 2, F1: 7, F2: 7, a1: 40 * D, a2: -140 * D, m: 0.1 });
+    expect([still.x, still.y]).toEqual([0, 0]);
+    const opposed = { ...base, count: 2, F1: 5, F2: 5, a1: 0, a2: Math.PI };
+    expect(forceComposition.solve(opposed, 'vi').answers.map((x) => x.value)).toEqual([0, 0, 0, 0]);
   });
 
   it('the balance challenge is solvable at its preset direction (−127°)', () => {

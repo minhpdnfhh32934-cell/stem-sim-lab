@@ -22,6 +22,24 @@ it.each([
   expect(document.querySelector('.learn-success')).toHaveTextContent(`giá trị ${kind} có thể là`);
 });
 
+it('a challenge and a prediction start with the g of Settings, not one left on the slider', async () => {
+  useSettingsStore.setState({ locale: 'vi', defaultGravity: 9.8 });
+  await act(() => sim.open('kiteBalance'));
+  render(<ChallengePanel />);
+  // With g = 1.62 m/s² no string tension of the slider doubles the lift.
+  act(() => {
+    sim.setParams({ g: 1.62 });
+  });
+  await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu thử thách' }));
+  expect(useSimStore.getState().params.g).toBe(9.8);
+  act(() => {
+    sim.setParams({ g: 1.62 });
+  });
+  await userEvent.click(screen.getAllByRole('radio')[0]!);
+  await userEvent.click(screen.getByRole('button', { name: 'Chạy để kiểm tra' }));
+  expect(useSimStore.getState().params.g).toBe(9.8);
+});
+
 it('a wrong POE prediction followed by Observe, Undo and Redo does not complete the challenge', async () => {
   useSettingsStore.setState({ locale: 'vi' });
   useProgressStore.getState().reset();

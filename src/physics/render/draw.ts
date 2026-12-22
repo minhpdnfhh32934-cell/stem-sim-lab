@@ -1,5 +1,6 @@
 import type { Locale } from '@/app/i18n/types';
 import { formatNumber } from '@/app/i18n';
+import { labelRuns } from '@/ui/labelRuns';
 import type { Camera } from './camera';
 import { niceStep } from './camera';
 import type { ThemeColors } from '../types';
@@ -29,14 +30,6 @@ let halo = '';
  */
 export function setLabelHalo(colour: string): void {
   halo = colour;
-}
-
-/** "a_ht, F_ht" → runs [a][ht sub][, F][ht sub]: canvas text has no subscripts. */
-export function labelRuns(value: string): { text: string; sub: boolean }[] {
-  return value
-    .split(/(_[^\s,;)]+)/)
-    .filter((s) => s !== '')
-    .map((s) => (s.startsWith('_') ? { text: s.slice(1), sub: true } : { text: s, sub: false }));
 }
 
 /**
@@ -154,6 +147,9 @@ export function drawGrid(
   ctx.restore();
 }
 
+/** Shorter than this on screen (px), an arrow is not drawn. */
+const MIN_ARROW = 2;
+
 /** Arrow from world point (x, y) along world vector (dx, dy). */
 export function arrow(
   ctx: Ctx,
@@ -168,7 +164,7 @@ export function arrow(
   const a = cam.toScreen(x, y);
   const b = cam.toScreen(x + dx, y + dy);
   const len = Math.hypot(b.sx - a.sx, b.sy - a.sy);
-  if (len < 2) return;
+  if (len < MIN_ARROW) return;
   const ang = Math.atan2(b.sy - a.sy, b.sx - a.sx);
   const head = Math.min(10, len * 0.4);
   ctx.save();
@@ -196,6 +192,25 @@ export function arrow(
     label(ctx, text, b.sx + cos * 6, b.sy + sin * 6);
   }
   ctx.restore();
+}
+
+/** A force as an arrow; one too small to draw, but not zero, keeps its name beside its point. */
+export function forceArrow(
+  ctx: Ctx,
+  cam: Camera,
+  x: number,
+  y: number,
+  dx: number,
+  dy: number,
+  color: string,
+  name: string,
+  /** Where the name of a force without an arrow stands (px from the point). */
+  offset = { x: 8, y: 16 },
+): void {
+  const a = cam.toScreen(x, y);
+  const b = cam.toScreen(x + dx, y + dy);
+  if (Math.hypot(b.sx - a.sx, b.sy - a.sy) >= MIN_ARROW) arrow(ctx, cam, x, y, dx, dy, color, name);
+  else if (dx !== 0 || dy !== 0) text(ctx, cam, x, y, name, color, 'left', offset);
 }
 
 export function circle(

@@ -1148,6 +1148,12 @@ kbd {
   stroke: var(--bg-panel);
   stroke-width: 1.5;
 }
+/* The subscript of a symbol (F_A in the code), never below 12 px either. */
+.three-label sub,
+.three-tag sub {
+  font-size: max(12px, 0.8em);
+  line-height: 0;
+}
 /* The part is behind the subject now: its anchor and leader dim. */
 .three-label__dot.is-behind,
 .three-label__line.is-behind {

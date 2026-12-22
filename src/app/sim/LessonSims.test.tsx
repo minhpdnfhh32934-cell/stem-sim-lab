@@ -151,9 +151,9 @@ describe('the row of simulations of a lesson (#454)', () => {
     await loaded('freeFall');
     expect(tab('Thả rơi')).toHaveAttribute('aria-selected', 'true');
 
-    // The same topic from the library: its own defaults, no row.
+    // The same topic from the library: its own defaults and its own row.
     await act(() => openTopic('fluidFall'));
-    expect(tabs()).toEqual([]);
+    expect(tabs()).toEqual(['Rơi trong chất lưu', 'Quả bóng nổi', 'Diều trong gió']);
     expect(useSimStore.getState()).toMatchObject({
       lesson: 'fluidFall',
       params: { H: useSimStore.getState().scene?.defaults.H },
@@ -347,8 +347,21 @@ describe('a simulation of a lesson’s row outside the row', () => {
     await loaded('fluidFall');
     expect(useSimStore.getState()).toMatchObject({ lesson: 'freeFall', params: { H: 8 } });
 
-    // Opened from the library since: no row any more.
+    // Opened from the library: fluidFall uses its own lesson row.
     await act(() => openTopic('fluidFall'));
     expect(useProfileStore.getState()).toMatchObject({ lastTopic: 'fluidFall', lastLesson: null });
+    render(<LessonSims />);
+    expect(tabs()).toEqual([
+      'Rơi trong chất lưu',
+      vi.lessonSims.ballRise,
+      vi.lessonSims.kiteBalance,
+    ]);
+    expect(tab('Rơi trong chất lưu')).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(tab(vi.lessonSims.ballRise));
+    await loaded('ballRise');
+    expect(useSimStore.getState()).toMatchObject({ lesson: 'fluidFall', requested: 'ballRise' });
+    fireEvent.click(tab(vi.lessonSims.kiteBalance));
+    await loaded('kiteBalance');
+    expect(useSimStore.getState()).toMatchObject({ lesson: 'fluidFall', requested: 'kiteBalance' });
   });
 });
