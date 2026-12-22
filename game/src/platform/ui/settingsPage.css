@@ -248,6 +248,26 @@
   clip-path: none;
 }
 
+/* The device mode changed (2026-11-30): a row under it, to start the game again in it. */
+.settings-pane > .settings-device-restart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
+  align-items: center;
+  gap: 16px;
+  padding: 8px 4px;
+  border-bottom: 1px solid rgb(var(--section-rgb) / 9%);
+  color: var(--ink-dim);
+  font-size: var(--text-sm);
+}
+
+.settings-pane > .settings-device-restart[hidden] {
+  display: none;
+}
+
+.settings-pane > .settings-device-restart .menu-button {
+  min-height: 44px;
+}
+
 /* ---- A choice: ‹ value › ----------------------------------------------------------------- */
 .settings-selector {
   display: grid;
@@ -456,7 +476,8 @@
 
   .settings-pane > .menu-choice,
   .settings-language,
-  .settings-pane .menu-volume-row {
+  .settings-pane .menu-volume-row,
+  .settings-pane > .settings-device-restart {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
@@ -663,7 +684,7 @@
   }
 }
 
-/* --- Ultra's dialogs (Phú 2026-11-16): in the settings' own look — the shell's edge and corners,
+/* --- High's dialogs (Phú 2026-11-16): in the settings' own look — the shell's edge and corners,
    the heading over its line, the parts as rows under thin rules, the verdict in a description
    box; the graphics section's violet (the second warning: red) at a few strengths, never mixed. */
 .ultra-dialog {
@@ -784,8 +805,7 @@
 }
 
 /* The verdict: the settings' description box. */
-.ultra-expect,
-.ultra-now {
+.ultra-expect {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
@@ -799,8 +819,7 @@
   justify-content: space-between;
 }
 
-.ultra-expect-name,
-.ultra-now-name {
+.ultra-expect-name {
   color: var(--ink-strong);
   font-size: var(--text-base);
   font-weight: 600;
@@ -881,23 +900,8 @@
   color: #06210f;
 }
 
-/* Under the presets while Ultra is on: how it plays here, measured; a row of its own. */
-.ultra-now {
-  grid-column: 1 / -1;
-  margin: 0;
-}
-
-.ultra-now[hidden] {
-  display: none;
-}
-
-.ultra-now-note {
-  color: var(--ink-dim);
-  font-size: var(--text-sm);
-}
-
-/* A short, wide screen: Ultra's dialogs are taller than the screen; they scroll inside and keep
-   their choices in view at the bottom (a phone has no Esc). After the rules above, which it
+/* A short, wide screen: High's dialog is taller than the screen; it scrolls inside and keeps
+   its choices in view at the bottom (a phone has no Esc). After the rules above, which it
    narrows. */
 @media (height <= 520px) and (width >= 600px) {
   .ultra-dialog {

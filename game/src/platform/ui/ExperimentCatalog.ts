@@ -123,13 +123,21 @@ export class ExperimentCatalog {
           show(el('p', 'menu-planned'), () => t.ui('catalog.planned', 'No experiments yet')),
         );
       }
-      for (const { topic, experiments } of topics) {
+      for (const { topic, status, experiments } of topics) {
         const list = el('ul', 'menu-catalog-list');
         for (const entry of experiments) list.append(this.item(entry));
-        subject.append(
-          show(el('h4'), () => t.of(topic, 'name')),
-          list,
-        );
+        const heading = el('h4', status === 'planned' ? 'menu-topic-planned' : undefined);
+        const name = show(el('span'), () => t.of(topic, 'name'));
+        heading.append(name);
+        if (status === 'planned') {
+          const lock = el('span', 'menu-lock', '🔒');
+          lock.setAttribute('aria-hidden', 'true');
+          const badge = show(el('span', 'menu-coming-soon'), () =>
+            t.ui('status.comingSoon', 'Coming soon'),
+          );
+          heading.append(' ', lock, ' ', badge);
+        }
+        subject.append(heading, list);
       }
       this.root.append(subject);
     }
@@ -137,11 +145,40 @@ export class ExperimentCatalog {
   }
 
   /** One experiment: name, mark, place and objective; opened, its steps, ways and notes. */
-  private item({ experiment, places }: CatalogExperiment): HTMLLIElement {
+  private item({ experiment, places, status }: CatalogExperiment): HTMLLIElement {
     const { config, texts: t } = this.game;
     const show = this.show;
-    const item = el('li', 'menu-catalog-item');
+    const planned = status === 'planned';
+    const item = el('li', `menu-catalog-item${planned ? ' planned' : ''}`);
     item.dataset.experiment = experiment.id;
+    if (planned) {
+      item.dataset.status = 'planned';
+      item.setAttribute('aria-disabled', 'true');
+    }
+
+    const line = el('div', 'menu-catalog-line');
+    if (planned) {
+      const lock = el('span', 'menu-lock', '🔒');
+      lock.setAttribute('aria-hidden', 'true');
+      const badge = show(el('span', 'menu-coming-soon'), () =>
+        t.ui('status.comingSoon', 'Coming soon'),
+      );
+      line.append(
+        lock,
+        show(el('span', 'menu-experiment'), () => t.of(experiment, 'name')),
+        badge,
+      );
+      const place = show(el('p', 'menu-place'), () =>
+        t.ui('catalog.comingSoon', 'Coming soon — this room is being prepared.'),
+      );
+      const objective = show(el('p', 'menu-objective'), () =>
+        experiment.description
+          ? t.of(experiment, 'description')
+          : t.ui('catalog.noObjective', 'No learning objective written yet'),
+      );
+      item.append(line, place, objective);
+      return item;
+    }
 
     const mark = show(el('span', 'menu-run'), () =>
       // Only that a run reached its natural end: not that the experiment was learned.
@@ -151,7 +188,6 @@ export class ExperimentCatalog {
     );
     mark.dataset.done = 'false';
     this.marks.push([mark, experiment.id]);
-    const line = el('div', 'menu-catalog-line');
     line.append(
       show(el('span', 'menu-experiment'), () => t.of(experiment, 'name')),
       mark,

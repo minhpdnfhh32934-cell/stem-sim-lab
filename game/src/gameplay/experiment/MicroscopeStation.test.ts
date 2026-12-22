@@ -342,8 +342,8 @@ describe('microscope station (Biology Lab)', () => {
     // Where the e2e specs stand at the microscope and its board (stationZones.test.ts): the old
     // points near the door were stale, and T-6b's pea cross now stands nearer them.
     for (const at of [
-      [0.5, 0, 6.1], // the microscope
-      [-1, 0, 6.4], // its board
+      [-2.5, 0, 9.1], // the microscope (Phase N1: 3 m west and 3 m south, with its bench)
+      [-4, 0, 9.4], // its board
     ] as const) {
       placePlayer(game, [...at]);
       expect(game.stations.activeStation()?.id).toBe(SCOPE);

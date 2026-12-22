@@ -521,12 +521,18 @@
       {
         "id": "chair",
         "item": "chair",
-        "position": [-0.95, 0, -2.05]
+        "position": [-0.95, 0, -2.05],
+        "rotationY": 3.14159
       },
       {
         "id": "whiteboard",
         "item": "whiteboard",
         "position": [0, 1.25, -2.47]
+      },
+      {
+        "id": "board-lamp",
+        "item": "board-lamp",
+        "position": [0, 2.2, -2.455]
       },
       {
         "id": "light-1",
@@ -751,12 +757,14 @@
     ],
     "openings": [
       {
+        "subject": "biology",
         "wall": "west",
         "center": -3,
         "width": 0.9,
         "height": 2
       },
       {
+        "subject": "chemistry",
         "wall": "north",
         "center": 0,
         "width": 0.9,
@@ -778,6 +786,7 @@
     "placements": [
       {
         "id": "door-chemistry",
+        "subject": "chemistry",
         "item": "sliding-door",
         "position": [0, 0, -11.95],
         "params": {
@@ -805,6 +814,7 @@
       },
       {
         "id": "door-biology",
+        "subject": "biology",
         "item": "sliding-door",
         "position": [-12.95, 0, -3],
         "rotationY": 1.5708,
@@ -1056,6 +1066,7 @@
       },
       {
         "id": "sign-chemistry",
+        "subject": "chemistry",
         "item": "sign-hub-chemistry",
         "position": [0, 3.05, -11.91]
       },
@@ -1067,6 +1078,7 @@
       },
       {
         "id": "sign-biology",
+        "subject": "biology",
         "item": "sign-hub-biology",
         "position": [-12.91, 3.05, -3],
         "rotationY": 1.5708
@@ -1133,11 +1145,13 @@
       },
       {
         "id": "path-light-1",
+        "subject": "chemistry",
         "item": "hub-path-light",
         "position": [-1.25, -0.006, -9.25]
       },
       {
         "id": "path-light-2",
+        "subject": "chemistry",
         "item": "hub-path-light",
         "position": [1.25, -0.006, -9.25]
       },
@@ -1153,12 +1167,14 @@
       },
       {
         "id": "path-light-5",
+        "subject": "biology",
         "item": "hub-path-light",
         "position": [-10.2, -0.006, -4],
         "rotationY": 1.5708
       },
       {
         "id": "path-light-6",
+        "subject": "biology",
         "item": "hub-path-light",
         "position": [-10.2, -0.006, -2],
         "rotationY": 1.5708
@@ -1228,6 +1244,7 @@
       },
       {
         "id": "sign-mount-chemistry",
+        "subject": "chemistry",
         "item": "hub-sign-mount-chemistry",
         "position": [0, 2.8, -11.965]
       },
@@ -1239,6 +1256,7 @@
       },
       {
         "id": "sign-mount-biology",
+        "subject": "biology",
         "item": "hub-sign-mount-biology",
         "position": [-12.965, 2.8, -3],
         "rotationY": 1.5708
@@ -1267,6 +1285,7 @@
       },
       {
         "id": "dna-display",
+        "subject": "biology",
         "item": "hub-dna-display",
         "position": [-12.9, 1.5, -6.6],
         "rotationY": 1.5708
@@ -1352,16 +1371,19 @@
       },
       {
         "id": "door-chemistry-header",
+        "subject": "chemistry",
         "item": "door-header-lobby",
         "position": [0.44, 2.2, -11.93]
       },
       {
         "id": "door-chemistry-rail",
+        "subject": "chemistry",
         "item": "door-rail",
         "position": [0.5, 2.11, -11.98]
       },
       {
         "id": "door-chemistry-jamb",
+        "subject": "chemistry",
         "item": "door-jamb-lobby",
         "position": [-0.55, 0, -11.9775]
       },
@@ -1385,18 +1407,21 @@
       },
       {
         "id": "door-biology-header",
+        "subject": "biology",
         "item": "door-header-lobby",
         "position": [-12.93, 2.2, -3.44],
         "rotationY": 1.5708
       },
       {
         "id": "door-biology-rail",
+        "subject": "biology",
         "item": "door-rail",
         "position": [-12.98, 2.11, -3.5],
         "rotationY": 1.5708
       },
       {
         "id": "door-biology-jamb",
+        "subject": "biology",
         "item": "door-jamb-lobby",
         "position": [-12.9775, 0, -2.45],
         "rotationY": 1.5708
@@ -1446,13 +1471,269 @@
   },
   {
     "id": "physics-lab",
-    "displayName": "Physics Laboratory",
+    "displayName": "Physics Gallery",
     "vi": {
-      "displayName": "Phòng thí nghiệm Vật lý"
+      "displayName": "Hành lang Vật lý"
     },
     "bounds": {
-      "min": [-5, 0, -7.5],
-      "max": [19, 5, 7.5]
+      "min": [-5, 0, -2],
+      "max": [38, 4, 2]
+    },
+    "floorColor": "#8d99a6",
+    "floor": "vinyl",
+    "style": "future-gallery",
+    "ambience": "air-lab",
+    "wallColor": "#56606a",
+    "lights": [
+      {
+        "fixture": "light-1",
+        "role": "fill",
+        "lux": 3
+      },
+      {
+        "fixture": "light-4",
+        "role": "fill",
+        "lux": 3
+      }
+    ],
+    "openings": [
+      {
+        "wall": "west",
+        "center": 0,
+        "width": 0.9,
+        "height": 2
+      },
+      {
+        "wall": "north",
+        "center": -0.5,
+        "width": 2,
+        "height": 2.6
+      },
+      {
+        "wall": "north",
+        "center": 9,
+        "width": 2,
+        "height": 2.6,
+        "accent": "green"
+      },
+      {
+        "wall": "north",
+        "center": 21.5,
+        "width": 2,
+        "height": 2.6,
+        "accent": "orange"
+      },
+      {
+        "wall": "north",
+        "center": 31.75,
+        "width": 2,
+        "height": 2.6,
+        "accent": "blue"
+      },
+      {
+        "wall": "south",
+        "center": 2,
+        "width": 2,
+        "height": 2.6
+      },
+      {
+        "wall": "east",
+        "center": 0,
+        "width": 2,
+        "height": 2.6,
+        "accent": "violet"
+      },
+      {
+        "wall": "south",
+        "center": 26.5,
+        "width": 2,
+        "height": 2.6,
+        "accent": "teal"
+      },
+      {
+        "wall": "south",
+        "center": 14.25,
+        "width": 2,
+        "height": 2.6,
+        "accent": "red"
+      }
+    ],
+    "placements": [
+      {
+        "id": "door-hub",
+        "item": "sliding-door",
+        "position": [-4.95, 0, 0],
+        "rotationY": 1.5708,
+        "params": {
+          "targetScene": "simlab-hub",
+          "label": "Back to SIMLAB Hub",
+          "arrival": "simlab-hub/door-physics"
+        },
+        "vi": {
+          "label": "Quay lại Sảnh SIMLAB"
+        }
+      },
+      {
+        "id": "door-hub-rail",
+        "item": "door-rail",
+        "position": [-4.98, 2.11, -0.5],
+        "rotationY": 1.5708
+      },
+      {
+        "id": "light-1",
+        "item": "ceiling-light",
+        "position": [1.5, 3.94, 0]
+      },
+      {
+        "id": "light-2",
+        "item": "ceiling-light",
+        "position": [8, 3.94, 0]
+      },
+      {
+        "id": "light-3",
+        "item": "ceiling-light",
+        "position": [14.5, 3.94, 0]
+      },
+      {
+        "id": "light-4",
+        "item": "ceiling-light",
+        "position": [21, 3.94, 0]
+      },
+      {
+        "id": "light-5",
+        "item": "ceiling-light",
+        "position": [27.5, 3.94, 0]
+      },
+      {
+        "id": "light-6",
+        "item": "ceiling-light",
+        "position": [34, 3.94, 0]
+      },
+      {
+        "id": "diffuser-1",
+        "item": "ceiling-diffuser",
+        "position": [4.75, 3.96, 0]
+      },
+      {
+        "id": "diffuser-2",
+        "item": "ceiling-diffuser",
+        "position": [17.75, 3.96, 0]
+      },
+      {
+        "id": "diffuser-3",
+        "item": "ceiling-diffuser",
+        "position": [30.75, 3.96, 0]
+      }
+    ]
+  },
+  {
+    "id": "phys-kinematics",
+    "displayName": "Kinematics",
+    "vi": {
+      "displayName": "Động học"
+    },
+    "bounds": {
+      "min": [-5, 0, -28.25],
+      "max": [5, 6, -2.25]
+    },
+    "floorColor": "#7c8794",
+    "floor": "concrete",
+    "style": "starship-deck",
+    "ambience": "air-hall",
+    "wallColor": "#56606a",
+    "lights": [
+      {
+        "fixture": "light-1",
+        "role": "key",
+        "lux": 3.8,
+        "penumbra": 0.25,
+        "reachHeight": 0.9
+      },
+      {
+        "fixture": "light-2",
+        "role": "fill",
+        "lux": 3
+      },
+      {
+        "fixture": "light-3",
+        "role": "fill",
+        "lux": 3
+      }
+    ],
+    "openings": [
+      {
+        "wall": "south",
+        "center": -0.5,
+        "width": 2,
+        "height": 2.6
+      }
+    ],
+    "placements": [
+      {
+        "id": "lamp",
+        "item": "desk-lamp",
+        "position": [-2.5, 0.9, -4.4]
+      },
+      {
+        "id": "light-1",
+        "item": "ceiling-light",
+        "position": [0, 5.94, -15.25]
+      },
+      {
+        "id": "light-2",
+        "item": "ceiling-light",
+        "position": [-3, 5.94, -7]
+      },
+      {
+        "id": "light-3",
+        "item": "ceiling-light",
+        "position": [-3, 5.94, -20]
+      },
+      {
+        "id": "light-4",
+        "item": "ceiling-light",
+        "position": [3.6, 5.94, -6],
+        "rotationY": 1.5708
+      },
+      {
+        "id": "light-5",
+        "item": "ceiling-light",
+        "position": [3.6, 5.94, -15],
+        "rotationY": 1.5708
+      },
+      {
+        "id": "light-6",
+        "item": "ceiling-light",
+        "position": [3.6, 5.94, -24],
+        "rotationY": 1.5708
+      },
+      {
+        "id": "diffuser-1",
+        "item": "ceiling-diffuser",
+        "position": [-1.5, 5.96, -11]
+      },
+      {
+        "id": "diffuser-2",
+        "item": "ceiling-diffuser",
+        "position": [-1.5, 5.96, -25]
+      },
+      {
+        "id": "return",
+        "item": "ceiling-return",
+        "position": [0, 5.97, -4],
+        "rotationY": 1.5708
+      }
+    ]
+  },
+  {
+    "id": "phys-electricity",
+    "displayName": "Electricity",
+    "vi": {
+      "displayName": "Điện học"
+    },
+    "bounds": {
+      "min": [-5, 0, 2.25],
+      "max": [9, 4, 14.25]
     },
     "floorColor": "#8d99a6",
     "floor": "vinyl",
@@ -1471,19 +1752,114 @@
         "fixture": "light-2",
         "role": "fill",
         "lux": 3
+      }
+    ],
+    "openings": [
+      {
+        "wall": "north",
+        "center": 2,
+        "width": 2,
+        "height": 2.6
       },
       {
-        "fixture": "light-3",
+        "wall": "south",
+        "center": -2.75,
+        "width": 2,
+        "height": 2.6
+      }
+    ],
+    "placements": [
+      {
+        "id": "light-1",
+        "item": "ceiling-light",
+        "position": [2, 3.94, 8.25]
+      },
+      {
+        "id": "light-2",
+        "item": "ceiling-light",
+        "position": [-2.4, 3.94, 4]
+      },
+      {
+        "id": "light-3",
+        "item": "ceiling-light",
+        "position": [5.6, 3.94, 4]
+      },
+      {
+        "id": "light-4",
+        "item": "ceiling-light",
+        "position": [-2, 3.94, 11.6]
+      },
+      {
+        "id": "diffuser-1",
+        "item": "ceiling-diffuser",
+        "position": [5.6, 3.96, 11.5]
+      }
+    ]
+  },
+  {
+    "id": "phys-field-booth",
+    "displayName": "Field darkroom",
+    "vi": {
+      "displayName": "Buồng tối điện trường"
+    },
+    "bounds": {
+      "min": [-5, 0, 14.5],
+      "max": [-0.5, 3, 19]
+    },
+    "floorColor": "#2c323a",
+    "floor": "vinyl",
+    "style": "optics-darkroom",
+    "dark": true,
+    "ambience": "air-lab",
+    "wallColor": "#1f262f",
+    "lights": [
+      {
+        "fixture": "light-1",
         "role": "fill",
-        "lux": 3
+        "lux": 2
+      }
+    ],
+    "openings": [
+      {
+        "wall": "north",
+        "center": -2.75,
+        "width": 2,
+        "height": 2.6
+      }
+    ],
+    "placements": [
+      {
+        "id": "light-1",
+        "item": "ceiling-light",
+        "position": [-2.4, 2.94, 17.4]
+      }
+    ]
+  },
+  {
+    "id": "phys-dynamics",
+    "displayName": "Dynamics",
+    "vi": {
+      "displayName": "Động lực học"
+    },
+    "bounds": {
+      "min": [5.25, 0, -16.25],
+      "max": [17.25, 5, -2.25]
+    },
+    "floorColor": "#8d99a6",
+    "floor": "vinyl",
+    "style": "starship-deck",
+    "ambience": "air-lab",
+    "wallColor": "#56606a",
+    "lights": [
+      {
+        "fixture": "light-1",
+        "role": "key",
+        "lux": 3.8,
+        "penumbra": 0.25,
+        "reachHeight": 0.9
       },
       {
-        "fixture": "light-teacher",
-        "role": "fill",
-        "lux": 3
-      },
-      {
-        "fixture": "light-cabinets",
+        "fixture": "light-2",
         "role": "fill",
         "lux": 3
       }
@@ -1491,118 +1867,152 @@
     "openings": [
       {
         "wall": "south",
-        "center": -2,
-        "width": 2,
-        "height": 2.6
-      },
-      {
-        "wall": "north",
-        "center": -3,
-        "width": 2,
-        "height": 2.6
-      },
-      {
-        "wall": "west",
-        "center": 0,
-        "width": 0.9,
-        "height": 2
-      },
-      {
-        "wall": "east",
-        "center": 0,
+        "center": 9,
         "width": 2,
         "height": 2.6
       }
     ],
     "placements": [
       {
-        "id": "lamp",
-        "item": "desk-lamp",
-        "position": [-2.567, 0.9, -4.674]
-      },
-      {
-        "id": "door-hub",
-        "item": "sliding-door",
-        "position": [-4.95, 0, 0],
-        "rotationY": 1.5708,
-        "params": {
-          "targetScene": "simlab-hub",
-          "label": "Back to SIMLAB Hub",
-          "arrival": "simlab-hub/door-physics"
-        },
-        "vi": {
-          "label": "Quay lại Sảnh SIMLAB"
-        }
-      },
-      {
         "id": "light-1",
         "item": "ceiling-light",
-        "position": [7, 4.94, 0]
+        "position": [11.25, 4.94, -9.25]
       },
       {
         "id": "light-2",
         "item": "ceiling-light",
-        "position": [0.333, 4.94, 0]
+        "position": [14.5, 4.94, -6.5]
       },
       {
         "id": "light-3",
         "item": "ceiling-light",
-        "position": [13.667, 4.94, 0]
+        "position": [8, 4.94, -6.5]
       },
       {
-        "id": "light-teacher",
-        "item": "ceiling-light-small",
-        "position": [-2.333, 4.94, -4.474]
+        "id": "light-4",
+        "item": "ceiling-light",
+        "position": [8, 4.94, -13]
       },
       {
-        "id": "light-cabinets",
-        "item": "ceiling-light-small",
-        "position": [-2.333, 4.94, 4.211]
-      },
-      {
-        "id": "door-hub-rail",
-        "item": "door-rail",
-        "position": [-4.98, 2.11, -0.5],
-        "rotationY": 1.5708
+        "id": "light-5",
+        "item": "ceiling-light",
+        "position": [14.5, 4.94, -13]
       },
       {
         "id": "diffuser-1",
         "item": "ceiling-diffuser",
-        "position": [7, 4.96, -4.605]
+        "position": [11.25, 4.96, -4.5]
       },
       {
         "id": "diffuser-2",
         "item": "ceiling-diffuser",
-        "position": [7, 4.96, 4.605]
+        "position": [11.25, 4.96, -14]
       },
       {
         "id": "return",
         "item": "ceiling-return",
-        "position": [10.333, 4.97, 0],
+        "position": [6.5, 4.97, -9.25],
         "rotationY": 1.5708
       }
     ]
   },
   {
-    "id": "waves-optics",
-    "displayName": "Waves & Optics Room",
+    "id": "phys-energy",
+    "displayName": "Energy & Momentum",
     "vi": {
-      "displayName": "Phòng Sóng và Quang học"
+      "displayName": "Năng lượng & Động lượng"
     },
     "bounds": {
-      "min": [19.25, 0, -5.7],
-      "max": [29.25, 3.5, 5.7]
+      "min": [17.5, 0, -14.25],
+      "max": [26.5, 5, -2.25]
     },
-    "floorColor": "#6b7480",
+    "floorColor": "#8d99a6",
     "floor": "vinyl",
+    "style": "starship-deck",
+    "ambience": "air-lab",
+    "wallColor": "#56606a",
+    "lights": [
+      {
+        "fixture": "light-1",
+        "role": "key",
+        "lux": 3.8,
+        "penumbra": 0.25,
+        "reachHeight": 0.9
+      },
+      {
+        "fixture": "light-2",
+        "role": "fill",
+        "lux": 3
+      }
+    ],
+    "openings": [
+      {
+        "wall": "south",
+        "center": 21.5,
+        "width": 2,
+        "height": 2.6
+      }
+    ],
+    "placements": [
+      {
+        "id": "light-1",
+        "item": "ceiling-light",
+        "position": [22, 4.94, -10.25]
+      },
+      {
+        "id": "light-2",
+        "item": "ceiling-light",
+        "position": [22, 4.94, -5.5]
+      },
+      {
+        "id": "light-3",
+        "item": "ceiling-light",
+        "position": [19.25, 4.94, -7.875]
+      },
+      {
+        "id": "light-4",
+        "item": "ceiling-light",
+        "position": [24.75, 4.94, -7.875]
+      },
+      {
+        "id": "diffuser-1",
+        "item": "ceiling-diffuser",
+        "position": [22, 4.96, -3.4]
+      },
+      {
+        "id": "diffuser-2",
+        "item": "ceiling-diffuser",
+        "position": [22, 4.96, -13.2]
+      },
+      {
+        "id": "return",
+        "item": "ceiling-return",
+        "position": [26, 4.97, -10.25],
+        "rotationY": 1.5708
+      }
+    ]
+  },
+  {
+    "id": "phys-optics",
+    "displayName": "Optics",
+    "vi": {
+      "displayName": "Quang học"
+    },
+    "bounds": {
+      "min": [38.25, 0, -7],
+      "max": [50.25, 5, 7]
+    },
+    "floorColor": "#2c323a",
+    "floor": "vinyl",
+    "style": "optics-darkroom",
     "dark": true,
     "ambience": "air-lab",
-    "wallColor": "#b9bec8",
+    "wallColor": "#1f262f",
     "lights": [
       {
         "fixture": "light-1",
         "role": "fill",
-        "lux": 2.4
+        "lux": 6
       }
     ],
     "openings": [
@@ -1617,40 +2027,152 @@
       {
         "id": "light-1",
         "item": "ceiling-light",
-        "position": [24.25, 3.44, -2.2]
+        "position": [44.25, 4.94, 0]
       },
       {
         "id": "light-2",
         "item": "ceiling-light",
-        "position": [24.25, 3.44, 2.2]
+        "position": [41.5, 4.94, -3.5]
+      },
+      {
+        "id": "light-3",
+        "item": "ceiling-light",
+        "position": [41.5, 4.94, 3.5]
+      },
+      {
+        "id": "light-4",
+        "item": "ceiling-light",
+        "position": [47, 4.94, -3.5]
+      },
+      {
+        "id": "light-5",
+        "item": "ceiling-light",
+        "position": [47, 4.94, 3.5]
+      },
+      {
+        "id": "diffuser-1",
+        "item": "ceiling-diffuser",
+        "position": [44.25, 4.96, -4.5]
+      },
+      {
+        "id": "diffuser-2",
+        "item": "ceiling-diffuser",
+        "position": [44.25, 4.96, 4.5]
+      },
+      {
+        "id": "return",
+        "item": "ceiling-return",
+        "position": [41, 4.97, 0],
+        "rotationY": 1.5708
       }
     ]
   },
   {
-    "id": "projectile-range",
-    "displayName": "Projectile range",
+    "id": "phys-matter",
+    "displayName": "Fluids, Heat & Gases",
     "vi": {
-      "displayName": "Khu ném xiên"
+      "displayName": "Chất lưu, Nhiệt & Chất khí"
     },
     "bounds": {
-      "min": [-5, 0, 7.75],
-      "max": [21, 6, 15.75]
+      "min": [26.75, 0, -16.25],
+      "max": [37.75, 4, -2.25]
     },
-    "floorColor": "#6f7a84",
-    "floor": "concrete",
+    "floorColor": "#8d99a6",
+    "floor": "vinyl",
     "style": "starship-deck",
-    "ambience": "air-hall",
+    "ambience": "air-lab",
     "wallColor": "#56606a",
     "lights": [
       {
-        "fixture": "light-2",
+        "fixture": "light-1",
         "role": "key",
         "lux": 3.8,
         "penumbra": 0.25,
         "reachHeight": 0.9
       },
       {
-        "fixture": "light-4",
+        "fixture": "light-2",
+        "role": "fill",
+        "lux": 3
+      }
+    ],
+    "openings": [
+      {
+        "wall": "south",
+        "center": 31.75,
+        "width": 2,
+        "height": 2.6
+      }
+    ],
+    "placements": [
+      {
+        "id": "light-1",
+        "item": "ceiling-light",
+        "position": [32.25, 3.94, -9.25]
+      },
+      {
+        "id": "light-2",
+        "item": "ceiling-light",
+        "position": [34.8, 3.94, -6.2]
+      },
+      {
+        "id": "light-3",
+        "item": "ceiling-light",
+        "position": [29.7, 3.94, -6.2]
+      },
+      {
+        "id": "light-4",
+        "item": "ceiling-light",
+        "position": [29.7, 3.94, -12.8]
+      },
+      {
+        "id": "light-5",
+        "item": "ceiling-light",
+        "position": [34.8, 3.94, -12.8]
+      },
+      {
+        "id": "diffuser-1",
+        "item": "ceiling-diffuser",
+        "position": [32.25, 3.96, -4.5]
+      },
+      {
+        "id": "diffuser-2",
+        "item": "ceiling-diffuser",
+        "position": [32.25, 3.96, -14]
+      },
+      {
+        "id": "return",
+        "item": "ceiling-return",
+        "position": [28, 3.97, -9.25],
+        "rotationY": 1.5708
+      }
+    ]
+  },
+  {
+    "id": "phys-waves",
+    "displayName": "Oscillations & Waves",
+    "vi": {
+      "displayName": "Dao động & Sóng"
+    },
+    "bounds": {
+      "min": [20, 0, 2.25],
+      "max": [37.75, 5, 12]
+    },
+    "floorColor": "#8d99a6",
+    "floor": "vinyl",
+    "style": "starship-deck",
+    "ambience": "air-lab",
+    "wallColor": "#56606a",
+    "lights": [
+      {
+        "fixture": "light-1",
+        "role": "key",
+        "lux": 3.8,
+        "penumbra": 0.25,
+        "reachHeight": 0.9
+      },
+      {
+        "fixture": "light-2",
         "role": "fill",
         "lux": 3
       }
@@ -1658,7 +2180,13 @@
     "openings": [
       {
         "wall": "north",
-        "center": -2,
+        "center": 26.5,
+        "width": 2,
+        "height": 2.6
+      },
+      {
+        "wall": "south",
+        "center": 33.5,
         "width": 2,
         "height": 2.6
       }
@@ -1667,37 +2195,163 @@
       {
         "id": "light-1",
         "item": "ceiling-light",
-        "position": [0, 5.94, 11.75]
+        "position": [28.875, 4.94, 7.125]
       },
       {
         "id": "light-2",
         "item": "ceiling-light",
-        "position": [6, 5.94, 11.75]
+        "position": [23.5, 4.94, 4.75]
       },
       {
         "id": "light-3",
         "item": "ceiling-light",
-        "position": [12, 5.94, 11.75]
+        "position": [34.25, 4.94, 4.75]
       },
       {
         "id": "light-4",
         "item": "ceiling-light",
-        "position": [18, 5.94, 11.75]
+        "position": [23.5, 4.94, 9.5]
+      },
+      {
+        "id": "light-5",
+        "item": "ceiling-light",
+        "position": [34.25, 4.94, 9.5]
       },
       {
         "id": "diffuser-1",
         "item": "ceiling-diffuser",
-        "position": [3, 5.96, 11.75]
+        "position": [28.875, 4.96, 3.6]
       },
       {
         "id": "diffuser-2",
         "item": "ceiling-diffuser",
-        "position": [9, 5.96, 11.75]
+        "position": [28.875, 4.96, 10.6]
       },
       {
-        "id": "diffuser-3",
+        "id": "return",
+        "item": "ceiling-return",
+        "position": [21, 4.97, 7.125],
+        "rotationY": 1.5708
+      }
+    ]
+  },
+  {
+    "id": "phys-ripple-booth",
+    "displayName": "Ripple darkroom",
+    "vi": {
+      "displayName": "Buồng tối chậu sóng"
+    },
+    "bounds": {
+      "min": [31.75, 0, 12.25],
+      "max": [37.75, 3, 16.25]
+    },
+    "floorColor": "#2c323a",
+    "floor": "vinyl",
+    "style": "optics-darkroom",
+    "dark": true,
+    "ambience": "air-lab",
+    "wallColor": "#1f262f",
+    "lights": [
+      {
+        "fixture": "light-1",
+        "role": "fill",
+        "lux": 2
+      }
+    ],
+    "openings": [
+      {
+        "wall": "north",
+        "center": 33.5,
+        "width": 2,
+        "height": 2.6
+      }
+    ],
+    "placements": [
+      {
+        "id": "light-1",
+        "item": "ceiling-light",
+        "position": [34.75, 2.94, 14.25]
+      }
+    ]
+  },
+  {
+    "id": "phys-magnetism",
+    "displayName": "Magnetism & Nuclear Physics",
+    "vi": {
+      "displayName": "Từ trường và Vật lí hạt nhân"
+    },
+    "bounds": {
+      "min": [9.25, 0, 2.25],
+      "max": [19.75, 4, 14.25]
+    },
+    "floorColor": "#8d99a6",
+    "floor": "vinyl",
+    "style": "starship-deck",
+    "ambience": "air-lab",
+    "wallColor": "#56606a",
+    "lights": [
+      {
+        "fixture": "light-1",
+        "role": "key",
+        "lux": 3.8,
+        "penumbra": 0.25,
+        "reachHeight": 0.9
+      },
+      {
+        "fixture": "light-2",
+        "role": "fill",
+        "lux": 3
+      }
+    ],
+    "openings": [
+      {
+        "wall": "north",
+        "center": 14.25,
+        "width": 2,
+        "height": 2.6
+      }
+    ],
+    "placements": [
+      {
+        "id": "light-1",
+        "item": "ceiling-light",
+        "position": [14.5, 3.94, 8.25]
+      },
+      {
+        "id": "light-2",
+        "item": "ceiling-light",
+        "position": [17, 3.94, 11.5]
+      },
+      {
+        "id": "light-3",
+        "item": "ceiling-light",
+        "position": [12, 3.94, 11.5]
+      },
+      {
+        "id": "light-4",
+        "item": "ceiling-light",
+        "position": [12, 3.94, 5]
+      },
+      {
+        "id": "light-5",
+        "item": "ceiling-light",
+        "position": [17, 3.94, 5]
+      },
+      {
+        "id": "diffuser-1",
         "item": "ceiling-diffuser",
-        "position": [15, 5.96, 11.75]
+        "position": [14.5, 3.96, 3.6]
+      },
+      {
+        "id": "diffuser-2",
+        "item": "ceiling-diffuser",
+        "position": [14.5, 3.96, 13.2]
+      },
+      {
+        "id": "return",
+        "item": "ceiling-return",
+        "position": [10.4, 3.97, 8.25],
+        "rotationY": 1.5708
       }
     ]
   },
@@ -1708,8 +2362,8 @@
       "displayName": "Phòng thí nghiệm Hóa học"
     },
     "bounds": {
-      "min": [-10, 0, -11],
-      "max": [10, 4.5, 4]
+      "min": [-13, 0, -16],
+      "max": [13, 5.5, 4]
     },
     "floorColor": "#8ea394",
     "floor": "vinyl",
@@ -1727,22 +2381,32 @@
       {
         "fixture": "light-2",
         "role": "fill",
-        "lux": 3
+        "lux": 3.4
       },
       {
         "fixture": "light-3",
         "role": "fill",
-        "lux": 3
+        "lux": 3.4
       },
       {
         "fixture": "light-4",
         "role": "fill",
-        "lux": 3
+        "lux": 3.4
       },
       {
         "fixture": "light-5",
         "role": "fill",
-        "lux": 3
+        "lux": 3.4
+      },
+      {
+        "fixture": "light-6",
+        "role": "fill",
+        "lux": 3.4
+      },
+      {
+        "fixture": "light-7",
+        "role": "fill",
+        "lux": 3.4
       }
     ],
     "openings": [
@@ -1751,12 +2415,6 @@
         "center": 0,
         "width": 0.9,
         "height": 2
-      },
-      {
-        "wall": "west",
-        "center": -4.2,
-        "width": 2,
-        "height": 2.6
       }
     ],
     "placements": [
@@ -1774,111 +2432,66 @@
         }
       },
       {
-        "id": "light-1",
-        "item": "ceiling-light",
-        "position": [0, 4.44, -3.5]
-      },
-      {
-        "id": "light-2",
-        "item": "ceiling-light",
-        "position": [5, 4.44, -7.316]
-      },
-      {
         "id": "door-hub-rail",
         "item": "door-rail",
         "position": [0.5, 2.11, 3.98],
         "rotationY": 3.14159
       },
       {
-        "id": "diffuser-1",
-        "item": "ceiling-diffuser",
-        "position": [0, 4.46, 1.632]
-      },
-      {
-        "id": "diffuser-2",
-        "item": "ceiling-diffuser",
-        "position": [0, 4.46, -9.421]
-      },
-      {
-        "id": "return",
-        "item": "ceiling-return",
-        "position": [0, 4.47, -7.316],
-        "rotationY": 1.5708
-      },
-      {
-        "id": "light-3",
-        "item": "ceiling-light",
-        "position": [-5, 4.44, -0.211]
-      },
-      {
-        "id": "light-4",
-        "item": "ceiling-light",
-        "position": [5, 4.44, -0.211]
-      },
-      {
-        "id": "light-5",
-        "item": "ceiling-light",
-        "position": [-5, 4.44, -7.316]
-      }
-    ]
-  },
-  {
-    "id": "chemistry-annex",
-    "displayName": "Chemistry Practice Room",
-    "vi": {
-      "displayName": "Phòng thực hành Hóa học"
-    },
-    "bounds": {
-      "min": [-30.25, 0, -11],
-      "max": [-10.25, 4.5, 4]
-    },
-    "floorColor": "#8ea394",
-    "floor": "vinyl",
-    "style": "orbital-module",
-    "ambience": "air-lab",
-    "wallColor": "#a7b8b5",
-    "lights": [
-      {
-        "fixture": "light-1",
-        "role": "key",
-        "lux": 3.8,
-        "penumbra": 0.25,
-        "reachHeight": 0.9
-      },
-      {
-        "fixture": "light-2",
-        "role": "fill",
-        "lux": 3.6
-      },
-      {
-        "fixture": "light-3",
-        "role": "fill",
-        "lux": 3.6
-      }
-    ],
-    "openings": [
-      {
-        "wall": "east",
-        "center": -4.2,
-        "width": 2,
-        "height": 2.6
-      }
-    ],
-    "placements": [
-      {
         "id": "light-1",
         "item": "ceiling-light",
-        "position": [-20.25, 4.44, -3.5]
+        "position": [0, 5.44, -6]
       },
       {
         "id": "light-2",
         "item": "ceiling-light",
-        "position": [-25.5, 4.44, -6]
+        "position": [-8.5, 5.44, -12]
       },
       {
         "id": "light-3",
         "item": "ceiling-light",
-        "position": [-15, 4.44, -1]
+        "position": [0, 5.44, -12.5]
+      },
+      {
+        "id": "light-4",
+        "item": "ceiling-light",
+        "position": [8.5, 5.44, -12]
+      },
+      {
+        "id": "light-5",
+        "item": "ceiling-light",
+        "position": [-8.5, 5.44, 0.5]
+      },
+      {
+        "id": "light-6",
+        "item": "ceiling-light",
+        "position": [8.5, 5.44, 0.5]
+      },
+      {
+        "id": "light-7",
+        "item": "ceiling-light",
+        "position": [0, 5.44, 1]
+      },
+      {
+        "id": "diffuser-1",
+        "item": "ceiling-diffuser",
+        "position": [-4.3, 5.46, -9.5]
+      },
+      {
+        "id": "diffuser-2",
+        "item": "ceiling-diffuser",
+        "position": [4.3, 5.46, -3]
+      },
+      {
+        "id": "diffuser-3",
+        "item": "ceiling-diffuser",
+        "position": [-4.3, 5.46, -3]
+      },
+      {
+        "id": "return",
+        "item": "ceiling-return",
+        "position": [4.3, 5.47, -9.5],
+        "rotationY": 1.5708
       }
     ]
   },
@@ -1889,8 +2502,8 @@
       "displayName": "Phòng thí nghiệm Sinh học"
     },
     "bounds": {
-      "min": [-15, 0, -7.5],
-      "max": [5, 4.5, 7.5]
+      "min": [-20, 0, -7.5],
+      "max": [5, 5.5, 10.5]
     },
     "floorColor": "#a39a85",
     "floor": "stone",
@@ -1922,6 +2535,11 @@
       },
       {
         "fixture": "light-5",
+        "role": "fill",
+        "lux": 3
+      },
+      {
+        "fixture": "light-6",
         "role": "fill",
         "lux": 3
       }
@@ -1958,12 +2576,32 @@
       {
         "id": "light-1",
         "item": "ceiling-light",
-        "position": [-5, 4.44, 0]
+        "position": [-7.5, 5.44, 1.5]
       },
       {
         "id": "light-2",
         "item": "ceiling-light",
-        "position": [0, 4.44, -3.421]
+        "position": [-14.5, 5.44, -4]
+      },
+      {
+        "id": "light-3",
+        "item": "ceiling-light",
+        "position": [-0.5, 5.44, -4]
+      },
+      {
+        "id": "light-4",
+        "item": "ceiling-light",
+        "position": [-14.5, 5.44, 7]
+      },
+      {
+        "id": "light-5",
+        "item": "ceiling-light",
+        "position": [-0.5, 5.44, 7]
+      },
+      {
+        "id": "light-6",
+        "item": "ceiling-light",
+        "position": [-7.5, 5.44, -5]
       },
       {
         "id": "door-hub-rail",
@@ -1974,45 +2612,30 @@
       {
         "id": "diffuser-1",
         "item": "ceiling-diffuser",
-        "position": [-5, 4.46, 4.737]
+        "position": [-11, 5.46, -5.5]
       },
       {
         "id": "diffuser-2",
         "item": "ceiling-diffuser",
-        "position": [-5, 4.46, -4.737]
+        "position": [-4, 5.46, 8.5]
       },
       {
         "id": "return",
         "item": "ceiling-return",
-        "position": [-5, 4.47, -3.421],
+        "position": [-11, 5.47, 1.5],
         "rotationY": 1.5708
-      },
-      {
-        "id": "light-3",
-        "item": "ceiling-light",
-        "position": [-10, 4.44, 3.421]
-      },
-      {
-        "id": "light-4",
-        "item": "ceiling-light",
-        "position": [0, 4.44, 3.421]
-      },
-      {
-        "id": "light-5",
-        "item": "ceiling-light",
-        "position": [-10, 4.44, -3.421]
       }
     ]
   },
   {
     "id": "biology-annex",
-    "displayName": "Biology Practice Room",
+    "displayName": "Greenhouse",
     "vi": {
-      "displayName": "Phòng thực hành Sinh học"
+      "displayName": "Nhà kính"
     },
     "bounds": {
-      "min": [-35.25, 0, -7.5],
-      "max": [-15.25, 4.5, 7.5]
+      "min": [-28.25, 0, -1.5],
+      "max": [-20.25, 4.5, 8.5]
     },
     "floorColor": "#a39a85",
     "floor": "stone",
@@ -2031,11 +2654,6 @@
         "fixture": "light-2",
         "role": "fill",
         "lux": 3.6
-      },
-      {
-        "fixture": "light-3",
-        "role": "fill",
-        "lux": 3.6
       }
     ],
     "openings": [
@@ -2050,77 +2668,12 @@
       {
         "id": "light-1",
         "item": "ceiling-light",
-        "position": [-25.25, 4.44, 0]
+        "position": [-24.25, 4.44, 2.5]
       },
       {
         "id": "light-2",
         "item": "ceiling-light",
-        "position": [-30.5, 4.44, -3.5]
-      },
-      {
-        "id": "light-3",
-        "item": "ceiling-light",
-        "position": [-20, 4.44, 3.5]
-      }
-    ]
-  },
-  {
-    "id": "pendulum-bay",
-    "displayName": "Pendulum bay",
-    "vi": {
-      "displayName": "Khu con lắc"
-    },
-    "bounds": {
-      "min": [-5, 0, -15.75],
-      "max": [5, 4.5, -7.75]
-    },
-    "floorColor": "#7c8794",
-    "floor": "concrete",
-    "style": "starship-deck",
-    "ambience": "air-hall",
-    "wallColor": "#56606a",
-    "lights": [
-      {
-        "fixture": "light-1",
-        "role": "key",
-        "lux": 4.6,
-        "penumbra": 0.25,
-        "reachHeight": 0.9
-      }
-    ],
-    "openings": [
-      {
-        "wall": "south",
-        "center": -3,
-        "width": 2,
-        "height": 2.6
-      }
-    ],
-    "placements": [
-      {
-        "id": "light-1",
-        "item": "ceiling-light",
-        "position": [0, 4.44, -11.75]
-      },
-      {
-        "id": "light-2",
-        "item": "ceiling-light",
-        "position": [0, 4.44, -9.1]
-      },
-      {
-        "id": "diffuser-1",
-        "item": "ceiling-diffuser",
-        "position": [-2.5, 4.46, -9.1]
-      },
-      {
-        "id": "diffuser-2",
-        "item": "ceiling-diffuser",
-        "position": [2.5, 4.46, -9.1]
-      },
-      {
-        "id": "return",
-        "item": "ceiling-return",
-        "position": [0, 4.47, -14.7]
+        "position": [-24.25, 4.44, 6]
       }
     ]
   }

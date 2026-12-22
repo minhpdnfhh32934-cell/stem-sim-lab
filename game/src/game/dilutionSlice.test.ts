@@ -21,15 +21,15 @@ const at = (id: string) => `${LAB}/${id}`;
 const STATION = at('dilution');
 const CABINET = at('reagent-cabinet');
 /** In front of the main bench, pressed against it: its front edge z −7.179 + capsule 0.3 + skin 0.01. */
-const BENCH_Z = -6.869;
+const BENCH_Z = -11.869;
 /** Where the cabinet is used from (it faces south since Phase L): clear of its doors' swing. */
-const CABINET_Z = -9.5;
-const TILE: Vec3 = [-0.6, 0.906, -7.459];
+const CABINET_Z = -14.5;
+const TILE: Vec3 = [-0.6, 0.906, -12.459];
 const SPOT = {
-  bottle: [0.15, 0.9, -7.429],
-  pipette: [0.4, 0.9, -7.379],
-  wash: [-0.1, 0.9, -7.379],
-  flask: [0.15, 0.9, -7.279],
+  bottle: [0.15, 0.9, -12.429],
+  pipette: [0.4, 0.9, -12.379],
+  wash: [-0.1, 0.9, -12.379],
+  flask: [0.15, 0.9, -12.279],
 } as const satisfies Record<string, Vec3>;
 /** The glass the cabinet holds (placement ids). */
 const GLASS = [
@@ -76,7 +76,7 @@ async function lab() {
 /** Stands where the item is used from (cabinet side for the shelves, the bench front) and looks at it. */
 function face(game: Game, id: string): void {
   const [x, , z] = centre(game, id);
-  const onBench = game.world.entity(at(id))!.pose.position[2] > -9;
+  const onBench = game.world.entity(at(id))!.pose.position[2] > -14;
   placePlayer(
     game,
     onBench ? [x, 0, BENCH_Z] : [Math.min(3.786, Math.max(2.786, x)), 0, CABINET_Z],
@@ -86,7 +86,7 @@ function face(game: Game, id: string): void {
 }
 
 function take(game: Game, id: string): void {
-  const fromCabinet = game.world.entity(at(id))!.pose.position[2] <= -9;
+  const fromCabinet = game.world.entity(at(id))!.pose.position[2] <= -14;
   face(game, id);
   expect(game.interaction.focused?.id, `${id} in focus`).toBe(at(id));
   expect(game.interaction.perform(at(id), 'grab'), `${id} grabbed`).toBe(true);
@@ -94,7 +94,7 @@ function take(game: Game, id: string): void {
   if (!fromCabinet) return;
   // Carried round the bench's east end to its front, as a player walks it (Phase U-2: the cabinet
   // 2.6 m behind the bench; carried straight across, the glass caught on the apparatus).
-  for (const z of [-8.6, -6.6]) {
+  for (const z of [-13.6, -11.6]) {
     placePlayer(game, [2.4, 0, z], Math.PI);
     frames(game, 0.6);
   }
@@ -220,7 +220,7 @@ describe('the dilution slice, shipped content', () => {
 
   it('stops a player walking into the bench 0.59 m from the tile’s centre and 0.65 m from the cuvette', async () => {
     const { game } = await lab();
-    placePlayer(game, [-0.4, 0, -6.479]);
+    placePlayer(game, [-0.4, 0, -11.479]);
     game.input.press('moveForward');
     frames(game, 2);
     game.input.release('moveForward');
@@ -376,7 +376,7 @@ describe('the dilution slice, shipped content', () => {
     take(game, 'stock-20');
     expect(game.tasks.active?.step.id).toBe('bottle-down');
     // A refused set-down (the bench's front face is not level) publishes no set-down: it waits.
-    expect(setDownAt(game, [0.2, 0.45, -7.179])).toBe(false);
+    expect(setDownAt(game, [0.2, 0.45, -12.179])).toBe(false);
     expect(blocked.length).toBeGreaterThan(0);
     expect(game.tasks.active?.step.id).toBe('bottle-down');
     // Saved with the game (v5): a Continue comes back to this step.
@@ -488,7 +488,7 @@ describe('the dilution slice, shipped content', () => {
   it('stands up glass saved tipped, rather than locking it on its side', async () => {
     const { game } = await lab();
     const s = Math.SQRT1_2;
-    const tipped = { position: [0.15, 0.95, -7.379] as Vec3, rotation: [s, 0, 0, s] as Quat };
+    const tipped = { position: [0.15, 0.95, -12.379] as Vec3, rotation: [s, 0, 0, s] as Quat };
     await game.scenes.load('physics-lab');
     game.state.world.objects[at('flask-50')] = tipped; // as a save or a scene keep records it
     await game.scenes.load(LAB);

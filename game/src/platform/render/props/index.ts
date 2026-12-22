@@ -2,18 +2,46 @@ import * as THREE from 'three';
 import type { ItemDefinition } from '../../../gameplay/item';
 import type { Prop } from '../../../gameplay/props';
 import { castsShadowIn, FINISHES, type Palette } from '../palette';
+import { ATWOOD_PROPS } from './atwood-machine';
 import { DOOR_PROPS } from './doors';
+import { DOUBLE_SLIT_PROPS } from './doubleSlit';
 import { GREENHOUSE_PROPS } from './greenhouse';
 import { CEILING_PROPS } from './ceiling';
 import { CIRCUIT_PROPS } from './circuit';
+import { ELEC_PROPS } from './elec';
+import { COLLISION_PROPS } from './collisions';
+import { COMING_SOON_PROPS } from './comingSoon';
 import { LAPTOP_PROPS } from './laptop';
+import { LIQUID_PRESSURE_PROPS } from './liquid-pressure';
 import { HUB_PROPS } from './hub';
+import { INDUCTION_PROPS } from './induction';
 import { LAB_PROPS } from './labs';
+import { OPTICS_PROPS } from './optics';
+import { MECH_A_PROPS } from './mech-a';
+import { HEAT_PROPS } from './heat';
+import { MECHANICAL_ENERGY_PROPS } from './mechanical-energy';
+import { MAGNETIC_FORCE_PROPS } from './magnetic-force';
+import { ELECTRIC_FIELD_PROPS } from './electric-field';
+import { FORCE_PROPS } from './force-composition';
+import { MOMENT_PROPS } from './moment-of-force';
+import { BUOYANCY_PROPS } from './buoyancy';
+import { PILOT_PROPS } from './pilot';
+import { PROJECTILE_MOTION_PROPS } from './projectile-motion';
+import { CIRCULAR_MOTION_PROPS } from './circular-motion';
+import { MEASURING_SPEED_PROPS } from './measuring-speed';
+import { AC_GENERATOR_PROPS } from './ac-generator';
+import { STANDING_WAVE_PROPS } from './standing-wave';
+import { SPEED_OF_SOUND_PROPS } from './speed-of-sound';
 import type { PropBuilder, PropPart } from './parts';
 import { PREPARATION_PROPS } from './preparation';
+import { RADIOACTIVE_DECAY_PROPS } from './radioactive-decay';
 import { REAGENT_PROPS } from './reagent';
+import { RESONANCE_PROPS } from './resonance';
+import { RIPPLE_PROPS } from './ripple';
 import { ROOM_PROPS } from './rooms';
+import { SOUND_FREQUENCY_PROPS } from './sound-frequency';
 import { STARSHIP_PROPS } from './starship';
+import { STORAGE_PROPS } from './storage';
 import { WASHROOM_PROPS } from './washroom';
 
 export type { Hinge, PropBuilder, PropPart } from './parts';
@@ -28,6 +56,7 @@ export interface Leaf {
 export const PROP_BUILDERS: Partial<Record<Prop, PropBuilder>> = {
   ...HUB_PROPS,
   ...STARSHIP_PROPS,
+  ...COMING_SOON_PROPS,
   ...GREENHOUSE_PROPS,
   ...LAB_PROPS,
   ...ROOM_PROPS,
@@ -38,6 +67,33 @@ export const PROP_BUILDERS: Partial<Record<Prop, PropBuilder>> = {
   ...CEILING_PROPS,
   ...CIRCUIT_PROPS,
   ...LAPTOP_PROPS,
+  ...STORAGE_PROPS,
+  ...PILOT_PROPS,
+  ...OPTICS_PROPS,
+  ...ELEC_PROPS,
+  ...MECH_A_PROPS,
+  ...HEAT_PROPS,
+  ...MECHANICAL_ENERGY_PROPS,
+  ...MAGNETIC_FORCE_PROPS,
+  ...PROJECTILE_MOTION_PROPS,
+  ...ELECTRIC_FIELD_PROPS,
+  ...ATWOOD_PROPS,
+  ...COLLISION_PROPS,
+  ...CIRCULAR_MOTION_PROPS,
+  ...MEASURING_SPEED_PROPS,
+  ...INDUCTION_PROPS,
+  ...FORCE_PROPS,
+  ...MOMENT_PROPS,
+  ...RESONANCE_PROPS,
+  ...SOUND_FREQUENCY_PROPS,
+  ...AC_GENERATOR_PROPS,
+  ...RADIOACTIVE_DECAY_PROPS,
+  ...LIQUID_PRESSURE_PROPS,
+  ...RIPPLE_PROPS,
+  ...STANDING_WAVE_PROPS,
+  ...SPEED_OF_SOUND_PROPS,
+  ...BUOYANCY_PROPS,
+  ...DOUBLE_SLIT_PROPS,
 };
 
 /**

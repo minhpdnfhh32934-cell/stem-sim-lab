@@ -3,6 +3,7 @@ import type { Game } from '../../game/Game';
 import type { GameEvents } from '../../game/GameEvents';
 import { bootTestGame, lookAt, placePlayer, type CapturedLog, untilIdle } from '../../game/testing';
 import type { Interactable } from './InteractionSystem';
+import { oldPhysicsHall } from '../../game/parkedPhysics';
 
 const LAMP = 'preparation-room/desk-lamp';
 const LAMP_CENTER = [2.5, 0.95, -2.55] as const;
@@ -13,7 +14,7 @@ describe('InteractionSystem', () => {
   let focusEvents: GameEvents['InteractionFocusChanged'][];
 
   beforeEach(async () => {
-    ({ game, logs } = await bootTestGame());
+    ({ game, logs } = await bootTestGame({ content: oldPhysicsHall() }));
     await game.newGame('researcher-female');
     focusEvents = [];
     game.events.subscribe('InteractionFocusChanged', (e) => focusEvents.push(e));
@@ -63,6 +64,18 @@ describe('InteractionSystem', () => {
     game.update(0.016);
     expect(game.interaction.focused?.id).toBe(CABINET);
     expect(game.interaction.primaryAction(CABINET)?.id).toBe('close');
+  });
+
+  it('aims through an open store box at what its shelf holds', async () => {
+    await game.scenes.load('physics-lab');
+    const PIECE = 'physics-lab/newton'; // the air track, on the long rack's top cradle (L1)
+    const slot = game.stock.slotOf(PIECE);
+    expect(slot?.shelf.id).toBe('L1');
+    // The rack's own box is nearer along the view than the piece inside it.
+    placePlayer(game, [slot!.center[0], 0, slot!.center[2] + 1.2]);
+    lookAt(game, slot!.center);
+    game.update(0.016);
+    expect(game.interaction.focused?.id).toBe(`stock:${slot!.key}`);
   });
 
   it('never swings the cabinet doors into a player: open and close wait until they step back', () => {
@@ -145,8 +158,8 @@ describe('InteractionSystem', () => {
     for (let i = 0; i < 120; i++) game.update(1 / 60); // the steel ball settles on the bench
     const inspected: GameEvents['ItemInspected'][] = [];
     game.events.subscribe('ItemInspected', (e) => inspected.push(e));
-    placePlayer(game, [-2.067, 0, -3.674]);
-    lookAt(game, [-2.067, 0.94, -4.474]); // the ball on the teacher's bench
+    placePlayer(game, [-2.067, 0, 9.8]);
+    lookAt(game, [-2.067, 0.94, 9]); // the ball on the teacher's bench
     game.update(1 / 60);
     const ball = 'physics-lab/steel-ball';
     expect(game.interaction.focused?.id).toBe(ball);
@@ -224,7 +237,7 @@ describe('aiming at a walk-through door (UX3.1)', () => {
   const H = 1 / 60;
 
   async function inHub() {
-    const { game } = await bootTestGame();
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
     await game.newGame('researcher-female');
     await game.scenes.load('simlab-hub');
     placePlayer(game, [11.2, 0, -3]);

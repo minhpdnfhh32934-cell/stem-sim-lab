@@ -1,11 +1,18 @@
 import * as THREE from 'three';
-import type { PrepareReal } from './body/realBody';
 import type { Game } from '../../game/Game';
 import type { CharacterDefinition } from '../../gameplay/character';
 import type { WornOn } from '../../gameplay/item';
+import { SEAT_HIP } from '../../gameplay/player/RestSystem';
 import type { RemotePlayer } from '../../multiplayer/Peers';
 import { Actor } from './body/actor';
-import type { Gesture, PersonView } from './body/person';
+import type { Gesture, PersonView, StumbleView } from './body/person';
+import type { StumbleState } from '../../game/GameState';
+import {
+  createStumblePose,
+  sampleStumble,
+  HIP_SHARE,
+  type StumblePose,
+} from '../../gameplay/player/stumble';
 import type { Doing } from '../../multiplayer/protocol';
 
 /** What another player is doing, as their body acts it out (2026-11-12). */
@@ -16,6 +23,7 @@ const DOING_GESTURE: Readonly<Record<Doing, Gesture>> = {
   call: 'phone',
   dial: 'dial',
   hands: 'hands',
+  climb: 'climb',
 };
 import type { ContactShadows } from './contactShadows';
 import { QUALITY } from './quality';
@@ -47,6 +55,9 @@ interface Entry {
   held: THREE.Mesh;
   heldItem: string | null;
   zzz: THREE.Sprite[];
+  /** Their stumble's pose, sampled in place each frame (no allocation). */
+  stumblePose: StumblePose;
+  stumbleView: Writable<StumbleView>;
 }
 
 /**
@@ -60,10 +71,6 @@ interface Entry {
  * "z"s over them, rising, growing and fading); what they throw flies here too.
  */
 export class RemotePlayers {
-  /** Where a real person that did not load is reported (Max). */
-  private readonly warn = (message: string) => this.game.log.warn(message);
-  /** Makes a real person ready before it is shown (WorldRenderer), or none. */
-  prepareReal: PrepareReal | null = null;
   private readonly actors = new Map<string, Entry>();
   private readonly shadow = new THREE.MeshBasicMaterial({ colorWrite: false });
   private readonly seen = new Set<string>();
@@ -72,6 +79,20 @@ export class RemotePlayers {
   private readonly ghosts: THREE.Mesh[] = [];
   private readonly point = { x: 0, y: 0, z: 0 };
   private time = 0;
+  /** The stumble in this world's frame, and the feet and body size it is sampled for (reused). */
+  private readonly worldStumble: StumbleState = {
+    kind: 'fall',
+    t: 0,
+    duration: 1,
+    facing: 0,
+    speed: 0,
+    entityId: null,
+    edge: [0, 0, 0],
+    normal: [0, 0, 0],
+    room: 0,
+  };
+  private readonly feet: [number, number, number] = [0, 0, 0];
+  private readonly size = { eyeHeight: 0, height: 0 };
 
   constructor(
     private readonly parent: THREE.Object3D,
@@ -121,9 +142,12 @@ export class RemotePlayers {
     const seat = rest === 'sit' ? (target.restAt ?? null) : null;
     const bed = rest === 'lie' || rest === 'asleep' ? (target.restAt ?? null) : null;
     person.x = seat ? seat[0] + offset[0] : player.x + offset[0];
+    person.y = seat || bed ? 0 : player.y + offset[1];
     person.z = seat ? seat[2] + offset[2] : player.z + offset[2];
     person.heading = seat ? seat[3] : bed ? bed[3] : player.heading;
-    person.speed = seat || bed ? 0 : player.speed;
+    // Stumbling (never seated, in bed or climbing): drawn in the stumble's pose, not walking.
+    const stumble = !seat && !bed && target.doing !== 'climb' ? player.stumble : null;
+    person.speed = seat || bed || stumble ? 0 : player.speed;
     person.sit = seat !== null;
     const doing = target.doing ?? null;
     person.gesture = doing
@@ -135,6 +159,7 @@ export class RemotePlayers {
           : 'idle';
     person.pen = doing === 'paper' ? 'blue' : null;
     person.pitch = target.pitch ?? 0;
+    person.stumble = stumble ? this.stumbleView(entry, player, stumble, offset) : null;
     // An object in the hand: held out in front of the chest, the arm towards it.
     let point: typeof this.point | null = null;
     if (entry.heldItem !== null && !seat && !bed && !doing) {
@@ -143,17 +168,25 @@ export class RemotePlayers {
       point.y = player.y + offset[1] + 1.2;
       point.z = person.z - Math.cos(person.heading) * 0.45;
     }
-    entry.actor.setMotion(QUALITY[this.game.graphicsQuality].motion);
-    entry.actor.setReal(QUALITY[this.game.graphicsQuality].realPeople, this.warn, this.prepareReal);
+    const quality = QUALITY[this.game.graphicsQuality];
+    entry.actor.setMotion(quality.motion);
     entry.actor.update(person, dt, this.time, null, point);
     const group = entry.actor.group;
-    let headY = player.character.appearance.heightM + TAG_GAP;
+    let headY = (person.y ?? 0) + player.character.appearance.heightM + TAG_GAP;
+    if (stumble) {
+      // The head's height by the body's tilt about the hips.
+      const height = player.character.appearance.heightM;
+      const pose = entry.stumblePose;
+      headY =
+        (person.y ?? 0) + pose.hipY + Math.cos(pose.torso) * height * (1 - HIP_SHARE) + TAG_GAP;
+    }
     let tagX = person.x;
     let tagZ = person.z;
     if (seat) {
-      // The actor sits at a chair's height: lowered or raised onto this seat.
-      group.position.y += seat[1] + offset[1] - ACTOR_SEAT;
-      headY += seat[1] + offset[1] - ACTOR_SEAT;
+      // The actor sits at a chair's height: lowered or raised onto this seat, the hip joints
+      // SEAT_HIP over its top (as this player's own body is drawn seated).
+      group.position.y += seat[1] + offset[1] + SEAT_HIP - ACTOR_SEAT;
+      headY += seat[1] + offset[1] + SEAT_HIP - ACTOR_SEAT;
     }
     if (bed) {
       // On their back along the bed, the head on the pillow, the feet down the bed.
@@ -168,14 +201,49 @@ export class RemotePlayers {
         tagZ - Math.cos(f) * reach,
       );
       headY = bed[1] + offset[1] + 0.45;
-    } else {
+    } else if (!stumble) {
       group.rotation.x = 0;
       group.rotation.order = 'XYZ';
     }
     entry.tag.position.set(tagX, headY, tagZ);
     this.sleep(entry, rest === 'asleep', tagX, headY - 0.15, tagZ);
-    this.contact.place(entry.key, person.x, 0, person.z, CONTACT_RADIUS);
+    this.contact.place(entry.key, person.x, person.y ?? 0, person.z, CONTACT_RADIUS);
     return true;
+  }
+
+  /**
+   * Their stumble sampled for this frame (`sampleStumble`, as the player's own body is): the
+   * state is in their scene's frame, so the bench edge is moved by the scene's offset first.
+   */
+  private stumbleView(
+    entry: Entry,
+    player: RemotePlayer,
+    s: Readonly<StumbleState>,
+    offset: Readonly<[number, number, number]>,
+  ): StumbleView {
+    const w = this.worldStumble;
+    w.kind = s.kind;
+    w.t = s.t;
+    w.duration = s.duration;
+    w.facing = s.facing;
+    w.speed = s.speed;
+    w.room = s.room;
+    for (let i = 0; i < 3; i++) {
+      w.edge[i] = (s.edge[i] ?? 0) + (offset[i] ?? 0);
+      w.normal[i] = s.normal[i] ?? 0;
+    }
+    const height = player.character.appearance.heightM;
+    this.size.height = height;
+    this.size.eyeHeight = height * 0.93;
+    this.feet[0] = player.x + offset[0];
+    this.feet[1] = player.y + offset[1];
+    this.feet[2] = player.z + offset[2];
+    sampleStumble(w, this.feet, this.size, entry.stumblePose);
+    const view = entry.stumbleView;
+    view.kind = s.kind;
+    view.facing = s.facing;
+    view.blend = Math.min(1, 1.8 * Math.sin(Math.PI * (s.t / s.duration)));
+    return view;
   }
 
   /** Shows what they wear (only when it changed). */
@@ -299,6 +367,7 @@ export class RemotePlayers {
     held.name = `held-${player.id}`;
     held.visible = false;
     actor.model.bones.handR.add(held);
+    const stumblePose = createStumblePose();
     const entry: Entry = {
       actor,
       character: player.character,
@@ -309,6 +378,8 @@ export class RemotePlayers {
       held,
       heldItem: null,
       zzz: [],
+      stumblePose,
+      stumbleView: { kind: 'fall', facing: 0, blend: 0, pose: stumblePose },
       person: {
         id: `player-${player.id}`,
         x: 0,

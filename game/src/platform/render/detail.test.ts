@@ -6,8 +6,8 @@ import { BEVEL_MAX_M, detailed, ModelDetail, withSmallParts } from './detail';
 import { part } from './props/parts';
 import { QUALITY } from './quality';
 
-// Ultra's model detail: a part is rebuilt only when it is exactly what its parameters make (moved,
-// turned a quarter), keeps its size and place, and every original comes back when Ultra is left.
+// High's model detail: a part is rebuilt only when it is exactly what its parameters make (moved,
+// turned a quarter), keeps its size and place, and every original comes back when High is left.
 
 const box = (geometry: THREE.BufferGeometry) => {
   geometry.computeBoundingBox();
@@ -126,7 +126,7 @@ describe('merged parts (props, decor, room dressing)', () => {
     );
     const { geometry } = part('steel', true, [box, can]);
     const out = detailed(geometry);
-    expect(out).not.toBeNull(); // it was null, and three logged an error (Ultra, the chemistry benches)
+    expect(out).not.toBeNull(); // it was null, and three logged an error (High, the chemistry benches)
     const colour = out!.getAttribute('color');
     const position = out!.getAttribute('position');
     expect(colour.count).toBe(position.count);
@@ -143,8 +143,8 @@ describe('merged parts (props, decor, room dressing)', () => {
   });
 });
 
-describe('small parts only Ultra draws (knurls, screws, vents)', () => {
-  it('builds them only when Ultra lays its detail, in the part, on its shape', () => {
+describe('small parts only High draws (knurls, screws, vents)', () => {
+  it('builds them only when High lays its detail, in the part, on its shape', () => {
     let built = 0;
     const screw = () => {
       built++;
@@ -173,7 +173,7 @@ describe('small parts only Ultra draws (knurls, screws, vents)', () => {
     close(box(out), box(geometry));
   });
 
-  it('knurls a knob and gives a desk its vents and plate, under Ultra only', () => {
+  it('knurls a knob and gives a desk its vents and plate, under High only', () => {
     const knob = controlShapes('knob', [0.08, 0.05, 0.08]).body;
     const desk = controlShapes('desk', [1.8, 0.85, 0.7]).trim!;
     for (const made of [knob, desk]) {
@@ -222,7 +222,7 @@ describe('laid on models, and taken off', () => {
     const c = new THREE.Mesh(shared, plain());
     detail.adoptLater(c);
     expect(c.geometry).toBe(a.geometry);
-    // Ultra left with parts still queued: none is laid later.
+    // High left with parts still queued: none is laid later.
     const d = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), plain());
     detail.adoptLater(d);
     detail.drop(new THREE.Group());
@@ -257,7 +257,7 @@ describe('laid on models, and taken off', () => {
     expect(originalFreed).toBe(1);
   });
 
-  it('is Ultra only', () => {
+  it('is High only', () => {
     expect(QUALITY.high.modelDetail).toBe(true);
     for (const q of ['low', 'medium'] as const) expect(QUALITY[q].modelDetail).toBe(false);
   });

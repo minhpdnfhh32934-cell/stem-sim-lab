@@ -4,6 +4,9 @@ import type { Texts } from '../core/i18n';
 import type { GameEvents } from '../game/GameEvents';
 import { CharacterDefinitionSchema, type CharacterDefinition } from '../gameplay/character';
 import type { Vec3 } from '../core/math';
+import type { StumbleState } from '../game/GameState';
+import { stepStumble } from '../gameplay/player/stumble';
+import { decodeStumble } from './stumbleWire';
 import type { PeerInfo, Pose, RoomEvent, RoomSummary } from './protocol';
 
 /** Another player in the room, as drawn: where they are now, eased towards their last pose. */
@@ -22,6 +25,11 @@ export interface RemotePlayer {
   speed: number;
   /** Their last pose heard, or null (what they wear, hold and do: read from it). */
   target: Pose | null;
+  /**
+   * Their stumble going on (the scene's own frame), stepped here and ended on its own when its
+   * duration runs out, whether or not a pose says so; null: standing.
+   */
+  stumble: StumbleState | null;
   /** Their body in this game's world (m, feet), while their scene is resident here; else null. */
   body: Vec3 | null;
   /** A capsule stands for them in physics (no one walks through them). */
@@ -154,6 +162,7 @@ export class Peers implements GameSystem {
     }
     player.since = 0;
     player.target = pose;
+    player.stumble = decodeStumble(pose?.stumble, player.stumble);
     const jump =
       pose === null ||
       player.sceneId !== pose.scene ||
@@ -269,6 +278,7 @@ export class Peers implements GameSystem {
       const t = p?.target;
       if (!p) continue;
       this.place(p);
+      if (p.stumble && !stepStumble(p.stumble, step)) p.stumble = null;
       if (!t) continue;
       p.since += step;
       // Where they are by now: their last pose, led by their walk until a newer one comes.
@@ -295,6 +305,7 @@ export class Peers implements GameSystem {
       heading: 0,
       speed: 0,
       target: null,
+      stumble: null,
       body: null,
       bodied: false,
       since: 0,

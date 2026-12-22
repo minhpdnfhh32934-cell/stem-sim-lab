@@ -94,6 +94,17 @@ describe('blockingPlacement', () => {
     expect(blockingPlacement(r, itemOf, 0, 0)).toBeNull();
   });
 
+  // The oscilloscope's placement stands on the floor 0.4 m before the sound bench, but it starts on
+  // shelf F2: Continue moved a player saved before the bench to the hall's spawn (e2e, 2026-12-04).
+  it('ignores a piece on a shelf, which its stock lays out, unless it has a stowed box', () => {
+    const shelved = room([
+      { id: 's', item: 'chair', position: [0, 0, 0], params: { shelf: 'F2' } },
+    ]);
+    expect(blockingPlacement(shelved, itemOf, 0, 0)).toBeNull();
+    const stowed = { ...items.chair!, stowed: [2, 1, 0.4] } as ItemDefinition;
+    expect(blockingPlacement(shelved, () => stowed, 0, 0)).toBe('s'); // laid out at its shelf
+  });
+
   it('counts a hinged item by its solid parts, its leaves closed and swung open (UX3.1)', () => {
     // The washroom door as shipped: its casing and lever are not solid; its leaf is, closed in the
     // doorway or open along the west jamb (x −2.02, z 1.38 … 2.46), whichever state is saved.

@@ -1,11 +1,12 @@
-import { DEFAULT_LANGUAGE, LANGUAGES, type Language } from '../core/i18n';
+import { FIRST_VISIT_LANGUAGE, LANGUAGES, type Language } from '../core/i18n';
 import type { Logger } from '../core/Logger';
 import { describeError } from '../core/SystemRunner';
+import { RUN_MODES, type RunMode, VIEW_BOB_LEVELS, type ViewBobLevel } from '../core/config';
 import type { SaveStorage } from './SaveSystem';
 
 /**
  * A preference of the browser, not of a playthrough: each under its own key, outside every save.
- * `name` and `fallback` only word the warnings ("the language", "English").
+ * `name` and `fallback` only word the warnings ("the language", "Vietnamese").
  */
 interface Setting<T> {
   key: string;
@@ -45,12 +46,12 @@ function save<T>(storage: SaveStorage, log: Logger, s: Setting<T>, value: T): vo
 const LANGUAGE: Setting<Language> = {
   key: 'simlab.settings.language',
   options: LANGUAGES,
-  fallback: DEFAULT_LANGUAGE,
+  fallback: FIRST_VISIT_LANGUAGE,
   name: 'the language',
-  fallbackName: 'English',
+  fallbackName: 'Vietnamese',
 };
 
-/** The language picked on an earlier visit; English if none was or the stored value is not one. */
+/** The language picked on an earlier visit; Vietnamese if none was or the stored value is not one. */
 export const loadLanguage = (storage: SaveStorage, log: Logger): Language =>
   load(storage, log, LANGUAGE);
 export const saveLanguage = (storage: SaveStorage, language: Language, log: Logger): void =>
@@ -59,7 +60,10 @@ export const saveLanguage = (storage: SaveStorage, language: Language, log: Logg
 /** Frame-rate caps the settings offer (frames per second); 0 is no cap of the game's own. */
 export const FRAME_CAPS = [30, 60, 90, 120, 0] as const;
 export type FrameCap = (typeof FRAME_CAPS)[number];
-/** 60 FPS (user decision 08/12/2026: phones ran hot at the display's own 90-120 Hz). */
+/**
+ * 60 FPS (user decision 08/12/2026: phones ran hot at the display's own 90-120 Hz): an even pace on
+ * most displays, locked to their vsync (FrameClock). 0 (no cap) stays an option.
+ */
 export const DEFAULT_FRAME_CAP: FrameCap = 60;
 const FRAME_CAP: Setting<FrameCap> = {
   key: 'simlab.settings.frameCap',
@@ -76,14 +80,11 @@ export const saveFrameCap = (storage: SaveStorage, cap: FrameCap, log: Logger): 
 
 /**
  * Graphics quality presets (what each turns on: platform/render/quality.ts). Medium by default: a
- * simulator meets every kind of machine. Four since 2026-11-18 (Phú): Medium is the former High,
- * High the former Ultra (Phase G), Ultra the former Max (Phase Max); the former Medium is gone.
+ * simulator meets every kind of machine. Three since 2026-12-14 (owner): Ultra was removed and High
+ * is the top; a stored 'ultra' loads as 'high' (loadGraphicsQuality).
  */
-export const GRAPHICS_QUALITIES = ['low', 'medium', 'high', 'ultra'] as const;
+export const GRAPHICS_QUALITIES = ['low', 'medium', 'high'] as const;
 export type GraphicsQuality = (typeof GRAPHICS_QUALITIES)[number];
-/** High and the level above it: Ultra has everything High has, and more. */
-export const highOrMore = (quality: GraphicsQuality): boolean =>
-  quality === 'high' || quality === 'ultra';
 export const DEFAULT_GRAPHICS_QUALITY: GraphicsQuality = 'medium';
 const GRAPHICS_QUALITY: Setting<GraphicsQuality> = {
   key: 'simlab.settings.graphics',
@@ -102,7 +103,7 @@ const RENAMED: Readonly<Record<string, GraphicsQuality>> = {
   medium: 'medium',
   high: 'medium',
   ultra: 'high',
-  max: 'ultra',
+  max: 'high', // Ultra at the time; removed 2026-12-14
 };
 
 /**
@@ -111,7 +112,9 @@ const RENAMED: Readonly<Record<string, GraphicsQuality>> = {
  */
 function moveOldGraphics(storage: SaveStorage): void {
   try {
-    if (storage.read(GRAPHICS_QUALITY.key) !== null) return;
+    const current = storage.read(GRAPHICS_QUALITY.key);
+    if (current === 'ultra') storage.write(GRAPHICS_QUALITY.key, 'high'); // removed 2026-12-14
+    if (current !== null) return;
     const old = storage.read(OLD_GRAPHICS_KEY);
     const renamed = old === null ? undefined : RENAMED[old];
     if (renamed) storage.write(GRAPHICS_QUALITY.key, renamed);
@@ -201,8 +204,25 @@ export const saveRoomSleep = (storage: SaveStorage, on: boolean, log: Logger): v
   save(storage, log, ROOM_SLEEP, on);
 
 /**
+ * The lights-on show as a lab's door opens (owner, 2026-12-10: render/lightShow.ts), at High and
+ * Ultra since 2026-12-13 (owner; quality.ts `lightShow`): on unless the player turns it off;
+ * nothing at the other presets.
+ */
+const LIGHT_SHOW: Setting<boolean> = {
+  key: 'simlab.settings.lightShow',
+  options: [false, true],
+  fallback: true,
+  name: 'the lights-on show',
+  fallbackName: 'on',
+};
+export const loadLightShow = (storage: SaveStorage, log: Logger): boolean =>
+  load(storage, log, LIGHT_SHOW);
+export const saveLightShow = (storage: SaveStorage, on: boolean, log: Logger): void =>
+  save(storage, log, LIGHT_SHOW, on);
+
+/**
  * The main menu's background (Phú 2026-11-18): the game's own (its stars), or the live wallpaper
- * (Linh and Khoa on the roof, platform/wallpaper) laid out round. The live one unless the game's
+ * (Minh and Khoa on the roof, platform/wallpaper) laid out round. The live one unless the game's
  * own is chosen (Phú, later that day); at Low the menu shows the game's own whatever is chosen.
  */
 export const MENU_BACKGROUNDS = ['default', 'live'] as const;
@@ -221,6 +241,25 @@ export const saveMenuBackground = (
   background: MenuBackground,
   log: Logger,
 ): void => save(storage, log, MENU_BACKGROUND, background);
+
+/**
+ * How this browser plays (Phú 2026-11-30, Settings › Controls): as the device is found ('auto'),
+ * as a computer (keyboard and mouse) or as a phone or tablet (touch buttons). Read once at start:
+ * the controls are built for it, so a change applies when the game starts again.
+ */
+export const DEVICE_MODES = ['auto', 'computer', 'mobile'] as const;
+export type DeviceMode = (typeof DEVICE_MODES)[number];
+const DEVICE_MODE: Setting<DeviceMode> = {
+  key: 'simlab.settings.device',
+  options: DEVICE_MODES,
+  fallback: 'auto',
+  name: 'the device mode',
+  fallbackName: 'the device found',
+};
+export const loadDeviceMode = (storage: SaveStorage, log: Logger): DeviceMode =>
+  load(storage, log, DEVICE_MODE);
+export const saveDeviceMode = (storage: SaveStorage, mode: DeviceMode, log: Logger): void =>
+  save(storage, log, DEVICE_MODE, mode);
 
 /**
  * Whether the player has been shown the way to the live menu background (Phú 2026-11-18: on a
@@ -297,3 +336,52 @@ export const loadTiltInvert = (storage: SaveStorage, log: Logger): boolean =>
   load(storage, log, TILT_INVERT);
 export const saveTiltInvert = (storage: SaveStorage, on: boolean, log: Logger): void =>
   save(storage, log, TILT_INVERT, on);
+
+/**
+ * How much the view bobs and sways with the steps (owner, 2026-12-08: Settings › Controls):
+ * reduced unless the player picks full or turns it off (owner, 2026-12-18: the default eases the
+ * screen's shake; drawing only: aim and rays never move with it). A stored choice is kept.
+ */
+const VIEW_BOB: Setting<ViewBobLevel> = {
+  key: 'simlab.settings.viewBob',
+  options: VIEW_BOB_LEVELS,
+  fallback: 'reduced',
+  name: 'the view bob',
+  fallbackName: 'reduced',
+};
+
+/**
+ * How the player runs (owner, 2026-12-18: Settings › Controls): 'auto' runs whenever moving and
+ * the run key (Shift) walks; 'hold' walks and the run key runs. Auto unless the player picks hold.
+ */
+const RUN_MODE: Setting<RunMode> = {
+  key: 'simlab.settings.runMode',
+  options: RUN_MODES,
+  fallback: 'auto',
+  name: 'the run mode',
+  fallbackName: 'auto',
+};
+export const loadRunMode = (storage: SaveStorage, log: Logger): RunMode =>
+  load(storage, log, RUN_MODE);
+export const saveRunMode = (storage: SaveStorage, mode: RunMode, log: Logger): void =>
+  save(storage, log, RUN_MODE, mode);
+export const loadViewBob = (storage: SaveStorage, log: Logger): ViewBobLevel =>
+  load(storage, log, VIEW_BOB);
+export const saveViewBob = (storage: SaveStorage, level: ViewBobLevel, log: Logger): void =>
+  save(storage, log, VIEW_BOB, level);
+
+/**
+ * The effect of taking damage from a fall (owner, 2026-12-10: Settings › Controls, beside the view
+ * bob): red edges, a jolt, a blur, a sway getting up. On unless the player turns it off.
+ */
+const HURT_EFFECT: Setting<boolean> = {
+  key: 'simlab.settings.hurtEffect',
+  options: [true, false],
+  fallback: true,
+  name: 'the hurt effect',
+  fallbackName: 'on',
+};
+export const loadHurtEffect = (storage: SaveStorage, log: Logger): boolean =>
+  load(storage, log, HURT_EFFECT);
+export const saveHurtEffect = (storage: SaveStorage, on: boolean, log: Logger): void =>
+  save(storage, log, HURT_EFFECT, on);

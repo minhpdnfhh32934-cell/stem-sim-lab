@@ -4,11 +4,12 @@ import type { GameEvents } from '../../game/GameEvents';
 import { bootTestGame, flush, placePlayer } from '../../game/testing';
 import { figures } from '../../simulation/workedExample';
 import { handPoint } from '../action/handPoint';
+import { oldPhysicsHall } from '../../game/parkedPhysics';
 
 const TEACHER = 'simlab-hub/teacher';
 
 async function inHub() {
-  const { game, logs } = await bootTestGame();
+  const { game, logs } = await bootTestGame({ content: oldPhysicsHall() });
   await game.newGame('researcher-male');
   await game.scenes.load('simlab-hub');
   return { game, logs };
@@ -234,16 +235,17 @@ describe('the hub teacher (NpcSystem)', () => {
     expect(near()).toBeLessThan(2.2);
     expect(game.npcs.mode('teacher')).toBe('follow');
 
-    // E on the drop tower (or a part of it) asks him to explain it.
-    const offered = game.interaction.primaryAction('physics-lab/dial-height');
+    // E on the drop tower (or a part of it: by hand since Phase N3, the tower itself) asks him to
+    // explain it.
+    const offered = game.interaction.primaryAction('pendulum-bay/tower');
     expect(offered?.id).toBe('ask-npc');
     expect(offered?.label).toBe('Ask Mr. Quang to explain this');
     // Following, it is the experiment's only action (Phú 2026-11-10): its own wait, and H too.
-    expect(game.interaction.secondaryAction('physics-lab/dial-height')).toBeNull();
-    const height = game.stations.view('physics-lab/tower')?.session.parameters;
+    expect(game.interaction.secondaryAction('pendulum-bay/tower')).toBeNull();
+    const height = game.stations.view('pendulum-bay/tower')?.session.parameters;
     const before = { ...height };
-    expect(game.interaction.perform('physics-lab/dial-height', 'raise')).toBe(false);
-    expect(game.stations.view('physics-lab/tower')?.session.parameters).toEqual(before);
+    expect(game.interaction.perform('pendulum-bay/tower', 'inspect')).toBe(false);
+    expect(game.stations.view('pendulum-bay/tower')?.session.parameters).toEqual(before);
     expect(game.explain.aimed()).toBeNull();
     const blocked: string[] = [];
     game.events.subscribe('ActionBlocked', ({ reason }) => blocked.push(reason));
@@ -252,19 +254,19 @@ describe('the hub teacher (NpcSystem)', () => {
     game.input.release('explain');
     expect(game.state.session.explain ?? null).toBeNull();
     expect(blocked.at(-1)).toMatch(/press E to ask/);
-    expect(game.interaction.perform('physics-lab/tower', 'ask-npc')).toBe(true);
-    expect(game.state.session.explain).toEqual({ stationId: 'physics-lab/tower', step: 0 });
+    expect(game.interaction.perform('pendulum-bay/tower', 'ask-npc')).toBe(true);
+    expect(game.state.session.explain).toEqual({ stationId: 'pendulum-bay/tower', step: 0 });
     expect(game.state.session.conversation).toEqual({
       npcId: 'teacher',
       stage: 'lecture',
       line: 0,
-      stationId: 'physics-lab/tower',
+      stationId: 'pendulum-bay/tower',
     });
     expect(game.npcs.say?.text).toMatch(/Free fall/i);
 
     // He walks to stand beside it; the lecture: the experiment, each part (he points at it), each
     // step of the principle (the Explain view shows it).
-    frames(game, 60 * 6);
+    frames(game, 60 * 16); // the tower stands across the hall, in its tall-rig corner (Phase N1)
     expect(game.npcs.mode('teacher')).toBe('lecture');
     expect(view?.speed).toBe(0);
     const explain = game.explain.explain;
@@ -306,7 +308,7 @@ describe('the hub teacher (NpcSystem)', () => {
     expect(game.npcs.mode('teacher')).toBe('day');
     expect(view?.sceneId).toBe('simlab-hub');
     expect(logs.filter((l) => l.level === 'error' || l.level === 'warn')).toEqual([]);
-  });
+  }, 20_000); // the walks across the hall (Phase N1)
 
   it('talked to while following: goes on following, or gives up and walks back', async () => {
     const { game } = await inHub();
@@ -341,7 +343,7 @@ describe('the hub teacher (NpcSystem)', () => {
     // door); there from the hall through the door, opened for him, which shuts again behind him.
     const o = game.scenes.offsetOf('physics-lab')!;
     placePlayer(game, [o[0] + 1, 0, o[2]]);
-    game.npcs.lectureAt('teacher', 'physics-lab/tower');
+    game.npcs.lectureAt('teacher', 'pendulum-bay/tower');
     await walk(game, 60 * 20);
     expect(view?.sceneId).toBe('physics-lab');
     expect(game.doors.state(door)).toBe('closed');
@@ -353,7 +355,7 @@ describe('the hub teacher (NpcSystem)', () => {
     game.events.subscribe('NpcFootstep', ({ npcId, foot }) => steps.push(`${npcId} ${foot}`));
     let carded = false;
     let reached = false;
-    for (let i = 0; i < 60 * 30 && asked.length === 0; i++) {
+    for (let i = 0; i < 60 * 45 && asked.length === 0; i++) {
       game.update(1 / 60);
       carded ||= view?.card ?? false;
       reached ||= view?.reaching ?? false;
@@ -395,7 +397,7 @@ describe('the hub teacher (NpcSystem)', () => {
     expect(game.doors.state(door)).toBe('open');
     const asked: string[] = [];
     game.events.subscribe('DoorRequested', ({ entityId }) => asked.push(entityId));
-    game.npcs.lectureAt('teacher', 'physics-lab/tower');
+    game.npcs.lectureAt('teacher', 'pendulum-bay/tower');
     frames(game, 60 * 5);
     game.explain.close();
     const view = game.npcs.view('teacher');
@@ -431,7 +433,7 @@ describe('the hub teacher (NpcSystem)', () => {
     frames(game, 2);
     const view = game.npcs.view('teacher')!;
     const board = game.npcs.board;
-    game.npcs.lectureAt('teacher', 'physics-lab/tower');
+    game.npcs.lectureAt('teacher', 'pendulum-bay/tower');
     for (let i = 0; i < 40 && game.state.session.conversation?.stage === 'lecture'; i++) {
       game.npcs.advance();
     }
@@ -445,7 +447,7 @@ describe('the hub teacher (NpcSystem)', () => {
     expect(game.state.session.explain ?? null).toBeNull(); // the board instead
     expect(game.npcs.boardFramed).toBe('physics-lab/whiteboard');
     // The board wiped and the example laid out: title, given, asked, each formula, the answer.
-    const freeFall = game.stations.view('physics-lab/tower')!.definition;
+    const freeFall = game.stations.view('pendulum-bay/tower')!.definition;
     const t = Math.sqrt((2 * 2) / 1.62);
     expect(board.boardId).toBe('physics-lab/whiteboard');
     expect(board.lines[0]).toBe('Example 1 · Free fall');
@@ -504,7 +506,7 @@ describe('the hub teacher (NpcSystem)', () => {
     const { game } = await inHub();
     await game.scenes.load('physics-lab');
     frames(game, 2);
-    expect(game.npcs.lectureAt('teacher', 'physics-lab/tower')).toBe(true);
+    expect(game.npcs.lectureAt('teacher', 'pendulum-bay/tower')).toBe(true);
     expect(game.npcs.mode('teacher')).toBe('lecture');
     game.explain.close();
     expect(game.state.session.conversation ?? null).toBeNull();
@@ -518,5 +520,47 @@ describe('the hub teacher (NpcSystem)', () => {
     frames(game, 2);
     expect(game.interaction.focused?.id ?? null).not.toBe(TEACHER);
     expect(game.npcs.open('teacher')).toBe(false);
+  });
+
+  it('boardNear prefers a whiteboard in the station’s own room, falling back only if the room has none (Phase N11, 2026-12-13)', async () => {
+    const { game } = await inHub();
+    await game.scenes.load('physics-lab');
+    const boardNear = (stationId: string) =>
+      (
+        game.npcs as unknown as { boardNear(id: string): { id: string; roomId: string } | null }
+      ).boardNear(stationId);
+    const tower = game.world.entity('pendulum-bay/tower')!;
+    const boardItem = game.content.items.get('whiteboard');
+
+    // Currently pendulum-bay has no whiteboard: falls back to the nearest whiteboard in physics-lab.
+    const fallback = boardNear(tower.id);
+    expect(fallback).not.toBeNull();
+    expect(fallback?.roomId).not.toBe('pendulum-bay');
+
+    // Spawn a whiteboard in pendulum-bay FARTHER from the tower than a whiteboard in physics-lab
+    // (placed right next to the tower's coordinates, as if behind a wall).
+    const [tx, , tz] = tower.pose.position;
+    game.world.spawn({
+      id: 'physics-lab/wall-board',
+      roomId: 'physics-lab',
+      item: boardItem,
+      pose: { position: [tx + 0.5, 1.4, tz], rotation: [0, 0, 0, 1] },
+      params: {},
+    });
+    game.world.spawn({
+      id: 'pendulum-bay/room-board',
+      roomId: 'pendulum-bay',
+      item: boardItem,
+      pose: { position: [tx + 8, 1.4, tz], rotation: [0, 0, 0, 1] },
+      params: {},
+    });
+
+    // Must prefer pendulum-bay's own whiteboard despite physics-lab/wall-board being closer.
+    expect(boardNear(tower.id)?.id).toBe('pendulum-bay/room-board');
+
+    // Despawning the room's own whiteboard restores fallback to the nearest board in the scene.
+    game.world.despawn('pendulum-bay/room-board');
+    expect(boardNear(tower.id)?.id).toBe('physics-lab/wall-board');
+    game.world.despawn('physics-lab/wall-board');
   });
 });

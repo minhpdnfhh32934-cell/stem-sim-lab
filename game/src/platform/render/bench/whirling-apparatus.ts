@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { BenchPose } from '../../../gameplay/experiment/StationSystem';
+import type { BenchPose, PieceState } from '../../../gameplay/experiment/StationSystem';
 import type { ItemDefinition } from '../../../gameplay/item';
 import { decimals } from '../../../simulation/measurement';
 import { Assembly, at, slab } from '../assembly';
@@ -20,10 +20,13 @@ import type { BenchFrame, BenchModel, BenchRig } from './registry';
  * (x, tube top − drop, z) from the run's `x`, `z`, `drop`, its axis along the string; the string in
  * two straight pieces, tube top to bung and tube top down through the tube to the hanger; the
  * marker clip L from the tube top along the string (just below the tube while a run exists); the
- * hanger of slotted 50 g discs, (M − 0.05)/0.05 of them, hanging below the clip or standing on
- * the base when the slack string lets it; the stopwatch's digits: `stopwatch` read to the dialled
+ * 100 g hanger and its 100 g slotted masses, (M − 0.1)/0.1 of them, hanging below the clip or
+ * standing on the base when the slack string lets it; the stopwatch (its case, keys and panel) and its digits:
+ * `stopwatch` read to the dialled
  * resolution d, as `measurement.ts` reads it, and `turnsCounted` on its lap counter. Without a run
  * the bung rests on the tube's rim and nothing moves; a completed run stays where it ended.
+ * Assembled by hand (Phase N3, `pose.piece`): the string, the bung, the clip, the hanger with its
+ * discs and the stopwatch are drawn only once their pieces are fitted; at a desk (no `piece`) all.
  */
 
 const BASE = { w: 0.3, d: 0.25, h: 0.03 };
@@ -46,17 +49,20 @@ const WATCH = { x: 0.1, z: 0.08, w: 0.06, d: 0.075, h: 0.018 };
 const WATCH_TOP = BASE.h + WATCH.h;
 /** A rubber bung of about 40 g (r 15–19 mm, 36 mm tall); the dialled m scales it by ∛(m/0.04). */
 export const BUNG = { r0: 0.015, r1: 0.019, h: 0.036, mass: 0.04 };
-/** The 50 g mass hanger: its hook's top is its origin, its plate `length` below. */
+/** The 100 g mass hanger: its hook's top is its origin, its plate `length` below. */
 export const HANGER = {
   hook: 0.008,
   rod: 0.002,
   length: 0.1,
   plate: 0.02,
   plateH: 0.004,
-  mass: 0.05,
+  mass: 0.1,
 };
-/** Slotted 50 g brass discs on the hanger, up to the 0.4 kg the dial allows. */
-export const DISC = { r: 0.02, h: 0.005, mass: 0.05, max: 7 };
+/**
+ * 100 g slotted masses on the hanger as their pieces are (Ø 55 mm, 8 mm: the item the spring stand's
+ * hanger takes too), up to the 0.4 kg the dial allows.
+ */
+export const DISC = { r: 0.0275, h: 0.008, mass: 0.1, max: 3 };
 /** The string below the marker clip to the hanger's hook (fixed: the clip rides with the string). */
 export const BELOW_CLIP = 0.12;
 /** The clip while a run exists: just below the tube's lower end. */
@@ -65,6 +71,12 @@ export const CLIP_RUNNING = TUBE.bottom - 0.01;
 export const STANDING_HOOK = BASE.h + HANGER.length;
 const STRING_R = 0.0006;
 const UP = new THREE.Vector3(0, 1, 0);
+
+/** Every piece fitted: a desk station's rig, where every part is the apparatus's own. */
+const FITTED: Readonly<PieceState> = { fitted: true, slide: 0, turn: 0 };
+
+/** Piece `id` as assembled now (`BenchPose.piece`), every piece at a desk. */
+const pieceOf = (p: BenchPose, id: string) => p.piece?.(id) ?? FITTED;
 
 const DASH = 0x40;
 const SLOTS = 8; // a digit's seven segments and its decimal point
@@ -151,7 +163,7 @@ function steelPieces(): Piece[] {
   return pieces;
 }
 
-/** Plastic, by vertex colour: the start flag, the stopwatch's case and keys, the rule's marks. */
+/** Plastic, by vertex colour: the start flag and the rule's marks. */
 function plasticPieces(): Piece[] {
   const dark = '#2b2f36';
   const pieces: Piece[] = [
@@ -166,14 +178,7 @@ function plasticPieces(): Piece[] {
       ),
       '#d0312d',
     ],
-    [slab(WATCH.w, WATCH.d, WATCH.h, 0.008, 0.002).translate(WATCH.x, BASE.h, WATCH.z), dark],
   ];
-  for (const s of [-1, 1]) {
-    pieces.push([
-      box(0.012, 0.003, 0.008, WATCH.x + s * 0.016, WATCH_TOP + 0.0015, WATCH.z + 0.028),
-      '#5a626b',
-    ]);
-  }
   // The rule's marks every centimetre from the axis (longer every 5 and 10 cm): it reads r.
   for (let cm = 10; cm <= 44; cm++) {
     const long = cm % 10 === 0 ? 0.012 : cm % 5 === 0 ? 0.008 : 0.005;
@@ -185,9 +190,23 @@ function plasticPieces(): Piece[] {
   return pieces;
 }
 
+/** The stopwatch's case and its two keys, by vertex colour (a piece fitted by hand: the rig's). */
+function watchPieces(): Piece[] {
+  const pieces: Piece[] = [
+    [slab(WATCH.w, WATCH.d, WATCH.h, 0.008, 0.002).translate(WATCH.x, BASE.h, WATCH.z), '#2b2f36'],
+  ];
+  for (const s of [-1, 1]) {
+    pieces.push([
+      box(0.012, 0.003, 0.008, WATCH.x + s * 0.016, WATCH_TOP + 0.0015, WATCH.z + 0.028),
+      '#5a626b',
+    ]);
+  }
+  return pieces;
+}
+
 /**
  * The fixed parts: the castings (the entity's mesh) and, merged by material, the steel, the
- * plastics, the glass tube (see-through: the string inside shows) and the stopwatch's panel.
+ * plastics and the glass tube (see-through: the string inside shows).
  */
 function frame(item: ItemDefinition): BenchFrame {
   const [, h] = item.visual.size;
@@ -236,18 +255,6 @@ function frame(item: ItemDefinition): BenchFrame {
     ),
     false,
   ).renderOrder = 2; // after the string inside it
-  part(
-    'backlit',
-    [
-      [
-        new THREE.PlaneGeometry(0.044, 0.028)
-          .rotateX(-Math.PI / 2)
-          .translate(WATCH.x, WATCH_TOP + 0.0004, WATCH.z - 0.01),
-      ],
-    ],
-    own(new THREE.MeshBasicMaterial({ color: '#b7c6a2' })), // reads at any light
-    false,
-  );
   return { body, parts: kit.group, dispose: () => kit.dispose() };
 }
 
@@ -331,7 +338,7 @@ function number(r: Readout, first: number, count: number, n: number, point: numb
 }
 
 /**
- * The bung, the string, the clip, the hanger and its discs and the stopwatch's digits; `pose`
+ * The bung, the string, the clip, the hanger and its discs, the stopwatch and its digits; `pose`
  * places and lights them from the station, allocating nothing and rewriting a buffer only when
  * what it shows changes.
  */
@@ -403,7 +410,7 @@ function rig(item: ItemDefinition): BenchRig {
   hanger.castShadow = false;
   const discs = copies(
     keep(drum(DISC.r, DISC.r, -DISC.h / 2, DISC.h / 2, 24)),
-    own(new THREE.MeshStandardMaterial({ color: '#c9a24a', ...LOOKS.metal })),
+    own(new THREE.MeshStandardMaterial({ color: '#b8923f', ...LOOKS.metal })),
     Array.from({ length: DISC.max }, () => new THREE.Matrix4()),
     base,
   );
@@ -412,12 +419,33 @@ function rig(item: ItemDefinition): BenchRig {
   discs.frustumCulled = false;
   discs.count = 0;
 
-  // The stopwatch's digits on its panel, facing up: the lap counter (2 places) at the back right,
-  // the time (4 places) below it.
+  // The stopwatch on the base: its case and keys, its backlit panel.
+  const watch = new THREE.Group();
+  watch.name = 'stopwatch';
+  base.add(watch);
+  const watchCase = mesh(
+    keep(merge(watchPieces())),
+    own(new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, ...LOOKS.plastic })),
+    watch,
+  );
+  watchCase.castShadow = false;
+  const panel = mesh(
+    keep(
+      new THREE.PlaneGeometry(0.044, 0.028)
+        .rotateX(-Math.PI / 2)
+        .translate(WATCH.x, WATCH_TOP + 0.0004, WATCH.z - 0.01),
+    ),
+    own(new THREE.MeshBasicMaterial({ color: '#b7c6a2' })), // reads at any light
+    watch,
+  );
+  panel.name = 'backlit';
+  panel.castShadow = false;
+  // Its digits on the panel, facing up: the lap counter (2 places) at the back right, the time (4
+  // places) below it.
   const face = (x: number, z: number) => at(x, WATCH_TOP + 0.0006, z, -Math.PI / 2);
   const time = { w: 0.0055, h: 0.0095, s: 0.0012 };
   const laps = { w: 0.0035, h: 0.006, s: 0.0008 };
-  const digits = readout(kit, base, own(new THREE.MeshBasicMaterial({ color: '#1d2731' })), [
+  const digits = readout(kit, watch, own(new THREE.MeshBasicMaterial({ color: '#1d2731' })), [
     [face(WATCH.x + 0.008, WATCH.z - 0.019), laps],
     [face(WATCH.x + 0.014, WATCH.z - 0.019), laps],
     ...[0, 1, 2, 3].map((i): [THREE.Matrix4, typeof time] => [
@@ -437,7 +465,16 @@ function rig(item: ItemDefinition): BenchRig {
   let resolution = NaN;
   let point = 0;
   let unit = 1; // the shown integer per step of d
-  const pose = ({ status, parameters, sample }: BenchPose) => {
+  const pose = (p: BenchPose) => {
+    const { status, parameters, sample } = p;
+    // Assembled by hand: each part drawn once its piece is fitted.
+    const stringOn = pieceOf(p, 'string').fitted;
+    bung.visible = stringOn && pieceOf(p, 'bung').fitted;
+    strings.visible = stringOn;
+    const hangerOn = stringOn && pieceOf(p, 'hanger').fitted;
+    hanger.visible = hangerOn;
+    discs.visible = hangerOn;
+    watch.visible = pieceOf(p, 'stopwatch').fitted;
     const x = sample.x ?? NaN;
     const z = sample.z ?? NaN;
     const drop = sample.drop ?? NaN;
@@ -469,9 +506,11 @@ function rig(item: ItemDefinition): BenchRig {
     // The clip L from the tube top along the string; the hanger BELOW_CLIP under it, or standing
     // on the base where the string would be slack.
     const clipY = run ? CLIP_RUNNING : TUBE.top - L;
-    clip.visible = Number.isFinite(clipY);
-    clip.position.y = clip.visible ? clipY : 0;
-    const hang = clip.visible ? Math.max(clipY - BELOW_CLIP, STANDING_HOOK) : STANDING_HOOK;
+    clip.visible = Number.isFinite(clipY) && stringOn && pieceOf(p, 'clip').fitted;
+    clip.position.y = Number.isFinite(clipY) ? clipY : 0;
+    const hang = Number.isFinite(clipY)
+      ? Math.max(clipY - BELOW_CLIP, STANDING_HOOK)
+      : STANDING_HOOK;
     const n =
       big > HANGER.mass ? Math.min(DISC.max, Math.round((big - HANGER.mass) / DISC.mass)) : 0;
     const moved = hang !== hookY || n !== stacked;

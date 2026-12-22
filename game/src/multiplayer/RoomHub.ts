@@ -30,6 +30,7 @@ interface Member {
 interface Room {
   readonly id: string;
   readonly name: string;
+  readonly content: number | undefined;
   hostId: string;
   readonly members: Map<string, Member>;
   /** Station id → the member who works it; the others only watch. */
@@ -54,6 +55,8 @@ export class RoomHub {
   constructor(
     private readonly random: () => number = Math.random,
     private readonly now: () => number = Date.now,
+    /** Expected content version (`SAVE_VERSION`); when set, clients with another version are refused. */
+    private readonly contentVersion?: number,
   ) {}
 
   get roomCount(): number {
@@ -71,7 +74,9 @@ export class RoomHub {
   }
 
   receive(client: RoomClient, data: unknown): void {
-    this.clients.add(client);
+    // Only an open connection's: a POST still on its way when its stream closed (a reload) would
+    // bring the closed connection back, in the list for good or in a room it never leaves.
+    if (!this.clients.has(client)) return;
     if (!this.allowed(client)) return;
     let size: number;
     try {
@@ -98,6 +103,10 @@ export class RoomHub {
         client.send({ t: 'pong', n: message.n });
         return;
       case 'create': {
+        if (this.contentVersion !== undefined && message.content !== this.contentVersion) {
+          client.send({ t: 'refused', reason: 'version' });
+          return;
+        }
         if (this.rooms.size >= MAX_ROOMS) {
           client.send({ t: 'refused', reason: 'too-many-rooms' });
           return;
@@ -106,6 +115,7 @@ export class RoomHub {
         const room: Room = {
           id: this.roomId(),
           name: message.room,
+          content: message.content ?? this.contentVersion,
           hostId: '',
           members: new Map(),
           locks: new Map(),
@@ -118,6 +128,13 @@ export class RoomHub {
         const room = this.rooms.get(message.roomId);
         if (!room) {
           client.send({ t: 'refused', reason: 'unknown-room' });
+          return;
+        }
+        if (
+          (this.contentVersion !== undefined && message.content !== this.contentVersion) ||
+          room.content !== message.content
+        ) {
+          client.send({ t: 'refused', reason: 'version' });
           return;
         }
         if (this.members.get(client)?.room === room) return;

@@ -1,9 +1,13 @@
 import { z } from 'zod';
 
-/** Interface languages; English is the default, and the fallback for any missing text. */
+/**
+ * Interface languages: texts are written in English (also the fallback for any missing
+ * translation); a player who has not picked one starts in Vietnamese.
+ */
 export const LANGUAGES = ['en', 'vi'] as const;
 export type Language = (typeof LANGUAGES)[number];
 export const DEFAULT_LANGUAGE: Language = 'en';
+export const FIRST_VISIT_LANGUAGE: Language = 'vi';
 
 /** Each language named in itself, so a reader finds their own whatever is shown. */
 export const LANGUAGE_NAMES: Readonly<Record<Language, string>> = {

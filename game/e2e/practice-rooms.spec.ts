@@ -3,11 +3,12 @@ import { expect, test } from '@playwright/test';
 import { continueInto, sceneSave } from './saves';
 import { Aim, expectDebug, openResults, shot, use, type Vec3 } from './support';
 
-// The simulation tables of Phase X (the Chemistry and Biology practice rooms, the AC generator in
-// the pendulum bay), in the real app, one test each: Continue from a save of a player standing at
-// the station's control desk (no developer jump), RUN at the desk, the run completes, and on the
-// results monitor every result the model computes exactly reads as its theory. Where each part
-// stands comes from the shipped content, as the kit placed it.
+// The simulation tables of Phase X (the Chemistry and Biology practice rooms; the AC generator, on
+// the Physics hall's O-bench ring since Phase N1, is by hand since Phase N4: ac-generator.spec), in
+// the real app, one test each: Continue from a save of a player standing at the station's control
+// desk (no developer jump), RUN at the desk, the run completes, and on the results monitor every
+// result the model computes exactly reads as its theory. Where each part stands comes from the
+// shipped content, as the kit placed it.
 
 interface Placement {
   readonly id: string;
@@ -27,9 +28,9 @@ const groups = read('src/content/lab-placements.json') as {
   placements: Placement[];
 }[];
 const SCENE: Readonly<Record<string, string>> = {
-  'chemistry-annex': 'chemistry-lab',
+  'chemistry-lab': 'chemistry-lab', // the practice room's tables, in the hall since Phase N1
   'biology-annex': 'biology-lab',
-  'pendulum-bay': 'physics-lab',
+  'biology-lab': 'biology-lab', // Phase N1: the practice room's tables on the hall's O-bench
 };
 // Theories that are expectations, not this run's value (drift is random): not compared.
 const EXPECTATIONS = new Set(['population-genetics']);
@@ -56,7 +57,9 @@ const stations = Object.keys(SCENE).flatMap((room) => {
     .filter((p) => p.item === 'control-desk' && p.id.endsWith('-desk'))
     .flatMap((desk) => {
       const station = desk.id.slice(0, -'-desk'.length);
-      if (room === 'pendulum-bay' && station !== 'generator') return []; // the bay's older benches
+      if (room === 'chemistry-lab' && station === 'solubility') return []; // physics-benches.spec's
+      // The Biology hall's own desk stations are physics-benches.spec's; its tables came from the practice room.
+      if (room === 'biology-lab' && !station.endsWith('-table')) return [];
       const at = (suffix: string) => placements.find((p) => p.id === `${station}${suffix}`);
       const apparatus = at('');
       const run = at('-run');

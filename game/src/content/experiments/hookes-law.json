@@ -10,6 +10,7 @@
   },
   "requiredEquipment": ["spring-stand"],
   "model": "mechanics.spring",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "mass",
@@ -104,7 +105,7 @@
       ]
     }
   ],
-  "initialConditions": { "gravity": 9.81, "naturalLength": 0.2 },
+  "initialConditions": { "gravity": 9.81, "naturalLength": 0.2, "ruleZero": 0, "ruleSense": 1 },
   "inputs": {
     "gravity": { "symbol": "g", "unit": "m/s²" },
     "naturalLength": { "symbol": "L₀", "unit": "m" }
@@ -117,7 +118,8 @@
       "vi": { "label": "Độ dãn" },
       "symbol": "Δl",
       "unit": "m",
-      "variable": "extension"
+      "variable": "extension",
+      "instrument": "motion-sensor"
     },
     {
       "id": "displacement",
@@ -125,7 +127,8 @@
       "vi": { "label": "Li độ so với vị trí cân bằng" },
       "symbol": "y",
       "unit": "m",
-      "variable": "displacement"
+      "variable": "displacement",
+      "instrument": "motion-sensor"
     },
     {
       "id": "velocity",
@@ -133,7 +136,8 @@
       "vi": { "label": "Vận tốc" },
       "symbol": "v",
       "unit": "m/s",
-      "variable": "velocity"
+      "variable": "velocity",
+      "instrument": "motion-sensor"
     },
     {
       "id": "length",
@@ -141,7 +145,8 @@
       "vi": { "label": "Chiều dài lò xo" },
       "symbol": "L",
       "unit": "m",
-      "variable": "length"
+      "variable": "length",
+      "instrument": "motion-sensor"
     },
     {
       "id": "force",
@@ -149,7 +154,8 @@
       "vi": { "label": "Lực đàn hồi" },
       "symbol": "F",
       "unit": "N",
-      "variable": "force"
+      "variable": "force",
+      "instrument": "motion-sensor"
     }
   ],
   "results": [
@@ -169,9 +175,10 @@
       "vi": { "label": "Chiều dài lò xo L khi đứng yên" },
       "symbol": "L",
       "unit": "m",
-      "variable": "length",
+      "variable": "ruleLength",
       "reduce": "final",
-      "theory": "length"
+      "theory": "length",
+      "instrument": "rule"
     },
     {
       "id": "extension",
@@ -179,9 +186,10 @@
       "vi": { "label": "Độ dãn Δl = L − L₀ khi đứng yên" },
       "symbol": "Δl",
       "unit": "m",
-      "variable": "extension",
+      "variable": "ruleExtension",
       "reduce": "final",
-      "theory": "extension"
+      "theory": "extension",
+      "instrument": "rule"
     },
     {
       "id": "stiffness",
@@ -189,9 +197,10 @@
       "vi": { "label": "Độ cứng m·g/Δl" },
       "symbol": "m·g/Δl",
       "unit": "N/m",
-      "variable": "ratio",
+      "variable": "ruleRatio",
       "reduce": "final",
-      "theory": "stiffness"
+      "theory": "stiffness",
+      "instrument": "rule"
     }
   ],
   "graphs": [
@@ -278,12 +287,12 @@
     {
       "result": "extension",
       "quantity": "Extension Δl",
-      "name": "Ruler (zeroed at the natural length)",
+      "name": "Rule, 0.7 m",
       "resolution": "resolution",
       "excludes": "reading the scale by eye (parallax), where the pointer sits and the ruler's own calibration",
       "vi": {
         "quantity": "Độ dãn Δl",
-        "name": "Thước (vạch 0 tại chiều dài tự nhiên)",
+        "name": "Thước 0,7 m",
         "excludes": "việc đọc vạch bằng mắt (thị sai), vị trí kim chỉ và sai số hiệu chuẩn của chính thước"
       }
     }
@@ -297,32 +306,82 @@
       "done": { "kind": "inspected", "item": "hookes-law-instructions" }
     },
     {
-      "id": "mass",
-      "instruction": "Set the hanging mass m and the spring k with their dials on the control desk.",
+      "id": "assemble",
+      "instruction": "Assemble the stand from the cabinets: a spring from the box on the hook, the rule on the scale board, the hanger on the spring and a damping vane under it.",
       "vi": {
-        "instruction": "Đặt khối lượng vật treo m và chọn lò xo k bằng các núm xoay trên bàn điều khiển."
+        "instruction": "Lắp giá treo bằng các bộ phận trong tủ: một lò xo trong hộp treo vào móc, thước gắn lên bảng chia độ, móc treo quả nặng vào lò xo và một tấm cản dưới móc."
       },
-      "done": { "kind": "adjusted", "parameter": "mass" }
+      "done": { "kind": "setup", "step": "vane" }
+    },
+    {
+      "id": "zero",
+      "instruction": "Slide the rule until its 0 is level with the pointer's mark (±2 mm).",
+      "vi": {
+        "instruction": "Trượt thước cho tới khi vạch 0 ngang với vạch của kim chỉ (lệch không quá ±2 mm)."
+      },
+      "done": { "kind": "setup", "step": "zero" }
     },
     {
       "id": "run",
-      "instruction": "Press RUN to let the mass go: watch it bounce, then come to rest.",
-      "vi": { "instruction": "Nhấn CHẠY để thả vật: quan sát vật nhún lên xuống rồi dừng lại." },
+      "instruction": "Hold the left mouse button on the hanger, draw it down to y₀, let go: watch it bounce, then rest.",
+      "vi": {
+        "instruction": "Giữ chuột trái vào móc treo, kéo xuống tới y₀ rồi buông: quan sát vật nhún lên xuống rồi dừng."
+      },
       "done": { "kind": "completed" }
     },
     {
       "id": "results",
-      "instruction": "Read Δl at rest and the force–extension graph on the results monitor.",
+      "instruction": "Aim at the Rule, 0.7 m, press E: read Δl at rest and k = m·g/Δl.",
       "vi": {
-        "instruction": "Đọc Δl khi vật đứng yên và đồ thị lực theo độ dãn trên màn hình kết quả."
+        "instruction": "Nhắm vào Thước 0,7 m, nhấn E: đọc Δl khi vật đứng yên và k = m·g/Δl."
       },
       "done": { "kind": "viewed" }
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change m or the spring, and run again.",
-      "vi": { "instruction": "Nhấn ĐẶT LẠI, thay đổi m hoặc lò xo, rồi chạy lại." },
+      "instruction": "Steady the hanger, change the masses or the spring by hand, and let go again.",
+      "vi": {
+        "instruction": "Giữ yên móc treo, đổi quả nặng hoặc lò xo bằng tay, rồi buông tay lại."
+      },
       "done": { "kind": "reset" }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "start",
+      "phase": "setup",
+      "milestone": "adjusted:offset",
+      "text": "Set the start: hold the left mouse button on the Slotted mass hanger and draw it down 0.1 m (y₀), or keep it at rest (y₀ = 0). Let go to start.",
+      "vi": {
+        "text": "Đặt điểm bắt đầu: giữ chuột trái vào Móc treo quả nặng có rãnh và kéo xuống 0,1 m (y₀), hoặc giữ ở vị trí cân bằng (y₀ = 0). Buông để bắt đầu."
+      }
+    },
+    {
+      "id": "watch",
+      "phase": "run",
+      "milestone": "completed",
+      "text": "Watch the hanger bounce up and down. The run ends by itself when the swing has died away.",
+      "vi": {
+        "text": "Quan sát móc treo nhún lên xuống. Lần chạy tự kết thúc khi dao động đã tắt hẳn."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "results",
+      "milestone": "viewed",
+      "text": "Read the result: aim at the Rule, 0.7 m and press E. Δl is the stretch at rest; k = m·g/Δl should match the k on the spring's label.",
+      "vi": {
+        "text": "Đọc kết quả: nhắm vào Thước 0,7 m và nhấn E. Δl là độ dãn khi đứng yên; k = m·g/Δl phải khớp với k ghi trên nhãn lò xo."
+      }
+    },
+    {
+      "id": "vary",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Run again with a bigger mass (add a slotted mass) or another spring. Δl grows in proportion to m: double the mass, double Δl.",
+      "vi": {
+        "text": "Chạy lại với khối lượng lớn hơn (thêm một quả nặng có rãnh) hoặc lò xo khác. Δl tăng tỉ lệ với m: gấp đôi khối lượng thì Δl gấp đôi."
+      }
     }
   ],
   "examples": [
@@ -500,5 +559,402 @@
         "parts": ["spring", "support"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "frame",
+        "kind": "spring-stand",
+        "slot": "floor",
+        "label": "Spring stand",
+        "vi": {
+          "label": "Giá treo lò xo"
+        },
+        "owns": []
+      },
+      {
+        "id": "spring",
+        "kind": "spring-coil",
+        "slot": "HK2",
+        "label": "Spring",
+        "vi": {
+          "label": "Lò xo"
+        },
+        "owns": ["stiffness"]
+      },
+      {
+        "id": "rule",
+        "kind": "metre-rule",
+        "slot": "HK1",
+        "label": "Rule",
+        "vi": {
+          "label": "Thước"
+        },
+        "owns": ["resolution"]
+      },
+      {
+        "id": "hanger",
+        "kind": "slotted-hanger",
+        "slot": "HK3",
+        "label": "Mass hanger",
+        "vi": {
+          "label": "Móc treo quả nặng"
+        },
+        "owns": ["mass", "offset"]
+      },
+      {
+        "id": "mass",
+        "kind": "slotted-mass",
+        "slot": "HK3",
+        "label": "Slotted mass",
+        "vi": {
+          "label": "Quả nặng có rãnh"
+        },
+        "owns": []
+      },
+      {
+        "id": "vane",
+        "kind": "damping-vane",
+        "slot": "HK2",
+        "label": "Damping vane",
+        "vi": {
+          "label": "Tấm cản"
+        },
+        "owns": ["damping"]
+      },
+      {
+        "id": "motion-sensor",
+        "kind": "motion-sensor",
+        "slot": "HK1",
+        "label": "Motion sensor",
+        "vi": {
+          "label": "Cảm biến chuyển động"
+        },
+        "owns": []
+      }
+    ],
+    "materials": [
+      {
+        "id": "spring-5",
+        "kind": "spring-coil",
+        "label": "Spring, 5 N/m",
+        "vi": {
+          "label": "Lò xo 5 N/m"
+        },
+        "sets": {
+          "parameter": "stiffness",
+          "value": 5
+        }
+      },
+      {
+        "id": "spring-10",
+        "kind": "spring-coil",
+        "label": "Spring, 10 N/m",
+        "vi": {
+          "label": "Lò xo 10 N/m"
+        },
+        "sets": {
+          "parameter": "stiffness",
+          "value": 10
+        }
+      },
+      {
+        "id": "spring-20",
+        "kind": "spring-coil",
+        "label": "Spring, 20 N/m",
+        "vi": {
+          "label": "Lò xo 20 N/m"
+        },
+        "sets": {
+          "parameter": "stiffness",
+          "value": 20
+        }
+      },
+      {
+        "id": "spring-50",
+        "kind": "spring-coil",
+        "label": "Spring, 50 N/m",
+        "vi": {
+          "label": "Lò xo 50 N/m"
+        },
+        "sets": {
+          "parameter": "stiffness",
+          "value": 50
+        }
+      },
+      {
+        "id": "spring-100",
+        "kind": "spring-coil",
+        "label": "Spring, 100 N/m",
+        "vi": {
+          "label": "Lò xo 100 N/m"
+        },
+        "sets": {
+          "parameter": "stiffness",
+          "value": 100
+        }
+      },
+      {
+        "id": "spring-200",
+        "kind": "spring-coil",
+        "label": "Spring, 200 N/m",
+        "vi": {
+          "label": "Lò xo 200 N/m"
+        },
+        "sets": {
+          "parameter": "stiffness",
+          "value": 200
+        }
+      },
+      {
+        "id": "vane-005",
+        "kind": "damping-vane",
+        "label": "Damping vane, ζ = 0.05",
+        "vi": {
+          "label": "Tấm cản, ζ = 0,05"
+        },
+        "sets": {
+          "parameter": "damping",
+          "value": 0.05
+        }
+      },
+      {
+        "id": "vane-01",
+        "kind": "damping-vane",
+        "label": "Damping vane, ζ = 0.1",
+        "vi": {
+          "label": "Tấm cản, ζ = 0,1"
+        },
+        "sets": {
+          "parameter": "damping",
+          "value": 0.1
+        }
+      },
+      {
+        "id": "vane-02",
+        "kind": "damping-vane",
+        "label": "Damping vane, ζ = 0.2",
+        "vi": {
+          "label": "Tấm cản, ζ = 0,2"
+        },
+        "sets": {
+          "parameter": "damping",
+          "value": 0.2
+        }
+      },
+      {
+        "id": "vane-05",
+        "kind": "damping-vane",
+        "label": "Damping vane, ζ = 0.5",
+        "vi": {
+          "label": "Tấm cản, ζ = 0,5"
+        },
+        "sets": {
+          "parameter": "damping",
+          "value": 0.5
+        }
+      },
+      {
+        "id": "vane-1",
+        "kind": "damping-vane",
+        "label": "Damping vane, ζ = 1",
+        "vi": {
+          "label": "Tấm cản, ζ = 1"
+        },
+        "sets": {
+          "parameter": "damping",
+          "value": 1
+        }
+      },
+      {
+        "id": "vane-2",
+        "kind": "damping-vane",
+        "label": "Damping vane, ζ = 2",
+        "vi": {
+          "label": "Tấm cản, ζ = 2"
+        },
+        "sets": {
+          "parameter": "damping",
+          "value": 2
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "spring",
+        "instruction": "Hang a spring from the springs box on the stand's hook: its k is on its label.",
+        "refusal": "First hang a spring on the stand's hook.",
+        "vi": {
+          "instruction": "Treo một lò xo lấy từ hộp lò xo vào móc của giá: độ cứng k ghi trên nhãn của nó.",
+          "refusal": "Trước hết hãy treo một lò xo vào móc của giá."
+        },
+        "place": "spring",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "spring",
+        "subAssembly": true,
+        "attachKind": "hang"
+      },
+      {
+        "id": "rule",
+        "instruction": "Clip the rule on the stand's scale board, beside the spring.",
+        "refusal": "Clip the rule on the stand's scale board first.",
+        "vi": {
+          "instruction": "Kẹp thước lên bảng chia độ của giá, cạnh lò xo.",
+          "refusal": "Hãy kẹp thước lên bảng chia độ của giá trước."
+        },
+        "place": "rule",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "rule",
+        "fit": {
+          "orient": "reversible",
+          "mistake": { "input": "ruleSense", "value": -1 }
+        }
+      },
+      {
+        "id": "zero",
+        "instruction": "Slide the rule until its 0 is level with the pointer's mark (the spring's natural length).",
+        "refusal": "Zero the rule at the unloaded pointer.",
+        "vi": {
+          "instruction": "Trượt thước cho tới khi vạch 0 ngang với vạch của kim chỉ (chiều dài tự nhiên của lò xo).",
+          "refusal": "Hãy chỉnh vạch 0 của thước tại kim chỉ khi chưa treo vật."
+        },
+        "place": "rule",
+        "onto": "frame",
+        "by": "adjust",
+        "after": ["rule"],
+        "adjust": {
+          "kind": "zero",
+          "of": "slide",
+          "tolerance": 0.002,
+          "notice": "The rule is not zeroed at the unloaded pointer: its 0 stands off the mark, so the pointer already reads that much with nothing hanging and every length and extension the rule gives carries it (k = m·g/Δl comes out wrong).",
+          "vi": {
+            "notice": "Thước chưa được chỉnh vạch 0 tại kim chỉ khi chưa treo vật: vạch 0 lệch khỏi chỗ cần đặt, nên kim đã chỉ chừng ấy khi chưa treo gì và mọi chiều dài, độ dãn đọc trên thước đều mang theo độ lệch đó (k = m·g/Δl tính ra sai).",
+            "standard": "Vạch 0 ngang vạch của kim chỉ khi chưa treo vật, lệch không quá ±2 mm"
+          },
+          "shifts": { "input": "ruleZero", "per": 1 },
+          "standard": "0 level with the unloaded pointer's mark, within ±2 mm"
+        }
+      },
+      {
+        "id": "hanger",
+        "instruction": "Hang the mass hanger (50 g) on the spring's lower loop.",
+        "refusal": "Hang the mass hanger on the spring first.",
+        "vi": {
+          "instruction": "Treo móc treo quả nặng (50 g) vào vòng dưới của lò xo.",
+          "refusal": "Hãy treo móc treo quả nặng vào lò xo trước."
+        },
+        "place": "hanger",
+        "onto": "spring",
+        "by": "hang",
+        "after": ["spring"],
+        "subAssembly": true,
+        "attachKind": "hang",
+        "sums": {
+          "parameter": "mass",
+          "anyOrder": true
+        }
+      },
+      {
+        "id": "masses",
+        "instruction": "Optional: slip slotted masses on the hanger: the load m is the hanger and every mass on it, added up (0.05–5 kg).",
+        "refusal": "Hang the mass hanger on the spring first.",
+        "vi": {
+          "instruction": "Tùy chọn: lồng các quả nặng có rãnh vào móc treo: khối lượng m là móc treo cùng mọi quả nặng trên nó, cộng lại (0,05–5 kg).",
+          "refusal": "Hãy treo móc treo quả nặng vào lò xo trước."
+        },
+        "place": "mass",
+        "onto": "hanger",
+        "by": "hang",
+        "after": ["hanger"],
+        "optional": true,
+        "sums": {
+          "parameter": "mass",
+          "anyOrder": true
+        }
+      },
+      {
+        "id": "vane",
+        "instruction": "Clip a damping vane under the hanger: its damping ratio ζ is on its label.",
+        "refusal": "Clip a damping vane under the hanger first.",
+        "vi": {
+          "instruction": "Kẹp một tấm cản dưới móc treo: tỉ số cản ζ ghi trên nhãn của nó.",
+          "refusal": "Hãy kẹp một tấm cản dưới móc treo trước."
+        },
+        "place": "vane",
+        "onto": "hanger",
+        "by": "attach",
+        "after": ["hanger"],
+        "subAssembly": true,
+        "attachKind": "clip"
+      },
+      {
+        "id": "sensor",
+        "instruction": "Optional: stand the motion sensor on the base under the hanger to log x(t) for the graphs.",
+        "refusal": "Stand the motion sensor under the hanger first.",
+        "vi": {
+          "instruction": "Tùy chọn: đặt cảm biến chuyển động trên đế, dưới móc treo, để ghi x(t) cho các đồ thị.",
+          "refusal": "Hãy đặt cảm biến chuyển động dưới móc treo trước."
+        },
+        "place": "motion-sensor",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "sensor",
+        "optional": true
+      }
+    ],
+    "release": {
+      "place": "hanger",
+      "parameter": "offset"
+    },
+    "assembly": {
+      "purpose": "To find a spring's stiffness k from its extension under a load, k = m·g/Δl (Hooke's law), and its swing's period against T₀ = 2π√(m/k).",
+      "specs": [
+        {
+          "label": "Springs",
+          "value": "5 to 200 N/m, natural length 0.20 m",
+          "vi": {
+            "label": "Lò xo",
+            "value": "5 đến 200 N/m, chiều dài tự nhiên 0,20 m"
+          }
+        },
+        {
+          "label": "Elastic limit",
+          "value": "extension up to 0.60 m",
+          "vi": {
+            "label": "Giới hạn đàn hồi",
+            "value": "độ dãn tới 0,60 m"
+          }
+        },
+        {
+          "label": "Load",
+          "value": "m = 0.05–5 kg: the hanger and its slotted masses",
+          "vi": {
+            "label": "Tải",
+            "value": "m = 0,05–5 kg: móc treo cùng các quả nặng có rãnh"
+          }
+        },
+        {
+          "label": "Rule",
+          "value": "0.7 m, read on 1 mm, 5 mm or 1 cm edges",
+          "vi": {
+            "label": "Thước",
+            "value": "0,7 m, đọc ở mép chia 1 mm, 5 mm hoặc 1 cm"
+          }
+        },
+        {
+          "label": "Damping vane",
+          "value": "damping ratio ζ = 0.05–2, on its label",
+          "vi": {
+            "label": "Tấm cản",
+            "value": "tỉ số cản ζ = 0,05–2, ghi trên nhãn"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Tìm độ cứng k của lò xo từ độ dãn dưới tải, k = m·g/Δl (định luật Húc), và chu kì dao động so với T₀ = 2π√(m/k)."
+      }
+    }
   }
 }

@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { type PrepareReal, realTextures } from '../../render/body/realBody';
 import { FrameClock } from '../../../core/FrameClock';
 import type { CharacterDefinition } from '../../../gameplay/character';
 import { SELF_LAYER, SHADOW_LAYER } from '../../render/body/BodyModel';
@@ -31,11 +30,6 @@ export class CharacterStage {
   private readonly resize: ResizeObserver;
   private frame = 0;
   private disposed = false;
-  /** Ultra: a real person's maps uploaded and its programs compiled before it is shown. */
-  private readonly prepareReal: PrepareReal = async (root, maps) => {
-    for (const texture of realTextures(maps)) this.renderer.initTexture(texture);
-    await this.renderer.compileAsync(root, this.camera, this.scene);
-  };
   /** Its own frame loop, kept to the game's frame-rate cap (it was every display frame). */
   private readonly clock = new FrameClock(performance.now(), 0.1);
   private time = 0;
@@ -54,8 +48,6 @@ export class CharacterStage {
     private readonly silhouette: boolean,
     /** The game's frame-rate cap (0: none), read each frame. */
     private readonly cap: () => number,
-    /** Where a real person that did not load is reported (Max). */
-    private readonly warn: (message: string) => void,
   ) {
     // In the page only while shown: made ahead, it draws unseen off the page.
     const canvas = document.createElement('canvas');
@@ -112,7 +104,6 @@ export class CharacterStage {
       if (this.disposed) return false;
       const actor = new Actor(c, this.shadowMaterial, i, this.silhouette && i === last);
       actor.setMotion(this.quality.motion); // Max: hair and clothes stir (made before the compile)
-      actor.setReal(this.quality.realPeople, this.warn, this.prepareReal); // Ultra: the real person
       this.actors.push(actor);
       this.scene.add(actor.group);
     }

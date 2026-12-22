@@ -2,14 +2,15 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { MergedPiece } from './props/parts';
 
-// Phase G-3: Ultra's model detail, laid over every model as it is drawn — boxes with bevelled
+// Phase G-3: High's model detail ("Ultra" in the older comments below: Ultra was removed on
+// 2026-12-14 and High is the top preset), laid over every model as it is drawn — boxes with bevelled
 // edges (no razor edges: the room's reflections run round them), round parts with twice their
 // segments. A part is rebuilt only when its geometry is exactly what its parameters make, moved
 // and turned a quarter at most (checked vertex by vertex); anything shaped otherwise, skinned, or
 // a box with its own texture layout or several materials is left as it is. The new part has the
-// same size and place, so nothing a reading shows moves. Low, Medium and High never see it.
-// A model may also name small parts only Ultra draws (`withSmallParts`: knurls, screws, vents):
-// built when Ultra lays its detail, merged into the part, never made under another preset.
+// same size and place, so nothing a reading shows moves. Low and Medium never see it.
+// A model may also name small parts only High draws (`withSmallParts`: knurls, screws, vents):
+// built when High lays its detail, merged into the part, never made under another preset.
 
 /** Edge radius: a fifth of the box's thinnest side, 8 mm at most (instruments, benches). */
 export const BEVEL_MAX_M = 0.008;

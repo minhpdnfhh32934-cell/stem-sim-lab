@@ -1,6 +1,13 @@
 import { Logger } from '../../core/Logger';
-import { loadGraphicsQuality, loadMenuBackground } from '../../persistence/settings';
+import type { SaveStorage } from '../../persistence/SaveSystem';
+import {
+  graphicsQualityChosen,
+  loadGraphicsQuality,
+  loadMenuBackground,
+} from '../../persistence/settings';
 import { type OpeningSound, playOpening } from '../audio/opening';
+import { bootGraphicsQuality } from '../render/qualityWatch';
+import { webgl2Gpu } from '../render/RendererHost';
 import { createBrowserStorage } from '../storage';
 import { el, svg } from './dom';
 import { EMBLEM } from './emblemShape';
@@ -21,8 +28,22 @@ export interface IntroPhases {
   volume(master: number, music: number, muted: boolean): void;
 }
 
-/** How long after the game is ready the cover waits for the prologue to draw (ms). */
-const COVER_WAIT_MS = 15000;
+/**
+ * How long after the game is ready the cover waits for the prologue to draw before falling back
+ * to uncovering on its own (ms). Kept at 15 s (lead review of a Claude Pro finding, N11 2026-12-14):
+ * the cover now goes up only where the prologue will really come (rocketWanted follows the preset
+ * the boot picks), and a key, a click or the still menu ends it, so the wait only bounds a slow
+ * first build of the live menu on a capable GPU; 3 s cut that build short and lost the prologue.
+ */
+export const COVER_WAIT_MS = 15000;
+
+/** Inputs to `AppIntro.rocketWanted` (defaults read the browser's URL, media query, storage and GPU). */
+export interface RocketWantedOptions {
+  readonly gpu?: string | null;
+  readonly search?: string;
+  readonly reducedMotion?: boolean;
+  readonly storage?: SaveStorage;
+}
 /** The opening runs at least this long (ms), then ends once the game is ready. */
 const MIN_MS = 3600;
 const MIN_MS_STILL = 700;
@@ -71,6 +92,7 @@ export class AppIntro {
    */
   private covering = false;
   private released = false;
+  private coverTimer: number | null = null;
   private ready = false;
   private skipped = false;
   private ending = false;
@@ -89,11 +111,18 @@ export class AppIntro {
     event.stopPropagation();
     event.preventDefault();
     this.skipped = true;
+    // A key press, click or tap while the opening cover is up ends it right away instead of
+    // leaving the cover stuck until the prologue draws or the fallback timer expires (N11, 2026-12-14).
+    if (this.covering) {
+      this.uncover();
+      return;
+    }
     this.maybeEnd();
   };
 
-  constructor(parent: HTMLElement) {
-    const prologue = AppIntro.wanted() && AppIntro.rocketWanted();
+  constructor(parent: HTMLElement, gpu?: string | null) {
+    const prologue =
+      AppIntro.wanted() && AppIntro.rocketWanted(gpu === undefined ? undefined : { gpu });
     this.phases = {
       leaving: new Promise((resolve) => (this.leaveNow = resolve)),
       gone: new Promise((resolve) => (this.goneNow = resolve)),
@@ -125,10 +154,11 @@ export class AppIntro {
     this.root.addEventListener('pointerdown', this.skip);
   }
 
-  /** The prologue is drawing: the cover fades off it (once). */
+  /** The prologue is drawing, known not to come, or skipped: the cover fades off (once). */
   private uncover(): boolean {
     if (!this.covering || this.released) return this.skipped;
     this.released = true;
+    this.clearCoverTimer();
     this.leaveNow();
     this.release();
     const fade = this.root.animate([{ opacity: 0 }], {
@@ -139,6 +169,13 @@ export class AppIntro {
     this.root.classList.add('leaving');
     this.leave(600, [fade]);
     return this.skipped;
+  }
+
+  private clearCoverTimer(): void {
+    if (this.coverTimer !== null) {
+      window.clearTimeout(this.coverTimer);
+      this.coverTimer = null;
+    }
   }
 
   /** The emblem's opening. */
@@ -176,26 +213,34 @@ export class AppIntro {
   }
 
   /**
-   * The rocket's when the menu's background is live (not at Low), with motion allowed;
+   * The rocket's when the menu's background is live and the preset the boot actually picks is not
+   * Low (N11, 2026-12-14: a first start on an integrated GPU or software renderer starts at Low,
+   * which shows the still menu and never draws the rocket prologue), with motion allowed;
    * `?intro=rocket` or `?intro=emblem` asks for one.
    */
-  static rocketWanted(): boolean {
-    const asked = new URLSearchParams(location.search).get('intro');
+  static rocketWanted(options?: RocketWantedOptions): boolean {
+    const asked = new URLSearchParams(options?.search ?? location.search).get('intro');
     if (asked === 'rocket') return true;
-    if (asked === 'emblem' || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-    const { storage } = createBrowserStorage();
+    const reduced =
+      options?.reducedMotion ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (asked === 'emblem' || reduced) return false;
+    const storage = options?.storage ?? createBrowserStorage().storage;
     const log = Logger.create('warn').child('opening');
-    return (
-      loadMenuBackground(storage, log) === 'live' && loadGraphicsQuality(storage, log) !== 'low'
-    );
+    if (loadMenuBackground(storage, log) !== 'live') return false;
+    const stored = loadGraphicsQuality(storage, log);
+    const chosen = graphicsQualityChosen(storage);
+    const gpu = chosen ? '' : options && 'gpu' in options ? (options.gpu ?? null) : webgl2Gpu();
+    if (!chosen && gpu === null) return false;
+    return bootGraphicsQuality(stored, chosen, gpu) !== 'low';
   }
 
   /** The game is ready: the opening ends when it has run its course (or was skipped). */
   done(): void {
     this.ready = true;
     if (this.covering) {
+      if (this.released) return;
       // Not released in time (the live menu could not build its world): the cover goes anyway.
-      window.setTimeout(() => this.uncover(), COVER_WAIT_MS);
+      this.coverTimer = window.setTimeout(() => this.uncover(), COVER_WAIT_MS);
       return;
     }
     this.root.classList.add('ready');
@@ -204,6 +249,7 @@ export class AppIntro {
 
   /** The game could not start: the opening goes at once (the error is shown instead). */
   fail(): void {
+    this.clearCoverTimer();
     this.sound?.fade();
     this.release();
     this.remove();
@@ -331,6 +377,7 @@ export class AppIntro {
 
   private release(): void {
     window.removeEventListener('keydown', this.skip, true);
+    this.root.removeEventListener('pointerdown', this.skip);
   }
 }
 

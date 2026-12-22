@@ -11,6 +11,7 @@ const HANDS_PITCH = 0.6;
  */
 export function doingOf(game: Game): Doing | null {
   const { session, player } = game.state;
+  if (player.climb !== null) return 'climb';
   if (session.paper) return 'paper';
   if (session.conversation) return 'talk';
   if (session.workspace || session.explain) return 'work';

@@ -13,9 +13,9 @@ import {
   WallPlan,
 } from './frame';
 
-// Ultra's fittings (Phase G, contract §4.4): what a real building has on its walls and ceilings and
+// High's fittings (Phase G, contract §4.4): what a real building has on its walls and ceilings and
 // a model rarely shows — double sockets, an exit sign over each doorway, a fire alarm call point
-// beside it, smoke detectors on the ceiling. Drawn under Ultra only, never under High or below;
+// beside it, smoke detectors on the ceiling. Drawn under High only, never under Medium or Low;
 // decoration only (no collider, nothing to touch). Each keeps clear of the openings, of what stands
 // at the wall and of the room style's own features, or is left out.
 
@@ -37,10 +37,14 @@ const FIT: Record<RoomStyle, StyleFit> = {
   // On the hull panels (0.012 m), in the lower row; a sign over a 2.6 m doorway crosses the steel
   // ledge (2.64–2.7 m, 0.035 m out), so it stands in front of it, under the cornice.
   'starship-deck': { face: 0.014, socket: 0.72, signTop: 4.4, signFace: 0.04, detectors: true },
+  'future-gallery': { face: 0.014, socket: 0.72, signTop: 3.8, signFace: 0.04, detectors: true },
   // On the rounded lower panels (0.013 m); signs under the service pipes (3.0 m).
   'orbital-module': { face: 0.014, socket: 0.65, signTop: 2.85, signFace: 0.014, detectors: true },
   // Boards to a beam at 2.42 m, planters at their foot, a glazed ceiling: signs and call points only.
   greenhouse: { face: 0.014, socket: null, signTop: 2.4, signFace: 0.014, detectors: false },
+  // On the acoustic panels (0.014 m); a sign over the doorway under the spectrum cornice (2.62 m)
+  // would not fit, so it goes over the cornice, under the diagrams (2.9 m).
+  'optics-darkroom': { face: 0.014, socket: 0.45, signTop: 2.9, signFace: 0.03, detectors: true },
 };
 
 /** A double socket's plate (m): width, height. */
@@ -58,7 +62,7 @@ const DETECTOR_STEP = 6;
 const DETECTOR_R = 0.055;
 
 /**
- * A room's Ultra fittings, one merged geometry per finish, in world coordinates. `scene`: the rooms
+ * A room's High fittings, one merged geometry per finish, in world coordinates. `scene`: the rooms
  * drawn with it — a doorway into one of them with no other way out (a washroom, a store) gets no
  * exit sign.
  */

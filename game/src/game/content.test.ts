@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { Registry } from '../core/Registry';
 import { bundledContent } from '../content';
 import { BUILT_IN_BEHAVIORS } from '../gameplay/interaction/behaviors';
+import {
+  CALL_TEACHER_ITEM,
+  labRoomsWithoutCallButton,
+  roomEntryDoor,
+} from '../gameplay/npc/callButton';
 import { BUILT_IN_MODELS } from '../simulation/models';
+import { doorPairs } from '../world/campus';
 import { buildContent, ContentError, type RawContent } from './content';
 
 const code = {
@@ -117,6 +123,32 @@ describe('content', () => {
     ]);
   });
 
+  it('lets a task step lead to a placement in another room of its lab, and no further', () => {
+    const raw = clone();
+    const step = (id: string, objects: string[]) => ({
+      id,
+      instruction: 'Open the cabinet.',
+      vi: { instruction: 'Mở tủ.' },
+      objects,
+      done: { kind: 'state', key: 'open', value: true },
+    });
+    (raw.tasks as object[]).push({
+      id: 'cabinet-from-the-corner',
+      room: 'phys-kinematics',
+      title: 'Cabinet',
+      vi: { title: 'Tủ' },
+      steps: [
+        step('hall', ['physics-lab/sign', 'launcher']), // the gallery: the same lab
+        step('chemistry', ['chemistry-lab/door-hub']), // another lab
+        step('missing', ['physics-lab/no-such-cabinet']),
+      ],
+    });
+    expect(problemsOf(raw)).toEqual([
+      `tasks.cabinet-from-the-corner.steps.1.objects: "chemistry-lab/door-hub" is in no room of phys-kinematics's lab`,
+      'tasks.cabinet-from-the-corner.steps.2.objects: "no-such-cabinet" is not placed in physics-lab',
+    ]);
+  });
+
   it('validates behaviour parameters per placement', () => {
     const raw = clone();
     const rooms = raw.rooms as { placements: { id: string; params: Record<string, unknown> }[] }[];
@@ -149,6 +181,7 @@ describe('content', () => {
       ['steel-ball', { stack: 8, decorative: false, virtual: false, ruled: false }],
       ['microscope', { stack: 1, decorative: true, virtual: false, ruled: false }],
       ['projectile-ball', { stack: 8, decorative: false, virtual: false, ruled: false }],
+      ['lab-tablet', { stack: 6, decorative: false, virtual: false, ruled: false }], // Phase N2
     ]);
 
     const raw = clone();
@@ -202,6 +235,15 @@ describe('content', () => {
       'stem',
       'explain',
       'advice',
+      // Phase N8a: the assembly view's column and a piece's inspect window.
+      'purpose',
+      'what',
+      'does',
+      'use',
+      'value',
+      'standard',
+      // The guide card's "Why?" line (docs/guide-style.md).
+      'why',
     ]);
 
     /** Paths of text fields (with words in them) that have no Vietnamese beside them. */
@@ -511,6 +553,8 @@ describe('content', () => {
         'experiments.1.parameters.2.presets: every preset must lie within min … max',
         'experiments.1.parameters.1.id: duplicate id "velocity"',
         'experiments.1.graphs.0.y: "altitude" is not "time" or a measurement',
+        // By hand (Phase N3) the launcher's own piece owns θ: renamed away, it owns nothing.
+        'experiments.1.workspace.pieces.0.owns.1: no parameter "angle"',
       ]);
     });
 
@@ -526,17 +570,19 @@ describe('content', () => {
       const raw = clone();
       type Placement = { id: string; params: Record<string, unknown> };
       const placements = (raw.rooms as { id: string; placements: Placement[] }[]).find(
-        (r) => r.id === 'projectile-range',
+        (r) => r.id === 'chemistry-lab',
       )!.placements;
       const param = (id: string) => placements.find((p) => p.id === id)!.params;
-      param('dial-velocity').parameter = 'mass';
-      param('button-run').station = 'cart';
-      param('monitor').station = 'nowhere';
-      const where = 'rooms.projectile-range.placements';
+      // A desk station (the Physics hall's are worked by hand since Phases N3–N4: the galvanic
+      // cell's desk in the Chemistry Lab).
+      param('galvanic-dial-left').parameter = 'mass';
+      param('galvanic-run').station = 'galvanic-bench';
+      param('galvanic-monitor').station = 'nowhere';
+      const where = 'rooms.chemistry-lab.placements';
       expect(problemsOf(raw)).toEqual([
-        `${where}.dial-velocity.params: station "launcher" (projectile-motion) has no parameter "mass"`,
-        `${where}.button-run.params: "cart" is not an experiment apparatus`,
-        `${where}.monitor.params: no placement "nowhere" in room "projectile-range"`,
+        `${where}.galvanic-dial-left.params: station "galvanic" (galvanic-cell) has no parameter "mass"`,
+        `${where}.galvanic-run.params: "galvanic-bench" is not an experiment apparatus`,
+        `${where}.galvanic-monitor.params: no placement "nowhere" in room "chemistry-lab"`,
       ]);
     });
 
@@ -588,7 +634,7 @@ describe('content', () => {
       expect(shipped).toEqual([
         ['fall-time by Timer (light gates) to 0.01 s (0.001, 0.01, 0.1)'],
         ['range by Tape measure to 0.01 m (0.001, 0.01, 0.1)'],
-        ['period by Timer (period mode) to 0.01 s (0.001, 0.01, 0.1)'],
+        ['period by Digital timer to 0.01 s (0.001, 0.01, 0.1)'],
       ]);
     });
 
@@ -979,30 +1025,46 @@ describe('content', () => {
       const lights = (id: string) =>
         (room(raw, id) as unknown as { lights: Record<string, unknown>[] }).lights;
       lights('physics-lab')[1]!.reachHeight = 0.9; // its fill
-      lights('chemistry-lab')[0]!.reachHeight = 4.5; // its key, at the ceiling (4.5 m since U-2)
+      lights('chemistry-lab')[0]!.reachHeight = 5.5; // its key, at the ceiling (5.5 m since Phase N1)
       expect(problemsOf(raw)).toEqual([
         'rooms.physics-lab.lights.1: reachHeight is for a key light, below its fixture',
         'rooms.chemistry-lab.lights.0: reachHeight is for a key light, below its fixture',
       ]);
     });
 
-    it('fits the renderer’s pool of room lights, alone and with the scene through each door', () => {
+    it('fits the renderer’s pool with the room lights lit at once, by the hub door too', () => {
       const raw = clone();
       const lights = (id: string) =>
         (room(raw, id) as unknown as { lights: Record<string, unknown>[] }).lights;
-      // The Physics wing's rooms and the hub take the four keys and all eight others (Phase T-1a:
-      // the teacher's corner lit). One more in the hub is too many through the
-      // Physics Lab's door; the other labs leave room.
+      // N11 phase 2 (2026-12-14): the lights of the rooms drawn at once count, not a scene's sum.
+      // From the Physics gallery between its hub door and Dynamics' door the hub, the gallery,
+      // Kinematics, Electricity and Dynamics are all awake: four keys and all eight others. One
+      // more in the hub is too many there, and beside the Chemistry hall's door (its hall has six
+      // fills); Biology's annex is behind a door out of reach from its hub door, so it fits.
       lights('simlab-hub').push({ fixture: 'light-1', role: 'fill' });
-      const over = (lab: string, keys: number, others: number) =>
-        `doors "simlab-hub/door-${lab}" and "${lab}-lab/door-hub": scenes "simlab-hub" and ` +
-        `"${lab}-lab" together have ${keys} key and ${others} other room lights, more than the renderer ` +
-        'keeps (4 and 8)';
-      // Phase X: the Chemistry and Biology Labs' practice rooms fill their scenes' share too.
+      const over = (scene: string, lit: string, at: string, room: string) =>
+        `scenes.${scene}: ${lit}, lit at once from ${at} in room "${room}": more than the ` +
+        'renderer keeps (4 and 8)';
       expect(problemsOf(raw)).toEqual([
-        over('chemistry', 3, 9),
-        over('physics', 4, 9),
-        over('biology', 3, 9),
+        over(
+          'simlab-hub',
+          '2 key and 9 other room lights of rooms simlab-hub, chemistry-lab',
+          '(-8.75, -11.75)',
+          'simlab-hub',
+        ),
+        over(
+          'physics-lab',
+          '4 key and 9 other room lights of rooms physics-lab, phys-kinematics, phys-dynamics, ' +
+            'phys-electricity, simlab-hub',
+          '(-0.25, -1.75)',
+          'physics-lab',
+        ),
+        over(
+          'chemistry-lab',
+          '2 key and 9 other room lights of rooms chemistry-lab, simlab-hub',
+          '(-8.75, 2.25)',
+          'chemistry-lab',
+        ),
       ]);
     });
 
@@ -1119,10 +1181,83 @@ describe('content', () => {
       ]);
 
       raw = clone();
-      room(raw, 'pendulum-bay').bounds.min[0] = -6; // 0.75 m into the hub, behind its east wall
+      // The Chemistry hall's east wall backs onto Kinematics without a door (Phase N11, as onto the
+      // Physics hall since Phase N1).
+      room(raw, 'chemistry-lab').bounds.max[0] = 13.5; // its east wall 0.5 m on: into Kinematics
       expect(problemsOf(raw)).toEqual([
-        'rooms "simlab-hub" (simlab-hub) and "pendulum-bay" (physics-lab) overlap in the campus: less than a wall apart',
+        'rooms "phys-kinematics" (physics-lab) and "chemistry-lab" (chemistry-lab) overlap in the campus: less than a wall apart',
       ]);
+    });
+  });
+
+  describe('call-teacher buttons (owner, N11 2026-12-14)', () => {
+    it('places exactly one button inside each lab room, beside its main door at ~1.3 m height', () => {
+      const content = buildContent(bundledContent, code);
+      const itemOf = (id: string) => content.items.tryGet(id);
+      const rooms = content.rooms.all();
+      const expectedRooms = [
+        'phys-kinematics',
+        'phys-electricity',
+        'phys-dynamics',
+        'phys-energy', // N11 phase 2b (2026-12-15)
+        'phys-optics',
+        'phys-matter',
+        'phys-waves',
+        'phys-magnetism',
+        'chemistry-lab',
+        'biology-lab',
+      ];
+      expect(labRoomsWithoutCallButton(rooms, itemOf)).toEqual([]);
+
+      const placedRooms: string[] = [];
+      for (const r of rooms) {
+        const buttons = r.placements.filter((p) => p.item === CALL_TEACHER_ITEM);
+        if (buttons.length === 0) continue;
+        expect(buttons, `${r.id} should have exactly one call button`).toHaveLength(1);
+        placedRooms.push(r.id);
+        const btn = buttons[0]!;
+        const item = content.items.get(CALL_TEACHER_ITEM);
+        const [, h] = item.visual.size;
+        // Centre height around 1.3 m (easy reach beside the door).
+        expect(btn.position[1] + h / 2, r.id).toBeCloseTo(1.3, 2);
+        // Inside the room bounds.
+        expect(btn.position[0]).toBeGreaterThanOrEqual(r.bounds.min[0]);
+        expect(btn.position[0]).toBeLessThanOrEqual(r.bounds.max[0]);
+        expect(btn.position[2]).toBeGreaterThanOrEqual(r.bounds.min[2]);
+        expect(btn.position[2]).toBeLessThanOrEqual(r.bounds.max[2]);
+        // Beside the room's main doorway (travel door or opening, within 2.1 m).
+        const doorPoints = [
+          ...r.placements
+            .filter((p) => itemOf(p.item)?.interactions.includes('travel'))
+            .map((p) => [p.position[0], p.position[2]] as const),
+          ...r.openings.map((o) =>
+            o.wall === 'north'
+              ? ([o.center, r.bounds.min[2]] as const)
+              : o.wall === 'south'
+                ? ([o.center, r.bounds.max[2]] as const)
+                : o.wall === 'west'
+                  ? ([r.bounds.min[0], o.center] as const)
+                  : ([r.bounds.max[0], o.center] as const),
+          ),
+        ];
+        const nearestDoor = Math.min(
+          ...doorPoints.map(([dx, dz]) => Math.hypot(btn.position[0] - dx, btn.position[2] - dz)),
+        );
+        expect(nearestDoor, `${r.id} distance to main door`).toBeLessThanOrEqual(2.1);
+        // Main entry door resolves automatically for Mr. Quang's walk-in.
+        const worlds = content.scenes.all().filter((s) => s.kind === 'world');
+        const pairs = doorPairs(worlds, (id) => content.rooms.tryGet(id), itemOf);
+        expect(roomEntryDoor(r.id, content.scenes, content.rooms, pairs), r.id).not.toBeNull();
+      }
+      expect(placedRooms.sort()).toEqual(expectedRooms.sort());
+
+      // Removing a room's button is caught by `labRoomsWithoutCallButton`.
+      const withoutKinematics = rooms.map((r) =>
+        r.id === 'phys-kinematics'
+          ? { ...r, placements: r.placements.filter((p) => p.item !== CALL_TEACHER_ITEM) }
+          : r,
+      );
+      expect(labRoomsWithoutCallButton(withoutKinematics, itemOf)).toEqual(['phys-kinematics']);
     });
   });
 });

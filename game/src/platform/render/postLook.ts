@@ -1,8 +1,9 @@
 import type { RoomGrade } from '../../world/definitions';
 
 /**
- * Ultra's post-processing (Phase G, docs/phase-g-ultra-contract.md §4.1; under WebGL post.ts, under
- * WebGPU gpu/pipeline.ts), in a chunk of its own loaded only when Ultra is chosen: the scene drawn into a half-float target, then ambient
+ * High's post-processing (Phase G, docs/phase-g-ultra-contract.md §4.1, "Ultra" there; post.ts, and
+ * the removed WebGPU gpu/pipeline.ts), in a chunk of its own loaded only when High is chosen: the
+ * scene drawn into a half-float target, then ambient
  * occlusion where things meet, bloom on what glows brighter than the room, tone mapping and sRGB
  * (three applies neither when drawing into a target), and SMAA last (the canvas's own MSAA does not
  * reach a target; 4× MSAA on the half-float target cost 60–100 ms a frame at 2561×1601 on the RTX

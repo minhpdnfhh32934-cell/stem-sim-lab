@@ -1,52 +1,86 @@
 import { expect, type Page, test } from '@playwright/test';
 import {
+  AT_SPRING,
+  drag,
+  fit as fitPiece,
+  RULE_READ,
+  SPRING_STAND,
+  springEnd,
+  springStates,
+  VIETNAMESE,
+} from './byHand';
+import { HOOKE } from './station';
+import {
   Aim,
   approach,
-  dial,
   expectDebug,
   freeMouse,
   labSave,
+  menuContinue,
   openResults,
   shot,
+  SPRING_RUN_MS,
   use,
   type Vec3,
-  menuContinue,
 } from './support';
 
-// Phase 14C in the real app, played in Vietnamese: the spring's swing measured and analysed. Three
-// runs on the 200 N/m spring, ζ = 0.05, let go 0.02 m below rest, with 0.5, 1 and 2 kg: on the
-// results monitor, the last run's period measured from its samples against the damped and
+// Phase 14C in the real app, played in Vietnamese, by hand since Phase N3: the spring's swing
+// measured and analysed. Continued from a save with the spring stand assembled (the 200 N/m spring,
+// the ζ = 0.05 vane, the rule zeroed, the motion sensor under the hanger — a period needs its
+// samples — and 0.5 kg hung); three runs, each the hanger drawn 0.02 m below rest and let go, with
+// 0.5 kg, then 1 kg and 2 kg (a 500 g and a 1 kg slotted mass fetched from shelf HK3 in between): on
+// the rule's results, the last run's period measured from its samples against the damped and
 // undamped theory, its peaks and decay; then the runs' T² against m fitted, 4π²/a against
-// k(1 − ζ²); then a 430 px window. Software WebGL: everything is read from the page.
+// k(1 − ζ²); then a 430 px window. Everything is read from the page. Since N11 phase 2a
+// (2026-12-14) the spring stand is on its floor bay in the Dynamics room (byHand's spring helpers).
 
-const LAB = 'physics-lab';
-const T = {
-  instructions: [10.717, 2.425, -7.03],
-  dialMass: [11.617, 0.875, -5.9],
-  dialStiffness: [11.817, 0.875, -5.9],
-  dialOffset: [12.217, 0.875, -5.9],
-  dialDamping: [12.417, 0.875, -5.9],
-  run: [12.667, 0.875, -5.9],
-  reset: [13.167, 0.875, -5.9],
-  monitor: [12.867, 1.775, -7.455],
-} satisfies Record<string, Vec3>;
-const AT_DESK = { x: 12.417, z: -5.35 };
-const AT_MONITOR = { x: 12.867, z: -5.35 };
-const SAVE = labSave([12.417, 0, -5.35], T.instructions);
+const STATION = HOOKE.id;
+const piece = (name: string) => HOOKE.piece(`spring-${name}`);
+const FROM_STAND: Vec3 = [AT_SPRING.x, 0, AT_SPRING.z];
+const SAVE = labSave(
+  [HOOKE.boardStand.x, 0, HOOKE.boardStand.z],
+  HOOKE.board,
+  springStates({
+    spring: 'k200',
+    masses: ['mass-50g', 'mass-200g', 'mass-100g-1', 'mass-100g-2'],
+    vane: 'vane-005',
+    sensor: true,
+  }),
+);
 // The damped period of 2 kg on 200 N/m at ζ = 0.05, and 4π²/a in theory, k(1 − ζ²).
 const TD = (2 * Math.PI * Math.sqrt(2 / 200)) / Math.sqrt(1 - 0.05 ** 2);
 const K_DAMPED = 200 * (1 - 0.05 ** 2);
+/** The rest extension m·g/k on the 200 N/m spring. */
+const rest = (m: number) => (m * 9.81) / 200;
 
-async function runToEnd(page: Page, aim: Aim, settings: string) {
-  await use(page, aim, T.run, `${LAB}/spring-run`, 'CHẠY');
+/**
+ * The hanger's stem with `m` hung at rest: 30 mm below its top edge, where its box ends
+ * (`letGoSpring`'s grab; aimed at the edge itself, the view met the stand behind, GPU 2026-12-04).
+ */
+const stem = (m: number): Vec3 => {
+  const [x, y, z] = springEnd(rest(m));
+  return [x, y - 0.03, z];
+};
+
+/** The hanger, at rest with `m` hung, drawn down 0.02 m and let go; the run to its end. */
+async function runToEnd(page: Page, aim: Aim, m: number, settings: string) {
+  await approach(page, aim, AT_SPRING.x, AT_SPRING.z);
+  const grab = stem(m);
+  await drag(page, aim, FROM_STAND, grab, [grab[0], grab[1] - 0.02, grab[2]], 'Kéo');
   await expect(page.locator('.debug-text')).toContainText(
-    new RegExp(`Station:\\s+${LAB}/spring completed ${settings} `),
-    { timeout: 60_000 },
+    new RegExp(`Station:\\s+${STATION} completed ${settings} `),
+    { timeout: SPRING_RUN_MS },
   );
 }
 
+/** E on the hanger after a run: steadied (RESET), it hangs at rest again. */
+async function steady(page: Page, aim: Aim, m: number) {
+  await use(page, aim, stem(m), piece('hanger'), 'Giữ yên');
+  await expectDebug(page, 'Station', `${STATION} configured `);
+}
+
 test('the spring swing in Vietnamese: period, decay, and T² against m', async ({ page }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(1_800_000);
   const errors: string[] = [];
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());
@@ -66,28 +100,24 @@ test('the spring swing in Vietnamese: period, decay, and T² against m', async (
   await expectDebug(page, 'Phase', 'playing');
   const aim = new Aim(page);
   await aim.sync();
-  await approach(page, aim, T.instructions[0], AT_DESK.z);
-  await approach(page, aim, AT_DESK.x, AT_DESK.z);
-
-  // 1. k 200 N/m, y₀ 0.02 m below rest, ζ 0.05; then 0.5, 1 and 2 kg, each run to its end.
-  await dial(page, aim, T.dialStiffness, `${LAB}/dial-stiffness`, 'e', 3);
-  await dial(page, aim, T.dialOffset, `${LAB}/dial-offset`, 'f', 2);
-  await dial(page, aim, T.dialDamping, `${LAB}/dial-damping`, 'f', 1);
+  await approach(page, aim, AT_SPRING.x, AT_SPRING.z);
   await expectDebug(
     page,
     'Station',
-    `${LAB}/spring configured mass=0.5 stiffness=200 resolution=0.001 offset=0.02 damping=0.05 `,
+    `${STATION} configured mass=0.5 stiffness=200 resolution=0.001 offset=0 damping=0.05 `,
   );
-  for (const mass of ['0.5', '1']) {
-    await runToEnd(page, aim, `mass=${mass} stiffness=200`);
-    await use(page, aim, T.reset, `${LAB}/spring-reset`, 'ĐẶT LẠI');
-    await dial(page, aim, T.dialMass, `${LAB}/dial-mass`, 'e', 1);
-  }
-  await runToEnd(page, aim, 'mass=2 stiffness=200');
+
+  // 1. 0.5 kg, then 1 kg (+ 500 g) and 2 kg (+ 1 kg), each let go 0.02 m below rest, to its end.
+  await runToEnd(page, aim, 0.5, 'mass=0.5 stiffness=200 resolution=0.001 offset=0.02');
+  await steady(page, aim, 0.5);
+  await fitPiece(page, aim, SPRING_STAND, piece('mass-500g'), VIETNAMESE);
+  await runToEnd(page, aim, 1, 'mass=1 stiffness=200');
+  await steady(page, aim, 1);
+  await fitPiece(page, aim, SPRING_STAND, piece('mass-1kg-1'), VIETNAMESE);
+  await runToEnd(page, aim, 2, 'mass=2 stiffness=200');
 
   // 2. The last run's swing, measured from its samples: T against T_d and T₀, peaks, decay.
-  await approach(page, aim, AT_MONITOR.x, AT_MONITOR.z);
-  const panel = await openResults(page, aim, T.monitor, `${LAB}/spring-monitor`);
+  const panel = await openResults(page, aim, RULE_READ, piece('rule'));
   await expect(panel.locator('h3').filter({ hasText: 'Dao động, đo từ các mẫu' })).toBeVisible();
   const swing = (name: string) =>
     panel.locator(`table.oscillation-table tr[data-oscillation="${name}"] td`);

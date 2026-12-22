@@ -130,6 +130,8 @@ export const NpcDefinitionSchema = z.object({
   walkSpeed: z.number().positive().max(3).default(1.1),
   schedule: z.array(ActivitySchema).min(1),
   greetings: z.array(LineSchema).min(1),
+  /** Spoken on arriving after a player presses a room's call button (owner, N11 2026-12-14). */
+  callGreeting: LineSchema.optional(),
   farewells: z.array(LineSchema).min(1),
   options: z.array(OptionSchema),
   /** A teacher's words for explaining a simulation (the `explain-simulation` behaviour). */

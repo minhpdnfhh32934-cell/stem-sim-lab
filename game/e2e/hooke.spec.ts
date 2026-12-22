@@ -1,250 +1,183 @@
 import { expect, type Page, test } from '@playwright/test';
 import {
+  AT_SPRING,
+  drag,
+  dragAlong,
+  fit,
+  putBack,
+  RULE_AT,
+  RULE_READ,
+  SPRING_HOOK,
+  SPRING_STAND as STAND,
+  slotOf,
+  squareHeld,
+  take,
+  toStation,
+  closeTablet,
+  openTablet,
+  tabletPanel,
+} from './byHand';
+import { D_TABLET, DYNAMICS, HOOKE, roomMiddle } from './station';
+import {
+  afterFrame,
   Aim,
   approach,
-  dial,
+  continueFrom,
+  EYE_HEIGHT,
   expectDebug,
-  exportRun,
-  freeMouse,
   labSave,
+  menuContinue,
   openResults,
-  readCsv,
-  shot,
+  SPRING_RUN_MS,
   use,
   type Vec3,
-  menuContinue,
 } from './support';
 
-// Phase 14A in the real app: the Hooke's law station in the Physics Lab's main room, found in the
-// main menu's catalog, reached the way a returning player reaches it — Continue from a save of a
-// player standing in the lab — and played with keyboard and mouse: read the board; a load beyond
-// the elastic limit refused with its reason; 2 kg on the 100 N/m spring, held 0.1 m below rest;
-// RUN lets the mass go — it swings about rest — STOP freezes it and RESET takes it back; a run to
-// rest, then the 200 N/m spring; the swing measured on the monitor; both runs compared, one
-// exported as CSV; the completed run marked in the catalog. No developer scene jump. Software
-// WebGL: the motion is checked from the run's data, not from frame timing.
+// Phase N3 in the real app: Hooke's law by hand at the spring stand, since N11 phase 2a (2026-12-14)
+// on its floor bay in the Dynamics room with its parts on shelf HK beside it. The catalog lists it,
+// not yet run; Continue from a save before its board, read it; then each piece from its shelf
+// carried to the stand and fitted (E aimed at the stand: its step decides where it goes) — the
+// hanger first, refused before a spring, put back on its shelf; the 20 N/m spring (HK2), the rule
+// (HK1), the 50 g hanger and slotted masses (HK3) up to 0.5 kg, added up, a damping vane (HK2); the rule slid onto its zero
+// (left button); the hanger drawn down 0.1 m and let go (RUN): it swings, then rests at
+// Δl = m·g/k. E on the rule reads Δl and k. Reload and Continue: the assembly comes back fitted.
+// No developer scene jump. The shelves' points are the stock's own layout (stock.ts), the stand's
+// points its item's (spring-stand: the hook, the rule's mount) in its frame (byHand, e2e/station.ts).
 
-const LAB = 'physics-lab';
-// Interaction targets (centres of the faces the player looks at) and where the player stands.
-const T = {
-  spring: [11.867, 1.45, -6.73],
-  instructions: [10.717, 2.425, -7.03],
-  dialMass: [11.617, 0.875, -5.9],
-  dialStiffness: [11.817, 0.875, -5.9],
-  dialOffset: [12.217, 0.875, -5.9],
-  run: [12.667, 0.875, -5.9],
-  stop: [12.917, 0.875, -5.9],
-  reset: [13.167, 0.875, -5.9],
-  monitor: [12.867, 1.775, -7.455],
-} satisfies Record<string, Vec3>;
-const AT_DESK = { x: 12.417, z: -5.35 };
-const AT_MONITOR = { x: 12.867, z: -5.35 };
+const STATION_ID = HOOKE.id;
+const piece = (name: string) => HOOKE.piece(`spring-${name}`);
+/** The hook (world): 1.9 m up and 0.32 m out from the stand's centre. */
+const HOOK = SPRING_HOOK;
+const AT_STAND = AT_SPRING;
+const FROM_STAND: Vec3 = [AT_STAND.x, 0, AT_STAND.z];
+/** The stand's heading (°). */
+const STAND_YAW = HOOKE.frame.degrees;
+/** The rule's mount on the scale board (world). */
+const RULE = RULE_AT;
 
-// Hooke's law at rest, written out here: k·Δl = m·g, for 2 kg on the 100 and 200 N/m springs.
-const WEIGHT = 2 * 9.81;
-const REST_100 = WEIGHT / 100;
-const REST_200 = WEIGHT / 200;
+// Hooke's law at rest, written out here: k·Δl = m·g, 0.5 kg on the 20 N/m spring.
+const M = 0.5;
+const K = 20;
+const REST = (M * 9.81) / K; // 0.24525 m
+/** The hanger's top (the spring's lower end) at rest: where it is taken hold of to draw it down. */
+const HANGER: Vec3 = [HOOK[0], HOOK[1] - 0.2 - REST, HOOK[2]];
 
-/** A player in the Physics Lab facing the Hooke's law board on the north wall. */
-const SAVE = labSave([11.517, 0, -5.35], T.instructions); // before the board (overhead since Phase T-1a), nearer the spring than the air track
+/** A player before the Hooke's law board. */
+const SAVE = labSave([HOOKE.boardStand.x, 0, HOOKE.boardStand.z], HOOKE.board);
 
 async function expectStation(page: Page, pattern: string, timeout = 15_000) {
-  await expect(page.locator('.debug-text')).toContainText(
-    new RegExp(`Station:\\s+${LAB}/spring ${pattern}`),
-    { timeout },
-  );
+  await expectDebug(page, 'Station', `${STATION_ID} ${pattern}`, timeout);
 }
 
-/** The extension the debug panel shows live for run `n` (NaN while it shows none). */
-async function liveExtension(page: Page, n: number) {
-  const text = (await page.locator('.debug-text').textContent()) ?? '';
-  return Number(new RegExp(`spring#${n} t=[\\d.]+ extension=([\\d.]+)`).exec(text)?.[1] ?? NaN);
-}
-
-/** True once the values rose and then fell back by at least `by`: down, then up again. */
-function bounced(xs: readonly number[], by: number) {
-  let low = Infinity;
-  let high = -Infinity;
-  for (const x of xs) {
-    low = Math.min(low, x);
-    if (x - low >= by) high = Math.max(high, x);
-    if (high - x >= by) return true;
-  }
-  return false;
-}
-
-test("hooke's law: let go, the mass bounces and rests; refusal, STOP, RESET, compare, CSV", async ({
+test("hooke's law by hand: assemble from its shelf, zero the rule, hang the masses, let go, read Δl, reload", async ({
   page,
 }) => {
-  test.setTimeout(300_000);
-  const errors: string[] = [];
-  page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text());
-  });
-  page.on('pageerror', (e) => errors.push(e.message));
-  await page.addInitScript(
-    ({ key, value }) => {
-      if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
-    },
-    { key: 'simlab.save.slot-1', value: JSON.stringify(SAVE) },
-  );
+  test.setTimeout(2_700_000);
 
-  // 1. The catalog lists it under Dynamics, where its station stands, not yet run.
+  // 1. The catalog lists it, not yet run to the end.
   await page.goto('/');
-  const catalog = page.locator('.menu-catalog');
-  const hooke = catalog.locator('.menu-catalog-item[data-experiment="hookes-law"]');
+  const hooke = page.locator('.menu-catalog .menu-catalog-item[data-experiment="hookes-law"]');
   await page.getByRole('button', { name: 'Experiment catalog' }).click();
   await expect(hooke.locator('.menu-experiment')).toHaveText("Hooke's law");
-  await expect(hooke.locator('.menu-place')).toHaveText('Played in Physics Laboratory');
   await expect(hooke.locator('.menu-run')).toHaveText('Not yet run to the end');
   await page.getByRole('button', { name: 'Back to the main menu' }).click();
-  await menuContinue(page);
-  await expectDebug(page, 'Scene', LAB);
-  await expectDebug(page, 'Phase', 'playing');
+  const errors = await continueFrom(page, SAVE);
   const aim = new Aim(page);
+  // The save's view exactly, not the panel's whole degrees (sync): half a degree is 9 mm a metre
+  // away, as much as the small parts aimed at here are wide.
+  [aim.yaw, aim.pitch] = [SAVE.player.yaw, SAVE.player.pitch];
+  await expectStation(
+    page,
+    'idle mass=0.5 stiffness=20 resolution=0.001 offset=0 damping=0.1 step 0/6',
+  );
+
+  // 2. The board.
+  await use(page, aim, HOOKE.board, HOOKE.boardId, 'Inspect');
+  await expectStation(page, 'idle .* step 1/6');
+
+  // 3. Out of order: the hanger before a spring is refused with the reason, kept in the hand, put
+  // back on its shelf; then the spring, the rule, the hanger and a vane, in order.
+  await take(page, aim, STAND, piece('hanger'));
+  await page.keyboard.press('e');
+  await expect(page.locator('.hud-toast.warn').last()).toHaveText(
+    "First hang a spring on the stand's hook.",
+  );
+  await expectDebug(page, 'Holding', piece('hanger'));
+  await putBack(page, aim, piece('hanger'), STAND);
+  // Back to the stand: each fit walks to the shelf from there.
+  await toStation(page, aim, STAND, slotOf(piece('hanger')));
+  for (const name of ['k20', 'rule', 'hanger', 'vane-01']) {
+    if (name !== 'rule') {
+      await fit(page, aim, STAND, piece(name));
+      continue;
+    }
+    // Phase N8d: the rule goes in one way only (its 0 at the top; end for end it is fitted wrong
+    // and reads Δl backwards): squared to the stand, then E.
+    const id = await take(page, aim, STAND, piece(name));
+    await squareHeld(page, id, STAND_YAW);
+    await aim.at(STAND.fitAt);
+    await page.keyboard.press('e');
+    await afterFrame(page);
+    await expectDebug(page, 'Holding', '—');
+  }
+  await expectStation(page, 'configured mass=0.05 stiffness=20 .* step 2/6');
+
+  // 4. Slotted masses: 50 g + 200 g + 100 g + 100 g on the 50 g hanger, 0.5 kg added up (0.3 kg,
+  // then 0.4 kg — no setting: RUN would wait — then 0.5 kg).
+  for (const name of ['mass-50g', 'mass-200g', 'mass-100g-1', 'mass-100g-2']) {
+    await fit(page, aim, STAND, piece(name));
+  }
+  await expectStation(
+    page,
+    'configured mass=0.5 stiffness=20 resolution=0.001 offset=0 damping=0.1',
+  );
+
+  // 5. The rule slid 3 cm down onto its zero: adjusted, no notice will be raised.
+  await approach(page, aim, AT_STAND.x, AT_STAND.z);
+  const ruleAt: Vec3 = [RULE[0], RULE[1] + 0.03, RULE[2]];
+  // Slid by the whole-pixel view move worked out for it (dragAlong): its step is checked to ±2 mm and a pixel of the view moves the rule millimetres here.
+  await dragAlong(page, aim, ruleAt, [0, 1, 0], -0.03, 'Drag the Rule');
+  await expectStation(page, 'configured .* step 3/6');
+
+  // 6. The hanger drawn down 0.1 m and let go: RUN. It swings, then rests.
+  const down: Vec3 = [HANGER[0], HANGER[1] - 0.1, HANGER[2]];
+  await drag(page, aim, FROM_STAND, HANGER, down, 'Drag the Mass hanger');
+  await expectStation(
+    page,
+    '(running|completed) mass=0.5 stiffness=20 resolution=0.001 offset=0.1',
+  );
+  await expect(page.locator('.hud-toast.warn')).not.toContainText(['not zeroed']);
+  await expectStation(page, 'completed .* step 4/6', SPRING_RUN_MS);
+
+  // 7. E on the rule: Δl at rest against m·g/k, and k = m·g/Δl.
+  const panel = await openResults(page, aim, RULE_READ, piece('rule'));
+  await expect(panel.locator('tr[data-result="extension"] .measured')).toContainText(
+    REST.toFixed(3),
+  );
+  await expect(panel.locator('tr[data-result="stiffness"] .measured')).toContainText('20');
+  // No motion sensor fitted: no graphs (a reading needs its instrument).
+  await expect(panel.locator('svg[data-graph]')).toHaveCount(0);
+  await expect(panel).toContainText('Fit the Motion sensor to see its graphs.');
+  await expectStation(page, 'completed .* step 5/6');
+  expect(errors).toEqual([]);
+
+  // 8. Reload and Continue: the pieces come back fitted, the load still hung, no run.
+  // On a tablet from the dock TD: the result beside its theory, the runs kept, the guide's steps.
+  const tablet = await openTablet(page, aim, STAND, D_TABLET, roomMiddle(DYNAMICS));
+  await expect(tabletPanel(page).locator('tr[data-result="extension"] .measured')).toContainText(
+    REST.toFixed(3),
+  );
+  await expect(tabletPanel(page).locator('tr[data-result="extension"] .theory')).not.toBeEmpty();
+  await closeTablet(page, aim, tablet, STAND);
+
+  await aim.at(HOOKE.at(0, EYE_HEIGHT, 3));
+  await page.waitForTimeout(1500);
+  await page.reload();
+  await menuContinue(page);
   await aim.sync();
   await expectStation(
     page,
-    'configured mass=0.5 stiffness=20 resolution=0.001 offset=0.1 damping=0.1 step 0/5',
+    'configured mass=0.5 stiffness=20 resolution=0.001 offset=0 damping=0.1',
   );
-  await expect(page.locator('.hud-objective')).toContainText("Hooke's law");
-
-  // 2. Read the board; at the desk, 2 kg on the 20 N/m spring is refused, with the reason.
-  await use(page, aim, T.instructions, `${LAB}/spring-instructions`, 'Inspect');
-  await expect(page.locator('.hud-toast').last()).toContainText("Hooke's law — instructions");
-  await expectStation(page, 'configured .* step 1/5');
-  await approach(page, aim, T.instructions[0], AT_DESK.z);
-  await approach(page, aim, AT_DESK.x, AT_DESK.z);
-  await dial(page, aim, T.dialMass, `${LAB}/dial-mass`, 'e', 2);
-  await expectStation(page, 'configured mass=2 stiffness=20 .* step 2/5');
-  await use(page, aim, T.run, `${LAB}/spring-run`, 'RUN');
-  await expect(page.locator('.hud-toast').last()).toContainText(
-    'This load is beyond the elastic limit of the spring: let go, the mass could stretch it to 1.08 m (0.98 m at rest)',
-  );
-  await expectStation(page, 'configured mass=2 ');
-
-  // 3. 2 kg on the 100 N/m spring, held 0.1 m below rest.
-  await dial(page, aim, T.dialStiffness, `${LAB}/dial-stiffness`, 'e', 2);
-  await expectStation(
-    page,
-    'configured mass=2 stiffness=100 resolution=0.001 offset=0.1 damping=0.1 step 2/5',
-  );
-  await aim.at(T.spring);
-  await page.waitForTimeout(400);
-  await shot(page, 'hooke-1-held');
-
-  // 4. RUN lets it go. Read live off the debug panel: it moves, down and then back up.
-  await use(page, aim, T.run, `${LAB}/spring-run`, 'RUN');
-  const seen: number[] = [];
-  await expect
-    .poll(
-      async () => {
-        const x = await liveExtension(page, 1);
-        if (Number.isFinite(x)) seen.push(x);
-        return bounced(seen, 0.002);
-      },
-      { timeout: 20_000, intervals: [100] },
-    )
-    .toBe(true);
-  await aim.at(T.spring);
-  await shot(page, 'hooke-2-moving');
-
-  // 5. STOP freezes it where it is (an incomplete run); RESET lifts it back, no run left.
-  await use(page, aim, T.stop, `${LAB}/spring-stop`, 'STOP');
-  await expectStation(page, 'stopped mass=2 stiffness=100 .* \\S+#1 t=');
-  const frozen = await liveExtension(page, 1);
-  await page.waitForTimeout(600);
-  expect(await liveExtension(page, 1)).toBe(frozen);
-  await use(page, aim, T.reset, `${LAB}/spring-reset`, 'RESET');
-  await expectStation(page, 'configured mass=2 stiffness=100 .* damping=0.1 step'); // no run
-
-  // 6. A run to rest: the run ends by itself once the mass has settled, Δl and k as Hooke says.
-  await use(page, aim, T.run, `${LAB}/spring-run`, 'RUN');
-  await expectStation(
-    page,
-    `completed mass=2 stiffness=100 .* extension=${REST_100.toFixed(3)} stiffness=[\\d.]+ step 3/5`,
-    60_000,
-  );
-  const k100 = Number(
-    /stiffness=([\d.]+) step/.exec(await page.locator('.debug-text').innerText())?.[1],
-  );
-  expect(Math.abs(k100 - 100)).toBeLessThan(0.1 * 1.01); // within 0.1 % of 100 N/m
-  await aim.at(T.spring);
-  await page.waitForTimeout(400);
-  await shot(page, 'hooke-3-rest');
-
-  // 7. The stiffer spring under the same 2 kg: RESET, k 200 N/m, RUN to rest.
-  await use(page, aim, T.reset, `${LAB}/spring-reset`, 'RESET');
-  await dial(page, aim, T.dialStiffness, `${LAB}/dial-stiffness`, 'e', 1);
-  // At rest it stretches 0.098 m: a 0.1 m start would slacken the spring, so y₀ = 0.05 m.
-  await dial(page, aim, T.dialOffset, `${LAB}/dial-offset`, 'f', 1);
-  await use(page, aim, T.run, `${LAB}/spring-run`, 'RUN');
-  await expectStation(
-    page,
-    `completed mass=2 stiffness=200 .* extension=${REST_200.toFixed(3)} stiffness=[\\d.]+ step`,
-    60_000,
-  );
-
-  // 8. The results monitor: the weight exact, Δl and k at rest within 0.1 % of Hooke's law.
-  await approach(page, aim, AT_MONITOR.x, AT_MONITOR.z);
-  const panel = await openResults(page, aim, T.monitor, `${LAB}/spring-monitor`);
-  await expect(panel.locator('h2')).toContainText("Hooke's law");
-  await expect(panel.locator('h2')).toContainText('run 3 (completed)');
-  const result = (id: string) => panel.locator(`tr[data-result="${id}"]`);
-  await expect(result('load').locator('.theory')).toHaveText('19.620 N');
-  await expect(result('load').locator('.measured')).toHaveText('19.620 N');
-  await expect(result('extension').locator('.theory')).toHaveText(`${REST_200.toFixed(3)} m`);
-  await expect(result('extension').locator('.measured')).toHaveText(`${REST_200.toFixed(3)} m`);
-  await expect(result('stiffness').locator('.theory')).toHaveText('200.000 N/m');
-  const k200 = parseFloat((await result('stiffness').locator('.measured').textContent()) ?? '');
-  expect(Math.abs(k200 - 200)).toBeLessThan(0.2 * 1.01); // within 0.1 % of 200 N/m
-  await expect(
-    panel.locator('table.results-reading[data-reading="extension"] td').first(),
-  ).toHaveText(`${REST_200.toFixed(3)} m`); // the ruler, at d = 1 mm
-  await expect(panel.locator('svg[data-graph="force-extension"]')).toContainText('F (N)');
-  await expect(panel.locator('svg[data-graph="extension-time"]')).toBeVisible();
-  await expect(panel).toContainText('m·x″ + c·x′ + k·x = m·g');
-  // The swing, measured from the run's own samples, against the damped and undamped theory.
-  const swing = (name: string) =>
-    panel.locator(`table.oscillation-table tr[data-oscillation="${name}"] td`);
-  await expect(swing('period')).toHaveText(/^[\d.]+ s over \d+ whole swings$/);
-  await expect(swing('period-damped')).toHaveText(/^[\d.]+ s$/);
-  await expect(swing('period-undamped')).toHaveText(/^[\d.]+ s$/);
-  await expect(swing('decay')).toHaveText(/^[\d.]+ 1\/s$/);
-  await expectStation(page, 'completed .* step 5/5');
-
-  // 9. The history keeps all three runs; runs 2 and 3 compared: two springs, two slopes.
-  const runs = panel.locator('li.results-run[data-run]');
-  await expect(runs).toHaveCount(3);
-  await expect(runs.nth(2)).toHaveAttribute('data-status', 'stopped');
-  await expect(runs.nth(2)).toContainText('#1 · m 2 kg · k 100 N/m · d 0.001 m');
-  await freeMouse(page);
-  await panel.getByRole('checkbox', { name: 'Select run 2' }).check();
-  await panel.getByRole('checkbox', { name: 'Select run 3' }).check();
-  await expect(panel.locator('h2')).toContainText('comparing runs #2, #3');
-  await expect(panel.locator('svg[data-compare="force-extension"] polyline[data-run]')).toHaveCount(
-    2,
-  );
-  await expect(panel.locator('.results-legend')).toContainText('#2 · k 100 N/m');
-  await expect(panel.locator('.results-legend')).toContainText('#3 · k 200 N/m');
-  await shot(page, 'hooke-4-compare');
-
-  // 10. Run 2's CSV holds the motion: let go at y₀ below rest, up past rest, back, at rest.
-  const csv = await exportRun(page, panel, 2);
-  const { meta, header, rows } = readCsv(csv.text);
-  const x = rows.map((r) => r[header.indexOf('extension_m')]!);
-  const force = rows.map((r) => r[header.indexOf('force_N')]!);
-  expect(x[0]).toBeCloseTo(REST_100 + 0.1, 9); // held at y₀ = 0.1 m below rest,
-  const highest = Math.min(...x);
-  expect(highest).toBeLessThan(REST_100 - 0.05); // let go, it rose well past rest,
-  expect(Math.max(...x.slice(x.indexOf(highest)))).toBeGreaterThan(REST_100); // and came back,
-  expect(meta.some((l) => l.startsWith('# Oscillation: period T = '))).toBe(true);
-  expect(Math.abs(x.at(-1)! - REST_100)).toBeLessThanOrEqual(1e-3 * REST_100); // and rested
-  rows.forEach((_, i) => expect(force[i]).toBeCloseTo(100 * x[i]!, 9)); // F = k·x in every row
-
-  // 11. Back in the menu (the game saves on leaving the page): the run is marked in the catalog.
-  await page.reload();
-  await page.getByRole('button', { name: 'Experiment catalog' }).click();
-  await expect(hooke.locator('.menu-run')).toHaveText('Run completed');
   expect(errors).toEqual([]);
 });

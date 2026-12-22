@@ -7,18 +7,20 @@ import type { WorldEntity } from '../../world/World';
 import { ItemDefinitionSchema } from '../item';
 import { HOLD_S } from './DoorSystem';
 import { SlidingSystem } from './SlidingSystem';
+import { oldPhysicsHall } from '../../game/parkedPhysics';
 
 const H = 1 / 60;
 const A = 'physics-lab/door-optics-leaf-a';
 const B = 'physics-lab/door-optics-leaf-b';
-/** The optics room's doorway: its middle, in the wall between the lab and the room. */
-const MIDDLE: Vec3 = [19.125, 0, 0];
+/** The optics booth's doorway: its middle, in the wall between the hall and the booth (Phase N1:
+ * the door moved with the booth to its entrance). */
+const MIDDLE: Vec3 = [22.875, 0, 4.6];
 
 async function lab() {
-  const { game } = await bootTestGame();
+  const { game } = await bootTestGame({ content: oldPhysicsHall() });
   await game.newGame('researcher-male');
   await game.scenes.load('physics-lab');
-  placePlayer(game, [4, 0, 0]);
+  placePlayer(game, [2, 0, 0]);
   const slid: GameEvents['DoorSlid'][] = [];
   game.events.subscribe('DoorSlid', (e) => slid.push(e));
   const run = (seconds: number) => {
@@ -33,14 +35,14 @@ describe('the starship doors between the Physics wing’s rooms (Phase U)', () =
     const { game, slid, run } = await lab();
     const leaf = (id: string) => game.physics.body(id)!.position;
     expect([game.sliders.fraction(A), game.sliders.fraction(B)]).toEqual([0, 0]);
-    expect(leaf(A)[2]).toBeCloseTo(0.5, 6);
-    expect(leaf(B)[2]).toBeCloseTo(-0.5, 6);
+    expect(leaf(A)[2]).toBeCloseTo(MIDDLE[2] + 0.5, 6);
+    expect(leaf(B)[2]).toBeCloseTo(MIDDLE[2] - 0.5, 6);
 
-    placePlayer(game, [17.2, 0, 0]); // 1.9 m from the doorway's middle
+    placePlayer(game, [20.95, 0, 4.6]); // 1.9 m from the doorway's middle
     run(0.6); // opened in 0.45 s
     expect([game.sliders.fraction(A), game.sliders.fraction(B)]).toEqual([1, 1]);
-    expect(leaf(A)[2]).toBeCloseTo(1.5, 3); // each leaf into its pocket in the wall
-    expect(leaf(B)[2]).toBeCloseTo(-1.5, 3);
+    expect(leaf(A)[2]).toBeCloseTo(MIDDLE[2] + 1.5, 3); // each leaf into its pocket in the wall
+    expect(leaf(B)[2]).toBeCloseTo(MIDDLE[2] - 1.5, 3);
     expect(slid.map((e) => [e.entityId, e.open])).toEqual([
       [A, true],
       [B, true],
@@ -48,15 +50,15 @@ describe('the starship doors between the Physics wing’s rooms (Phase U)', () =
     expect(slid[0]!.position[0]).toBeCloseTo(MIDDLE[0], 4);
     expect(slid[0]!.position[2]).toBeCloseTo(MIDDLE[2], 4);
 
-    placePlayer(game, [21.5, 0, 0]); // through, in the optics room, still near: open
+    placePlayer(game, [25.25, 0, 4.6]); // through, in the optics booth, still near: open
     run(1);
     expect(game.sliders.fraction(A)).toBe(1);
-    placePlayer(game, [24, 0, 0]); // gone
+    placePlayer(game, [27.75, 0, 5.4]); // gone (past the Charles's law desk)
     run(HOLD_S - 0.1);
     expect(game.sliders.fraction(A)).toBe(1); // it waits a moment
     run(0.8);
     expect([game.sliders.fraction(A), game.sliders.fraction(B)]).toEqual([0, 0]);
-    expect(leaf(A)[2]).toBeCloseTo(0.5, 3);
+    expect(leaf(A)[2]).toBeCloseTo(MIDDLE[2] + 0.5, 3);
     expect(slid.slice(2).map((e) => e.open)).toEqual([false, false]);
     game.dispose();
   });
@@ -64,18 +66,18 @@ describe('the starship doors between the Physics wing’s rooms (Phase U)', () =
   it('walking up to it, the player is never stopped: it has opened before they reach it', async () => {
     const { game, run } = await lab();
     expect(game.sliders.fraction(A)).toBe(0);
-    placePlayer(game, [16, 0, 0.3], -Math.PI / 2); // facing east, 3.1 m from the doorway
+    placePlayer(game, [20.25, 0, 4.9], -Math.PI / 2); // facing east, 2.6 m from the doorway, clear of the decay desk
     game.input.press('moveForward');
     let least = 1;
     for (let t = 0; t < 2.5; t += H) {
       game.update(H);
       // The leaves' inner edges never stand in the way of a player at the doorway's mouth.
-      if (game.state.player.position[0] > 18.4) least = Math.min(least, game.sliders.fraction(A));
+      if (game.state.player.position[0] > 22.15) least = Math.min(least, game.sliders.fraction(A));
     }
     game.input.release('moveForward');
     run(0.2);
     expect(least).toBeGreaterThan(0.9);
-    expect(game.state.player.position[0]).toBeGreaterThan(20.5); // through, in the optics room
+    expect(game.state.player.position[0]).toBeGreaterThan(24.25); // through, in the optics booth
     game.dispose();
   });
 });

@@ -23,6 +23,7 @@ import { storedCustom } from './characterPage/Customiser';
 import { setHintDot } from './hintDot';
 import type { SettingsPanel } from './settings';
 import type { LiveMenu } from './liveMenu';
+import { characterRoomAhead, liveBackgroundWanted, type MenuMoment } from './menuAhead';
 import type { IntroPhases } from './AppIntro';
 
 /**
@@ -295,8 +296,9 @@ export class MainMenu implements GameSystem {
     this.subscriptions.add(events.subscribe('LanguageChanged', () => this.render()));
     // The character page's room made ahead once the player is at the menu — a pointer or a key on
     // it (a menu nobody uses, a tab in the background, fetches nothing more); freed when it goes.
+    // 2026-12-13 (N11): not at Low, nor once a world entry has begun (menuAhead.ts).
     const warm = () => {
-      if (this.visible) this.characterPage?.prepare(this.characterId);
+      if (characterRoomAhead(this.moment())) this.characterPage?.prepare(this.characterId);
     };
     for (const type of ['pointermove', 'pointerdown', 'keydown'] as const) {
       listen(this.subscriptions, this.root, type, warm);
@@ -520,14 +522,21 @@ export class MainMenu implements GameSystem {
   ): Promise<void> {
     this.entering = true;
     busy(true);
+    // Nothing more made ahead for the menu (2026-12-13, N11): the character page's room stops.
+    this.characterPage?.release();
     const shown = new EnterTransition(document.body, words, kind);
     this.game.events.publish('WorldEntry', { step: 'opening' });
     try {
+      // The world loads under the opening, not after it (2026-12-13, N11 loading): its build is
+      // cut into slices with frames between them, and nothing of it is drawn before it is ready.
+      const loading = action(shown);
+      loading.catch(() => undefined); // a failure is handled below, once the screen is covered
       await shown.covered;
-      await action(shown);
+      this.syncBackground(); // covered: the live background goes, or never starts
+      await loading;
       this.closePages(this.playButton);
       this.onEnterWorld();
-      shown.done();
+      shown.done(this.game.worldReady()); // cleared off the world once it is ready to be shown
       this.game.events.publish('WorldEntry', { step: 'shown' });
     } catch (error) {
       // Shown to the player (a refused room is no fault of the game's).
@@ -537,6 +546,7 @@ export class MainMenu implements GameSystem {
     } finally {
       this.entering = false;
       busy(false);
+      this.syncBackground(); // back at the menu after a failure: the live background again
     }
   }
 
@@ -568,13 +578,23 @@ export class MainMenu implements GameSystem {
     else this.trail?.update(dt);
   }
 
-  /** The live background shown while the menu is and it is chosen (not at Low); else freed. */
+  /** What the menu knows when it decides what to make ahead (menuAhead.ts). */
+  private moment(): MenuMoment {
+    return { visible: this.visible, entering: this.entering, quality: this.game.graphicsQuality };
+  }
+
+  /**
+   * The live background shown while the menu is and it is chosen (not at Low); else freed. Not
+   * while a world entry goes on behind its transition (2026-12-13, N11: menuAhead.ts).
+   */
   private syncBackground(): void {
-    const wanted = () =>
-      this.visible && this.game.menuBackground === 'live' && this.game.graphicsQuality !== 'low';
+    const wanted = () => liveBackgroundWanted(this.moment(), this.game.menuBackground);
     if (!wanted()) {
       this.live?.dispose();
       this.live = null;
+      // The menu is showing its still picture (Low or default background), so no rocket prologue
+      // will ever draw: release any opening cover immediately as a safety net (N11, 2026-12-14).
+      if (this.visible) this.opening.release();
       return;
     }
     if (this.live || this.liveLoading) return;
@@ -583,7 +603,10 @@ export class MainMenu implements GameSystem {
       .then(({ LiveMenu }) => {
         this.liveLoading = false;
         // Changed its mind while loading (the world entered, the setting turned off).
-        if (!wanted() || this.live) return;
+        if (!wanted() || this.live) {
+          if (!wanted() && this.visible) this.opening.release();
+          return;
+        }
         const live = new LiveMenu(
           this.root,
           this.game,
@@ -599,6 +622,9 @@ export class MainMenu implements GameSystem {
         if (error instanceof Error && error.name === 'LiveCancelled') return;
         this.live?.dispose();
         this.live = null;
+        // The live menu failed to start, so no prologue is coming: uncover the still menu at once
+        // instead of waiting out the cover fallback timeout (N11, 2026-12-14).
+        this.opening.release();
         this.game.log.warn('The live menu background could not be shown', describeError(error));
       });
   }

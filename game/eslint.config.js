@@ -98,6 +98,7 @@ export default tseslint.config(
       'src/content/**',
       'src/game/labPack.ts',
       'src/game/benchFixture.ts',
+      'src/game/parkedPhysics.ts',
       'src/simulation/**',
       'src/platform/ui/ResultsPanel.ts',
     ],

@@ -94,10 +94,10 @@ describe('the reagent cabinet', () => {
 
   it('refuses anything else shelved in it: a stool, a ball', () => {
     const raw = structuredClone(bundledContent);
-    const at = [3.286, 1.5, -10.71];
+    const at = [3.286, 1.5, -15.71];
     chemistry(raw).push(
       { id: 'a-stool', item: 'lab-stool', position: at },
-      { id: 'a-ball', item: 'steel-ball', position: [3.486, 1, -10.71] },
+      { id: 'a-ball', item: 'steel-ball', position: [3.486, 1, -15.71] },
     );
     expect(cabinetProblems(build(raw))).toEqual([
       expect.stringContaining(
@@ -112,7 +112,7 @@ describe('the reagent cabinet', () => {
     chemistry(raw).push({
       id: 'a-beaker',
       item: 'dil-flask-50',
-      position: [3.486, 1, -10.71],
+      position: [3.486, 1, -15.71],
       params: { station: 'dilution', piece: 'beaker', material: 'flask-50' },
     });
     expect(() => build(raw)).toThrow(/"beaker" is no piece of "dilution"/);

@@ -1,23 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { bundledContent } from '../../content';
 import type { InputAction } from '../../core/config';
 import type { Vec3 } from '../../core/math';
 import type { Game } from '../../game/Game';
 import type { GameEvents } from '../../game/GameEvents';
 import { bootTestGame, flush, lookAt, placePlayer, untilIdle } from '../../game/testing';
+import { basesAsBefore } from '../../game/stockTesting';
 import type { SaveData } from '../../persistence/saveData';
 import { MemorySaveStorage } from '../../persistence/SaveSystem';
 import { arrivalPose } from '../../world/arrival';
 import { holdPoint } from '../interaction/hold';
+import { oldPhysicsHall } from '../../game/parkedPhysics';
 
-// Real game + real Rapier, headless. The steel ball rests on the Physics Lab bench at
-// (−0.4, 0.94, −2); the three projectile balls on the range's cart at y ≈ 0.83.
+// Real game + real Rapier, headless. The steel ball rests on the teacher's bench at
+// (−2.067, 0.94, 9); the three projectile balls on the launcher's cart at y ≈ 0.83.
 const H = 1 / 60;
 const KEY = 'simlab.save.slot-1';
 const BALL = 'physics-lab/steel-ball';
-const BALL_REST: Vec3 = [-2.067, 0.94, -4.474]; // on the teacher's bench (Phase T-1a)
+const BALL_REST: Vec3 = [-2.067, 0.94, 9]; // on the teacher's bench (Phase T-1a)
 const LAMP = 'physics-lab/lamp';
-const RANGE = 'projectile-range';
+const RANGE = 'physics-lab'; // the launcher, its desk and its cart stand in the hall (Phase N1)
 const LAUNCHER = `${RANGE}/launcher`;
 const balls = [1, 2, 3].map((n) => `${RANGE}/ball-${n}`);
 const WEST_WALL = -5;
@@ -43,8 +44,9 @@ const distance = (a: Readonly<Vec3>, b: Readonly<Vec3>) =>
 const bag = (game: Game) => game.inventory.stacks.filter((s) => s.item !== 'phone');
 
 async function lab(options: Parameters<typeof bootTestGame>[0] = {}) {
-  const booted = await bootTestGame(options);
+  const booted = await bootTestGame({ content: oldPhysicsHall(), ...options });
   await booted.game.newGame('researcher-male');
+  basesAsBefore(booted.game); // its base where it stood before Phase N7
   await booted.game.scenes.load('physics-lab');
   run(booted.game, 2); // the balls settle
   const changes: GameEvents['InventoryChanged']['cause'][] = [];
@@ -56,7 +58,7 @@ async function lab(options: Parameters<typeof bootTestGame>[0] = {}) {
 
 /** Stands in front of the bench, looks at the resting steel ball and grabs it with E. */
 function grabBall(game: Game) {
-  placePlayer(game, [-2.067, 0, -3.674]);
+  placePlayer(game, [-2.067, 0, 9.8]);
   lookAt(game, BALL_REST);
   game.update(H);
   press(game, 'interact');
@@ -216,7 +218,7 @@ describe('putting away and taking out', () => {
   });
 
   it('keeps entity states keyed by the instance: a lamp put away on is still on', async () => {
-    const raw = structuredClone(bundledContent);
+    const raw = oldPhysicsHall();
     const items = raw.items as { id: string; inventory?: object }[];
     items.find((i) => i.id === 'desk-lamp')!.inventory = { stack: 2 };
     const { game } = await lab({ content: raw });
@@ -239,7 +241,7 @@ const MICROSCOPE = 'biology-lab/microscope';
 
 /** A new game carrying the microscope in slot 5, standing in the Biology Lab at `at`. */
 async function carryingMicroscope(at: Vec3, pitch: number, yaw = 0) {
-  const { game } = await bootTestGame();
+  const { game } = await bootTestGame({ content: oldPhysicsHall() });
   await game.newGame('researcher-male');
   game.state.player.inventory.stacks = [{ slot: 4, item: 'microscope', placements: [MICROSCOPE] }];
   await game.scenes.load('biology-lab');
@@ -412,13 +414,13 @@ describe('the hotbar and the slots', () => {
     expect(changes).toEqual(['select', 'select', 'select', 'select']);
     press(game, 'hotbar5');
     expect(game.save()?.ok).toBe(true);
-    const { game: again } = await bootTestGame({ storage });
+    const { game: again } = await bootTestGame({ storage, content: oldPhysicsHall() });
     expect((await again.continueGame()).ok).toBe(true);
     expect(again.inventory.selected).toBe(4);
   });
 
   it('moves, merges up to the stack size, splits (the larger half), swaps whole stacks', async () => {
-    const { game } = await bootTestGame();
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
     await game.loadLab(); // the balls and the microscope are the lab pack's items
     const changes: string[] = [];
     game.events.subscribe('InventoryChanged', ({ cause }) => changes.push(cause));
@@ -487,9 +489,9 @@ describe('projectile balls', () => {
   it('stack, and one taken out loads the launcher and flies the run', async () => {
     const { game } = await lab();
     balls.forEach((id, i) => {
-      const x = -3.85 + 0.25 * i;
-      placePlayer(game, [x, 0, 10.5]);
-      lookAt(game, [x, 0.83, 9.5]);
+      const x = -2.1 + 0.25 * i;
+      placePlayer(game, [x, 0, 6.75]);
+      lookAt(game, [x, 0.83, 5.75]);
       game.update(H);
       expect(game.interaction.focused?.id).toBe(id);
       press(game, 'interact');
@@ -503,17 +505,22 @@ describe('projectile balls', () => {
       { slot: 1, item: 'projectile-ball', placements: [balls[1], balls[2]] },
     ]);
 
+    // Taken out by the launcher (into the hand there: a jump with it would leave it behind).
+    placePlayer(game, [-0.55, 0, 8]);
+    lookAt(game, [0.75, 0.2, 8]);
+    game.update(H);
     press(game, 'hotbar2');
     press(game, 'stow'); // the last one in comes out first
     expect(game.interaction.heldId).toBe(balls[2]);
-    placePlayer(game, [-2.3, 0, 11.75]);
-    lookAt(game, [-1, 0.2, 11.75]);
-    game.update(H);
     expect(game.interaction.primaryAction(LAUNCHER)?.label).toBe('Load into the launcher');
     press(game, 'interact');
+    // Not at once: a step up to the launcher, then both hands seat the ball in the barrel.
+    expect(game.entityStates.get(LAUNCHER, 'loaded') ?? '').toBe('');
+    untilIdle(game);
+    expect(game.actions.current).toBeNull();
     expect(game.interaction.heldId).toBeNull();
     expect(game.entityStates.get(LAUNCHER, 'loaded')).toBe(balls[2]);
-    expect(game.interaction.perform(`${RANGE}/button-run`, 'run')).toBe(true);
+    expect(game.interaction.perform(LAUNCHER, 'trigger')).toBe(true); // its cord (Phase N3)
     run(game, 3);
     expect(game.stations.view(LAUNCHER)?.session.state).toBe('completed');
     expect(game.state.progression.completedExperiments).toContain('projectile-motion');
@@ -533,7 +540,7 @@ describe('saving and continuing', () => {
     expect(game.save()?.ok).toBe(true);
     game.dispose();
 
-    const { game: again, logs } = await bootTestGame({ storage });
+    const { game: again, logs } = await bootTestGame({ storage, content: oldPhysicsHall() });
     expect((await again.continueGame()).ok).toBe(true);
     expect(bag(again)).toEqual([{ slot: 0, item: 'steel-ball', placements: [BALL] }]);
     expect(again.world.entity(BALL)).toBeUndefined();
@@ -546,7 +553,7 @@ describe('saving and continuing', () => {
     const v2 = JSON.parse(storage.read(KEY)!) as { player: Record<string, unknown> };
     delete v2.player.inventory;
     storage.write(KEY, JSON.stringify({ ...v2, version: 2 }));
-    const { game: old } = await bootTestGame({ storage });
+    const { game: old } = await bootTestGame({ storage, content: oldPhysicsHall() });
     expect((await old.continueGame()).ok).toBe(true);
     // Carrying nothing but the phone every bag has (Phase E-2b).
     expect(old.state.player.inventory).toEqual({
@@ -557,7 +564,7 @@ describe('saving and continuing', () => {
   });
 
   it('drops what a save cannot carry (logged), keeps the rest; what is dropped spawns at home', async () => {
-    const raw = structuredClone(bundledContent);
+    const raw = oldPhysicsHall();
     const items = raw.items as { id: string; inventory?: object }[];
     items.find((i) => i.id === 'projectile-ball')!.inventory = { stack: 2 };
     const storage = new MemorySaveStorage();

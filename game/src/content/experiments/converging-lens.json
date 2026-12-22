@@ -10,11 +10,14 @@
   },
   "requiredEquipment": ["optical-bench"],
   "model": "optics.thin-lens",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "focalLength",
       "label": "Lens (focal length)",
-      "vi": { "label": "Thấu kính (tiêu cự)" },
+      "vi": {
+        "label": "Thấu kính (tiêu cự)"
+      },
       "symbol": "f",
       "unit": "m",
       "default": 0.1,
@@ -22,15 +25,35 @@
       "max": 0.2,
       "step": 0.05,
       "presets": [
-        { "label": "f = 0.10 m", "vi": { "label": "f = 0,10 m" }, "value": 0.1 },
-        { "label": "f = 0.15 m", "vi": { "label": "f = 0,15 m" }, "value": 0.15 },
-        { "label": "f = 0.20 m", "vi": { "label": "f = 0,20 m" }, "value": 0.2 }
+        {
+          "label": "f = 0.10 m",
+          "vi": {
+            "label": "f = 0,10 m"
+          },
+          "value": 0.1
+        },
+        {
+          "label": "f = 0.15 m",
+          "vi": {
+            "label": "f = 0,15 m"
+          },
+          "value": 0.15
+        },
+        {
+          "label": "f = 0.20 m",
+          "vi": {
+            "label": "f = 0,20 m"
+          },
+          "value": 0.2
+        }
       ]
     },
     {
       "id": "objectDistance",
       "label": "Object distance",
-      "vi": { "label": "Khoảng cách từ vật đến thấu kính" },
+      "vi": {
+        "label": "Khoảng cách từ vật đến thấu kính"
+      },
       "symbol": "u",
       "unit": "m",
       "default": 0.3,
@@ -38,17 +61,49 @@
       "max": 0.6,
       "step": 0.01,
       "presets": [
-        { "label": "0.08 m", "vi": { "label": "0,08 m" }, "value": 0.08 },
-        { "label": "0.25 m", "vi": { "label": "0,25 m" }, "value": 0.25 },
-        { "label": "0.30 m", "vi": { "label": "0,30 m" }, "value": 0.3 },
-        { "label": "0.40 m", "vi": { "label": "0,40 m" }, "value": 0.4 },
-        { "label": "0.60 m", "vi": { "label": "0,60 m" }, "value": 0.6 }
+        {
+          "label": "0.08 m",
+          "vi": {
+            "label": "0,08 m"
+          },
+          "value": 0.08
+        },
+        {
+          "label": "0.25 m",
+          "vi": {
+            "label": "0,25 m"
+          },
+          "value": 0.25
+        },
+        {
+          "label": "0.30 m",
+          "vi": {
+            "label": "0,30 m"
+          },
+          "value": 0.3
+        },
+        {
+          "label": "0.40 m",
+          "vi": {
+            "label": "0,40 m"
+          },
+          "value": 0.4
+        },
+        {
+          "label": "0.60 m",
+          "vi": {
+            "label": "0,60 m"
+          },
+          "value": 0.6
+        }
       ]
     },
     {
       "id": "resolution",
       "label": "Reading resolution",
-      "vi": { "label": "Độ phân giải khi đọc thước" },
+      "vi": {
+        "label": "Độ phân giải khi đọc thước"
+      },
       "symbol": "d",
       "unit": "m",
       "default": 0.001,
@@ -56,10 +111,34 @@
       "max": 0.01,
       "step": 0.001,
       "presets": [
-        { "label": "1 mm", "vi": { "label": "1 mm" }, "value": 0.001 },
-        { "label": "2 mm", "vi": { "label": "2 mm" }, "value": 0.002 },
-        { "label": "5 mm", "vi": { "label": "5 mm" }, "value": 0.005 },
-        { "label": "1 cm", "vi": { "label": "1 cm" }, "value": 0.01 }
+        {
+          "label": "1 mm",
+          "vi": {
+            "label": "1 mm"
+          },
+          "value": 0.001
+        },
+        {
+          "label": "2 mm",
+          "vi": {
+            "label": "2 mm"
+          },
+          "value": 0.002
+        },
+        {
+          "label": "5 mm",
+          "vi": {
+            "label": "5 mm"
+          },
+          "value": 0.005
+        },
+        {
+          "label": "1 cm",
+          "vi": {
+            "label": "1 cm"
+          },
+          "value": 0.01
+        }
       ]
     }
   ],
@@ -68,63 +147,113 @@
     "benchLength": 1,
     "apertureDiameter": 0.04,
     "screenStart": 0.05,
-    "screenSpeed": 0.1
+    "screenSpeed": 0.1,
+    "lensHeight": 0,
+    "objectShift": 0,
+    "screenIndex": 0
   },
   "inputs": {
-    "objectHeight": { "symbol": "h", "unit": "m" },
-    "benchLength": { "symbol": "L", "unit": "m" },
-    "apertureDiameter": { "symbol": "A", "unit": "m", "desk": false },
-    "screenStart": { "symbol": "s₀", "unit": "m", "desk": false },
-    "screenSpeed": { "symbol": "w", "unit": "m/s", "desk": false }
+    "objectHeight": {
+      "symbol": "h",
+      "unit": "m"
+    },
+    "benchLength": {
+      "symbol": "L",
+      "unit": "m"
+    },
+    "apertureDiameter": {
+      "symbol": "A",
+      "unit": "m",
+      "desk": false
+    },
+    "screenStart": {
+      "symbol": "s₀",
+      "unit": "m",
+      "desk": false
+    },
+    "screenSpeed": {
+      "symbol": "w",
+      "unit": "m/s",
+      "desk": false
+    }
   },
-  "simulation": { "timeStep": 0.01, "maxDuration": 12, "sampleInterval": 0.02 },
+  "simulation": {
+    "timeStep": 0.01,
+    "maxDuration": 12,
+    "sampleInterval": 0.02
+  },
   "measurements": [
     {
       "id": "screen",
       "label": "Screen distance from the lens",
-      "vi": { "label": "Khoảng cách từ màn đến thấu kính" },
+      "vi": {
+        "label": "Khoảng cách từ màn đến thấu kính"
+      },
       "symbol": "s",
       "unit": "m",
-      "variable": "screenDistance"
+      "variable": "screenDistance",
+      "instrument": "screen"
     },
     {
       "id": "blur",
       "label": "Blur-spot diameter on the screen",
-      "vi": { "label": "Đường kính vệt nhòe trên màn" },
+      "vi": {
+        "label": "Đường kính vệt nhòe trên màn"
+      },
       "symbol": "b",
       "unit": "m",
-      "variable": "blur"
+      "variable": "blur",
+      "instrument": "screen"
     }
   ],
   "results": [
     {
       "id": "imageDistance",
       "label": "Image distance v",
-      "vi": { "label": "Khoảng cách từ ảnh đến thấu kính v" },
+      "vi": {
+        "label": "Khoảng cách từ ảnh đến thấu kính v"
+      },
       "symbol": "v",
       "unit": "m",
-      "variable": "imageDistance",
+      "variable": "imageDistanceRead",
       "reduce": "final",
       "theory": "imageDistance",
       "classes": [
-        { "max": 0, "label": "Virtual", "vi": { "label": "Ảnh ảo" } },
-        { "label": "Real", "vi": { "label": "Ảnh thật" } }
-      ]
+        {
+          "max": 0,
+          "label": "Virtual",
+          "vi": {
+            "label": "Ảnh ảo"
+          }
+        },
+        {
+          "label": "Real",
+          "vi": {
+            "label": "Ảnh thật"
+          }
+        }
+      ],
+      "instrument": "screen"
     },
     {
       "id": "focalLength",
       "label": "Focal length from u and v, f = u·v/(u + v)",
-      "vi": { "label": "Tiêu cự tính từ u và v, f = u·v/(u + v)" },
+      "vi": {
+        "label": "Tiêu cự tính từ u và v, f = u·v/(u + v)"
+      },
       "symbol": "f",
       "unit": "m",
-      "variable": "focalLength",
+      "variable": "focalLengthRead",
       "reduce": "final",
-      "theory": "focalLength"
+      "theory": "focalLength",
+      "instrument": "screen"
     },
     {
       "id": "magnification",
       "label": "Magnification k = −v/u",
-      "vi": { "label": "Số phóng đại k = −v/u" },
+      "vi": {
+        "label": "Số phóng đại k = −v/u"
+      },
       "symbol": "k",
       "unit": "",
       "variable": "magnification",
@@ -134,113 +263,183 @@
         {
           "max": -1.0005,
           "label": "Inverted, larger",
-          "vi": { "label": "Ngược chiều, lớn hơn vật" }
+          "vi": {
+            "label": "Ngược chiều, lớn hơn vật"
+          }
         },
         {
           "max": -0.9995,
           "label": "Inverted, same size",
-          "vi": { "label": "Ngược chiều, bằng vật" }
+          "vi": {
+            "label": "Ngược chiều, bằng vật"
+          }
         },
-        { "max": 0, "label": "Inverted, smaller", "vi": { "label": "Ngược chiều, nhỏ hơn vật" } },
-        { "label": "Upright, larger", "vi": { "label": "Cùng chiều, lớn hơn vật" } }
-      ]
+        {
+          "max": 0,
+          "label": "Inverted, smaller",
+          "vi": {
+            "label": "Ngược chiều, nhỏ hơn vật"
+          }
+        },
+        {
+          "label": "Upright, larger",
+          "vi": {
+            "label": "Cùng chiều, lớn hơn vật"
+          }
+        }
+      ],
+      "instrument": "screen"
     },
     {
       "id": "imageHeight",
       "label": "Image height h′",
-      "vi": { "label": "Chiều cao của ảnh h′" },
+      "vi": {
+        "label": "Chiều cao của ảnh h′"
+      },
       "symbol": "h′",
       "unit": "m",
       "variable": "imageHeight",
       "reduce": "final",
-      "theory": "imageHeight"
+      "theory": "imageHeight",
+      "instrument": "screen"
     },
     {
       "id": "sharp",
       "label": "Sharp image on the screen",
-      "vi": { "label": "Ảnh rõ nét trên màn" },
+      "vi": {
+        "label": "Ảnh rõ nét trên màn"
+      },
       "unit": "",
       "variable": "sharp",
       "reduce": "final",
       "theory": "sharp",
       "classes": [
-        { "max": 0.5, "label": "No", "vi": { "label": "Không" } },
-        { "label": "Yes", "vi": { "label": "Có" } }
-      ]
+        {
+          "max": 0.5,
+          "label": "No",
+          "vi": {
+            "label": "Không"
+          }
+        },
+        {
+          "label": "Yes",
+          "vi": {
+            "label": "Có"
+          }
+        }
+      ],
+      "instrument": "screen"
     },
     {
       "id": "screenDistance",
       "label": "Screen position s from the lens, where it stopped",
-      "vi": { "label": "Vị trí màn tính từ thấu kính s, nơi màn dừng" },
+      "vi": {
+        "label": "Vị trí màn tính từ thấu kính s, nơi màn dừng"
+      },
       "symbol": "s",
       "unit": "m",
       "variable": "screenDistance",
       "reduce": "final",
-      "theory": "screenDistance"
+      "theory": "screenDistance",
+      "instrument": "screen"
     },
     {
       "id": "blur",
       "label": "Blur-spot diameter b where the screen stopped",
-      "vi": { "label": "Đường kính vệt nhòe b tại nơi màn dừng" },
+      "vi": {
+        "label": "Đường kính vệt nhòe b tại nơi màn dừng"
+      },
       "symbol": "b",
       "unit": "m",
       "variable": "blur",
       "reduce": "final",
-      "theory": "blur"
+      "theory": "blur",
+      "instrument": "screen"
     },
     {
       "id": "inverseObjectDistance",
       "label": "Reciprocal of the object distance, 1/u",
-      "vi": { "label": "Nghịch đảo khoảng cách từ vật, 1/u" },
+      "vi": {
+        "label": "Nghịch đảo khoảng cách từ vật, 1/u"
+      },
       "symbol": "1/u",
       "unit": "m⁻¹",
-      "variable": "inverseObjectDistance",
+      "variable": "inverseObjectDistanceRead",
       "reduce": "final",
-      "theory": "inverseObjectDistance"
+      "theory": "inverseObjectDistance",
+      "instrument": "screen"
     },
     {
       "id": "inverseImageDistance",
       "label": "Reciprocal of the image distance, 1/v",
-      "vi": { "label": "Nghịch đảo khoảng cách từ ảnh, 1/v" },
+      "vi": {
+        "label": "Nghịch đảo khoảng cách từ ảnh, 1/v"
+      },
       "symbol": "1/v",
       "unit": "m⁻¹",
-      "variable": "inverseImageDistance",
+      "variable": "inverseImageDistanceRead",
       "reduce": "final",
-      "theory": "inverseImageDistance"
+      "theory": "inverseImageDistance",
+      "instrument": "screen"
     },
     {
       "id": "distanceSum",
       "label": "Sum of the distances, u + v",
-      "vi": { "label": "Tổng hai khoảng cách, u + v" },
+      "vi": {
+        "label": "Tổng hai khoảng cách, u + v"
+      },
       "symbol": "(u + v)",
       "unit": "m",
-      "variable": "distanceSum",
+      "variable": "distanceSumRead",
       "reduce": "final",
-      "theory": "distanceSum"
+      "theory": "distanceSum",
+      "instrument": "screen"
     },
     {
       "id": "distanceProduct",
       "label": "Product of the distances, u·v",
-      "vi": { "label": "Tích hai khoảng cách, u·v" },
+      "vi": {
+        "label": "Tích hai khoảng cách, u·v"
+      },
       "symbol": "u·v",
       "unit": "m²",
-      "variable": "distanceProduct",
+      "variable": "distanceProductRead",
       "reduce": "final",
-      "theory": "distanceProduct"
+      "theory": "distanceProduct",
+      "instrument": "screen"
+    },
+    {
+      "id": "imageFoot",
+      "label": "Height of the image's foot above the bench's axis",
+      "vi": {
+        "label": "Độ cao chân ảnh so với trục của băng"
+      },
+      "symbol": "y_f",
+      "unit": "m",
+      "variable": "imageFootHeight",
+      "reduce": "final",
+      "theory": "imageFootHeight",
+      "instrument": "screen"
     }
   ],
   "graphs": [
     {
       "id": "blur-screen",
       "title": "Blur-spot diameter against screen distance",
-      "vi": { "title": "Đường kính vệt nhòe theo khoảng cách từ màn đến thấu kính" },
+      "vi": {
+        "title": "Đường kính vệt nhòe theo khoảng cách từ màn đến thấu kính"
+      },
       "x": "screen",
       "y": ["blur"],
       "mark": "imageDistance"
     }
   ],
   "monitor": "blur-screen",
-  "compare": [{ "graph": "blur-screen" }],
+  "compare": [
+    {
+      "graph": "blur-screen"
+    }
+  ],
   "instruments": [
     {
       "result": "screenDistance",
@@ -260,46 +459,76 @@
     {
       "id": "read",
       "instruction": "Read the converging lens instructions on the board.",
-      "vi": { "instruction": "Đọc hướng dẫn thí nghiệm thấu kính hội tụ trên bảng." },
-      "done": { "kind": "inspected", "item": "converging-lens-instructions" }
-    },
-    {
-      "id": "lens",
-      "instruction": "Choose a lens with the f dial on the control desk.",
-      "vi": { "instruction": "Chọn thấu kính bằng núm xoay f trên bàn điều khiển." },
-      "done": { "kind": "adjusted", "parameter": "focalLength" }
-    },
-    {
-      "id": "object",
-      "instruction": "Set the object distance u: the lens moves to u from the object.",
       "vi": {
-        "instruction": "Đặt khoảng cách từ vật đến thấu kính u: thấu kính được dời tới vị trí cách vật một khoảng u."
+        "instruction": "Đọc hướng dẫn thí nghiệm thấu kính hội tụ trên bảng."
       },
-      "done": { "kind": "adjusted", "parameter": "objectDistance" }
+      "done": {
+        "kind": "inspected",
+        "item": "converging-lens-instructions"
+      }
+    },
+    {
+      "id": "assemble",
+      "instruction": "Assemble from shelf CL beside this bench (CL1: object slide and screen; CL2: converging lens, f on its label): fit the object slide at the bench's 0 mark, a lens on the rail, the screen beyond it.",
+      "vi": {
+        "instruction": "Lắp bằng các bộ phận trên kệ CL cạnh bàn này (ngăn CL1: tấm vật và màn; ngăn CL2: thấu kính hội tụ, tiêu cự f ghi trên nhãn): cắm tấm vật ở vạch 0 của băng, đặt một thấu kính trên ray, đặt màn sau thấu kính."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "screen"
+      }
+    },
+    {
+      "id": "distance",
+      "instruction": "Hold the left mouse button on the lens and drag it to u; read u at its red index.",
+      "vi": {
+        "instruction": "Giữ chuột trái vào thấu kính, kéo tới khoảng cách vật u; đọc u ở vạch chỉ đỏ."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "distance"
+      }
+    },
+    {
+      "id": "centre",
+      "instruction": "Aim at the height screw under the lens; press G until its centre is on the axis.",
+      "vi": {
+        "instruction": "Nhắm vít độ cao dưới thấu kính, nhấn G cho tới khi tâm thấu kính nằm trên trục."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "centre"
+      }
     },
     {
       "id": "run",
-      "instruction": "Press RUN: the screen slides away from the lens until the image on it is sharp, or to the end of the bench.",
+      "instruction": "Aim at the switch on the lamp box at the bench's 0 end; press G (Switch on the lamp).",
       "vi": {
-        "instruction": "Nhấn CHẠY: màn trượt ra xa thấu kính cho đến khi ảnh trên màn rõ nét, hoặc tới cuối băng."
+        "instruction": "Nhắm công tắc trên hộp đèn ở đầu vạch 0 của băng, nhấn G (Bật đèn)."
       },
-      "done": { "kind": "completed" }
+      "done": {
+        "kind": "completed"
+      }
     },
     {
       "id": "results",
-      "instruction": "Read v, f and k on the results monitor and check that 1/u + 1/v = 1/f.",
+      "instruction": "Aim at the white screen and press E: read v, compare 1/u + 1/v with 1/f.",
       "vi": {
-        "instruction": "Đọc v, f và k trên màn hình kết quả và kiểm tra rằng 1/u + 1/v = 1/f."
+        "instruction": "Nhắm màn ảnh trắng, nhấn E: đọc v, so sánh 1/u + 1/v với 1/f."
       },
-      "done": { "kind": "viewed" }
+      "done": {
+        "kind": "viewed"
+      }
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change u and run again. Put the object inside the focal length (u = 0.08 m): no image forms on the screen.",
+      "instruction": "Press G on the lamp switch to switch it off (the screen goes back), change u or the lens, switch on again.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, thay đổi u rồi chạy lại. Đặt vật trong khoảng tiêu cự (u = 0,08 m): không có ảnh nào hiện trên màn."
+        "instruction": "Nhấn G vào công tắc đèn để tắt (màn trở về), đổi u hoặc thấu kính, rồi bật lại."
       },
-      "done": { "kind": "reset" }
+      "done": {
+        "kind": "reset"
+      }
     }
   ],
   "analyses": [
@@ -323,7 +552,9 @@
       ],
       "slope": {
         "label": "Slope (the lens formula gives −1)",
-        "vi": { "label": "Hệ số góc (công thức thấu kính cho −1)" },
+        "vi": {
+          "label": "Hệ số góc (công thức thấu kính cho −1)"
+        },
         "symbol": "a",
         "unit": "",
         "theory": "reciprocalSlope",
@@ -350,10 +581,65 @@
       ],
       "slope": {
         "label": "Focal length, the slope",
-        "vi": { "label": "Tiêu cự, bằng hệ số góc" },
+        "vi": {
+          "label": "Tiêu cự, bằng hệ số góc"
+        },
         "symbol": "f",
         "unit": "m",
         "theory": "focalLength"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "choose",
+      "phase": "setup",
+      "text": "Choose u greater than f (f is on the lens label): only then can the screen catch a real image.",
+      "vi": {
+        "text": "Chọn u lớn hơn f (f ghi trên nhãn thấu kính): chỉ khi đó màn mới hứng được ảnh thật."
+      }
+    },
+    {
+      "id": "start",
+      "phase": "setup",
+      "milestone": "completed",
+      "text": "Start: aim at the switch on the lamp box at the bench's 0 end and press G (Switch on the lamp). Watch the screen slide away and stop where the image is sharp.",
+      "vi": {
+        "text": "Bắt đầu: nhắm công tắc trên hộp đèn ở đầu vạch 0 của băng, nhấn G (Bật đèn). Xem màn tự dời ra và dừng ở chỗ ảnh rõ nét."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "run",
+      "milestone": "viewed",
+      "text": "See the result: aim at the white screen and press E.",
+      "vi": {
+        "text": "Xem kết quả: nhắm màn ảnh trắng, nhấn E."
+      }
+    },
+    {
+      "id": "values",
+      "phase": "results",
+      "text": "Read the image distance v (the screen's red index), the magnification k and f = u·v/(u + v).",
+      "vi": {
+        "text": "Đọc khoảng cách ảnh v (vạch chỉ đỏ của màn), số phóng đại k và f = u·v/(u + v)."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "Lens formula: 1/u + 1/v should equal 1/f. A real image on the screen is upside down.",
+      "vi": {
+        "text": "Công thức thấu kính: 1/u + 1/v phải bằng 1/f. Ảnh thật trên màn bị lộn ngược."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Repeat: press G on the lamp switch to switch off, drag the lens to a new u, switch on again. Try u > 2f, u = 2f and f < u < 2f.",
+      "vi": {
+        "text": "Lặp lại: nhấn G vào công tắc đèn để tắt, kéo thấu kính tới u mới, rồi bật lại. Thử u > 2f, u = 2f và f < u < 2f."
       }
     }
   ],
@@ -364,8 +650,18 @@
       "vi": {
         "question": "Một vật đặt cách thấu kính hội tụ tiêu cự {focalLength} m một khoảng {objectDistance} m. Ảnh nằm ở đâu, và số phóng đại bằng bao nhiêu?"
       },
-      "set": { "focalLength": 0.1, "objectDistance": 0.25 },
-      "find": [{ "theory": "imageDistance" }, { "theory": "magnification" }],
+      "set": {
+        "focalLength": 0.1,
+        "objectDistance": 0.25
+      },
+      "find": [
+        {
+          "theory": "imageDistance"
+        },
+        {
+          "theory": "magnification"
+        }
+      ],
       "steps": [
         {
           "say": "The lens formula, with distances from the lens and real distances positive.",
@@ -376,7 +672,9 @@
         },
         {
           "say": "Put in the numbers: v is positive, so the image is real and can be caught on a screen.",
-          "vi": { "say": "Thay số: v dương, nên ảnh là ảnh thật, hứng được trên màn." },
+          "vi": {
+            "say": "Thay số: v dương, nên ảnh là ảnh thật, hứng được trên màn."
+          },
           "write": "v = {objectDistance}·{focalLength}/({objectDistance} − {focalLength}) ≈ {@imageDistance} m",
           "check": {
             "expr": "objectDistance*focalLength/(objectDistance-focalLength)",
@@ -385,9 +683,14 @@
         },
         {
           "say": "The magnification is −v/u; negative means the image is inverted.",
-          "vi": { "say": "Số phóng đại k = −v/u; k âm nghĩa là ảnh ngược chiều vật." },
+          "vi": {
+            "say": "Số phóng đại k = −v/u; k âm nghĩa là ảnh ngược chiều vật."
+          },
           "write": "k = −v/u = −{@imageDistance}/{objectDistance} ≈ {@magnification}",
-          "check": { "expr": "-@imageDistance/objectDistance", "equals": "magnification" }
+          "check": {
+            "expr": "-@imageDistance/objectDistance",
+            "equals": "magnification"
+          }
         }
       ]
     },
@@ -397,8 +700,18 @@
       "vi": {
         "question": "Một vật cao {objectHeight} m đặt cách thấu kính hội tụ tiêu cự {focalLength} m một khoảng {objectDistance} m, tức là trong khoảng tiêu cự. Tìm khoảng cách ảnh và chiều cao ảnh."
       },
-      "set": { "focalLength": 0.15, "objectDistance": 0.08 },
-      "find": [{ "theory": "imageDistance" }, { "theory": "imageHeight" }],
+      "set": {
+        "focalLength": 0.15,
+        "objectDistance": 0.08
+      },
+      "find": [
+        {
+          "theory": "imageDistance"
+        },
+        {
+          "theory": "imageHeight"
+        }
+      ],
       "steps": [
         {
           "say": "Use the lens formula. v comes out negative: the image is virtual, on the object’s side, and no screen can catch it.",
@@ -417,13 +730,21 @@
             "say": "Số phóng đại −v/u dương và lớn hơn 1: ảnh cùng chiều và lớn hơn vật, như qua kính lúp."
           },
           "write": "k = −v/u ≈ {@magnification}",
-          "check": { "expr": "-@imageDistance/objectDistance", "equals": "magnification" }
+          "check": {
+            "expr": "-@imageDistance/objectDistance",
+            "equals": "magnification"
+          }
         },
         {
           "say": "The image height is k times the object’s height.",
-          "vi": { "say": "Chiều cao ảnh bằng k nhân chiều cao vật." },
+          "vi": {
+            "say": "Chiều cao ảnh bằng k nhân chiều cao vật."
+          },
           "write": "h′ = k·h = {@magnification}·{objectHeight} ≈ {@imageHeight} m",
-          "check": { "expr": "@magnification*objectHeight", "equals": "imageHeight" }
+          "check": {
+            "expr": "@magnification*objectHeight",
+            "equals": "imageHeight"
+          }
         }
       ]
     }
@@ -546,5 +867,234 @@
         "parts": ["lens", "screen"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "bench",
+        "kind": "optical-bench",
+        "slot": "bench",
+        "label": "Optical bench",
+        "vi": {
+          "label": "Băng quang học"
+        },
+        "owns": []
+      },
+      {
+        "id": "object",
+        "kind": "object-slide",
+        "slot": "CL1",
+        "label": "Object slide",
+        "vi": {
+          "label": "Tấm vật"
+        },
+        "owns": []
+      },
+      {
+        "id": "lens",
+        "kind": "converging-lens",
+        "slot": "CL2",
+        "label": "Lens",
+        "vi": {
+          "label": "Thấu kính"
+        },
+        "owns": ["focalLength", "objectDistance"]
+      },
+      {
+        "id": "screen",
+        "kind": "lens-screen",
+        "slot": "CL1",
+        "label": "Screen",
+        "vi": {
+          "label": "Màn ảnh"
+        },
+        "owns": ["resolution"]
+      }
+    ],
+    "materials": [
+      {
+        "id": "lens-f10",
+        "kind": "converging-lens",
+        "label": "Converging lens, f = 0.10 m",
+        "vi": {
+          "label": "Thấu kính hội tụ, f = 0,10 m"
+        },
+        "sets": {
+          "parameter": "focalLength",
+          "value": 0.1
+        }
+      },
+      {
+        "id": "lens-f15",
+        "kind": "converging-lens",
+        "label": "Converging lens, f = 0.15 m",
+        "vi": {
+          "label": "Thấu kính hội tụ, f = 0,15 m"
+        },
+        "sets": {
+          "parameter": "focalLength",
+          "value": 0.15
+        }
+      },
+      {
+        "id": "lens-f20",
+        "kind": "converging-lens",
+        "label": "Converging lens, f = 0.20 m",
+        "vi": {
+          "label": "Thấu kính hội tụ, f = 0,20 m"
+        },
+        "sets": {
+          "parameter": "focalLength",
+          "value": 0.2
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "object",
+        "instruction": "Push the object slide into the lips at the bench's 0 mark.",
+        "refusal": "First push the object slide in at the bench's 0 mark.",
+        "vi": {
+          "instruction": "Cắm tấm vật vào khe ở vạch 0 của băng.",
+          "refusal": "Trước hết hãy cắm tấm vật vào vạch 0 của băng."
+        },
+        "place": "object",
+        "onto": "bench",
+        "by": "attach",
+        "mount": "object",
+        "subAssembly": true,
+        "attachKind": "insert",
+        "fit": {
+          "orient": "reversible",
+          "mistake": {
+            "input": "objectShift",
+            "value": 0.003
+          }
+        }
+      },
+      {
+        "id": "lens",
+        "instruction": "Set a lens on the rail: its focal length f is on its label.",
+        "refusal": "Set a lens on the rail first.",
+        "vi": {
+          "instruction": "Đặt một thấu kính lên ray: tiêu cự f ghi trên nhãn của nó.",
+          "refusal": "Hãy đặt một thấu kính lên ray trước."
+        },
+        "place": "lens",
+        "onto": "bench",
+        "by": "attach",
+        "mount": "lens",
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "distance",
+        "instruction": "Slide the lens along the rail to the object distance u, read at its index on the scale.",
+        "refusal": "Slide the lens to the object distance u first.",
+        "vi": {
+          "instruction": "Trượt thấu kính dọc ray tới khoảng cách vật u, đọc ở vạch chỉ trên thước.",
+          "refusal": "Hãy trượt thấu kính tới khoảng cách vật u trước."
+        },
+        "place": "lens",
+        "onto": "bench",
+        "by": "slide",
+        "slides": {
+          "parameter": "objectDistance"
+        },
+        "after": ["lens"]
+      },
+      {
+        "id": "centre",
+        "instruction": "Aim at the height screw under the lens and press G until its centre is on the bench's axis (4 presses from new; E turns it back).",
+        "refusal": "Centre the lens on the bench's axis.",
+        "vi": {
+          "instruction": "Nhắm vít độ cao dưới thấu kính, nhấn G cho tới khi tâm của nó nằm trên trục của băng (lúc đầu: 4 lần; E vặn ngược lại).",
+          "refusal": "Hãy chỉnh tâm thấu kính về trục của băng."
+        },
+        "place": "lens",
+        "onto": "bench",
+        "by": "adjust",
+        "after": ["lens"],
+        "adjust": {
+          "kind": "align",
+          "of": "turn",
+          "tolerance": 90,
+          "notice": "The lens is not centred on the bench's axis: it stood above or below it, so the image fell off the screen's centre (its size and its place along the bench are unchanged).",
+          "vi": {
+            "notice": "Thấu kính chưa nằm trên trục của băng: nó đứng cao hơn hoặc thấp hơn trục, nên ảnh rơi lệch khỏi tâm màn (kích thước và vị trí của ảnh dọc theo băng không đổi).",
+            "standard": "Tâm thấu kính nằm trên trục, lệch không quá một phần tư vòng vít (±0,5 mm)"
+          },
+          "shifts": {
+            "input": "lensHeight",
+            "per": 0.0000055555556
+          },
+          "standard": "Lens centre on the axis, within a quarter turn of the screw (±0.5 mm)"
+        }
+      },
+      {
+        "id": "screen",
+        "instruction": "Set the white screen on the rail beyond the lens.",
+        "refusal": "Set the screen on the rail beyond the lens first.",
+        "vi": {
+          "instruction": "Đặt màn trắng lên ray, phía sau thấu kính.",
+          "refusal": "Hãy đặt màn lên ray phía sau thấu kính trước."
+        },
+        "place": "screen",
+        "onto": "bench",
+        "by": "attach",
+        "mount": "screen",
+        "fit": {
+          "orient": "reversible",
+          "mistake": {
+            "input": "screenIndex",
+            "value": -0.003
+          }
+        }
+      }
+    ],
+    "trigger": {
+      "place": "bench"
+    },
+    "assembly": {
+      "purpose": "To find where a converging lens forms the image of an object and check the lens formula 1/u + 1/v = 1/f, the magnification k = −v/u and the focal length f from u and v.",
+      "specs": [
+        {
+          "label": "Bench",
+          "value": "1 m, scale in millimetres, lamp box behind the 0 mark",
+          "vi": {
+            "label": "Băng quang học",
+            "value": "dài 1 m, thước chia đến milimét, hộp đèn sau vạch 0"
+          }
+        },
+        {
+          "label": "Object",
+          "value": "a translucent arrow 3 cm tall at the 0 mark",
+          "vi": {
+            "label": "Vật",
+            "value": "mũi tên trong mờ cao 3 cm ở vạch 0"
+          }
+        },
+        {
+          "label": "Lenses",
+          "value": "biconvex crown glass, 40 mm across: f = 0.10, 0.15 or 0.20 m",
+          "vi": {
+            "label": "Thấu kính",
+            "value": "hai mặt lồi, thủy tinh crown, đường kính 40 mm: f = 0,10; 0,15 hoặc 0,20 m"
+          }
+        },
+        {
+          "label": "Screen",
+          "value": "white, 14 cm square; reading resolution 1 mm to 1 cm",
+          "vi": {
+            "label": "Màn ảnh",
+            "value": "màu trắng, 14 cm × 14 cm; độ phân giải khi đọc từ 1 mm đến 1 cm"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Tìm chỗ thấu kính hội tụ cho ảnh của một vật và kiểm tra công thức thấu kính 1/u + 1/v = 1/f, số phóng đại k = −v/u và tiêu cự f tính từ u và v."
+      }
+    }
   }
 }

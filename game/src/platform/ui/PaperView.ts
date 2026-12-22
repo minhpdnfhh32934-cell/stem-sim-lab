@@ -268,7 +268,9 @@ export class PaperView implements GameSystem {
     if (marked) {
       const right = this.game.papers.grade(paper.id)?.items[index];
       block.classList.toggle('paper-right', right !== undefined && right.points === right.max);
-      block.prepend(el('span', 'paper-verdict', right && right.points === right.max ? '✓' : '✗'));
+      // No verdict on a question no longer asked (a closed room's).
+      if (right?.max)
+        block.prepend(el('span', 'paper-verdict', right.points === right.max ? '✓' : '✗'));
     }
     return block;
   }
@@ -297,8 +299,12 @@ export class PaperView implements GameSystem {
     const papers = this.game.papers;
     const grade = papers.grade(paper.id);
     const sheet = el('section', 'paper-feedback');
+    // With questions no longer asked, the mark worked out again is not the one he gave.
+    if (!grade?.items.every((i) => i.max > 0)) {
+      sheet.hidden = true;
+      return sheet;
+    }
     sheet.append(el('h3', 'paper-part', t.ui('paper.feedback', "THE TEACHER'S NOTES")));
-    if (!grade) return sheet;
     const whole = grade.items.filter((i) => i.max > 0 && i.points === i.max).length;
     sheet.append(
       el(

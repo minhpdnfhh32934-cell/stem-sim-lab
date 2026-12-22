@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { bundledContent } from '../../content';
+import type { bundledContent } from '../../content';
 import type { Game } from '../../game/Game';
 import type { GameEvents } from '../../game/GameEvents';
 import { bootTestGame, flush, withTitrationRig } from '../../game/testing';
+import { basesAsBefore } from '../../game/stockTesting';
 import { MemorySaveStorage } from '../../persistence/SaveSystem';
 import type { BenchView } from './StationSystem';
+import { oldPhysicsHall } from '../../game/parkedPhysics';
 
 // The workspace contract at a real station: the Chemistry Lab's titration stand given another
 // workspace here only (test data, not the shipped one) — its setup gate, `set`, `setup`, `clear`, `refusal`,
@@ -75,7 +77,7 @@ const WORKSPACE = {
 
 /** The bundled content, the titration given a workspace and its stand the open-workspace action. */
 function content() {
-  const raw = withTitrationRig(structuredClone(bundledContent)) as unknown as {
+  const raw = withTitrationRig(oldPhysicsHall()) as unknown as {
     experiments: { id: string; presentation?: string; workspace?: object; procedure: object[] }[];
   };
   const titration = raw.experiments.find((e) => e.id === 'acid-base-titration')!;
@@ -123,6 +125,7 @@ const runUntilDone = (game: Game) => {
 async function lab(storage = new MemorySaveStorage(), raw = content()) {
   const booted = await bootTestGame({ content: raw, storage });
   await booted.game.newGame('researcher-male');
+  basesAsBefore(booted.game); // its base where it stood before Phase N7
   await booted.game.scenes.load(LAB);
   frames(booted.game, 1);
   const blocked: GameEvents['ActionBlocked'][] = [];
@@ -334,7 +337,7 @@ describe('workspace station (titration with a test workspace)', () => {
   it('refuses a workspace for a physical-3d station', async () => {
     const { game, blocked } = await lab();
     await game.scenes.load('physics-lab');
-    const launcher = 'projectile-range/launcher';
+    const launcher = 'physics-lab/launcher';
     expect(game.stations.refusal(launcher, 'open-workspace')).toBe(
       'This apparatus has no workspace.',
     );

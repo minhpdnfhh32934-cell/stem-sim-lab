@@ -10,37 +10,86 @@
   },
   "requiredEquipment": ["buoyancy-rig"],
   "model": "mechanics.buoyancy",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "objectDensity",
       "label": "Block material",
-      "vi": { "label": "Vật liệu của khối" },
+      "vi": {
+        "label": "Vật liệu của khối"
+      },
       "unit": "kg/m³",
       "default": 2700,
       "min": 905,
       "max": 8960,
       "presets": [
-        { "label": "Polypropylene", "vi": { "label": "Nhựa PP" }, "value": 905 },
-        { "label": "Nylon 6,6", "vi": { "label": "Nilon 6,6" }, "value": 1140 },
-        { "label": "Aluminium", "vi": { "label": "Nhôm" }, "value": 2700 },
-        { "label": "Copper", "vi": { "label": "Đồng" }, "value": 8960 }
+        {
+          "label": "Polypropylene",
+          "vi": {
+            "label": "Nhựa PP"
+          },
+          "value": 905
+        },
+        {
+          "label": "Nylon 6,6",
+          "vi": {
+            "label": "Nilon 6,6"
+          },
+          "value": 1140
+        },
+        {
+          "label": "Aluminium",
+          "vi": {
+            "label": "Nhôm"
+          },
+          "value": 2700
+        },
+        {
+          "label": "Copper",
+          "vi": {
+            "label": "Đồng"
+          },
+          "value": 8960
+        }
       ]
     },
     {
       "id": "fluidDensity",
       "label": "Liquid in the can",
-      "vi": { "label": "Chất lỏng trong bình tràn" },
+      "vi": {
+        "label": "Chất lỏng trong bình tràn"
+      },
       "unit": "kg/m³",
       "default": 998.2,
       "min": 789.3,
       "max": 1197.2,
       "presets": [
-        { "label": "Ethanol", "vi": { "label": "Cồn (etanol)" }, "value": 789.3 },
-        { "label": "Water", "vi": { "label": "Nước" }, "value": 998.2 },
-        { "label": "Sea water", "vi": { "label": "Nước biển" }, "value": 1024.8 },
+        {
+          "label": "Ethanol",
+          "vi": {
+            "label": "Cồn (etanol)"
+          },
+          "value": 789.3
+        },
+        {
+          "label": "Water",
+          "vi": {
+            "label": "Nước"
+          },
+          "value": 998.2
+        },
+        {
+          "label": "Sea water",
+          "vi": {
+            "label": "Nước biển"
+          },
+          "value": 1024.8
+        },
         {
           "label": "Salt water (26 % NaCl)",
-          "vi": { "label": "Nước muối đặc (26 % NaCl)" },
+          "vi": {
+            "label": "Nước muối đặc (26 % NaCl)"
+          },
           "value": 1197.2
         }
       ]
@@ -48,43 +97,97 @@
     {
       "id": "edgeLength",
       "label": "Cube edge",
-      "vi": { "label": "Cạnh của khối lập phương" },
+      "vi": {
+        "label": "Cạnh của khối lập phương"
+      },
       "symbol": "a",
       "unit": "m",
       "default": 0.03,
       "min": 0.02,
       "max": 0.04,
       "presets": [
-        { "label": "0.02 m", "vi": { "label": "0,02 m" }, "value": 0.02 },
-        { "label": "0.03 m", "vi": { "label": "0,03 m" }, "value": 0.03 },
-        { "label": "0.04 m", "vi": { "label": "0,04 m" }, "value": 0.04 }
+        {
+          "label": "0.02 m",
+          "vi": {
+            "label": "0,02 m"
+          },
+          "value": 0.02
+        },
+        {
+          "label": "0.03 m",
+          "vi": {
+            "label": "0,03 m"
+          },
+          "value": 0.03
+        },
+        {
+          "label": "0.04 m",
+          "vi": {
+            "label": "0,04 m"
+          },
+          "value": 0.04
+        }
       ]
     },
     {
       "id": "forceResolution",
       "label": "Force sensor resolution",
-      "vi": { "label": "Độ phân giải của cảm biến lực" },
+      "vi": {
+        "label": "Độ phân giải của cảm biến lực"
+      },
       "symbol": "d",
       "unit": "N",
       "default": 0.01,
       "min": 0.01,
       "max": 0.1,
       "presets": [
-        { "label": "0.01 N", "vi": { "label": "0,01 N" }, "value": 0.01 },
-        { "label": "0.05 N", "vi": { "label": "0,05 N" }, "value": 0.05 },
-        { "label": "0.1 N", "vi": { "label": "0,1 N" }, "value": 0.1 }
+        {
+          "label": "0.01 N",
+          "vi": {
+            "label": "0,01 N"
+          },
+          "value": 0.01
+        },
+        {
+          "label": "0.05 N",
+          "vi": {
+            "label": "0,05 N"
+          },
+          "value": 0.05
+        },
+        {
+          "label": "0.1 N",
+          "vi": {
+            "label": "0,1 N"
+          },
+          "value": 0.1
+        }
       ]
     }
   ],
   "initialConditions": {
     "gravity": 9.81,
     "loweringSpeed": 0.01,
-    "clearance": 0.02
+    "clearance": 0.02,
+    "zeroOffset": 0,
+    "fillShortfall": 0,
+    "sensorLead": 1
   },
   "inputs": {
-    "gravity": { "symbol": "g", "unit": "m/s²" },
-    "loweringSpeed": { "symbol": "v", "unit": "m/s", "desk": false },
-    "clearance": { "symbol": "c", "unit": "m", "desk": false }
+    "gravity": {
+      "symbol": "g",
+      "unit": "m/s²"
+    },
+    "loweringSpeed": {
+      "symbol": "v",
+      "unit": "m/s",
+      "desk": false
+    },
+    "clearance": {
+      "symbol": "c",
+      "unit": "m",
+      "desk": false
+    }
   },
   "simulation": {
     "timeStep": 0.01,
@@ -95,71 +198,94 @@
     {
       "id": "depth",
       "label": "Depth of the cube's bottom",
-      "vi": { "label": "Độ sâu của đáy khối" },
+      "vi": {
+        "label": "Độ sâu của đáy khối"
+      },
       "symbol": "h",
       "unit": "m",
-      "variable": "depth"
+      "variable": "depth",
+      "instrument": "logger"
     },
     {
       "id": "reading",
       "label": "Force sensor reading",
-      "vi": { "label": "Số chỉ của cảm biến lực" },
+      "vi": {
+        "label": "Số chỉ của cảm biến lực"
+      },
       "symbol": "F",
       "unit": "N",
-      "variable": "reading"
+      "variable": "reading",
+      "instrument": "logger"
     },
     {
       "id": "buoyantForce",
       "label": "Buoyant force",
-      "vi": { "label": "Lực đẩy Ác-si-mét" },
+      "vi": {
+        "label": "Lực đẩy Ác-si-mét"
+      },
       "symbol": "F_b",
       "unit": "N",
-      "variable": "buoyantForce"
+      "variable": "buoyantForce",
+      "instrument": "logger"
     },
     {
       "id": "submergedVolume",
       "label": "Liquid displaced",
-      "vi": { "label": "Thể tích chất lỏng tràn ra" },
+      "vi": {
+        "label": "Thể tích chất lỏng tràn ra"
+      },
       "symbol": "V",
       "unit": "m³",
-      "variable": "submergedVolume"
+      "variable": "submergedVolume",
+      "instrument": "logger"
     }
   ],
   "results": [
     {
       "id": "weightInAir",
       "label": "Weight in air",
-      "vi": { "label": "Trọng lượng trong không khí" },
+      "vi": {
+        "label": "Trọng lượng trong không khí"
+      },
       "symbol": "W",
       "unit": "N",
       "variable": "reading",
       "reduce": "max",
-      "theory": "weight"
+      "theory": "weight",
+      "instrument": "logger"
     },
     {
       "id": "apparentWeight",
       "label": "Reading fully under (apparent weight)",
-      "vi": { "label": "Số chỉ khi chìm hoàn toàn (trọng lượng biểu kiến)" },
+      "vi": {
+        "label": "Số chỉ khi chìm hoàn toàn (trọng lượng biểu kiến)"
+      },
       "symbol": "W′",
       "unit": "N",
       "variable": "reading",
       "reduce": "final",
-      "theory": "apparentWeight"
+      "theory": "apparentWeight",
+      "instrument": "logger"
     },
     {
       "id": "buoyantForce",
       "label": "Buoyant force, fully under",
-      "vi": { "label": "Lực đẩy Ác-si-mét khi chìm hoàn toàn" },
+      "vi": {
+        "label": "Lực đẩy Ác-si-mét khi chìm hoàn toàn"
+      },
       "symbol": "F_b",
       "unit": "N",
       "variable": "buoyantForce",
       "reduce": "final",
-      "theory": "buoyantForce"
+      "theory": "buoyantForce",
+      "instrument": "logger"
     },
     {
       "id": "displacedVolume",
       "label": "Liquid displaced, fully under",
-      "vi": { "label": "Thể tích chất lỏng tràn ra khi chìm hoàn toàn" },
+      "vi": {
+        "label": "Thể tích chất lỏng tràn ra khi chìm hoàn toàn"
+      },
       "symbol": "V",
       "unit": "m³",
       "variable": "submergedVolume",
@@ -169,36 +295,62 @@
     {
       "id": "mass",
       "label": "Mass, m = W/g",
-      "vi": { "label": "Khối lượng, m = W/g" },
+      "vi": {
+        "label": "Khối lượng, m = W/g"
+      },
       "symbol": "m",
       "unit": "kg",
       "variable": "mass",
       "reduce": "final",
-      "theory": "mass"
+      "theory": "mass",
+      "instrument": "logger"
     },
     {
       "id": "density",
       "label": "Density, ρ = m/V",
-      "vi": { "label": "Khối lượng riêng, ρ = m/V" },
+      "vi": {
+        "label": "Khối lượng riêng, ρ = m/V"
+      },
       "symbol": "ρ",
       "unit": "kg/m³",
       "variable": "density",
       "reduce": "final",
-      "theory": "density"
+      "theory": "density",
+      "instrument": "logger"
     },
     {
       "id": "sinkOrFloat",
       "label": "Let go under the liquid",
-      "vi": { "label": "Khi thả ra trong chất lỏng" },
+      "vi": {
+        "label": "Khi thả ra trong chất lỏng"
+      },
       "symbol": "sign W′",
       "unit": "",
       "variable": "sinkOrFloat",
       "reduce": "final",
       "theory": "sinkOrFloat",
+      "instrument": "logger",
       "classes": [
-        { "max": -0.5, "label": "Floats up", "vi": { "label": "Nổi lên" } },
-        { "max": 0.5, "label": "Stays put", "vi": { "label": "Lơ lửng" } },
-        { "label": "Sinks", "vi": { "label": "Chìm xuống" } }
+        {
+          "max": -0.5,
+          "label": "Floats up",
+          "vi": {
+            "label": "Nổi lên"
+          }
+        },
+        {
+          "max": 0.5,
+          "label": "Stays put",
+          "vi": {
+            "label": "Lơ lửng"
+          }
+        },
+        {
+          "label": "Sinks",
+          "vi": {
+            "label": "Chìm xuống"
+          }
+        }
       ]
     }
   ],
@@ -206,7 +358,9 @@
     {
       "id": "force-depth",
       "title": "Forces against depth",
-      "vi": { "title": "Các lực theo độ sâu" },
+      "vi": {
+        "title": "Các lực theo độ sâu"
+      },
       "x": "depth",
       "y": ["reading", "buoyantForce"],
       "yLabel": "F",
@@ -215,20 +369,32 @@
     {
       "id": "volume-depth",
       "title": "Liquid displaced against depth",
-      "vi": { "title": "Thể tích chất lỏng tràn ra theo độ sâu" },
+      "vi": {
+        "title": "Thể tích chất lỏng tràn ra theo độ sâu"
+      },
       "x": "depth",
       "y": ["submergedVolume"]
     },
     {
       "id": "buoyancy-volume",
       "title": "Buoyant force against liquid displaced",
-      "vi": { "title": "Lực đẩy Ác-si-mét theo thể tích chất lỏng tràn ra" },
+      "vi": {
+        "title": "Lực đẩy Ác-si-mét theo thể tích chất lỏng tràn ra"
+      },
       "x": "submergedVolume",
       "y": ["buoyantForce"]
     }
   ],
   "monitor": "force-depth",
-  "compare": [{ "graph": "force-depth", "series": "reading" }, { "graph": "buoyancy-volume" }],
+  "compare": [
+    {
+      "graph": "force-depth",
+      "series": "reading"
+    },
+    {
+      "graph": "buoyancy-volume"
+    }
+  ],
   "instruments": [
     {
       "result": "weightInAir",
@@ -277,7 +443,9 @@
       ],
       "slope": {
         "label": "Buoyant force per volume displaced",
-        "vi": { "label": "Lực đẩy trên mỗi đơn vị thể tích bị chiếm chỗ" },
+        "vi": {
+          "label": "Lực đẩy trên mỗi đơn vị thể tích bị chiếm chỗ"
+        },
         "symbol": "ρ_f·g",
         "unit": "N/m³",
         "theory": "fluidWeightDensity"
@@ -297,7 +465,9 @@
       "columns": ["fluidDensity", "edgeLength", "displacedVolume", "mass", "density"],
       "slope": {
         "label": "Density, the slope of m against V",
-        "vi": { "label": "Khối lượng riêng, độ dốc của m theo V" },
+        "vi": {
+          "label": "Khối lượng riêng, độ dốc của m theo V"
+        },
         "symbol": "ρ",
         "unit": "kg/m³",
         "theory": "density"
@@ -310,45 +480,125 @@
       "id": "read",
       "instruction": "Read the density and buoyancy instructions on the board.",
       "vi": {
-        "instruction": "Đọc hướng dẫn thí nghiệm khối lượng riêng và lực đẩy Ác-si-mét trên bảng."
+        "instruction": "Đọc hướng dẫn khối lượng riêng và lực đẩy Ác-si-mét trên bảng."
       },
-      "done": { "kind": "inspected", "item": "buoyancy-instructions" }
+      "done": {
+        "kind": "inspected",
+        "item": "buoyancy-instructions"
+      }
     },
     {
-      "id": "material",
-      "instruction": "Choose the cube's material with its dial on the control desk.",
-      "vi": { "instruction": "Chọn vật liệu của khối bằng núm xoay trên bàn điều khiển." },
-      "done": { "kind": "adjusted", "parameter": "objectDensity" }
+      "id": "assemble",
+      "instruction": "Assemble from the cabinets: the force sensor on the stand's carriage, a cube on its rod, the data logger, and the overflow can filled from a liquid bottle.",
+      "vi": {
+        "instruction": "Lắp bằng các bộ phận trong tủ: cảm biến lực lên con trượt của giá, một khối lập phương vào thanh của nó, bộ ghi dữ liệu, và đổ đầy bình tràn từ một chai chất lỏng."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "liquid"
+      }
     },
     {
-      "id": "liquid",
-      "instruction": "Choose the liquid in the overflow can with its dial.",
-      "vi": { "instruction": "Chọn chất lỏng trong bình tràn bằng núm xoay của nó." },
-      "done": { "kind": "adjusted", "parameter": "fluidDensity" }
+      "id": "tare",
+      "instruction": "With the cube hung in air, aim at the force sensor's tare screw and press G until the zero offset is gone.",
+      "vi": {
+        "instruction": "Khi khối đang treo trong không khí, nhắm vít trừ bì của cảm biến lực, nhấn G cho tới khi hết độ lệch 0."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "tare"
+      }
     },
     {
       "id": "run",
-      "instruction": "Press RUN: the cube is weighed in air, then lowered into the full overflow can, and the liquid it pushes out runs into the measuring cylinder.",
+      "instruction": "Hold the left mouse button on the force sensor at the top latch, then release. The motor lowers the cube.",
       "vi": {
-        "instruction": "Nhấn CHẠY: khối được cân trong không khí, rồi được hạ vào bình tràn đầy chất lỏng, và phần chất lỏng bị chiếm chỗ tràn sang bình chia độ."
+        "instruction": "Giữ chuột trái vào cảm biến lực ở chốt trên cùng rồi thả ra. Động cơ tự hạ khối xuống."
       },
-      "done": { "kind": "completed" }
+      "done": {
+        "kind": "completed"
+      }
     },
     {
       "id": "results",
-      "instruction": "Read W, W′, the volume displaced and the density on the results monitor.",
+      "instruction": "E on the data logger: read W, W′, the buoyant force, the volume displaced and the density.",
       "vi": {
-        "instruction": "Đọc W, W′, thể tích chất lỏng tràn ra và khối lượng riêng trên màn hình kết quả."
+        "instruction": "Nhấn E vào bộ ghi dữ liệu: đọc W, W′, lực đẩy, thể tích tràn ra và khối lượng riêng."
       },
-      "done": { "kind": "viewed" }
+      "done": {
+        "kind": "viewed"
+      }
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change the cube's size, its material or the liquid, and run again: compare F_b with the weight of the liquid displaced.",
+      "instruction": "Press E on the force sensor to steady it; then change the cube or the liquid and run again.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, đổi kích thước, vật liệu của khối hoặc chất lỏng rồi chạy lại: so sánh F_b với trọng lượng của phần chất lỏng bị chiếm chỗ."
+        "instruction": "Nhấn E vào cảm biến lực để giữ yên; rồi đổi khối hoặc chất lỏng và chạy lại."
       },
-      "done": { "kind": "reset" }
+      "done": {
+        "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "cube",
+      "phase": "setup",
+      "text": "Another material or size: take the cube off (E on it) and screw on another from shelf E3. Its label sets ρ and a.",
+      "vi": {
+        "text": "Muốn đổi vật liệu hay cỡ: tháo khối (E vào nó) rồi vặn khối khác từ ngăn E3. Nhãn của khối đặt ρ và a."
+      }
+    },
+    {
+      "id": "resolution",
+      "phase": "setup",
+      "text": "Optional: aim at the data logger's range switch and press G to change d (0.01, 0.05, 0.1 N).",
+      "vi": {
+        "text": "Tùy chọn: nhắm núm thang đo của bộ ghi dữ liệu, nhấn G để đổi d (0,01; 0,05; 0,1 N)."
+      }
+    },
+    {
+      "id": "start",
+      "phase": "setup",
+      "milestone": "completed",
+      "text": "Start: hold the left mouse button on the force sensor at the top latch, then release. Watch: the reading falls as the cube goes in, then stays steady (6–8 s).",
+      "vi": {
+        "text": "Bắt đầu: giữ chuột trái vào cảm biến lực ở chốt trên cùng rồi thả ra. Quan sát: số chỉ giảm khi khối vào chất lỏng, rồi đứng yên (6–8 s)."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "run",
+      "milestone": "viewed",
+      "text": "See the result: aim at the data logger and press E.",
+      "vi": {
+        "text": "Xem kết quả: nhắm bộ ghi dữ liệu, nhấn E."
+      }
+    },
+    {
+      "id": "values",
+      "phase": "results",
+      "text": "Read W (in air), W′ (fully under), F_b = W − W′, the volume V that ran out, and ρ = m/V.",
+      "vi": {
+        "text": "Đọc W (trong không khí), W′ (khi chìm hẳn), F_b = W − W′, thể tích V tràn ra và ρ = m/V."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "Archimedes: F_b equals the weight of the liquid displaced, ρ_f·g·V. A negative W′ means the cube would float.",
+      "vi": {
+        "text": "Ác-si-mét: F_b bằng trọng lượng chất lỏng bị chiếm chỗ, ρ_f·g·V. W′ âm nghĩa là khối sẽ nổi."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Repeat: press E on the force sensor (Steady), change the cube or the liquid, drag the sensor up to the top latch and release. A new bottle: pour again with G. In one liquid, F_b against V is one straight line.",
+      "vi": {
+        "text": "Lặp lại: nhấn E vào cảm biến lực (Giữ yên), đổi khối hoặc chất lỏng, kéo cảm biến lên chốt trên cùng rồi thả. Chai mới: rót lại bằng G. Trong cùng chất lỏng, F_b theo V là một đường thẳng."
+      }
     }
   ],
   "examples": [
@@ -358,8 +608,19 @@
       "vi": {
         "question": "Một khối lập phương nhôm ({objectDensity} kg/m³) cạnh {edgeLength} m treo vào cảm biến lực, ngập hoàn toàn trong nước ({fluidDensity} kg/m³). Tìm lực đẩy Archimedes và số chỉ của cảm biến (g = {gravity} m/s²)."
       },
-      "set": { "objectDensity": 2700, "fluidDensity": 998.2, "edgeLength": 0.04 },
-      "find": [{ "theory": "buoyantForce" }, { "theory": "apparentWeight" }],
+      "set": {
+        "objectDensity": 2700,
+        "fluidDensity": 998.2,
+        "edgeLength": 0.04
+      },
+      "find": [
+        {
+          "theory": "buoyantForce"
+        },
+        {
+          "theory": "apparentWeight"
+        }
+      ],
       "steps": [
         {
           "say": "Fully under, the cube pushes aside its own volume a³ of water; the buoyant force is the weight of that water.",
@@ -367,19 +628,32 @@
             "say": "Khi ngập hoàn toàn, khối chiếm chỗ một thể tích nước bằng thể tích của nó, a³; lực đẩy Archimedes bằng trọng lượng phần nước đó."
           },
           "write": "F_b = ρ_f·g·a³ = {fluidDensity}·{gravity}·{edgeLength}³ ≈ {@buoyantForce} N",
-          "check": { "expr": "fluidDensity*gravity*edgeLength^3", "equals": "buoyantForce" }
+          "check": {
+            "expr": "fluidDensity*gravity*edgeLength^3",
+            "equals": "buoyantForce"
+          }
         },
         {
           "say": "Its weight in air is its mass ρ·a³ times g.",
-          "vi": { "say": "Trọng lượng của nó trong không khí bằng khối lượng ρ·a³ nhân g." },
+          "vi": {
+            "say": "Trọng lượng của nó trong không khí bằng khối lượng ρ·a³ nhân g."
+          },
           "write": "W = ρ·a³·g = {objectDensity}·{edgeLength}³·{gravity} ≈ {@weight} N",
-          "check": { "expr": "objectDensity*edgeLength^3*gravity", "equals": "weight" }
+          "check": {
+            "expr": "objectDensity*edgeLength^3*gravity",
+            "equals": "weight"
+          }
         },
         {
           "say": "The sensor reads the weight less the buoyant force.",
-          "vi": { "say": "Cảm biến chỉ trọng lượng trừ đi lực đẩy Archimedes." },
+          "vi": {
+            "say": "Cảm biến chỉ trọng lượng trừ đi lực đẩy Archimedes."
+          },
           "write": "W′ = W − F_b ≈ {@apparentWeight} N",
-          "check": { "expr": "@weight-@buoyantForce", "equals": "apparentWeight" }
+          "check": {
+            "expr": "@weight-@buoyantForce",
+            "equals": "apparentWeight"
+          }
         }
       ]
     },
@@ -389,20 +663,41 @@
       "vi": {
         "question": "Một khối lập phương polypropylen ({objectDensity} kg/m³) cạnh {edgeLength} m được thanh của cảm biến giữ ngập hoàn toàn trong nước ({fluidDensity} kg/m³). Cảm biến chỉ bao nhiêu, và dấu của số chỉ có ý nghĩa gì?"
       },
-      "set": { "objectDensity": 905, "fluidDensity": 998.2, "edgeLength": 0.03 },
-      "find": [{ "theory": "apparentWeight" }, { "theory": "buoyantForce" }],
+      "set": {
+        "objectDensity": 905,
+        "fluidDensity": 998.2,
+        "edgeLength": 0.03
+      },
+      "find": [
+        {
+          "theory": "apparentWeight"
+        },
+        {
+          "theory": "buoyantForce"
+        }
+      ],
       "steps": [
         {
           "say": "First its weight: mass ρ·a³ times g.",
-          "vi": { "say": "Trước hết là trọng lượng: khối lượng ρ·a³ nhân g." },
+          "vi": {
+            "say": "Trước hết là trọng lượng: khối lượng ρ·a³ nhân g."
+          },
           "write": "W = {objectDensity}·{edgeLength}³·{gravity} ≈ {@weight} N",
-          "check": { "expr": "objectDensity*edgeLength^3*gravity", "equals": "weight" }
+          "check": {
+            "expr": "objectDensity*edgeLength^3*gravity",
+            "equals": "weight"
+          }
         },
         {
           "say": "The buoyant force is the weight of the water it pushes aside.",
-          "vi": { "say": "Lực đẩy Archimedes bằng trọng lượng phần nước bị chiếm chỗ." },
+          "vi": {
+            "say": "Lực đẩy Archimedes bằng trọng lượng phần nước bị chiếm chỗ."
+          },
           "write": "F_b = {fluidDensity}·{gravity}·{edgeLength}³ ≈ {@buoyantForce} N",
-          "check": { "expr": "fluidDensity*gravity*edgeLength^3", "equals": "buoyantForce" }
+          "check": {
+            "expr": "fluidDensity*gravity*edgeLength^3",
+            "equals": "buoyantForce"
+          }
         },
         {
           "say": "The reading W − F_b comes out negative: the water pushes up harder than gravity pulls down, so the rod must push the cube down. Let go, it would rise and float.",
@@ -410,7 +705,10 @@
             "say": "Số chỉ W − F_b âm: nước đẩy lên mạnh hơn trọng lực kéo xuống, nên thanh phải ấn khối xuống. Nếu thả ra, khối sẽ nổi lên."
           },
           "write": "W′ = W − F_b ≈ {@apparentWeight} N < 0",
-          "check": { "expr": "@weight-@buoyantForce", "equals": "apparentWeight" }
+          "check": {
+            "expr": "@weight-@buoyantForce",
+            "equals": "apparentWeight"
+          }
         }
       ]
     }
@@ -533,5 +831,508 @@
         "parts": ["cube", "sensor"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "rig",
+        "kind": "buoyancy-rig",
+        "slot": "bench",
+        "label": "Overflow can and stand",
+        "vi": {
+          "label": "Bình tràn và giá"
+        },
+        "owns": []
+      },
+      {
+        "id": "force-sensor",
+        "kind": "force-sensor",
+        "slot": "BY1",
+        "label": "Force sensor",
+        "vi": {
+          "label": "Cảm biến lực"
+        },
+        "owns": []
+      },
+      {
+        "id": "cube",
+        "kind": "buoyancy-cube",
+        "slot": "BY2",
+        "label": "Cube",
+        "vi": {
+          "label": "Khối lập phương"
+        },
+        "owns": ["objectDensity", "edgeLength"]
+      },
+      {
+        "id": "liquid",
+        "kind": "liquid-bottle",
+        "slot": "BY3",
+        "label": "Liquid bottle",
+        "vi": {
+          "label": "Chai chất lỏng"
+        },
+        "owns": ["fluidDensity"]
+      },
+      {
+        "id": "logger",
+        "kind": "data-logger",
+        "slot": "BY1",
+        "label": "Data logger",
+        "vi": {
+          "label": "Bộ ghi dữ liệu"
+        },
+        "owns": ["forceResolution"]
+      }
+    ],
+    "materials": [
+      {
+        "id": "cube-pp-20",
+        "kind": "buoyancy-cube",
+        "label": "Polypropylene cube, 20 mm",
+        "vi": {
+          "label": "Khối nhựa PP, 20 mm"
+        },
+        "sets": {
+          "parameter": "objectDensity",
+          "value": 905
+        },
+        "alsoSets": [
+          {
+            "parameter": "edgeLength",
+            "value": 0.02
+          }
+        ]
+      },
+      {
+        "id": "cube-pp-30",
+        "kind": "buoyancy-cube",
+        "label": "Polypropylene cube, 30 mm",
+        "vi": {
+          "label": "Khối nhựa PP, 30 mm"
+        },
+        "sets": {
+          "parameter": "objectDensity",
+          "value": 905
+        },
+        "alsoSets": [
+          {
+            "parameter": "edgeLength",
+            "value": 0.03
+          }
+        ]
+      },
+      {
+        "id": "cube-pp-40",
+        "kind": "buoyancy-cube",
+        "label": "Polypropylene cube, 40 mm",
+        "vi": {
+          "label": "Khối nhựa PP, 40 mm"
+        },
+        "sets": {
+          "parameter": "objectDensity",
+          "value": 905
+        },
+        "alsoSets": [
+          {
+            "parameter": "edgeLength",
+            "value": 0.04
+          }
+        ]
+      },
+      {
+        "id": "cube-nylon-20",
+        "kind": "buoyancy-cube",
+        "label": "Nylon 6,6 cube, 20 mm",
+        "vi": {
+          "label": "Khối nilon 6,6, 20 mm"
+        },
+        "sets": {
+          "parameter": "objectDensity",
+          "value": 1140
+        },
+        "alsoSets": [
+          {
+            "parameter": "edgeLength",
+            "value": 0.02
+          }
+        ]
+      },
+      {
+        "id": "cube-nylon-30",
+        "kind": "buoyancy-cube",
+        "label": "Nylon 6,6 cube, 30 mm",
+        "vi": {
+          "label": "Khối nilon 6,6, 30 mm"
+        },
+        "sets": {
+          "parameter": "objectDensity",
+          "value": 1140
+        },
+        "alsoSets": [
+          {
+            "parameter": "edgeLength",
+            "value": 0.03
+          }
+        ]
+      },
+      {
+        "id": "cube-nylon-40",
+        "kind": "buoyancy-cube",
+        "label": "Nylon 6,6 cube, 40 mm",
+        "vi": {
+          "label": "Khối nilon 6,6, 40 mm"
+        },
+        "sets": {
+          "parameter": "objectDensity",
+          "value": 1140
+        },
+        "alsoSets": [
+          {
+            "parameter": "edgeLength",
+            "value": 0.04
+          }
+        ]
+      },
+      {
+        "id": "cube-al-20",
+        "kind": "buoyancy-cube",
+        "label": "Aluminium cube, 20 mm",
+        "vi": {
+          "label": "Khối nhôm, 20 mm"
+        },
+        "sets": {
+          "parameter": "objectDensity",
+          "value": 2700
+        },
+        "alsoSets": [
+          {
+            "parameter": "edgeLength",
+            "value": 0.02
+          }
+        ]
+      },
+      {
+        "id": "cube-al-30",
+        "kind": "buoyancy-cube",
+        "label": "Aluminium cube, 30 mm",
+        "vi": {
+          "label": "Khối nhôm, 30 mm"
+        },
+        "sets": {
+          "parameter": "objectDensity",
+          "value": 2700
+        },
+        "alsoSets": [
+          {
+            "parameter": "edgeLength",
+            "value": 0.03
+          }
+        ]
+      },
+      {
+        "id": "cube-al-40",
+        "kind": "buoyancy-cube",
+        "label": "Aluminium cube, 40 mm",
+        "vi": {
+          "label": "Khối nhôm, 40 mm"
+        },
+        "sets": {
+          "parameter": "objectDensity",
+          "value": 2700
+        },
+        "alsoSets": [
+          {
+            "parameter": "edgeLength",
+            "value": 0.04
+          }
+        ]
+      },
+      {
+        "id": "cube-cu-20",
+        "kind": "buoyancy-cube",
+        "label": "Copper cube, 20 mm",
+        "vi": {
+          "label": "Khối đồng, 20 mm"
+        },
+        "sets": {
+          "parameter": "objectDensity",
+          "value": 8960
+        },
+        "alsoSets": [
+          {
+            "parameter": "edgeLength",
+            "value": 0.02
+          }
+        ]
+      },
+      {
+        "id": "cube-cu-30",
+        "kind": "buoyancy-cube",
+        "label": "Copper cube, 30 mm",
+        "vi": {
+          "label": "Khối đồng, 30 mm"
+        },
+        "sets": {
+          "parameter": "objectDensity",
+          "value": 8960
+        },
+        "alsoSets": [
+          {
+            "parameter": "edgeLength",
+            "value": 0.03
+          }
+        ]
+      },
+      {
+        "id": "cube-cu-40",
+        "kind": "buoyancy-cube",
+        "label": "Copper cube, 40 mm",
+        "vi": {
+          "label": "Khối đồng, 40 mm"
+        },
+        "sets": {
+          "parameter": "objectDensity",
+          "value": 8960
+        },
+        "alsoSets": [
+          {
+            "parameter": "edgeLength",
+            "value": 0.04
+          }
+        ]
+      },
+      {
+        "id": "liquid-ethanol",
+        "kind": "liquid-bottle",
+        "label": "Ethanol",
+        "vi": {
+          "label": "Cồn (etanol)"
+        },
+        "sets": {
+          "parameter": "fluidDensity",
+          "value": 789.3
+        }
+      },
+      {
+        "id": "liquid-water",
+        "kind": "liquid-bottle",
+        "label": "Water",
+        "vi": {
+          "label": "Nước"
+        },
+        "sets": {
+          "parameter": "fluidDensity",
+          "value": 998.2
+        }
+      },
+      {
+        "id": "liquid-sea-water",
+        "kind": "liquid-bottle",
+        "label": "Sea water",
+        "vi": {
+          "label": "Nước biển"
+        },
+        "sets": {
+          "parameter": "fluidDensity",
+          "value": 1024.8
+        }
+      },
+      {
+        "id": "liquid-salt-water",
+        "kind": "liquid-bottle",
+        "label": "Salt water (26 % NaCl)",
+        "vi": {
+          "label": "Nước muối đặc (26 % NaCl)"
+        },
+        "sets": {
+          "parameter": "fluidDensity",
+          "value": 1197.2
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "sensor",
+        "instruction": "Fit the force sensor on the stand's motorised carriage, over the overflow can.",
+        "refusal": "First fit the force sensor on the stand's carriage.",
+        "vi": {
+          "instruction": "Lắp cảm biến lực lên con trượt chạy bằng động cơ của giá, phía trên bình tràn.",
+          "refusal": "Trước hết hãy lắp cảm biến lực lên con trượt của giá."
+        },
+        "place": "force-sensor",
+        "onto": "rig",
+        "by": "attach",
+        "mount": "carriage",
+        "fit": {
+          "orient": "any"
+        }
+      },
+      {
+        "id": "cube",
+        "instruction": "Screw a cube onto the sensor's rod: its material and edge are on its label.",
+        "refusal": "Screw a cube onto the sensor's rod first.",
+        "vi": {
+          "instruction": "Vặn một khối lập phương vào thanh của cảm biến: vật liệu và cạnh của nó ghi trên nhãn.",
+          "refusal": "Hãy vặn một khối lập phương vào thanh của cảm biến trước."
+        },
+        "place": "cube",
+        "onto": "force-sensor",
+        "by": "hang",
+        "after": ["sensor"]
+      },
+      {
+        "id": "logger",
+        "instruction": "Stand the data logger by the stand and plug the sensor's lead into it.",
+        "refusal": "Stand the data logger by the stand and plug the sensor in first.",
+        "vi": {
+          "instruction": "Đặt bộ ghi dữ liệu cạnh giá và cắm dây của cảm biến vào nó.",
+          "refusal": "Hãy đặt bộ ghi dữ liệu cạnh giá và cắm cảm biến vào trước."
+        },
+        "place": "logger",
+        "onto": "rig",
+        "by": "attach",
+        "mount": "logger",
+        "after": ["sensor"],
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "sensor-lead",
+              "kind": "plug",
+              "label": "Plug the force sensor's lead into the logger",
+              "input": "sensorLead",
+              "vi": {
+                "label": "Cắm dây của cảm biến lực vào bộ ghi dữ liệu"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "tare",
+        "instruction": "With the cube hung in air, aim at the force sensor's tare screw and press G until the zero offset is gone (2 presses from new; E turns it back).",
+        "refusal": "Tare the force sensor with the cube in air.",
+        "vi": {
+          "instruction": "Khi khối đang treo trong không khí, nhắm vít trừ bì của cảm biến lực, nhấn G cho tới khi hết độ lệch 0 (lúc đầu: 2 lần; E vặn ngược lại).",
+          "refusal": "Hãy trừ bì cảm biến lực khi khối ở trong không khí."
+        },
+        "place": "force-sensor",
+        "onto": "rig",
+        "by": "adjust",
+        "after": ["cube"],
+        "adjust": {
+          "kind": "zero",
+          "of": "turn",
+          "tolerance": 0.25,
+          "notice": "The force sensor was not tared: it reads every force off by its zero offset (0.02 N per turn of the tare screw from zero), so W, W′, the mass and the density are off by it.",
+          "vi": {
+            "notice": "Cảm biến lực chưa được trừ bì: nó đọc mọi lực lệch đúng bằng độ lệch 0 của nó (0,02 N cho mỗi vòng vặn vít trừ bì tính từ 0), nên W, W′, khối lượng và khối lượng riêng đều lệch theo.",
+            "standard": "Hết độ lệch 0, sai lệch không quá một phần tư vòng vít (±0,005 N)"
+          },
+          "shifts": {
+            "input": "zeroOffset",
+            "per": 0.02
+          },
+          "standard": "Zero offset gone, within a quarter turn of the screw (±0.005 N)"
+        }
+      },
+      {
+        "id": "liquid",
+        "instruction": "Fill the overflow can to its spout from a liquid bottle, then stand the bottle by the can.",
+        "refusal": "Fill the overflow can from a liquid bottle first.",
+        "vi": {
+          "instruction": "Đổ đầy bình tràn tới vòi tràn từ một chai chất lỏng, rồi đặt chai cạnh bình.",
+          "refusal": "Hãy đổ đầy bình tràn từ một chai chất lỏng trước."
+        },
+        "place": "liquid",
+        "onto": "rig",
+        "by": "attach",
+        "mount": "can",
+        "fit": {
+          "orient": "any"
+        }
+      },
+      {
+        "id": "pour",
+        "instruction": "Aim at the bottle by the can and press G to pour until the liquid stands at the spout (2 presses from new; E turns it back).",
+        "refusal": "Fill the can to its spout: pour from the bottle.",
+        "vi": {
+          "instruction": "Nhắm chai đặt cạnh bình tràn, nhấn G để rót cho tới khi chất lỏng ngang vòi tràn (lúc đầu: 2 lần; E vặn ngược lại).",
+          "refusal": "Hãy đổ đầy bình tới vòi tràn: rót từ chai."
+        },
+        "place": "liquid",
+        "onto": "rig",
+        "by": "adjust",
+        "after": ["liquid"],
+        "adjust": {
+          "kind": "level",
+          "of": "turn",
+          "tolerance": 0.25,
+          "notice": "The can was not filled to its spout: the liquid stood under it (2 mm for each turn of the bottle short of the spout), so the cube first raised the level and the cylinder caught less than the cube's volume.",
+          "vi": {
+            "notice": "Bình chưa được đổ đầy tới vòi tràn: mặt chất lỏng nằm dưới vòi (2 mm cho mỗi vòng chai còn thiếu), nên khối trước hết làm mực chất lỏng dâng lên và bình chia độ hứng được ít hơn thể tích của khối.",
+            "standard": "Mặt chất lỏng ngang vòi tràn, sai lệch không quá ±0,5 mm"
+          },
+          "shifts": {
+            "input": "fillShortfall",
+            "per": 0.002
+          },
+          "standard": "Liquid level with the spout, within ±0.5 mm"
+        }
+      }
+    ],
+    "release": {
+      "place": "force-sensor",
+      "variable": "depth"
+    },
+    "assembly": {
+      "purpose": "To find the buoyant force on a cube lowered into a liquid, F_b = W − W′, and show it equals the weight of the liquid pushed out, ρ_f·g·V (Archimedes' principle); and from W and V to find the cube's density.",
+      "specs": [
+        {
+          "label": "Force sensor",
+          "value": "reads pull and push, on a rigid 3 mm rod",
+          "vi": {
+            "label": "Cảm biến lực",
+            "value": "đo lực kéo và lực ấn, trên thanh cứng đường kính 3 mm"
+          }
+        },
+        {
+          "label": "Lowering",
+          "value": "1 cm/s, from 2 cm above the surface to the top 2 cm under",
+          "vi": {
+            "label": "Hạ khối",
+            "value": "1 cm/s, từ cách mặt chất lỏng 2 cm tới khi mặt trên ở dưới mặt 2 cm"
+          }
+        },
+        {
+          "label": "Overflow can",
+          "value": "metal, inner Ø 95 mm, filled to the spout",
+          "vi": {
+            "label": "Bình tràn",
+            "value": "bằng kim loại, đường kính trong 95 mm, đổ đầy tới vòi tràn"
+          }
+        },
+        {
+          "label": "Cube",
+          "value": "edge 20, 30 or 40 mm; polypropylene, nylon 6,6, aluminium or copper",
+          "vi": {
+            "label": "Khối lập phương",
+            "value": "cạnh 20, 30 hoặc 40 mm; nhựa PP, nilon 6,6, nhôm hoặc đồng"
+          }
+        },
+        {
+          "label": "Data logger",
+          "value": "force resolution 0.01, 0.05 or 0.1 N",
+          "vi": {
+            "label": "Bộ ghi dữ liệu",
+            "value": "độ phân giải lực 0,01; 0,05 hoặc 0,1 N"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Tìm lực đẩy Ác-si-mét tác dụng lên khối lập phương nhúng trong chất lỏng, F_b = W − W′, và chứng tỏ nó bằng trọng lượng phần chất lỏng bị chiếm chỗ, ρ_f·g·V (định luật Ác-si-mét); rồi từ W và V tính khối lượng riêng của khối."
+      }
+    }
   }
 }

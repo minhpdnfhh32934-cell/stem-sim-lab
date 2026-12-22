@@ -10,11 +10,14 @@
   },
   "requiredEquipment": ["incline-ramp"],
   "model": "mechanics.incline",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "angle",
       "label": "Incline angle",
-      "vi": { "label": "Góc nghiêng" },
+      "vi": {
+        "label": "Góc nghiêng"
+      },
       "symbol": "θ",
       "unit": "°",
       "default": 30,
@@ -22,36 +25,84 @@
       "max": 60,
       "step": 1,
       "presets": [
-        { "label": "10°", "vi": { "label": "10°" }, "value": 10 },
-        { "label": "20°", "vi": { "label": "20°" }, "value": 20 },
-        { "label": "30°", "vi": { "label": "30°" }, "value": 30 },
-        { "label": "45°", "vi": { "label": "45°" }, "value": 45 }
+        {
+          "label": "10°",
+          "vi": {
+            "label": "10°"
+          },
+          "value": 10
+        },
+        {
+          "label": "20°",
+          "vi": {
+            "label": "20°"
+          },
+          "value": 20
+        },
+        {
+          "label": "30°",
+          "vi": {
+            "label": "30°"
+          },
+          "value": 30
+        },
+        {
+          "label": "45°",
+          "vi": {
+            "label": "45°"
+          },
+          "value": 45
+        }
       ]
     },
     {
       "id": "surface",
       "label": "Surfaces in contact",
-      "vi": { "label": "Cặp bề mặt tiếp xúc" },
+      "vi": {
+        "label": "Cặp bề mặt tiếp xúc"
+      },
       "unit": "",
       "default": 3,
       "min": 1,
       "max": 4,
       "step": 1,
       "presets": [
-        { "label": "Teflon on Teflon", "vi": { "label": "Teflon trên Teflon" }, "value": 1 },
+        {
+          "label": "Teflon on Teflon",
+          "vi": {
+            "label": "Teflon trên Teflon"
+          },
+          "value": 1
+        },
         {
           "label": "Oiled metal on metal",
-          "vi": { "label": "Kim loại trên kim loại, có bôi trơn" },
+          "vi": {
+            "label": "Kim loại trên kim loại, có bôi trơn"
+          },
           "value": 2
         },
-        { "label": "Wood on wood", "vi": { "label": "Gỗ trên gỗ" }, "value": 3 },
-        { "label": "Dry steel on steel", "vi": { "label": "Thép trên thép, khô" }, "value": 4 }
+        {
+          "label": "Wood on wood",
+          "vi": {
+            "label": "Gỗ trên gỗ"
+          },
+          "value": 3
+        },
+        {
+          "label": "Dry steel on steel",
+          "vi": {
+            "label": "Thép trên thép, khô"
+          },
+          "value": 4
+        }
       ]
     },
     {
       "id": "mass",
       "label": "Block mass",
-      "vi": { "label": "Khối lượng vật" },
+      "vi": {
+        "label": "Khối lượng vật"
+      },
       "symbol": "m",
       "unit": "kg",
       "default": 0.5,
@@ -59,16 +110,42 @@
       "max": 2,
       "step": 0.1,
       "presets": [
-        { "label": "0.1 kg", "vi": { "label": "0.1 kg" }, "value": 0.1 },
-        { "label": "0.5 kg", "vi": { "label": "0.5 kg" }, "value": 0.5 },
-        { "label": "1 kg", "vi": { "label": "1 kg" }, "value": 1 },
-        { "label": "2 kg", "vi": { "label": "2 kg" }, "value": 2 }
+        {
+          "label": "0.1 kg",
+          "vi": {
+            "label": "0.1 kg"
+          },
+          "value": 0.1
+        },
+        {
+          "label": "0.5 kg",
+          "vi": {
+            "label": "0.5 kg"
+          },
+          "value": 0.5
+        },
+        {
+          "label": "1 kg",
+          "vi": {
+            "label": "1 kg"
+          },
+          "value": 1
+        },
+        {
+          "label": "2 kg",
+          "vi": {
+            "label": "2 kg"
+          },
+          "value": 2
+        }
       ]
     },
     {
       "id": "length",
       "label": "Sliding distance on the ramp",
-      "vi": { "label": "Quãng đường trượt trên mặt phẳng nghiêng" },
+      "vi": {
+        "label": "Quãng đường trượt trên mặt phẳng nghiêng"
+      },
       "symbol": "L",
       "unit": "m",
       "default": 1,
@@ -76,129 +153,207 @@
       "max": 1.5,
       "step": 0.1,
       "presets": [
-        { "label": "0.5 m", "vi": { "label": "0.5 m" }, "value": 0.5 },
-        { "label": "1 m", "vi": { "label": "1 m" }, "value": 1 },
-        { "label": "1.5 m", "vi": { "label": "1.5 m" }, "value": 1.5 }
+        {
+          "label": "0.5 m",
+          "vi": {
+            "label": "0.5 m"
+          },
+          "value": 0.5
+        },
+        {
+          "label": "1 m",
+          "vi": {
+            "label": "1 m"
+          },
+          "value": 1
+        },
+        {
+          "label": "1.5 m",
+          "vi": {
+            "label": "1.5 m"
+          },
+          "value": 1.5
+        }
       ]
     }
   ],
-  "initialConditions": { "gravity": 9.81 },
-  "inputs": { "gravity": { "symbol": "g", "unit": "m/s²" } },
-  "simulation": { "timeStep": 0.001, "maxDuration": 60, "sampleInterval": 0.01 },
+  "initialConditions": {
+    "gravity": 9.81,
+    "baseTilt": 0
+  },
+  "inputs": {
+    "gravity": {
+      "symbol": "g",
+      "unit": "m/s²"
+    }
+  },
+  "simulation": {
+    "timeStep": 0.001,
+    "maxDuration": 60,
+    "sampleInterval": 0.01
+  },
   "measurements": [
     {
       "id": "distance",
       "label": "Distance slid",
-      "vi": { "label": "Quãng đường đã trượt" },
+      "vi": {
+        "label": "Quãng đường đã trượt"
+      },
       "symbol": "s",
       "unit": "m",
-      "variable": "distance"
+      "variable": "distance",
+      "instrument": "motion-sensor"
     },
     {
       "id": "speed",
       "label": "Speed",
-      "vi": { "label": "Tốc độ" },
+      "vi": {
+        "label": "Tốc độ"
+      },
       "symbol": "v",
       "unit": "m/s",
-      "variable": "speed"
+      "variable": "speed",
+      "instrument": "motion-sensor"
     },
     {
       "id": "acceleration",
       "label": "Acceleration",
-      "vi": { "label": "Gia tốc" },
+      "vi": {
+        "label": "Gia tốc"
+      },
       "symbol": "a",
       "unit": "m/s²",
-      "variable": "acceleration"
+      "variable": "acceleration",
+      "instrument": "motion-sensor"
     },
     {
       "id": "kineticEnergy",
       "label": "Kinetic energy",
-      "vi": { "label": "Động năng" },
+      "vi": {
+        "label": "Động năng"
+      },
       "symbol": "Eₖ",
       "unit": "J",
-      "variable": "kineticEnergy"
+      "variable": "kineticEnergy",
+      "instrument": "motion-sensor"
     },
     {
       "id": "potentialEnergy",
       "label": "Potential energy above the foot",
-      "vi": { "label": "Thế năng so với chân mặt phẳng nghiêng" },
+      "vi": {
+        "label": "Thế năng so với chân mặt phẳng nghiêng"
+      },
       "symbol": "Eₚ",
       "unit": "J",
-      "variable": "potentialEnergy"
+      "variable": "potentialEnergy",
+      "instrument": "motion-sensor"
     },
     {
       "id": "potentialEnergyLost",
       "label": "Potential energy lost",
-      "vi": { "label": "Thế năng đã mất" },
+      "vi": {
+        "label": "Thế năng đã mất"
+      },
       "symbol": "ΔEₚ",
       "unit": "J",
-      "variable": "potentialEnergyLost"
+      "variable": "potentialEnergyLost",
+      "instrument": "motion-sensor"
     },
     {
       "id": "frictionWork",
       "label": "Heat from friction",
-      "vi": { "label": "Nhiệt lượng do ma sát" },
+      "vi": {
+        "label": "Nhiệt lượng do ma sát"
+      },
       "symbol": "Q",
       "unit": "J",
-      "variable": "frictionWork"
+      "variable": "frictionWork",
+      "instrument": "motion-sensor"
     },
     {
       "id": "mechanicalEnergy",
       "label": "Mechanical energy",
-      "vi": { "label": "Cơ năng" },
+      "vi": {
+        "label": "Cơ năng"
+      },
       "symbol": "E",
       "unit": "J",
-      "variable": "mechanicalEnergy"
+      "variable": "mechanicalEnergy",
+      "instrument": "motion-sensor"
     }
   ],
   "results": [
     {
       "id": "acceleration",
       "label": "Acceleration down the ramp",
-      "vi": { "label": "Gia tốc dọc mặt phẳng nghiêng" },
+      "vi": {
+        "label": "Gia tốc dọc mặt phẳng nghiêng"
+      },
       "symbol": "a",
       "unit": "m/s²",
       "variable": "acceleration",
       "reduce": "final",
-      "theory": "acceleration"
+      "theory": "acceleration",
+      "instrument": "motion-sensor"
     },
     {
       "id": "travelTime",
       "label": "Sliding time",
-      "vi": { "label": "Thời gian trượt" },
+      "vi": {
+        "label": "Thời gian trượt"
+      },
       "symbol": "t",
       "unit": "s",
       "variable": "time",
       "reduce": "final",
-      "theory": "travelTime"
+      "theory": "travelTime",
+      "instrument": "motion-sensor"
     },
     {
       "id": "finalSpeed",
       "label": "Speed at the end",
-      "vi": { "label": "Tốc độ lúc cuối" },
+      "vi": {
+        "label": "Tốc độ lúc cuối"
+      },
       "symbol": "v",
       "unit": "m/s",
       "variable": "speed",
       "reduce": "final",
-      "theory": "finalSpeed"
+      "theory": "finalSpeed",
+      "instrument": "motion-sensor"
     },
     {
       "id": "slides",
       "label": "Does the block slide?",
-      "vi": { "label": "Vật có trượt không?" },
+      "vi": {
+        "label": "Vật có trượt không?"
+      },
       "unit": "",
       "variable": "sliding",
       "reduce": "final",
       "theory": "slides",
       "classes": [
-        { "max": 0.5, "label": "Stays at rest", "vi": { "label": "Đứng yên" } },
-        { "label": "Slides", "vi": { "label": "Trượt xuống" } }
+        {
+          "max": 0.5,
+          "label": "Stays at rest",
+          "vi": {
+            "label": "Đứng yên"
+          }
+        },
+        {
+          "label": "Slides",
+          "vi": {
+            "label": "Trượt xuống"
+          }
+        }
       ]
     },
     {
       "id": "staticFriction",
       "label": "Coefficient of static friction",
-      "vi": { "label": "Hệ số ma sát nghỉ" },
+      "vi": {
+        "label": "Hệ số ma sát nghỉ"
+      },
       "symbol": "μs",
       "unit": "",
       "variable": "staticFriction",
@@ -208,7 +363,9 @@
     {
       "id": "kineticFriction",
       "label": "Coefficient of kinetic friction",
-      "vi": { "label": "Hệ số ma sát trượt" },
+      "vi": {
+        "label": "Hệ số ma sát trượt"
+      },
       "symbol": "μk",
       "unit": "",
       "variable": "kineticFriction",
@@ -218,79 +375,102 @@
     {
       "id": "netForceRatio",
       "label": "Net force over weight, F_net/(m·g)",
-      "vi": { "label": "Hợp lực chia trọng lượng, F_net/(m·g)" },
+      "vi": {
+        "label": "Hợp lực chia trọng lượng, F_net/(m·g)"
+      },
       "symbol": "F_net/(m·g)",
       "unit": "",
       "variable": "netForceRatio",
       "reduce": "final",
-      "theory": "netForceRatio"
+      "theory": "netForceRatio",
+      "instrument": "motion-sensor"
     },
     {
       "id": "frictionForce",
       "label": "Friction force",
-      "vi": { "label": "Lực ma sát" },
+      "vi": {
+        "label": "Lực ma sát"
+      },
       "symbol": "f",
       "unit": "N",
       "variable": "frictionForce",
       "reduce": "final",
-      "theory": "frictionForce"
+      "theory": "frictionForce",
+      "instrument": "motion-sensor"
     },
     {
       "id": "distance",
       "label": "Distance slid",
-      "vi": { "label": "Quãng đường đã trượt" },
+      "vi": {
+        "label": "Quãng đường đã trượt"
+      },
       "symbol": "s",
       "unit": "m",
       "variable": "distance",
       "reduce": "final",
-      "theory": "distance"
+      "theory": "distance",
+      "instrument": "motion-sensor"
     },
     {
       "id": "potentialEnergyLost",
       "label": "Potential energy lost",
-      "vi": { "label": "Thế năng đã mất" },
+      "vi": {
+        "label": "Thế năng đã mất"
+      },
       "symbol": "ΔEₚ",
       "unit": "J",
       "variable": "potentialEnergyLost",
       "reduce": "final",
-      "theory": "potentialEnergyLost"
+      "theory": "potentialEnergyLost",
+      "instrument": "motion-sensor"
     },
     {
       "id": "kineticEnergy",
       "label": "Kinetic energy at the end",
-      "vi": { "label": "Động năng lúc cuối" },
+      "vi": {
+        "label": "Động năng lúc cuối"
+      },
       "symbol": "Eₖ",
       "unit": "J",
       "variable": "kineticEnergy",
       "reduce": "final",
-      "theory": "kineticEnergy"
+      "theory": "kineticEnergy",
+      "instrument": "motion-sensor"
     },
     {
       "id": "frictionWork",
       "label": "Heat from friction (work against friction)",
-      "vi": { "label": "Nhiệt lượng do ma sát (độ lớn công của lực ma sát)" },
+      "vi": {
+        "label": "Nhiệt lượng do ma sát (độ lớn công của lực ma sát)"
+      },
       "symbol": "Q",
       "unit": "J",
       "variable": "frictionWork",
       "reduce": "final",
-      "theory": "frictionWork"
+      "theory": "frictionWork",
+      "instrument": "motion-sensor"
     },
     {
       "id": "mechanicalEnergy",
       "label": "Mechanical energy at the end",
-      "vi": { "label": "Cơ năng lúc cuối" },
+      "vi": {
+        "label": "Cơ năng lúc cuối"
+      },
       "symbol": "E",
       "unit": "J",
       "variable": "mechanicalEnergy",
       "reduce": "final",
-      "theory": "mechanicalEnergy"
+      "theory": "mechanicalEnergy",
+      "instrument": "motion-sensor"
     }
   ],
   "graphs": [
     {
       "id": "energy-distance",
       "title": "Energy against distance slid",
-      "vi": { "title": "Năng lượng theo quãng đường trượt" },
+      "vi": {
+        "title": "Năng lượng theo quãng đường trượt"
+      },
       "x": "distance",
       "y": ["kineticEnergy", "potentialEnergy", "frictionWork", "mechanicalEnergy"],
       "yLabel": "E"
@@ -298,7 +478,9 @@
     {
       "id": "speed-time",
       "title": "Speed against time",
-      "vi": { "title": "Tốc độ theo thời gian" },
+      "vi": {
+        "title": "Tốc độ theo thời gian"
+      },
       "x": "time",
       "y": ["speed"],
       "mark": "travelTime"
@@ -306,7 +488,9 @@
     {
       "id": "distance-time",
       "title": "Distance slid against time",
-      "vi": { "title": "Quãng đường trượt theo thời gian" },
+      "vi": {
+        "title": "Quãng đường trượt theo thời gian"
+      },
       "x": "time",
       "y": ["distance"],
       "mark": "travelTime"
@@ -314,8 +498,13 @@
   ],
   "monitor": "energy-distance",
   "compare": [
-    { "graph": "speed-time" },
-    { "graph": "energy-distance", "series": "mechanicalEnergy" }
+    {
+      "graph": "speed-time"
+    },
+    {
+      "graph": "energy-distance",
+      "series": "mechanicalEnergy"
+    }
   ],
   "analyses": [
     {
@@ -332,7 +521,9 @@
       "columns": ["length", "finalSpeed", "kineticEnergy", "potentialEnergyLost", "frictionWork"],
       "slope": {
         "label": "Net force down the ramp m·a",
-        "vi": { "label": "Hợp lực dọc mặt phẳng nghiêng m·a" },
+        "vi": {
+          "label": "Hợp lực dọc mặt phẳng nghiêng m·a"
+        },
         "symbol": "F_net",
         "unit": "N",
         "theory": "netForce"
@@ -352,7 +543,9 @@
       "columns": ["length", "distance", "frictionWork", "frictionForce"],
       "slope": {
         "label": "Kinetic friction force μk·N",
-        "vi": { "label": "Lực ma sát trượt μk·N" },
+        "vi": {
+          "label": "Lực ma sát trượt μk·N"
+        },
         "symbol": "f",
         "unit": "N",
         "theory": "kineticFrictionForce"
@@ -363,45 +556,182 @@
   "procedure": [
     {
       "id": "read",
-      "instruction": "Read the inclined-plane instructions on the board.",
-      "vi": { "instruction": "Đọc hướng dẫn thí nghiệm mặt phẳng nghiêng trên bảng." },
-      "done": { "kind": "inspected", "item": "inclined-plane-instructions" }
+      "instruction": "Aim at the Inclined plane board on the wall and read it.",
+      "key": "interact",
+      "why": "The board sums up the experiment: build, level, set θ, let go, read.",
+      "vi": {
+        "instruction": "Nhìn vào bảng “Mặt phẳng nghiêng” trên tường và đọc.",
+        "why": "Bảng tóm tắt thí nghiệm: lắp, cân bằng, đặt góc θ, thả vật, đọc kết quả."
+      },
+      "done": {
+        "kind": "inspected",
+        "item": "inclined-plane-instructions"
+      }
     },
     {
-      "id": "surface",
-      "instruction": "Choose the block and ramp surfaces with the surface dial on the control desk.",
+      "id": "assemble",
+      "instruction": "Assemble the ramp: one piece at a time, as this card says.",
+      "why": "You need the ramp support, the levelling foot, a surface strip, the release stop and the block.",
       "vi": {
-        "instruction": "Chọn cặp bề mặt của vật và mặt phẳng nghiêng bằng núm chọn bề mặt trên bàn điều khiển."
+        "instruction": "Lắp máng nghiêng: mỗi lần một bộ phận, theo đúng thẻ này.",
+        "why": "Cần giá đỡ máng, chân vít cân bằng, một dải bề mặt, chặn thả và khối vật."
       },
-      "done": { "kind": "adjusted", "parameter": "surface" }
+      "done": {
+        "kind": "setup",
+        "step": "block"
+      }
+    },
+    {
+      "id": "level",
+      "instruction": "Turn the levelling foot until the bubble is centred.",
+      "key": "interact",
+      "why": "A tilted base adds to the slope, so θ on the protractor would be wrong.",
+      "vi": {
+        "instruction": "Vặn chân vít cân bằng tới khi bọt thủy nằm giữa.",
+        "why": "Đế nghiêng làm dốc lệch đi, nên góc θ đọc trên thước đo góc sẽ sai."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "level"
+      }
     },
     {
       "id": "angle",
-      "instruction": "Set the incline angle θ and read it on the protractor.",
-      "vi": { "instruction": "Đặt góc nghiêng θ và đọc giá trị trên thước đo góc." },
-      "done": { "kind": "adjusted", "parameter": "angle" }
+      "instruction": "Step the support's knob to your angle θ, e.g. 30°, and read the protractor.",
+      "key": "interact",
+      "why": "Each press moves one notch: 10°, 20°, 30°, 45°. The raised end follows.",
+      "vi": {
+        "instruction": "Chuyển núm của giá đỡ tới góc θ muốn đo, ví dụ 30°, rồi đọc thước đo góc.",
+        "why": "Mỗi lần nhấn chuyển một nấc: 10°, 20°, 30°, 45°. Đầu nâng của máng đi theo."
+      },
+      "done": {
+        "kind": "adjusted",
+        "parameter": "angle"
+      }
     },
     {
       "id": "run",
-      "instruction": "Press RUN to let the block go: does it stay put or slide?",
-      "vi": { "instruction": "Nhấn CHẠY để thả vật: vật đứng yên hay trượt xuống?" },
-      "done": { "kind": "completed" }
+      "instruction": "Hold the block with the left button, then let go without pushing.",
+      "key": "drag",
+      "why": "It slides only if tan θ is bigger than μs, the static friction coefficient.",
+      "vi": {
+        "instruction": "Giữ khối vật bằng chuột trái rồi thả ra, không đẩy.",
+        "why": "Vật chỉ trượt khi tan θ lớn hơn μs, hệ số ma sát nghỉ."
+      },
+      "done": {
+        "kind": "completed"
+      }
     },
     {
       "id": "results",
-      "instruction": "Read the acceleration and the energy graph on the results monitor: where does the lost potential energy go?",
+      "instruction": "Open the results on the data logger: read a and the energy graph.",
+      "key": "interact",
+      "why": "Lost potential energy becomes kinetic energy plus heat from friction.",
       "vi": {
-        "instruction": "Đọc gia tốc và đồ thị năng lượng trên màn hình kết quả: thế năng mất đi đã chuyển thành gì?"
+        "instruction": "Mở kết quả trên bộ ghi dữ liệu: đọc a và đồ thị năng lượng.",
+        "why": "Thế năng mất đi biến thành động năng và nhiệt do ma sát."
       },
-      "done": { "kind": "viewed" }
+      "done": {
+        "kind": "viewed"
+      }
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change the angle, the surfaces or the mass, and run again.",
+      "instruction": "Steady the block, change one setting, then let it go again.",
+      "key": "interact",
+      "why": "Change one thing at a time: the angle, the strip, the mass or L.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, thay đổi góc nghiêng, cặp bề mặt hoặc khối lượng, rồi chạy lại."
+        "instruction": "Giữ yên khối vật, đổi một thông số, rồi thả lại.",
+        "why": "Mỗi lần chỉ đổi một thứ: góc, dải bề mặt, khối lượng hoặc L."
       },
-      "done": { "kind": "reset" }
+      "done": {
+        "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "angle",
+      "phase": "setup",
+      "milestone": "adjusted:angle",
+      "text": "Step the support's knob to your angle θ, e.g. 30°, and read the protractor.",
+      "key": "interact",
+      "why": "Each press moves one notch: 10°, 20°, 30°, 45°. Read θ at eye level.",
+      "vi": {
+        "text": "Chuyển núm của giá đỡ tới góc θ muốn đo, ví dụ 30°, rồi đọc thước đo góc.",
+        "why": "Mỗi lần nhấn chuyển một nấc: 10°, 20°, 30°, 45°. Đọc θ ngang tầm mắt."
+      }
+    },
+    {
+      "id": "start",
+      "phase": "setup",
+      "setup": "block",
+      "text": "Check: block against the stop, stop at L, nothing else touching.",
+      "key": "look",
+      "why": "Anything else touching the block or the ramp would change the result.",
+      "vi": {
+        "text": "Kiểm tra: khối vật tựa chặn thả, chặn ở đúng L, không gì khác chạm vào.",
+        "why": "Vật khác chạm vào khối vật hay máng sẽ làm sai kết quả."
+      }
+    },
+    {
+      "id": "release",
+      "phase": "run",
+      "milestone": "completed",
+      "text": "Watch from the side: does the block stay put or slide down?",
+      "key": "look",
+      "why": "If tan θ ≤ μs it stays put (a = 0); otherwise it slides to the end stop.",
+      "vi": {
+        "text": "Quan sát từ bên cạnh: khối vật đứng yên hay trượt xuống?",
+        "why": "Nếu tan θ ≤ μs vật đứng yên (a = 0); nếu không, vật trượt tới chặn cuối."
+      }
+    },
+    {
+      "id": "sensors",
+      "phase": "results",
+      "milestone": "viewed",
+      "text": "Look at a measured beside a theory: they should be equal.",
+      "key": "look",
+      "why": "The timer gives t, and a = 2L/t². The motion sensor adds s(t), v(t) and energies.",
+      "vi": {
+        "text": "So a đo được với a lý thuyết đặt bên cạnh: hai số phải bằng nhau.",
+        "why": "Đồng hồ cho t, và a = 2L/t². Cảm biến chuyển động thêm s(t), v(t) và năng lượng."
+      }
+    },
+    {
+      "id": "record",
+      "phase": "results",
+      "milestone": "recorded",
+      "text": "Write down θ, the strip, m, L, t and a for this run.",
+      "key": "look",
+      "why": "The results panel keeps every run of this session and exports them as CSV.",
+      "vi": {
+        "text": "Ghi lại θ, dải bề mặt, m, L, t và a của lần chạy này.",
+        "why": "Bảng kết quả giữ mọi lần chạy trong buổi này và xuất được ra CSV."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Steady the block, step the knob one notch, and let go again.",
+      "key": "interact",
+      "why": "Try three angles on one strip. The first angle where it slides gives μs ≈ tan θ.",
+      "vi": {
+        "text": "Giữ yên khối vật, chuyển núm thêm một nấc, rồi thả lại.",
+        "why": "Thử ba góc trên cùng dải bề mặt. Góc đầu tiên vật trượt cho μs ≈ tan θ."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "Find μk from your a, and check a = g(sin θ − μk·cos θ).",
+      "key": "look",
+      "why": "From a measured a: μk = tan θ − a/(g·cos θ). Then put the pieces back.",
+      "vi": {
+        "text": "Tìm μk từ a đo được, rồi kiểm tra a = g(sin θ − μk·cos θ).",
+        "why": "Từ a đo được: μk = tan θ − a/(g·cos θ). Xong thì trả bộ phận về giá."
+      }
     }
   ],
   "examples": [
@@ -411,8 +741,19 @@
       "vi": {
         "question": "Một khối gỗ {mass} kg trượt không vận tốc đầu xuống mặt phẳng nghiêng bằng gỗ dài {length} m, góc nghiêng {angle}° (μk = {@kineticFriction}). Tìm gia tốc và tốc độ của khối ở chân dốc (g = {gravity} m/s²)."
       },
-      "set": { "angle": 45, "surface": 3, "length": 1.5 },
-      "find": [{ "theory": "acceleration" }, { "theory": "finalSpeed" }],
+      "set": {
+        "angle": 45,
+        "surface": 3,
+        "length": 1.5
+      },
+      "find": [
+        {
+          "theory": "acceleration"
+        },
+        {
+          "theory": "finalSpeed"
+        }
+      ],
       "steps": [
         {
           "say": "Along the ramp: the weight’s part m·g·sin θ pulls it down, kinetic friction μk·m·g·cos θ holds it back. The mass cancels.",
@@ -423,7 +764,9 @@
         },
         {
           "say": "Put in the numbers.",
-          "vi": { "say": "Thay số." },
+          "vi": {
+            "say": "Thay số."
+          },
           "write": "a = {gravity}(sin {angle}° − {@kineticFriction}·cos {angle}°) ≈ {@acceleration} m/s²",
           "check": {
             "expr": "gravity*(sin(rad(angle))-@kineticFriction*cos(rad(angle)))",
@@ -432,9 +775,14 @@
         },
         {
           "say": "From rest with constant acceleration, v² = 2·a·L.",
-          "vi": { "say": "Chuyển động nhanh dần đều từ nghỉ: v² = 2·a·L." },
+          "vi": {
+            "say": "Chuyển động nhanh dần đều từ nghỉ: v² = 2·a·L."
+          },
           "write": "v = √(2aL) = √(2·{@acceleration}·{length}) ≈ {@finalSpeed} m/s",
-          "check": { "expr": "sqrt(2*@acceleration*length)", "equals": "finalSpeed" }
+          "check": {
+            "expr": "sqrt(2*@acceleration*length)",
+            "equals": "finalSpeed"
+          }
         }
       ]
     },
@@ -444,17 +792,32 @@
       "vi": {
         "question": "Một khối thép {mass} kg nằm trên mặt phẳng nghiêng bằng thép góc {angle}° (μs = {@staticFriction}, giá trị gần đúng theo sổ tay). Tìm góc nghiêng lớn nhất mà khối vẫn đứng yên, và lực ma sát tác dụng lên khối lúc này."
       },
-      "set": { "angle": 20, "surface": 4, "mass": 1 },
+      "set": {
+        "angle": 20,
+        "surface": 4,
+        "mass": 1
+      },
       "find": [
-        { "theory": "criticalAngle", "symbol": "θ_c", "unit": "°" },
-        { "theory": "frictionForce" }
+        {
+          "theory": "criticalAngle",
+          "symbol": "θ_c",
+          "unit": "°"
+        },
+        {
+          "theory": "frictionForce"
+        }
       ],
       "steps": [
         {
           "say": "At the limit, m·g·sin θ = μs·m·g·cos θ, so tan θ_c = μs.",
-          "vi": { "say": "Ở giới hạn trượt, m·g·sin θ = μs·m·g·cos θ, nên tan θ_c = μs." },
+          "vi": {
+            "say": "Ở giới hạn trượt, m·g·sin θ = μs·m·g·cos θ, nên tan θ_c = μs."
+          },
           "write": "tan θ_c = μs = {@staticFriction}  →  θ_c ≈ {@criticalAngle}°",
-          "check": { "expr": "deg(atan(@staticFriction))", "equals": "criticalAngle" }
+          "check": {
+            "expr": "deg(atan(@staticFriction))",
+            "equals": "criticalAngle"
+          }
         },
         {
           "say": "{angle}° is less than θ_c, so it stays put. Static friction is then only as large as it must be: it balances m·g·sin θ, not μs·N.",
@@ -462,7 +825,10 @@
             "say": "{angle}° nhỏ hơn θ_c nên khối đứng yên. Khi đó lực ma sát nghỉ chỉ lớn đúng bằng mức cần thiết: nó cân bằng m·g·sin θ, chứ không bằng μs·N."
           },
           "write": "f = m·g·sin θ = {mass}·{gravity}·sin {angle}° ≈ {@frictionForce} N",
-          "check": { "expr": "mass*gravity*sin(rad(angle))", "equals": "frictionForce" }
+          "check": {
+            "expr": "mass*gravity*sin(rad(angle))",
+            "equals": "frictionForce"
+          }
         }
       ]
     }
@@ -609,5 +975,402 @@
         "parts": ["block", "surface"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "ramp",
+        "kind": "incline-ramp",
+        "slot": "bench",
+        "label": "Inclined plane",
+        "vi": {
+          "label": "Mặt phẳng nghiêng"
+        },
+        "owns": []
+      },
+      {
+        "id": "support",
+        "kind": "ramp-support",
+        "slot": "IP2",
+        "label": "Ramp support",
+        "vi": {
+          "label": "Giá đỡ máng"
+        },
+        "owns": ["angle"]
+      },
+      {
+        "id": "foot",
+        "kind": "incline-foot",
+        "slot": "IP2",
+        "label": "Levelling foot",
+        "vi": {
+          "label": "Chân vít cân bằng"
+        },
+        "owns": []
+      },
+      {
+        "id": "strip",
+        "kind": "surface-strip",
+        "slot": "IP2",
+        "label": "Surface strip",
+        "vi": {
+          "label": "Dải bề mặt"
+        },
+        "owns": ["surface"]
+      },
+      {
+        "id": "stop",
+        "kind": "release-stop",
+        "slot": "IP1",
+        "label": "Release stop",
+        "vi": {
+          "label": "Chặn thả"
+        },
+        "owns": ["length"]
+      },
+      {
+        "id": "block",
+        "kind": "incline-block",
+        "slot": "IP1",
+        "label": "Block",
+        "vi": {
+          "label": "Khối vật"
+        },
+        "owns": ["mass"]
+      },
+      {
+        "id": "plate",
+        "kind": "brass-plate",
+        "slot": "IP3",
+        "label": "Brass plate",
+        "vi": {
+          "label": "Tấm đồng thau"
+        },
+        "owns": []
+      },
+      {
+        "id": "logger",
+        "kind": "data-logger",
+        "slot": "IP1",
+        "label": "Data logger",
+        "vi": {
+          "label": "Bộ ghi dữ liệu"
+        },
+        "owns": []
+      },
+      {
+        "id": "motion-sensor",
+        "kind": "motion-sensor",
+        "slot": "IP1",
+        "label": "Motion sensor",
+        "vi": {
+          "label": "Cảm biến chuyển động"
+        },
+        "owns": []
+      }
+    ],
+    "materials": [
+      {
+        "id": "teflon",
+        "kind": "surface-strip",
+        "label": "Teflon strip",
+        "vi": {
+          "label": "Dải Teflon"
+        },
+        "sets": {
+          "parameter": "surface",
+          "value": 1
+        }
+      },
+      {
+        "id": "oiled-metal",
+        "kind": "surface-strip",
+        "label": "Oiled metal strip",
+        "vi": {
+          "label": "Dải kim loại bôi dầu"
+        },
+        "sets": {
+          "parameter": "surface",
+          "value": 2
+        }
+      },
+      {
+        "id": "wood",
+        "kind": "surface-strip",
+        "label": "Wood strip",
+        "vi": {
+          "label": "Dải gỗ"
+        },
+        "sets": {
+          "parameter": "surface",
+          "value": 3
+        }
+      },
+      {
+        "id": "steel",
+        "kind": "surface-strip",
+        "label": "Dry steel strip",
+        "vi": {
+          "label": "Dải thép khô"
+        },
+        "sets": {
+          "parameter": "surface",
+          "value": 4
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "support",
+        "instruction": "Clamp the ramp support on the stand's rod, under the ramp's raised end.",
+        "refusal": "First clamp the ramp support on the stand’s rod.",
+        "key": "drag",
+        "why": "It holds the raised end and sets θ. It fits one way only: turn it with the wheel.",
+        "vi": {
+          "instruction": "Kẹp giá đỡ máng vào thanh của giá, dưới đầu nâng của máng.",
+          "refusal": "Hãy kẹp giá đỡ máng vào thanh của giá thí nghiệm trước.",
+          "why": "Nó đỡ đầu nâng và đặt góc θ. Chỉ lắp được một chiều: lăn chuột để xoay."
+        },
+        "place": "support",
+        "onto": "ramp",
+        "by": "attach",
+        "mount": "support",
+        "subAssembly": true,
+        "attachKind": "clip",
+        "fit": {
+          "orient": "keyed"
+        }
+      },
+      {
+        "id": "foot",
+        "instruction": "Screw the levelling foot in under the base's front corner.",
+        "refusal": "First screw the levelling foot in under the base board.",
+        "key": "drag",
+        "why": "With this foot you make the base level in the next step.",
+        "vi": {
+          "instruction": "Vặn chân vít cân bằng vào dưới góc trước của đế.",
+          "refusal": "Hãy vặn chân vít cân bằng vào dưới tấm đế trước.",
+          "why": "Chân vít này dùng để cân bằng đế ở bước sau."
+        },
+        "place": "foot",
+        "onto": "ramp",
+        "by": "attach",
+        "subAssembly": true,
+        "attachKind": "screw"
+      },
+      {
+        "id": "level",
+        "instruction": "Turn the levelling foot until the bubble is centred.",
+        "refusal": "Level the base with its foot.",
+        "key": "interact",
+        "why": "E and G turn it a quarter turn each way. A tilted base makes θ wrong.",
+        "vi": {
+          "instruction": "Vặn chân vít cân bằng tới khi bọt thủy nằm giữa.",
+          "refusal": "Hãy cân bằng đế bằng chân vít.",
+          "why": "E và G vặn một phần tư vòng mỗi chiều. Đế nghiêng làm góc θ sai."
+        },
+        "place": "foot",
+        "onto": "ramp",
+        "by": "adjust",
+        "after": ["foot"],
+        "subAssembly": true,
+        "adjust": {
+          "kind": "level",
+          "of": "turn",
+          "tolerance": 90,
+          "notice": "The ramp’s base is not level: the block slid on a slope other than the θ read on the protractor.",
+          "vi": {
+            "notice": "Đế máng chưa nằm ngang: khối vật đã trượt trên một dốc khác với góc θ đọc trên thước đo góc.",
+            "standard": "Bọt thủy ở giữa: lệch không quá một phần tư vòng của chân vít (±0,25 mm)"
+          },
+          "shifts": {
+            "input": "baseTilt",
+            "per": -0.0000884
+          },
+          "standard": "Bubble centred: within a quarter turn of the foot (±0.25 mm)"
+        }
+      },
+      {
+        "id": "strip",
+        "instruction": "Lay a surface strip along the ramp, between the two rails.",
+        "refusal": "First lay a surface strip along the ramp.",
+        "key": "drag",
+        "why": "The strip chooses the surfaces that rub: Teflon, oiled metal, wood or dry steel.",
+        "vi": {
+          "instruction": "Trải một dải bề mặt dọc máng, giữa hai ray.",
+          "refusal": "Hãy trải một dải bề mặt dọc máng trước.",
+          "why": "Dải bề mặt chọn cặp mặt cọ xát: Teflon, kim loại bôi dầu, gỗ hay thép khô."
+        },
+        "place": "strip",
+        "onto": "ramp",
+        "by": "attach",
+        "mount": "strip",
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "stop",
+        "instruction": "Clamp the release stop across the ramp's two rails.",
+        "refusal": "First clamp the release stop across the ramp’s rails.",
+        "key": "drag",
+        "why": "The block starts against it, so it sets the sliding distance L.",
+        "vi": {
+          "instruction": "Kẹp chặn thả ngang qua hai ray của máng.",
+          "refusal": "Hãy kẹp chặn thả ngang qua hai ray của máng trước.",
+          "why": "Khối vật xuất phát tựa vào nó, nên nó quyết định quãng đường trượt L."
+        },
+        "place": "stop",
+        "onto": "ramp",
+        "by": "attach",
+        "mount": "stop",
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "length",
+        "instruction": "Drag the release stop up the ramp until it points at L, e.g. 1 m.",
+        "refusal": "Set L first: slide the release stop along the ramp.",
+        "key": "drag",
+        "why": "Read L on the ruler beside the rails: 0.5, 1 or 1.5 m.",
+        "vi": {
+          "instruction": "Kéo chặn thả lên dọc máng tới khi kim chỉ L, ví dụ 1 m.",
+          "refusal": "Hãy đặt L trước: trượt chặn thả dọc máng.",
+          "why": "Đọc L trên thước cạnh ray: 0,5, 1 hoặc 1,5 m."
+        },
+        "place": "stop",
+        "onto": "ramp",
+        "by": "slide",
+        "slides": {
+          "parameter": "length"
+        },
+        "after": ["stop"]
+      },
+      {
+        "id": "block",
+        "instruction": "Set the block on the strip, touching the release stop.",
+        "refusal": "First set the block on the strip against the release stop.",
+        "key": "drag",
+        "why": "Starting at the stop, the block slides exactly the distance L.",
+        "vi": {
+          "instruction": "Đặt khối vật lên dải bề mặt, tựa sát chặn thả.",
+          "refusal": "Hãy đặt khối vật lên dải bề mặt, tựa vào chặn thả trước.",
+          "why": "Xuất phát từ chặn thả, khối vật trượt đúng quãng đường L."
+        },
+        "place": "block",
+        "onto": "stop",
+        "by": "attach",
+        "after": ["strip", "stop"],
+        "sums": {
+          "parameter": "mass"
+        }
+      },
+      {
+        "id": "plates",
+        "instruction": "Optional: slip brass plates onto the block's peg to add mass.",
+        "refusal": "First set the block on the strip.",
+        "key": "drag",
+        "why": "Plates add 0.4, 0.5 or 1 kg. The acceleration a does not depend on mass.",
+        "vi": {
+          "instruction": "Tùy chọn: lồng tấm đồng thau vào chốt khối vật để tăng khối lượng.",
+          "refusal": "Hãy đặt khối vật lên dải bề mặt trước.",
+          "why": "Mỗi tấm thêm 0,4, 0,5 hoặc 1 kg. Gia tốc a không phụ thuộc khối lượng."
+        },
+        "place": "plate",
+        "onto": "block",
+        "by": "attach",
+        "after": ["block"],
+        "optional": true,
+        "sums": {
+          "parameter": "mass"
+        }
+      },
+      {
+        "id": "logger",
+        "instruction": "Optional: stand the data logger on the bench in front of the ramp.",
+        "refusal": "First stand the data logger in front of the ramp.",
+        "key": "drag",
+        "why": "It shows each run's acceleration, time and energy graph.",
+        "vi": {
+          "instruction": "Tùy chọn: đặt bộ ghi dữ liệu trên bàn, trước máng.",
+          "refusal": "Hãy đặt bộ ghi dữ liệu trước máng trước.",
+          "why": "Nó hiện gia tốc, thời gian và đồ thị năng lượng của mỗi lần chạy."
+        },
+        "place": "logger",
+        "onto": "ramp",
+        "by": "attach",
+        "optional": true
+      },
+      {
+        "id": "sensor",
+        "instruction": "Optional: fit the motion sensor at the ramp's foot, facing up the ramp.",
+        "refusal": "First stand the data logger in front of the ramp.",
+        "key": "drag",
+        "why": "Plugged into the logger, it records s(t), v(t) and the energies.",
+        "vi": {
+          "instruction": "Tùy chọn: lắp cảm biến chuyển động ở chân máng, hướng lên dốc.",
+          "refusal": "Hãy đặt bộ ghi dữ liệu trước máng trước.",
+          "why": "Cắm vào bộ ghi dữ liệu, nó ghi s(t), v(t) và các năng lượng."
+        },
+        "place": "motion-sensor",
+        "onto": "ramp",
+        "by": "attach",
+        "after": ["logger"],
+        "optional": true
+      }
+    ],
+    "release": {
+      "place": "block",
+      "variable": "distance"
+    },
+    "assembly": {
+      "purpose": "Find whether a block stays on a ramp or slides, and its acceleration a = g(sin θ − μk·cos θ).",
+      "specs": [
+        {
+          "label": "Ramp",
+          "value": "aluminium, 1.8 m, hinged at its foot",
+          "vi": {
+            "label": "Mặt phẳng nghiêng",
+            "value": "nhôm, dài 1,8 m, có bản lề ở chân"
+          }
+        },
+        {
+          "label": "Angle",
+          "value": "θ = 10°, 20°, 30° or 45° (the support's detents)",
+          "vi": {
+            "label": "Góc nghiêng",
+            "value": "θ = 10°, 20°, 30° hoặc 45° (các nấc của giá đỡ)"
+          }
+        },
+        {
+          "label": "Surfaces",
+          "value": "Teflon, oiled metal, wood or dry steel strips",
+          "vi": {
+            "label": "Bề mặt",
+            "value": "dải Teflon, kim loại bôi dầu, gỗ hoặc thép khô"
+          }
+        },
+        {
+          "label": "Sliding distance",
+          "value": "L = 0.5, 1 or 1.5 m (the release stop)",
+          "vi": {
+            "label": "Quãng đường trượt",
+            "value": "L = 0,5, 1 hoặc 1,5 m (chặn thả)"
+          }
+        },
+        {
+          "label": "Block",
+          "value": "0.1 kg, brass plates 0.4, 0.5 and 1 kg: m = 0.1–2 kg",
+          "vi": {
+            "label": "Khối vật",
+            "value": "0,1 kg, các tấm đồng thau 0,4, 0,5 và 1 kg: m = 0,1–2 kg"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Xác định khối vật đứng yên hay trượt trên máng nghiêng, và gia tốc a = g(sin θ − μk·cos θ)."
+      }
+    }
   }
 }

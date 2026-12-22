@@ -21,12 +21,12 @@ const LAB = 'chemistry-lab';
 const PLATE = `${LAB}/heating`;
 // Interaction targets (centres of the faces the player looks at) and where the player stands.
 const T = {
-  instructions: [9.95, 1.375, -7.1],
-  plate: [7.979, 1.05, -7.25],
+  instructions: [12.95, 1.375, -3.1],
+  plate: [10.979, 1.05, -3.25],
 } satisfies Record<string, Vec3>;
 // From the board (east of the bench) round the bench's east end to its front.
-const EAST_OF_BENCH = { x: 8.643, z: -6.153 };
-const AT_PLATE = { x: 7.543, z: -6.203 };
+const EAST_OF_BENCH = { x: 11.643, z: -2.153 };
+const AT_PLATE = { x: 10.543, z: -2.203 };
 
 // Each stage's heat over P, written out here: 0.05 kg at 800 W with c_ice 2100 J/(kg·K) from
 // −5 °C, L_f 334 kJ/kg, c_w 4180 J/(kg·K) over 100 K, then 5 % boiled at L_v 2257 kJ/kg.
@@ -36,7 +36,7 @@ const MELT = (M * 334_000) / P; // 20.875 s
 const TO_BOIL = (M * 2100 * 5) / P + MELT + (M * 4180 * 100) / P; // 47.656 s
 
 /** A player in the lab in front of the heating-curve board, looking at it. */
-const SAVE = sceneSave(LAB, [8.55, 0, -7.303], T.instructions);
+const SAVE = sceneSave(LAB, [11.55, 0, -3.303], T.instructions);
 
 async function expectStation(page: Page, pattern: string, timeout = 15_000) {
   await expect(page.locator('.debug-text')).toContainText(

@@ -3,6 +3,7 @@ import { ENGLISH, type Texts } from '../core/i18n';
 import type { Logger } from '../core/Logger';
 import type { Vec3 } from '../core/math';
 import type { Registry } from '../core/Registry';
+import { Slicer } from '../core/slicer';
 import { describeError, type GameSystem } from '../core/SystemRunner';
 import type { GameEvents } from '../game/GameEvents';
 import type { GameState } from '../game/GameState';
@@ -32,8 +33,8 @@ export interface SceneManagerDeps {
    */
   settleAttach?: (sceneId: string) => Promise<void>;
   /**
-   * Lets a frame through while a neighbour is attached: its placements are spawned a few
-   * milliseconds at a time (`ATTACH_SLICE_MS`), the door still shut. Without it, all at once.
+   * Lets a frame through while a neighbour is attached: its placements are spawned a share of a
+   * frame at a time (`attachSlice`), the door still shut. Without it, all at once.
    */
   pause?: () => Promise<void>;
   /** A placement's entity the player carries away (the inventory): it is not spawned. */
@@ -42,8 +43,32 @@ export interface SceneManagerDeps {
   texts?: Texts;
 }
 
-/** How long a neighbour's spawning may run before a frame goes through (ms). */
+/** How long a neighbour's spawning may run before a frame goes through (ms), at the least. */
 export const ATTACH_SLICE_MS = 4;
+/**
+ * The share of a frame a neighbour's spawning may take. At 60 Hz that is the 4 ms it always was; at
+ * the ~10 FPS of a software renderer (SwiftShader) a fixed 4 ms a frame stretched a hall's spawning
+ * (~560 entities, Phase N1) over seconds of slow frames while its door waited.
+ */
+export const ATTACH_SHARE = 0.25;
+/** The longest slice, whatever the frames (ms). */
+export const ATTACH_SLICE_MAX_MS = 40;
+/**
+ * How long a load's spawning may run before a frame goes through (ms; with `pause`). Nothing new is
+ * drawn while a scene loads (a covered screen, or the last frame kept), so the slices are long; the
+ * frames between them keep the page responding: a lab's spawning was one task of ~0.3 s on the RTX
+ * 5070 laptop and ~1.2 s with the CPU slowed 4× (2026-12-13, N11 loading).
+ */
+export const LOAD_SLICE_MS = 40;
+
+/**
+ * The spawning slice after a pause that let the rest of a frame through in `restMs`: ATTACH_SHARE
+ * of the whole frame (the slice and the rest), within ATTACH_SLICE_MS…ATTACH_SLICE_MAX_MS.
+ */
+export function attachSlice(restMs: number): number {
+  const slice = (restMs * ATTACH_SHARE) / (1 - ATTACH_SHARE);
+  return Math.min(ATTACH_SLICE_MAX_MS, Math.max(ATTACH_SLICE_MS, slice));
+}
 
 export interface LoadSceneOptions {
   /** false keeps the player's current transform (used when restoring a save). */
@@ -129,6 +154,15 @@ export class SceneManager implements GameSystem, NeighbourScenes {
     return this.residents.get(sceneId)?.offset ?? null;
   }
 
+  /**
+   * Where a scene's own coordinates start in the session frame, resident or not: a neighbour's, as
+   * `attach` would place it; null for a scene no door joins to one resident (2026-12-13: the
+   * renderer builds a neighbour's room dressings before a door attaches it).
+   */
+  frameOffsetOf(sceneId: string): Readonly<Vec3> | null {
+    return this.residents.get(sceneId)?.offset ?? this.placeInFrame(sceneId)?.offset ?? null;
+  }
+
   init(): void {
     const { events } = this.deps;
     this.subscriptions.add(
@@ -194,7 +228,7 @@ export class SceneManager implements GameSystem, NeighbourScenes {
       if (scene.kind === 'world') {
         const sceneRooms = scene.rooms.map((id) => rooms.get(id));
         world.setRooms(sceneRooms, scene.id);
-        this.spawnPlacements(sceneRooms, []);
+        await this.spawnLoaded(sceneRooms, this.generation);
         this.residents.set(scene.id, { scene, offset: ZERO });
         this.frameScene = scene.id;
         placed = ', player at the saved position';
@@ -316,6 +350,7 @@ export class SceneManager implements GameSystem, NeighbourScenes {
   }
 
   dispose(): void {
+    this.generation++; // a load under way stops spawning
     this.subscriptions.dispose();
     this.unloadAll();
   }
@@ -324,14 +359,27 @@ export class SceneManager implements GameSystem, NeighbourScenes {
    * Spawns every placement of `rooms` (already in the session frame) and adds the entity ids to
    * `spawned` as it goes. The one place placements become entities, for a load and an attach.
    */
-  /** Spawns the rooms' placements, at once (a load). */
-  private spawnPlacements(rooms: readonly RoomDefinition[], spawned: string[]): void {
-    for (const spawn of this.spawnsOf(rooms, spawned)) spawn();
+  /**
+   * Spawns a loaded scene's placements, letting a frame through (`pause`) after each LOAD_SLICE_MS;
+   * all at once without `pause`. Throws if the scene manager was disposed meanwhile.
+   */
+  private async spawnLoaded(rooms: readonly RoomDefinition[], generation: number): Promise<void> {
+    const pause = this.deps.pause;
+    const slices = pause ? new Slicer(LOAD_SLICE_MS, pause) : null;
+    for (const spawn of this.spawnsOf(rooms, [])) {
+      if (slices?.due) {
+        await slices.tick();
+        if (generation !== this.generation)
+          throw new Error('The scenes were disposed while loading');
+      }
+      spawn();
+    }
   }
 
   /**
-   * Spawns a neighbour's placements, letting a frame through (`pause`) every `ATTACH_SLICE_MS`:
-   * false if a load came meanwhile (it cleared the world: nothing more is spawned).
+   * Spawns a neighbour's placements, letting a frame through (`pause`) after each slice (a share of
+   * the frame, `attachSlice`): false if a load came meanwhile (it cleared the world: nothing more is
+   * spawned).
    */
   private async spawnAttached(
     rooms: readonly RoomDefinition[],
@@ -339,11 +387,14 @@ export class SceneManager implements GameSystem, NeighbourScenes {
     generation: number,
   ): Promise<boolean> {
     let since = performance.now();
+    let slice = ATTACH_SLICE_MS;
     for (const spawn of this.spawnsOf(rooms, spawned)) {
-      if (this.deps.pause && performance.now() - since > ATTACH_SLICE_MS) {
+      if (this.deps.pause && performance.now() - since > slice) {
+        const paused = performance.now();
         await this.deps.pause();
         if (generation !== this.generation) return false;
         since = performance.now();
+        slice = attachSlice(since - paused);
       }
       spawn();
     }

@@ -10,6 +10,7 @@
   },
   "requiredEquipment": ["force-board"],
   "model": "statics.concurrent-forces",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "force1",
@@ -80,7 +81,11 @@
     "stiffness": 50,
     "settleFrequency": 20,
     "startOffset": 0.01,
-    "duration": 3
+    "duration": 3,
+    "zero1": 0,
+    "zero2": 0,
+    "zero3": 0,
+    "protractorFlip": 0
   },
   "inputs": {
     "stiffness": { "symbol": "k", "unit": "N/m", "desk": false },
@@ -96,6 +101,7 @@
       "vi": { "label": "Số chỉ lực kế 1" },
       "symbol": "F1",
       "unit": "N",
+      "instrument": "balance-1",
       "variable": "reading1"
     },
     {
@@ -104,6 +110,7 @@
       "vi": { "label": "Số chỉ lực kế 2" },
       "symbol": "F2",
       "unit": "N",
+      "instrument": "balance-2",
       "variable": "reading2"
     },
     {
@@ -112,6 +119,7 @@
       "vi": { "label": "Số chỉ lực kế 3" },
       "symbol": "F3",
       "unit": "N",
+      "instrument": "balance-3",
       "variable": "reading3"
     },
     {
@@ -130,6 +138,7 @@
       "vi": { "label": "Số chỉ lực kế thứ ba khi cân bằng F3" },
       "symbol": "F3",
       "unit": "N",
+      "instrument": "balance-3",
       "variable": "reading3",
       "reduce": "final",
       "theory": "resultant"
@@ -140,6 +149,7 @@
       "vi": { "label": "Góc của hợp lực so với F1, θ" },
       "symbol": "θ",
       "unit": "°",
+      "instrument": "balance-3",
       "variable": "resultantAngle",
       "reduce": "final",
       "theory": "resultantAngle"
@@ -150,6 +160,7 @@
       "vi": { "label": "Bình phương số chỉ lực kế thứ ba F3²" },
       "symbol": "F3²",
       "unit": "N²",
+      "instrument": "balance-3",
       "variable": "resultantSquared",
       "reduce": "final",
       "theory": "resultantSquared"
@@ -219,44 +230,140 @@
     {
       "id": "read",
       "instruction": "Read the composition of forces instructions on the board.",
-      "vi": { "instruction": "Đọc hướng dẫn thí nghiệm tổng hợp lực trên bảng." },
-      "done": { "kind": "inspected", "item": "force-composition-instructions" }
+      "vi": {
+        "instruction": "Đọc hướng dẫn thí nghiệm tổng hợp lực trên bảng."
+      },
+      "done": {
+        "kind": "inspected",
+        "item": "force-composition-instructions"
+      }
+    },
+    {
+      "id": "assemble",
+      "instruction": "Put the ring on the board, the ring clamp on the protractor and pin the three balances.",
+      "vi": {
+        "instruction": "Đặt vòng nhẫn lên bảng, kẹp vòng lên thước đo góc và gắn ba lực kế."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "balance-3"
+      }
     },
     {
       "id": "forces",
-      "instruction": "Set the forces F1 and F2 with their dials on the control desk.",
-      "vi": { "instruction": "Đặt các lực F1 và F2 bằng các núm xoay trên bàn điều khiển." },
-      "done": { "kind": "adjusted", "parameter": "force1" }
+      "instruction": "Slide balances 1 and 2 out until they read F1 and F2.",
+      "vi": {
+        "instruction": "Kéo lực kế 1 và 2 ra cho tới khi chúng chỉ F1 và F2."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "force-2"
+      }
     },
     {
       "id": "angle",
-      "instruction": "Set the angle α between them.",
-      "vi": { "instruction": "Đặt góc α giữa hai lực." },
-      "done": { "kind": "adjusted", "parameter": "angle" }
+      "instruction": "Aim at the Ring clamp; press G or E to step α (30°–150°).",
+      "vi": {
+        "instruction": "Nhắm vào Kẹp vòng; nhấn G hoặc E để đổi α (30°–150°)."
+      },
+      "done": {
+        "kind": "adjusted",
+        "parameter": "angle"
+      }
     },
     {
       "id": "run",
-      "instruction": "Press RUN: the ring is let go and settles on the mark; watch the third balance.",
+      "instruction": "Aim at the Light steel ring and press E to let go; watch balance 3.",
       "vi": {
-        "instruction": "Nhấn CHẠY: vòng nhẫn được thả ra và trở về điểm đánh dấu; quan sát lực kế thứ ba."
+        "instruction": "Nhắm vào Vòng nhẫn thép nhẹ, nhấn E để buông; nhìn lực kế 3."
       },
-      "done": { "kind": "completed" }
+      "done": {
+        "kind": "completed"
+      }
     },
     {
       "id": "results",
-      "instruction": "Read F3 and θ on the results monitor beside the parallelogram rule's R and θ.",
+      "instruction": "Aim at balance 3 and press E: read F3 and θ beside the rule's R and θ.",
       "vi": {
-        "instruction": "Đọc F3 và θ trên màn hình kết quả, bên cạnh R và θ theo quy tắc hình bình hành."
+        "instruction": "Nhắm vào lực kế 3, nhấn E: đọc F3 và θ, so với R và θ theo quy tắc hình bình hành."
       },
-      "done": { "kind": "viewed" }
+      "done": {
+        "kind": "viewed"
+      }
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change only the angle and run again to add a point to the analysis.",
+      "instruction": "Press E on the ring to steady it, turn only the Ring clamp to another α, let go again.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, chỉ thay đổi góc rồi chạy lại để thêm một điểm vào đồ thị phân tích."
+        "instruction": "Nhấn E vào vòng nhẫn để giữ yên, chỉ xoay Kẹp vòng sang α khác rồi buông lại."
       },
-      "done": { "kind": "reset" }
+      "done": {
+        "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "angle",
+      "phase": "setup",
+      "milestone": "adjusted:angle",
+      "text": "Set the angle α: aim at the Ring clamp on the protractor and press G or E; each press steps α to 30°, 60°, 90°, 120° or 150° (one key each way). Read α at the clamp's pointer on the protractor.",
+      "vi": {
+        "text": "Đặt góc α: nhắm vào Kẹp vòng trên thước đo góc, nhấn G hoặc E; mỗi lần nhấn α nhảy tới 30°, 60°, 90°, 120° hoặc 150° (mỗi phím một chiều). Đọc α ở kim của kẹp trên thước đo góc."
+      }
+    },
+    {
+      "id": "start",
+      "phase": "setup",
+      "setup": "zero-3",
+      "text": "Check before the run: all three balances read 0 when nothing pulls them, balance 1 and balance 2 are slid out to F1 and F2, and balance 3 is hooked on the ring's third string.",
+      "vi": {
+        "text": "Kiểm tra trước khi chạy: cả ba lực kế chỉ 0 khi chưa bị kéo, lực kế 1 và lực kế 2 đã kéo ra tới F1 và F2, lực kế 3 đã móc vào sợi dây thứ ba của vòng nhẫn."
+      }
+    },
+    {
+      "id": "release",
+      "phase": "run",
+      "milestone": "completed",
+      "text": "Let go: aim at the Light steel ring and press E. It slides back to the centre mark in about 3 seconds; watch balance 3's red indicator settle.",
+      "vi": {
+        "text": "Buông tay: nhắm vào Vòng nhẫn thép nhẹ rồi nhấn E. Vòng trở về điểm đánh dấu ở tâm trong khoảng 3 giây; nhìn kim đỏ của lực kế 3 dừng lại."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "results",
+      "milestone": "viewed",
+      "text": "Read the result: aim at balance 3 and press E to open the results. F3 is the force balance 3 reads, θ is the angle of the resultant from F1; the rule's R and θ are printed beside them.",
+      "vi": {
+        "text": "Đọc kết quả: nhắm vào lực kế 3 và nhấn E để mở bảng kết quả. F3 là số chỉ của lực kế 3, θ là góc của hợp lực so với F1; R và θ theo quy tắc hình bình hành được in bên cạnh."
+      }
+    },
+    {
+      "id": "record",
+      "phase": "results",
+      "milestone": "recorded",
+      "text": "Record the run: write down F1, F2, α and F3. The results panel keeps every run of this session and exports them as CSV.",
+      "vi": {
+        "text": "Ghi lại lần chạy: chép F1, F2, α và F3. Bảng kết quả giữ mọi lần chạy trong buổi này và xuất được ra CSV."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Repeat at another angle: press E on the ring to steady it, change only α with E or G on the Ring clamp (keep F1 and F2), and let go again. Use at least three angles, for example 60°, 90° and 120°, to build the F3² against cos α graph.",
+      "vi": {
+        "text": "Lặp lại ở góc khác: nhấn E vào vòng nhẫn để giữ yên, chỉ đổi α bằng E hoặc G vào Kẹp vòng (giữ nguyên F1 và F2) rồi buông lại. Đo ít nhất ba góc, ví dụ 60°, 90° và 120°, để vẽ đồ thị F3² theo cos α."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "Compare with theory: F3 should equal R = √(F1² + F2² + 2·F1·F2·cos α), to the balance's resolution. Small α gives a big F3, large α a small one. Then put the pieces back on their shelves.",
+      "vi": {
+        "text": "So sánh với lý thuyết: F3 phải bằng R = √(F1² + F2² + 2·F1·F2·cos α), trong độ chia của lực kế. α nhỏ cho F3 lớn, α lớn cho F3 nhỏ. Sau đó trả các linh kiện về giá của chúng."
+      }
     }
   ],
   "examples": [
@@ -432,5 +539,348 @@
         "parts": ["ring"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "board",
+        "kind": "force-board",
+        "slot": "bench",
+        "label": "Force board",
+        "vi": {
+          "label": "Bảng lực"
+        },
+        "owns": []
+      },
+      {
+        "id": "ring",
+        "kind": "force-ring",
+        "slot": "FC1",
+        "label": "Ring",
+        "vi": {
+          "label": "Vòng nhẫn"
+        },
+        "owns": []
+      },
+      {
+        "id": "clamp",
+        "kind": "ring-clamp",
+        "slot": "FC1",
+        "label": "Ring clamp",
+        "vi": {
+          "label": "Kẹp vòng"
+        },
+        "owns": ["angle"]
+      },
+      {
+        "id": "balance-1",
+        "kind": "spring-balance",
+        "slot": "FC2",
+        "label": "Balance 1",
+        "vi": {
+          "label": "Lực kế 1"
+        },
+        "owns": ["force1"]
+      },
+      {
+        "id": "balance-2",
+        "kind": "spring-balance",
+        "slot": "FC2",
+        "label": "Balance 2",
+        "vi": {
+          "label": "Lực kế 2"
+        },
+        "owns": ["force2"]
+      },
+      {
+        "id": "balance-3",
+        "kind": "spring-balance",
+        "slot": "FC2",
+        "label": "Balance 3",
+        "vi": {
+          "label": "Lực kế 3"
+        },
+        "owns": ["balanceResolution"]
+      }
+    ],
+    "materials": [
+      {
+        "id": "balance-fine",
+        "kind": "spring-balance",
+        "label": "Balance, 0.05 N divisions",
+        "vi": {
+          "label": "Lực kế, độ chia 0,05 N"
+        },
+        "sets": {
+          "parameter": "balanceResolution",
+          "value": 0.05
+        }
+      },
+      {
+        "id": "balance-medium",
+        "kind": "spring-balance",
+        "label": "Balance, 0.1 N divisions",
+        "vi": {
+          "label": "Lực kế, độ chia 0,1 N"
+        },
+        "sets": {
+          "parameter": "balanceResolution",
+          "value": 0.1
+        }
+      },
+      {
+        "id": "balance-coarse",
+        "kind": "spring-balance",
+        "label": "Balance, 0.2 N divisions",
+        "vi": {
+          "label": "Lực kế, độ chia 0,2 N"
+        },
+        "sets": {
+          "parameter": "balanceResolution",
+          "value": 0.2
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "ring",
+        "instruction": "Put the light ring on the board's centre mark, its three strings out.",
+        "refusal": "First put the ring on the board's centre mark.",
+        "vi": {
+          "instruction": "Đặt vòng nhẫn nhẹ lên điểm đánh dấu ở tâm bảng, ba sợi dây duỗi ra.",
+          "refusal": "Trước hết hãy đặt vòng nhẫn lên điểm đánh dấu ở tâm bảng."
+        },
+        "place": "ring",
+        "onto": "board",
+        "by": "attach",
+        "mount": "ring",
+        "subAssembly": true,
+        "attachKind": "place",
+        "fit": { "orient": "any" }
+      },
+      {
+        "id": "balance-1",
+        "instruction": "Hook balance 1 on the ring's first string and pin it on the board's zero line.",
+        "refusal": "Pin balance 1 on the zero line first.",
+        "vi": {
+          "instruction": "Móc lực kế 1 vào sợi dây thứ nhất của vòng nhẫn và gắn nó lên đường số 0 của bảng.",
+          "refusal": "Hãy gắn lực kế 1 lên đường số 0 trước."
+        },
+        "place": "balance-1",
+        "onto": "board",
+        "by": "attach",
+        "mount": "peg-1",
+        "fit": { "orient": "any" },
+        "after": ["ring"]
+      },
+      {
+        "id": "zero-1",
+        "instruction": "Aim at balance 1's zero screw (its foot); press G until it reads 0.",
+        "refusal": "Zero balance 1 with its screw.",
+        "vi": {
+          "instruction": "Nhắm vào vít chỉnh 0 ở chân lực kế 1, nhấn G tới khi kim chỉ 0.",
+          "refusal": "Hãy chỉnh 0 lực kế 1 bằng vít của nó."
+        },
+        "place": "balance-1",
+        "onto": "board",
+        "by": "adjust",
+        "after": ["balance-1"],
+        "adjust": {
+          "kind": "zero",
+          "of": "turn",
+          "tolerance": 0.025,
+          "standard": "Reads 0 with nothing pulling it, within ±0.025 N",
+          "notice": "Balance 1 was not zeroed: its dial adds its zero error to the pull, so the F1 read on it is off by that much (the pull itself is as set).",
+          "vi": {
+            "notice": "Lực kế 1 chưa được chỉnh 0: kim của nó cộng thêm độ lệch 0 vào lực kéo, nên F1 đọc trên nó bị lệch đúng bằng độ lệch đó (bản thân lực kéo vẫn như đã đặt).",
+            "standard": "Chỉ 0 khi chưa bị kéo, lệch không quá ±0,025 N"
+          },
+          "shifts": { "input": "zero1", "per": 1 }
+        }
+      },
+      {
+        "id": "force-1",
+        "instruction": "Slide balance 1's peg out along its line until it reads F1 (1–4 N: 2 cm a newton).",
+        "refusal": "Set F1 first: slide balance 1 out until it reads F1.",
+        "vi": {
+          "instruction": "Trượt chốt của lực kế 1 ra dọc đường của nó cho tới khi nó chỉ F1 (1–4 N: 2 cm mỗi niutơn).",
+          "refusal": "Hãy đặt F1 trước: kéo lực kế 1 ra cho tới khi nó chỉ F1."
+        },
+        "place": "balance-1",
+        "onto": "board",
+        "by": "slide",
+        "slides": {
+          "parameter": "force1"
+        },
+        "after": ["balance-1"]
+      },
+      {
+        "id": "clamp",
+        "instruction": "Clamp the ring clamp on the board's protractor; turn it round to the angle α (30–150°).",
+        "refusal": "Clamp the ring clamp on the protractor first.",
+        "vi": {
+          "instruction": "Kẹp kẹp vòng lên thước đo góc của bảng; xoay nó tới góc α (30–150°).",
+          "refusal": "Hãy kẹp kẹp vòng lên thước đo góc trước."
+        },
+        "place": "clamp",
+        "onto": "board",
+        "by": "attach",
+        "mount": "rim",
+        "subAssembly": true,
+        "attachKind": "clip",
+        "fit": {
+          "orient": "reversible",
+          "mistake": { "input": "protractorFlip", "value": 1 }
+        },
+        "after": ["ring"]
+      },
+      {
+        "id": "balance-2",
+        "instruction": "Hook balance 2 on the ring's second string and pin it on the ring clamp.",
+        "refusal": "Pin balance 2 on the ring clamp first.",
+        "vi": {
+          "instruction": "Móc lực kế 2 vào sợi dây thứ hai của vòng nhẫn và gắn nó lên kẹp vòng.",
+          "refusal": "Hãy gắn lực kế 2 lên kẹp vòng trước."
+        },
+        "place": "balance-2",
+        "onto": "clamp",
+        "by": "attach",
+        "mount": "balance",
+        "fit": { "orient": "any" },
+        "after": ["clamp"]
+      },
+      {
+        "id": "zero-2",
+        "instruction": "Aim at balance 2's zero screw (its foot); press G until it reads 0.",
+        "refusal": "Zero balance 2 with its screw.",
+        "vi": {
+          "instruction": "Nhắm vào vít chỉnh 0 ở chân lực kế 2, nhấn G tới khi kim chỉ 0.",
+          "refusal": "Hãy chỉnh 0 lực kế 2 bằng vít của nó."
+        },
+        "place": "balance-2",
+        "onto": "board",
+        "by": "adjust",
+        "after": ["balance-2"],
+        "adjust": {
+          "kind": "zero",
+          "of": "turn",
+          "tolerance": 0.025,
+          "standard": "Reads 0 with nothing pulling it, within ±0.025 N",
+          "notice": "Balance 2 was not zeroed: its dial adds its zero error to the pull, so the F2 read on it is off by that much (the pull itself is as set).",
+          "vi": {
+            "notice": "Lực kế 2 chưa được chỉnh 0: kim của nó cộng thêm độ lệch 0 vào lực kéo, nên F2 đọc trên nó bị lệch đúng bằng độ lệch đó (bản thân lực kéo vẫn như đã đặt).",
+            "standard": "Chỉ 0 khi chưa bị kéo, lệch không quá ±0,025 N"
+          },
+          "shifts": { "input": "zero2", "per": 1 }
+        }
+      },
+      {
+        "id": "force-2",
+        "instruction": "Slide balance 2's peg out along its line until it reads F2 (1–4 N: 2 cm a newton).",
+        "refusal": "Set F2 first: slide balance 2 out until it reads F2.",
+        "vi": {
+          "instruction": "Trượt chốt của lực kế 2 ra dọc đường của nó cho tới khi nó chỉ F2 (1–4 N: 2 cm mỗi niutơn).",
+          "refusal": "Hãy đặt F2 trước: kéo lực kế 2 ra cho tới khi nó chỉ F2."
+        },
+        "place": "balance-2",
+        "onto": "clamp",
+        "by": "slide",
+        "slides": {
+          "parameter": "force2"
+        },
+        "after": ["balance-2"]
+      },
+      {
+        "id": "balance-3",
+        "instruction": "Hook balance 3 — 0.05, 0.1 or 0.2 N divisions, as you choose — on the ring's third string: it is turned until the ring rests on the mark.",
+        "refusal": "Pin balance 3 on the third string first.",
+        "vi": {
+          "instruction": "Móc lực kế 3 — độ chia 0,05; 0,1 hoặc 0,2 N, tùy bạn chọn — vào sợi dây thứ ba của vòng nhẫn: nó được xoay cho tới khi vòng nhẫn nằm yên trên điểm đánh dấu.",
+          "refusal": "Hãy gắn lực kế 3 vào sợi dây thứ ba trước."
+        },
+        "place": "balance-3",
+        "onto": "board",
+        "by": "attach",
+        "mount": "peg-3",
+        "fit": { "orient": "any" },
+        "after": ["ring"]
+      },
+      {
+        "id": "zero-3",
+        "instruction": "Aim at balance 3's zero screw (its foot); press G until it reads 0.",
+        "refusal": "Zero balance 3 with its screw.",
+        "vi": {
+          "instruction": "Nhắm vào vít chỉnh 0 ở chân lực kế 3, nhấn G tới khi kim chỉ 0.",
+          "refusal": "Hãy chỉnh 0 lực kế 3 bằng vít của nó."
+        },
+        "place": "balance-3",
+        "onto": "board",
+        "by": "adjust",
+        "after": ["balance-3"],
+        "adjust": {
+          "kind": "zero",
+          "of": "turn",
+          "tolerance": 0.025,
+          "standard": "Reads 0 with nothing pulling it, within ±0.025 N",
+          "notice": "Balance 3 was not zeroed: its dial adds its zero error to the resultant, so the F3 read on it is off by that much (the pull itself is as set).",
+          "vi": {
+            "notice": "Lực kế 3 chưa được chỉnh 0: kim của nó cộng thêm độ lệch 0 vào hợp lực, nên F3 đọc trên nó bị lệch đúng bằng độ lệch đó (bản thân lực kéo vẫn như đã đặt).",
+            "standard": "Chỉ 0 khi chưa bị kéo, lệch không quá ±0,025 N"
+          },
+          "shifts": { "input": "zero3", "per": 1 }
+        }
+      }
+    ],
+    "release": {
+      "place": "ring"
+    },
+    "assembly": {
+      "purpose": "To balance two forces F1 and F2 at an angle α with a third, and compare the third balance's reading F3 with the resultant R given by the parallelogram rule.",
+      "vi": {
+        "purpose": "Cân bằng hai lực F1 và F2 hợp với nhau góc α bằng lực thứ ba, rồi so sánh số chỉ F3 của lực kế thứ ba với hợp lực R tính theo quy tắc hình bình hành."
+      },
+      "specs": [
+        {
+          "label": "Balances",
+          "value": "10 N spring balances, 50 N/m (2 cm a newton)",
+          "vi": {
+            "label": "Lực kế",
+            "value": "lực kế lò xo 10 N, 50 N/m (2 cm mỗi niutơn)"
+          }
+        },
+        {
+          "label": "Divisions of balance 3",
+          "value": "0.05, 0.1 or 0.2 N",
+          "vi": {
+            "label": "Độ chia của lực kế 3",
+            "value": "0,05; 0,1 hoặc 0,2 N"
+          }
+        },
+        {
+          "label": "Forces F1 and F2",
+          "value": "1 to 4 N each",
+          "vi": {
+            "label": "Lực F1 và F2",
+            "value": "mỗi lực từ 1 đến 4 N"
+          }
+        },
+        {
+          "label": "Angle α",
+          "value": "30° to 150°, on the board's protractor",
+          "vi": {
+            "label": "Góc α",
+            "value": "từ 30° đến 150°, đọc trên thước đo góc của bảng"
+          }
+        },
+        {
+          "label": "Ring",
+          "value": "light steel ring, let go 1 cm off the centre mark",
+          "vi": {
+            "label": "Vòng nhẫn",
+            "value": "vòng thép nhẹ, buông khi lệch điểm tâm 1 cm"
+          }
+        }
+      ]
+    }
   }
 }

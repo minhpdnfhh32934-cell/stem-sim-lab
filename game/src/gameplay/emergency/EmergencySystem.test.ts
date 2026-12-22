@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Game } from '../../game/Game';
 import { bootTestGame, flush } from '../../game/testing';
+import { oldPhysicsHall } from '../../game/parkedPhysics';
 
 // Emergency calls answered in the world (Phú 2026-11-13): the squad's helicopter, the ceiling
 // blown open over the hub, four down the ropes, their job, back up, and the ceiling mended.
@@ -11,7 +12,7 @@ const run = (game: Game, seconds: number) => {
 };
 
 async function inHub() {
-  const { game } = await bootTestGame();
+  const { game } = await bootTestGame({ content: oldPhysicsHall() });
   await game.newGame('researcher-male');
   await game.scenes.load('simlab-hub'); // developer jump (setup only)
   run(game, 0.5);
@@ -423,7 +424,7 @@ describe('EmergencySystem', () => {
   });
 
   it('114 with a fire in a lab, the hall not drawn: they come in through its door, opened for them, never through it shut', async () => {
-    const { game } = await bootTestGame();
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
     await game.newGame('researcher-male');
     await game.scenes.load('simlab-hub'); // developer jump (setup only)
     run(game, 0.5);
@@ -434,6 +435,8 @@ describe('EmergencySystem', () => {
     expect(game.fires.ignite('chemistry-lab/titration')).toBe(true);
     const asked: string[] = [];
     game.events.subscribe('DoorRequested', ({ entityId }) => asked.push(entityId));
+    const kicked: string[] = [];
+    game.events.subscribe('DoorKicked', ({ entityId }) => kicked.push(entityId));
     expect(e.call('114')).toBe('dispatched');
     const came = new Map<number, number>();
     const comingIn: string[] = [];
@@ -457,8 +460,11 @@ describe('EmergencySystem', () => {
         whilePassing.add(game.doors.state('chemistry-lab/door-hub') ?? 'none');
       }
     }
-    // Asked by the lab's leaf (the hall behind it brought in first), never pushed open unseen.
+    // Asked by the lab's leaf (the hall behind it brought in first), never pushed open unseen; not
+    // kicked (only the Physics Lab's door is).
     expect(asked[0]).toBe('chemistry-lab/door-hub');
+    expect(kicked).toEqual([]);
+    expect(game.doors.broken('chemistry-lab/door-hub')).toBeNull();
     expect(came.size).toBe(4);
     expect(comingIn.every((s) => /^(opening|open) true$/.test(s))).toBe(true);
     expect([...whilePassing].filter((s) => s !== 'opening' && s !== 'open')).toEqual([]);
@@ -469,6 +475,115 @@ describe('EmergencySystem', () => {
       expect(order[k]![1] - order[k - 1]![1]).toBeGreaterThan(0.25);
     }
     expect(e.views.every((v) => v.action === 'spray')).toBe(true);
+  });
+
+  it('only the Physics Lab is kicked into (scenes.json fireEntry); every other scene is opened', async () => {
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
+    const kick = game.content.scenes
+      .all()
+      .filter((s) => s.kind === 'world' && s.fireEntry === 'kick')
+      .map((s) => s.id);
+    expect(kick).toEqual(['physics-lab']);
+    // Its door to the hall (Phase N keeps it: the lab's west wall, the hall's door-physics).
+    const pairs = game.scenes.doorPairs.filter(
+      (p) => p.a.sceneId === 'physics-lab' || p.b.sceneId === 'physics-lab',
+    );
+    expect(pairs.map((p) => [p.a.entityId, p.b.entityId].sort())).toEqual([
+      ['physics-lab/door-hub', 'simlab-hub/door-physics'],
+    ]);
+  });
+
+  it('114 with a fire in the Physics Lab, the player there: the leader kicks its door in (never opened), they put it out, go back out through it and up; the door is whole when the call is over', async () => {
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
+    await game.newGame('researcher-male');
+    await game.scenes.load('simlab-hub'); // developer jump (setup only)
+    run(game, 0.5);
+    await game.scenes.load('physics-lab'); // the hall behind its shut door: not drawn
+    run(game, 0.5);
+    expect(game.scenes.offsetOf('simlab-hub')).toBeNull();
+    const e = game.emergency;
+    const HUB = 'simlab-hub/door-physics';
+    const LAB = 'physics-lab/door-hub';
+    expect(game.fires.ignite('physics-lab/circuit-trainer')).toBe(true);
+    const asked: string[] = [];
+    const kicks: string[] = [];
+    const broke: string[] = [];
+    const states = new Set<string>();
+    game.events.subscribe('DoorRequested', ({ entityId }) => asked.push(entityId));
+    game.events.subscribe('DoorKicked', ({ entityId }) => kicks.push(entityId));
+    game.events.subscribe('DoorBroken', ({ entityId }) => broke.push(entityId));
+    game.events.subscribe('DoorChanged', ({ doorIds, state }) => {
+      if (doorIds.includes(LAB)) states.add(state);
+    });
+    expect(e.call('114')).toBe('dispatched');
+    let kicker = -1;
+    let comingIn = '';
+    let frame = 0;
+    let t = 0;
+    for (; t < 150 && e.views.filter((v) => v.action === 'spray').length < 4; t += H) {
+      game.update(H);
+      if (++frame % 15 === 0) await flush();
+      const k = e.views.findIndex((v) => v.action === 'kick');
+      if (k >= 0 && kicker < 0) kicker = k;
+      if (!comingIn && e.views.some((v) => v.sceneId === 'physics-lab')) {
+        comingIn = `${game.doors.state(LAB)} ${game.doors.broken(LAB) !== null}`;
+      }
+    }
+    // Kicked by the leader on the hall's side (the hall brought in by the first kick), never asked
+    // open by a card; they come in through it broken open.
+    expect(kicker).toBe(0);
+    expect(kicks.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(kicks)).toEqual(new Set([HUB]));
+    expect(broke).toEqual([HUB]);
+    expect(asked.filter((id) => id === HUB || id === LAB)).toEqual([]);
+    expect([...states]).toEqual(['open']); // never preparing, opening: straight from shut to down
+    expect(comingIn).toBe('open true');
+    // Down into the lab, away from the hall: along the leaves' +z (the lab is east of the hall).
+    expect(game.doors.broken(HUB)).toEqual({ side: 1, struck: true });
+    expect(game.doors.broken(LAB)).toEqual({ side: 1, struck: false });
+    expect(game.doors.fraction(LAB)).toBe(1);
+    expect(e.views.every((v) => v.action === 'spray')).toBe(true);
+
+    // Out, back through the broken door (still down, held open), up the ropes, and gone.
+    until(game, () => e.phase === 'ascend', 120);
+    expect(e.phase).toBe('ascend');
+    expect(e.views.every((v) => v.sceneId === 'simlab-hub')).toBe(true);
+    expect(game.doors.state(LAB)).toBe('open');
+    expect(game.doors.broken(LAB)).not.toBeNull();
+    game.events.publish('DoorRequested', { entityId: LAB }); // the player cannot shut it
+    expect(game.doors.state(LAB)).toBe('open');
+    until(game, () => e.phase === 'idle', 90);
+    expect(e.phase).toBe('idle');
+    // The call over (the ceiling whole): the door whole again, an open door that closes (the
+    // player, at the lab's spawn beside it, steps away).
+    expect(game.doors.broken(LAB)).toBeNull();
+    expect(game.doors.broken(HUB)).toBeNull();
+    game.state.player.position = [4, 0, 0];
+    until(game, () => game.doors.state(LAB) === 'closed', 10);
+    expect(game.doors.state(LAB)).toBe('closed');
+  });
+
+  it('114 with a fire in the Physics Lab, both scenes drawn: the first kick breaks the door in at once', async () => {
+    const game = await inHub();
+    await game.scenes.attach('physics-lab');
+    run(game, 0.2);
+    const e = game.emergency;
+    expect(game.fires.ignite('physics-lab/circuit-trainer')).toBe(true);
+    const kicks: number[] = [];
+    let t = 0;
+    game.events.subscribe('DoorKicked', () => kicks.push(t));
+    expect(e.call('114')).toBe('dispatched');
+    const broken = () => game.doors.broken('physics-lab/door-hub') !== null;
+    for (; t < 90 && !broken(); t += H) game.update(H);
+    expect(broken()).toBe(true);
+    expect(kicks.length).toBe(1);
+    // Stood before the leaf on the hall's side to kick it, within a leg's reach (the floor's grid
+    // takes them to its nearest free cell).
+    const leader = e.views[0]!;
+    expect(leader.sceneId).toBe('simlab-hub');
+    const reach = Math.hypot(leader.x - 12.95, leader.z - -3);
+    expect(reach).toBeGreaterThan(0.6);
+    expect(reach).toBeLessThan(1.2);
   });
 
   it('leaving the world ends a call at once, the ceiling whole', async () => {

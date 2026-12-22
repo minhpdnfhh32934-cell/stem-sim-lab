@@ -81,7 +81,7 @@ describe('bench stations in content', () => {
 
   it('keeps the point its rig stands on inside its room (P3c)', () => {
     const raw = benchFixture();
-    board(raw).bench!.top = [0, 4.5, 0]; // 0.9 m + 4.5 m: 0.4 m above the lab's 5 m ceiling (U-2)
+    board(raw).bench!.top = [0, 5.5, 0]; // 0.9 m + 5.5 m: 0.4 m above the hall's 6 m ceiling (N1)
     const c = buildContent(raw, code);
     const problems = layoutProblems({
       scenes: c.scenes.all(),

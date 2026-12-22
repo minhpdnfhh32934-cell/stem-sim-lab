@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { BenchPose } from '../../../gameplay/experiment/StationSystem';
+import type { BenchPose, PieceState } from '../../../gameplay/experiment/StationSystem';
 import type { ItemDefinition } from '../../../gameplay/item';
 import { decimals, quantize } from '../../../simulation/measurement';
 import { Assembly, at, loft, slab, swaps } from '../assembly';
@@ -23,7 +23,9 @@ import type { BenchFrame, BenchModel, BenchRig } from './registry';
  * bright steel loop ≥ 0.95, a blued loop ≥ 0.7, a rubber pad ≥ 0.2, Velcro below); the two light
  * gates at `gate1` and `gate2`, each LED lit while either card is in its beam; and the timer's
  * windows, `gateTimeA` and `gateTimeB` read to the timer's resolution d. The impact is
- * instantaneous in the model, so no bumper is ever drawn compressed.
+ * instantaneous in the model, so no bumper is ever drawn compressed. Assembled by hand (Phase N3,
+ * `pose.piece`): each glider, its bumper, each gate and the timer are drawn only once their piece is
+ * fitted; at a desk (no `piece`) everything is drawn.
  */
 
 /**
@@ -75,6 +77,10 @@ const GLIDER_KG = 0.2;
 const DISC_KG = 0.05;
 const LED_LIT = new THREE.Color('#ff2a1a');
 const LED_DARK = new THREE.Color('#3a0e0a');
+/** Every piece fitted: a desk station's rig, where every part is the apparatus's own. */
+const FITTED: Readonly<PieceState> = { fitted: true, slide: 0, turn: 0 };
+/** Whether piece `id` is fitted now (`BenchPose.piece`), every piece at a desk. */
+const fitted = (p: BenchPose, id: string) => (p.piece?.(id) ?? FITTED).fitted;
 
 /** The bumper drawn for a coefficient of restitution: loops for springs, pads for soft or sticky. */
 export const bumperKind = (e: number): 'elastic' | 'spring' | 'pad' | 'velcro' =>
@@ -259,11 +265,6 @@ function frame(item: ItemDefinition): BenchFrame {
   };
   part('plastic', plastics, vertexColours(LOOKS.plastic));
   part('metal', metal, vertexColours(LOOKS.metal));
-  const timer = mesh(
-    keep(slab(TIMER.width, TIMER.depth, TIMER.height, 0.006, 0.002).translate(TIMER.x, 0, TIMER.z)),
-    own(new THREE.MeshStandardMaterial({ color: '#dfe1e3', ...LOOKS.plastic })),
-  );
-  timer.name = 'timer';
   const marks = rulerTexture();
   const ruler = mesh(
     keep(
@@ -283,22 +284,6 @@ function frame(item: ItemDefinition): BenchFrame {
   );
   ruler.name = 'ruler';
   ruler.castShadow = false;
-  const panels = mesh(
-    keep(
-      mergeGeometries(
-        [-1, 1].map((s) =>
-          new THREE.PlaneGeometry(0.064, 0.02).translate(
-            TIMER.x + s * LCD.dx,
-            LCD.y,
-            TIMER_FRONT + 0.0021,
-          ),
-        ),
-      ),
-    ),
-    own(new THREE.MeshBasicMaterial({ color: '#b7c6a2' })), // backlit: reads at any light
-  );
-  panels.name = 'panels';
-  panels.castShadow = false;
   return {
     body,
     parts: kit.group,
@@ -548,7 +533,33 @@ function rig(item: ItemDefinition): BenchRig {
       ),
     ),
   );
-  const windows = readout(kit, kit.group, places);
+  // The timer (a piece): its case and the backlit glass of its two windows, the readouts on it.
+  const timer = new THREE.Group();
+  timer.name = 'timer-unit';
+  kit.group.add(timer);
+  mesh(
+    keep(slab(TIMER.width, TIMER.depth, TIMER.height, 0.006, 0.002).translate(TIMER.x, 0, TIMER.z)),
+    own(new THREE.MeshStandardMaterial({ color: '#dfe1e3', ...LOOKS.plastic })),
+    timer,
+  ).name = 'timer';
+  const panels = mesh(
+    keep(
+      mergeGeometries(
+        [-1, 1].map((s) =>
+          new THREE.PlaneGeometry(0.064, 0.02).translate(
+            TIMER.x + s * LCD.dx,
+            LCD.y,
+            TIMER_FRONT + 0.0021,
+          ),
+        ),
+      ),
+    ),
+    own(new THREE.MeshBasicMaterial({ color: '#b7c6a2' })), // backlit: reads at any light
+    timer,
+  );
+  panels.name = 'panels';
+  panels.castShadow = false;
+  const windows = readout(kit, timer, places);
 
   // What is drawn now: pose skips what has not changed.
   const m = new THREE.Matrix4();
@@ -564,6 +575,12 @@ function rig(item: ItemDefinition): BenchRig {
   let readA = NaN;
   let readB = NaN;
   let point = NaN;
+  let shownA: boolean | null = null;
+  let shownB: boolean | null = null;
+  let shown1: boolean | null = null;
+  let shown2: boolean | null = null;
+  /** A part not fitted: shrunk to nothing where it stands (an instance keeps its slot). */
+  const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
 
   const place = (glider: number, x: number, from: number, n: number) => {
     gliders.setMatrixAt(glider, m.makeTranslation(x, 0, 0));
@@ -572,21 +589,39 @@ function rig(item: ItemDefinition): BenchRig {
       discs.setMatrixAt(from + k, m.makeTranslation(x, PEG.y, z));
     }
   };
-  const pose = ({ parameters: p, sample: s }: BenchPose) => {
+  const pose = (pose: BenchPose) => {
+    const { parameters: p, sample: s } = pose;
+    const onA = fitted(pose, 'glider-a');
+    const onB = fitted(pose, 'glider-b');
+    const bumper = fitted(pose, 'bumper');
+    bumperA.visible = onA && bumper;
+    bumperB.visible = onB && bumper;
+    timer.visible = fitted(pose, 'timer');
     // NaN (no run, or after RESET): the gliders at rest at their starts.
     const a = s.positionA ?? NaN;
     const b = s.positionB ?? NaN;
     const posA = Number.isFinite(a) ? a : (p.startA ?? LAYOUT.startA);
     const posB = Number.isFinite(b) ? b : (p.startB ?? LAYOUT.startB);
-    const countA = discsFor(p.massA ?? LAYOUT.massA);
-    const countB = discsFor(p.massB ?? LAYOUT.massB);
-    if (posA !== xA || posB !== xB || countA !== nA || countB !== nB) {
+    const countA = onA ? discsFor(p.massA ?? LAYOUT.massA) : 0;
+    const countB = onB ? discsFor(p.massB ?? LAYOUT.massB) : 0;
+    if (
+      posA !== xA ||
+      posB !== xB ||
+      countA !== nA ||
+      countB !== nB ||
+      onA !== shownA ||
+      onB !== shownB
+    ) {
       xA = posA;
       xB = posB;
       nA = countA;
       nB = countB;
+      shownA = onA;
+      shownB = onB;
       place(0, xA, 0, nA);
       place(1, xB, nA, nB);
+      if (!onA) gliders.setMatrixAt(0, hidden);
+      if (!onB) gliders.setMatrixAt(1, hidden);
       discs.count = nA + nB;
       gliders.instanceMatrix.needsUpdate = true;
       discs.instanceMatrix.needsUpdate = true;
@@ -602,25 +637,29 @@ function rig(item: ItemDefinition): BenchRig {
     }
     const gate1 = p.gate1 ?? LAYOUT.gate1;
     const gate2 = p.gate2 ?? LAYOUT.gate2;
-    if (gate1 !== g1 || gate2 !== g2) {
+    const on1 = fitted(pose, 'gate-1');
+    const on2 = fitted(pose, 'gate-2');
+    if (gate1 !== g1 || gate2 !== g2 || on1 !== shown1 || on2 !== shown2) {
       g1 = gate1;
       g2 = gate2;
-      gates.setMatrixAt(0, m.makeTranslation(g1, 0, 0));
-      gates.setMatrixAt(1, m.makeTranslation(g2, 0, 0));
-      leds.setMatrixAt(0, m.makeTranslation(g1, GATE.led, 0));
-      leds.setMatrixAt(1, m.makeTranslation(g2, GATE.led, 0));
+      shown1 = on1;
+      shown2 = on2;
+      gates.setMatrixAt(0, on1 ? m.makeTranslation(g1, 0, 0) : hidden);
+      gates.setMatrixAt(1, on2 ? m.makeTranslation(g2, 0, 0) : hidden);
+      leds.setMatrixAt(0, on1 ? m.makeTranslation(g1, GATE.led, 0) : hidden);
+      leds.setMatrixAt(1, on2 ? m.makeTranslation(g2, GATE.led, 0) : hidden);
       gates.instanceMatrix.needsUpdate = true;
       leds.instanceMatrix.needsUpdate = true;
     }
     // A gate's LED is lit while either card is in its beam.
     const half = (p.flagLength ?? LAYOUT.flagLength) / 2;
-    const on1 = Math.abs(xA - g1) < half || Math.abs(xB - g1) < half;
-    const on2 = Math.abs(xA - g2) < half || Math.abs(xB - g2) < half;
-    if (on1 !== lit1 || on2 !== lit2) {
-      lit1 = on1;
-      lit2 = on2;
-      leds.setColorAt(0, on1 ? LED_LIT : LED_DARK);
-      leds.setColorAt(1, on2 ? LED_LIT : LED_DARK);
+    const in1 = Math.abs(xA - g1) < half || Math.abs(xB - g1) < half;
+    const in2 = Math.abs(xA - g2) < half || Math.abs(xB - g2) < half;
+    if (in1 !== lit1 || in2 !== lit2) {
+      lit1 = in1;
+      lit2 = in2;
+      leds.setColorAt(0, in1 ? LED_LIT : LED_DARK);
+      leds.setColorAt(1, in2 ? LED_LIT : LED_DARK);
       if (leds.instanceColor) leds.instanceColor.needsUpdate = true;
     }
     // The windows: each gate time as the timer reads it (0 until its card arrives), to d.

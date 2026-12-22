@@ -59,6 +59,14 @@ export interface SaveSystemDeps {
  * readable save is kept as a backup, and loading falls back to it if the primary is damaged.
  */
 export class SaveSystem {
+  /**
+   * Per slot, the save text this system last wrote there (captured from the live state) or read
+   * from it and found valid: a previous save equal to it is known readable without parsing it
+   * again (audit 2026-12-16: a Zod parse of the previous save on every save, two per door
+   * crossing). Any other text there (another tab, an edit, damage) is parsed as before.
+   */
+  private readonly known = new Map<string, string>();
+
   constructor(private readonly deps: SaveSystemDeps) {}
 
   capture(): SaveData {
@@ -67,7 +75,8 @@ export class SaveSystem {
     if (player.characterId === null || session.sceneId === null) {
       throw new Error('Nothing to save: no game in progress');
     }
-    const [x, y, z] = player.position;
+    // Seated or lying, the capsule is at the seat: saved where they stood (a load stands them up).
+    const [x, y, z] = player.rest?.from ?? player.position;
     const [ox, oy, oz] = this.deps.origin?.() ?? [0, 0, 0];
     return {
       version: SAVE_VERSION,
@@ -95,6 +104,7 @@ export class SaveSystem {
         papers: structuredClone(progression.papers),
         scores: structuredClone(progression.scores),
         calls: { ...progression.calls },
+        ...(progression.seen.length > 0 ? { seen: [...progression.seen] } : {}),
       },
     };
   }
@@ -104,8 +114,12 @@ export class SaveSystem {
     try {
       const data = this.capture();
       const previous = storage.read(keyOf(slot));
-      if (previous !== null && parseSave(previous).ok) storage.write(backupKeyOf(slot), previous);
-      storage.write(keyOf(slot), JSON.stringify(data));
+      if (previous !== null && (previous === this.known.get(slot) || parseSave(previous).ok)) {
+        storage.write(backupKeyOf(slot), previous);
+      }
+      const text = JSON.stringify(data);
+      storage.write(keyOf(slot), text);
+      this.known.set(slot, text);
       log.debug(`Saved slot "${slot}"`);
       events.publish('GameSaved', { slot });
       return ok(data);
@@ -133,7 +147,10 @@ export class SaveSystem {
     }
     if (primary === null) return fail(texts.ui('save.none', 'No saved game'));
     const result = parseSave(primary);
-    if (result.ok) return result;
+    if (result.ok) {
+      this.known.set(slot, primary);
+      return result;
+    }
     const fallback = backup === null ? result : parseSave(backup);
     if (fallback.ok) {
       log.warn(`Save slot "${slot}" is unreadable; using its backup. Reason: ${result.error}`);
@@ -171,4 +188,5 @@ export function applySave(state: GameState, data: SaveData): void {
   state.progression.papers = structuredClone(data.progression.papers);
   state.progression.scores = structuredClone(data.progression.scores);
   state.progression.calls = { ...data.progression.calls };
+  state.progression.seen = [...(data.progression.seen ?? [])];
 }

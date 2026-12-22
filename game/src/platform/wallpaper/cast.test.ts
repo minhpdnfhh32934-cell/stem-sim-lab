@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../render/body/actor';
 import type { BoneName } from '../render/body/BodyModel';
-import { cast, type CastFrame } from './cast';
-import { type Hour, hourAt, LOOP, togetherAt } from './cycle';
+import { cast, type CastDebug, type CastFrame } from './cast';
+import { type Hour, hourAt, LOOP } from './cycle';
 import type { Prop } from './props';
 import { LEDGE } from './rooftop';
 
@@ -11,8 +11,8 @@ import { LEDGE } from './rooftop';
  * The two on the roof, measured on their real skeletons over a whole day (Phase W, Phú: nothing
  * through anything, every touch a touch). Each limb is sampled along its bones; a sample inside
  * the ledge or the roof (by more than its own thickness, less a little softness) is a fault, as is
- * one of a person's limbs inside the other's body. Where they rest on each other the contact is
- * checked: her head on his shoulder, his hand at her waist, his head on her lap.
+ * one of a person's limbs inside the other's body. Minh's cube must end solved; his dart must fly
+ * out over the drop, clear of the roof.
  */
 
 /** Plain props (no canvas in the tests). */
@@ -95,20 +95,19 @@ interface Fault {
 
 function check(
   t: number,
-  linh: Actor,
+  minh: Actor,
   khoa: Actor,
   faults: Fault[],
-  scene: { lap: number; acts: string },
+  scene: { acts: string },
 ): void {
-  // Each trunk's half-width and half-depth. The depth is measured on the bodies in their clothes:
-  // Linh's back 0.15 m behind her chest's axis, Khoa's jacket 0.15 m (taken thinner, an arm went
-  // 5 cm into his back unseen by the test). The width is kept short of hips and shoulders: sat hip
-  // by hip, they press there.
-  const LINH = { w: 0.15, d: 0.14 };
+  // Each trunk's half-width and half-depth, in their clothes: Khoa's jacket 0.15 m behind his chest's
+  // axis (taken thinner, an arm went 5 cm into his back unseen by the test), Minh in his polo a
+  // little less. The width is kept short of hips and shoulders.
+  const MINH = { w: 0.15, d: 0.13 };
   const KHOA = { w: 0.16, d: 0.15 };
   for (const [name, body, other, own, theirs] of [
-    ['Linh', linh, khoa, LINH, KHOA],
-    ['Khoa', khoa, linh, KHOA, LINH],
+    ['Minh', minh, khoa, MINH, KHOA],
+    ['Khoa', khoa, minh, KHOA, MINH],
   ] as const) {
     for (const [a, b, r] of LIMBS) {
       const p = at(body, a);
@@ -161,21 +160,14 @@ function check(
       if (d > 0) faults.push({ t, what: `${name} ${bone} in the ledge/roof`, depth: d });
     }
   }
-  // His head may rest on her lap, not in her body (a narrower trunk there: her thigh is not).
+  // Never a head in the other's body.
   const head = at(khoa, 'head');
-  const inHer = inTrunk(
-    head,
-    0.09,
-    linh,
-    scene.lap > 0 ? 0.08 : 0.13,
-    scene.lap > 0 ? 0.054 : 0.087,
-  );
-  if (inHer > 0) faults.push({ t, what: 'Khoa head in Linh', depth: inHer });
+  const inMinh = inTrunk(head, 0.09, minh, 0.13, 0.087);
+  if (inMinh > 0) faults.push({ t, what: 'Khoa head in Minh', depth: inMinh });
 }
 
 function frameAt(t: number, hour: Hour, camera: THREE.Camera): CastFrame {
   hourAt(t, hour);
-  const day = t % LOOP;
   return {
     lab: new THREE.Vector3(-100, 28, -348),
     stunt: null,
@@ -185,73 +177,33 @@ function frameAt(t: number, hour: Hour, camera: THREE.Camera): CastFrame {
     sun: new THREE.Vector3(-0.5, 0.6, 0.6).normalize(),
     wind: new THREE.Vector3(0.8, 0, 0.35),
     camera,
-    together: togetherAt(day),
-    canLap: togetherAt(day) < 0 && togetherAt(day + 70) < 0,
     inkPx: 0.0005,
   };
 }
 
-function run(from: number, to: number, debug: { lapAt?: number; chatAt?: number }) {
-  const c = cast(debug, { karambit: plain, card: plain });
+function run(from: number, to: number, debug: CastDebug) {
+  const c = cast(debug, { card: plain, mark: () => null });
   const camera = new THREE.PerspectiveCamera();
   const hour: Hour = { night: 0, elevation: 0, azimuth: 0, golden: 0, outfit: 0, clockS: 0 };
   const faults: Fault[] = [];
-  const contacts: { t: number; what: string; gap: number }[] = [];
-  const presses: number[] = [];
+  /** Where the thrown dart was, while it flew. */
+  const flight: THREE.Vector3[] = [];
   const dt = 1 / 30;
-  let lapSince: number | null = null;
-  let hugSince: number | null = null;
   for (let t = from, n = 0; t < to; t += dt, n++) {
     c.update(dt, t, frameAt(t, hour, camera));
+    const flier = c.probe.flier();
+    if (flier.visible) flight.push(flier.position.clone());
     if (n % 8 !== 0) continue;
-    const linh = c.probe.linh();
-    const khoa = c.probe.khoa();
-    const scene = c.probe.scene();
-    check(t, linh, khoa, faults, scene);
-    // Her bust gives way to what presses on it, as far as it rises; deeper is through her chest.
-    const bust = c.probe.bust();
-    const solids = c.probe.solids();
-    if (bust) {
-      bust.place(linh);
-      const past = bust.deepest(solids) - bust.depth;
-      if (past > SOFT / 2) faults.push({ t, what: `into her chest (${scene.acts})`, depth: past });
-    }
-    const q = new THREE.Quaternion();
-    // Sat holding each other, once settled a moment.
-    if (scene.hug > 0.99) hugSince ??= t;
-    else hugSince = null;
-    if (hugSince !== null && t - hugSince > 1) {
-      // Her temple on his left shoulder.
-      const temple = at(linh, 'head').add(
-        new THREE.Vector3(0.075, 0.085, 0).applyQuaternion(
-          linh.model.bones.head.getWorldQuaternion(q),
-        ),
-      );
-      const shoulder = at(khoa, 'upperArmL').add(new THREE.Vector3(-0.03, 0.07, 0));
-      contacts.push({ t, what: 'her head on his shoulder', gap: temple.distanceTo(shoulder) });
-      // His left hand at her waist, round her back: on her clothes (0.15–0.18 m behind her
-      // spine's axis; a point 0.12 m behind, inside her, had the hand pass for there).
-      const waist = at(linh, 'spine').add(new THREE.Vector3(-0.08, 0, 0.2));
-      contacts.push({ t, what: 'his hand at her waist', gap: at(khoa, 'handL').distanceTo(waist) });
-      // Held to him, her chest pressed against his side (Phú: it gives way there).
-      if (bust) presses.push(bust.deepest([[], solids[1] ?? []]));
-    }
-    // His head on her lap, once he has lain still a moment.
-    if (scene.lap > 0.99) lapSince ??= t;
-    else lapSince = null;
-    if (lapSince !== null && t - lapSince > 1.5) {
-      const back = at(khoa, 'head').add(
-        new THREE.Vector3(0, 0.1, 0.1).applyQuaternion(khoa.model.bones.head.getWorldQuaternion(q)),
-      );
-      const hip = at(linh, 'thighR');
-      const knee = at(linh, 'shinR');
-      const thigh = hip.clone().add(knee.sub(hip).normalize().multiplyScalar(0.14));
-      thigh.y += 0.085;
-      contacts.push({ t, what: 'his head on her lap', gap: back.distanceTo(thigh) });
-    }
+    check(t, c.probe.minh(), c.probe.khoa(), faults, c.probe.scene());
   }
+  const cube = c.probe.cube();
+  const home = (i: number) => {
+    const { at } = cube.place(i);
+    return at;
+  };
+  const places = Array.from({ length: 26 }, (_, i) => home(i).join());
   c.dispose();
-  return { faults, contacts, presses };
+  return { faults, flight, places };
 }
 
 /** The deepest fault of each kind (the part and what it is in), deepest first. */
@@ -267,25 +219,37 @@ const worst = (faults: readonly Fault[]) => {
     .map((f) => `${f.t.toFixed(1)} s ${f.what} ${(f.depth * 100).toFixed(1)} cm`);
 };
 
-describe('Linh and Khoa (Phase W)', () => {
-  it('go a whole day without a limb through the ledge, the roof or each other; rest on each other', () => {
-    const { faults, contacts, presses } = run(0, LOOP, {});
+describe('Minh and Khoa (Phase W)', () => {
+  it('go a whole day without a limb through the ledge, the roof or each other', () => {
+    const { faults } = run(0, LOOP, {});
     expect(worst(faults)).toEqual([]);
-    const hug = contacts.filter((c) => c.what !== 'his head on her lap');
-    expect(hug.length).toBeGreaterThan(10);
-    for (const c of hug) expect(c.gap, `${c.t.toFixed(1)} s ${c.what}`).toBeLessThan(0.07);
-    // Her chest against him all through the hug: pressed in (at least 8 mm), never through.
-    expect(presses.length).toBeGreaterThan(10);
-    expect(Math.min(...presses), 'her chest against him').toBeGreaterThan(0.008);
   }, 120_000);
 
-  it('lie his head on her lap, and talk, without a limb through anything', () => {
-    const lap = run(10, 75, { lapAt: 12 });
-    expect(worst(lap.faults)).toEqual([]);
-    const head = lap.contacts.filter((c) => c.what === 'his head on her lap');
-    expect(head.length).toBeGreaterThan(10);
-    for (const c of head) expect(c.gap, `${c.t.toFixed(1)} s ${c.what}`).toBeLessThan(0.05);
-    const chat = run(10, 50, { chatAt: 12 });
+  it('solve the cube, throw a dart out over the drop, and talk, without a limb through anything', () => {
+    const rubik = run(10, 30, { act: { name: 'rubik', at: 12 } });
+    expect(worst(rubik.faults)).toEqual([]);
+    // Every cubie back at home: solved.
+    const homes: string[] = [];
+    for (let x = -1; x <= 1; x++)
+      for (let y = -1; y <= 1; y++)
+        for (let z = -1; z <= 1; z++) if (x || y || z) homes.push([x, y, z].join());
+    expect(rubik.places).toEqual(homes);
+
+    const plane = run(10, 40, { act: { name: 'plane', at: 12 } });
+    expect(worst(plane.faults)).toEqual([]);
+    // It flies: from before him, out beyond the ledge and on over the drop, never into the roof,
+    // the ledge or the tower; gliding down slowly, not dropping.
+    const path = plane.flight;
+    expect(path.length).toBeGreaterThan(200);
+    const first = path[0] ?? new THREE.Vector3();
+    const last = path[path.length - 1] ?? new THREE.Vector3();
+    expect(first.z).toBeGreaterThan(LEDGE.outer - 0.5);
+    expect(last.z).toBeLessThan(LEDGE.outer - 30);
+    expect(first.y - last.y).toBeGreaterThan(1);
+    expect(first.y - last.y).toBeLessThan(10);
+    for (const p of path) expect(inSolids(p, 0.03), `dart at ${p.toArray().join()}`).toBe(0);
+
+    const chat = run(10, 50, { act: { name: 'chat', at: 12 } });
     expect(worst(chat.faults)).toEqual([]);
   }, 120_000);
 });

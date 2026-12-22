@@ -281,12 +281,15 @@ describe('analysis CSV: the runs as listed, the fit apart', () => {
     const text = analysisCsv(definition, hooke, [200], rows, used, fitLine(used));
     const lines = text.slice(0, -2).split('\r\n');
     const header = lines.find((l) => !l.startsWith('#'))!;
+    // The flags column: Hooke's law has pieces fitted in detail (Phase N8a fit data), so its runs
+    // may carry flags (Phase N8c, D5) — none here, an empty cell.
     expect(header).toBe(
-      'run,included,mass_kg,load_N,naturalLength_m,length_m,extension_m,stiffness_N_m',
+      'run,included,mass_kg,load_N,naturalLength_m,length_m,extension_m,stiffness_N_m,flags',
     );
     const data = lines.slice(lines.indexOf(header) + 1).map((l) => l.split(','));
     expect(data.map((r) => r[1])).toEqual(['1', '1', '0']);
     expect(data.map((r) => Number(r[2]))).toEqual([0.1, 0.3, 0.5]);
+    expect(data.map((r) => r[8])).toEqual(['', '', '']);
     expect(text).not.toMatch(/NaN|Infinity/);
     expect(lines.some((l) => l.startsWith('# Fit: n = 2; a = '))).toBe(true);
     expect(text).toContain('SE(a) = not defined below 3 points');

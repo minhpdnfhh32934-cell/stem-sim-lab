@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import characters from '../content/characters.json';
 import { CharacterDefinitionSchema } from '../gameplay/character';
 import { MAX_PLAYERS, MESSAGE_MAX_CHARS, MESSAGES_PER_S, type ServerMessage } from './protocol';
+import { SAVE_VERSION } from '../persistence/saveData';
 import { RoomHub, type RoomClient } from './RoomHub';
 
 const character = CharacterDefinitionSchema.parse(characters[0]);
@@ -113,6 +114,26 @@ describe('RoomHub (LAN rooms, Phase M)', () => {
     expect(b.last('rooms')?.rooms[0]?.host).toBe('B'); // whoever is left hosts it
   });
 
+  it('drops what a closed connection sent: no ghost in the list or in a room', () => {
+    const { hub, connect } = setup();
+    const [a, b] = [connect(), connect()];
+    hub.receive(a, { t: 'create', room: 'R', player: 'A', character });
+    const id = a.last('joined')!.room.id;
+    // B's stream closes (a reload) while its POSTs are still on their way.
+    hub.disconnect(b);
+    b.got.length = 0;
+    hub.receive(b, { t: 'join', roomId: id, player: 'B', character });
+    hub.receive(b, { t: 'create', room: 'Ghost', player: 'B', character });
+    expect(b.got).toEqual([]);
+    expect(hub.roomCount).toBe(1);
+    expect(hub.list()[0]?.players).toBe(1);
+    // Not brought back into the list either: it hears nothing more.
+    hub.receive(b, { t: 'list' });
+    hub.receive(a, { t: 'leave' });
+    expect(hub.roomCount).toBe(0);
+    expect(b.got).toEqual([]);
+  });
+
   it('relays events; one player drives the teacher until they free him (Phase F-3)', () => {
     const { hub, connect } = setup();
     const [a, b] = [connect(), connect()];
@@ -136,6 +157,43 @@ describe('RoomHub (LAN rooms, Phase M)', () => {
     hub.receive(a, { t: 'event', event: { k: 'npcFree', npc: 'teacher' } });
     expect(b.last('locks')?.locks).toEqual({});
     expect(b.last('event')?.event).toEqual({ k: 'npcFree', npc: 'teacher' });
+  });
+
+  it('locks and releases npc:teacher for a call-button npc event without a new message type (owner, N11 2026-12-14)', () => {
+    const { hub, connect } = setup();
+    const [a, b] = [connect(), connect()];
+    hub.receive(a, { t: 'create', room: 'R', player: 'A', character });
+    const id = a.last('joined')!.room.id;
+    hub.receive(b, { t: 'join', roomId: id, player: 'B', character });
+    const aId = a.last('joined')!.you;
+    const callEvent = {
+      k: 'npc' as const,
+      npc: 'teacher',
+      view: {
+        sceneId: 'physics-lab',
+        x: -0.5,
+        z: -1,
+        callId: 1,
+        callScene: 'physics-lab',
+        callX: -2,
+        callZ: -3.5,
+        callEntryX: -0.5,
+        callEntryZ: -1,
+      },
+      say: null,
+      board: null,
+    };
+    hub.receive(a, { t: 'event', event: callEvent });
+    expect(b.last('locks')?.locks).toEqual({ 'npc:teacher': aId });
+    expect(b.last('event')?.event).toEqual(callEvent);
+    // While A holds the teacher, B's attempt to take over is refused.
+    b.got.length = 0;
+    hub.receive(b, { t: 'event', event: callEvent });
+    expect(b.last('refused')).toEqual({ t: 'refused', reason: 'taken', stationId: 'npc:teacher' });
+    // Saying goodbye frees the lock for everyone.
+    hub.receive(a, { t: 'event', event: { k: 'npcFree', npc: 'teacher' } });
+    expect(b.last('locks')?.locks).toEqual({});
+    expect(a.last('locks')?.locks).toEqual({});
   });
 
   it('a room closes when its last player leaves; a full room and an unknown ID are refused', () => {
@@ -234,5 +292,68 @@ describe('RoomHub (LAN rooms, Phase M)', () => {
     hub.receive(a, { t: 'ping', n: 7 });
     expect(a.last('pong')).toEqual({ t: 'pong', n: 7 });
     expect(b.last('pong')).toBeUndefined();
+  });
+
+  it('refuses joins with a different or missing content version (Phase N11, 2026-12-13)', () => {
+    const time = 0;
+    let n = 0;
+    const hub = new RoomHub(
+      () => (n++ * 0.137) % 1,
+      () => time,
+      SAVE_VERSION,
+    );
+    const connect = () => {
+      const c = new Client();
+      hub.connect(c);
+      return c;
+    };
+    const [host, same, older, legacy] = [connect(), connect(), connect(), connect()];
+
+    // Creating with a mismatched version is refused.
+    hub.receive(older, {
+      t: 'create',
+      room: 'Old',
+      player: 'Cũ',
+      character,
+      content: SAVE_VERSION - 1,
+    });
+    expect(older.last('refused')).toEqual({ t: 'refused', reason: 'version' });
+    expect(hub.roomCount).toBe(0);
+
+    // Creating with SAVE_VERSION succeeds.
+    hub.receive(host, {
+      t: 'create',
+      room: 'Physics',
+      player: 'An',
+      character,
+      content: SAVE_VERSION,
+    });
+    const roomId = host.last('joined')!.room.id;
+
+    // Joining with another version or without a version is refused with 'version'.
+    hub.receive(older, {
+      t: 'join',
+      roomId,
+      player: 'Bình',
+      character,
+      content: SAVE_VERSION + 1,
+    });
+    expect(older.last('refused')).toEqual({ t: 'refused', reason: 'version' });
+    expect(older.last('joined')).toBeUndefined();
+
+    hub.receive(legacy, { t: 'join', roomId, player: 'Cũ', character });
+    expect(legacy.last('refused')).toEqual({ t: 'refused', reason: 'version' });
+    expect(legacy.last('joined')).toBeUndefined();
+
+    // Joining with matching SAVE_VERSION succeeds.
+    hub.receive(same, {
+      t: 'join',
+      roomId,
+      player: 'Chi',
+      character,
+      content: SAVE_VERSION,
+    });
+    expect(same.last('joined')?.room.id).toBe(roomId);
+    expect(same.last('joined')?.peers.map((p) => p.name)).toEqual(['An']);
   });
 });

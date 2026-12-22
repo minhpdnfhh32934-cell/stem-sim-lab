@@ -4,9 +4,9 @@ import type { Game } from '../game/Game';
 import type { GameEvents } from '../game/GameEvents';
 import { bootTestGame, flush, placePlayer, untilIdle } from '../game/testing';
 import { MemorySaveStorage } from '../persistence/SaveSystem';
-import { bundledContent } from '../content';
-import { ATTACH_SLICE_MS } from './SceneManager';
+import { ATTACH_SLICE_MAX_MS, ATTACH_SLICE_MS, attachSlice } from './SceneManager';
 import { entityFromPlacement } from './World';
+import { oldPhysicsHall } from '../game/parkedPhysics';
 
 // Residency (Z1 stage 1): a neighbour scene attached beside the current one in the one World,
 // Rapier world and scene graph, at its campus place in the session frame; the player walks into
@@ -24,11 +24,21 @@ const frames = (game: Game, count: number) => {
 
 /** A new game as the tallest character, in `sceneId` (developer jump), one frame run. */
 async function start(sceneId: string, storage = new MemorySaveStorage()) {
-  const booted = await bootTestGame({ storage });
+  const booted = await bootTestGame({ storage, content: oldPhysicsHall() });
   await booted.game.newGame('researcher-male');
   await booted.game.scenes.load(sceneId);
   frames(booted.game, 1);
   return booted;
+}
+
+/**
+ * Starts a station's run through the experiment system itself (setup only: the corner's machines
+ * have no RUN button since Phase N3 — AtwoodStation.test.ts assembles the Atwood machine and lets
+ * go of its masses by hand). What these tests watch is the run in a neighbour scene, not its start.
+ */
+function startDirectly(game: Game, stationId: string): void {
+  game.experiments.setReady(stationId, true);
+  expect(game.experiments.start(stationId)).toBeNull();
 }
 
 /** Every count residency must give back exactly. */
@@ -74,7 +84,7 @@ describe('attaching a neighbour scene a few placements at a time (frames go thro
     const clock = vi
       .spyOn(performance, 'now')
       .mockImplementation(() => (now += ATTACH_SLICE_MS + 1));
-    const { game } = await bootTestGame({ pause });
+    const { game } = await bootTestGame({ content: oldPhysicsHall(), pause });
     await game.newGame('researcher-male');
     await game.scenes.load('simlab-hub');
     const placements = game.content.rooms.get('biology-lab').placements.length;
@@ -94,6 +104,14 @@ describe('attaching a neighbour scene a few placements at a time (frames go thro
     game.dispose();
   }, 20_000); // ~4 s alone (every placement its own slice): more under a full run
 
+  it('spawns a quarter of each frame: 4 ms at 60 Hz, more where frames are slow, at most 40 ms', () => {
+    // The rest of a 60 Hz frame (16.7 ms) is ~12.7 ms: a quarter of the frame is the old 4 ms.
+    expect(attachSlice(12.7)).toBeCloseTo(4.23, 2);
+    expect(attachSlice(2)).toBe(ATTACH_SLICE_MS); // a fast display: never under 4 ms
+    expect(attachSlice(100)).toBeCloseTo(33.3, 1); // ~8 FPS (SwiftShader): a quarter of 133 ms
+    expect(attachSlice(1000)).toBe(ATTACH_SLICE_MAX_MS); // a stalled frame: capped
+  });
+
   it('its free bodies wait for its floors and furniture: the lab’s lamp stays on its desk', async () => {
     // Frames go on between the slices, as in the game (physics steps while the lab comes in).
     let game: Game | null = null;
@@ -105,7 +123,7 @@ describe('attaching a neighbour scene a few placements at a time (frames go thro
     const clock = vi
       .spyOn(performance, 'now')
       .mockImplementation(() => (now += ATTACH_SLICE_MS + 1));
-    const booted = await bootTestGame({ pause });
+    const booted = await bootTestGame({ content: oldPhysicsHall(), pause });
     game = booted.game;
     await game.newGame('researcher-male');
     await game.scenes.load('simlab-hub');
@@ -118,6 +136,22 @@ describe('attaching a neighbour scene a few placements at a time (frames go thro
     expect(booted.logs.filter((l) => l.level === 'error' || l.level === 'warn')).toEqual([]);
     game.dispose();
   }, 30_000);
+});
+
+// 2026-12-13 (N11 loading): where a neighbour would be attached, known before it is (the renderer
+// builds its rooms' dressings there ahead of a door).
+describe('a neighbour scene’s place in the session frame', () => {
+  it('is where attach puts it, before and after, and null for a scene no door joins', async () => {
+    const { game } = await start('simlab-hub');
+    expect(game.scenes.frameOffsetOf('physics-lab')).toEqual(PHYSICS);
+    expect(game.scenes.frameOffsetOf('biology-lab')).toEqual(BIOLOGY);
+    expect(game.scenes.frameOffsetOf('simlab-hub')).toEqual([0, 0, 0]);
+    expect(await game.scenes.attach('physics-lab')).toBeNull();
+    expect(game.scenes.frameOffsetOf('physics-lab')).toEqual(PHYSICS);
+    expect(game.scenes.offsetOf('physics-lab')).toEqual(PHYSICS);
+    expect(game.scenes.frameOffsetOf('main-menu')).toBeNull();
+    game.dispose();
+  });
 });
 
 describe('attaching a neighbour scene', () => {
@@ -137,8 +171,8 @@ describe('attaching a neighbour scene', () => {
     expect(game.scenes.residentIds).toEqual(['simlab-hub', 'biology-lab']);
     expect(game.world.activeRooms.map((r) => r.id)).toEqual(['simlab-hub']);
     expect(game.world.roomsOf('biology-lab').map((r) => r.bounds)).toEqual([
-      { min: [-33.25, 0, -10.5], max: [-13.25, 4.5, 4.5] }, // Phase U-2: 20 × 15 × 4.5 m
-      { min: [-53.5, 0, -10.5], max: [-33.5, 4.5, 4.5] }, // Phase X: its practice room, west
+      { min: [-38.25, 0, -10.5], max: [-13.25, 5.5, 7.5] }, // Phase N1: the hall, 25 × 18 × 5.5 m
+      { min: [-46.5, 0, -4.5], max: [-38.5, 4.5, 5.5] }, // Phase N1: its greenhouse, west
     ]);
     expect(game.world.roomAt(-18, -3)?.id).toBe('biology-lab');
 
@@ -164,15 +198,15 @@ describe('attaching a neighbour scene', () => {
   it('collides the player with its floor and walls where they now are', async () => {
     const { game } = await start('simlab-hub');
     expect(await game.scenes.attach('biology-lab')).toBeNull();
-    // Inside biology (its own x −9, z 4.6: open floor, south of the transpiration island), facing
-    // its west wall (frame x −33.25).
-    placePlayer(game, plus([-9, 0, 4.6], BIOLOGY), Math.PI / 2);
+    // Inside biology (its own x −15, z 8.3: open floor, south of the O-bench), facing its west
+    // wall (frame x −38.25).
+    placePlayer(game, plus([-15, 0, 8.3], BIOLOGY), Math.PI / 2);
     frames(game, 6);
     game.input.press('moveForward');
-    frames(game, 240); // 5.75 m to the wall
+    frames(game, 240); // 4.7 m to the wall
     const [x, y, z] = game.state.player.position;
-    expect(x).toBeCloseTo(-33.25 + 0.3 + 0.01, 3); // radius + the controller's skin
-    expect(z).toBeCloseTo(1.6, 2); // pressed into the wall, the controller slides a little
+    expect(x).toBeCloseTo(-38.25 + 0.3 + 0.01, 3); // radius + the controller's skin
+    expect(z).toBeCloseTo(5.3, 2); // pressed into the wall, the controller slides a little
     expect(Math.abs(y)).toBeLessThan(0.02);
     expect(game.state.player.grounded).toBe(true);
   });
@@ -331,7 +365,7 @@ describe('walking into a neighbour scene', () => {
     const { game } = await start('simlab-hub', storage);
     expect(await game.scenes.attach('physics-lab')).toBeNull();
     // The lab's stations are attached, but standing in the hub shows none of them.
-    expect(game.stations.view('physics-lab/tower')).not.toBeNull();
+    expect(game.stations.view('pendulum-bay/tower')).not.toBeNull();
     expect(game.stations.activeStation()).toBeNull();
     const seen = watch(game, ['SceneEntered', ...LOADS]);
     const yaw = game.state.player.yaw;
@@ -352,12 +386,12 @@ describe('walking into a neighbour scene', () => {
     expect(game.scenes.origin).toEqual(PHYSICS);
     expect(game.world.activeRooms.map((r) => r.id)).toEqual([
       'physics-lab',
-      'projectile-range',
       'pendulum-bay',
       'waves-optics',
     ]);
     expect(game.world.entity('simlab-hub/door-physics')).toBeDefined(); // nothing torn down
-    expect(game.world.entity(game.stations.activeStation()?.id ?? '')?.roomId).toBe('physics-lab');
+    // (Since N7b the hall holds no station until a base is taken out: the lab's first is the bay's.)
+    expect(game.world.entity(game.stations.activeStation()?.id ?? '')?.roomId).toBe('pendulum-bay');
 
     // Saved on the way in, in the lab's own coordinates (no format change).
     const saved = JSON.parse(storage.read('simlab.save.slot-1') ?? 'null') as {
@@ -369,7 +403,7 @@ describe('walking into a neighbour scene', () => {
 
     // Continue puts the player back there, in the lab loaded on its own.
     game.dispose();
-    const { game: again } = await bootTestGame({ storage });
+    const { game: again } = await bootTestGame({ storage, content: oldPhysicsHall() });
     expect((await again.continueGame()).ok).toBe(true);
     expect(again.state.session.sceneId).toBe('physics-lab');
     expect(onFloorAt(again.state.player.position)).toEqual([-1.5, true, 0]);
@@ -432,17 +466,18 @@ describe('walking into a neighbour scene', () => {
   it('stops and records a neighbour’s running run when it is released, and drops its stations', async () => {
     const { game } = await start('simlab-hub');
     expect(await game.scenes.attach('physics-lab')).toBeNull();
-    const PENDULUM = 'pendulum-bay/pendulum';
-    expect(game.interaction.perform('pendulum-bay/button-run', 'run')).toBe(true);
+    // A long run in the tall-rig corner (its machines are worked by hand since Phase N3).
+    const RIG = 'pendulum-bay/atwood';
+    startDirectly(game, RIG);
     frames(game, 30);
-    expect(game.experiments.find(PENDULUM)?.state).toBe('running');
+    expect(game.experiments.find(RIG)?.state).toBe('running');
     const recorded = watch(game, ['RunRecorded']);
 
     expect(game.scenes.release('physics-lab')).toBe(true);
-    expect(game.experiments.find(PENDULUM)?.state).toBe('stopped');
+    expect(game.experiments.find(RIG)?.state).toBe('stopped');
     expect(recorded.map(({ payload }) => payload.record.status)).toEqual(['stopped']);
-    expect(game.stations.view(PENDULUM)).toBeNull();
-    expect(game.stations.view('physics-lab/tower')).toBeNull();
+    expect(game.stations.view(RIG)).toBeNull();
+    expect(game.stations.view('pendulum-bay/tower')).toBeNull();
   });
 });
 
@@ -497,7 +532,7 @@ function jumps(samples: readonly Sample[], speed: number): string[] {
 
 describe('no teleport: walking from the hub into biology through a doorway', () => {
   it('moves the player continuously, the view untouched, entering biology once', async () => {
-    const { game } = await bootTestGame();
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
     await game.newGame('researcher-male'); // the taller character
     await game.scenes.load('simlab-hub');
     const speed = game.config.player.walkSpeed;
@@ -550,7 +585,7 @@ describe('no teleport: walking from the hub into biology through a doorway', () 
   });
 
   it('attaches the neighbour mid-walk without a hitch: the capsule walks on, full steps, grounded', async () => {
-    const { game } = await bootTestGame();
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
     await game.newGame('researcher-male');
     await game.scenes.load('simlab-hub');
     const speed = game.config.player.walkSpeed;
@@ -579,7 +614,7 @@ describe('no teleport: walking from the hub into biology through a doorway', () 
 
   it('catches a teleport: the same check fails across a door that loads its scene', async () => {
     // The preparation ⇄ teacher pair as teleport doors (item "door"), their walls closed again.
-    const raw = structuredClone(bundledContent);
+    const raw = oldPhysicsHall();
     for (const [roomId, doorId, wall] of [
       ['preparation-room', 'door-teacher', 'east'],
       ['teacher-room', 'door-preparation', 'west'],
@@ -614,7 +649,7 @@ describe('no teleport: walking from the hub into biology through a doorway', () 
 
 describe('what a released scene takes with it', () => {
   const BALL = 'physics-lab/steel-ball';
-  const BALL_REST: Vec3 = [-2.067, 0.94, -4.474]; // on the teacher's bench (Phase T-1a), in the lab's own coordinates
+  const BALL_REST: Vec3 = [-2.067, 0.94, 9]; // on the teacher's bench (Phase N1), in the lab's own coordinates
   const into = (game: Game, local: Vec3, origin: Readonly<Vec3>) => {
     placePlayer(game, plus(local, origin)); // setup: walk-throughs are tested in doors.test.ts
     frames(game, 2);
@@ -675,20 +710,21 @@ describe('what a released scene takes with it', () => {
 });
 
 describe('per-scene stations and the frame', () => {
-  const PENDULUM = 'pendulum-bay/pendulum';
+  // A long run in the tall-rig corner (its machines are worked by hand since Phase N3).
+  const RIG = 'pendulum-bay/atwood';
 
   it('leaves the current scene’s stations alone when a neighbour comes and goes', async () => {
     const { game } = await start('physics-lab');
-    expect(game.interaction.perform('pendulum-bay/button-run', 'run')).toBe(true);
+    startDirectly(game, RIG);
     frames(game, 30);
-    expect(game.experiments.find(PENDULUM)?.state).toBe('running');
+    expect(game.experiments.find(RIG)?.state).toBe('running');
     const changed = watch(game, ['ExperimentStationChanged']);
     expect(await game.scenes.attach('simlab-hub')).toBeNull();
     expect(changed).toEqual([]); // attaching the hub touched none of the lab's stations
     expect(game.scenes.release('simlab-hub')).toBe(true);
-    expect(game.experiments.find(PENDULUM)?.state).toBe('running'); // not stopped with the hub
-    expect(game.stations.view(PENDULUM)).not.toBeNull();
-    expect(game.stations.view('physics-lab/tower')).not.toBeNull();
+    expect(game.experiments.find(RIG)?.state).toBe('running'); // not stopped with the hub
+    expect(game.stations.view(RIG)).not.toBeNull();
+    expect(game.stations.view('pendulum-bay/tower')).not.toBeNull();
   });
 
   it('starts the frame again at a later load: origin zero, saves in that scene’s coordinates', async () => {

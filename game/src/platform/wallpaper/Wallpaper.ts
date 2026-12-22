@@ -3,8 +3,8 @@ import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { SELF_LAYER, SHADOW_LAYER } from '../render/body/BodyModel';
 import { CityView } from '../render/city/CityView';
 import { castAsync } from './cast';
-import { blackCard, karambit } from './props';
-import { type Hour, hourAt, raidAllowed, togetherAt } from './cycle';
+import { blackCard, fptMark } from './props';
+import { type Hour, hourAt } from './cycle';
 import { floatingLab } from './floatingLab';
 import {
   type Framing,
@@ -32,10 +32,10 @@ import { towerFacade } from './towerFacade';
 import { streetTrees, treeMeshes, woodTrees } from './trees';
 
 /*
- * The live wallpaper (Phase W): Linh and Khoa on a tower's roof at the edge of the game's own
+ * The live wallpaper (Phase W): Minh and Khoa on a tower's roof at the edge of the game's own
  * small city (`render/city`, as seen through the hub's glass floor), SimLab floating over its
- * middle. A seven-minute day (`cycle.ts`): afternoon, a golden evening when Khoa sits by Linh,
- * sunset, night in their glowing clothes, dawn; raids on the lab every few minutes (`raid.ts`).
+ * middle. A seven-minute day (`cycle.ts`): afternoon, a golden evening, sunset, night in their
+ * glowing clothes, dawn; raids on the lab every few minutes (`raid.ts`).
  * Drawn in two passes so both ends keep their depth precision (`post.ts`): the far pass (sky,
  * land, city, lab, raid; 1 m – 30 km) then, depth cleared, the near pass (the roof, our tower's
  * top, the two; 5 cm – 300 m). Nothing in the far pass is nearer than our tower's top, so the near
@@ -54,10 +54,9 @@ export interface WallpaperOptions {
   readonly hide: ReadonlySet<string>;
   /** Brightness, time of day, frame rate, quality: changed live (Lively's panel). */
   readonly settings: Settings;
-  /** When Khoa lies down, Linh turns to talk, anyway (s, stills of those scenes), or null. */
-  readonly lapAt: number | null;
-  readonly chatAt: number | null;
-  /** The view turned round the two for a still (rad, negative: left, to Linh's right side at most). */
+  /** One of Minh's actions started at a time anyway (s; stills of it), or null. */
+  readonly act: { readonly name: string; readonly at: number } | null;
+  /** The view turned round the two for a still (rad, negative: left, to Minh's right side at most). */
   readonly orbit: number | null;
   /**
    * The city's model files by name, packed into the build (Lively opens it from disk, where fetches
@@ -73,8 +72,13 @@ export interface WallpaperOptions {
    */
   readonly yieldTo?: (step: string) => Promise<void>;
   /**
+   * Aborted when the building is to stop (the game's menu went: a world entry, N11 2026-12-13): the
+   * city's downloads in flight are given up, not finished for nothing.
+   */
+  readonly signal?: AbortSignal;
+  /**
    * The rocket opening played first in this world (prologue/; Phú 2026-11-18): the app's start with
-   * the live menu. Its world runs on the rocket's clock until Khoa sits by Linh.
+   * the live menu. Its world runs on the rocket's clock until Khoa is at his place by Minh.
    */
   readonly prologue?: boolean;
   /** Dev, for stills: the opening started this far in (s), and held there or not. */
@@ -165,6 +169,9 @@ export async function startWallpaper(
     // The far pass: the game's city placed where it lies from our roof, our land, sky and lab.
     // Packed into the build (Lively opens it from disk, where fetches are refused); served in dev.
     const manager = new THREE.LoadingManager();
+    const { signal } = options;
+    if (signal?.aborted) manager.abort();
+    else signal?.addEventListener('abort', () => manager.abort(), { once: true });
     const packed = options.cityFiles;
     if (packed) manager.setURLModifier((url) => packed[url.slice(url.lastIndexOf('/') + 1)] ?? url);
     // The buildings near our tower in full detail (their window trims; Phú: the city's houses
@@ -175,6 +182,7 @@ export async function startWallpaper(
       'full',
       manager,
       (x, z) => Math.hypot(x - towerInCity.x, z - towerInCity.z) < NEAR_US,
+      signal,
     );
     city.place(CITY_ORIGIN.x, CITY_ORIGIN.y, CITY_ORIGIN.z);
     const far = city.scene;
@@ -258,7 +266,7 @@ export async function startWallpaper(
     moonFar.position.copy(night.moon).multiplyScalar(500);
     far.add(moonFar);
 
-    // The near pass: the roof, our tower's top, Linh and Khoa.
+    // The near pass: the roof, our tower's top, Minh and Khoa.
     const near = new THREE.Scene();
     near.fog = fog;
     const roof = rooftop();
@@ -267,11 +275,8 @@ export async function startWallpaper(
     near.add(facade.piece(-60, -0.6));
     // A step per body (four of them, each a tenth of a second or more).
     const people = await castAsync(
-      {
-        ...(options.lapAt === null ? {} : { lapAt: options.lapAt }),
-        ...(options.chatAt === null ? {} : { chatAt: options.chatAt }),
-      },
-      { karambit, card: blackCard },
+      options.act ? { act: options.act } : {},
+      { card: blackCard, mark: fptMark },
       () => step('body'),
     );
     near.add(people.group);
@@ -337,7 +342,7 @@ export async function startWallpaper(
     const right = new THREE.Vector3().subVectors(target, eye).cross(up).normalize();
     const sway = restingSway();
     const mouse = { x: options.mouse?.x ?? 0, y: options.mouse?.y ?? 0 };
-    // The wheel turns the view round the two, from the framing to side-on to Linh's right (`framing.ts`);
+    // The wheel turns the view round the two, from the framing to side-on to Minh's right (`framing.ts`);
     // a still may set the turn.
     const orbit = restingOrbit(framing);
     orbit.yaw = orbit.yawTo = Math.max(orbit.stop, Math.min(0, options.orbit ?? 0));
@@ -417,13 +422,11 @@ export async function startWallpaper(
     const labLook = new THREE.Vector3(LAB_AT.x, LAB_AT.y + 8, LAB_AT.z);
     const castFrame = {
       lab: labLook,
-      canLap: true,
       night: 0,
       outfit: 0,
       sun: sunDir,
       wind: WIND,
       camera,
-      together: -1,
       inkPx: 0.001,
       stunt: null as StuntFrame | null,
       attention: null as THREE.Vector3 | null,
@@ -438,10 +441,8 @@ export async function startWallpaper(
     const advance = (clock: number, dt: number) => {
       const day = cycleTime(options.settings, clock);
       if (clock >= nextRaid) {
-        if (raidAllowed(day)) {
-          raidStart = clock;
-          nextRaid = clock + 150 + raidRandom() * 110;
-        } else nextRaid = clock + 20;
+        raidStart = clock;
+        nextRaid = clock + 150 + raidRandom() * 110;
       }
       const r = clock - raidStart;
       if (r >= RAID.blast && r - dt < RAID.blast) people.startle(clock);
@@ -449,12 +450,8 @@ export async function startWallpaper(
       setSun(hour);
       castFrame.night = hour.night;
       castFrame.outfit = hour.outfit;
-      castFrame.together = togetherAt(day);
       castFrame.inkPx =
         (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / Math.max(1, size.y);
-      // Khoa lies down only when the sunset scene is not near (it would cut in), and not held at sunset.
-      castFrame.canLap =
-        togetherAt(day) < 0 && togetherAt(day + 70) < 0 && options.settings.time !== 'sunset';
       people.update(dt, clock, castFrame);
     };
 
@@ -589,7 +586,7 @@ export async function startWallpaper(
       if (++drawn === 4) host.dataset.ready = '1';
     };
     // Every program compiled before the first frame: all that can show, shown once unseen (a
-    // karambit, the night clothes, the raid, the night sky first appearing stalled the page
+    // prop, the night clothes, the raid, the night sky first appearing stalled the page
     // ~300 ms each as its shaders were built).
     {
       const shown: [THREE.Object3D, boolean][] = [];

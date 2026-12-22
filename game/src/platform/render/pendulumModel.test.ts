@@ -2,11 +2,17 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import items from '../../content/items.json';
 import { ItemDefinitionSchema } from '../../gameplay/item';
-import { buildPendulumFrame, buildPendulumSwing, scaleLayout } from './pendulumModel';
+import {
+  buildPendulumFrame,
+  buildPendulumSwing,
+  scaleLayout,
+  STRING_INTO_CHUCK,
+} from './pendulumModel';
 
 // The pendulum stand against the item it draws and the model's ranges (experiments/pendulum.json: L 0.25–3 m,
 // θ₀ −60…60°, and a frictionless swing stays within ±θ₀): what it frees, that the rod joins the
-// pivot to the bob's centre, that the bearing parts share the pivot's axis, and that the swing —
+// pivot to the bob's centre, that it hangs from its pieces (the boss and clamp, the chuck), and that
+// the swing —
 // sampled at every 5° for five lengths, not continuously — clears the frame and the scales.
 
 const item = ItemDefinitionSchema.parse(items.find((i) => i.id === 'pendulum-stand'));
@@ -70,28 +76,32 @@ describe('pendulum model', () => {
     expect(paintedFreed).toBe(false);
   });
 
-  it('carries the axle, its nuts, the hangers and the hub on the pivot’s own axis', () => {
+  it('hangs from its pieces (Phase N8b): the boss and clamp under the beam, the chuck at the pivot', () => {
     const { root, named } = build();
     root.updateMatrixWorld(true);
-    for (const name of ['axle', 'hub']) {
-      const p = named(name).getWorldPosition(new THREE.Vector3());
-      expect(p.x).toBeCloseTo(pivotAt.x, 9);
-      expect(p.y).toBeCloseTo(pivotAt.y, 9);
-    }
-    // Instance transforms are stored in float32: centred to a micrometre.
-    for (const box of boxes(named('nuts'))) {
-      const c = box.getCenter(new THREE.Vector3());
-      expect(c.x).toBeCloseTo(pivotAt.x, 6);
-      expect(c.y).toBeCloseTo(pivotAt.y, 6);
-    }
-    // A hanger's round end is drawn about its own origin: each copy's origin is the pivot.
-    const hangers = named('hangers') as THREE.InstancedMesh;
-    for (let i = 0; i < hangers.count; i++) {
-      const m = new THREE.Matrix4();
-      hangers.getMatrixAt(i, m);
-      const o = new THREE.Vector3().setFromMatrixPosition(m.premultiply(hangers.matrixWorld));
-      expect(o.x).toBeCloseTo(pivotAt.x, 6);
-      expect(o.y).toBeCloseTo(pivotAt.y, 6);
+    const itemOf = (id: string) => ItemDefinitionSchema.parse(items.find((i) => i.id === id));
+    const mountOf = (holder: string, id: string) =>
+      itemOf(holder).mounts?.find((m) => m.id === id)?.at ?? [NaN, NaN, NaN];
+    // In the stand's frame (its box's centre): the clamp on the beam's mount, the chuck in its jaw,
+    // the string from the chuck's string mount — the pivot.
+    const clampAt = mountOf('pendulum-stand', 'beam');
+    const clamp = itemOf('boss-clamp').visual.size;
+    const jaw = mountOf('boss-clamp', 'jaw');
+    const chuck = clampAt.map((c, i) => c + jaw[i]!);
+    const string = mountOf('pendulum-chuck', 'string');
+    expect((chuck[1] ?? NaN) + string[1]).toBeCloseTo(pivotAt.y, 9);
+    expect(chuck[2]).toBeCloseTo(pivotAt.z, 9);
+    const beam = new THREE.Box3().setFromObject(named('beam'));
+    expect(beam.min.y).toBeGreaterThanOrEqual(clampAt[1] + clamp[1] / 2 - 1e-9);
+    // Its string's top stands upright into the chuck's cheeks (their edge 2.5 cm under its centre).
+    const { swing } = build();
+    for (const deg of [-60, 0, 35]) {
+      swing.pose(1, deg * DEG);
+      swing.swing.updateMatrixWorld(true);
+      const top = swing.swing.getObjectByName('string-top') as THREE.Mesh;
+      const end = top.localToWorld(new THREE.Vector3(0, STRING_INTO_CHUCK, 0));
+      expect(end.x).toBeCloseTo(pivotAt.x, 9);
+      expect(end.y).toBeCloseTo((chuck[1] ?? NaN) - itemOf('pendulum-chuck').visual.size[1] / 2, 9);
     }
   });
 
@@ -116,14 +126,13 @@ describe('pendulum model', () => {
       root.updateMatrixWorld(true);
       const moving: THREE.Box3[] = [];
       swing.swing.traverse((o) => {
-        // The hub turns on the axle (it shares its axis by design); everything below it must clear.
-        if (o instanceof THREE.Mesh && o.name !== 'hub') moving.push(...boxes(o));
+        if (o instanceof THREE.Mesh) moving.push(...boxes(o));
       });
       const fixed: THREE.Box3[] = [
         new THREE.Box3().setFromObject(new THREE.Mesh(frame.body), true),
       ];
       frame.parts.traverse((o) => {
-        if (o instanceof THREE.Mesh && o.name !== 'axle') fixed.push(...boxes(o));
+        if (o instanceof THREE.Mesh) fixed.push(...boxes(o));
       });
       const layout = scaleLayout(item, pendulum);
       const plane = (center: THREE.Vector3, width: number, height: number) =>

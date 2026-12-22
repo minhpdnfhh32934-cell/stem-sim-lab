@@ -3,13 +3,22 @@ import { ENGLISH, type Texts } from '../core/i18n';
 import type { Quat } from '../core/math';
 import { fail, formatIssues, IdSchema, ok, type Result, Vec3Schema } from '../core/schema';
 import { CharacterDefinitionSchema } from '../gameplay/character';
+import { PHASE_N1_IDS, PHASE_N1_REMOVED, PHASE_N1_ROOMS } from './phaseN1';
+import { migrateWing } from './phaseN11';
+import { migrateDynamics } from './phaseN11Dynamics';
+import { migrateEnergy } from './phaseN11Energy';
+import { migrateOptics } from './phaseN11Optics';
+import { migrateMatter } from './phaseN11Matter';
+import { migrateWaves } from './phaseN11Waves';
+import { migrateMagnetism } from './phaseN11Magnetism';
+import { placeBasesAsBefore, placeN7bBasesAsBefore } from './phaseN7';
 
 /**
  * Save format version. Changing SaveDataSchema in an incompatible way means: bump this, add a
  * migration from the previous version to SAVE_MIGRATIONS, and add a test that upgrades a
  * fixture of the old version.
  */
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 24;
 
 const QuatSchema = z.tuple([z.number(), z.number(), z.number(), z.number()]) as z.ZodType<Quat>;
 
@@ -81,7 +90,13 @@ export const SaveDataSchema = z.object({
         mixed: z.boolean(),
       }),
     ),
-    /** Where moved containers stand (v4), in their own scene's coordinates. Containers only. */
+    /**
+     * Where moved objects stand (v4), in their own scene's coordinates: carried containers, launchers
+     * and portable apparatus (ContainerSave), and — from 2026-12-04, in the same shape, so with no
+     * version step — a piece out of its store set down loose (its `stock.out` state says it is
+     * out; one in the hands or fitted has none). An older save simply has no piece here: it is back
+     * on its shelf, as before.
+     */
     objects: z.record(z.string(), z.object({ position: Vec3Schema, rotation: QuatSchema })),
     /** The time of day (v9): seconds into the game's day (world/clock.ts). */
     clockS: z.number().nonnegative(),
@@ -119,6 +134,18 @@ export const SaveDataSchema = z.object({
         score: z.number(),
       }),
     ),
+    /**
+     * The one-time hints seen (owner's feedback 2026-12-04: the assembly view's coach, once per
+     * save), by id. Optional — a v17 save without it has seen none — so it needs no
+     * version step: every save of this version reads as before.
+     */
+    seen: z.array(z.string().min(1)).optional(),
+    /**
+     * One-time notices a migration leaves for the next Continue (v18: `wing-rebuilt`, the Physics
+     * wing rebuilt by topic room, for a player who was in it). Shown once when the save is
+     * continued and never written back (the game state does not keep them).
+     */
+    notices: z.array(z.string().min(1)).optional(),
   }),
 });
 
@@ -299,7 +326,296 @@ export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
       progression: { ...(isRecord(data.progression) ? data.progression : {}), calls: {} },
     }),
   },
+  {
+    // v13 (Phase N1, the Physics wing one hall): every station moved as a whole, some to another
+    // room (a new entity id, `phaseN1.ts`); the doors between the rooms are gone. A station keeps
+    // its settings under its new id; what sat where on a bench, and moved objects' poses, belong to
+    // no place any more (as in v6): cleared, objects home. What the player carries keeps its
+    // placements' new ids. A player in the wing stands at its hub door, its spawn (unchanged).
+    from: 12,
+    migrate: (data) => {
+      const world = isRecord(data.world) ? data.world : {};
+      const player = isRecord(data.player) ? data.player : {};
+      const inWing = (id: string) => PHASE_N1_ROOMS.some((room) => id.startsWith(`${room}/`));
+      const renamed = (id: string) => PHASE_N1_IDS[id] ?? id;
+      const states = isRecord(world.entityStates) ? world.entityStates : {};
+      const inventory = isRecord(player.inventory) ? player.inventory : null;
+      const stacks = inventory && Array.isArray(inventory.stacks) ? inventory.stacks : null;
+      return {
+        ...data,
+        player: {
+          ...player,
+          ...(player.sceneId === 'physics-lab'
+            ? { position: [-4, 0, 0], yaw: -1.5708, pitch: 0 }
+            : {}),
+          ...(inventory && stacks
+            ? {
+                inventory: {
+                  ...inventory,
+                  stacks: stacks.map((stack: unknown) =>
+                    isRecord(stack) && Array.isArray(stack.placements)
+                      ? {
+                          ...stack,
+                          placements: stack.placements
+                            .filter(
+                              (id: unknown) => typeof id !== 'string' || !PHASE_N1_REMOVED.has(id),
+                            )
+                            .map((id: unknown) => (typeof id === 'string' ? renamed(id) : id)),
+                        }
+                      : stack,
+                  ),
+                },
+              }
+            : {}),
+        },
+        world: {
+          ...world,
+          entityStates: Object.fromEntries(
+            Object.entries(states)
+              .filter(([id]) => !PHASE_N1_REMOVED.has(id))
+              .map(([id, value]) => [
+                renamed(id),
+                inWing(id) && isRecord(value)
+                  ? Object.fromEntries(Object.entries(value).filter(([key]) => !isBenchKey(key)))
+                  : value,
+              ]),
+          ),
+          containers: Object.fromEntries(
+            Object.entries(isRecord(world.containers) ? world.containers : {}).map(([id, v]) => [
+              renamed(id),
+              v,
+            ]),
+          ),
+          objects: Object.fromEntries(
+            Object.entries(isRecord(world.objects) ? world.objects : {}).filter(
+              ([id]) => !inWing(id),
+            ),
+          ),
+        },
+      };
+    },
+  },
+  // v14 (Phase N1, the Chemistry hall).
+  { from: 13, migrate: (data) => migrateChemistryHall(data) },
+  // v15 (Phase N1, the Biology hall).
+  { from: 14, migrate: (data) => biologyHall(data) },
+  // v16 (Phase N7a, the free bench): the air track, Ohm's law's work mat and the lever pivot are
+  // kept in stores and carried out. An older save keeps each where it stood on the O-bench (out of
+  // its store, its pose saved), and Ohm's law's baseboard out of its stock (`phaseN7.ts`).
+  {
+    from: 15,
+    migrate: (data) => ({
+      ...data,
+      world: placeBasesAsBefore(isRecord(data.world) ? data.world : {}),
+    }),
+  },
+  // v17 (Phase N7b, the free bench): every other portable apparatus is kept in a store too. An older
+  // save keeps each where it stood on its bench, and the baseboards that waited on the mats out of
+  // their stock (`phaseN7.ts`).
+  {
+    from: 16,
+    migrate: (data) => ({
+      ...data,
+      world: placeN7bBasesAsBefore(isRecord(data.world) ? data.world : {}),
+    }),
+  },
+  // v18 (Phase N11, the Physics wing by topic room): the nine open stations moved, each to its own
+  // bench in its topic's room, under the same placement ids (`phaseN11.ts`): their states follow,
+  // what was set down by a bench moves with it, the rest goes home; a player in the wing stands at
+  // its hub door with one notice. The 28 parked stations' states are left as they were.
+  { from: 17, migrate: (data) => migrateWing(data) },
+  // v19 (N11 phase 2a, 2026-12-14): Dynamics opens; its six stations, parked since v18 under the
+  // old hall's ids, follow to `phys-dynamics` (`phaseN11Dynamics.ts`), their old places dropped.
+  { from: 18, migrate: (data) => migrateDynamics(data) },
+  // v20 (N11 phase 2b, 2026-12-15): Energy & Momentum opens; its two stations, parked since v18
+  // under the old hall's ids, follow to `phys-energy` (`phaseN11Energy.ts`), their old places dropped.
+  { from: 19, migrate: (data) => migrateEnergy(data) },
+  // v21 (N11 phase 2b, 2026-12-15): Optics opens; its four stations, parked since v18 under
+  // `waves-optics/*`, follow to `phys-optics` (`phaseN11Optics.ts`), their old places dropped.
+  { from: 20, migrate: (data) => migrateOptics(data) },
+  // v22 (N11 phase 2b, 2026-12-15): Fluids, Heat & Gases opens; its six stations, parked since v18
+  // under the old hall's ids, follow to `phys-matter` (`phaseN11Matter.ts`), their old places dropped.
+  { from: 21, migrate: (data) => migrateMatter(data) },
+  // v23 (N11 phase 3, 2026-12-15): Oscillations & Waves opens; its six stations, parked since v18
+  // under the old hall's ids, follow to `phys-waves` (the ripple tank to its darkroom
+  // `phys-ripple-booth`: `phaseN11Waves.ts`), their old places dropped.
+  { from: 22, migrate: (data) => migrateWaves(data) },
+  // v24 (N11 phase 4, 2026-12-15): Magnetism & Nuclear opens; its four stations, parked since v18
+  // under the old hall's ids, follow to `phys-magnetism` (`phaseN11Magnetism.ts`), old places dropped.
+  { from: 23, migrate: (data) => migrateMagnetism(data) },
 ];
+
+/**
+ * Phase N1 (Chemistry): the Chemistry Lab and its practice room became one hall (room
+ * `chemistry-lab`). A practice-room entity keeps its placement id in the hall's room
+ * (`chemistry-annex/ph` → `chemistry-lab/ph`): its states (and any state naming it), its
+ * contents and a carried stack's placements follow it; what the hall dropped (the door between the
+ * rooms, the east island and its stools) goes. Every pose in the hall moved, so a moved object
+ * there goes home and a player in the scene stands at its hub door, its spawn (as in v8). A
+ * migration is a snapshot of the change it crosses: the rooms and ids are named as they were.
+ */
+export function migrateChemistryHall(data: Record<string, unknown>): Record<string, unknown> {
+  const world = isRecord(data.world) ? data.world : {};
+  const player = isRecord(data.player) ? data.player : {};
+  const renamed = (id: string): string | null => {
+    if (id.startsWith(`${CHEMISTRY_ANNEX}/`))
+      return CHEMISTRY_LAB + id.slice(CHEMISTRY_ANNEX.length);
+    return CHEMISTRY_HALL_DROPPED.some((gone) => id === gone || id.startsWith(`${gone}/`))
+      ? null
+      : id;
+  };
+  const rekey = (record: unknown, value: (v: unknown) => unknown = (v) => v) =>
+    Object.fromEntries(
+      Object.entries(isRecord(record) ? record : {}).flatMap(([id, v]) => {
+        const to = renamed(id);
+        return to === null ? [] : [[to, value(v)]];
+      }),
+    );
+  const states = (record: unknown) =>
+    isRecord(record)
+      ? Object.fromEntries(
+          Object.entries(record).flatMap(([key, v]) => {
+            if (typeof v !== 'string') return [[key, v]];
+            const to = renamed(v);
+            return to === null ? [] : [[key, to]];
+          }),
+        )
+      : record;
+  const inHall = (id: string) =>
+    id.startsWith(`${CHEMISTRY_LAB}/`) || id.startsWith(`${CHEMISTRY_ANNEX}/`);
+  const inventory = isRecord(player.inventory) ? player.inventory : undefined;
+  const stacks = Array.isArray(inventory?.stacks) ? inventory.stacks : undefined;
+  const spawn = PHASE_L_SPAWNS[CHEMISTRY_LAB];
+  return {
+    ...data,
+    player: {
+      ...player,
+      ...(player.sceneId === CHEMISTRY_LAB && spawn
+        ? { position: [...spawn.position], yaw: spawn.yaw, pitch: 0 }
+        : {}),
+      ...(inventory && stacks
+        ? {
+            inventory: {
+              ...inventory,
+              stacks: stacks.map((stack: unknown) =>
+                isRecord(stack) && Array.isArray(stack.placements)
+                  ? {
+                      ...stack,
+                      placements: stack.placements.flatMap((id: unknown) => {
+                        const to = typeof id === 'string' ? renamed(id) : id;
+                        return to === null ? [] : [to];
+                      }),
+                    }
+                  : stack,
+              ),
+            },
+          }
+        : {}),
+    },
+    world: {
+      ...world,
+      entityStates: rekey(world.entityStates, states),
+      containers: rekey(world.containers),
+      objects: Object.fromEntries(
+        Object.entries(isRecord(world.objects) ? world.objects : {}).filter(([id]) => !inHall(id)),
+      ),
+    },
+  };
+}
+
+/** The Chemistry Lab's rooms before Phase N1 (v13): the lab and its practice room. */
+const CHEMISTRY_LAB = 'chemistry-lab';
+const CHEMISTRY_ANNEX = 'chemistry-annex';
+/** The entities Phase N1 took out of the Chemistry Lab (v14). */
+const CHEMISTRY_HALL_DROPPED = [
+  'chemistry-lab/door-annex-frame',
+  'chemistry-lab/door-annex-leaf-a',
+  'chemistry-lab/door-annex-leaf-b',
+  'chemistry-lab/island-east',
+  'chemistry-lab/stool-5',
+  'chemistry-lab/stool-6',
+  'chemistry-lab/stool-7',
+  'chemistry-lab/stool-8',
+];
+
+/**
+ * The practice room's tables that moved into the Biology hall in Phase N1 (all but the seedlings',
+ * which stay in the greenhouse, the practice room's id). A snapshot of that change.
+ */
+const BIOLOGY_HALL_TABLES = [
+  'division-table',
+  'gene-table',
+  'drift-table',
+  'growth-table',
+  'meadow-table',
+  'agar-table',
+  'cell-table',
+  'yeast-table',
+  'heart-table',
+  'dna-table',
+  'karyotype-table',
+];
+
+/** An entity id under its Phase N1 (Biology) id: a moved table's parts change room. */
+function biologyHallId(id: string): string {
+  const [room, placement = ''] = id.split('/', 2);
+  if (room !== 'biology-annex') return id;
+  const moved = BIOLOGY_HALL_TABLES.some((t) => placement === t || placement.startsWith(`${t}-`));
+  return moved ? `biology-lab/${placement}` : id;
+}
+
+/**
+ * v15 (Phase N1, the Biology hall): the lab and its practice room became one hall and a
+ * greenhouse. The moved tables keep their settings under their new ids (entity states, container
+ * contents, what the player carries); every pose in the two rooms moved, so a moved object goes
+ * home; a player in the Biology scene stands at its hub door, its spawn (a snapshot, as in v6).
+ */
+function biologyHall(data: Record<string, unknown>): Record<string, unknown> {
+  const world = isRecord(data.world) ? data.world : {};
+  const player = isRecord(data.player) ? data.player : {};
+  const inBiology = (id: string) =>
+    id.startsWith('biology-lab/') || id.startsWith('biology-annex/');
+  const rekey = (value: unknown) =>
+    Object.fromEntries(
+      Object.entries(isRecord(value) ? value : {}).map(([id, v]) => [biologyHallId(id), v]),
+    );
+  const inventory = isRecord(player.inventory) ? player.inventory : undefined;
+  const stacks = inventory && Array.isArray(inventory.stacks) ? inventory.stacks : undefined;
+  return {
+    ...data,
+    player: {
+      ...player,
+      ...(player.sceneId === 'biology-lab'
+        ? { position: [...BIOLOGY_HALL_SPAWN.position], yaw: BIOLOGY_HALL_SPAWN.yaw, pitch: 0 }
+        : {}),
+      ...(inventory && stacks
+        ? {
+            inventory: {
+              ...inventory,
+              stacks: stacks.map((stack: unknown) =>
+                isRecord(stack) && Array.isArray(stack.placements)
+                  ? { ...stack, placements: stack.placements.map((p) => biologyHallId(String(p))) }
+                  : stack,
+              ),
+            },
+          }
+        : {}),
+    },
+    world: {
+      ...world,
+      entityStates: rekey(world.entityStates),
+      containers: rekey(world.containers),
+      objects: Object.fromEntries(
+        Object.entries(isRecord(world.objects) ? world.objects : {}).filter(
+          ([id]) => !inBiology(id),
+        ),
+      ),
+    },
+  };
+}
+
+/** The Biology scene's spawn by its hub door at v15 (scenes.json). */
+const BIOLOGY_HALL_SPAWN = { position: [4, 0, 0], yaw: 1.5708 } as const;
 
 /** A new game's time of day when v9 came (08:00 of a 900 s day): a snapshot, as migrations are. */
 const V9_START_S = 300;

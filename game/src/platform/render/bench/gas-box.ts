@@ -80,7 +80,6 @@ function rig(item: ItemDefinition): BenchRig {
     const j = Math.floor(((next() + 1) / 2) * (i + 1)) % (i + 1);
     [order[i], order[j]] = [order[j] ?? 0, order[i] ?? 0];
   }
-  const matrix = new THREE.Matrix4();
   const colour = new THREE.Color();
   const slow = new THREE.Color('#3a7bd5');
   const mid = new THREE.Color('#f2f2ee');
@@ -108,6 +107,7 @@ function rig(item: ItemDefinition): BenchRig {
       if (balls.instanceColor) balls.instanceColor.needsUpdate = true;
     }
     const step = Math.min(dt, 0.05);
+    const moved = balls.instanceMatrix.array;
     for (let i = 0; i < BALLS; i++) {
       const v = (speeds[order[i] ?? i] ?? 0) * VISUAL * step;
       for (let k = 0; k < 3; k++) {
@@ -119,12 +119,10 @@ function rig(item: ItemDefinition): BenchRig {
         }
         position[at] = p;
       }
-      matrix.makeTranslation(
-        centre.x + (position[i * 3] ?? 0),
-        centre.y + (position[i * 3 + 1] ?? 0),
-        centre.z + (position[i * 3 + 2] ?? 0),
-      );
-      balls.setMatrixAt(i, matrix);
+      // Only its place: the rest of each matrix is the identity three began it with.
+      moved[i * 16 + 12] = centre.x + (position[i * 3] ?? 0);
+      moved[i * 16 + 13] = centre.y + (position[i * 3 + 1] ?? 0);
+      moved[i * 16 + 14] = centre.z + (position[i * 3 + 2] ?? 0);
     }
     balls.instanceMatrix.needsUpdate = true;
   };

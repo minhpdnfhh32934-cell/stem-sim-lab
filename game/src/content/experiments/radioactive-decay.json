@@ -6,10 +6,11 @@
   "vi": {
     "name": "Sự phóng xạ và chu kì bán rã (mô phỏng)",
     "description": "Một mô phỏng: một ống đếm Geiger–Müller hướng vào một nguồn phóng xạ và máy đếm đếm số xung trong những khoảng thời gian bằng nhau. Số đếm là ngẫu nhiên — không có hai lần chạy nào cho cùng các con số — nhưng trung bình chúng giảm một nửa sau mỗi chu kì bán rã. Trừ đi phông nền, vẽ ln(số đếm) theo thời gian thì các điểm phân tán quanh một đường thẳng có hệ số góc cho biết chu kì bán rã. Không dùng nguồn phóng xạ nào: số đếm được máy tính rút ngẫu nhiên, đúng như một nguồn thật sẽ cho.",
-    "note": "Số hạt nhân chưa phân rã giảm theo N = N0·e^(−λt), với hằng số phóng xạ λ = ln 2/T½; tốc độ đếm giảm theo cùng quy luật, R0·e^(−λt). Trong mỗi khoảng Δt, số đếm là ngẫu nhiên theo phân bố Poisson với giá trị trung bình R0/λ·(e^(−λt) − e^(−λ(t + Δt))) + B·Δt, trong đó B = 0,4 xung/s là phông nền (giá trị minh họa; phông nền thật thường vài phần mười xung mỗi giây). Các số ngẫu nhiên được rút từ một hạt giống: cùng một lần đếm cho cùng các số, lần đếm khác cho các số khác. Sau mỗi khoảng, chu kì bán rã được khớp từ các số đếm đến lúc đó: một đường thẳng bình phương tối thiểu của ln(N − B·Δt) theo thời điểm giữa khoảng (bỏ các khoảng có N ≤ B·Δt), T½ = −ln 2/hệ số góc; nó dao động quanh giá trị thật, ít hơn khi nguồn mạnh và đếm lâu. Chu kì bán rã của protactini-234m là 1,159 phút ≈ 69,5 s (ENSDF, National Nuclear Data Center); các đồng vị 30 s và 150 s chỉ là mô phỏng. Đây là mô phỏng (quyết định D4 của hợp đồng Phase T): bỏ qua thời gian chết của ống đếm và hình học của nguồn. Thời gian được tua nhanh: 10 giây trong phòng thí nghiệm trong mỗi giây chạy."
+    "note": "Số hạt nhân chưa phân rã giảm theo N = N0·e^(−λt), với hằng số phóng xạ λ = ln 2/T½; tốc độ đếm giảm theo cùng quy luật, R0·e^(−λt). Trong mỗi khoảng Δt, số đếm là ngẫu nhiên theo phân bố Poisson với giá trị trung bình R0/λ·(e^(−λt) − e^(−λ(t + Δt))) + B·Δt, trong đó B = 0,4 xung/s là phông nền (giá trị minh họa; phông nền thật thường vài phần mười xung mỗi giây). Các số ngẫu nhiên được rút từ một hạt giống: cùng một lần đếm cho cùng các số, lần đếm khác cho các số khác. Sau mỗi khoảng, chu kì bán rã được khớp từ các số đếm đến lúc đó: một đường thẳng bình phương tối thiểu của ln(N − B·Δt) theo thời điểm giữa khoảng (bỏ từ khoảng đầu tiên mà số đếm không còn vượt rõ phông nền, N − B·Δt ≤ 2√N, trở đi: vài xung ở đó chỉ là nhiễu), T½ = −ln 2/hệ số góc; nó dao động quanh giá trị thật, ít hơn khi nguồn mạnh và đếm lâu. Chu kì bán rã của protactini-234m là 1,159 phút ≈ 69,5 s (ENSDF, National Nuclear Data Center); các đồng vị 30 s và 150 s chỉ là mô phỏng. Đây là mô phỏng (quyết định D4 của hợp đồng Phase T): bỏ qua thời gian chết của ống đếm và hình học của nguồn. Thời gian được tua nhanh: 10 giây trong phòng thí nghiệm trong mỗi giây chạy."
   },
   "requiredEquipment": ["decay-counter"],
   "model": "nuclear.decay-counter",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "halfLife",
@@ -44,7 +45,8 @@
           },
           "value": 150
         }
-      ]
+      ],
+      "simulated": true
     },
     {
       "id": "initialRate",
@@ -163,13 +165,19 @@
           },
           "value": 5
         }
-      ]
+      ],
+      "simulated": true
     }
   ],
   "initialConditions": {
     "background": 0.4,
     "duration": 300,
-    "timeLapse": 10
+    "timeLapse": 10,
+    "backgroundError": 0,
+    "tubeFacing": 1,
+    "sourceFacing": 1,
+    "tubeLead": 1,
+    "timerLead": 1
   },
   "inputs": {
     "background": {
@@ -200,7 +208,8 @@
       },
       "symbol": "N/Δt",
       "unit": "1/s",
-      "variable": "countRate"
+      "variable": "countRate",
+      "instrument": "counter"
     },
     {
       "id": "counts",
@@ -210,7 +219,8 @@
       },
       "symbol": "N",
       "unit": "",
-      "variable": "counts"
+      "variable": "counts",
+      "instrument": "counter"
     },
     {
       "id": "totalCounts",
@@ -220,7 +230,8 @@
       },
       "symbol": "ΣN",
       "unit": "",
-      "variable": "totalCounts"
+      "variable": "totalCounts",
+      "instrument": "counter"
     },
     {
       "id": "labTime",
@@ -230,7 +241,8 @@
       },
       "symbol": "t",
       "unit": "s",
-      "variable": "labTime"
+      "variable": "labTime",
+      "instrument": "timer"
     }
   ],
   "results": [
@@ -244,7 +256,8 @@
       "unit": "s",
       "variable": "halfLifeSeen",
       "reduce": "final",
-      "theory": "halfLife"
+      "theory": "halfLife",
+      "instrument": "counter"
     },
     {
       "id": "totalCounts",
@@ -255,7 +268,8 @@
       "symbol": "ΣN",
       "unit": "",
       "variable": "totalCounts",
-      "reduce": "final"
+      "reduce": "final",
+      "instrument": "counter"
     },
     {
       "id": "firstRate",
@@ -266,7 +280,8 @@
       "symbol": "N₁/Δt",
       "unit": "1/s",
       "variable": "countRate",
-      "reduce": "max"
+      "reduce": "max",
+      "instrument": "counter"
     }
   ],
   "graphs": [
@@ -298,13 +313,13 @@
       "y": "halfLifeSeen"
     }
   ],
-  "note": "The undecayed nuclei fall as N = N0·e^(−λt), with the decay constant λ = ln 2/T½; the count rate falls the same way, R0·e^(−λt). In each interval Δt the count is random, Poisson with the mean R0/λ·(e^(−λt) − e^(−λ(t + Δt))) + B·Δt, where B = 0.4 counts/s is the background (illustrative; real backgrounds are a few tenths of a count per second). The random numbers come from a seed: the same count number gives the same counts, another count number other counts. After each interval the half-life is fitted from the counts so far: a least-squares line through ln(N − B·Δt) against each interval's middle (intervals where N ≤ B·Δt are left out), T½ = −ln 2/slope; it scatters about the true value, less for a strong source and a long count. The half-life of protactinium-234m is 1.159 min ≈ 69.5 s (ENSDF, National Nuclear Data Center); the 30 s and 150 s sources are simulated only. A simulation (decision D4 of the Phase T contract): the tube's dead time and the source's geometry are left out. Time is compressed: 10 lab seconds each run second.",
+  "note": "The undecayed nuclei fall as N = N0·e^(−λt), with the decay constant λ = ln 2/T½; the count rate falls the same way, R0·e^(−λt). In each interval Δt the count is random, Poisson with the mean R0/λ·(e^(−λt) − e^(−λ(t + Δt))) + B·Δt, where B = 0.4 counts/s is the background (illustrative; real backgrounds are a few tenths of a count per second). The random numbers come from a seed: the same count number gives the same counts, another count number other counts. After each interval the half-life is fitted from the counts so far: a least-squares line through ln(N − B·Δt) against each interval's middle (from the first interval whose count no longer stands clearly above the background, N − B·Δt ≤ 2√N, the intervals are left out: their few clicks are noise), T½ = −ln 2/slope; it scatters about the true value, less for a strong source and a long count. The half-life of protactinium-234m is 1.159 min ≈ 69.5 s (ENSDF, National Nuclear Data Center); the 30 s and 150 s sources are simulated only. A simulation (decision D4 of the Phase T contract): the tube's dead time and the source's geometry are left out. Time is compressed: 10 lab seconds each run second.",
   "procedure": [
     {
       "id": "read",
       "instruction": "Read the radioactive decay instructions on the board.",
       "vi": {
-        "instruction": "Đọc hướng dẫn thí nghiệm phóng xạ trên bảng."
+        "instruction": "Đọc hướng dẫn phóng xạ trên bảng."
       },
       "done": {
         "kind": "inspected",
@@ -312,32 +327,54 @@
       }
     },
     {
-      "id": "source",
-      "instruction": "Choose the source with its dial on the control desk.",
+      "id": "assemble",
+      "instruction": "Assemble from the shelf beside the bench: the GM tube on its slide, then the counter and the timer plugged in. Leave the source in its box.",
       "vi": {
-        "instruction": "Chọn nguồn bằng núm xoay trên bàn điều khiển."
+        "instruction": "Lắp bằng các bộ phận ở kệ bên cạnh bàn: ống đếm GM trên rãnh trượt, rồi máy đếm và đồng hồ đã cắm. Để nguồn nằm yên trong hộp."
       },
       "done": {
-        "kind": "adjusted",
-        "parameter": "halfLife"
+        "kind": "setup",
+        "step": "timer"
       }
     },
     {
-      "id": "draw",
-      "instruction": "Choose the count number: each gives its own random counts.",
+      "id": "background",
+      "instruction": "Source still in its box: aim at the counter's BACKGROUND knob, left-click 3 times to 0.",
       "vi": {
-        "instruction": "Chọn lần đếm: mỗi lần cho một bộ số đếm ngẫu nhiên riêng."
+        "instruction": "Khi nguồn còn trong hộp: nhắm vào núm NỀN của máy đếm, bấm chuột trái 3 lần về 0."
       },
       "done": {
-        "kind": "adjusted",
-        "parameter": "draw"
+        "kind": "setup",
+        "step": "background"
+      }
+    },
+    {
+      "id": "source",
+      "instruction": "Only now: lay the tongs by the holder, then use them to stand the source in the holder.",
+      "vi": {
+        "instruction": "Đến lúc này mới làm: đặt kẹp gắp cạnh giá nguồn, rồi dùng kẹp đặt nguồn vào giá."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "source"
+      }
+    },
+    {
+      "id": "distance",
+      "instruction": "Slide the tube along its scale to a mark: R0 = 10, 40 or 60 per second.",
+      "vi": {
+        "instruction": "Trượt ống đếm dọc thang chia tới một vạch: R0 = 10, 40 hoặc 60 xung mỗi giây."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "distance"
       }
     },
     {
       "id": "run",
-      "instruction": "Press RUN: the counter counts for 5 minutes; watch the lamp flash less and less.",
+      "instruction": "Aim at the counter's switch and press E: it counts 5 minutes. Watch the lamp flash less.",
       "vi": {
-        "instruction": "Nhấn CHẠY: máy đếm đếm trong 5 phút; quan sát đèn nháy thưa dần."
+        "instruction": "Nhắm vào công tắc của máy đếm, nhấn E: máy đếm 5 phút. Quan sát đèn nháy thưa dần."
       },
       "done": {
         "kind": "completed"
@@ -345,9 +382,9 @@
     },
     {
       "id": "results",
-      "instruction": "Read the fitted half-life on the results monitor and compare it with the source's.",
+      "instruction": "Aim at the counter and press E: read the fitted half-life T½ and compare it with the source's.",
       "vi": {
-        "instruction": "Đọc chu kì bán rã khớp được trên màn hình kết quả và so sánh với chu kì của nguồn."
+        "instruction": "Nhắm vào máy đếm, nhấn E: đọc chu kì bán rã T½ khớp được, rồi so với chu kì của nguồn."
       },
       "done": {
         "kind": "viewed"
@@ -355,12 +392,58 @@
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, choose another count number and run again: the counts differ, the half-life stays.",
+      "instruction": "Choose another count number on the tablet’s Simulation tab and switch on again: the counts differ, the half-life stays. Then put the source back in its box with the tongs.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, chọn lần đếm khác rồi chạy lại: số đếm khác đi, chu kì bán rã vẫn vậy."
+        "instruction": "Chọn lần đếm khác ở thẻ Mô phỏng của máy tính bảng rồi bật lại: số đếm khác đi, chu kì bán rã gần như không đổi. Sau đó dùng kẹp đưa nguồn về hộp."
       },
       "done": {
         "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "interval",
+      "phase": "setup",
+      "milestone": "adjusted:countInterval",
+      "text": "Set the counting interval: aim at the digital timer's switch and press G. Δt steps 5, 10, 20 s, then round.",
+      "vi": {
+        "text": "Đặt khoảng thời gian đếm: nhắm vào núm của đồng hồ hiện số, nhấn G. Δt đổi 5, 10, 20 s rồi quay vòng."
+      }
+    },
+    {
+      "id": "count",
+      "phase": "run",
+      "milestone": "completed",
+      "text": "Start: aim at the counter's switch and press E. It counts for 5 lab minutes (30 s of real time). Watch the lamp: it flashes less and less.",
+      "vi": {
+        "text": "Bắt đầu: nhắm vào công tắc của máy đếm, nhấn E. Máy đếm 5 phút thí nghiệm (30 s thật). Quan sát đèn: nháy thưa dần."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "results",
+      "milestone": "viewed",
+      "text": "See the result: aim at the counter and press E. Read the fitted half-life T½ and the counts in each interval.",
+      "vi": {
+        "text": "Xem kết quả: nhắm vào máy đếm, nhấn E. Đọc chu kì bán rã T½ khớp được và số đếm trong mỗi khoảng."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Repeat: change the count number on the tablet's Simulation tab, then switch on again. The counts differ a little, T½ stays about the same.",
+      "vi": {
+        "text": "Lặp lại: đổi lần đếm ở thẻ Mô phỏng của máy tính bảng, rồi bật máy đếm lại. Số đếm khác đi một chút, T½ gần như không đổi."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "Compare with theory: the source's T½ is set on the tablet (protactinium-234m: 69.5 s). The counts are random, so the fitted value is near it, not exact. Then put the source back in its lead box with the tongs.",
+      "vi": {
+        "text": "So với lý thuyết: T½ của nguồn đặt ở máy tính bảng (protactini-234m: 69,5 s). Số đếm ngẫu nhiên nên giá trị khớp được gần số này, không đúng hệt. Xong, dùng kẹp đưa nguồn về hộp chì."
       }
     }
   ],
@@ -371,8 +454,16 @@
       "vi": {
         "question": "Một nguồn phóng xạ có chu kì bán rã {halfLife} s. Tìm hằng số phóng xạ của nó."
       },
-      "set": { "halfLife": 150 },
-      "find": [{ "theory": "decayConstant", "symbol": "λ", "unit": "s⁻¹" }],
+      "set": {
+        "halfLife": 150
+      },
+      "find": [
+        {
+          "theory": "decayConstant",
+          "symbol": "λ",
+          "unit": "s⁻¹"
+        }
+      ],
       "steps": [
         {
           "say": "The nuclei left fall as N = N₀·e^(−λt). After one half-life half are left.",
@@ -383,9 +474,14 @@
         },
         {
           "say": "Put in the half-life.",
-          "vi": { "say": "Thay chu kì bán rã vào." },
+          "vi": {
+            "say": "Thay chu kì bán rã vào."
+          },
           "write": "λ = ln 2/{halfLife} ≈ {@decayConstant} s⁻¹",
-          "check": { "expr": "ln(2)/halfLife", "equals": "decayConstant" }
+          "check": {
+            "expr": "ln(2)/halfLife",
+            "equals": "decayConstant"
+          }
         }
       ]
     },
@@ -395,14 +491,29 @@
       "vi": {
         "question": "Protactini-234m (T½ = {halfLife} s) có tốc độ đếm ban đầu {initialRate} xung mỗi giây; phông nền là {background} xung/s. Trong {countInterval} s đầu tiên, số đếm trung bình là bao nhiêu?"
       },
-      "set": { "halfLife": 69.54, "initialRate": 60, "countInterval": 5 },
-      "find": [{ "theory": "firstCount", "symbol": "N₁", "unit": "" }],
+      "set": {
+        "halfLife": 69.54,
+        "initialRate": 60,
+        "countInterval": 5
+      },
+      "find": [
+        {
+          "theory": "firstCount",
+          "symbol": "N₁",
+          "unit": ""
+        }
+      ],
       "steps": [
         {
           "say": "First the decay constant.",
-          "vi": { "say": "Trước hết tính hằng số phóng xạ." },
+          "vi": {
+            "say": "Trước hết tính hằng số phóng xạ."
+          },
           "write": "λ = ln 2/T½ = ln 2/{halfLife} ≈ {@decayConstant} s⁻¹",
-          "check": { "expr": "ln(2)/halfLife", "equals": "decayConstant" }
+          "check": {
+            "expr": "ln(2)/halfLife",
+            "equals": "decayConstant"
+          }
         },
         {
           "say": "The rate falls as R₀·e^(−λt); adding it up over the interval gives R₀/λ·(1 − e^(−λΔt)) from the source, and the background adds B·Δt. Counts are random: this is the mean, and a real count scatters around it.",
@@ -517,5 +628,277 @@
         "parts": ["tube", "source"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "frame",
+        "kind": "decay-bench",
+        "slot": "bench",
+        "label": "Source holder and tube clamp",
+        "vi": {
+          "label": "Giá nguồn và kẹp ống đếm"
+        },
+        "owns": []
+      },
+      {
+        "id": "tube",
+        "kind": "gm-tube",
+        "slot": "RD2",
+        "label": "Geiger–Müller tube",
+        "vi": {
+          "label": "Ống đếm Geiger–Müller"
+        },
+        "owns": ["initialRate"]
+      },
+      {
+        "id": "counter",
+        "kind": "scaler",
+        "slot": "RD1",
+        "label": "Counter",
+        "vi": {
+          "label": "Máy đếm"
+        },
+        "owns": []
+      },
+      {
+        "id": "timer",
+        "kind": "digital-timer",
+        "slot": "RD1",
+        "label": "Digital timer",
+        "vi": {
+          "label": "Đồng hồ đo thời gian hiện số"
+        },
+        "owns": ["countInterval"]
+      },
+      {
+        "id": "tongs",
+        "kind": "source-tongs",
+        "slot": "RD3",
+        "label": "Source tongs",
+        "vi": {
+          "label": "Kẹp gắp nguồn"
+        },
+        "owns": []
+      },
+      {
+        "id": "source",
+        "kind": "radioactive-source",
+        "slot": "RD3",
+        "label": "Protactinium generator",
+        "vi": {
+          "label": "Bình tạo protactini"
+        },
+        "owns": []
+      }
+    ],
+    "materials": [],
+    "setup": [
+      {
+        "id": "tube",
+        "instruction": "Clamp the GM tube on its slide, its window towards the holder.",
+        "refusal": "First clamp the GM tube on its slide.",
+        "vi": {
+          "instruction": "Kẹp ống đếm GM lên rãnh trượt, cửa sổ hướng về giá nguồn.",
+          "refusal": "Trước hết hãy kẹp ống đếm GM lên rãnh trượt."
+        },
+        "place": "tube",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "tube",
+        "fit": {
+          "orient": "reversible",
+          "mistake": {
+            "input": "tubeFacing",
+            "value": 0
+          }
+        }
+      },
+      {
+        "id": "counter",
+        "instruction": "Stand the counter by the clamp and plug the tube’s lead into it.",
+        "refusal": "Stand the counter with the tube plugged in first.",
+        "vi": {
+          "instruction": "Đặt máy đếm cạnh kẹp và cắm dây của ống đếm vào nó.",
+          "refusal": "Hãy đặt máy đếm và cắm ống đếm vào trước."
+        },
+        "place": "counter",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "counter",
+        "after": ["tube"],
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "tube-lead",
+              "kind": "plug",
+              "label": "Plug the tube's lead into the counter",
+              "input": "tubeLead",
+              "vi": {
+                "label": "Cắm dây của ống đếm vào máy đếm"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "timer",
+        "instruction": "Stand the digital timer by the counter and plug it in: its switch sets each counting interval Δt (5, 10 or 20 s).",
+        "refusal": "Stand the timer by the counter and plug it in first.",
+        "vi": {
+          "instruction": "Đặt đồng hồ đo thời gian hiện số cạnh máy đếm và cắm vào: núm của nó đặt mỗi khoảng thời gian đếm Δt (5, 10 hoặc 20 s).",
+          "refusal": "Hãy đặt đồng hồ cạnh máy đếm và cắm vào trước."
+        },
+        "place": "timer",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "timer",
+        "after": ["counter"],
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "timer-lead",
+              "kind": "plug",
+              "label": "Plug the timer's lead into the counter",
+              "input": "timerLead",
+              "vi": {
+                "label": "Cắm dây của đồng hồ vào máy đếm"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "background",
+        "instruction": "With the source still in its lead box, count the background: turn the counter’s BACKGROUND knob down to 0.",
+        "refusal": "Count the background first.",
+        "vi": {
+          "instruction": "Khi nguồn vẫn còn trong hộp chì, đếm phông: vặn núm NỀN của máy đếm về 0.",
+          "refusal": "Hãy đếm phông trước."
+        },
+        "place": "counter",
+        "onto": "frame",
+        "by": "adjust",
+        "after": ["counter"],
+        "adjust": {
+          "kind": "zero",
+          "of": "turn",
+          "tolerance": 0.5,
+          "notice": "The BACKGROUND knob is not at 0: the counter took off a wrong background (0.1 counts/s a click off) before the half-life was fitted, so the fitted half-life is off — too short with the knob up, too long with it down. The clicks counted are the tube’s own.",
+          "vi": {
+            "notice": "Núm NỀN chưa ở vạch 0: máy đếm đã trừ một phông sai (lệch 0,1 xung/s mỗi nấc) trước khi khớp chu kì bán rã, nên chu kì bán rã khớp được bị sai — ngắn hơn nếu núm cao, dài hơn nếu núm thấp. Các xung đếm được vẫn là của chính ống đếm.",
+            "standard": "Núm NỀN ở vạch 0, lệch không quá nửa nấc (±0,05 xung/s)"
+          },
+          "shifts": {
+            "input": "backgroundError",
+            "per": 0.1
+          },
+          "standard": "BACKGROUND knob at 0, within half a click (±0.05 counts/s)"
+        }
+      },
+      {
+        "id": "tongs",
+        "instruction": "Take the tongs and lay them on their rest by the holder: the source is handled only with them.",
+        "refusal": "Lay the tongs by the holder first: a source is handled only with tongs, never by hand.",
+        "vi": {
+          "instruction": "Lấy kẹp gắp và đặt lên giá của nó cạnh giá nguồn: chỉ được cầm nguồn bằng kẹp gắp.",
+          "refusal": "Hãy đặt kẹp gắp cạnh giá nguồn trước: chỉ được cầm nguồn bằng kẹp gắp, không bao giờ bằng tay."
+        },
+        "place": "tongs",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "tongs"
+      },
+      {
+        "id": "source",
+        "instruction": "With the tongs, take the protactinium generator from its lead box and stand it in the holder, facing the tube.",
+        "refusal": "Stand the source in the holder with the tongs first.",
+        "vi": {
+          "instruction": "Dùng kẹp gắp lấy bình tạo protactini ra khỏi hộp chì và đặt vào giá nguồn, hướng về ống đếm.",
+          "refusal": "Hãy dùng kẹp gắp đặt nguồn vào giá trước."
+        },
+        "place": "source",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "source",
+        "after": ["tongs"],
+        "fit": {
+          "orient": "reversible",
+          "mistake": {
+            "input": "sourceFacing",
+            "value": 0
+          }
+        }
+      },
+      {
+        "id": "distance",
+        "instruction": "Slide the tube along its scale to the mark for the count rate R0 (10, 40 or 60 /s: nearer, faster).",
+        "refusal": "Slide the tube to its mark first.",
+        "vi": {
+          "instruction": "Trượt ống đếm dọc thang chia tới vạch của tốc độ đếm R0 (10, 40 hoặc 60 /s: càng gần càng nhanh).",
+          "refusal": "Hãy trượt ống đếm tới vạch của nó trước."
+        },
+        "place": "tube",
+        "onto": "frame",
+        "by": "slide",
+        "slides": {
+          "parameter": "initialRate"
+        },
+        "after": ["tube"]
+      }
+    ],
+    "power": {
+      "place": "counter"
+    },
+    "assembly": {
+      "purpose": "To count the clicks of a Geiger–Müller tube from a radioactive source in equal intervals and find the half-life from how the count rate falls, against N = N₀·e^(−λt) and T½ = ln 2/λ. A simulation: no radioactive material is used.",
+      "specs": [
+        {
+          "label": "Source",
+          "value": "protactinium-234m, T½ = 69.5 s (30 s and 150 s simulated)",
+          "vi": {
+            "label": "Nguồn",
+            "value": "protactini-234m, T½ = 69,5 s (30 s và 150 s chỉ là mô phỏng)"
+          }
+        },
+        {
+          "label": "Count rate at the start",
+          "value": "R0 = 10, 40 or 60 /s, by the tube’s mark",
+          "vi": {
+            "label": "Tốc độ đếm lúc đầu",
+            "value": "R0 = 10, 40 hoặc 60 /s, theo vạch của ống đếm"
+          }
+        },
+        {
+          "label": "Counting interval",
+          "value": "Δt = 5, 10 or 20 s, set on the timer",
+          "vi": {
+            "label": "Khoảng thời gian đếm",
+            "value": "Δt = 5, 10 hoặc 20 s, đặt trên đồng hồ"
+          }
+        },
+        {
+          "label": "Background",
+          "value": "0.4 counts/s (illustrative)",
+          "vi": {
+            "label": "Phông nền",
+            "value": "0,4 xung/s (giá trị minh họa)"
+          }
+        },
+        {
+          "label": "Count",
+          "value": "5 minutes, 10 s of lab time each second",
+          "vi": {
+            "label": "Lần đếm",
+            "value": "5 phút, mỗi giây là 10 s thời gian thí nghiệm"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Đếm số xung của ống Geiger–Müller từ một nguồn phóng xạ trong những khoảng thời gian bằng nhau và tìm chu kì bán rã từ cách tốc độ đếm giảm, theo N = N₀·e^(−λt) và T½ = ln 2/λ. Đây là mô phỏng: không dùng chất phóng xạ nào."
+      }
+    }
   }
 }

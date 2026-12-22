@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import {
   Aim,
@@ -12,23 +11,25 @@ import {
   type Vec3,
   walkUntil,
 } from './support';
+import { CIRCUIT_TABLE as C, placed } from './station';
 
 // Phase E-2 in the real app: a 0.25 W resistor of 10 Ω led straight across the supply at 12 V
 // (14 W) smokes, then catches fire on the board; the CO₂ extinguisher is taken (E) and sprayed at
 // it (the left button held) until the fire is out. Then the phone (P): 114 sends the fire brigade
-// (Phú 2026-11-13: they come by helicopter through the hub's ceiling, `emergency.spec.ts`).
+// (Phú 2026-11-13: they come by helicopter through the hub's ceiling, `emergency.spec.ts`). Since
+// Phase N11 the bench stands in Electricity; its points are of its trainer's frame (e2e/station.ts).
 
-const BOARD = 'physics-lab/circuit-trainer';
-const EXTINGUISHER = 'physics-lab/co2-extinguisher';
+const BOARD = C.trainer;
+const EXTINGUISHER = C.extinguisher;
 // West of the cabinet: from here it does not hide the extinguisher beside it.
-const STAND: Vec3 = [-0.6, 0, 6.3];
-const BOARD_AT: Vec3 = [0.98, 0.94, 6.98];
+const STAND: Vec3 = C.at(1.58, 0, 0.68);
+const BOARD_AT: Vec3 = C.at(0, 0.94, 0);
 
 /** The resistor between the front row's holes 21 and 22, the supply's posts led to them. */
 const circuit = JSON.stringify({
   parts: [
     {
-      id: 'physics-lab/part-resistor-10-1',
+      id: C.part('part-resistor-10-1'),
       item: 'part-resistor-10',
       edge: 18,
       flip: false,
@@ -45,15 +46,8 @@ const circuit = JSON.stringify({
 });
 
 function extinguisherAt(): Vec3 {
-  const rooms = JSON.parse(readFileSync('src/content/lab-placements.json', 'utf8')) as {
-    room: string;
-    placements: { id: string; position: Vec3 }[];
-  }[];
-  const p = rooms
-    .find((r) => r.room === 'physics-lab')
-    ?.placements.find((q) => `physics-lab/${q.id}` === EXTINGUISHER);
-  if (!p) throw new Error('no extinguisher placement');
-  return [p.position[0], 0.3, p.position[2]];
+  const p = placed(EXTINGUISHER).position;
+  return [p[0], 0.3, p[2]];
 }
 
 test('circuit fire: an overloaded resistor burns, the CO₂ extinguisher puts it out; 114 sends the brigade', async ({
@@ -70,11 +64,13 @@ test('circuit fire: an overloaded resistor burns, the CO₂ extinguisher puts it
   await expectDebug(page, 'Holding', EXTINGUISHER);
   // From a step back, as a CO₂ jet is meant to be used (3 m reach): looking down from close by, the
   // tall extinguisher held out would meet the bench and be let go.
-  await walkUntil(page, 's', (p) => p[2] < 5.9);
+  const back = C.at(0, 0, 1.08);
+  await walkUntil(page, 's', (p) => p[2] < back[2]);
   await expectDebug(page, 'Holding', EXTINGUISHER);
-  await approach(page, aim, 1.1, 5.5, 0.2);
+  const spray = C.floor(-0.12, 1.48);
+  await approach(page, aim, spray.x, spray.z, 0.2);
   await expectDebug(page, 'Holding', EXTINGUISHER);
-  await aim.at([BOARD_AT[0] + 0.16, BOARD_AT[1], BOARD_AT[2] - 0.2]);
+  await aim.at(C.at(-0.16, BOARD_AT[1], 0.2));
   await expectDebug(page, 'Holding', EXTINGUISHER);
   await shot(page, 'circuit-fire-burning');
   await page.mouse.down();
@@ -85,12 +81,12 @@ test('circuit fire: an overloaded resistor burns, the CO₂ extinguisher puts it
   await shot(page, 'circuit-fire-out');
 
   // The phone, from the bag into the hand: P (the hands free first: the extinguisher set down).
-  await aim.at([1.1, 0, 5.0]); // the floor before the feet
+  await aim.at(C.at(-0.12, 0, 1.98)); // the floor before the feet
   await expect(page.locator('.hud-prompt')).toContainText('Set down');
   await page.keyboard.press('e');
   await expectDebug(page, 'Holding', '—');
   await expectDebug(page, 'Phone', 'away');
-  await aim.to(Math.PI, 0); // looking ahead, at the bench
+  await aim.at(C.at(-0.12, 1.6, 0)); // looking ahead, at the bench
   await page.keyboard.press('p');
   await expectDebug(page, 'Phone', 'out — idle');
   // Each digit seen on the phone before the next (two presses of a key in one frame are one).

@@ -12,6 +12,7 @@ import { MemorySaveStorage } from '../persistence/SaveSystem';
 import { BUILT_IN_MODELS } from '../simulation/models';
 import { arrivalPose } from './arrival';
 import { alongX, type DoorEnd, doorPairs } from './campus';
+import { oldPhysicsHall } from '../game/parkedPhysics';
 
 // Walk-through doors in the real game with real Rapier (Z1 §8): every pair of the shipped content,
 // both ways. The player walks to a door, opens it, walks through into the next scene and on: no
@@ -54,7 +55,7 @@ const frames = (game: Game, count: number) => {
 
 /** A new game as the tallest character, jumped to `sceneId`, one frame run. */
 async function start(sceneId: string, options: Parameters<typeof bootTestGame>[0] = {}) {
-  const booted = await bootTestGame(options);
+  const booted = await bootTestGame({ content: oldPhysicsHall(), ...options });
   await booted.game.newGame('researcher-male');
   await booted.game.scenes.load(sceneId);
   frames(booted.game, 1);
@@ -420,7 +421,7 @@ describe('the hub ⇄ biology door', () => {
       expect(saved.player.position[0]).toBeGreaterThan(BIO.room.bounds.max[0] - 0.1);
       game.dispose();
 
-      const { game: again } = await bootTestGame({ storage });
+      const { game: again } = await bootTestGame({ storage, content: oldPhysicsHall() });
       expect((await again.continueGame()).ok).toBe(true);
       const arrival = arrivalPose(BIO.room, BIO.door);
       if (typeof arrival === 'string') throw new Error(arrival);

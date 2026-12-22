@@ -4,7 +4,7 @@ import { STUNT } from './plan';
 /*
  * What Khoa's part of the opening needs to know each frame (Phú 2026-11-18: in the rocket's cabin,
  * pressed to the window, the door opened, out and hanging from the bar over it, letting go over
- * the roof, landing, walking to Linh). The prologue fills it from the rocket; the cast turns it
+ * the roof, landing, walking to his place by Minh). The prologue fills it from the rocket; the cast turns it
  * into his movements (cast.ts, `khoaStunt`). World positions throughout.
  */
 

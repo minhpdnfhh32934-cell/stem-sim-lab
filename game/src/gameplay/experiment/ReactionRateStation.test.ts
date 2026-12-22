@@ -243,7 +243,7 @@ describe('reaction-rate station (Chemistry Lab)', () => {
     expect(Math.log(4) / pseudoRate(20, 0.1)).toBeLessThan(
       view(game).definition.simulation.maxDuration,
     );
-    placePlayer(game, [-4.379, 0, -9.9]); // at its board
+    placePlayer(game, [-4.379, 0, -14.9]); // at its board
     expect(game.stations.activeStation()?.id).toBe(COLORIMETER);
   });
 

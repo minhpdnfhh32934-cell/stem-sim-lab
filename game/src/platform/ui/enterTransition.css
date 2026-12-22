@@ -34,9 +34,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background:
-    radial-gradient(50% 50% at 50% 45%, rgb(var(--enter-rgb) / 18%), transparent 70%),
-    linear-gradient(160deg, #0b1526, #060a12 55%, #0b0e1b);
+  background: rgb(var(--surface-bottom-rgb));
 }
 
 /* Light streaks rushing out from the portal, each on its own ray and pace. */
@@ -172,7 +170,7 @@
   position: absolute;
   inset: 0;
   width: 40%;
-  background: linear-gradient(90deg, transparent, rgb(var(--enter-rgb)), transparent);
+  background: rgb(var(--enter-rgb));
   animation: enter-shimmer 1.3s ease-in-out infinite;
 }
 

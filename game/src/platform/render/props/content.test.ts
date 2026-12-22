@@ -63,13 +63,14 @@ describe('hinged items (UX3.1)', () => {
     .map((raw) => ItemDefinitionSchema.parse(raw))
     .filter((item) => item.hinged && item.visual.prop);
 
-  it('are the PPE cabinet, the washroom door and the reagent cabinet', () => {
+  it('are the PPE cabinet, the washroom door, the reagent and parts cabinets, the glass-fronted cabinet', () => {
     expect(hinged.map((item) => item.id)).toEqual([
       'wardrobe',
       'teacher-cabinet',
       'wc-door',
       'chem-reagent-cabinet',
       'circuit-cabinet',
+      'phys-glass-cabinet',
     ]);
   });
 

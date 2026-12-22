@@ -36,17 +36,56 @@ function vertices(room: RoomDefinition): THREE.Vector3[] {
 }
 
 describe('room dressing', { timeout: 30_000 }, () => {
-  it('dresses the Physics wing as a starship deck; a plain room has none', () => {
+  it('gives each styled room its own dressing; a plain room has none', () => {
     expect(styled.map((r) => [r.id, r.style])).toEqual(
       expect.arrayContaining([
-        ['physics-lab', 'starship-deck'],
-        ['pendulum-bay', 'starship-deck'],
-        ['projectile-range', 'starship-deck'],
+        ['physics-lab', 'future-gallery'],
+        ['phys-kinematics', 'starship-deck'],
+        ['phys-electricity', 'starship-deck'],
+        ['phys-field-booth', 'optics-darkroom'],
+        ['phys-dynamics', 'starship-deck'],
+        ['phys-energy', 'starship-deck'],
+        ['phys-matter', 'starship-deck'],
+        ['phys-optics', 'optics-darkroom'],
         ['chemistry-lab', 'orbital-module'],
         ['biology-lab', 'greenhouse'],
       ]),
     );
     expect(dressRoom(content.rooms.get('teacher-room'), sizeOf)).toEqual([]);
+  });
+
+  it('builds the future gallery inside its bounds and keeps the walking lane open', () => {
+    const room = content.rooms.get('physics-lab');
+    const all = vertices(room);
+    expect(dressRoom(room, sizeOf).length).toBeGreaterThan(3);
+    // Each door's LED outline in its topic room's colour: Dynamics green (2a), Energy & Momentum
+    // orange, Optics violet, Matter blue and Magnetism & Nuclear red (2b), Waves teal (3).
+    expect(dressRoom(room, sizeOf).map((p) => p.finish)).toEqual(
+      expect.arrayContaining([
+        'gallery-amber',
+        'gallery-electric',
+        'gallery-green',
+        'gallery-orange',
+        'gallery-violet',
+        'gallery-blue',
+        'gallery-teal',
+        'gallery-red',
+      ]),
+    );
+    const { min, max } = room.bounds;
+    for (const v of all) {
+      expect(v.x).toBeGreaterThanOrEqual(min[0] - 1e-6);
+      expect(v.x).toBeLessThanOrEqual(max[0] + 1e-6);
+      expect(v.y).toBeGreaterThanOrEqual(min[1] - 1e-6);
+      expect(v.y).toBeLessThanOrEqual(max[1] + 1e-6);
+      expect(v.z).toBeGreaterThanOrEqual(min[2] - 1e-6);
+      expect(v.z).toBeLessThanOrEqual(max[2] + 1e-6);
+      if (v.x < max[0] - 0.02 && v.y > 0.02 && v.y < 2.2 && Math.abs(v.z) < 1.7) {
+        throw new Error(`decoration intrudes into the walking lane at ${v.toArray().join(', ')}`);
+      }
+    }
+    // No coming-soon front is left (Dynamics opened in 2a; Energy & Momentum, Matter, Optics and
+    // Magnetism & Nuclear in 2b; Waves in 3): every doorway is a real door.
   });
 
   it.each(styled.map((r) => [r.id, r] as const))(
@@ -119,9 +158,11 @@ describe('room dressing', { timeout: 30_000 }, () => {
   );
 
   it('cuts a band at an opening and, unless flat, at what stands in front of it', () => {
-    const room = content.rooms.get('physics-lab');
-    const north = wallFrames(room).find((f) => f.wall === 'north')!;
-    const plan = new WallPlan(room, north, sizeOf);
+    const room = content.rooms.get('phys-kinematics');
+    // Its south wall (Phase N11): the door from the gallery, the teacher's whiteboard, the cart and
+    // the launcher's parts shelf against it.
+    const west = wallFrames(room).find((f) => f.wall === 'south')!;
+    const plan = new WallPlan(room, west, sizeOf);
     const flat = plan.runs(0.45, 1.02, true, 0);
     const opening = plan.openings[0]!;
     expect(flat.some(([a0, a1]) => a0 < opening.a1 && opening.a0 < a1)).toBe(false);

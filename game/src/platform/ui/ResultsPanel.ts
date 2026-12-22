@@ -1,4 +1,5 @@
 import type { Texts } from '../../core/i18n';
+import { missingFor } from '../../gameplay/experiment/assembly';
 import type { StationView } from '../../gameplay/experiment/StationSystem';
 import {
   type AnalysisRow,
@@ -29,7 +30,7 @@ import {
   formatError,
   formatResult,
   type GraphData,
-  graphData,
+  graphFor,
   parameterText,
   parameterValue,
   resultRows,
@@ -52,6 +53,15 @@ const RUN_STYLES = [
 const W = 360;
 const H = 220;
 const PAD = { left: 48, right: 12, top: 26, bottom: 36 };
+
+/** How often an open panel that follows a run in progress is drawn again (Hz). */
+export const RESULTS_LIVE_HZ = 4;
+
+/**
+ * What the panel shows: both columns (the results monitor, a workspace), or one of them — the lab
+ * tablet's Graph tab shows the results without the run list, its Runs tab both, stacked.
+ */
+export type ResultsPart = 'all' | 'results';
 
 const runStyle = (i: number) => RUN_STYLES[i % RUN_STYLES.length] ?? RUN_STYLES[0];
 const dashed = (dash: string): Attrs => (dash ? { 'stroke-dasharray': dash } : {});
@@ -407,6 +417,8 @@ export class ResultsPanel {
    * session, since run ids start again at #1 in a new game when no history was kept.
    */
   private readonly answers = new WeakMap<ExperimentSession, Map<string, AnswerState>>();
+  /** When (the caller's clock, s) a run in progress may be drawn again (`followLive`). */
+  private nextLive = 0;
 
   constructor(private readonly texts: Texts) {
     this.relabel();
@@ -434,6 +446,22 @@ export class ResultsPanel {
 
   hide(): void {
     this.root.classList.add('hidden');
+  }
+
+  /** Shows both columns, or only the results (`ResultsPart`). */
+  showPart(part: ResultsPart): void {
+    this.root.dataset.part = part;
+  }
+
+  /**
+   * Asked each frame by whoever shows the panel, with its clock (s): true, at most
+   * RESULTS_LIVE_HZ times a second, when it follows a run in progress — the caller then shows the
+   * station again (its view as it is now). Recorded runs do not change, so they are not redrawn.
+   */
+  followLive(now: number): boolean {
+    if (!this.visible || now < this.nextLive) return false;
+    this.nextLive = now + 1 / RESULTS_LIVE_HZ;
+    return this.station?.session.state === 'running' && this.followsCurrentRun;
   }
 
   /** Scrolls the results column (the wheel, which the captured pointer sends to the view). */
@@ -1050,28 +1078,89 @@ export class ResultsPanel {
     const t = this.texts;
     const name = t.of(definition, 'name');
     const run: RunData | null = record ?? session.run;
+    // By hand (Phase N): RUN is letting go of a piece (the bob), named as the station names it.
+    const release = definition.workspace?.release;
+    const releasePiece = definition.workspace?.pieces.find((p) => p.id === release?.place);
+    const releaseName = releasePiece ? t.of(releasePiece, 'label').toLowerCase() : null;
+    // Phase N3: or a trigger worked on a piece (the electromagnet switched off).
+    const trigger = definition.workspace?.trigger;
+    const triggerPiece = definition.workspace?.pieces.find((p) => p.id === trigger?.place);
+    const triggerName = triggerPiece ? t.of(triggerPiece, 'label').toLowerCase() : null;
+    // Or switching a piece on (Phase N3: the signal generator).
+    const power = definition.workspace?.power;
+    const powerPiece = definition.workspace?.pieces.find((p) => p.id === power?.place);
+    const powerName = powerPiece ? t.of(powerPiece, 'label').toLowerCase() : null;
+    if (!run && powerName) {
+      return [
+        el('h2', undefined, name),
+        el(
+          'p',
+          undefined,
+          session.history.length > 0
+            ? t.ui(
+                'results.noCurrentRunPower',
+                'No current run: switch on the {name} again, or tick a recorded run.',
+                { name: powerName },
+              )
+            : t.ui('results.noRunPower', 'No run yet: it starts when you switch on the {name}.', {
+                name: powerName,
+              }),
+        ),
+        ...this.scatters(view),
+      ];
+    }
     if (!run) {
       return [
         el('h2', undefined, name),
         el(
           'p',
           undefined,
-          definition.presentation === 'physical-lab'
+          releaseName
             ? session.history.length > 0
-              ? t.ui(
-                  'results.noCurrentRunPhysical',
-                  'No current run: clear the bench and add the first drop by hand, or tick a recorded run.',
-                )
+              ? release?.variable !== undefined
+                ? t.ui(
+                    'results.noCurrentRunDrawBack',
+                    'No current run: draw the {name} back to its start and let go, or tick a recorded run.',
+                    { name: releaseName },
+                  )
+                : t.ui(
+                    'results.noCurrentRunRelease',
+                    'No current run: draw the {name} aside and let go, or tick a recorded run.',
+                    { name: releaseName },
+                  )
               : t.ui(
-                  'results.noRunPhysical',
-                  'No run yet: it starts when you add the first drop by hand.',
+                  'results.noRunRelease',
+                  'No run yet: it starts when you let go of the {name}.',
+                  {
+                    name: releaseName,
+                  },
                 )
-            : session.history.length > 0
-              ? t.ui(
-                  'results.noCurrentRun',
-                  'No current run: set up the apparatus and press RUN, or tick a recorded run.',
-                )
-              : t.ui('results.noRun', 'No run yet: set up the apparatus and press RUN.'),
+            : triggerName
+              ? session.history.length > 0
+                ? t.ui(
+                    'results.noCurrentRunTrigger',
+                    'No current run: work the {name} again, or tick a recorded run.',
+                    { name: triggerName },
+                  )
+                : t.ui('results.noRunTrigger', 'No run yet: it starts at the {name}, by hand.', {
+                    name: triggerName,
+                  })
+              : definition.presentation === 'physical-lab'
+                ? session.history.length > 0
+                  ? t.ui(
+                      'results.noCurrentRunPhysical',
+                      'No current run: clear the bench and add the first drop by hand, or tick a recorded run.',
+                    )
+                  : t.ui(
+                      'results.noRunPhysical',
+                      'No run yet: it starts when you add the first drop by hand.',
+                    )
+                : session.history.length > 0
+                  ? t.ui(
+                      'results.noCurrentRun',
+                      'No current run: set up the apparatus and press RUN, or tick a recorded run.',
+                    )
+                  : t.ui('results.noRun', 'No run yet: set up the apparatus and press RUN.'),
         ),
         ...this.scatters(view),
       ];
@@ -1120,7 +1209,10 @@ export class ResultsPanel {
       header.append(el('th', undefined, title));
     }
     table.append(header);
+    // A reading needs its instrument (Phase N, Q1): only what the fitted pieces read.
+    const offered = view.offered;
     for (const row of resultRows(definition, run, t)) {
+      if (offered && !offered.results.has(row.id)) continue;
       const tr = el('tr');
       tr.dataset.result = row.id;
       tr.append(
@@ -1133,7 +1225,11 @@ export class ResultsPanel {
     }
 
     const graphs = el('div', 'results-graphs');
-    for (const g of graphData(definition, run, t)) graphs.append(drawGraph(g, t));
+    for (const g of definition.graphs) {
+      if (!offered || offered.graphs.has(g.id))
+        graphs.append(drawGraph(graphFor(definition, run, g, t), t));
+    }
+    const unfitted = this.unfitted(view);
 
     const dials = definition.parameters
       .map((p) => parameterText(p, session.parameters[p.id] ?? NaN, t))
@@ -1159,9 +1255,34 @@ export class ResultsPanel {
       ...readingTables(definition, run, t),
       ...this.answerChecks(definition, session, run),
       ...this.oscillation(definition, run),
+      ...unfitted,
       graphs,
       ...this.scatters(view),
       noteFor(definition, t),
+    ];
+  }
+
+  /** What to fit to see the graphs not offered (a reading needs its instrument), or nothing. */
+  private unfitted(view: StationView): HTMLElement[] {
+    const { definition, offered } = view;
+    if (!offered) return [];
+    const assembled = (piece: string) => view.assembled?.includes(piece) ?? false;
+    const pieces = new Set(
+      definition.graphs.flatMap((g) => missingFor(definition, g.id, assembled)),
+    );
+    const names = [...pieces].map((id) => {
+      const piece = definition.workspace?.pieces.find((p) => p.id === id);
+      return piece ? this.texts.of(piece, 'label') : id;
+    });
+    if (names.length === 0) return [];
+    return [
+      el(
+        'p',
+        'results-recorded',
+        this.texts.ui('results.fitInstrument', 'Fit the {pieces} to see its graphs.', {
+          pieces: names.join(', '),
+        }),
+      ),
     ];
   }
 

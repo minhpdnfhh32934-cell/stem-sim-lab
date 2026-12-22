@@ -1,9 +1,9 @@
 // Test fixture (imported only by *.test.ts files): a bench station that exists in no content
 // file — Ohm's law on a board standing on the Physics Lab's bench, drawn by the reference bench
 // model `demo-board` — and the test model it runs.
-import { bundledContent } from '../content';
 import type { SimulationModel } from '../simulation/SimulationModel';
 import type { RawContent } from './content';
+import { oldPhysicsHall } from './parkedPhysics';
 
 const V = 0;
 const I = 1;
@@ -249,7 +249,7 @@ const PLACEMENTS = [
 
 /** The bundled content with the bench station added (a fresh copy each call). */
 export function benchFixture(): RawContent {
-  const content = structuredClone(bundledContent);
+  const content = oldPhysicsHall(); // Phase N11: its bench stands in the old hall
   const raw = content as unknown as {
     items: object[];
     experiments: object[];

@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { sharedKey } from './assembly';
+import { InstancedTwins } from './instancedTwins';
 import { GLASSWARE, METAL, SHEEN, STEAM } from './looks';
 import { setNodeLook } from './nodeLooks';
 import type { QualityConfig } from './quality';
@@ -44,41 +46,6 @@ ${GLASS_EDGE}`,
   );
 }
 
-const PRINTS_VARYINGS = /* glsl */ `
-varying vec3 vWearPos;
-varying vec3 vWearN;
-`;
-/** The glassware sheen's world position, for Max's fingerprints (instanced glassware too). */
-const PRINTS_VERTEX = /* glsl */ `
-{
-  vec4 wearPos = vec4( transformed, 1.0 );
-  mat3 wearM = mat3( modelMatrix );
-  #ifdef USE_INSTANCING
-    wearPos = instanceMatrix * wearPos;
-    wearM = wearM * mat3( instanceMatrix );
-  #endif
-  vWearPos = ( modelMatrix * wearPos ).xyz;
-  vWearN = normalize( wearM * objectNormal );
-}
-`;
-/**
- * Fingerprints on glass (Max): sampled from three sides like the surfaces' wear, at a hand's
- * scale, gathered in clusters; where they are the sheen is rougher (a greasy, dull smear).
- */
-const PRINTS_FRAGMENT = /* glsl */ `
-{
-  vec3 pw = pow( abs( normalize( vWearN ) ), vec3( 4.0 ) );
-  pw /= pw.x + pw.y + pw.z;
-  vec3 pf = vWearPos / 0.3;
-  vec3 pb = vWearPos / 1.2;
-  float g = texture2D( tWear, pf.zy ).g * pw.x + texture2D( tWear, pf.xz ).g * pw.y
-    + texture2D( tWear, pf.xy ).g * pw.z;
-  float r = texture2D( tWear, pb.zy ).r * pw.x + texture2D( tWear, pb.xz ).r * pw.y
-    + texture2D( tWear, pb.xy ).r * pw.z;
-  roughnessFactor = clamp( roughnessFactor + 0.4 * g * smoothstep( 0.1, 0.28, r ), 0.04, 1.0 );
-}
-`;
-
 /** A glassware material's own paint, kept to give it back below Medium. */
 interface Paint {
   readonly color: THREE.Color;
@@ -98,12 +65,12 @@ interface Paint {
  * - metal and sheen: on High the room light as their own environment map, metal then fully
  *   metallic (F5, F6); sheen materials are drawn only where the preset has `sheen` (F13);
  * - small print and sheen passes are hidden beyond DETAIL_DISTANCE (draws saved, §5.3);
- * - steam's mist (looks.ts STEAM) where the preset has `effects` (Ultra): soft and torn (`wisps`).
+ * - steam's mist (looks.ts STEAM) where the preset has `effects` (High): soft and torn (`wisps`).
  * Each material's and texture's own values are remembered on first sight, so a switch back gives
  * exactly what the builder made.
  */
 /**
- * Ultra's steam (WISPS): a puff of mist instead of a pale ball — drawn out upward, thin towards its
+ * High's steam (WISPS): a puff of mist instead of a pale ball — drawn out upward, thin towards its
  * rim (where the eye looks through less of it) and torn by noise in the puff's own space, its
  * pattern turning as it rises. The colour and the opacity the builder gave stay; only how it fades is shaped.
  */
@@ -196,8 +163,16 @@ export class Finishes {
   private sinceDetail = Infinity;
   /** Every glassware mesh adopted (and not released). */
   private readonly glassware = new Set<THREE.Mesh>();
-  /** Max's wear texture on the sheen (setWear), or null. */
-  private wear: THREE.Texture | null = null;
+  /**
+   * Shared materials' twins for instanced meshes (instancedTwins.ts, N11 2026-12-13): `adopt` gives
+   * an instanced mesh the twin of a shared material, a plain one the source.
+   */
+  readonly instanced = new InstancedTwins();
+  /**
+   * The same for decor's static batches (BatchedMesh: decorBatches.ts, N11 Tier 2, 2026-12-13),
+   * a third kind of draw three keys its programs by (`batching`).
+   */
+  readonly batched = new InstancedTwins();
   // Reused by the distance check: nothing is allocated there.
   private readonly eye = new THREE.Vector3();
   private readonly centre = new THREE.Vector3();
@@ -245,6 +220,8 @@ export class Finishes {
 
   /** Hides print and sheen passes far from `eye` (a world position), a few times a second. */
   update(dt: number, eye: THREE.Vector3): void {
+    this.instanced.sync(); // a focus, a char, the sky's hour on the twins too (every frame)
+    this.batched.sync();
     this.sinceDetail += dt;
     if (this.sinceDetail < DETAIL_INTERVAL_S) return;
     this.sinceDetail = 0;
@@ -252,40 +229,7 @@ export class Finishes {
     this.details.forEach(this.near);
   }
 
-  /**
-   * Max's fingerprints on glassware (Phase Max; wear.png's G, gathered by its R, in world space as
-   * on the surfaces): where a hand has been, the glass's reflection dulls and blurs. Null takes it
-   * off. The shared sheen pass compiles once more on a change.
-   */
-  setWear(texture: THREE.Texture | null): void {
-    if (texture === this.wear) return;
-    this.wear = texture;
-    const sheen = this.sheen;
-    if (!texture) {
-      delete (sheen as Partial<THREE.MeshStandardMaterial>).onBeforeCompile;
-      delete (sheen as Partial<THREE.MeshStandardMaterial>).customProgramCacheKey;
-    } else {
-      sheen.onBeforeCompile = (shader) => {
-        shader.uniforms.tWear = { value: texture };
-        shader.vertexShader = shader.vertexShader
-          .replace('#include <common>', `#include <common>\n${PRINTS_VARYINGS}`)
-          .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>\n${PRINTS_VERTEX}`);
-        shader.fragmentShader = shader.fragmentShader
-          .replace(
-            '#include <common>',
-            `#include <common>\n${PRINTS_VARYINGS}\nuniform sampler2D tWear;`,
-          )
-          .replace(
-            '#include <roughnessmap_fragment>',
-            `#include <roughnessmap_fragment>\n${PRINTS_FRAGMENT}`,
-          );
-      };
-      sheen.customProgramCacheKey = () => 'max-glass-prints';
-    }
-    sheen.needsUpdate = true;
-  }
-
-  /** The glassware meshes there are (Max's see-through pass draws them itself: effectsPass.ts). */
+  /** The glassware meshes there are (the see-through pass draws them itself: effectsPass.ts). */
   readonly glassMeshes = (): ReadonlySet<THREE.Mesh> => this.glassware;
 
   /** Shows or hides the glassware (their own materials; their sheen passes stay). */
@@ -299,6 +243,8 @@ export class Finishes {
   }
 
   dispose(): void {
+    this.instanced.dispose();
+    this.batched.dispose();
     this.sheen.dispose();
     this.details.clear();
   }
@@ -306,6 +252,7 @@ export class Finishes {
   private readonly visit = (object: THREE.Object3D): void => {
     if (!(object instanceof THREE.Mesh)) return;
     const mesh = object as THREE.Mesh;
+    this.pair(mesh);
     const { material } = mesh;
     for (const m of Array.isArray(material) ? material : [material]) this.finish(m);
     const glassware = !Array.isArray(material) && material.name === GLASSWARE;
@@ -316,7 +263,16 @@ export class Finishes {
 
   private readonly forget = (object: THREE.Object3D): void => {
     this.details.delete(object);
-    this.glassware.delete(object as THREE.Mesh);
+    if (!(object instanceof THREE.Mesh)) return;
+    const mesh = object as THREE.Mesh;
+    this.glassware.delete(mesh);
+    // A glass sheen twin (an instanced batch's own InstancedMesh) dies with its batch.
+    const sheen = this.twins.get(mesh);
+    if (sheen) {
+      this.twins.delete(mesh);
+      this.details.delete(sheen);
+      if (sheen instanceof THREE.InstancedMesh) sheen.dispose();
+    }
   };
 
   private readonly near = (bounds: THREE.Sphere, object: THREE.Object3D): void => {
@@ -324,7 +280,78 @@ export class Finishes {
     object.visible = centre.distanceTo(this.eye) - bounds.radius < DETAIL_DISTANCE;
   };
 
+  /** The material a twin was made of (instanced or batched); undefined for any other. */
+  sourceOf(material: THREE.Material): THREE.Material | undefined {
+    return this.instanced.sourceOf(material) ?? this.batched.sourceOf(material);
+  }
+
+  /**
+   * An instanced mesh draws a shared material's twin, a batched mesh (decor's static batches) its
+   * other twin, a plain mesh its source (instancedTwins.ts): three then never derives a program
+   * again for a draw of another kind (N11, 2026-12-13).
+   */
+  private pair(mesh: THREE.Mesh): void {
+    const m = mesh.material;
+    if (Array.isArray(m)) return;
+    const source = this.sourceOf(m);
+    const base = source ?? m;
+    const twins =
+      mesh instanceof THREE.BatchedMesh
+        ? this.batched
+        : mesh instanceof THREE.InstancedMesh
+          ? this.instanced
+          : null;
+    if (!twins) {
+      if (source) mesh.material = source;
+      return;
+    }
+    // A static batch draws a twin of any material but one with a shader of its own: a look it
+    // holds (a control's trim) may also be drawn by plain or instanced meshes elsewhere.
+    const batched = twins === this.batched && !Object.hasOwn(base, 'onBeforeCompile');
+    if (!batched && !this.shared(base)) return;
+    mesh.material = twins.of(base, (twin) => this.inherit(base, twin));
+  }
+
+  /**
+   * Materials drawn by plain and instanced meshes alike: the palette's finishes and surfaces
+   * (`userData.finish`/`look`), the entities' paints (`look`), the assemblies' shared looks
+   * (assembly.ts `own`) and the glassware sheen. Any other material on an instanced mesh is its own.
+   */
+  private shared(m: THREE.Material): boolean {
+    if (m === this.sheen || sharedKey(m) !== undefined) return true;
+    const data = m.userData as { finish?: unknown; look?: unknown };
+    return (
+      m instanceof THREE.MeshStandardMaterial &&
+      (data.finish !== undefined || data.look !== undefined)
+    );
+  }
+
+  /**
+   * A new twin takes the notes the preset's finishes keep of its source (its own paint and
+   * metalness, as its builder made them), so a later preset gives it back as the source.
+   */
+  private inherit(source: THREE.Material, twin: THREE.Material): void {
+    const paint = this.paints.get(source);
+    if (paint) {
+      this.paints.set(twin, {
+        color: paint.color.clone(),
+        emissive: paint.emissive.clone(),
+        opacity: paint.opacity,
+        filtered: paint.filtered,
+      });
+    }
+    const metalness = this.metalness.get(source);
+    if (metalness !== undefined) this.metalness.set(twin, metalness);
+  }
+
+  /** The preset on a material; on a twin, on its source first (they stay alike: `sync`). */
   private finish(m: THREE.Material): void {
+    const source = this.sourceOf(m);
+    if (source) this.finishOne(source);
+    this.finishOne(m);
+  }
+
+  private finishOne(m: THREE.Material): void {
     const { map } = m as THREE.MeshBasicMaterial;
     if (map) this.texture(map);
     if (m.name === STEAM) this.steam(m);
@@ -337,7 +364,7 @@ export class Finishes {
     }
   }
 
-  /** Steam's puffs: on Ultra a mist thinning to its rim and torn (`wisps`), else as built. */
+  /** Steam's puffs: on High a mist thinning to its rim and torn (`wisps`), else as built. */
   private steam(m: THREE.Material): void {
     if (m.onBeforeCompile !== wisps) {
       m.onBeforeCompile = wisps;

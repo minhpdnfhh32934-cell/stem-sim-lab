@@ -1058,6 +1058,19 @@ function partsOf(shape: BodyShape): { parts: Part[]; fit: BodyFit } {
       ],
     ),
   );
+  // The player's own eyes never see the neck (SELF_LAYER, with the head): looking down past the
+  // chin, bowed over a bench, the collar's opening showed the body's inside (owner, 2026-12-11).
+  // Its base is seen: a stub of skin just inside the neck (in a mirror, hidden in the neck), closed
+  // at the top below the first-person cut's floor (BodyView CUT_FLOOR), filling the collar.
+  const neckBase = 0.045 * h;
+  add(
+    'chest',
+    'skin',
+    false,
+    new THREE.CylinderGeometry(neckR - 0.004, neckR, neckBase, 16)
+      .toNonIndexed()
+      .translate(0, 0.82 * h + neckBase / 2, 0.009),
+  );
   if (m > 0) {
     // The muscles from the neck down to the shoulders (the trapezius), under the collar (and
     // under a jacket's or a vest's shoulders, in its cloth).
@@ -3315,7 +3328,7 @@ export function clothMaterial(color: string, gradientMap: THREE.Texture): THREE.
 }
 
 /**
- * Skin, toon-lit in its own soft steps (`gradientMap`); at Ultra on WebGPU a soft rim and warm
+ * Skin, toon-lit in its own soft steps (`gradientMap`); on the (removed) WebGPU path a soft rim and warm
  * shadows (gpu/looks.ts, G2-5). WebGL draws it as before.
  */
 export function skinMaterial(color: string, gradientMap: THREE.Texture): THREE.MeshToonMaterial {
@@ -3324,7 +3337,7 @@ export function skinMaterial(color: string, gradientMap: THREE.Texture): THREE.M
   return material;
 }
 
-/** Hair: a cloth's toon material (its folds); at Ultra on WebGPU a ring of sheen too (G2-5). */
+/** Hair: a cloth's toon material (its folds); on the (removed) WebGPU path a ring of sheen too (G2-5). */
 export function hairMaterial(color: string, gradientMap: THREE.Texture): THREE.MeshToonMaterial {
   const material = clothMaterial(color, gradientMap);
   setNodeLook(material, { kind: 'body-hair' });

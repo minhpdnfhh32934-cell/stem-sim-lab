@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { bundledContent } from '../../../content';
-import type { BenchPose } from '../../../gameplay/experiment/StationSystem';
+import type { BenchPose, PieceState } from '../../../gameplay/experiment/StationSystem';
 import { ItemDefinitionSchema } from '../../../gameplay/item';
 import { fieldDisplay } from './field-display';
 
@@ -73,5 +73,22 @@ describe('field display', () => {
     rig.pose(pose(5e-9, 0, 0.12), 0);
     expect(named('probe').position.x - named('q1').position.x).toBeCloseTo(0.12, 12);
     expect(named('probe').position.y).toBe(0);
+  });
+});
+
+// Phase N5-C: the probe's point once the field probe is on the rail, at the r it was slid to.
+describe('field display by hand', () => {
+  it('shows the probe once fitted, at its slid r before a scan, at the scan’s r during one', () => {
+    const { rig, named } = build();
+    let state: PieceState = { fitted: false, slide: 0, turn: 0 };
+    const byHand = (probe = NaN): BenchPose => ({ ...pose(5e-9, 0, probe), piece: () => state });
+    rig.pose(byHand(), 0);
+    expect(named('probe').visible).toBe(false);
+    state = { fitted: true, slide: 0.2, turn: 0 };
+    rig.pose(byHand(), 0);
+    expect(named('probe').visible).toBe(true);
+    expect(named('probe').position.x - named('q1').position.x).toBeCloseTo(0.2, 12);
+    rig.pose(byHand(0.07), 0);
+    expect(named('probe').position.x - named('q1').position.x).toBeCloseTo(0.07, 12);
   });
 });

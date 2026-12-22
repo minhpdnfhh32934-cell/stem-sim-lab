@@ -14,7 +14,6 @@ const FOOT_PLATE = 0.012; // the column's foot plate, bolted to the base
 const COLUMN = 0.11; // the square column, inside the item's 0.12 m box
 const HEAD = 0.1; // the drive housing on top of the column
 const MAT = 0.002; // the rubber landing mat
-const GATE = 0.05; // the light gate at the floor: its height above the mat
 const GAP = 0.004; // between the ball's top and the release head
 const OPEN = 0.45; // how far each jaw swings out (rad) once the ball is released
 
@@ -42,7 +41,7 @@ export function towerLayout(item: ItemDefinition, tower: DropTower) {
   };
 }
 
-/** The tower's fixed parts: base, column, drive housing, the carriage's rail, mat and light gate. */
+/** The tower's fixed parts: base, column, drive housing, the carriage's rail and the mat. */
 export interface TowerFrame {
   /** The column: the entity's own mesh takes it (its material shows focus). */
   readonly body: THREE.BufferGeometry;
@@ -54,9 +53,9 @@ export interface TowerFrame {
  * The free-fall tower, in the item's frame: a chamfered base on four rubber pads behind the
  * landing point; the column on a foot plate bolted to it, the scale on its face (drawn by
  * ExperimentView), a steel rail on its side the carriage runs on, and the drive housing on top;
- * at the landing point a rubber mat and the light gate that stops the timer — a fork whose
- * sensors face each other across the ball's path. Only the look: the collider is still the item's
- * box; the landing point and the ball's size come from the item.
+ * at the landing point a rubber mat. The light gate that stops the timer is a piece fitted by hand
+ * (Phase N3), its own mesh. Only the look: the collider is still the item's box; the landing point
+ * and the ball's size come from the item.
  */
 export function buildTowerFrame(
   item: ItemDefinition,
@@ -109,26 +108,11 @@ export function buildTowerFrame(
   rail.position.set(COLUMN / 2 + 0.006, (headBottom + columnBottom) / 2, 0);
   copies(keep(new THREE.CylinderGeometry(0.007, 0.007, 0.006, 6)), steel, bolts).castShadow = false;
 
-  // 3. Where the ball lands: the mat, and the light gate around it — a fork open towards +z, its
-  //    prongs either side of the path, their sensors facing each other across it.
+  // 3. Where the ball lands: the mat.
   const mat = mesh(keep(new THREE.BoxGeometry(0.2, MAT, 0.2)), rubber);
   mat.name = 'mat';
   mat.position.set(axis.x, floor + MAT / 2, axis.y);
   mat.castShadow = false;
-  const gateY = floor + MAT + GATE / 2;
-  copies(
-    keep(new THREE.BoxGeometry(0.016, GATE, 0.09)),
-    painted,
-    [-1, 1].map((s) => at(axis.x + s * 0.07, gateY, axis.y - 0.015)),
-  ).name = 'prongs';
-  const bar = mesh(keep(new THREE.BoxGeometry(0.156, GATE, 0.016)), painted);
-  bar.name = 'gate-bar';
-  bar.position.set(axis.x, gateY, axis.y - 0.068);
-  copies(
-    keep(new THREE.BoxGeometry(0.012, 0.02, 0.02)),
-    plastic,
-    [-1, 1].map((s) => at(axis.x + s * 0.056, floor + MAT + GATE - 0.015, axis.y)),
-  ).castShadow = false;
 
   return { body, parts: kit.group, dispose: () => kit.dispose() };
 }
@@ -136,6 +120,9 @@ export function buildTowerFrame(
 /** What moves: the carriage with the release clamp, and the ball; `pose` sets them, allocating nothing. */
 export interface TowerCarriage {
   readonly group: THREE.Group;
+  /** The carriage (with the release clamp) and the ball: shown or hidden by hand (Phase N3). */
+  readonly carriage: THREE.Object3D;
+  readonly ball: THREE.Object3D;
   /**
    * The release height and the ball's height (m above the floor, its lowest point), and whether
    * it has been let go — as the station gives them.
@@ -253,5 +240,5 @@ export function buildTowerCarriage(item: ItemDefinition, tower: DropTower): Towe
     lamp.material = released ? dark : lit;
   };
   pose(0, 0, false);
-  return { group: kit.group, pose, dispose: () => kit.dispose() };
+  return { group: kit.group, carriage, ball, pose, dispose: () => kit.dispose() };
 }

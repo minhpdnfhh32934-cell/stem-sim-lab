@@ -10,50 +10,112 @@
   },
   "requiredEquipment": ["resonance-tube-rig"],
   "model": "waves.resonance-tube",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "frequency",
       "label": "Tuning fork",
-      "vi": { "label": "Âm thoa" },
+      "vi": {
+        "label": "Âm thoa"
+      },
       "symbol": "f",
       "unit": "Hz",
       "default": 512,
       "min": 384,
       "max": 512,
       "presets": [
-        { "label": "384 Hz", "vi": { "label": "384 Hz" }, "value": 384 },
-        { "label": "440 Hz", "vi": { "label": "440 Hz" }, "value": 440 },
-        { "label": "512 Hz", "vi": { "label": "512 Hz" }, "value": 512 }
+        {
+          "label": "384 Hz",
+          "vi": {
+            "label": "384 Hz"
+          },
+          "value": 384
+        },
+        {
+          "label": "440 Hz",
+          "vi": {
+            "label": "440 Hz"
+          },
+          "value": 440
+        },
+        {
+          "label": "512 Hz",
+          "vi": {
+            "label": "512 Hz"
+          },
+          "value": 512
+        }
       ]
     },
     {
       "id": "temperature",
       "label": "Room temperature",
-      "vi": { "label": "Nhiệt độ phòng" },
+      "vi": {
+        "label": "Nhiệt độ phòng"
+      },
       "symbol": "t",
       "unit": "°C",
       "default": 20,
       "min": 15,
       "max": 30,
       "presets": [
-        { "label": "15 °C", "vi": { "label": "15 °C" }, "value": 15 },
-        { "label": "20 °C", "vi": { "label": "20 °C" }, "value": 20 },
-        { "label": "25 °C", "vi": { "label": "25 °C" }, "value": 25 },
-        { "label": "30 °C", "vi": { "label": "30 °C" }, "value": 30 }
-      ]
+        {
+          "label": "15 °C",
+          "vi": {
+            "label": "15 °C"
+          },
+          "value": 15
+        },
+        {
+          "label": "20 °C",
+          "vi": {
+            "label": "20 °C"
+          },
+          "value": 20
+        },
+        {
+          "label": "25 °C",
+          "vi": {
+            "label": "25 °C"
+          },
+          "value": 25
+        },
+        {
+          "label": "30 °C",
+          "vi": {
+            "label": "30 °C"
+          },
+          "value": 30
+        }
+      ],
+      "simulated": true
     },
     {
       "id": "rulerResolution",
       "label": "Scale resolution",
-      "vi": { "label": "Độ phân giải của thước" },
+      "vi": {
+        "label": "Độ phân giải của thước"
+      },
       "symbol": "d",
       "unit": "m",
       "default": 0.001,
       "min": 0.001,
       "max": 0.005,
       "presets": [
-        { "label": "1 mm", "vi": { "label": "1 mm" }, "value": 0.001 },
-        { "label": "5 mm", "vi": { "label": "5 mm" }, "value": 0.005 }
+        {
+          "label": "1 mm",
+          "vi": {
+            "label": "1 mm"
+          },
+          "value": 0.001
+        },
+        {
+          "label": "5 mm",
+          "vi": {
+            "label": "5 mm"
+          },
+          "value": 0.005
+        }
       ]
     }
   ],
@@ -61,97 +123,146 @@
     "tubeRadius": 0.015,
     "tubeLength": 0.8,
     "startColumn": 0.05,
-    "lowerSpeed": 0.1
+    "lowerSpeed": 0.1,
+    "tubeTilt": 0,
+    "zeroOffset": 0
   },
   "inputs": {
-    "tubeRadius": { "symbol": "r", "unit": "m" },
-    "tubeLength": { "symbol": "L_ống", "unit": "m", "desk": false },
-    "startColumn": { "symbol": "l0", "unit": "m", "desk": false },
-    "lowerSpeed": { "symbol": "u", "unit": "m/s", "desk": false }
+    "tubeTilt": {
+      "symbol": "θ",
+      "unit": "°",
+      "desk": false
+    },
+    "zeroOffset": {
+      "symbol": "z",
+      "unit": "m",
+      "desk": false
+    },
+    "tubeRadius": {
+      "symbol": "r",
+      "unit": "m"
+    },
+    "tubeLength": {
+      "symbol": "L_ống",
+      "unit": "m",
+      "desk": false
+    },
+    "startColumn": {
+      "symbol": "l0",
+      "unit": "m",
+      "desk": false
+    },
+    "lowerSpeed": {
+      "symbol": "u",
+      "unit": "m/s",
+      "desk": false
+    }
   },
-  "simulation": { "timeStep": 0.005, "maxDuration": 10, "sampleInterval": 0.01 },
+  "simulation": {
+    "timeStep": 0.005,
+    "maxDuration": 10,
+    "sampleInterval": 0.01
+  },
   "measurements": [
     {
       "id": "loudness",
       "label": "Loudness",
-      "vi": { "label": "Độ to của âm" },
+      "vi": {
+        "label": "Độ to của âm"
+      },
       "symbol": "I",
       "unit": "",
-      "variable": "loudness"
+      "variable": "loudness",
+      "instrument": "microphone"
     },
     {
       "id": "column",
       "label": "Air column above the water",
-      "vi": { "label": "Chiều dài cột không khí" },
+      "vi": {
+        "label": "Chiều dài cột không khí"
+      },
       "symbol": "l",
       "unit": "m",
-      "variable": "column"
+      "variable": "column",
+      "instrument": "scale"
     }
   ],
   "results": [
     {
       "id": "firstResonance",
       "label": "First resonance L1",
-      "vi": { "label": "Vị trí cộng hưởng thứ nhất L1" },
+      "vi": {
+        "label": "Vị trí cộng hưởng thứ nhất L1"
+      },
       "symbol": "L1",
       "unit": "m",
       "variable": "firstResonance",
       "reduce": "final",
-      "theory": "firstResonance"
+      "theory": "firstResonance",
+      "instrument": "scale"
     },
     {
       "id": "secondResonance",
       "label": "Second resonance L2",
-      "vi": { "label": "Vị trí cộng hưởng thứ hai L2" },
+      "vi": {
+        "label": "Vị trí cộng hưởng thứ hai L2"
+      },
       "symbol": "L2",
       "unit": "m",
       "variable": "secondResonance",
       "reduce": "final",
-      "theory": "secondResonance"
+      "theory": "secondResonance",
+      "instrument": "scale"
     },
     {
       "id": "wavelength",
       "label": "Wavelength λ = 2(L2 − L1)",
-      "vi": { "label": "Bước sóng λ = 2(L2 − L1)" },
+      "vi": {
+        "label": "Bước sóng λ = 2(L2 − L1)"
+      },
       "symbol": "λ",
       "unit": "m",
       "variable": "wavelength",
       "reduce": "final",
-      "theory": "wavelength"
+      "theory": "wavelength",
+      "instrument": "scale"
     },
     {
       "id": "speedOfSound",
       "label": "Speed of sound v = f·λ",
-      "vi": { "label": "Tốc độ truyền âm v = f·λ" },
+      "vi": {
+        "label": "Tốc độ truyền âm v = f·λ"
+      },
       "symbol": "v",
       "unit": "m/s",
       "variable": "speedOfSound",
       "reduce": "final",
-      "theory": "speedOfSound"
+      "theory": "speedOfSound",
+      "instrument": "scale"
     }
   ],
   "instruments": [
     {
       "result": "firstResonance",
       "quantity": "First resonance L1",
-      "name": "Scale beside the tube",
+      "name": "Rule, 0.7 m",
       "resolution": "rulerResolution",
       "excludes": "judging by ear where the sound is loudest, parallax against the scale, and the air's humidity, which changes the speed itself",
       "vi": {
         "quantity": "Vị trí cộng hưởng thứ nhất L1",
-        "name": "Thước bên cạnh ống",
+        "name": "Thước 0,7 m",
         "excludes": "việc xác định bằng tai chỗ âm to nhất, sai số thị sai khi đọc thước, và độ ẩm của không khí, yếu tố làm thay đổi chính tốc độ truyền âm"
       }
     },
     {
       "result": "secondResonance",
       "quantity": "Second resonance L2",
-      "name": "Scale beside the tube",
+      "name": "Rule, 0.7 m",
       "resolution": "rulerResolution",
       "excludes": "judging by ear where the sound is loudest, parallax against the scale, and the air's humidity, which changes the speed itself",
       "vi": {
         "quantity": "Vị trí cộng hưởng thứ hai L2",
-        "name": "Thước bên cạnh ống",
+        "name": "Thước 0,7 m",
         "excludes": "việc xác định bằng tai chỗ âm to nhất, sai số thị sai khi đọc thước, và độ ẩm của không khí, yếu tố làm thay đổi chính tốc độ truyền âm"
       }
     }
@@ -160,19 +271,27 @@
     {
       "id": "loudness-column",
       "title": "Loudness against the air column's length",
-      "vi": { "title": "Độ to của âm theo chiều dài cột không khí" },
+      "vi": {
+        "title": "Độ to của âm theo chiều dài cột không khí"
+      },
       "x": "column",
       "y": ["loudness"],
       "yLabel": "I"
     }
   ],
   "monitor": "loudness-column",
-  "compare": [{ "graph": "loudness-column" }],
+  "compare": [
+    {
+      "graph": "loudness-column"
+    }
+  ],
   "scatters": [
     {
       "id": "speed-temperature",
       "title": "Speed of sound against the room's temperature",
-      "vi": { "title": "Tốc độ truyền âm theo nhiệt độ phòng" },
+      "vi": {
+        "title": "Tốc độ truyền âm theo nhiệt độ phòng"
+      },
       "x": "temperature",
       "y": "speedOfSound"
     }
@@ -182,38 +301,111 @@
     {
       "id": "read",
       "instruction": "Read the speed of sound instructions on the board.",
-      "vi": { "instruction": "Đọc hướng dẫn thí nghiệm đo tốc độ truyền âm trên bảng." },
-      "done": { "kind": "inspected", "item": "speed-of-sound-instructions" }
+      "vi": {
+        "instruction": "Đọc hướng dẫn đo tốc độ âm thanh trên bảng."
+      },
+      "done": {
+        "kind": "inspected",
+        "item": "speed-of-sound-instructions"
+      }
     },
     {
-      "id": "fork",
-      "instruction": "Choose the tuning fork with its dial on the control desk.",
-      "vi": { "instruction": "Chọn âm thoa bằng núm xoay trên bàn điều khiển." },
-      "done": { "kind": "adjusted", "parameter": "frequency" }
+      "id": "assemble",
+      "instruction": "Assemble from shelf SS beside the bench: the glass tube in the stand’s clamp, a tuning fork over its mouth, the rule upright beside it.",
+      "vi": {
+        "instruction": "Lắp bằng các bộ phận ở kệ SS cạnh bàn: ống thủy tinh vào kẹp của giá, một âm thoa phía trên miệng ống, thước thẳng đứng bên cạnh."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "scale"
+      }
     },
     {
-      "id": "temperature",
-      "instruction": "Set the room's temperature.",
-      "vi": { "instruction": "Đặt nhiệt độ phòng." },
-      "done": { "kind": "adjusted", "parameter": "temperature" }
+      "id": "upright",
+      "instruction": "Aim at the glass tube and press G three times until it stands upright.",
+      "vi": {
+        "instruction": "Nhắm vào ống thủy tinh, nhấn G 3 lần cho tới khi ống đứng thẳng."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "upright"
+      }
     },
     {
       "id": "run",
-      "instruction": "Press RUN: the water goes down; listen for the two loud points.",
-      "vi": { "instruction": "Nhấn CHẠY: mực nước hạ dần; lắng nghe hai vị trí âm to." },
-      "done": { "kind": "completed" }
+      "instruction": "Aim at the tuning fork and press E to strike it: the water goes down by itself; listen for two loud points.",
+      "vi": {
+        "instruction": "Nhắm vào âm thoa, nhấn E để gõ: mực nước tự hạ đều; lắng nghe hai vị trí âm to."
+      },
+      "done": {
+        "kind": "completed"
+      }
     },
     {
       "id": "results",
-      "instruction": "Read L1, L2, λ = 2(L2 − L1) and v = f·λ on the results monitor.",
-      "vi": { "instruction": "Đọc L1, L2, λ = 2(L2 − L1) và v = f·λ trên màn hình kết quả." },
-      "done": { "kind": "viewed" }
+      "instruction": "Aim at the Rule, 0.7 m beside the tube, press E: read L1, L2, λ = 2(L2 − L1) and v = f·λ.",
+      "vi": {
+        "instruction": "Nhắm vào thước 0,7 m cạnh ống, nhấn E: đọc L1, L2, λ = 2(L2 − L1) và v = f·λ."
+      },
+      "done": {
+        "kind": "viewed"
+      }
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change the fork or the temperature and run again.",
-      "vi": { "instruction": "Nhấn ĐẶT LẠI, đổi âm thoa hoặc nhiệt độ rồi chạy lại." },
-      "done": { "kind": "reset" }
+      "instruction": "Damp the fork, clamp another (or set another temperature on the tablet’s Simulation tab) and strike again.",
+      "vi": {
+        "instruction": "Chặn âm thoa, kẹp một âm thoa khác (hoặc đặt nhiệt độ khác ở thẻ Mô phỏng của máy tính bảng) rồi gõ lại."
+      },
+      "done": {
+        "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "upright",
+      "phase": "setup",
+      "setup": "upright",
+      "text": "Stand the tube upright: aim at the glass tube and press G three times. It starts 3° off and G turns it 1° a press; stop within ±0.5°. E turns it the wrong way.",
+      "vi": {
+        "text": "Dựng ống thẳng: nhắm vào ống thủy tinh, nhấn G 3 lần. Ống lệch 3° lúc đầu, mỗi lần G quay 1°; dừng khi lệch không quá ±0,5°. Nhấn E sẽ quay sai hướng."
+      }
+    },
+    {
+      "id": "strike",
+      "phase": "run",
+      "milestone": "completed",
+      "text": "Strike: aim at the tuning fork and press E. The water drops by itself at 10 cm/s: listen for two loud moments, then wait for the run to end after the second.",
+      "vi": {
+        "text": "Gõ: nhắm vào âm thoa, nhấn E. Nước tự hạ 10 cm/s: lắng nghe hai lần âm to, rồi chờ lần chạy kết thúc sau lần thứ hai."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "results",
+      "milestone": "viewed",
+      "text": "Aim at the Rule, 0.7 m beside the tube and press E: read L1, L2, then λ = 2(L2 − L1) and v = f·λ.",
+      "vi": {
+        "text": "Nhắm vào thước 0,7 m cạnh ống, nhấn E: đọc L1, L2, rồi λ = 2(L2 − L1) và v = f·λ."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Try another fork: damp this one, clamp a 384, 440 or 512 Hz fork and strike again. λ changes, v stays almost the same.",
+      "vi": {
+        "text": "Thử âm thoa khác: chặn âm thoa này, kẹp âm thoa 384, 440 hoặc 512 Hz rồi gõ lại. λ đổi, v gần như không đổi."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "Compare with theory: v ≈ 343 m/s at 20 °C (331.3·√(1 + t/273.15)). L1 ≈ λ/4 − e and L2 ≈ 3λ/4 − e.",
+      "vi": {
+        "text": "So với lý thuyết: v ≈ 343 m/s ở 20 °C (331,3·√(1 + t/273,15)). L1 ≈ λ/4 − e và L2 ≈ 3λ/4 − e."
+      }
     }
   ],
   "examples": [
@@ -223,8 +415,18 @@
       "vi": {
         "question": "Vào một ngày {temperature} °C, âm thoa {frequency} Hz phát âm trên miệng ống. Tìm tốc độ truyền âm trong không khí khô và bước sóng."
       },
-      "set": { "frequency": 384, "temperature": 30 },
-      "find": [{ "theory": "speedOfSound" }, { "theory": "wavelength" }],
+      "set": {
+        "frequency": 384,
+        "temperature": 30
+      },
+      "find": [
+        {
+          "theory": "speedOfSound"
+        },
+        {
+          "theory": "wavelength"
+        }
+      ],
       "steps": [
         {
           "say": "The speed of sound in dry air rises with temperature: v = 331.3·√(1 + t/273.15) m/s.",
@@ -232,13 +434,21 @@
             "say": "Tốc độ âm trong không khí khô tăng theo nhiệt độ: v = 331,3·√(1 + t/273,15) m/s."
           },
           "write": "v = 331.3·√(1 + {temperature}/273.15) ≈ {@speedOfSound} m/s",
-          "check": { "expr": "331.3*sqrt(1+temperature/273.15)", "equals": "speedOfSound" }
+          "check": {
+            "expr": "331.3*sqrt(1+temperature/273.15)",
+            "equals": "speedOfSound"
+          }
         },
         {
           "say": "The wavelength is the speed over the frequency.",
-          "vi": { "say": "Bước sóng bằng tốc độ chia cho tần số." },
+          "vi": {
+            "say": "Bước sóng bằng tốc độ chia cho tần số."
+          },
           "write": "λ = v/f = {@speedOfSound}/{frequency} ≈ {@wavelength} m",
-          "check": { "expr": "@speedOfSound/frequency", "equals": "wavelength" }
+          "check": {
+            "expr": "@speedOfSound/frequency",
+            "equals": "wavelength"
+          }
         }
       ]
     },
@@ -248,14 +458,29 @@
       "vi": {
         "question": "Âm thoa {frequency} Hz phát âm trên miệng ống có bán kính {tubeRadius} m ở {temperature} °C. Cột không khí dài bao nhiêu thì xảy ra cộng hưởng lần thứ nhất và lần thứ hai?"
       },
-      "set": { "frequency": 440, "temperature": 20 },
-      "find": [{ "theory": "firstResonance" }, { "theory": "secondResonance" }],
+      "set": {
+        "frequency": 440,
+        "temperature": 20
+      },
+      "find": [
+        {
+          "theory": "firstResonance"
+        },
+        {
+          "theory": "secondResonance"
+        }
+      ],
       "steps": [
         {
           "say": "First the wavelength, from the speed of sound at this temperature.",
-          "vi": { "say": "Trước hết tính bước sóng từ tốc độ âm ở nhiệt độ này." },
+          "vi": {
+            "say": "Trước hết tính bước sóng từ tốc độ âm ở nhiệt độ này."
+          },
           "write": "λ = v/f = 331.3·√(1 + {temperature}/273.15)/{frequency} ≈ {@wavelength} m",
-          "check": { "expr": "331.3*sqrt(1+temperature/273.15)/frequency", "equals": "wavelength" }
+          "check": {
+            "expr": "331.3*sqrt(1+temperature/273.15)/frequency",
+            "equals": "wavelength"
+          }
         },
         {
           "say": "Closed at the water, open at the mouth: the column plus the end correction e ≈ 0.6·r is a quarter wavelength.",
@@ -263,13 +488,21 @@
             "say": "Ống kín ở mặt nước, hở ở miệng: chiều dài cột khí cộng với độ hiệu chỉnh đầu ống e ≈ 0,6·r bằng một phần tư bước sóng."
           },
           "write": "L1 = λ/4 − 0.6r = {@wavelength}/4 − 0.6·{tubeRadius} ≈ {@firstResonance} m",
-          "check": { "expr": "@wavelength/4-0.6*tubeRadius", "equals": "firstResonance" }
+          "check": {
+            "expr": "@wavelength/4-0.6*tubeRadius",
+            "equals": "firstResonance"
+          }
         },
         {
           "say": "The next resonance is half a wavelength longer: three quarter-wavelengths.",
-          "vi": { "say": "Lần cộng hưởng tiếp theo dài hơn nửa bước sóng: ba phần tư bước sóng." },
+          "vi": {
+            "say": "Lần cộng hưởng tiếp theo dài hơn nửa bước sóng: ba phần tư bước sóng."
+          },
           "write": "L2 = 3λ/4 − 0.6r ≈ {@secondResonance} m",
-          "check": { "expr": "3*@wavelength/4-0.6*tubeRadius", "equals": "secondResonance" }
+          "check": {
+            "expr": "3*@wavelength/4-0.6*tubeRadius",
+            "equals": "secondResonance"
+          }
         }
       ]
     }
@@ -385,5 +618,272 @@
         "parts": ["scale"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "frame",
+        "kind": "tube-stand",
+        "slot": "bench",
+        "label": "Resonance tube stand",
+        "vi": {
+          "label": "Giá ống cộng hưởng"
+        },
+        "owns": []
+      },
+      {
+        "id": "tube",
+        "kind": "resonance-tube",
+        "slot": "SS3",
+        "label": "Resonance tube",
+        "vi": {
+          "label": "Ống cộng hưởng"
+        },
+        "owns": []
+      },
+      {
+        "id": "fork",
+        "kind": "tuning-fork",
+        "slot": "SS2",
+        "label": "Tuning fork",
+        "vi": {
+          "label": "Âm thoa"
+        },
+        "owns": ["frequency"]
+      },
+      {
+        "id": "scale",
+        "kind": "metre-rule",
+        "slot": "SS1",
+        "label": "Rule",
+        "vi": {
+          "label": "Thước"
+        },
+        "owns": ["rulerResolution"]
+      },
+      {
+        "id": "microphone",
+        "kind": "microphone",
+        "slot": "SS1",
+        "label": "Microphone",
+        "vi": {
+          "label": "Micrô"
+        },
+        "owns": []
+      }
+    ],
+    "materials": [
+      {
+        "id": "fork-384",
+        "kind": "tuning-fork",
+        "label": "Tuning fork, 384 Hz",
+        "vi": {
+          "label": "Âm thoa 384 Hz"
+        },
+        "sets": {
+          "parameter": "frequency",
+          "value": 384
+        }
+      },
+      {
+        "id": "fork-440",
+        "kind": "tuning-fork",
+        "label": "Tuning fork, 440 Hz",
+        "vi": {
+          "label": "Âm thoa 440 Hz"
+        },
+        "sets": {
+          "parameter": "frequency",
+          "value": 440
+        }
+      },
+      {
+        "id": "fork-512",
+        "kind": "tuning-fork",
+        "label": "Tuning fork, 512 Hz",
+        "vi": {
+          "label": "Âm thoa 512 Hz"
+        },
+        "sets": {
+          "parameter": "frequency",
+          "value": 512
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "tube",
+        "instruction": "Clamp the glass tube in the stand, its foot on the reservoir’s hose.",
+        "refusal": "First clamp the glass tube in the stand.",
+        "vi": {
+          "instruction": "Kẹp ống thủy tinh vào giá, chân ống nối với ống mềm của bình chứa.",
+          "refusal": "Trước hết hãy kẹp ống thủy tinh vào giá."
+        },
+        "place": "tube",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "tube",
+        "fit": {
+          "orient": "any"
+        }
+      },
+      {
+        "id": "fork",
+        "instruction": "Clamp a tuning fork over the tube’s mouth: its frequency f is stamped on it (384, 440 or 512 Hz).",
+        "refusal": "Clamp a tuning fork over the tube’s mouth first.",
+        "vi": {
+          "instruction": "Kẹp một âm thoa phía trên miệng ống: tần số f của nó được khắc trên thân (384, 440 hoặc 512 Hz).",
+          "refusal": "Hãy kẹp một âm thoa phía trên miệng ống trước."
+        },
+        "place": "fork",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "fork",
+        "after": ["tube"],
+        "fit": {
+          "orient": "any"
+        }
+      },
+      {
+        "id": "scale",
+        "instruction": "Clip the rule upright beside the tube, its 0 at the mouth.",
+        "refusal": "Clip the rule beside the tube first.",
+        "vi": {
+          "instruction": "Kẹp thước thẳng đứng bên cạnh ống, vạch 0 ngang miệng ống.",
+          "refusal": "Hãy kẹp thước bên cạnh ống trước."
+        },
+        "place": "scale",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "scale",
+        "fit": {
+          "orient": "any"
+        }
+      },
+      {
+        "id": "upright",
+        "instruction": "Turn the tube in its clamp until it stands upright.",
+        "refusal": "Stand the tube upright first.",
+        "vi": {
+          "instruction": "Xoay ống trong kẹp cho tới khi ống đứng thẳng.",
+          "refusal": "Hãy chỉnh cho ống đứng thẳng trước."
+        },
+        "place": "tube",
+        "onto": "frame",
+        "by": "adjust",
+        "after": ["tube"],
+        "adjust": {
+          "kind": "align",
+          "of": "turn",
+          "tolerance": 0.5,
+          "notice": "The tube is not upright: it leans, so its air column is longer along the tube than the rule beside it shows. The loud points came cos θ of the way down, and λ and v worked out from the rule are cos θ too small.",
+          "vi": {
+            "notice": "Ống chưa đứng thẳng: ống nghiêng nên cột khí dọc theo ống dài hơn số chỉ của thước bên cạnh. Các vị trí âm to nằm ở cos θ lần chiều dài thật, nên λ và v tính từ thước nhỏ hơn thật cos θ lần.",
+            "standard": "Ống đứng thẳng, lệch không quá ±0,5°"
+          },
+          "shifts": {
+            "input": "tubeTilt",
+            "per": 1
+          },
+          "standard": "Upright, within ±0.5°"
+        }
+      },
+      {
+        "id": "scale-zero",
+        "instruction": "Slide the rule until its 0 is level with the tube’s mouth.",
+        "refusal": "Set the rule’s 0 level with the tube’s mouth first.",
+        "vi": {
+          "instruction": "Trượt thước cho vạch 0 ngang miệng ống.",
+          "refusal": "Hãy chỉnh vạch 0 của thước ngang miệng ống trước."
+        },
+        "place": "scale",
+        "onto": "frame",
+        "by": "adjust",
+        "after": ["scale"],
+        "adjust": {
+          "kind": "zero",
+          "of": "slide",
+          "tolerance": 0.002,
+          "notice": "The rule’s 0 is not level with the tube’s mouth: every length read from it, L1 and L2, is off by the same amount z, which cancels in λ = 2(L2 − L1) and v = f·λ.",
+          "vi": {
+            "notice": "Vạch 0 của thước không ngang miệng ống: mọi chiều dài đọc trên thước, L1 và L2, đều lệch cùng một lượng z; độ lệch này triệt tiêu trong λ = 2(L2 − L1) và v = f·λ.",
+            "standard": "Vạch 0 ngang miệng ống, lệch không quá ±2 mm"
+          },
+          "shifts": {
+            "input": "zeroOffset",
+            "per": 1
+          },
+          "standard": "0 level with the mouth, within ±2 mm"
+        }
+      },
+      {
+        "id": "microphone",
+        "instruction": "Optional: clip the microphone at the tube’s mouth to log the loudness for the graph.",
+        "refusal": "Clip the microphone at the tube’s mouth first.",
+        "vi": {
+          "instruction": "Tùy chọn: kẹp micrô ở miệng ống để ghi độ to cho đồ thị.",
+          "refusal": "Hãy kẹp micrô ở miệng ống trước."
+        },
+        "place": "microphone",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "mic",
+        "optional": true,
+        "fit": {
+          "orient": "any"
+        }
+      }
+    ],
+    "trigger": {
+      "place": "fork"
+    },
+    "assembly": {
+      "purpose": "To find the speed of sound from the two loudest points of an air column over water, λ = 2(L2 − L1) and v = f·λ, and compare it with 331.3·√(1 + t/273.15) m/s.",
+      "specs": [
+        {
+          "label": "Glass tube",
+          "value": "80 cm long, 3 cm across, open at the top",
+          "vi": {
+            "label": "Ống thủy tinh",
+            "value": "dài 80 cm, đường kính 3 cm, hở đầu trên"
+          }
+        },
+        {
+          "label": "Tuning forks",
+          "value": "384, 440 or 512 Hz, stamped on the fork",
+          "vi": {
+            "label": "Âm thoa",
+            "value": "384, 440 hoặc 512 Hz, khắc trên thân"
+          }
+        },
+        {
+          "label": "Water level",
+          "value": "lowered steadily at 10 cm/s",
+          "vi": {
+            "label": "Mực nước",
+            "value": "hạ đều với tốc độ 10 cm/s"
+          }
+        },
+        {
+          "label": "Rule",
+          "value": "reads to 1 mm or 5 mm, 0 at the mouth",
+          "vi": {
+            "label": "Thước",
+            "value": "đọc tới 1 mm hoặc 5 mm, vạch 0 ở miệng ống"
+          }
+        },
+        {
+          "label": "Room temperature",
+          "value": "20 °C (15–30 °C on the tablet)",
+          "vi": {
+            "label": "Nhiệt độ phòng",
+            "value": "20 °C (15–30 °C ở máy tính bảng)"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Tìm tốc độ truyền âm từ hai vị trí âm to nhất của cột không khí trên mặt nước, λ = 2(L2 − L1) và v = f·λ, rồi so với 331,3·√(1 + t/273,15) m/s."
+      }
+    }
   }
 }

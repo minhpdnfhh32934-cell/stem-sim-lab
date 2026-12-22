@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { TOWER } from './site';
 
 /*
- * Our tower's roof (Phase W-1 blockout): the slab, the ledge Linh sits on (a cornice proud of the
+ * Our tower's roof (Phase W-1 blockout): the slab, the ledge Minh sits on (a cornice proud of the
  * facade, a metal coping on top), the parapets round the rest, and what a high roof carries —
  * cooling units, a water tank, a stair hut, a mast with its red light, vent pipes. Concrete is mottled by a painted texture, never one flat colour.
  */

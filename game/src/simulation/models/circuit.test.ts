@@ -278,3 +278,56 @@ describe('circuit run: open, then the switch closes and the steady current flows
     }
   });
 });
+
+// Phase N8b: the circuit as the hand set it up runs physically wrong, never relabelled.
+describe('circuit set up wrong (Phase N8b)', () => {
+  const steady = (extra: Record<string, number>) => {
+    const input = { ...inputs(6, 100, 220, CIRCUIT_SINGLE), ...extra };
+    const state = new Float64Array(circuitModel.variables.length);
+    circuitModel.init(input, state);
+    const open = { voltage: state[V] ?? NaN, current: state[I] ?? NaN };
+    while (!circuitModel.isComplete?.(state, input)) circuitModel.step(state, 0.01, input);
+    return { open, v: state[V] ?? NaN, i: state[I] ?? NaN, r: state[R] ?? NaN, p: state[P] ?? NaN };
+  };
+
+  it('as set up right with every setup input given, it reads as before', () => {
+    const right = { plusLead: 1, minusLead: 1, ammeterZero: 0, voltmeterZero: 0 };
+    expect(steady(right)).toEqual(steady({}));
+  });
+
+  it('a meter not zeroed reads its offset on top, even with the switch open', () => {
+    const off = steady({ ammeterZero: 0.15, voltmeterZero: -0.5 });
+    expect(off.open).toEqual({ voltage: -0.5, current: 0.15 });
+    expect(off.i).toBeCloseTo(6 / 100 + 0.15, 12);
+    expect(off.v).toBeCloseTo(6 - 0.5, 12);
+    // U/I and P as the meters give them: wrong.
+    expect(off.r).toBeCloseTo(5.5 / 0.21, 9);
+    expect(off.p).toBeCloseTo(5.5 * 0.21, 12);
+    // The theory is the circuit's own.
+    expect(
+      circuitModel.predict?.({ ...inputs(6, 100, 220, CIRCUIT_SINGLE), ammeterZero: 0.15 }).current,
+    ).toBeCloseTo(0.06, 12);
+  });
+
+  it('the supply leads crossed feed it reversed: every reading negative', () => {
+    const reversed = steady({ plusLead: -1, minusLead: -1 });
+    expect(reversed.v).toBeCloseTo(-6, 12);
+    expect(reversed.i).toBeCloseTo(-0.06, 12);
+    expect(reversed.r).toBeCloseTo(100, 9); // U/I still R
+  });
+
+  it('a lead out, or both leads in one post, feed nothing', () => {
+    for (const leads of [
+      { plusLead: 0 },
+      { minusLead: 0 },
+      { plusLead: -1, minusLead: 1 },
+      { plusLead: 1, minusLead: -1 },
+    ]) {
+      const none = steady(leads);
+      expect([none.v, none.i, none.r]).toEqual([0, 0, 0]);
+    }
+    expect(() => circuitModel.predict?.({ ...inputs(6, 100, 220, 0), plusLead: 2 })).toThrow(
+      /plusLead/,
+    );
+  });
+});

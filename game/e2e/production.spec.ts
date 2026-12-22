@@ -29,7 +29,11 @@ test('production: menu without the physics engine, Rapier fetched on New game an
   // Dev tools are not shipped; the F3 frame-rate overlay (PerfOverlay, Phase V) is, hidden.
   await expect(page.locator('.debug:not(.perf)')).toHaveCount(0);
   const menuBytes = await scriptBytes(page);
-  expect(menuBytes).toBeLessThan(1_000_000); // three.js + game code only
+  // Game code only, three.js left out (1,174,943 bytes on 2026-12-05 after the N8 real lab, 1,565,088 on
+  // 2026-12-07 with the teacher's demo, his tips and the climb, 1,705,717 on 2026-12-12 with the capacitor burst,
+  // the camera's inner parts and the callouts; the same
+  // three.js guard as renderer.production.spec, raised with it per Phú's "the size is not limited").
+  expect(menuBytes).toBeLessThan(1_800_000);
   expect(physicsReady).toEqual([]);
 
   await menuNewGame(page);

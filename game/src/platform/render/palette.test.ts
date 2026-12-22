@@ -15,17 +15,26 @@ describe('the palette', () => {
       const material = palette.finish(finish);
       expect(palette.finish(finish)).toBe(material);
       expect(`#${material.color.getHexString()}`).toBe(FINISHES[finish].color);
-      expect(material.roughness).toBe(LOOKS[FINISHES[finish].look].roughness);
+      const spec: { look: keyof typeof LOOKS; roughness?: number } = FINISHES[finish];
+      expect(material.roughness).toBe(spec.roughness ?? LOOKS[spec.look].roughness);
     }
+    const blackout = palette.finish('blackout');
+    expect(`#${blackout.color.getHexString()}`).toBe('#05070a');
+    expect(blackout.roughness).toBe(1);
+    expect(blackout.metalness).toBe(0);
+    expect(blackout.envMapIntensity).toBe(0);
+    expect(blackout.transparent).toBe(false);
     expect(new Set(ALL.map((f) => palette.finish(f))).size).toBe(ALL.length);
   });
 
-  it('lights lit finishes in their colour, the emblem’s cyan at 0.45, no other', () => {
+  it('lights lit finishes in their colour, the emblem’s cyan and a board face at their own glow, no other', () => {
     const palette = new Palette();
     for (const finish of ALL) {
       const material = palette.finish(finish);
-      const { look, color } = FINISHES[finish];
-      const glow = look === 'light' ? 1 : finish === 'emblem-cyan' ? 0.45 : 0;
+      const spec: { look: string; color: string; glow?: number } = FINISHES[finish];
+      const { look, color } = spec;
+      const glow = look === 'light' ? 1 : (spec.glow ?? 0);
+      if (finish === 'emblem-cyan') expect(glow).toBe(0.45);
       if (glow === 0) expect(material.emissive.getHex(), finish).toBe(0);
       else {
         expect(`#${material.emissive.getHexString()}`, finish).toBe(color);

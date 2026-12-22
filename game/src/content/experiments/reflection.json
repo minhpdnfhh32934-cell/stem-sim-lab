@@ -10,6 +10,7 @@
   },
   "requiredEquipment": ["mirror-board"],
   "model": "optics.reflection",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "rayAngle",
@@ -109,7 +110,10 @@
     }
   ],
   "initialConditions": {
-    "sweepRate": 10
+    "sweepRate": 10,
+    "mirrorOffset": 0,
+    "mirrorGlass": 0,
+    "rayAway": 0
   },
   "inputs": {
     "sweepRate": {
@@ -132,7 +136,8 @@
       },
       "symbol": "i",
       "unit": "°",
-      "variable": "incidenceDeg"
+      "variable": "incidenceDeg",
+      "instrument": "disc"
     },
     {
       "id": "reflection",
@@ -142,7 +147,8 @@
       },
       "symbol": "i′",
       "unit": "°",
-      "variable": "reflectionDeg"
+      "variable": "reflectionDeg",
+      "instrument": "disc"
     },
     {
       "id": "ray-box",
@@ -152,7 +158,8 @@
       },
       "symbol": "θ",
       "unit": "°",
-      "variable": "rayBoxDeg"
+      "variable": "rayBoxDeg",
+      "instrument": "disc"
     },
     {
       "id": "reflected",
@@ -162,7 +169,8 @@
       },
       "symbol": "φ",
       "unit": "°",
-      "variable": "reflectedDeg"
+      "variable": "reflectedDeg",
+      "instrument": "disc"
     },
     {
       "id": "between",
@@ -172,7 +180,8 @@
       },
       "symbol": "i + i′",
       "unit": "°",
-      "variable": "betweenDeg"
+      "variable": "betweenDeg",
+      "instrument": "disc"
     }
   ],
   "results": [
@@ -186,7 +195,8 @@
       "unit": "°",
       "variable": "incidenceDeg",
       "reduce": "final",
-      "theory": "incidenceDeg"
+      "theory": "incidenceDeg",
+      "instrument": "disc"
     },
     {
       "id": "reflection",
@@ -198,7 +208,8 @@
       "unit": "°",
       "variable": "reflectionDeg",
       "reduce": "final",
-      "theory": "reflectionDeg"
+      "theory": "reflectionDeg",
+      "instrument": "disc"
     },
     {
       "id": "between",
@@ -210,7 +221,8 @@
       "unit": "°",
       "variable": "betweenDeg",
       "reduce": "final",
-      "theory": "betweenDeg"
+      "theory": "betweenDeg",
+      "instrument": "disc"
     },
     {
       "id": "reflected",
@@ -222,7 +234,8 @@
       "unit": "°",
       "variable": "reflectedDeg",
       "reduce": "final",
-      "theory": "reflectedDeg"
+      "theory": "reflectedDeg",
+      "instrument": "disc"
     }
   ],
   "graphs": [
@@ -307,10 +320,32 @@
       }
     },
     {
-      "id": "angle",
-      "instruction": "With the mirror square (α = 0°), set the ray box angle θ with its dial on the control desk.",
+      "id": "assemble",
+      "instruction": "Assemble from shelf MR beside this bench (MR1: protractor disc and plane mirror on its turntable; MR2: ray box): lay the disc on the board, stand the mirror at the disc's centre, stand the ray box at the 0° mark.",
       "vi": {
-        "instruction": "Khi gương chưa xoay (α = 0°), đặt góc θ của đèn chiếu bằng núm xoay trên bàn điều khiển."
+        "instruction": "Lắp bằng các bộ phận trên kệ MR cạnh bàn này (ngăn MR1: đĩa chia độ và gương phẳng trên đế quay; ngăn MR2: đèn chiếu): đặt đĩa chia độ lên bảng, dựng gương trên đế quay ở tâm đĩa, đặt đèn chiếu ở vạch 0°."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "ray-box"
+      }
+    },
+    {
+      "id": "align",
+      "instruction": "Slide the mirror until its silvered face lies on the disc's 90°–90° line.",
+      "vi": {
+        "instruction": "Trượt gương cho tới khi mặt tráng bạc nằm trên đường 90°–90° của đĩa."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "align"
+      }
+    },
+    {
+      "id": "angle",
+      "instruction": "Aim at the ray box's stop knob: E raises θ, G lowers it (15°, 30°, 45°, 60°).",
+      "vi": {
+        "instruction": "Nhắm núm chốt chặn của đèn chiếu: E tăng θ, G giảm θ (15°, 30°, 45°, 60°)."
       },
       "done": {
         "kind": "adjusted",
@@ -319,9 +354,9 @@
     },
     {
       "id": "run",
-      "instruction": "Press RUN: the ray box turns from 0° to θ. Watch the reflected ray turn the other way.",
+      "instruction": "Press E on the switch on top of the ray box. It swings from 0° to θ.",
       "vi": {
-        "instruction": "Nhấn CHẠY: đèn chiếu xoay từ 0° đến θ. Quan sát tia phản xạ quay theo chiều ngược lại."
+        "instruction": "Nhấn E vào công tắc trên đỉnh đèn chiếu. Đèn xoay từ 0° tới θ."
       },
       "done": {
         "kind": "completed"
@@ -329,9 +364,9 @@
     },
     {
       "id": "results",
-      "instruction": "Read i and i′ on the results monitor: is the angle of reflection equal to the angle of incidence?",
+      "instruction": "Aim at the protractor disc and press E: read i and i′. Is i′ = i?",
       "vi": {
-        "instruction": "Đọc i và i′ trên màn hình kết quả: góc phản xạ có bằng góc tới không?"
+        "instruction": "Nhắm đĩa chia độ, nhấn E: đọc i và i′. Có phải i′ = i?"
       },
       "done": {
         "kind": "viewed"
@@ -339,9 +374,9 @@
     },
     {
       "id": "mirror",
-      "instruction": "Keep θ, turn the mirror by α and run again: the reflected ray moves by 2α on the disc.",
+      "instruction": "Aim at the screw on the mirror's turntable; press E to turn α up by 5°. Switch on again: the reflected ray moves by 2α.",
       "vi": {
-        "instruction": "Giữ nguyên θ, xoay gương một góc α rồi chạy lại: tia phản xạ dịch đi 2α trên đĩa."
+        "instruction": "Nhắm vít trên đế quay của gương, nhấn E để tăng α thêm 5°. Bật đèn lại: tia phản xạ dịch đi 2α."
       },
       "done": {
         "kind": "adjusted",
@@ -350,9 +385,9 @@
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change θ or α, and run again.",
+      "instruction": "For each new run press E on the ray box's switch again; the last run is kept.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, thay đổi θ hoặc α, rồi chạy lại."
+        "instruction": "Mỗi lần chạy mới, nhấn E vào công tắc đèn chiếu lần nữa; lần chạy trước vẫn được lưu."
       },
       "done": {
         "kind": "reset"
@@ -406,6 +441,67 @@
       }
     }
   ],
+  "guideNotes": [
+    {
+      "id": "angle",
+      "phase": "setup",
+      "text": "Set θ: aim at the ray box's stop knob; E raises θ, G lowers it (15°, 30°, 45°, 60°). Keep the mirror square (α = 0°) first.",
+      "vi": {
+        "text": "Chọn θ: nhắm núm chốt chặn của đèn chiếu; E tăng θ, G giảm θ (15°, 30°, 45°, 60°). Lúc đầu để gương chưa xoay (α = 0°)."
+      }
+    },
+    {
+      "id": "start",
+      "phase": "setup",
+      "milestone": "completed",
+      "text": "Start: press E on the switch on top of the ray box. Watch it swing from 0° to θ; the reflected ray leaves on the other side of the normal.",
+      "vi": {
+        "text": "Bắt đầu: nhấn E vào công tắc trên đỉnh đèn chiếu. Xem đèn xoay từ 0° tới θ; tia phản xạ đi ra ở phía bên kia pháp tuyến."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "run",
+      "milestone": "viewed",
+      "text": "See the result: aim at the protractor disc and press E.",
+      "vi": {
+        "text": "Xem kết quả: nhắm đĩa chia độ, nhấn E."
+      }
+    },
+    {
+      "id": "values",
+      "phase": "results",
+      "text": "Read the angle of incidence i, the angle of reflection i′ and the angle between the rays, i + i′.",
+      "vi": {
+        "text": "Đọc góc tới i, góc phản xạ i′ và góc hợp bởi hai tia, i + i′."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "Law of reflection: i′ = i at every angle, so i + i′ = 2i.",
+      "vi": {
+        "text": "Định luật phản xạ: i′ = i ở mọi góc, nên i + i′ = 2i."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Repeat at 15°, 30°, 45° and 60°: change θ on the stop knob, then press E on the switch again. The points lie on i′ = i.",
+      "vi": {
+        "text": "Lặp lại ở 15°, 30°, 45° và 60°: đổi θ ở núm chốt chặn, rồi nhấn E vào công tắc lần nữa. Các điểm nằm trên đường i′ = i."
+      }
+    },
+    {
+      "id": "lever",
+      "phase": "results",
+      "text": "Optical lever: keep θ, aim at the turntable screw and press E (α + 5°), run again. The reflected ray φ moves by 2α.",
+      "vi": {
+        "text": "Đòn bẩy quang học: giữ θ, nhắm vít đế quay của gương, nhấn E (α tăng 5°), chạy lại. Tia phản xạ φ dịch đi 2α."
+      }
+    }
+  ],
   "examples": [
     {
       "id": "law-of-reflection",
@@ -413,8 +509,18 @@
       "vi": {
         "question": "Gương vuông góc với vạch 0° và hộp đèn chiếu tia sáng lệch {rayAngle}° so với vạch đó. Tìm góc phản xạ, và góc giữa tia tới với tia phản xạ."
       },
-      "set": { "rayAngle": 45, "mirrorTurn": 0 },
-      "find": [{ "theory": "reflectionDeg" }, { "theory": "betweenDeg" }],
+      "set": {
+        "rayAngle": 45,
+        "mirrorTurn": 0
+      },
+      "find": [
+        {
+          "theory": "reflectionDeg"
+        },
+        {
+          "theory": "betweenDeg"
+        }
+      ],
       "steps": [
         {
           "say": "With the mirror square, its normal is the 0° line, so the angle of incidence is the ray box’s angle.",
@@ -422,7 +528,10 @@
             "say": "Khi gương đặt vuông góc, pháp tuyến của gương chính là vạch 0°, nên góc tới bằng góc của hộp đèn."
           },
           "write": "i = θ = {@incidenceDeg}°",
-          "check": { "expr": "rayAngle", "equals": "incidenceDeg" }
+          "check": {
+            "expr": "rayAngle",
+            "equals": "incidenceDeg"
+          }
         },
         {
           "say": "Law of reflection: the angle of reflection equals the angle of incidence, on the other side of the normal.",
@@ -430,13 +539,21 @@
             "say": "Định luật phản xạ: góc phản xạ bằng góc tới, tia phản xạ nằm ở phía bên kia pháp tuyến."
           },
           "write": "i′ = i = {@reflectionDeg}°",
-          "check": { "expr": "@incidenceDeg", "equals": "reflectionDeg" }
+          "check": {
+            "expr": "@incidenceDeg",
+            "equals": "reflectionDeg"
+          }
         },
         {
           "say": "The angle between the two rays is the sum.",
-          "vi": { "say": "Góc giữa hai tia bằng tổng hai góc." },
+          "vi": {
+            "say": "Góc giữa hai tia bằng tổng hai góc."
+          },
           "write": "i + i′ = 2i = {@betweenDeg}°",
-          "check": { "expr": "2*@incidenceDeg", "equals": "betweenDeg" }
+          "check": {
+            "expr": "2*@incidenceDeg",
+            "equals": "betweenDeg"
+          }
         }
       ]
     },
@@ -446,8 +563,18 @@
       "vi": {
         "question": "Hộp đèn giữ ở {rayAngle}° và gương được quay đi {mirrorTurn}° ra xa hộp đèn. Tìm góc tới mới và vị trí tia phản xạ lúc này."
       },
-      "set": { "rayAngle": 30, "mirrorTurn": 10 },
-      "find": [{ "theory": "incidenceDeg" }, { "theory": "reflectedDeg" }],
+      "set": {
+        "rayAngle": 30,
+        "mirrorTurn": 10
+      },
+      "find": [
+        {
+          "theory": "incidenceDeg"
+        },
+        {
+          "theory": "reflectedDeg"
+        }
+      ],
       "steps": [
         {
           "say": "Turning the mirror turns its normal by the same angle, away from the ray: the angle of incidence grows by α.",
@@ -455,7 +582,10 @@
             "say": "Quay gương thì pháp tuyến quay cùng một góc, ra xa tia tới: góc tới tăng thêm α."
           },
           "write": "i = θ + α = {rayAngle} + {mirrorTurn} = {@incidenceDeg}°",
-          "check": { "expr": "rayAngle+mirrorTurn", "equals": "incidenceDeg" }
+          "check": {
+            "expr": "rayAngle+mirrorTurn",
+            "equals": "incidenceDeg"
+          }
         },
         {
           "say": "The reflected ray is i on the other side of the turned normal, at α + i = θ + 2α on the disc: turning the mirror by α turns the reflected ray by 2α.",
@@ -463,7 +593,10 @@
             "say": "Tia phản xạ lệch góc i ở phía bên kia pháp tuyến đã quay, tức là ở vị trí α + i = θ + 2α trên đĩa: quay gương góc α thì tia phản xạ quay góc 2α."
           },
           "write": "φ = θ + 2α = {rayAngle} + 2·{mirrorTurn} = {@reflectedDeg}°",
-          "check": { "expr": "rayAngle+2*mirrorTurn", "equals": "reflectedDeg" }
+          "check": {
+            "expr": "rayAngle+2*mirrorTurn",
+            "equals": "reflectedDeg"
+          }
         }
       ]
     }
@@ -591,5 +724,180 @@
         "parts": ["mirror"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "board",
+        "kind": "mirror-board",
+        "slot": "bench",
+        "label": "Plane-mirror board",
+        "vi": {
+          "label": "Bảng gương phẳng"
+        },
+        "owns": []
+      },
+      {
+        "id": "disc",
+        "kind": "mirror-disc",
+        "slot": "MR1",
+        "label": "Protractor disc",
+        "vi": {
+          "label": "Đĩa chia độ"
+        },
+        "owns": ["resolution"]
+      },
+      {
+        "id": "mirror",
+        "kind": "pivot-mirror",
+        "slot": "MR1",
+        "label": "Mirror on its turntable",
+        "vi": {
+          "label": "Gương trên đế quay"
+        },
+        "owns": ["mirrorTurn"]
+      },
+      {
+        "id": "ray-box",
+        "kind": "ray-box",
+        "slot": "MR2",
+        "label": "Ray box",
+        "vi": {
+          "label": "Đèn chiếu tia sáng"
+        },
+        "owns": ["rayAngle"]
+      }
+    ],
+    "setup": [
+      {
+        "id": "disc",
+        "instruction": "Lay the protractor disc on the board.",
+        "refusal": "First lay the protractor disc on the board.",
+        "vi": {
+          "instruction": "Đặt đĩa chia độ lên bảng.",
+          "refusal": "Trước hết hãy đặt đĩa chia độ lên bảng."
+        },
+        "place": "disc",
+        "onto": "board",
+        "by": "attach",
+        "mount": "disc",
+        "fit": {
+          "orient": "any"
+        }
+      },
+      {
+        "id": "mirror",
+        "instruction": "Stand the mirror on its turntable at the disc's centre.",
+        "refusal": "Stand the mirror at the disc's centre first.",
+        "vi": {
+          "instruction": "Dựng gương trên đế quay ở tâm đĩa.",
+          "refusal": "Hãy dựng gương ở tâm đĩa trước."
+        },
+        "place": "mirror",
+        "onto": "board",
+        "by": "attach",
+        "mount": "mirror",
+        "after": ["disc"],
+        "fit": {
+          "orient": "reversible",
+          "mistake": {
+            "input": "mirrorGlass",
+            "value": 0.002
+          }
+        }
+      },
+      {
+        "id": "align",
+        "instruction": "Slide the mirror until its silvered face lies on the disc's 90°–90° line, across the centre.",
+        "refusal": "Put the mirror's face on the disc's 90°–90° line.",
+        "vi": {
+          "instruction": "Trượt gương cho tới khi mặt tráng bạc nằm trên đường 90°–90° của đĩa, đi qua tâm.",
+          "refusal": "Hãy đặt mặt gương trên đường 90°–90° của đĩa."
+        },
+        "place": "mirror",
+        "onto": "board",
+        "by": "adjust",
+        "after": ["mirror"],
+        "adjust": {
+          "kind": "align",
+          "of": "slide",
+          "tolerance": 0.001,
+          "notice": "The mirror's face is not on the disc's 90°–90° line: the ray met it off the centre and the reflected ray left beside the centre, so the reflected angle read on the disc is not the angle it makes with the normal.",
+          "vi": {
+            "notice": "Mặt gương không nằm trên đường 90°–90° của đĩa: tia sáng gặp gương ở chỗ lệch khỏi tâm và tia phản xạ đi ra lệch bên cạnh tâm, nên góc phản xạ đọc trên đĩa không phải là góc nó hợp với pháp tuyến.",
+            "standard": "Mặt tráng bạc nằm trên đường 90°–90° của đĩa, lệch không quá ±1 mm"
+          },
+          "shifts": {
+            "input": "mirrorOffset",
+            "per": 1
+          },
+          "standard": "Silvered face on the disc's 90°–90° line, within ±1 mm"
+        }
+      },
+      {
+        "id": "ray-box",
+        "instruction": "Stand the ray box at the disc's 0° mark, its slit towards the centre.",
+        "refusal": "Stand the ray box at the disc's 0° mark first.",
+        "vi": {
+          "instruction": "Dựng đèn chiếu ở vạch 0° của đĩa, khe hướng vào tâm.",
+          "refusal": "Hãy dựng đèn chiếu ở vạch 0° của đĩa trước."
+        },
+        "place": "ray-box",
+        "onto": "board",
+        "by": "attach",
+        "mount": "ray-box",
+        "after": ["disc"],
+        "fit": {
+          "orient": "reversible",
+          "mistake": {
+            "input": "rayAway",
+            "value": 1
+          }
+        }
+      }
+    ],
+    "power": {
+      "place": "ray-box"
+    },
+    "assembly": {
+      "purpose": "To check the law of reflection (the angle of reflection i′ equals the angle of incidence i) and the optical lever: turning the mirror by α turns the reflected ray by 2α.",
+      "specs": [
+        {
+          "label": "Protractor disc",
+          "value": "26 cm across, marked every degree from the 0° line",
+          "vi": {
+            "label": "Đĩa chia độ",
+            "value": "đường kính 26 cm, chia từng độ tính từ vạch 0°"
+          }
+        },
+        {
+          "label": "Mirror",
+          "value": "plane, 10 cm wide, on a turntable: α = 0°, 5°, 10° or 15° away from the ray box",
+          "vi": {
+            "label": "Gương",
+            "value": "phẳng, rộng 10 cm, trên đế quay: α = 0°, 5°, 10° hoặc 15°, ra xa đèn chiếu"
+          }
+        },
+        {
+          "label": "Ray box",
+          "value": "a thin red-filtered ray from a slit at the 0° mark; stop at 15°, 30°, 45° or 60°",
+          "vi": {
+            "label": "Đèn chiếu tia sáng",
+            "value": "tia sáng mảnh qua kính lọc đỏ từ một khe ở vạch 0°; chốt chặn ở 15°, 30°, 45° hoặc 60°"
+          }
+        },
+        {
+          "label": "Reading resolution",
+          "value": "0.5°, 1°, 2° or 5°",
+          "vi": {
+            "label": "Độ phân giải khi đọc",
+            "value": "0,5°; 1°; 2° hoặc 5°"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Kiểm tra định luật phản xạ ánh sáng (góc phản xạ i′ bằng góc tới i) và nguyên lý đòn bẩy quang học: xoay gương một góc α thì tia phản xạ quay đi 2α."
+      }
+    }
   }
 }

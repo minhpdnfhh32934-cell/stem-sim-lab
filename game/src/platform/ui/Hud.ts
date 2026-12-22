@@ -5,15 +5,24 @@ import type { WorldEntity } from '../../world/World';
 import { tiltOf } from '../../gameplay/interaction/hold';
 import { totalUl } from '../../simulation/liquid';
 import { listen } from '../BrowserInput';
+import { twoHandCaption } from '../../gameplay/action/twoHandCaption';
+import { CardAdvance, stationCard } from '../../gameplay/experiment/guideCard';
+import { guideTaskId } from '../../gameplay/storage/guide';
+import { createHurtFrame, sampleBlastHurt, sampleHurt } from '../../gameplay/player/hurt';
 import { el, keyLabel } from './dom';
+import { GuideCardView } from './guideCardView';
+import { TOUCH_KEYS } from './touchOffers';
 import { type Notice, type NoticeKind, NoticeQueue, noticeMarker } from './NoticeQueue';
 import { fireNotice, incidentNotice } from './fireNotices';
 import { protocolItem, protocolRows } from './protocolView';
 import type { ResultsPanel } from './ResultsPanel';
+import { promptKeys, worldPromptShown } from './promptKeys';
 import { resultSummary } from './results';
+import { ensureRightStack, releaseRightStack } from './rightStack';
+import { FrameRedraw } from './frameRedraw';
 
-/** Live refresh of an open results panel while its run is in progress, per second. */
-const RESULTS_LIVE_HZ = 4;
+/** How long (s) the tick by the crosshair shows a slid piece settled on a graduation. */
+const SNAP_TICK_S = 0.7;
 
 /**
  * In-game overlay: crosshair, interaction prompt (with why an action is held back), controls
@@ -25,8 +34,21 @@ export class Hud implements GameSystem {
   private readonly root = el('div', 'hud hidden');
   private readonly visor = el('div', 'hud-visor');
   private readonly prompt = el('div', 'hud-prompt');
+  /** A slid piece settled on a graduation (HandleSnapped): a tick by the crosshair, for a moment. */
+  private readonly snap = el('div', 'hud-snap hidden', '✓');
+  private snapUntil = -1;
   /** A red flash over the view when something thrown hits the player (Phase F-1). */
   private readonly hurt = el('div', 'hud-hurt');
+  /**
+   * A hard fall (`hurt.ts`, owner 2026-12-10): red edges pulsing and fading, the picture blurred
+   * an instant (a backdrop filter) with colour fringes at its edges (the split, a cheap CSS stand-in
+   * for a channel split) — on every quality, without the renderer. Styles set only when their
+   * stepped value changes.
+   */
+  private readonly fall = el('div', 'hud-fall');
+  private readonly fallSplit = el('div', 'hud-fall-split');
+  private readonly fallFrame = createHurtFrame();
+  private fallKey = -1;
   /** Asleep (Phase F-1): the view dimmed, z's rising. */
   private readonly sleep = el('div', 'hud-sleep hidden');
   private readonly hint = el('div', 'hud-hint');
@@ -41,6 +63,12 @@ export class Hud implements GameSystem {
   private readonly progressLabel = el('span', 'hud-progress-label');
   private readonly progressFill = el('div', 'hud-progress-fill');
   private progressShown = false;
+  /** A two-handed action's caption (which hand steadies, which fits), and what it was made for. */
+  private readonly hands = el('div', 'hud-hands hidden');
+  private handsFor: unknown = null;
+  private handsPhase = '';
+  /** Whether an action was acted out at the last frame: the prompt is drawn again as it starts or ends. */
+  private acting = false;
   /** Rows done at the last render, per procedure: the ones done since settle in, once. */
   private readonly rowsDone = new Map<string, number>();
   private readonly notices = new NoticeQueue();
@@ -62,18 +90,52 @@ export class Hud implements GameSystem {
   get resultsShown(): boolean {
     return this.resultsOpen !== null;
   }
-  private nextResultsRefresh = 0;
+  /** Told after each drawing of the prompt (the touch buttons follow what the keys can do). */
+  onPrompt: (() => void) | null = null;
   /** The prompt says to hold the vessel over another one (pour held and nothing flows). */
   private pourHinted = false;
+  /** Whether a set-down spot was shown for the held object (`interaction.setDownGhost`). */
+  private spotShown = false;
+  /**
+   * The station the objective last followed (`activeStationId`): walking from one station to the
+   * next in the same room (the Physics hall's ring) changes it with no event.
+   */
+  private objectiveStation: string | null = null;
   /** Seconds of play, the notices' clock. */
   private clock = 0;
+  /** A capacitor burst near the player (owner, 2026-12-11): when (the clock) and how far (m). */
+  private blastAt = -1e9;
+  private blastNear = Infinity;
+  private readonly blastFrame = createHurtFrame();
   private readonly subscriptions = new Disposables();
+  /**
+   * The prompt and the objective, drawn again at most once a frame (in `update`): events only
+   * mark them, as a scene's stations attaching publish hundreds in one frame.
+   */
+  private readonly promptRedraw = new FrameRedraw(() => this.refreshPrompt());
+  private readonly objectiveRedraw = new FrameRedraw(() => this.refreshObjective());
 
   constructor(
     private readonly parent: HTMLElement,
     private readonly game: Game,
     private readonly surface: HTMLElement,
-  ) {}
+    /** A phone or tablet: the left button is the touch screen's ⤴ (TouchControls). */
+    private readonly touch = false,
+  ) {
+    this.card = new GuideCardView(
+      'hud-objective-card',
+      () => game.texts,
+      () => ({
+        interact: game.config.input.bindings.interact[0],
+        secondary: game.config.input.bindings.secondary[0],
+      }),
+    );
+  }
+
+  /** The experiment station's "what to do now" card (docs/guide-style.md). */
+  private readonly card: GuideCardView;
+  private readonly advance = new CardAdvance();
+  private cardStation: string | null = null;
 
   init(): void {
     const { events, content, texts: t } = this.game;
@@ -82,16 +144,20 @@ export class Hud implements GameSystem {
     for (const letter of ['z', 'z', 'Z']) this.sleep.append(el('span', undefined, letter));
     this.root.append(
       this.sleep,
+      this.fall,
       this.hurt,
       this.visor,
       el('div', 'hud-crosshair'),
+      this.snap,
       this.prompt,
       this.hint,
       this.toasts,
       this.objective,
       this.progress,
+      this.hands,
     );
     this.parent.append(this.root);
+    this.fall.append(this.fallSplit);
     const track = el('div', 'hud-progress-track');
     track.append(this.progressFill);
     this.progress.setAttribute('role', 'progressbar');
@@ -99,7 +165,8 @@ export class Hud implements GameSystem {
 
     const s = this.subscriptions;
     s.add(this.game.addWorldPreparation(() => this.loadResults()));
-    const refresh = () => this.refreshPrompt();
+    const refresh = () => this.promptRedraw.mark();
+    const refreshObjective = () => this.objectiveRedraw.mark();
     // Talking, "Talk" is no longer on offer (Phase Y): the prompt goes, and comes back after.
     s.add(events.subscribe('ConversationOpened', refresh));
     s.add(events.subscribe('ConversationClosed', refresh));
@@ -131,7 +198,8 @@ export class Hud implements GameSystem {
       }),
     );
     s.add(
-      events.subscribe('ExperimentResultsViewed', ({ stationId }) => {
+      events.subscribe('ExperimentResultsViewed', ({ stationId, on }) => {
+        if (on === 'tablet') return; // read on the tablet: it shows them itself
         if (this.game.state.session.workspace === stationId) return; // the workspace shows its own
         if (!this.results) {
           const reason = this.resultsProblem;
@@ -149,11 +217,11 @@ export class Hud implements GameSystem {
     );
     // A task followed or stopped: the objective gives way or comes back (experimentObjective).
     for (const type of ['TaskStarted', 'TaskCompleted', 'TaskCancelled'] as const) {
-      s.add(events.subscribe(type, () => this.refreshObjective()));
+      s.add(events.subscribe(type, refreshObjective));
     }
     s.add(
       events.subscribe('ExperimentStationChanged', ({ stationId }) => {
-        this.refreshObjective();
+        refreshObjective();
         refresh();
         if (this.resultsOpen?.stationId === stationId) this.showResults();
       }),
@@ -178,6 +246,15 @@ export class Hud implements GameSystem {
     s.add(events.subscribe('DoorChanged', refresh));
     s.add(events.subscribe('ObjectGrabbed', refresh));
     s.add(events.subscribe('ObjectReleased', refresh));
+    // The objective's next action follows what is in the hands and what lies by the apparatus.
+    for (const type of [
+      'ObjectGrabbed',
+      'ObjectReleased',
+      'ObjectSettled',
+      'AssemblyClosed',
+    ] as const) {
+      s.add(events.subscribe(type, refreshObjective));
+    }
     // Hit by something thrown (Phase F-1): the screen flashes red, like a hurt in a game.
     s.add(
       events.subscribe('PlayerHit', () => {
@@ -197,11 +274,23 @@ export class Hud implements GameSystem {
     s.add(events.subscribe('PhoneChanged', refresh));
     // On the circuit bench, what E does follows the socket or part aimed at (Phase E-1).
     s.add(events.subscribe('CircuitAimChanged', refresh));
+    // On an apparatus, E slides the part aimed at (HandleSystem): its prompt follows that part.
+    s.add(events.subscribe('HandleAimChanged', refresh));
+    // On an instrument with a knob/screw/switch aim box, the prompt follows the part aimed at.
+    s.add(events.subscribe('InteractionPartChanged', refresh));
+    s.add(
+      events.subscribe('HandleSnapped', () => {
+        this.snap.classList.remove('hidden');
+        this.snapUntil = this.clock + SNAP_TICK_S;
+      }),
+    );
+    // A piece dragged from the assembly view's tray: no world prompt meanwhile (owner, 2026-12-05).
+    s.add(events.subscribe('AssemblyDragChanged', refresh));
     s.add(events.subscribe('CircuitChanged', refresh));
     // Procedure and equipment changes alter both what an action is called and whether it waits.
     const refreshAll = () => {
-      this.refreshPrompt();
-      this.refreshObjective();
+      refresh();
+      refreshObjective();
       this.refreshVisor();
     };
     for (const type of [
@@ -230,6 +319,7 @@ export class Hud implements GameSystem {
         refreshAll();
       }),
     );
+    s.add(events.subscribe('ControlSettingsChanged', () => this.renderLabels()));
     // Everything shown again in the new language; notices already up keep theirs and expire.
     s.add(
       events.subscribe('LanguageChanged', () => {
@@ -243,12 +333,33 @@ export class Hud implements GameSystem {
     s.add(
       events.subscribe('ActionBlocked', ({ reason }) => this.notify(reason, 'warn', 'blocked')),
     );
+    // Phase N (D5): an adjustment off does not stop a run; the player is told which (one each).
+    s.add(events.subscribe('ExperimentNotice', ({ text }) => this.notify(text, 'warn', null)));
+    // A migration's one-time notice (Phase N11: the Physics wing rebuilt).
+    s.add(events.subscribe('GameNotice', ({ text }) => this.notify(text, 'info', 'game')));
+    // Phase N11: pressing E on a sealed coming-soon portal shows a calm notice and opens nothing.
+    s.add(
+      events.subscribe('ComingSoonNotice', ({ text }) => this.notify(text, 'info', 'coming-soon')),
+    );
     // The circuit bench: what heat did, and why (Phase E-2); fire and the phone's calls.
     s.add(
       events.subscribe('CircuitIncident', (e) => {
         const item = e.itemId === null ? undefined : content.items.tryGet(e.itemId);
         const { text, kind } = incidentNotice(e, item, t, this.game.language);
         this.notify(text, kind, `circuit-${e.what}`);
+        if (e.what === 'ruptured') {
+          // How near the player's eye it burst (the board's place: within a few centimetres).
+          const at = this.game.world.entity(e.boardId)?.pose.position;
+          const p = this.game.state.player.position;
+          this.blastAt = this.clock;
+          this.blastNear = at
+            ? Math.hypot(
+                at[0] - p[0],
+                at[1] - p[1] - this.game.state.player.eyeHeight,
+                at[2] - p[2],
+              )
+            : Infinity;
+        }
       }),
     );
     s.add(
@@ -375,7 +486,7 @@ export class Hud implements GameSystem {
       events.subscribe('PlayerEnteredRoom', ({ roomId }) => {
         const room = content.rooms.tryGet(roomId);
         this.notify(room ? t.of(room, 'displayName') : roomId, 'info', 'room');
-        this.refreshObjective(); // each room's station has its own checklist
+        refreshObjective(); // each room's station has its own checklist
       }),
     );
     s.add(
@@ -438,10 +549,21 @@ export class Hud implements GameSystem {
     // The walking hint, while the mouse is free in the world (not while the Explain view has it).
     // Framed (the Explain view, a conversation, a board) the crosshair goes too: nothing is aimed.
     const hint = () => {
+      // (Phase N8a: the assembly view and the inspect window too: the mouse aims there, if at all.)
       const framed =
         (this.game.state.session.explain ?? null) !== null ||
-        (this.game.state.session.conversation ?? null) !== null;
+        (this.game.state.session.conversation ?? null) !== null ||
+        (this.game.state.session.assembly ?? null) !== null ||
+        (this.game.state.session.examine ?? null) !== null;
       this.root.classList.toggle('framed', framed);
+      // Phase N8c: the assembly view and the inspect window keep the screen to the model: no
+      // objective card, the prompt under the close-up, nothing under the inspect window's model.
+      const examining = (this.game.state.session.examine ?? null) !== null;
+      this.root.classList.toggle(
+        'assembling',
+        examining || (this.game.state.session.assembly ?? null) !== null,
+      );
+      this.root.classList.toggle('examining', examining);
       this.hint.classList.toggle('hidden', document.pointerLockElement === this.surface || framed);
     };
     listen(s, document, 'pointerlockchange', hint);
@@ -449,9 +571,18 @@ export class Hud implements GameSystem {
     s.add(events.subscribe('ExplainClosed', hint));
     s.add(events.subscribe('ConversationOpened', hint));
     s.add(events.subscribe('ConversationClosed', hint));
+    for (const name of [
+      'AssemblyOpened',
+      'AssemblyClosed',
+      'InspectOpened',
+      'InspectClosed',
+    ] as const) {
+      s.add(events.subscribe(name, hint));
+    }
     // Only the results' own controls take the mouse; elsewhere (and with the pointer captured)
     // the wheel reaches the view, so it is passed on to the results. Without them, the wheel
-    // steps the hotbar while the mouse is captured.
+    // turns what is held, or the apparatus aimed at, 15° (Phase N7: it goes first), else steps
+    // the hotbar while the mouse is captured.
     listen(s, document, 'wheel', (event) => {
       const results = this.results;
       if (results?.visible && !results.root.contains(event.target as Node | null)) {
@@ -461,8 +592,10 @@ export class Hud implements GameSystem {
         document.pointerLockElement === this.surface &&
         event.deltaY !== 0
       ) {
-        // shortcut: one slot per wheel event (a trackpad sends many); add up deltaY if it matters.
-        this.game.inventory.step(event.deltaY > 0 ? 1 : -1);
+        // shortcut: one slot (or one turn) per wheel event (a trackpad sends many); add up deltaY
+        // if it matters.
+        const direction = event.deltaY > 0 ? 1 : -1;
+        if (!this.game.interaction.turn(direction)) this.game.inventory.step(direction);
       }
     });
   }
@@ -481,7 +614,29 @@ export class Hud implements GameSystem {
     this.progressFill.style.width = '0%';
   }
 
-  /** Per frame: a running step's progress bar, and notices whose time is up. */
+  /** A two-handed action's caption, written again only when its phase changes (`twoHandCaption`). */
+  private showHands(): void {
+    const action = this.game.actions.current;
+    const two = action?.twoHand ?? null;
+    const phase = two?.sample.phase ?? '';
+    if (two === this.handsFor && phase === this.handsPhase) return;
+    this.handsFor = two;
+    this.handsPhase = phase;
+    const text =
+      two && action
+        ? twoHandCaption(this.game.texts, {
+            kind: two.kind,
+            phase: two.sample.phase,
+            plan: two.plan,
+            piece: two.item,
+            target: action.target.item,
+          })
+        : '';
+    this.hands.textContent = text;
+    this.hands.classList.toggle('hidden', text === '');
+  }
+
+  /** Per frame: a running step's progress bar, notices whose time is up, the station walked to. */
   update(dt: number): void {
     const fraction = this.game.procedures.timerFraction();
     if (fraction !== null) {
@@ -490,20 +645,66 @@ export class Hud implements GameSystem {
       this.progressFill.style.width = width;
     }
     if ((fraction !== null) !== this.progressShown) this.showProgress(fraction !== null);
+    this.showHands();
+    this.showFall();
+    const acting = this.game.actions.current !== null;
+    if (acting !== this.acting) {
+      this.acting = acting;
+      this.promptRedraw.mark();
+    }
     this.clock += dt;
+    if (this.snapUntil >= 0 && this.clock > this.snapUntil) {
+      this.snapUntil = -1;
+      this.snap.classList.add('hidden');
+    }
     if (this.notices.expire(this.clock)) this.renderNotices();
     const over = this.needsVessel();
     if (over !== this.pourHinted) {
       this.pourHinted = over;
-      this.refreshPrompt();
+      this.promptRedraw.mark();
     }
+    // A piece held as grabbed: E sets it down where there is a spot, else drops it (2026-12-04).
+    const spot = this.game.interaction.setDownGhost !== null;
+    if (spot !== this.spotShown) {
+      this.spotShown = spot;
+      this.promptRedraw.mark();
+    }
+    const station = this.game.stations.activeStationId();
+    if (station !== this.objectiveStation) {
+      this.objectiveStation = station;
+      this.objectiveRedraw.mark();
+    }
+    // What this frame's events (and the checks above) changed, drawn once each.
+    this.objectiveRedraw.flush();
+    this.promptRedraw.flush();
     // An open results panel follows a run in progress, a few times a second — unless it shows
     // recorded runs, which do not change.
-    if (this.resultsOpen && this.clock >= this.nextResultsRefresh) {
-      this.nextResultsRefresh = this.clock + 1 / RESULTS_LIVE_HZ;
-      const running = this.game.experiments.find(this.resultsOpen.stationId)?.state === 'running';
-      if (running && this.results?.followsCurrentRun) this.showResults();
+    if (this.resultsOpen && this.results?.followLive(this.clock)) this.showResults();
+  }
+
+  /** The hurt of a hard fall now (none unless the settings show it). */
+  private showFall(): void {
+    const hurts = this.game.controls.hurtEffect;
+    const stumble = hurts ? (this.game.state.player.stumble ?? null) : null;
+    const f = sampleHurt(stumble, 0, this.fallFrame);
+    // A capacitor bursting right in front of the face hurts too, more lightly (as the settings ask).
+    if (hurts && this.clock - this.blastAt < 2) {
+      const b = sampleBlastHurt(this.clock - this.blastAt, this.blastNear, this.blastFrame);
+      f.vignette = Math.max(f.vignette, b.vignette);
+      f.blur = Math.max(f.blur, b.blur);
+      f.split = Math.max(f.split, b.split);
     }
+    const red = Math.round(f.vignette * 40) / 40;
+    const blur = Math.round(f.blur * 4) / 4;
+    const split = Math.round(f.split * 4) / 4;
+    const key = red * 1e6 + blur * 1e3 + split;
+    if (key === this.fallKey) return;
+    this.fallKey = key;
+    this.fall.style.opacity = red > 0 || blur > 0 || split > 0 ? '1' : '0';
+    this.fall.style.setProperty('--hurt-red', String(red));
+    this.fall.style.backdropFilter = blur > 0 ? `blur(${blur}px)` : '';
+    this.fallSplit.style.opacity = String(split / 3);
+    this.fallSplit.style.setProperty('--hurt-split', `${split}px`);
   }
 
   /**
@@ -542,18 +743,45 @@ export class Hud implements GameSystem {
 
   dispose(): void {
     this.subscriptions.dispose();
+    this.card.dispose();
+    this.objective.remove();
     this.root.remove();
+    releaseRightStack(this.parent);
+  }
+
+  /**
+   * Moves the objective card between the top-right flex stack (docked under `TaskPanel`) and the
+   * top-left of `.hud` (procedures and standalone labs) so it never overlaps the task/guide card.
+   */
+  private dockObjective(docked: boolean): void {
+    this.objective.classList.toggle('docked', docked);
+    if (docked) {
+      const stack = ensureRightStack(this.parent);
+      if (this.objective.parentElement !== stack) stack.append(this.objective);
+    } else if (this.objective.parentElement !== this.root) {
+      this.root.append(this.objective);
+      releaseRightStack(this.parent);
+    }
   }
 
   /** The controls hint and the objective's name for screen readers, in the current language. */
   private renderLabels(): void {
     const { config, texts: t } = this.game;
     const { interact, secondary } = config.input.bindings;
-    this.hint.textContent = t.ui(
-      'hud.hint',
-      'Click to look around · WASD move · Shift run · {interact} interact · {secondary} other action · Esc pause',
-      { interact: keyLabel(interact[0], t), secondary: keyLabel(secondary[0], t) },
-    );
+    const keys = { interact: keyLabel(interact[0], t), secondary: keyLabel(secondary[0], t) };
+    // With auto-run (the default) moving runs and Shift walks.
+    this.hint.textContent =
+      this.game.controls.runMode === 'auto'
+        ? t.ui(
+            'hud.hintAuto',
+            'Click to look around · WASD move · Shift to walk · {interact} interact · {secondary} other action · Esc pause',
+            keys,
+          )
+        : t.ui(
+            'hud.hint',
+            'Click to look around · WASD move · Shift run · {interact} interact · {secondary} other action · Esc pause',
+            keys,
+          );
     this.objective.setAttribute('aria-label', t.ui('hud.objective', 'Objective'));
     this.resultsClose.textContent = t.ui('controls.close', 'Close');
   }
@@ -571,6 +799,7 @@ export class Hud implements GameSystem {
       this.objective.scrollTop = 0;
       return;
     }
+    this.dockObjective(false);
     this.objective.classList.remove('hidden');
     const view = procedures.view(active.id);
     // "The door is open" stops being true when required equipment comes off or after a reset.
@@ -641,21 +870,26 @@ export class Hud implements GameSystem {
     // In a lab with guided tasks the objective docks under the task panel, and gives way to the
     // followed task's step (one guide at a time: contract A6).
     const room = state.player.roomId;
-    const guided = room !== null && tasks.offered(room).length > 0;
-    this.objective.classList.toggle('docked', guided);
+    // A wall screen's guide (Phase N2, unlisted) docks it too, but leaves it shown: a desk
+    // station's guide sends the player to these very steps.
+    const active = tasks.active;
+    const unlisted = active?.task.listed === false;
+    const guided =
+      room !== null &&
+      (tasks.offered(room).length > 0 ||
+        (unlisted && this.game.world.activeRooms.some((r) => r.id === active.task.room)));
+    this.dockObjective(guided);
     this.objective.classList.toggle(
       'hidden',
-      station === null || (guided && tasks.active !== null),
+      station === null || (guided && active !== null && !unlisted),
     );
     if (!station) return;
     const { checklist, next, definition } = station;
     const done = next >= checklist.length;
     this.objective.dataset.status = done ? 'ready' : 'in-progress';
+    // The name only: the card says which step this is (one count, not two).
     const head = el('header', 'protocol-head');
-    head.append(
-      el('strong', 'protocol-name', t.of(definition, 'name')),
-      el('span', 'protocol-count', `${Math.min(next, checklist.length)}/${checklist.length}`),
-    );
+    head.append(el('strong', 'protocol-name', t.of(definition, 'name')));
     const rail = el('div', 'protocol-rail');
     rail.setAttribute('aria-hidden', 'true');
     checklist.forEach((_, i) => {
@@ -663,26 +897,46 @@ export class Hud implements GameSystem {
       segment.dataset.state = i < next ? 'done' : i === next ? 'current' : 'pending';
       rail.append(segment);
     });
-    this.objective.replaceChildren(
-      head,
-      rail,
-      el(
-        'small',
-        'protocol-meta',
-        done
-          ? t.ui('hud.allStepsDone', 'All steps done')
-          : t.ui('hud.step', 'Step {n} of {total}', { n: next + 1, total: checklist.length }),
-      ),
-      el(
-        'p',
-        'hud-objective-text',
-        done
-          ? definition.presentation === 'physical-lab'
+    // Owner's feedback 2026-12-08 (docs/guide-style.md): one card — the step, the key, one short
+    // action (at an apparatus assembled by hand while assembling: its concrete next action, under
+    // the step it serves), a folded "Why?", a ✓ when it is done.
+    const doneText = done
+      ? definition.workspace?.release
+        ? t.ui(
+            'hud.tryOtherRelease',
+            'Try other values: steady it, change a setting by hand, then let go again.',
+          )
+        : definition.workspace?.trigger
+          ? t.ui(
+              'hud.tryOtherTrigger',
+              'Try other values: put it back to its start, change a setting by hand, then run it again.',
+            )
+          : definition.presentation === 'physical-lab'
             ? t.ui('hud.tryOtherPhysical', 'Clear the bench to try other values.')
             : t.ui('hud.tryOther', 'Try other values: change a dial, press RESET, then RUN.')
-          : (checklist[next]?.instruction ?? ''),
-      ),
+      : '';
+    const action = done ? null : this.game.assembly.guide(station.id);
+    const card = stationCard(definition, next, station.setup, action, t, doneText);
+    if (this.cardStation !== station.id) {
+      this.cardStation = station.id;
+      this.advance.reset();
+    }
+    const finished = this.advance.see(
+      card,
+      (id) =>
+        checklist[definition.procedure.findIndex((p) => p.id === id)]?.done === true ||
+        station.setup.some((s) => s.step.id === id && s.done),
     );
+    this.card.show(
+      card,
+      finished,
+      card.done ? t.ui('hud.allStepsDone', 'All steps done') : undefined,
+    );
+    // Following this experiment's own guide (the wall screen's): the task panel's card is the one
+    // card — here only the name and the rail (owner: two cards saying two things was too much).
+    const ownGuide = active?.task.id === guideTaskId(definition.id);
+    if (ownGuide) this.objective.replaceChildren(head, rail);
+    else this.objective.replaceChildren(head, rail, this.card.root);
   }
 
   /** Worn eye and face protection framing the view. */
@@ -694,8 +948,20 @@ export class Hud implements GameSystem {
   }
 
   private refreshPrompt(): void {
+    this.drawPrompt();
+    this.onPrompt?.();
+  }
+
+  private drawPrompt(): void {
     const { interaction, config, texts: t } = this.game;
+    if (!worldPromptShown(this.game.assembly.dragging, this.game.actions.current)) {
+      this.prompt.classList.remove('blocked');
+      this.prompt.replaceChildren();
+      return;
+    }
     const { bindings } = config.input;
+    // On touch the left button is the ⤴ button; the other keys' letters are their buttons' caps.
+    const throwKey = this.touch ? TOUCH_KEYS.throw : keyLabel(bindings.throw[0], t);
     const held = interaction.heldEntity;
     if (held) {
       const setsDown = held.item.physical.handling !== 'free';
@@ -703,17 +969,45 @@ export class Hud implements GameSystem {
       const target = interaction.focused;
       const use = target ? interaction.primaryAction(target.id) : null;
       const blocked = target && use ? interaction.blockedReason(target.id, use) : null;
+      // A held lab tablet (Phase N2): E opens it, G sets it down.
+      const tablet = !use && this.game.tablet.holding === held;
+      const other = target && use ? interaction.secondaryAction(target.id) : null;
+      // A piece held as grabbed is set down where E finds a spot (its see-through copy shows it).
+      const putDown =
+        setsDown || interaction.setDownGhost !== null
+          ? t.ui('hud.setDown', 'Set down')
+          : t.ui('hud.drop', 'Drop');
+      // Phase N8c: in the assembly view the hands only fit (nothing is set down or dropped from
+      // there: InteractionSystem), so with nothing under the pointer E offers nothing.
+      if (!use && (this.game.state.session.assembly ?? null) !== null) {
+        this.prompt.classList.remove('blocked');
+        this.prompt.replaceChildren();
+        return;
+      }
       this.prompt.classList.toggle('blocked', blocked !== null);
       this.prompt.replaceChildren(
         el('kbd', undefined, keyLabel(bindings.interact[0], t)),
         el(
           'span',
           undefined,
-          ` ${use?.label ?? (setsDown ? t.ui('hud.setDown', 'Set down') : t.ui('hud.drop', 'Drop'))}`,
+          ` ${use?.label ?? (tablet ? t.ui('tablet.open', 'Open the tablet') : putDown)}`,
         ),
+        ...(tablet
+          ? [
+              el('kbd', 'hud-second-key', keyLabel(bindings.secondary[0], t)),
+              el('span', undefined, ` ${putDown}`),
+            ]
+          : []),
+        // A second use of the held object there (Phase N8a: G Assemble, a piece in hand).
+        ...(other
+          ? [
+              el('kbd', 'hud-second-key', keyLabel(bindings.secondary[0], t)),
+              el('span', undefined, ` ${other.label}`),
+            ]
+          : []),
         ...(held.item.physical.throwable
           ? [
-              el('kbd', 'hud-second-key', keyLabel(bindings.throw[0], t)),
+              el('kbd', 'hud-second-key', throwKey),
               el('span', undefined, ` ${t.ui('hud.throw', 'Throw')}`),
             ]
           : []),
@@ -738,7 +1032,11 @@ export class Hud implements GameSystem {
       return;
     }
     const target = interaction.focused;
-    const action = target ? interaction.primaryAction(target.id) : null;
+    // A part dragged with the left button held (a click-only action) is named first, E after it.
+    const click = target ? interaction.clickAction(target.id) : null;
+    const drag = click?.clickOnly === true ? click : null;
+    const action = drag ?? (target ? interaction.primaryAction(target.id) : null);
+    const secondary = target ? interaction.secondaryAction(target.id) : null;
     this.prompt.replaceChildren();
     // The phone in the hand has the keys (its screen shows what is dialled).
     const phone = this.game.phone;
@@ -766,6 +1064,20 @@ export class Hud implements GameSystem {
       );
       return;
     }
+    // Seated or lying (RestSystem): E gets up (Space or a step too).
+    const rest = this.game.state.player.rest;
+    if (rest) {
+      this.prompt.classList.remove('blocked');
+      this.prompt.append(
+        el('kbd', undefined, keyLabel(bindings.interact[0], t)),
+        el(
+          'span',
+          undefined,
+          ` ${rest.kind === 'lie' ? t.ui('hud.getUp', 'Get up') : t.ui('hud.standUp', 'Stand up')}`,
+        ),
+      );
+      return;
+    }
     if (!target && phone.selected) {
       this.prompt.classList.remove('blocked');
       this.prompt.append(
@@ -790,25 +1102,34 @@ export class Hud implements GameSystem {
       );
       return;
     }
-    if (!target || !action) return;
-    const secondary = interaction.secondaryAction(target.id);
-    const blocked = interaction.blockedReason(target.id, action);
-    this.prompt.classList.toggle('blocked', blocked !== null);
+    if (!target || (!action && !secondary)) return;
+    // A drag (left button held) first, then E and the second key, each as the target offers them
+    // (promptKeys: with a drag, the second key was left out and E's refusal not said).
+    const keys = promptKeys(drag, interaction.primaryAction(target.id), secondary, (a) =>
+      interaction.blockedReason(target.id, a),
+    );
+    const hold = this.touch
+      ? t.ui('hud.holdTouch', '(hold the button)')
+      : t.ui('hud.holdMouse', '(hold the left mouse button)');
+    // A line slide on a scale: Shift slides it a quarter as fast (owner's decision 2026-12-05).
+    const fine =
+      !this.touch && this.game.handles.fineAdjustable
+        ? ` · ${t.ui('hud.fineAdjust', 'Hold Shift for fine adjust')}`
+        : '';
+    this.prompt.classList.toggle('blocked', (keys[0]?.blocked ?? null) !== null);
     this.prompt.append(
-      el('kbd', undefined, keyLabel(bindings.interact[0], t)),
-      // A click does it too (a paper taken or handed over).
-      ...(action.click
-        ? [el('span', undefined, ' / '), el('kbd', undefined, keyLabel(bindings.throw[0], t))]
-        : []),
-      el('span', undefined, ` ${action.label}`),
-      ...(secondary
-        ? [
-            el('kbd', 'hud-second-key', keyLabel(bindings.secondary[0], t)),
-            el('span', undefined, ` ${secondary.label}`),
-          ]
-        : []),
+      ...keys.flatMap((k, i) => [
+        el(
+          'kbd',
+          i === 0 ? undefined : 'hud-second-key',
+          k.key === 'throw' ? throwKey : keyLabel(bindings[k.key][0], t),
+        ),
+        // A click does it too (a paper taken or handed over).
+        ...(k.click ? [el('span', undefined, ' / '), el('kbd', undefined, throwKey)] : []),
+        el('span', undefined, ` ${k.label}${k.key === 'throw' ? ` ${hold}${fine}` : ''}`),
+      ]),
       el('small', undefined, target.displayName),
-      ...(blocked ? [el('small', 'hud-blocked', blocked)] : []),
+      ...keys.flatMap((k) => (k.blocked ? [el('small', 'hud-blocked', k.blocked)] : [])),
     );
   }
 

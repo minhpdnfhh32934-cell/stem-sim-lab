@@ -224,6 +224,14 @@ that edge.
 door arrival point of a door without `door`, Continue, the debug scene jump, tests) is detected on the next update and the
 capsule is moved there; physics remembers the last position it wrote, so a different value means a teleport.
 
+**Seats (2026-12-01).** Sitting or lying on furniture (`RestSystem` decides: `state.player.rest`),
+gameplay never moves the capsule: physics (`followRest`) puts it at the seat's place, its feet at
+the floor the player stood on (under the seat), and holds it there — the character controller does
+not run, so the furniture is not an obstacle meanwhile and walking intent is ignored. When `rest`
+goes back to null, physics puts the capsule where the player stood (`rest.from`). Both moves are
+teleports (drawn at once). A save made while seated records `rest.from`, so a load stands the
+player there. Details: `docs/phase-seats-report.md`.
+
 Room tracking (`PlayerEnteredRoom`) uses the position physics resolved on the previous frame,
 so the event can arrive one frame (≈ 16 ms) after crossing.
 

@@ -14,6 +14,12 @@ const PANEL_GLASS = 0.08;
 const SCREEN_GLASS = 0.12;
 const SCREEN_OPACITY = 0.88;
 const HOUSING = '#1c232b';
+/** The glass of a panel's body: pale blue, or in a dark room smoked as a screen's. */
+const PANEL_TINT = '#8fd3ff';
+const SCREEN_TINT = '#0b1a26';
+/** Its roughness: glossy, or in a dark room matte (its glint of the lamp bloomed there). */
+const PANEL_GLOSS = 0.08;
+const SMOKED_GLOSS = 1;
 
 /** Whether a display wants to be shown at `distance`: in, out, or as it was in between. */
 export function revealWanted(distance: number, radius: number, shown: boolean): boolean {
@@ -68,9 +74,17 @@ export class Reveals {
   /**
    * Makes `group` (an entity's view, fully built: body, label, screen) a reveal: its parts on a
    * lift (scaled up from its bottom edge, or tilted and faded), their materials see-through.
-   * `body` is the entity's own material; a label's is shared, so it is cloned here.
+   * `body` is the entity's own material; a label's is shared, so it is cloned here. In a `dark`
+   * room (rooms.json `dark`) an overhead panel's glass is smoked and matte: its pale blue, lit by
+   * the lamp above it, glowed against the black ceiling as a hazy cone, and its glossy face caught
+   * the lamp as a bloomed hot spot (the optics darkroom, 2026-12-12).
    */
-  add(entity: WorldEntity, group: THREE.Group, body: THREE.MeshStandardMaterial): void {
+  add(
+    entity: WorldEntity,
+    group: THREE.Group,
+    body: THREE.MeshStandardMaterial,
+    dark = false,
+  ): void {
     const reveal = entity.item.visual.reveal;
     if (!reveal || this.entries.has(entity.id)) return;
     const [w, h, d] = entity.item.visual.size;
@@ -86,8 +100,8 @@ export class Reveals {
       if (material === body) {
         body.transparent = true;
         body.depthWrite = false;
-        body.color.set(reveal.kind === 'rise' ? '#0b1a26' : '#8fd3ff');
-        body.roughness = 0.08;
+        body.color.set(reveal.kind === 'rise' || dark ? SCREEN_TINT : PANEL_TINT);
+        body.roughness = dark && reveal.kind === 'overhead' ? SMOKED_GLOSS : PANEL_GLOSS;
         body.metalness = 0;
         fades.push({
           material: body,

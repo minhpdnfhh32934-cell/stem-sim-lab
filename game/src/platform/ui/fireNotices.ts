@@ -120,6 +120,44 @@ export function incidentNotice(
         ),
         kind: 'warn',
       };
+    // An electrolytic capacitor driven wrong (owner's request 2026-12-11): a teaching moment,
+    // why it happens and how it is wired right.
+    case 'venting': {
+      const r = num(spec?.volts ?? 0, 0, language);
+      return {
+        text:
+          e.cause === 'overvoltage'
+            ? t.ui(
+                'circuit.capVentOver',
+                '{name} has {v} V on it, over its rated {r} V: its oxide layer breaks down, it takes {w} W and gas bulges its vent — it hisses! Switch the supply off and step back.',
+                { ...params, r },
+              )
+            : t.ui(
+                'circuit.capVentReverse',
+                '{name} is wired the wrong way round ({v} V reversed): its oxide layer breaks down, it takes {w} W and gas bulges its vent — it hisses! Switch the supply off and step back.',
+                params,
+              ),
+        kind: 'error',
+      };
+    }
+    case 'ruptured': {
+      const r = num(spec?.volts ?? 0, 0, language);
+      return {
+        text:
+          e.cause === 'overvoltage'
+            ? t.ui(
+                'circuit.capBurstOver',
+                '{name} has burst! {v} V is over its rated {r} V: the oxide that insulates its foils broke down, the current boiled its electrolyte and the gas tore its scored vent open. Use a capacitor rated above the highest voltage in the circuit.',
+                { ...params, r },
+              )
+            : t.ui(
+                'circuit.capBurstReverse',
+                '{name} has burst! Wired backwards, an electrolytic capacitor conducts: the current boiled its electrolyte and the gas tore its scored vent open. Always put its + (red post) towards the supply’s +, its striped − side towards −.',
+                params,
+              ),
+        kind: 'error',
+      };
+    }
   }
 }
 

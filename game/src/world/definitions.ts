@@ -32,6 +32,13 @@ export const OpeningSchema = z.object({
   center: z.number(),
   width: z.number().positive(),
   height: z.number().positive(),
+  /**
+   * The colour of a styled room's LED outline round the doorway (the future gallery: N11, 2026-12-14),
+   * its topic room's zone colour; left out, the style's own choice.
+   */
+  accent: z
+    .enum(['amber', 'electric', 'green', 'orange', 'violet', 'blue', 'teal', 'red'])
+    .optional(),
 });
 
 /** What a room's floor is laid with: its footsteps' sound (Phase S). */
@@ -41,12 +48,20 @@ export type Floor = (typeof FLOORS)[number];
 /**
  * How a room is dressed (Phase U): its walls' modelled cladding and decoration, drawn by the
  * renderer's style of that name (`platform/render/dress`). `plain`: the painted shell only.
+ * `optics-darkroom` (Phú 2026-12-11): the dark booth's matte blackout finish and its optics displays.
  */
-export const ROOM_STYLES = ['plain', 'starship-deck', 'orbital-module', 'greenhouse'] as const;
+export const ROOM_STYLES = [
+  'plain',
+  'starship-deck',
+  'future-gallery',
+  'orbital-module',
+  'greenhouse',
+  'optics-darkroom',
+] as const;
 export type RoomStyle = (typeof ROOM_STYLES)[number];
 
 /**
- * The colour of a room's picture at Ultra on WebGPU (Phase G2-2, `platform/render/postLook.ts`):
+ * The colour of a room's picture on the removed WebGPU path (Phase G2-2, `platform/render/postLook.ts`):
  * `neutral` as drawn (the labs: colours read true); `hall` warmer by day, cooler at night (the hub,
  * which sees the sky).
  */
@@ -67,7 +82,7 @@ export const RoomDefinitionSchema = z.object({
   grade: z.enum(ROOM_GRADES).default('neutral'),
   /**
    * A glass area in the floor over a city far below (Phase V, the hub): its x and z ranges in the
-   * room's coordinates, inside its bounds. Drawn under High and Ultra only; walked on as floor.
+   * room's coordinates, inside its bounds. Drawn under High only; walked on as floor.
    */
   glassFloor: z
     .object({ x: z.tuple([z.number(), z.number()]), z: z.tuple([z.number(), z.number()]) })
@@ -75,7 +90,11 @@ export const RoomDefinitionSchema = z.object({
     .optional(),
   /**
    * A darkened room (Phase T-1a: the optics room, where interference and ray optics need the
-   * dark): lit by a dim fill only, no key light and so no shadows of its own.
+   * dark): lit by a dim fill only, no key light and so no shadows of its own (Phú 2026-12-11: in
+   * the optics room over its benches' middle, was over its front row, so their fronts read; 6 lux
+   * since 2026-12-12, was 3.4), and, while the player stands in it, the renderer's dark-room
+   * ambient (WorldRenderer DARK_ROOM_AMBIENT). Its ceiling is matte black, unlit (a real
+   * darkroom's, which reflects no stray light).
    */
   dark: z.boolean().default(false),
   /** The sound of the room's air (a sound id of the audio bank, `content/sounds.json`). */
@@ -140,6 +159,11 @@ export const SceneDefinitionSchema = z.discriminatedUnion('kind', [
     spawn: z.object({ position: Vec3Schema, yaw: z.number().default(0) }),
     /** enhanced: shadows and environment reflections (the Physics Lab); basic: as before. */
     lighting: z.enum(['basic', 'enhanced']).default('basic'),
+    /**
+     * How the fire brigade comes through a shut door into this scene to a fire in it (Phú
+     * 2026-12-01): open, as everyone does (a card on its reader); kick, the leaf kicked in.
+     */
+    fireEntry: z.enum(['open', 'kick']).default('open'),
   }),
 ]);
 

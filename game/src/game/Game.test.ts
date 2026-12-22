@@ -18,7 +18,9 @@ describe('Game boot', () => {
       { id: 'player', status: 'active' },
       { id: 'npcs', status: 'active' }, // Phase Y: the hub's teacher
       { id: 'papers', status: 'active' }, // Phase Y-5: his tests
+      { id: 'tablet', status: 'active' }, // Phase N2: the lab tablets
       { id: 'peers', status: 'active' }, // Phase M: the other players of a LAN room
+      { id: 'carry', status: 'active' }, // Phase N8: the hand's swing and a load's weight
       { id: 'physics', status: 'active' },
       { id: 'gait', status: 'active' }, // Phase S: the walk and its footsteps
       { id: 'interaction', status: 'active' },
@@ -33,16 +35,23 @@ describe('Game boot', () => {
       { id: 'rest', status: 'active' },
       { id: 'hits', status: 'active' },
       { id: 'circuit', status: 'active' },
+      { id: 'stock', status: 'active' }, // Phase N2: the cabinets' stock
       { id: 'fire', status: 'active' },
       { id: 'emergency', status: 'active' }, // Phú 2026-11-13: 113/114 answered by helicopter
       { id: 'procedures', status: 'active' },
       { id: 'experiments', status: 'active' },
       { id: 'stations', status: 'active' },
+      { id: 'handles', status: 'active' },
       { id: 'held-targets', status: 'active' }, // what the held object can act on (outlines)
       { id: 'tasks', status: 'active' }, // the guided task followed
       { id: 'task-guide', status: 'active' }, // where it leads: the floor path
+      { id: 'wall-screen', status: 'active' }, // Phase N2: the hall's wall screen and its guides
+      { id: 'coming-soon', status: 'active' }, // Phase N11 (2026-12-13): sealed coming-soon portals
       { id: 'workspace', status: 'active' },
       { id: 'explain', status: 'active' },
+      { id: 'assembly', status: 'active' }, // Phase N8a: the assembly view
+      { id: 'inspect', status: 'active' }, // Phase N8a: a held piece's inspect window
+      { id: 'demo', status: 'active' }, // N8: the teacher's demonstration (Thầy làm mẫu)
       { id: 'progression', status: 'active' },
     ]);
     expect(logs.filter((l) => l.level === 'error' || l.level === 'warn')).toEqual([]);
@@ -265,23 +274,23 @@ describe('Game flow', () => {
   it('runs an experiment from its station and records progression', async () => {
     const { game } = await bootTestGame();
     await game.newGame('researcher-male');
-    await game.scenes.load('physics-lab');
+    await game.scenes.load('chemistry-lab');
     const completed: GameEvents['ExperimentCompleted'][] = [];
     game.events.subscribe('ExperimentCompleted', (e) => completed.push(e));
 
-    // At the free-fall desk, its RUN button under the crosshair (default h 1.5 m, g 9.81 m/s²).
-    placePlayer(game, [2.017, 0, -5.35]); // at the free-fall desk (Phase T-1a)
-    lookAt(game, [1.867, 0.875, -5.9]);
+    // At the galvanic cell's desk, its RUN button under the crosshair (the Physics hall's desks
+    // went in Phases N3–N4: their stations are worked by hand, *Station.test).
+    placePlayer(game, [-2.25, 0, -11.3]);
+    lookAt(game, [-2.25, 0.875, -10.55]);
     game.update(0.016);
-    expect(game.interaction.focused?.id).toBe('physics-lab/button-run');
+    expect(game.interaction.focused?.id).toBe('chemistry-lab/galvanic-run');
     game.input.press('interact');
-    for (let i = 0; i < 60; i++) game.update(1 / 60);
+    for (let i = 0; i < 12 * 60 && completed.length === 0; i++) game.update(1 / 60);
 
     expect(completed).toHaveLength(1);
-    const expected = Math.sqrt((2 * 1.5) / 9.81);
-    expect(completed[0]?.endReason).toBe('model');
-    expect(completed[0]?.results['fall-time']).toBeCloseTo(expected, 9);
-    expect(game.state.progression.completedExperiments).toEqual(['free-fall']);
+    const run = game.stations.view('chemistry-lab/galvanic')!.session.history.at(-1)!;
+    expect(completed[0]?.results.emf).toBeCloseTo(run.theory()?.emf ?? NaN, 9);
+    expect(game.state.progression.completedExperiments).toEqual(['galvanic-cell']);
   });
 
   it('continues a saved game where it was left', async () => {
@@ -334,41 +343,41 @@ describe('Game flow', () => {
 });
 
 describe('Game language', () => {
-  it('starts in English and restores the chosen language on the next visit, outside the save', async () => {
+  it('starts in Vietnamese and restores the chosen language on the next visit, outside the save', async () => {
     const storage = new MemorySaveStorage();
-    const first = await bootTestGame({ storage });
+    const first = await bootTestGame({ storage, defaultLanguage: null });
     const { texts } = first.game;
     const changes: GameEvents['LanguageChanged'][] = [];
     first.game.events.subscribe('LanguageChanged', (e) => changes.push(e));
-    expect(first.game.language).toBe('en');
-    expect(texts.ui('menu.play', 'Play')).toBe('Play');
-    first.game.setLanguage('vi');
-    expect(changes).toEqual([{ language: 'vi' }]);
+    expect(first.game.language).toBe('vi');
     expect(texts.ui('menu.play', 'Play')).toBe('Chơi');
+    first.game.setLanguage('en');
+    expect(changes).toEqual([{ language: 'en' }]);
+    expect(texts.ui('menu.play', 'Play')).toBe('Play');
     first.game.dispose();
 
-    const second = await bootTestGame({ storage });
-    expect(second.game.language).toBe('vi');
+    const second = await bootTestGame({ storage, defaultLanguage: null });
+    expect(second.game.language).toBe('en');
     const male = second.game.content.characters.get('researcher-male');
-    expect(second.game.texts.of(male, 'role')).toBe('Nhà vật lý'); // names are the same in both
+    expect(second.game.texts.of(male, 'role')).toBe('Physicist'); // names are the same in both
     expect(second.game.hasSavedGame()).toBe(false);
-    expect([...storage.data]).toEqual([['simlab.settings.language', 'vi']]);
+    expect([...storage.data]).toEqual([['simlab.settings.language', 'en']]);
   });
 
-  it('falls back to English when the stored value is not a language it has', async () => {
+  it('falls back to Vietnamese when the stored value is not a language it has', async () => {
     for (const stored of ['fr', 'VI', '', '"vi"']) {
       const storage = new MemorySaveStorage();
       storage.write('simlab.settings.language', stored);
-      const { game, logs } = await bootTestGame({ storage });
-      expect(game.language).toBe('en');
-      expect(game.texts.ui('menu.continue', 'Continue')).toBe('Continue');
+      const { game, logs } = await bootTestGame({ storage, defaultLanguage: null });
+      expect(game.language).toBe('vi');
+      expect(game.texts.ui('menu.play', 'Play')).toBe('Chơi');
       expect(logs.filter((l) => l.level === 'warn').map((l) => l.message)).toEqual([
-        `Stored language "${stored}" is not one of en, vi; using English`,
+        `Stored language "${stored}" is not one of en, vi; using Vietnamese`,
       ]);
     }
   });
 
-  it('boots in English when storage throws, and keeps a choice for this visit', async () => {
+  it('boots in Vietnamese when storage throws, and keeps a choice for this visit', async () => {
     const storage = new MemorySaveStorage();
     storage.read = () => {
       throw new Error('SecurityError');
@@ -376,16 +385,16 @@ describe('Game language', () => {
     storage.write = () => {
       throw new Error('QuotaExceededError');
     };
-    const { game, logs } = await bootTestGame({ storage });
-    expect(game.language).toBe('en');
-    game.setLanguage('vi');
+    const { game, logs } = await bootTestGame({ storage, defaultLanguage: null });
     expect(game.language).toBe('vi');
-    game.setFrameCap(60);
-    expect(game.frameCap).toBe(60); // also for this visit only
+    game.setLanguage('en');
+    expect(game.language).toBe('en');
+    game.setFrameCap(30);
+    expect(game.frameCap).toBe(30); // also for this visit only
     game.setGraphicsQuality('medium');
     expect(game.graphicsQuality).toBe('medium');
     expect(logs.filter((l) => l.level === 'warn').map((l) => l.message)).toEqual([
-      'Could not read the language: SecurityError; using English',
+      'Could not read the language: SecurityError; using Vietnamese',
       'Could not read the frame-rate cap: SecurityError; using 60 FPS',
       'Could not read the graphics quality: SecurityError; using medium',
       'Could not read the master volume: SecurityError; using 80 %',
@@ -396,12 +405,16 @@ describe('Game language', () => {
       'Could not read the voice volume: SecurityError; using 100 %', // Phase Y: the teacher's voice
       'Could not read the mute: SecurityError; using sound on',
       'Could not read the setting for rooms out of sight: SecurityError; using rooms out of sight not drawn',
+      'Could not read the lights-on show: SecurityError; using on',
       'Could not read the menu background: SecurityError; using the live one',
       'Could not read the live background hint: SecurityError; using not seen',
       'Could not read the look sensitivity: SecurityError; using 1×',
       'Could not read the tilt-to-look setting: SecurityError; using off',
       'Could not read the tilt sensitivity: SecurityError; using 1×',
       'Could not read the tilt inversion: SecurityError; using not inverted',
+      'Could not read the view bob: SecurityError; using reduced',
+      'Could not read the hurt effect: SecurityError; using on',
+      'Could not read the run mode: SecurityError; using auto',
       'Could not remember the language: QuotaExceededError',
       'Could not remember the frame-rate cap: QuotaExceededError',
       'Could not remember the graphics quality: QuotaExceededError',
@@ -410,12 +423,15 @@ describe('Game language', () => {
 
   it('keeps the look settings (sensitivity, tilt) apart from every save; a bad stored one falls back', async () => {
     const storage = new MemorySaveStorage();
-    const first = await bootTestGame({ storage });
+    const first = await bootTestGame({ storage, defaultRunMode: null });
     expect(first.game.controls).toEqual({
       lookSensitivity: 1,
       tiltLook: false,
       tiltSensitivity: 1,
       tiltInvert: false,
+      viewBob: 'reduced', // the view bobs a little with the steps (owner, 2026-12-18)
+      hurtEffect: true, // a fall shows its hurt unless the player turns it off
+      runMode: 'auto', // moving runs, Shift walks (owner, 2026-12-18)
     });
     const changed: number[] = [];
     first.game.events.subscribe('ControlSettingsChanged', () => changed.push(1));
@@ -423,7 +439,10 @@ describe('Game language', () => {
     first.game.setControl('tiltLook', true);
     first.game.setControl('tiltSensitivity', 0.5);
     first.game.setControl('tiltInvert', true);
-    expect(changed).toHaveLength(4);
+    first.game.setControl('viewBob', 'full');
+    first.game.setControl('hurtEffect', false);
+    first.game.setControl('runMode', 'hold');
+    expect(changed).toHaveLength(7);
     first.game.dispose();
     const again = await bootTestGame({ storage });
     expect(again.game.controls).toEqual({
@@ -431,31 +450,40 @@ describe('Game language', () => {
       tiltLook: true,
       tiltSensitivity: 0.5,
       tiltInvert: true,
+      viewBob: 'full',
+      hurtEffect: false,
+      runMode: 'hold',
     });
     again.game.dispose();
     storage.write('simlab.settings.lookSensitivity', '7');
+    storage.write('simlab.settings.viewBob', 'wobbly');
+    storage.write('simlab.settings.hurtEffect', 'maybe');
+    storage.write('simlab.settings.runMode', 'sprint');
     const bad = await bootTestGame({ storage });
     expect(bad.game.controls.lookSensitivity).toBe(1);
+    expect(bad.game.controls.viewBob).toBe('reduced');
+    expect(bad.game.controls.runMode).toBe('auto');
+    expect(bad.game.controls.hurtEffect).toBe(true);
     expect(bad.game.hasSavedGame()).toBe(false); // not part of a save
   });
 
   it('is at medium graphics quality at first; each preset is kept, announced, and apart from the rest', async () => {
     const storage = new MemorySaveStorage();
-    const first = await bootTestGame({ storage });
+    const first = await bootTestGame({ storage, defaultLanguage: null });
     expect(first.game.graphicsQuality).toBe('medium');
     first.game.setFrameCap(30);
     first.game.dispose();
     for (const quality of ['low', 'high', 'medium'] as const) {
-      const { game } = await bootTestGame({ storage });
+      const { game } = await bootTestGame({ storage, defaultLanguage: null });
       const changes: string[] = [];
       game.events.subscribe('GraphicsQualityChanged', (e) => changes.push(e.quality));
       game.setGraphicsQuality(quality);
       expect(changes).toEqual([quality]);
       game.dispose();
-      const again = await bootTestGame({ storage });
+      const again = await bootTestGame({ storage, defaultLanguage: null });
       expect(again.game.graphicsQuality).toBe(quality);
       expect(again.game.frameCap).toBe(30); // the other settings are not touched
-      expect(again.game.language).toBe('en');
+      expect(again.game.language).toBe('vi');
       again.game.dispose();
     }
     expect(storage.data.get('simlab.settings.graphics')).toBe('medium');
@@ -525,9 +553,19 @@ describe('Game language', () => {
       const { game, logs } = await bootTestGame({ storage });
       expect(game.graphicsQuality).toBe('medium');
       expect(logs.filter((l) => l.level === 'warn').map((l) => l.message)).toEqual([
-        `Stored graphics quality "${stored}" is not one of low, medium, high, ultra; using medium`,
+        `Stored graphics quality "${stored}" is not one of low, medium, high; using medium`,
       ]);
     }
+  });
+
+  it('loads a stored "ultra" (removed 2026-12-14) as high, and keeps it so', async () => {
+    const storage = new MemorySaveStorage();
+    storage.write('simlab.settings.graphics', 'ultra');
+    const { game, logs } = await bootTestGame({ storage });
+    expect(game.graphicsQuality).toBe('high');
+    expect(storage.data.get('simlab.settings.graphics')).toBe('high');
+    expect(logs.filter((l) => l.level === 'warn')).toEqual([]);
+    game.dispose();
   });
 
   it('takes a level kept before the 2026-11-18 renaming under its new name, once', async () => {
@@ -536,7 +574,7 @@ describe('Game language', () => {
       ['medium', 'medium'],
       ['high', 'medium'],
       ['ultra', 'high'],
-      ['max', 'ultra'],
+      ['max', 'high'], // Ultra, removed 2026-12-14
     ] as const;
     for (const [old, now] of renamed) {
       const storage = new MemorySaveStorage();
@@ -608,7 +646,7 @@ describe('Game language', () => {
     );
   });
 
-  it('falls back to no cap when the stored value is not one it offers', async () => {
+  it('falls back to 60 FPS when the stored value is not one it offers', async () => {
     for (const stored of ['45', '60.0', '-1', 'Infinity', '', 'none']) {
       const storage = new MemorySaveStorage();
       storage.write('simlab.settings.frameCap', stored);
@@ -638,19 +676,20 @@ describe('Game language', () => {
     );
     expect(procedures.view(entry.id).stageLabel).toBe('Tìm hiểu quy định');
 
-    await game.scenes.load('physics-lab');
-    expect(stations.view('physics-lab/tower')?.checklist[0]?.instruction).toBe(
-      'Đọc hướng dẫn rơi tự do trên bảng.',
+    // A desk station (the Physics hall's are worked by hand since Phases N3–N4).
+    await game.scenes.load('chemistry-lab');
+    expect(stations.view('chemistry-lab/galvanic')?.checklist[0]?.instruction).toBe(
+      'Đọc hướng dẫn về pin điện hóa trên bảng.',
     );
-    expect(interaction.primaryAction('physics-lab/button-run')?.label).toBe('CHẠY');
-    expect(interaction.primaryAction('physics-lab/dial-resolution')?.label).toBe(
-      'Tăng độ phân giải đồng hồ d',
+    expect(interaction.primaryAction('chemistry-lab/galvanic-run')?.label).toBe('CHẠY');
+    expect(interaction.primaryAction('chemistry-lab/galvanic-dial-meter')?.label).toBe(
+      'Tăng vôn kế d',
     );
 
     game.setLanguage('en'); // the same objects answer in English at once: nothing reloads
-    expect(interaction.primaryAction('physics-lab/button-run')?.label).toBe('RUN');
-    expect(stations.view('physics-lab/tower')?.checklist[0]?.instruction).toBe(
-      'Read the free-fall instructions on the board.',
+    expect(interaction.primaryAction('chemistry-lab/galvanic-run')?.label).toBe('RUN');
+    expect(stations.view('chemistry-lab/galvanic')?.checklist[0]?.instruction).toBe(
+      'Read the galvanic cell instructions on the board.',
     );
   });
 

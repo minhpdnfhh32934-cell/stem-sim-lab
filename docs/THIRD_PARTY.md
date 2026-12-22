@@ -60,7 +60,7 @@ Bản dựng sẵn của game phòng thí nghiệm 3D (thêm ngày 12/11/2026):
 - **Mô hình thành phố dưới sàn sảnh:** Quaternius "Downtown City MegaKit" (bản Standard miễn phí), CC0 1.0 (`public/game/hub-city/README.md`).
 - **Video giới thiệu** (`public/game/video/simlab3d-gioi-thieu.mp4`, cập nhật 19/11/2026): do người dùng làm, người dùng xác nhận được phát hành cùng app.
 - **Không đóng gói:**
-  - texture Ultra (ambientCG, CC0), vì quá nặng; chúng chỉ nằm trong mã nguồn `game/public/ultra` (nguồn từng bộ ở README trong đó);
-  - người thật và vải của mức Ultra (`game/public/max`): mô hình Microsoft Rocketbox Avatar Library, MIT (`game/public/max/people/LICENSE-Rocketbox.md`, nguồn từng người ở README trong đó);
+  - texture bề mặt của mức Cao (ambientCG, CC0), vì quá nặng; chúng chỉ nằm trong mã nguồn `game/public/ultra` (nguồn từng bộ ở README trong đó);
+  - hai người trong `game/public/max/people`: Microsoft Rocketbox Avatar Library, MIT (`LICENSE-Rocketbox.md`, nguồn từng người ở README trong đó); game không dùng nữa từ 22/12/2026, SimLab giữ vì `scripts/places/` đọc chúng;
   - mô hình MediaPipe Face Landmarker / Hair Segmenter (Apache-2.0), vì không chạy mô hình trong app khi chưa hỏi người dùng.
 - **Máy chủ phòng chơi chung qua LAN (#339, `src-tauri/src/rooms/`):** axum 0.8 (MIT), thư viện máy chủ HTTP có Server-Sent Events, để không tự viết giao thức HTTP. Ngoài axum chỉ kéo thêm axum-core (MIT), matchit (MIT và BSD-3-Clause) và httpdate (MIT hoặc Apache-2.0). futures-util (MIT hoặc Apache-2.0) đã có sẵn trong cây phụ thuộc. Tra ngày 2026-11-19.

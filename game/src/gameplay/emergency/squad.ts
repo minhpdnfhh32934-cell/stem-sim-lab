@@ -27,6 +27,8 @@ const LinesSchema = z.object({
   work: ByCall.optional(),
   /** The job done (the fire out). */
   done: ByCall.optional(),
+  /** At the first kick on a door they kick in to reach a fire (Phú 2026-12-01). */
+  breakIn: ByCall.optional(),
   /** To the person of the world they ask (police), and that person's answer. */
   ask: ByCall.optional(),
   answer: ByCall.optional(),

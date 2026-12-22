@@ -5,12 +5,31 @@ import type { Quat, Vec3 } from '../../core/math';
 import type { GameSystem } from '../../core/SystemRunner';
 import type { Game } from '../../game/Game';
 import { LIGHTS_OFF, ROOM_LIGHTS } from '../../gameplay/interaction/behaviors';
+import { attachKindForFinish } from '../../gameplay/experiment/assemblyOrder';
 import type { ItemDefinition } from '../../gameplay/item';
 import { inspectFov } from '../../gameplay/player/inspect';
+import {
+  climbBodyYaw,
+  climbEye,
+  createClimbPose,
+  sampleClimbPose,
+} from '../../gameplay/player/climb';
 import { leanDirection } from '../../gameplay/player/lean';
-import { highOrMore } from '../../persistence/settings';
+import { settleShake } from '../../gameplay/player/carry';
+import {
+  createStumblePose,
+  sampleStumble,
+  STUMBLE_MAX_PITCH,
+  stumbleBodyYaw,
+  stumbleEye,
+  stumbleViewYaw,
+} from '../../gameplay/player/stumble';
+import { createHurtFrame, hurtMotion, sampleHurt } from '../../gameplay/player/hurt';
+import { ViewBob } from '../../gameplay/player/viewBob';
+import type { GraphicsQuality } from '../../persistence/settings';
 import type { RoomDefinition, SceneDefinition } from '../../world/definitions';
 import { DAY_S, daylight } from '../../world/clock';
+import { footprintOf, sharedWall, wallShown } from '../../world/dormancy';
 import { roomLights } from '../../world/lighting';
 import { roomSlabs, WALL_THICKNESS } from '../../world/roomGeometry';
 import type { WorldEntity } from '../../world/World';
@@ -21,32 +40,42 @@ import { Reveals } from './reveal';
 import { SharedMaterials } from './sharedMaterials';
 import { ExperimentView } from './ExperimentView';
 import { HandsView } from './HandsView';
+import { FALL_S, type LeafPose, leafPose, MEND_S } from './leafFall';
 import { buildLauncher, type LauncherModel } from './launcherModel';
 import { type ControlModel, type ControlShapes, controlShapes } from './consoleModel';
 import { ContactShadows } from './contactShadows';
-import { DecorBatches } from './decorBatches';
+import { DecorBatches, type DecorMode } from './decorBatches';
 import { ASLEEP_LAYER, RoomSleep } from './roomSleep';
+import { OutOfWalk } from './outOfWalk';
+import { withTimeout } from '../../core/timeout';
+import { translateRoom } from '../../world/campus';
+import { ATTACH_SHARE, ATTACH_SLICE_MAX_MS, ATTACH_SLICE_MS } from '../../world/SceneManager';
+import { sliceAfter, Slicer } from '../../core/slicer';
 import { FLOOR_SURFACES, SHELL_SURFACES, Surfaces } from './surfaces';
 import { ModelDetail } from './detail';
 import type * as PostModule from './post';
 import type { Post, PostOptions } from './post';
 import type { SeeThrough } from './effectsPass';
-import { softerShadows } from './shadowTaps';
 import { Finishes } from './finishes';
 import { FloorPath } from './floorPath';
+import { GuideSlotView } from './guideSlotView';
 import { Outlines } from './outlines';
 import { buildSpringFrame, type SpringFrame } from './hookeModel';
 import { Palette } from './palette';
 import { swingAngle } from '../../world/hinge';
 import { attachParts, type Leaf, PropCache, type PropPart } from './props';
+import { capacitorRemainsParts } from './props/elec';
+import { RUPTURED_KEY } from '../../gameplay/circuit/CircuitSystem';
 import { buildPendulumFrame, type PendulumFrame } from './pendulumModel';
 import { buildTowerFrame, type TowerFrame } from './towerModel';
 import { SHADOW_LAYER } from './body/BodyModel';
 import { BodyView } from './body/BodyView';
-import { type PrepareReal, realTextures } from './body/realBody';
 import { LOOKS } from './looks';
 import { CardReaders } from './cardReaders';
+import { ComingSoonSigns } from './comingSoonSigns';
+import { isShelfSignItem, ShelfSigns } from './shelfSigns';
 import { mergeStill } from './mergeStill';
+import { makeStillTree } from './stillMatrices';
 import { Mirrors } from './mirrors';
 import { BoardWriting } from './boardWriting';
 import { NpcActors } from './npcActors';
@@ -54,23 +83,42 @@ import { EmergencyView } from './emergency/EmergencyView';
 import { RemotePlayers } from './remotePlayers';
 import { PeriodicBoard } from './periodicBoard';
 import { ProgressBoard } from './progressBoard';
+import { StockView } from './stockView';
+import { WallScreenView } from './wallScreenView';
 import { CircuitView } from './circuitView';
 import { FireView } from './fireView';
+import { HandleView } from './handleView';
 import { PhoneView } from './phoneView';
+import { distinctPrograms } from './programKey';
 import { LaptopView } from './laptopView';
-import { QUALITY } from './quality';
+import { TabletView } from './tabletView';
+import { FULL_LIGHTS, lightBudget, QUALITY } from './quality';
+import { DynamicResolution, resolutionStepsFor } from './dynamicResolution';
 import { RoomLightPool } from './roomLights';
+import { doorwayNear, LightShow } from './lightShow';
+import { lightShare, nearestRow, showCut, showHold, type ShowWatch } from './lightShowTimeline';
 import { ShadowCache } from './shadowCache';
-import { drawFormula } from './formulaCanvas';
+import { depthOnlyShadows } from './depthOnlyShadows';
+import { timeGpuFrames } from './gpuFrameTime';
+import { drawFormula, TextWidths } from './formulaCanvas';
 import { decimalComma, layoutFormula } from '../../core/formula';
-import { INTEGRATED_GPU, lowerQuality, QualityWatch, SLOW_FPS, WINDOW_S } from './qualityWatch';
+import {
+  INTEGRATED_GPU,
+  lowerQuality,
+  QualityWatch,
+  SLOW_FPS,
+  SOFTWARE_RENDERER,
+} from './qualityWatch';
 import { type ExplainAnchor, ExplainFraming } from './explainFraming';
+import { AssemblyStage } from './assemblyStage';
+import { type StudioRect, StudioView } from './studioView';
+import { prefersReducedMotion } from './assemblyHandTimeline';
+import { DarkroomGlow } from './darkroomGlow';
 import { type DressPart, dressRoom } from './dress';
+import { laserPath } from './dress/darkroom';
 import { fittings } from './dress/fittings';
 import { paintSky } from './sky';
 import type * as CityModule from './city/CityView';
-import type * as GpuModule from './gpu/GpuDevice';
-import type { GpuDevice } from './gpu/GpuDevice';
 import { around, glassGrid, glassPane, type Rect } from './glassFloor';
 import { baseboards, tileImage, tiles } from './roomShell';
 import { WaterStreams } from './water';
@@ -91,10 +139,10 @@ interface SceneRooms {
   readonly materials: readonly THREE.Material[];
   /** Its floors' and ceilings' tiles (one texture per slab size). */
   readonly textures: readonly THREE.Texture[];
-  /** What they were built from: Ultra's fittings come and go with the preset. */
+  /** What they were built from: High's fittings come and go with the preset. */
   readonly rooms: readonly RoomDefinition[];
   readonly enhanced: boolean;
-  /** Its glass floor, if it has one drawn (High, Ultra): where it is, and the city's detail. */
+  /** Its glass floor, if it has one drawn (High): where it is, and the city's detail. */
   readonly glass: {
     readonly box: THREE.Box3;
     readonly detail: CityModule.CityDetail;
@@ -141,26 +189,58 @@ interface EntityView {
 /** Objects compiled together while the game is played (a neighbour scene's shaders). */
 const COMPILE_BATCH = 24;
 /**
+ * The lights-on show's dark copies compiled together: nearly every one is a program of its own, so
+ * a smaller batch than COMPILE_BATCH keeps each task short (N11 wing entry, 2026-12-14).
+ */
+const SHOW_COMPILE_BATCH = 8;
+/** The longest a compile task runs before it gives the frame its turn (ms; compileOnly). */
+const COMPILE_SLICE_MS = 6;
+/**
  * How long ANGLE/D3D11 takes to compile one of the lit programs (ms, the Phase G trace: 200–220 ms
  * on the RTX 5070 Laptop) and on how many threads at once: the wait before asking if they are ready.
  */
 const PROGRAM_MS = 230;
 const COMPILERS = 4;
-/** Milliseconds a frame may spend building Ultra's detailed parts (render/detail.ts). */
+/** Milliseconds a frame may spend building High's detailed parts (render/detail.ts). */
 const DETAIL_BUDGET_MS = 2.5;
 const FOCUS_EMISSIVE = new THREE.Color('#2a3440');
+/** How much larger (m, across each axis) a joined body is drawn than the furniture over it. */
+const JOINED_PROUD = 0.006;
+/** Framed in the assembly view, views farther than this × the apparatus's radius are hidden (N8c). */
+const ISOLATE_MARGIN = 1.1;
 const DEG = Math.PI / 180;
 const CEILING = '#f7f8fa';
+/** A darkened room's ceiling (rooms.json `dark`): matte black, as a darkroom's. */
+const DARK_CEILING = '#121519';
+/** A lit sign's glow (its label's `lit`). */
+const LIT_SIGN = 0.85;
 /** Enhanced rooms' skirting: one dark painted trim for every room. */
 const SKIRTING = '#3d434a';
 /** A layer no camera or light renders: objects wait in it while their shaders compile. */
-/** The longest a world load waits for Ultra's chunk and surfaces (ultraReady). */
-const ULTRA_WAIT_MS = 20_000;
+/** The longest a world load waits for High's chunk and surfaces (highReady). */
+const HIGH_WAIT_MS = 20_000;
 const PENDING_LAYER = 31;
+/** The longest a world entry waits for its scene's programs, then its first draws (ms, each). */
+const ENTRY_WAIT_MS = 15_000;
+/** Whole frames a world entry draws under the light before it is shown (prepareEntry). */
+const ENTRY_SHOWN_FRAMES = 2;
+/** The longest a world entry waits for the GPU to be done with its first frames (ms). */
+const GPU_DRAIN_MAX_MS = 3000;
+/** A step long enough for every display's once-a-second look for its entity (buildEntry). */
+const DISPLAY_LOOK_S = 1.5;
+/** How long a world entry's build may run before a frame goes through (ms; buildEntry). */
+const ENTRY_SLICE_MS = 40;
 /** The layer of the objects being drawn off screen once (warmDraw), and how many a frame. */
 const WARM_LAYER = 30;
 const WARM_BATCH = 40;
 const WARM_START = 8;
+/**
+ * The warm-up's budgets (WARM_START, WARM_BATCH, WARM_BYTES) are a 60 Hz frame's: where the usual
+ * frame is longer they grow with it, to this many times at most. At the ~8 FPS of a software
+ * renderer (SwiftShader) 40 objects a frame drew a hall's ~1000 first draws over seconds of frames
+ * while its door waited; the frame's share of the work stays what it is at 60 Hz.
+ */
+const WARM_PACE_MAX = 8;
 /** Idle work: more than one task a callback only with this much spare time left (ms); at the latest after (ms). */
 const IDLE_MIN_MS = 3;
 const IDLE_TIMEOUT_MS = 200;
@@ -180,6 +260,13 @@ const WARM_MAX_S = 1;
  * page waited 100–130 ms on the GPU process (RTX 5070, High; 2026-11-14).
  */
 const WARM_BYTES = 8e6;
+/**
+ * A world entry's warm-up, under the entering transition (prepareEntry): the milliseconds of first
+ * draws a frame, and its budgets against a 60 Hz frame's (warmPace). In play a lab's 1412 first
+ * draws took 46 frames (0.92 s, RTX 5070 laptop) at WARM_BATCH a frame; nobody sees these frames.
+ */
+const ENTRY_WARM_MS = 40;
+const ENTRY_WARM_PACE = 8;
 /**
  * Enhanced scenes: the ceiling's own soft glow (emissive, its colour × this). No light here reaches
  * a downward face but the hemisphere's ground, so the whitest paint rendered darker than the walls
@@ -211,14 +298,28 @@ const HEMISPHERE_GIVES_WAY = 4.9;
  */
 const INDOOR_AMBIENT = 0.8;
 /**
+ * The hemisphere's share while the player stands in a dark room (rooms.json `dark`: the optics
+ * darkroom), whatever the preset's room light. Its walls are navy and charcoal, its ceiling black,
+ * and its one fill keeps inside them; under High its own captured light (the reflections)
+ * is near black too, so the 0.41 left after giving way to it lit almost nothing (2026-12-12: the
+ * booth read as black walls at High). Its glow (spectrum, laser, signs) is emissive and still
+ * stands out. A look value, set on the RTX 5070 Laptop stills.
+ */
+const DARK_ROOM_AMBIENT = 1.6;
+/**
  * The share of the indirect light (ambient, environment, reflections) a room keeps with its lights
  * switched off, and of Low's sun and fill where the player stands in one: daylight through the door
  * and the corridor. A look value.
  */
 const SWITCHED_OFF_AMBIENT = 0.12;
 const BLACK = new THREE.Color(0x000000);
-/** WebGL renderer names of rasterisers that run on the CPU (the bench tells them apart the same way). */
-const SOFTWARE_RENDERER = /SwiftShader|llvmpipe|Software|Basic Render/i;
+/** A set-down's see-through copy: pale and unlit, so it reads as "here", not as an object. */
+const GHOST = new THREE.MeshBasicMaterial({
+  color: 0xcfeeff,
+  transparent: true,
+  opacity: 0.38,
+  depthWrite: false,
+});
 /**
  * Signs and item labels: texels per metre of their face, and the widest canvas (render-quality
  * audit F2: sharp from about 1 m; was 400 and 2048). One value for every preset.
@@ -260,40 +361,38 @@ const CITY_LINGER = 2;
  * times a second, not at the display's rate — a settings change still shows within 50 ms.
  */
 const IDLE_HZ = 20;
-/** Ultra: rooms this near (m) the player have their reflections captured ahead of a visit. */
+/** High: rooms this near (m) the player have their reflections captured ahead of a visit. */
 const CAPTURE_AHEAD_M = 3;
 
 export class WorldRenderer implements GameSystem {
   readonly id = 'renderer';
-  /** The WebGL device (every preset but Ultra on WebGPU); null while `gpu` draws. */
+  /** The WebGL device; null before init and after dispose. */
   private renderer: THREE.WebGLRenderer | null = null;
-  /** Ultra's WebGPU device (gpu/GpuDevice.ts, its own chunk), while it draws; then no `renderer`. */
-  private gpu: GpuDevice | null = null;
-  private gpuModule: typeof GpuModule | null = null;
-  /** A change of device on its way (the WebGPU one starts asynchronously). */
-  private switching: Promise<void> | null = null;
-  /** WebGPU refused to start here: Ultra stays on WebGL this session (warned once). */
-  private gpuFailed = false;
   private disposed = false;
-  private resizeObserver: ResizeObserver | null = null;
   private readonly scene = new THREE.Scene();
+  /**
+   * An empty scene, no light in it: what the see-through pass's stand-ins are compiled in (it draws
+   * each glass mesh as a scene of its own; N11 wing entry, 2026-12-14).
+   */
+  private readonly lightless = new THREE.Scene();
   private readonly camera: THREE.PerspectiveCamera;
   private readonly rooms = new THREE.Group();
   /** Room shells by scene: the current scene's and each resident neighbour's. */
   private readonly sceneRooms = new Map<string, SceneRooms>();
   private readonly views = new Map<string, EntityView>();
+  /** The views a close-up's pick is cast at (reused: a press, a wheel event). */
+  private readonly pickRoots: THREE.Object3D[] = [];
   /** Views whose pose physics changes every step; static views are positioned once. */
   private readonly dynamicViews = new Set<EntityView>();
   /** Walk-through door leaves: drawn slid along their own +x by their pair's opening fraction. */
   private readonly leafViews = new Set<EntityView>();
+  /** Leaves kicked in (leafFall.ts), while down or on their way down or up: how far, which way. */
+  private readonly downLeaves = new Map<EntityView, { u: number; side: 1 | -1; struck: boolean }>();
+  private readonly downPose: LeafPose = { x: 0, y: 0, z: 0, tilt: 0, yaw: 0 };
   /** Views with hinged leaves (an item with `hinged`): turned each frame by its swing. */
   private readonly hingedViews = new Set<EntityView>();
   /** Running water (items with `visual.stream`), its shaders compiled before it is first shown. */
   private readonly water = new WaterStreams((object) => {
-    if (this.gpu) {
-      this.gpuCompile([object], 'Water shaders did not compile');
-      return;
-    }
     const renderer = this.renderer;
     if (!renderer) return;
     void renderer
@@ -304,7 +403,7 @@ export class WorldRenderer implements GameSystem {
   private readonly geometries = new Map<string, THREE.BufferGeometry>();
   /** Shader programs already used once and kept for the session (precompile). */
   private readonly warmPrograms = new WeakSet<object>();
-  /** Kinds of shadow caster (instanced or not) already drawn once in a shadow pass. */
+  /** Kinds of shadow caster already drawn once in a shadow pass (shadowKind: their depth programs). */
   private readonly warmShadows = new Set<string>();
   /** The usual frame interval (s), averaged while nothing is warmed. */
   private frameDt = 1 / 60;
@@ -319,6 +418,17 @@ export class WorldRenderer implements GameSystem {
   /** Work for idle time (prewarmNeighbours), and the idle callback waiting to run it. */
   private readonly idle: (() => void)[] = [];
   private idleHandle: number | null = null;
+  /** Counts scene loads: a first-frame preparation superseded by a later one stops (prepareEntry). */
+  private entries = 0;
+  /** An attached scene's decor still to build (buildAttachedDecor), and its rooms meanwhile. */
+  private readonly attachDecor = new Map<string, (() => void)[]>();
+  private readonly holdDecor = new Set<string>();
+  /** Labels made while a scene loaded, their text not painted yet (drawLabel, prepareEntry). */
+  private readonly labelPaints: (() => void)[] = [];
+  /** A loaded scene's decor and people being built over frames (buildEntry): nothing is drawn. */
+  private building = false;
+  /** The loaded scene's first-frame preparation (prepareEntry), awaited by the entry. */
+  private entryReady: Promise<void> = Promise.resolve();
   /** Objects being drawn once before they are shown (warmDraw), a batch a frame. */
   private warming: {
     objects: THREE.Object3D[];
@@ -329,7 +439,18 @@ export class WorldRenderer implements GameSystem {
     batch: number;
     /** Seconds since it started (WARM_MAX_S). */
     elapsed: number;
-    done: () => void;
+    /** Frames it has drawn in so far. */
+    frames: number;
+    /** Its budgets against a 60 Hz frame's (warmPace), fixed when it starts. */
+    pace: number;
+    /**
+     * Under a covering screen (a world entry), the milliseconds a frame's batch may take: the batch
+     * follows its own drawing time (entryWarmBatch) instead of the frame's; null in play.
+     */
+    targetMs: number | null;
+    /** When its last batch was drawn (ms, performance.now), under a covering screen. */
+    lastAt: number | null;
+    done: (frames: number) => void;
   } | null = null;
   private readonly canvasSize = new THREE.Vector2();
   /** The lights that may cast shadows (warmStep). */
@@ -338,8 +459,34 @@ export class WorldRenderer implements GameSystem {
   private shadowCache: ShadowCache | null = null;
   /** Slow frames held while playing: one preset lower, if the player never picked one. */
   private readonly qualityWatch = new QualityWatch();
+  /**
+   * The drawing buffer a step smaller while the GPU cannot hold the frame (dynamicResolution.ts,
+   * N11 Tier 2): fed each frame's GPU time while playing at Medium and up, applied by `update`.
+   */
+  private readonly resolution = new DynamicResolution();
+  private resolutionOn = false;
+  private resolutionChanged = false;
   /** The Explain view's close camera and labels (Phase X). */
   private readonly explainFraming = new ExplainFraming();
+  /** Phase N8a: the assembly view's close-up (the world camera orbiting the apparatus, its sockets). */
+  private readonly assemblyStage: AssemblyStage;
+  /** Phase N8a: the inspect window's piece and the assembly view's completed model, on a backdrop. */
+  private readonly studio = new StudioView();
+  /** What the studio shows ("piece:<id>", "done:<station>") or null, and where each view wants it. */
+  private studioSubject: string | null = null;
+  private readonly studioRects: { inspect: StudioRect | null; completed: StudioRect | null } = {
+    inspect: null,
+    completed: null,
+  };
+  /** The world's own background, and the close-up's plain one behind the apparatus (Phase N8a). */
+  private worldBackground: THREE.Color | null = null;
+  private readonly studioBackground = new THREE.Color('#1d232b');
+  /** The held piece's view, hidden while the close-up is framed (Phase N8a), or null. */
+  private hiddenInHand: EntityView | null = null;
+  /** Phase N8c: the station framed by the close-up, and the views hidden round it meanwhile. */
+  private isolated: string | null = null;
+  private readonly isolatedViews: string[] = [];
+  private readonly focusAt: Vec3 = [0, 0, 0];
   /** The station the Explain view frames, or null. */
   private explainFramed: string | null = null;
   private readonly explainTurn = new THREE.Euler();
@@ -348,8 +495,6 @@ export class WorldRenderer implements GameSystem {
   private idleDrawnAt = -Infinity;
   /** Set just before the frame's own draw: the scene's first draw then checks the casters. */
   private shadowArmed = false;
-  /** GpuDevice.settled as last seen (its shadows drawn again since). */
-  private gpuSettled = 0;
   /** Label planes, one per item and language, shared by every view of the item. */
   private readonly labels = new Map<
     string,
@@ -362,6 +507,19 @@ export class WorldRenderer implements GameSystem {
   /** The player's drawn feet and the view's lean direction this frame (scratch). */
   private readonly drawnFeet: Vec3 = [0, 0, 0];
   private readonly lean: Vec3 = [0, 0, 0];
+  private readonly climbPose = createClimbPose();
+  /** A climb's eye (world) this frame (scratch). */
+  private readonly climbEye: Vec3 = [0, 0, 0];
+  /** The view's bob with the steps and a stumble's pose (drawing only). */
+  private readonly bob = new ViewBob();
+  private readonly stumblePose = createStumblePose();
+  /** A stumble's eye (world) and a fall's hurt this frame (scratch). */
+  private readonly stumbleEye: Vec3 = [0, 0, 0];
+  private readonly hurt = createHurtFrame();
+  /** Burst capacitors' remains by prop and size (`remainsOf`). */
+  private readonly remains = new Map<string, readonly PropPart[]>();
+  /** The eye before any bob or stumble offset (never feeds drawing; for non-drawing reads). */
+  private readonly eyeAt = new THREE.Vector3();
   private readonly drawnRotation: Quat = [0, 0, 0, 1];
   /** Station controls' shapes, one set per model and size, shared by every copy. */
   private readonly controls = new Map<string, ControlShapes>();
@@ -371,9 +529,21 @@ export class WorldRenderer implements GameSystem {
   private readonly trim = new THREE.MeshStandardMaterial({ color: '#25292e', ...LOOKS.plastic });
   /** Props' finishes and decor's surfaces: one material each, shared by every copy. */
   private readonly palette = new Palette();
+  /** The optics darkroom's slow light: its spectrum's flow, the laser's shimmer and spark. */
+  private readonly darkroomGlow = new DarkroomGlow(this.palette, prefersReducedMotion());
+  /** Whether a room is drawn now (visible, not asleep or hidden behind a shut door): made once, read every frame. */
+  private readonly roomVisible = (roomId: string) => this.sleep.isVisible(roomId);
+  /** Whether the room at a spot is drawn now (outside every room: drawn), made once. */
+  private readonly drawnAt = (x: number, z: number) => {
+    const room = this.game.world.roomAt(x, z);
+    return room === null || this.sleep.isVisible(room.id);
+  };
   /** Props' parts, one set per prop and size, shared by entities and decor alike. */
   private readonly props = new PropCache();
-  /** Decor items: per scene, one instanced mesh per part of each item instead of a view per copy. */
+  /**
+   * Decor items: per scene and room, drawn in static batches (one per material: Low) or one
+   * instanced mesh per part of each item (decorMode), instead of a view per copy.
+   */
   private readonly decor = new DecorBatches(
     this.scene,
     this.palette,
@@ -381,16 +551,35 @@ export class WorldRenderer implements GameSystem {
     (mesh) => {
       // In the preset's finishes, whenever a batch is drawn (a scene's build, a copy added later).
       this.finishes.adopt(mesh);
-      this.adoptUltra(mesh);
+      this.adoptHigh(mesh);
       this.darknessDirty = true;
+      // Decor in a shared wall: drawn while either of its rooms is (showWalls); any other with
+      // its room, asleep or hidden with it if it is (a batch drawn again: a copy added, a preset).
+      const walls = this.decor.sharedOf(mesh);
+      const room = this.decor.roomOf(mesh);
+      if (walls) mesh.visible = wallShown(walls, this.roomVisible);
+      else if (room !== undefined) this.sleep.adopt(room, mesh);
+      // Built while its scene is being attached: out of sight until compiled (precompile).
+      // (With its children: a glass batch's sheen twin, finishes.ts, is a mesh of its own.)
+      if (this.holdDecor.has(room ?? '')) {
+        mesh.traverse((object) => object.layers.set(PENDING_LAYER));
+      }
     },
+    (mesh) => this.finishes.release(mesh),
   );
-  /** Ultra's model detail (render/detail.ts): bevelled boxes, rounder round parts. */
+  /** High's model detail (render/detail.ts): bevelled boxes, rounder round parts. */
   private readonly detail = new ModelDetail();
   /** The time of day the sky was last painted for (sky.ts); −∞: not yet. */
   private skyPaintedAt = -Infinity;
   /** The rooms of a neighbour scene being attached: what spawns in them waits to be compiled. */
   private readonly attaching = new Set<string>();
+  /** The rooms of a neighbour scene from its attach until its shaders are compiled (precompile). */
+  private readonly settling = new Set<string>();
+  /**
+   * What is made for a settling room besides its views and decor (a coming-soon sign, a launcher's
+   * trail and landing marks), by room: held out of sight until precompile has compiled it.
+   */
+  private readonly heldForAttach = new Map<string, THREE.Object3D[]>();
   /** The city under a glass floor (Phase V-2): loading, or drawn; its scene's id and detail. */
   private city: {
     view: CityModule.CityView | null;
@@ -408,37 +597,42 @@ export class WorldRenderer implements GameSystem {
   private cityAway = 0;
   private readonly cityFrustum = new THREE.Frustum();
   private readonly cityMatrix = new THREE.Matrix4();
-  /** Ultra's real surfaces (render/surfaces.ts), loaded only for it. */
+  /** High's real surfaces (render/surfaces.ts), loaded only for it. */
   private readonly surfaces = new Surfaces(import.meta.env.BASE_URL, () =>
-    this.gpu
-      ? this.gpu.renderer.getMaxAnisotropy()
-      : this.renderer
-        ? this.renderer.capabilities.getMaxAnisotropy()
-        : 1,
+    this.renderer ? this.renderer.capabilities.getMaxAnisotropy() : 1,
   );
-  /** Ultra's post-processing (render/post.ts, its own chunk), while Ultra is chosen. */
+  /** High's post-processing (render/post.ts, its own chunk), while High is chosen. */
   private post: Post | null = null;
   /** The chunk's import (one for every caller), and the chunk once here. */
   private postFetch: Promise<void> | null = null;
   private postModule: typeof PostModule | null = null;
-  /** What the chain was made with (Ultra's, or Max's grade and AO samples). */
+  /** What the chain was made with (the grade, the AO samples and the see-through pass). */
   private postOptions: PostOptions | null = null;
-  /** The glassware and the stirred liquids Ultra's see-through pass draws (effectsPass.ts). */
+  /** The glassware and the stirred liquids High's see-through pass draws (effectsPass.ts). */
   private readonly seeThrough: SeeThrough = {
     glass: () => this.finishes.glassMeshes(),
     showGlass: (shown) => this.finishes.showGlass(shown),
     stirred: () => this.containers.stirred(),
   };
   private readonly postSize = new THREE.Vector2();
+  /** Roots of the rooms not drawn, left out of three's walk while a frame draws (outOfWalk.ts). */
+  private readonly walk = new OutOfWalk();
   /** Rooms out of sight left undrawn and off the GPU (world/dormancy.ts, Settings). */
   private readonly sleep = new RoomSleep({
+    walk: this.walk,
     on: () => this.game.roomSleep,
     rooms: () => this.residentRooms(),
     closers: () => {
-      const out: { id: string; x: number; z: number }[] = [];
+      const out: { id: string; x: number; z: number; near?: number }[] = [];
       for (const entity of this.game.world.allEntities()) {
         if (!entity.item.slider && !entity.item.door) continue;
-        out.push({ id: entity.id, x: entity.pose.position[0], z: entity.pose.position[2] });
+        const near = entity.item.slider?.near;
+        out.push({
+          id: entity.id,
+          x: entity.pose.position[0],
+          z: entity.pose.position[2],
+          ...(near !== undefined ? { near } : {}),
+        });
       }
       return out;
     },
@@ -448,10 +642,13 @@ export class WorldRenderer implements GameSystem {
     scene: this.scene,
     warm: (objects) => this.warmRoom(objects),
     hurry: () => {
-      this.warming?.done();
+      this.warming?.done(this.warming.frames);
       this.warming = null;
     },
-    changed: () => this.placeRoomLights(),
+    changed: () => {
+      this.placeRoomLights();
+      this.showWalls();
+    },
   });
   private readonly subscriptions = new Disposables();
   private focusedId: string | null = null;
@@ -491,6 +688,48 @@ export class WorldRenderer implements GameSystem {
   private readonly ceilings = new Map<string, THREE.MeshStandardMaterial>();
   /** Enhanced scenes' key and fill: each room's own lights, in a fixed pool (roomLights.ts). */
   private readonly roomLights = new RoomLightPool(this.scene);
+  /** The lights-on show as a lab's door opens (High: lightShow.ts), its room held dark. */
+  private readonly show = new LightShow(this.scene, ({ sound, at }) =>
+    this.game.events.publish('LightShowSound', { sound, position: [at[0], at[1], at[2]] }),
+  );
+  /** The show's room until its own lights are back in (its fixtures' glow off meanwhile). */
+  private showDark: string | null = null;
+  /** The show's room light, 0 dark to 1 as normal (its indirect light, the ambient there). */
+  private showLight = 1;
+  /** The door the show was opened through (its leaves' ids), and whether it has shut since. */
+  private showDoor: { ids: readonly string[]; shut: boolean } | null = null;
+  /**
+   * The show room's lit materials, each drawn meanwhile by a copy darkened through its AO map (as
+   * a switched-off room's), whose strength the show ramps: a uniform, never a program change.
+   * Their programs are compiled with the lab's scene (prepareShow); all are given back at its end.
+   */
+  private readonly showTwins = new Map<RoomLitMaterial, RoomLitMaterial>();
+  private readonly showSwapped = new Map<THREE.Mesh, RoomLitMaterial>();
+  /** Each room light's row time in the show (by where it hangs), found once. */
+  private readonly showRows = new Map<THREE.SpotLight, number>();
+  private readonly showShare = (light: THREE.SpotLight): number => {
+    const t = this.show.time;
+    if (t === null) return 1;
+    let row = this.showRows.get(light);
+    if (row === undefined) {
+      const { depths, times } = this.show.rows;
+      row = nearestRow(this.show.depthOf(light.position.x, light.position.z), depths, times);
+      this.showRows.set(light, row);
+    }
+    return lightShare(t, row);
+  };
+  private readonly watch: ShowWatch = {
+    playing: true,
+    paused: false,
+    hidden: false,
+    peerInRoom: false,
+    switchedOff: false,
+    doorShut: false,
+    playerInRoom: false,
+    supported: true,
+  };
+  /** Rooms lit this visit (shown, or stood in): no show again until their scene leaves. */
+  private readonly shownRooms = new Set<string>();
   /** The player's body: its shadow, its reflection, and what the player sees looking down. */
   private readonly body: BodyView;
   /** The world's people (Phase Y: the hub's teacher). */
@@ -502,22 +741,39 @@ export class WorldRenderer implements GameSystem {
   /** The hub's learning progress board, drawn from the save. */
   private readonly progressBoard: ProgressBoard;
   private readonly periodicBoard: PeriodicBoard;
+  /** The cabinets' stock, drawn with the decor (Phase N2). */
+  private readonly stockView: StockView;
+  /** The Physics hall's wall screen: the chosen experiment (Phase N2). */
+  private readonly wallScreen: WallScreenView;
   /** The circuit bench's boards: sockets, parts, leads, readings (Phase E-1). */
   private readonly circuits: CircuitView;
   /** Fire, smoke and the extinguisher's jet (Phase E-2). */
   private readonly fire: FireView;
+  /** A part slid by hand: its outline while aimed at, sparks where it strikes an end (Phase K). */
+  private readonly handleView: HandleView;
   /** The player's phone in the hand (Phase E-2b). */
   private readonly phone: PhoneView;
   /** The hub laptop's screen and lights (Phase F-2). */
   private readonly laptop: LaptopView;
+  /** The held lab tablet's screen (Phase N2). */
+  private readonly tablet: TabletView;
   /** What the hub's teacher writes on a board (Phase Y-3). */
   private readonly boardWriting: BoardWriting;
+  /** The held object's see-through copy where a set-down would put it, and whose it is. */
+  private ghost: THREE.Object3D | null = null;
+  private ghostOf: string | null = null;
   /** Mirrors' reflections, at `mirrorScale` of the drawing buffer (the preset's). */
   private readonly mirrors: Mirrors;
   /** The card readers beside walk-through doors (Phase H-3). */
   private readonly readers = new CardReaders();
+  /** Lit bilingual header signs on sealed coming-soon room portals (Phase N11). */
+  private readonly comingSoonSigns = new ComingSoonSigns();
+  /** Modern station parts-shelf signs and rounded tier chips in the Physics wing (N11, 2026-12-14). */
+  private readonly shelfSigns = new ShelfSigns();
   private mirrorScale = 0;
   private readonly bufferSize = new THREE.Vector2();
+  /** The eye (bobbed, before a shake) the mirrors measure their range from this frame. */
+  private readonly mirrorEye = new THREE.Vector3();
   /** The tile images of floors and ceilings (enhanced), drawn on first use and kept. */
   private tileImages: {
     floor: HTMLCanvasElement | null;
@@ -525,15 +781,15 @@ export class WorldRenderer implements GameSystem {
   } | null = null;
   /** The prefiltered room light (graphics quality), made once on first use, then kept. */
   private environment: THREE.Texture | null = null;
-  /** Ultra: each room's reflections, captured from it once (startCapture, captureStep), while it is resident. */
+  /** High: each room's reflections, captured from it once (startCapture, captureStep), while it is resident. */
   private readonly roomEnvironments = new Map<string, THREE.Texture>();
-  /** The captured room reflecting now (Ultra), or null for the generated one. */
+  /** The captured room reflecting now (High), or null for the generated one. */
   private reflectedRoom: string | null = null;
   private reflectionClock = 0;
   /** A room's reflections being captured, a cube face a frame (captureStep). */
   private capture: {
     readonly roomId: string;
-    readonly target: THREE.WebGLCubeRenderTarget | ReturnType<GpuDevice['cubeTarget']>;
+    readonly target: THREE.WebGLCubeRenderTarget;
     readonly cube: THREE.CubeCamera;
     face: number;
   } | null = null;
@@ -541,11 +797,13 @@ export class WorldRenderer implements GameSystem {
   private readonly finishes: Finishes;
   /** The physical lab's glassware: glass, liquid, mark and stopper, drawn from container state. */
   private readonly containers: ContainerViews;
-  /** What the held object can act on, outlined (Phase A, A2); `outlined`: the list's version drawn. */
+  /** What the held object can act on, outlined (Phase A, A2); version trackers drawn last. */
   private readonly outlines = new Outlines();
-  private outlined = '';
-  /** The guided task's way on the floor (A5); `guided`: TaskGuide's version drawn. */
+  private outlinedHeld = -1;
+  private outlinedGuide = -1;
+  /** The guided task's way on the floor (A5) and fixed placement slot outline; `guided`: version drawn. */
   private readonly floorPath = new FloorPath();
+  private readonly guideSlot = new GuideSlotView();
   private guided = -1;
   private readonly outlineIds: string[] = [];
   /** Soft shadows under free-standing glass vessels (Medium and up): one instanced draw. */
@@ -563,20 +821,24 @@ export class WorldRenderer implements GameSystem {
   constructor(
     private readonly host: HTMLElement,
     private readonly game: Game,
-    /**
-     * The page's canvas, in `host` (main.ts makes it). A change of device puts a fresh canvas in
-     * its place (useCanvas): a canvas keeps the first kind of context it gave.
-     */
-    private canvas: HTMLCanvasElement,
+    /** The page's canvas, in `host` (main.ts makes it). */
+    private readonly canvas: HTMLCanvasElement,
   ) {
-    softerShadows(); // Max's smoother penumbra: before any program is compiled (shadowTaps.ts)
     this.camera = new THREE.PerspectiveCamera(game.config.graphics.fov, 1, 0.05, 200);
     this.camera.rotation.order = 'YXZ';
     this.hands = new HandsView(game);
     this.body = new BodyView(game);
     this.boardWriting = new BoardWriting(this.scene, game);
-    this.npcActors = new NpcActors(this.scene, game, this.contact, (partId, out) =>
-      this.explainPart(partId, out),
+    this.npcActors = new NpcActors(
+      this.scene,
+      game,
+      this.contact,
+      (partId, out) => this.explainPart(partId, out),
+      (x, z) => {
+        // Outside every room (a corridor of no room): drawn, as before.
+        const room = this.game.world.roomAt(x, z);
+        return room === null || this.sleep.isVisible(room.id);
+      },
     );
     this.emergency = new EmergencyView(this.scene, game, this.contact, {
       ceilingOf: (roomId) => this.ceilingOf(roomId),
@@ -589,11 +851,7 @@ export class WorldRenderer implements GameSystem {
       copyOf: (entityId) => this.views.get(entityId)?.group.clone() ?? this.decor.copyOf(entityId),
       sky: () => this.palette.finish('outside-sky').color,
       prepare: (roots) => {
-        // As a neighbour scene's parts: for the frame's target (Ultra's composer), in batches.
-        if (this.gpu) {
-          this.gpuCompile(roots, 'Emergency shaders did not compile');
-          return;
-        }
+        // As a neighbour scene's parts: for the frame's target (High's composer), in batches.
         const renderer = this.renderer;
         if (!renderer) return;
         const objects: THREE.Object3D[] = [];
@@ -608,22 +866,33 @@ export class WorldRenderer implements GameSystem {
       },
     });
     this.remotePlayers = new RemotePlayers(this.scene, game, this.contact);
-    // Ultra's real people ready before they are shown (no stalled frame when one appears).
-    this.body.prepare = this.prepareReal;
-    this.npcActors.prepareReal = this.prepareReal;
-    this.emergency.prepareReal = this.prepareReal;
-    this.remotePlayers.prepareReal = this.prepareReal;
     this.progressBoard = new ProgressBoard(this.scene, game);
+    this.stockView = new StockView(
+      this.decor,
+      game,
+      (roomId) => this.sceneOf(roomId),
+      (item) => this.partsOf(item),
+    );
+    this.wallScreen = new WallScreenView(this.scene, game);
     this.periodicBoard = new PeriodicBoard(this.scene, game, (texture) =>
       this.device?.initTexture(texture),
     );
     this.fire = new FireView(this.scene, game);
+    this.handleView = new HandleView(this.scene, game, (id) => this.views.get(id)?.group ?? null);
     this.phone = new PhoneView(this.scene, game);
     this.laptop = new LaptopView(this.scene, game);
+    this.tablet = new TabletView(game);
     this.circuits = new CircuitView(this.scene, game, this.palette, this.props, this.fire.smoke);
-    this.mirrors = new Mirrors(this.hands.group);
+    this.mirrors = new Mirrors(this.hands.group, (on) => this.body.reflecting(on));
     this.experiment = new ExperimentView(game);
+    // A launcher's trail and marks made for a scene being attached: compiled with it (holdForAttach).
+    this.experiment.made = (stationId, objects) => {
+      const roomId = game.world.entity(stationId)?.roomId;
+      if (roomId !== undefined) this.holdForAttach(roomId, objects);
+    };
+    this.assemblyStage = new AssemblyStage(game, (id) => this.views.get(id)?.group ?? null);
     this.finishes = new Finishes(QUALITY[game.graphicsQuality]);
+    this.decor.mode = decorMode(game.graphicsQuality, this.staticBatches);
     this.containers = new ContainerViews({
       source: game.stations,
       pour: game.liquids,
@@ -634,7 +903,7 @@ export class WorldRenderer implements GameSystem {
   init(): void {
     const renderer = this.makeWebgl(this.canvas);
     this.renderer = renderer;
-    // Under Ultra, its chunk on its way now: by the first scene's load it is here, and the chain is
+    // Under High, its chunk on its way now: by the first scene's load it is here, and the chain is
     // made and compiled for during the load, not in the lab's first frames.
     if (QUALITY[this.game.graphicsQuality].post) this.fetchPost();
     if (QUALITY[this.game.graphicsQuality].surfaces) this.syncSurfaces(true);
@@ -653,8 +922,14 @@ export class WorldRenderer implements GameSystem {
       this.game.preferGraphicsQuality('low', `graphics built into the processor (${name})`);
     }
     this.setUpDevice(renderer);
+    if (!renderer.extensions.has('WEBGL_multi_draw')) {
+      this.staticBatches = false;
+      this.decor.mode = 'instanced';
+    }
 
-    this.scene.background = new THREE.Color('#151a20');
+    this.worldBackground = new THREE.Color('#151a20');
+    this.scene.background = this.worldBackground;
+    this.scene.add(this.assemblyStage.group);
     this.sun.shadow.mapSize.set(1024, 1024);
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.02;
@@ -670,16 +945,18 @@ export class WorldRenderer implements GameSystem {
     const s = this.subscriptions;
     this.followScenes(s);
     s.add(this.game.addAttachSettle((sceneId) => this.precompile(sceneId)));
+    // A world entry is shown once its scene is ready for its first frame (prepareEntry).
+    s.add(this.game.addLoadSettle(() => this.entryReady));
     this.followEntities(s);
     this.hands.attach(s);
     this.body.attach(s);
     this.experiment.attach(s);
-    void this.syncDevice(); // Ultra on WebGPU: started now, in the menu
+    this.followAssembly(s);
   }
 
-  /** The device drawing now: WebGL, or Ultra's WebGPU (null before init and after dispose). */
-  private get device(): THREE.WebGLRenderer | GpuDevice['renderer'] | null {
-    return this.gpu?.renderer ?? this.renderer;
+  /** The device drawing now (null before init and after dispose). */
+  private get device(): THREE.WebGLRenderer | null {
+    return this.renderer;
   }
 
   private makeWebgl(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
@@ -700,133 +977,19 @@ export class WorldRenderer implements GameSystem {
     // buffer). The checks only report errors: off, as three recommends for production.
     renderer.debug.checkShaderErrors = false;
     renderer.localClippingEnabled = true; // a container's liquid is cut by its level plane
+    depthOnlyShadows(renderer); // no unread colour texture on the shadow maps (N11, 2026-12-13)
+    // For the frame-rate watch (N11) and the dynamic resolution (N11 Tier 2).
+    timeGpuFrames(renderer, (ms) => {
+      this.qualityWatch.gpu(ms);
+      if (this.resolutionOn && this.resolution.frame(ms)) this.resolutionChanged = true;
+    });
     return renderer;
   }
 
-  /** What either device draws with. Shadows are cast only where a scene asks (setLighting). */
-  private setUpDevice(device: THREE.WebGLRenderer | GpuDevice['renderer']): void {
+  /** What the device draws with. Shadows are cast only where a scene asks (setLighting). */
+  private setUpDevice(device: THREE.WebGLRenderer): void {
     device.shadowMap.enabled = true;
     device.shadowMap.type = THREE.PCFShadowMap;
-  }
-
-  /**
-   * Ultra on WebGPU (quality.ts `webgpu`). Until G2-1's parity is accepted, only where the
-   * browser preference `simlab.dev.ultraRenderer` is `webgpu`; never after WebGPU refused to start.
-   */
-  private wantsGpu(): boolean {
-    if (!QUALITY[this.game.graphicsQuality].webgpu || this.gpuFailed) return false;
-    try {
-      return window.localStorage.getItem('simlab.dev.ultraRenderer') === 'webgpu';
-    } catch {
-      return false; // storage blocked: the default
-    }
-  }
-
-  /**
-   * The device the preset draws with, changed in place: a fresh canvas where the old one was, the
-   * scene, its views and the game untouched. One change at a time; a preset changed again while
-   * one is on its way is followed when it ends. Never fails: WebGPU that does not start is warned
-   * of and Ultra stays on WebGL.
-   */
-  private syncDevice(): Promise<void> {
-    this.switching ??= (async () => {
-      while (!this.disposed && this.device !== null && this.wantsGpu() !== (this.gpu !== null)) {
-        if (this.gpu) this.toWebgl();
-        else await this.toGpu();
-      }
-    })()
-      .catch((error: unknown) => this.game.log.warn('The drawing device did not change', error))
-      .finally(() => {
-        this.switching = null;
-      });
-    return this.switching;
-  }
-
-  /** From WebGL to WebGPU (Ultra). */
-  private async toGpu(): Promise<void> {
-    let device: GpuDevice;
-    let module: typeof GpuModule;
-    try {
-      module = this.gpuModule ??= await import('./gpu/GpuDevice');
-      device = await module.GpuDevice.create(this.newCanvas());
-    } catch (error) {
-      this.gpuFailed = true;
-      this.game.log.warn('WebGPU did not start: Ultra stays on WebGL', error);
-      return;
-    }
-    if (this.disposed || !this.renderer || !this.wantsGpu()) {
-      device.dispose();
-      return;
-    }
-    this.dropDeviceState();
-    this.renderer.dispose();
-    this.renderer.forceContextLoss(); // the old canvas's context, at once (not when collected)
-    this.renderer = null;
-    this.gpu = device;
-    this.outlines.useStencil(false);
-    this.mirrors.useGlass(module.gpuMirror);
-    this.useCanvas(device.renderer.domElement);
-    this.setUpDevice(device.renderer);
-    this.setLighting(this.enhanced ? 'enhanced' : 'basic'); // tone mapping, environment, finishes
-    this.resize();
-    this.compileHidden(); // what is there, for the new device, before it is drawn
-    this.game.log.info('Ultra draws with WebGPU');
-  }
-
-  /** From WebGPU back to WebGL (a preset below Ultra). */
-  private toWebgl(): void {
-    const gpu = this.gpu;
-    if (!gpu) return;
-    const renderer = this.makeWebgl(this.newCanvas());
-    this.dropDeviceState();
-    gpu.dispose();
-    this.gpu = null;
-    this.renderer = renderer;
-    this.outlines.useStencil(true);
-    this.mirrors.useGlass(null);
-    this.useCanvas(renderer.domElement);
-    this.setUpDevice(renderer);
-    this.setLighting(this.enhanced ? 'enhanced' : 'basic');
-    this.resize();
-  }
-
-  /**
-   * What the old device made and holds (targets, prefiltered maps, programs): freed with it. The
-   * new one uploads textures and geometry again as it draws them.
-   */
-  private dropDeviceState(): void {
-    this.post?.dispose();
-    this.post = null;
-    this.environment?.dispose();
-    this.environment = null;
-    this.pmrem?.dispose();
-    this.pmrem = null;
-    this.dropRoomReflections(false);
-    this.warming?.done(); // a load waiting on it goes on
-    this.warming = null;
-    this.warmShadows.clear();
-    this.shadowCache?.invalidate();
-  }
-
-  /** A canvas like the page's: the next device draws on it (useCanvas puts it in place). */
-  private newCanvas(): HTMLCanvasElement {
-    const canvas = document.createElement('canvas');
-    canvas.className = this.canvas.className;
-    canvas.style.cssText = this.canvas.style.cssText;
-    return canvas;
-  }
-
-  /** `canvas` in the old one's place in the page, its size followed from now. */
-  private useCanvas(canvas: HTMLCanvasElement): void {
-    const old = this.canvas;
-    if (canvas === old) return;
-    old.replaceWith(canvas);
-    this.canvas = canvas;
-    const observer = this.resizeObserver;
-    if (observer) {
-      observer.unobserve(old);
-      observer.observe(canvas, { box: 'device-pixel-content-box' });
-    }
   }
 
   /** What the scene always holds, without WebGL (quality.test.ts builds the same scene). */
@@ -845,11 +1008,15 @@ export class WorldRenderer implements GameSystem {
       this.body.group,
       this.mirrors.group,
       this.readers.group,
+      this.comingSoonSigns.group,
+      this.shelfSigns.group,
       this.contact.mesh,
       this.containers.group,
       this.outlines.warm,
       this.outlines.markers,
+      this.stockView.anchors,
       this.floorPath.mesh,
+      this.guideSlot.group,
     );
     // Lights are seen from the warm layer too: three keys a program by the lights, so a warm draw
     // without them would compile programs nothing else uses.
@@ -875,19 +1042,23 @@ export class WorldRenderer implements GameSystem {
 
   update(dt: number): void {
     const { session } = this.game.state;
-    if (session.paused || session.phase !== 'playing' || this.warming) this.qualityWatch.reset();
-    else if (this.qualityWatch.frame(dt)) this.tooSlow();
-    // Ultra's own frame rate, for the settings' experience line (kept through a pause).
-    if (!highOrMore(this.game.graphicsQuality)) this.game.ultraFps = null;
-    else if (this.qualityWatch.lastFps > 0) this.game.ultraFps = this.qualityWatch.lastFps;
+    if (session.paused || session.phase !== 'playing' || this.warming || this.building) {
+      this.qualityWatch.reset();
+    } else if (this.qualityWatch.frame(dt)) this.tooSlow();
+    this.followResolution();
+    // A scene being built, its spawning spread over frames (SceneManager.spawnLoaded): nothing is
+    // drawn until it has loaded, the last frame (or the entering transition) stays on the screen;
+    // drawn half-built, each frame would compile its new programs itself (2026-12-13, N11 loading).
+    if (session.phase === 'loading' || this.building) return;
     // (Not while warming: a world being prepared draws its warm-up batches every frame.)
     if ((session.paused || session.phase === 'menu') && !this.warming) {
       const now = performance.now();
       if (now - this.idleDrawnAt < 1000 / IDLE_HZ) return;
       this.idleDrawnAt = now;
     } else this.idleDrawnAt = -Infinity; // the first idle frame is drawn
+    this.followShow(dt);
     if (this.darknessDirty) this.applyDarkness(); // what is drawn, not how: before WebGL too
-    this.detail.update(DETAIL_BUDGET_MS); // Ultra's detailed parts, a few at a time
+    this.detail.update(DETAIL_BUDGET_MS); // High's detailed parts, a few at a time
     // The hub's sky by the time of day: repainted once a game minute (0.625 s), not every frame.
     const clockS = this.game.state.world.clockS;
     if (Math.abs(clockS - this.skyPaintedAt) >= DAY_S / 1440) {
@@ -902,13 +1073,22 @@ export class WorldRenderer implements GameSystem {
     // renderPose), so they move evenly at any frame rate; the view turns with the latest input.
     // Its own array: drawnPosition is reused for every dynamic body below, before the body stands.
     const feet = physics.renderPlayer(this.drawnFeet);
-    // The eye, leaned in along the view as the player system eased it (gameplay/player/lean.ts).
-    leanDirection(p.yaw, p.pitch, this.lean);
-    this.camera.position.set(
-      feet[0] + this.lean[0] * p.lean,
-      feet[1] + p.eyeHeight + this.lean[1] * p.lean,
-      feet[2] + this.lean[2] * p.lean,
-    );
+    // The eye, leaned in along the view as the player system eased it (gameplay/player/lean.ts),
+    // or, climbing onto/down from a bench, the eye of the body bowed over it as BodyView draws it.
+    if (p.climb) {
+      const cp = sampleClimbPose(p.climb, p.height, this.climbPose);
+      const bodyYaw = climbBodyYaw(p.climb, p.yaw);
+      const eye = climbEye(cp, p.climb, p.eyeHeight, p.height, feet, bodyYaw, p.yaw, this.climbEye);
+      this.camera.position.set(eye[0], eye[1], eye[2]);
+    } else {
+      leanDirection(p.yaw, p.pitch, this.lean);
+      this.camera.position.set(
+        feet[0] + this.lean[0] * p.lean,
+        // A heavy load's step: the eye dips as each foot comes down (0 for none or a light one).
+        feet[1] + p.eyeHeight + this.lean[1] * p.lean - p.carry.dip,
+        feet[2] + this.lean[2] * p.lean,
+      );
+    }
     // Sitting or lying (Phase F-1): the view from the seat or the pillow; getting up, eased back
     // to the eye (a start from sleep goes faster: it began part way).
     if (p.rest) this.camera.position.fromArray(p.rest.eye);
@@ -921,11 +1101,70 @@ export class WorldRenderer implements GameSystem {
         z + (this.camera.position.z - z) * t,
       );
     }
+    // The view bobs and sways with the steps (`viewBob.ts`, as the settings ask), and a stumble
+    // moves it as the body pitches onto a bench or falls (`stumble.ts`). Drawing only: the
+    // player's position, yaw and pitch, and every aim and interaction ray, stay at the unbobbed eye.
+    const stumble = p.stumble ?? null;
+    // The unbobbed eye: what anything derived from the camera other than drawing reads.
+    this.eyeAt.copy(this.camera.position);
+    const level = this.game.controls.viewBob;
+    let viewPitch = p.pitch + p.glance;
+    let viewYaw = p.yaw;
+    let viewRoll = 0;
+    if (level === 'off') {
+      this.bob.reset(); // no offsets at all
+    } else {
+      const { gait } = this.game.gait;
+      const bob = this.bob.update(
+        dt,
+        gait.phase,
+        gait.speed,
+        p.grounded && p.rest === null && p.rising === null && p.climb === null && stumble === null,
+        level,
+      );
+      const yawSin = Math.sin(p.yaw);
+      const yawCos = Math.cos(p.yaw);
+      this.camera.position.x += yawCos * bob.x;
+      this.camera.position.y += bob.y;
+      this.camera.position.z -= yawSin * bob.x;
+      viewPitch += bob.pitch;
+      viewRoll = bob.roll;
+    }
+    if (stumble) {
+      // From the drawn head's eye (`stumbleEye`: the body turned as BodyView turns it, the head
+      // as far as it turns), never from where the standing eye would be moved along the fall.
+      const pose = sampleStumble(stumble, feet, p, this.stumblePose);
+      const bodyYaw = stumbleBodyYaw(stumble, p.yaw);
+      viewYaw = stumbleViewYaw(bodyYaw, p.yaw);
+      const eye = stumbleEye(pose, p.eyeHeight, feet, bodyYaw, viewYaw, this.stumbleEye);
+      this.camera.position.x += eye[0] - feet[0];
+      this.camera.position.y += eye[1] - feet[1] - p.eyeHeight;
+      this.camera.position.z += eye[2] - feet[2];
+      viewPitch += (pose.look - viewPitch) * pose.hold + pose.dip;
+      viewRoll += pose.roll;
+      // A hard landing (`hurt.ts`, as the settings ask): the view jolts the way the body fell
+      // (back from its facing), and sways getting up — as much as the view bob lets it.
+      if (this.game.controls.hurtEffect) {
+        const hurt = sampleHurt(stumble, hurtMotion(level), this.hurt);
+        this.camera.position.x += Math.sin(stumble.facing) * hurt.jolt;
+        this.camera.position.y -= 0.5 * Math.abs(hurt.jolt);
+        this.camera.position.z += Math.cos(stumble.facing) * hurt.jolt;
+        viewPitch += hurt.kick;
+        viewRoll += hurt.sway;
+      }
+    }
     device.getDrawingBufferSize(this.bufferSize);
+    if (this.show.roomId !== null) {
+      this.show.viewport(this.bufferSize.x, this.bufferSize.y, device.getPixelRatio());
+    }
     this.mirrors.setScale(this.mirrorScale, this.bufferSize.x, this.bufferSize.y);
-    this.mirrors.update(this.camera.position);
-    this.camera.rotation.set(p.pitch + p.glance, p.yaw, 0);
+    this.mirrorEye.copy(this.camera.position); // the eye a mirror's range is measured from
+    // (Clamped only while a stumble tilts it: otherwise the pitch is drawn as it always was.)
+    if (stumble)
+      viewPitch = THREE.MathUtils.clamp(viewPitch, -STUMBLE_MAX_PITCH, STUMBLE_MAX_PITCH);
+    this.camera.rotation.set(viewPitch, viewYaw, viewRoll);
     this.emergency.shake(this.camera); // a blast or a slap
+    this.circuits.flinch(this.camera, hurtMotion(level)); // a capacitor bursting near
     this.emergency.stunned(device.domElement);
     // The close-inspection view: the field of view the player system has eased to.
     const fov = inspectFov(this.game.config.graphics.fov, this.game.player.inspectAmount);
@@ -933,20 +1172,24 @@ export class WorldRenderer implements GameSystem {
       this.camera.fov = fov;
       this.camera.updateProjectionMatrix();
     }
-    this.sleep.update(dt, feet[0], feet[2]);
+    this.followSleep(dt, feet[0], feet[2]);
     this.followRoomReflections(dt, feet[0], feet[2]);
     this.captureStep();
     this.hands.update(dt);
     this.experiment.update(dt);
     this.reveals.update(dt, feet[0], feet[2]);
-    this.slideLeaves();
+    this.slideLeaves(dt);
     for (const view of this.hingedViews) this.turnLeaves(view);
     this.water.update(dt);
+    this.darkroomGlow.update(dt, this.roomVisible);
+    const carry = p.carry;
     for (const view of this.dynamicViews) {
       const { group, entity } = view;
       const blended = physics.renderPose(entity.id, this.drawnPosition, this.drawnRotation);
       group.position.fromArray(blended ? this.drawnPosition : entity.pose.position);
       group.quaternion.fromArray(blended ? this.drawnRotation : entity.pose.rotation);
+      // A heavy object just set down shivers on its table and settles (drawing only).
+      if (carry.shakeId === entity.id) group.position.y += settleShake(carry.shakeT, carry.shakeKg);
       if (view.grounded) this.ground(view);
     }
     // The body after what it holds is posed: its hands close on the held object where it is drawn.
@@ -954,8 +1197,15 @@ export class WorldRenderer implements GameSystem {
     // The phone, when it is out, is what the hand holds (it is never a world object).
     this.phone.update(this.camera);
     const held = heldId === null ? this.phone.held : (this.views.get(heldId) ?? null);
+    // A held lab tablet's screen, on its face where it is drawn now.
+    this.tablet.update(
+      dt,
+      this.camera,
+      heldId === null ? null : (this.views.get(heldId)?.group ?? null),
+    );
     this.body.foamy = this.hands.foamy;
     this.body.update(dt, feet, this.camera, this.hands.roots, this.hands.posing, held);
+    this.placeGhost();
     // Resting, the body stays standing where the player was: not drawn from the seat or the bed.
     this.body.group.visible = p.rest === null;
     this.npcActors.update(dt);
@@ -963,11 +1213,31 @@ export class WorldRenderer implements GameSystem {
     this.remotePlayers.update(dt);
     this.boardWriting.update();
     this.progressBoard.update(dt);
+    this.wallScreen.update(dt);
     this.periodicBoard.update(dt);
-    this.circuits.update(dt);
+    this.circuits.update(dt, this.canvas.height || 720, this.camera.fov, this.drawnAt);
     this.laptop.update(dt);
     this.fire.update(dt, this.canvas.height || 720, this.camera.fov);
     this.frameExplain(dt);
+    // Phase N8a: the assembly view's close-up, the world cut away behind it onto a plain backdrop.
+    const framed = this.assemblyStage.update(this.camera, dt);
+    if (framed) {
+      this.hands.group.visible = false;
+      this.body.group.visible = false;
+    }
+    // The piece in hand hangs before the player's eye, between the close-up and the apparatus:
+    // hidden while framed (its box shows on the socket it would go on instead).
+    const inHand = framed && heldId !== null ? (this.views.get(heldId) ?? null) : null;
+    if (inHand !== this.hiddenInHand) {
+      if (this.hiddenInHand) this.showView(this.hiddenInHand, true);
+      if (inHand) this.showView(inHand, false);
+      this.hiddenInHand = inHand;
+    }
+    this.scene.background =
+      this.assemblyStage.blend >= 1 ? this.studioBackground : this.worldBackground;
+    const isolate =
+      this.assemblyStage.blend >= 1 ? (this.game.state.session.assembly?.stationId ?? null) : null;
+    if (isolate !== this.isolated) this.isolate(isolate, heldId);
     this.placeActed();
     this.containers.update(dt);
     this.outline(dt);
@@ -979,18 +1249,40 @@ export class WorldRenderer implements GameSystem {
       this.lanes = lanes.length;
       this.lastLane = last;
       this.finishes.adopt(this.experiment.group);
-      this.adoptUltra(this.experiment.group);
+      this.adoptHigh(this.experiment.group);
     }
     this.finishes.update(dt, this.camera.position);
     // The usual frame interval, learnt while nothing is being warmed (the warm-up's yardstick).
     if (!this.warming && dt > 0) this.frameDt += (dt - this.frameDt) * 0.05;
-    if (this.renderer) this.warmStep(this.renderer, dt);
-    // WebGPU: the shadow maps drawn while pipelines were being made left their objects out
-    // (GpuDevice.inBackground); all made, they are drawn again (a cached map is drawn when asked).
-    if (this.gpu && this.gpu.settled !== this.gpuSettled) {
-      this.gpuSettled = this.gpu.settled;
-      this.shadowCache?.invalidate();
+    // The rooms not drawn (asleep, or awake behind a shut door: roomSleep.ts) left out of three's
+    // walk while the frame draws: their matrices, render lists and shadow passes (outOfWalk.ts,
+    // N11 round 4, 2026-12-14). Not while a warm-up is under way: it draws what it warms wherever
+    // it stands (a room of a scene being attached may be laid asleep or hidden meanwhile).
+    if (!this.warming) this.walk.begin();
+    try {
+      this.drawFrame(device, dt);
+    } finally {
+      this.walk.end();
     }
+    // Phase N8a: the inspect window's piece or the completed model, in its rectangle, over it all.
+    if (this.studio.active)
+      this.studio.render(device, this.host.clientWidth, this.host.clientHeight);
+  }
+
+  /**
+   * The rooms drawn this frame (roomSleep.ts), then what follows them: a mirror is drawn only in a
+   * room drawn, judged by this frame's rooms — before (perf audit 2026-12-16, review), the mirrors
+   * read the last frame's, a reflection a frame late in a room just drawn. The people (npcActors)
+   * read the rooms later in the frame, after this, already this frame's.
+   */
+  private followSleep(dt: number, x: number, z: number): void {
+    this.sleep.update(dt, x, z);
+    this.mirrors.update(this.mirrorEye, this.roomVisible);
+  }
+
+  /** The frame's renders: a warm-up batch, then the world (and the city under a glass floor). */
+  private drawFrame(device: THREE.WebGLRenderer, dt: number): void {
+    if (this.renderer) this.warmStep(this.renderer, dt);
     this.syncCity(dt);
     const city = this.cityInView();
     if (city) city.update(this.camera, this.game.state.world.clockS, dt);
@@ -1000,16 +1292,10 @@ export class WorldRenderer implements GameSystem {
     try {
       if (this.post) {
         this.post.setUnder(city?.scene ?? null, city?.camera ?? null);
-        // Under Max, coloured as the room the player stands in, by the time of day (as WebGPU's).
+        // Coloured as the room the player stands in, by the time of day.
         const [px, , pz] = this.game.state.player.position;
         const grade = this.game.world.roomAt(px, pz)?.grade ?? 'neutral';
         this.post.render(dt, grade, daylight(this.game.state.world.clockS));
-      } else if (this.gpu?.post) {
-        this.gpu.post.setUnder(city?.scene ?? null, city?.camera ?? null);
-        // Coloured as the room the player stands in (G2-2), by the time of day where it sees out.
-        const [px, , pz] = this.game.state.player.position;
-        const grade = this.game.world.roomAt(px, pz)?.grade ?? 'neutral';
-        this.gpu.post.render(dt, grade, daylight(this.game.state.world.clockS));
       } else if (city) {
         device.render(city.scene, city.camera);
         device.autoClear = false;
@@ -1021,6 +1307,279 @@ export class WorldRenderer implements GameSystem {
       device.autoClear = true;
       this.scene.background = background;
     }
+  }
+
+  // ---- Phase N8a: the assembly view and the inspect window ------------------------------------
+
+  /**
+   * Phase N8c: framed, the close-up shows the apparatus alone on its backdrop — the rooms' shells
+   * (floors, walls, ceilings: a pendulum's corner stood right behind it) and every entity's view
+   * clear of the sphere round it (the neighbouring stations, stools, cabinets, the next bench) are
+   * hidden, the bench under it kept (a table); closed, each is shown again as its states say
+   * (`refresh`). On opening and closing only, never per frame.
+   */
+  private isolate(stationId: string | null, heldId: string | null): void {
+    for (const id of this.isolatedViews) this.refresh(id);
+    this.isolatedViews.length = 0;
+    this.isolated = stationId;
+    this.rooms.visible = stationId === null;
+    if (stationId === null) return;
+    const radius = this.assemblyStage.focus(this.focusAt) * ISOLATE_MARGIN;
+    const [cx, cy, cz] = this.focusAt;
+    for (const [id, view] of this.views) {
+      if (id === stationId || id === heldId || !view.group.visible) continue;
+      const { position } = view.entity.pose;
+      const [w, h, d] = view.entity.item.visual.size;
+      const reach = Math.hypot(w, h, d) / 2 + radius;
+      const dx = position[0] - cx;
+      const dy = position[1] - cy;
+      const dz = position[2] - cz;
+      if (dx * dx + dy * dy + dz * dz <= reach * reach) continue;
+      this.showView(view, false);
+      this.isolatedViews.push(id);
+    }
+  }
+
+  /** The views' events: the close-up's sockets read again, the studio's model chosen again. */
+  private followAssembly(s: Disposables): void {
+    const { events } = this.game;
+    const sockets = () => this.assemblyStage.refresh();
+    for (const name of ['AssemblyOpened', 'ExperimentStationChanged', 'ObjectGrabbed'] as const) {
+      s.add(events.subscribe(name, sockets));
+    }
+    s.add(events.subscribe('ObjectReleased', sockets));
+    // Owner's feedback 2026-12-04: a piece set down by the apparatus changes the next action; a
+    // piece fitted by a drop is outlined growing out (the snap).
+    s.add(
+      events.subscribe('ObjectSettled', () => {
+        if (this.game.state.session.assembly) sockets();
+      }),
+    );
+    s.add(
+      events.subscribe('AssemblyDragChanged', ({ entityId }) => {
+        this.assemblyStage.rememberPickup(entityId);
+      }),
+    );
+    s.add(
+      events.subscribe('AssemblyDropped', ({ stationId, entityId, result }) => {
+        sockets();
+        if (result === 'fitted' || result === 'wrong') {
+          this.assemblyStage.snapAt(entityId);
+          this.assemblyStage.playHandAction(
+            entityId,
+            this.game.assembly.attachKindOf(stationId, entityId),
+            false,
+          );
+        }
+      }),
+    );
+    s.add(
+      events.subscribe('EntityStateChanged', ({ entityId, key, value }) => {
+        const open = this.game.state.session.assembly;
+        if (!open || open.completed) return;
+        if (key === 'mount' && typeof value === 'string' && value !== '') {
+          // Click/E fit in assembly view (drag-drop plays on AssemblyDropped).
+          if (!this.game.assembly.dragging && this.assemblyStage.animatingEntity !== entityId) {
+            this.assemblyStage.playHandAction(
+              entityId,
+              this.game.assembly.attachKindOf(open.stationId, entityId),
+              false,
+            );
+          }
+        } else if (key === 'finish' && typeof value === 'number' && value > 0) {
+          const action = this.game.stations.fitState(entityId)?.fit.finish[value - 1];
+          if (action) {
+            this.assemblyStage.playHandAction(entityId, attachKindForFinish(action.kind), true);
+          }
+        }
+      }),
+    );
+    const studio = () => this.syncStudio();
+    for (const name of [
+      'AssemblyOpened',
+      'AssemblyChanged',
+      'AssemblyClosed',
+      'InspectOpened',
+      'InspectClosed',
+    ] as const) {
+      s.add(events.subscribe(name, studio));
+    }
+  }
+
+  /**
+   * What the studio shows: the held piece while its inspect window is open, else the open assembly
+   * view's completed model while it is asked for, else nothing; built when that changes.
+   */
+  private syncStudio(): void {
+    const { session } = this.game.state;
+    const examine = session.examine ?? null;
+    const assembly = session.assembly ?? null;
+    const subject = examine
+      ? 'piece:' + examine
+      : assembly?.completed
+        ? 'done:' + assembly.stationId
+        : null;
+    if (subject !== this.studioSubject) {
+      this.studioSubject = subject;
+      this.studio.clear();
+      const examineItem = examine ? this.game.inspect.item() : null;
+      const model = examine
+        ? (this.copyOfView(examine) ?? (examineItem ? this.storedPiece(examineItem) : null))
+        : assembly?.completed
+          ? this.completedModel(assembly.stationId)
+          : null;
+      if (model) this.studio.show(model, this.scene.environment);
+    }
+    this.studio.setRect(
+      examine ? this.studioRects.inspect : assembly?.completed ? this.studioRects.completed : null,
+    );
+  }
+
+  /** A copy of an entity's view (its geometry and materials shared) in its own frame, or null. */
+  private copyOfView(entityId: string): THREE.Object3D | null {
+    const view = this.views.get(entityId);
+    if (!view) return null;
+    const copy = view.group.clone(true);
+    copy.position.set(0, 0, 0);
+    copy.quaternion.identity();
+    copy.visible = true;
+    return copy;
+  }
+
+  /**
+   * The open assembly view's apparatus as completed: a copy of its own view with, on each socket its
+   * pieces go on, a copy of that piece's view (any of its placed pieces drawn in the world) or, for
+   * one still in its store, its model (`storedPiece`) — square on the socket, as it is fitted
+   * right. (The parts a circuit plugs in are not drawn.)
+   */
+  private completedModel(stationId: string): THREE.Object3D | null {
+    const apparatus = this.copyOfView(stationId);
+    if (!apparatus) return null;
+    const model = new THREE.Group();
+    model.add(apparatus);
+    for (const socket of this.game.assembly.sockets()) {
+      if (socket.piece === null || socket.holder.id !== stationId || !socket.placed) continue;
+      const item = socket.placed.item;
+      const piece =
+        this.copyOfView(socket.placed.entityId) ?? (item ? this.storedPiece(item) : null);
+      if (!piece) continue;
+      piece.position.set(socket.mount.at[0], socket.mount.at[1], socket.mount.at[2]);
+      model.add(piece);
+    }
+    return model;
+  }
+
+  /**
+   * A piece still in its store, for the studio (Phase N8b): its prop, as the world draws it — the
+   * prop cache's geometry and the palette's materials, shared and never freed by the studio — or,
+   * for an item without one, a plain box of its size and colour, the studio's own (freed on close).
+   */
+  private storedPiece(item: ItemDefinition): THREE.Object3D {
+    const { visual } = item;
+    const parts = visual.prop ? this.props.get(visual.prop, visual.size) : null;
+    const body = parts?.find((part) => part.finish === 'body' && !part.hinge);
+    if (parts && body) {
+      const mesh = new THREE.Mesh(
+        body.geometry,
+        this.palette.surface(visual.color, visual.material),
+      );
+      attachParts(mesh, parts, item, this.palette);
+      return mesh;
+    }
+    const [w, h, d] = visual.size;
+    const geometry = new THREE.BoxGeometry(w, h, d);
+    const material = new THREE.MeshStandardMaterial({ color: visual.color, roughness: 0.7 });
+    this.studio.own(geometry, material);
+    return new THREE.Mesh(geometry, material);
+  }
+
+  /** Phase N8a: where a view wants the studio drawn (CSS px of the host), or nowhere. */
+  studioRect(kind: 'inspect' | 'completed', rect: StudioRect | null): void {
+    this.studioRects[kind] = rect;
+    this.syncStudio();
+  }
+
+  /**
+   * Phase N8a: the studio turned (a drag), nearer (a wheel), slid (a pan); owner's request
+   * 2026-12-07, as Onshape: a press at (x, y) CSS px of the host picks what the drag turns round,
+   * the wheel zooms towards the point under (x, y).
+   */
+  studioGrab(x: number, y: number): void {
+    this.studio.grab(x, y);
+  }
+
+  studioOrbit(dx: number, dy: number): void {
+    this.studio.orbit(dx, dy);
+  }
+
+  studioZoom(deltaY: number, x: number, y: number): void {
+    this.studio.zoom(deltaY, x, y);
+  }
+
+  studioPan(dx: number, dy: number): void {
+    this.studio.pan(dx, dy);
+  }
+
+  /** Phase N8a: the close-up turned, nearer, slid (as the studio), and drawn aside of the column. */
+  assemblyGrab(x: number, y: number): void {
+    const { clientWidth: w, clientHeight: h } = this.host;
+    this.assemblyStage.grab(x, y, w, h, this.camera, this.shownViews());
+  }
+
+  assemblyOrbit(dx: number, dy: number): void {
+    this.assemblyStage.orbit(dx, dy);
+  }
+
+  assemblyZoom(deltaY: number, x: number, y: number): void {
+    const { clientWidth: w, clientHeight: h } = this.host;
+    this.assemblyStage.zoom(deltaY, x, y, w, h, this.camera, this.shownViews());
+  }
+
+  assemblyPan(dx: number, dy: number): void {
+    this.assemblyStage.pan(dx, dy, this.host.clientHeight);
+  }
+
+  /** The entity views drawn now (the close-up's apparatus and what is round it), for a pick. */
+  private shownViews(): readonly THREE.Object3D[] {
+    const roots = this.pickRoots;
+    roots.length = 0;
+    for (const view of this.views.values()) if (view.group.visible) roots.push(view.group);
+    return roots;
+  }
+
+  assemblyShift(x: number, y: number): void {
+    this.assemblyStage.shift(x, y);
+  }
+
+  /**
+   * Owner's feedback 2026-12-04: where the next action points on the model (the piece to finish,
+   * the socket to fill), CSS px of the host, into `out`; false when nothing is in view. Per frame.
+   */
+  assemblyAnchor(out: [number, number]): boolean {
+    return this.assemblyStage.anchor(
+      this.camera,
+      this.host.clientWidth,
+      this.host.clientHeight,
+      out,
+    );
+  }
+
+  /** Whether an entity's view is drawn now (the close-up hides the room clear of the apparatus). */
+  viewShown(entityId: string): boolean {
+    return this.views.get(entityId)?.group.visible === true;
+  }
+
+  /** Phase N8a: the pointer's ray at (x, y) CSS px of the host through the close-up's camera. */
+  assemblyRay(x: number, y: number, origin: Vec3, dir: Vec3): boolean {
+    return this.assemblyStage.ray(
+      x,
+      y,
+      this.host.clientWidth,
+      this.host.clientHeight,
+      this.camera,
+      origin,
+      dir,
+    );
   }
 
   /**
@@ -1067,14 +1626,27 @@ export class WorldRenderer implements GameSystem {
    */
   private async precompile(sceneId: string): Promise<void> {
     const renderer = this.renderer;
-    const gpu = this.gpu;
-    if (!renderer && !gpu) return;
-    const roots: THREE.Object3D[] = [...this.decor.meshesOf(sceneId)];
-    const rooms = this.sceneRooms.get(sceneId);
-    if (rooms) roots.push(rooms.group);
-    // Its entities where they are now (one carried away into a scene already there stays shown).
     const { world } = this.game;
     const own = new Set(world.roomsOf(sceneId).map((room) => room.id));
+    // What was held for its rooms besides views and decor (holdForAttach), compiled with them.
+    const held: THREE.Object3D[] = [];
+    try {
+      await this.buildAttachedDecor(sceneId);
+    } finally {
+      for (const id of own) {
+        held.push(...(this.heldForAttach.get(id) ?? []));
+        this.heldForAttach.delete(id);
+        this.settling.delete(id);
+      }
+    }
+    if (!renderer) {
+      this.release(held);
+      return;
+    }
+    const roots: THREE.Object3D[] = [...this.decor.meshesOf(sceneId), ...held];
+    const rooms = this.sceneRooms.get(sceneId);
+    if (rooms && !held.includes(rooms.group)) roots.push(rooms.group); // held since its attach
+    // Its entities where they are now (one carried away into a scene already there stays shown).
     for (const { group, entity } of this.views.values()) {
       const [x, , z] = entity.pose.position;
       if (own.has(world.roomAt(x, z)?.id ?? entity.roomId)) roots.push(group);
@@ -1090,18 +1662,42 @@ export class WorldRenderer implements GameSystem {
         pending.push(object);
       });
     }
-    if (pending.length === 0) return;
+    if (pending.length === 0) {
+      this.release(held);
+      return;
+    }
     const start = performance.now();
+    let detail: string;
     try {
       // Not in the attach's own task (its spawning is a long frame already): from the next frame.
       await new Promise((resolve) => requestAnimationFrame(resolve));
-      if (this.renderer !== renderer || this.gpu !== gpu) return;
+      if (this.renderer !== renderer) return;
       // Only what is pending is compiled (and the materials it switches to), lit by the scene.
-      if (gpu) await gpu.compile([...pending, ...swapped], this.camera, this.scene);
-      else if (renderer) {
-        await this.compileOnly(renderer, [...pending, ...swapped], COMPILE_BATCH);
-        await this.warmDraw(this.firstDraws(renderer, pending));
-      }
+      const programs = renderer.info.programs?.length ?? 0;
+      const begun = performance.now();
+      // With it, whatever else of the scene has never been compiled (parts kept outside the
+      // entities' views: the lab's glassware, its boards), so nothing of it links in a frame
+      // once it is shown (2026-12-13, N11 loading: one 0.32–1.18 s frame after a door's attach,
+      // RTX 5070 laptop, Medium).
+      const unseen = meshesIn([this.scene]).filter((o) => !everCompiled(renderer, o));
+      const all = [...pending, ...swapped, ...unseen];
+      // With what High's see-through pass draws of it, on its own and unlit (effectsPass.ts
+      // standIns), at the same time: the GPU process compiles them alongside.
+      const through = this.post?.standIns(all) ?? [];
+      const waits = await Promise.all([
+        this.compileOnly(renderer, all, COMPILE_BATCH),
+        through.length > 0 ? this.compileOnly(renderer, through, COMPILE_BATCH, this.lightless) : 0,
+      ]);
+      const waited = Math.max(...waits);
+      const compiled = performance.now();
+      const first = this.firstDraws(renderer, pending);
+      const frames = await this.warmDraw(first);
+      const screens = await this.paintScreensAhead(renderer);
+      const added = (renderer.info.programs?.length ?? 0) - programs;
+      detail =
+        ` (compiled in ${Math.round(compiled - begun)} ms, ${waited} of them waiting for ` +
+        `${added} new programs; ${first.length} first draws in ` +
+        `${Math.round(performance.now() - compiled)} ms, ${frames} frames; ${screens} screens painted)`;
     } finally {
       // Shown, but for a room put to sleep meanwhile (roomSleep.ts): it stays asleep.
       for (const object of pending) {
@@ -1110,69 +1706,157 @@ export class WorldRenderer implements GameSystem {
       }
     }
     const ms = Math.round(performance.now() - start);
-    this.game.log.info(`Shaders of ${pending.length} new objects ready in ${ms} ms`);
+    this.game.log.info(`Shaders of ${pending.length} new objects ready in ${ms} ms${detail}`);
+  }
+
+  /**
+   * The wall screens of the resident scenes painted ahead (WallScreenView.paintAhead) while an
+   * attached scene is still held out of sight: a screen a frame, its texture uploaded the next
+   * (`initTexture`), so walking into its room paints and uploads nothing (N11 wing entry,
+   * 2026-12-14: 57–77 ms of the first frame in Kinematics, RTX 5070 laptop). Resolves to how many.
+   */
+  private async paintScreensAhead(renderer: THREE.WebGLRenderer): Promise<number> {
+    let n = 0;
+    for (;;) {
+      await nextFrame();
+      if (this.renderer !== renderer) return n;
+      const texture = this.wallScreen.paintAhead();
+      if (!texture) return n;
+      n++;
+      await nextFrame();
+      if (this.renderer !== renderer) return n;
+      renderer.initTexture(texture);
+    }
+  }
+
+  /**
+   * `objects` made for a settling room (`settling`: from its scene's attach until precompile has
+   * compiled it) held out of sight (PENDING_LAYER) until then, to be compiled with the rest. Shown
+   * at once they compiled inside a frame: a coming-soon sign's lit, mapped program on the way to
+   * the Physics wing's door, 0.23 s of one frame (RTX 5070 laptop, Medium; N11 round 4,
+   * 2026-12-14). Anything else is left as it is.
+   */
+  private holdForAttach(roomId: string, objects: THREE.Object3D[]): void {
+    if (!this.settling.has(roomId)) return;
+    for (const root of objects) {
+      root.traverse((object) => {
+        if (object.layers.isEnabled(0)) object.layers.set(PENDING_LAYER);
+      });
+    }
+    const held = this.heldForAttach.get(roomId);
+    if (held) held.push(...objects);
+    else this.heldForAttach.set(roomId, [...objects]);
+  }
+
+  /** Objects held for an attach shown with nothing compiled (no renderer, or nothing pending). */
+  private release(objects: readonly THREE.Object3D[]): void {
+    for (const root of objects) {
+      root.traverse((object) => {
+        if (!object.layers.isEnabled(PENDING_LAYER)) return;
+        if (this.sleep.holds(object)) object.layers.set(ASLEEP_LAYER);
+        else object.layers.set(0);
+      });
+    }
+  }
+
+  /**
+   * An attached scene's decor, a room a step with frames between (a share of each, as its spawning:
+   * ATTACH_SLICE_MS…ATTACH_SLICE_MAX_MS), each new batch held out of sight (holdDecor); then its
+   * lights-on show readied. Nothing to do for a scene whose decor was built at once.
+   */
+  private async buildAttachedDecor(sceneId: string): Promise<void> {
+    const steps = this.attachDecor.get(sceneId);
+    if (!steps) return;
+    this.attachDecor.delete(sceneId);
+    const slices = new Slicer(ATTACH_SLICE_MS, nextFrame, {
+      share: ATTACH_SHARE,
+      maxMs: ATTACH_SLICE_MAX_MS,
+    });
+    try {
+      for (const step of steps) {
+        await slices.tick();
+        if (!this.game.scenes.isResident(sceneId)) return; // released meanwhile: nothing more
+        step();
+      }
+      this.decor.build(sceneId); // built whole: a copy added later is drawn at once
+    } finally {
+      for (const room of this.game.world.roomsOf(sceneId)) this.holdDecor.delete(room.id);
+    }
+    this.prepareShow(sceneId);
   }
 
   /**
    * Compiles `objects` alone (not their children), lit by the scene, and keeps the programs.
-   * shortcut: a stand-in root whose traverse walks them — three r186's compile() calls only
-   * traverse and traverseVisible on it; recheck on a three.js upgrade.
+   * Resolves to the milliseconds it left the GPU process compiling (waits).
    */
-  /**
-   * A real person (Ultra; body/realBody.ts) made ready before it is shown: its maps uploaded, one a
-   * frame, then its programs compiled for the frame's target in batches, as a neighbour scene's.
-   */
-  private readonly prepareReal: PrepareReal = async (root, maps) => {
-    if (this.gpu) {
-      await this.gpu.compile(meshesIn([root]), this.camera, this.scene);
-      return;
-    }
-    const renderer = this.renderer;
-    if (!renderer) return;
-    for (const texture of realTextures(maps)) {
-      renderer.initTexture(texture);
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      if (this.renderer !== renderer) return;
-    }
-    await this.compileOnly(renderer, meshesIn([root]), COMPILE_BATCH);
-  };
-
   private async compileOnly(
     renderer: THREE.WebGLRenderer,
-    objects: THREE.Object3D[],
-    batchOf = objects.length,
-  ) {
+    all: THREE.Object3D[],
+    batchOf = all.length,
+    /** The scene whose lights they are drawn with: the world's, or an empty one (`lightless`). */
+    lights: THREE.Scene = this.scene,
+    /**
+     * Every batch issued before any wait (a batch a task all the same): for what may be drawn any
+     * moment (the lights-on show's copies), each program at least begun by then.
+     */
+    issueAll = false,
+  ): Promise<number> {
+    // One object per program (programKey.ts): the others compile nothing more. A hall's ~1400
+    // objects (Phase N1) were each taken through three's program choice twice (compile, then
+    // compileAsync on every batch issued), in tasks of their own while the door waited.
+    const objects = distinctPrograms(all);
+    let waited = 0;
     // In batches while the game is played (a neighbour scene): every program at once kept the GPU
     // process compiling for ~200 ms (ANGLE/D3D11), no frame shown meanwhile (Phase G profile).
-    for (let from = 0; from < objects.length; from += Math.max(1, batchOf)) {
-      const some = objects.slice(from, from + Math.max(1, batchOf));
-      const batch = new THREE.Object3D();
-      batch.traverse = (visit) => {
-        for (const object of some) visit(object);
-      };
-      batch.traverseVisible = () => undefined;
-      // Under Ultra the frame draws into the composer's target, whose programs are not the
+    const step = Math.max(1, batchOf);
+    // Batches issued since the last wait, and their new programs.
+    let issued: THREE.Object3D[] = [];
+    let added = 0;
+    // When this task began: batches that link nothing new still cost three's program choice for
+    // each material (a show's dark copies), so a task gives way past COMPILE_SLICE_MS anyway.
+    let slice = performance.now();
+    for (let from = 0; from < objects.length; from += step) {
+      const some = objects.slice(from, from + step);
+      // Under High the frame draws into the composer's target, whose programs are not the
       // canvas's: compiled for it.
       const target = renderer.getRenderTarget();
       if (this.post) renderer.setRenderTarget(this.post.target);
       const before = renderer.info.programs?.length ?? 0;
-      renderer.compile(batch, this.camera, this.scene); // issued: the GPU process compiles them
+      renderer.compile(standInRoot(some), this.camera, lights); // issued: the GPU process compiles them
       renderer.setRenderTarget(target);
+      const now = (renderer.info.programs?.length ?? 0) - before;
+      added += now;
+      issued = issued.concat(some);
+      // Fewer new programs than the GPU process compiles at once: the next batch joins them, so
+      // a batch of one program does not wait as long as four (Phase K: 4.3 s of a lab's door).
+      if ((issueAll || added < COMPILERS) && from + step < objects.length) {
+        if (now > 0 || performance.now() - slice > COMPILE_SLICE_MS) {
+          await new Promise((done) => setTimeout(done, 0)); // a batch per task
+          slice = performance.now();
+        }
+        if (this.renderer !== renderer) return waited;
+        continue;
+      }
       // Asked too soon whether a program is ready, Chromium waits for it to be (its program info
       // needs the link): ~200 ms a program under ANGLE/D3D11, the page stalled meanwhile (Phase G
       // trace). So first left alone as long as the new programs take, then asked (compileAsync).
-      const added = (renderer.info.programs?.length ?? 0) - before;
       if (added > 0) {
-        await new Promise((done) => setTimeout(done, PROGRAM_MS * Math.ceil(added / COMPILERS)));
+        const wait = PROGRAM_MS * Math.ceil(added / COMPILERS);
+        await new Promise((done) => setTimeout(done, wait));
+        waited += wait;
       }
-      if (this.renderer !== renderer) return;
+      if (this.renderer !== renderer) return waited;
       if (this.post) renderer.setRenderTarget(this.post.target);
-      const compiled = renderer.compileAsync(batch, this.camera, this.scene);
+      const compiled = renderer.compileAsync(standInRoot(issued), this.camera, lights);
       renderer.setRenderTarget(target);
       await compiled;
-      if (this.renderer !== renderer) return;
+      if (this.renderer !== renderer) return waited;
+      slice = performance.now();
+      issued = [];
+      added = 0;
     }
     this.keepPrograms(renderer);
+    return waited;
   }
 
   /**
@@ -1183,29 +1867,193 @@ export class WorldRenderer implements GameSystem {
    */
   private compileHidden(): void {
     const renderer = this.renderer;
-    if (!renderer && !this.gpu) return;
+    if (!renderer) return;
     const objects: THREE.Object3D[] = [];
     this.scene.traverse((object) => {
       if ((object as Partial<THREE.Mesh>).material) objects.push(object);
     });
     this.standIns(this.scene, objects);
-    if (!renderer) {
-      this.gpuCompile(objects, 'Hidden parts did not compile');
-      return;
-    }
     this.compileOnly(renderer, objects).catch((error: unknown) =>
       this.game.log.warn('Hidden parts did not compile', error),
     );
   }
 
   /**
-   * Every mesh under `roots` given its WebGPU pipelines in the background (GpuDevice.compile), a
-   * failure warned of: they are then made at their first draw.
+   * A loaded scene's decor, its people and those of the scenes next door (hidden until seen), built
+   * a slice a frame (ENTRY_SLICE_MS; 2026-12-13, N11 loading: with its spawning, one task of ~0.6 s
+   * on the RTX 5070 laptop, ~2.3 s with the CPU slowed 4×), nothing drawn meanwhile (`building`);
+   * the neighbours' props and labels in idle time; then its first frame readied (prepareEntry).
+   * Without WebGL (tests) all at once, as before.
    */
-  private gpuCompile(roots: readonly THREE.Object3D[], failure: string): void {
-    this.gpu
-      ?.compile(meshesIn(roots), this.camera, this.scene)
-      .catch((error: unknown) => this.game.log.warn(failure, error));
+  private async buildEntry(sceneId: string): Promise<void> {
+    const entry = ++this.entries;
+    const near = this.neighbours(sceneId).map((scene) => scene.id);
+    const people = new Set([sceneId, ...near]);
+    if (!this.device) {
+      this.buildDecor(sceneId);
+      this.prewarmNeighbours(sceneId, true);
+      this.npcActors.prepare(people);
+      this.flushLabels();
+      this.compileHidden();
+      return;
+    }
+    this.building = true;
+    try {
+      const slices = new Slicer(ENTRY_SLICE_MS, nextFrame);
+      this.stockView.fill(sceneId); // the cabinets' stock is drawn as decor (Phase N2)
+      // Its decor a room a step (DecorBatches.buildRoom), then the scene marked built whole (no room
+      // left to draw; a copy added later is drawn at once).
+      for (const room of this.decor.roomsOf(sceneId)) {
+        await slices.tick();
+        if (entry !== this.entries) return;
+        this.decor.buildRoom(sceneId, room);
+      }
+      this.decor.build(sceneId);
+      this.darknessDirty = true;
+      this.prewarmNeighbours(sceneId); // in idle time, while the scene compiles
+      await slices.tick();
+      if (entry !== this.entries) return;
+      this.body.prepare(); // the player's body, compiled and warmed with the rest
+      do {
+        await slices.tick();
+        if (entry !== this.entries) return;
+      } while (this.npcActors.prepareOne(people));
+      // The displays that look for their entity once a second (the wall screen, the progress board,
+      // the periodic table, the laptop): found now, their parts and textures compiled and warmed
+      // with the scene; found in its first frames, they linked their programs there (in-frame
+      // links of 0.2–0.4 s after the light cleared in the hub, RTX 5070 laptop, 2026-12-13).
+      await slices.tick();
+      if (entry !== this.entries) return;
+      for (const display of [
+        this.wallScreen,
+        this.progressBoard,
+        this.periodicBoard,
+        this.laptop,
+      ]) {
+        display.update(DISPLAY_LOOK_S);
+      }
+    } finally {
+      if (entry === this.entries) this.building = false;
+    }
+    await this.prepareEntry(entry);
+  }
+
+  /**
+   * A loaded scene made ready for its first frame while the entering transition covers the screen
+   * (2026-12-13, N11 loading). What would be drawn is held out of sight (PENDING_LAYER) while every
+   * program of the scene (its hidden parts and swaps too, as compileHidden) compiles in parallel
+   * (KHR_parallel_shader_compile, awaited without blocking), and its first draws then run a batch a
+   * frame (warmDraw); then it is shown. Before, the first frames linked the programs themselves,
+   * waiting on the GPU process (0.43–0.65 s of getProgramParameter on the RTX 5070 laptop, D3D11),
+   * and uploaded everything at once. The entry waits for it (Game.addLoadSettle); a later load
+   * supersedes it, and ENTRY_WAIT_MS bounds it.
+   */
+  private async prepareEntry(entry: number): Promise<void> {
+    const renderer = this.renderer;
+    if (!renderer) {
+      this.flushLabels();
+      this.compileHidden();
+      return;
+    }
+    const start = performance.now();
+    const all: THREE.Object3D[] = [];
+    const pending: THREE.Object3D[] = [];
+    const masks: number[] = [];
+    this.scene.traverse((object) => {
+      if (!(object as Partial<THREE.Mesh>).material) return;
+      all.push(object);
+      if (!object.layers.isEnabled(0)) return; // asleep, or drawn by another camera only
+      pending.push(object);
+      masks.push(object.layers.mask);
+      object.layers.set(PENDING_LAYER);
+    });
+    this.standIns(this.scene, all);
+    try {
+      const compiling = withTimeout(this.compileReady(renderer, all), ENTRY_WAIT_MS);
+      const compile = { done: false };
+      compiling.then(
+        () => (compile.done = true),
+        () => (compile.done = true), // awaited below, after the labels
+      );
+      // The labels made while it loaded painted meanwhile, a slice a frame (their textures are
+      // uploaded by the warm-up below).
+      const slices = new Slicer(ENTRY_SLICE_MS, nextFrame);
+      for (const paint of this.labelPaints.splice(0)) {
+        await slices.tick();
+        paint();
+      }
+      // The scenes next door's props, labels and dressings (prewarmNeighbours) while it still
+      // compiles: the rest in the play's idle time (all of a hub's four neighbours took 7–12 s
+      // with the CPU slowed 4×).
+      while (!compile.done && this.idle.length > 0) {
+        await slices.tick();
+        this.idle.shift()?.();
+      }
+      this.runIdle();
+      const programs = await compiling;
+      const compiledAt = performance.now();
+      if (entry !== this.entries || this.renderer !== renderer) return;
+      const first = this.firstDraws(renderer, pending);
+      const frames = await withTimeout(this.warmDraw(first, ENTRY_WARM_MS), ENTRY_WAIT_MS);
+      const now = performance.now();
+      this.game.log.info(
+        `Scene ready for its first frame in ${Math.round(now - start)} ms ` +
+          `(${programs ?? 'timed out:'} new programs in ${Math.round(compiledAt - start)} ms; ` +
+          `${first.length} first draws in ${Math.round(now - compiledAt)} ms, ${frames ?? '?'} frames)`,
+      );
+    } finally {
+      pending.forEach((object, i) => {
+        if (this.sleep.holds(object)) object.layers.set(ASLEEP_LAYER);
+        else object.layers.mask = masks[i] ?? 1;
+      });
+      this.shadowCache?.invalidate();
+    }
+    // Its first whole frames drawn under the light too (its shadow maps, and a shadow caster's
+    // depth program a warm-up may have missed: 0.17–1.7 s on the Radeon 610M at Medium once the
+    // light had cleared, 2026-12-14), and the GPU done with them and the warm-up's uploads: the
+    // light's clearing waited behind them (0.27–0.43 s on the RTX 5070 laptop, 1.0–1.5 s on the
+    // Radeon 610M, the Physics Lab at Low, with 13–25 ms of script in that frame).
+    // Not on a software rasteriser (SwiftShader): there the GPU is the CPU, and the two frames and the
+    // wait only added ~3 s under the light (2026-12-14).
+    if (this.game.softwareRenderer) return;
+    for (let i = 0; i < ENTRY_SHOWN_FRAMES && entry === this.entries; i++) await nextFrame();
+    if (entry === this.entries && this.renderer === renderer) await gpuDrained(renderer);
+  }
+
+  /**
+   * `all`'s programs compiled at once and awaited without blocking the page (compileAsync polls
+   * KHR_parallel_shader_compile's completion), then kept (keepPrograms). Resolves to how many
+   * programs were new.
+   */
+  private async compileReady(
+    renderer: THREE.WebGLRenderer,
+    all: THREE.Object3D[],
+  ): Promise<number> {
+    const objects = standInRoot(distinctPrograms(all));
+    const target = renderer.getRenderTarget();
+    if (this.post) renderer.setRenderTarget(this.post.target);
+    const before = renderer.info.programs?.length ?? 0;
+    let compiled: Promise<unknown>;
+    try {
+      // With what High's see-through pass draws of it, on its own and unlit (effectsPass.ts).
+      const through = this.post?.standIns(all) ?? [];
+      compiled = Promise.all([
+        renderer.compileAsync(objects, this.camera, this.scene),
+        through.length > 0
+          ? renderer.compileAsync(
+              standInRoot(distinctPrograms(through)),
+              this.camera,
+              this.lightless,
+            )
+          : null,
+      ]);
+    } finally {
+      renderer.setRenderTarget(target);
+    }
+    const added = (renderer.info.programs?.length ?? 0) - before;
+    await compiled;
+    if (this.renderer === renderer) this.keepPrograms(renderer);
+    return added;
   }
 
   /** Copies of `root`'s parts in the materials they switch to later (swaps), to compile. */
@@ -1228,6 +2076,12 @@ export class WorldRenderer implements GameSystem {
   private keepPrograms(renderer: THREE.WebGLRenderer): void {
     for (const program of renderer.info.programs ?? []) {
       if (this.warmPrograms.has(program)) continue;
+      // Still linking (another compile under way issued it: a room waking, the neighbours' idle
+      // compile, a show's copies): its first use here would wait for the GPU process inside this
+      // task. Left for the compile that issued it, which keeps it once it is ready (2026-12-14, N11
+      // wing entry: 0.19–0.49 s of one frame on the walk up to the Physics door, RTX 5070 laptop,
+      // Medium). `isReady` asks without waiting (KHR_parallel_shader_compile).
+      if (!programReady(program)) continue;
       this.warmPrograms.add(program);
       // A custom shader's key holds an id three forgets with its last material: a later copy gets
       // a new key and program, so a kept one would leak (one per visit). It lives as long as its
@@ -1257,7 +2111,7 @@ export class WorldRenderer implements GameSystem {
       if (one)
         for (const value of Object.values(one))
           if (value instanceof THREE.Texture) maps += value.uuid;
-      const key = `${geometry.uuid}|${program}|${maps}|${object instanceof THREE.InstancedMesh}`;
+      const key = `${geometry.uuid}|${program}|${maps}|${drawKind(object)}`;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
@@ -1268,16 +2122,22 @@ export class WorldRenderer implements GameSystem {
    * Draws `objects` once, a batch a frame (warmStep): the driver's work at an object's first draw
    * (~65 ms of GPU-process time for a lab, in one frame) is spread out while the door is closed.
    */
-  private warmDraw(objects: THREE.Object3D[]): Promise<void> {
-    this.warming?.done(); // superseded (a second attach): its objects are shown unwarmed
+  private warmDraw(objects: THREE.Object3D[], targetMs: number | null = null): Promise<number> {
+    const w = this.warming;
+    w?.done(w.frames); // superseded (a second attach): its objects are shown unwarmed
+    const pace = targetMs === null ? warmPace(this.frameDt) : ENTRY_WARM_PACE;
     return new Promise((done) => {
       this.warming = {
         objects,
         culled: objects.map((o) => o.frustumCulled),
         next: 0,
         tail: 0,
-        batch: WARM_START,
+        batch: Math.round(WARM_START * pace),
         elapsed: 0,
+        frames: 0,
+        pace,
+        targetMs,
+        lastAt: null,
         done,
       };
     });
@@ -1295,15 +2155,24 @@ export class WorldRenderer implements GameSystem {
     // A frame the warm-up made slow (well over the usual interval, whatever the display or cap):
     // fewer; one at the usual pace: more.
     w.elapsed += dt;
-    w.batch = warmBatch(w.batch, dt, this.frameDt, w.elapsed);
+    w.frames++;
+    if (w.targetMs === null) {
+      w.batch = warmBatch(w.batch, dt, this.frameDt, w.elapsed, Math.round(WARM_BATCH * w.pace));
+    }
     if (w.next >= w.objects.length) {
       // A few frames more before they are shown, for the GPU process to finish the batches.
       if (++w.tail < WARM_TAIL) return;
       this.warming = null;
-      w.done();
+      w.done(w.frames);
       return;
     }
-    const end = warmEnd(w.objects, w.next, w.batch, (object) => newTextureBytes(renderer, object));
+    const end = warmEnd(
+      w.objects,
+      w.next,
+      w.batch,
+      (object) => newTextureBytes(renderer, object),
+      WARM_BYTES * w.pace,
+    );
     let shadows = false; // a shadow program or caster of a kind not drawn yet
     for (let i = w.next; i < end; i++) {
       const object = w.objects[i];
@@ -1311,7 +2180,7 @@ export class WorldRenderer implements GameSystem {
       object.layers.set(WARM_LAYER);
       object.frustumCulled = false;
       if (object.castShadow) {
-        const kind = object instanceof THREE.InstancedMesh ? 'i' : 'm';
+        const kind = shadowKind(object);
         if (!this.warmShadows.has(kind)) shadows = true;
         this.warmShadows.add(kind);
       }
@@ -1324,13 +2193,22 @@ export class WorldRenderer implements GameSystem {
     for (const light of this.shadowLights) light.shadow.camera.layers.set(WARM_LAYER);
     renderer.shadowMap.autoUpdate = shadows; // else no shadow pass: its programs are there
     if (shadows) this.shadowCache?.invalidate(); // a cached map draws only when asked
-    // Into the composer's target under Ultra: the programs a target draws with are not the canvas's.
+    // Into the composer's target under High: the programs a target draws with are not the canvas's.
     if (this.post) renderer.setRenderTarget(this.post.target);
     renderer.setScissorTest(true);
     renderer.setScissor(0, 0, 1, 1);
     renderer.setViewport(0, 0, 1, 1);
+    const began = performance.now();
     try {
       renderer.render(this.scene, this.camera);
+      if (w.targetMs !== null) {
+        // The frame's own time since the last batch (the game's update, the page): the batch takes
+        // its share of the whole (sliceAfter), so slow frames do not stretch the warm-up out.
+        const done = performance.now();
+        const target = w.lastAt === null ? w.targetMs : sliceAfter(began - w.lastAt, w.targetMs);
+        w.batch = entryWarmBatch(end - w.next, done - began, target);
+        w.lastAt = done;
+      }
     } finally {
       // The renderer and the batch as they were, whatever the draw did (a throw ends the warm-up).
       renderer.setScissorTest(false);
@@ -1356,21 +2234,61 @@ export class WorldRenderer implements GameSystem {
 
   /**
    * Each door leaf drawn slid along its own +x by its opening fraction (every frame): a walk-through
-   * door's by its pair's, a sliding door's (Phase U) by its own.
+   * door's by its pair's, a sliding door's (Phase U) by its own. A walk-through leaf kicked in
+   * (Phú 2026-12-01) goes down on the floor beyond its doorway, and stands up again once mended.
    */
-  private slideLeaves(): void {
-    for (const { mesh, entity } of this.leafViews) {
+  private slideLeaves(dt: number): void {
+    const { doors } = this.game;
+    for (const view of this.leafViews) {
+      const { mesh, entity } = view;
       const { door, slider } = entity.item;
-      mesh.position.x = door
-        ? this.game.doors.fraction(entity.id) * door.travel
+      const x = door
+        ? doors.fraction(entity.id) * door.travel
         : slider
           ? this.game.sliders.fraction(entity.id) * slider.travel
           : 0;
+      const broken = door ? doors.broken(entity.id) : null;
+      let down = this.downLeaves.get(view);
+      if (!broken && !down) {
+        mesh.position.x = x;
+        continue;
+      }
+      if (!down) {
+        down = { u: 0, side: 1, struck: false };
+        this.downLeaves.set(view, down);
+        mesh.rotation.order = 'YXZ'; // down first (about +x), then out of square (about +y)
+      }
+      if (broken) {
+        down.side = broken.side;
+        down.struck = broken.struck;
+      }
+      down.u = broken ? Math.min(1, down.u + dt / FALL_S) : Math.max(0, down.u - dt / MEND_S);
+      if (down.u <= 0) {
+        this.downLeaves.delete(view);
+        mesh.position.set(x, 0, 0);
+        mesh.rotation.set(0, 0, 0);
+        continue;
+      }
+      // Down from where it stood shut; up again into where it now slides.
+      const p = leafPose(
+        down.u,
+        broken ? 0 : x,
+        entity.item.visual.size,
+        down.side,
+        down.struck,
+        this.downPose,
+      );
+      mesh.position.set(p.x, p.y, p.z);
+      mesh.rotation.set(p.tilt, p.yaw, 0);
     }
   }
 
   dispose(): void {
     this.subscriptions.dispose();
+    for (const parts of this.remains.values()) for (const part of parts) part.geometry.dispose();
+    this.remains.clear();
+    this.assemblyStage.dispose();
+    this.studio.dispose();
     this.clearRooms();
     this.dropCity();
     this.dropRoomReflections(false);
@@ -1403,22 +2321,37 @@ export class WorldRenderer implements GameSystem {
     this.contact.dispose();
     this.containers.dispose();
     this.outlines.dispose();
+    this.stockView.dispose();
     this.floorPath.dispose();
+    this.guideSlot.dispose();
     this.roomLights.dispose();
+    if (this.showDoor) {
+      this.game.doors.holdOpen(this.showDoor.ids, false);
+      this.showDoor = null;
+    }
+    this.show.dispose();
+    for (const twin of this.showTwins.values()) twin.dispose();
     this.body.dispose();
     this.npcActors.dispose();
     this.emergency.dispose();
     this.remotePlayers.dispose();
     this.progressBoard.dispose();
+    this.wallScreen.dispose();
     this.periodicBoard.dispose();
     this.circuits.dispose();
     this.fire.dispose();
+    this.handleView.dispose();
     this.phone.dispose();
     this.laptop.dispose();
+    this.tablet.dispose();
     this.boardWriting.dispose();
+    this.dropGhost();
+    GHOST.dispose();
     this.mirrors.dispose();
     this.readers.dispose();
-    this.warming?.done();
+    this.comingSoonSigns.dispose();
+    this.shelfSigns.dispose();
+    this.warming?.done(this.warming.frames);
     this.warming = null;
     if (this.idleHandle !== null) {
       if (typeof cancelIdleCallback === 'function') cancelIdleCallback(this.idleHandle);
@@ -1432,8 +2365,6 @@ export class WorldRenderer implements GameSystem {
     this.pmrem = null;
     this.renderer?.dispose(); // its GPU resources; the canvas stays with the page
     this.renderer = null;
-    this.gpu?.dispose();
-    this.gpu = null;
     this.disposed = true;
   }
 
@@ -1447,22 +2378,30 @@ export class WorldRenderer implements GameSystem {
     const { events, world } = this.game;
     s.add(
       events.subscribe('SceneLoaded', ({ sceneId }) => {
+        this.bob.reset(); // nothing walked into the new scene
+        if (this.resolution.scale !== 1) {
+          this.resolution.reset(); // the full buffer for a new scene, adapted again from there
+          this.resize();
+        } else this.resolution.reset();
         this.setLighting(this.lightingOf(sceneId));
         this.buildRooms(sceneId, world.activeRooms, this.enhanced);
-        this.buildDecor(sceneId);
-        this.prewarmNeighbours(sceneId, true); // during the load, before its first frame
-        // Its people and those next door, hidden until seen: compiled here, built in no door's frame.
-        const near = this.neighbours(sceneId).map((scene) => scene.id);
-        this.npcActors.prepare(new Set([sceneId, ...near]));
-        this.compileHidden();
+        // Its decor, its people and those next door's (hidden until seen: built in no door's
+        // frame), then its first frame readied: over the next frames, under the entering transition.
+        this.entryReady = this.buildEntry(sceneId).catch((error: unknown) =>
+          this.game.log.warn('The scene could not be prepared for its first frame', error),
+        );
       }),
     );
     s.add(
       events.subscribe('SceneUnloaded', ({ sceneId }) => {
+        this.attachDecor.clear();
+        this.holdDecor.clear();
         this.sleep.forgetAll();
         this.clearRooms();
         this.dresses.clear();
         this.decor.clear(sceneId);
+        for (const id of this.stockView.forget(sceneId)) this.outlines.forget(id);
+        this.outlinedGuide = -1;
         this.dropRoomReflections();
       }),
     );
@@ -1470,15 +2409,45 @@ export class WorldRenderer implements GameSystem {
       events.subscribe('SceneAttached', ({ sceneId }) => {
         const enhanced = this.lightingOf(sceneId) === 'enhanced';
         this.buildRooms(sceneId, world.roomsOf(sceneId), enhanced);
-        this.buildDecor(sceneId);
         this.placeLights();
+        if (!this.device) {
+          this.buildDecor(sceneId);
+          this.prepareShow(sceneId);
+          return;
+        }
+        // Its rooms' shells (floors, walls, ceilings, dressing) held out of sight with the rest until
+        // compiled (precompile shows them): drawn from this frame, the floors of a lab's own finish
+        // (High's terrazzo and concrete surfaces, a program the hub has no use for) linked inside the
+        // frames before precompile hid them, 0.25–0.36 s of one frame on the walk up to the Physics
+        // door (RTX 5070 laptop, High; ~50 ms at Medium; N11 wing entry, 2026-12-14). Behind its shut
+        // door nothing of them is seen meanwhile.
+        const shells = this.sceneRooms.get(sceneId)?.group;
+        const first = world.roomsOf(sceneId)[0];
+        if (shells && first) this.holdForAttach(first.id, [shells]);
+        // Its decor a room a step in the frames of its settling (precompile), held out of sight
+        // until compiled (2026-12-13, N11 loading: ~40–100 ms of a door's frame, RTX 5070 laptop).
+        this.stockView.fill(sceneId);
+        for (const room of world.roomsOf(sceneId)) this.holdDecor.add(room.id);
+        this.attachDecor.set(
+          sceneId,
+          this.decor.roomsOf(sceneId).map((room) => () => this.decor.buildRoom(sceneId, room)),
+        );
+        this.darknessDirty = true;
       }),
     );
     s.add(
       events.subscribe('SceneDetached', ({ sceneId }) => {
+        this.attachDecor.delete(sceneId);
+        for (const room of this.game.world.roomsOf(sceneId)) {
+          this.holdDecor.delete(room.id);
+          this.settling.delete(room.id);
+          this.heldForAttach.delete(room.id);
+        }
         this.sleep.forget(this.game.world.roomsOf(sceneId).map((room) => room.id));
         this.clearRooms(sceneId);
         this.decor.clear(sceneId);
+        for (const id of this.stockView.forget(sceneId)) this.outlines.forget(id);
+        this.outlinedGuide = -1;
         this.placeLights(); // no longer resident: left out
       }),
     );
@@ -1498,9 +2467,11 @@ export class WorldRenderer implements GameSystem {
     // the finishes of materials and textures (applyQuality).
     s.add(
       events.subscribe('GraphicsQualityChanged', () => {
+        // Its batches drawn again if it changed.
+        this.decor.mode = decorMode(this.game.graphicsQuality, this.staticBatches);
+        this.resolution.reset(); // the full buffer under the new preset (resized just below)
         this.setLighting(this.enhanced ? 'enhanced' : 'basic');
         this.resize();
-        void this.syncDevice(); // Ultra on WebGPU, or back
       }),
     );
   }
@@ -1513,12 +2484,17 @@ export class WorldRenderer implements GameSystem {
     const { events, world, scenes } = this.game;
     s.add(
       events.subscribe('SceneAttaching', ({ sceneId }) => {
-        for (const room of world.roomsOf(sceneId)) {
+        const rooms = world.roomsOf(sceneId);
+        for (const room of rooms) {
           this.attaching.add(room.id);
-          // Built in idle time while its entities spawn, not all in SceneAttached's frame.
-          this.idle.push(() => void this.dressOf(room));
+          this.settling.add(room.id);
         }
-        this.runIdle();
+        if (this.device) void this.dressAhead(rooms);
+        else {
+          // No WebGL (tests): in idle time, as before.
+          for (const room of rooms) this.idle.push(() => void this.dressOf(room));
+          this.runIdle();
+        }
       }),
     );
     // Its entities are in (precompile hides them, then shows them compiled); or it was given up.
@@ -1532,13 +2508,84 @@ export class WorldRenderer implements GameSystem {
       events.subscribe('EntityDespawned', ({ entityId }) => {
         this.mirrors.remove(entityId);
         this.readers.remove(entityId);
+        this.comingSoonSigns.remove(entityId);
+        this.shelfSigns.remove(entityId);
         this.decor.remove(entityId); // decor, or a viewed entity's batched part (a trim)
         this.removeEntity(entityId);
       }),
     );
+    // Shelf signs re-paint onto their existing canvas textures on a language switch (N11, 2026-12-14).
+    s.add(
+      events.subscribe('LanguageChanged', ({ language }) => this.shelfSigns.setLanguage(language)),
+    );
     s.add(events.subscribe('EntityStateChanged', ({ entityId }) => this.refresh(entityId)));
+    s.add(
+      events.subscribe('StockChanged', ({ slot, pieceId }) => {
+        this.outlines.forget(pieceId);
+        this.stockView.changed(slot);
+        this.outlinedGuide = -1;
+      }),
+    );
     // Low's sun and fill follow the room the player stands in (applyAmbient).
     s.add(events.subscribe('PlayerEnteredRoom', () => this.applyAmbient()));
+    // A lite light budget's one casting key follows the player's room (placeRoomLights).
+    s.add(
+      events.subscribe('PlayerEnteredRoom', () => {
+        const { key, shadowed } = this.roomLights.budget;
+        if (this.roomLit && shadowed < key) this.placeRoomLights();
+      }),
+    );
+    // The lights-on show: a door opening onto a lab not lit this visit — a slider between two
+    // rooms of a scene (the optics room) or a walk-through door to a neighbour scene (the hub's
+    // doors to the labs; hinged doors lead to no lab); a room stood in is lit, and a scene that
+    // leaves ends its rooms' visit (and their show). The show's door shutting is watched.
+    s.add(
+      events.subscribe('DoorSlid', ({ entityId, open, position }) => {
+        if (open) {
+          this.sleep.rejudge();
+          this.doorOpened(position, [entityId], null);
+        } else this.doorShut([entityId]);
+      }),
+    );
+    s.add(
+      events.subscribe('DoorChanged', ({ doorIds, state }) => {
+        if (state === 'closing' || state === 'closed') this.doorShut(doorIds);
+        if (state !== 'opening') return;
+        this.sleep.rejudge();
+        const here = this.game.state.player.roomId;
+        for (const id of doorIds) {
+          const leaf = world.entity(id);
+          if (leaf && leaf.roomId !== here)
+            this.doorOpened(leaf.pose.position, doorIds, leaf.roomId);
+        }
+      }),
+    );
+    s.add(events.subscribe('DoorBroken', () => this.sleep.rejudge()));
+    // Pausing holds the show where it is rather than throwing it away (owner, N11 2026-12-14); its
+    // hum is faded out at once so it does not keep running silently out of sync while paused.
+    s.add(
+      events.subscribe('PauseChanged', ({ paused }) => {
+        if (paused && this.show.roomId !== null) {
+          this.game.events.publish('LightShowSound', { sound: 'over', position: [0, 0, 0] });
+        }
+      }),
+    );
+    s.add(events.subscribe('PlayerEnteredRoom', ({ roomId }) => this.shownRooms.add(roomId)));
+    s.add(
+      events.subscribe('SceneDetached', ({ sceneId }) => {
+        for (const room of world.roomsOf(sceneId)) {
+          this.shownRooms.delete(room.id);
+          if (this.show.roomId === room.id) this.endShow();
+        }
+      }),
+    );
+    s.add(
+      events.subscribe('SceneUnloaded', () => {
+        this.endShow();
+        this.shownRooms.clear();
+      }),
+    );
+    s.add(events.subscribe('GraphicsQualityChanged', () => this.endShow()));
     s.add(
       events.subscribe('InteractionFocusChanged', ({ entityId }) => {
         const previous = this.focusedId;
@@ -1553,8 +2600,23 @@ export class WorldRenderer implements GameSystem {
 
   /** A scene's decor batches (each in the preset's finishes as it is drawn). */
   private buildDecor(sceneId: string): void {
+    this.stockView.fill(sceneId); // the cabinets' stock is drawn as decor (Phase N2)
     this.decor.build(sceneId);
     this.darknessDirty = true;
+  }
+
+  /**
+   * Decor in the wall between two rooms (a doorway's frame) drawn while either room is (N11 Tier 2,
+   * 2026-12-13: from inside Kinematics with its door shut, the doorway's inner trim had vanished
+   * with the gallery it is placed in). On a change of the rooms drawn, never per frame.
+   */
+  private showWalls(): void {
+    for (const sceneId of this.game.scenes.residentIds) {
+      for (const mesh of this.decor.meshesOf(sceneId)) {
+        const rooms = this.decor.sharedOf(mesh);
+        if (rooms) mesh.visible = wallShown(rooms, this.roomVisible);
+      }
+    }
   }
 
   private lightingOf(sceneId: string): Lighting {
@@ -1575,11 +2637,14 @@ export class WorldRenderer implements GameSystem {
     const width = this.host.clientWidth || window.innerWidth;
     const height = this.host.clientHeight || window.innerHeight;
     const dpr = window.devicePixelRatio || 1;
-    const ratio = Math.min(
-      dpr,
-      this.game.config.graphics.maxPixelRatio,
-      QUALITY[this.game.graphicsQuality].maxPixelRatio,
-    );
+    // A step smaller while the GPU cannot hold the frame (dynamic resolution, Medium and up), and
+    // capped at 1 device pixel per CSS pixel at Medium on integrated GPUs (N11, 2026-12-14).
+    const ratio =
+      Math.min(
+        dpr,
+        this.game.config.graphics.maxPixelRatio,
+        presetPixelRatioCap(this.game.graphicsQuality, this.game.gpuName),
+      ) * this.resolution.scale;
     const box = this.deviceBox;
     this.camera.aspect = box ? box.width / box.height : width / height;
     this.camera.updateProjectionMatrix();
@@ -1603,62 +2668,43 @@ export class WorldRenderer implements GameSystem {
     this.sizePost();
   }
 
-  /** Ultra's surfaces and model detail on what is attached; under any other preset, its own parts. */
-  private adoptUltra(root: THREE.Object3D): void {
+  /** High's surfaces and model detail on what is attached; under any other preset, its own parts. */
+  private adoptHigh(root: THREE.Object3D): void {
     this.surfaces.adopt(root);
     if (QUALITY[this.game.graphicsQuality].modelDetail) this.detail.adoptLater(root);
-    else this.detail.restore(root); // a part kept aside while Ultra was on
+    else this.detail.restore(root); // a part kept aside while High was on
   }
 
   /**
-   * Ultra's surfaces on or off with the preset: fetched once (all sets in parallel, a few seconds
+   * High's surfaces on or off with the preset: fetched once (all sets in parallel, a few seconds
    * the first time), laid on everything drawn and compiled for, then on what comes later as it is
-   * adopted; taken off and freed when the player leaves Ultra.
+   * adopted; taken off and freed when the player leaves High.
    */
   private syncSurfaces(on: boolean): void {
     if (!on) {
       if (this.surfaces.ready) this.surfaces.drop();
-      this.finishes.setWear(null);
       return;
     }
-    // Max's wear on them (loaded the first time); the surfaces compile again when it changes.
-    void this.surfaces
-      .setWear(QUALITY[this.game.graphicsQuality].wear, (message, error) =>
-        this.game.log.warn(message, error),
-      )
-      .then(() => {
-        if (this.disposed) return;
-        const wear = QUALITY[this.game.graphicsQuality].wear ? this.surfaces.wear : null;
-        if (wear) this.device?.initTexture(wear);
-        this.finishes.setWear(wear); // fingerprints on the glassware's sheen too
-      });
-    if (this.surfaces.ready) {
-      // WebGPU: a material's pipelines are made per look, so the new ones ahead (WebGL's programs
-      // were compiled with the first adopt). Not made, a room's first capture built them (1.1 s).
-      if (this.surfaces.adopt(this.scene) > 0 && this.gpu) this.compileHidden();
-      return;
-    }
+    if (this.surfaces.ready) return;
     this.surfaces
       .load((message, error) => this.game.log.warn(message, error))
       .then(() => {
-        // (Laid on whichever device draws by then: Ultra's WebGPU starts while they load.)
         if (this.disposed || !QUALITY[this.game.graphicsQuality].surfaces) return;
         this.surfaces.adopt(this.scene);
         this.compileHidden(); // the surfaces' programs, before they are first drawn
       })
-      .catch((error: unknown) => this.game.log.warn('Ultra surfaces did not load', error));
+      .catch((error: unknown) => this.game.log.warn('High surfaces did not load', error));
   }
 
   /**
-   * Under Ultra, its chunk and its surfaces here before a world scene is built (awaited with the
+   * Under High, its chunk and its surfaces here before a world scene is built (awaited with the
    * load, RendererHost): what the scene shows is then compiled during the load, not in its first
    * frames. Never fails the load (a part that does not come is warned of and drawn without), and
-   * waits ULTRA_WAIT_MS at most.
+   * waits HIGH_WAIT_MS at most.
    */
-  ultraReady(): Promise<void> {
+  highReady(): Promise<void> {
     const q = QUALITY[this.game.graphicsQuality];
     const steps: Promise<unknown>[] = [];
-    if (q.webgpu) steps.push(this.syncDevice()); // its device, before the scene is built
     if (q.post) {
       this.fetchPost();
       if (this.postFetch) steps.push(this.postFetch);
@@ -1677,7 +2723,7 @@ export class WorldRenderer implements GameSystem {
     if (steps.length === 0) return Promise.resolve();
     return Promise.race([
       Promise.all(steps).then(() => undefined),
-      new Promise<void>((done) => window.setTimeout(done, ULTRA_WAIT_MS)),
+      new Promise<void>((done) => window.setTimeout(done, HIGH_WAIT_MS)),
     ]);
   }
 
@@ -1689,24 +2735,18 @@ export class WorldRenderer implements GameSystem {
   }
 
   /**
-   * Ultra's post-processing on or off with the preset: its chunk imported the first time Ultra is
+   * High's post-processing on or off with the preset: its chunk imported the first time High is
    * chosen (never by another preset), the chain freed when the player leaves it. Basic scenes
    * (one light) are drawn without it.
    */
   private syncPost(on: boolean): void {
-    if (this.gpu) {
-      const had = this.gpu.post !== null;
-      this.gpu.usePost(on, this.scene, this.camera);
-      if (!had && this.gpu.post) this.compileHidden(); // its target's pipelines differ
-      return;
-    }
     const renderer = this.renderer;
     if (!on || !renderer) {
       this.post?.dispose();
       this.post = null;
       return;
     }
-    // Max's chain differs from Ultra's (its grade, its AO samples): made again on a change.
+    // The chain's options (grade, AO samples, see-through pass): made again on a change.
     const q = QUALITY[this.game.graphicsQuality];
     const options: PostOptions = {
       grade: q.grade,
@@ -1749,14 +2789,14 @@ export class WorldRenderer implements GameSystem {
       return;
     }
     // One import; every caller waits on it (a load asking while the start's fetch is on its way
-    // was dropped, and Ultra drew without its post-processing).
+    // was dropped, and High drew without its post-processing).
     this.postFetch ??= import('./post').then(
       (module) => {
         this.postModule = module;
       },
       (error: unknown) => {
         this.postFetch = null;
-        this.game.log.warn('Ultra post-processing did not load; drawing without it', error);
+        this.game.log.warn('High post-processing did not load; drawing without it', error);
       },
     );
     if (then) void this.postFetch.then(() => (this.postModule ? then() : undefined));
@@ -1786,7 +2826,6 @@ export class WorldRenderer implements GameSystem {
     this.observed = true;
     this.canvas.style.width = '100%';
     this.canvas.style.height = '100%';
-    this.resizeObserver = observer;
     this.subscriptions.add(() => observer.disconnect());
   }
 
@@ -1891,13 +2930,21 @@ export class WorldRenderer implements GameSystem {
     for (const id of scenes.residentIds) {
       if (id !== scenes.currentSceneId) rooms.push(...world.roomsOf(id));
     }
-    const lit = rooms.filter(
-      (room) => !this.darkRooms.has(room.id) && !this.sleep.isAsleep(room.id),
-    );
+    // The show's room keeps its slots (no shadow map redrawn as it lights): dimmed by the show.
+    // The player's room first: a lite budget's casting key (N11 Tier 2), and the last left out.
+    const here = this.game.state.player.roomId;
+    const lit = rooms
+      .filter((room) => !this.darkRooms.has(room.id) && this.sleep.isVisible(room.id))
+      .sort((a, b) => Number(b.id === here) - Number(a.id === here));
     this.roomLights.assign(this.roomLit ? lit.flatMap((room) => roomLights(room, itemOf)) : []);
+    const show = this.show.roomId;
+    if (show !== null) {
+      this.showRows.clear(); // a slot may hold another light now
+      this.roomLights.dim(show, this.showShare);
+    }
     this.applyAmbient(); // the player may have walked into, or out of, a dark room
     this.darknessDirty = true; // and their body with them
-    if (this.roomLights.dropped > 0) {
+    if (this.roomLights.dropped > 0 && this.roomLights.budget === FULL_LIGHTS) {
       this.game.log.warn(
         `${this.roomLights.dropped} room lights left out: more scenes open than lit`,
       );
@@ -1914,12 +2961,20 @@ export class WorldRenderer implements GameSystem {
     const q = QUALITY[this.game.graphicsQuality];
     this.sun.castShadow = this.enhanced && !this.roomLit && q.shadows;
     this.roomLights.shadows = this.roomLit && q.shadows;
+    // Lite at Medium on processor graphics (quality.ts lightBudget, N11 Tier 2).
+    this.roomLights.budget = lightBudget(
+      this.game.graphicsQuality,
+      this.game.gpuName,
+      devPreference('simlab.dev.lightBudget'),
+    );
+    // Integrated GPUs at Medium allow one deeper dynamic-resolution step (N11, 2026-12-14).
+    this.resolution.setSteps(resolutionStepsFor(this.game.graphicsQuality, this.game.gpuName));
     this.roomLights.mapSize = q.shadowMapSize;
     this.roomLights.softness = q.shadowRadius;
     if (this.shadowCache) this.shadowCache.minInterval = 1 / q.shadowRateHz;
     this.syncPost(this.enhanced && q.post);
     this.syncSurfaces(q.surfaces); // by the preset alone: a scene change passes through basic lighting
-    this.containers.setDetail(q.liquids); // Ultra: the meniscus and the ripples
+    this.containers.setDetail(q.liquids); // High: the meniscus and the ripples
     if (!q.modelDetail) this.detail.drop(this.scene);
     this.syncFittings(q.modelDetail);
     for (const [sceneId, { rooms, enhanced, glass }] of [...this.sceneRooms]) {
@@ -1929,7 +2984,7 @@ export class WorldRenderer implements GameSystem {
       }
     }
     this.contact.visible = this.enhanced && q.contactShadows;
-    // Ultra: the room the player stands in, captured upright; otherwise the generated room, tilted.
+    // High: the room the player stands in, captured upright; otherwise the generated room, tilted.
     const captured =
       q.roomReflections && this.reflectedRoom !== null
         ? (this.roomEnvironments.get(this.reflectedRoom) ?? null)
@@ -1939,7 +2994,7 @@ export class WorldRenderer implements GameSystem {
     const reflected = this.enhanced && q.reflections > 0 ? this.reflectionOf(captured) : null;
     if (this.finishes.set(q, reflected, tilt)) {
       this.finishes.adopt(this.scene);
-      this.adoptUltra(this.scene);
+      this.adoptHigh(this.scene);
       for (const [mesh, original] of this.twinned) mesh.material = original;
       this.twinned.clear();
       for (const twin of this.darkTwins.values()) twin.dispose();
@@ -1965,16 +3020,18 @@ export class WorldRenderer implements GameSystem {
     const [px, , pz] = this.game.state.player.position;
     const here = this.game.world.roomAt(px, pz);
     const rooms = this.game.world.activeRooms;
-    let dark = rooms.length > 0;
-    for (const room of rooms) dark &&= this.darkRooms.has(room.id);
-    if (here) dark = this.darkRooms.has(here.id);
-    const share = dark ? SWITCHED_OFF_AMBIENT : 1;
+    let light = rooms.length > 0 ? 0 : 1;
+    for (const room of rooms) light = Math.max(light, this.lightOf(room.id));
+    if (here) light = this.lightOf(here.id);
+    const share = light >= 1 ? 1 : SWITCHED_OFF_AMBIENT + (1 - SWITCHED_OFF_AMBIENT) * light;
     const environment = this.enhanced ? QUALITY[this.game.graphicsQuality].environment : 0;
     this.sun.intensity = (this.enhanced ? 2.2 : 1.4) * share;
     this.fill.intensity = 0.7 * share;
     this.hemisphere.intensity =
-      (this.roomLit ? INDOOR_AMBIENT : this.enhanced ? 1.25 : 1.6) -
-      HEMISPHERE_GIVES_WAY * environment;
+      this.roomLit && here?.dark === true
+        ? DARK_ROOM_AMBIENT
+        : (this.roomLit ? INDOOR_AMBIENT : this.enhanced ? 1.25 : 1.6) -
+          HEMISPHERE_GIVES_WAY * environment;
     this.scene.environmentIntensity = environment;
   }
 
@@ -1986,7 +3043,20 @@ export class WorldRenderer implements GameSystem {
    */
   private applyDarkness(): void {
     this.darknessDirty = false;
-    if (this.darkRooms.size === 0 && this.darkened.size === 0 && this.twinned.size === 0) return;
+    this.swapShow(false); // the switched rooms judged on the materials' own
+    this.darken();
+    this.swapShow(true);
+  }
+
+  /** A room's own light now: 0 switched off, the show's ramp in its room, else 1. */
+  private lightOf(roomId: string): number {
+    if (this.darkRooms.has(roomId)) return 0;
+    return roomId === this.show.roomId ? this.showLight : 1;
+  }
+
+  private darken(): void {
+    const none = this.darkRooms.size === 0;
+    if (none && this.darkened.size === 0 && this.twinned.size === 0) return;
     for (const [mesh, original] of this.twinned) mesh.material = original;
     this.twinned.clear();
     const uses = new Map<RoomLitMaterial, { dark: THREE.Mesh[]; lit: boolean }>();
@@ -2039,6 +3109,61 @@ export class WorldRenderer implements GameSystem {
     this.surfaces.adopt(this.scene); // the dark twins, copies without the surface's patch
   }
 
+  /**
+   * The held object's see-through copy (Phú 2026-11-30: the extinguisher shows where it will go):
+   * at `interaction.setDownGhost`, made from the held object's view the first time (its geometry
+   * shared, its lit materials one see-through white), hidden while there is no spot.
+   */
+  private placeGhost(): void {
+    const pose = this.game.interaction.setDownGhost;
+    const heldId = this.game.interaction.heldId;
+    // Let go: gone (its view may be rebuilt or freed); held but no spot: hidden.
+    if (heldId === null) {
+      if (this.ghost) this.dropGhost();
+      return;
+    }
+    if (!pose) {
+      if (this.ghost) this.ghost.visible = false;
+      return;
+    }
+    if (this.ghostOf !== heldId) {
+      this.dropGhost();
+      const view = this.views.get(heldId);
+      if (!view) return;
+      const copy = view.group.clone(true);
+      copy.traverse((object) => {
+        const mesh = object as Partial<THREE.Mesh> & THREE.Object3D;
+        if (mesh.isMesh !== true) {
+          if (object !== copy && (object as Partial<THREE.Line>).material) object.visible = false;
+          return;
+        }
+        const lit = mesh.material as Partial<THREE.MeshStandardMaterial & THREE.MeshToonMaterial>;
+        const drawn =
+          !mesh.name.startsWith('outline') &&
+          (lit.isMeshStandardMaterial || lit.isMeshToonMaterial);
+        mesh.material = GHOST;
+        mesh.visible = drawn === true && mesh.visible;
+        mesh.castShadow = false;
+        mesh.receiveShadow = false;
+      });
+      copy.name = 'set-down-ghost';
+      this.scene.add(copy);
+      this.ghost = copy;
+      this.ghostOf = heldId;
+    }
+    if (!this.ghost) return;
+    this.ghost.position.fromArray(pose.position);
+    this.ghost.quaternion.fromArray(pose.rotation);
+    this.ghost.visible = true;
+  }
+
+  /** The see-through copy gone (its geometry is the held object's view's). */
+  private dropGhost(): void {
+    this.ghost?.removeFromParent();
+    this.ghost = null;
+    this.ghostOf = null;
+  }
+
   private shade(m: RoomLitMaterial, dark: boolean): void {
     m.aoMap = dark ? this.unlit : null;
     m.aoMapIntensity = dark ? 1 - SWITCHED_OFF_AMBIENT : 1;
@@ -2053,8 +3178,18 @@ export class WorldRenderer implements GameSystem {
     if (off === this.darkRooms.has(roomId)) return;
     if (off) this.darkRooms.add(roomId);
     else this.darkRooms.delete(roomId);
+    this.relight(roomId);
+  }
+
+  /** Dark by its switch, or held dark by the lights-on show. */
+  private isDark(roomId: string): boolean {
+    return this.darkRooms.has(roomId) || this.showDark === roomId;
+  }
+
+  /** Room `roomId` drawn as dark or lit as isDark now says. */
+  private relight(roomId: string): void {
     const ceiling = this.ceilings.get(roomId);
-    if (ceiling) ceiling.emissiveIntensity = off ? 0 : CEILING_GLOW;
+    if (ceiling) ceiling.emissiveIntensity = this.isDark(roomId) ? 0 : CEILING_GLOW;
     this.placeRoomLights();
     for (const view of this.views.values()) {
       const { entity } = view;
@@ -2064,9 +3199,315 @@ export class WorldRenderer implements GameSystem {
     this.darknessDirty = true;
   }
 
+  /**
+   * Whether the show can be drawn now: a preset with it (High: quality.ts `lightShow`,
+   * their bloom the same) on WebGL, with the room lights.
+   */
+  private showSupported(): boolean {
+    return this.roomLit && QUALITY[this.game.graphicsQuality].lightShow;
+  }
+
+  /**
+   * Whether a door's opening plays the show: supported, the player's setting on, and not under
+   * automation (navigator.webdriver: e2e, probes, benches) unless a developer forces it.
+   */
+  private showWanted(): boolean {
+    return this.showSupported() && this.game.lightShow && (!navigator.webdriver || showForced());
+  }
+
+  /**
+   * A door opened at `door` (`ids`: its leaves) onto room `beyond` (a walk-through door's), or onto
+   * the room on the far side of its doorway (a slider): that lab room — not the player's, not lit
+   * yet this visit, not switched off, no other player in it — is held dark and the lights-on show
+   * begins. Otherwise it is simply lit, as before.
+   */
+  private doorOpened(door: Readonly<Vec3>, ids: readonly string[], beyond: string | null): void {
+    const { world, content } = this.game;
+    const [px, , pz] = this.game.state.player.position;
+    const here = world.roomAt(px, pz);
+    if (here) this.shownRooms.add(here.id);
+    if (this.show.roomId !== null || !this.showWanted()) return;
+    let room = beyond === null ? undefined : this.residentRoom(beyond);
+    if (beyond === null) {
+      const m = 0.6; // the doorway's middle is in the wall between the two rooms
+      room = this.residentRooms().find(({ id, bounds: { min, max } }) => {
+        if (id === here?.id) return false;
+        return (
+          door[0] > min[0] - m &&
+          door[0] < max[0] + m &&
+          door[2] > min[2] - m &&
+          door[2] < max[2] + m
+        );
+      });
+    }
+    if (!room || room.id === here?.id || this.shownRooms.has(room.id)) return;
+    if (this.darkRooms.has(room.id)) return;
+    const id = room.id;
+    if (!content.laboratories.all().some((lab) => lab.rooms.includes(id))) return;
+    this.shownRooms.add(id);
+    if (this.peerIn(id)) return; // another player's in it: it is theirs, lit
+    this.startShow(room, door, ids);
+  }
+
+  /** The show in `room`, from its doorway at `door` (`ids`: the door's leaves, watched shutting). */
+  private startShow(room: RoomDefinition, door: Readonly<Vec3>, ids: readonly string[]): void {
+    const id = room.id;
+    const furnishings: THREE.Box3[] = [];
+    const fixtures: THREE.Box3[] = [];
+    const matrix = new THREE.Matrix4();
+    const at = new THREE.Vector3();
+    const turn = new THREE.Quaternion();
+    const one = new THREE.Vector3(1, 1, 1);
+    const held = this.game.interaction.heldId;
+    // What is drawn in the room now: not a door's leaves, nothing hidden or held.
+    for (const view of this.views.values()) {
+      const { entity, group } = view;
+      const { item, pose } = entity;
+      if (entity.roomId !== id || item.door || item.slider || entity.id === held) continue;
+      if (!group.visible || this.roomOfView(view) !== id) continue;
+      const [sx, sy, sz] = item.visual.size;
+      const light = item.visual.material === 'light';
+      // Furnishings: what stands in the room, not glassware, signs or panels on a wall.
+      if (!light && (Math.max(sx, sy, sz) < 0.35 || Math.min(sx, sy, sz) < 0.04)) continue;
+      matrix.compose(at.fromArray(pose.position), turn.fromArray(pose.rotation), one);
+      const half = new THREE.Vector3(sx / 2, sy / 2, sz / 2);
+      const box = new THREE.Box3(half.clone().negate(), half).applyMatrix4(matrix);
+      (light ? fixtures : furnishings).push(box);
+    }
+    this.show.start({ room, door, furnishings, fixtures });
+    const device = this.device;
+    if (device) {
+      device.getDrawingBufferSize(this.bufferSize);
+      this.show.viewport(this.bufferSize.x, this.bufferSize.y, device.getPixelRatio());
+    }
+    this.showDark = id;
+    this.showLight = 0;
+    this.showDoor = { ids, shut: false };
+    this.game.doors.holdOpen(ids, true);
+    this.showRows.clear();
+    this.relight(id); // its lights dimmed to the show's (none yet), its fixtures and ceiling dark
+  }
+
+  /**
+   * The show one frame on: the room's lights row by row, then its own light ramped up (spots,
+   * ceiling glow, indirect light, the ambient there) — uniforms and intensities only. Paused or
+   * with the tab hidden (`showHold`), it holds where it is without advancing or firing sounds
+   * (owner, N11 2026-12-14). At its end, or cut short (`showCut`), the room is simply lit.
+   */
+  private followShow(dt: number): void {
+    const id = this.show.roomId;
+    if (id === null) return;
+    const watch = this.watchShow(id);
+    if (showCut(watch)) {
+      this.endShow();
+      return;
+    }
+    if (showHold(watch)) return;
+    const stage = this.show.update(dt);
+    if (!stage || stage.done) {
+      this.endShow();
+      return;
+    }
+    if (stage.lit && this.showDark !== null) {
+      this.showDark = null; // its fixtures glow again
+      this.relight(id);
+    }
+    this.showLight = stage.light;
+    this.roomLights.dim(id, this.showShare);
+    const ceiling = this.ceilings.get(id);
+    if (ceiling) {
+      ceiling.emissiveIntensity = CEILING_GLOW * stage.light;
+      const twin = this.showTwins.get(ceiling);
+      if (twin) twin.emissiveIntensity = ceiling.emissiveIntensity;
+    }
+    const strength = (1 - SWITCHED_OFF_AMBIENT) * (1 - stage.light);
+    for (const twin of this.showTwins.values()) twin.aoMapIntensity = strength;
+    this.applyAmbient();
+  }
+
+  /** What may hold or cut the show in room `id`, now (filled in place). */
+  private watchShow(id: string): ShowWatch {
+    const { state, world } = this.game;
+    const w = this.watch;
+    w.playing = state.session.phase === 'playing';
+    w.paused = state.session.paused;
+    w.hidden = typeof document !== 'undefined' && document.hidden;
+    w.peerInRoom = this.peerIn(id);
+    w.switchedOff = this.darkRooms.has(id);
+    w.doorShut = this.showDoor?.shut === true;
+    const [px, , pz] = state.player.position;
+    w.playerInRoom = world.roomAt(px, pz)?.id === id;
+    w.supported = this.showSupported();
+    return w;
+  }
+
+  /** Whether another player of the LAN room stands in room `id`. */
+  private peerIn(id: string): boolean {
+    const { peers, scenes, world } = this.game;
+    for (const player of peers.players) {
+      const offset = player.sceneId ? scenes.offsetOf(player.sceneId) : null;
+      if (offset && world.roomAt(player.x + offset[0], player.z + offset[2])?.id === id)
+        return true;
+    }
+    return false;
+  }
+
+  /** A door with leaves `ids` shuts: the show opened through it is watched for that. */
+  private doorShut(ids: readonly string[]): void {
+    const door = this.showDoor;
+    if (door && ids.some((id) => door.ids.includes(id))) door.shut = true;
+  }
+
+  /**
+   * The show over (ended or cut short): its drawing gone, its door hold released, every material
+   * given back, the room lit exactly as one never darkened (its lights' own intensities, the
+   * ceiling's glow).
+   */
+  private endShow(): void {
+    const id = this.show.roomId;
+    if (id === null) return;
+    this.show.clear();
+    if (this.showDoor) this.game.doors.holdOpen(this.showDoor.ids, false);
+    this.game.events.publish('LightShowSound', { sound: 'over', position: [0, 0, 0] });
+    this.swapShow(false);
+    for (const twin of this.showTwins.values()) twin.dispose();
+    this.showTwins.clear();
+    this.showRows.clear();
+    this.showDark = null;
+    this.showDoor = null;
+    this.showLight = 1;
+    this.relight(id);
+  }
+
+  /**
+   * The show room's lit materials swapped for their darkened copies (on), or given back. A copy
+   * takes its original's glow at each swap (a fixture lit again, the focus): swaps come on events.
+   */
+  private swapShow(on: boolean): void {
+    for (const [mesh, original] of this.showSwapped) mesh.material = original;
+    this.showSwapped.clear();
+    const id = this.show.roomId;
+    if (!on || id === null) return;
+    const strength = (1 - SWITCHED_OFF_AMBIENT) * (1 - this.showLight);
+    for (const root of this.objectsOf(id)) {
+      root.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (!(object as Partial<THREE.Mesh>).isMesh || !roomLit(mesh.material)) return;
+        const m = mesh.material;
+        let twin = this.showTwins.get(m);
+        if (!twin) {
+          twin = this.darkCopy(m);
+          this.showTwins.set(m, twin);
+        }
+        twin.emissive.copy(m.emissive);
+        twin.emissiveIntensity = m.emissiveIntensity;
+        twin.aoMapIntensity = strength;
+        this.showSwapped.set(mesh, m);
+        mesh.material = twin;
+      });
+    }
+    this.surfaces.adopt(this.scene); // the copies, without the surface's patch
+  }
+
+  /** `m` as a dark room draws it (shade): its indirect light through the black AO map. */
+  private darkCopy(m: RoomLitMaterial): RoomLitMaterial {
+    const twin = m.clone();
+    twin.aoMap = this.unlit;
+    twin.aoMapIntensity = 1 - SWITCHED_OFF_AMBIENT;
+    return twin;
+  }
+
+  /**
+   * A lab's scene attached where a show may play: its rooms' darkened copies and the show's own
+   * materials compiled in idle time and kept (compileOnly), so the room going dark and lighting
+   * again links no program in a frame. The copies themselves are freed; a show makes its own.
+   */
+  private prepareShow(sceneId: string): void {
+    const renderer = this.renderer;
+    if (!renderer || !this.showWanted()) return;
+    const labs = this.game.content.laboratories.all();
+    const rooms = this.game.world
+      .roomsOf(sceneId)
+      .filter((room) => labs.some((lab) => lab.rooms.includes(room.id)));
+    if (rooms.length === 0) return;
+    // A room's copies an idle task, then compiled in batches with the frames between (all of a
+    // lab's rooms and every copy in one call took a task of ~0.12 s on the walk up to the Physics
+    // door: RTX 5070 laptop, High; N11 wing entry, 2026-12-14). Every batch is issued before any
+    // wait, as the one call did: the show may begin as soon as a door opens, and a program not yet
+    // begun then is linked whole inside that frame (0.14–0.28 s each, the same laptop, when the
+    // batches waited their turn).
+    const copies = this.show.standIns();
+    const twins = new Map<RoomLitMaterial, RoomLitMaterial>();
+    for (const room of rooms) {
+      this.idle.push(() => {
+        if (this.renderer !== renderer) return;
+        for (const root of this.objectsOf(room.id)) {
+          root.traverse((object) => {
+            const mesh = object as THREE.Mesh;
+            if (!(object as Partial<THREE.Mesh>).isMesh || !roomLit(mesh.material)) return;
+            let twin = twins.get(mesh.material);
+            if (!twin) {
+              twin = this.darkCopy(mesh.material);
+              twins.set(mesh.material, twin);
+            }
+            const copy = mesh.clone(false); // an instanced part stays instanced
+            copy.material = twin;
+            this.surfaces.adopt(copy);
+            copies.push(copy);
+          });
+        }
+      });
+    }
+    this.idle.push(() => {
+      if (this.renderer !== renderer) {
+        for (const twin of twins.values()) twin.dispose();
+        return;
+      }
+      this.compileOnly(renderer, copies, SHOW_COMPILE_BATCH, this.scene, true)
+        .catch((error: unknown) => this.game.log.warn('Lights-on show did not compile', error))
+        .finally(() => {
+          for (const twin of twins.values()) twin.dispose();
+        });
+    });
+    this.runIdle();
+  }
+
+  /**
+   * Developer stills of the show (dev builds: the debug panel's `window.simlabLightShow`): starts
+   * it in the room the player stands in, else the first one ahead of them, from its doorway
+   * nearest the player — whatever its lab, its visit, the setting or automation. Returns the
+   * room's id, or why it cannot be drawn here.
+   */
+  devShowStart(): string {
+    if (!this.showSupported()) return 'not drawn here: High with room lights only';
+    this.endShow();
+    const { world, state } = this.game;
+    const p = state.player;
+    let room: RoomDefinition | undefined;
+    for (let d = 0; d <= 20 && !room; d += 0.5) {
+      const x = p.position[0] - Math.sin(p.yaw) * d;
+      const z = p.position[2] - Math.cos(p.yaw) * d;
+      room = world.roomAt(x, z) ?? undefined;
+    }
+    if (!room) return 'no room here or ahead';
+    const door = doorwayNear(room, p.position) ?? p.position;
+    this.startShow(room, door, []);
+    return room.id;
+  }
+
+  /** The developer's show held at `t` s (its stills are the same each time), or let run (null). */
+  devShowFreeze(t: number | null): void {
+    this.show.freeze(t);
+  }
+
+  /** Seconds into the running show, or null (the developer's hook). */
+  get devShowTime(): number | null {
+    return this.show.time;
+  }
+
   /** The room light, prefiltered (PMREM) once; never per frame. Null before WebGL exists. */
   /**
-   * Ultra: four times a second, the room under the player; on entering one, its captured
+   * High: four times a second, the room under the player; on entering one, its captured
    * reflections (captured the first time, once nothing is being warmed) become the scene's. A room
    * within CAPTURE_AHEAD_M is captured ahead (Phú, 2026-11-14: a lab's first visit came in with the
    * hall's reflections and changed a moment later): walked into, its own show at once.
@@ -2093,14 +3534,14 @@ export class WorldRenderer implements GameSystem {
   /**
    * The first room of a neighbour scene (through a door: the lab beyond the hall's) near the player
    * whose reflections are not taken. Not the current scene's other rooms: they are captured on
-   * entering as before (ahead, Ultra under software WebGL fell to 1 frame a second, settings.spec).
+   * entering as before (ahead, High under software WebGL fell to 1 frame a second, settings.spec).
    */
   private captureAhead(x: number, z: number): void {
     const { scenes, world } = this.game;
     for (const id of scenes.residentIds) {
       if (id === scenes.currentSceneId) continue;
       for (const room of world.roomsOf(id)) {
-        if (this.roomEnvironments.has(room.id)) continue;
+        if (this.roomEnvironments.has(room.id) || !this.sleep.isVisible(room.id)) continue;
         const { min, max } = room.bounds;
         const dx = Math.max(min[0] - x, 0, x - max[0]);
         const dz = Math.max(min[2] - z, 0, z - max[2]);
@@ -2133,9 +3574,7 @@ export class WorldRenderer implements GameSystem {
     const device = this.device;
     if (!device || !room) return;
     const { min, max } = room.bounds;
-    const target = this.gpu
-      ? this.gpu.cubeTarget() // the device's own, kept
-      : new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
+    const target = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
     const cube = new THREE.CubeCamera(0.1, 60, target);
     cube.position.set(
       (min[0] + max[0]) / 2,
@@ -2151,42 +3590,35 @@ export class WorldRenderer implements GameSystem {
   /** One face of the capture under way; after the sixth, its reflections prefiltered and applied. */
   private captureStep(): void {
     const job = this.capture;
-    const { renderer, gpu } = this;
-    if (!job || (!renderer && !gpu)) return;
-    const here = this.game.world.roomAt(this.camera.position.x, this.camera.position.z)?.id;
+    const { renderer } = this;
+    if (!job || !renderer) return;
+    // Not while the lights-on show darkens a room: its reflections would keep the dark (or the LEDs).
+    if (this.show.roomId !== null) return;
+    const here = this.game.world.roomAt(this.eyeAt.x, this.eyeAt.z)?.id;
     if (!this.game.world.hasRoom(job.roomId)) {
       this.dropCapture();
       return;
     } // its scene gone before it was done
-    // WebGPU: what a pipeline is being made for is not drawn yet (GpuDevice.inBackground), and what
-    // is being compiled ahead would be built again by the face (0.5 s at the first room): no face
-    // is taken meanwhile, and a face that asked for new ones is taken again once they are made.
-    if (gpu?.compiling) return;
     const shown = { hands: this.hands.group.visible, body: this.body.group.visible };
     this.hands.group.visible = false;
     this.body.group.visible = false;
     // A room reflecting its own old reflection would brighten: none, by its strength — not by
     // taking the map away, which changes every lit material's program (all compiled again, in
-    // one frame: 2.4–3.3 s in the pendulum bay at Ultra, G-2).
+    // one frame: 2.4–3.3 s in the pendulum bay at High, G-2).
     const strength = this.scene.environmentIntensity;
     this.scene.environmentIntensity = 0;
-    // WebGL: the frame's own shadows serve. (WebGPU's are drawn once a frame whatever draws.)
-    const autoShadows = renderer?.shadowMap.autoUpdate ?? true;
-    if (renderer) renderer.shadowMap.autoUpdate = false;
-    const before = renderer?.getRenderTarget() ?? null;
+    // The frame's own shadows serve.
+    const autoShadows = renderer.shadowMap.autoUpdate;
+    renderer.shadowMap.autoUpdate = false;
+    const before = renderer.getRenderTarget();
     try {
       const camera = job.cube.children[job.face] as THREE.Camera;
-      if (gpu) gpu.drawFace(this.scene, camera, job.target, job.face);
-      else if (renderer) {
-        renderer.setRenderTarget(job.target as THREE.WebGLCubeRenderTarget, job.face);
-        renderer.render(this.scene, camera);
-      }
-      if (!gpu?.compiling) job.face++;
+      renderer.setRenderTarget(job.target, job.face);
+      renderer.render(this.scene, camera);
+      job.face++;
     } finally {
-      if (renderer) {
-        renderer.setRenderTarget(before);
-        renderer.shadowMap.autoUpdate = autoShadows;
-      }
+      renderer.setRenderTarget(before);
+      renderer.shadowMap.autoUpdate = autoShadows;
       this.scene.environmentIntensity = strength;
       this.hands.group.visible = shown.hands;
       this.body.group.visible = shown.body;
@@ -2194,10 +3626,7 @@ export class WorldRenderer implements GameSystem {
     if (job.face < 6) return;
     try {
       const cube = job.target.texture;
-      const prefiltered = gpu
-        ? gpu.prefilter(cube)
-        : renderer && this.pmremOf(renderer).fromCubemap(cube).texture;
-      if (prefiltered) this.roomEnvironments.set(job.roomId, prefiltered);
+      this.roomEnvironments.set(job.roomId, this.pmremOf(renderer).fromCubemap(cube).texture);
     } finally {
       this.dropCapture();
     }
@@ -2207,12 +3636,11 @@ export class WorldRenderer implements GameSystem {
   }
 
   private dropCapture(): void {
-    // (WebGPU's cube is the device's, kept: GpuDevice.cubeTarget.)
-    if (this.capture?.target instanceof THREE.WebGLCubeRenderTarget) this.capture.target.dispose();
+    this.capture?.target.dispose();
     this.capture = null;
   }
 
-  /** Frees the captured rooms (a scene unloaded, or Ultra left); the generated room comes back. */
+  /** Frees the captured rooms (a scene unloaded, or High left); the generated room comes back. */
   private dropRoomReflections(apply = true): void {
     this.dropCapture();
     for (const texture of this.roomEnvironments.values()) texture.dispose();
@@ -2221,12 +3649,9 @@ export class WorldRenderer implements GameSystem {
     if (apply) this.applyQuality();
   }
 
-  /**
-   * What reflects: the room captured, or else the generated one. Under WebGPU, in the device's
-   * one map (GpuDevice.reflection): a texture changed builds every lit material again.
-   */
+  /** What reflects: the room captured, or else the generated one. */
   private reflectionOf(captured: THREE.Texture | null): THREE.Texture | null {
-    return this.gpu ? this.gpu.reflection(captured) : (captured ?? this.environmentMap());
+    return captured ?? this.environmentMap();
   }
 
   private environmentMap(): THREE.Texture | null {
@@ -2243,7 +3668,7 @@ export class WorldRenderer implements GameSystem {
   /**
    * The one prefilter (three keeps its programs with it), its cubemap program compiled with it:
    * one made and freed per room capture compiled and linked again each time, in the frame a room
-   * was walked into (~130 ms on the RTX 5070 at Ultra, 2026-11-14).
+   * was walked into (~130 ms on the RTX 5070 at High, 2026-11-14).
    */
   private pmremOf(renderer: THREE.WebGLRenderer): THREE.PMREMGenerator {
     if (!this.pmrem) {
@@ -2294,17 +3719,23 @@ export class WorldRenderer implements GameSystem {
           color: room.floorColor,
           roughness: enhanced ? 0.62 : 1,
         }),
-        ceiling: new THREE.MeshStandardMaterial({
-          color: CEILING,
-          ...(enhanced ? { emissive: CEILING, emissiveIntensity: CEILING_GLOW } : {}),
-        }),
+        // A darkened room's ceiling is matte black and never glows (Phú 2026-12-11: the optics
+        // darkroom); its emissive stays black, so relight's intensity changes nothing there.
+        ceiling: new THREE.MeshStandardMaterial(
+          room.dark
+            ? { color: DARK_CEILING, roughness: 1 }
+            : {
+                color: CEILING,
+                ...(enhanced ? { emissive: CEILING, emissiveIntensity: CEILING_GLOW } : {}),
+              },
+        ),
       };
       all.push(materials.wall, materials.floor, materials.ceiling);
-      materials.floor.userData.surface = FLOOR_SURFACES[room.floor]; // Ultra (surfaces.ts)
+      materials.floor.userData.surface = FLOOR_SURFACES[room.floor]; // High (surfaces.ts)
       materials.wall.userData.surface = SHELL_SURFACES.wall;
       materials.ceiling.userData.surface = SHELL_SURFACES.ceiling;
       this.ceilings.set(room.id, materials.ceiling);
-      if (enhanced && this.darkRooms.has(room.id)) materials.ceiling.emissiveIntensity = 0;
+      if (enhanced && this.isDark(room.id)) materials.ceiling.emissiveIntensity = 0;
       // Half thickness: the two rooms either side of a doorway each draw their half of the
       // shared wall, so their faces never coincide (no z-fighting). Inner faces are unchanged.
       const slabs = roomSlabs(room, WALL_THICKNESS / 2);
@@ -2357,12 +3788,15 @@ export class WorldRenderer implements GameSystem {
         mesh.userData.roomId = room.id;
         group.add(mesh);
       }
+      if (room.style === 'optics-darkroom')
+        this.darkroomGlow.add(room.id, group, laserPath(room), all);
       if (enhanced && QUALITY[this.game.graphicsQuality].modelDetail)
         this.addFittings(group, room, rooms);
     }
     this.shadeShells(group);
     this.finishes.adopt(group); // the tiles' filtering
-    this.adoptUltra(group);
+    this.adoptHigh(group);
+    makeStillTree(group); // walls, floors and their dressing stand still (stillMatrices.ts)
     this.rooms.add(group);
     this.darknessDirty = true;
     this.sceneRooms.set(sceneId, { group, materials: all, textures, rooms, enhanced, glass });
@@ -2371,7 +3805,7 @@ export class WorldRenderer implements GameSystem {
     if (glass && glassScene) this.glassRooms.set(glass.roomId, sceneId);
   }
 
-  /** Ultra's fittings in a room (dress/fittings.ts): a draw per finish, like its dressing. */
+  /** High's fittings in a room (dress/fittings.ts): a draw per finish, like its dressing. */
   private addFittings(
     group: THREE.Group,
     room: RoomDefinition,
@@ -2388,7 +3822,7 @@ export class WorldRenderer implements GameSystem {
     });
   }
 
-  /** Ultra's fittings added to every enhanced scene's rooms, or taken away and freed. */
+  /** High's fittings added to every enhanced scene's rooms, or taken away and freed. */
   private syncFittings(on: boolean): void {
     for (const { group, rooms, enhanced } of this.sceneRooms.values()) {
       const had = group.children.filter((child) => child.userData.fitting === true);
@@ -2402,7 +3836,7 @@ export class WorldRenderer implements GameSystem {
       }
       for (const room of rooms) {
         for (const mesh of this.addFittings(group, room, rooms)) {
-          this.adoptUltra(mesh);
+          this.adoptHigh(mesh);
           this.sleep.adopt(room.id, mesh);
         }
       }
@@ -2476,7 +3910,6 @@ export class WorldRenderer implements GameSystem {
     };
     this.city = city;
     const renderer = this.renderer;
-    const gpu = this.gpu;
     const device = this.device;
     void import('./city/CityView')
       .then(async ({ CityView, CITY_DEPTH }) => {
@@ -2488,19 +3921,16 @@ export class WorldRenderer implements GameSystem {
         const [x0, x1, z0, z1] = glassRect(room);
         view.place((x0 + x1) / 2, room.bounds.min[1] - CITY_DEPTH, (z0 + z1) / 2);
         view.update(this.camera, this.game.state.world.clockS, 0);
-        // Its programs, for where it is drawn (under Ultra the composer's target, not the canvas):
+        // Its programs, for where it is drawn (under High the composer's target, not the canvas):
         // no stall at the first look down.
-        // shortcut: under WebGPU compiled for the canvas, not the city's own pass (its target is
-        // made with the pass): a stall at the first look down stays possible there (G2-1).
-        if (gpu) await gpu.renderer.compileAsync(view.scene, view.camera);
-        else if (renderer) {
+        if (renderer) {
           if (this.post) renderer.setRenderTarget(this.post.target);
           const compiled = renderer.compileAsync(view.scene, view.camera);
           renderer.setRenderTarget(null);
           await compiled;
         }
         // Its textures one a frame, so the first look down does not stall on them: all at once
-        // they took one frame of 180–260 ms on an RTX 5070 (High, Ultra; 2026-11-14).
+        // they took one frame of 180–260 ms on an RTX 5070 (High; 2026-11-14).
         for (const texture of view.textures) {
           if (this.city !== city || this.device !== device) break;
           device.initTexture(texture);
@@ -2529,7 +3959,6 @@ export class WorldRenderer implements GameSystem {
     this.city = null;
     this.cityAway = 0;
     this.post?.setUnder(null, null);
-    this.gpu?.post?.setUnder(null, null);
   }
 
   /** Frees scene `sceneId`'s room shells, or every scene's without it. */
@@ -2542,6 +3971,7 @@ export class WorldRenderer implements GameSystem {
       for (const child of group.children) {
         if (child instanceof THREE.Mesh) (child.geometry as THREE.BufferGeometry).dispose();
       }
+      this.darkroomGlow.drop(group);
       group.removeFromParent();
       for (const material of materials) material.dispose();
       for (const texture of textures) texture.dispose();
@@ -2635,6 +4065,11 @@ export class WorldRenderer implements GameSystem {
     return this.sleep.rooms;
   }
 
+  /** Awake rooms hidden behind a shut door (door-gated visibility), for the debug panel. */
+  get hiddenRooms(): string[] {
+    return this.sleep.hiddenRooms;
+  }
+
   /** Every room of the resident scenes, the current one's first. */
   private residentRooms(): RoomDefinition[] {
     const { world, scenes } = this.game;
@@ -2659,13 +4094,19 @@ export class WorldRenderer implements GameSystem {
     }
     for (const sceneId of this.game.scenes.residentIds) {
       for (const mesh of this.decor.meshesOf(sceneId)) {
-        if (this.decor.roomOf(mesh) === roomId) out.push(mesh);
+        // Decor in a shared wall follows both its rooms (showWalls), not this one's sleep.
+        if (this.decor.roomOf(mesh) === roomId && !this.decor.sharedOf(mesh)) out.push(mesh);
       }
     }
     const held = this.game.interaction.heldId;
     for (const view of this.views.values()) {
-      if (view.entity.id !== held && this.roomOfView(view) === roomId) out.push(view.group);
+      // Sliding leaves sit in the shared wall between two rooms and belong to only one placement list:
+      // keep them drawn so the shut door does not vanish when the player stands on its far side.
+      if (view.entity.id !== held && !view.entity.item.slider && this.roomOfView(view) === roomId) {
+        out.push(view.group);
+      }
     }
+    out.push(...this.shelfSigns.objectsOf(roomId));
     return out;
   }
 
@@ -2676,10 +4117,6 @@ export class WorldRenderer implements GameSystem {
   private async warmRoom(objects: THREE.Object3D[]): Promise<void> {
     const renderer = this.renderer;
     for (const object of objects) object.layers.set(PENDING_LAYER);
-    if (this.gpu) {
-      await this.gpu.compile(meshesIn(objects), this.camera, this.scene);
-      return;
-    }
     if (!renderer) return;
     await this.compileOnly(renderer, objects);
     await this.warmDraw(this.firstDraws(renderer, objects));
@@ -2689,10 +4126,38 @@ export class WorldRenderer implements GameSystem {
     if (this.views.has(entity.id)) return;
     this.mirrors.add(entity); // a mirror's reflection, beside its view or decor
     this.readers.add(entity, this.game.world); // a door's card reader, on the wall beside it
+    this.comingSoonSigns.add(entity, this.game.content.topics, (roomId, mesh) => {
+      this.sleep.adopt(roomId, mesh);
+      this.holdForAttach(roomId, [mesh]);
+    });
+    // Station parts-shelf signs and tier chips are drawn by ShelfSigns (N11, 2026-12-14): return
+    // early so no plain box EntityView or generic sticker label plane is created behind them.
+    if (
+      this.shelfSigns.add(
+        entity,
+        this.game.language,
+        (roomId, root, texture) => {
+          if (texture) this.finishes.texture(texture);
+          this.sleep.adopt(roomId, root);
+          this.holdForAttach(roomId, [root]);
+        },
+        this.game.state.session.phase === 'loading' || this.building
+          ? (paint) => this.labelPaints.push(paint)
+          : undefined,
+      )
+    ) {
+      return;
+    }
     // Decor has no view: its scene's batches draw it (built and freed with the scene).
     const decorScene = DecorBatches.accepts(entity.item) ? this.sceneOf(entity.roomId) : undefined;
     if (decorScene !== undefined) {
-      this.decor.add(decorScene, entity);
+      const { position, rotation } = entity.pose;
+      const footprint = footprintOf(position, rotation, entity.item.visual.size);
+      this.decor.add(
+        decorScene,
+        entity,
+        sharedWall(footprint, this.game.world.roomsOf(decorScene)),
+      );
       return;
     }
     const { visual } = entity.item;
@@ -2724,7 +4189,9 @@ export class WorldRenderer implements GameSystem {
     );
     // A prop's body is the entity's mesh (focus and glow show on it); its other parts are the
     // mesh's children, so a physics pose moves them too; a leaf's parts turn about its hinge.
-    const parts = visual.prop ? this.props.get(visual.prop, visual.size) : null;
+    const parts = visual.prop
+      ? (this.remainsOf(entity) ?? this.props.get(visual.prop, visual.size))
+      : null;
     const mesh = new THREE.Mesh(
       launcher?.body ??
         pendulum?.body ??
@@ -2735,8 +4202,14 @@ export class WorldRenderer implements GameSystem {
         this.geometryFor(entity.item),
       material,
     );
-    mesh.castShadow = visual.material !== 'light' && visual.material !== 'glass';
+    mesh.castShadow = visual.material !== 'light' && visual.material !== 'glass' && !visual.joined;
     mesh.receiveShadow = true;
+    // A joined body (a ring bench under the O-desk) shows only while focused or outlined: a hair
+    // larger than its box, so it lies over the desk drawn flush with that box, never in its depth.
+    if (visual.joined) {
+      const [w, h, d] = visual.size;
+      mesh.scale.set(1 + JOINED_PROUD / w, 1 + JOINED_PROUD / h, 1 + JOINED_PROUD / d);
+    }
     const leaves = parts ? attachParts(mesh, parts, entity.item, this.palette) : [];
     const group = new THREE.Group();
     group.name = entity.id; // (named for three's tools and frame breakdowns)
@@ -2763,7 +4236,7 @@ export class WorldRenderer implements GameSystem {
     // A body of a shared shape and look, the same on many (a knob, a button, a desk, a bench, a
     // monitor: ~400 draws in the Physics Lab), is drawn with the others of its room too; its own
     // mesh draws it only while it looks otherwise (focused, lit, charred) or is outlined, the
-    // copy in the batch then at no size (placeBody). The batch takes the shape as made: Ultra's
+    // copy in the batch then at no size (placeBody). The batch takes the shape as made: High's
     // detail is laid on the batch as on the mesh.
     const bodyScene = this.sceneOf(entity.roomId);
     const bodyKey =
@@ -2782,6 +4255,7 @@ export class WorldRenderer implements GameSystem {
     const label = this.labelFor(entity.item);
     if (label) group.add(label);
     if (launcher) group.add(launcher.parts, launcher.pivot);
+    if (launcher?.knob) group.add(launcher.knob);
     if (pendulum) group.add(pendulum.parts);
     if (spring) group.add(spring.parts);
     if (tower) group.add(tower.parts);
@@ -2792,9 +4266,26 @@ export class WorldRenderer implements GameSystem {
       this.experiment.addRig(entity, group);
     }
     this.containers.mount(entity, group, mesh); // after the rig: a bench readout is found by name
-    this.reveals.add(entity, group, material);
+    this.reveals.add(entity, group, material, this.residentRoom(entity.roomId)?.dark === true);
     this.finishes.adopt(group);
-    this.adoptUltra(group);
+    this.adoptHigh(group);
+    // What never moves keeps its matrices until something changes them (stillMatrices.ts: a move
+    // by any path is still drawn the same frame). Not what moves as a rule: a door, a hinged leaf,
+    // an apparatus or a screen. A body physics moves is kept so too (N11 Tier 2, 2026-12-13): it
+    // stands asleep nearly always (all 52 of the Physics wing's in a still view, 331 objects
+    // whose matrices three composed and multiplied every frame), and a move is drawn as ever.
+    const item = entity.item;
+    const moves =
+      item.door !== undefined ||
+      item.slider !== undefined ||
+      item.hinged !== undefined ||
+      item.launcher !== undefined ||
+      item.pendulum !== undefined ||
+      item.springStand !== undefined ||
+      item.dropTower !== undefined ||
+      item.bench !== undefined ||
+      visual.screen !== undefined;
+    if (!moves) makeStillTree(group);
     this.scene.add(group);
     const view: EntityView = {
       group,
@@ -2818,7 +4309,7 @@ export class WorldRenderer implements GameSystem {
         (entity.item.container !== undefined || (visual.material === 'glass' && !visual.prop)),
     };
     this.views.set(entity.id, view);
-    this.sleep.adopt(this.roomOfView(view), group); // spawned in a room asleep: asleep too
+    if (!entity.item.slider) this.sleep.adopt(this.roomOfView(view), group); // spawned in a room asleep/hidden
     // A neighbour coming in a few placements a frame: kept out of every draw until its shaders
     // are compiled (precompile), or the frames between would compile them, stalling each.
     if (this.attaching.has(entity.roomId)) {
@@ -2826,7 +4317,7 @@ export class WorldRenderer implements GameSystem {
         if (object.layers.isEnabled(0)) object.layers.set(PENDING_LAYER);
       });
     }
-    if (this.darkRooms.size > 0) this.darknessDirty = true;
+    if (this.darkRooms.size > 0 || this.show.roomId !== null) this.darknessDirty = true;
     if (entity.item.physical.body === 'dynamic') this.dynamicViews.add(view);
     if (entity.item.door || entity.item.slider) this.leafViews.add(view);
     if (leaves.length > 0 && entity.item.hinged) this.hingedViews.add(view);
@@ -2840,9 +4331,9 @@ export class WorldRenderer implements GameSystem {
    */
   private outline(dt: number): void {
     const { heldTargets, taskGuide, state } = this.game;
-    const key = `${heldTargets.version}/${taskGuide.version}`;
-    if (key !== this.outlined) {
-      this.outlined = key;
+    if (heldTargets.version !== this.outlinedHeld || taskGuide.version !== this.outlinedGuide) {
+      this.outlinedHeld = heldTargets.version;
+      this.outlinedGuide = taskGuide.version;
       const ids = this.outlineIds;
       const before = [...ids];
       ids.length = 0;
@@ -2854,18 +4345,65 @@ export class WorldRenderer implements GameSystem {
         if (view && before.includes(id) !== ids.includes(id)) this.placeBody(view);
       }
       this.outlines.sync(ids, this.outlineMesh, taskGuide.objects);
+      this.stockView.pruneOutlines(ids);
     }
     if (taskGuide.version !== this.guided) {
       this.guided = taskGuide.version;
       this.floorPath.set(taskGuide.path, state.player.position[1]);
+      this.guideSlot.set(taskGuide.slot);
     }
     this.outlines.update(dt, this.camera.position);
+    this.handleView.update(dt, this.camera.position, this.canvas.height || 720, this.camera.fov);
     this.floorPath.update(dt);
+    this.guideSlot.update(dt, this.assemblyStage.blend > 0.5);
   }
 
   /**
-   * Frames stayed under SLOW_FPS while playing: one preset lower (unless the player picked one, or
-   * capped the frame rate under it themselves); the HUD says so.
+   * The dynamic resolution while playing at Medium and up on a GPU (dynamicResolution.ts; the
+   * developer preference `simlab.dev.dynamicResolution` = `off` turns it off): its budget the frame
+   * rate held (the cap, 60 at most), and the buffer resized on the frame after it changed its step.
+   */
+  private followResolution(): void {
+    const { session } = this.game.state;
+    const cap = this.game.frameCap;
+    this.resolution.budgetMs = 1000 / (cap > 0 && cap < 60 ? cap : 60);
+    if (
+      this.resolution.setSteps(resolutionStepsFor(this.game.graphicsQuality, this.game.gpuName))
+    ) {
+      this.resolutionChanged = true;
+    }
+    // Not on a software renderer (the e2e suite's: its pictures stay as drawn; it starts at Low).
+    const eligible =
+      !this.game.softwareRenderer &&
+      QUALITY[this.game.graphicsQuality].roomLights &&
+      this.resolutionAllowed;
+    // Fed while playing (a pause, a warm-up keep the step it has); none where not eligible.
+    this.resolutionOn =
+      eligible && !session.paused && session.phase === 'playing' && !this.warming && !this.building;
+    if (!eligible && this.resolution.scale !== 1) {
+      this.resolution.reset();
+      this.resolutionChanged = true;
+    }
+    if (!this.resolutionChanged) return;
+    this.resolutionChanged = false;
+    this.resize();
+    this.game.log.info(`Drawing buffer at ${Math.round(this.resolution.scale * 100)} % a side`);
+  }
+
+  /**
+   * Whether decor may be drawn in static batches (decorMode): unless the developer preference
+   * `simlab.dev.staticBatches` is `off`, where the browser has WEBGL_multi_draw (without it three
+   * draws a batch's copies one by one).
+   */
+  private staticBatches = devPreference('simlab.dev.staticBatches') !== 'off';
+
+  /** The developer preference against the dynamic resolution, read once. */
+  private readonly resolutionAllowed = devPreference('simlab.dev.dynamicResolution') !== 'off';
+
+  /**
+   * Frames stayed under SLOW_FPS while playing (the median, or one in twenty: QualityWatch): one
+   * preset lower (unless the player picked one, or capped the frame rate under it themselves); the
+   * HUD says so.
    */
   private tooSlow(): void {
     this.qualityWatch.reset();
@@ -2873,14 +4411,14 @@ export class WorldRenderer implements GameSystem {
     if (cap !== 0 && cap < SLOW_FPS) return;
     const lower = lowerQuality(this.game.graphicsQuality);
     if (lower) {
-      this.game.preferGraphicsQuality(lower, `under ${SLOW_FPS} fps for ${WINDOW_S} s`, true);
+      this.game.preferGraphicsQuality(lower, this.qualityWatch.why, true);
     }
   }
 
-  /** The mesh an entity is outlined by: its drawn glass (a vessel), else its own mesh. */
+  /** The mesh an entity is outlined by: its drawn glass (a vessel), else its own mesh or stock anchor. */
   private readonly outlineMesh = (entityId: string): THREE.Mesh | null => {
     const view = this.views.get(entityId);
-    if (!view) return null;
+    if (!view) return this.stockView.outlineMesh(entityId);
     const glass = view.group.getObjectByName('glass');
     if (glass instanceof THREE.Mesh) return glass;
     if (view.mesh.visible) return view.mesh;
@@ -2924,6 +4462,7 @@ export class WorldRenderer implements GameSystem {
     this.views.delete(entityId);
     this.dynamicViews.delete(view);
     this.leafViews.delete(view);
+    this.downLeaves.delete(view);
     this.hingedViews.delete(view);
   }
 
@@ -2985,20 +4524,23 @@ export class WorldRenderer implements GameSystem {
       !item.pendulum &&
       !item.springStand &&
       !item.dropTower &&
-      !item.bench
+      !item.bench &&
+      !item.visual.joined
     );
   }
 
   /**
    * A batched body drawn where it is to be: by its own mesh while it looks otherwise than its
    * shared look (focused, lit, charred: repaint) or is outlined (the outline is drawn by the mesh),
-   * else by its room's batch. On those events only.
+   * else by its room's batch. On those events only. A joined body (`visual.joined`: drawn by the
+   * furniture over it) the same, with no batch: nothing at all while it looks as it is.
    */
   private placeBody(view: EntityView): void {
-    if (view.bodyKey === null) return;
+    const joined = view.entity.item.visual.joined;
+    if (view.bodyKey === null && !joined) return;
     const own = view.mesh.material !== view.shared || this.outlineIds.includes(view.entity.id);
     view.mesh.visible = own;
-    this.decor.hidePart(view.entity.id, view.bodyKey, own);
+    if (view.bodyKey !== null) this.decor.hidePart(view.entity.id, view.bodyKey, own);
   }
 
   /** A view shown or hidden, its part drawn among its room's with it (a control's trim). */
@@ -3043,11 +4585,26 @@ export class WorldRenderer implements GameSystem {
     const view = this.views.get(entityId);
     if (!view) return;
     const states = this.game.entityStates;
-    this.showView(view, states.get(entityId, 'taken') !== true);
+    // Hidden while worn (taken), or while its apparatus draws it (Phase N: a hung bob, `drawn`).
+    this.showView(
+      view,
+      states.get(entityId, 'taken') !== true && states.get(entityId, 'drawn') !== true,
+    );
     if (view.grounded) this.ground(view);
     this.water.refresh(entityId, states.get(entityId, 'running') === true);
     const angle = states.get(entityId, 'param.angle');
     if (view.barrel && typeof angle === 'number') view.barrel.rotation.z = angle * DEG;
+    // A by-hand launcher's speed knob (Phase N3): `knob` m along its slot, as the station says.
+    const knob = view.launcher?.knob;
+    const slot = view.entity.item.launcher?.controls?.knob;
+    const along = states.get(entityId, 'knob');
+    if (knob && slot && typeof along === 'number') {
+      knob.position.set(
+        slot.at[0] + slot.axis[0] * along,
+        slot.at[1] + slot.axis[1] * along,
+        slot.at[2] + slot.axis[2] * along,
+      );
+    }
     if (view.entity.item.interactions.includes(ROOM_LIGHTS)) {
       this.switched(view.entity.roomId, states.get(entityId, LIGHTS_OFF) === true);
     }
@@ -3070,8 +4627,7 @@ export class WorldRenderer implements GameSystem {
       material.emissiveIntensity = 0.9;
     } else {
       // A light fixture glows only while its room's lights are on.
-      const off =
-        this.darkRooms.has(view.entity.roomId) && view.entity.item.visual.material === 'light';
+      const off = this.isDark(view.entity.roomId) && view.entity.item.visual.material === 'light';
       material.emissive.copy(off ? BLACK : view.baseEmissive);
       if (entityId === this.focusedId) material.emissive.add(FOCUS_EMISSIVE);
       material.emissiveIntensity = 1;
@@ -3089,16 +4645,25 @@ export class WorldRenderer implements GameSystem {
     const from = view.mesh.material;
     if (!shared || changed === (from !== shared)) return;
     const to = changed ? paintOf(view.entity.item.visual) : shared;
+    // An instanced part draws `from`'s twin (finishes.ts): it takes `to`, then its twin as adopted.
+    const isFrom = (m: THREE.Material | undefined) =>
+      m === from || (!!m && this.finishes.sourceOf(m) === from);
     view.group.traverse((object) => {
       const mesh = object as THREE.Mesh;
-      if (this.twinned.get(mesh) === from)
+      if (isFrom(this.twinned.get(mesh)))
         this.twinned.delete(mesh); // its dark copy: redone
-      else if (mesh.material !== from) return;
+      else if (Array.isArray(mesh.material) || !isFrom(mesh.material)) return;
       mesh.material = to;
     });
     this.finishes.adopt(view.group);
     this.surfaces.adopt(view.group);
-    if (this.darkRooms.has(view.entity.roomId) || this.darkened.has(from) || this.darkened.has(to))
+    const shown = view.entity.roomId === this.show.roomId; // the show's copies follow it
+    if (
+      this.isDark(view.entity.roomId) ||
+      shown ||
+      this.darkened.has(from) ||
+      this.darkened.has(to)
+    )
       this.darknessDirty = true;
     if (changed) return;
     this.darkened.delete(from);
@@ -3111,7 +4676,7 @@ export class WorldRenderer implements GameSystem {
    */
   private labelFor(item: ItemDefinition): THREE.Mesh | null {
     const label = item.visual.label;
-    if (!label) return null;
+    if (!label || isShelfSignItem(item.id)) return null;
     const shared = this.labelPlane(item, label);
     const mesh = new THREE.Mesh(shared.geometry, shared.material);
     mesh.position.z = item.visual.size[2] / 2 + 0.002;
@@ -3157,6 +4722,15 @@ export class WorldRenderer implements GameSystem {
     const { content } = this.game;
     const done = new Set<string>();
     for (const scene of this.neighbours(sceneId)) {
+      // Its rooms' dressings where a door would attach them (2026-12-13, N11 loading: else built
+      // in the door's frames, ~25–50 ms a room of the Physics Lab on the RTX 5070 laptop).
+      const offset = this.game.scenes.frameOffsetOf(scene.id);
+      if (offset) {
+        for (const roomId of scene.rooms) {
+          const room = content.rooms.tryGet(roomId);
+          if (room) this.idle.push(() => void this.dressOf(translateRoom(room, offset)));
+        }
+      }
       for (const roomId of scene.rooms) {
         for (const p of content.rooms.get(roomId).placements) {
           const item = content.items.tryGet(p.item);
@@ -3164,7 +4738,8 @@ export class WorldRenderer implements GameSystem {
           done.add(item.id);
           const { prop, label } = item.visual;
           if (prop) this.idle.push(() => this.props.get(prop, item.visual.size));
-          if (label) this.idle.push(() => this.labelPlane(item, label));
+          if (label && !isShelfSignItem(item.id))
+            this.idle.push(() => this.labelPlane(item, label));
         }
       }
     }
@@ -3184,6 +4759,20 @@ export class WorldRenderer implements GameSystem {
       if (scene?.kind === 'world' && !out.includes(scene)) out.push(scene);
     }
     return out;
+  }
+
+  /**
+   * An attaching scene's rooms' dressings built a room a frame while its entities spawn, not in
+   * SceneAttached's frame. In idle time (before 2026-12-13) they could wait behind the neighbours'
+   * props and labels and be built in that frame anyway: ~37 ms of a door's 195 ms task (RTX 5070
+   * laptop, profiled; N11 loading).
+   */
+  private async dressAhead(rooms: readonly RoomDefinition[]): Promise<void> {
+    for (const room of rooms) {
+      await nextFrame();
+      if (!this.attaching.has(room.id)) return; // attached already, or given up
+      this.dressOf(room);
+    }
   }
 
   /** `room`'s dressing where it is in the session frame, built the first time (dresses). */
@@ -3217,13 +4806,46 @@ export class WorldRenderer implements GameSystem {
 
   private drawLabel(
     text: string,
-    label: { background: string; color: string; frame?: string },
+    label: { background: string; color: string; frame?: string; lit?: boolean },
     w: number,
     h: number,
   ): { geometry: THREE.PlaneGeometry; material: THREE.MeshStandardMaterial } {
     const canvas = document.createElement('canvas');
     canvas.width = Math.min(LABEL_MAX_PX, Math.round(w * LABEL_PX_PER_M));
     canvas.height = Math.max(16, Math.round((canvas.width * h) / w));
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const paint = () => {
+      this.paintLabel(canvas, text, label);
+      texture.needsUpdate = true;
+    };
+    // While a scene loads, painted later, while its shaders compile (prepareEntry): nothing is
+    // drawn before then (2026-12-13, N11 loading).
+    if (this.game.state.session.phase === 'loading' || this.building) this.labelPaints.push(paint);
+    else paint();
+    return {
+      geometry: new THREE.PlaneGeometry(w * 0.98, h * 0.96),
+      material: new THREE.MeshStandardMaterial({
+        map: texture,
+        roughness: 0.7,
+        // Glass: the text lit by itself, the tint see-through.
+        ...(label.frame && { transparent: true, emissive: '#ffffff', emissiveMap: texture }),
+        // A lit sign: its face glows as drawn, a little under full so its colours stay.
+        ...(label.lit && {
+          emissive: '#ffffff',
+          emissiveMap: texture,
+          emissiveIntensity: LIT_SIGN,
+        }),
+      }),
+    };
+  }
+
+  /** A label's text drawn on its canvas (drawLabel). */
+  private paintLabel(
+    canvas: HTMLCanvasElement,
+    text: string,
+    label: { background: string; color: string; frame?: string; lit?: boolean },
+  ): void {
     const ctx = canvas.getContext('2d');
     if (ctx) {
       ctx.fillStyle = label.background;
@@ -3242,7 +4864,7 @@ export class WorldRenderer implements GameSystem {
       const lines = text.split('\n').map((l) => layoutFormula(vi ? decimalComma(l) : l));
       const bold = (px: number) => `700 ${px.toFixed(1)}px system-ui, sans-serif`;
       const widthOf = (items: (typeof lines)[number], px: number) =>
-        drawFormula(ctx, items, bold, px, 0, 0, Infinity, false);
+        drawFormula(ctx, items, bold, px, 0, 0, Infinity, false, LABEL_WIDTHS);
       // The largest font that fits both the longest line and all lines.
       let size = canvas.height / (lines.length * 1.3);
       const widest = Math.max(...lines.map((l) => widthOf(l, size)));
@@ -3254,20 +4876,24 @@ export class WorldRenderer implements GameSystem {
       lines.forEach((line, i) => {
         const y = canvas.height / 2 + (i - (lines.length - 1) / 2) * size * 1.25;
         const width = widthOf(line, size);
-        drawFormula(ctx, line, bold, size, (canvas.width - width) / 2, y, Infinity, true);
+        drawFormula(
+          ctx,
+          line,
+          bold,
+          size,
+          (canvas.width - width) / 2,
+          y,
+          Infinity,
+          true,
+          LABEL_WIDTHS,
+        );
       });
     }
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    return {
-      geometry: new THREE.PlaneGeometry(w * 0.98, h * 0.96),
-      material: new THREE.MeshStandardMaterial({
-        map: texture,
-        roughness: 0.7,
-        // Glass: the text lit by itself, the tint see-through.
-        ...(label.frame && { transparent: true, emissive: '#ffffff', emissiveMap: texture }),
-      }),
-    };
+  }
+
+  /** Labels made while a scene loaded, painted now (all, at once). */
+  private flushLabels(): void {
+    for (const paint of this.labelPaints.splice(0)) paint();
   }
 
   /** The world scene listing room `roomId` (content puts a room in one at most). */
@@ -3275,6 +4901,24 @@ export class WorldRenderer implements GameSystem {
     return this.game.content.scenes
       .all()
       .find((scene) => scene.kind === 'world' && scene.rooms.includes(roomId))?.id;
+  }
+
+  /**
+   * What is left of a burst electrolytic capacitor (owner's request 2026-12-11), drawn for one taken
+   * off its board in that state: built once per prop and size, freed with the renderer; null for
+   * anything else.
+   */
+  private remainsOf(entity: WorldEntity): readonly PropPart[] | null {
+    const { prop, size } = entity.item.visual;
+    if (!prop || this.game.entityStates.get(entity.id, RUPTURED_KEY) !== true) return null;
+    const key = prop + ':' + size.join();
+    let parts = this.remains.get(key);
+    if (!parts) {
+      const built = capacitorRemainsParts(prop, size);
+      if (!built) return null;
+      this.remains.set(key, (parts = built));
+    }
+    return parts;
   }
 
   /** A decor item's parts: its prop's, or (no prop, or none built yet) its primitive as the body. */
@@ -3317,24 +4961,67 @@ export class WorldRenderer implements GameSystem {
 }
 
 /**
- * The warm-up's next batch: halved after a frame well over the usual interval `frameDt`, doubled
- * after a quick one; past WARM_MAX_S of it, doubled whatever the frame time, so it ends in a few.
+ * The preset's pixel-ratio cap on `gpuName` (N11, 2026-12-14): Medium caps at 1 device pixel per
+ * CSS pixel on graphics built into the processor (as Low does; qualityWatch.ts `INTEGRATED_GPU`),
+ * matching `lightBudget()` in quality.ts so a maximized HiDPI laptop window does not leave an
+ * integrated GPU fill-bound even at 70 % dynamic resolution. Software renderers and discrete GPUs
+ * keep the preset's own cap.
  */
-export function warmBatch(batch: number, dt: number, frameDt: number, elapsed: number): number {
-  if (elapsed > WARM_MAX_S || dt < frameDt * WARM_FAST) return Math.min(WARM_BATCH, batch * 2);
+export function presetPixelRatioCap(
+  quality: GraphicsQuality,
+  gpuName: string,
+  presetCap = QUALITY[quality].maxPixelRatio,
+): number {
+  if (quality === 'medium' && INTEGRATED_GPU.test(gpuName) && !SOFTWARE_RENDERER.test(gpuName)) {
+    return Math.min(presetCap, 1);
+  }
+  return presetCap;
+}
+
+/**
+ * How many 60 Hz frames the usual frame interval `frameDt` (s) lasts, 1…WARM_PACE_MAX: what the
+ * warm-up's budgets are multiplied by.
+ */
+export function warmPace(frameDt: number): number {
+  return Math.min(WARM_PACE_MAX, Math.max(1, frameDt * 60));
+}
+
+/**
+ * The warm-up's next batch: halved after a frame well over the usual interval `frameDt`, doubled
+ * after a quick one; past WARM_MAX_S of it, doubled whatever the frame time, so it ends in a few;
+ * never more than `most` (WARM_BATCH, times warmPace).
+ */
+export function warmBatch(
+  batch: number,
+  dt: number,
+  frameDt: number,
+  elapsed: number,
+  most = WARM_BATCH,
+): number {
+  if (elapsed > WARM_MAX_S || dt < frameDt * WARM_FAST) return Math.min(most, batch * 2);
   if (dt > frameDt * WARM_SLOW + WARM_SLACK_S) return Math.max(1, batch >> 1);
   return batch;
 }
 
 /**
+ * A world entry's next warm-up batch (2026-12-13, N11 loading): as many objects as its last batch
+ * of `drawn` objects would draw in `targetMs`, taking `ms`; at most four times as many, at least one.
+ */
+export function entryWarmBatch(drawn: number, ms: number, targetMs: number): number {
+  const n = Math.max(1, drawn);
+  return Math.max(1, Math.min(n * 4, Math.round((n * targetMs) / Math.max(ms, 0.5))));
+}
+
+/**
  * Where the warm-up's batch from `next` ends: at most `batch` objects, and no more new texture data
- * than WARM_BYTES (`bytes` of an object), but always one.
+ * than `budget` (WARM_BYTES, times warmPace; `bytes` of an object), but always one.
  */
 export function warmEnd(
   objects: readonly THREE.Object3D[],
   next: number,
   batch: number,
   bytes: (object: THREE.Object3D) => number,
+  budget = WARM_BYTES,
 ): number {
   const last = Math.min(next + batch, objects.length);
   let end = next;
@@ -3342,7 +5029,7 @@ export function warmEnd(
   while (end < last) {
     const object = objects[end];
     const b = object ? bytes(object) : 0;
-    if (end > next && total + b > WARM_BYTES) break;
+    if (end > next && total + b > budget) break;
     total += b;
     end++;
   }
@@ -3359,6 +5046,123 @@ function meshesIn(roots: readonly THREE.Object3D[]): THREE.Object3D[] {
     });
   }
   return out;
+}
+
+/**
+ * A root whose traverse walks `objects` alone (not their children), for renderer.compile.
+ * shortcut: three r186's compile() calls only traverse and traverseVisible on it; recheck on a
+ * three.js upgrade.
+ */
+/**
+ * A developer's stills of the lights-on show under Playwright (which sets navigator.webdriver, so
+ * no show plays): localStorage 'simlab.dev.lightShow' = 'force' lets doors start it as for a player.
+ */
+function showForced(): boolean {
+  try {
+    return localStorage.getItem('simlab.dev.lightShow') === 'force';
+  } catch {
+    return false; // no storage (a test, a locked-down browser)
+  }
+}
+
+/**
+ * Label text widths, measured once per text (formulaCanvas.ts): their font, system-ui, is always
+ * there. Kept for the session, as the labels are.
+ */
+const LABEL_WIDTHS = new TextWidths();
+
+/**
+ * What picks a shadow caster's depth program in three's shadow pass (WebGLShadowMap r186
+ * getDepthMaterial): instanced or batched (with colours or not), skinned, cut out (a map or alpha map with an
+ * alpha test, alpha to coverage, its own clipping planes), and the side drawn. Instanced or not
+ * alone (before 2026-12-13) left a cut-out or coloured caster's depth program to be linked in the
+ * first frame after a world entry was shown: 0.19–1.22 s on the Radeon 610M at Medium (N11
+ * loading). recheck on a three.js upgrade.
+ */
+export function shadowKind(object: THREE.Object3D): string {
+  const mesh = object as THREE.Mesh & { isSkinnedMesh?: boolean; instanceColor?: unknown };
+  const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+  const m = material as (THREE.Material & { map?: unknown; alphaMap?: unknown }) | undefined;
+  const cut =
+    !!m &&
+    ((!!m.map && m.alphaTest > 0) ||
+      (!!m.alphaMap && m.alphaTest > 0) ||
+      m.alphaToCoverage ||
+      (m.clipShadows && (m.clippingPlanes?.length ?? 0) > 0));
+  const instanced = object instanceof THREE.InstancedMesh;
+  const batched = object as Partial<THREE.BatchedMesh> & { _colorsTexture?: unknown };
+  return [
+    instanced
+      ? mesh.instanceColor
+        ? 'ic'
+        : 'i'
+      : object instanceof THREE.BatchedMesh
+        ? batched._colorsTexture
+          ? 'bc'
+          : 'b'
+        : 'm',
+    mesh.isSkinnedMesh ? 's' : '',
+    cut ? 'c' : '',
+    m ? `${m.shadowSide ?? ''}/${m.side}` : '',
+  ].join('|');
+}
+
+/**
+ * Whether a program's link is done, asked without waiting for it (three's `isReady`: the
+ * KHR_parallel_shader_compile completion status; true where the extension is missing, as three
+ * then links at once). (N11 wing entry, 2026-12-14.)
+ */
+export function programReady(program: THREE.WebGLProgram): boolean {
+  const ready = (program as { isReady?: () => boolean }).isReady;
+  return ready ? ready.call(program) : true;
+}
+
+/** Whether every material of `object` has been given a program by `renderer` (compiled or drawn). */
+function everCompiled(renderer: THREE.WebGLRenderer, object: THREE.Object3D): boolean {
+  const material = (object as THREE.Mesh).material;
+  const all = Array.isArray(material) ? material : [material];
+  return all.every(
+    (m) =>
+      (renderer.properties.get(m) as { currentProgram?: unknown }).currentProgram !== undefined,
+  );
+}
+
+/**
+ * Resolves once the GPU has done what was asked of it so far (a fence, polled a frame at a time:
+ * never a blocking wait), or after GPU_DRAIN_MAX_MS.
+ */
+async function gpuDrained(renderer: THREE.WebGLRenderer): Promise<void> {
+  const gl = renderer.getContext();
+  if (!(gl instanceof WebGL2RenderingContext)) return;
+  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (!sync) return;
+  gl.flush();
+  const until = performance.now() + GPU_DRAIN_MAX_MS;
+  try {
+    while (performance.now() < until) {
+      if (gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.SIGNALED) return;
+      await nextFrame();
+    }
+  } finally {
+    gl.deleteSync(sync);
+  }
+}
+
+/** Resolves at the next frame (a slice's pause). */
+function nextFrame(): Promise<void> {
+  if (typeof requestAnimationFrame !== 'function') {
+    return new Promise((resolve) => setTimeout(resolve, 16)); // no page (tests)
+  }
+  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+}
+
+function standInRoot(objects: readonly THREE.Object3D[]): THREE.Object3D {
+  const root = new THREE.Object3D();
+  root.traverse = (visit) => {
+    for (const object of objects) visit(object);
+  };
+  root.traverseVisible = () => undefined;
+  return root;
 }
 
 function newTextureBytes(renderer: THREE.WebGLRenderer, object: THREE.Object3D): number {
@@ -3382,7 +5186,7 @@ function paintOf(visual: ItemDefinition['visual']): THREE.MeshStandardMaterial {
     color: visual.color,
     ...LOOKS[visual.material],
   });
-  material.userData.look = visual.material; // its Ultra surface (surfaces.ts)
+  material.userData.look = visual.material; // its High surface (surfaces.ts)
   return material;
 }
 
@@ -3398,4 +5202,35 @@ function glassRect(room: RoomDefinition): Rect {
 /** The glass floor's box (its top the floor's), for the city's view test. */
 function glassBox([x0, x1, z0, z1]: Rect, floor: number): THREE.Box3 {
   return new THREE.Box3(new THREE.Vector3(x0, floor - 0.1, z0), new THREE.Vector3(x1, floor, z1));
+}
+
+/**
+ * How decor is drawn at `quality` (decorBatches.ts, N11 Tier 2, 2026-12-13), static batches allowed
+ * (`on`: WEBGL_multi_draw, and not turned off by `simlab.dev.staticBatches`): in static batches
+ * where the GPU shades cheaply (Low: no room lights). A batch
+ * draws its copies in its own order, not front to back as three sorts separate meshes, so a
+ * fill-bound GPU shading the room lights pays for the overdraw (Medium on the Radeon 610M: +6.6 ms
+ * of GPU a frame in the Biology hall, +6.7 ms in the hall): at Medium only the small items
+ * (`small`: a shelf's parts, a bench's instruments, too small to shade much twice; Dynamics from
+ * its door 425 → ~230 draws, N11 wing entry, 2026-12-14), and the rest instanced; at High all
+ * instanced, as High needs (its model detail lays its own geometry on each mesh).
+ */
+export function decorMode(quality: GraphicsQuality, on: boolean): DecorMode {
+  if (!on || QUALITY[quality].modelDetail) return 'instanced';
+  return QUALITY[quality].roomLights ? 'small' : 'batched';
+}
+
+/** The kind of draw an object is, as three keys a program by it: instanced, batched or plain. */
+function drawKind(object: THREE.Object3D): 'i' | 'b' | 'm' {
+  if (object instanceof THREE.InstancedMesh) return 'i';
+  return object instanceof THREE.BatchedMesh ? 'b' : 'm';
+}
+
+/** A developer preference in the browser's storage (null: none, or storage blocked). */
+function devPreference(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
 }

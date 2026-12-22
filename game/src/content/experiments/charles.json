@@ -10,6 +10,7 @@
   },
   "requiredEquipment": ["gas-column"],
   "model": "gases.charles",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "bathTemperature",
@@ -148,7 +149,10 @@
   "initialConditions": {
     "startTemperature": 20,
     "heatingRate": 0.05,
-    "timeLapse": 100
+    "timeLapse": 100,
+    "rulerZero": 0,
+    "plateLead": 1,
+    "probeIn": 1
   },
   "inputs": {
     "startTemperature": {
@@ -168,7 +172,7 @@
   },
   "simulation": {
     "timeStep": 0.02,
-    "maxDuration": 12,
+    "maxDuration": 15,
     "sampleInterval": 0.1
   },
   "measurements": [
@@ -180,7 +184,8 @@
       },
       "symbol": "t",
       "unit": "°C",
-      "variable": "temperature"
+      "variable": "temperature",
+      "instrument": "thermometer"
     },
     {
       "id": "length",
@@ -190,7 +195,8 @@
       },
       "symbol": "L",
       "unit": "m",
-      "variable": "length"
+      "variable": "lengthRead",
+      "instrument": "ruler"
     },
     {
       "id": "labTime",
@@ -214,7 +220,8 @@
       "unit": "°C",
       "variable": "temperature",
       "reduce": "final",
-      "theory": "temperature"
+      "theory": "temperature",
+      "instrument": "thermometer"
     },
     {
       "id": "length",
@@ -224,9 +231,10 @@
       },
       "symbol": "L",
       "unit": "m",
-      "variable": "length",
+      "variable": "lengthRead",
       "reduce": "final",
-      "theory": "length"
+      "theory": "length",
+      "instrument": "ruler"
     }
   ],
   "instruments": [
@@ -304,7 +312,7 @@
       "id": "read",
       "instruction": "Read the Charles's law instructions on the board.",
       "vi": {
-        "instruction": "Đọc hướng dẫn thí nghiệm định luật Charles trên bảng."
+        "instruction": "Đọc hướng dẫn định luật Charles trên bảng."
       },
       "done": {
         "kind": "inspected",
@@ -312,10 +320,32 @@
       }
     },
     {
-      "id": "temperature",
-      "instruction": "Choose the water's temperature with its dial on the control desk.",
+      "id": "assemble",
+      "instruction": "Assemble from cabinet E: an air-column tube clamped in the water bath, the ruler behind it (E2), the thermometer in the water (E1), the bath thermostat with the hot plate plugged in (E2).",
       "vi": {
-        "instruction": "Chọn nhiệt độ của nước bằng núm xoay trên bàn điều khiển."
+        "instruction": "Lắp bằng các bộ phận trong tủ E: kẹp một ống cột khí vào cốc nước, kẹp thước phía sau nó (E2), cắm nhiệt kế vào nước (E1), đặt bộ điều nhiệt và cắm bếp điện vào nó (E2)."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "thermostat"
+      }
+    },
+    {
+      "id": "zero",
+      "instruction": "Hold the left mouse button on the ruler, drag it until 0 is level with the tube's sealed foot.",
+      "vi": {
+        "instruction": "Giữ chuột trái trên thước, kéo cho tới khi vạch 0 ngang với đáy kín của ống."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "zero"
+      }
+    },
+    {
+      "id": "temperature",
+      "instruction": "Aim at the thermostat's knob: E raises t, G lowers it (0, 40, 60 or 80 °C).",
+      "vi": {
+        "instruction": "Nhắm vào núm của bộ điều nhiệt: E tăng t, G giảm t (0, 40, 60 hoặc 80 °C)."
       },
       "done": {
         "kind": "adjusted",
@@ -323,21 +353,10 @@
       }
     },
     {
-      "id": "column",
-      "instruction": "Choose the length of the air column at 20 °C.",
-      "vi": {
-        "instruction": "Chọn chiều dài cột khí ở 20 °C."
-      },
-      "done": {
-        "kind": "adjusted",
-        "parameter": "startLength"
-      }
-    },
-    {
       "id": "run",
-      "instruction": "Press RUN: the water warms (or cools) to it; watch the bead move up the tube.",
+      "instruction": "Aim at the thermostat's switch and press E: the water goes to t. Watch the bead move.",
       "vi": {
-        "instruction": "Nhấn CHẠY: nước được đun nóng (hoặc làm lạnh) tới nhiệt độ đó; quan sát giọt chất lỏng di chuyển trong ống."
+        "instruction": "Nhắm vào công tắc của bộ điều nhiệt, nhấn E: nước được đưa tới t. Quan sát giọt chất lỏng di chuyển."
       },
       "done": {
         "kind": "completed"
@@ -345,9 +364,9 @@
     },
     {
       "id": "results",
-      "instruction": "Read t and L on the results monitor.",
+      "instruction": "Aim at the ruler and press E: read t and L.",
       "vi": {
-        "instruction": "Đọc t và L trên màn hình kết quả."
+        "instruction": "Nhắm vào thước, nhấn E: đọc t và L."
       },
       "done": {
         "kind": "viewed"
@@ -355,12 +374,58 @@
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, choose another temperature and run again; then extend the line to L = 0.",
+      "instruction": "E or G on the thermostat's knob to another t, then E on its switch again.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, chọn nhiệt độ khác rồi chạy lại; sau đó kéo dài đường thẳng tới L = 0."
+        "instruction": "Nhấn E hoặc G vào núm bộ điều nhiệt để đổi t, rồi nhấn E vào công tắc của nó lần nữa."
       },
       "done": {
         "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "temperature",
+      "phase": "setup",
+      "milestone": "adjusted:bathTemperature",
+      "text": "Set the water's temperature: aim at the thermostat's knob. E steps t up, G down: 0 (ice), 40, 60 or 80 °C.",
+      "vi": {
+        "text": "Đặt nhiệt độ nước: nhắm vào núm của bộ điều nhiệt. E tăng t một nấc, G giảm: 0 (nước đá), 40, 60 hoặc 80 °C."
+      }
+    },
+    {
+      "id": "warm",
+      "phase": "run",
+      "milestone": "completed",
+      "text": "Start: aim at the thermostat's switch and press E. The water goes from 20 °C to t in 4 to 12 s. Watch the bead move: up when warmed, down when cooled.",
+      "vi": {
+        "text": "Bắt đầu: nhắm vào công tắc của bộ điều nhiệt, nhấn E. Nước đi từ 20 °C tới t trong 4 đến 12 s. Quan sát giọt chất lỏng: đi lên khi nóng, đi xuống khi lạnh."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "results",
+      "milestone": "viewed",
+      "text": "See the result: aim at the ruler (or the thermometer) and press E. Read t and L, each beside its theory value.",
+      "vi": {
+        "text": "Xem kết quả: nhắm vào thước (hoặc nhiệt kế), nhấn E. Đọc t và L, mỗi số cạnh giá trị lý thuyết."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Another temperature: E or G on the thermostat's knob, then E on its switch. Do 0, 40, 60 and 80 °C.",
+      "vi": {
+        "text": "Nhiệt độ khác: nhấn E hoặc G vào núm bộ điều nhiệt, rồi E vào công tắc. Đo ở 0, 40, 60 và 80 °C."
+      }
+    },
+    {
+      "id": "zero",
+      "phase": "results",
+      "text": "L grows in a straight line with t. In “Analyse the runs”, extend the line to L = 0: it meets about −273 °C, the absolute zero.",
+      "vi": {
+        "text": "L tăng theo t thành một đường thẳng. Trong “Phân tích các lần chạy”, kéo dài đường tới L = 0: nó gặp khoảng −273 °C, độ không tuyệt đối."
       }
     }
   ],
@@ -371,8 +436,16 @@
       "vi": {
         "question": "Một cột không khí dài {startLength} m ở {startTemperature} °C được đun nóng đẳng áp tới {bathTemperature} °C. Tìm chiều dài mới của cột khí."
       },
-      "set": { "bathTemperature": 80, "startLength": 0.1 },
-      "find": [{ "theory": "length", "figures": 4 }],
+      "set": {
+        "bathTemperature": 80,
+        "startLength": 0.1
+      },
+      "find": [
+        {
+          "theory": "length",
+          "figures": 4
+        }
+      ],
       "steps": [
         {
           "say": "At constant pressure V/T stays the same, with T in kelvin. The tube’s bore is even, so the column’s length goes the same way: L/T is constant.",
@@ -383,7 +456,9 @@
         },
         {
           "say": "Turn both temperatures into kelvin and scale the length.",
-          "vi": { "say": "Đổi hai nhiệt độ ra kelvin rồi tính chiều dài theo tỉ lệ." },
+          "vi": {
+            "say": "Đổi hai nhiệt độ ra kelvin rồi tính chiều dài theo tỉ lệ."
+          },
           "write": "L = {startLength}·{=bathTemperature+273.15|5}/{=startTemperature+273.15|5} ≈ {@length|4} m",
           "check": {
             "expr": "startLength*(bathTemperature+273.15)/(startTemperature+273.15)",
@@ -398,10 +473,20 @@
       "vi": {
         "question": "Một cột khí dài {startLength} m ở {startTemperature} °C được làm lạnh đẳng áp trong nước đá đang tan tới {bathTemperature} °C. Chiều dài cột khí thay đổi bao nhiêu với mỗi kelvin, và chiều dài mới là bao nhiêu?"
       },
-      "set": { "bathTemperature": 0, "startLength": 0.12 },
+      "set": {
+        "bathTemperature": 0,
+        "startLength": 0.12
+      },
       "find": [
-        { "theory": "lengthPerKelvin", "symbol": "ΔL/Δt", "unit": "m/K" },
-        { "theory": "length", "figures": 4 }
+        {
+          "theory": "lengthPerKelvin",
+          "symbol": "ΔL/Δt",
+          "unit": "m/K"
+        },
+        {
+          "theory": "length",
+          "figures": 4
+        }
       ],
       "steps": [
         {
@@ -410,13 +495,21 @@
             "say": "L tỉ lệ với T, nên mỗi kelvin làm nó thay đổi một lượng bằng L₀ chia T₀ (tính bằng kelvin)."
           },
           "write": "ΔL/Δt = L₀/T₀ = {startLength}/{=startTemperature+273.15|5} ≈ {@lengthPerKelvin} m/K",
-          "check": { "expr": "startLength/(startTemperature+273.15)", "equals": "lengthPerKelvin" }
+          "check": {
+            "expr": "startLength/(startTemperature+273.15)",
+            "equals": "lengthPerKelvin"
+          }
         },
         {
           "say": "At 0 °C the absolute temperature is 273.15 K.",
-          "vi": { "say": "Ở 0 °C, nhiệt độ tuyệt đối là 273,15 K." },
+          "vi": {
+            "say": "Ở 0 °C, nhiệt độ tuyệt đối là 273,15 K."
+          },
           "write": "L = L₀·T/T₀ = {startLength}·273.15/{=startTemperature+273.15|5} ≈ {@length|4} m",
-          "check": { "expr": "startLength*273.15/(startTemperature+273.15)", "equals": "length" }
+          "check": {
+            "expr": "startLength*273.15/(startTemperature+273.15)",
+            "equals": "length"
+          }
         }
       ]
     }
@@ -544,5 +637,254 @@
         "parts": ["capillary", "bead"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "bath",
+        "kind": "gas-column",
+        "slot": "bench",
+        "label": "Water bath",
+        "vi": {
+          "label": "Cốc nước"
+        },
+        "owns": []
+      },
+      {
+        "id": "tube",
+        "kind": "gas-column-tube",
+        "slot": "CH3",
+        "label": "Air-column tube",
+        "vi": {
+          "label": "Ống cột khí"
+        },
+        "owns": ["startLength"]
+      },
+      {
+        "id": "ruler",
+        "kind": "column-ruler",
+        "slot": "CH1",
+        "label": "Ruler",
+        "vi": {
+          "label": "Thước"
+        },
+        "owns": ["rulerResolution"]
+      },
+      {
+        "id": "thermometer",
+        "kind": "thermometer",
+        "slot": "CH1",
+        "label": "Thermometer",
+        "vi": {
+          "label": "Nhiệt kế"
+        },
+        "owns": ["thermometerResolution"]
+      },
+      {
+        "id": "thermostat",
+        "kind": "bath-thermostat",
+        "slot": "CH2",
+        "label": "Bath thermostat",
+        "vi": {
+          "label": "Bộ điều nhiệt"
+        },
+        "owns": ["bathTemperature"]
+      }
+    ],
+    "materials": [
+      {
+        "id": "tube-8",
+        "kind": "gas-column-tube",
+        "label": "Air-column tube, 8 cm at 20 °C",
+        "vi": {
+          "label": "Ống cột khí 8 cm ở 20 °C"
+        },
+        "sets": {
+          "parameter": "startLength",
+          "value": 0.08
+        }
+      },
+      {
+        "id": "tube-10",
+        "kind": "gas-column-tube",
+        "label": "Air-column tube, 10 cm at 20 °C",
+        "vi": {
+          "label": "Ống cột khí 10 cm ở 20 °C"
+        },
+        "sets": {
+          "parameter": "startLength",
+          "value": 0.1
+        }
+      },
+      {
+        "id": "tube-12",
+        "kind": "gas-column-tube",
+        "label": "Air-column tube, 12 cm at 20 °C",
+        "vi": {
+          "label": "Ống cột khí 12 cm ở 20 °C"
+        },
+        "sets": {
+          "parameter": "startLength",
+          "value": 0.12
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "tube",
+        "instruction": "Clamp an air-column tube upright in the water bath: its column at 20 °C (8, 10 or 12 cm) is on its label.",
+        "refusal": "Clamp an air-column tube in the bath first.",
+        "vi": {
+          "instruction": "Kẹp thẳng đứng một ống cột khí vào cốc nước: chiều dài cột khí ở 20 °C (8, 10 hoặc 12 cm) ghi trên nhãn.",
+          "refusal": "Hãy kẹp một ống cột khí vào cốc nước trước."
+        },
+        "place": "tube",
+        "onto": "bath",
+        "by": "attach",
+        "mount": "tube"
+      },
+      {
+        "id": "ruler",
+        "instruction": "Clip the ruler behind the tube.",
+        "refusal": "Clip the ruler behind the tube first.",
+        "vi": {
+          "instruction": "Kẹp thước phía sau ống.",
+          "refusal": "Hãy kẹp thước phía sau ống trước."
+        },
+        "place": "ruler",
+        "onto": "bath",
+        "by": "attach",
+        "mount": "ruler",
+        "after": ["tube"]
+      },
+      {
+        "id": "zero",
+        "instruction": "Hold the left mouse button on the ruler, drag it until 0 is level with the tube's sealed foot.",
+        "refusal": "Set the ruler's 0 at the tube's foot first.",
+        "vi": {
+          "instruction": "Giữ chuột trái trên thước, kéo cho tới khi vạch 0 ngang với đáy kín của ống.",
+          "refusal": "Hãy đặt vạch 0 của thước ở đáy ống trước."
+        },
+        "place": "ruler",
+        "onto": "bath",
+        "by": "adjust",
+        "after": ["ruler"],
+        "adjust": {
+          "kind": "zero",
+          "of": "slide",
+          "tolerance": 0.0005,
+          "notice": "The ruler's 0 is not at the column's foot: it read every length off by its offset, so the line of L against t is shifted and its zero is not at −273.15 °C.",
+          "vi": {
+            "notice": "Vạch 0 của thước không ở đáy cột khí: nó đọc mọi chiều dài lệch đúng bằng độ lệch của nó, nên đường L theo t bị dịch đi và điểm không của nó không ở −273,15 °C.",
+            "standard": "Vạch 0 ngang với đáy kín của ống, lệch không quá ±0,5 mm"
+          },
+          "shifts": {
+            "input": "rulerZero",
+            "per": 1
+          },
+          "standard": "0 level with the tube's sealed foot, within ±0.5 mm"
+        }
+      },
+      {
+        "id": "thermometer",
+        "instruction": "Put the thermometer into the bath beside the tube.",
+        "refusal": "Put the thermometer into the bath first.",
+        "vi": {
+          "instruction": "Cắm nhiệt kế vào cốc nước cạnh ống.",
+          "refusal": "Hãy cắm nhiệt kế vào cốc nước trước."
+        },
+        "place": "thermometer",
+        "onto": "bath",
+        "by": "attach",
+        "mount": "thermometer"
+      },
+      {
+        "id": "thermostat",
+        "instruction": "Stand the bath thermostat by the hot plate, its probe in the water, and plug the hot plate into it.",
+        "refusal": "Plug the hot plate into the bath thermostat first.",
+        "vi": {
+          "instruction": "Đặt bộ điều nhiệt cạnh bếp điện, đầu dò của nó nhúng vào nước, rồi cắm bếp điện vào nó.",
+          "refusal": "Hãy cắm bếp điện vào bộ điều nhiệt trước."
+        },
+        "place": "thermostat",
+        "onto": "bath",
+        "by": "attach",
+        "mount": "thermostat",
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "plate-lead",
+              "kind": "plug",
+              "label": "Plug the hot plate's lead into the thermostat",
+              "input": "plateLead",
+              "vi": {
+                "label": "Cắm dây của bếp điện vào bộ điều nhiệt"
+              }
+            },
+            {
+              "id": "probe",
+              "kind": "clamp",
+              "label": "Lower the thermostat's probe into the water",
+              "input": "probeIn",
+              "vi": {
+                "label": "Hạ đầu dò của bộ điều nhiệt xuống nước"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "power": {
+      "place": "thermostat"
+    },
+    "assembly": {
+      "purpose": "To warm (or cool) an air column trapped in a tube in a water bath, read its length L on a ruler and the water's temperature t on a thermometer, and show that L is a straight line in t that reaches 0 at −273.15 °C (Charles's law).",
+      "specs": [
+        {
+          "label": "Air column",
+          "value": "8, 10 or 12 cm long at 20 °C, dry air in an even bore",
+          "vi": {
+            "label": "Cột khí",
+            "value": "dài 8, 10 hoặc 12 cm ở 20 °C, khí khô trong ống tiết diện đều"
+          }
+        },
+        {
+          "label": "Water bath",
+          "value": "0 °C (ice jacket), 40, 60 or 80 °C, warmed at 0.05 K/s",
+          "vi": {
+            "label": "Nước trong cốc",
+            "value": "0 °C (vỏ nước đá), 40, 60 hoặc 80 °C, đun nóng với tốc độ 0,05 K/s"
+          }
+        },
+        {
+          "label": "Ruler",
+          "value": "0.25 m, reads to 1 mm or 0.5 mm",
+          "vi": {
+            "label": "Thước",
+            "value": "0,25 m, đọc tới 1 mm hoặc 0,5 mm"
+          }
+        },
+        {
+          "label": "Thermometer",
+          "value": "reads to 0.1 °C or 1 °C",
+          "vi": {
+            "label": "Nhiệt kế",
+            "value": "đọc tới 0,1 °C hoặc 1 °C"
+          }
+        },
+        {
+          "label": "Run",
+          "value": "run at 100 times lab speed",
+          "vi": {
+            "label": "Lần chạy",
+            "value": "chạy nhanh gấp 100 lần"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Đun nóng (hoặc làm lạnh) cột khí bị giam trong ống đặt trong cốc nước, đọc chiều dài L trên thước và nhiệt độ t của nước trên nhiệt kế, rồi chứng tỏ L là đường thẳng theo t và chạm 0 tại −273,15 °C (định luật Charles)."
+      }
+    }
   }
 }

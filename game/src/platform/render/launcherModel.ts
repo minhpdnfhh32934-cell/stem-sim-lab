@@ -36,6 +36,12 @@ export interface LauncherModel {
   readonly parts: THREE.Group;
   /** The barrel, turned about z by the launch angle. */
   readonly pivot: THREE.Group;
+  /**
+   * By hand (Phase N3, the item's `controls`): the speed knob, at its slot's start — not one of
+   * the fixed parts (they are merged): moved along its slot by the station's `knob` state
+   * (WorldRenderer). Null without controls.
+   */
+  readonly knob: THREE.Object3D | null;
   /** Frees every geometry and material made here (not `painted`, the entity's own). */
   dispose(): void;
 }
@@ -210,10 +216,34 @@ export function buildLauncher(
   needleMesh.position.z = cheekOut + 0.0022;
   needleMesh.castShadow = false;
 
+  // 5. By hand (Phase N3): the speed knob's slot along the base's near side, its scale plate, and
+  //    the knob (named as its hand slide, so the aim outlines it), at the slot's start.
+  const controls = launcher.controls;
+  let speedKnob: THREE.Object3D | null = null;
+  if (controls) {
+    const { at: from, axis, length: travel } = controls.knob;
+    const slotPlate = keep(new THREE.BoxGeometry(travel + 0.03, 0.022, 0.003));
+    const slotMesh = mesh(slotPlate, scalePlate);
+    slotMesh.name = 'speed-scale';
+    slotMesh.position.set(
+      from[0] + (axis[0] * travel) / 2,
+      from[1] + (axis[1] * travel) / 2,
+      from[2] - 0.0025,
+    );
+    slotMesh.castShadow = false;
+    speedKnob = new THREE.Group();
+    speedKnob.name = 'knob';
+    speedKnob.position.set(from[0], from[1], from[2]);
+    const grip = keep(new THREE.CylinderGeometry(0.011, 0.012, 0.016, 12));
+    grip.rotateX(Math.PI / 2);
+    mesh(grip, red, speedKnob).position.z = 0.008;
+  }
+
   return {
     body,
     parts,
     pivot,
+    knob: speedKnob,
     dispose: () => kit.dispose(),
   };
 }

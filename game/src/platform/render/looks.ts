@@ -12,7 +12,7 @@ type Material = (typeof MATERIALS)[number];
 export const GLASSWARE = 'glassware';
 export const METAL = 'metal';
 export const SHEEN = 'sheen';
-/** Steam's mist (a puff's material): Ultra draws it soft and torn (finishes.ts). */
+/** Steam's mist (a puff's material): High draws it soft and torn (finishes.ts). */
 export const STEAM = 'steam';
 
 /**

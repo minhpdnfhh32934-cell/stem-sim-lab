@@ -83,7 +83,7 @@ dòng cũ để so sánh trước/sau)
 | SimLab 3D: thời gian mở menu          | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
 | SimLab 3D: phòng chuẩn bị             | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
 | SimLab 3D: sảnh                       | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
-| SimLab 3D: phòng Vật lý               | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| SimLab 3D: hành lang Vật lý, Động học | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
 
 Cột "FPS (thanh trạng thái)" chỉ có số ở các bài tự báo FPS (khung 2D của bài vật lí khi đang
 chạy, hình 3D của bộ 3D dùng chung khi đang chuyển động). Trang mở đầu, Ném xiên đang dừng và Phân

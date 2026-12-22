@@ -270,6 +270,64 @@ describe('optical bench model', () => {
     expect(uniforms()).toBe(u);
   });
 
+  it('by hand: the object, the lens and the screen drawn once fitted; the lens raised by its screw', () => {
+    const { rig, named, lensAt } = build();
+    const fitted = new Set<string>();
+    const lens = { fitted: false, slide: 0.3, turn: 360 };
+    const p = inputs({ objectDistance: 0.4 });
+    const at = (status: BenchPose['status'], sample = none): BenchPose => ({
+      ...pose(status, p, sample),
+      piece: (id) => (id === 'lens' ? lens : { fitted: fitted.has(id), slide: 0, turn: 0 }),
+    });
+    rig.pose(at('idle'), 1 / 60);
+    for (const part of ['slide', 'object', 'lens-rider', 'screen-rider']) {
+      expect(named(part).visible, part).toBe(false);
+    }
+    fitted.add('object');
+    fitted.add('screen');
+    lens.fitted = true;
+    rig.pose(at('configured'), 1 / 60);
+    for (const part of ['slide', 'object', 'lens-rider', 'screen-rider']) {
+      expect(named(part).visible, part).toBe(true);
+    }
+    expect(lensAt()).toBe(0.4); // at u, where the hand slid it
+    expect(named('lens-rider').position.y).toBeCloseTo(0.002, 12); // a full turn: 2 mm high
+    lens.turn = 90;
+    rig.pose(at('running', sampleAt(p, 0.5)), 1 / 60);
+    expect(named('lens-rider').position.y).toBeCloseTo(0.0005, 12);
+    expect(named('image').visible).toBe(true); // the image stays the model's
+  });
+
+  it('a lens off the axis lands the image’s foot off the axis, at the same scale; a slide back to front draws its arrow behind (Phase N8d)', () => {
+    const { rig, named, uniform } = build();
+    const lens = { fitted: true, slide: 0.3, turn: 360 };
+    const slide: { fitted: boolean; slide: number; turn: number; quarter?: number } = {
+      fitted: true,
+      slide: 0,
+      turn: 0,
+    };
+    const p = inputs({ focalLength: 0.15, objectDistance: 0.3, lensHeight: 0.002 });
+    const s = sampleAt(p, 5); // the screen has stopped at v = 0.30 m
+    const at = (): BenchPose => ({
+      ...pose('completed', p, s),
+      piece: (id) =>
+        id === 'lens' ? lens : id === 'object' ? slide : { fitted: true, slide: 0, turn: 0 },
+    });
+    rig.pose(at(), 1 / 60);
+    // δ(1 + s/u) = 4 mm up; the scale is still −s/u = −1 (the top at 4 − 30 = −26 mm).
+    expect(s.imageFootHeight).toBeCloseTo(0.004, 12);
+    expect(named('image').position.y).toBeCloseTo(0.12 + 0.004, 12);
+    expect(uniform('uM')).toBeCloseTo(-1, 12);
+    const arrow = named('object');
+    expect(arrow.position.x).toBe(0);
+    slide.quarter = 2;
+    rig.pose(at(), 1 / 60);
+    expect(arrow.position.x).toBeCloseTo(-0.003, 12); // 3 mm farther from the lens
+    slide.quarter = 0;
+    rig.pose(at(), 1 / 60);
+    expect(arrow.position.x).toBe(0);
+  });
+
   it('frees every geometry, material and texture it made, never the entity material', () => {
     stubCanvas();
     const { frame, rig, root, painted } = build();
