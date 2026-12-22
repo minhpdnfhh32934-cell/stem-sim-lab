@@ -11,7 +11,7 @@ vi.mock('./ChatPanel', () => {
 it('a chat that did not load is tried again when the same question is asked again (#481)', async () => {
   const toasts = () => useToastStore.getState().toasts.length;
   render(<ChatBubble />);
-  for (const _ of [1, 2]) {
+  for (let ask = 0; ask < 2; ask++) {
     useToastStore.setState({ toasts: [] });
     act(() => {
       askInBubble('Vì sao vật rơi nhanh dần?');
