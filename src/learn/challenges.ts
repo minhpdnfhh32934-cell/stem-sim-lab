@@ -4,6 +4,8 @@ import type { ParamSource, Params, PhysicsScene } from '@/physics/types';
 import { DRONE_LANDING_TOLERANCE, DRONE_LANDING_MAT_DISTANCE } from '@/physics/projectile/variants';
 import { COASTING_CART_CHALLENGE } from '@/physics/incline/coastingCart/learning';
 import { CARGO_TOW_CHALLENGE } from '@/physics/incline/cargoTow/learning';
+import { DUMP_BED_CHALLENGE } from '@/physics/incline/dumpBed/learning';
+import { BAG_SLIDE_CHALLENGE } from '@/physics/incline/bagSlide/learning';
 import { SPRING_LAUNCHER_CHALLENGE } from '@/physics/thirdlaw/springLauncher/learning';
 import { FALL_MARKER_CHALLENGE } from '@/physics/projectile/fallMarker/learning';
 import { TWIN_DROP_CHALLENGE } from '@/physics/projectile/twinDrop/learning';
@@ -35,6 +37,8 @@ export interface Challenge {
 const L = (vi: string, en: string): LocalizedText => ({ vi, en });
 
 export const CHALLENGES: readonly Challenge[] = [
+  DUMP_BED_CHALLENGE,
+  BAG_SLIDE_CHALLENGE,
   {
     id: 'uniformMotion.meet5',
     topic: 'uniformMotion',
@@ -756,7 +760,8 @@ export function evaluate(
   const value = answerValue(scene, params, c.goal.answer);
   if (value === null) return { state: 'invalid' };
   if (c.goal.kind === 'target') {
-    const ok = Math.abs(value - c.goal.value) <= c.goal.tol;
+    // A value exactly on the margin counts, whatever its last binary digit.
+    const ok = Math.abs(value - c.goal.value) <= c.goal.tol * (1 + 1e-9);
     return { state: ok ? 'done' : 'trying', value, goal: c.goal.value, tol: c.goal.tol };
   }
   const target = best ?? optimum(scene, c, params).value;

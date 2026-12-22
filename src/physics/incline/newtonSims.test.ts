@@ -12,7 +12,11 @@ import type { PhysicsScene } from '../types';
 import { lessonOf, lessonSims, loadScene } from '../registry';
 import { InclineEngine, IS } from './engine';
 import { cargoTow, numericArrivalGap } from './cargoTow/scenes';
+import { dumpBed } from './dumpBed/scenes';
+import { bagSlide } from './bagSlide/scenes';
 import { CARGO_TOW_CHALLENGE, CARGO_TOW_POE } from './cargoTow/learning';
+import { DUMP_BED_CHALLENGE, DUMP_BED_POE } from './dumpBed/learning';
+import { BAG_SLIDE_CHALLENGE, BAG_SLIDE_POE } from './bagSlide/learning';
 import { COASTING_CART_CHALLENGE, COASTING_CART_POE } from './coastingCart/learning';
 import { coastingCart } from './coastingCart/scenes';
 import { cargoArrival, cargoEngineParams } from './cargoTow/variants';
@@ -35,20 +39,30 @@ function runIncline(params: Record<string, number>) {
 }
 
 describe('Newton lesson cart scenes', () => {
-  it('registers the two lesson-only scenes without adding them to the library', async () => {
+  it('registers the four lesson-only scenes without adding them to the library', async () => {
     expect(lessonSims('newtonLaws').map(({ id }) => id)).toEqual([
       'newtonLaws',
       'coastingCart',
       'cargoTow',
+      'dumpBed',
+      'bagSlide',
     ]);
     expect(lessonOf('coastingCart')).toBe('newtonLaws');
     expect(lessonOf('cargoTow')).toBe('newtonLaws');
+    expect(lessonOf('dumpBed')).toBe('newtonLaws');
+    expect(lessonOf('bagSlide')).toBe('newtonLaws');
     expect((await loadScene('coastingCart')).engineId).toBe('phys.incline');
     expect((await loadScene('cargoTow')).engineId).toBe('phys.incline');
+    expect((await loadScene('dumpBed')).engineId).toBe('phys.incline');
+    expect((await loadScene('bagSlide')).engineId).toBe('phys.incline');
     expect(CHALLENGES).toContain(COASTING_CART_CHALLENGE);
     expect(CHALLENGES).toContain(CARGO_TOW_CHALLENGE);
+    expect(CHALLENGES).toContain(DUMP_BED_CHALLENGE);
+    expect(CHALLENGES).toContain(BAG_SLIDE_CHALLENGE);
     expect(POES).toContain(COASTING_CART_POE);
     expect(POES).toContain(CARGO_TOW_POE);
+    expect(POES).toContain(DUMP_BED_POE);
+    expect(POES).toContain(BAG_SLIDE_POE);
     expect(lessonSims('newtonLaws').find(({ id }) => id === 'coastingCart')?.params).toEqual({
       m: 15,
       v0: 2,
@@ -58,6 +72,19 @@ describe('Newton lesson cart scenes', () => {
       m: 40,
       F: 60,
       length: 4,
+    });
+    expect(lessonSims('newtonLaws').find(({ id }) => id === 'dumpBed')?.params).toEqual({
+      theta: (25 * Math.PI) / 180,
+      muS: 0.4,
+      muK: 0.3,
+      m: 40,
+      d: 2.4,
+    });
+    expect(lessonSims('newtonLaws').find(({ id }) => id === 'bagSlide')?.params).toEqual({
+      v0: 4,
+      mu: 0.4,
+      m: 1,
+      L: 3,
     });
     expect(lessonSims('newtonThirdLaw').find(({ id }) => id === 'springLauncher')?.params).toEqual({
       m1: 1,
@@ -107,6 +134,21 @@ describe('Newton lesson cart scenes', () => {
       expect(cart).toBeDefined();
       expect((cart?.position(state, scene.defaults).x ?? Number.NaN) + 0.45).toBeCloseTo(s, 12);
     }
+  });
+
+  it.each([9.8, 9.81, 10])('keeps both Bài 18 challenges reachable at g = %s m/s²', (g) => {
+    const firstStep = { ...dumpBed.defaults, g, theta: (22 * Math.PI) / 180 };
+    const beforeStep = { ...firstStep, theta: (21 * Math.PI) / 180 };
+    expect(evaluate(dumpBed, DUMP_BED_CHALLENGE, firstStep, {}).state).toBe('done');
+    expect(evaluate(dumpBed, DUMP_BED_CHALLENGE, beforeStep, {}).state).not.toBe('done');
+
+    const start = { ...bagSlide.defaults, ...BAG_SLIDE_CHALLENGE.start, g };
+    const speeds = Array.from({ length: 101 }, (_, i) => i * 0.05);
+    expect(
+      speeds.some(
+        (v0) => evaluate(bagSlide, BAG_SLIDE_CHALLENGE, { ...start, v0 }, {}).state === 'done',
+      ),
+    ).toBe(true);
   });
 
   it('coasts to the finish at the default speed and agrees across closed form, engine and DOPRI5', () => {

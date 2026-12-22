@@ -29,21 +29,22 @@ export function inclineInput(p: Params): InclineInput {
  */
 /**
  * How long the motion runs in a sub-interval of length h, and whether it stops in it: v reaches
- * 0 at ts = −v/a ≤ h (also exactly at its end), or — with ts a hair above h by rounding —
- * v + a·h comes out 0 or of the other sign.
+ * 0 at ts = −v/a ≤ h, also exactly at its end: the rounding of the steps before it can leave ts a
+ * hair (far below 1e-9 of a step) above h.
  */
 export function subInterval(v: number, a: number, h: number): { tau: number; stops: boolean } {
   if (v === 0 || a === 0 || Math.sign(a) === Math.sign(v)) return { tau: h, stops: false };
   const ts = -v / a;
-  if (ts <= h) return { tau: ts, stops: true };
-  const vEnd = v + a * h;
-  return { tau: h, stops: vEnd === 0 || Math.sign(vEnd) !== Math.sign(v) };
+  return ts <= h * (1 + 1e-9) ? { tau: Math.min(ts, h), stops: true } : { tau: h, stops: false };
 }
+
+/** The engine's step (s). */
+export const INCLINE_DT = 1 / 240;
 
 export class InclineEngine implements SimulationEngine<Params> {
   readonly id = 'phys.incline';
   readonly stateSize = 6;
-  dt = 1 / 240;
+  dt = INCLINE_DT;
   private t = 0;
   private s = 0;
   private v = 0;
@@ -141,6 +142,12 @@ export class InclineEngine implements SimulationEngine<Params> {
       }
       this.v = stops ? 0 : this.v + r.a * tau;
       h -= tau;
+      if (stops && h <= 0) {
+        // Stopped exactly at the end of the step: this sample already shows what comes next.
+        const next = accelFor(this.p, 0);
+        this.a = next.a;
+        this.friction = next.friction;
+      }
     }
   }
 
