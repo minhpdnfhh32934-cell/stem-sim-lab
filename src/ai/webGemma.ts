@@ -402,10 +402,12 @@ export async function downloadWebGemma(
     // Free the card memory: chatting reloads from the warm cache on demand.
     unloadWebGemma();
   };
-  // Waiting for an answer to end can be cancelled at once; from then on the task sees to it, so a
-  // model already stored is never reported as cancelled.
-  await abortable(queue, opts.signal);
-  await inTurn(task);
+  // Its turn is taken now, before any question asked later. Waiting for that turn can be cancelled at
+  // once; from then on the task sees to it, so a model already stored is never reported as cancelled.
+  const before = queue;
+  const work = inTurn(task);
+  await abortable(before, opts.signal);
+  await work;
 }
 
 function unloadWebGemma(): void {

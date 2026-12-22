@@ -156,7 +156,7 @@ describe('webGemmaChat after "Dừng"', () => {
     expect(waits(5)).toBe(1);
   });
 
-  it('a download waits for the load of a stopped question, and both end', async () => {
+  it('a download waits for the load of a stopped question, before one asked later', async () => {
     freeGemmaMemory();
     sent.length = 0;
     const controller = new AbortController();
@@ -169,13 +169,20 @@ describe('webGemmaChat after "Dừng"', () => {
     const download = downloadWebGemma('gemma3-270m', () => undefined);
     await new Promise((r) => setTimeout(r, 20));
     expect(sent.filter((m) => m.kind === 'load')).toHaveLength(1);
+    const later = new AbortController();
+    const next = ask(later.signal);
     current()?.answer({ kind: 'loaded', modelId: 'gemma3-1b', gpu: null });
     await vi.waitFor(() => {
       expect(lastSent('load')).toMatchObject({ modelId: 'gemma3-270m' });
     });
-    expect(answeringHere()).toBe(false);
+    expect(sent.filter((m) => m.kind === 'chat')).toHaveLength(0);
+    later.abort();
+    await expect(next).rejects.toThrow('cancelled');
     current()?.answer({ kind: 'loaded', modelId: 'gemma3-270m', gpu: null });
     await expect(download).resolves.toBeUndefined();
+    await vi.waitFor(() => {
+      expect(answeringHere()).toBe(false);
+    });
   });
 
   it('a download cancelled while Qwen leaves the card never starts', async () => {
