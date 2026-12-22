@@ -4,6 +4,7 @@
  * "Phát" steps through the stages every 1.6 s.
  */
 import { useEffect } from 'react';
+import { pageCovered } from '@/perf/frames';
 import type { Division } from './division';
 import { claimStageIndex, setDivisionState } from './stageIndex';
 import { useDivisionStore } from './state';
@@ -17,6 +18,7 @@ export function useDivisionPlay(kind: Division, stageCount: number): void {
   useEffect(() => {
     if (!playing) return;
     const id = window.setInterval(() => {
+      if (pageCovered()) return;
       const st = useDivisionStore.getState();
       if (st.index >= stageCount - 1) useDivisionStore.setState({ playing: false });
       else setDivisionState(kind, { index: st.index + 1 });

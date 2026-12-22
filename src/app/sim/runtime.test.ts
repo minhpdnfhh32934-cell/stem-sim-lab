@@ -107,9 +107,9 @@ describe('history spacing follows the speed a frame really ran at (UI-22)', () =
   });
 
   it('a throttled frame records at the speed reached, not the one chosen', async () => {
-    // ×1000 is capped by the substep limit (about ×128 here), well before the 60 s run ends.
+    // ×10000 is capped by the substep limit (about ×512 here).
     await sim.open('springPendulum');
-    useWorkspaceStore.setState({ speed: 1000 as never });
+    useWorkspaceStore.setState({ speed: 10_000 as never });
     if (!useWorkspaceStore.getState().playing) sim.togglePlay();
     let reached = 0;
     for (let i = 0; i < 12; i++) {
@@ -118,11 +118,11 @@ describe('history spacing follows the speed a frame really ran at (UI-22)', () =
     }
     const t = sim.latest?.t ?? 0;
     expect(reached).toBeGreaterThan(0);
-    expect(reached).toBeLessThan(1000);
-    // Each throttled frame advances ~2 s, more than the 1/120 s × reached spacing: every frame
-    // is a row (13 = start + 12). Spaced for the chosen ×1000 (8,3 s) only ~1 in 4 would be.
+    expect(reached).toBeLessThan(10_000);
+    // Each throttled frame advances ~8,5 s, more than the 1/120 s × reached spacing: every frame
+    // is a row (13 = start + 12). Spaced for the chosen ×10000 (83 s) only ~1 in 10 would be.
     expect(sim.history.length).toBeGreaterThanOrEqual(12);
-    expect(sim.history.length).toBeGreaterThan(t / (1000 / 120) + 1);
+    expect(sim.history.length).toBeGreaterThan(t / (10_000 / 120) + 1);
   });
 });
 

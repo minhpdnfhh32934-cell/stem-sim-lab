@@ -22,7 +22,8 @@ export class FixedStepClock {
   constructor(
     public dt = 1 / 240,
     // The runner's per-frame time budget is the real guard; this only bounds pathological cases.
-    public maxSubsteps = 512,
+    // Enough for ×1000 at 60 frames a second with steps of 1/120 s.
+    public maxSubsteps = 2048,
   ) {
     if (!(dt > 0)) throw new RangeError('dt must be positive');
   }

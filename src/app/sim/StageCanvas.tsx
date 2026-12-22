@@ -6,7 +6,7 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import { focusUnlessTyping } from '@/app/shortcuts/shortcuts';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
 import { useWorkspaceStore } from '@/app/workspaceStore';
-import { frameDue } from '@/perf/frameDue';
+import { cancelFrame, requestFrame } from '@/perf/frames';
 import { FrameMonitor } from '@/perf/frameMonitor';
 import { reportOverload, usePerfStore, useTierConfig } from '@/perf/perfStore';
 import { Camera } from '@/physics/render/camera';
@@ -151,10 +151,6 @@ export function StageCanvas({
     let raf = 0;
     let dirty = true;
     const loop = (now: number) => {
-      if (!frameDue(now)) {
-        raf = requestAnimationFrame(loop);
-        return;
-      }
       const dt = last < 0 ? 0 : (now - last) / 1000;
       last = now;
       const playing = useWorkspaceStore.getState().playing;
@@ -175,13 +171,13 @@ export function StageCanvas({
         usePerfStore.getState().setFps(playing ? monitor.fps : null);
       }
       // Paused with nothing owed: no frame until a change wakes the loop.
-      raf = playing || sim.awake ? requestAnimationFrame(loop) : 0;
+      raf = playing || sim.awake ? requestFrame(loop) : 0;
     };
     const wake = () => {
       dirty = true;
       if (raf) return;
       last = -1;
-      raf = requestAnimationFrame(loop);
+      raf = requestFrame(loop);
     };
     wakeRef.current = wake;
     wake();
@@ -361,7 +357,7 @@ export function StageCanvas({
     };
 
     return () => {
-      cancelAnimationFrame(raf);
+      cancelFrame(raf);
       ro.disconnect();
       for (const off of unsubscribe) off();
       wakeRef.current = () => {};

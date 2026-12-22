@@ -94,8 +94,10 @@ impl BuiltinState {
         self.inner.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// Stops the server (app exit, "Dừng", delete).
+    /// Stops the server (app exit, "Dừng", delete, the game opened); one still starting is let go
+    /// as soon as it is up (`ensure_started`).
     pub fn stop_now(&self) {
+        self.starting.store(false, Ordering::SeqCst);
         let server = self.lock().server.take();
         drop(server);
     }
@@ -280,8 +282,10 @@ async fn ensure_started(
         &loopback_client()?,
     )
     .await;
-    state.starting.store(false, Ordering::SeqCst);
+    let wanted = state.starting.swap(false, Ordering::SeqCst);
     match started {
+        // Stopped while it was starting: dropping it ends the program.
+        Ok(_) if !wanted => Err(AiError::Cancelled("builtin".into())),
         Ok(s) => {
             let out = (s.base_url(), s.key().to_string());
             state.lock().server = Some(s);
@@ -573,6 +577,19 @@ mod tests {
                 .unwrap_or_default();
             assert_eq!(first, "require_ai_allowed(&app)?;", "{name}");
         }
+    }
+
+    #[test]
+    fn a_stop_also_reaches_a_server_still_starting() {
+        let state = super::BuiltinState::default();
+        state
+            .starting
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        state.stop_now();
+        // What `ensure_started` asks once the program is up.
+        assert!(!state
+            .starting
+            .swap(false, std::sync::atomic::Ordering::SeqCst));
     }
 
     #[test]

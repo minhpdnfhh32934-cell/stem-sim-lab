@@ -421,7 +421,11 @@ function clearIdleTimer(): void {
 function scheduleIdleUnload(): void {
   clearIdleTimer();
   const minutes = useGemmaPrefs.getState().unloadAfterMin;
-  if (minutes > 0) idleTimer = setTimeout(unloadWebGemma, minutes * 60_000);
+  if (minutes === 0) return;
+  idleTimer = setTimeout(() => {
+    // "Giữ sẵn" may have been chosen since.
+    if (useGemmaPrefs.getState().unloadAfterMin > 0) unloadWebGemma();
+  }, minutes * 60_000);
 }
 
 /** The model now held in GPU memory, if any. */

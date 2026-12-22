@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setBuiltinClientForTests, type BuiltinClient } from '@/ai/builtin/client';
+import { useAnalyzeStore } from '@/app/ai/analyze';
 import { sim } from '@/app/sim/runtime';
 import { useWorkspaceStore } from '@/app/workspaceStore';
-import { frameDue } from '@/perf/frameDue';
+import { pageCovered } from '@/perf/frames';
 import { useChatStore } from '@/teacher/chat/chatStore';
 import { closeGame, openGame, useGameStore } from './gameStore';
 
@@ -11,6 +12,7 @@ afterEach(() => {
   sim.shutdown();
   setBuiltinClientForTests(null);
   useChatStore.setState({ answering: false });
+  useAnalyzeStore.setState({ phase: 'idle' });
 });
 
 describe('opening SimLab 3D over a lesson (#402)', () => {
@@ -41,12 +43,12 @@ describe('opening SimLab 3D over a lesson (#402)', () => {
 
   it('the lessons behind it draw nothing until it closes (#481)', () => {
     openGame('vi');
-    expect(frameDue(1000)).toBe(false);
+    expect(pageCovered()).toBe(true);
     closeGame();
-    expect(frameDue(2000)).toBe(true);
+    expect(pageCovered()).toBe(false);
   });
 
-  it('takes the AI model off the card, unless it is answering (#481)', () => {
+  it('takes the AI model off the card, unless it is answering or reading a problem (#481)', () => {
     const stop = vi.fn(() => Promise.resolve());
     setBuiltinClientForTests({ stop } as unknown as BuiltinClient);
     useChatStore.setState({ answering: true });
@@ -54,6 +56,11 @@ describe('opening SimLab 3D over a lesson (#402)', () => {
     expect(stop).not.toHaveBeenCalled();
     closeGame();
     useChatStore.setState({ answering: false });
+    useAnalyzeStore.setState({ phase: 'running' });
+    openGame('vi');
+    expect(stop).not.toHaveBeenCalled();
+    closeGame();
+    useAnalyzeStore.setState({ phase: 'idle' });
     openGame('vi');
     expect(stop).toHaveBeenCalledTimes(1);
   });

@@ -5,6 +5,13 @@ import type { SimulationEngine } from './engine';
 import { EngineRunner, isRunnerError } from './runner';
 
 describe('FixedStepClock', () => {
+  it('keeps up with ×1000 at 60 frames a second (#481)', () => {
+    const c = new FixedStepClock(1 / 120);
+    const { steps, dropped } = c.advance(1 / 60, 1000);
+    expect(steps).toBe(2000);
+    expect(dropped).toBe(0);
+  });
+
   it('produces whole steps and an interpolation factor', () => {
     const c = new FixedStepClock(0.01);
     const a = c.advance(0.025);

@@ -21,7 +21,7 @@ const fps = () => usePerfStore.getState().fps;
 
 beforeEach(() => {
   queue = new Map();
-  now = 1000;
+  now += 1000;
   vi.spyOn(performance, 'now').mockImplementation(() => now);
   vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
     id += 1;

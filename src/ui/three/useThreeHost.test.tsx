@@ -28,7 +28,7 @@ let now = 1000;
 
 beforeEach(() => {
   frames.length = 0;
-  now = 1000;
+  now += 1000;
   vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
     frames.push(cb);
     return frames.length;
@@ -41,7 +41,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function flush(dt = 16) {
+function flush(dt = 1000 / 60) {
   now += dt;
   const due = frames.splice(0);
   act(() => {
