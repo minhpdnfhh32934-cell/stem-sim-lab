@@ -63,6 +63,8 @@ export interface ContainerSaveDeps {
    * of them (a pendulum bay's piece is kept in the hall's cabinets). Absent: its own room only.
    */
   sceneRooms?: (roomId: string) => readonly string[];
+  /** Whether an entity is of a closed room (content/openSubjects.ts): its saved state is kept, unread. */
+  closed?: (entityId: string) => boolean;
 }
 
 /** Where a container's placement puts it, in the session frame. */
@@ -161,6 +163,7 @@ export class ContainerSave implements GameSystem, ContainerHomes {
       problems++;
     };
     for (const [id, pose] of Object.entries(state.world.objects)) {
+      if (this.deps.closed?.(id)) continue;
       const found = this.placementOf(id);
       const item = found && this.deps.items.tryGet(found.placement.item);
       const [x, y, z] = pose.position;
@@ -179,6 +182,7 @@ export class ContainerSave implements GameSystem, ContainerHomes {
       }
     }
     for (const [id, saved] of Object.entries(state.world.containers)) {
+      if (this.deps.closed?.(id)) continue;
       const found = this.placementOf(id);
       const container = found && this.deps.items.tryGet(found.placement.item)?.container;
       const materials = found && this.materialsOf(found.room, found.placement);

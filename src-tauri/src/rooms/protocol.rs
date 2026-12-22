@@ -225,7 +225,11 @@ fn text_max(v: &Value, max: usize) -> Option<Value> {
 /// `id`: a string of 1 to 128 characters.
 fn id(v: &Value) -> Option<Value> {
     let s = v.as_str()?;
-    ((1..=128).contains(&js_len(s)) && !NO_IDS.contains(&s)).then(|| v.clone())
+    is_id(s).then(|| v.clone())
+}
+
+fn is_id(s: &str) -> bool {
+    (1..=128).contains(&js_len(s)) && !NO_IDS.contains(&s)
 }
 
 fn id_str(v: &Value) -> Option<String> {
@@ -296,7 +300,7 @@ fn record(v: &Value, value: impl Fn(&Value) -> Option<Value>) -> Option<Value> {
     let o = v.as_object()?;
     let mut out = Map::new();
     for (k, v) in o {
-        if !(1..=128).contains(&js_len(k)) {
+        if !is_id(k) {
             return None;
         }
         out.insert(k.clone(), value(v)?);
@@ -689,6 +693,14 @@ mod tests {
             let state = json!({ "k": "state", "entityId": id, "key": "ruptured", "value": value });
             assert_eq!(parse_client(&json!({ "t": "event", "event": state })), None);
         }
+        // Nor is such a name a key of a record: the game refuses it, so the server never relays it.
+        let view = json!({ "k": "npcDay", "npc": "guard", "view": { "constructor": 1 } });
+        assert_eq!(parse_client(&json!({ "t": "event", "event": view })), None);
+        let run = json!({ "stationId": "s", "command": "run", "params": { "constructor": 1 } });
+        assert_eq!(
+            parse_client(&json!({ "t": "command", "command": run })),
+            None
+        );
         // A key the event does not have is dropped; a missing required one fails it.
         let extra = json!({ "t": "event", "event": { "k": "npcFree", "npc": "t", "x": 1 } });
         assert_eq!(

@@ -27,14 +27,17 @@ function fold(text: string): string {
 }
 
 /**
- * Folded words separated by single spaces ("Thầy Quang," → "thay quang"). "mo phong" becomes one word:
- * it is "mô phỏng" (simulation), so "mo phong dong hoc" never names the room "phòng Động học".
+ * Folded words separated by single spaces ("Thầy Quang," → "thay quang"). "mô phỏng" (simulation)
+ * becomes one word, typed without accents too, so "mo phong dong hoc" never names the room "phòng
+ * Động học"; "mở phòng" (open a room), with its accents, stays two.
  */
 function words(text: string): string {
-  return fold(text)
+  const joined = text
+    .normalize('NFC')
+    .replace(/(?<![\p{L}\p{N}])(?:mô\s+phỏng|mo\s+phong)(?![\p{L}\p{N}])/giu, 'mophong');
+  return fold(joined)
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim()
-    .replace(/(?<![\p{L}\p{N}])mo phong(?![\p{L}\p{N}])/gu, 'mophong');
+    .trim();
 }
 
 /** Lower case, accents kept, words separated by single spaces ("Bảng tuần hoàn?" → "bảng tuần hoàn"). */

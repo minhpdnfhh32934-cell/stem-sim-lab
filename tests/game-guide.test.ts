@@ -43,8 +43,12 @@ describe('SimLab 3D guide', () => {
     expect(overview?.vi.text).toMatch(/Hóa học và .*Sinh học đang đóng/);
     expect(overview?.en.text).toContain('closed for now');
     for (const s of others) {
-      expect(s.vi.text, s.id).not.toMatch(/[Pp]hòng (thí nghiệm )?(Hóa|Sinh) học|\bADN\b/);
-      expect(s.en.text, s.id).not.toMatch(/(Chemistry|Biology) (Lab|door|room)|\bDNA\b/);
+      expect(s.vi.text, s.id).not.toMatch(
+        /[Pp]hòng (thí nghiệm )?(Hóa|Sinh) học|\bADN\b|các phòng khác|; {2}/,
+      );
+      expect(s.en.text, s.id).not.toMatch(
+        /(Chemistry|Biology) (Lab|door|room)|\bDNA\b|the other rooms|; {2}/,
+      );
     }
   });
 

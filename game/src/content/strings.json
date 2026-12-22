@@ -685,7 +685,7 @@
     "controls.hotbar": "Chọn một ô trên thanh đồ nhanh",
     "controls.wheel": "Xoay vật đang cầm, hoặc thiết bị đang nhắm vào, 15°; nếu không thì ô kế tiếp hoặc ô trước trên thanh đồ nhanh",
     "controls.panel": "Mở hoặc đóng túi đồ",
-    "controls.tasks": "Các nhiệm vụ hướng dẫn của phòng: chọn một nhiệm vụ hoặc dừng nó",
+    "controls.tasks": "Hướng dẫn đang làm theo: xem hoặc dừng lại",
     "tasks.line": "Nhiệm vụ ({count})",
     "tasks.title": "Nhiệm vụ",
     "tasks.following": "Đang làm",

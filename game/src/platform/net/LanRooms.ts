@@ -1,6 +1,7 @@
 import { Disposables } from '../../core/EventBus';
 import type { GameSystem } from '../../core/SystemRunner';
 import type { Game } from '../../game/Game';
+import { SUBJECTS, subjectsOf } from '../../game/progressSummary';
 import type { CharacterDefinition } from '../../gameplay/character';
 import {
   CommandSchema,
@@ -375,12 +376,18 @@ export class LanRooms implements GameSystem {
     this.send({ t: 'list' });
   }
 
+  /** What games must have alike to share a room: the save version, then a bit per open subject. */
+  private get content(): number {
+    const open = subjectsOf(this.game.content);
+    return open.reduce((n, subject) => n + 2 ** SUBJECTS.indexOf(subject), SAVE_VERSION * 8);
+  }
+
   /** A new room, always on this page's server (this computer's). */
   create(room: string, player: string, character: CharacterDefinition): void {
     this.refusal = null;
     this.sentCharacter = character;
     void this.use(null).then(() =>
-      this.send({ t: 'create', room, player, character, content: SAVE_VERSION }),
+      this.send({ t: 'create', room, player, character, content: this.content }),
     );
   }
 
@@ -391,7 +398,7 @@ export class LanRooms implements GameSystem {
     const id = roomId.trim().toUpperCase();
     const at = this.rooms.find((room) => room.id === id)?.at ?? null;
     void this.use(at).then(() =>
-      this.send({ t: 'join', roomId, player, character, content: SAVE_VERSION }),
+      this.send({ t: 'join', roomId, player, character, content: this.content }),
     );
   }
 

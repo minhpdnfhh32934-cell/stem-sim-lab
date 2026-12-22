@@ -3,6 +3,7 @@ import type { Game } from '../../game/Game';
 import { bootTestGame, placePlayer } from '../../game/testing';
 import type { CharacterDefinition } from '../../gameplay/character';
 import { ROOM_PATH, type RoomEvent } from '../../multiplayer/protocol';
+import { SAVE_VERSION } from '../../persistence/saveData';
 import { LanRooms } from './LanRooms';
 
 // The browser's room client (LanRooms): its stream to a room server, this page's or another
@@ -64,7 +65,7 @@ function fakeFetch() {
 
 const flush = () => new Promise((done) => setTimeout(done, 0));
 
-function setup() {
+function setup(subjects = ['physics']) {
   const net = fakeFetch();
   vi.stubGlobal('fetch', net.fetch);
   vi.stubGlobal('EventSource', FakeSource);
@@ -72,6 +73,7 @@ function setup() {
   // What `update` reads, on the menu (no pose, no people of the world, no call).
   const game = {
     peers,
+    content: { laboratories: { all: () => subjects.map((type) => ({ type })) } },
     log: { warn: vi.fn() },
     events: { subscribe: () => () => undefined },
     state: {
@@ -115,6 +117,23 @@ describe('LanRooms (the browser side of LAN rooms)', () => {
     await net.answer(`${ROOM_PATH}/hello`);
     expect(FakeSource.opened.at(-1)?.url).toBe(`${ROOM_PATH}/events`);
     expect(net.posts.some((p) => p.body.includes('"join"'))).toBe(false);
+  });
+
+  it('games with other subjects open never share a room: their content numbers differ', async () => {
+    const at = '10.0.0.5:5190';
+    const asked = async (types: string[]) => {
+      const { rooms, net } = setup(types);
+      rooms.rooms = [{ id: 'ABCDEF', name: 'R', host: 'H', players: 1, max: 8, at }];
+      rooms.join('ABCDEF', 'Phú', character);
+      await net.answer(`${via(at)}/hello`);
+      FakeSource.opened.at(-1)?.hello('c-1');
+      await flush();
+      const join = net.posts.find((p) => p.body.includes('"join"'));
+      return Number(/"content":(\d+)/.exec(join?.body ?? '')?.[1]);
+    };
+    const physics = await asked(['physics']);
+    expect(physics).toBe(SAVE_VERSION * 8 + 1);
+    expect(await asked(['physics', 'chemistry', 'biology'])).toBe(SAVE_VERSION * 8 + 7);
   });
 
   it('a join given up for another one opens no stream of its own', async () => {

@@ -108,21 +108,20 @@ export class TaskSystem implements GameSystem {
     return this.deps.state.progression.tasks.done.includes(taskId);
   }
 
-  /** The followed task and its step, or null (a saved one the content does not know is dropped). */
+  /**
+   * The followed task and its step, or null. A saved one the content does not know (the lab pack not
+   * loaded yet, a closed room's) stays in the save, unread, until another is followed.
+   */
   get active(): ActiveTask | null {
     const progress = this.deps.state.progression.tasks;
     const saved = progress.active;
     if (!saved) return null;
     const task = this.deps.tasks.tryGet(saved.id);
-    const step = task?.steps[saved.step];
-    if (!task || !step) {
-      // Before the lab pack loads no task is known yet: keep it until there is something to check.
-      if (this.deps.tasks.all().length > 0) {
-        this.deps.log.warn(
-          `Saved task "${saved.id}" step ${saved.step} is not in the content: dropped`,
-        );
-        progress.active = null;
-      }
+    if (!task) return null;
+    const step = task.steps[saved.step];
+    if (!step) {
+      this.deps.log.warn(`Saved task "${saved.id}" has no step ${saved.step}: dropped`);
+      progress.active = null;
       return null;
     }
     return {

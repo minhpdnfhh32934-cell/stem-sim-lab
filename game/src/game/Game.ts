@@ -397,6 +397,7 @@ export class Game {
       experiments: content.experiments,
       log: log.child('Containers'),
       held: () => this.interaction.heldId,
+      closed: (id) => core.closed.rooms.has(id.slice(0, id.indexOf('/'))),
       world: this.world,
       // A piece fitted on a mount comes back there (its station refits it), never at a kept pose.
       fitted: (entityId) => {

@@ -297,8 +297,8 @@ export class PaperView implements GameSystem {
     const papers = this.game.papers;
     const grade = papers.grade(paper.id);
     const sheet = el('section', 'paper-feedback');
-    sheet.append(el('h3', 'paper-part', t.ui('paper.feedback', "THE TEACHER'S NOTES")));
     if (!grade) return sheet;
+    sheet.append(el('h3', 'paper-part', t.ui('paper.feedback', "THE TEACHER'S NOTES")));
     const whole = grade.items.filter((i) => i.max > 0 && i.points === i.max).length;
     sheet.append(
       el(

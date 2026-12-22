@@ -114,7 +114,7 @@ const GROUPS: readonly { title: (t: Texts) => string; rows: readonly Row[] }[] =
       },
       {
         keys: (b, t) => [first(b.tasks, t)],
-        does: (t) => t.ui('controls.tasks', 'The guided tasks of the lab: choose one or stop it'),
+        does: (t) => t.ui('controls.tasks', 'The guide you follow: see it, or stop it'),
       },
       {
         keys: (b, t) => [first(b.explain, t)],

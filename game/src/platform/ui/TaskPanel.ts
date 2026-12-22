@@ -195,7 +195,11 @@ export class TaskPanel implements GameSystem {
       active && (guide || offered.some((task) => task.id === active.task.id)) ? active : null;
     this.line.replaceChildren(
       el('kbd', undefined, key),
-      el('span', undefined, ` ${t.ui('tasks.line', 'Tasks ({count})', { count: offered.length })}`),
+      el(
+        'span',
+        undefined,
+        ` ${offered.length ? t.ui('tasks.line', 'Tasks ({count})', { count: offered.length }) : t.ui('tasks.title', 'Tasks')}`,
+      ),
     );
     this.current.classList.toggle('hidden', !here);
     if (here) {

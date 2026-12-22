@@ -105,6 +105,8 @@ describe('searchGameGuide', () => {
     ['Trong game, bàn làm việc có mấy bước và sai số tính thế nào?', 'vi', 'how-experiments-work'],
     ['Trong game, cháy mạch điện thì gọi 114 thế nào?', 'vi', 'emergency'],
     ['Màn mở đầu tên lửa của SimLab 3D có gì?', 'vi', 'menu-and-saves'],
+    // "mở phòng" is no "mô phỏng" (simulation), though both fold to "mo phong".
+    ['Mở phòng giáo viên từ sảnh SimLab', 'vi', 'room:teacher-room'],
   ] as const)('answers "%s" with its section first', async (q, locale, id) => {
     const [best] = await searchGameGuide(q, locale, 1);
     expect(best?.id).toBe(`builtin:game:${id}`);

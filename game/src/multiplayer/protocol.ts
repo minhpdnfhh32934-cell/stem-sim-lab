@@ -292,7 +292,7 @@ export type CharacterData = z.infer<typeof CharacterData>;
 const Join = {
   player: PlayerNameSchema,
   character: CharacterData,
-  /** Content/save version (`SAVE_VERSION`): mixed builds never share locks or commands. */
+  /** The rooms and stations the page has (`LanRooms.content`): mixed builds never share locks or commands. */
   content: z.number().int().positive().optional(),
 };
 

@@ -50,7 +50,8 @@ Người chơi chỉ vào được phòng Vật lý. Phòng Hóa học và phòn
 
 - **Một chỗ quyết định:** `game/src/content/open-subjects.json` (`["physics"]`). `openSubjects.ts` lọc nội dung trước khi game đọc: phòng, cảnh, thí nghiệm, chủ đề, nhiệm vụ, câu hỏi, và những gì ở Sảnh có ghi `"subject"` trong `rooms.json`, `npcs.json` (cửa, biển, đèn lối đi, mô hình ADN, chặng đi của thầy Quang). Laptop, Bảng Tiến độ và danh sách thí nghiệm tự theo.
 - **Bảng tuần hoàn và mô hình nguyên tử vẫn ở Sảnh** vì Vật lý cũng dùng. Màn mở đầu tên lửa vẫn nhắc cả ba môn.
-- **Tệp lưu cũ:** người đang đứng trong phòng đã đóng sẽ chơi tiếp ở Sảnh. Thí nghiệm Hóa, Sinh đã làm vẫn nằm trong tệp lưu nhưng không còn được đếm; dụng cụ của hai phòng này trong túi bị bỏ; điểm bài kiểm tra cũ vẫn tính vào trung bình.
+- **Tệp lưu cũ:** người đang đứng trong phòng đã đóng sẽ chơi tiếp ở Sảnh. Những gì đã làm ở phòng Hóa, Sinh (thí nghiệm đã xong, dung dịch đang pha, chỗ để dụng cụ, nhiệm vụ đang theo) vẫn nằm trong tệp lưu, chờ ngày mở lại, nhưng không được đếm. Bài kiểm tra có câu hỏi của phòng đã đóng thì không chấm nữa: bài đã chấm giữ điểm cũ, bài chưa chấm giữ nguyên. Thứ duy nhất bị bỏ là dụng cụ của hai phòng này đang ở trong túi.
+- **Chơi chung qua LAN:** số `content` gửi khi vào phòng gồm phiên bản tệp lưu và các môn đang mở (`LanRooms.ts`), nên hai bản mở môn khác nhau không vào chung phòng.
 - **Nhiệm vụ hướng dẫn (phím T):** sáu nhiệm vụ viết sẵn đều thuộc phòng Hóa học nên không còn. Khu Vật lý dùng hướng dẫn của từng thí nghiệm, mở từ màn hình tường; phím T dừng hướng dẫn đang theo, và Bảng Tiến độ đếm các hướng dẫn này (0/37).
 - **Test** chạy với cả ba môn (`bootTestGame`; máy chủ E2E đặt `VITE_ALL_SUBJECTS=1`, bản dựng phát hành luôn bỏ biến này). `openSubjects.test.ts` kiểm tra đúng bản người chơi nhận.
 - **Mở lại một môn:** thêm nó vào `open-subjects.json`, chạy `npm run game-guide`, chụp lại `game/public/menu/live-still.jpg`, rồi `npm run build:game`.
