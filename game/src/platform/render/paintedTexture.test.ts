@@ -1,8 +1,10 @@
-// @vitest-environment jsdom
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { PaintedTexture } from './paintedTexture';
 
+afterEach(() => vi.unstubAllGlobals());
+
 it('is painted only when the card asks for it, and holds no canvas once the card has it', () => {
+  vi.stubGlobal('document', { createElement: () => ({ width: 300, height: 150 }) });
   const paint = vi.fn();
   const texture = new PaintedTexture(750, 500, paint);
   const canvas = texture.source.data;
