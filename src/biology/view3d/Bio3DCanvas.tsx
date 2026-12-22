@@ -573,7 +573,9 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
       if (timeRef.current !== undefined) built.setTime?.(timeRef.current);
       built.select?.(selectedRef.current);
       sceneRef.current = built;
-      h.setScene(built.kit.scene);
+      h.setScene(built.kit.scene, () => {
+        kit.dispose();
+      });
       const prev = framedRef.current;
       const b = frameOf(built).bounds;
       const pose = h.pose();
@@ -614,11 +616,11 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     } else mount();
     return () => {
       active = false;
+      // Shown: the host frees it once the next scene is drawn. Never shown: nobody else will.
       if (sceneRef.current === built) {
         sceneRef.current = null;
         h.setScene(null);
-      }
-      kit.dispose();
+      } else kit.dispose();
     };
     // `frame` and `frameOf` only read refs and the scene.
     // eslint-disable-next-line react-hooks/exhaustive-deps

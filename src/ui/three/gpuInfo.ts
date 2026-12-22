@@ -71,6 +71,11 @@ function probe(): Probe {
   }
 }
 
+/** What `studio.worker.ts` read, with the same context settings: the page need not probe. */
+export function rememberGpu(renderer: string, maxTextureSize: number): void {
+  cached ??= { cls: gpuClass(renderer), renderer, maxTextureSize };
+}
+
 /** The GPU class the quality table uses (dev override first, then the cached probe). */
 export function detectGpuClass(): GpuClass {
   const forced = devOverride();

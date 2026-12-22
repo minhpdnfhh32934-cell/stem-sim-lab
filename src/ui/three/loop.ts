@@ -1,7 +1,7 @@
 /**
  * Animation loops of the 3D views. One requestAnimationFrame loop runs only while something
  * moves (playback, illustrative motion); frame times feed the overload ladder (`FrameMonitor` →
- * `reportOverload`: the app lowers the quality tier by itself before it ever lowers accuracy).
+ * `report3dOverload`: the app lowers the picture's quality by itself before it ever lowers accuracy).
  * A frame never advances more than 0.1 s (no jump after a pause), and frames of a hidden tab are
  * not measured. While a loop runs it publishes its frame rate like the 2D stage does (`setFps`:
  * the Advanced status bar and Tệp → "Thông tin máy"); null again once it stops.
@@ -10,7 +10,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import { FrameMonitor } from '@/perf/frameMonitor';
 import { cancelFrame, frameClock, requestFrame } from '@/perf/frames';
-import { reportOverload, usePerfStore } from '@/perf/perfStore';
+import { report3dOverload, usePerfStore } from '@/perf/perfStore';
 
 export { prefersReducedMotion } from './availability';
 
@@ -21,10 +21,45 @@ export const MAX_FRAME_STEP = 0.1;
 const FPS_PUSH_MS = 400;
 
 /**
+ * Measures the frames of a running 3D view (30 fps budget, not on a hidden page): sustained
+ * overload goes to the ladder, the smoothed rate to the perf store every `FPS_PUSH_MS`.
+ */
+export function frameMeter() {
+  const monitor = new FrameMonitor(1 / 30);
+  let lastFpsPush = frameClock();
+  let { coarse } = usePerfStore.getState();
+  return {
+    frame(now: number, elapsed: number): void {
+      if (document.visibilityState !== 'visible') return;
+      monitor.record(elapsed);
+      // Fewer pixels since the last frame, perhaps for another loop of the same view: they get
+      // their own chance before the next step down.
+      const latest = usePerfStore.getState().coarse;
+      if (latest !== coarse) {
+        coarse = latest;
+        monitor.resetOverload();
+      }
+      if (monitor.overloaded) {
+        report3dOverload();
+        ({ coarse } = usePerfStore.getState());
+        monitor.resetOverload();
+      }
+      if (now - lastFpsPush > FPS_PUSH_MS) {
+        lastFpsPush = now;
+        usePerfStore.getState().setFps(monitor.fps);
+      }
+    },
+    /** The view stands still: it has no frame rate. */
+    stop(): void {
+      usePerfStore.getState().setFps(null);
+    },
+  };
+}
+
+/**
  * Calls `onFrame(dt)` at most 60 times a second while `running` (dt in seconds, at most 0.1).
  * `onFrame` returning false stops the loop until `running` changes. Raw frame times go to a
- * `FrameMonitor` (30 fps budget) while the page is visible, and its smoothed rate to the perf
- * store every `FPS_PUSH_MS`; the store's fps goes back to null when the loop stops or unmounts.
+ * `frameMeter`; the store's fps goes back to null when the loop stops or unmounts.
  */
 export function useFrameLoop(running: boolean, onFrame: (dt: number) => unknown): void {
   const ref = useRef(onFrame);
@@ -35,28 +70,13 @@ export function useFrameLoop(running: boolean, onFrame: (dt: number) => unknown)
     if (!running) return;
     let raf = 0;
     let prev = frameClock();
-    let lastFpsPush = prev;
-    const monitor = new FrameMonitor(1 / 30);
-    const stopFps = () => {
-      usePerfStore.getState().setFps(null);
-    };
+    const meter = frameMeter();
     const step = (now: number) => {
       const elapsed = Math.max(0, (now - prev) / 1000);
       prev = now;
-      // The monitor gets the raw frame time (it skips pauses itself); hidden tabs are not frames.
-      if (document.visibilityState === 'visible') {
-        monitor.record(elapsed);
-        if (monitor.overloaded) {
-          reportOverload();
-          monitor.resetOverload();
-        }
-        if (now - lastFpsPush > FPS_PUSH_MS) {
-          lastFpsPush = now;
-          usePerfStore.getState().setFps(monitor.fps);
-        }
-      }
+      meter.frame(now, elapsed);
       if (ref.current(Math.min(MAX_FRAME_STEP, elapsed)) === false) {
-        stopFps();
+        meter.stop();
         return;
       }
       raf = requestFrame(step);
@@ -64,7 +84,7 @@ export function useFrameLoop(running: boolean, onFrame: (dt: number) => unknown)
     raf = requestFrame(step);
     return () => {
       cancelFrame(raf);
-      stopFps();
+      meter.stop();
     };
   }, [running]);
 }

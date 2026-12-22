@@ -589,7 +589,9 @@ export function Mitosis3DView({
       accents: quality.accents,
     });
     sceneRef.current = { scene: ms, tl };
-    h.setScene(ms.scene);
+    h.setScene(ms.scene, () => {
+      ms.dispose();
+    });
     const ui = useMitosis3D.getState();
     ms.update(stateFor(tl, ui.t));
     ms.setSelection(ui.selected);
@@ -623,7 +625,6 @@ export function Mitosis3DView({
         sceneRef.current = null;
         h.setScene(null);
       }
-      ms.dispose();
     };
     // createRenderer: a new renderer (tests) needs a new scene too. frameCamera and refit only
     // read refs.

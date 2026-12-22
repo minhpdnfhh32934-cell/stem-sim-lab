@@ -6,7 +6,9 @@ import { Skeleton } from '@/ui/Skeleton';
 import { useModuleStore } from '@/modules/moduleStore';
 import { HomeScreen } from '@/app/learner/HomeScreen';
 import { useActiveTopic, useIsHome, useIsLanding, useIsStudio, useIsTeacher } from '@/app/topics';
+import { effectiveTier, usePerfStore } from '@/perf/perfStore';
 import { IconButton } from '@/ui/IconButton';
+import { prepareStudio } from '@/ui/three/studio';
 import { BottomPanel } from './BottomPanel';
 import { Inspector } from './Inspector';
 import { LAYOUT_LIMITS, useLayoutStore } from './layoutStore';
@@ -71,6 +73,19 @@ export function AppShell() {
   // The home screen uses the whole centre: no timeline, graphs or inspector until a topic opens.
   const showRight = !presentation && !home && !fullPage;
   const showBottom = !presentation && !home && !fullPage && !moduleWithoutBottom;
+
+  // The first 3D view opens without a freeze: its light is made while the learner looks around.
+  const inLab = !landing && !teacher;
+  useEffect(() => {
+    if (!inLab) return;
+    const id = setTimeout(() => {
+      const perf = usePerfStore.getState();
+      if (perf.benchmark?.webgl2 && effectiveTier(perf) !== 'low') void prepareStudio();
+    }, 500);
+    return () => {
+      clearTimeout(id);
+    };
+  }, [inLab]);
 
   // A narrow window gives the stage the whole width: the library and the Inspector open as
   // drawers from the top bar, one at a time, and close on Esc, a click outside or a new topic.

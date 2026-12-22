@@ -1,9 +1,10 @@
-import { fireEvent, render, renderHook, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AppearanceSettings } from '@/app/settings/GeneralSettings';
 import { DEFAULT_SETTINGS, useSettingsStore } from '@/app/settings/settingsStore';
+import { usePerfStore } from '@/perf/perfStore';
 import { prefersReducedMotion } from '@/ui/three/availability';
 import { withReducedMotion } from '@/ui/three/testing';
 import { useApplyTheme } from './useApplyTheme';
@@ -18,6 +19,26 @@ function sheets(dir: string): string[] {
         : [],
   );
 }
+
+it('floating panels turn solid on a slow computer, and glass again after it (#481)', () => {
+  usePerfStore.setState({ preference: 'high', coarse: false, degraded: false });
+  renderHook(() => useApplyTheme());
+  const glass = () => document.documentElement.dataset.glass;
+  expect(glass()).toBe('blur');
+  act(() => {
+    usePerfStore.setState({ coarse: true });
+  });
+  expect(glass()).toBe('solid');
+  act(() => {
+    usePerfStore.setState({ coarse: false });
+  });
+  expect(glass()).toBe('blur');
+  act(() => {
+    usePerfStore.setState({ preference: 'low' });
+  });
+  expect(glass()).toBe('solid');
+  usePerfStore.setState({ preference: 'auto' });
+});
 
 describe('motion in the app (#195 step 2)', () => {
   afterEach(() => {

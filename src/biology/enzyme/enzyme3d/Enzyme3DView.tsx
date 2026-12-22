@@ -419,7 +419,9 @@ function Enzyme3DScene({
       accents: quality.accents,
     });
     sceneRef.current = sc;
-    h.setScene(sc.scene);
+    h.setScene(sc.scene, () => {
+      sc.dispose();
+    });
     const ui = useEnzyme3D.getState();
     sc.setFrame(frameRef.current);
     sc.setPhase(phaseRef.current);
@@ -454,7 +456,6 @@ function Enzyme3DScene({
         sceneRef.current = null;
         h.setScene(null);
       }
-      sc.dispose();
     };
     // frameCamera and placement only read refs and the store.
     // eslint-disable-next-line react-hooks/exhaustive-deps

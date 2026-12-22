@@ -411,7 +411,9 @@ function Mutation3DScene({
     });
     const before = sceneRef.current;
     sceneRef.current = sc;
-    h.setScene(sc.scene);
+    h.setScene(sc.scene, () => {
+      sc.dispose();
+    });
     const ui = useMutation3D.getState();
     sc.setSelection(ui.selected);
     sc.setPulse(null);
@@ -435,7 +437,6 @@ function Mutation3DScene({
         sceneRef.current = null;
         h.setScene(null);
       }
-      sc.dispose();
     };
     // frameCamera and placement only read refs and the model.
     // eslint-disable-next-line react-hooks/exhaustive-deps
