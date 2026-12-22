@@ -140,6 +140,33 @@ không quá 150 ms (`OLD_PICTURE_MS`, `useThreeHost.ts`): hình cũ không đư�
 Card 780M, mức Trung bình, CPU làm chậm 4 lần (giả lập máy yếu): bản mới cũng không mất hình, lần khựng
 lâu nhất 139 ms. Nếu để tự chọn, app xếp máy như vậy vào mức Thấp và mở hình 2D.
 
+## Mở hình 3D lần đầu (#481, 22/12/2026)
+
+Ba việc từng làm trang đứng hình lúc mở, giờ làm ngoài luồng của trang:
+
+- **Ánh sáng phòng chụp và tên card** (mỗi việc khoảng 0,3 s): `studio.worker.ts` làm từ khi vào Virtual
+  Lab; mỗi hình 3D chép kết quả vào. Hình giống bản cũ từng điểm ảnh.
+- **Ảnh nơi chốn 4K** được giải mã như ảnh 8K, trước khi đưa lên card.
+- **Mức Cao:** cảnh được dịch chương trình vẽ cho màn hình nhưng lại vẽ vào vùng đệm, nên three.js dịch
+  lại lúc đang vẽ. Giờ dịch đúng cho từng nửa hình (`postfx.ts` `compileAsync`): bài Nguyên phân chờ
+  1.306 ms → 0.
+
+Lần đứng hình dài nhất khi mở bài (ms), Edge 1600×860, RTX 5060, mức Cao, mỗi số một lượt. "Lần đầu" là
+hồ sơ trình duyệt mới; "lần sau" là mở lại khi trình duyệt đã có bộ nhớ đệm chương trình vẽ, như ứng dụng
+đã dùng một lần. Lần đứng dưới 80 ms ghi là "< 80".
+
+| Bài                   | Lần đầu    | Lần sau    |
+| --------------------- | ---------- | ---------- |
+| Con lắc đơn           | 312 → < 80 | 81 → < 80  |
+| Ném xiên (cảnh thật)  | 223 → 224  | 297 → 194  |
+| Rơi tự do (cảnh thật) | 224 → 253  | 227 → 214  |
+| Giao thoa sóng        | 100 → < 80 | 86 → < 80  |
+| Nguyên phân           | 644 → 121  | 222 → 102  |
+| Tế bào nhân sơ        | 284 → < 80 | 164 → < 80 |
+| Tăng trưởng quần thể  | 555 → < 80 | 112 → < 80 |
+
+Còn lại ở hai bài cảnh thật là lúc đưa ảnh 8K lên card (khoảng 0,1–0,2 s).
+
 ## Chọn mức chất lượng tự động (Giai đoạn 1)
 
 Lần đầu mở app, app đo nhanh cấu hình máy trong khoảng 1,2 giây (`src/perf/benchmark.ts`):
@@ -165,6 +192,7 @@ Nguyên tắc: hy sinh độ mượt trước, **không bao giờ âm thầm gi�
 
 | Bậc | Khi nào                                                                      | Làm gì                                                                                                                                      | Người dùng thấy                                                    |
 | --- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| 0   | Như bậc 1, khi đang xem hình 3D (`report3dOverload`)                         | Vẽ một nửa số điểm ảnh (`coarse`), vẫn là 3D; chậm tiếp mới sang bậc 1. Đo bằng WebGL phần mềm: thời gian vẽ giảm 35 %                      | Như bậc 1                                                          |
 | 1   | 45 khung hình liên tiếp chậm hơn ngân sách 20 % (`FrameMonitor`)             | Hạ mức chất lượng vẽ một bậc (độ nét, khử răng cưa, bóng, số hạt vẽ, tần số cập nhật đồ thị). Số liệu không đổi. Đặt lại khi mở chủ đề khác | Thanh trạng thái: "Đã hạ chất lượng hiển thị… (số liệu không đổi)" |
 | 2   | Máy không kịp tính đủ bước vật lý trong thời gian thực (ngân sách mỗi khung) | Chạy chậm hơn thời gian thực, giữ nguyên bước tích phân                                                                                     | "Chuyển động chậm ×0,5 để giữ độ chính xác"                        |
 | 3   | Phân tử                                                                      | Mức chi tiết khối cầu theo mức chất lượng; phân tử trong app ≤ 30 nguyên tử nên chưa cần dạng cartoon                                       | —                                                                  |
