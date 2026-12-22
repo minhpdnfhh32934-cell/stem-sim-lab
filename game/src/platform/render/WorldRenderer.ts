@@ -121,6 +121,7 @@ import { fittings } from './dress/fittings';
 import { paintSky } from './sky';
 import type * as CityModule from './city/CityView';
 import { around, glassGrid, glassPane, type Rect } from './glassFloor';
+import { type Footprint, setRoomShade, setRoomShadeStrength, shadeMap } from './roomShade';
 import { baseboards, tileImage, tiles } from './roomShell';
 import { WaterStreams } from './water';
 
@@ -185,6 +186,8 @@ interface EntityView {
   readonly shared: THREE.MeshStandardMaterial | null;
   /** A free-standing glass vessel: a contact shadow under it (contactShadows.ts). */
   readonly grounded: boolean;
+  /** Where it was last seen, whether it was found standing there, its contact shadow shown (`rest`). */
+  readonly rested: { readonly at: THREE.Vector3; looked: boolean; shown: boolean };
 }
 
 /** Objects compiled together while the game is played (a neighbour scene's shaders). */
@@ -333,6 +336,9 @@ const LABEL_PX_PER_M = 1000;
 const LABEL_MAX_PX = 4096;
 /** A contact shadow's radius against its vessel's widest half (a look value). */
 const CONTACT_SPREAD = 1.2;
+/** Apparatus at rest (`rest`): how far (m) its shade reaches past it, and what still counts as standing. */
+const REST_SPREAD_M = 0.035;
+const RESTS_M = 0.012;
 
 /**
  * Three.js view of the world. It owns no game data: it mirrors World/GameState through events
@@ -692,6 +698,8 @@ export class WorldRenderer implements GameSystem {
   private readonly paints = new SharedMaterials<THREE.MeshStandardMaterial>();
   /** Something that changes which meshes are dark: applied once before the next frame. */
   private darknessDirty = false;
+  /** The rooms or what stands on their floors changed: their shade to be worked out (roomShade.ts). */
+  private shadeDirty = false;
   /** Each built room's ceiling material (its glow goes with the room's lights). */
   private readonly ceilings = new Map<string, THREE.MeshStandardMaterial>();
   /** Enhanced scenes' key and fill: each room's own lights, in a fixed pool (roomLights.ts). */
@@ -784,8 +792,8 @@ export class WorldRenderer implements GameSystem {
   private readonly mirrorEye = new THREE.Vector3();
   /** The tile images of floors and ceilings (enhanced), drawn on first use and kept. */
   private tileImages: {
-    floor: HTMLCanvasElement | null;
-    ceiling: HTMLCanvasElement | null;
+    floor: THREE.Texture | null;
+    ceiling: THREE.Texture | null;
   } | null = null;
   /** The prefiltered room light (graphics quality), made once on first use, then kept. */
   private environment: THREE.Texture | null = null;
@@ -1066,6 +1074,7 @@ export class WorldRenderer implements GameSystem {
     } else this.idleDrawnAt = -Infinity; // the first idle frame is drawn
     this.followShow(dt);
     if (this.darknessDirty) this.applyDarkness(); // what is drawn, not how: before WebGL too
+    if (this.shadeDirty) this.shadeRooms();
     this.detail.update(DETAIL_BUDGET_MS); // High's detailed parts, a few at a time
     // The hub's sky by the time of day: repainted once a game minute (0.625 s), not every frame.
     const clockS = this.game.state.world.clockS;
@@ -1199,6 +1208,7 @@ export class WorldRenderer implements GameSystem {
       // A heavy object just set down shivers on its table and settles (drawing only).
       if (carry.shakeId === entity.id) group.position.y += settleShake(carry.shakeT, carry.shakeKg);
       if (view.grounded) this.ground(view);
+      else this.rest(view, this.game.interaction.heldId === entity.id);
     }
     // The body after what it holds is posed: its hands close on the held object where it is drawn.
     const heldId = this.game.interaction.heldId;
@@ -2999,6 +3009,7 @@ export class WorldRenderer implements GameSystem {
       }
     }
     this.contact.visible = this.enhanced && q.contactShadows;
+    setRoomShadeStrength(this.enhanced ? q.roomShade : 0);
     // High: the room the player stands in, captured upright; otherwise the generated room, tilted.
     const captured =
       q.roomReflections && this.reflectedRoom !== null
@@ -3814,10 +3825,22 @@ export class WorldRenderer implements GameSystem {
     makeStillTree(group); // walls, floors and their dressing stand still (stillMatrices.ts)
     this.rooms.add(group);
     this.darknessDirty = true;
+    this.shadeDirty = true;
     this.sceneRooms.set(sceneId, { group, materials: all, textures, rooms, enhanced, glass });
     // Its city is loaded when the player walks onto the glass's room (`syncCity`), not with the
     // scene: a neighbour scene attached while the player is elsewhere brings no city.
     if (glass && glassScene) this.glassRooms.set(glass.roomId, sceneId);
+  }
+
+  /** The soft shade of the rooms here and what stands on their floors (roomShade.ts). */
+  private shadeRooms(): void {
+    this.shadeDirty = false;
+    const things: Footprint[] = [];
+    for (const entity of this.game.world.allEntities()) {
+      const f = footprint(entity);
+      if (f) things.push(f);
+    }
+    setRoomShade(shadeMap(this.game.world.activeRooms, things));
   }
 
   /** High's fittings in a room (dress/fittings.ts): a draw per finish, like its dressing. */
@@ -3978,6 +4001,7 @@ export class WorldRenderer implements GameSystem {
 
   /** Frees scene `sceneId`'s room shells, or every scene's without it. */
   private clearRooms(sceneId?: string): void {
+    this.shadeDirty = true;
     for (const [id, { group, materials, textures }] of [...this.sceneRooms]) {
       if (sceneId !== undefined && id !== sceneId) continue;
       if (this.city?.sceneId === id) this.dropCity();
@@ -4332,6 +4356,7 @@ export class WorldRenderer implements GameSystem {
       grounded:
         entity.item.physical.body === 'dynamic' &&
         (entity.item.container !== undefined || (visual.material === 'glass' && !visual.prop)),
+      rested: { at: new THREE.Vector3(Infinity), looked: false, shown: false },
     };
     this.views.set(entity.id, view);
     if (!entity.item.slider) this.sleep.adopt(this.roomOfView(view), group); // spawned in a room asleep/hidden
@@ -4343,6 +4368,7 @@ export class WorldRenderer implements GameSystem {
       });
     }
     if (this.darkRooms.size > 0 || this.show.roomId !== null) this.darknessDirty = true;
+    if (footprint(entity)) this.shadeDirty = true;
     if (entity.item.physical.body === 'dynamic') this.dynamicViews.add(view);
     if (entity.item.door || entity.item.slider) this.leafViews.add(view);
     if (leaves.length > 0 && entity.item.hinged) this.hingedViews.add(view);
@@ -4470,6 +4496,7 @@ export class WorldRenderer implements GameSystem {
     this.scene.remove(view.group);
     this.finishes.release(view.group);
     this.contact.remove(entityId);
+    if (footprint(view.entity)) this.shadeDirty = true;
     this.outlines.forget(entityId);
     this.containers.unmount(entityId);
     if (view.mesh.material !== view.shared) view.mesh.material.dispose(); // its own, or its copy
@@ -4526,6 +4553,33 @@ export class WorldRenderer implements GameSystem {
       2;
     const p = group.position;
     this.contact.place(entity.id, p.x, p.y - reach, p.z, (Math.max(w, d) / 2) * CONTACT_SPREAD);
+  }
+
+  /**
+   * Loose apparatus' contact shadow (#481), only where it truly stands: put there once it has kept
+   * its place and something is right under it, gone as it is picked up or moves. What hangs, flies or
+   * floats on its track has none. Called every frame: a look at its place, one ray when it settles.
+   */
+  private rest(view: EntityView, held: boolean): void {
+    const { group, entity, rested } = view;
+    const p = group.position;
+    const still = !held && group.visible && p.distanceToSquared(rested.at) < 1e-7;
+    if (!still) {
+      rested.at.copy(p);
+      if (rested.shown) this.contact.remove(entity.id);
+      rested.shown = false;
+      rested.looked = false;
+      return;
+    }
+    if (rested.looked) return;
+    rested.looked = true;
+    const { x, y, z, w: s } = group.quaternion;
+    const [w, h, d] = entity.item.visual.size;
+    if (1 - 2 * (x * x + z * z) < 0.98) return; // on its side: its box is not what stands
+    if (this.game.physics.groundBelow(entity.id) - h / 2 > RESTS_M) return;
+    rested.shown = true;
+    const [rx, rz] = [w / 2 + REST_SPREAD_M, d / 2 + REST_SPREAD_M];
+    this.contact.place(entity.id, p.x, p.y - h / 2, p.z, rx, rz, 2 * Math.atan2(y, s));
   }
 
   /**
@@ -5230,6 +5284,16 @@ function glassBox([x0, x1, z0, z1]: Rect, floor: number): THREE.Box3 {
 export function decorMode(quality: GraphicsQuality, on: boolean): DecorMode {
   if (!on || QUALITY[quality].modelDetail) return 'instanced';
   return QUALITY[quality].roomLights ? 'small' : 'batched';
+}
+
+/** What `entity` covers of its floor: a still thing standing on it, no door. */
+function footprint({ item, pose }: WorldEntity): Footprint | null {
+  const [w, h, d] = item.visual.size;
+  const [x, y, z] = pose.position;
+  if (item.physical.body !== 'static' || item.door || item.slider) return null;
+  if (h < 0.25 || y - h / 2 > 0.15) return null;
+  const [, qy, , qw] = pose.rotation;
+  return { x, z, hx: w / 2, hz: d / 2, yaw: 2 * Math.atan2(qy, qw) };
 }
 
 /** The kind of draw an object is, as three keys a program by it: instanced, batched or plain. */
