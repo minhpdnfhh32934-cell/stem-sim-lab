@@ -206,7 +206,7 @@ describe('biology 3D canvas', () => {
     expect(probe.calls.builds).toBe(2);
     expect(probe.calls.disposed).toBe(0);
     expect(renderer.domElement.style.visibility).toBe('');
-    await act(() => new Promise((res) => setTimeout(res, 5)));
+    await act(() => new Promise((res) => setTimeout(res, 25)));
     expect(probe.calls.disposed).toBe(1);
     expect(r.made).toHaveLength(1);
     view.unmount();

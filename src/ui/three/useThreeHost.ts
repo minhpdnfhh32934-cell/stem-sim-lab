@@ -530,9 +530,10 @@ export class ThreeHost {
     }
     this.canvas.style.visibility = '';
     this.frames++;
-    this.opts().onFrame?.(this);
     this.drawn = true;
+    // Before the labels are laid out: those of the old scene would push the new ones away.
     this.freeReplaced();
+    this.opts().onFrame?.(this);
   };
 
   /** Holds the first draw until the scene and, when present, its post-processing programs compile. */

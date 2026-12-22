@@ -95,6 +95,7 @@ const outBox = (): Out => {
 function Host(props: {
   factory: RendererFactory;
   onFail?: () => void;
+  onFrame?: () => void;
   out: Out;
   quality?: Quality3D;
   fov?: number;
@@ -109,6 +110,7 @@ function Host(props: {
     canvasClass: 'test-canvas',
     insets: () => props.insets ?? NO_INSETS,
     onFail: props.onFail ?? (() => undefined),
+    onFrame: () => props.onFrame?.(),
     debug: (h) => {
       const un = (window.__simlab3d ??= {});
       un.test = { frames: () => h.frames };
@@ -395,6 +397,18 @@ describe('useThreeHost', () => {
     flush();
     expect(made[0]?.render).toHaveBeenCalledWith(scene, out.host!.camera);
     view.unmount();
+  });
+
+  it('frees the old scene before the labels of the new one are laid out', () => {
+    const { factory } = fakeRenderer();
+    const out = outBox();
+    const log: string[] = [];
+    render(<Host factory={factory} out={out} onFrame={() => log.push('labels')} />);
+    out.host!.setScene(new THREE.Scene(), () => log.push('old scene freed'));
+    flush();
+    out.host!.setScene(new THREE.Scene());
+    flush();
+    expect(log).toEqual(['labels', 'old scene freed', 'labels']);
   });
 
   it('keeps the drawn scene for a moment, then hides it until its replacement is drawn', async () => {

@@ -122,6 +122,23 @@ theo một nhân, cộng mọi tiến trình của SimLab. Mỗi số "trước"
 - Đo lại hai dòng đầu: `powershell -ExecutionPolicy Bypass -File scripts/perf/measure-app.ps1 -Exe <tệp exe>`.
   Kịch bản tự mở ứng dụng, đo, rồi chỉ đóng đúng bản nó đã mở.
 
+## Kéo thanh trượt khi xem 3D (#481, 22/12/2026)
+
+Mỗi nấc của thanh trượt dựng lại cảnh 3D. Trước đây khung hình bị ẩn cho tới khi cảnh mới vẽ xong, nên
+trong lúc kéo người học gần như chỉ thấy nền trống. Giờ hình cũ ở lại tới khi hình mới vẽ xong, nhưng
+không quá 150 ms (`OLD_PICTURE_MS`, `useThreeHost.ts`): hình cũ không được đứng cạnh số mới.
+
+Đo bằng Edge, cửa sổ 1600×860, kéo liên tục 3 giây, mỗi số một lượt. Cột là số mili giây hình bị ẩn:
+
+| Bài (thanh trượt)                      | RTX 5060, mức Cao | Radeon 780M, mức Trung bình |
+| -------------------------------------- | ----------------- | --------------------------- |
+| Con lắc đơn (chiều dài dây)            | 2.655 → 0         | 2.696 → 0                   |
+| Rơi tự do, cảnh thật (độ cao ban đầu)  | 2.920 → 0         | 2.921 → 0                   |
+| Giao thoa sóng (khoảng cách hai nguồn) | 2.787 → 0         | 2.780 → 0                   |
+| Khuếch tán (số lỗ trên màng)           | 509 → 0           | 498 → 0                     |
+
+Khi làm chậm CPU 4 lần, các bài này rớt về hình 2D ngay lúc mở, nên chưa đo được 3D trên máy yếu.
+
 ## Chọn mức chất lượng tự động (Giai đoạn 1)
 
 Lần đầu mở app, app đo nhanh cấu hình máy trong khoảng 1,2 giây (`src/perf/benchmark.ts`):
