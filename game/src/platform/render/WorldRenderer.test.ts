@@ -17,6 +17,7 @@ import {
   WorldRenderer,
 } from './WorldRenderer';
 import { oldPhysicsHall } from '../../game/parkedPhysics';
+import { PaintedTexture } from './paintedTexture';
 
 // Characterization: the lights setLighting gives each world scene — since phase UX2 each room's own
 // lights under its fixtures (world/lighting.ts) in a fixed pool, no sun — and the graphics
@@ -698,5 +699,55 @@ describe('what follows the rooms drawn reads this frame’s (review of a458d2e, 
     drawn = true;
     expect(r.npcActors.drawnAt(x, z)).toBe(true);
     expect(r.npcActors.drawnAt(1e4, 1e4)).toBe(true); // in no room: drawn, as before
+  });
+});
+
+describe('a room waking that is no longer wanted (#481)', () => {
+  it('stops there: no label painted, no object put out of the picture again', async () => {
+    const renderer = new WorldRenderer({} as HTMLElement, game, {} as HTMLCanvasElement);
+    renderers.push(renderer);
+    const compiled: (() => void)[] = [];
+    const r = renderer as unknown as {
+      renderer: unknown;
+      compileOnly: () => Promise<void>;
+      firstDraws: (_: unknown, objects: THREE.Object3D[]) => THREE.Object3D[];
+      warmRoom: (objects: THREE.Object3D[], wanted: () => boolean) => Promise<void>;
+      warmStep: (device: unknown, dt: number) => void;
+      warming: unknown;
+    };
+    vi.spyOn(r, 'compileOnly').mockImplementation(() => new Promise((done) => compiled.push(done)));
+    vi.spyOn(r, 'firstDraws').mockImplementation((_, objects) => objects);
+    const device = { dispose: () => undefined }; // a batch drawn on it would throw
+    r.renderer = device;
+    vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0 }) });
+    const paint = vi.fn();
+    const label = new THREE.Mesh(
+      new THREE.PlaneGeometry(),
+      new THREE.MeshStandardMaterial({ map: new PaintedTexture(8, 8, paint) }),
+    );
+    const plain = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+
+    // Cancelled while it compiles.
+    let wanted = true;
+    const first = r.warmRoom([label], () => wanted);
+    wanted = false;
+    compiled[0]?.();
+    await first;
+    vi.unstubAllGlobals();
+    expect(paint).not.toHaveBeenCalled();
+
+    // Cancelled while its first draws go on: the room was shown (or hidden) by a later waking.
+    wanted = true;
+    const second = r.warmRoom([plain], () => wanted);
+    compiled[1]?.();
+    await vi.waitFor(() => {
+      expect(r.warming).not.toBeNull();
+    });
+    wanted = false;
+    plain.layers.set(0);
+    r.warmStep(device, 1 / 60);
+    await second;
+    expect(r.warming).toBeNull();
+    expect(plain.layers.mask).toBe(1);
   });
 });

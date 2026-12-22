@@ -453,6 +453,8 @@ export class WorldRenderer implements GameSystem {
     targetMs: number | null;
     /** New texture data a batch may upload (bytes), at a 60 Hz frame's pace. */
     bytes: number;
+    /** False once its room sleeps again or wakes anew: it ends there, touching nothing more. */
+    wanted: () => boolean;
     /** When its last batch was drawn (ms, performance.now), under a covering screen. */
     lastAt: number | null;
     done: (frames: number) => void;
@@ -2136,6 +2138,7 @@ export class WorldRenderer implements GameSystem {
     objects: THREE.Object3D[],
     targetMs: number | null = null,
     bytes = WARM_BYTES,
+    wanted: () => boolean = () => true,
   ): Promise<number> {
     const w = this.warming;
     w?.done(w.frames); // superseded (a second attach): its objects are shown unwarmed
@@ -2152,6 +2155,7 @@ export class WorldRenderer implements GameSystem {
         pace,
         targetMs,
         bytes,
+        wanted,
         lastAt: null,
         done,
       };
@@ -2166,6 +2170,12 @@ export class WorldRenderer implements GameSystem {
   private warmStep(renderer: THREE.WebGLRenderer, dt: number): void {
     const w = this.warming;
     if (!w) return;
+    if (!w.wanted()) {
+      // Its room went back to sleep, or wakes anew: its objects are no longer this warm-up's.
+      this.warming = null;
+      w.done(w.frames);
+      return;
+    }
     // As many a frame as the frame time allows: fewer after a slow frame, more after fast ones.
     // A frame the warm-up made slow (well over the usual interval, whatever the display or cap):
     // fewer; one at the usual pace: more.
@@ -4138,20 +4148,27 @@ export class WorldRenderer implements GameSystem {
     // One label a frame: the warm-up's batches painted three or four in one (60 ms, #481).
     const slices = new Slicer(WAKE_SLICE_MS, nextFrame, { share: 0.2 });
     // A door opened meanwhile: shown now, a slow frame rather than an empty room.
-    if (!(await this.paintLabels(objects, slices)) || !wanted()) return;
-    await this.warmDraw(this.firstDraws(renderer, objects), null, WAKE_BYTES);
+    if (!wanted() || !(await this.paintLabels(objects, slices, wanted))) return;
+    await this.warmDraw(this.firstDraws(renderer, objects), null, WAKE_BYTES, wanted);
   }
 
-  /** The labels among `objects` painted ahead of their upload; false if a door opened on their room. */
-  private async paintLabels(objects: readonly THREE.Object3D[], slices: Slicer): Promise<boolean> {
+  /**
+   * The labels among `objects` painted ahead of their upload; false if a door opened on their room,
+   * or it is no longer `wanted`.
+   */
+  private async paintLabels(
+    objects: readonly THREE.Object3D[],
+    slices: Slicer,
+    wanted: () => boolean = () => true,
+  ): Promise<boolean> {
     for (const object of objects) {
       const { map } = (object as THREE.Mesh).material as Partial<THREE.MeshStandardMaterial>;
       if (!(map instanceof PaintedTexture)) continue;
       await slices.tick();
-      if (this.hurried) return false;
+      if (this.hurried || !wanted()) return false;
       map.prepare();
     }
-    return !this.hurried;
+    return !this.hurried && wanted();
   }
 
   private addEntity(entity: WorldEntity): void {
