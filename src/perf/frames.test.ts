@@ -94,6 +94,8 @@ describe('the shared beat of the animation loops', () => {
     run(165, 3 / 165);
     // The second request of the first beat is the second beat's own.
     expect(log.slice(2, 4).sort()).toEqual(['draw', 'step']);
+    run(165, 1 / 10);
+    expect(queue.size).toBe(0);
   });
 
   it('a loop that fails does not stop the others', () => {

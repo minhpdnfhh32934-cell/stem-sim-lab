@@ -116,4 +116,32 @@ describe('webGemmaChat after "Dừng"', () => {
     });
     expect(terminated).toBe(before + 1);
   });
+
+  it('an idle time chosen while the model waits counts from then', async () => {
+    useGemmaPrefs.setState({ unloadAfterMin: 5 });
+    sent.length = 0;
+    const answer = ask(new AbortController().signal);
+    await vi.waitFor(() => {
+      expect(lastSent('load')).toBeDefined();
+    });
+    current()?.answer({ kind: 'loaded', modelId: 'gemma3-1b', gpu: null });
+    await vi.waitFor(() => {
+      expect(lastSent('chat')).toBeDefined();
+    });
+    const timers = vi.spyOn(globalThis, 'setTimeout');
+    const waits = (min: number) => timers.mock.calls.filter(([, ms]) => ms === min * 60_000).length;
+    // Still answering: the wait starts at the end of the answer.
+    useGemmaPrefs.setState({ unloadAfterMin: 15 });
+    expect(waits(15)).toBe(0);
+    current()?.answer({
+      kind: 'reply',
+      id: lastSent('chat')?.id,
+      text: 'Vật rơi.',
+      truncated: false,
+    });
+    await answer;
+    expect(waits(15)).toBe(1);
+    useGemmaPrefs.setState({ unloadAfterMin: 5 });
+    expect(waits(5)).toBe(1);
+  });
 });

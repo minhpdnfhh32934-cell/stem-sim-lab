@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { answeringHere } from '../onDevice';
 import type { StreamEvent } from '../types';
 import type { LocalChatRequest, LocalChatResponse } from './types';
 
@@ -145,6 +146,17 @@ describe('desktop client for local runtimes', () => {
     const call = tauri.calls[0];
     expect(call?.cmd).toBe('local_ai_chat');
     expect(call?.args.request).toEqual({ ...request, baseUrl: 'http://localhost:11434' });
+  });
+
+  it('counts as answering on this computer until the call ends, also when it fails (#481)', async () => {
+    const seen: boolean[] = [];
+    tauri.handler = () => {
+      seen.push(answeringHere());
+      return Promise.reject(new Error('no'));
+    };
+    await expect(new TauriLocalClient().chat(request)).rejects.toThrow();
+    expect(seen).toEqual([true]);
+    expect(answeringHere()).toBe(false);
   });
 
   it('ignores events after the call ended', async () => {

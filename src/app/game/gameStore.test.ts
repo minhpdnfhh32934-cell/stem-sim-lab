@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setBuiltinClientForTests, type BuiltinClient } from '@/ai/builtin/client';
+import { whileAnswering } from '@/ai/onDevice';
 import { useAnalyzeStore } from '@/app/ai/analyze';
 import { sim } from '@/app/sim/runtime';
 import { useWorkspaceStore } from '@/app/workspaceStore';
@@ -46,6 +47,20 @@ describe('opening SimLab 3D over a lesson (#402)', () => {
     expect(pageCovered()).toBe(true);
     closeGame();
     expect(pageCovered()).toBe(false);
+  });
+
+  it('leaves an AI explanation to finish (#481)', async () => {
+    const stop = vi.fn(() => Promise.resolve());
+    setBuiltinClientForTests({ stop } as unknown as BuiltinClient);
+    let answer = () => {};
+    const asked = whileAnswering(() => new Promise<void>((done) => (answer = done)));
+    openGame('vi');
+    expect(stop).not.toHaveBeenCalled();
+    closeGame();
+    answer();
+    await asked;
+    openGame('vi');
+    expect(stop).toHaveBeenCalledTimes(1);
   });
 
   it('takes the AI model off the card, unless it is answering or reading a problem (#481)', () => {

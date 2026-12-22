@@ -9,6 +9,7 @@ import { useGemmaPrefs } from './gemmaPrefs';
 import { useGpuStore, type WebGpuInfo } from './gpu';
 import { gemmaBlockedByGpuFault, isGpuFailure, noteGpuFault } from './gpuSafety';
 import { deleteRepo, opfsAvailable, repoStored } from './modelStore';
+import { answeringHere, whileAnswering } from './onDevice';
 import { GEMMA_FIRST_PIECE_MS, GEMMA_PIECE_GAP_MS, watchStall } from './stallWatch';
 import { webGemmaModel } from './webGemmaModels';
 
@@ -422,12 +423,14 @@ function scheduleIdleUnload(): void {
   clearIdleTimer();
   const minutes = useGemmaPrefs.getState().unloadAfterMin;
   if (minutes === 0) return;
-  idleTimer = setTimeout(() => {
-    // Another time (or "Giữ sẵn") chosen since: wait that long from now.
-    if (useGemmaPrefs.getState().unloadAfterMin === minutes) unloadWebGemma();
-    else scheduleIdleUnload();
-  }, minutes * 60_000);
+  idleTimer = setTimeout(unloadWebGemma, minutes * 60_000);
 }
+
+// Another idle time chosen while the model waits: it counts from now.
+useGemmaPrefs.subscribe((s, before) => {
+  if (s.unloadAfterMin === before.unloadAfterMin) return;
+  if (loadedId !== null && !answeringHere()) scheduleIdleUnload();
+});
 
 /** The model now held in GPU memory, if any. */
 export function loadedGemma(): string | null {
@@ -603,7 +606,7 @@ export function webGemmaChat(args: {
     if (!text) throw new Error('empty reply');
     return { content: text, model: id, truncated: out.kind === 'reply' && out.truncated };
   };
-  const run = queue.then(task, task);
+  const run = whileAnswering(() => queue.then(task, task));
   queue = run.catch(() => undefined);
   return abortable(run, signal);
 }
