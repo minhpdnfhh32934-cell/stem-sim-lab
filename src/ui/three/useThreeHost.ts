@@ -635,11 +635,11 @@ export class ThreeHost {
     const onUp = (e: PointerEvent) => {
       if (!tap.up(e)) return;
       const cb = this.opts().onTap;
-      if (cb && this.scene) cb(rayFor(e), e);
+      if (cb && this.drawn) cb(rayFor(e), e);
     };
     const onDouble = (e: MouseEvent) => {
       const cb = this.opts().onDoubleTap;
-      if (cb && this.scene) cb(rayFor(e), e);
+      if (cb && this.drawn) cb(rayFor(e), e);
     };
     // Keyboard users orbit with the arrow keys (the host element takes the focus).
     const onKey = (e: KeyboardEvent) => {
