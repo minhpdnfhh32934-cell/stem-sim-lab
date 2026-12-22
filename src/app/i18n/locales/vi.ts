@@ -22,7 +22,7 @@ const vi = {
       kiteBalance:
         'Gió thổi đều từ trái sang phải; diều đứng yên. Diều dài 1 m, dây 3,5 m, đuôi 1,6 m, vẽ đúng tỉ lệ. Kim của cân lò xo chỉ lực căng dây. Mũi tên mảnh R là toàn bộ lực của gió: lực nâng FL và lực cản FD là hai phần của nó.',
       shotPut: 'Minh họa: tạ, vòng ném, khu vực ném và vạch đất · Nền: ảnh chụp thật',
-      bagSlide: 'Túi vải dài 0,22 m; sân và vạch được vẽ theo mét, qua cả điểm dừng.',
+      bagSlide: 'Túi vải dài 0,22 m; sân và vạch được vẽ theo mét.',
       result: {
         made: 'Vào rổ',
         short: 'Trượt: ngắn {distance} cm',

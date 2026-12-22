@@ -103,6 +103,18 @@ describe('dump bed friction scene', () => {
     ).toMatchObject({ muS: 0.25, muK: 0.25 });
   });
 
+  it('gives magnitudes where the crate moves down the bed, and no direction to a friction of zero', () => {
+    const solution = dumpBed.solve(dumpBed.defaults, 'en');
+    const found = solution.answers.find((item) => item.id === 'acceleration');
+    // Positive is up the bed (Science Card): the engine's own value is negative.
+    expect(dumpBed.exactState?.(dumpBed.defaults, 0.1)[IS.a]).toBeLessThan(0);
+    expect(found?.value).toBeGreaterThan(0);
+    expect(found?.label.en).toContain('Magnitude');
+    expect(solution.steps[1]?.tex?.startsWith('|a|=')).toBe(true);
+    expect(solution.steps[2]?.tex).toContain('|v|=');
+    expect(solution.steps[1]?.text.en).toContain('when present');
+  });
+
   it('checks the critical angle from force components and treats equality as static', () => {
     const critical = dumpCriticalAngle(dumpBed.defaults);
     expect(forceCriticalAngle(dumpBed.defaults)).toBeCloseTo(critical, 10);

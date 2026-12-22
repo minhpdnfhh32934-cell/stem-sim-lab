@@ -21,8 +21,7 @@ const en: Messages = {
         'A steady wind blows from left to right; the kite does not move. Kite 1 m long, string 3.5 m, tail 1.6 m, drawn to scale. The pointer of the spring balance shows the tension. The thin arrow R is the whole force of the wind: the lift FL and the drag FD are its two parts.',
       shotPut:
         'Illustration: shot, throwing circle, sector and ground marks · Background: real photo',
-      bagSlide:
-        'The cloth bag is 0.22 m long; the court and line are drawn in metres, past the stopping point.',
+      bagSlide: 'The cloth bag is 0.22 m long; the court and line are drawn in metres.',
       result: {
         made: 'Made basket',
         short: 'Missed: short by {distance} cm',

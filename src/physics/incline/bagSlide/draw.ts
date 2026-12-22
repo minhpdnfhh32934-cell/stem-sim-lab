@@ -5,9 +5,16 @@ import type { DrawContext, Params } from '../../types';
 import { IS } from '../engine';
 import { BAG_COURT_LENGTH, BAG_SIZE, bagInput, bagPictureEnd, bagStopDistance } from './variants';
 
+/** Length of a friction arrow as large as the weight, as a share of the picture's width. */
+const FRICTION_ARROW = 0.1;
+
 export function bagSlideView(p: Params) {
-  const end = bagPictureEnd(p);
-  return { xMin: -0.5, xMax: end + 0.2, yMin: -0.35, yMax: 1.45 };
+  const xMax = bagPictureEnd(p) + 0.2;
+  // Room on the left for the friction arrow at the start and for its name.
+  const rear = BAG_SIZE.length / 2;
+  const share = FRICTION_ARROW * bagInput(p).muK + 0.06;
+  const wide = (xMax + rear) / (1 - share);
+  return { xMin: Math.min(-0.5, -rear - share * wide), xMax, yMin: -0.35, yMax: 1.45 };
 }
 
 export function bagCourtLayout(p: Params) {
@@ -34,8 +41,9 @@ export function drawBagSlide({ ctx, cam, state, p, opts }: DrawContext): void {
   const x = state[IS.s] ?? 0;
   const court = bagCourtLayout(p);
   const lineAt = court.target;
-  ground(ctx, cam, 0, c, -0.5, court.end);
-  line(ctx, cam, -0.5, 0.015, court.end, 0.015, c.metal, 2);
+  const { xMin, xMax } = bagSlideView(p);
+  ground(ctx, cam, 0, c, xMin, court.end);
+  line(ctx, cam, xMin, 0.015, court.end, 0.015, c.metal, 2);
 
   for (let i = 0; i <= Math.ceil(court.end * 4); i++) {
     const at = i / 4;
@@ -89,7 +97,6 @@ export function drawBagSlide({ ctx, cam, state, p, opts }: DrawContext): void {
   const friction = state[IS.friction] ?? 0;
   // Each arrow follows its own quantity only, at one length on screen whatever the court shown;
   // friction starts at the bag's rear edge, where the bag does not hide it.
-  const { xMin, xMax } = bagSlideView(p);
   const wide = xMax - xMin;
   if (velocity > 1e-9) arrow(ctx, cam, x, 0.16, velocity * 0.045 * wide, 0, c.velocity, 'v');
   if (Math.abs(friction) > 1e-9)
@@ -98,7 +105,7 @@ export function drawBagSlide({ ctx, cam, state, p, opts }: DrawContext): void {
       cam,
       x - BAG_SIZE.length / 2,
       0.05,
-      (friction * 0.1 * wide) / (q.m * q.g),
+      (friction * FRICTION_ARROW * wide) / (q.m * q.g),
       0,
       c.acceleration,
       plain(sym(opts.locale).friction),

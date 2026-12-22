@@ -1,8 +1,8 @@
 import { dopri5 } from '@/core/ode/dopri5';
 import { numericStop } from '../../common/stop';
 import type { Params } from '../../types';
-import { inclineInput } from '../engine';
-import type { InclineInput } from '../model';
+import { INCLINE_DT, inclineInput, subInterval } from '../engine';
+import { accelFor, type InclineInput } from '../model';
 
 export const BAG_SLIDE_DEFAULTS = {
   v0: 4,
@@ -59,6 +59,31 @@ export function bagStopTime(p: Params): number {
   return q.v0 / (q.muK * q.g);
 }
 
+/**
+ * Whether the bag has stopped at time t: one rule for the replay, the 3D picture and its timer.
+ * Within a step of the stop it repeats the engine's own steps: a stop that falls on the end of a
+ * step is decided by their rounding, and the recorded samples must say the same.
+ */
+export function bagStopped(p: Params, t: number): boolean {
+  const stop = bagStopTime(p);
+  if (stop === 0 || t >= stop + INCLINE_DT) return true;
+  if (!(t >= stop - INCLINE_DT)) return false;
+  const q = bagInput(p);
+  const { a } = accelFor(q, q.v0);
+  let v = q.v0;
+  let start = 0;
+  while (!subInterval(v, a, INCLINE_DT).stops) {
+    v += a * INCLINE_DT;
+    start += INCLINE_DT;
+  }
+  return t > start && (t >= stop || t >= start + INCLINE_DT);
+}
+
+/** Whether the bag stays on the court; a stop exactly at its end does, whatever the last digit. */
+export function bagStaysOnCourt(p: Params): boolean {
+  return bagStopDistance(p) <= BAG_COURT_LENGTH * (1 + 1e-9);
+}
+
 export function bagDeceleration(p: Params): number {
   const q = bagInput(p);
   return q.muK * q.g;
@@ -104,7 +129,7 @@ export function numericBagLineSpeed(input: InclineInput, line: number): number |
 
 /** Numerical friction work through the stop event. */
 export function numericBagWork(input: InclineInput): number | null {
-  if (!(input.v0 > 0)) return 0;
+  if (!(input.v0 > 0)) return null;
   const stop = numericStop(input.muK * input.g, input.v0);
   if (!stop) return null;
   const result = dopri5(

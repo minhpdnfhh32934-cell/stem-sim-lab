@@ -182,7 +182,7 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
     answers.push(
       {
         id: 'acceleration',
-        label: L('Gia tốc dọc sàn', 'Acceleration along the bed'),
+        label: L('Độ lớn gia tốc dọc sàn', 'Magnitude of the acceleration along the bed'),
         value: acceleration,
         unit: 'm/s^2',
         check: Math.abs(accelFor(q, 0).a),
@@ -246,17 +246,17 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
     steps.push(
       {
         text: L(
-          'Vì θ lớn hơn góc tới hạn, thùng trượt xuống dọc sàn; ma sát trượt hướng lên dốc, dọc theo sàn.',
-          'Since θ exceeds the critical angle, the crate slides downhill and kinetic friction points uphill.',
+          'Vì θ lớn hơn góc tới hạn, thùng trượt xuống dọc sàn; ma sát trượt, nếu có, hướng lên dọc sàn.',
+          'Since θ exceeds the critical angle, the crate slides down the bed; kinetic friction, when present, points up it.',
         ),
-        tex: `a=g(\\sin\\theta-${S.muKinetic}\\cos\\theta)=${N(acceleration, 'm/s^2')}`,
+        tex: `|a|=g(\\sin\\theta-${S.muKinetic}\\cos\\theta)=${N(acceleration, 'm/s^2')}`,
       },
       {
         text: L(
-          'Thùng bắt đầu từ nghỉ; khi mép dưới của thùng tới mép đuôi, tốc độ là v và lượt chạy kết thúc.',
-          'The crate starts from rest; when its lower edge reaches the tail its speed is v, and the run ends.',
+          'Thùng bắt đầu từ nghỉ; khi mép dưới của thùng tới mép đuôi, tốc độ là |v| và lượt chạy kết thúc.',
+          'The crate starts from rest; when its lower edge reaches the tail its speed is |v|, and the run ends.',
         ),
-        tex: `t=\\sqrt{\\frac{2d}{a}}=${N(time, 's')},\\qquad v=\\sqrt{2ad}=${N(speed, 'm/s')}`,
+        tex: `t=\\sqrt{\\frac{2d}{|a|}}=${N(time, 's')},\\qquad |v|=\\sqrt{2|a|d}=${N(speed, 'm/s')}`,
       },
       {
         text: L(
@@ -340,8 +340,8 @@ export const dumpBed: PhysicsScene = {
       },
       { tex: 'N=mg\\cos\\theta', label: L('Phản lực', 'Normal force') },
       {
-        tex: both((s) => `a=g(\\sin\\theta-${s.muKinetic}\\cos\\theta)`),
-        label: L('Gia tốc khi trượt', 'Acceleration while sliding'),
+        tex: both((s) => `|a|=g(\\sin\\theta-${s.muKinetic}\\cos\\theta)`),
+        label: L('Độ lớn gia tốc khi trượt', 'Magnitude of the acceleration while sliding'),
       },
       {
         tex: both((s) => `${s.staticFriction}=mg\\sin\\theta\\le${s.muStatic}N`),
