@@ -1,4 +1,4 @@
-import { arrow, ground, line, text, vectorScale } from '@/physics/render/draw';
+import { forceArrow, ground, line, text, vectorScale } from '@/physics/render/draw';
 import type { DrawContext } from '@/physics/types';
 import { plain, sym } from '@/physics/common/symbols';
 import { fmtQty } from '@/physics/common/tex';
@@ -103,9 +103,9 @@ export function drawKiteBalance({ ctx, cam, p, opts }: DrawContext): void {
     const k = vectorScale(Math.max(f.weight, q.T, f.airForce), 9, 0.2);
     dashedArrow(ctx, cam, kx, ky, f.drag * k, f.lift * k, c.accent);
     text(ctx, cam, kx + f.drag * k, ky + f.lift * k, 'R', c.accent, 'left', { x: 8, y: -4 });
-    arrow(ctx, cam, kx, ky, 0, f.lift * k, c.acceleration, 'F_L');
-    arrow(ctx, cam, kx, ky, f.drag * k, 0, c.acceleration, 'F_D');
-    arrow(ctx, cam, kx, ky, 0, -f.weight * k, c.force, plain(sym(opts.locale).weight));
-    arrow(ctx, cam, kx, ky, -q.T * ux * k, -q.T * uy * k, c.force, 'T');
+    forceArrow(ctx, cam, kx, ky, 0, f.lift * k, c.acceleration, 'F_L');
+    forceArrow(ctx, cam, kx, ky, f.drag * k, 0, c.acceleration, 'F_D');
+    forceArrow(ctx, cam, kx, ky, 0, -f.weight * k, c.force, plain(sym(opts.locale).weight));
+    forceArrow(ctx, cam, kx, ky, -q.T * ux * k, -q.T * uy * k, c.force, 'T');
   }
 }

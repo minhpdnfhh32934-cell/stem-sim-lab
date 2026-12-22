@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
+import { dopri5 } from '@/core/ode/dopri5';
 import { createEngine } from '@/core/sim/engine';
 import '@/workers/engines';
 import { compareCheck } from '@/physics/tolerance';
@@ -73,6 +74,20 @@ describe('kiteBalance', () => {
       const out = new Float64Array(engine.stateSize);
       engine.readState(out);
       expect([...out]).toEqual([...(kiteBalance.exactState?.(full, engine.time()) ?? [])]);
+      // The forces of the picture, put together again: weight, string, lift and drag of the wind.
+      const f = kiteForces(kiteBalanceInput(full));
+      const ax = (f.drag - p.T * Math.cos(p.theta)) / p.m;
+      const ay = (f.lift - p.m * full.g - p.T * Math.sin(p.theta)) / p.m;
+      const ref = dopri5(
+        (_t, y, dy) => {
+          dy.set([y[2] ?? 0, y[3] ?? 0, ax, ay]);
+        },
+        [0, 0, 0, 0],
+        0,
+        KITE_RUN_LENGTH,
+        { rtol: 1e-12, atol: 1e-14 },
+      );
+      for (const [i, value] of out.entries()) expect(ref.y[i]).toBeCloseTo(value, 9);
     }
   });
 });
@@ -93,6 +108,30 @@ describe('kiteBalance in 3D', () => {
       const f = kiteForces(q);
       expect(L.tangent[0] * f.drag + L.tangent[1] * f.lift).toBeCloseTo(0, 9);
     }
+  });
+
+  it('the balance, its rings and the string lie in one line, the scale in front of the tube', () => {
+    const { kit, track, start } = testKit();
+    const p = { m: 0.3, T: 10, theta: rad(50), g: 9.81 };
+    buildKiteBalanceScene(kit, { p, place: null, locale: 'vi' });
+    kit.scene.updateMatrixWorld(true);
+    const L = kiteLayout(kiteBalanceInput(p));
+    const at = (name: string) => kit.scene.getObjectByName(name)?.position.toArray();
+    expect(at('kite-stake-hook')).toEqual([...L.stake]);
+    expect(at('kite-balance-ring')).toEqual([...L.balanceEnd]);
+    expect(L.balanceEnd[2]).toBe(0);
+    // Looked at from the front, 40 % along the tube (between two marks): its surface is there.
+    const [x, y] = [0.4, 0.4].map(
+      (k, i) => (L.stake[i] ?? 0) + k * ((L.balanceEnd[i] ?? 0) - (L.stake[i] ?? 0)),
+    );
+    const ray = new THREE.Raycaster(
+      new THREE.Vector3(x, y, 1),
+      new THREE.Vector3(0, 0, -1),
+    ).intersectObjects(kit.scene.children, true);
+    const tube = ray.find((hit) => hit.object instanceof THREE.InstancedMesh);
+    expect(tube?.point.z).toBeGreaterThan(0.02);
+    expect(tube?.point.z).toBeLessThan(0.028);
+    expectAllFreed(kit, track, start);
   });
 
   it('is in view with its force names apart, within the budget, and frees everything', () => {

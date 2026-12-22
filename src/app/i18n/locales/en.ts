@@ -13,6 +13,12 @@ const en: Messages = {
       place: 'Illustration · Background: real photo',
     },
     placeCaption: {
+      photo: 'The background is a real photo.',
+      ballRise:
+        'The ball, tank, water and ruler are drawn to the stated sizes; the ball path is clear. The timer reads when the ball top reaches the surface and clears when scrubbed before that event.',
+      surfaceTime: 'surface time',
+      kiteBalance:
+        'A steady wind blows from left to right; the kite does not move. Kite 1 m long, string 3.5 m, tail 1.6 m, drawn to scale. The pointer of the spring balance shows the tension. The thin arrow R is the whole force of the wind: the lift FL and the drag FD are its two parts.',
       shotPut:
         'Illustration: shot, throwing circle, sector and ground marks · Background: real photo',
       bagSlide:

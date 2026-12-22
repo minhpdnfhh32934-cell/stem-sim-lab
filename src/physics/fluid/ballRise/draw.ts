@@ -1,9 +1,18 @@
-import { arrow, circle, ground, line, polygon, text, vectorScale } from '@/physics/render/draw';
+import { translate } from '@/app/i18n';
+import {
+  circle,
+  forceArrow,
+  ground,
+  line,
+  polygon,
+  text,
+  vectorScale,
+} from '@/physics/render/draw';
 import { plain, sym } from '@/physics/common/symbols';
 import { fmtQty } from '@/physics/common/tex';
 import type { DrawContext } from '@/physics/types';
 import { FL } from '@/physics/fluid/engine';
-import { volume } from '@/physics/fluid/model';
+import { volume, type FallInput } from '@/physics/fluid/model';
 import { ballRiseInput } from './model';
 import { travelTime } from '@/physics/fluid/model';
 import { BALL_RISE_RADIUS } from './variants';
@@ -11,6 +20,11 @@ import { BALL_RISE_RADIUS } from './variants';
 const TANK_HALF_WIDTH = 0.3;
 const WATER_FLOOR = 0.05;
 const START_CENTRE = 0.1;
+
+/** Metres of arrow per newton, one scale for the three forces (2D, its view, and 3D). */
+export function ballForceScale(q: FallInput): number {
+  return vectorScale(Math.max(q.m, q.fluid.rho * volume(q)) * q.g, q.H + 0.3, 0.24);
+}
 
 export function drawBallRise({ ctx, cam, state, p, opts }: DrawContext): void {
   const c = opts.colors;
@@ -87,7 +101,7 @@ export function drawBallRise({ ctx, cam, state, p, opts }: DrawContext): void {
     cam,
     -0.36,
     0.38,
-    `${opts.locale === 'vi' ? 't mặt nước' : 'surface time'} = ${timer}`,
+    `${translate(opts.locale, 'sim3d.placeCaption.surfaceTime')} = ${timer}`,
     c.text,
     'right',
     { x: -4, y: -4 },
@@ -100,12 +114,12 @@ export function drawBallRise({ ctx, cam, state, p, opts }: DrawContext): void {
     const weight = q.m * q.g;
     const upthrust = q.fluid.rho * volume(q) * q.g;
     const drag = -(state[FL.Fd] ?? 0);
-    const scale = vectorScale(Math.max(weight, upthrust), q.H + 0.3, 0.24);
+    const scale = ballForceScale(q);
     // Two columns beside the ball, further apart in a tall tank (drawn smaller).
     const aside = 0.055 * Math.max(1, q.H);
-    if (upthrust !== 0) arrow(ctx, cam, cx - aside, cy, 0, upthrust * scale, c.force, 'F_A');
-    if (weight !== 0)
-      arrow(ctx, cam, cx - aside, cy, 0, -weight * scale, c.force, plain(sym(opts.locale).weight));
-    if (drag !== 0) arrow(ctx, cam, cx + aside, cy, 0, -drag * scale, c.acceleration, 'F_D');
+    const weightName = plain(sym(opts.locale).weight);
+    forceArrow(ctx, cam, cx - aside, cy, 0, upthrust * scale, c.force, 'F_A');
+    forceArrow(ctx, cam, cx - aside, cy, 0, -weight * scale, c.force, weightName);
+    forceArrow(ctx, cam, cx + aside, cy, 0, -drag * scale, c.acceleration, 'F_D', { x: 4, y: 6 });
   }
 }

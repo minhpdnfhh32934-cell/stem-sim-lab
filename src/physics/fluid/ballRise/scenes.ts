@@ -12,10 +12,10 @@ import { SYM, both, sym } from '@/physics/common/symbols';
 import { texNum, texQty } from '@/physics/common/tex';
 import type { Answer, BodyDef, GraphDef, Params, PhysicsScene, Solution } from '@/physics/types';
 import { FL, runLength } from '@/physics/fluid/engine';
-import { volume, RE_CONSTANT_CD } from '@/physics/fluid/model';
+import { reynoldsWarning, volume } from '@/physics/fluid/model';
 import { ballRiseInput, ballRiseState, checkBallRise, solveBallRise } from './model';
-import { BALL_RISE_DEFAULTS, BALL_RISE_RADIUS } from './variants';
-import { drawBallRise } from './draw';
+import { BALL_RISE_DEFAULTS, BALL_RISE_RADIUS, BALL_RISE_START_CENTRE } from './variants';
+import { ballForceScale, drawBallRise } from './draw';
 
 const TITLE = L('Quả bóng nổi trong bể nước', 'A ball rising in a tank');
 const BallRise3DView = lazy(() => import('./View3D'));
@@ -61,9 +61,12 @@ const ball: BodyDef = {
 
 function view(p: Params) {
   const H = p.H ?? BALL_RISE_DEFAULTS.H;
-  // Room for the names of the forces: the weight's under the floor while the ball is held, the
-  // upthrust's above the tank at the end.
-  return { xMin: -0.95, xMax: 0.95, yMin: -0.08 - 0.1 * H, yMax: 1.3 * H + 0.25 };
+  // Room for the names of the forces: the weight's under the floor while the ball is held (its
+  // arrow is long for a heavy ball), the upthrust's above the tank at the end.
+  const yMax = 1.3 * H + 0.25;
+  const q = ballRiseInput(p);
+  const weightTip = BALL_RISE_START_CENTRE - q.m * q.g * ballForceScale(q);
+  return { xMin: -0.95, xMax: 0.95, yMin: Math.min(-0.08 - 0.1 * H, weightTip - 0.1 * yMax), yMax };
 }
 
 const fmt = (locale: Locale, v: number) => formatNumber(locale, v, { maximumSignificantDigits: 4 });
@@ -172,15 +175,8 @@ function solve(p: Params, locale: Locale): Solution {
       'The model applies only while the ball is fully submerged; it stops when the top touches the surface.',
     ),
   ];
-  if (result.reynolds < RE_CONSTANT_CD[0] || result.reynolds > RE_CONSTANT_CD[1]) {
-    const f = (loc: Locale) => formatNumber(loc, result.reynolds, { maximumSignificantDigits: 3 });
-    notes.push(
-      L(
-        `Re = ${f('vi')} nằm ngoài khoảng 10³ – 2·10⁵: hệ số cản thực của quả cầu khác hằng số, kết quả chỉ gần đúng.`,
-        `Re = ${f('en')} is outside 10³ – 2·10⁵: the sphere’s real drag coefficient is not constant there, so the result is approximate.`,
-      ),
-    );
-  }
+  const warning = reynoldsWarning(result.reynolds);
+  if (warning) notes.push(warning);
   return { answers, steps, notes };
 }
 
@@ -230,8 +226,8 @@ function card(p: Params): ScienceCardData {
       ),
     ],
     validity: L(
-      'Hệ số cản không đổi chỉ được dùng trong khoảng Re = 10³–2·10⁵; ngoài khoảng này lời giải đánh dấu gần đúng. Chuyển động được tính đến sự kiện mặt nước, không mô tả bóng trồi lên.',
-      'The constant drag coefficient is used only for Re = 10³–2·10⁵; outside this range the solution is marked approximate. Motion is computed to the surface event and does not describe the ball emerging.',
+      'Hệ số cản không đổi là gần đúng tốt khi Re = 10³–2·10⁵; ngoài khoảng này mô phỏng vẫn dùng C_d = 0,47 và lời giải ghi rõ kết quả chỉ gần đúng. Chuyển động được tính đến sự kiện mặt nước, không mô tả bóng trồi lên.',
+      'A constant drag coefficient is a good approximation for Re = 10³–2·10⁵; outside this range the simulation still uses C_d = 0.47 and the solution says the result is approximate. Motion is computed to the surface event and does not describe the ball emerging.',
     ),
     // The history force left out is not small in water, so the speeding-up phase is approximate.
     confidence: 'approx',

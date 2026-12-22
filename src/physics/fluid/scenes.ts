@@ -1,5 +1,4 @@
 import { lazy } from 'react';
-import { formatNumber } from '@/app/i18n';
 import type { Locale } from '@/app/i18n/types';
 import type { LocalizedText } from '@/core/data/dataset';
 import { dopri5 } from '@/core/ode/dopri5';
@@ -26,6 +25,7 @@ import {
   CUSTOM_FLUID,
   LIQUID_RHO,
   RE_CONSTANT_CD,
+  reynoldsWarning,
   direction,
   dragB,
   fallInput,
@@ -352,15 +352,8 @@ function solve(p: Params, locale: Locale): Solution {
       tex: `Re = \\frac{\\rho_{f}\\, v_t\\, 2r}{\\mu} = ${n(re)}`,
     });
     answers.push({ id: 'Re', label: L('Số Reynolds', 'Reynolds number'), value: re, unit: '1' });
-    if (re < RE_CONSTANT_CD[0] || re > RE_CONSTANT_CD[1]) {
-      const f = (loc: Locale) => formatNumber(loc, re, { maximumSignificantDigits: 3 });
-      notes.push(
-        L(
-          `Re = ${f('vi')} nằm ngoài khoảng 10³ – 2·10⁵: hệ số cản thực của quả cầu khác hằng số, kết quả chỉ gần đúng.`,
-          `Re = ${f('en')} is outside 10³ – 2·10⁵: the sphere’s real drag coefficient is not constant there, so the result is approximate.`,
-        ),
-      );
-    }
+    const warning = reynoldsWarning(re);
+    if (warning) notes.push(warning);
   }
   return { answers, steps, notes };
 }

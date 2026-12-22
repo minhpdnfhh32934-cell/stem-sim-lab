@@ -1,6 +1,6 @@
 import type { SimulationEngine } from '@/core/sim/engine';
 import type { Params } from '../types';
-import { BALANCED, forceSet, resultant, runLength } from './model';
+import { forceSet, resultant, runLength } from './model';
 
 /** State: [x, y, vₓ, v_y] of the ring (m, m/s). */
 export const FC = { x: 0, y: 1, vx: 2, vy: 3 } as const;
@@ -18,8 +18,10 @@ export class ForcesEngine implements SimulationEngine<Params> {
   reset(p: Params): void {
     const s = forceSet(p);
     const R = resultant(s);
-    this.ax = R.size < BALANCED ? 0 : R.x / s.m;
-    this.ay = R.size < BALANCED ? 0 : R.y / s.m;
+    // Forces that cancel leave only the rounding of their sum: the ring then stays still.
+    const cancelled = R.size <= 1e-12 * s.F.reduce((sum, F) => sum + Math.abs(F), 0);
+    this.ax = cancelled ? 0 : R.x / s.m;
+    this.ay = cancelled ? 0 : R.y / s.m;
     this.steps = 0;
     this.tEnd = p.tEnd ?? runLength(s);
   }

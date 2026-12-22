@@ -117,20 +117,21 @@ export function buildKiteBalanceScene(
   const parts = new Parts(kit, kit.scene);
   const steel = kit.solid(kit.color('--place-steel'), { roughness: 0.34, metalness: 0.72 });
   const ink = kit.solid(kit.color('--place-ink'), { roughness: 0.42, metalness: 0.35 });
-  // A ground stake, a mounted tube balance, hooks, ring and a pointer whose position is proportional to T.
+  // A ground stake, a mounted tube balance, hooks, ring and a pointer whose position is proportional to T,
+  // all in the plane of the string (z = 0); the scale is on the near side of the tube.
   parts.rod(steel, 0.03, 0.8, [0, 0.4, 0]);
   parts.box(steel, [0.14, 0.035, 0.14], [0, 0.018, 0]);
   const balanceMid: Vec3 = [
     (L.stake[0] + L.balanceEnd[0]) / 2,
     (L.stake[1] + L.balanceEnd[1]) / 2,
-    0.035,
+    0,
   ];
   parts.rod(steel, 0.026, KITE_BALANCE_LENGTH, balanceMid, [0, 0, q.theta - Math.PI / 2]);
   const pointerAt = kitePointer(q.T);
   const pointer: Vec3 = [
     L.stake[0] + pointerAt * Math.cos(q.theta),
     L.stake[1] + pointerAt * Math.sin(q.theta),
-    0.08,
+    0.045,
   ];
   parts.rod(ink, 0.007, 0.11, pointer, [0, 0, q.theta]);
   for (const fraction of [0.2, 0.5, 0.8]) {
@@ -139,7 +140,7 @@ export function buildKiteBalanceScene(
       ink,
       0.004,
       0.065,
-      [d * Math.cos(q.theta), 0.75 + d * Math.sin(q.theta), 0.08],
+      [d * Math.cos(q.theta), 0.75 + d * Math.sin(q.theta), 0.045],
       [0, 0, q.theta],
     );
   }
@@ -151,7 +152,7 @@ export function buildKiteBalanceScene(
   ] as const) {
     const ring = kit.mesh(kit.geometry(new THREE.TorusGeometry(0.04, 0.008, 8, 20)), ringMaterial);
     ring.name = `kite-${name}`;
-    ring.position.set(at[0], at[1], 0.035);
+    ring.position.set(...at);
   }
   const readingLabel = kit.label(`T = ${fmtQty(o.locale, q.T, 'N')}`, [0.12, 0.4, 0.05], 'value');
   readingLabel.name = 'kite-balance-reading';

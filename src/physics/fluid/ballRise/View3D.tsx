@@ -13,15 +13,6 @@ import { FL } from '@/physics/fluid/engine';
 import { ballRiseInput } from './model';
 import { buildBallRiseScene } from './scene3d';
 
-const REAL_SIZE = {
-  vi: 'Bóng, bể, nước và thước được vẽ theo kích thước ghi; không có vật cản trong đường đi của bóng.',
-  en: 'The ball, tank, water and ruler are drawn to the stated sizes; the ball path is clear.',
-};
-const READ = {
-  vi: 'Đồng hồ chỉ thời điểm đỉnh bóng chạm mặt nước và xóa số khi quay về trước sự kiện.',
-  en: 'The timer reads when the ball top reaches the surface and clears when scrubbed before that event.',
-};
-
 export default function BallRise3DView() {
   const translate = useT();
   const Lz = useLocalized();
@@ -42,9 +33,8 @@ export default function BallRise3DView() {
     `g = ${fmtQty(locale, q.g, 'm/s^2')}`,
     `v = ${fmtQty(locale, sim.renderState?.[FL.v] ?? 0, 'm/s', 3)}`,
   ];
-  const caption = [REAL_SIZE[locale], READ[locale]];
-  if (place)
-    caption.push(locale === 'vi' ? 'Nền là ảnh chụp thật.' : 'The background is a real photo.');
+  const caption = [translate('sim3d.placeCaption.ballRise')];
+  if (place) caption.push(translate('sim3d.placeCaption.photo'));
   return (
     <Bio3DView
       lesson="ballRise"

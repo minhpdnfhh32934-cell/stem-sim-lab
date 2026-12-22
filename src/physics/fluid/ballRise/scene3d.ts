@@ -4,11 +4,11 @@ import type { Bio3DScene, SceneKit, Vec3 } from '@/biology/view3d/kit';
 import { addLine, addMovingArrow, tagBeyond } from '@/physics/view3d/arrow';
 import { enterPlace, type Place } from '@/physics/view3d/place';
 import { Parts, addTimer } from '@/physics/view3d/props';
-import { vectorScale } from '@/physics/render/draw';
 import { fmtQty } from '@/physics/common/tex';
 import { plain, sym } from '@/physics/common/symbols';
 import { FL } from '@/physics/fluid/engine';
 import { travelTime, volume } from '@/physics/fluid/model';
+import { ballForceScale } from './draw';
 import { ballRiseInput } from './model';
 import { BALL_RISE_RADIUS, BALL_RISE_START_CENTRE } from './variants';
 
@@ -153,7 +153,7 @@ export function buildBallRiseScene(
   const tSurface = travelTime(q);
   let reading = '';
 
-  const scale = vectorScale(Math.max(W, FA), q.H + 0.3, 0.24);
+  const scale = ballForceScale(q);
   const makeForce = (name: string, label: string, color: string, aside: number) => {
     const a = addMovingArrow(kit, { radius: 0.006, color, name, overlay: o.place !== null });
     const tag = kit.label(label, [0, 0, 0], 'strong');

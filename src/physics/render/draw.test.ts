@@ -7,7 +7,7 @@ import { energyConservation } from '../track/scenes';
 import type { DrawOptions, PhysicsScene, ThemeColors } from '../types';
 import { Camera } from './camera';
 import { labelRuns } from '@/ui/labelRuns';
-import { arrow, drawGrid, text } from './draw';
+import { arrow, drawGrid, forceArrow, text } from './draw';
 
 interface Call {
   op: 'fillText' | 'strokeText' | 'fill';
@@ -211,5 +211,21 @@ describe('stage pictures (UI-03, UI-04, UI-05, UI-15)', () => {
       .fills()
       .map((c) => c.text);
     expect(names.lastIndexOf('M')).toBeGreaterThan(names.lastIndexOf('E'));
+  });
+});
+
+describe('forceArrow', () => {
+  it('a force too small for an arrow keeps its name; a force of zero has none', () => {
+    const cam = new Camera();
+    cam.resize(808, 385);
+    cam.fit({ xMin: 0, xMax: 8, yMin: 0, yMax: 4 });
+    const names = (dx: number) => {
+      const r = recorder();
+      forceArrow(r.ctx, cam, 1, 1, dx, 0, '#000', 'F_D');
+      return r.fills().map((c) => c.text);
+    };
+    expect(names(1).join('')).toContain('F');
+    expect(names(1e-3).join('')).toContain('F');
+    expect(names(0)).toEqual([]);
   });
 });

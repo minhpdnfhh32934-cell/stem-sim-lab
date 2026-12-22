@@ -144,6 +144,9 @@ export function drawGrid(
   ctx.restore();
 }
 
+/** Shorter than this on screen (px), an arrow is not drawn. */
+const MIN_ARROW = 2;
+
 /** Arrow from world point (x, y) along world vector (dx, dy). */
 export function arrow(
   ctx: Ctx,
@@ -158,7 +161,7 @@ export function arrow(
   const a = cam.toScreen(x, y);
   const b = cam.toScreen(x + dx, y + dy);
   const len = Math.hypot(b.sx - a.sx, b.sy - a.sy);
-  if (len < 2) return;
+  if (len < MIN_ARROW) return;
   const ang = Math.atan2(b.sy - a.sy, b.sx - a.sx);
   const head = Math.min(10, len * 0.4);
   ctx.save();
@@ -186,6 +189,25 @@ export function arrow(
     label(ctx, text, b.sx + cos * 6, b.sy + sin * 6);
   }
   ctx.restore();
+}
+
+/** A force as an arrow; one too small to draw, but not zero, keeps its name beside its point. */
+export function forceArrow(
+  ctx: Ctx,
+  cam: Camera,
+  x: number,
+  y: number,
+  dx: number,
+  dy: number,
+  color: string,
+  name: string,
+  /** Where the name of a force without an arrow stands (px from the point). */
+  offset = { x: 8, y: 16 },
+): void {
+  const a = cam.toScreen(x, y);
+  const b = cam.toScreen(x + dx, y + dy);
+  if (Math.hypot(b.sx - a.sx, b.sy - a.sy) >= MIN_ARROW) arrow(ctx, cam, x, y, dx, dy, color, name);
+  else if (dx !== 0 || dy !== 0) text(ctx, cam, x, y, name, color, 'left', offset);
 }
 
 export function circle(

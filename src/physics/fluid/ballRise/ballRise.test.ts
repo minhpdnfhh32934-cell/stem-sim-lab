@@ -6,7 +6,7 @@ import { createEngine } from '@/core/sim/engine';
 import '@/workers/engines';
 import { compareCheck } from '@/physics/tolerance';
 import { FL } from '@/physics/fluid/engine';
-import { terminalSpeed, travelTime } from '@/physics/fluid/model';
+import { reynoldsWarning, terminalSpeed, travelTime } from '@/physics/fluid/model';
 import {
   NEWTON_STAGE_VIEWPORT,
   NEWTON_VIEW_INSETS,
@@ -17,6 +17,7 @@ import {
 } from '@/physics/view3d/placeTesting';
 import { drawStats } from '@/ui/three/drawStats';
 import { evaluate } from '@/learn/challenges';
+import { ballForceScale } from './draw';
 import { ballRise } from './scenes';
 import { BALL_RISE_CHALLENGE } from './learning';
 import { ballRiseInput, ballRiseState } from './model';
@@ -39,13 +40,22 @@ function build(p: { m: number; H: number }, state: () => Float64Array | null, lo
 
 describe('ballRise', () => {
   it('agrees with DOPRI5 and the force balance over every slider and from the Moon to Jupiter', () => {
-    for (const { m, H } of CORNERS)
-      for (const g of [1.62, 9.8, 24.8])
-        for (const a of ballRise.solve({ ...ballRise.defaults, m, H, g }, 'vi').answers)
-          if (a.check !== undefined)
-            expect(compareCheck(a.value, a.check).agrees, `${a.id} m=${m} H=${H} g=${g}`).toBe(
-              true,
-            );
+    for (const g of [1.62, 9.8, 24.8])
+      for (const { m, H } of CORNERS) {
+        const checked = ballRise
+          .solve({ ...ballRise.defaults, m, H, g }, 'vi')
+          .answers.filter((a) => a.check !== undefined);
+        expect(checked.map((a) => a.id)).toEqual([
+          'terminal_speed',
+          'surface_time',
+          'surface_speed',
+          'terminal_share',
+        ]);
+        for (const a of checked)
+          expect(compareCheck(a.value, a.check ?? NaN).agrees, `${a.id} m=${m} H=${H} g=${g}`).toBe(
+            true,
+          );
+      }
   });
 
   it('replays exactly what the engine shows, and ends at the surface', async () => {
@@ -79,14 +89,14 @@ describe('ballRise', () => {
     expect(v / terminalSpeed(q)).toBeGreaterThan(0.99);
   });
 
-  it('the ballasts that rise at 0.3 ± 0.1 m/s win the challenge, and no other, whatever g is', () => {
+  it('the ballasts that rise at 0.3 ± 0.1 m/s win the challenge, and no other; every gravity of Settings has one', () => {
     for (const m of [0.05, 0.3, 0.45, 0.49, 0.5, 0.51, 0.52]) {
       const p = { ...ballRise.defaults, m, g: 9.81 };
       expect(evaluate(ballRise, BALL_RISE_CHALLENGE, p, { m: 'user' }).state, `m = ${m}`).toBe(
         m === 0.5 || m === 0.51 ? 'done' : 'trying',
       );
     }
-    for (const g of [1, 1.62, 9.8, 10, 25]) {
+    for (const g of [1.62, 9.8, 9.81, 10, 24.8]) {
       const steps = Array.from({ length: 48 }, (_, k) => ({ m: 0.05 + 0.01 * k }));
       const won = steps.filter(
         (s) =>
@@ -95,6 +105,24 @@ describe('ballRise', () => {
       );
       expect(won.length, `g = ${g}`).toBeGreaterThan(0);
     }
+  });
+
+  it('fits the arrow of the weight and its name in the picture, however heavy the ball', () => {
+    for (const { m, H } of CORNERS) {
+      const p = { ...ballRise.defaults, m, H, g: 9.8 };
+      const q = ballRiseInput(p);
+      const { yMin, yMax } = ballRise.view(p);
+      const tip = BALL_RISE_START_CENTRE - q.m * q.g * ballForceScale(q);
+      // The name needs 6 + 13 px under the tip on the 385 px stage.
+      expect(((tip - yMin) / (yMax - yMin)) * 385, `m=${m} H=${H}`).toBeGreaterThan(19);
+    }
+  });
+
+  it('names the limit that Re passes: 200 000,45 is not printed as the limit itself', () => {
+    const notes = ballRise.solve({ ...ballRise.defaults, m: 0.06, H: 1, g: 16.01 }, 'vi').notes;
+    expect(notes?.at(-1)?.vi).toContain('lớn hơn 2·10⁵');
+    expect(reynoldsWarning(2e5)).toBeNull();
+    expect(reynoldsWarning(999)?.en).toContain('below 10³');
   });
 
   it('is an approximation in water, and says why', () => {

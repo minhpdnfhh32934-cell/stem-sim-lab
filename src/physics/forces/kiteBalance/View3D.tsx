@@ -11,11 +11,6 @@ import { EYE, usePlace } from '@/physics/view3d/place';
 import { kiteBalanceInput } from './model';
 import { buildKiteBalanceScene } from './scene3d';
 
-const CAPTION = {
-  vi: 'Gió thổi đều từ trái sang phải; diều đứng yên. Diều dài 1 m, dây 3,5 m, đuôi 1,6 m, vẽ đúng tỉ lệ. Kim của cân lò xo chỉ lực căng dây. Mũi tên mảnh R là toàn bộ lực của gió: lực nâng FL và lực cản FD là hai phần của nó.',
-  en: 'A steady wind blows from left to right; the kite does not move. Kite 1 m long, string 3.5 m, tail 1.6 m, drawn to scale. The pointer of the spring balance shows the tension. The thin arrow R is the whole force of the wind: the lift FL and the drag FD are its two parts.',
-};
-
 export default function KiteBalance3DView() {
   const translate = useT();
   const Lz = useLocalized();
@@ -35,7 +30,8 @@ export default function KiteBalance3DView() {
     `θ = ${fmtQty(locale, q.theta, 'deg')}`,
     `g = ${fmtQty(locale, q.g, 'm/s^2')}`,
   ];
-  const caption = `${CAPTION[locale]} ${place ? (locale === 'vi' ? 'Nền là ảnh chụp thật.' : 'The background is a real photo.') : ''}`;
+  const caption = [translate('sim3d.placeCaption.kiteBalance')];
+  if (place) caption.push(translate('sim3d.placeCaption.photo'));
   const time = scrub ?? simTime;
   return (
     <Bio3DView
@@ -56,7 +52,7 @@ export default function KiteBalance3DView() {
           {chip}
         </span>
       ))}
-      caption={caption}
+      caption={caption.join(' ')}
       captionSummary={translate(
         place ? 'sim3d.captionSummary.place' : 'sim3d.captionSummary.general',
       )}

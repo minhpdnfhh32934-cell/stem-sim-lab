@@ -82,6 +82,21 @@ describe('adding and resolving forces (VL10 Bài 13)', () => {
     expect(Math.atan2(s[FC.y] ?? 0, s[FC.x] ?? 0)).toBeCloseTo(R.angle, 10);
   });
 
+  it('tiny forces still move the ring; only forces that cancel leave it still', () => {
+    const end = (p: Record<string, number>) => {
+      const e = new ForcesEngine();
+      e.reset(p);
+      while (!e.finished()) e.step();
+      const s = new Float64Array(e.stateSize);
+      e.readState(s);
+      return { t: e.time(), x: s[FC.x] ?? NaN, y: s[FC.y] ?? NaN };
+    };
+    const tiny = end({ ...base, count: 2, F1: 2e-10, F2: 3e-10, a1: 0, a2: 0, m: 0.1 });
+    expect(tiny.x / (0.5 * 5e-9 * tiny.t ** 2)).toBeCloseTo(1, 12);
+    const still = end({ ...base, count: 2, F1: 7, F2: 7, a1: 40 * D, a2: -140 * D, m: 0.1 });
+    expect([still.x, still.y]).toEqual([0, 0]);
+  });
+
   it('the balance challenge is solvable at its preset direction (−127°)', () => {
     const p = { ...base, count: 3, a3: -127 * D, F3: 5 };
     expect(resultant(forceSet(p)).size).toBeLessThan(0.025);
