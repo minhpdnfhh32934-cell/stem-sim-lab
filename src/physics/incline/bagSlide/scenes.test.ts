@@ -213,6 +213,11 @@ describe('bean bag slide scene', () => {
       cases.push({ v0: 3.9, mu: Number(((3.9 * 240) / (9.8 * k)).toFixed(6)), m: 2, L: 3, g: 9.8 });
     const engine = new InclineEngine();
     const state = new Float64Array(engine.stateSize);
+    // Found by search: the rounding of 352 steps of v and of t decides these two, each its own way.
+    cases.push(
+      { v0: 4.69573, mu: 0.327001, m: 1, L: 3, g: 9.7909 },
+      { v0: 4.69958, mu: 0.327229, m: 1, L: 3, g: 9.7921 },
+    );
     let compared = 0;
     for (const p of cases) {
       if ((bagSlide.validate?.(p) ?? []).length > 0) continue;

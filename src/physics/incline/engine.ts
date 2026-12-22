@@ -38,10 +38,13 @@ export function subInterval(v: number, a: number, h: number): { tau: number; sto
   return ts <= h * (1 + 1e-9) ? { tau: Math.min(ts, h), stops: true } : { tau: h, stops: false };
 }
 
+/** The engine's step (s). */
+export const INCLINE_DT = 1 / 240;
+
 export class InclineEngine implements SimulationEngine<Params> {
   readonly id = 'phys.incline';
   readonly stateSize = 6;
-  dt = 1 / 240;
+  dt = INCLINE_DT;
   private t = 0;
   private s = 0;
   private v = 0;
