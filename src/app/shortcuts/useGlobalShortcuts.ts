@@ -121,6 +121,12 @@ export function useGlobalShortcuts(): void {
       if ((e.key === ' ' || e.key === 'Enter') && isActivationTarget(e.target)) return;
       // A modal dialog (Settings) owns the keyboard, except for its own Esc handling.
       if (document.querySelector('dialog[open]')) return;
+      // Settings asked for, its code still loading: the same, and Esc withdraws it.
+      const { settingsOpen, setSettingsOpen } = useWorkspaceStore.getState();
+      if (settingsOpen) {
+        if (e.key === 'Escape') setSettingsOpen(false);
+        return;
+      }
       const action = matchShortcut(e, isEditableTarget(e.target));
       if (action && runAction(action)) e.preventDefault();
     };

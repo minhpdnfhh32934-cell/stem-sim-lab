@@ -21,7 +21,7 @@ import { openTeacherWithQuestion } from '@/teacher/teacherStore';
 import { prefersReducedMotion } from '@/ui/three/availability';
 import { measureInsets } from '@/ui/three/insets';
 import { LabelLayer } from '@/ui/three/labelLayer';
-import { usePlayback } from '@/ui/three/loop';
+import { usePlayback, shownTime } from '@/ui/three/loop';
 import { quality3d } from '@/ui/three/quality3d';
 import { webglRenderer, type RendererFactory, type RendererLike } from '@/ui/three/renderer';
 import { ThreeHost, useThreeHost, type QualityInEffect } from '@/ui/three/useThreeHost';
@@ -134,7 +134,7 @@ function goToStage(tl: MeiosisTimeline, index: number) {
  */
 function StageStrip({ tl }: { tl: MeiosisTimeline }) {
   const Lz = useLocalized();
-  const t = useMeiosis3D((s) => s.t);
+  const t = useMeiosis3D(shownTime);
   const current = tl.stageAt(t).index;
   return (
     <div className="m3d__stages" role="group" aria-label={Lz(L('Các kì', 'Stages'))}>

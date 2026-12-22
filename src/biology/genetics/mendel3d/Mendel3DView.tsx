@@ -32,7 +32,7 @@ import { easeInOut } from '@/ui/three/camera';
 import { measureInsets } from '@/ui/three/insets';
 import { LabelLayer } from '@/ui/three/labelLayer';
 import { LABEL_EDGE } from '@/ui/three/labels';
-import { usePlayback } from '@/ui/three/loop';
+import { usePlayback, shownTime } from '@/ui/three/loop';
 import { quality3d } from '@/ui/three/quality3d';
 import { webglRenderer, type RendererFactory } from '@/ui/three/renderer';
 import { TagLayer } from '@/ui/three/tagLayer';
@@ -203,7 +203,7 @@ function PartInfo({
 /** Four step buttons, filled up to the moment shown; a button shows its step complete. */
 function StepStrip() {
   const Lz = useLocalized();
-  const t = useMendel3D((s) => s.t);
+  const t = useMendel3D(shownTime);
   const current = stepIndexAt(t);
   return (
     <div className="m3d__stages" role="group" aria-label={Lz(L('Các bước', 'Steps'))}>
@@ -319,10 +319,10 @@ function Mendel3DScene({
   const camera = useMendel3D((s) => s.camera);
   const labelsChoice = useMendel3D((s) => s.labels);
   const playing = useMendel3D((s) => s.playing);
-  const t = useMendel3D((s) => s.t);
+  const atEnd = useMendel3D((s) => s.t >= MENDEL_TOTAL);
   // "Hiện tên và chữ cái": on by default (the genotypes are the lesson's table).
   const labelsOn = labelsChoice ?? true;
-  const stepIndex = stepIndexAt(t);
+  const stepIndex = useMendel3D((s) => stepIndexAt(s.t));
   const step = MENDEL_STEPS[stepIndex] ?? 'offspring';
   const quality = quality3d(tierName, tier);
   const field = useMemo(
@@ -673,9 +673,9 @@ function Mendel3DScene({
               icon={ChevronRight}
               size="lg"
               label={Lz(L('Bước tiếp theo', 'Next step'))}
-              disabled={stepIndex >= MENDEL_STEPS.length - 1 && t >= MENDEL_TOTAL}
+              disabled={atEnd}
               onClick={() => {
-                goTo(t >= stepEnd(stepIndex) ? stepIndex + 1 : stepIndex);
+                goTo(useMendel3D.getState().t >= stepEnd(stepIndex) ? stepIndex + 1 : stepIndex);
               }}
             />
             <IconButton

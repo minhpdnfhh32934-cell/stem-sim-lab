@@ -1,14 +1,18 @@
 import { Lock, X } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useState, type ComponentProps } from 'react';
 import { EmptyState } from '@/ui/EmptyState';
 import { openTeacher, useTeacherStore } from '@/teacher/teacherStore';
 import { OrbMark } from '@/teacher/orb/OrbMark';
 import { ScreenScan } from './ScreenScan';
 import { useChatStore } from './chatStore';
 import { useT } from '@/app/i18n';
+import { useLoaded, type Loaded } from '@/app/layout/useLoaded';
 import { TEACHER_BLOCK_TEXT, useTeacherBlock } from '@/safety/safetyStore';
-import { ChatPanel } from './ChatPanel';
+import type { ChatPanel } from './ChatPanel';
 import './chat.css';
+
+const panel: Loaded<ComponentProps<typeof ChatPanel>> = { Component: null };
+const loadPanel = () => import('./ChatPanel').then((m) => m.ChatPanel);
 
 export function ChatBubble() {
   const t = useT();
@@ -24,6 +28,19 @@ export function ChatBubble() {
     setWasAsked(asked);
     if (asked && !open) setOpen(true);
   }
+  // The question goes too: asked again, it opens the bubble (and loads the chat) again.
+  const withdraw = useCallback(() => {
+    setOpen(false);
+    useTeacherStore.setState({ bubbleDraft: null });
+  }, []);
+  // The chat's code loads the first time it is opened.
+  const loaded = useLoaded(
+    panel,
+    open && locked === null,
+    loadPanel,
+    t('app.loadFailed'),
+    withdraw,
+  );
   const expand = () => {
     setIncludeScreen(false);
     setOpen(false);
@@ -53,8 +70,8 @@ export function ChatBubble() {
           </EmptyState>
         </section>
       )}
-      {open && locked === null && (
-        <ChatPanel
+      {open && locked === null && loaded && panel.Component && (
+        <panel.Component
           compact
           onClose={() => {
             // Screen context is opt-in every time the bubble opens, also when a screen opens it.
@@ -65,7 +82,7 @@ export function ChatBubble() {
         />
       )}
       {/* While the chat is open its own header has the close button. */}
-      {!open && (
+      {!(open && (loaded || locked !== null)) && (
         <button
           type="button"
           className="chat-bubble"
@@ -75,6 +92,7 @@ export function ChatBubble() {
             setOpen(true);
           }}
           aria-expanded={false}
+          aria-busy={open || undefined}
           aria-label={t('chat.title')}
           data-tip={t('chat.title')}
           data-tip-side="left"

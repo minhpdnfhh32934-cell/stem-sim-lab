@@ -38,9 +38,10 @@ export interface RoomSleepDeps {
   readonly scene: THREE.Object3D;
   /**
    * Compiles and draws `objects` once, a few a frame, before they are shown (the renderer's warm
-   * path, as for a scene attached); resolves when they may be shown.
+   * path, as for a scene attached); resolves when they may be shown. `wanted` false: the room fell
+   * asleep, was freed or is being woken anew meanwhile; nothing more is done to its objects.
    */
-  readonly warm: (objects: THREE.Object3D[]) => Promise<void>;
+  readonly warm: (objects: THREE.Object3D[], wanted: () => boolean) => Promise<void>;
   /** Finishes the warm-up under way at once (a door opens on a room still waking). */
   readonly hurry: () => void;
   /** The visible rooms changed: the room lights go to them. */
@@ -58,6 +59,8 @@ interface Asleep {
   readonly layers: Map<THREE.Object3D, number>;
   /** Waking: its warm-up under way (its objects are shown or hidden when it resolves). */
   waking: boolean;
+  /** Which waking this is: an earlier one, still under way, changes nothing (the setting switched). */
+  turn: number;
 }
 
 /**
@@ -135,8 +138,12 @@ export class RoomSleep {
     this.judge(x, z);
   }
 
-  /** Judges at once (a scene loaded or attached, the setting changed, or a door opened). */
-  judge(x: number, z: number): void {
+  /**
+   * Judges at once (a scene loaded or attached, the setting changed, or a door opened). `hide`
+   * false: the rooms behind a shut door stay drawn until the next judging (a world entry readies
+   * them with what is seen: they are shown without a warm-up of their own).
+   */
+  judge(x: number, z: number, hide = true): void {
     this.dirty = false;
     const { deps } = this;
     const rooms = deps.rooms();
@@ -173,7 +180,7 @@ export class RoomSleep {
       }
       if (visible.has(id)) {
         if (this.hidden.has(id)) this.show(id);
-      } else if (!this.hidden.has(id)) {
+      } else if (hide && !this.hidden.has(id)) {
         this.hide(id);
       }
     }
@@ -300,6 +307,7 @@ export class RoomSleep {
     const room = this.asleep.get(roomId) ?? {
       layers: hiddenLayers ?? new Map<THREE.Object3D, number>(),
       waking: false,
+      turn: 0,
     };
     room.waking = false;
     for (const root of this.deps.objectsOf(roomId)) {
@@ -323,13 +331,15 @@ export class RoomSleep {
 
   private wake(roomId: string, room: Asleep): void {
     room.waking = true;
+    const turn = ++room.turn;
     this.putBack(roomId); // its warm-up draws it, in the walk
     const objects = [...room.layers.keys()];
     this.deps
-      .warm(objects)
+      .warm(objects, () => this.asleep.get(roomId) === room && room.waking && room.turn === turn)
       .catch(() => undefined) // shown unwarmed: its first draw uploads it
       .finally(() => {
-        if (this.asleep.get(roomId) !== room) return; // its scene freed meanwhile
+        // Its scene freed meanwhile, or woken anew.
+        if (this.asleep.get(roomId) !== room || room.turn !== turn) return;
         if (!room.waking) {
           // Asleep again meanwhile: the warm-up left its objects pending.
           for (const object of room.layers.keys()) object.layers.set(ASLEEP_LAYER);

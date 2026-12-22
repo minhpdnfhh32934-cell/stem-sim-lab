@@ -1144,6 +1144,10 @@ Progress log: `docs/PROGRESS.md`.
   never `requestAnimationFrame`: one beat of at most 60 a second for all, stopped while the game
   covers the page. A simulation never ties its own step to the frame rate (`GAS_STEP`, the engines'
   fixed `dt`). `setInterval` lessons ask `pageCovered()`. Measured with `scripts/perf/measure-app.ps1`.
+- **Loaded on first use (#481):** `SettingsDialog` and `ChatPanel` go through `useLoaded` (never a static import
+  from the shell). `shownTime` (`src/ui/three/loop.ts`) is the time a 3D lesson's bars show: 10 steps a second
+  while playing. In the game, a label is a `PaintedTexture` (painted at upload, canvas let go then), and rooms far
+  from the player sleep before the entry readies its first frame (`docs/PERFORMANCE.md`).
 - **Opening and moving a 3D view (#481):** `ThreeHost.setScene(scene, dispose)` owns the scene: the old
   picture stays until the new one is drawn (≤ `OLD_PICTURE_MS`), then the old scene is freed; a view
   never hides its canvas itself. The studio light and the card's name come from `studio.worker.ts`

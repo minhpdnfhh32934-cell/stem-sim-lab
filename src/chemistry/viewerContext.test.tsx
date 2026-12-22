@@ -93,6 +93,36 @@ describe('chemistry 3D viewers hand their WebGL context back (#402)', () => {
     },
   );
 
+  it('a molecule keeps its canvas when atoms are picked or another molecule opens (#481)', () => {
+    const [first, second] = MOLECULES;
+    const el = (m: typeof first, picked: number[]) =>
+      m ? (
+        <MoleculeViewer
+          molecule={m}
+          lonePairs
+          labels
+          dipole
+          selectedAtoms={picked}
+          selectedBond={null}
+          ariaLabel="m"
+        />
+      ) : (
+        <div />
+      );
+    const { container, rerender, unmount } = render(el(first, []));
+    const canvas = container.querySelector('canvas');
+    const names = () =>
+      [...container.querySelectorAll('.mol-viewer__label')].map((e) => e.textContent).length;
+    expect(names()).toBe(first?.atoms.length);
+    rerender(el(first, [0, 1]));
+    rerender(el(second, []));
+    expect(names()).toBe(second?.atoms.length);
+    expect(container.querySelector('canvas')).toBe(canvas);
+    expect(calls).toEqual([]);
+    unmount();
+    expect(calls).toEqual(['dispose', 'forceContextLoss']);
+  });
+
   it('a rebuild (another crystal) releases the old context first', () => {
     const { rerender } = render(
       <CrystalViewer cell={unitCell('nacl')} label="c" onFail={() => {}} />,

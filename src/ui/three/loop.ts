@@ -95,6 +95,10 @@ export interface PlaybackState {
   playing: boolean;
 }
 
+/** A store's time as its bars and texts show it: ten steps a second while it plays, exact when it stands. */
+export const shownTime = ({ t, playing }: PlaybackState): number =>
+  playing ? Math.floor(t * 10) / 10 : t;
+
 /**
  * Plays a store's time `t` from where it is to `total` at `speed` × real time while its
  * `playing` is true; stops (playing = false) at the end.

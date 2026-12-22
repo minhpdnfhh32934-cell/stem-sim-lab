@@ -117,6 +117,10 @@ test('far from its door the booth is not drawn; it wakes before its door opens, 
   // To 4.6 m from the door: within 7 m it wakes; the door (2.2 m) stays shut.
   await walkUntil(page, 'w', (p) => doorDistance(p) <= 4.6);
   await expect.poll(() => asleep(page), { timeout: 10_000 }).not.toContain(BOOTH);
+  // Woken, not only waking: ready behind its shut door, 4.6 m off, and not drawn (door-gated).
+  const waking = Date.now();
+  await expect.poll(() => hidden(page), { timeout: 10_000 }).toContain(BOOTH);
+  const wokenMs = Date.now() - waking;
   await expectDebug(page, 'Room', ELECTRICITY);
   // The first interval runs from the recorder's start, not from a frame: left out.
   const intervals = (await frames()).slice(1);
@@ -124,15 +128,14 @@ test('far from its door the booth is not drawn; it wakes before its door opens, 
   const median = sorted[Math.floor(sorted.length / 2)] ?? 0;
   const longest = sorted[sorted.length - 1] ?? 0;
   const awake = await webglCounts(page);
-  const line = `${sleeping.renderer} | room sleep: buffers asleep ${sleeping.live.Buffer}, booth awake ${awake.live.Buffer}; frames ${intervals.length}, median ${median.toFixed(1)} ms, longest ${longest.toFixed(1)} ms; in order ${intervals.map((ms) => ms.toFixed(0)).join(' ')}`;
+  const line = `${sleeping.renderer} | room sleep: buffers asleep ${sleeping.live.Buffer}, ${awake.buffersMade - sleeping.buffersMade} made for the booth in ${wokenMs} ms; frames ${intervals.length}, median ${median.toFixed(1)} ms, longest ${longest.toFixed(1)} ms; in order ${intervals.map((ms) => ms.toFixed(0)).join(' ')}`;
   test.info().annotations.push({ type: 'room-sleep', description: line });
   process.stdout.write(`${line}\n`);
-  expect(awake.live.Buffer ?? 0).toBeGreaterThan(sleeping.live.Buffer ?? 0); // the booth's buffers uploaded again
+  // The booth's buffers uploaded (another room may have fallen asleep on the walk: not `live`).
+  expect(awake.buffersMade).toBeGreaterThan(sleeping.buffersMade);
   // No frame of the wake as long as a load's: within 3 usual frames, 150 ms at least (rendering is
   // uneven); a freed texture sampled again cost ~300 ms here.
   expect(longest).toBeLessThan(Math.max(3 * median, 150));
-  // Awake but behind its shut door, 4.6 m off: not drawn (door-gated visibility).
-  expect(await hidden(page)).toContain(BOOTH);
 
   // Through the door (it opens on the walk up): the booth's room.
   await walkUntil(page, 'w', ([, , z]) => z >= DOOR[2] + 0.8);

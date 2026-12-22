@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Language } from '../../core/i18n';
 import type { ItemDefinition } from '../../gameplay/item';
 import type { WorldEntity } from '../../world/World';
+import { PaintedTexture } from './paintedTexture';
 import { makeStillTree } from './stillMatrices';
 
 // Modern station parts-shelf signs and tier chips (N11, 2026-12-14): replaces the flat navy box
@@ -202,15 +203,11 @@ interface ChipGeometries {
 }
 
 interface ShelfSignEntry {
-  readonly kind: 'sign' | 'tier';
   readonly entityId: string;
   readonly roomId: string;
-  readonly item: ItemDefinition;
   readonly root: THREE.Group;
   readonly faceMaterial: THREE.MeshStandardMaterial;
-  readonly canvas: HTMLCanvasElement | null;
   readonly texture: THREE.CanvasTexture | null;
-  paintedKey: string | null;
 }
 
 /**
@@ -220,8 +217,7 @@ interface ShelfSignEntry {
  * - geometries (frame, backing, recessed rounded face, merged standoffs, accent bar, tier chip)
  *   and structural materials (satin aluminium, dark backing, brushed metal, zone accent strips)
  *   are created once and shared across all signs;
- * - each sign or chip owns one `CanvasTexture` created once and re-painted only on language change
- *   (or deferred into `WorldRenderer.labelPaints` during scene loading);
+ * - each sign or chip owns one `PaintedTexture`, painted at its first draw and on a language change;
  * - zero Three.js lights and zero per-frame work (all transforms frozen via `makeStillTree`);
  * - each root joins room sleep (`sleep.adopt` + `objectsOf`), attach precompilation (`holdForAttach`),
  *   and frees its canvas texture and face material on `remove` and `dispose`.
@@ -269,7 +265,6 @@ export class ShelfSigns {
     entity: WorldEntity,
     locale: Language,
     onMounted?: (roomId: string, root: THREE.Group, texture: THREE.CanvasTexture | null) => void,
-    deferPaint?: (paint: () => void) => void,
   ): boolean {
     const isSign = isShelfHeaderSign(entity.item.id);
     const isTier = !isSign && isShelfTierLabel(entity.item.id);
@@ -284,26 +279,17 @@ export class ShelfSigns {
     this.group.add(entry.root);
     this.entries.set(entity.id, entry);
 
-    const paint = () => {
-      if (this.entries.get(entity.id) !== entry) return;
-      this.paintEntry(entry, this.language);
-    };
-    if (deferPaint) deferPaint(paint);
-    else paint();
-
     onMounted?.(entity.roomId, entry.root, entry.texture);
     return true;
   }
 
   /**
-   * Re-paints every mounted sign whose localized content changed onto its existing canvas texture
-   * (zero new texture allocations). Called by `WorldRenderer` on `LanguageChanged`.
+   * Has every mounted sign painted again in `locale` at its next draw, onto its existing texture. Called by `WorldRenderer` on `LanguageChanged`.
    */
   setLanguage(locale: Language): void {
+    if (locale === this.language) return;
     this.language = locale;
-    for (const entry of this.entries.values()) {
-      this.paintEntry(entry, locale);
-    }
+    for (const { texture } of this.entries.values()) if (texture) texture.needsUpdate = true;
   }
 
   /** All mounted sign/chip roots standing in `roomId`, so `RoomSleep` and light shows include them. */
@@ -357,7 +343,9 @@ export class ShelfSigns {
 
     const innerW = Math.max(0.02, w - 2 * FRAME_WIDTH);
     const innerH = Math.max(0.02, h - 2 * FRAME_WIDTH);
-    const { canvas, texture } = createFaceCanvas(innerW, innerH, false);
+    const texture = faceTexture(innerW, innerH, false, (canvas) => {
+      paintHeaderCanvas(canvas, shelfSignContent(entity.item, entity.roomId, this.language));
+    });
 
     // Matte self-lit face: high roughness avoids specular glare while emissiveMap keeps it crisp in dim rooms.
     const faceMaterial = new THREE.MeshStandardMaterial({
@@ -403,15 +391,11 @@ export class ShelfSigns {
     makeStillTree(root);
 
     return {
-      kind: 'sign',
       entityId: entity.id,
       roomId: entity.roomId,
-      item: entity.item,
       root,
       faceMaterial,
-      canvas,
       texture,
-      paintedKey: null,
     };
   }
 
@@ -420,7 +404,9 @@ export class ShelfSigns {
     const geos = this.chipGeometryFor(w, h, d);
     const content = shelfTierContent(entity.item, entity.roomId, locale);
 
-    const { canvas, texture } = createFaceCanvas(w, h, true);
+    const texture = faceTexture(w, h, true, (canvas) => {
+      paintTierCanvas(canvas, shelfTierContent(entity.item, entity.roomId, this.language));
+    });
     const faceMaterial = new THREE.MeshStandardMaterial({
       color: texture ? '#ffffff' : content.accent,
       map: texture,
@@ -448,35 +434,12 @@ export class ShelfSigns {
     makeStillTree(root);
 
     return {
-      kind: 'tier',
       entityId: entity.id,
       roomId: entity.roomId,
-      item: entity.item,
       root,
       faceMaterial,
-      canvas,
       texture,
-      paintedKey: null,
     };
-  }
-
-  private paintEntry(entry: ShelfSignEntry, locale: Language): void {
-    if (!entry.canvas || !entry.texture) return;
-    if (entry.kind === 'sign') {
-      const content = shelfSignContent(entry.item, entry.roomId, locale);
-      const key = `${content.code}|${content.title}|${content.subtitle}|${content.accent}`;
-      if (entry.paintedKey === key) return;
-      paintHeaderCanvas(entry.canvas, content);
-      entry.paintedKey = key;
-      entry.texture.needsUpdate = true;
-    } else {
-      const content = shelfTierContent(entry.item, entry.roomId, locale);
-      const key = `${content.text}|${content.accent}`;
-      if (entry.paintedKey === key) return;
-      paintTierCanvas(entry.canvas, content);
-      entry.paintedKey = key;
-      entry.texture.needsUpdate = true;
-    }
   }
 
   private accentBarMaterialFor(accent: string): THREE.MeshStandardMaterial {
@@ -674,21 +637,16 @@ function buildStandoffsGeometry(w: number, h: number): THREE.BufferGeometry {
 }
 
 /** Allocates an offscreen canvas and matching sRGB CanvasTexture; returns nulls in headless tests. */
-function createFaceCanvas(
+function faceTexture(
   w: number,
   h: number,
   isTier: boolean,
-): { canvas: HTMLCanvasElement | null; texture: THREE.CanvasTexture | null } {
-  if (typeof document === 'undefined') return { canvas: null, texture: null };
-  const canvas = document.createElement('canvas');
+  paint: (canvas: HTMLCanvasElement) => void,
+): PaintedTexture | null {
+  if (typeof document === 'undefined') return null;
   const rawW = Math.round(w * LABEL_PX_PER_M);
   const cw = Math.min(LABEL_MAX_PX, isTier ? Math.max(TIER_MIN_PX, rawW) : Math.max(64, rawW));
-  const ch = Math.max(32, Math.round((cw * h) / w));
-  canvas.width = cw;
-  canvas.height = ch;
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return { canvas, texture };
+  return new PaintedTexture(cw, Math.max(32, Math.round((cw * h) / w)), paint);
 }
 
 /** Rounded rectangle path helper for 2D canvas drawing (works without ctx.roundRect). */
