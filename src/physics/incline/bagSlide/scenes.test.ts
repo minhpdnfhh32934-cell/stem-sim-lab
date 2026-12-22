@@ -13,6 +13,7 @@ import {
   bagPictureEnd,
   bagStopDistance,
   bagStopTime,
+  bagStopped,
 } from './variants';
 import type { Params } from '../../types';
 import type { ThemeColors } from '../../types';
@@ -204,6 +205,7 @@ describe('bean bag slide scene', () => {
       { v0: 0.05, mu: 0.2, m: 1, L: 3, g: 10 },
       { v0: 2.1, mu: 0.7, m: 4.5, L: 3, g: 10 },
       { v0: 0, mu: 0.4, m: 1, L: 1.2, g: 9.81 },
+      { v0: 1e-323, mu: 1, m: 1, L: 3, g: 10 },
     ];
     for (const g of [9.8, 9.81, 10])
       for (const mu of [0.2, 0.4, 0.5, 1])
@@ -223,8 +225,8 @@ describe('bean bag slide scene', () => {
       if ((bagSlide.validate?.(p) ?? []).length > 0) continue;
       compared += 1;
       engine.reset(bagEngineParams(p));
-      while (!engine.finished()) {
-        engine.step();
+      for (let first = true; first || !engine.finished(); first = false) {
+        if (!first) engine.step();
         engine.readState(state);
         const exact = bagSlide.exactState?.(p, engine.time()) ?? new Float64Array(6);
         const gap = Math.max(...state.map((value, i) => Math.abs(value - (exact[i] ?? NaN))));
@@ -232,6 +234,25 @@ describe('bean bag slide scene', () => {
       }
     }
     expect(compared).toBeGreaterThan(250);
+  });
+
+  it('the 3D timer and marker stop with the replay, and values no slider gives never hang it', () => {
+    const p = { v0: 0.05, mu: 0.45, m: 0.6, L: 3, g: 10 };
+    const stop = bagStopTime(p);
+    for (const t of [stop * (1 - 1e-15), stop, (2 / 3) * (4 / 240), stop * (1 + 1e-15)])
+      expect(bagStopped(p, t), `t=${t}`).toBe(bagSlide.exactState?.(p, t)[IS.v] === 0);
+    // From a hand-edited project file: refused before a run, and never a loop without end.
+    for (const odd of [{ g: -10 }, { g: 0.01 }, { mu: 0 }, { mu: 1e-10 }, { m: NaN }, { v0: -1 }]) {
+      expect(bagSlide.validate?.({ ...p, ...odd }), JSON.stringify(odd)).toHaveLength(1);
+      for (const t of [0, 0.01, 1]) expect(typeof bagStopped({ ...p, ...odd }, t)).toBe('boolean');
+    }
+    expect(bagSlide.validate?.({ ...p, g: 0.01 })[0]?.vi).toBe(
+      'Gia tốc trọng trường phải nằm trong khoảng 1 m/s² – 25 m/s².',
+    );
+    for (const d of bagSlide.params)
+      for (const value of [d.min ?? 0, d.max ?? 0])
+        if (d.key !== 'v0' || value === 0)
+          expect(bagSlide.validate?.({ ...p, [d.key]: value }), `${d.key} ${value}`).toEqual([]);
   });
 
   it('keeps exact replay continuous at release and the stop, and ends the engine at the stop', () => {

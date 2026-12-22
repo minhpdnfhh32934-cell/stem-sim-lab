@@ -54,9 +54,10 @@ export function bagPictureEnd(p: Params): number {
   return Math.max((p.L ?? BAG_SLIDE_DEFAULTS.L) + 0.25, bagStopDistance(p) + 0.2);
 }
 
+/** When it stops (s): v₀/(μg), by the engine's own acceleration; Infinity if nothing slows it. */
 export function bagStopTime(p: Params): number {
   const q = bagInput(p);
-  return q.v0 / (q.muK * q.g);
+  return q.v0 === 0 ? 0 : Math.abs(q.v0 / accelFor(q, q.v0).a);
 }
 
 /**
@@ -65,18 +66,18 @@ export function bagStopTime(p: Params): number {
  * step is decided by their rounding, and the recorded samples must say the same.
  */
 export function bagStopped(p: Params, t: number): boolean {
-  const stop = bagStopTime(p);
-  if (stop === 0 || t >= stop + INCLINE_DT) return true;
-  if (!(t >= stop - INCLINE_DT)) return false;
   const q = bagInput(p);
+  const stop = bagStopTime(p);
+  if (q.v0 === 0 || t >= stop + INCLINE_DT) return true;
+  if (!(t >= stop - INCLINE_DT)) return false;
   const { a } = accelFor(q, q.v0);
   let v = q.v0;
   let start = 0;
-  while (!subInterval(v, a, INCLINE_DT).stops) {
+  while (start < stop && !subInterval(v, a, INCLINE_DT).stops) {
     v += a * INCLINE_DT;
     start += INCLINE_DT;
   }
-  return t > start && (t >= stop || t >= start + INCLINE_DT);
+  return t > start && t >= Math.min(stop * (1 - 1e-9), start + INCLINE_DT);
 }
 
 /** Whether the bag stays on the court; a stop exactly at its end does, whatever the last digit. */
