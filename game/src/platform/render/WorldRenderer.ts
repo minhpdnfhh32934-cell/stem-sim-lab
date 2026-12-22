@@ -121,7 +121,13 @@ import { fittings } from './dress/fittings';
 import { paintSky } from './sky';
 import type * as CityModule from './city/CityView';
 import { around, glassGrid, glassPane, type Rect } from './glassFloor';
-import { type Footprint, setRoomShade, setRoomShadeStrength, shadeMap } from './roomShade';
+import {
+  type Footprint,
+  setRoomShade,
+  setRoomShadeStrength,
+  shadeMap,
+  shadeRoomsOf,
+} from './roomShade';
 import { baseboards, tileImage, tiles } from './roomShell';
 import { WaterStreams } from './water';
 
@@ -187,7 +193,12 @@ interface EntityView {
   /** A free-standing glass vessel: a contact shadow under it (contactShadows.ts). */
   readonly grounded: boolean;
   /** Where it was last seen, whether it was found standing there, its contact shadow shown (`rest`). */
-  readonly rested: { readonly at: THREE.Vector3; looked: boolean; shown: boolean };
+  readonly rested: {
+    readonly at: THREE.Vector3;
+    readonly turn: THREE.Quaternion;
+    looked: boolean;
+    shown: boolean;
+  };
 }
 
 /** Objects compiled together while the game is played (a neighbour scene's shaders). */
@@ -339,6 +350,8 @@ const CONTACT_SPREAD = 1.2;
 /** Apparatus at rest (`rest`): how far (m) its shade reaches past it, and what still counts as standing. */
 const REST_SPREAD_M = 0.035;
 const RESTS_M = 0.012;
+/** How long (ms) nothing has come or gone before the rooms' shade is worked out again (`shadeAt`). */
+const SHADE_WAIT_MS = 300;
 
 /**
  * Three.js view of the world. It owns no game data: it mirrors World/GameState through events
@@ -698,8 +711,11 @@ export class WorldRenderer implements GameSystem {
   private readonly paints = new SharedMaterials<THREE.MeshStandardMaterial>();
   /** Something that changes which meshes are dark: applied once before the next frame. */
   private darknessDirty = false;
-  /** The rooms or what stands on their floors changed: their shade to be worked out (roomShade.ts). */
-  private shadeDirty = false;
+  /**
+   * When (ms, performance.now) the rooms' shade is worked out (roomShade.ts): a while after the last
+   * change, once, for a neighbour scene comes in over many frames and the work takes one of them.
+   */
+  private shadeAt = Infinity;
   /** Each built room's ceiling material (its glow goes with the room's lights). */
   private readonly ceilings = new Map<string, THREE.MeshStandardMaterial>();
   /** Enhanced scenes' key and fill: each room's own lights, in a fixed pool (roomLights.ts). */
@@ -992,6 +1008,7 @@ export class WorldRenderer implements GameSystem {
     // background, stalled the page that long (Phase G trace: GetShaderiv waiting on the command
     // buffer). The checks only report errors: off, as three recommends for production.
     renderer.debug.checkShaderErrors = false;
+    shadeRoomsOf(renderer);
     renderer.localClippingEnabled = true; // a container's liquid is cut by its level plane
     depthOnlyShadows(renderer); // no unread colour texture on the shadow maps (N11, 2026-12-13)
     // For the frame-rate watch (N11) and the dynamic resolution (N11 Tier 2).
@@ -1074,7 +1091,7 @@ export class WorldRenderer implements GameSystem {
     } else this.idleDrawnAt = -Infinity; // the first idle frame is drawn
     this.followShow(dt);
     if (this.darknessDirty) this.applyDarkness(); // what is drawn, not how: before WebGL too
-    if (this.shadeDirty) this.shadeRooms();
+    if (performance.now() >= this.shadeAt) this.shadeRooms();
     this.detail.update(DETAIL_BUDGET_MS); // High's detailed parts, a few at a time
     // The hub's sky by the time of day: repainted once a game minute (0.625 s), not every frame.
     const clockS = this.game.state.world.clockS;
@@ -3825,16 +3842,20 @@ export class WorldRenderer implements GameSystem {
     makeStillTree(group); // walls, floors and their dressing stand still (stillMatrices.ts)
     this.rooms.add(group);
     this.darknessDirty = true;
-    this.shadeDirty = true;
+    this.shadeSoon();
     this.sceneRooms.set(sceneId, { group, materials: all, textures, rooms, enhanced, glass });
     // Its city is loaded when the player walks onto the glass's room (`syncCity`), not with the
     // scene: a neighbour scene attached while the player is elsewhere brings no city.
     if (glass && glassScene) this.glassRooms.set(glass.roomId, sceneId);
   }
 
+  private shadeSoon(): void {
+    this.shadeAt = performance.now() + SHADE_WAIT_MS;
+  }
+
   /** The soft shade of the rooms here and what stands on their floors (roomShade.ts). */
   private shadeRooms(): void {
-    this.shadeDirty = false;
+    this.shadeAt = Infinity;
     const things: Footprint[] = [];
     for (const entity of this.game.world.allEntities()) {
       const f = footprint(entity);
@@ -4002,7 +4023,7 @@ export class WorldRenderer implements GameSystem {
 
   /** Frees scene `sceneId`'s room shells, or every scene's without it. */
   private clearRooms(sceneId?: string): void {
-    this.shadeDirty = true;
+    this.shadeSoon();
     for (const [id, { group, materials, textures }] of [...this.sceneRooms]) {
       if (sceneId !== undefined && id !== sceneId) continue;
       if (this.city?.sceneId === id) this.dropCity();
@@ -4357,7 +4378,12 @@ export class WorldRenderer implements GameSystem {
       grounded:
         entity.item.physical.body === 'dynamic' &&
         (entity.item.container !== undefined || (visual.material === 'glass' && !visual.prop)),
-      rested: { at: new THREE.Vector3(Infinity), looked: false, shown: false },
+      rested: {
+        at: new THREE.Vector3(Infinity),
+        turn: new THREE.Quaternion(),
+        looked: false,
+        shown: false,
+      },
     };
     this.views.set(entity.id, view);
     if (!entity.item.slider) this.sleep.adopt(this.roomOfView(view), group); // spawned in a room asleep/hidden
@@ -4369,7 +4395,7 @@ export class WorldRenderer implements GameSystem {
       });
     }
     if (this.darkRooms.size > 0 || this.show.roomId !== null) this.darknessDirty = true;
-    if (footprint(entity)) this.shadeDirty = true;
+    if (footprint(entity)) this.shadeSoon();
     if (entity.item.physical.body === 'dynamic') this.dynamicViews.add(view);
     if (entity.item.door || entity.item.slider) this.leafViews.add(view);
     if (leaves.length > 0 && entity.item.hinged) this.hingedViews.add(view);
@@ -4497,7 +4523,7 @@ export class WorldRenderer implements GameSystem {
     this.scene.remove(view.group);
     this.finishes.release(view.group);
     this.contact.remove(entityId);
-    if (footprint(view.entity)) this.shadeDirty = true;
+    if (footprint(view.entity)) this.shadeSoon();
     this.outlines.forget(entityId);
     this.containers.unmount(entityId);
     if (view.mesh.material !== view.shared) view.mesh.material.dispose(); // its own, or its copy
@@ -4564,20 +4590,27 @@ export class WorldRenderer implements GameSystem {
   private rest(view: EntityView, held: boolean): void {
     const { group, entity, rested } = view;
     const p = group.position;
-    const still = !held && group.visible && p.distanceToSquared(rested.at) < 1e-7;
+    const still =
+      !held &&
+      group.visible &&
+      p.distanceToSquared(rested.at) < 1e-7 &&
+      Math.abs(rested.turn.dot(group.quaternion)) > 1 - 1e-6;
     if (!still) {
       rested.at.copy(p);
+      rested.turn.copy(group.quaternion);
       if (rested.shown) this.contact.remove(entity.id);
       rested.shown = false;
       rested.looked = false;
       return;
     }
     if (rested.looked) return;
+    const below = this.game.physics.groundBelow(entity.id);
+    if (below === null) return; // its body comes a moment later
     rested.looked = true;
     const { x, y, z, w: s } = group.quaternion;
     const [w, h, d] = entity.item.visual.size;
     if (1 - 2 * (x * x + z * z) < 0.98) return; // on its side: its box is not what stands
-    if (this.game.physics.groundBelow(entity.id) - h / 2 > RESTS_M) return;
+    if (below - h / 2 > RESTS_M) return;
     rested.shown = true;
     const [rx, rz] = [w / 2 + REST_SPREAD_M, d / 2 + REST_SPREAD_M];
     this.contact.place(entity.id, p.x, p.y - h / 2, p.z, rx, rz, 2 * Math.atan2(y, s));

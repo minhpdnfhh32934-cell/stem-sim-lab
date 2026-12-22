@@ -903,14 +903,19 @@ describe('contact shadows under vessels (audit F14)', () => {
 
   it('under apparatus only where it stands: none as it moves, is held, hangs or lies on its side', async () => {
     const { game, view } = await follow('low');
-    let below = 0.1; // from its centre to what is under it: its own half height
+    let below: number | null = null; // no body yet; then from its centre to what is under it: its own half height
     vi.spyOn(game.physics, 'groundBelow').mockImplementation(() => below);
     const group = new THREE.Group();
     group.position.set(1, 1, 2);
     const timer = {
       group,
       entity: { id: 'timer', item: { visual: { size: [0.3, 0.2, 0.1] } } },
-      rested: { at: new THREE.Vector3(Infinity), looked: false, shown: false },
+      rested: {
+        at: new THREE.Vector3(Infinity),
+        turn: new THREE.Quaternion(),
+        looked: false,
+        shown: false,
+      },
     };
     const shown = () => view.contact.placed.includes('timer');
     const settle = (held = false) => {
@@ -918,6 +923,8 @@ describe('contact shadows under vessels (audit F14)', () => {
       view.rest(timer, held);
       return shown();
     };
+    expect(settle()).toBe(false);
+    below = 0.1;
     expect(settle()).toBe(true);
     const at = new THREE.Matrix4();
     view.contact.mesh.getMatrixAt(view.contact.placed.indexOf('timer'), at);
@@ -926,6 +933,10 @@ describe('contact shadows under vessels (audit F14)', () => {
     group.position.x += 0.01;
     view.rest(timer, false);
     expect(shown()).toBe(false); // pushed along
+    expect(settle()).toBe(true);
+    group.rotation.y = Math.PI / 2;
+    view.rest(timer, false);
+    expect(shown()).toBe(false); // turned where it stands: its shade turns with it
     expect(settle()).toBe(true);
     expect(settle(true)).toBe(false); // in the hand
     group.position.x += 1;

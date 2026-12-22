@@ -71,10 +71,10 @@ export function shadeMap(
       for (let i = Math.max(0, Math.floor((f.x - ex - x0) / TEXEL_M)); i < i1; i++) {
         const dx = x0 + (i + 0.5) * TEXEL_M - f.x;
         const dz = z0 + (j + 0.5) * TEXEL_M - f.z;
-        const d = Math.hypot(
-          Math.max(0, Math.abs(c * dx - s * dz) - f.hx),
-          Math.max(0, Math.abs(s * dx + c * dz) - f.hz),
-        );
+        const ox = Math.max(0, Math.abs(c * dx - s * dz) - f.hx);
+        const oz = Math.max(0, Math.abs(s * dx + c * dz) - f.hz);
+        const d = Math.sqrt(ox * ox + oz * oz); // hypot is several times slower
+        if (d > far) continue;
         const k = 1 - dark * Math.exp(-d / reach);
         for (const map of on) map[j * width + i] = (map[j * width + i] ?? 1) * k;
       }
@@ -112,6 +112,13 @@ const uniforms = {
   uRoomBounce: { value: 0 },
 };
 
+const shaded = new WeakSet<THREE.WebGLRenderer>();
+
+/** `renderer` draws the rooms: the others (the character page's) keep their materials plain. */
+export function shadeRoomsOf(renderer: THREE.WebGLRenderer): void {
+  shaded.add(renderer);
+}
+
 /** The map drawn from now on (null: none). */
 export function setRoomShade(map: ShadeMap | null): void {
   if (uniforms.tRoomShade.value !== none) uniforms.tRoomShade.value.dispose();
@@ -136,7 +143,8 @@ export function setRoomShadeStrength(shade: number, bounce: number): void {
  * are made in a hundred places (props, apparatus, the palette, their instanced and batched twins),
  * and an own `onBeforeCompile` would keep a look out of the static batches (finishes.ts `pair`).
  */
-THREE.MeshStandardMaterial.prototype.onBeforeCompile = function roomShade(shader) {
+THREE.MeshStandardMaterial.prototype.onBeforeCompile = function roomShade(shader, renderer) {
+  if (!shaded.has(renderer)) return;
   Object.assign(shader.uniforms, uniforms);
   shader.vertexShader = shader.vertexShader
     .replace('void main() {', 'varying vec3 vRoomAt;\nvoid main() {')
