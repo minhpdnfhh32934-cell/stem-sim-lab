@@ -10,139 +10,236 @@
   },
   "requiredEquipment": ["ripple-tank-bench"],
   "model": "waves.ripple-tank",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "frequency",
       "label": "Vibrator frequency",
-      "vi": { "label": "Tần số cần rung" },
+      "vi": {
+        "label": "Tần số cần rung"
+      },
       "symbol": "f",
       "unit": "Hz",
       "default": 20,
       "min": 10,
       "max": 25,
       "presets": [
-        { "label": "10 Hz", "vi": { "label": "10 Hz" }, "value": 10 },
-        { "label": "15 Hz", "vi": { "label": "15 Hz" }, "value": 15 },
-        { "label": "20 Hz", "vi": { "label": "20 Hz" }, "value": 20 },
-        { "label": "25 Hz", "vi": { "label": "25 Hz" }, "value": 25 }
+        {
+          "label": "10 Hz",
+          "vi": {
+            "label": "10 Hz"
+          },
+          "value": 10
+        },
+        {
+          "label": "15 Hz",
+          "vi": {
+            "label": "15 Hz"
+          },
+          "value": 15
+        },
+        {
+          "label": "20 Hz",
+          "vi": {
+            "label": "20 Hz"
+          },
+          "value": 20
+        },
+        {
+          "label": "25 Hz",
+          "vi": {
+            "label": "25 Hz"
+          },
+          "value": 25
+        }
       ]
     },
     {
       "id": "sourceSeparation",
       "label": "Distance between the sources",
-      "vi": { "label": "Khoảng cách giữa hai nguồn" },
+      "vi": {
+        "label": "Khoảng cách giữa hai nguồn"
+      },
       "symbol": "S1S2",
       "unit": "m",
       "default": 0.06,
       "min": 0.04,
       "max": 0.08,
       "presets": [
-        { "label": "4 cm", "vi": { "label": "4 cm" }, "value": 0.04 },
-        { "label": "6 cm", "vi": { "label": "6 cm" }, "value": 0.06 },
-        { "label": "8 cm", "vi": { "label": "8 cm" }, "value": 0.08 }
+        {
+          "label": "4 cm",
+          "vi": {
+            "label": "4 cm"
+          },
+          "value": 0.04
+        },
+        {
+          "label": "6 cm",
+          "vi": {
+            "label": "6 cm"
+          },
+          "value": 0.06
+        },
+        {
+          "label": "8 cm",
+          "vi": {
+            "label": "8 cm"
+          },
+          "value": 0.08
+        }
       ]
     },
     {
       "id": "rulerResolution",
       "label": "Ruler resolution",
-      "vi": { "label": "Độ phân giải của thước" },
+      "vi": {
+        "label": "Độ phân giải của thước"
+      },
       "symbol": "d",
       "unit": "m",
       "default": 0.001,
       "min": 0.0005,
       "max": 0.001,
       "presets": [
-        { "label": "0.5 mm", "vi": { "label": "0,5 mm" }, "value": 0.0005 },
-        { "label": "1 mm", "vi": { "label": "1 mm" }, "value": 0.001 }
+        {
+          "label": "0.5 mm",
+          "vi": {
+            "label": "0,5 mm"
+          },
+          "value": 0.0005
+        },
+        {
+          "label": "1 mm",
+          "vi": {
+            "label": "1 mm"
+          },
+          "value": 0.001
+        }
       ]
     }
   ],
-  "initialConditions": { "depth": 0.005, "scanTime": 6 },
-  "inputs": {
-    "depth": { "symbol": "h", "unit": "m" },
-    "scanTime": { "symbol": "t_scan", "unit": "s", "desk": false }
+  "initialConditions": {
+    "depth": 0.005,
+    "scanTime": 6,
+    "tilt": 0
   },
-  "simulation": { "timeStep": 0.005, "maxDuration": 7, "sampleInterval": 0.01 },
+  "inputs": {
+    "depth": {
+      "symbol": "h",
+      "unit": "m"
+    },
+    "scanTime": {
+      "symbol": "t_scan",
+      "unit": "s",
+      "desk": false
+    }
+  },
+  "simulation": {
+    "timeStep": 0.005,
+    "maxDuration": 7,
+    "sampleInterval": 0.01
+  },
   "measurements": [
     {
       "id": "amplitude",
       "label": "Amplitude at the probe",
-      "vi": { "label": "Biên độ tại đầu dò" },
+      "vi": {
+        "label": "Biên độ tại đầu dò"
+      },
       "symbol": "A/A0",
       "unit": "",
-      "variable": "amplitude"
+      "variable": "amplitude",
+      "instrument": "probe"
     },
     {
       "id": "probe",
       "label": "Probe along S1S2",
-      "vi": { "label": "Vị trí đầu dò trên S1S2" },
+      "vi": {
+        "label": "Vị trí đầu dò trên S1S2"
+      },
       "symbol": "x",
       "unit": "m",
-      "variable": "probe"
+      "variable": "probe",
+      "instrument": "probe"
     }
   ],
   "results": [
     {
       "id": "maxima",
       "label": "Maxima between the sources n",
-      "vi": { "label": "Số cực đại giữa hai nguồn n" },
+      "vi": {
+        "label": "Số cực đại giữa hai nguồn n"
+      },
       "symbol": "n",
       "unit": "",
       "variable": "maxima",
       "reduce": "final",
-      "theory": "maxima"
+      "theory": "maxima",
+      "instrument": "ruler"
     },
     {
       "id": "maximaSpan",
       "label": "First to last maximum L",
-      "vi": { "label": "Khoảng cách từ cực đại đầu đến cực đại cuối L" },
+      "vi": {
+        "label": "Khoảng cách từ cực đại đầu đến cực đại cuối L"
+      },
       "symbol": "L",
       "unit": "m",
       "variable": "maximaSpan",
       "reduce": "final",
-      "theory": "maximaSpan"
+      "theory": "maximaSpan",
+      "instrument": "ruler"
     },
     {
       "id": "maximaSpacing",
       "label": "Between neighbours L/(n − 1) = λ/2",
-      "vi": { "label": "Giữa hai cực đại liền kề L/(n − 1) = λ/2" },
+      "vi": {
+        "label": "Giữa hai cực đại liền kề L/(n − 1) = λ/2"
+      },
       "symbol": "λ/2",
       "unit": "m",
       "variable": "maximaSpacing",
       "reduce": "final",
-      "theory": "maximaSpacing"
+      "theory": "maximaSpacing",
+      "instrument": "ruler"
     },
     {
       "id": "wavelengthFromMaxima",
       "label": "Wavelength λ",
-      "vi": { "label": "Bước sóng λ" },
+      "vi": {
+        "label": "Bước sóng λ"
+      },
       "symbol": "λ",
       "unit": "m",
       "variable": "wavelengthFromMaxima",
       "reduce": "final",
-      "theory": "wavelengthFromMaxima"
+      "theory": "wavelengthFromMaxima",
+      "instrument": "ruler"
     },
     {
       "id": "waveSpeed",
       "label": "Wave speed v = λ·f",
-      "vi": { "label": "Tốc độ truyền sóng v = λ·f" },
+      "vi": {
+        "label": "Tốc độ truyền sóng v = λ·f"
+      },
       "symbol": "v",
       "unit": "m/s",
       "variable": "waveSpeed",
       "reduce": "final",
-      "theory": "waveSpeed"
+      "theory": "waveSpeed",
+      "instrument": "ruler"
     }
   ],
   "instruments": [
     {
       "result": "maximaSpan",
       "quantity": "Distance L from the first maximum to the last",
-      "name": "Ruler on the tank's floor",
+      "name": "Ruler for the tank’s floor (0.3 m)",
       "resolution": "rulerResolution",
       "excludes": "judging where each maximum is on moving water, the frequency as set, and the depth not quite even",
       "vi": {
         "quantity": "Khoảng cách L từ cực đại đầu đến cực đại cuối",
-        "name": "Thước dưới đáy chậu",
+        "name": "Thước đáy chậu (0,3 m)",
         "excludes": "việc xác định vị trí từng cực đại trên mặt nước đang dao động, sai số của tần số đặt, và độ sâu nước không hoàn toàn đều"
       }
     }
@@ -151,51 +248,132 @@
     {
       "id": "amplitude-probe",
       "title": "Amplitude along S1S2",
-      "vi": { "title": "Biên độ dọc theo S1S2" },
+      "vi": {
+        "title": "Biên độ dọc theo S1S2"
+      },
       "x": "probe",
       "y": ["amplitude"],
       "yLabel": "A/A0"
     }
   ],
   "monitor": "amplitude-probe",
-  "compare": [{ "graph": "amplitude-probe" }],
+  "compare": [
+    {
+      "graph": "amplitude-probe"
+    }
+  ],
   "note": "Both dippers hang from one vibrating bar, so they are two coherent sources in phase. At a point on S1S2 x from its midpoint the two waves' paths differ by 2x: the water vibrates most where 2x is a whole number of wavelengths, x = m·λ/2, and is still half way between. The amplitude there is A = 2·A0·|cos(2π·x/λ)|, A0 that of one source alone. The wavelength is not chosen: it comes from the dispersion of water waves (gravity and surface tension), ω² = (g·k + (σ/ρ)·k³)·tanh(k·h), for water at 20 °C (σ = 0.0728 N/m, ρ = 998 kg/m³) h = 5 mm deep. So the waves' speed changes a little with the frequency (about 0.22–0.25 m/s): water is not a medium of one fixed speed. During the run a probe crosses S1S2 in 6 s, reading the amplitude where it is. The water is seen under a stroboscope slightly off the frequency, so the ripples seem to drift slowly. A simplified teaching model: two identical sources, no damping, no waves reflected from the tank's sides, small waves. The ruler reads L to its resolution d (the nearest multiple of d, with the uncertainty d/√12 from the resolution alone); no random error is added. In a real tank the waves weaken away from the sources, the sides reflect them, and the maxima are hard to place exactly.",
   "procedure": [
     {
       "id": "read",
       "instruction": "Read the ripple tank instructions on the board.",
-      "vi": { "instruction": "Đọc hướng dẫn thí nghiệm chậu sóng trên bảng." },
-      "done": { "kind": "inspected", "item": "ripple-tank-instructions" }
+      "vi": {
+        "instruction": "Đọc hướng dẫn thí nghiệm chậu sóng trên bảng."
+      },
+      "done": {
+        "kind": "inspected",
+        "item": "ripple-tank-instructions"
+      }
+    },
+    {
+      "id": "assemble",
+      "instruction": "Assemble from shelf RT beside the bench: the levelling foot under the tank's leg, the vibrator on the bridge, a dipper bar on the vibrator (S1S2 on its label), the stroboscope on its arm, the ruler on the tank's floor.",
+      "vi": {
+        "instruction": "Lắp bằng các bộ phận ở kệ RT cạnh bàn: chân vít cân bằng dưới chân chậu, cần rung trên cầu ngang, một thanh mũi nhọn treo vào cần rung (S1S2 ghi trên nhãn), đèn hoạt nghiệm trên cánh tay, thước trên đáy chậu."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "ruler"
+      }
+    },
+    {
+      "id": "level",
+      "instruction": "Aim at the levelling foot and press G three times: the bubble is centred.",
+      "vi": {
+        "instruction": "Nhắm vào chân vít cân bằng, nhấn G 3 lần: bọt thủy nằm giữa."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "level"
+      }
     },
     {
       "id": "frequency",
-      "instruction": "Set the vibrator's frequency with its dial on the control desk.",
-      "vi": { "instruction": "Đặt tần số cần rung bằng núm xoay trên bàn điều khiển." },
-      "done": { "kind": "adjusted", "parameter": "frequency" }
-    },
-    {
-      "id": "separation",
-      "instruction": "Set the distance S1S2 between the two sources.",
-      "vi": { "instruction": "Đặt khoảng cách S1S2 giữa hai nguồn." },
-      "done": { "kind": "adjusted", "parameter": "sourceSeparation" }
+      "instruction": "Aim at the vibrator's knob: E raises the frequency f, G lowers it.",
+      "vi": {
+        "instruction": "Nhắm vào núm của cần rung: E tăng tần số f, G giảm."
+      },
+      "done": {
+        "kind": "adjusted",
+        "parameter": "frequency"
+      }
     },
     {
       "id": "run",
-      "instruction": "Press RUN: the dippers vibrate and the probe crosses S1S2.",
-      "vi": { "instruction": "Nhấn CHẠY: hai mũi nhọn dao động và đầu dò đi dọc S1S2." },
-      "done": { "kind": "completed" }
+      "instruction": "Aim at the switch right of the vibrator's knob, press E: the pattern shows for 6 s.",
+      "vi": {
+        "instruction": "Nhắm vào công tắc bên phải núm cần rung, nhấn E: hình giao thoa hiện trong 6 s."
+      },
+      "done": {
+        "kind": "completed"
+      }
     },
     {
       "id": "results",
-      "instruction": "Read n, L, λ and v = λ·f on the results monitor.",
-      "vi": { "instruction": "Đọc n, L, λ và v = λ·f trên màn hình kết quả." },
-      "done": { "kind": "viewed" }
+      "instruction": "Aim at the ruler on the tank's floor, press E: read n, L, λ and v = λ·f.",
+      "vi": {
+        "instruction": "Nhắm vào thước dưới đáy chậu, nhấn E: đọc n, L, λ và v = λ·f."
+      },
+      "done": {
+        "kind": "viewed"
+      }
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change the frequency and run again: compare λ and v.",
-      "vi": { "instruction": "Nhấn ĐẶT LẠI, đổi tần số rồi chạy lại: so sánh λ và v." },
-      "done": { "kind": "reset" }
+      "instruction": "Turn the knob to another frequency (E or G), then switch on again.",
+      "vi": {
+        "instruction": "Vặn núm sang tần số khác (E hoặc G), rồi bật lại."
+      },
+      "done": {
+        "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "frequency",
+      "phase": "setup",
+      "milestone": "adjusted:frequency",
+      "text": "Set the frequency: aim at the vibrator's knob and press G once, to f = 15 Hz. E raises f, G lowers it.",
+      "vi": {
+        "text": "Đặt tần số: nhắm vào núm của cần rung, nhấn G 1 lần, tới f = 15 Hz. E tăng f, G giảm f."
+      }
+    },
+    {
+      "id": "switch-on",
+      "phase": "setup",
+      "milestone": "completed",
+      "text": "Start: aim at the small switch right of the vibrator's knob and press E. For 6 s the stroboscope shows the pattern; still lines run between bands of strong waves.",
+      "vi": {
+        "text": "Bắt đầu: nhắm vào công tắc nhỏ bên phải núm cần rung, nhấn E. Trong 6 s đèn hoạt nghiệm cho thấy hình giao thoa: các đường nước lặng nằm xen giữa các dải sóng mạnh."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Now turn the knob to another frequency (E or G) and switch on again.",
+      "vi": {
+        "text": "Giờ vặn núm sang tần số khác (E hoặc G) rồi bật lại."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "Compare with theory: neighbouring maxima are λ/2 apart, and v = λ·f. A higher f gives shorter waves; v stays near 0.22–0.25 m/s.",
+      "vi": {
+        "text": "So với lý thuyết: hai cực đại liền kề cách nhau λ/2, và v = λ·f. Tần số cao hơn cho sóng ngắn hơn; v vẫn khoảng 0,22–0,25 m/s."
+      }
     }
   ],
   "examples": [
@@ -205,8 +383,17 @@
       "vi": {
         "question": "Hai mũi nhọn dao động cùng pha với tần số {frequency} Hz. Trên đoạn nối hai nguồn có {@maxima} cực đại, thước đo được L = {@maximaSpan|3} m từ cực đại đầu tới cực đại cuối. Tìm bước sóng và tốc độ truyền sóng."
       },
-      "set": { "frequency": 20 },
-      "find": [{ "theory": "wavelengthFromMaxima" }, { "theory": "waveSpeed" }],
+      "set": {
+        "frequency": 20
+      },
+      "find": [
+        {
+          "theory": "wavelengthFromMaxima"
+        },
+        {
+          "theory": "waveSpeed"
+        }
+      ],
       "steps": [
         {
           "say": "Neighbouring maxima on the line between the sources are half a wavelength apart, and n maxima have n − 1 gaps.",
@@ -214,13 +401,21 @@
             "say": "Hai cực đại liên tiếp trên đoạn nối hai nguồn cách nhau nửa bước sóng, và n cực đại có n − 1 khoảng."
           },
           "write": "λ/2 = L/(n − 1) = {@maximaSpan|3}/{=@maxima-1} ≈ {@maximaSpacing} m",
-          "check": { "expr": "@maximaSpan/(@maxima-1)", "equals": "maximaSpacing" }
+          "check": {
+            "expr": "@maximaSpan/(@maxima-1)",
+            "equals": "maximaSpacing"
+          }
         },
         {
           "say": "So the wavelength is twice that.",
-          "vi": { "say": "Vậy bước sóng gấp đôi khoảng đó." },
+          "vi": {
+            "say": "Vậy bước sóng gấp đôi khoảng đó."
+          },
           "write": "λ = 2·{@maximaSpacing} ≈ {@wavelengthFromMaxima} m",
-          "check": { "expr": "2*@maximaSpacing", "equals": "wavelengthFromMaxima" }
+          "check": {
+            "expr": "2*@maximaSpacing",
+            "equals": "wavelengthFromMaxima"
+          }
         },
         {
           "say": "Speed is wavelength times frequency. The water sets the wavelength; we only set the frequency.",
@@ -228,7 +423,10 @@
             "say": "Tốc độ truyền sóng bằng bước sóng nhân tần số. Nước quyết định bước sóng; ta chỉ chọn tần số."
           },
           "write": "v = λ·f = {@wavelengthFromMaxima}·{frequency} ≈ {@waveSpeed} m/s",
-          "check": { "expr": "@wavelengthFromMaxima*frequency", "equals": "waveSpeed" }
+          "check": {
+            "expr": "@wavelengthFromMaxima*frequency",
+            "equals": "waveSpeed"
+          }
         }
       ]
     },
@@ -238,14 +436,29 @@
       "vi": {
         "question": "Ở tần số {frequency} Hz, hai nguồn cách nhau {sourceSeparation} m, {@maxima} cực đại trải trên L = {@maximaSpan|3} m. Hai cực đại liên tiếp cách nhau bao xa, và sóng truyền nhanh bao nhiêu?"
       },
-      "set": { "frequency": 10, "sourceSeparation": 0.08 },
-      "find": [{ "theory": "maximaSpacing" }, { "theory": "waveSpeed" }],
+      "set": {
+        "frequency": 10,
+        "sourceSeparation": 0.08
+      },
+      "find": [
+        {
+          "theory": "maximaSpacing"
+        },
+        {
+          "theory": "waveSpeed"
+        }
+      ],
       "steps": [
         {
           "say": "Divide the span by the number of gaps between the maxima.",
-          "vi": { "say": "Chia độ dài L cho số khoảng giữa các cực đại." },
+          "vi": {
+            "say": "Chia độ dài L cho số khoảng giữa các cực đại."
+          },
           "write": "λ/2 = {@maximaSpan|3}/{=@maxima-1} ≈ {@maximaSpacing} m",
-          "check": { "expr": "@maximaSpan/(@maxima-1)", "equals": "maximaSpacing" }
+          "check": {
+            "expr": "@maximaSpan/(@maxima-1)",
+            "equals": "maximaSpacing"
+          }
         },
         {
           "say": "Then v = λ·f with λ twice that gap. At a lower frequency the waves are longer and, in water, a little slower.",
@@ -253,7 +466,10 @@
             "say": "Rồi v = λ·f với λ gấp đôi khoảng đó. Ở tần số thấp hơn sóng dài hơn và, trong nước, chậm hơn một chút."
           },
           "write": "v = 2·{@maximaSpacing}·{frequency} ≈ {@waveSpeed} m/s",
-          "check": { "expr": "2*@maximaSpacing*frequency", "equals": "waveSpeed" }
+          "check": {
+            "expr": "2*@maximaSpacing*frequency",
+            "equals": "waveSpeed"
+          }
         }
       ]
     }
@@ -381,5 +597,301 @@
         "parts": ["ruler", "probe"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "tank",
+        "kind": "ripple-tank-bench",
+        "slot": "bench",
+        "label": "Ripple tank",
+        "vi": {
+          "label": "Chậu sóng"
+        },
+        "owns": []
+      },
+      {
+        "id": "foot",
+        "kind": "ripple-foot",
+        "slot": "RT2",
+        "label": "Levelling foot",
+        "vi": {
+          "label": "Chân vít cân bằng"
+        },
+        "owns": []
+      },
+      {
+        "id": "vibrator",
+        "kind": "ripple-vibrator",
+        "slot": "RT2",
+        "label": "Vibrator",
+        "vi": {
+          "label": "Cần rung"
+        },
+        "owns": ["frequency"]
+      },
+      {
+        "id": "dippers",
+        "kind": "ripple-dippers",
+        "slot": "RT3",
+        "label": "Dipper bar",
+        "vi": {
+          "label": "Thanh mũi nhọn"
+        },
+        "owns": ["sourceSeparation"]
+      },
+      {
+        "id": "strobe",
+        "kind": "stroboscope",
+        "slot": "RT1",
+        "label": "Stroboscope",
+        "vi": {
+          "label": "Đèn hoạt nghiệm"
+        },
+        "owns": []
+      },
+      {
+        "id": "ruler",
+        "kind": "tank-ruler",
+        "slot": "RT1",
+        "label": "Ruler",
+        "vi": {
+          "label": "Thước"
+        },
+        "owns": ["rulerResolution"]
+      },
+      {
+        "id": "probe",
+        "kind": "ripple-probe",
+        "slot": "RT1",
+        "label": "Wave probe",
+        "vi": {
+          "label": "Đầu dò sóng"
+        },
+        "owns": []
+      }
+    ],
+    "materials": [
+      {
+        "id": "dippers-4",
+        "kind": "ripple-dippers",
+        "label": "Dipper bar, S1S2 = 4 cm",
+        "vi": {
+          "label": "Thanh mũi nhọn, S1S2 = 4 cm"
+        },
+        "sets": {
+          "parameter": "sourceSeparation",
+          "value": 0.04
+        }
+      },
+      {
+        "id": "dippers-6",
+        "kind": "ripple-dippers",
+        "label": "Dipper bar, S1S2 = 6 cm",
+        "vi": {
+          "label": "Thanh mũi nhọn, S1S2 = 6 cm"
+        },
+        "sets": {
+          "parameter": "sourceSeparation",
+          "value": 0.06
+        }
+      },
+      {
+        "id": "dippers-8",
+        "kind": "ripple-dippers",
+        "label": "Dipper bar, S1S2 = 8 cm",
+        "vi": {
+          "label": "Thanh mũi nhọn, S1S2 = 8 cm"
+        },
+        "sets": {
+          "parameter": "sourceSeparation",
+          "value": 0.08
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "foot",
+        "instruction": "Screw the levelling foot in under the tank's front leg.",
+        "refusal": "First screw the levelling foot in under the tank's front leg.",
+        "vi": {
+          "instruction": "Vặn chân vít cân bằng vào dưới chân trước của chậu.",
+          "refusal": "Trước hết hãy vặn chân vít cân bằng vào dưới chân trước của chậu."
+        },
+        "place": "foot",
+        "onto": "tank",
+        "by": "attach",
+        "mount": "foot",
+        "subAssembly": true,
+        "attachKind": "screw",
+        "fit": {
+          "orient": "any"
+        }
+      },
+      {
+        "id": "level",
+        "instruction": "Aim at the levelling foot and press G three times, until the bubble is centred (E turns it the other way).",
+        "refusal": "Level the tank with its foot.",
+        "vi": {
+          "instruction": "Nhắm vào chân vít cân bằng, nhấn G 3 lần tới khi bọt thủy nằm giữa (E vặn theo chiều ngược lại).",
+          "refusal": "Hãy cân bằng chậu bằng chân vít."
+        },
+        "place": "foot",
+        "onto": "tank",
+        "by": "adjust",
+        "after": ["foot"],
+        "subAssembly": true,
+        "adjust": {
+          "kind": "level",
+          "of": "turn",
+          "tolerance": 90,
+          "notice": "The tank is not level: the water at the dippers is not 5 mm deep, so the waves ran longer and faster (deeper) or shorter and slower (shallower) than in a level tank; λ and v are those of the water as it stood.",
+          "vi": {
+            "notice": "Chậu chưa nằm ngang: nước ở chỗ hai mũi nhọn không sâu đúng 5 mm, nên sóng dài hơn và nhanh hơn (nước sâu hơn) hoặc ngắn hơn và chậm hơn (nước nông hơn) so với chậu nằm ngang; λ và v là của lớp nước như nó đang có.",
+            "standard": "Bọt thủy ở giữa: lệch không quá một phần tư vòng vít (±0,25 mm)"
+          },
+          "shifts": {
+            "input": "tilt",
+            "per": 0.000006313131
+          },
+          "standard": "Bubble centred: within a quarter turn of the foot (±0.25 mm)"
+        }
+      },
+      {
+        "id": "vibrator",
+        "instruction": "Set the vibrator on the tank's bridge.",
+        "refusal": "Set the vibrator on the tank's bridge first.",
+        "vi": {
+          "instruction": "Đặt cần rung lên cầu ngang của chậu.",
+          "refusal": "Hãy đặt cần rung lên cầu ngang của chậu trước."
+        },
+        "place": "vibrator",
+        "onto": "tank",
+        "by": "attach",
+        "mount": "vibrator",
+        "subAssembly": true,
+        "attachKind": "clip",
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "dippers",
+        "instruction": "Hang a dipper bar from the vibrator: the distance S1S2 between its dippers is on its label.",
+        "refusal": "Hang a dipper bar from the vibrator first.",
+        "vi": {
+          "instruction": "Treo một thanh mũi nhọn vào cần rung: khoảng cách S1S2 giữa hai mũi nhọn ghi trên nhãn của nó.",
+          "refusal": "Hãy treo một thanh mũi nhọn vào cần rung trước."
+        },
+        "place": "dippers",
+        "onto": "vibrator",
+        "by": "hang",
+        "mount": "dippers",
+        "fit": {
+          "orient": "symmetric"
+        },
+        "after": ["vibrator"]
+      },
+      {
+        "id": "strobe",
+        "instruction": "Put the stroboscope lamp on the arm above the tank.",
+        "refusal": "Put the stroboscope on its arm first.",
+        "vi": {
+          "instruction": "Gắn đèn hoạt nghiệm lên cánh tay phía trên chậu.",
+          "refusal": "Hãy gắn đèn hoạt nghiệm lên cánh tay trước."
+        },
+        "place": "strobe",
+        "onto": "tank",
+        "by": "attach",
+        "mount": "strobe",
+        "fit": {
+          "orient": "any"
+        }
+      },
+      {
+        "id": "ruler",
+        "instruction": "Lay the ruler on the tank's floor along S1S2.",
+        "refusal": "Lay the ruler on the tank's floor first.",
+        "vi": {
+          "instruction": "Đặt thước trên đáy chậu dọc theo S1S2.",
+          "refusal": "Hãy đặt thước trên đáy chậu trước."
+        },
+        "place": "ruler",
+        "onto": "tank",
+        "by": "attach",
+        "mount": "ruler",
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "probe",
+        "instruction": "Optional: fit the wave probe on its slide over S1S2 to log the amplitude for the graph.",
+        "refusal": "Fit the wave probe over S1S2 first.",
+        "vi": {
+          "instruction": "Tùy chọn: lắp đầu dò sóng trên thanh trượt phía trên S1S2 để ghi biên độ cho đồ thị.",
+          "refusal": "Hãy lắp đầu dò sóng phía trên S1S2 trước."
+        },
+        "place": "probe",
+        "onto": "tank",
+        "by": "attach",
+        "mount": "probe",
+        "optional": true,
+        "fit": {
+          "orient": "symmetric"
+        }
+      }
+    ],
+    "power": {
+      "place": "vibrator"
+    },
+    "assembly": {
+      "purpose": "To see the interference of two sets of water waves from two dippers vibrating in step, count the maxima between the sources and measure the wavelength λ and the wave speed v = λ·f.",
+      "specs": [
+        {
+          "label": "Tank",
+          "value": "glass floor, water 5 mm deep, sloping foam edges",
+          "vi": {
+            "label": "Chậu",
+            "value": "đáy kính, nước sâu 5 mm, mép lót mút xốp nghiêng"
+          }
+        },
+        {
+          "label": "Vibrator",
+          "value": "f = 10–25 Hz",
+          "vi": {
+            "label": "Cần rung",
+            "value": "f = 10–25 Hz"
+          }
+        },
+        {
+          "label": "Dipper bar",
+          "value": "S1S2 = 4, 6 or 8 cm, in step",
+          "vi": {
+            "label": "Thanh mũi nhọn",
+            "value": "S1S2 = 4, 6 hoặc 8 cm, cùng pha"
+          }
+        },
+        {
+          "label": "Ruler",
+          "value": "0.3 m, divisions 0.5 mm and 1 mm",
+          "vi": {
+            "label": "Thước",
+            "value": "dài 0,3 m, vạch chia 0,5 mm và 1 mm"
+          }
+        },
+        {
+          "label": "Run",
+          "value": "6 s, the probe crosses S1S2",
+          "vi": {
+            "label": "Lần chạy",
+            "value": "6 s, đầu dò đi dọc S1S2"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Quan sát sự giao thoa của hai hệ sóng nước do hai mũi nhọn dao động cùng pha tạo ra, đếm số cực đại giữa hai nguồn và đo bước sóng λ cùng tốc độ truyền sóng v = λ·f."
+      }
+    }
   }
 }

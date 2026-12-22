@@ -126,7 +126,17 @@ Only five maps were kept, brought to 1024² and packed into two images' channels
   laid over, flames added) and laid over the frame once. Every pool is soft from the moment Max is
   on, so the shader warm-up compiles the programs that are drawn (no hitch at the first fire).
 
-## 5. Real people
+## 5. Real people (removed 2026-11-30)
+
+**Removed (Phú, 2026-11-30):** "Mức đồ họa ultra (mức khuôn mặt con người được làm khác hoàn toàn và
+chân thực) thì xóa đi, nó không cần thiết." Every level draws the game's own (anime) bodies again.
+Deleted: `body/realBody.ts`, `body/realWear.ts`, `body/realBody.test.ts`, `public/max/people/`
+(89 MB, untracked), the characters' `realBody` ids (characters, the teacher, the squads), the
+quality flag `realPeople` and its wiring (BodyView, Actor, NpcActors, RemotePlayers,
+EmergencyView's hidden squad gear, the character page and the customiser, WorldRenderer's
+`prepareReal`). Kept from this phase: hair and clothes motion (`body/motion.ts`, `setMotion`), the
+steam wisps. Checked: the character page at Ultra draws the drawn bodies, no page error (e2e still,
+SwiftShader, 2026-11-30). The text below is the history of what was built and measured.
 
 Phú (2026-11-18): "Nhất là con người nha, phải nhìn như thật, không phải khối khối như AI nữa".
 Asked, he chose real people (semi-realistic humans) at this level only, instead of the anime
@@ -453,6 +463,73 @@ e2e/circuit-fire.spec.ts --workers=1`: 4/4 PASS (with warmup).
     on the scold line, never the warning), having passed before; the rerun was stopped when Phú
     paused the work. On the GPU the same call reached the warning.
 
+## The fire brigade kicks in the Physics Lab's door (2026-12-01)
+
+Phú: called to a fire, the brigade still comes down in the middle of the hall; but to a fire in the
+Physics Lab they do not open its door — they kick the leaf in and rush in; the fire out, they walk
+back out and up as usual. Branch `feat/fire-door-kick`.
+
+- **Data.** A world scene's `fireEntry` (`open` by default, `kick`): how the brigade comes through
+  a shut door into it to a fire there. Only `physics-lab` says `kick` (scenes.json); no code names
+  the lab or its door. The door kicked is the one their walk crosses into that scene — today the
+  only one, the lab's west-wall `door-hub` ⇄ the hall's `door-physics`, which Phase N keeps.
+- **Gameplay.** On the way to the fires (`fireRescue` stage 1), a walk that meets a shut door into
+  such a scene kicks it (`walker.ts` `BreakIn`): the first responder there (the leader) stands
+  0.85 m before the leaf and kicks — 1.05 s a kick, the foot landing at 0.42 s (`DoorKicked`) —
+  the others wait in line behind; the leader says the new `breakIn` line at the first kick.
+  `DoorSystem` breaks the pair in once both of its scenes are resident: both leaves to f 1 (their
+  bodies out of the doorway, as open leaves), the pair `open` and refusing to close (a request is
+  refused: "The door has been kicked in."), `broken()` saying which way each went down and which was
+  struck (`DoorBroken`). From the lab (the hall not drawn) the first kick brings the hall in without
+  opening the pair, the next breaks it. An open door (someone in its doorway) is walked through, as
+  before; after four kicks that leave it whole, it is opened by its reader. Other scenes' doors,
+  the police and the brigade's other walks (to the caller, the teacher) are as before.
+- **Mended** when the call is over (the ceiling whole again, or the player leaving the world):
+  `DoorMended`; it is then an open door and closes once nobody is near. Not in the save (doors and
+  the call never were). Not mirrored in a LAN room: the other games see the kick (`kick` added to
+  the snapshot's action enum) but their own door stays as it is, as doors were never shared.
+- **View.** `leafFall.ts` (pure, tested): a broken leaf tips over its bottom edge away from the
+  kick and lands flat beyond the doorway in 0.55 s, falling faster and faster; the struck leaf on
+  the other, a little skewed; mended, it stands up into its slot in 1.4 s. `EmergencyView` lays a
+  front kick over the responder's pose (knee up, the leg out as the foot lands, by the gameplay's
+  times). Sounds: the leaf's own impact sound each kick; the debris cue and the landing when it
+  breaks. The ceiling's `CeilingBreach` (breach.ts) was not reused: it is the hole, debris and dust
+  of the hall's ceiling, nothing of it fits a door leaf. Debug panel: the leader's action on the
+  Fire line, `broken` on the Doors line.
+- **Decisions left to Phú** (the conservative defaults taken): broken until the call is over, then
+  whole; not saved; not mirrored to other players; only a shut door is kicked; the fallen leaves
+  have no collision and do not change the floor's walkable grid (people walk over them).
+- Checks (worktree `D:\SimLab-wt-fire`):
+  - `npm run check`: typecheck, lint, format PASS; tests 4265 PASS, 1 FAIL —
+    `EnzymeActivityStation.test.ts` timed out at 5 s (the known slow one, untouched here); alone,
+    `npx vitest run src/gameplay/experiment/EnzymeActivityStation.test.ts`: 5/5 PASS.
+  - New tests, all PASS: `EmergencySystem.test.ts` (only `physics-lab` is `kick` and its one door
+    is the hall's; from the lab with the hall not drawn: the leader kicks, the hall comes in with
+    the first kick, the second breaks it, never `preparing`/`opening`, no card request, they come
+    in through it broken, all four spray, back out and up with it still down and refusing to close,
+    whole and closing after the call; both scenes drawn: one kick breaks it, the leader within
+    0.6–1.2 m of the leaf; the chemistry lab's door is never kicked), `DoorSystem.test.ts` (4: break,
+    held open and refused, mended and closing, attach-then-break with the scene kept, unload),
+    `leafFall.test.ts` (4), `doorLeaves.test.ts` (drawn down on the lab floor, stood up mended).
+  - e2e, SwiftShader, `SIMLAB_DEV_ONLY=1 npx playwright test <spec> --project=warmup --project=dev`,
+    the machine heavily loaded by other agents (fork failures, ~3 GB virtual memory free):
+    - `e2e/emergency.spec.ts` new test (fire in the Physics Lab → 114 → down in the middle of the
+      hall → kicked, never opened → in, out → up → whole): PASS in the last run (2.3 min); in the
+      first it passed every step up to the climb and timed out waiting for the end of the repair
+      (frames of 272 ms; the wait was then raised to 240 s); in a third, all the dev specs froze
+      in the breach phase (police and fire alike, 9 fps).
+    - Same spec, unchanged tests: 113 PASS in the last run (failed twice before on time, the same
+      freeze); 114 for nothing PASS in the first run, FAIL in the last — the page never booted
+      ("WebGL is not available in this browser", resources), not a game result.
+    - `e2e/circuit-fire.spec.ts`: PASS.
+  - Stills (SwiftShader): `test-results/emergency-kick-*.png` — the shut door; both leaves down on
+    the lab floor with the four coming through; the door standing again and closing.
+- Known limitations: the fallen leaves have no collision (people walk over them); the kick is not
+  mirrored to the door in other LAN games; a door into a kick scene that is already open is walked
+  through; if neither side of the door is drawn, the squad goes through unseen and the door stays
+  whole. Next: the lead's quiet-machine e2e queue (`e2e/emergency.spec.ts`,
+  `e2e/circuit-fire.spec.ts`).
+
 ## The promo video on the main menu (2026-11-19)
 
 Phú: a small button on the home page to watch the promo; the 3-minute one, not the 1-minute.
@@ -476,6 +553,44 @@ Phú: a small button on the home page to watch the promo; the 3-minute one, not 
   English.
 - The app is 59 MB bigger (the video); `node_modules` was deleted on Phú's word and installed again
   (`npm install`) for this work.
+
+### Its player as YouTube's (2026-11-30)
+
+Phú: skip on and back in the trailer, as YouTube does. The browser's own controls are replaced by
+the game's (`PromoVideo.ts`, CSS `.promo-*` in `styles.css`); the server already answered byte
+ranges (206), so seeking itself worked before.
+
+- Under the picture, on a solid dark band (no gradient): the time line (loaded, played in the
+  accent colour, the time under the pointer; clicked or dragged it goes there, the video held
+  meanwhile), play/pause (replay at the end), back 10 s, on 10 s, the sound and its slider, the
+  time "1:23 / 3:02", full screen. Each button's name as a tooltip with its key.
+- YouTube's keys (`keyCommand`): Space/K, ←/→ 5 s, J/L 10 s, 0–9, Home/End, M, F; Esc closes.
+- A click on the picture plays or pauses (a mark in the middle), a double click is full screen.
+  On a touch screen a tap shows or hides the bar, a double tap on the left or right third skips
+  10 s, each further tap in the row 10 s more ("20 seconds »"); no sound slider (the phone's own
+  buttons), larger buttons.
+- Playing and the pointer resting 2.5 s, the bar and the cursor go; a move brings them back.
+- Taps are timed by the touch's own `event.timeStamp`, not by when the handler ran: on a busy page
+  (the probe's software WebGL) the handler of the second tap ran more than 300 ms after the first
+  and the double tap was lost.
+- Not done: playback speed, picture previews over the time line, chapters.
+- Checks (2026-11-30, Edge, SwiftShader):
+  - `npx vitest run src/platform/ui/PromoVideo.test.ts` (times, keys): PASS 2/2.
+  - Probe `.claude/phone/trailer.spec.ts` (not in the suite; `-c .claude/phone/trailer.config.ts`,
+    port 5403): computer 1280×800 — Space/K, 0–9, J/L, ←, Home, the time line clicked and dragged
+    (its tip "2:16" at ¾ of 182 s), ±10 s buttons, mute, the bar gone while playing and back on a
+    move, a click pauses, Esc closes — PASS; phone 844×390 with touch — two taps right +10 s, a
+    third +10 s ("20 seconds »"), two taps left −10 s — PASS 4/4 after the time-stamp fix (FAIL
+    2/3 before it, the taps 80 ms + a slow page apart).
+  - `npx vitest run`: 4237/4243, the 6 failures each just over the 5 s per-test limit under the
+    full parallel load (titration bench, enzyme station, station history, hub teacher, chemistry
+    workspaces, reach); the six files alone: PASS 50/50.
+  - `npm run check`: FAIL, not from this work: `src/platform/wallpaper/props.ts` no longer exports
+    `karambit` (tsc TS2305 in `cast.ts` and `Wallpaper.ts`, one ESLint error, Prettier) — the
+    paused menu-scene work (boy + Rubik).
+  - `e2e/menu.spec.ts` "the promo video" (now also K, L and a click on the time line): PASS (4.5 s),
+    in the device-mode session's run of the whole `menu.spec.ts` (all PASS); mine overlapped it and
+    was stopped.
 
 ## Next
 

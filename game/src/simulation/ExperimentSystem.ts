@@ -18,6 +18,8 @@ export interface ExperimentSystemDeps {
   models: Registry<SimulationModel>;
   events: EventBus<GameEvents>;
   log: Logger;
+  /** Whether an experiment is parked (`planned`): never startable. */
+  isPlanned?: (experimentId: string) => boolean;
 }
 
 /**
@@ -32,8 +34,20 @@ export class ExperimentSystem implements GameSystem {
   /** Ended runs per station that outlive a playthrough (restored from the run history store). */
   private readonly kept = new Map<string, readonly RunRecord[]>();
   private last: ExperimentSession | null = null;
+  /** Sessions of the teacher's demonstration: they run for real, but are never announced as the player's. */
+  private readonly demos = new Set<string>();
 
   constructor(private readonly deps: ExperimentSystemDeps) {}
+
+  /**
+   * Flags a session as a demonstration (its run is never announced as started, completed, failed
+   * or recorded, so nothing of it reaches the results, history or progress); `false` forgets the
+   * session and the flag (the demo is over).
+   */
+  markDemo(sessionId: string, on = true): void {
+    if (on) this.demos.add(sessionId);
+    else if (this.demos.delete(sessionId)) this.sessions.delete(sessionId);
+  }
 
   /** The most recently started session (debug panel). */
   get latest(): ExperimentSession | null {
@@ -140,19 +154,21 @@ export class ExperimentSystem implements GameSystem {
     sessionId: string,
     apparatus: Readonly<Record<string, number>> = {},
     check?: RunCheck,
+    flags: readonly string[] = [],
   ): string | null {
     const session = this.sessions.get(sessionId);
     if (!session) return `No experiment session "${sessionId}".`;
+    if (this.deps.isPlanned?.(session.definition.id)) return 'This experiment is coming soon.';
     const before = session.state;
     let problem: string | null;
     try {
-      problem = session.start(apparatus, check);
+      problem = session.start(apparatus, check, flags);
     } catch (error) {
       problem = `Could not start: ${describeError(error)}`;
       this.deps.log.error(`Experiment session "${sessionId}" could not start`, error);
     }
     const run = session.run;
-    if (problem === null && run) {
+    if (problem === null && run && !this.demos.has(sessionId)) {
       this.last = session;
       this.deps.log.info(`Experiment "${session.definition.id}" started as ${run.runId}`);
       this.deps.events.publish('ExperimentStarted', {
@@ -177,6 +193,20 @@ export class ExperimentSystem implements GameSystem {
     if (!session?.run) return 'There is no run to reset.';
     this.track(session, () => session.reset());
     return null;
+  }
+
+  /**
+   * Notes `flags` on an ended run of a session (`ExperimentSession.flagRun`) and announces the
+   * record again (`RunRecorded`, nothing dropped: the run history store replaces it by its id).
+   * False when the session has no ended run `runId` yet (it may still be running).
+   */
+  flagRun(sessionId: string, runId: string, flags: readonly string[]): boolean {
+    const session = this.sessions.get(sessionId);
+    const before = session?.history.find((r) => r.runId === runId);
+    const record = session?.flagRun(runId, flags);
+    if (!record) return false;
+    if (record !== before) this.deps.events.publish('RunRecorded', { record, dropped: null });
+    return true;
   }
 
   update(dt: number): void {
@@ -214,7 +244,7 @@ export class ExperimentSystem implements GameSystem {
     oldest: RunRecord | undefined,
   ): void {
     const record = session.history.at(-1);
-    if (!record || record === newest) return;
+    if (!record || record === newest || this.demos.has(session.id)) return;
     const dropped = oldest && !session.history.includes(oldest) ? oldest.runId : null;
     this.deps.events.publish('RunRecorded', { record, dropped });
   }
@@ -235,6 +265,10 @@ export class ExperimentSystem implements GameSystem {
     const run = session.run;
     const experimentId = session.definition.id;
     if (!run) return;
+    if (this.demos.has(session.id)) {
+      this.announce(session, 'running');
+      return;
+    }
     if (run.status === 'completed' && run.results && run.endReason) {
       log.info(
         `Experiment "${experimentId}" (${run.runId}) completed: ${run.endReason}`,

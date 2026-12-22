@@ -1,5 +1,11 @@
 import type { ProcedureDefinition } from '../gameplay/procedure/procedure';
-import type { ExperimentDefinition, TopicDefinition } from '../simulation/experiment';
+import {
+  type ExperimentDefinition,
+  experimentStatusIn,
+  type TopicDefinition,
+  topicStatus,
+  type TopicStatus,
+} from '../simulation/experiment';
 import type { LaboratoryDefinition, RoomDefinition, SceneDefinition } from '../world/definitions';
 import type { Content } from './content';
 
@@ -11,12 +17,15 @@ export interface StationPlace {
 
 export interface CatalogExperiment {
   readonly experiment: ExperimentDefinition;
-  /** Where it can be played; none: it has no station yet, so it is not playable. */
+  /** Where it can be played; none: it has no station yet or is planned, so it is not playable. */
   readonly places: readonly StationPlace[];
+  /** Whether any topic listing it is open (`open`) or all of them are parked (`planned`). */
+  readonly status: TopicStatus;
 }
 
 export interface CatalogTopic {
   readonly topic: TopicDefinition;
+  readonly status: TopicStatus;
   readonly experiments: readonly CatalogExperiment[];
 }
 
@@ -25,6 +34,7 @@ export interface CatalogTopic {
  * an experiment (its `experimentId`), in a room of a world scene.
  */
 export function topicCatalog(content: Content): CatalogTopic[] {
+  const allTopics = content.topics.all();
   const places = (id: string): StationPlace[] =>
     content.rooms.all().flatMap((room) => {
       const scene = content.scenes
@@ -33,12 +43,17 @@ export function topicCatalog(content: Content): CatalogTopic[] {
       const hasStation = room.placements.some((p) => p.params.experimentId === id);
       return scene && hasStation ? [{ scene, room }] : [];
     });
-  return content.topics.all().map((topic) => ({
+  return allTopics.map((topic) => ({
     topic,
-    experiments: topic.experiments.map((id) => ({
-      experiment: content.experiments.get(id),
-      places: places(id),
-    })),
+    status: topicStatus(topic),
+    experiments: topic.experiments.map((id) => {
+      const status = experimentStatusIn(allTopics, id);
+      return {
+        experiment: content.experiments.get(id),
+        places: status === 'planned' ? [] : places(id),
+        status,
+      };
+    }),
   }));
 }
 

@@ -6,10 +6,11 @@
   "vi": {
     "name": "Lực từ tác dụng lên dòng điện",
     "description": "Một nam châm hình chữ U đặt trên cân điện tử; một đoạn dây dẫn thẳng được giữ trên giá đi qua khe giữa hai cực mà không chạm vào nam châm. Khi có dòng điện chạy trong dây, từ trường tác dụng lực lên dây và dây tác dụng lực ngược lại lên nam châm, nên số chỉ của cân thay đổi. Lực từ F = B·I·L·sin α: tỉ lệ thuận với cường độ dòng điện, với chiều dài đoạn dây trong từ trường và với sin của góc giữa dây và từ trường. Từ đồ thị F theo I, hãy tìm cảm ứng từ B.",
-    "note": "Đoạn dây dài L mang dòng điện I trong từ trường đều B, hợp với từ trường góc α, chịu lực F = B·I·L·sin α. Theo định luật III Newton, dây đẩy nam châm với lực bằng như vậy theo chiều ngược lại, nên số chỉ của cân thay đổi Δm = F/g, với g = 9,81 m/s². Ở đây cảm ứng từ của nam châm là B = 0,06 T, giá trị minh họa cho nam châm chữ U trong trường học, không hiện trên bàn điều khiển: hãy tìm nó từ hệ số góc của F theo I, bằng B·L·sin α, rồi so sánh với giá trị trong bảng kết quả. Đây là mô hình dạy học đơn giản hóa: từ trường đều trên cả đoạn L và bằng 0 bên ngoài, dây dẫn ra vào không chịu lực, cân ổn định ngay khi đóng khóa. Cân đọc số chỉ theo độ phân giải d của nó (bội số gần nhất của d, độ bất định d/√12 chỉ do độ phân giải); không có sai số ngẫu nhiên nào được thêm vào. Trong phòng thí nghiệm thật, từ trường yếu dần ở mép các cực nên chiều dài hiệu dụng khác L, dây nóng lên khi dòng điện lớn, và cân trôi số theo thời gian."
+    "note": "Đoạn dây dài L mang dòng điện I trong từ trường đều B, hợp với từ trường góc α, chịu lực F = B·I·L·sin α. Theo định luật III Newton, dây đẩy nam châm với lực bằng như vậy theo chiều ngược lại, nên số chỉ của cân thay đổi Δm = F/g, với g = 9,81 m/s². Ở đây cảm ứng từ của nam châm là B = 0,06 T, giá trị minh họa cho nam châm chữ U trong trường học, không ghi trên dụng cụ: hãy tìm nó từ hệ số góc của F theo I, bằng B·L·sin α, rồi so sánh với giá trị trong bảng kết quả. Đây là mô hình dạy học đơn giản hóa: từ trường đều trên cả đoạn L và bằng 0 bên ngoài, dây dẫn ra vào không chịu lực, cân ổn định ngay khi đóng khóa. Cân đọc số chỉ theo độ phân giải d của nó (bội số gần nhất của d, độ bất định d/√12 chỉ do độ phân giải); không có sai số ngẫu nhiên nào được thêm vào. Trong phòng thí nghiệm thật, từ trường yếu dần ở mép các cực nên chiều dài hiệu dụng khác L, dây nóng lên khi dòng điện lớn, và cân trôi số theo thời gian."
   },
   "requiredEquipment": ["current-balance"],
   "model": "magnetism.current-balance",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "current",
@@ -149,7 +150,10 @@
     "fieldStrength": 0.06,
     "gravity": 9.81,
     "switchTime": 0.5,
-    "duration": 2
+    "duration": 2,
+    "tareOffset": 0,
+    "fieldDirection": 1,
+    "supplyLead": 1
   },
   "inputs": {
     "fieldStrength": {
@@ -186,7 +190,8 @@
       },
       "symbol": "Δm",
       "unit": "kg",
-      "variable": "balanceReading"
+      "variable": "balanceReading",
+      "instrument": "balance"
     },
     {
       "id": "current",
@@ -196,7 +201,8 @@
       },
       "symbol": "I",
       "unit": "A",
-      "variable": "current"
+      "variable": "current",
+      "instrument": "ammeter"
     },
     {
       "id": "clock",
@@ -220,7 +226,8 @@
       "unit": "kg",
       "variable": "balanceReading",
       "reduce": "final",
-      "theory": "balanceReading"
+      "theory": "balanceReading",
+      "instrument": "balance"
     },
     {
       "id": "force",
@@ -232,7 +239,8 @@
       "unit": "N",
       "variable": "force",
       "reduce": "final",
-      "theory": "force"
+      "theory": "force",
+      "instrument": "balance"
     },
     {
       "id": "current",
@@ -243,7 +251,8 @@
       "symbol": "I",
       "unit": "A",
       "variable": "current",
-      "reduce": "final"
+      "reduce": "final",
+      "instrument": "ammeter"
     }
   ],
   "instruments": [
@@ -302,7 +311,7 @@
       }
     }
   ],
-  "note": "A length L of wire carrying a current I across a uniform field B, at an angle α to it, feels the force F = B·I·L·sin α. By Newton's third law the wire pushes the magnet as hard the other way, so the balance's reading changes by Δm = F/g, with g = 9.81 m/s². Here the magnet's field is B = 0.06 T, illustrative for a school U-magnet, kept off the desk: find it from the slope of F against I, which is B·L·sin α, then compare it with the value in the results panel. A simplified teaching model: the field is uniform over L and nothing outside it, the leads feel no force, the balance settles as soon as the switch closes. The balance reads to its resolution d (the nearest multiple of d, with the uncertainty d/√12 from the resolution alone); no random error is added. In a real lab the field weakens at the poles' edges, so the effective length differs from L, the wire warms at large currents, and the balance drifts.",
+  "note": "A length L of wire carrying a current I across a uniform field B, at an angle α to it, feels the force F = B·I·L·sin α. By Newton's third law the wire pushes the magnet as hard the other way, so the balance's reading changes by Δm = F/g, with g = 9.81 m/s². Here the magnet's field is B = 0.06 T, illustrative for a school U-magnet, not marked on the apparatus: find it from the slope of F against I, which is B·L·sin α, then compare it with the value in the results panel. A simplified teaching model: the field is uniform over L and nothing outside it, the leads feel no force, the balance settles as soon as the switch closes. The balance reads to its resolution d (the nearest multiple of d, with the uncertainty d/√12 from the resolution alone); no random error is added. In a real lab the field weakens at the poles' edges, so the effective length differs from L, the wire warms at large currents, and the balance drifts.",
   "procedure": [
     {
       "id": "read",
@@ -316,10 +325,32 @@
       }
     },
     {
-      "id": "current",
-      "instruction": "Set the current with its dial on the control desk.",
+      "id": "assemble",
+      "instruction": "Assemble from the shelf beside the bench: an electronic balance on the base, the turntable on its pan and the U-magnet on it, a wire loop hung from the arm into the magnet's gap, the supply and the ammeter beside it.",
       "vi": {
-        "instruction": "Đặt cường độ dòng điện bằng núm xoay trên bàn điều khiển."
+        "instruction": "Lắp bằng các bộ phận ở kệ bên cạnh bàn: một cân điện tử trên đế, bàn xoay trên đĩa cân và nam châm chữ U trên bàn xoay, một khung dây treo vào tay đỡ, thả vào khe nam châm, nguồn và ampe kế bên cạnh."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "ammeter"
+      }
+    },
+    {
+      "id": "tare",
+      "instruction": "Magnet on: aim at the balance's tare knob, left-click 3 times until it reads 0.",
+      "vi": {
+        "instruction": "Khi đã có nam châm: nhắm vào núm trừ bì của cân, bấm chuột trái 3 lần cho tới khi cân chỉ 0."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "tare"
+      }
+    },
+    {
+      "id": "current",
+      "instruction": "Aim at the supply's knob: E raises I, G lowers it (1, 2 or 3 A).",
+      "vi": {
+        "instruction": "Nhắm vào núm của nguồn: E tăng I, G giảm I (1, 2 hoặc 3 A)."
       },
       "done": {
         "kind": "adjusted",
@@ -327,21 +358,10 @@
       }
     },
     {
-      "id": "wire",
-      "instruction": "Choose the length of wire in the field.",
-      "vi": {
-        "instruction": "Chọn chiều dài đoạn dây trong từ trường."
-      },
-      "done": {
-        "kind": "adjusted",
-        "parameter": "wireLength"
-      }
-    },
-    {
       "id": "run",
-      "instruction": "Press RUN: the switch closes after 0.5 s; watch the balance.",
+      "instruction": "Aim at the supply's switch and press E: K closes after 0.5 s. Watch the balance.",
       "vi": {
-        "instruction": "Nhấn CHẠY: khóa K đóng sau 0,5 s; quan sát số chỉ của cân."
+        "instruction": "Nhắm vào công tắc của nguồn, nhấn E: khóa K đóng sau 0,5 s. Quan sát số chỉ của cân."
       },
       "done": {
         "kind": "completed"
@@ -349,9 +369,9 @@
     },
     {
       "id": "results",
-      "instruction": "Read Δm and F on the results monitor.",
+      "instruction": "Aim at the balance and press E: read Δm, F = Δm·g and I.",
       "vi": {
-        "instruction": "Đọc Δm và F trên màn hình kết quả."
+        "instruction": "Nhắm vào cân, nhấn E: đọc Δm, F = Δm·g và I."
       },
       "done": {
         "kind": "viewed"
@@ -359,12 +379,67 @@
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change the current and run again; then find B from F against I.",
+      "instruction": "E or G on the supply's knob to another I, then E on its switch again.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, đổi cường độ dòng điện rồi chạy lại; sau đó tìm B từ đồ thị F theo I."
+        "instruction": "Nhấn E hoặc G vào núm nguồn để đổi I, rồi nhấn E vào công tắc của nó lần nữa."
       },
       "done": {
         "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "current",
+      "phase": "setup",
+      "milestone": "adjusted:current",
+      "text": "Set the current: aim at the supply's knob. E steps I up, G down: 1, 2 or 3 A.",
+      "vi": {
+        "text": "Đặt cường độ dòng điện: nhắm vào núm của nguồn. E tăng I một nấc, G giảm: 1, 2 hoặc 3 A."
+      }
+    },
+    {
+      "id": "switch",
+      "phase": "run",
+      "milestone": "completed",
+      "text": "Start: aim at the supply's switch and press E. K closes after 0.5 s; the run lasts 2 s. Watch the balance's reading jump.",
+      "vi": {
+        "text": "Bắt đầu: nhắm vào công tắc của nguồn, nhấn E. Khóa K đóng sau 0,5 s; lần chạy kéo dài 2 s. Quan sát số chỉ của cân nhảy lên."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "results",
+      "milestone": "viewed",
+      "text": "See the result: aim at the balance and press E. Read Δm, the force F = Δm·g and the current I, beside their theory values.",
+      "vi": {
+        "text": "Xem kết quả: nhắm vào cân, nhấn E. Đọc Δm, lực F = Δm·g và cường độ I, cạnh giá trị lý thuyết."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Another current: E or G on the supply's knob, then E on its switch. Do 1, 2 and 3 A.",
+      "vi": {
+        "text": "Cường độ khác: nhấn E hoặc G vào núm nguồn, rồi E vào công tắc. Đo ở 1, 2 và 3 A."
+      }
+    },
+    {
+      "id": "angle",
+      "phase": "results",
+      "milestone": "adjusted:angle",
+      "text": "Turn the magnet: aim at the protractor turntable, E or G steps α: 90°, 60°, 30°. Run again: F falls with sin α.",
+      "vi": {
+        "text": "Xoay nam châm: nhắm vào bàn xoay có thước đo góc, E hoặc G đổi α: 90°, 60°, 30°. Chạy lại: F giảm theo sin α."
+      }
+    },
+    {
+      "id": "field",
+      "phase": "results",
+      "text": "F against I is a straight line. In “Analyse the runs”, its slope is B·L·sin α: divide by L·sin α to find B, then compare with 0.06 T.",
+      "vi": {
+        "text": "F theo I là một đường thẳng. Trong “Phân tích các lần chạy”, hệ số góc là B·L·sin α: chia cho L·sin α để tìm B, rồi so sánh với 0,06 T."
       }
     }
   ],
@@ -375,10 +450,20 @@
       "vi": {
         "question": "Một dây dẫn có dòng điện {current} A đặt vuông góc với từ trường của nam châm. Số chỉ của cân dưới nam châm thay đổi Δm = {@balanceReading|3} kg. Tìm lực từ tác dụng lên dây và tỉ số F/I (g = {gravity} m/s²)."
       },
-      "set": { "current": 3, "wireLength": 0.08, "angle": 90 },
+      "set": {
+        "current": 3,
+        "wireLength": 0.08,
+        "angle": 90
+      },
       "find": [
-        { "theory": "force" },
-        { "theory": "forcePerAmpere", "symbol": "F/I", "unit": "N/A" }
+        {
+          "theory": "force"
+        },
+        {
+          "theory": "forcePerAmpere",
+          "symbol": "F/I",
+          "unit": "N/A"
+        }
       ],
       "steps": [
         {
@@ -387,7 +472,10 @@
             "say": "Theo định luật III Newton, dây đẩy nam châm một lực đúng bằng lực từ tác dụng lên dây, nên cân chịu lực F = Δm·g."
           },
           "write": "F = Δm·g = {@balanceReading|3}·{gravity} ≈ {@force} N",
-          "check": { "expr": "@balanceReading*gravity", "equals": "force" }
+          "check": {
+            "expr": "@balanceReading*gravity",
+            "equals": "force"
+          }
         },
         {
           "say": "Divide by the current. F/I is the slope of F against I, and it equals B·L·sin α — from it, in the lab, you find the field B.",
@@ -395,7 +483,10 @@
             "say": "Chia cho cường độ dòng điện. F/I là hệ số góc của đồ thị F theo I, và bằng B·L·sin α — trong thí nghiệm, từ đó ta tìm được cảm ứng từ B."
           },
           "write": "F/I = {@force}/{current} ≈ {@forcePerAmpere} N/A",
-          "check": { "expr": "@force/current", "equals": "forcePerAmpere" }
+          "check": {
+            "expr": "@force/current",
+            "equals": "forcePerAmpere"
+          }
         }
       ]
     },
@@ -405,17 +496,32 @@
       "vi": {
         "question": "Bây giờ dây dẫn, phần nằm trong từ trường dài {wireLength} m, hợp với đường sức góc {angle}° và có dòng điện {current} A. Số chỉ của cân thay đổi Δm = {@balanceReading|3} kg. Tìm F và F/I."
       },
-      "set": { "current": 2, "wireLength": 0.08, "angle": 30 },
+      "set": {
+        "current": 2,
+        "wireLength": 0.08,
+        "angle": 30
+      },
       "find": [
-        { "theory": "force" },
-        { "theory": "forcePerAmpere", "symbol": "F/I", "unit": "N/A" }
+        {
+          "theory": "force"
+        },
+        {
+          "theory": "forcePerAmpere",
+          "symbol": "F/I",
+          "unit": "N/A"
+        }
       ],
       "steps": [
         {
           "say": "The balance again gives the force: F = Δm·g.",
-          "vi": { "say": "Cân lại cho ta lực từ: F = Δm·g." },
+          "vi": {
+            "say": "Cân lại cho ta lực từ: F = Δm·g."
+          },
           "write": "F = Δm·g = {@balanceReading|3}·{gravity} ≈ {@force} N",
-          "check": { "expr": "@balanceReading*gravity", "equals": "force" }
+          "check": {
+            "expr": "@balanceReading*gravity",
+            "equals": "force"
+          }
         },
         {
           "say": "F = B·I·L·sin α: only the part of the wire across the field counts, so at {angle}° the force is sin {angle}° = {=sin(rad(angle))} of what it would be square to the field.",
@@ -423,7 +529,10 @@
             "say": "F = B·I·L·sin α: chỉ thành phần của dây vuông góc với đường sức mới chịu lực, nên ở góc {angle}° lực chỉ bằng sin {angle}° = {=sin(rad(angle))} lần so với khi dây vuông góc với từ trường."
           },
           "write": "F/I = {@force}/{current} ≈ {@forcePerAmpere} N/A",
-          "check": { "expr": "@force/current", "equals": "forcePerAmpere" }
+          "check": {
+            "expr": "@force/current",
+            "equals": "forcePerAmpere"
+          }
         }
       ]
     }
@@ -437,10 +546,10 @@
       {
         "id": "magnet",
         "name": "U-shaped magnet",
-        "role": "Its poles make a field B across the gap; it can be turned to set the angle α to the wire.",
+        "role": "Its poles make a field B across the gap; the turntable under it turns it to set the angle α to the wire.",
         "vi": {
           "name": "Nam châm chữ U",
-          "role": "Hai cực của nó tạo ra từ trường B trong khe; có thể xoay nó để đặt góc α so với dây dẫn."
+          "role": "Hai cực của nó tạo từ trường B trong khe; bàn xoay bên dưới xoay nó để đặt góc α so với dây dẫn."
         },
         "anchor": {
           "part": "magnet"
@@ -449,13 +558,13 @@
       {
         "id": "wire",
         "name": "Straight wire, length L",
-        "role": "Held from a stand across the gap without touching the magnet; L is the length in the field.",
+        "role": "The loop's bottom wire, hung from the arm across the gap without touching the magnet; L is the length in the field.",
         "vi": {
           "name": "Đoạn dây thẳng, dài L",
-          "role": "Được giữ từ giá đỡ, đi qua khe mà không chạm nam châm; L là chiều dài nằm trong từ trường."
+          "role": "Đoạn dây dưới cùng của khung, treo vào tay đỡ, nằm ngang qua khe mà không chạm vào nam châm; L là chiều dài trong từ trường."
         },
         "anchor": {
-          "at": [-0.06, -0.033, 0]
+          "at": [-0.06, -0.034, 0]
         }
       },
       {
@@ -467,7 +576,7 @@
           "role": "Nam châm đặt trên cân: số chỉ của cân thay đổi một lượng Δm khi có dòng điện."
         },
         "anchor": {
-          "at": [-0.06, -0.1, 0.1]
+          "at": [-0.06, -0.1, 0.07]
         }
       },
       {
@@ -479,7 +588,7 @@
           "role": "Cung cấp dòng điện I qua dây dẫn khi khóa đóng."
         },
         "anchor": {
-          "at": [0.16, -0.09, 0.02]
+          "at": [0.16, -0.08, 0.02]
         }
       },
       {
@@ -491,7 +600,7 @@
           "role": "Đọc cường độ dòng điện I."
         },
         "anchor": {
-          "part": "needle"
+          "at": [0.15, -0.1, 0.13]
         }
       }
     ],
@@ -539,5 +648,344 @@
         "parts": ["magnet", "wire"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "stand",
+        "kind": "current-balance",
+        "slot": "bench",
+        "label": "Current balance stand",
+        "vi": {
+          "label": "Giá cân dòng điện"
+        },
+        "owns": []
+      },
+      {
+        "id": "balance",
+        "kind": "electronic-balance",
+        "slot": "MG1",
+        "label": "Electronic balance",
+        "vi": {
+          "label": "Cân điện tử"
+        },
+        "owns": ["balanceResolution"]
+      },
+      {
+        "id": "turntable",
+        "kind": "angle-turntable",
+        "slot": "MG3",
+        "label": "Protractor turntable",
+        "vi": {
+          "label": "Bàn xoay có thước đo góc"
+        },
+        "owns": ["angle"]
+      },
+      {
+        "id": "magnet",
+        "kind": "u-magnet",
+        "slot": "MG2",
+        "label": "U-shaped magnet",
+        "vi": {
+          "label": "Nam châm chữ U"
+        },
+        "owns": []
+      },
+      {
+        "id": "loop",
+        "kind": "wire-loop",
+        "slot": "MG2",
+        "label": "Wire loop",
+        "vi": {
+          "label": "Khung dây"
+        },
+        "owns": ["wireLength"]
+      },
+      {
+        "id": "supply",
+        "kind": "current-supply",
+        "slot": "MG3",
+        "label": "Current-controlled supply",
+        "vi": {
+          "label": "Nguồn điều chỉnh dòng"
+        },
+        "owns": ["current"]
+      },
+      {
+        "id": "ammeter",
+        "kind": "ammeter",
+        "slot": "MG1",
+        "label": "Ammeter",
+        "vi": {
+          "label": "Ampe kế"
+        },
+        "owns": []
+      }
+    ],
+    "materials": [
+      {
+        "id": "balance-coarse",
+        "kind": "electronic-balance",
+        "label": "Electronic balance, 0.01 g",
+        "vi": {
+          "label": "Cân điện tử, 0,01 g"
+        },
+        "sets": {
+          "parameter": "balanceResolution",
+          "value": 0.00001
+        }
+      },
+      {
+        "id": "balance-fine",
+        "kind": "electronic-balance",
+        "label": "Electronic balance, 0.001 g",
+        "vi": {
+          "label": "Cân điện tử, 0,001 g"
+        },
+        "sets": {
+          "parameter": "balanceResolution",
+          "value": 0.000001
+        }
+      },
+      {
+        "id": "loop-2",
+        "kind": "wire-loop",
+        "label": "Wire loop, 2 cm",
+        "vi": {
+          "label": "Khung dây, 2 cm"
+        },
+        "sets": {
+          "parameter": "wireLength",
+          "value": 0.02
+        }
+      },
+      {
+        "id": "loop-4",
+        "kind": "wire-loop",
+        "label": "Wire loop, 4 cm",
+        "vi": {
+          "label": "Khung dây, 4 cm"
+        },
+        "sets": {
+          "parameter": "wireLength",
+          "value": 0.04
+        }
+      },
+      {
+        "id": "loop-8",
+        "kind": "wire-loop",
+        "label": "Wire loop, 8 cm",
+        "vi": {
+          "label": "Khung dây, 8 cm"
+        },
+        "sets": {
+          "parameter": "wireLength",
+          "value": 0.08
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "balance",
+        "instruction": "Stand an electronic balance on the base, under the arm: its resolution d is on its label.",
+        "refusal": "First stand an electronic balance on the base, under the arm.",
+        "vi": {
+          "instruction": "Đặt một cân điện tử lên đế, dưới tay đỡ: độ phân giải d ghi trên nhãn của nó.",
+          "refusal": "Trước hết hãy đặt một cân điện tử lên đế, dưới tay đỡ."
+        },
+        "place": "balance",
+        "onto": "stand",
+        "by": "attach",
+        "mount": "balance",
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "turntable",
+        "instruction": "Lay the protractor turntable on the balance's pan.",
+        "refusal": "Lay the protractor turntable on the balance's pan first.",
+        "vi": {
+          "instruction": "Đặt bàn xoay có thước đo góc lên đĩa cân.",
+          "refusal": "Hãy đặt bàn xoay có thước đo góc lên đĩa cân trước."
+        },
+        "place": "turntable",
+        "onto": "balance",
+        "by": "attach",
+        "after": ["balance"],
+        "mount": "pan",
+        "fit": {
+          "orient": "any"
+        }
+      },
+      {
+        "id": "magnet",
+        "instruction": "Stand the U-magnet on the turntable, its poles either side of the arm.",
+        "refusal": "Stand the U-magnet on the turntable first.",
+        "vi": {
+          "instruction": "Đặt nam châm chữ U lên bàn xoay, hai cực ở hai bên tay đỡ.",
+          "refusal": "Hãy đặt nam châm chữ U lên bàn xoay trước."
+        },
+        "place": "magnet",
+        "onto": "turntable",
+        "by": "attach",
+        "after": ["turntable"],
+        "mount": "magnet",
+        "fit": {
+          "orient": "reversible",
+          "mistake": {
+            "input": "fieldDirection",
+            "value": -1
+          }
+        }
+      },
+      {
+        "id": "tare",
+        "instruction": "Magnet on: aim at the balance's tare knob, left-click 3 times until it reads 0.",
+        "refusal": "Tare the balance with the magnet on.",
+        "vi": {
+          "instruction": "Khi đã có nam châm: nhắm vào núm trừ bì của cân, bấm chuột trái 3 lần cho tới khi cân chỉ 0.",
+          "refusal": "Hãy trừ bì cân khi đã có nam châm."
+        },
+        "place": "balance",
+        "onto": "stand",
+        "by": "adjust",
+        "after": ["magnet"],
+        "adjust": {
+          "kind": "zero",
+          "of": "turn",
+          "tolerance": 0.5,
+          "notice": "The balance was not tared with the magnet on: it shows its zero error (0.02 g for each degree its tare knob is off zero) on top of the change Δm, so Δm and F come out off.",
+          "vi": {
+            "notice": "Cân chưa được trừ bì khi đã có nam châm: số chỉ của cân cộng thêm sai số không (0,02 g cho mỗi độ núm trừ bì lệch khỏi vạch 0), nên Δm và F tính ra bị sai.",
+            "standard": "Cân chỉ 0 khi đã có nam châm, núm trừ bì lệch không quá ±0,5°"
+          },
+          "shifts": {
+            "input": "tareOffset",
+            "per": 0.00002
+          },
+          "standard": "Reads 0 with the magnet on, the tare knob within ±0.5°"
+        }
+      },
+      {
+        "id": "loop",
+        "instruction": "Hang a wire loop from the arm, its bottom wire across the magnet's gap: its length L is on its label.",
+        "refusal": "Hang a wire loop from the arm into the magnet's gap first.",
+        "vi": {
+          "instruction": "Treo một khung dây vào tay đỡ, đoạn dây dưới cùng nằm ngang qua khe nam châm: chiều dài L ghi trên nhãn của nó.",
+          "refusal": "Hãy treo một khung dây vào tay đỡ, thả vào khe nam châm trước."
+        },
+        "place": "loop",
+        "onto": "stand",
+        "by": "hang",
+        "mount": "hook",
+        "after": ["magnet"],
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "supply-leads",
+              "kind": "plug",
+              "label": "Plug the supply's leads into the loop's terminals, red to +",
+              "wrong": "Plug the supply's leads into the loop's terminals crossed, red to −",
+              "input": "supplyLead",
+              "vi": {
+                "label": "Cắm dây của nguồn vào các cực của khung dây, dây đỏ vào cực +",
+                "wrong": "Cắm dây của nguồn vào các cực của khung dây bị đảo, dây đỏ vào cực −"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "supply",
+        "instruction": "Stand the current-controlled supply on the base beside the balance.",
+        "refusal": "Stand the supply beside the balance first.",
+        "vi": {
+          "instruction": "Đặt nguồn điều chỉnh dòng lên đế, cạnh cân.",
+          "refusal": "Hãy đặt nguồn cạnh cân trước."
+        },
+        "place": "supply",
+        "onto": "stand",
+        "by": "attach",
+        "mount": "supply",
+        "fit": {
+          "orient": "any"
+        }
+      },
+      {
+        "id": "ammeter",
+        "instruction": "Put the ammeter in front of the supply, in series: the supply's leads through it to the wire loop.",
+        "refusal": "Put the ammeter in series between the supply and the wire loop first.",
+        "vi": {
+          "instruction": "Đặt ampe kế trước nguồn, mắc nối tiếp: dây của nguồn qua nó tới khung dây.",
+          "refusal": "Hãy mắc ampe kế nối tiếp giữa nguồn và khung dây trước."
+        },
+        "place": "ammeter",
+        "onto": "stand",
+        "by": "attach",
+        "mount": "ammeter",
+        "after": ["supply", "loop"]
+      }
+    ],
+    "power": {
+      "place": "supply"
+    },
+    "assembly": {
+      "purpose": "To measure the force F = B·I·L·sin α on a wire carrying a current in a magnet's field: by Newton's third law the wire pushes the magnet as hard, and the balance under it reads the change Δm = F/g.",
+      "vi": {
+        "purpose": "Đo lực từ F = B·I·L·sin α tác dụng lên đoạn dây có dòng điện đặt trong từ trường của nam châm: theo định luật III Newton, dây đẩy nam châm một lực bằng như vậy, và cân đặt dưới nam châm cho biết độ thay đổi số chỉ Δm = F/g."
+      },
+      "specs": [
+        {
+          "label": "Magnet gap",
+          "value": "3 cm, N pole facing S pole",
+          "vi": {
+            "label": "Khe nam châm",
+            "value": "3 cm, cực N đối diện cực S"
+          }
+        },
+        {
+          "label": "Wire in the field",
+          "value": "L = 2, 4 or 8 cm (the loop's bottom wire)",
+          "vi": {
+            "label": "Dây trong từ trường",
+            "value": "L = 2, 4 hoặc 8 cm (đoạn dây dưới cùng của khung)"
+          }
+        },
+        {
+          "label": "Angle α",
+          "value": "90°, 60° or 30° (the turntable)",
+          "vi": {
+            "label": "Góc α",
+            "value": "90°, 60° hoặc 30° (bàn xoay)"
+          }
+        },
+        {
+          "label": "Current",
+          "value": "I = 1, 2 or 3 A (the supply's knob)",
+          "vi": {
+            "label": "Cường độ dòng điện",
+            "value": "I = 1, 2 hoặc 3 A (núm của nguồn)"
+          }
+        },
+        {
+          "label": "Balance",
+          "value": "resolution 0.01 g or 0.001 g",
+          "vi": {
+            "label": "Cân",
+            "value": "độ phân giải 0,01 g hoặc 0,001 g"
+          }
+        },
+        {
+          "label": "Run",
+          "value": "switch closes after 0.5 s, lasts 2 s",
+          "vi": {
+            "label": "Lần chạy",
+            "value": "khóa đóng sau 0,5 s, kéo dài 2 s"
+          }
+        }
+      ]
+    }
   }
 }

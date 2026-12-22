@@ -3,6 +3,7 @@ import { expect, type Page, test } from '@playwright/test';
 import {
   Aim,
   expectDebug,
+  expectOneGameCanvas,
   lookAngles,
   type Vec3,
   walkThrough,
@@ -16,7 +17,11 @@ import {
 
 const content = (file: string) =>
   JSON.parse(readFileSync(new URL(`../src/content/${file}`, import.meta.url), 'utf8')) as unknown;
-const topics = content('topics.json') as { experiments: string[] }[];
+const topics = content('topics.json') as {
+  experiments: string[];
+  status?: string;
+  name: string;
+}[];
 /** Every experiment definition: one file each, `experiments/<id>.json`. */
 const experiments = readdirSync(new URL('../src/content/experiments/', import.meta.url))
   .filter((file) => file.endsWith('.json'))
@@ -29,6 +34,96 @@ const experiments = readdirSync(new URL('../src/content/experiments/', import.me
 }[];
 /** The experiments the catalog lists, in its order: those of the topics, topic by topic. */
 const listed = topics.flatMap((t) => t.experiments);
+/**
+ * Phase N11: an experiment is open when one of its topics is (its room built in the Physics wing,
+ * or any other lab's); the others are planned — listed, locked, Coming soon, with no place, steps
+ * or way (the catalog's planned entry).
+ */
+const isOpen = (id: string) =>
+  topics.some((t) => t.experiments.includes(id) && (t.status ?? 'open') === 'open');
+const openListed = listed.filter(isOpen);
+/** The planned topics' names, in the catalog's order. */
+const plannedTopics = topics.filter((t) => t.status === 'planned').map((t) => t.name);
+/**
+ * Where the Physics wing's experiments are played (Phase N11), in the catalog's order, as the place
+ * line says it: its room after the laboratory, or Coming soon for a planned one.
+ */
+/** Dynamics' six (N11 phase 2a, 2026-12-14); newtons-second-law is Kinematics' air track. */
+const DYNAMICS_EXPERIMENTS = [
+  'atwood-machine',
+  'hookes-law',
+  'inclined-plane',
+  'circular-motion',
+  'force-composition',
+  'moment-of-force',
+];
+/** Energy & Momentum's two (N11 phase 2b, 2026-12-15). */
+const ENERGY_EXPERIMENTS = ['mechanical-energy', 'collisions'];
+/** Optics' four (N11 phase 2b, 2026-12-15). */
+const OPTICS_EXPERIMENTS = ['refraction', 'reflection', 'converging-lens', 'double-slit'];
+/** Fluids, Heat & Gases' six (N11 phase 2b, 2026-12-15). */
+const MATTER_EXPERIMENTS = [
+  'buoyancy',
+  'liquid-pressure',
+  'specific-heat',
+  'latent-heat',
+  'boyle',
+  'charles',
+];
+/** Waves' five in its room (N11 phase 3, 2026-12-15); the ripple tank is in its darkroom. */
+const WAVES_EXPERIMENTS = [
+  'pendulum',
+  'resonance',
+  'sound-frequency',
+  'standing-wave',
+  'speed-of-sound',
+];
+/** Magnetism & Nuclear's four (N11 phase 2b, 2026-12-15). */
+const MAGNETISM_EXPERIMENTS = ['magnetic-force', 'induction', 'ac-generator', 'radioactive-decay'];
+const physicsPlaces = (lang: 'en' | 'vi') => {
+  const lab =
+    lang === 'en' ? 'Played in Physics Laboratory' : 'Thực hiện tại Phòng thí nghiệm Vật lý';
+  const soon =
+    lang === 'en'
+      ? 'Coming soon — this room is being prepared.'
+      : 'Sắp ra mắt — phòng thí nghiệm này đang được chuẩn bị.';
+  const room: Record<string, [string, string]> = {
+    kinematics: ['Kinematics', 'Động học'],
+    dynamics: ['Dynamics', 'Động lực học'],
+    energy: ['Energy & Momentum', 'Năng lượng & Động lượng'],
+    matter: ['Fluids, Heat & Gases', 'Chất lưu, Nhiệt & Chất khí'],
+    magnetism: ['Magnetism & Nuclear Physics', 'Từ trường và Vật lí hạt nhân'],
+    electricity: ['Electricity', 'Điện học'],
+    booth: ['Field darkroom', 'Buồng tối điện trường'],
+    optics: ['Optics', 'Quang học'],
+    waves: ['Oscillations & Waves', 'Dao động & Sóng'],
+    ripple: ['Ripple darkroom', 'Buồng tối chậu sóng'],
+  };
+  const roomOf = (id: string) =>
+    id === 'electric-field'
+      ? room.booth!
+      : id === 'ripple-tank'
+        ? room.ripple!
+        : WAVES_EXPERIMENTS.includes(id)
+          ? room.waves!
+          : ['free-fall', 'projectile-motion', 'measuring-speed', 'newtons-second-law'].includes(id)
+            ? room.kinematics!
+            : DYNAMICS_EXPERIMENTS.includes(id)
+              ? room.dynamics!
+              : ENERGY_EXPERIMENTS.includes(id)
+                ? room.energy!
+                : OPTICS_EXPERIMENTS.includes(id)
+                  ? room.optics!
+                  : MATTER_EXPERIMENTS.includes(id)
+                    ? room.matter!
+                    : MAGNETISM_EXPERIMENTS.includes(id)
+                      ? room.magnetism!
+                      : room.electricity!;
+  const physics = laboratories[0]?.experiments ?? [];
+  return listed
+    .filter((id) => physics.includes(id))
+    .map((id) => (isOpen(id) ? `${lab} · ${roomOf(id)[lang === 'en' ? 0 : 1]}` : soon));
+};
 const laboratories = content('laboratories.json') as {
   displayName: string;
   vi: { displayName: string };
@@ -90,6 +185,13 @@ async function menuWith(page: Page, sceneId: string, completed: string[] = []) {
   await page.reload();
 }
 
+// The game's own menu background (its sky, `.menu-sky`, checked below), as in menu.spec: the live
+// one, the default since 2026-11-18, builds a wallpaper with a renderer and canvas of its own
+// behind the catalog (a second canvas; on SwiftShader its frames held up the catalog's clicks).
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('simlab.settings.menuBackground', 'default'));
+});
+
 const watchErrors = (page: Page) => {
   const errors: string[] = [];
   page.on('console', (m) => {
@@ -111,7 +213,7 @@ test('catalog: opened from the Home, by subject, topic and experiment, in Englis
 
   const catalog = await openCatalog(page);
   await expect(page.locator('.menu-panel')).toBeHidden(); // a page in place of the panel
-  await expect(page.locator('canvas')).toHaveCount(1);
+  await expectOneGameCanvas(page);
   await expect(page.locator('.menu-sky')).toBeVisible(); // the sky stays behind it
   await expect(catalog.locator('h2')).toBeFocused(); // its title read first
   await expect(catalog.locator('h3')).toHaveText([
@@ -119,7 +221,7 @@ test('catalog: opened from the Home, by subject, topic and experiment, in Englis
     'Chemistry Laboratory',
     'Biology Laboratory',
   ]);
-  await expect(catalog.locator('h4')).toHaveText([
+  await expect(catalog.locator('h4 > span:first-child')).toHaveText([
     'Kinematics',
     'Dynamics',
     'Conservation laws',
@@ -158,9 +260,21 @@ test('catalog: opened from the Home, by subject, topic and experiment, in Englis
   ]);
   // Every laboratory has experiments now: none says it is planned.
   await expect(catalog.locator('.menu-planned')).toHaveCount(0);
-  // As many experiments as the topics list, nothing more, each with where it is played.
+  // Phase N11: the Physics topics whose rooms are not built yet, locked, Coming soon: none since
+  // phase 4 (2026-12-15), every topic has its room (the planned entry is held on a fixture in
+  // src/content/topicStatus.test.ts).
+  expect(plannedTopics).toEqual([]);
+  const planned = catalog.locator('h4.menu-topic-planned');
+  await expect(planned).toHaveCount(0);
+  await expect(planned.locator('span:first-child')).toHaveText(plannedTopics);
+  for (const heading of await planned.all()) await expect(heading).toContainText('Coming soon');
+  // As many experiments as the topics list, nothing more, each with where it is played; the
+  // planned ones locked, Coming soon.
   const items = catalog.locator('.menu-catalog-item');
   await expect(items).toHaveCount(listed.length);
+  await expect(items.filter({ has: page.locator('.menu-coming-soon') })).toHaveCount(
+    listed.length - openListed.length,
+  );
   expect(
     await items.evaluateAll((els) => els.map((e) => e.getAttribute('data-experiment'))),
   ).toEqual(listed);
@@ -246,92 +360,57 @@ test('catalog: opened from the Home, by subject, topic and experiment, in Englis
     'Heart rate during exercise and recovery',
     'Tropisms: shoots bending to light and gravity',
   ]);
-  // Phase T-1a: the wing rebuilt — the range keeps the launcher, the bay the pendulum and the whirl,
-  // the optics room the ray optics, the lab the rest.
+  // Phase N11: the Physics wing by topic room — every physics topic in its own room (phases 1–4).
+  // Chemistry and
+  // Biology (Phase N, their halls): every station in the lab's own hall, but the seedlings' in the
+  // Biology greenhouse.
   await expect(items.locator('.menu-place')).toHaveText([
-    'Played in Physics Laboratory',
-    'Played in Physics Laboratory · Projectile range',
-    'Played in Physics Laboratory',
-    'Played in Physics Laboratory',
-    'Played in Physics Laboratory',
-    'Played in Physics Laboratory',
-    'Played in Physics Laboratory',
-    'Played in Physics Laboratory',
-    'Played in Physics Laboratory · Pendulum bay',
-    'Played in Physics Laboratory',
-    'Played in Physics Laboratory',
-    'Played in Physics Laboratory',
-    'Played in Physics Laboratory',
-    'Played in Physics Laboratory',
-    'Played in Physics Laboratory',
-    'Played in Physics Laboratory · Pendulum bay',
-    'Played in Physics Laboratory · Pendulum bay',
-    'Played in Physics Laboratory · Waves & Optics Room',
-    'Played in Physics Laboratory · Waves & Optics Room',
-    'Played in Physics Laboratory · Waves & Optics Room',
-    'Played in Physics Laboratory · Waves & Optics Room',
-    'Played in Physics Laboratory · Waves & Optics Room',
-    'Played in Physics Laboratory',
-    'Played in Physics Laboratory',
-    'Played in Physics Laboratory',
-    'Played in Physics Laboratory',
-    'Played in Physics Laboratory · Waves & Optics Room',
-    'Played in Physics Laboratory · Waves & Optics Room',
-    'Played in Physics Laboratory · Waves & Optics Room',
-    'Played in Physics Laboratory · Waves & Optics Room',
-    'Played in Physics Laboratory',
-    'Played in Physics Laboratory',
-    'Played in Physics Laboratory',
-    'Played in Physics Laboratory',
-    'Played in Physics Laboratory',
-    'Played in Physics Laboratory',
-    'Played in Physics Laboratory · Pendulum bay',
-    'Played in Physics Laboratory · Pendulum bay',
-    'Played in Chemistry Laboratory',
-    'Played in Chemistry Laboratory · Chemistry Practice Room',
+    ...physicsPlaces('en'),
     'Played in Chemistry Laboratory',
     'Played in Chemistry Laboratory',
     'Played in Chemistry Laboratory',
-    'Played in Chemistry Laboratory · Chemistry Practice Room',
     'Played in Chemistry Laboratory',
-    'Played in Chemistry Laboratory · Chemistry Practice Room',
-    'Played in Chemistry Laboratory · Chemistry Practice Room',
-    'Played in Chemistry Laboratory · Chemistry Practice Room',
-    'Played in Chemistry Laboratory · Chemistry Practice Room',
-    'Played in Chemistry Laboratory · Chemistry Practice Room',
-    'Played in Chemistry Laboratory · Chemistry Practice Room',
-    'Played in Chemistry Laboratory · Chemistry Practice Room',
-    'Played in Chemistry Laboratory · Chemistry Practice Room',
-    'Played in Chemistry Laboratory · Chemistry Practice Room',
-    'Played in Chemistry Laboratory · Chemistry Practice Room',
-    'Played in Chemistry Laboratory · Chemistry Practice Room',
-    'Played in Chemistry Laboratory · Chemistry Practice Room',
-    'Played in Chemistry Laboratory · Chemistry Practice Room',
-    'Played in Chemistry Laboratory · Chemistry Practice Room',
-    'Played in Biology Laboratory',
-    'Played in Biology Laboratory · Biology Practice Room',
-    'Played in Biology Laboratory',
-    'Played in Biology Laboratory',
-    'Played in Biology Laboratory · Biology Practice Room',
-    'Played in Biology Laboratory · Biology Practice Room',
+    'Played in Chemistry Laboratory',
+    'Played in Chemistry Laboratory',
+    'Played in Chemistry Laboratory',
+    'Played in Chemistry Laboratory',
+    'Played in Chemistry Laboratory',
+    'Played in Chemistry Laboratory',
+    'Played in Chemistry Laboratory',
+    'Played in Chemistry Laboratory',
+    'Played in Chemistry Laboratory',
+    'Played in Chemistry Laboratory',
+    'Played in Chemistry Laboratory',
+    'Played in Chemistry Laboratory',
+    'Played in Chemistry Laboratory',
+    'Played in Chemistry Laboratory',
+    'Played in Chemistry Laboratory',
+    'Played in Chemistry Laboratory',
+    'Played in Chemistry Laboratory',
     'Played in Biology Laboratory',
     'Played in Biology Laboratory',
     'Played in Biology Laboratory',
     'Played in Biology Laboratory',
-    'Played in Biology Laboratory · Biology Practice Room',
     'Played in Biology Laboratory',
     'Played in Biology Laboratory',
-    'Played in Biology Laboratory · Biology Practice Room',
-    'Played in Biology Laboratory · Biology Practice Room',
-    'Played in Biology Laboratory · Biology Practice Room',
-    'Played in Biology Laboratory · Biology Practice Room',
-    'Played in Biology Laboratory · Biology Practice Room',
-    'Played in Biology Laboratory · Biology Practice Room',
-    'Played in Biology Laboratory · Biology Practice Room',
-    'Played in Biology Laboratory · Biology Practice Room',
+    'Played in Biology Laboratory',
+    'Played in Biology Laboratory',
+    'Played in Biology Laboratory',
+    'Played in Biology Laboratory',
+    'Played in Biology Laboratory',
+    'Played in Biology Laboratory',
+    'Played in Biology Laboratory',
+    'Played in Biology Laboratory',
+    'Played in Biology Laboratory',
+    'Played in Biology Laboratory',
+    'Played in Biology Laboratory',
+    'Played in Biology Laboratory',
+    'Played in Biology Laboratory',
+    'Played in Biology Laboratory',
+    'Played in Biology Laboratory · Greenhouse',
   ]);
   // The way from where a new game starts, through the gate on it, under each experiment.
-  await expect(items.locator('.menu-route')).toHaveText(listed.map(newGameWay));
+  await expect(items.locator('.menu-route')).toHaveText(openListed.map(newGameWay));
   // Browsing only: the one button is Back — no Play, nothing that starts or moves the game.
   await expect(catalog.locator('button')).toHaveCount(1);
   await expect(catalog.getByText(/\bplay\b/i)).toHaveCount(0);
@@ -352,7 +431,7 @@ test('catalog: opened from the Home, by subject, topic and experiment, in Englis
     'Phòng thí nghiệm Hóa học',
     'Phòng thí nghiệm Sinh học',
   ]);
-  await expect(catalog.locator('h4')).toHaveText([
+  await expect(catalog.locator('h4 > span:first-child')).toHaveText([
     'Động học',
     'Động lực học',
     'Các định luật bảo toàn',
@@ -472,86 +551,49 @@ test('catalog: opened from the Home, by subject, topic and experiment, in Englis
     'Hướng động: thân cây uốn cong theo ánh sáng và trọng lực',
   ]);
   await expect(items.locator('.menu-place')).toHaveText([
-    'Thực hiện tại Phòng thí nghiệm Vật lý',
-    'Thực hiện tại Phòng thí nghiệm Vật lý · Khu ném xiên',
-    'Thực hiện tại Phòng thí nghiệm Vật lý',
-    'Thực hiện tại Phòng thí nghiệm Vật lý',
-    'Thực hiện tại Phòng thí nghiệm Vật lý',
-    'Thực hiện tại Phòng thí nghiệm Vật lý',
-    'Thực hiện tại Phòng thí nghiệm Vật lý',
-    'Thực hiện tại Phòng thí nghiệm Vật lý',
-    'Thực hiện tại Phòng thí nghiệm Vật lý · Khu con lắc',
-    'Thực hiện tại Phòng thí nghiệm Vật lý',
-    'Thực hiện tại Phòng thí nghiệm Vật lý',
-    'Thực hiện tại Phòng thí nghiệm Vật lý',
-    'Thực hiện tại Phòng thí nghiệm Vật lý',
-    'Thực hiện tại Phòng thí nghiệm Vật lý',
-    'Thực hiện tại Phòng thí nghiệm Vật lý',
-    'Thực hiện tại Phòng thí nghiệm Vật lý · Khu con lắc',
-    'Thực hiện tại Phòng thí nghiệm Vật lý · Khu con lắc',
-    'Thực hiện tại Phòng thí nghiệm Vật lý · Phòng Sóng và Quang học',
-    'Thực hiện tại Phòng thí nghiệm Vật lý · Phòng Sóng và Quang học',
-    'Thực hiện tại Phòng thí nghiệm Vật lý · Phòng Sóng và Quang học',
-    'Thực hiện tại Phòng thí nghiệm Vật lý · Phòng Sóng và Quang học',
-    'Thực hiện tại Phòng thí nghiệm Vật lý · Phòng Sóng và Quang học',
-    'Thực hiện tại Phòng thí nghiệm Vật lý',
-    'Thực hiện tại Phòng thí nghiệm Vật lý',
-    'Thực hiện tại Phòng thí nghiệm Vật lý',
-    'Thực hiện tại Phòng thí nghiệm Vật lý',
-    'Thực hiện tại Phòng thí nghiệm Vật lý · Phòng Sóng và Quang học',
-    'Thực hiện tại Phòng thí nghiệm Vật lý · Phòng Sóng và Quang học',
-    'Thực hiện tại Phòng thí nghiệm Vật lý · Phòng Sóng và Quang học',
-    'Thực hiện tại Phòng thí nghiệm Vật lý · Phòng Sóng và Quang học',
-    'Thực hiện tại Phòng thí nghiệm Vật lý',
-    'Thực hiện tại Phòng thí nghiệm Vật lý',
-    'Thực hiện tại Phòng thí nghiệm Vật lý',
-    'Thực hiện tại Phòng thí nghiệm Vật lý',
-    'Thực hiện tại Phòng thí nghiệm Vật lý',
-    'Thực hiện tại Phòng thí nghiệm Vật lý',
-    'Thực hiện tại Phòng thí nghiệm Vật lý · Khu con lắc',
-    'Thực hiện tại Phòng thí nghiệm Vật lý · Khu con lắc',
-    'Thực hiện tại Phòng thí nghiệm Hóa học',
-    'Thực hiện tại Phòng thí nghiệm Hóa học · Phòng thực hành Hóa học',
+    ...physicsPlaces('vi'),
     'Thực hiện tại Phòng thí nghiệm Hóa học',
     'Thực hiện tại Phòng thí nghiệm Hóa học',
     'Thực hiện tại Phòng thí nghiệm Hóa học',
-    'Thực hiện tại Phòng thí nghiệm Hóa học · Phòng thực hành Hóa học',
     'Thực hiện tại Phòng thí nghiệm Hóa học',
-    'Thực hiện tại Phòng thí nghiệm Hóa học · Phòng thực hành Hóa học',
-    'Thực hiện tại Phòng thí nghiệm Hóa học · Phòng thực hành Hóa học',
-    'Thực hiện tại Phòng thí nghiệm Hóa học · Phòng thực hành Hóa học',
-    'Thực hiện tại Phòng thí nghiệm Hóa học · Phòng thực hành Hóa học',
-    'Thực hiện tại Phòng thí nghiệm Hóa học · Phòng thực hành Hóa học',
-    'Thực hiện tại Phòng thí nghiệm Hóa học · Phòng thực hành Hóa học',
-    'Thực hiện tại Phòng thí nghiệm Hóa học · Phòng thực hành Hóa học',
-    'Thực hiện tại Phòng thí nghiệm Hóa học · Phòng thực hành Hóa học',
-    'Thực hiện tại Phòng thí nghiệm Hóa học · Phòng thực hành Hóa học',
-    'Thực hiện tại Phòng thí nghiệm Hóa học · Phòng thực hành Hóa học',
-    'Thực hiện tại Phòng thí nghiệm Hóa học · Phòng thực hành Hóa học',
-    'Thực hiện tại Phòng thí nghiệm Hóa học · Phòng thực hành Hóa học',
-    'Thực hiện tại Phòng thí nghiệm Hóa học · Phòng thực hành Hóa học',
-    'Thực hiện tại Phòng thí nghiệm Hóa học · Phòng thực hành Hóa học',
-    'Thực hiện tại Phòng thí nghiệm Sinh học',
-    'Thực hiện tại Phòng thí nghiệm Sinh học · Phòng thực hành Sinh học',
-    'Thực hiện tại Phòng thí nghiệm Sinh học',
-    'Thực hiện tại Phòng thí nghiệm Sinh học',
-    'Thực hiện tại Phòng thí nghiệm Sinh học · Phòng thực hành Sinh học',
-    'Thực hiện tại Phòng thí nghiệm Sinh học · Phòng thực hành Sinh học',
+    'Thực hiện tại Phòng thí nghiệm Hóa học',
+    'Thực hiện tại Phòng thí nghiệm Hóa học',
+    'Thực hiện tại Phòng thí nghiệm Hóa học',
+    'Thực hiện tại Phòng thí nghiệm Hóa học',
+    'Thực hiện tại Phòng thí nghiệm Hóa học',
+    'Thực hiện tại Phòng thí nghiệm Hóa học',
+    'Thực hiện tại Phòng thí nghiệm Hóa học',
+    'Thực hiện tại Phòng thí nghiệm Hóa học',
+    'Thực hiện tại Phòng thí nghiệm Hóa học',
+    'Thực hiện tại Phòng thí nghiệm Hóa học',
+    'Thực hiện tại Phòng thí nghiệm Hóa học',
+    'Thực hiện tại Phòng thí nghiệm Hóa học',
+    'Thực hiện tại Phòng thí nghiệm Hóa học',
+    'Thực hiện tại Phòng thí nghiệm Hóa học',
+    'Thực hiện tại Phòng thí nghiệm Hóa học',
+    'Thực hiện tại Phòng thí nghiệm Hóa học',
+    'Thực hiện tại Phòng thí nghiệm Hóa học',
     'Thực hiện tại Phòng thí nghiệm Sinh học',
     'Thực hiện tại Phòng thí nghiệm Sinh học',
     'Thực hiện tại Phòng thí nghiệm Sinh học',
     'Thực hiện tại Phòng thí nghiệm Sinh học',
-    'Thực hiện tại Phòng thí nghiệm Sinh học · Phòng thực hành Sinh học',
     'Thực hiện tại Phòng thí nghiệm Sinh học',
     'Thực hiện tại Phòng thí nghiệm Sinh học',
-    'Thực hiện tại Phòng thí nghiệm Sinh học · Phòng thực hành Sinh học',
-    'Thực hiện tại Phòng thí nghiệm Sinh học · Phòng thực hành Sinh học',
-    'Thực hiện tại Phòng thí nghiệm Sinh học · Phòng thực hành Sinh học',
-    'Thực hiện tại Phòng thí nghiệm Sinh học · Phòng thực hành Sinh học',
-    'Thực hiện tại Phòng thí nghiệm Sinh học · Phòng thực hành Sinh học',
-    'Thực hiện tại Phòng thí nghiệm Sinh học · Phòng thực hành Sinh học',
-    'Thực hiện tại Phòng thí nghiệm Sinh học · Phòng thực hành Sinh học',
-    'Thực hiện tại Phòng thí nghiệm Sinh học · Phòng thực hành Sinh học',
+    'Thực hiện tại Phòng thí nghiệm Sinh học',
+    'Thực hiện tại Phòng thí nghiệm Sinh học',
+    'Thực hiện tại Phòng thí nghiệm Sinh học',
+    'Thực hiện tại Phòng thí nghiệm Sinh học',
+    'Thực hiện tại Phòng thí nghiệm Sinh học',
+    'Thực hiện tại Phòng thí nghiệm Sinh học',
+    'Thực hiện tại Phòng thí nghiệm Sinh học',
+    'Thực hiện tại Phòng thí nghiệm Sinh học',
+    'Thực hiện tại Phòng thí nghiệm Sinh học',
+    'Thực hiện tại Phòng thí nghiệm Sinh học',
+    'Thực hiện tại Phòng thí nghiệm Sinh học',
+    'Thực hiện tại Phòng thí nghiệm Sinh học',
+    'Thực hiện tại Phòng thí nghiệm Sinh học',
+    'Thực hiện tại Phòng thí nghiệm Sinh học',
+    'Thực hiện tại Phòng thí nghiệm Sinh học · Nhà kính',
   ]);
   await expect(items.locator('.menu-route').first()).toHaveText(
     'Từ trò chơi mới: Phòng chuẩn bị → Vào phòng sạch → Sảnh SIMLAB → Phòng thí nghiệm Vật lý',
@@ -621,7 +663,8 @@ test('catalog directions from the saved game Continue would load', async ({ page
   const catalog = page.locator('.menu-catalog');
   const fromNewGame = catalog.locator('.menu-route');
   const fromSave = catalog.locator('.menu-saved-route');
-  const each = (text: (id: string) => string) => listed.map(text);
+  // Only the open experiments have ways (a planned one is locked: no way into its room yet).
+  const each = (text: (id: string) => string) => openListed.map(text);
 
   await page.goto('/');
   await openCatalog(page);
@@ -706,6 +749,12 @@ test('catalog: each experiment shows its learning objective, its steps and the m
         pick(experiment.description, experiment.vi?.description, vietnamese),
       );
       await expect(objective).toBeVisible(); // not folded away
+      if (!isOpen(id)) {
+        // Planned (Phase N11): Coming soon, no steps or notes to open.
+        await expect(item.locator('.menu-coming-soon')).toBeVisible();
+        await expect(item.locator('.menu-steps li')).toHaveCount(0);
+        continue;
+      }
       const [above, below] = [
         (await item.locator('.menu-experiment').boundingBox())!,
         (await objective.boundingBox())!,
@@ -752,19 +801,19 @@ test('catalog: experiments the save has run to the end are marked, the others no
   page,
 }) => {
   const errors = watchErrors(page);
-  const run = listed[1]!; // an experiment of the content, run in the save below
+  const run = openListed[1]!; // an experiment of the content, run in the save below
   const catalog = page.locator('.menu-catalog');
   const marks = catalog.locator('.menu-catalog-item .menu-run');
   const expectMarks = async (done: string, notDone: string) => {
-    await expect(marks).toHaveText(listed.map((id) => (id === run ? done : notDone)));
+    await expect(marks).toHaveText(openListed.map((id) => (id === run ? done : notDone)));
     expect(await marks.evaluateAll((els) => els.map((e) => e.getAttribute('data-done')))).toEqual(
-      listed.map((id) => String(id === run)),
+      openListed.map((id) => String(id === run)),
     );
   };
 
   await page.goto('/');
   await openCatalog(page);
-  await expect(marks).toHaveText(listed.map(() => 'Not yet run to the end')); // no save
+  await expect(marks).toHaveText(openListed.map(() => 'Not yet run to the end')); // no save
   await expect(catalog.locator('.menu-catalog-progress')).toHaveText(
     'No saved game yet: an experiment run to its end is marked here.',
   );

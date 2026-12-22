@@ -6,7 +6,19 @@
       "displayName": "Phòng thí nghiệm Vật lý"
     },
     "type": "physics",
-    "rooms": ["physics-lab", "projectile-range", "pendulum-bay", "waves-optics"],
+    "rooms": [
+      "physics-lab",
+      "phys-kinematics",
+      "phys-electricity",
+      "phys-field-booth",
+      "phys-dynamics",
+      "phys-energy",
+      "phys-optics",
+      "phys-matter",
+      "phys-waves",
+      "phys-ripple-booth",
+      "phys-magnetism"
+    ],
     "equipment": [
       "air-track-pulley",
       "atwood-machine",
@@ -18,13 +30,12 @@
       "pendulum-stand",
       "spring-stand",
       "incline-ramp",
-      "circuit-board",
+      "circuit-work-mat",
       "ray-optics-board",
       "energy-track",
       "air-track",
       "whirling-apparatus",
       "buoyancy-rig",
-      "power-board",
       "mirror-board",
       "optical-bench",
       "ac-generator"
@@ -76,7 +87,7 @@
       "displayName": "Phòng thí nghiệm Hóa học"
     },
     "type": "chemistry",
-    "rooms": ["chemistry-lab", "chemistry-annex"],
+    "rooms": ["chemistry-lab"],
     "equipment": [
       "lab-bench",
       "fume-hood",

@@ -34,17 +34,26 @@ test('the hub teacher’s test: set up, written, done, handed in, marked', async
   const form = page.locator('.test-setup');
   await expect(form).toBeVisible();
   await expect(text).toHaveText(/Which simulations/);
-  const boxes = form.locator('input[data-experiment]');
-  await expect(boxes.first()).toBeVisible({ timeout: 30_000 });
-  expect(await boxes.count()).toBeGreaterThan(70);
+  // Laid out as the Settings page (2026-11-30): subjects on the left, the chosen one's rows.
+  const rows = form.locator('[data-experiment]');
+  await expect(rows.first()).toBeVisible({ timeout: 30_000 });
+  expect(await rows.count()).toBeGreaterThan(70);
   const available = form.locator('.test-setup-available');
   await expect(available).toHaveText('Choose at least one simulation.');
   await expect(form.locator('.test-setup-write')).toBeDisabled();
-  // Several subjects at once: physics, chemistry, biology.
-  for (const id of ['free-fall', 'ohms-law', 'acid-base-titration', 'osmosis']) {
-    await form.locator(`input[data-experiment="${id}"]`).check();
+  // Several subjects at once: physics, chemistry, biology, each from its own tab.
+  for (const [subject, id] of [
+    ['physics', 'free-fall'],
+    ['physics', 'ohms-law'],
+    ['chemistry', 'acid-base-titration'],
+    ['biology', 'osmosis'],
+  ]) {
+    await form.locator(`.test-setup-tab[data-subject="${subject}"]`).click();
+    await form.locator(`[data-experiment="${id}"]`).click();
+    await expect(form.locator(`[data-experiment="${id}"]`)).toHaveAttribute('aria-pressed', 'true');
   }
-  await form.locator('.test-setup-count').selectOption('10');
+  await expect(form.locator('.test-setup-tab[data-subject="physics"]')).toContainText('2/');
+  await expect(form.locator('.test-setup-count')).toHaveAttribute('data-value', '10');
   await expect(available).toHaveText('The test will have 10 questions.');
   await shot(page, 'paper-1-setup');
 

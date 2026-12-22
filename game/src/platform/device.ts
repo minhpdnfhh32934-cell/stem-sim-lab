@@ -1,3 +1,5 @@
+import type { DeviceMode } from '../persistence/settings';
+
 /** What the game runs on: a computer (keyboard and mouse) or a touch screen, small or large. */
 export type DeviceKind = 'computer' | 'tablet' | 'phone';
 
@@ -29,14 +31,24 @@ export function deviceKind(f: DeviceFacts): DeviceKind {
 }
 
 /**
- * This browser's device; `?device=phone|tablet|computer` in the address sets it instead (to try
- * the touch controls on a computer, or turn them off).
+ * The device as the player chose it in Settings (`mode`): a computer, a phone or tablet (by its
+ * screen's size, touch screen or not), or as found from the facts.
  */
-export function detectDevice(): DeviceKind {
+export function deviceFor(mode: DeviceMode, f: DeviceFacts): DeviceKind {
+  if (mode === 'computer') return 'computer';
+  if (mode === 'mobile') return f.shortSide < PHONE_MAX_SIDE ? 'phone' : 'tablet';
+  return deviceKind(f);
+}
+
+/**
+ * This browser's device, as `mode` (Settings) says; `?device=phone|tablet|computer` in the
+ * address sets it instead (to try the touch controls on a computer, or turn them off).
+ */
+export function detectDevice(mode: DeviceMode = 'auto'): DeviceKind {
   const asked = new URLSearchParams(location.search).get('device');
   if (asked === 'phone' || asked === 'tablet' || asked === 'computer') return asked;
   const hints = (navigator as Navigator & { userAgentData?: { mobile?: boolean } }).userAgentData;
-  return deviceKind({
+  return deviceFor(mode, {
     coarse: matchMedia('(pointer: coarse)').matches,
     hover: matchMedia('(hover: hover)').matches,
     touchPoints: navigator.maxTouchPoints,

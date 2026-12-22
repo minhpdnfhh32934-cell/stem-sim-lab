@@ -6,86 +6,520 @@
   "vi": {
     "name": "Công suất điện: P = U·I",
     "description": "Một nguồn điện một chiều cấp điện cho hai điện trở, R1 = 10 Ω và R2 = 20 Ω, qua khóa K và ampe kế: chỉ R1, hai điện trở mắc nối tiếp hoặc mắc song song. Đóng khóa K rồi đọc hiệu điện thế U và cường độ dòng điện I: đoạn mạch tiêu thụ công suất P = U·I, chia cho hai điện trở thành P = P1 + P2. Chạy với nhiều hiệu điện thế và cách mắc khác nhau: ở cùng một hiệu điện thế, đồ thị P theo I là một đường thẳng có hệ số góc U; với cùng một đoạn mạch, đồ thị P theo U² là một đường thẳng có hệ số góc 1/R_eq, nên tăng U lên gấp đôi thì P tăng gấp bốn.",
-    "note": "Công suất điện là tốc độ đoạn mạch tiêu thụ điện năng: P = U·I, tính bằng oát (W) khi U tính bằng vôn và I tính bằng ampe. Với một điện trở tuân theo định luật Ôm, U = I·R, nên P = I²·R = U²/R: ở cùng một hiệu điện thế, dòng điện càng lớn thì công suất càng lớn; tăng U lên gấp đôi thì I tăng gấp đôi và P tăng gấp bốn. Mắc nối tiếp, hai điện trở có cùng cường độ dòng điện nên điện trở lớn hơn có công suất lớn hơn (P1/P2 = R1/R2); mắc song song, hai điện trở có cùng hiệu điện thế nên điện trở nhỏ hơn có công suất lớn hơn (P1/P2 = R2/R1); trong cả hai trường hợp P = P1 + P2. Đây là mô hình dạy học đơn giản hóa: mạch điện chính là mô hình của bảng mạch định luật Ôm, với nguồn lý tưởng, ampe kế và vôn kế lý tưởng, dây nối không có điện trở và các điện trở có giá trị không đổi. Khóa K đóng 0,5 s sau khi nhấn CHẠY và lần chạy kết thúc lúc 3 s. Ampe kế chính đo cường độ dòng điện trong mạch chính; P1 và P2 được tính từ hiệu điện thế và cường độ dòng điện của từng điện trở trong mô hình (với bảng mạch thật, phải chuyển đồng hồ đo sang từng điện trở). Ampe kế đọc cường độ dòng điện mô phỏng theo độ phân giải d của nó (bội số gần nhất của d, độ bất định d/√12 chỉ do độ phân giải); không có sai số ngẫu nhiên nào được thêm vào, và P được tính từ U và I mô phỏng, không phải từ số đọc. Mỗi điện trở nhận tối đa 14,4 W (12 V đặt vào R1). Trong phòng thí nghiệm thật, các điện trở có dung sai và nóng lên, hiệu điện thế nguồn giảm đôi chút khi có dòng điện lớn và đồng hồ đo có điện trở riêng, nên công suất đo được lệch đôi chút so với các giá trị này."
+    "note": "Công suất điện là tốc độ đoạn mạch tiêu thụ điện năng: P = U·I, tính bằng oát (W) khi U tính bằng vôn và I tính bằng ampe. Với một điện trở tuân theo định luật Ôm, U = I·R, nên P = I²·R = U²/R: ở cùng một hiệu điện thế, dòng điện càng lớn thì công suất càng lớn; tăng U lên gấp đôi thì I tăng gấp đôi và P tăng gấp bốn. Mắc nối tiếp, hai điện trở có cùng cường độ dòng điện nên điện trở lớn hơn có công suất lớn hơn (P1/P2 = R1/R2); mắc song song, hai điện trở có cùng hiệu điện thế nên điện trở nhỏ hơn có công suất lớn hơn (P1/P2 = R2/R1); trong cả hai trường hợp P = P1 + P2. Đây là mô hình dạy học đơn giản hóa: mạch điện chính là mô hình của bảng mạch định luật Ôm, với nguồn lý tưởng, ampe kế và vôn kế lý tưởng, dây nối không có điện trở và các điện trở có giá trị không đổi. Lần chạy bắt đầu khi khóa K được đóng bằng tay; khóa của mô hình đóng sau 0,5 s kể từ đầu lần chạy (t_K của nó, giữ nguyên) và lần chạy kết thúc lúc 3 s, nên 0,5 s đầu của mỗi bản ghi chưa có dòng điện. Ampe kế chính đo cường độ dòng điện trong mạch chính; P1 và P2 được tính từ hiệu điện thế và cường độ dòng điện của từng điện trở trong mô hình (với bảng mạch thật, phải chuyển đồng hồ đo sang từng điện trở). Ampe kế đọc cường độ dòng điện mô phỏng theo độ phân giải d của nó (bội số gần nhất của d, độ bất định d/√12 chỉ do độ phân giải); không có sai số ngẫu nhiên nào được thêm vào, và P được tính từ U và I mô phỏng, không phải từ số đọc. Mỗi điện trở nhận tối đa 14,4 W (12 V đặt vào R1). Trong phòng thí nghiệm thật, các điện trở có dung sai và nóng lên, hiệu điện thế nguồn giảm đôi chút khi có dòng điện lớn và đồng hồ đo có điện trở riêng, nên công suất đo được lệch đôi chút so với các giá trị này."
   },
-  "requiredEquipment": ["power-board"],
+  "requiredEquipment": ["circuit-work-mat", "circuit-baseboard"],
+  "presentation": "physical-lab",
   "model": "electric.power",
   "parameters": [
     {
       "id": "voltage",
       "label": "Supply voltage",
-      "vi": { "label": "Hiệu điện thế nguồn" },
+      "vi": {
+        "label": "Hiệu điện thế nguồn"
+      },
       "symbol": "U",
       "unit": "V",
       "default": 12,
       "min": 3,
       "max": 12,
       "presets": [
-        { "label": "3 V", "vi": { "label": "3 V" }, "value": 3 },
-        { "label": "6 V", "vi": { "label": "6 V" }, "value": 6 },
-        { "label": "9 V", "vi": { "label": "9 V" }, "value": 9 },
-        { "label": "12 V", "vi": { "label": "12 V" }, "value": 12 }
+        {
+          "label": "3 V",
+          "vi": {
+            "label": "3 V"
+          },
+          "value": 3
+        },
+        {
+          "label": "6 V",
+          "vi": {
+            "label": "6 V"
+          },
+          "value": 6
+        },
+        {
+          "label": "9 V",
+          "vi": {
+            "label": "9 V"
+          },
+          "value": 9
+        },
+        {
+          "label": "12 V",
+          "vi": {
+            "label": "12 V"
+          },
+          "value": 12
+        }
       ]
     },
     {
       "id": "configuration",
       "label": "Circuit",
-      "vi": { "label": "Cách mắc" },
+      "vi": {
+        "label": "Cách mắc"
+      },
       "unit": "",
       "default": 1,
       "min": 0,
       "max": 2,
       "presets": [
-        { "label": "R1 only", "vi": { "label": "Chỉ R1" }, "value": 0 },
-        { "label": "R1 + R2 in series", "vi": { "label": "R1 nối tiếp R2" }, "value": 1 },
-        { "label": "R1 ∥ R2 in parallel", "vi": { "label": "R1 song song R2" }, "value": 2 }
+        {
+          "label": "R1 only",
+          "vi": {
+            "label": "Chỉ R1"
+          },
+          "value": 0
+        },
+        {
+          "label": "R1 + R2 in series",
+          "vi": {
+            "label": "R1 nối tiếp R2"
+          },
+          "value": 1
+        },
+        {
+          "label": "R1 ∥ R2 in parallel",
+          "vi": {
+            "label": "R1 song song R2"
+          },
+          "value": 2
+        }
       ]
     },
     {
       "id": "ammeterResolution",
       "label": "Ammeter resolution",
-      "vi": { "label": "Độ phân giải của ampe kế" },
+      "vi": {
+        "label": "Độ phân giải của ampe kế"
+      },
       "symbol": "d_I",
       "unit": "A",
       "default": 0.01,
       "min": 0.001,
       "max": 0.1,
       "presets": [
-        { "label": "0.001 A", "vi": { "label": "0,001 A" }, "value": 0.001 },
-        { "label": "0.01 A", "vi": { "label": "0,01 A" }, "value": 0.01 },
-        { "label": "0.1 A", "vi": { "label": "0,1 A" }, "value": 0.1 }
+        {
+          "label": "0.001 A",
+          "vi": {
+            "label": "0,001 A"
+          },
+          "value": 0.001
+        },
+        {
+          "label": "0.01 A",
+          "vi": {
+            "label": "0,01 A"
+          },
+          "value": 0.01
+        },
+        {
+          "label": "0.1 A",
+          "vi": {
+            "label": "0,1 A"
+          },
+          "value": 0.1
+        }
       ]
     }
   ],
-  "initialConditions": { "resistance1": 10, "resistance2": 20, "switchTime": 0.5, "duration": 3 },
-  "inputs": {
-    "resistance1": { "symbol": "R1", "unit": "Ω" },
-    "resistance2": { "symbol": "R2", "unit": "Ω" },
-    "switchTime": { "symbol": "t_K", "unit": "s", "desk": false },
-    "duration": { "symbol": "t_end", "unit": "s", "desk": false }
+  "initialConditions": {
+    "resistance1": 10,
+    "resistance2": 20,
+    "switchTime": 0.5,
+    "duration": 3,
+    "plusLead": 1,
+    "minusLead": 1,
+    "ammeterZero": 0,
+    "voltmeterZero": 0
   },
-  "simulation": { "timeStep": 0.001, "maxDuration": 5, "sampleInterval": 0.01 },
+  "inputs": {
+    "resistance1": {
+      "symbol": "R1",
+      "unit": "Ω"
+    },
+    "resistance2": {
+      "symbol": "R2",
+      "unit": "Ω"
+    },
+    "switchTime": {
+      "symbol": "t_K",
+      "unit": "s",
+      "desk": false
+    },
+    "duration": {
+      "symbol": "t_end",
+      "unit": "s",
+      "desk": false
+    }
+  },
+  "simulation": {
+    "timeStep": 0.001,
+    "maxDuration": 5,
+    "sampleInterval": 0.01
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "position",
+        "kind": "work-mat",
+        "slot": "bench",
+        "label": "Work position",
+        "vi": {
+          "label": "Vị trí làm việc"
+        },
+        "owns": []
+      },
+      {
+        "id": "board",
+        "kind": "circuit-baseboard",
+        "slot": "EP2",
+        "label": "Circuit baseboard",
+        "vi": {
+          "label": "Bảng mạch điện"
+        },
+        "owns": []
+      },
+      {
+        "id": "supply",
+        "kind": "dc-supply",
+        "slot": "EP1",
+        "label": "DC supply",
+        "vi": {
+          "label": "Nguồn điện một chiều"
+        },
+        "owns": ["voltage"]
+      },
+      {
+        "id": "leads",
+        "kind": "lead-set",
+        "slot": "EP1",
+        "label": "Leads",
+        "vi": {
+          "label": "Dây nối"
+        },
+        "owns": ["configuration"]
+      },
+      {
+        "id": "resistor",
+        "kind": "plug-resistor",
+        "slot": "EP3",
+        "label": "Resistors R1 = 10 Ω and R2 = 20 Ω",
+        "vi": {
+          "label": "Điện trở R1 = 10 Ω và R2 = 20 Ω"
+        },
+        "owns": []
+      },
+      {
+        "id": "switch",
+        "kind": "plug-switch",
+        "slot": "EP1",
+        "label": "Switch K",
+        "vi": {
+          "label": "Khóa K"
+        },
+        "owns": []
+      },
+      {
+        "id": "ammeter",
+        "kind": "ammeter",
+        "slot": "EP2",
+        "label": "Ammeter",
+        "vi": {
+          "label": "Ampe kế"
+        },
+        "owns": ["ammeterResolution"]
+      },
+      {
+        "id": "voltmeter",
+        "kind": "voltmeter",
+        "slot": "EP2",
+        "label": "Voltmeter",
+        "vi": {
+          "label": "Vôn kế"
+        },
+        "owns": []
+      }
+    ],
+    "setup": [
+      {
+        "id": "board",
+        "instruction": "Lay the circuit baseboard on the work position.",
+        "refusal": "First lay the baseboard on the work position.",
+        "vi": {
+          "instruction": "Đặt bảng mạch điện lên vị trí làm việc.",
+          "refusal": "Trước hết hãy đặt bảng mạch lên vị trí làm việc."
+        },
+        "place": "board",
+        "onto": "position",
+        "by": "attach",
+        "mount": "board",
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "supply",
+        "instruction": "Stand the DC supply at the board's left: its leads go into the board's red + and black − posts.",
+        "refusal": "Stand the DC supply beside the board first.",
+        "vi": {
+          "instruction": "Đặt nguồn điện một chiều bên trái bảng: dây của nguồn cắm vào cọc + (đỏ) và − (đen) của bảng.",
+          "refusal": "Hãy đặt nguồn điện một chiều cạnh bảng trước."
+        },
+        "place": "supply",
+        "onto": "position",
+        "by": "attach",
+        "mount": "supply",
+        "fit": {
+          "orient": "any",
+          "alsoFits": ["leads"],
+          "finish": [
+            {
+              "id": "red-lead",
+              "kind": "plug",
+              "label": "Plug the red lead into the + post",
+              "vi": {
+                "label": "Cắm dây đỏ vào cọc +",
+                "wrong": "Cắm dây đỏ vào cọc −"
+              },
+              "wrong": "Plug the red lead into the − post",
+              "input": "plusLead"
+            },
+            {
+              "id": "black-lead",
+              "kind": "plug",
+              "label": "Plug the black lead into the − post",
+              "vi": {
+                "label": "Cắm dây đen vào cọc −",
+                "wrong": "Cắm dây đen vào cọc +"
+              },
+              "wrong": "Plug the black lead into the + post",
+              "input": "minusLead"
+            }
+          ]
+        },
+        "after": ["board"]
+      },
+      {
+        "id": "leads",
+        "instruction": "Lay the leads by the board.",
+        "refusal": "Bring the leads to the board first.",
+        "vi": {
+          "instruction": "Đặt dây nối cạnh bảng.",
+          "refusal": "Hãy mang dây nối tới cạnh bảng trước."
+        },
+        "place": "leads",
+        "onto": "position",
+        "by": "attach",
+        "mount": "leads",
+        "fit": {
+          "orient": "any"
+        }
+      },
+      {
+        "id": "zero-ammeter",
+        "instruction": "Before plugging the ammeter in, set it down on the bench. Aim at its zero screw and left-click until the needle is on 0 (3 clicks from new); G turns it back up.",
+        "refusal": "Zero the ammeter with its screw.",
+        "vi": {
+          "instruction": "Trước khi cắm ampe kế, đặt nó xuống bàn. Nhắm vít chỉnh 0, nhấp chuột trái cho tới khi kim về vạch 0 (lúc đầu: 3 lần); G vặn ngược lên.",
+          "refusal": "Hãy chỉnh 0 ampe kế bằng vít của nó."
+        },
+        "place": "ammeter",
+        "onto": "board",
+        "by": "adjust",
+        "adjust": {
+          "kind": "zero",
+          "of": "turn",
+          "tolerance": 0.25,
+          "standard": "Needle on 0, within ±0.25 of a division",
+          "notice": "The ammeter was not zeroed: its needle started off 0, so every I read on it — and the P worked out from it — carries that offset.",
+          "vi": {
+            "notice": "Ampe kế chưa được chỉnh 0: kim của nó lệch khỏi 0 từ đầu, nên mọi giá trị I đọc trên nó — và P tính từ đó — đều mang độ lệch đó.",
+            "standard": "Kim ở vạch 0, lệch không quá ±0,25 vạch chia"
+          },
+          "shifts": {
+            "input": "ammeterZero",
+            "per": 0.1
+          }
+        }
+      },
+      {
+        "id": "zero-voltmeter",
+        "instruction": "Before plugging the voltmeter in, set it down on the bench. Aim at its zero screw and press G until the needle is on 0 (2 presses from new); a left click turns it back down.",
+        "refusal": "Zero the voltmeter with its screw.",
+        "vi": {
+          "instruction": "Trước khi cắm vôn kế, đặt nó xuống bàn. Nhắm vít chỉnh 0, nhấn G cho tới khi kim về vạch 0 (lúc đầu: 2 lần); nhấp chuột trái để vặn ngược xuống.",
+          "refusal": "Hãy chỉnh 0 vôn kế bằng vít của nó."
+        },
+        "place": "voltmeter",
+        "onto": "board",
+        "by": "adjust",
+        "adjust": {
+          "kind": "zero",
+          "of": "turn",
+          "tolerance": 0.25,
+          "standard": "Needle on 0, within ±0.25 of a division",
+          "notice": "The voltmeter was not zeroed: its needle started off 0, so every U read on it — and the P worked out from it — carries that offset.",
+          "vi": {
+            "notice": "Vôn kế chưa được chỉnh 0: kim của nó lệch khỏi 0 từ đầu, nên mọi giá trị U đọc trên nó — và P tính từ đó — đều mang độ lệch đó.",
+            "standard": "Kim ở vạch 0, lệch không quá ±0,25 vạch chia"
+          },
+          "shifts": {
+            "input": "voltmeterZero",
+            "per": 0.5
+          }
+        }
+      },
+      {
+        "id": "resistors",
+        "instruction": "Plug in R1 (10 Ω), and R2 (20 Ω) for two: hold it, aim between two neighbouring sockets, press E. Lead them into the supply's loop — R1 alone, in series or in parallel: E on one socket, then E on another draws a lead.",
+        "refusal": "Wire R1 alone, or R1 and R2 in series or in parallel, into the supply's loop first.",
+        "vi": {
+          "instruction": "Cắm R1 (10 Ω), và R2 (20 Ω) nếu dùng hai điện trở: cầm nó, nhắm vào giữa hai lỗ cạnh nhau, nhấn E. Nối chúng vào mạch của nguồn — chỉ R1, nối tiếp hoặc song song: nhấn E vào một lỗ, rồi E vào lỗ kia để nối một dây.",
+          "refusal": "Trước hết hãy nối chỉ R1, hoặc R1 và R2 nối tiếp hay song song, vào mạch của nguồn."
+        },
+        "place": "resistor",
+        "onto": "board",
+        "by": "connect",
+        "after": ["board", "supply", "leads"],
+        "connect": {
+          "as": "load",
+          "configuration": {
+            "parameter": "configuration",
+            "single": 0,
+            "series": 1,
+            "parallel": 2
+          },
+          "resistances": ["resistance1", "resistance2"]
+        }
+      },
+      {
+        "id": "switch",
+        "instruction": "Put the switch K in the supply's loop, open.",
+        "refusal": "Put the switch K in the supply's loop first.",
+        "vi": {
+          "instruction": "Mắc khóa K vào mạch kín của nguồn, để mở.",
+          "refusal": "Hãy mắc khóa K vào mạch kín của nguồn trước."
+        },
+        "place": "switch",
+        "onto": "board",
+        "by": "switch",
+        "after": ["board", "leads"]
+      },
+      {
+        "id": "ammeter",
+        "instruction": "Put the ammeter in the loop, in series, its red + towards the supply's +. Plugged in, G turns its range switch: its resolution d (0.001, 0.01 or 0.1 A).",
+        "refusal": "Put the ammeter in series in the loop first, its + towards the supply's +.",
+        "vi": {
+          "instruction": "Mắc ampe kế nối tiếp trong mạch, cực + (đỏ) hướng về cực + của nguồn. Khi đã cắm, G xoay núm thang đo: độ phân giải d (0,001; 0,01 hoặc 0,1 A).",
+          "refusal": "Hãy mắc ampe kế nối tiếp trong mạch trước, cực + về phía cực + của nguồn."
+        },
+        "place": "ammeter",
+        "onto": "board",
+        "by": "connect",
+        "after": ["board", "leads"],
+        "connect": {
+          "as": "series",
+          "polarity": true,
+          "range": "ammeterResolution"
+        }
+      },
+      {
+        "id": "voltmeter",
+        "instruction": "Put the voltmeter across the resistors, its red + towards the supply's +. The run goes without it, but only with it are U and P = U·I read.",
+        "refusal": "Put the voltmeter across the resistors first, its + towards the supply's +.",
+        "vi": {
+          "instruction": "Mắc vôn kế song song với các điện trở, cực + (đỏ) hướng về cực + của nguồn. Không có nó vẫn chạy được, nhưng chỉ khi có nó mới đọc được U và P = U·I.",
+          "refusal": "Hãy mắc vôn kế song song với đoạn mạch điện trở trước, cực + về phía cực + của nguồn."
+        },
+        "place": "voltmeter",
+        "onto": "board",
+        "by": "connect",
+        "after": ["board", "leads"],
+        "connect": {
+          "as": "across",
+          "polarity": true
+        },
+        "optional": true
+      }
+    ],
+    "assembly": {
+      "purpose": "To measure the voltage U across R1 = 10 Ω, R2 = 20 Ω or both, and the current I through them, and find the electrical power P = U·I each circuit takes.",
+      "specs": [
+        {
+          "label": "Supply",
+          "value": "3, 6, 9 or 12 V DC",
+          "vi": {
+            "label": "Nguồn",
+            "value": "3, 6, 9 hoặc 12 V một chiều"
+          }
+        },
+        {
+          "label": "Resistors",
+          "value": "R1 = 10 Ω and R2 = 20 Ω, 25 W each",
+          "vi": {
+            "label": "Điện trở",
+            "value": "R1 = 10 Ω và R2 = 20 Ω, mỗi điện trở 25 W"
+          }
+        },
+        {
+          "label": "Ammeter",
+          "value": "0.1 Ω, 3 A full scale, resolution 0.001, 0.01 or 0.1 A",
+          "vi": {
+            "label": "Ampe kế",
+            "value": "0,1 Ω, giới hạn đo 3 A, độ phân giải 0,001; 0,01 hoặc 0,1 A"
+          }
+        },
+        {
+          "label": "Voltmeter",
+          "value": "10 MΩ, 15 V full scale",
+          "vi": {
+            "label": "Vôn kế",
+            "value": "10 MΩ, giới hạn đo 15 V"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Đo hiệu điện thế U giữa hai đầu R1 = 10 Ω, R2 = 20 Ω hoặc cả hai và cường độ dòng điện I qua chúng, rồi tìm công suất điện P = U·I mà mỗi đoạn mạch tiêu thụ."
+      }
+    },
+    "circuit": {
+      "board": "board",
+      "supply": "supply",
+      "volts": "voltage",
+      "leads": "leads"
+    }
+  },
   "measurements": [
     {
       "id": "power",
       "label": "Power",
-      "vi": { "label": "Công suất" },
+      "vi": {
+        "label": "Công suất"
+      },
       "symbol": "P",
       "unit": "W",
-      "variable": "power"
+      "variable": "power",
+      "instrument": "voltmeter"
     },
     {
       "id": "current",
       "label": "Current",
-      "vi": { "label": "Cường độ dòng điện" },
+      "vi": {
+        "label": "Cường độ dòng điện"
+      },
       "symbol": "I",
       "unit": "A",
-      "variable": "current"
+      "variable": "current",
+      "instrument": "ammeter"
     },
     {
       "id": "labTime",
       "label": "Time",
-      "vi": { "label": "Thời gian" },
+      "vi": {
+        "label": "Thời gian"
+      },
       "symbol": "t",
       "unit": "s",
       "variable": "clock"
@@ -93,95 +527,139 @@
     {
       "id": "power1",
       "label": "Power in R1",
-      "vi": { "label": "Công suất trên R1" },
+      "vi": {
+        "label": "Công suất trên R1"
+      },
       "symbol": "P1",
       "unit": "W",
-      "variable": "power1"
+      "variable": "power1",
+      "instrument": "voltmeter"
     },
     {
       "id": "power2",
       "label": "Power in R2",
-      "vi": { "label": "Công suất trên R2" },
+      "vi": {
+        "label": "Công suất trên R2"
+      },
       "symbol": "P2",
       "unit": "W",
-      "variable": "power2"
+      "variable": "power2",
+      "instrument": "voltmeter"
     }
   ],
   "results": [
     {
       "id": "power",
       "label": "Power P = U·I",
-      "vi": { "label": "Công suất P = U·I" },
+      "vi": {
+        "label": "Công suất P = U·I"
+      },
       "symbol": "P",
       "unit": "W",
       "variable": "power",
       "reduce": "final",
-      "theory": "power"
+      "theory": "power",
+      "instrument": "voltmeter"
     },
     {
       "id": "current",
       "label": "Current in the main circuit I",
-      "vi": { "label": "Cường độ dòng điện trong mạch chính I" },
+      "vi": {
+        "label": "Cường độ dòng điện trong mạch chính I"
+      },
       "symbol": "I",
       "unit": "A",
       "variable": "current",
       "reduce": "final",
-      "theory": "current"
+      "theory": "current",
+      "instrument": "ammeter"
     },
     {
       "id": "power1",
       "label": "Power in R1 (model)",
-      "vi": { "label": "Công suất trên R1 (mô hình)" },
+      "vi": {
+        "label": "Công suất trên R1 (mô hình)"
+      },
       "symbol": "P1",
       "unit": "W",
       "variable": "power1",
       "reduce": "final",
-      "theory": "power1"
+      "theory": "power1",
+      "instrument": "voltmeter"
     },
     {
       "id": "power2",
       "label": "Power in R2 (model)",
-      "vi": { "label": "Công suất trên R2 (mô hình)" },
+      "vi": {
+        "label": "Công suất trên R2 (mô hình)"
+      },
       "symbol": "P2",
       "unit": "W",
       "variable": "power2",
       "reduce": "final",
-      "theory": "power2"
+      "theory": "power2",
+      "instrument": "voltmeter"
     },
     {
       "id": "largerPower",
       "label": "Resistor that takes more power",
-      "vi": { "label": "Điện trở có công suất lớn hơn" },
+      "vi": {
+        "label": "Điện trở có công suất lớn hơn"
+      },
       "symbol": "sign(P1 − P2)",
       "unit": "",
       "variable": "largerPower",
       "reduce": "final",
       "theory": "largerPower",
       "classes": [
-        { "max": -0.5, "label": "R2", "vi": { "label": "R2" } },
-        { "max": 0.5, "label": "Equal", "vi": { "label": "Như nhau" } },
-        { "label": "R1", "vi": { "label": "R1" } }
-      ]
+        {
+          "max": -0.5,
+          "label": "R2",
+          "vi": {
+            "label": "R2"
+          }
+        },
+        {
+          "max": 0.5,
+          "label": "Equal",
+          "vi": {
+            "label": "Như nhau"
+          }
+        },
+        {
+          "label": "R1",
+          "vi": {
+            "label": "R1"
+          }
+        }
+      ],
+      "instrument": "voltmeter"
     },
     {
       "id": "networkVoltage",
       "label": "Voltage across the resistors U",
-      "vi": { "label": "Hiệu điện thế giữa hai đầu đoạn mạch U" },
+      "vi": {
+        "label": "Hiệu điện thế giữa hai đầu đoạn mạch U"
+      },
       "symbol": "U",
       "unit": "V",
       "variable": "voltage",
       "reduce": "final",
-      "theory": "voltage"
+      "theory": "voltage",
+      "instrument": "voltmeter"
     },
     {
       "id": "voltageSquared",
       "label": "Square of the voltage U²",
-      "vi": { "label": "Bình phương hiệu điện thế U²" },
+      "vi": {
+        "label": "Bình phương hiệu điện thế U²"
+      },
       "symbol": "U²",
       "unit": "V²",
       "variable": "voltageSquared",
       "reduce": "final",
-      "theory": "voltageSquared"
+      "theory": "voltageSquared",
+      "instrument": "voltmeter"
     }
   ],
   "instruments": [
@@ -202,14 +680,21 @@
     {
       "id": "power-time",
       "title": "Powers against time",
-      "vi": { "title": "Công suất theo thời gian" },
+      "vi": {
+        "title": "Công suất theo thời gian"
+      },
       "x": "labTime",
       "y": ["power", "power1", "power2"],
       "yLabel": "P"
     }
   ],
   "monitor": "power-time",
-  "compare": [{ "graph": "power-time", "series": "power" }],
+  "compare": [
+    {
+      "graph": "power-time",
+      "series": "power"
+    }
+  ],
   "analyses": [
     {
       "id": "power-current",
@@ -225,7 +710,9 @@
       "columns": ["voltage", "configuration", "current", "power", "power1", "power2"],
       "slope": {
         "label": "Slope of P against I (the supply voltage)",
-        "vi": { "label": "Hệ số góc của P theo I (hiệu điện thế nguồn)" },
+        "vi": {
+          "label": "Hệ số góc của P theo I (hiệu điện thế nguồn)"
+        },
         "symbol": "U",
         "unit": "V",
         "theory": "voltage"
@@ -245,14 +732,18 @@
       "columns": ["configuration", "voltage", "voltageSquared", "current", "power"],
       "slope": {
         "label": "Slope of P against U²",
-        "vi": { "label": "Hệ số góc của P theo U²" },
+        "vi": {
+          "label": "Hệ số góc của P theo U²"
+        },
         "symbol": "1/R_eq",
         "unit": "W/V²",
         "theory": "conductance"
       },
       "derived": {
         "label": "Equivalent resistance",
-        "vi": { "label": "Điện trở tương đương" },
+        "vi": {
+          "label": "Điện trở tương đương"
+        },
         "symbol": "R_eq",
         "unit": "Ω",
         "numerator": 1,
@@ -260,51 +751,131 @@
       }
     }
   ],
-  "note": "Power is the rate at which a circuit takes electrical energy: P = U·I, in watts when U is in volts and I in amperes. For an ohmic resistor U = I·R, so P = I²·R = U²/R: at one voltage, more current means more power, and doubling U doubles I and quadruples P. In series both resistors carry the same current, so the larger resistance takes the larger power (P1/P2 = R1/R2); in parallel both have the same voltage, so the smaller resistance takes the larger power (P1/P2 = R2/R1); either way P = P1 + P2. A simplified teaching model: the circuit is the Ohm's law board's model, with an ideal supply, an ideal ammeter and voltmeter, leads without resistance and resistors whose resistance stays constant. The switch K closes 0.5 s after RUN and the run ends at 3 s. The main ammeter reads the current in the main circuit; P1 and P2 come from each resistor's own voltage and current in the model (on a real board you would move the meters to each resistor). The ammeter reads the simulated current to its resolution d (the nearest multiple of d, with the uncertainty d/√12 from the resolution alone); no random error is added, and P is worked out from the simulated U and I, not from the readings. Each resistor takes at most 14.4 W (12 V across R1). In a real lab the resistors have a tolerance and warm up, the supply's voltage drops a little under a large current and the meters have resistance of their own, so the measured powers differ a little from these.",
+  "note": "Power is the rate at which a circuit takes electrical energy: P = U·I, in watts when U is in volts and I in amperes. For an ohmic resistor U = I·R, so P = I²·R = U²/R: at one voltage, more current means more power, and doubling U doubles I and quadruples P. In series both resistors carry the same current, so the larger resistance takes the larger power (P1/P2 = R1/R2); in parallel both have the same voltage, so the smaller resistance takes the larger power (P1/P2 = R2/R1); either way P = P1 + P2. A simplified teaching model: the circuit is the Ohm's law board's model, with an ideal supply, an ideal ammeter and voltmeter, leads without resistance and resistors whose resistance stays constant. The run starts when the switch K is closed by hand; the model's own switch closes 0.5 s into the run (its t_K, kept as it was) and the run ends at 3 s, so each record's first 0.5 s carry no current. The main ammeter reads the current in the main circuit; P1 and P2 come from each resistor's own voltage and current in the model (on a real board you would move the meters to each resistor). The ammeter reads the simulated current to its resolution d (the nearest multiple of d, with the uncertainty d/√12 from the resolution alone); no random error is added, and P is worked out from the simulated U and I, not from the readings. Each resistor takes at most 14.4 W (12 V across R1). In a real lab the resistors have a tolerance and warm up, the supply's voltage drops a little under a large current and the meters have resistance of their own, so the measured powers differ a little from these.",
   "procedure": [
     {
       "id": "read",
       "instruction": "Read the electrical power instructions on the board.",
-      "vi": { "instruction": "Đọc hướng dẫn thí nghiệm công suất điện trên bảng." },
-      "done": { "kind": "inspected", "item": "electrical-power-instructions" }
+      "vi": {
+        "instruction": "Đọc hướng dẫn thí nghiệm công suất điện trên bảng."
+      },
+      "done": {
+        "kind": "inspected",
+        "item": "electrical-power-instructions"
+      }
     },
     {
       "id": "circuit",
-      "instruction": "Choose the circuit — R1 alone, R1 and R2 in series, or in parallel — with its dial on the control desk.",
+      "instruction": "Build one loop on the baseboard: + post → switch K → ammeter → R1 (→ R2) → − post. E on one socket, then E on another, draws a lead.",
       "vi": {
-        "instruction": "Chọn cách mắc — chỉ R1, R1 nối tiếp R2 hoặc R1 song song R2 — bằng núm xoay trên bàn điều khiển."
+        "instruction": "Lắp một mạch kín trên bảng: cọc + → khóa K → ampe kế → R1 (→ R2) → cọc −. Nhấn E vào một lỗ, rồi E vào lỗ kia để nối dây."
       },
-      "done": { "kind": "adjusted", "parameter": "configuration" }
+      "done": {
+        "kind": "setup",
+        "step": "resistors"
+      }
     },
     {
       "id": "voltage",
-      "instruction": "Set the supply voltage U.",
-      "vi": { "instruction": "Đặt hiệu điện thế nguồn U." },
-      "done": { "kind": "adjusted", "parameter": "voltage" }
+      "instruction": "Aim at the DC power supply's knob: G lowers U, E raises it (3, 6, 9, 12 V).",
+      "vi": {
+        "instruction": "Nhắm núm của nguồn điện một chiều: G giảm U, E tăng U (3, 6, 9, 12 V)."
+      },
+      "done": {
+        "kind": "adjusted",
+        "parameter": "voltage"
+      }
     },
     {
       "id": "run",
-      "instruction": "Press RUN: the switch K closes after 0.5 s; read the voltmeter and the ammeter.",
+      "instruction": "Aim at switch K on the board and press E to close it. The run lasts 3 s.",
       "vi": {
-        "instruction": "Nhấn CHẠY: khóa K đóng sau 0,5 s; đọc số chỉ của vôn kế và ampe kế."
+        "instruction": "Nhắm khóa K trên bảng mạch, nhấn E để đóng. Lần chạy kéo dài 3 s."
       },
-      "done": { "kind": "completed" }
+      "done": {
+        "kind": "completed"
+      }
     },
     {
       "id": "results",
-      "instruction": "Read P = U·I, P1 and P2 on the results monitor: which resistor takes more power, and is P = P1 + P2?",
+      "instruction": "Aim at the baseboard's empty front edge (no socket, no part) and press E: read I, U, P, P1 and P2.",
       "vi": {
-        "instruction": "Đọc P = U·I, P1 và P2 trên màn hình kết quả: điện trở nào có công suất lớn hơn, và P có bằng P1 + P2 không?"
+        "instruction": "Nhắm mép trước còn trống của bảng mạch (không nhắm lỗ hay linh kiện), nhấn E: đọc I, U, P, P1 và P2."
       },
-      "done": { "kind": "viewed" }
+      "done": {
+        "kind": "viewed"
+      }
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change only the voltage (or only the circuit) and run again to add a point to the analyses.",
+      "instruction": "Press E on switch K to open it, change only U (or only the circuit), then close K again.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, chỉ thay đổi hiệu điện thế (hoặc chỉ thay đổi cách mắc) rồi chạy lại để thêm một điểm vào các đồ thị phân tích."
+        "instruction": "Nhấn E vào khóa K để mở, chỉ đổi U (hoặc chỉ đổi cách mắc), rồi đóng K lại."
       },
-      "done": { "kind": "reset" }
+      "done": {
+        "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "voltage",
+      "phase": "setup",
+      "text": "Set U: aim at the DC power supply's knob; G lowers U, E raises it (3, 6, 9, 12 V).",
+      "vi": {
+        "text": "Chọn U: nhắm núm của nguồn điện một chiều; G giảm U, E tăng U (3, 6, 9, 12 V)."
+      }
+    },
+    {
+      "id": "range",
+      "phase": "setup",
+      "text": "Choose the ammeter's resolution: aim at the plugged ammeter and press G (0.001, 0.01, 0.1 A).",
+      "vi": {
+        "text": "Chọn độ phân giải ampe kế: nhắm ampe kế đã cắm, nhấn G (0,001; 0,01; 0,1 A)."
+      }
+    },
+    {
+      "id": "start",
+      "phase": "setup",
+      "milestone": "completed",
+      "text": "Start: aim at switch K on the board and press E to close it. Current flows; the run ends after 3 s.",
+      "vi": {
+        "text": "Bắt đầu: nhắm khóa K trên bảng mạch, nhấn E để đóng. Dòng điện chạy; lần chạy kết thúc sau 3 s."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "run",
+      "milestone": "viewed",
+      "text": "See the result: aim at the baseboard's empty front edge (no socket, no part) and press E.",
+      "vi": {
+        "text": "Xem kết quả: nhắm mép trước còn trống của bảng mạch (không nhắm lỗ hay linh kiện), nhấn E."
+      }
+    },
+    {
+      "id": "values",
+      "phase": "results",
+      "text": "Read I (ammeter), U (voltmeter), then P = U·I, P1 and P2. Without the voltmeter, U and P are not read.",
+      "vi": {
+        "text": "Đọc I (ampe kế), U (vôn kế), rồi P = U·I, P1 và P2. Không có vôn kế thì không đọc được U và P."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "Check: P = U·I = P1 + P2. In series the larger R takes more power; in parallel the smaller R.",
+      "vi": {
+        "text": "Kiểm tra: P = U·I = P1 + P2. Mắc nối tiếp, R lớn hơn có công suất lớn hơn; song song thì R nhỏ hơn."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Repeat: press E on switch K to open it, change only U, close K again. At 3, 6, 9 and 12 V, P grows as U²: double U, four times P.",
+      "vi": {
+        "text": "Lặp lại: nhấn E vào khóa K để mở, chỉ đổi U, rồi đóng K lại. Ở 3, 6, 9 và 12 V, P tăng theo U²: U gấp đôi thì P gấp bốn."
+      }
     }
   ],
   "examples": [
@@ -314,8 +885,18 @@
       "vi": {
         "question": "Hai điện trở R1 = {resistance1} Ω và R2 = {resistance2} Ω mắc nối tiếp vào hiệu điện thế {voltage} V. Tìm công suất tiêu thụ của mỗi điện trở."
       },
-      "set": { "voltage": 6, "configuration": 1 },
-      "find": [{ "theory": "power1" }, { "theory": "power2" }],
+      "set": {
+        "voltage": 6,
+        "configuration": 1
+      },
+      "find": [
+        {
+          "theory": "power1"
+        },
+        {
+          "theory": "power2"
+        }
+      ],
       "steps": [
         {
           "say": "In series the resistances add, and one current flows through both.",
@@ -323,7 +904,10 @@
             "say": "Mắc nối tiếp thì điện trở tương đương bằng tổng các điện trở, và cùng một dòng điện chạy qua cả hai."
           },
           "write": "I = U/(R1 + R2) = {voltage}/({resistance1} + {resistance2}) = {@current} A",
-          "check": { "expr": "voltage/(resistance1+resistance2)", "equals": "current" }
+          "check": {
+            "expr": "voltage/(resistance1+resistance2)",
+            "equals": "current"
+          }
         },
         {
           "say": "With the same current, P = I²·R: the larger resistance takes the larger power.",
@@ -331,13 +915,21 @@
             "say": "Cùng cường độ dòng điện thì P = I²·R: điện trở lớn hơn tiêu thụ công suất lớn hơn."
           },
           "write": "P1 = I²·R1 = {@current}²·{resistance1} = {@power1} W",
-          "check": { "expr": "@current^2*resistance1", "equals": "power1" }
+          "check": {
+            "expr": "@current^2*resistance1",
+            "equals": "power1"
+          }
         },
         {
           "say": "And the same for R2.",
-          "vi": { "say": "Tương tự cho R2." },
+          "vi": {
+            "say": "Tương tự cho R2."
+          },
           "write": "P2 = I²·R2 = {@current}²·{resistance2} = {@power2} W",
-          "check": { "expr": "@current^2*resistance2", "equals": "power2" }
+          "check": {
+            "expr": "@current^2*resistance2",
+            "equals": "power2"
+          }
         }
       ]
     },
@@ -347,8 +939,18 @@
       "vi": {
         "question": "Hai điện trở R1 = {resistance1} Ω và R2 = {resistance2} Ω mắc song song vào hiệu điện thế {voltage} V. Tìm công suất tiêu thụ của R1 và công suất toàn mạch."
       },
-      "set": { "voltage": 12, "configuration": 2 },
-      "find": [{ "theory": "power1" }, { "theory": "power" }],
+      "set": {
+        "voltage": 12,
+        "configuration": 2
+      },
+      "find": [
+        {
+          "theory": "power1"
+        },
+        {
+          "theory": "power"
+        }
+      ],
       "steps": [
         {
           "say": "In parallel both resistors have the whole voltage, so P = U²/R: now the smaller resistance takes the larger power.",
@@ -356,13 +958,21 @@
             "say": "Mắc song song thì mỗi điện trở chịu toàn bộ hiệu điện thế, nên P = U²/R: lúc này điện trở nhỏ hơn tiêu thụ công suất lớn hơn."
           },
           "write": "P1 = U²/R1 = {voltage}²/{resistance1} = {@power1} W",
-          "check": { "expr": "voltage^2/resistance1", "equals": "power1" }
+          "check": {
+            "expr": "voltage^2/resistance1",
+            "equals": "power1"
+          }
         },
         {
           "say": "R2 takes U²/R2, and the total is the sum of the two.",
-          "vi": { "say": "R2 tiêu thụ U²/R2, và công suất toàn mạch bằng tổng hai công suất." },
+          "vi": {
+            "say": "R2 tiêu thụ U²/R2, và công suất toàn mạch bằng tổng hai công suất."
+          },
           "write": "P = P1 + U²/R2 = {@power1} + {=voltage^2/resistance2} = {@power} W",
-          "check": { "expr": "@power1+voltage^2/resistance2", "equals": "power" }
+          "check": {
+            "expr": "@power1+voltage^2/resistance2",
+            "equals": "power"
+          }
         }
       ]
     }
@@ -382,7 +992,7 @@
           "role": "Tạo hiệu điện thế U; màn hình của nó hiện giá trị đã đặt."
         },
         "anchor": {
-          "part": "supply-readout"
+          "at": [-0.42, 0.14, -0.05]
         }
       },
       {
@@ -394,7 +1004,7 @@
           "role": "Đóng mạch 0.5 s sau khi nhấn CHẠY."
         },
         "anchor": {
-          "part": "switch"
+          "at": [0.005, 0.07, -0.07]
         }
       },
       {
@@ -406,7 +1016,7 @@
           "role": "Mắc trong mạch chính: đọc cường độ dòng điện I, theo độ phân giải d."
         },
         "anchor": {
-          "part": "ammeter-readout"
+          "at": [0.095, 0.08, -0.07]
         }
       },
       {
@@ -418,7 +1028,7 @@
           "role": "Mắc song song với các điện trở: đọc hiệu điện thế U."
         },
         "anchor": {
-          "part": "needle"
+          "at": [0.005, 0.08, 0.02]
         }
       },
       {
@@ -430,7 +1040,7 @@
           "role": "Điện trở công suất trong vỏ nhôm: biến điện năng thành nhiệt."
         },
         "anchor": {
-          "at": [-0.1, -0.074, 0.02]
+          "at": [0.185, 0.07, -0.07]
         }
       },
       {
@@ -442,7 +1052,7 @@
           "role": "Dùng cùng R1 mắc nối tiếp hoặc song song, hoặc không dùng."
         },
         "anchor": {
-          "at": [0.1, -0.074, 0.02]
+          "at": [0.275, 0.07, -0.07]
         }
       }
     ],

@@ -10,55 +10,124 @@
   },
   "requiredEquipment": ["pressure-tank"],
   "model": "fluids.liquid-pressure",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "liquid",
       "label": "Liquid in the tank",
-      "vi": { "label": "Chất lỏng trong bể" },
+      "vi": {
+        "label": "Chất lỏng trong bể"
+      },
       "unit": "",
       "default": 0,
       "min": 0,
       "max": 2,
       "presets": [
-        { "label": "Water", "vi": { "label": "Nước" }, "value": 0 },
+        {
+          "label": "Water",
+          "vi": {
+            "label": "Nước"
+          },
+          "value": 0
+        },
         {
           "label": "Salt water (26 % NaCl)",
-          "vi": { "label": "Nước muối (NaCl 26 %)" },
+          "vi": {
+            "label": "Nước muối (NaCl 26 %)"
+          },
           "value": 1
         },
-        { "label": "Ethanol", "vi": { "label": "Etanol" }, "value": 2 }
+        {
+          "label": "Ethanol",
+          "vi": {
+            "label": "Etanol"
+          },
+          "value": 2
+        }
       ]
     },
     {
       "id": "depth",
       "label": "Depth of the probe",
-      "vi": { "label": "Độ sâu của đầu dò" },
+      "vi": {
+        "label": "Độ sâu của đầu dò"
+      },
       "symbol": "h",
       "unit": "m",
       "default": 0.2,
       "min": 0.05,
       "max": 0.25,
       "presets": [
-        { "label": "5 cm", "vi": { "label": "5 cm" }, "value": 0.05 },
-        { "label": "10 cm", "vi": { "label": "10 cm" }, "value": 0.1 },
-        { "label": "15 cm", "vi": { "label": "15 cm" }, "value": 0.15 },
-        { "label": "20 cm", "vi": { "label": "20 cm" }, "value": 0.2 },
-        { "label": "25 cm", "vi": { "label": "25 cm" }, "value": 0.25 }
+        {
+          "label": "5 cm",
+          "vi": {
+            "label": "5 cm"
+          },
+          "value": 0.05
+        },
+        {
+          "label": "10 cm",
+          "vi": {
+            "label": "10 cm"
+          },
+          "value": 0.1
+        },
+        {
+          "label": "15 cm",
+          "vi": {
+            "label": "15 cm"
+          },
+          "value": 0.15
+        },
+        {
+          "label": "20 cm",
+          "vi": {
+            "label": "20 cm"
+          },
+          "value": 0.2
+        },
+        {
+          "label": "25 cm",
+          "vi": {
+            "label": "25 cm"
+          },
+          "value": 0.25
+        }
       ]
     },
     {
       "id": "rulerResolution",
       "label": "Manometer scale resolution",
-      "vi": { "label": "Độ phân giải thước của áp kế" },
+      "vi": {
+        "label": "Độ phân giải thước của áp kế"
+      },
       "symbol": "d",
       "unit": "m",
       "default": 0.001,
       "min": 0.0005,
       "max": 0.002,
       "presets": [
-        { "label": "0.5 mm", "vi": { "label": "0,5 mm" }, "value": 0.0005 },
-        { "label": "1 mm", "vi": { "label": "1 mm" }, "value": 0.001 },
-        { "label": "2 mm", "vi": { "label": "2 mm" }, "value": 0.002 }
+        {
+          "label": "0.5 mm",
+          "vi": {
+            "label": "0,5 mm"
+          },
+          "value": 0.0005
+        },
+        {
+          "label": "1 mm",
+          "vi": {
+            "label": "1 mm"
+          },
+          "value": 0.001
+        },
+        {
+          "label": "2 mm",
+          "vi": {
+            "label": "2 mm"
+          },
+          "value": 0.002
+        }
       ]
     }
   ],
@@ -67,37 +136,70 @@
     "airPressure": 101325,
     "manometerDensity": 998.2,
     "lowerSpeed": 0.05,
-    "holdTime": 1
+    "holdTime": 1,
+    "tubeSeal": 1,
+    "fillLevel": 1
   },
   "inputs": {
-    "gravity": { "symbol": "g", "unit": "m/s²", "desk": false },
-    "airPressure": { "symbol": "p0", "unit": "Pa" },
-    "manometerDensity": { "symbol": "ρ_n", "unit": "kg/m³", "desk": false },
-    "lowerSpeed": { "symbol": "v", "unit": "m/s", "desk": false },
-    "holdTime": { "symbol": "t_hold", "unit": "s", "desk": false }
+    "gravity": {
+      "symbol": "g",
+      "unit": "m/s²",
+      "desk": false
+    },
+    "airPressure": {
+      "symbol": "p0",
+      "unit": "Pa"
+    },
+    "manometerDensity": {
+      "symbol": "ρ_n",
+      "unit": "kg/m³",
+      "desk": false
+    },
+    "lowerSpeed": {
+      "symbol": "v",
+      "unit": "m/s",
+      "desk": false
+    },
+    "holdTime": {
+      "symbol": "t_hold",
+      "unit": "s",
+      "desk": false
+    }
   },
-  "simulation": { "timeStep": 0.01, "maxDuration": 10, "sampleInterval": 0.05 },
+  "simulation": {
+    "timeStep": 0.01,
+    "maxDuration": 10,
+    "sampleInterval": 0.05
+  },
   "measurements": [
     {
       "id": "probeDepth",
       "label": "Depth of the probe",
-      "vi": { "label": "Độ sâu của đầu dò" },
+      "vi": {
+        "label": "Độ sâu của đầu dò"
+      },
       "symbol": "h",
       "unit": "m",
-      "variable": "probeDepth"
+      "variable": "probeDepth",
+      "instrument": "probe"
     },
     {
       "id": "gaugePressure",
       "label": "Pressure above the air's",
-      "vi": { "label": "Áp suất vượt áp suất khí quyển" },
+      "vi": {
+        "label": "Áp suất vượt áp suất khí quyển"
+      },
       "symbol": "ρ·g·h",
       "unit": "Pa",
-      "variable": "gaugePressure"
+      "variable": "gaugePressure",
+      "instrument": "manometer"
     },
     {
       "id": "labTime",
       "label": "Time",
-      "vi": { "label": "Thời gian" },
+      "vi": {
+        "label": "Thời gian"
+      },
       "symbol": "t",
       "unit": "s",
       "variable": "clock"
@@ -107,44 +209,53 @@
     {
       "id": "manometerDifference",
       "label": "Manometer's level difference Δh",
-      "vi": { "label": "Độ chênh mực nước của áp kế Δh" },
+      "vi": {
+        "label": "Độ chênh mực nước của áp kế Δh"
+      },
       "symbol": "Δh",
       "unit": "m",
       "variable": "manometerDifference",
       "reduce": "final",
-      "theory": "manometerDifference"
+      "theory": "manometerDifference",
+      "instrument": "manometer"
     },
     {
       "id": "gaugePressure",
       "label": "Pressure above the air's ρ·g·h",
-      "vi": { "label": "Áp suất vượt áp suất khí quyển ρ·g·h" },
+      "vi": {
+        "label": "Áp suất vượt áp suất khí quyển ρ·g·h"
+      },
       "symbol": "ρ·g·h",
       "unit": "Pa",
       "variable": "gaugePressure",
       "reduce": "final",
-      "theory": "gaugePressure"
+      "theory": "gaugePressure",
+      "instrument": "manometer"
     },
     {
       "id": "pressure",
       "label": "Pressure at the probe p = p0 + ρ·g·h",
-      "vi": { "label": "Áp suất tại đầu dò p = p0 + ρ·g·h" },
+      "vi": {
+        "label": "Áp suất tại đầu dò p = p0 + ρ·g·h"
+      },
       "symbol": "p",
       "unit": "Pa",
       "variable": "pressure",
       "reduce": "final",
-      "theory": "pressure"
+      "theory": "pressure",
+      "instrument": "manometer"
     }
   ],
   "instruments": [
     {
       "result": "manometerDifference",
       "quantity": "Level difference Δh of the manometer",
-      "name": "Scale beside the U-tube",
+      "name": "Scale of the U-tube manometer",
       "resolution": "rulerResolution",
       "excludes": "reading each level at its meniscus, the membrane's own stiffness and the air in the tube being squeezed, which change the difference itself",
       "vi": {
         "quantity": "Độ chênh mực nước Δh của áp kế",
-        "name": "Thước bên ống chữ U",
+        "name": "Thước của áp kế chữ U",
         "excludes": "việc đọc từng mực nước tại mặt khum, độ cứng riêng của màng và không khí trong ống bị nén, những yếu tố làm thay đổi chính độ chênh đo được"
       }
     }
@@ -153,14 +264,20 @@
     {
       "id": "pressure-time",
       "title": "Pressure above the air's against time as the probe goes down",
-      "vi": { "title": "Áp suất vượt áp suất khí quyển theo thời gian khi đầu dò đi xuống" },
+      "vi": {
+        "title": "Áp suất vượt áp suất khí quyển theo thời gian khi đầu dò đi xuống"
+      },
       "x": "labTime",
       "y": ["gaugePressure"],
       "yLabel": "ρ·g·h"
     }
   ],
   "monitor": "pressure-time",
-  "compare": [{ "graph": "pressure-time" }],
+  "compare": [
+    {
+      "graph": "pressure-time"
+    }
+  ],
   "analyses": [
     {
       "id": "pressure-depth",
@@ -176,7 +293,9 @@
       "columns": ["liquid", "depth", "manometerDifference", "gaugePressure", "pressure"],
       "slope": {
         "label": "Slope of ρ·g·h against h",
-        "vi": { "label": "Hệ số góc của ρ·g·h theo h" },
+        "vi": {
+          "label": "Hệ số góc của ρ·g·h theo h"
+        },
         "symbol": "ρ·g",
         "unit": "N/m³",
         "theory": "weightDensity"
@@ -188,42 +307,113 @@
     {
       "id": "read",
       "instruction": "Read the liquid pressure instructions on the board.",
-      "vi": { "instruction": "Đọc hướng dẫn thí nghiệm áp suất chất lỏng trên bảng." },
-      "done": { "kind": "inspected", "item": "liquid-pressure-instructions" }
+      "vi": {
+        "instruction": "Đọc hướng dẫn áp suất chất lỏng trên bảng."
+      },
+      "done": {
+        "kind": "inspected",
+        "item": "liquid-pressure-instructions"
+      }
     },
     {
-      "id": "liquid",
-      "instruction": "Choose the liquid in the tank with its dial on the control desk.",
-      "vi": { "instruction": "Chọn chất lỏng trong bể bằng núm xoay trên bàn điều khiển." },
-      "done": { "kind": "adjusted", "parameter": "liquid" }
+      "id": "assemble",
+      "instruction": "Assemble from cabinet E: the tank filled from a liquid bottle (E4), the probe in the stand's arm (E3), the U-tube manometer beside the tank, its tube on the probe (E3).",
+      "vi": {
+        "instruction": "Lắp bằng các bộ phận trong tủ E: đổ chất lỏng từ một chai vào bể (E4), kẹp đầu dò vào tay kẹp của giá (E3), đặt áp kế chữ U cạnh bể và cắm ống dẫn của nó vào đầu dò (E3)."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "manometer"
+      }
+    },
+    {
+      "id": "zero",
+      "instruction": "Slide the manometer's scale until its 0 is level with both water levels.",
+      "vi": {
+        "instruction": "Trượt thước của áp kế cho tới khi vạch 0 ngang với cả hai mực nước."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "zero"
+      }
     },
     {
       "id": "depth",
-      "instruction": "Set how deep the probe goes.",
-      "vi": { "instruction": "Đặt độ sâu đầu dò sẽ xuống tới." },
-      "done": { "kind": "adjusted", "parameter": "depth" }
+      "instruction": "Slide the depth stop on the probe's rod to the depth h.",
+      "vi": {
+        "instruction": "Trượt vòng chặn độ sâu trên thanh của đầu dò tới độ sâu h."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "depth"
+      }
     },
     {
       "id": "run",
-      "instruction": "Press RUN: the probe goes down; watch the manometer's levels part.",
+      "instruction": "Aim at the pressure probe and press E (Lower the probe): it goes down at 5 cm/s until its stop meets the arm; watch the manometer's levels part.",
       "vi": {
-        "instruction": "Nhấn CHẠY: đầu dò đi xuống; quan sát hai mực nước của áp kế tách xa nhau."
+        "instruction": "Nhắm vào đầu dò áp suất, nhấn E (Hạ đầu dò xuống): nó đi xuống 5 cm/s tới khi vòng chặn chạm tay kẹp; quan sát hai mực nước của áp kế tách xa nhau."
       },
-      "done": { "kind": "completed" }
+      "done": {
+        "kind": "completed"
+      }
     },
     {
       "id": "results",
-      "instruction": "Read Δh, ρ·g·h and p on the results monitor.",
-      "vi": { "instruction": "Đọc Δh, ρ·g·h và p trên màn hình kết quả." },
-      "done": { "kind": "viewed" }
+      "instruction": "Aim at the U-tube manometer and press E: read Δh, ρ·g·h and p.",
+      "vi": {
+        "instruction": "Nhắm vào áp kế chữ U, nhấn E: đọc Δh, ρ·g·h và p."
+      },
+      "done": {
+        "kind": "viewed"
+      }
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change only the depth and run again to add a point to the analysis.",
+      "instruction": "Raise the probe (E on it), slide only the stop to another depth and lower it again to add a point to the analysis.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, chỉ thay đổi độ sâu rồi chạy lại để thêm một điểm vào đồ thị phân tích."
+        "instruction": "Nâng đầu dò lên (nhấn E vào nó), chỉ trượt vòng chặn tới độ sâu khác rồi hạ lại để thêm một điểm vào phần phân tích."
       },
-      "done": { "kind": "reset" }
+      "done": {
+        "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "lower",
+      "phase": "setup",
+      "milestone": "completed",
+      "text": "Start: aim at the pressure probe and press E (Lower the probe). It sinks at 5 cm/s to its stop, about 5 s. Watch the U-tube manometer's two levels move apart.",
+      "vi": {
+        "text": "Bắt đầu: nhắm vào đầu dò áp suất, nhấn E (Hạ đầu dò xuống). Đầu dò chìm 5 cm/s tới vòng chặn, khoảng 5 s. Nhìn hai mực nước của áp kế chữ U tách xa nhau."
+      }
+    },
+    {
+      "id": "raise",
+      "phase": "results",
+      "milestone": "reset",
+      "text": "With water in the tank, Δh equals the depth h. Then aim at the probe and press E (Raise the probe).",
+      "vi": {
+        "text": "Khi bể chứa nước, Δh bằng đúng độ sâu h. Rồi nhắm vào đầu dò, nhấn E (Nâng đầu dò lên)."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Slide only the depth stop to another depth, then lower the probe again (E on it). Deeper gives a larger Δh.",
+      "vi": {
+        "text": "Chỉ trượt vòng chặn độ sâu tới độ sâu khác, rồi hạ đầu dò lại (E vào nó). Càng sâu, Δh càng lớn."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "Compare with theory: p = p0 + ρ·g·h. In the analysis, ρ·g·h against h is a straight line through 0 of slope ρ·g.",
+      "vi": {
+        "text": "So với lý thuyết: p = p0 + ρ·g·h. Trong phần phân tích, ρ·g·h theo h là đường thẳng qua 0 có hệ số góc ρ·g."
+      }
     }
   ],
   "examples": [
@@ -233,8 +423,19 @@
       "vi": {
         "question": "Đầu dò ở độ sâu {depth} m dưới mặt nước ({@density|5} kg/m³); không khí phía trên gây áp suất {airPressure|6} Pa. Tìm áp suất do nước gây ra và áp suất toàn phần tại đó (g = {gravity} m/s²)."
       },
-      "set": { "liquid": 0, "depth": 0.15 },
-      "find": [{ "theory": "gaugePressure" }, { "theory": "pressure", "figures": 6 }],
+      "set": {
+        "liquid": 0,
+        "depth": 0.15
+      },
+      "find": [
+        {
+          "theory": "gaugePressure"
+        },
+        {
+          "theory": "pressure",
+          "figures": 6
+        }
+      ],
       "steps": [
         {
           "say": "The water above presses with its weight per unit area: ρ·g·h.",
@@ -242,13 +443,21 @@
             "say": "Cột nước phía trên gây áp suất bằng trọng lượng của nó trên một đơn vị diện tích: ρ·g·h."
           },
           "write": "ρ·g·h = {@density|5}·{gravity}·{depth} ≈ {@gaugePressure} Pa",
-          "check": { "expr": "@density*gravity*depth", "equals": "gaugePressure" }
+          "check": {
+            "expr": "@density*gravity*depth",
+            "equals": "gaugePressure"
+          }
         },
         {
           "say": "Add the air’s pressure on the surface.",
-          "vi": { "say": "Cộng thêm áp suất khí quyển tác dụng lên mặt thoáng." },
+          "vi": {
+            "say": "Cộng thêm áp suất khí quyển tác dụng lên mặt thoáng."
+          },
           "write": "p = p₀ + ρ·g·h = {airPressure|6} + {@gaugePressure} ≈ {@pressure|6} Pa",
-          "check": { "expr": "airPressure+@gaugePressure", "equals": "pressure" }
+          "check": {
+            "expr": "airPressure+@gaugePressure",
+            "equals": "pressure"
+          }
         }
       ]
     },
@@ -258,14 +467,30 @@
       "vi": {
         "question": "Đầu dò ở độ sâu {depth} m trong nước muối ({@density|5} kg/m³). Tìm ρ·g·h tại đó, và độ chênh lệch mực chất lỏng trong áp kế chữ U chứa nước ({manometerDensity} kg/m³)."
       },
-      "set": { "liquid": 1, "depth": 0.25 },
-      "find": [{ "theory": "gaugePressure" }, { "theory": "manometerDifference", "figures": 4 }],
+      "set": {
+        "liquid": 1,
+        "depth": 0.25
+      },
+      "find": [
+        {
+          "theory": "gaugePressure"
+        },
+        {
+          "theory": "manometerDifference",
+          "figures": 4
+        }
+      ],
       "steps": [
         {
           "say": "The pressure the salt water adds at that depth.",
-          "vi": { "say": "Áp suất do nước muối gây ra ở độ sâu đó." },
+          "vi": {
+            "say": "Áp suất do nước muối gây ra ở độ sâu đó."
+          },
           "write": "ρ·g·h = {@density|5}·{gravity}·{depth} ≈ {@gaugePressure} Pa",
-          "check": { "expr": "@density*gravity*depth", "equals": "gaugePressure" }
+          "check": {
+            "expr": "@density*gravity*depth",
+            "equals": "gaugePressure"
+          }
         },
         {
           "say": "The manometer’s water balances that pressure: ρ_w·g·Δh = ρ·g·h. Salt water is denser, so Δh is more than the depth.",
@@ -273,7 +498,10 @@
             "say": "Nước trong áp kế cân bằng áp suất đó: ρ_n·g·Δh = ρ·g·h. Nước muối đặc hơn nên Δh lớn hơn độ sâu."
           },
           "write": "Δh = ({@density|5}/{manometerDensity})·{depth} ≈ {@manometerDifference|4} m",
-          "check": { "expr": "@density/manometerDensity*depth", "equals": "manometerDifference" }
+          "check": {
+            "expr": "@density/manometerDensity*depth",
+            "equals": "manometerDifference"
+          }
         }
       ]
     }
@@ -287,10 +515,10 @@
       {
         "id": "tank",
         "name": "Tank of liquid",
-        "role": "Water, salt solution or ethanol, as chosen at the desk: its density is ρ.",
+        "role": "Water, salt solution or ethanol, poured from the bottle chosen: its density is ρ.",
         "vi": {
           "name": "Bể chất lỏng",
-          "role": "Nước, dung dịch muối hoặc rượu etylic, chọn ở bàn điều khiển: khối lượng riêng của nó là ρ."
+          "role": "Nước, dung dịch muối hoặc rượu etylic, đổ từ chai đã chọn: khối lượng riêng của nó là ρ."
         },
         "anchor": {
           "part": "liquid"
@@ -384,5 +612,245 @@
         "parts": ["probe"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "tank",
+        "kind": "pressure-tank",
+        "slot": "bench",
+        "label": "Tank and stand",
+        "vi": {
+          "label": "Bể và giá"
+        },
+        "owns": []
+      },
+      {
+        "id": "liquid",
+        "kind": "liquid-bottle",
+        "slot": "LP3",
+        "label": "Liquid bottle",
+        "vi": {
+          "label": "Chai chất lỏng"
+        },
+        "owns": ["liquid"]
+      },
+      {
+        "id": "probe",
+        "kind": "thistle-probe",
+        "slot": "LP2",
+        "label": "Pressure probe",
+        "vi": {
+          "label": "Đầu dò áp suất"
+        },
+        "owns": ["depth"]
+      },
+      {
+        "id": "manometer",
+        "kind": "u-tube-manometer",
+        "slot": "LP1",
+        "label": "U-tube manometer",
+        "vi": {
+          "label": "Áp kế chữ U"
+        },
+        "owns": ["rulerResolution"]
+      }
+    ],
+    "materials": [
+      {
+        "id": "liquid-water",
+        "kind": "liquid-bottle",
+        "label": "Water",
+        "vi": {
+          "label": "Nước"
+        },
+        "sets": {
+          "parameter": "liquid",
+          "value": 0
+        }
+      },
+      {
+        "id": "liquid-salt-water",
+        "kind": "liquid-bottle",
+        "label": "Salt water (26 % NaCl)",
+        "vi": {
+          "label": "Nước muối đặc (26 % NaCl)"
+        },
+        "sets": {
+          "parameter": "liquid",
+          "value": 1
+        }
+      },
+      {
+        "id": "liquid-ethanol",
+        "kind": "liquid-bottle",
+        "label": "Ethanol",
+        "vi": {
+          "label": "Cồn (etanol)"
+        },
+        "sets": {
+          "parameter": "liquid",
+          "value": 2
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "liquid",
+        "instruction": "Fill the tank to its mark from a liquid bottle, then stand the bottle by it.",
+        "refusal": "Fill the tank from a liquid bottle first.",
+        "vi": {
+          "instruction": "Đổ đầy bể tới vạch mức từ một chai chất lỏng, rồi đặt chai cạnh bể.",
+          "refusal": "Hãy đổ chất lỏng từ một chai vào bể trước."
+        },
+        "place": "liquid",
+        "onto": "tank",
+        "by": "attach",
+        "mount": "tank",
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "fill",
+              "kind": "clamp",
+              "label": "Pour in until the surface is level with the tank's mark",
+              "wrong": "Pour in past the tank's mark (the surface 2 cm too high)",
+              "input": "fillLevel",
+              "vi": {
+                "label": "Rót cho tới khi mặt thoáng ngang vạch mức của bể",
+                "wrong": "Rót quá vạch mức của bể (mặt thoáng cao hơn 2 cm)"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "probe",
+        "instruction": "Clamp the probe's rod in the stand's arm over the tank.",
+        "refusal": "Clamp the probe in the stand's arm first.",
+        "vi": {
+          "instruction": "Kẹp thanh của đầu dò vào tay kẹp của giá phía trên bể.",
+          "refusal": "Hãy kẹp đầu dò vào tay kẹp của giá trước."
+        },
+        "place": "probe",
+        "onto": "tank",
+        "by": "attach",
+        "mount": "probe",
+        "fit": {
+          "orient": "any"
+        }
+      },
+      {
+        "id": "depth",
+        "instruction": "Slide the depth stop on the probe's rod to the depth h on the tank's scale.",
+        "refusal": "Set the probe's depth stop first.",
+        "vi": {
+          "instruction": "Trượt vòng chặn độ sâu trên thanh của đầu dò tới độ sâu h trên thước của bể.",
+          "refusal": "Hãy đặt vòng chặn độ sâu của đầu dò trước."
+        },
+        "place": "probe",
+        "onto": "tank",
+        "by": "slide",
+        "slides": {
+          "parameter": "depth"
+        },
+        "after": ["probe"]
+      },
+      {
+        "id": "manometer",
+        "instruction": "Stand the U-tube manometer by the tank and push its tube onto the probe's rod.",
+        "refusal": "Stand the manometer by the tank and connect the probe first.",
+        "vi": {
+          "instruction": "Đặt áp kế chữ U cạnh bể và cắm ống dẫn của nó vào thanh của đầu dò.",
+          "refusal": "Hãy đặt áp kế cạnh bể và nối đầu dò vào trước."
+        },
+        "place": "manometer",
+        "onto": "tank",
+        "by": "attach",
+        "mount": "manometer",
+        "after": ["probe"],
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "tube",
+              "kind": "plug",
+              "label": "Push the manometer's tube home on the probe's rod",
+              "input": "tubeSeal",
+              "vi": {
+                "label": "Cắm chặt ống dẫn của áp kế vào thanh của đầu dò"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "zero",
+        "instruction": "Slide the manometer's scale until its 0 is level with both water levels.",
+        "refusal": "Zero the manometer's scale first.",
+        "vi": {
+          "instruction": "Trượt thước của áp kế cho tới khi vạch 0 ngang với cả hai mực nước.",
+          "refusal": "Hãy chỉnh 0 thước của áp kế trước."
+        },
+        "place": "manometer",
+        "onto": "tank",
+        "by": "adjust",
+        "after": ["manometer"],
+        "adjust": {
+          "kind": "zero",
+          "of": "slide",
+          "tolerance": 0.001,
+          "notice": "The manometer's scale was not zeroed at its levels: the values are those of a zeroed scale (one off its zero would read each level off by its offset).",
+          "vi": {
+            "notice": "Thước của áp kế chưa được chỉnh 0 tại hai mực nước: các giá trị là của thước đã chỉnh 0 (thước lệch vạch 0 sẽ đọc mỗi mực nước lệch đúng bằng độ lệch của nó).",
+            "standard": "Vạch 0 ngang với cả hai mực nước, lệch không quá ±1 mm"
+          },
+          "standard": "0 level with both water levels, within ±1 mm"
+        }
+      }
+    ],
+    "trigger": {
+      "place": "probe"
+    },
+    "assembly": {
+      "purpose": "To measure the pressure a liquid at rest causes at depth h and find how it depends on the depth and on the liquid, against p = p0 + ρ·g·h.",
+      "specs": [
+        {
+          "label": "Tank",
+          "value": "glass, depth scale 0 at the mark, probe depth 5–25 cm",
+          "vi": {
+            "label": "Bể",
+            "value": "bằng kính, thước đo độ sâu có vạch 0 ở vạch mức, độ sâu đầu dò 5–25 cm"
+          }
+        },
+        {
+          "label": "Liquids",
+          "value": "water 998.2, salt water (26 %) 1197.2, ethanol 789.3 kg/m³ at 20 °C",
+          "vi": {
+            "label": "Chất lỏng",
+            "value": "nước 998,2; nước muối (26 %) 1197,2; etanol 789,3 kg/m³ ở 20 °C"
+          }
+        },
+        {
+          "label": "Probe",
+          "value": "funnel closed by a rubber membrane, lowered at 5 cm/s",
+          "vi": {
+            "label": "Đầu dò",
+            "value": "phễu bịt màng cao su, hạ xuống với tốc độ 5 cm/s"
+          }
+        },
+        {
+          "label": "Manometer",
+          "value": "U-tube of water, scale resolution 0.5, 1 or 2 mm",
+          "vi": {
+            "label": "Áp kế",
+            "value": "ống chữ U chứa nước, độ phân giải thước 0,5; 1 hoặc 2 mm"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Đo áp suất do chất lỏng đứng yên gây ra ở độ sâu h và tìm sự phụ thuộc của nó vào độ sâu và vào loại chất lỏng, so với p = p0 + ρ·g·h."
+      }
+    }
   }
 }

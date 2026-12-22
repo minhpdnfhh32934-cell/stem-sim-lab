@@ -52,7 +52,7 @@ export interface PhoneSystemDeps {
  * The player's own phone (Phú, Phase E-2b): an item in the bag from the start that never leaves
  * it — no world object, so it cannot be dropped or thrown. Chosen in the hotbar, Q takes it out
  * into the hand (P does too, from any slot) and puts it away again. While it is out it has the
- * keys: the number keys dial, E calls (and hangs up), F deletes, Q or P puts it away; the hands
+ * keys: the number keys dial, E calls (and hangs up), G deletes, Q or P puts it away; the hands
  * do nothing else meanwhile (`out`: the interaction waits), the player can still walk and look.
  * A call rings, then is answered with what the number gives (`call`: 114 sends the fire brigade).
  */

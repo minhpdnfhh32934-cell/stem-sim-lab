@@ -1,4 +1,4 @@
-import type { SetupStep } from '../../simulation/experiment';
+import { gatesRun, type SetupStep } from '../../simulation/experiment';
 
 /**
  * The workspace setup gate, pure: which step comes next and why a step cannot be done now. The
@@ -14,12 +14,15 @@ export type SetupRefusal =
   | { readonly kind: 'waits'; readonly step: SetupStep }
   | { readonly kind: 'needs-run' };
 
-/** The first before-run step not done (RUN waits for it), or null when RUN may go. */
+/**
+ * The first before-run step not done that RUN waits for, or null when RUN may go: an adjustment
+ * never stops it (D5), nor an optional extra instrument.
+ */
 export function pendingBeforeRun(
   steps: readonly SetupStep[],
   done: (stepId: string) => boolean,
 ): SetupStep | null {
-  return steps.find((s) => s.phase === 'before-run' && !done(s.id)) ?? null;
+  return steps.find((s) => s.phase === 'before-run' && gatesRun(s) && !done(s.id)) ?? null;
 }
 
 /** Why step `stepId` cannot be done now, or null; after-run steps need a completed run. */

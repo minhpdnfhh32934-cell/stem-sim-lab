@@ -6,10 +6,11 @@
   "vi": {
     "name": "Định luật Boyle: áp suất và thể tích của chất khí",
     "description": "Một xilanh kín chứa không khí ở áp suất của phòng; đầu xilanh được nối với một áp kế. Đẩy pít-tông vào từ từ thì kim áp kế tăng: giảm thể tích còn một nửa thì áp suất tăng gấp đôi. Ở nhiệt độ không đổi, tích của áp suất và thể tích của một lượng khí xác định không đổi, p·V = hằng số, nên đồ thị p theo 1/V là một đường thẳng đi qua gốc tọa độ.",
-    "note": "Khi nhiệt độ không đổi, p·V của một lượng khí xác định không đổi (định luật Boyle): p = p0·V0/V. Ở đây không khí ban đầu ở áp suất khí quyển chuẩn p0 = 101 325 Pa (giá trị quy ước; áp suất thật của phòng thay đổi theo thời tiết và độ cao) trong thể tích V0, rồi pít-tông được đẩy đều tới V trong 10 s, đủ chậm để không khí luôn ở nhiệt độ phòng. Đây là mô hình dạy học đơn giản hóa: không khí là khí lí tưởng, xilanh kín hoàn toàn, ống nối tới áp kế không thêm thể tích. Áp kế đọc tới 300 kPa (giá trị minh họa); một lần nén vượt quá thang đo bị từ chối. Áp kế và vạch chia trên xilanh đọc theo độ phân giải d của chúng (bội số gần nhất của d, độ bất định d/√12 chỉ do độ phân giải); không có sai số ngẫu nhiên nào được thêm vào. Trong phòng thí nghiệm thật, ống nối có thể tích riêng nên p·V tính theo vạch xilanh tăng dần khi nén, khí hơi nóng lên nếu nén nhanh, và pít-tông có thể rò khí."
+    "note": "Khi nhiệt độ không đổi, p·V của một lượng khí xác định không đổi (định luật Boyle): p = p0·V0/V. Ở đây không khí ban đầu ở áp suất khí quyển chuẩn p0 = 101 325 Pa (giá trị quy ước; áp suất thật của phòng thay đổi theo thời tiết và độ cao) trong thể tích V0, rồi pít-tông được đẩy đều tới V trong 10 s, đủ chậm để không khí luôn ở nhiệt độ phòng. Đây là mô hình dạy học đơn giản hóa: không khí là khí lí tưởng, xilanh kín hoàn toàn, ống nối tới áp kế không thêm thể tích. Áp kế đọc tới 300 kPa (giá trị minh họa); một lần nén vượt quá thang đo bị từ chối. Áp kế và vạch chia trên xilanh đọc theo độ phân giải d của chúng (bội số gần nhất của d, độ bất định d/√12 chỉ do độ phân giải); không có sai số ngẫu nhiên nào được thêm vào. Trong phòng thí nghiệm thật, ống nối có thể tích riêng nên p·V tính theo vạch xilanh tăng dần khi nén, khí hơi nóng lên nếu nén nhanh, và pít-tông có thể rò khí. Khớp nối ống lỏng làm khí rò tỉ lệ với độ chênh áp suất so với phòng, hệ số 1,5·10⁻⁶ m³/s (giá trị minh họa)."
   },
   "requiredEquipment": ["boyle-syringe"],
   "model": "gases.boyle",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "endVolume",
@@ -147,7 +148,8 @@
   ],
   "initialConditions": {
     "atmosphericPressure": 101325,
-    "duration": 10
+    "duration": 10,
+    "tubeSealed": 1
   },
   "inputs": {
     "atmosphericPressure": {
@@ -174,7 +176,8 @@
       },
       "symbol": "V",
       "unit": "m³",
-      "variable": "volume"
+      "variable": "volume",
+      "instrument": "syringe"
     },
     {
       "id": "pressure",
@@ -184,7 +187,8 @@
       },
       "symbol": "p",
       "unit": "Pa",
-      "variable": "pressure"
+      "variable": "pressure",
+      "instrument": "gauge"
     },
     {
       "id": "pressureVolume",
@@ -194,7 +198,8 @@
       },
       "symbol": "p·V",
       "unit": "J",
-      "variable": "pressureVolume"
+      "variable": "pressureVolume",
+      "instrument": "gauge"
     },
     {
       "id": "clock",
@@ -218,7 +223,8 @@
       "unit": "m³",
       "variable": "volume",
       "reduce": "final",
-      "theory": "volume"
+      "theory": "volume",
+      "instrument": "syringe"
     },
     {
       "id": "pressure",
@@ -230,7 +236,8 @@
       "unit": "Pa",
       "variable": "pressure",
       "reduce": "final",
-      "theory": "pressure"
+      "theory": "pressure",
+      "instrument": "gauge"
     },
     {
       "id": "pressureVolume",
@@ -242,7 +249,8 @@
       "unit": "J",
       "variable": "pressureVolume",
       "reduce": "final",
-      "theory": "pressureVolume"
+      "theory": "pressureVolume",
+      "instrument": "gauge"
     },
     {
       "id": "inverseVolume",
@@ -254,7 +262,8 @@
       "unit": "1/m³",
       "variable": "inverseVolume",
       "reduce": "final",
-      "theory": "inverseVolume"
+      "theory": "inverseVolume",
+      "instrument": "syringe"
     }
   ],
   "instruments": [
@@ -342,13 +351,13 @@
       }
     }
   ],
-  "note": "At one temperature p·V of a fixed mass of gas stays the same (Boyle's law): p = p0·V0/V. Here the air starts at the standard atmosphere p0 = 101 325 Pa (a convention; a room's real pressure changes with the weather and the height) in the volume V0, and the piston is pushed steadily to V in 10 s, slowly enough that the air stays at the room's temperature. A simplified teaching model: the air is an ideal gas, the syringe does not leak, the tube to the gauge adds no volume. The gauge reads to 300 kPa (illustrative); a push past its full scale is refused. The gauge and the syringe's scale read to their resolutions d (the nearest multiple of d, with the uncertainty d/√12 from the resolution alone); no random error is added. In a real lab the tube has a volume of its own, so p·V worked from the syringe's scale grows as it is squeezed, the air warms a little if pushed fast, and the piston may leak.",
+  "note": "At one temperature p·V of a fixed mass of gas stays the same (Boyle's law): p = p0·V0/V. Here the air starts at the standard atmosphere p0 = 101 325 Pa (a convention; a room's real pressure changes with the weather and the height) in the volume V0, and the piston is pushed steadily to V in 10 s, slowly enough that the air stays at the room's temperature. A simplified teaching model: the air is an ideal gas, the syringe does not leak, the tube to the gauge adds no volume. The gauge reads to 300 kPa (illustrative); a push past its full scale is refused. The gauge and the syringe's scale read to their resolutions d (the nearest multiple of d, with the uncertainty d/√12 from the resolution alone); no random error is added. In a real lab the tube has a volume of its own, so p·V worked from the syringe's scale grows as it is squeezed, the air warms a little if pushed fast, and the piston may leak. A loose tube joint leaks in proportion to the pressure difference from the room, with a coefficient of 1.5·10⁻⁶ m³/s (an illustrative value).",
   "procedure": [
     {
       "id": "read",
       "instruction": "Read the Boyle's law instructions on the board.",
       "vi": {
-        "instruction": "Đọc hướng dẫn thí nghiệm định luật Boyle trên bảng."
+        "instruction": "Đọc hướng dẫn định luật Boyle trên bảng."
       },
       "done": {
         "kind": "inspected",
@@ -356,32 +365,54 @@
       }
     },
     {
-      "id": "volume",
-      "instruction": "Choose the volume to push the piston to, with its dial on the control desk.",
+      "id": "assemble",
+      "instruction": "Assemble from cabinet E (E2): a syringe clamped in the stand, its piston in the barrel and the volume stop on it.",
       "vi": {
-        "instruction": "Chọn thể tích cần đẩy pít-tông tới bằng núm xoay trên bàn điều khiển."
+        "instruction": "Lắp bằng các bộ phận trong tủ E (E2): kẹp một xilanh vào giá, lắp pít-tông vào ống và vòng chặn thể tích lên ống."
       },
       "done": {
-        "kind": "adjusted",
-        "parameter": "endVolume"
+        "kind": "setup",
+        "step": "stop"
       }
     },
     {
       "id": "start",
-      "instruction": "Choose the volume of air at the start.",
+      "instruction": "Nozzle still open: hold the left mouse button on the piston, drag it out to V0 (40 or 60 mL).",
       "vi": {
-        "instruction": "Chọn thể tích không khí ban đầu."
+        "instruction": "Khi đầu vòi còn mở: giữ chuột trái trên pít-tông, kéo ra tới V0 (40 hoặc 60 mL)."
       },
       "done": {
-        "kind": "adjusted",
-        "parameter": "startVolume"
+        "kind": "setup",
+        "step": "start"
+      }
+    },
+    {
+      "id": "volume",
+      "instruction": "Hold the left mouse button on the volume stop, drag it to V: 50, 40, 30, 25 or 20 mL.",
+      "vi": {
+        "instruction": "Giữ chuột trái trên vòng chặn thể tích, kéo tới V: 50, 40, 30, 25 hoặc 20 mL."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "volume"
+      }
+    },
+    {
+      "id": "seal",
+      "instruction": "Hold the pressure gauge, press E on the stand, then push its tube firmly onto the nozzle.",
+      "vi": {
+        "instruction": "Cầm áp kế, nhấn E vào giá, rồi ấn chắc ống dẫn của nó vào đầu vòi."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "gauge"
       }
     },
     {
       "id": "run",
-      "instruction": "Press RUN: the piston goes in slowly; watch the gauge.",
+      "instruction": "Aim at the piston and press E: it goes in to the stop over 10 s. Watch the gauge.",
       "vi": {
-        "instruction": "Nhấn CHẠY: pít-tông được đẩy vào từ từ; quan sát áp kế."
+        "instruction": "Nhắm vào pít-tông, nhấn E: nó đi vào tới vòng chặn trong 10 s. Quan sát áp kế."
       },
       "done": {
         "kind": "completed"
@@ -389,9 +420,9 @@
     },
     {
       "id": "results",
-      "instruction": "Read V, p and p·V on the results monitor.",
+      "instruction": "Aim at the pressure gauge and press E: read V, p and p·V.",
       "vi": {
-        "instruction": "Đọc V, p và p·V trên màn hình kết quả."
+        "instruction": "Nhắm vào áp kế, nhấn E: đọc V, p và p·V."
       },
       "done": {
         "kind": "viewed"
@@ -399,12 +430,58 @@
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, choose another volume and run again; then compare p·V.",
+      "instruction": "E on the piston draws it back to V0. Drag the stop to another V, E on the piston again.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, chọn thể tích khác rồi chạy lại; sau đó so sánh p·V."
+        "instruction": "Nhấn E vào pít-tông để kéo nó về V0. Kéo vòng chặn tới V khác, rồi nhấn E vào pít-tông lần nữa."
       },
       "done": {
         "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "limits",
+      "phase": "setup",
+      "setup": "volume",
+      "text": "V must be below V0. With V0 = 60 mL, 20 mL would pass the gauge's 300 kPa: the push is refused.",
+      "vi": {
+        "text": "V phải nhỏ hơn V0. Với V0 = 60 mL, 20 mL sẽ vượt 300 kPa của áp kế: lần đẩy bị từ chối."
+      }
+    },
+    {
+      "id": "push",
+      "phase": "run",
+      "milestone": "completed",
+      "text": "Start: aim at the piston and press E. It slides in to the stop over 10 s. Watch the gauge's needle rise.",
+      "vi": {
+        "text": "Bắt đầu: nhắm vào pít-tông, nhấn E. Nó trượt vào tới vòng chặn trong 10 s. Quan sát kim áp kế tăng."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "results",
+      "milestone": "viewed",
+      "text": "See the result: aim at the pressure gauge and press E. Read V, p, p·V and 1/V, each beside its theory value.",
+      "vi": {
+        "text": "Xem kết quả: nhắm vào áp kế, nhấn E. Đọc V, p, p·V và 1/V, mỗi số cạnh giá trị lý thuyết."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "E on the piston draws it back. Drag the stop to another V, E on the piston again. Do 50, 40, 30 mL.",
+      "vi": {
+        "text": "Nhấn E vào pít-tông để kéo nó về. Kéo vòng chặn tới V khác, nhấn E vào pít-tông lần nữa. Đo 50, 40, 30 mL."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "p·V stays the same from run to run: p0·V0, about 6.08 J for 60 mL. In “Analyse the runs”, p against 1/V is a straight line.",
+      "vi": {
+        "text": "p·V giữ nguyên qua các lần chạy: p0·V0, khoảng 6,08 J với 60 mL. Trong “Phân tích các lần chạy”, p theo 1/V là một đường thẳng."
       }
     }
   ],
@@ -415,8 +492,16 @@
       "vi": {
         "question": "Không khí ở áp suất {atmosphericPressure|6} Pa chiếm {=startVolume*1e6} mL trong xi lanh. Đẩy pít-tông thật chậm tới {=endVolume*1e6} mL để nhiệt độ không đổi. Tìm áp suất khí."
       },
-      "set": { "startVolume": 0.00006, "endVolume": 0.000025 },
-      "find": [{ "theory": "pressure", "figures": 5 }],
+      "set": {
+        "startVolume": 0.00006,
+        "endVolume": 0.000025
+      },
+      "find": [
+        {
+          "theory": "pressure",
+          "figures": 5
+        }
+      ],
       "steps": [
         {
           "say": "At one temperature, p·V of a fixed mass of gas stays the same: Boyle’s law.",
@@ -427,9 +512,14 @@
         },
         {
           "say": "Only the ratio of the volumes matters, so they can stay in millilitres.",
-          "vi": { "say": "Chỉ tỉ số hai thể tích có ý nghĩa, nên có thể giữ đơn vị mL." },
+          "vi": {
+            "say": "Chỉ tỉ số hai thể tích có ý nghĩa, nên có thể giữ đơn vị mL."
+          },
           "write": "p = p₀·V₀/V = {atmosphericPressure|6}·{=startVolume*1e6}/{=endVolume*1e6} ≈ {@pressure|5} Pa",
-          "check": { "expr": "atmosphericPressure*startVolume/endVolume", "equals": "pressure" }
+          "check": {
+            "expr": "atmosphericPressure*startVolume/endVolume",
+            "equals": "pressure"
+          }
         }
       ]
     },
@@ -439,8 +529,19 @@
       "vi": {
         "question": "Xi lanh chứa {=startVolume*1e6} mL không khí ở {atmosphericPressure|6} Pa. Tìm tích p·V, và áp suất khi nén chậm khí tới {=endVolume*1e6} mL."
       },
-      "set": { "startVolume": 0.00004, "endVolume": 0.00002 },
-      "find": [{ "theory": "pressureVolume" }, { "theory": "pressure", "figures": 5 }],
+      "set": {
+        "startVolume": 0.00004,
+        "endVolume": 0.00002
+      },
+      "find": [
+        {
+          "theory": "pressureVolume"
+        },
+        {
+          "theory": "pressure",
+          "figures": 5
+        }
+      ],
       "steps": [
         {
           "say": "p·V keeps its starting value. Work it in SI units, with the volume in cubic metres: pascals times cubic metres are joules.",
@@ -448,7 +549,10 @@
             "say": "Tích p·V giữ nguyên giá trị ban đầu. Tính theo đơn vị SI, thể tích đổi ra m³: pascal nhân mét khối là jun."
           },
           "write": "p·V = p₀·V₀ = {atmosphericPressure|6}·{startVolume} ≈ {@pressureVolume} J",
-          "check": { "expr": "atmosphericPressure*startVolume", "equals": "pressureVolume" }
+          "check": {
+            "expr": "atmosphericPressure*startVolume",
+            "equals": "pressureVolume"
+          }
         },
         {
           "say": "The pressure is that product over the new volume: halving the volume doubles the pressure.",
@@ -456,7 +560,10 @@
             "say": "Áp suất bằng tích đó chia cho thể tích mới: thể tích giảm một nửa thì áp suất tăng gấp đôi."
           },
           "write": "p = p·V / V = {@pressureVolume}/({endVolume}) ≈ {@pressure|5} Pa",
-          "check": { "expr": "@pressureVolume/endVolume", "equals": "pressure" }
+          "check": {
+            "expr": "@pressureVolume/endVolume",
+            "equals": "pressure"
+          }
         }
       ]
     }
@@ -560,5 +667,232 @@
         "parts": ["tube", "barrel"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "stand",
+        "kind": "boyle-syringe",
+        "slot": "bench",
+        "label": "Boyle's law stand",
+        "vi": {
+          "label": "Giá thí nghiệm định luật Boyle"
+        },
+        "owns": []
+      },
+      {
+        "id": "syringe",
+        "kind": "gas-syringe",
+        "slot": "BL3",
+        "label": "Syringe",
+        "vi": {
+          "label": "Xilanh"
+        },
+        "owns": ["syringeResolution"]
+      },
+      {
+        "id": "piston",
+        "kind": "syringe-piston",
+        "slot": "BL2",
+        "label": "Piston",
+        "vi": {
+          "label": "Pít-tông"
+        },
+        "owns": ["startVolume"]
+      },
+      {
+        "id": "stop",
+        "kind": "volume-stop",
+        "slot": "BL2",
+        "label": "Volume stop",
+        "vi": {
+          "label": "Vòng chặn thể tích"
+        },
+        "owns": ["endVolume"]
+      },
+      {
+        "id": "gauge",
+        "kind": "pressure-gauge",
+        "slot": "BL1",
+        "label": "Pressure gauge",
+        "vi": {
+          "label": "Áp kế"
+        },
+        "owns": ["gaugeResolution"]
+      }
+    ],
+    "materials": [
+      {
+        "id": "syringe-1ml",
+        "kind": "gas-syringe",
+        "label": "60 mL glass syringe, 1 mL divisions",
+        "vi": {
+          "label": "Xilanh thủy tinh 60 mL, vạch chia 1 mL"
+        },
+        "sets": {
+          "parameter": "syringeResolution",
+          "value": 0.000001
+        }
+      },
+      {
+        "id": "syringe-2ml",
+        "kind": "gas-syringe",
+        "label": "60 mL glass syringe, 2 mL divisions",
+        "vi": {
+          "label": "Xilanh thủy tinh 60 mL, vạch chia 2 mL"
+        },
+        "sets": {
+          "parameter": "syringeResolution",
+          "value": 0.000002
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "syringe",
+        "instruction": "Clamp a 60 mL glass syringe upright in the stand, nozzle down: its scale’s divisions (1 or 2 mL) are on its label.",
+        "refusal": "Clamp a syringe in the stand first.",
+        "vi": {
+          "instruction": "Kẹp thẳng đứng một xilanh thủy tinh 60 mL vào giá, đầu vòi hướng xuống: vạch chia của thang (1 hoặc 2 mL) ghi trên nhãn.",
+          "refusal": "Hãy kẹp một xilanh vào giá trước."
+        },
+        "place": "syringe",
+        "onto": "stand",
+        "by": "attach",
+        "mount": "clamp"
+      },
+      {
+        "id": "piston",
+        "instruction": "Push the piston into the syringe's barrel.",
+        "refusal": "Put the piston into the syringe first.",
+        "vi": {
+          "instruction": "Lắp pít-tông vào ống xilanh.",
+          "refusal": "Hãy lắp pít-tông vào xilanh trước."
+        },
+        "place": "piston",
+        "onto": "syringe",
+        "by": "attach",
+        "mount": "piston",
+        "after": ["syringe"]
+      },
+      {
+        "id": "start",
+        "instruction": "Nozzle still open: hold the left mouse button on the piston, drag it out to V0 (40 or 60 mL).",
+        "refusal": "Draw the piston out to V0 first, the nozzle open.",
+        "vi": {
+          "instruction": "Khi đầu vòi còn mở: giữ chuột trái trên pít-tông, kéo ra tới V0 (40 hoặc 60 mL).",
+          "refusal": "Hãy kéo pít-tông ra tới V0 trước, khi đầu vòi còn mở."
+        },
+        "place": "piston",
+        "onto": "syringe",
+        "by": "slide",
+        "slides": {
+          "parameter": "startVolume"
+        },
+        "after": ["piston"]
+      },
+      {
+        "id": "stop",
+        "instruction": "Clip the volume stop on the barrel.",
+        "refusal": "Clip the volume stop on the barrel first.",
+        "vi": {
+          "instruction": "Kẹp vòng chặn thể tích lên ống xilanh.",
+          "refusal": "Hãy kẹp vòng chặn thể tích lên ống trước."
+        },
+        "place": "stop",
+        "onto": "syringe",
+        "by": "attach",
+        "mount": "stop",
+        "after": ["syringe"]
+      },
+      {
+        "id": "volume",
+        "instruction": "Hold the left mouse button on the volume stop, drag it to V: 50, 40, 30, 25 or 20 mL.",
+        "refusal": "Slide the stop to V first.",
+        "vi": {
+          "instruction": "Giữ chuột trái trên vòng chặn thể tích, kéo tới V: 50, 40, 30, 25 hoặc 20 mL.",
+          "refusal": "Hãy trượt vòng chặn tới V trước."
+        },
+        "place": "stop",
+        "onto": "syringe",
+        "by": "slide",
+        "slides": {
+          "parameter": "endVolume"
+        },
+        "after": ["stop"]
+      },
+      {
+        "id": "gauge",
+        "instruction": "Fit the pressure gauge on the stand and push its tube onto the syringe's nozzle: the air is now trapped, V0 with it.",
+        "refusal": "Push the gauge's tube onto the syringe's nozzle first: with the nozzle open no air is trapped.",
+        "vi": {
+          "instruction": "Lắp áp kế lên giá và cắm ống dẫn của nó vào đầu vòi xilanh: không khí giờ đã bị giam lại, cùng với V0.",
+          "refusal": "Hãy cắm ống dẫn của áp kế vào đầu vòi xilanh trước: khi đầu vòi còn mở thì không có không khí nào bị giam."
+        },
+        "place": "gauge",
+        "onto": "stand",
+        "by": "attach",
+        "mount": "gauge",
+        "after": ["start"],
+        "locks": ["startVolume"],
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "tube",
+              "kind": "plug",
+              "label": "Push the gauge's tube firmly onto the syringe's nozzle",
+              "input": "tubeSealed",
+              "vi": {
+                "label": "Ấn chắc ống dẫn của áp kế vào đầu vòi xilanh"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "trigger": {
+      "place": "piston"
+    },
+    "assembly": {
+      "purpose": "To squeeze a fixed mass of air in a syringe slowly, read its volume V and its pressure p on a gauge, and show that p·V stays the same, p·V = constant (Boyle's law).",
+      "specs": [
+        {
+          "label": "Syringe",
+          "value": "60 mL glass, scale in 1 or 2 mL divisions",
+          "vi": {
+            "label": "Xilanh",
+            "value": "thủy tinh 60 mL, thang chia vạch 1 hoặc 2 mL"
+          }
+        },
+        {
+          "label": "Air at the start",
+          "value": "V₀ = 40 or 60 mL at the room's pressure, p₀ = 101 325 Pa",
+          "vi": {
+            "label": "Không khí ban đầu",
+            "value": "V₀ = 40 hoặc 60 mL ở áp suất phòng, p₀ = 101 325 Pa"
+          }
+        },
+        {
+          "label": "Pushed to",
+          "value": "V = 20 to 60 mL on the stop's scale, slowly over 10 s",
+          "vi": {
+            "label": "Đẩy tới",
+            "value": "V = 20 đến 60 mL trên thang của vòng chặn, từ từ trong 10 s"
+          }
+        },
+        {
+          "label": "Pressure gauge",
+          "value": "0–300 kPa, reads to 1 or 5 kPa",
+          "vi": {
+            "label": "Áp kế",
+            "value": "0–300 kPa, đọc tới 1 hoặc 5 kPa"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Nén từ từ một lượng khí xác định trong xilanh, đọc thể tích V của nó và áp suất p trên áp kế, rồi chứng tỏ tích p·V không đổi, p·V = hằng số (định luật Boyle)."
+      }
+    }
   }
 }

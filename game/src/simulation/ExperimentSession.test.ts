@@ -95,6 +95,9 @@ describe('ExperimentSession states', () => {
       gravity: 9.81,
       resolution: 0.01,
       height: 0.48,
+      // the tape as the hand set it (Phase N8d): on the foot, along the flight
+      tapeZero: 0,
+      tapeSkew: 0,
     });
     expect(s.run?.value('y')).toBe(0.48);
     const theory = s.run?.theory();
@@ -238,8 +241,13 @@ describe('ExperimentSession parameters', () => {
       parameters: [
         { id: 'velocity', label: 'v', unit: 'm/s', default: 1, min: 1, max: 3, step: 0.1 },
       ],
-      initialConditions: { angle: 45, gravity: 9.81, height: 0 },
+      initialConditions: { angle: 45, gravity: 9.81, height: 0, tapeZero: 0, tapeSkew: 0 },
       instruments: [], // its tape's resolution parameter is gone
+      // Its pieces own the parameters that are gone (by hand since Phase N3): a desk definition.
+      presentation: undefined,
+      workspace: undefined,
+      measurements: definition.measurements.map((m) => ({ ...m, instrument: undefined })),
+      results: definition.results.map((r) => ({ ...r, instrument: undefined })),
     });
     const s = new ExperimentSession('s', def, projectileModel);
     for (let i = 0; i < 10; i++) s.setParameter('velocity', s.nextValue('velocity', 1) ?? NaN);
@@ -350,6 +358,7 @@ describe('ExperimentSession set and preview (workspace controls)', () => {
       vx: 8 * Math.cos(Math.PI / 2),
       vy: 8,
       speed: 8,
+      tape: 0, // the tape's reading of x (Phase N8d)
     });
     expect(s.run).toBeNull();
     expect(s.history).toEqual([]);

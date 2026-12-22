@@ -8,7 +8,7 @@ import { BUILT_IN_MODELS } from '../../../simulation/models';
 import { detectorSpots, fittings } from './fittings';
 import { footprint } from './frame';
 
-// Ultra's fittings: inside their room and on its walls or ceiling, out of its doorways, clear of
+// High's fittings: inside their room and on its walls or ceiling, out of its doorways, clear of
 // what hangs from the ceiling, a draw per finish and a small triangle budget; none under glazing.
 
 const content = buildContent(bundledContent, {
@@ -18,7 +18,7 @@ const content = buildContent(bundledContent, {
 const sizeOf = (id: string) => content.items.tryGet(id)?.visual.size;
 const rooms = content.rooms.all();
 
-describe("Ultra's fittings", { timeout: 30_000 }, () => {
+describe("High's fittings", { timeout: 30_000 }, () => {
   it.each(rooms.map((r) => [r.id, r] as const))(
     '%s: in its room, out of its doorways',
     (_, room) => {

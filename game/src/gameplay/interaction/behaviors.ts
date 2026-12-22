@@ -7,11 +7,13 @@ import type { DoorState } from '../door/DoorSystem';
 import type { HingeState } from '../door/HingeSystem';
 import type { ItemDefinition } from '../item';
 import type { Equipment } from '../player/Equipment';
+import type { SeatState } from '../player/RestSystem';
 import type { EntityStates } from '../../world/EntityStates';
 import type { WorldEntity } from '../../world/World';
 import { CIRCUIT_BEHAVIORS } from '../circuit/behaviors';
 import { laptopBehavior, restBehavior, washBehavior } from '../player/restBehaviors';
 import { EXPERIMENT_BEHAVIORS } from '../experiment/behaviors';
+import { STORAGE_BEHAVIORS } from '../storage/behaviors';
 import type { InteractionAction } from './InteractionSystem';
 
 /** What the player is carrying, provided by the interaction system. */
@@ -36,6 +38,8 @@ export interface BehaviorContext {
   readonly doors?: DoorState | undefined;
   /** Hinged leaves as they are now (without it they swing at any time). */
   readonly hinges?: HingeState | undefined;
+  /** Seats as they are now: someone else at a place (without it every place is free). */
+  readonly seats?: SeatState | undefined;
   /** What the player sees another entity called (e.g. the wardrobe), in the current language. */
   nameOf(entityId: string): string;
   /** An item's definition (e.g. one the player wears), or undefined. */
@@ -158,6 +162,34 @@ const roomLights = stateToggle(
   { id: 'lights-off', label: (t) => t.ui('action.lightsOff', 'Switch the lights off') },
   { id: 'lights-on', label: (t) => t.ui('action.lightsOn', 'Switch the lights on') },
 );
+
+const CallTeacherParams = z.object({
+  /** Which NPC this wall button summons (defaults to the teacher, Mr. Quang). */
+  npc: IdSchema.default('teacher'),
+});
+
+/**
+ * A lab room's wall button for calling Mr. Quang (owner, N11 2026-12-14): pressing E publishes
+ * `TeacherCalled`; NpcSystem brings him through the room's main door (or shows a toast if he is
+ * already on his way or helping someone else in a LAN room).
+ */
+export const CALL_TEACHER = 'call-teacher';
+const callTeacher: BehaviorDefinition<z.infer<typeof CallTeacherParams>> = {
+  id: CALL_TEACHER,
+  params: CallTeacherParams,
+  actionIds: () => [CALL_TEACHER],
+  createActions: ({ entity, events, texts }, { npc }) => [
+    {
+      id: CALL_TEACHER,
+      get label() {
+        return texts.ui('action.callTeacher', 'Call Mr. Quang');
+      },
+      isAvailable: () => true,
+      perform: () =>
+        events.publish('TeacherCalled', { entityId: entity.id, roomId: entity.roomId, npcId: npc }),
+    },
+  ],
+};
 
 const openable = stateToggle(
   'openable',
@@ -374,12 +406,14 @@ const wasteBin: BehaviorDefinition<object> = {
 export const BUILT_IN_BEHAVIORS: readonly BehaviorDefinition[] = [
   ...EXPERIMENT_BEHAVIORS,
   ...CIRCUIT_BEHAVIORS,
+  ...STORAGE_BEHAVIORS,
   restBehavior,
   washBehavior,
   laptopBehavior,
   inspect,
   toggle,
   roomLights,
+  callTeacher,
   openable,
   travel,
   grab,

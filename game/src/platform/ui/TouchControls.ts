@@ -5,6 +5,7 @@ import type { Game } from '../../game/Game';
 import { listen } from '../BrowserInput';
 import type { DeviceKind } from '../device';
 import { el } from './dom';
+import { TOUCH_KEYS, touchOffers, type TouchAction } from './touchOffers';
 
 /** The stick's reach (CSS px): pushed past DEAD of it, it walks (as far as pushed); past RUN, runs. */
 const STICK_R = 56;
@@ -27,7 +28,9 @@ interface Button {
  * R pour and C look closer (held), the bag, tasks, Explain, the phone, pause — and the hotbar's
  * slots are tapped to choose. With the phone out, a keypad dials (the number keys' actions).
  * They write the same `InputState` the keyboard does: the game does not know a finger from a key.
- * Shown only while playing, with no panel open (panels are tapped as they are).
+ * Shown only while playing, with no panel open (panels are tapped as they are). Use, Throw, More,
+ * Put away, Pour and Closer each show only while they can act (`touchOffers`), fading in their own
+ * place, asked again whenever the HUD's prompt is drawn (`promptChanged`).
  */
 export class TouchControls implements GameSystem {
   readonly id = 'touch-controls';
@@ -47,6 +50,10 @@ export class TouchControls implements GameSystem {
   /** What the stick holds now (running, at its edge). */
   private readonly walking = new Set<InputAction>();
   private shown = false;
+  /** The buttons that come and go (option 2C), what they can do now, and whether to ask again. */
+  private readonly contextual: HTMLButtonElement[] = [];
+  private readonly offers = new Set<TouchAction>();
+  private offersStale = true;
 
   constructor(
     private readonly parent: HTMLElement,
@@ -78,17 +85,18 @@ export class TouchControls implements GameSystem {
     });
     main.append(
       ...[
-        big('interact', 'E', () => t.ui('touch.use', 'Use')),
-        big('throw', '⤴', () => t.ui('touch.throw', 'Throw')),
-        big('secondary', 'F', () => t.ui('touch.more', 'More')),
-      ].map((b) => this.button(b)),
+        big('interact', TOUCH_KEYS.interact, () => t.ui('touch.use', 'Use')),
+        big('throw', TOUCH_KEYS.throw, () => t.ui('touch.throw', 'Throw')),
+        big('secondary', TOUCH_KEYS.secondary, () => this.secondaryLabel()),
+      ].map((b) => this.contextualButton(b)),
     );
     side.append(
       ...[
-        small('stow', 'Q', () => t.ui('touch.stow', 'Put away')),
-        small('pour', 'R', () => t.ui('touch.pour', 'Pour')),
-        small('inspect', 'C', () => t.ui('touch.closer', 'Closer')),
-      ].map((b) => this.button(b)),
+        small('stow', TOUCH_KEYS.stow, () => t.ui('touch.stow', 'Put away')),
+        small('pour', TOUCH_KEYS.pour, () => t.ui('touch.pour', 'Pour')),
+        small('inspect', TOUCH_KEYS.inspect, () => t.ui('touch.closer', 'Closer')),
+        small('examine', TOUCH_KEYS.examine, () => t.ui('touch.about', 'About it')),
+      ].map((b) => this.contextualButton(b)),
     );
     top.append(
       ...[
@@ -141,10 +149,49 @@ export class TouchControls implements GameSystem {
   update(): void {
     const { phase, paused } = this.game.state.session;
     const shown = phase === 'playing' && !paused && !this.panelOpen();
+    if (shown && this.offersStale) this.showOffers();
     if (shown === this.shown) return;
     this.shown = shown;
     this.root.classList.toggle('hidden', !shown);
     if (!shown) this.letGo();
+  }
+
+  /** The HUD's prompt was drawn again: what the keys can do may have changed (asked next frame). */
+  promptChanged(): void {
+    this.offersStale = true;
+  }
+
+  /** Each coming-and-going button shown while it can act; one under a finger stays till let go. */
+  private showOffers(): void {
+    this.offersStale = false;
+    touchOffers(this.game, this.offers);
+    for (const button of this.contextual) {
+      const action = button.dataset.action as TouchAction;
+      const off = !this.offers.has(action) && !button.classList.contains('down');
+      button.classList.toggle('off', off);
+      button.setAttribute('aria-hidden', String(off));
+      if (action === 'secondary') {
+        const text = this.secondaryLabel();
+        const label = button.querySelector('.touch-label');
+        if (label) label.textContent = text;
+        button.setAttribute('aria-label', `${TOUCH_KEYS.secondary} ${text}`.trim());
+      }
+    }
+  }
+
+  private secondaryLabel(): string {
+    const { interaction, texts: t } = this.game;
+    const target = interaction.heldEntity === null ? interaction.focused : null;
+    if (target && interaction.secondaryAction(target.id)?.id === 'examine') {
+      return t.ui('touch.view3d', '3D model');
+    }
+    return t.ui('touch.more', 'More');
+  }
+
+  private contextualButton(b: Button): HTMLButtonElement {
+    const button = this.button(b);
+    this.contextual.push(button);
+    return button;
   }
 
   dispose(): void {
@@ -174,6 +221,7 @@ export class TouchControls implements GameSystem {
     const up = () => {
       button.classList.remove('down');
       input.release(b.action);
+      this.offersStale = true; // kept while pressed: it may go now
     };
     listen(s, button, 'pointerup', up);
     listen(s, button, 'pointercancel', up);
@@ -234,7 +282,9 @@ export class TouchControls implements GameSystem {
     const input = this.game.input;
     input.stickX = length > 0 ? (dx / length) * speed : 0;
     input.stickY = length > 0 ? (dy / length) * speed : 0;
-    this.hold('run', push >= RUN);
+    // The edge runs whatever the run mode: with auto-run the run key walks, so it is held short of it.
+    const run = push >= RUN;
+    this.hold('run', this.game.controls.runMode === 'auto' ? speed > 0 && !run : run);
   }
 
   private hold(action: InputAction, on: boolean): void {
@@ -301,5 +351,6 @@ export class TouchControls implements GameSystem {
       const action = button.dataset.action as InputAction | undefined;
       if (action) this.game.input.release(action);
     }
+    this.offersStale = true;
   }
 }

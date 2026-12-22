@@ -28,11 +28,29 @@ const DOMAIN: readonly (readonly [string, (value: number) => boolean, string])[]
   ['holdTime', (t) => t >= 0 && t <= 60, 'from 0 to 60 s'],
 ];
 
+/**
+ * How far the surface stands above the tank's mark (the 0 of its depth scale) for `fillLevel`
+ * (Phase N8d): 1 filled to the mark, 0 not topped up (2 cm short), −1 poured past it (2 cm over).
+ */
+export const FILL_MISS = 0.02;
+const SURFACE_RISE: Readonly<Record<number, number>> = { 1: 0, 0: -FILL_MISS, [-1]: FILL_MISS };
+
+/** Setup inputs of the apparatus as the hand set it up, each optional (absent: as it should be). */
+const SETUP: readonly (readonly [string, (value: number) => boolean, string])[] = [
+  ['tubeSeal', (s) => s === 0 || s === 1, '0 (the tube not pushed home: it leaks) or 1 (sealed)'],
+  ['fillLevel', (f) => f === 1 || f === 0 || f === -1, '1 (to the mark), 0 (short) or −1 (over)'],
+];
+
 function tank(inputs: Readonly<Record<string, number>>) {
   for (const [id, accepts, rule] of DOMAIN) {
     const value = inputs[id];
     if (value === undefined) throw new Error(`Liquid pressure input "${id}" is missing`);
     if (!accepts(value))
+      throw new Error(`Liquid pressure input "${id}" must be ${rule}, got ${value}`);
+  }
+  for (const [id, accepts, rule] of SETUP) {
+    const value = inputs[id];
+    if (value !== undefined && !accepts(value))
       throw new Error(`Liquid pressure input "${id}" must be ${rule}, got ${value}`);
   }
   const rho = LIQUIDS[inputs.liquid ?? NaN]?.density ?? NaN;
@@ -45,6 +63,8 @@ function tank(inputs: Readonly<Record<string, number>>) {
     p0: inputs.airPressure ?? NaN,
     rhoM: inputs.manometerDensity ?? NaN,
     v,
+    rise: SURFACE_RISE[inputs.fillLevel ?? 1] ?? 0,
+    sealed: (inputs.tubeSeal ?? 1) === 1,
     end: h / v + (inputs.holdTime ?? NaN),
   };
 }
@@ -52,8 +72,12 @@ function tank(inputs: Readonly<Record<string, number>>) {
 type Tank = ReturnType<typeof tank>;
 
 function derive(state: Float64Array, k: Tank, t: number): void {
-  const depth = Math.min(k.v * t, k.h);
-  const gauge = k.rho * k.g * depth;
+  // The probe goes down from the tank's mark to h on its scale; the surface stands `rise` above the
+  // mark, so the membrane is max(0, travel + rise) under it (the liquid's own depth, ρ·g·depth).
+  const depth = Math.max(0, Math.min(k.v * t, k.h) + k.rise);
+  // A tube not pushed home leaks: the air in it stays at the room's pressure, the manometer's levels
+  // stay level and what it reports (ρ_m·g·Δh, then p0 + that) is 0 above the air's.
+  const gauge = k.sealed ? k.rho * k.g * depth : 0;
   state[CLOCK] = t;
   state[DEPTH] = depth;
   state[GAUGE] = gauge;
@@ -71,11 +95,20 @@ function derive(state: Float64Array, k: Tank, t: number): void {
  * membrane and the air in the tube pass the pressure on without loss; the manometer follows at
  * once (quasi-static). In closed form in time: a step never changes the state.
  *
+ * Phase N8d, the apparatus as the hand set it up (each input optional, absent: as it should be).
+ * `fillLevel` 1 the tank filled to its mark; 0 not topped up, the surface 2 cm below the mark; −1
+ * poured past it, 2 cm above: the probe, lowered h on the scale from the mark, is h + the rise
+ * under the surface (never less than 0), so ρ·g·depth and Δh are those of that depth, not of h.
+ * `tubeSeal` 1 the tube pushed home; 0 it leaks, the manometer stays level (Δh = 0, ρ·g·h read
+ * as 0). The theory (`predict`) is that of the settings — what the student expects — so a wrong
+ * setup shows as a run off its theory.
+ *
  * Variables: `clock` t (s), `probeDepth` d (m), `gaugePressure` ρ·g·d and `pressure` p0 + ρ·g·d
  * (Pa), `manometerDifference` Δh (m).
  */
 export const liquidPressureModel: SimulationModel = {
   id: 'fluids.liquid-pressure',
+  // Setup inputs `tubeSeal` and `fillLevel` are optional (Phase N8d), see above.
   inputs: [
     'liquid',
     'depth',

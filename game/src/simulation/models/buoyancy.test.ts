@@ -227,6 +227,107 @@ describe('buoyancy inputs: refused with a reason, never clamped', () => {
   });
 });
 
+describe('buoyancy set up wrong (Phase N8d)', () => {
+  const MASS = v('mass');
+  const AREA = Math.PI * 0.0485 ** 2; // the can's bore, inner Ø 95 mm: 7.38982e-3 m²
+
+  it('with every setup input absent, or as it should be, runs as before', () => {
+    const right = lower(inputsOf(), 0.01).state;
+    const stated = lower(inputsOf({ zeroOffset: 0, fillShortfall: 0, sensorLead: 1 }), 0.01).state;
+    const over = lower(inputsOf({ fillShortfall: -0.01 }), 0.01).state; // runs back to the spout
+    expect(Array.from(stated)).toEqual(Array.from(right));
+    expect(Array.from(over)).toEqual(Array.from(right));
+  });
+
+  it('a sensor not tared reads every force that much high, and m and ρ with it', () => {
+    // Aluminium 30 mm in water, offset +0.05 N. W = 2700·2.7e-5·9.81 = 0.715149 N, so the logger
+    // reads 0.765149 N in air; F_b = 998.2·2.7e-5·9.81 = 0.264393 N, so 0.500756 N fully under.
+    // m = 0.765149/9.81 = 0.0729 + 0.05/9.81 = 0.077997 kg; V is the liquid's own, 2.7e-5 m³:
+    // ρ = 0.077997/2.7e-5 = 2700 + 0.05/(9.81·2.7e-5) = 2888.77 kg/m³.
+    const { state } = lower(inputsOf({ zeroOffset: 0.05 }), 0.01);
+    expect(state[READING]).toBeCloseTo(0.450755766 + 0.05, 9);
+    expect(state[MASS]).toBeCloseTo(0.077996838, 8);
+    expect(state[DENSITY]).toBeCloseTo(2888.77, 1);
+    expect(state[BUOYANCY]).toBeCloseTo(0.264393234, 9);
+    expect(state[VOLUME]).toBeCloseTo(2.7e-5, 15);
+    const right = lower(inputsOf(), 0.01).state; // the same run tared: 0.05 N lower at the end
+    expect(state[READING]! - right[READING]!).toBeCloseTo(0.05, 12);
+    // The theory stays the right setup's.
+    expect(buoyancyModel.predict!(inputsOf({ zeroOffset: 0.05 })).density).toBe(2700);
+    let first = NaN;
+    lower(inputsOf({ zeroOffset: -0.03 }), 0.01, (s) => {
+      if (Number.isNaN(first)) first = s[READING]!;
+    });
+    expect(first).toBeCloseTo(0.715149 - 0.03, 9); // a negative offset reads low
+  });
+
+  it('a can short of its spout collects too little: ρ comes out too large', () => {
+    // Aluminium 30 mm in water, the liquid δ = 2 mm under the spout: A·δ = 7.38982e-3·0.002 =
+    // 1.47796e-5 m³ must be pushed up before anything runs out; V = a³ − Aδ = 1.22204e-5 m³ (not
+    // 2.7e-5), ρ = m/V = 0.0729/1.22204e-5 = 5965.3 kg/m³ (not 2700). The cube still displaces
+    // its whole a³ in the can: F_b and W′ are right.
+    const inputs = inputsOf({ fillShortfall: 0.002 });
+    const { state } = lower(inputs, 0.01);
+    expect(state[VOLUME]).toBeCloseTo(2.7e-5 - AREA * 0.002, 9);
+    expect(state[VOLUME]).toBeCloseTo(1.22204e-5, 9);
+    expect(state[DENSITY]).toBeCloseTo(5965.3, 0);
+    expect(state[BUOYANCY]).toBeCloseTo(0.264393234, 12);
+    expect(state[READING]).toBeCloseTo(0.450755766, 12);
+    expect(buoyancyModel.predict!(inputs).volume).toBeCloseTo(2.7e-5, 15);
+  });
+
+  it('collects nothing until the level reaches the spout, and the level rises as it goes in', () => {
+    // δ = 2 mm: the level rises by a²u/A. At h = 0.01 m: u = (h − δ)/(1 − a²/A) = 0.008/0.87821 =
+    // 0.0091098 m, a²u = 8.1988e-6 m³ < Aδ: nothing out yet, F_b = 9792.342·8.1988e-6 = 0.08028 N
+    // (a full can: 0.08813 N). It reaches the spout at u = Aδ/a² = 0.016422 m; at h = 0.02 m the
+    // liquid runs over and V = a²·0.02 − Aδ = 1.8e-5 − 1.47796e-5 = 3.2204e-6 m³.
+    const seen = new Map<number, Float64Array>();
+    lower(inputsOf({ fillShortfall: 0.002 }), 0.01, (s) => {
+      seen.set(Math.round(s[DEPTH]! * 1e4), Float64Array.from(s)); // 0.1 mm steps at 1 cm/s
+    });
+    const at10 = seen.get(100)!;
+    expect(at10[VOLUME]).toBe(0);
+    expect(at10[BUOYANCY]).toBeCloseTo(0.08028, 4);
+    expect(at10[DENSITY]).toBe(0);
+    const at20 = seen.get(200)!;
+    expect(at20[VOLUME]).toBeCloseTo(3.2204e-6, 9);
+    expect(at20[BUOYANCY]).toBeCloseTo(9792.342 * 9e-4 * 0.02, 9); // u = h: as a full can
+  });
+
+  it('a can short enough that the cube is lost in it collects nothing at all', () => {
+    // δ = 5 mm: Aδ = 3.69491e-5 m³ > a³ = 2.7e-5: the cube goes in and the level stays under the
+    // spout, so no liquid runs out: V = 0, and ρ = m/V is not found (0).
+    const { state } = lower(inputsOf({ fillShortfall: 0.005 }), 0.01);
+    expect(state[VOLUME]).toBe(0);
+    expect(state[DENSITY]).toBe(0);
+    expect(state[READING]).toBeLessThan(0.715149); // it still feels the liquid
+    expect(state[BUOYANCY]).toBeCloseTo(0.264393234, 12);
+  });
+
+  it('a sensor not plugged into the logger shows nothing: 0 everywhere it is read', () => {
+    const { state } = lower(inputsOf({ sensorLead: 0 }), 0.01);
+    expect([state[READING], state[MASS], state[DENSITY], state[SINK]]).toEqual([0, 0, 0, 0]);
+    expect(state[BUOYANCY]).toBeCloseTo(0.264393234, 12); // the liquid pushes all the same
+    expect(state[VOLUME]).toBeCloseTo(2.7e-5, 15); // and the cylinder still fills
+  });
+
+  it('refuses setups it cannot run, with the reason', () => {
+    const state = new Float64Array(buoyancyModel.variables.length);
+    expect(() => buoyancyModel.init(inputsOf({ zeroOffset: 2 }), state)).toThrow(/zeroOffset/);
+    expect(() => buoyancyModel.init(inputsOf({ sensorLead: 2 }), state)).toThrow(/sensorLead/);
+    expect(() => buoyancyModel.init(inputsOf({ fillShortfall: 0.06 }), state)).toThrow(/0\.05 m/);
+    expect(() => buoyancyModel.init(inputsOf({ fillShortfall: NaN }), state)).toThrow(/fill/);
+    // 7 cm across the flats is 9.9 cm across the diagonal: over the 9.7 cm bore.
+    expect(() =>
+      buoyancyModel.init(inputsOf({ edgeLength: 0.07, fillShortfall: 0.001 }), state),
+    ).toThrow(/goes into the can/);
+    // 5 cm short: the top is only reached at h = δ + a(1 − a²/A) > a + c.
+    expect(() => buoyancyModel.init(inputsOf({ fillShortfall: 0.05 }), state)).toThrow(
+      /not fully under/,
+    );
+  });
+});
+
 describe('buoyancy in the experiment runtime', () => {
   const definition = ExperimentDefinitionSchema.parse({
     id: 'buoyancy-test',

@@ -1,8 +1,12 @@
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { bundledContent } from '../../content';
 import type { Disposables } from '../../core/EventBus';
 import type { Game } from '../../game/Game';
+import { BOYLE, boyleSave, pushPiston } from '../../game/handBenchTesting';
+import { basesAsBefore } from '../../game/stockTesting';
 import { bootTestGame } from '../../game/testing';
+import type { MemorySaveStorage } from '../../persistence/SaveSystem';
 import { GRAPHICS_QUALITIES, type GraphicsQuality } from '../../persistence/settings';
 import { LIGHT_SLOTS } from '../../world/lighting';
 import type { WorldEntity } from '../../world/World';
@@ -10,6 +14,7 @@ import type { BodyView } from './body/BodyView';
 import { ContactShadows } from './contactShadows';
 import type { ExperimentView } from './ExperimentView';
 import { DETAIL_DISTANCE, Finishes, glassEdge } from './finishes';
+import { PEAK } from './lightShow';
 import {
   GLASSWARE,
   GLASSWARE_LOOK,
@@ -22,9 +27,13 @@ import {
   transmit,
 } from './looks';
 import { type Finish, FINISHES, Palette } from './palette';
-import { QUALITY } from './quality';
+import { POST } from './postLook';
+import { FULL_LIGHTS, LITE_LIGHTS, QUALITY, lightBudget } from './quality';
+import type { DynamicResolution } from './dynamicResolution';
+import { DOWN_WINDOWS, SETTLE_FRAMES, WINDOW_FRAMES } from './dynamicResolution';
 import type { RoomLightPool } from './roomLights';
-import { WorldRenderer } from './WorldRenderer';
+import { decorMode, WorldRenderer } from './WorldRenderer';
+import { oldPhysicsHall } from '../../game/parkedPhysics';
 
 /**
  * Bench meshes drawn as glassware (bench model / mesh name) in the shipped world scenes: vessels,
@@ -128,6 +137,9 @@ interface View {
   ground(view: { group: THREE.Group; entity: { id: string; item: object } }): void;
   observeDevicePixels(): void;
   resize(): void;
+  readonly resolution: DynamicResolution;
+  resolutionChanged: boolean;
+  followResolution(): void;
 }
 
 const cleanup: (() => void)[] = [];
@@ -140,11 +152,22 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** A new game under `quality`, a renderer following its scenes and entities. */
-async function follow(quality: GraphicsQuality) {
-  const { game } = await bootTestGame();
+/**
+ * A new game under `quality`, a renderer following its scenes and entities. With `storage`, its save
+ * is continued instead, once the renderer follows (as the app builds it on the main menu).
+ */
+async function follow(quality: GraphicsQuality, storage?: MemorySaveStorage) {
+  const { game } = await bootTestGame({
+    content: oldPhysicsHall(),
+    ...(storage ? { storage } : {}),
+  });
   game.setGraphicsQuality(quality);
-  await game.newGame('researcher-male');
+  if (!storage) {
+    await game.newGame('researcher-male');
+    // Every apparatus on its bench, where it stood before Phase N7 (kept in a store, it is not
+    // drawn): the bench glassware and the launcher's lane are seen.
+    basesAsBefore(game);
+  }
   const renderer = new WorldRenderer({} as HTMLElement, game, {} as HTMLCanvasElement);
   const view = renderer as unknown as View;
   // The prefiltered room light needs WebGL (PMREM): a known texture stands in for it.
@@ -159,6 +182,7 @@ async function follow(quality: GraphicsQuality) {
     renderer.dispose();
     game.dispose();
   });
+  if (storage) expect((await game.continueGame()).ok).toBe(true);
   return { game, view, room };
 }
 
@@ -263,7 +287,7 @@ describe('Low: the cheap path, in every world scene', () => {
 });
 
 describe('materials under every preset (render-quality audit §5, §7.7)', () => {
-  // Per preset: no physical material anywhere (Ultra is not offered); Low and Medium no env map
+  // Per preset: no physical material anywhere; Low and Medium no env map
   // at all; High one only on the reflective materials (metal, sheen), the room light at its
   // intensity, metal then fully metallic; glassware a filter and sheen shown from Medium up.
   it.each(GRAPHICS_QUALITIES)(
@@ -290,6 +314,9 @@ describe('materials under every preset (render-quality audit §5, §7.7)', () =>
               'ShaderMaterial',
               'MeshToonMaterial',
               'PointsMaterial', // Phase X: the orbital cloud's dots
+              // Unlit, camera-facing world labels and glows, as cheap as a basic material and
+              // never lit or reflecting: the launcher's landing distance (D2, a canvas sprite).
+              'SpriteMaterial',
             ],
             `${id}: ${type}`,
           ).toContain(type);
@@ -327,11 +354,13 @@ describe('materials under every preset (render-quality audit §5, §7.7)', () =>
 });
 
 describe('glassware finishes (audit F4)', () => {
-  it('the palette’s clear glass alone: mirror, emblem glow, floor glass, Biology’s door panes, amber reagent and specimen fluid keep their paint', () => {
+  it('the palette’s clear glass alone: mirror, acrylic, emblem glow, floor glass, Biology’s door panes, amber reagent and specimen fluid keep their paint', () => {
     const palette = new Palette();
     const finishes = Object.keys(FINISHES) as Finish[];
     const seeThrough = finishes.filter((f) => FINISHES[f].look === 'glass').sort();
+    // Acrylic: the clear protractor of the N8b pilot pieces (props/pilot.ts), see-through.
     expect(seeThrough).toEqual([
+      'acrylic',
       'emblem-glow',
       'etched-glass',
       'floor-glass',
@@ -443,6 +472,121 @@ describe('Medium keeps its lighting (the former High, 2026-11-18)', () => {
   );
 });
 
+// 2026-12-13 (owner): the lights-on show at High, uncut. What it draws on — the room lights it
+// dims and relights, the post chain whose bloom spreads its LED lines' glow — High has: no extra pass.
+describe('the lights-on show by preset (2026-12-13)', () => {
+  it('plays at High, not at Medium or Low', () => {
+    const shown = GRAPHICS_QUALITIES.filter((q) => QUALITY[q].lightShow);
+    expect(shown).toEqual(['high']);
+  });
+
+  it('needs the room lights and the bloom pass, and its glow passes the bloom’s threshold', () => {
+    for (const quality of GRAPHICS_QUALITIES) {
+      if (!QUALITY[quality].lightShow) continue;
+      expect(QUALITY[quality].roomLights, quality).toBe(true);
+      expect(QUALITY[quality].post, quality).toBe(true);
+    }
+    // Its brightest lines and sparks bloom (over the threshold), at every preset with the show.
+    expect(PEAK).toBeGreaterThan(POST.bloom.threshold);
+    expect(POST.bloom.strength).toBeGreaterThan(0);
+  });
+});
+
+// 2026-12-14 (owner): Ultra was removed; High is the top preset and has all its effects.
+describe('High is the top preset (Ultra removed, 2026-12-14)', () => {
+  it('is the only level above Medium, with the grade, motion, refracting glass, liquids, 24 AO samples', () => {
+    expect([...GRAPHICS_QUALITIES]).toEqual(['low', 'medium', 'high']);
+    expect(QUALITY).not.toHaveProperty('ultra');
+    const q = QUALITY.high;
+    expect([q.grade, q.motion, q.effects, q.liquids, q.post]).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
+    expect(q.aoSamples).toBe(24);
+    for (const quality of ['low', 'medium'] as const) {
+      const q = QUALITY[quality];
+      expect([q.grade, q.motion, q.effects, q.liquids], quality).toEqual([
+        false,
+        false,
+        false,
+        false,
+      ]);
+    }
+  });
+
+  it('keeps High’s own shadow penumbra and no wear or WebGPU flag', () => {
+    expect(QUALITY.high.shadowRadius).toBe(4);
+    expect(QUALITY.high).not.toHaveProperty('wear');
+    expect(QUALITY.high).not.toHaveProperty('webgpu');
+  });
+});
+
+// 2026-12-13 (N11 weak-machine study): three derives a material's program again whenever it draws
+// it on an instanced mesh after a plain one or the reverse; 16 materials did so on 841 draws of the
+// Physics Lab a frame. Instanced meshes draw the twins of shared materials (finishes.ts). What is
+// drawn now counts (as the N11 probe counted): an apparatus's own changing materials (a readout's
+// lit segments, a laser's red) stay its own on its plain and instanced parts, shown during a run.
+describe('no material drawn by plain and instanced meshes alike (N11, 2026-12-13)', () => {
+  it.each([
+    ['low', false],
+    ['low', true], // static batches (N11 Tier 2; simlab.dev.staticBatches = off turns them off)
+    ['medium', false],
+    ['medium', true], // its small items in static batches (N11 wing entry, 2026-12-14)
+  ] as const)(
+    '%s (static batches: %s): in every world scene, as drawn',
+    async (quality, batches) => {
+      const { game, view } = await follow(quality);
+      (view as unknown as { staticBatches: boolean }).staticBatches = batches;
+      (view as unknown as { decor: { mode: string } }).decor.mode = decorMode(quality, batches);
+      for (const id of worldScenes(game)) {
+        await game.scenes.load(id);
+        const kinds = new Map<THREE.Material, Set<string>>();
+        const named = new Map<THREE.Material, string>();
+        view.scene.traverseVisible((o) => {
+          if (!(o instanceof THREE.Mesh)) return;
+          for (const m of [o.material as THREE.Material | THREE.Material[]].flat()) {
+            const set = kinds.get(m) ?? new Set<string>();
+            // A static batch (N11 Tier 2) is a third kind: three keys its programs by it too.
+            set.add(
+              o instanceof THREE.BatchedMesh
+                ? 'batched'
+                : o instanceof THREE.InstancedMesh
+                  ? 'instanced'
+                  : 'plain',
+            );
+            kinds.set(m, set);
+            if (o instanceof THREE.InstancedMesh || o instanceof THREE.BatchedMesh) {
+              named.set(m, o.name || o.parent?.name || '?');
+            }
+          }
+        });
+        const mixed = [...kinds]
+          .filter(([, set]) => set.size > 1)
+          .map(([m]) => `${m.name || JSON.stringify(m.userData)} (${named.get(m)})`);
+        expect(mixed, id).toEqual([]);
+      }
+    },
+  );
+});
+
+// 2026-12-13 (N11 weak-machine study): Phase V's caps for the default preset
+// (docs/phase-v-report.md §9.1), lost when the levels were renamed on 2026-11-18, restored.
+describe('Medium’s caps (Phase V, restored 2026-12-13)', () => {
+  it('draws at most 1.5 device pixels a CSS pixel, and moving shadows at most 30 times a second', async () => {
+    expect(QUALITY.medium.maxPixelRatio).toBe(1.5);
+    expect(QUALITY.medium.shadowRateHz).toBe(30);
+    // High, the reference GPU's preset, keeps every pixel and every frame.
+    expect(QUALITY.high.maxPixelRatio).toBe(Infinity);
+    expect(QUALITY.high.shadowRateHz).toBe(Infinity);
+    const { view } = await follow('medium');
+    const cache = (view as unknown as { shadowCache: { minInterval: number } | null }).shadowCache;
+    expect(cache?.minInterval).toBeCloseTo(1 / 30);
+  });
+});
+
 describe('pixel ratio by preset', () => {
   /** A drawing context's stand-in: what resize asks of three's renderer. */
   function fakeRenderer() {
@@ -456,9 +600,10 @@ describe('pixel ratio by preset', () => {
   }
 
   it.each([
-    [2.5, { low: 1, medium: 2, high: 2, ultra: 2 }], // the config's cap (2) above Low's
-    [1.25, { low: 1, medium: 1.25, high: 1.25, ultra: 1.25 }],
-    [1, { low: 1, medium: 1, high: 1, ultra: 1 }],
+    // The config's cap (2) above Low's; Medium's own 1.5 again (Phase V, restored 2026-12-13).
+    [2.5, { low: 1, medium: 1.5, high: 2 }],
+    [1.25, { low: 1, medium: 1.25, high: 1.25 }],
+    [1, { low: 1, medium: 1, high: 1 }],
   ] as const)('on a %s× screen: %o, set again when the preset changes', async (dpr, expected) => {
     vi.stubGlobal('window', { devicePixelRatio: dpr, innerWidth: 1280, innerHeight: 720 });
     const { game, view } = await follow('medium');
@@ -470,6 +615,63 @@ describe('pixel ratio by preset', () => {
       expect(fake.getPixelRatio(), quality).toBe(expected[quality]);
       expect(fake.setSize).toHaveBeenLastCalledWith(1280, 720);
     }
+  });
+
+  // 2026-12-13 (N11 Tier 2, item B): dynamic resolution, applied by the renderer's resize.
+  it('draws a step smaller while the GPU cannot hold the frame at Medium; the full buffer at Low', async () => {
+    vi.stubGlobal('window', { devicePixelRatio: 1, innerWidth: 1280, innerHeight: 720 });
+    const { game, view } = await follow('medium');
+    const fake = fakeRenderer();
+    view.renderer = fake;
+    view.resize();
+    expect(fake.getPixelRatio()).toBe(1);
+    // 25 ms of GPU a frame for a second: the controller steps down, the renderer resizes.
+    for (let i = 0; i < SETTLE_FRAMES + DOWN_WINDOWS * WINDOW_FRAMES; i++) {
+      if (view.resolution.frame(25)) view.resolutionChanged = true;
+    }
+    view.followResolution();
+    expect(fake.getPixelRatio()).toBeCloseTo(0.85, 6);
+    expect(fake.setSize).toHaveBeenLastCalledWith(1280, 720); // the canvas's CSS size kept
+    game.setGraphicsQuality('low'); // none at Low: the full buffer again
+    expect(fake.getPixelRatio()).toBe(1);
+    expect(view.resolution.scale).toBe(1);
+  });
+
+  // N11, 2026-12-14: Medium on an integrated GPU caps pixel ratio at 1 (as Low does) and allows
+  // dynamic resolution to reach 0.55; software renderers keep Medium's 1.5 cap.
+  it('caps Medium pixel ratio at 1 and allows 0.55 dynamic resolution on integrated GPUs', async () => {
+    vi.stubGlobal('window', { devicePixelRatio: 2, innerWidth: 1280, innerHeight: 720 });
+    const { game, view } = await follow('medium');
+    const fake = fakeRenderer();
+    view.renderer = fake;
+    // Software renderer keeps Medium's 1.5 cap.
+    game.gpuName = 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))';
+    view.resize();
+    expect(fake.getPixelRatio()).toBe(1.5);
+    // Integrated GPU caps Medium at 1 and steps dynamic resolution all the way to 0.55.
+    game.gpuName = 'ANGLE (AMD, AMD Radeon(TM) 610M (0x0000164E) Direct3D11 vs_5_0 ps_5_0, D3D11)';
+    view.followResolution();
+    view.resize();
+    expect(fake.getPixelRatio()).toBe(1);
+    for (let step = 0; step < 3; step++) {
+      for (let i = 0; i < SETTLE_FRAMES + DOWN_WINDOWS * WINDOW_FRAMES; i++) {
+        if (view.resolution.frame(30)) view.resolutionChanged = true;
+      }
+      view.followResolution();
+    }
+    expect(view.resolution.scale).toBe(0.55);
+    expect(fake.getPixelRatio()).toBeCloseTo(0.55, 6);
+  });
+
+  it('lays the lite light budget on processor graphics at Medium, the whole pool otherwise', async () => {
+    vi.stubGlobal('window', { devicePixelRatio: 1, innerWidth: 1280, innerHeight: 720 });
+    const { game, view } = await follow('medium');
+    expect(view.roomLights.budget).toEqual(FULL_LIGHTS); // no GPU named
+    game.gpuName = 'ANGLE (AMD, AMD Radeon(TM) 610M (0x0000164E) Direct3D11 vs_5_0 ps_5_0, D3D11)';
+    game.setGraphicsQuality('high');
+    expect(view.roomLights.budget).toBe(FULL_LIGHTS);
+    game.setGraphicsQuality('medium');
+    expect(view.roomLights.budget).toBe(LITE_LIGHTS);
   });
 
   it('sizes the buffer to the canvas’s device pixels when the browser reports them (audit F8)', async () => {
@@ -796,14 +998,12 @@ describe('the liquid look (audit F13)', () => {
 });
 
 describe('no preset reaches the simulation', () => {
-  const LAB = 'physics-lab';
-  const STAND = `${LAB}/spring`;
+  const STAND = BOYLE.station; // by hand since N5-A: continued from a save of it assembled
 
-  /** A Hooke's law run to its end at 60 fps, `switching` the preset every half second. */
-  async function hookesLaw(quality: GraphicsQuality, switching = false) {
-    const { game } = await follow(quality);
-    await game.scenes.load(LAB);
-    expect(game.interaction.perform(`${LAB}/spring-run`, 'run')).toBe(true);
+  /** A Boyle's law run to its end at 60 fps, `switching` the preset every half second. */
+  async function boyleLaw(quality: GraphicsQuality, switching = false) {
+    const { game } = await follow(quality, await boyleSave());
+    expect(pushPiston(game)).toBe(true);
     const session = game.experiments.find(STAND);
     for (let frame = 1; frame <= 60 * 60 && session?.run?.status !== 'completed'; frame++) {
       if (switching && frame % 30 === 0) {
@@ -822,14 +1022,14 @@ describe('no preset reaches the simulation', () => {
     };
   }
 
-  it("a Hooke's law run gives the same samples and results under every preset, and switching", async () => {
-    const reference = await hookesLaw('medium');
+  it("a Boyle's law run gives the same samples and results under every preset, and switching", async () => {
+    const reference = await boyleLaw('medium');
     expect(reference.endReason).toBe('model');
     expect(reference.samples?.[0]?.length).toBeGreaterThan(100);
     for (const quality of GRAPHICS_QUALITIES) {
-      expect(await hookesLaw(quality), quality).toEqual(reference);
+      expect(await boyleLaw(quality), quality).toEqual(reference);
     }
-    expect(await hookesLaw('low', true), 'switched mid-run').toEqual(reference);
+    expect(await boyleLaw('low', true), 'switched mid-run').toEqual(reference);
     // Six real runs (one a preset and the switch): 1.8 s alone, past 5 s beside the whole suite.
   }, 20_000);
 });
@@ -882,8 +1082,9 @@ describe('the light switch: lighting the switch’s room follows its state', () 
       expect(game.interaction.perform(SWITCH, 'lights-off')).toBe(true);
       expect(game.entityStates.get(SWITCH, 'lightsOff')).toBe(true); // saved with the world
       view.update(0);
-      // The practice room's own lights stay (Phase X: no switch of its own).
-      expect(lit()).toBe(quality === 'low' ? 0 : 3);
+      // Every room light of the hall goes (Phase N1: the practice room, whose own lights stayed,
+      // is part of the hall).
+      expect(lit()).toBe(0);
       // Low's sun and fill (no room of their own) where the player stands; the room's reflection
       // and scattered light per room (Phú: nothing but the instruments' own lamps and screens
       // should stay bright).
@@ -934,5 +1135,65 @@ describe('the light switch: lighting the switch’s room follows its state', () 
       }
     });
     expect(unlit).toEqual([]);
+  });
+});
+
+// 2026-12-13 (N11 Tier 2, item B): the lights were two thirds of the Radeon 610M's GPU frame at
+// Medium; processor graphics at Medium draw a lite budget of them.
+describe('the room lights’ budget by preset and GPU', () => {
+  const RADEON_610M =
+    'ANGLE (AMD, AMD Radeon(TM) 610M (0x0000164E) Direct3D11 vs_5_0 ps_5_0, D3D11)';
+  const RTX =
+    'ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Laptop GPU (0x00002D58) Direct3D11 vs_5_0 ps_5_0, D3D11)';
+  const SWIFTSHADER =
+    'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)';
+
+  it('lite at Medium on processor graphics, the whole pool everywhere else', () => {
+    expect(lightBudget('medium', RADEON_610M)).toBe(LITE_LIGHTS);
+    expect(lightBudget('high', RADEON_610M)).toBe(FULL_LIGHTS); // chosen by the player: as is
+    expect(lightBudget('medium', RTX)).toBe(FULL_LIGHTS);
+    // A software renderer starts at Low; at Medium (the e2e suite) it keeps Medium's look.
+    expect(lightBudget('medium', SWIFTSHADER)).toBe(FULL_LIGHTS);
+    expect(lightBudget('medium', '')).toBe(FULL_LIGHTS);
+  });
+
+  it('the developer preference forces either', () => {
+    expect(lightBudget('medium', RTX, 'lite')).toBe(LITE_LIGHTS);
+    expect(lightBudget('medium', RADEON_610M, 'full')).toBe(FULL_LIGHTS);
+    expect(lightBudget('medium', RADEON_610M, 'other')).toBe(LITE_LIGHTS);
+  });
+
+  it('the whole pool is the renderer’s; lite keeps every lab’s own lights (one key casting)', () => {
+    expect(FULL_LIGHTS).toEqual({
+      key: LIGHT_SLOTS.key,
+      shadowed: LIGHT_SLOTS.key,
+      other: LIGHT_SLOTS.other,
+    });
+    expect(LITE_LIGHTS.shadowed).toBe(1);
+    // Every world scene's own lights fit the lite budget (content.ts checks the whole pool).
+    const content = bundledContent;
+    const rooms = new Map(
+      (content.rooms as { id: string; lights?: { role: string }[] }[]).map(
+        (r) => [r.id, r] as const,
+      ),
+    );
+    const scenes = content.scenes as { id: string; kind: string; rooms?: string[] }[];
+    const fits = (ids: readonly string[], what: string) => {
+      const lights = ids.flatMap((id) => rooms.get(id)?.lights ?? []);
+      const keys = lights.filter((l) => l.role === 'key').length;
+      expect(keys, what).toBeLessThanOrEqual(LITE_LIGHTS.key);
+      expect(lights.length - keys, what).toBeLessThanOrEqual(LITE_LIGHTS.other);
+    };
+    for (const scene of scenes.filter((s) => s.kind === 'world')) {
+      if (scene.id !== 'physics-lab') {
+        fits(scene.rooms ?? [], scene.id);
+        continue;
+      }
+      // The Physics wing (N11 phase 2a, 2026-12-14): its five rooms together light more than lite
+      // draws (3 keys, 7 others with Dynamics); the player's room is lit first and the farthest
+      // left out (placeRoomLights). Each room with the gallery it opens off fits.
+      for (const id of scene.rooms ?? [])
+        fits([...new Set([id, 'physics-lab'])], `physics-lab: ${id}`);
+    }
   });
 });

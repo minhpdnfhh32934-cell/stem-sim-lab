@@ -6,79 +6,180 @@
   "vi": {
     "name": "Đo tần số của sóng âm bằng dao động kí",
     "description": "Gõ một âm thoa trước micrô: dao động kí nối với micrô hiển thị âm thanh thành một đường sóng trên màn hình. Cơ sở thời gian của dao động kí trải thời gian theo 10 ô của màn hình. Đếm số ô mà một bước sóng trọn vẹn chiếm trên màn hình rồi nhân với cơ sở thời gian: đó là chu kì T, và tần số là f = 1/T. So sánh với tần số ghi trên âm thoa.",
-    "note": "Micrô biến dao động của áp suất không khí thành một hiệu điện thế dao động cùng tần số; dao động kí vẽ hiệu điện thế đó theo thời gian, mỗi ô theo phương ngang ứng với một khoảng thời gian bằng cơ sở thời gian (ví dụ 0,5 ms/ô). Một chu kì T chiếm T/(cơ sở thời gian) ô: với âm thoa 440 Hz ở 0,5 ms/ô, một chu kì chiếm khoảng 4,55 ô, T ≈ 2,27 ms. Tín hiệu là một âm thuần v0·e^(−t/τ)·sin(2πft) tắt dần khi âm thoa ngừng rung (τ = 3 s, giá trị minh họa); cao độ không đổi khi âm nhỏ dần. Đây là mô hình dạy học đơn giản hóa: micrô và dao động kí lý tưởng, không có độ trễ hay méo tín hiệu, không có tiếng ồn xung quanh. Chu kì đọc trên màn hình được làm tròn theo độ phân giải d của việc đọc (bội số gần nhất của d, độ bất định d/√12 chỉ do độ phân giải); không có sai số ngẫu nhiên nào được thêm vào, và f được tính từ chu kì mô phỏng, không phải từ số đọc. Trong phòng thí nghiệm thật, âm thoa có thêm các họa âm lúc mới gõ, tiếng ồn làm đường sóng rung, và việc xác định đầu cuối một chu kì trên lưới có sai số, nên tần số đo được lệch đôi chút."
+    "note": "Micrô biến dao động của áp suất không khí thành một hiệu điện thế dao động cùng tần số; dao động kí vẽ hiệu điện thế đó theo thời gian, mỗi ô theo phương ngang ứng với một khoảng thời gian bằng cơ sở thời gian (ví dụ 0,5 ms/ô). Một chu kì T chiếm T/(cơ sở thời gian) ô: với âm thoa 440 Hz ở 0,5 ms/ô, một chu kì chiếm khoảng 4,55 ô, T ≈ 2,27 ms. Tín hiệu là một âm thuần v0·e^(−t/τ)·sin(2πft) tắt dần khi âm thoa ngừng rung (τ = 3 s, giá trị minh họa); cao độ không đổi khi âm nhỏ dần. Đây là mô hình dạy học đơn giản hóa: micrô và dao động kí lý tưởng, không có độ trễ hay méo tín hiệu, không có tiếng ồn xung quanh. Chu kì đọc trên màn hình được làm tròn theo độ phân giải d của việc đọc (bội số gần nhất của d, độ bất định d/√12 chỉ do độ phân giải); không có sai số ngẫu nhiên nào được thêm vào, và f được tính từ chu kì mô phỏng, không phải từ số đọc. Trong phòng thí nghiệm thật, âm thoa có thêm các họa âm lúc mới gõ, tiếng ồn làm đường sóng rung, và việc xác định đầu cuối một chu kì trên lưới có sai số, nên tần số đo được lệch đôi chút. Núm tinh chỉnh chưa ở nấc CAL thì mỗi vạch chia ứng với 1,25 lần thời gian ghi trên núm (giá trị minh họa)."
   },
   "requiredEquipment": ["oscilloscope-bench"],
   "model": "waves.sound-frequency",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "frequency",
       "label": "Tuning fork",
-      "vi": { "label": "Âm thoa" },
+      "vi": {
+        "label": "Âm thoa"
+      },
       "symbol": "f",
       "unit": "Hz",
       "default": 440,
       "min": 256,
       "max": 512,
       "presets": [
-        { "label": "256 Hz", "vi": { "label": "256 Hz" }, "value": 256 },
-        { "label": "320 Hz", "vi": { "label": "320 Hz" }, "value": 320 },
-        { "label": "384 Hz", "vi": { "label": "384 Hz" }, "value": 384 },
-        { "label": "440 Hz", "vi": { "label": "440 Hz" }, "value": 440 },
-        { "label": "512 Hz", "vi": { "label": "512 Hz" }, "value": 512 }
+        {
+          "label": "256 Hz",
+          "vi": {
+            "label": "256 Hz"
+          },
+          "value": 256
+        },
+        {
+          "label": "320 Hz",
+          "vi": {
+            "label": "320 Hz"
+          },
+          "value": 320
+        },
+        {
+          "label": "384 Hz",
+          "vi": {
+            "label": "384 Hz"
+          },
+          "value": 384
+        },
+        {
+          "label": "440 Hz",
+          "vi": {
+            "label": "440 Hz"
+          },
+          "value": 440
+        },
+        {
+          "label": "512 Hz",
+          "vi": {
+            "label": "512 Hz"
+          },
+          "value": 512
+        }
       ]
     },
     {
       "id": "timeBase",
       "label": "Time base",
-      "vi": { "label": "Cơ sở thời gian" },
+      "vi": {
+        "label": "Cơ sở thời gian"
+      },
       "symbol": "TB",
       "unit": "s",
       "default": 0.0005,
       "min": 0.0005,
       "max": 0.002,
       "presets": [
-        { "label": "0.5 ms/div", "vi": { "label": "0,5 ms/ô" }, "value": 0.0005 },
-        { "label": "1 ms/div", "vi": { "label": "1 ms/ô" }, "value": 0.001 },
-        { "label": "2 ms/div", "vi": { "label": "2 ms/ô" }, "value": 0.002 }
+        {
+          "label": "0.5 ms/div",
+          "vi": {
+            "label": "0,5 ms/ô"
+          },
+          "value": 0.0005
+        },
+        {
+          "label": "1 ms/div",
+          "vi": {
+            "label": "1 ms/ô"
+          },
+          "value": 0.001
+        },
+        {
+          "label": "2 ms/div",
+          "vi": {
+            "label": "2 ms/ô"
+          },
+          "value": 0.002
+        }
       ]
     },
     {
       "id": "periodResolution",
       "label": "Reading resolution",
-      "vi": { "label": "Độ phân giải khi đọc" },
+      "vi": {
+        "label": "Độ phân giải khi đọc"
+      },
       "symbol": "d_T",
       "unit": "s",
       "default": 0.00005,
       "min": 0.00002,
       "max": 0.0001,
       "presets": [
-        { "label": "0.02 ms", "vi": { "label": "0,02 ms" }, "value": 0.00002 },
-        { "label": "0.05 ms", "vi": { "label": "0,05 ms" }, "value": 0.00005 },
-        { "label": "0.1 ms", "vi": { "label": "0,1 ms" }, "value": 0.0001 }
+        {
+          "label": "0.02 ms",
+          "vi": {
+            "label": "0,02 ms"
+          },
+          "value": 0.00002
+        },
+        {
+          "label": "0.05 ms",
+          "vi": {
+            "label": "0,05 ms"
+          },
+          "value": 0.00005
+        },
+        {
+          "label": "0.1 ms",
+          "vi": {
+            "label": "0,1 ms"
+          },
+          "value": 0.0001
+        }
       ]
     }
   ],
-  "initialConditions": { "signalAmplitude": 2, "ringTime": 3, "duration": 2 },
-  "inputs": {
-    "signalAmplitude": { "symbol": "v0", "unit": "V", "desk": false },
-    "ringTime": { "symbol": "τ", "unit": "s", "desk": false },
-    "duration": { "symbol": "t_end", "unit": "s", "desk": false }
+  "initialConditions": {
+    "signalAmplitude": 2,
+    "ringTime": 3,
+    "duration": 2,
+    "traceOffset": 0,
+    "micLead": 1,
+    "sweepCal": 1
   },
-  "simulation": { "timeStep": 0.01, "maxDuration": 3, "sampleInterval": 0.02 },
+  "inputs": {
+    "signalAmplitude": {
+      "symbol": "v0",
+      "unit": "V",
+      "desk": false
+    },
+    "ringTime": {
+      "symbol": "τ",
+      "unit": "s",
+      "desk": false
+    },
+    "duration": {
+      "symbol": "t_end",
+      "unit": "s",
+      "desk": false
+    }
+  },
+  "simulation": {
+    "timeStep": 0.01,
+    "maxDuration": 3,
+    "sampleInterval": 0.02
+  },
   "measurements": [
     {
       "id": "envelope",
       "label": "Loudness of the signal",
-      "vi": { "label": "Biên độ của tín hiệu" },
+      "vi": {
+        "label": "Biên độ của tín hiệu"
+      },
       "symbol": "v_max",
       "unit": "V",
-      "variable": "envelope"
+      "variable": "envelope",
+      "instrument": "scope"
     },
     {
       "id": "labTime",
       "label": "Time",
-      "vi": { "label": "Thời gian" },
+      "vi": {
+        "label": "Thời gian"
+      },
       "symbol": "t",
       "unit": "s",
       "variable": "clock"
@@ -88,44 +189,53 @@
     {
       "id": "period",
       "label": "Period read on the screen T",
-      "vi": { "label": "Chu kì đọc trên màn hình T" },
+      "vi": {
+        "label": "Chu kì đọc trên màn hình T"
+      },
       "symbol": "T",
       "unit": "s",
       "variable": "period",
       "reduce": "final",
-      "theory": "period"
+      "theory": "period",
+      "instrument": "readout"
     },
     {
       "id": "divisions",
       "label": "Divisions one period spans",
-      "vi": { "label": "Số ô của một chu kì" },
+      "vi": {
+        "label": "Số ô của một chu kì"
+      },
       "symbol": "n",
       "unit": "",
       "variable": "divisions",
       "reduce": "final",
-      "theory": "divisions"
+      "theory": "divisions",
+      "instrument": "scope"
     },
     {
       "id": "frequency",
       "label": "Frequency f = 1/T",
-      "vi": { "label": "Tần số f = 1/T" },
+      "vi": {
+        "label": "Tần số f = 1/T"
+      },
       "symbol": "f",
       "unit": "Hz",
       "variable": "frequency",
       "reduce": "final",
-      "theory": "frequency"
+      "theory": "frequency",
+      "instrument": "readout"
     }
   ],
   "instruments": [
     {
       "result": "period",
       "quantity": "Period T on the screen",
-      "name": "Oscilloscope grid",
+      "name": "Cursor readout",
       "resolution": "periodResolution",
       "excludes": "the time base's own calibration, judging where a period starts and ends on a trace that is not quite clean, and the fork's overtones just after it is struck",
       "vi": {
         "quantity": "Chu kì T trên màn hình",
-        "name": "Lưới chia ô của dao động kí",
+        "name": "Bộ đọc con trỏ",
         "excludes": "sai số hiệu chuẩn của cơ sở thời gian, việc xác định điểm đầu và điểm cuối một chu kì trên đường sóng không hoàn toàn sạch, và các họa âm của âm thoa ngay sau khi gõ"
       }
     }
@@ -134,64 +244,143 @@
     {
       "id": "envelope-time",
       "title": "The signal's loudness against time as the fork rings down",
-      "vi": { "title": "Biên độ của tín hiệu theo thời gian khi âm thoa tắt dần" },
+      "vi": {
+        "title": "Biên độ của tín hiệu theo thời gian khi âm thoa tắt dần"
+      },
       "x": "labTime",
       "y": ["envelope"],
       "yLabel": "v_max"
     }
   ],
   "monitor": "envelope-time",
-  "compare": [{ "graph": "envelope-time" }],
+  "compare": [
+    {
+      "graph": "envelope-time"
+    }
+  ],
   "scatters": [
     {
       "id": "period-frequency",
       "title": "Period against the fork's frequency",
-      "vi": { "title": "Chu kì theo tần số của âm thoa" },
+      "vi": {
+        "title": "Chu kì theo tần số của âm thoa"
+      },
       "x": "frequency",
       "y": "period"
     }
   ],
-  "note": "The microphone turns the air's pressure oscillation into a voltage oscillating at the same frequency; the oscilloscope draws that voltage against time, each horizontal division standing for one time base (e.g. 0.5 ms/div). A period T spans T/(time base) divisions: a 440 Hz fork at 0.5 ms/div spans about 4.55 divisions, T ≈ 2.27 ms. The signal is a pure tone v0·e^(−t/τ)·sin(2πft) dying away as the fork stops ringing (τ = 3 s, an illustrative value); its pitch does not change as it fades. A simplified teaching model: an ideal microphone and oscilloscope, no delay or distortion, no noise around. The period read on the screen is rounded to the reading's resolution d (the nearest multiple of d, with the uncertainty d/√12 from the resolution alone); no random error is added, and f is worked out from the simulated period, not from the reading. In a real lab a fork has overtones just after it is struck, noise makes the trace shake, and judging a period's ends on the grid has its own error, so the measured frequency differs a little.",
+  "note": "The microphone turns the air's pressure oscillation into a voltage oscillating at the same frequency; the oscilloscope draws that voltage against time, each horizontal division standing for one time base (e.g. 0.5 ms/div). A period T spans T/(time base) divisions: a 440 Hz fork at 0.5 ms/div spans about 4.55 divisions, T ≈ 2.27 ms. The signal is a pure tone v0·e^(−t/τ)·sin(2πft) dying away as the fork stops ringing (τ = 3 s, an illustrative value); its pitch does not change as it fades. A simplified teaching model: an ideal microphone and oscilloscope, no delay or distortion, no noise around. The period read on the screen is rounded to the reading's resolution d (the nearest multiple of d, with the uncertainty d/√12 from the resolution alone); no random error is added, and f is worked out from the simulated period, not from the reading. In a real lab a fork has overtones just after it is struck, noise makes the trace shake, and judging a period's ends on the grid has its own error, so the measured frequency differs a little. With the fine knob off its CAL click, each division stands for 1.25 times the time base shown (an illustrative value).",
   "procedure": [
     {
       "id": "read",
       "instruction": "Read the sound frequency instructions on the board.",
-      "vi": { "instruction": "Đọc hướng dẫn thí nghiệm đo tần số âm trên bảng." },
-      "done": { "kind": "inspected", "item": "sound-frequency-instructions" }
+      "vi": {
+        "instruction": "Đọc hướng dẫn đo tần số âm trên bảng."
+      },
+      "done": {
+        "kind": "inspected",
+        "item": "sound-frequency-instructions"
+      }
     },
     {
-      "id": "fork",
-      "instruction": "Choose the tuning fork with its dial on the control desk.",
-      "vi": { "instruction": "Chọn âm thoa bằng núm xoay trên bàn điều khiển." },
-      "done": { "kind": "adjusted", "parameter": "frequency" }
+      "id": "assemble",
+      "instruction": "Assemble from shelf SF beside the bench: a tuning fork on the resonance box, the microphone in front of it, the oscilloscope with the microphone plugged in, the cursor readout on it.",
+      "vi": {
+        "instruction": "Lắp bằng các bộ phận ở kệ SF cạnh bàn: một âm thoa trên hộp cộng hưởng, micrô trước nó, dao động kí có cắm micrô, bộ đọc con trỏ trên dao động kí."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "readout"
+      }
+    },
+    {
+      "id": "centre",
+      "instruction": "Aim at the offset screw on the front of the microphone’s box and press G twice: the trace sits on the middle line.",
+      "vi": {
+        "instruction": "Nhắm vào vít chỉnh lệch ở mặt trước hộp của micrô, nhấn G 2 lần: đường sóng nằm trên đường giữa màn hình."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "centre"
+      }
     },
     {
       "id": "timebase",
-      "instruction": "Set the oscilloscope's time base so that one or more whole waves fit on the screen.",
+      "instruction": "Aim at the oscilloscope’s time-base knob: E raises, G lowers the time base, until whole waves fit on the screen.",
       "vi": {
-        "instruction": "Đặt cơ sở thời gian của dao động kí sao cho một hoặc vài bước sóng trọn vẹn nằm trên màn hình."
+        "instruction": "Nhắm vào núm cơ sở thời gian của dao động kí: E tăng, G giảm, tới khi vài sóng trọn vẹn nằm vừa màn hình."
       },
-      "done": { "kind": "adjusted", "parameter": "timeBase" }
+      "done": {
+        "kind": "adjusted",
+        "parameter": "timeBase"
+      }
     },
     {
       "id": "run",
-      "instruction": "Press RUN: the fork is struck; watch the wave on the screen.",
-      "vi": { "instruction": "Nhấn CHẠY: âm thoa được gõ; quan sát đường sóng trên màn hình." },
-      "done": { "kind": "completed" }
+      "instruction": "Aim at the tuning fork and press E (Strike the tuning fork): its wave shows on the screen for 2 s.",
+      "vi": {
+        "instruction": "Nhắm vào âm thoa, nhấn E (Gõ âm thoa): sóng âm của nó hiện trên màn hình trong 2 s."
+      },
+      "done": {
+        "kind": "completed"
+      }
     },
     {
       "id": "results",
-      "instruction": "Read T, the divisions and f = 1/T on the results monitor, and compare f with the fork's number.",
+      "instruction": "Aim at the cursor readout on the oscilloscope, press E: read T, the divisions and f = 1/T; compare f with the fork’s number.",
       "vi": {
-        "instruction": "Đọc T, số ô và f = 1/T trên màn hình kết quả, rồi so sánh f với số ghi trên âm thoa."
+        "instruction": "Nhắm vào bộ đọc con trỏ trên dao động kí, nhấn E: đọc T, số ô và f = 1/T; so sánh f với số ghi trên âm thoa."
       },
-      "done": { "kind": "viewed" }
+      "done": {
+        "kind": "viewed"
+      }
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, choose another fork and run again.",
-      "vi": { "instruction": "Nhấn ĐẶT LẠI, chọn âm thoa khác rồi chạy lại." },
-      "done": { "kind": "reset" }
+      "instruction": "Damp the fork (E on it), take it off (G), stand another fork on the box and strike again.",
+      "vi": {
+        "instruction": "Chặn âm thoa (E vào nó), tháo nó ra (G), đặt một âm thoa khác lên hộp rồi gõ lại."
+      },
+      "done": {
+        "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "time-base",
+      "phase": "setup",
+      "milestone": "adjusted:timeBase",
+      "text": "Set the time base: aim at the oscilloscope's time-base knob and press E once, to 1 ms per division. Every fork then shows two or more whole waves.",
+      "vi": {
+        "text": "Đặt cơ sở thời gian: nhắm vào núm cơ sở thời gian của dao động kí, nhấn E 1 lần, tới 1 ms mỗi ô. Khi đó mọi âm thoa đều hiện từ hai sóng trọn vẹn trở lên."
+      }
+    },
+    {
+      "id": "strike",
+      "phase": "setup",
+      "milestone": "completed",
+      "text": "Start: aim at the tuning fork and press E (Strike the tuning fork). Its wave shows on the screen for 2 s; wait until it ends.",
+      "vi": {
+        "text": "Bắt đầu: nhắm vào âm thoa, nhấn E (Gõ âm thoa). Sóng âm hiện trên màn hình trong 2 s; chờ tới khi kết thúc."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "f = 1/T should match the number stamped on the fork. Now damp the fork (E), take it off (G), fit another fork and strike again.",
+      "vi": {
+        "text": "f = 1/T phải khớp số khắc trên âm thoa. Giờ chặn âm thoa (E), tháo ra (G), lắp âm thoa khác rồi gõ lại."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "Compare with theory: T = 1/f. A higher fork gives a shorter period, so more waves fit on the screen.",
+      "vi": {
+        "text": "So với lý thuyết: T = 1/f. Âm thoa có tần số cao hơn cho chu kì ngắn hơn, nên nhiều sóng hơn nằm trên màn hình."
+      }
     }
   ],
   "examples": [
@@ -201,20 +390,41 @@
       "vi": {
         "question": "Một âm thoa {frequency} Hz phát âm vào micrô; thang thời gian của dao động kí là {=timeBase*1000} ms mỗi ô. Tìm chu kì, và một chu kì chiếm bao nhiêu ô."
       },
-      "set": { "frequency": 256, "timeBase": 0.001 },
-      "find": [{ "theory": "period", "figures": 4 }, { "theory": "divisions" }],
+      "set": {
+        "frequency": 256,
+        "timeBase": 0.001
+      },
+      "find": [
+        {
+          "theory": "period",
+          "figures": 4
+        },
+        {
+          "theory": "divisions"
+        }
+      ],
       "steps": [
         {
           "say": "The period is one over the frequency.",
-          "vi": { "say": "Chu kì bằng nghịch đảo của tần số." },
+          "vi": {
+            "say": "Chu kì bằng nghịch đảo của tần số."
+          },
           "write": "T = 1/f = 1/{frequency} ≈ {@period|4} s",
-          "check": { "expr": "1/frequency", "equals": "period" }
+          "check": {
+            "expr": "1/frequency",
+            "equals": "period"
+          }
         },
         {
           "say": "Each division stands for one time base.",
-          "vi": { "say": "Mỗi ô ứng với một thang thời gian." },
+          "vi": {
+            "say": "Mỗi ô ứng với một thang thời gian."
+          },
           "write": "n = T/TB = {@period|4}/{timeBase} ≈ {@divisions}",
-          "check": { "expr": "@period/timeBase", "equals": "divisions" }
+          "check": {
+            "expr": "@period/timeBase",
+            "equals": "divisions"
+          }
         }
       ]
     },
@@ -224,20 +434,40 @@
       "vi": {
         "question": "Với thang thời gian {=timeBase*1000} ms mỗi ô, một chu kì của đồ thị âm thoa chiếm {@divisions|4} ô. Tìm chu kì và tần số của âm thoa."
       },
-      "set": { "timeBase": 0.001 },
-      "find": [{ "theory": "period", "figures": 4 }, { "theory": "frequency" }],
+      "set": {
+        "timeBase": 0.001
+      },
+      "find": [
+        {
+          "theory": "period",
+          "figures": 4
+        },
+        {
+          "theory": "frequency"
+        }
+      ],
       "steps": [
         {
           "say": "Number of divisions times the time base gives the period.",
-          "vi": { "say": "Số ô nhân thang thời gian cho chu kì." },
+          "vi": {
+            "say": "Số ô nhân thang thời gian cho chu kì."
+          },
           "write": "T = n·TB = {@divisions|4}·{timeBase} ≈ {@period|4} s",
-          "check": { "expr": "@divisions*timeBase", "equals": "period" }
+          "check": {
+            "expr": "@divisions*timeBase",
+            "equals": "period"
+          }
         },
         {
           "say": "The frequency is one over the period.",
-          "vi": { "say": "Tần số bằng nghịch đảo của chu kì." },
+          "vi": {
+            "say": "Tần số bằng nghịch đảo của chu kì."
+          },
           "write": "f = 1/T = 1/{@period|4} ≈ {@frequency} Hz",
-          "check": { "expr": "1/@period", "equals": "frequency" }
+          "check": {
+            "expr": "1/@period",
+            "equals": "frequency"
+          }
         }
       ]
     }
@@ -341,5 +571,282 @@
         "parts": ["screen"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "frame",
+        "kind": "fork-box-bench",
+        "slot": "bench",
+        "label": "Fork box and oscilloscope bench",
+        "vi": {
+          "label": "Bàn hộp cộng hưởng và dao động kí"
+        },
+        "owns": []
+      },
+      {
+        "id": "fork",
+        "kind": "tuning-fork",
+        "slot": "SF2",
+        "label": "Tuning fork",
+        "vi": {
+          "label": "Âm thoa"
+        },
+        "owns": ["frequency"]
+      },
+      {
+        "id": "microphone",
+        "kind": "microphone",
+        "slot": "SF1",
+        "label": "Microphone",
+        "vi": {
+          "label": "Micrô"
+        },
+        "owns": []
+      },
+      {
+        "id": "scope",
+        "kind": "oscilloscope",
+        "slot": "SF3",
+        "label": "Oscilloscope",
+        "vi": {
+          "label": "Dao động kí"
+        },
+        "owns": ["timeBase"]
+      },
+      {
+        "id": "readout",
+        "kind": "cursor-readout",
+        "slot": "SF1",
+        "label": "Cursor readout",
+        "vi": {
+          "label": "Bộ đọc con trỏ"
+        },
+        "owns": ["periodResolution"]
+      }
+    ],
+    "materials": [
+      {
+        "id": "fork-256",
+        "kind": "tuning-fork",
+        "label": "Tuning fork, 256 Hz",
+        "vi": {
+          "label": "Âm thoa 256 Hz"
+        },
+        "sets": {
+          "parameter": "frequency",
+          "value": 256
+        }
+      },
+      {
+        "id": "fork-320",
+        "kind": "tuning-fork",
+        "label": "Tuning fork, 320 Hz",
+        "vi": {
+          "label": "Âm thoa 320 Hz"
+        },
+        "sets": {
+          "parameter": "frequency",
+          "value": 320
+        }
+      },
+      {
+        "id": "fork-384",
+        "kind": "tuning-fork",
+        "label": "Tuning fork, 384 Hz",
+        "vi": {
+          "label": "Âm thoa 384 Hz"
+        },
+        "sets": {
+          "parameter": "frequency",
+          "value": 384
+        }
+      },
+      {
+        "id": "fork-440",
+        "kind": "tuning-fork",
+        "label": "Tuning fork, 440 Hz",
+        "vi": {
+          "label": "Âm thoa 440 Hz"
+        },
+        "sets": {
+          "parameter": "frequency",
+          "value": 440
+        }
+      },
+      {
+        "id": "fork-512",
+        "kind": "tuning-fork",
+        "label": "Tuning fork, 512 Hz",
+        "vi": {
+          "label": "Âm thoa 512 Hz"
+        },
+        "sets": {
+          "parameter": "frequency",
+          "value": 512
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "fork",
+        "instruction": "Stand a tuning fork on its resonance box: its frequency f is stamped on it (256–512 Hz).",
+        "refusal": "First stand a tuning fork on the resonance box.",
+        "vi": {
+          "instruction": "Đặt một âm thoa lên hộp cộng hưởng của nó: tần số f được khắc trên thân (256–512 Hz).",
+          "refusal": "Trước hết hãy đặt một âm thoa lên hộp cộng hưởng."
+        },
+        "place": "fork",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "fork",
+        "fit": {
+          "orient": "any"
+        }
+      },
+      {
+        "id": "microphone",
+        "instruction": "Stand the microphone in front of the fork.",
+        "refusal": "Stand the microphone in front of the fork first.",
+        "vi": {
+          "instruction": "Đặt micrô trước âm thoa.",
+          "refusal": "Hãy đặt micrô trước âm thoa trước."
+        },
+        "place": "microphone",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "mic",
+        "fit": {
+          "orient": "any"
+        }
+      },
+      {
+        "id": "scope",
+        "instruction": "Stand the oscilloscope on the bench and plug the microphone’s lead into it.",
+        "refusal": "Stand the oscilloscope on the bench with the microphone plugged in first.",
+        "vi": {
+          "instruction": "Đặt dao động kí trên bàn và cắm dây của micrô vào nó.",
+          "refusal": "Hãy đặt dao động kí trên bàn và cắm micrô vào trước."
+        },
+        "place": "scope",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "scope",
+        "after": ["microphone"],
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "mic-lead",
+              "kind": "plug",
+              "label": "Plug the microphone's lead into the oscilloscope's INPUT socket",
+              "vi": {
+                "label": "Cắm dây của micrô vào cổng vào (INPUT) của dao động kí",
+                "wrong": "Cắm dây của micrô vào cổng kích ngoài (EXT TRIG) của dao động kí"
+              },
+              "wrong": "Plug the microphone's lead into the oscilloscope's EXT TRIG socket",
+              "input": "micLead"
+            },
+            {
+              "id": "sweep-cal",
+              "kind": "screw",
+              "label": "Click the time base's fine knob into CAL",
+              "vi": {
+                "label": "Xoay núm chỉnh tinh của cơ sở thời gian về nấc CAL"
+              },
+              "input": "sweepCal"
+            }
+          ]
+        }
+      },
+      {
+        "id": "readout",
+        "instruction": "Clip the cursor readout on the oscilloscope: its two cursors read the period T.",
+        "refusal": "Clip the cursor readout on the oscilloscope first.",
+        "vi": {
+          "instruction": "Kẹp bộ đọc con trỏ lên dao động kí: hai con trỏ của nó đọc chu kì T.",
+          "refusal": "Hãy kẹp bộ đọc con trỏ lên dao động kí trước."
+        },
+        "place": "readout",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "readout",
+        "after": ["scope"],
+        "fit": {
+          "orient": "any"
+        }
+      },
+      {
+        "id": "centre",
+        "instruction": "Aim at the offset screw on the front of the microphone’s box and press G twice, until the trace sits on the screen’s middle line (E turns it the other way).",
+        "refusal": "Centre the trace first.",
+        "vi": {
+          "instruction": "Nhắm vào vít chỉnh lệch ở mặt trước hộp của micrô, nhấn G 2 lần, tới khi đường sóng nằm trên đường giữa màn hình (E vặn theo chiều ngược lại).",
+          "refusal": "Hãy đưa đường sóng về giữa màn hình trước."
+        },
+        "place": "microphone",
+        "onto": "frame",
+        "by": "adjust",
+        "after": ["scope"],
+        "adjust": {
+          "kind": "zero",
+          "of": "turn",
+          "tolerance": 0.5,
+          "notice": "The trace is not centred on the screen: it sits off the middle line, so the loudness read against that line is off by the offset (the period, read between like points of the wave, is not).",
+          "vi": {
+            "notice": "Đường sóng chưa nằm giữa màn hình: nó lệch khỏi đường giữa nên biên độ đọc theo đường đó bị lệch đúng bằng độ lệch của đường sóng (chu kì đọc giữa hai điểm giống nhau của sóng thì không bị ảnh hưởng).",
+            "standard": "Đường sóng trên đường giữa, lệch không quá ±0,5 vòng vít"
+          },
+          "shifts": {
+            "input": "traceOffset",
+            "per": 1
+          },
+          "standard": "Trace on the middle line, within ±0.5 turn of the screw"
+        }
+      }
+    ],
+    "trigger": {
+      "place": "fork"
+    },
+    "assembly": {
+      "purpose": "To find the frequency of a tuning fork's sound from the period T its trace spans on an oscilloscope, f = 1/T, and compare it with the number stamped on the fork.",
+      "vi": {
+        "purpose": "Tìm tần số của âm thoa từ chu kì T mà đường sóng của nó chiếm trên dao động kí, f = 1/T, rồi so sánh với số khắc trên âm thoa."
+      },
+      "specs": [
+        {
+          "label": "Tuning forks",
+          "value": "256, 320, 384, 440 and 512 Hz",
+          "vi": {
+            "label": "Âm thoa",
+            "value": "256, 320, 384, 440 và 512 Hz"
+          }
+        },
+        {
+          "label": "Screen",
+          "value": "10 divisions across, 8 down",
+          "vi": {
+            "label": "Màn hình",
+            "value": "10 ô theo chiều ngang, 8 ô theo chiều dọc"
+          }
+        },
+        {
+          "label": "Time base",
+          "value": "0.5, 1 or 2 ms per division",
+          "vi": {
+            "label": "Cơ sở thời gian",
+            "value": "0,5; 1 hoặc 2 ms mỗi ô"
+          }
+        },
+        {
+          "label": "Cursor readout step",
+          "value": "0.02, 0.05 or 0.1 ms",
+          "vi": {
+            "label": "Bước đọc của con trỏ",
+            "value": "0,02; 0,05 hoặc 0,1 ms"
+          }
+        }
+      ]
+    }
   }
 }

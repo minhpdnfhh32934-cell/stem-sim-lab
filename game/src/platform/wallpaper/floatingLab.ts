@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { OPEN_SUBJECTS } from '../../content/openSubjects';
 import { LAB_AT } from './site';
 
 /*
@@ -274,7 +275,8 @@ export function floatingLab(): FloatingLab {
         wing,
       );
     }
-    const sign = signMaterial(subject.name, subject.colour);
+    const open = OPEN_SUBJECTS.some((s) => s === subject.name.toLowerCase());
+    const sign = signMaterial(open ? `SIMLAB · ${subject.name}` : 'SIMLAB', subject.colour);
     if (sign.map) textures.push(sign.map);
     lit.push(made(sign));
     add(new THREE.PlaneGeometry(16, 2.6), sign, 0, WING.height - 1.6, end - 0.02, wing).rotation.y =
@@ -540,7 +542,7 @@ function signMaterial(name: string, colour: string): THREE.MeshStandardMaterial 
   g.font = 'bold 104px "Segoe UI", Arial, sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(`SIMLAB · ${name}`, 512, 72);
+  g.fillText(name, 512, 72);
   const map = texture(c);
   return new THREE.MeshStandardMaterial({
     map,

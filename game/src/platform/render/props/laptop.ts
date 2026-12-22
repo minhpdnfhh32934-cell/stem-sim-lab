@@ -8,7 +8,7 @@ import { box, part, type PropBuilder } from './parts';
 // Its look follows a modern gaming laptop: a gunmetal deck with a full keyboard and a wide
 // touchpad, angular vents on the rear corners and the sides, a slim-bezel lid with its camera and
 // a light bar along the front edge (lit by the view: render/laptopView.ts). No maker's logo.
-// Ultra adds the small parts (render/detail.ts): screws, rubber feet, the speaker grilles, the
+// High adds the small parts (render/detail.ts): screws, rubber feet, the speaker grilles, the
 // ports along the sides, the vents' fins.
 
 /** The lid's tip back from upright (rad): open a little past square. */

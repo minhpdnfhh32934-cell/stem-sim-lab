@@ -20,7 +20,7 @@ const definition: ExperimentDefinition = ExperimentDefinitionSchema.parse({
     { id: 'direction', label: 'direction', unit: '', default: 0, min: 0, max: 1 },
     { id: 'angle', label: 'i', unit: '°', default: 30, min: 0, max: 85 },
   ],
-  initialConditions: { sweepRate: 10 },
+  initialConditions: { sweepRate: 10, rayOffset: 0, rayAway: 0 },
   simulation: { timeStep: 0.01, maxDuration: 12, sampleInterval: 0.05 },
   measurements: ['incidenceDeg', 'refractionDeg', 'reflectance', 'tir'].map((v) => ({
     id: v,
@@ -48,12 +48,18 @@ const definition: ExperimentDefinition = ExperimentDefinitionSchema.parse({
   })),
 });
 
-const run = (index: number, direction: number, angle: number, timeStep = 0.01) => {
+const run = (
+  index: number,
+  direction: number,
+  angle: number,
+  timeStep = 0.01,
+  setup: Record<string, number> = {},
+) => {
   const r = new ExperimentRuntime(
     'test',
     { ...definition, simulation: { ...definition.simulation, timeStep } },
     refractionModel,
-    { index, direction, angle },
+    { index, direction, angle, ...setup },
   );
   r.runToCompletion();
   return r;
@@ -313,5 +319,158 @@ describe('refraction inputs', () => {
             Object.values(refractionModel.predict!(inputs(n, dir, angle))).every(Number.isFinite),
           ).toBe(true);
         }
+  });
+});
+
+// Phase N8d — the ray off the disc's centre. The block's radius is 0.05 m and the disc's 0.13 m
+// (the protractor reads where a ray meets a rim, seen from the centre); `rayOffset` e is the ray's
+// line's distance from the centre, + towards the ray box's side. The chains below are written out
+// in angles and sines, not with the model's vectors.
+describe('a ray off the disc’s centre (rayOffset, the ray box slid sideways)', () => {
+  const RB = 0.05;
+  const RD = 0.13;
+  const withOffset = (n: number, dir: number, angle: number, e: number) => ({
+    ...inputs(n, dir, angle),
+    rayOffset: e,
+  });
+  /** Leaving: the curved face bends a ray e off the centre towards it, by asin(e/R) − asin(e/(nR)). */
+  const bend = (n: number, e: number) => Math.asin(e / RB) - Math.asin(e / (n * RB));
+
+  it('absent, or 0, is the ray through the centre: nothing changes', () => {
+    for (const [n, dir, angle] of [
+      [1.49, ENTER, 40],
+      [1.52, LEAVE, 60],
+    ] as const) {
+      const plain = run(n, dir, angle).results!;
+      const zero = run(n, dir, angle, 0.01, { rayOffset: 0, rayAway: 0 }).results!;
+      expect(zero).toEqual(plain);
+    }
+  });
+
+  it('entering at 0°, 1 cm off the centre: refracted straight on, but read 11.54° off, the reflected ray 4.41°', () => {
+    // The ray runs along the normal, 0.01 m above the centre (+y). Reflected it goes straight back
+    // along y = 0.01 and meets the disc's rim (0.13 m) where sin ρ = 0.01/0.13 = 0.07692 → 4.412°.
+    // Refracted, undeviated (r = 0), it meets the block's rim (0.05 m) where sin ρ = 0.01/0.05 =
+    // 0.2 → 11.537°: a protractor read from the centre says 11.5° for a ray whose angle is 0.
+    const r = run(1.5, ENTER, 0, 0.01, { rayOffset: 0.01 });
+    expect(r.results!.reflectionDeg).toBeCloseTo(Math.asin(0.01 / RD) / DEG, 9);
+    expect(r.results!.reflectionDeg).toBeCloseTo(4.4117, 3);
+    expect(r.results!.refractionDeg).toBeCloseTo(Math.asin(0.01 / RB) / DEG, 9);
+    expect(r.results!.refractionDeg).toBeCloseTo(11.537, 3);
+    expect(r.results!.incidenceDeg).toBe(0); // the box's own angle
+    const sample = new Float64Array(refractionModel.variables.length);
+    refractionModel.init(withOffset(1.5, ENTER, 0, 0.01), sample);
+    expect(sample[slot('refractedDir')]).toBeCloseTo(0, 12); // the ray itself is not bent
+    expect(sample[slot('reflectedDir')]).toBeCloseTo(0, 12);
+  });
+
+  it('entering at 30° in n = 1.5, 5 mm off: the readings lie on the real rays', () => {
+    // The line meets the face at y_H = e/cos 30° = 5.774 mm; the ray in the block goes at
+    // sin t = sin 30°/1.5 = 1/3 (t = 19.47°, unchanged by the offset) and meets the block's rim
+    // where its point (R cos ρ, −R sin ρ) is on the line y = y_H − x·tan t; the reflected ray,
+    // on y = y_H − x·tan 30° towards −x, meets the disc's rim at the same kind of point.
+    const e = 0.005;
+    const yH = e / Math.cos(30 * DEG);
+    const t = Math.asin(1 / 3);
+    const r = run(1.5, ENTER, 30, 0.01, { rayOffset: e }).results!;
+    const rho = r.refractionDeg! * DEG;
+    expect(yH - RB * Math.cos(rho) * Math.tan(t)).toBeCloseTo(-RB * Math.sin(rho), 9);
+    expect(r.refractionDeg!).toBeLessThan(19.4712); // read less than the true 19.47°
+    expect(r.refractionDeg!).toBeCloseTo(13.22, 2); // atan(11.436/48.675), by hand
+    const phi = r.reflectionDeg! * DEG; // reflected: (−R_D cos φ, −R_D sin φ)
+    expect(yH - RD * Math.cos(phi) * Math.tan(30 * DEG)).toBeCloseTo(-RD * Math.sin(phi), 9);
+    expect(r.reflectionDeg!).toBeLessThan(30);
+    // Snell's slope is gone: sin(air)/sin(block) = sin 30°/sin ρ, not 1.5.
+    expect(r.sinAir! / r.sinBlock!).toBeCloseTo(Math.sin(30 * DEG) / Math.sin(rho), 9);
+    expect(r.sinAir! / r.sinBlock!).toBeGreaterThan(1.5);
+  });
+
+  it('leaving at 0°, 1 cm off the centre: the curved face bends the ray, which is read 2.9° off the normal', () => {
+    // sin θi = e/R = 0.2 (θi = 11.537°); inside, sin θt = 0.2/1.5 (θt = 7.662°); it meets the flat
+    // face at 3.875° = θi − θt, leaves at sin u = 1.5·sin 3.875° = 0.1014 (u = 5.817°) from the
+    // point y_H = e − R·cos θi·tan 3.875° = 6.68 mm, and is read at the disc's rim.
+    const n = 1.5;
+    const e = 0.01;
+    const inc = bend(n, e);
+    expect(inc / DEG).toBeCloseTo(3.8746, 3);
+    const u = Math.asin(n * Math.sin(inc));
+    expect(u / DEG).toBeCloseTo(5.8176, 3);
+    const yH = e - RB * Math.cos(Math.asin(e / RB)) * Math.tan(inc);
+    expect(yH).toBeCloseTo(0.006682, 6);
+    const r = run(n, LEAVE, 0, 0.01, { rayOffset: e }).results!;
+    const rho = r.refractionDeg! * DEG;
+    expect(yH - RD * Math.cos(rho) * Math.tan(u)).toBeCloseTo(-RD * Math.sin(rho), 9);
+    // By hand: the line y = 6.68 mm − x·tan 5.817° meets the 0.13 m rim at x = 129.8 mm, y = −6.55
+    // mm: atan(6.55/129.8) = 2.89°.
+    expect(r.refractionDeg!).toBeCloseTo(2.89, 2);
+    const sample = new Float64Array(refractionModel.variables.length);
+    refractionModel.init(withOffset(n, LEAVE, 0, e), sample);
+    expect(sample[slot('refractedDir')]).toBeCloseTo(u, 9);
+    // The ray along a radius would have read 0°, the box's own angle.
+    expect(r.incidenceDeg).toBe(0);
+  });
+
+  it('leaving 1 cm off the centre: total reflection starts earlier, at C − (θi − θt)', () => {
+    // The ray reaches the flat face at α + (θi − θt) whatever α, so it is totally reflected
+    // beyond asin(1/n) = 41.81° there: the box's angle at the grazing ray is 41.81° − 3.875°.
+    const n = 1.5;
+    const e = 0.01;
+    const grazing = (Math.asin(1 / n) - bend(n, e)) / DEG;
+    expect(grazing).toBeCloseTo(37.936, 3);
+    const r = run(n, LEAVE, 60, 0.01, { rayOffset: e });
+    expect(r.results!.tir).toBe(1);
+    expect(r.results!.reflectance).toBe(1);
+    expect(r.results!.lastIncidenceDeg).toBeCloseTo(grazing, 8); // the step landed on it
+    // Every sample before it refracts and every one after is totally reflected.
+    const inc = r.sampleValues[0]!;
+    const tir = r.sampleValues[3]!;
+    for (let k = 0; k < r.sampleCount; k++) expect(tir[k]).toBe(inc[k]! > grazing ? 1 : 0);
+    // The theory is the law for a ray through the centre, 41.81°: the offset moves what the box
+    // must read, and the comparison shows it.
+    expect(r.theory()!.lastIncidenceDeg).toBeCloseTo(Math.asin(1 / n) / DEG, 9);
+    expect(refractionModel.predict!(withOffset(n, LEAVE, 60, e))).toEqual(
+      refractionModel.predict!(inputs(n, LEAVE, 60)),
+    );
+  });
+
+  it('leaving at 30°, 5 mm off: leaves at asin(n·sin(30° + θi − θt)), read off the law’s', () => {
+    const n = 1.5;
+    const e = 0.005;
+    const u = Math.asin(n * Math.sin(30 * DEG + bend(n, e)));
+    const r = run(n, LEAVE, 30, 0.01, { rayOffset: e });
+    // Against the law for a ray through the centre (30° leaving n = 1.5 → 48.59°) it reads off.
+    expect(r.theory()!.refractionDeg).toBeCloseTo(snell(n, 1, 30), 9);
+    expect(r.results!.refractionDeg).not.toBeCloseTo(snell(n, 1, 30), 1);
+    // The real direction of the ray in the air, from the run's last state.
+    const state = new Float64Array(refractionModel.variables.length);
+    const inputsNow = withOffset(n, LEAVE, 30, e);
+    refractionModel.init(inputsNow, state);
+    while (!refractionModel.isComplete!(state, inputsNow))
+      refractionModel.step(state, 0.01, inputsNow);
+    expect(state[slot('refractedDir')]).toBeCloseTo(u, 9);
+    // sin(block) is the box's angle, sin(air) the angle read: n no longer comes out of the slope.
+    expect(r.results!.sinBlock).toBeCloseTo(Math.sin(30 * DEG), 12);
+    expect(r.results!.sinAir! / r.results!.sinBlock!).not.toBeCloseTo(n, 2);
+  });
+
+  it('the offset ray beyond the block, a far offset, or a ray box facing away is refused with its reason', () => {
+    const state = new Float64Array(refractionModel.variables.length);
+    // Entering at 80°, 1 cm off: it meets the flat face at 0.01/cos 80° = 57.6 mm, past its 50 mm.
+    expect(() => refractionModel.init(withOffset(1.5, ENTER, 80, 0.01), state)).toThrow(
+      /beyond its 50 mm half-width/,
+    );
+    expect(() => refractionModel.init(withOffset(1.5, ENTER, 30, 0.03), state)).toThrow(
+      /"rayOffset"/,
+    );
+    expect(() => refractionModel.init(withOffset(1.5, ENTER, 30, NaN), state)).toThrow(
+      /"rayOffset"/,
+    );
+    const away = { ...inputs(1.5, ENTER, 30), rayAway: 1 };
+    expect(() => refractionModel.init(away, state)).toThrow(/faces away from the disc/);
+    expect(() => refractionModel.predict!(away)).toThrow(/faces away from the disc/);
+    // Either side of the centre is fine, and the sign matters: the far side reads differently.
+    const above = run(1.5, ENTER, 30, 0.01, { rayOffset: 0.004 }).results!;
+    const below = run(1.5, ENTER, 30, 0.01, { rayOffset: -0.004 }).results!;
+    expect(above.refractionDeg).not.toBeCloseTo(below.refractionDeg!, 1);
   });
 });

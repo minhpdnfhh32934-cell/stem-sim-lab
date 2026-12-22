@@ -1,4 +1,5 @@
 import type { LabPack } from '../game/content';
+import { experimentStatusIn, type TopicLike, type TopicStatus } from '../simulation/experiment';
 import actions from './actions.json';
 import items from './items.json';
 import placements from './lab-placements.json';
@@ -13,6 +14,18 @@ const idOf = (path: string) => path.slice('./experiments/'.length, -'.json'.leng
 const listed = (laboratories as { experiments?: string[] }[]).flatMap((l) => l.experiments ?? []);
 /** Where an experiment goes: as the laboratories list it, then any other one, by id. */
 const rank = (id: string) => (listed.includes(id) ? listed.indexOf(id) : listed.length);
+
+/**
+ * Whether `experimentId` is playable (`open`) or parked (`planned`): playable when ANY topic
+ * listing it is open (topics without `status` count as open). Pure: pass `topicList` in tests;
+ * defaults to the bundled `topics.json`.
+ */
+export function experimentStatus(
+  experimentId: string,
+  topicList: readonly TopicLike[] = topics as readonly TopicLike[],
+): TopicStatus {
+  return experimentStatusIn(topicList, experimentId);
+}
 
 /**
  * The lab pack's content (`game/labPack.ts`): the experiments, in that stable order — validation

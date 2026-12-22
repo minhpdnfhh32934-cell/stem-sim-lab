@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { type PrepareReal, realTextures } from '../../render/body/realBody';
 import { FrameClock } from '../../../core/FrameClock';
 import type { CharacterDefinition } from '../../../gameplay/character';
 import { SELF_LAYER } from '../../render/body/BodyModel';
 import type { QualityConfig } from '../../render/quality';
 import { Actor } from '../../render/body/actor';
+import { endDrag, startDrag } from '../dragGuard';
 
 /*
  * The customiser's picture (C-9): the character being made, standing on a lit disc, turned by
@@ -16,11 +16,6 @@ export class CustomPreview {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
-  /** Ultra: a real person's maps uploaded and its programs compiled before it is shown. */
-  private readonly prepareReal: PrepareReal = async (root, maps) => {
-    for (const texture of realTextures(maps)) this.renderer.initTexture(texture);
-    await this.renderer.compileAsync(root, this.camera, this.scene);
-  };
   private readonly shadowMaterial = new THREE.MeshBasicMaterial({ colorWrite: false });
   private readonly floor: THREE.Mesh;
   private readonly resize: ResizeObserver;
@@ -37,8 +32,6 @@ export class CustomPreview {
     private readonly quality: QualityConfig,
     /** The game's frame-rate cap (0: none), read each frame. */
     private readonly cap: () => number,
-    /** Where a real person that did not load is reported (Max). */
-    private readonly warn: (message: string) => void,
   ) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality.maxPixelRatio));
@@ -60,15 +53,19 @@ export class CustomPreview {
     const canvas = this.renderer.domElement;
     canvas.addEventListener('pointerdown', (e) => {
       this.dragFrom = e.clientX;
-      canvas.setPointerCapture(e.pointerId);
+      startDrag(document, e, canvas); // no text selected by the drag (owner, 2026-12-04)
     });
     canvas.addEventListener('pointermove', (e) => {
       if (this.dragFrom === null) return;
       this.yaw += (e.clientX - this.dragFrom) * 0.012;
       this.dragFrom = e.clientX;
     });
-    canvas.addEventListener('pointerup', () => (this.dragFrom = null));
-    canvas.addEventListener('pointercancel', () => (this.dragFrom = null));
+    const up = (e: PointerEvent) => {
+      this.dragFrom = null;
+      endDrag(document, e.pointerId, canvas);
+    };
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', up);
 
     this.resize = new ResizeObserver(() => this.fit());
     this.resize.observe(host);
@@ -84,7 +81,6 @@ export class CustomPreview {
     }
     this.actor = new Actor(character, this.shadowMaterial, 0);
     this.actor.setMotion(this.quality.motion); // Max: hair and clothes stir
-    this.actor.setReal(this.quality.realPeople, this.warn, this.prepareReal);
     this.scene.add(this.actor.group);
     const h = character.appearance.heightM;
     this.camera.position.set(0, h * 0.55, 4.6);

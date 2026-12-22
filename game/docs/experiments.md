@@ -108,9 +108,28 @@ the true apex. The panel shows the error honestly ("< 0.01 %"), never a forced z
 error is added.
 
 **Limits.** Parameter ranges: v₀ 1–15 m/s (0.5 steps), θ 0–90° (5° steps), g 1–25 m/s² stepped
-through Moon 1.62, Mars 3.71, Earth 9.81 and Jupiter 24.79. The station refuses a shot that would
-land beyond its lane (21.6 m, from the room geometry) or rise above the hall (5.7 m), with the
-reason — the ideal model has no walls, so such a run could not be observed.
+through Moon 1.62, Mars 3.71, Earth 9.81 and Jupiter 24.79. No shot is refused for its range or
+height any more (Phase N, D2, below).
+
+**Anywhere, and where it lands (Phase N, D2).** The launcher is a carried piece (dynamic,
+`handling: upright`, 6 kg): picked up empty (refused while loaded or while its ball flies), set
+down on any surface, and its saved pose kept like a carried container's (`ContainerSave`). The
+station takes its frame — launch point, level launch direction (its +x), its **foot** (the surface
+it stands on) — when a ball goes in and at RUN, never during a run. The model's h is the launch
+point's height above that foot, so its range is for level ground there. In flight the ball follows
+the model frame by frame while each frame's motion is swept through the world
+(`FlightSensor.castBall`, the physics system); ground at the foot's level is the model's own
+landing. Anything else met first hands the ball to Rapier at the model's velocity
+(`FlightSensor.launch`), which bounces it; a model landing with no ground under it (off a bench's
+edge) does the same. From then on its touches come from physics (`BodyTouched`, contact manifolds
+of a watched body): the first one facing up (normal y ≥ 0.9) is the landing, anything before it a
+collision. The landing (`simulation/landing.ts`) is the straight line from the foot to the touch
+point and its true length — never adjusted — flagged `collided` and/or `height` (more than 2 cm
+above or below the foot). The renderer draws a marker there, the line and a label (distance, the
+model's level-ground range, red notes); the trail stops where the ball left the model. The run's
+own values stay the model's; its record carries the flags (`ExperimentSystem.flagRun` notes them
+once the run has ended — the landing can come after the model's flight — and announces the record
+again, so the run history store replaces it), and its CSV says what each means.
 
 ## Simple pendulum (Phase 6C.2)
 
@@ -188,15 +207,16 @@ and v = −√(2gh). The run's fall time and impact velocity agree with it to ab
 tests: every g preset at h = 0.2, 1.5 and 3 m). The mass does not enter, so there is no mass
 dial.
 
-**Station.** In the Physics Lab's main room (south-east): a 3.3 m steel column with a scale
+**Station.** In the Physics hall's tall-rig corner (Phase N1): a 3.3 m steel column with a scale
 reading heights from the floor (0.1 m marks), a release clamp that moves to h, a 50 mm steel ball
 and a pad where it lands. Like the pendulum's bob, the ball has no physics body — the renderer
 draws it at the run's height (`dropHeight`) and the clamp at the release height
-(`releaseHeight`) — so the station is ready at once. Dials: h 0.2–3 m (0.1 m steps), g through
-the four presets, the timer's resolution d (0.001, 0.01, 0.1 s). RUN is refused with the reason
+(`releaseHeight`) — so the station is ready at once. **Worked by hand since Phase N3** (`docs/phase-n3-report.md`,
+N3-A; its desk is gone): h 0.2–3 m (0.1 m steps) by the electromagnet dragged along the column, the
+timer's resolution d (0.001, 0.01, 0.1 s) turned on the timer, g on the tablet's Simulation tab;
+RUN is the electromagnet switched off. RUN is refused with the reason
 for a release above what the room and the column allow ("this tower releases from up to
-3.15 m"; not reachable with the shipped range, it guards other content). The live monitor draws
-y–t with the theory's fall time marked; the results panel has y–t, v–t and a–t (flat at −g) and
+3.15 m"; not reachable with the shipped range, it guards other content). The results panel (and the tablet) has y–t, v–t and a–t (flat at −g) and
 the timer's reading of the fall time. Only the column is solid.
 
 **How the tower is drawn** (Phase P3.9, `platform/render/towerModel.ts`): a chamfered base on four
@@ -226,7 +246,9 @@ runs at a station.
 ## Hooke's law and the spring's swing (Phases 14A, 14C)
 
 Model `mechanics.spring` (`simulation/models/spring.ts`). Inputs: m (kg), k (N/m), the start y₀
-(`offset`, m below rest), the damping ratio ζ (`damping`) — all four set at the desk — g (9.81
+(`offset`, m below rest), the damping ratio ζ (`damping`) — all four set by hand since Phase N3
+(the masses hung, the spring chosen, the hanger drawn down, the vane fitted: `docs/phase-n3-report.md`,
+N3-B) — g (9.81
 m/s², an initial condition) and the natural length L₀ (0.20 m, from the stand). **Coordinates**,
 SI, downward positive, the spring's top end fixed: x, the extension from L₀; Δl = m·g/k, the rest
 extension; y = x − Δl, the displacement from rest; v = x′. The spring's pull on the mass is −k·x
@@ -276,12 +298,11 @@ rests with nothing hanging, so it reads the extension (1 cm marks over 0.7 m). T
 weight have no physics body: whenever the length changes, the renderer lays the coil out at
 L₀ + x — 14 turns whose pitch follows the length while the wire stays round, its vertices rewritten
 in place — and hangs the weight at its end. Before RUN and after RESET the mass is held at
-Δl + y₀ (`SpringView.held`); STOP freezes it where it is. Five dials (presets): m 0.05, 0.1, 0.2,
+Δl + y₀ (`SpringView.held`); STOP freezes it where it is. Five settings (presets): m 0.05, 0.1, 0.2,
 0.3, 0.5, 1, 2, 3, 5 kg; k 5, 10, 20, 50, 100, 200 N/m; d 0.001, 0.005, 0.01 m; y₀ −0.1, −0.05,
 −0.02, 0, 0.02, 0.05, 0.1, 0.2 m; ζ 0.05, 0.1, 0.2, 0.5, 1, 2. RUN is refused with the reason when
 the swing could pass the stand's elastic limit (Δl + |y₀| > 0.60 m) or take the spring shorter than
-its natural length (Δl − |y₀| < 0), which the model does not cover. The desk display is taller,
-for seven rows. The monitor draws the spring's pull against Δl (slope k); the results panel adds
+its natural length (Δl − |y₀| < 0), which the model does not cover. The results panel draws the spring's pull against Δl (slope k) and adds
 Δl–t, y–t (compared across runs too) and the swing.
 
 **How the stand is drawn** (Phase P3.8, `platform/render/hookeModel.ts`): a chamfered base on four
@@ -313,32 +334,20 @@ the nearer one, as before.
 
 ## The range's bench stations: Ohm's law, refraction, the inclined plane
 
-Three **bench** stations (next sections: "Adding a bench experiment") stand along the projectile
-range's north wall, the Physics Lab's main room being full: from west to east refraction (desk
-centre x 3.2), Ohm's law (x 7) and the inclined plane (x 11.6). Each mirrors the Hooke's law
-station: a control desk (front facing the room, +z), four dials left to right, RUN, STOP, RESET,
-the tall desk display at its back left (the incline's is the low one, so it hides less of the
-ramp), a results monitor on the wall and an instruction board. The two boards stand on their
-desk's back right, 0.6 m from the player's eyes; the ramp on a lab bench behind its desk. The
-incline's desk stands 1.3 m north of the projectile lane (z ≥ 7.25), the other two 2.15 m; a ball
-that lands and rolls north can still reach them (accepted, as for the range's other furniture).
-`stationZones.test.ts` keeps each apparatus' box and the e2e stand points (desks at z 5.6 / 6.45,
-the incline's monitor at (13.6, 5.4)) clear; the launcher stays the nearest station at its own desk
-and monitor. The HUD objective and the debug Station line follow the nearest station in the room
-(`StationSystem.activeStation`, unchanged): walking out to a typical landing spot (about x 5.5,
-z 9), the circuit or refraction board is nearer than the launcher, so they switch to that station
-until the player walks back (accepted: the same rule as between the Physics Lab's stations).
-
-The desk display lists at most as many results as fit above its footer — 4 on the low display, 7
-on the tall one — and ends with "…" when there are more; the monitor's summary line and the
-results panel list them all. A parameter without a symbol (the circuit, the ray's direction, the
-surfaces) shows on the desk as its preset's name alone ("Wood on wood"), from the left edge. Widths
-were computed from Segoe UI text measured in headless Edge, not seen on the 3D screens yet.
+Three **bench** stations ("Adding a bench experiment"), first laid out along the projectile range's
+north wall at desks (control desk, dials, RUN / STOP / RESET, a desk display, a results monitor,
+an instruction board). Since Phase N1 they stand in the Physics hall, and they are **worked by
+hand**, their desks gone: Ohm's law since Phase N2 (`docs/phase-n2-report.md`), the inclined plane
+since Phase N3 (`docs/phase-n3-report.md`, N3-C), refraction since Phase N5 in the dark booth
+(`docs/phase-n5-report.md`, N5-B). Pieces come from the cabinets, every setting is made with the
+apparatus, RUN is the real trigger and a reading needs its instrument; the sections below keep
+each model, its settings (presets) and its results.
 
 ### Ohm's law: series and parallel resistors (`ohms-law`)
 
-Model `electric.dc-circuit` (`simulation/models/circuit.ts`), apparatus `circuit-board`
-(`platform/render/bench/circuit-board.ts`), topic **electricity**.
+Model `electric.dc-circuit` (`simulation/models/circuit.ts`), apparatus `circuit-work-mat`
+(`platform/render/bench/work-mat.ts`; wired by hand on its baseboard since Phase N2, the desk-era
+`circuit-board` gone), topic **electricity**.
 
 - **Principle and reference solution:** Ohm's law U = I·R for each ohmic resistor and Kirchhoff's
   laws: R_eq = R1 alone, R1 + R2 in series (one current, U1 + U2 = U), R1·R2/(R1 + R2) in parallel
@@ -375,7 +384,7 @@ Model `optics.refraction` (`simulation/models/refraction.ts`), apparatus `ray-op
 - **Settings (presets only):** n 1.33 (water), 1.49 (acrylic), 1.52 (crown), 1.62 (flint);
   direction air → block or block → air; i 20 (the default), 40, 60, 80°; the reading
   resolution d 0.5, 1, 2, 5°. None is refused.
-- **Results:** i, i′, total reflection (classes "No" / "Yes", short to fit the desk display), the
+- **Results:** i, i′, total reflection (classes "No" / "Yes"), the
   last refracted ray's i and r, its sines in the block and in air, R. Four protractor readings (°)
   at d. Analysis: sin(air angle) against sin(block angle), runs grouped by n only, slope n both
   ways.
@@ -399,7 +408,7 @@ Model `mechanics.incline` (`simulation/models/incline.ts`), apparatus `incline-r
 - **Settings (presets only):** θ 10, 20, 30, 45°; the surface pair 1–4; m 0.1, 0.5, 1, 2 kg; L 0.5,
   1, 1.5 m. None is refused (the model refuses θ outside 0–90°, a surface other than 1–4,
   m, L, g ≤ 0).
-- **Results:** a, the sliding time, the final speed (first, so the low desk display shows them),
+- **Results:** a, the sliding time, the final speed,
   slides (classes "Stays at rest" / "Slides"), μs, μk, F_net/(m·g), f, s, ΔEₚ, Eₖ, Q, E. Analyses
   at one θ, surface and m: Eₖ against L (slope m·a) and Q against s (slope μk·N) — checks of the
   run against the force model, which is exact, not independent measurements.
@@ -407,42 +416,20 @@ Model `mechanics.incline` (`simulation/models/incline.ts`), apparatus `incline-r
   the hinge, a ruler from the light gate up, the release stop at L, the block with brass plates
   for m (`distance` only is read from the run). **Limits:** a point block (no tipping or rolling),
   Coulomb friction with constant μ, no drag, released from rest; the 2 kg stack would tip above
-  ~31° on a real ramp. No timer resolution (four dials taken).
+  ~31° on a real ramp. No timer resolution (the desk era's four dials; see the N3-C section of `docs/phase-n3-report.md`).
 
 ## The range's later physics benches: energy, collisions, circular motion, buoyancy, power, reflection, lens
 
-Seven more **bench** stations in the projectile range, laid out like the three above: a control
-desk (four dials at most, RUN, STOP, RESET, a desk display at its back left), a results monitor
-and an instruction board on the wall. Five stand along the south wall (front −z, turned a half),
-the lens and the power board on the north wall east of the inclined plane. Each runs, records and
-resets through its desk as every station does (`PhysicsBenchStations.test.ts`, one closed form
-written out per experiment, then every result against the model's theory);
-`e2e/physics-benches.spec.ts` plays each one in the app (written, **not run** yet).
+Seven more **bench** stations, first laid out in the projectile range at desks like the three
+above. They are **worked by hand** now, their desks, dials, displays and monitors gone: buoyancy,
+the energy track, collisions and circular motion since Phase N3 (`docs/phase-n3-report.md`),
+electrical power since Phase N4 (`docs/phase-n4-report.md`, N4-A: on a baseboard, wired like
+Ohm's law), the plane mirror and the converging lens since Phase N5 in the dark booth
+(`docs/phase-n5-report.md`, N5-B). Each has its own `*Station.test.ts` and e2e spec (the phase
+reports list them); `PhysicsBenchStations.test.ts` keeps only the hall's layout check. The
+**Settings** below are the models' presets, each made by hand with the piece the phase report
+names.
 
-| Station (id)               | Apparatus, where                                                           | Desk / stand                   | Monitor · board (wall)                       |
-| -------------------------- | -------------------------------------------------------------------------- | ------------------------------ | -------------------------------------------- |
-| Buoyancy (`buoyancy`)      | `buoyancy-rig` on its desk's back right (6.05, 0.85, 11.95)                | (6.5, 11.75) / (6.5, 10.9)     | above the desk (x 6.5) · west of it (x 4.95) |
-| Energy (`energy`)          | `energy-track` on a lab bench against the wall (8.65, 0.9, 11.8)           | (8.65, 10.9) / (8.65, 10.05)   | above the bench, y 1.6 · east (x 10.3)       |
-| Collisions (`collision`)   | `air-track` on a lab bench (12.1, 0.9, 11.8)                               | (12.1, 10.9) / (12.1, 10.05)   | above the bench · east (x 13.75)             |
-| Circular motion (`whirl`)  | `whirling-apparatus` on a lab bench 0.1 m off the wall (15.55, 0.9, 11.75) | (15.55, 10.9) / (15.55, 10.05) | above the bench · east (x 17.2)              |
-| Reflection (`mirror`)      | `mirror-board` on its desk's back left (19.55, 0.85, 11.88)                | (18.9, 11.75) / (18.9, 10.9)   | above the desk · east (x 20.4)               |
-| Converging lens (`lens`)   | `optical-bench` on a student bench (16.5, 0.9, 4.92), turned a quarter     | (16, 5.92) / (16, 6.77)        | north wall x 16.4 · x 15 (stand (14.4, 4.9)) |
-| Electrical power (`power`) | `power-board` on its desk (19.01, 0.85, 4.61)                              | (18.5, 4.75) / (18.5, 5.6)     | above the desk · east (x 19.95)              |
-
-- **Why there**: the main room is full; the range's north wall west of x 14.4 holds the first three
-  benches. The south wall west of x 5.5 holds only the buoyancy board: any apparatus nearer than
-  3.97 m to the projectile monitor's stand (2.2, 10.6) would take the HUD's nearest station from
-  the launcher there. Nothing enters the projectile lane (z 7.25–9.25), a door band or the walk to
-  the range; `stationZones.test.ts` keeps each apparatus' box and the e2e stand points clear.
-- **Reach** (2.2 m): a monitor over a lab bench is out of reach from its desk; as the incline's
-  beside its bench, it opens from the board's stand beside the bench: energy (10, 10.95), collisions
-  (13.45, 10.95), whirl (17.2, 10.95); the lens' board and monitor from (14.4, 4.9). The wall
-  between the benches holds the boards, so the monitors stay above them. Each desk and board stand,
-  0.3 m either way, has its own station as the nearest (HUD, debug line, checklist):
-  `PhysicsBenchStations.test.ts`. That is why the mirror board stands at its desk's east end.
-- **The lens rail** runs from the lamp, nearest the desk, to the north wall, so the screen faces
-  the player (quarter turns only: `stationZones.test.ts`); on a 1.2 m deep student bench, clear
-  of its cup sink. The rail is 0.09 m from the north wall at full scale.
 - **Full scale in `apparatusExtents.test.ts`**: a rig is drawn with each variable it `reads` at 1,
   or at its model's `fullScale` where 1 is not a pose it can take — the buoyancy rig's (a volume
   of 1 m³ would fill its cylinder 780 m high): the dials' largest, a 0.04 m copper cube lowered
@@ -460,8 +447,7 @@ Model `mechanics.energy-track` (`simulation/models/energy.ts`), apparatus `energ
   (straight pieces and arcs), gate times by v = r·tan(θ₁ − ωt); the run is RK4 in time with steps
   cut on every joint and flag edge, losses integrated as work. μ_r 0.003, cart C_d·A 0.005 m²,
   sail C_d 1.17 are illustrative.
-- **Dials:** h 0.10–0.30 m; m 0.25–1 kg; card sail none, 10, 15, 20 cm; timer d 0.1, 1, 10 ms.
-  Desk rows: the 4 dials, g and the flag width w.
+- **Settings:** h 0.10–0.30 m; m 0.25–1 kg; card sail none, 10, 15, 20 cm; timer d 0.1, 1, 10 ms.
 - **Results:** Eₚ₀, Eₖ_A, h′, kept % (classes), Δt_A, v_A = w/Δt_A, √(2gh), ΔE, Δt_B, v_B, E_B;
   both gate times read at d. Analysis: Eₖ_A against Eₚ₀. **Limits:** a point cart with massless
   wheels; constant μ_r and C_d; one pass (the run ends at the first turn on the far ramp); w/Δt at
@@ -475,8 +461,8 @@ Model `mechanics.collision`, apparatus `air-track`, topic **conservation laws**.
   vB′ − vA′ = e·uA, B at rest: vA′ = uA(mA − e·mB)/(mA + mB), vB′ = uA·mA(1 + e)/(mA + mB);
   E_k′/E_k = 1 − (1 − e²)·mB/M. No friction or drag, so each step is exact; the gate timers sum
   steps landing on every card edge (= L/v). The run ends when B reaches the far buffer.
-- **Dials:** m_A 0.2–0.5 kg (m_B 0.3 kg fixed); u_A 0.2–0.5 m/s; bumpers e 1, 0.9, 0.5, 0
-  (Velcro); timer d. Desk rows: the 4 dials, m_B and the card length.
+- **Settings:** m_A 0.2–0.5 kg (m_B 0.3 kg fixed); u_A 0.2–0.5 m/s; bumpers e 1, 0.9, 0.5, 0
+  (Velcro); timer d.
 - **Results:** p, p′, E_k kept (classes Inelastic/Elastic), v_A′ (Bounces back / Stops / Moves
   on), v_B′, Δt₁, Δt₂ (read at d), E_k, E_k′. Analyses: p′ against p (slope 1) and E_k′ against
   E_k — the law itself, not independent measurements (their notes say so). **Limits:** instantaneous
@@ -489,7 +475,7 @@ Model `mechanics.circular-motion`, apparatus `whirling-apparatus`, topic **dynam
 - **Principle and reference solution:** the whirling bung: tension M·g from the hanger; sin β =
   m/M, r = L·cos β, so M·g = m·ω²·L exactly, ω = √(M·g/(m·L)), T = 2π/ω (Serway & Jewett ch. 4
   and 6, the conical pendulum). Steady whirl only; the stopwatch times N = 10 turns.
-- **Dials:** L 0.2–0.4 m; M 0.1–0.4 kg; m 30, 40, 50 g; stopwatch d 0.01, 0.1, 0.2 s.
+- **Settings:** L 0.2–0.4 m; M 0.1–0.4 kg; m 30, 40, 50 g; stopwatch d 0.01, 0.1, 0.2 s.
 - **Results:** T, ω, r, v, a, F, β (classes), t_N (read at d), M·g, T², ω². Analyses: T² against
   L and M·g against ω². **Limits:** no friction at the tube rim (a real lab's main error), drag,
   spin-up or string mass; results equal theory, only the stopwatch rounds.
@@ -502,16 +488,17 @@ Model `mechanics.buoyancy`, apparatus `buoyancy-rig`, topic **fluids** (new).
   by the pressure on the cube's faces); weighing in a fluid W′ = W − F_b, ρ = ρ_f·W/(W − W′)
   (Serway & Jewett ch. 14). The cube is lowered quasi-statically into an overflow can; the volume
   is also read as the overflow.
-- **Dials:** cube polypropylene, nylon 6,6, aluminium, copper; liquid ethanol, water, sea water,
+- **Settings:** cube polypropylene, nylon 6,6, aluminium, copper; liquid ethanol, water, sea water,
   salt water (CRC densities at 20 °C); a 0.02–0.04 m; force sensor d 0.01–0.1 N.
 - **Results:** W and W′ (read at d), F_b, V, m, ρ, sink or float (classes). Analyses: F_b against V
   and m against V. **Limits:** no meniscus, rod volume, air buoyancy or liquid left on the cube;
-  a rigid rod (floaters measured fully under); no measuring-cylinder resolution (four dials taken);
+  a rigid rod (floaters measured fully under); no measuring-cylinder resolution;
   V shows two significant figures (`formatResult`).
 
 ### Electrical power (`electrical-power`)
 
-Model `electric.power` (composes `electric.dc-circuit`), apparatus `power-board`, topic
+Model `electric.power` (composes `electric.dc-circuit`), apparatus a circuit baseboard on a work mat
+(by hand since Phase N4), topic
 **electricity**.
 
 - **Spec 12:** measure P = VI and show how changing the voltage or the current changes the power.
@@ -523,15 +510,13 @@ Model `electric.power` (composes `electric.dc-circuit`), apparatus `power-board`
   P1 − P2 from its state; `power.test.ts` checks hand-worked values (12 V: 14.4, 4.8, 21.6 W) and
   P = U·I = P1 + P2 at every sample. R1 10 Ω, R2 20 Ω, aluminium-housed power resistors (at
   most 14.4 W each).
-- **Dials:** circuit R1, series, parallel; U 3, 6, 9, 12 V; ammeter d.
+- **Settings:** circuit R1, series, parallel; U 3, 6, 9, 12 V; ammeter d.
 - **Results:** P, I (read at d), P1, P2, the resistor that takes more power (classes), U, U².
   Analyses: P against I at one U (slope U: changing the current), P against U² for one circuit
   (slope 1/R_eq: changing the voltage). **Board:** supply, ammeter, voltmeter, switch K, R1, R2,
-  link leads. **Limits:** ideal meters and supply, constant R (no heating); branch powers P1, P2 from the
+  leads; the meters' faces show the run's readings while it runs (and its completed run), the
+  circuit system’s own solve otherwise (`docs/phase-n4-report.md`, Integration). **Limits:** ideal meters and supply, constant R (no heating); branch powers P1, P2 from the
   model (labelled so), not from moved meters.
-- **Open:** placement `power-dial-thermometer` (lab-placements.json) dials a parameter that no
-  longer exists and must be removed, with the placement counts in `stationZones.test.ts` and
-  `consoleModel.test.ts`; until then content validation fails.
 
 ### Reflection from a plane mirror (`reflection`)
 
@@ -540,7 +525,7 @@ Model `optics.reflection`, apparatus `mirror-board`, topic **optics**.
 - **Principle and reference solution:** i′ = i; the model reflects r = d − 2(d·n)n and measures
   the angles with atan2 (Hecht §4.3); turning the mirror by α turns the reflected ray by 2α (the
   optical lever). The ray box sweeps at 10 °/s.
-- **Dials:** θ 15–60°; mirror α 0–15° (away from the ray box only); reading d 0.5–5°.
+- **Settings:** θ 15–60°; mirror α 0–15° (away from the ray box only); reading d 0.5–5°.
 - **Results:** i, i′, i + i′, φ, each read at d. Analyses: i′ against i (slope 1) and φ against α
   (slope 2). **Limits:** an ideal front-surface mirror through the disc's centre; no brightness,
   ghost reflection or ray width.
@@ -552,7 +537,7 @@ Model `optics.thin-lens`, apparatus `optical-bench`, topic **optics**.
 - **Principle and reference solution:** 1/u + 1/v = 1/f, k = −v/u, h′ = k·h (Hecht §5.2.3); the
   blur on a screen at s, b = A·|1 − s/v|. A run slides the screen from 0.05 m at 0.1 m/s and stops
   exactly where the image is sharp, or at the bench's end (virtual, or beyond the bench).
-- **Dials:** f 0.10, 0.15, 0.20 m; u 0.08–0.60 m; scale d 1 mm–1 cm. Desk rows: 3 dials, h, L.
+- **Settings:** f 0.10, 0.15, 0.20 m; u 0.08–0.60 m; scale d 1 mm–1 cm.
 - **Results:** v, f, k (classes), h′, sharp (classes), s (read at d), b, 1/u, 1/v, u + v, u·v.
   Analyses: 1/v against 1/u (slope −1, intercepts 1/f) and u·v against u + v (slope f).
   **Limits:** an ideal thin lens, paraxial, one wavelength; no depth of focus of the eye.
@@ -892,25 +877,12 @@ game time.
 
 ## Playing it
 
-Physics Lab → through the opening in the south wall → projectile range:
-
-1. Read the board (Inspect) · 2. take a ball from the cart (E) and, holding it, look at the
-   launcher: E loads it · 3. at the desk the dials set v₀, θ and g (E raises, F lowers); the barrel
-   turns with θ · 4. RUN (green), STOP (red), RESET (amber) · 5. the results monitor shows the
-   trajectory; E opens the full results (looking away closes them; a phone or tablet has a
-   Close button).
-
-Physics Lab → through the opening in the north wall → pendulum bay:
-
-1. Read the board on the west wall · 2–3. at the desk set L, θ₀ (and g) — the bob is drawn at
-   the release angle · 4. RUN: three full swings · 5. the monitor on the east wall shows θ–t; E
-   opens the results (the mouse wheel scrolls them) · 6. RESET, change a setting, run again.
-
-Physics Lab, main room, south-east corner → free-fall tower:
-
-1. Read the board on the south wall · 2. at the desk set h (and g, d): the clamp and the ball
-   move to h · 3. RUN: the ball drops; STOP freezes it, RESET puts it back in the clamp · 4. the
-   monitor on the east wall shows y–t; E opens the results.
+In the Physics hall (Phase N1) every station is worked by hand: read its board, take its pieces
+from the cabinets (the wall screen lists them and their shelves), assemble and adjust them, make
+each setting with the apparatus, then the real trigger — the launcher's cord pulled (Phase N2), the
+bob let go (N2), the electromagnet switched off (free fall, N3). Readings are read with their
+instruments, on the tablet and in the results panel (E on an instrument). Each phase report says
+how its stations are worked: `docs/phase-n2-report.md` … `docs/phase-n5-report.md`.
 
 The HUD objective follows the checklist (`procedure`) of the station in the player's room;
 refusals appear under the prompt and as a notice.
@@ -1116,7 +1088,8 @@ the CSV. No propagation (each experiment has one direct reading), no coverage fa
 bars, no random noise.
 
 **Setting d.** The resolution is a parameter of the experiment (`resolution`, symbol d, in its
-result's unit) on a fourth desk dial ("Raise tape resolution d", "Raise timer resolution d"). So
+result's unit), set by hand on its instrument since Phase N2–N5 (the tape or the timer turned, a
+meter's range switch: the phase reports), on a fourth desk dial before. So
 it is set before a run and frozen in the run's inputs, so each record keeps its own d. It is
 saved as `param.resolution`; an older save without it gets the default and a value outside
 0.001…0.1 is refused. It shows on the status screen, in the run list and in comparison legends.

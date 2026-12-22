@@ -28,6 +28,8 @@ const DARK_WIDTH = 0.0024;
 /** The pulse: the amber's width and brightness from this share to full and back, this often (Hz). */
 const PULSE_LOW = 0.8;
 const PULSE_HZ = 1;
+/** `bright`: the amber steady at this share of its width and brightness (a part being dragged). */
+const BRIGHT = 1.5;
 /** Most outlined meshes at once (three draws each). */
 export const MAX_OUTLINES = 12;
 const STENCIL_REF = 1;
@@ -170,6 +172,8 @@ export class Outlines {
   private readonly free: Pair[] = [];
   private clock = 0;
   private stencil = true;
+  /** Steady and brighter than the pulse's top (a part dragged by hand, HandleView). */
+  bright = false;
   /**
    * A pair kept in the scene, hidden, from the start: the renderer compiles hidden objects with
    * the scene (`compileHidden`), so the first outline costs no shader compile in its frame.
@@ -278,7 +282,7 @@ export class Outlines {
   update(dt: number, eye: THREE.Vector3): void {
     this.clock = (this.clock + dt) % PERIOD;
     const wave = 0.5 - 0.5 * Math.cos(2 * Math.PI * PULSE_HZ * this.clock);
-    const pulse = PULSE_LOW + (1 - PULSE_LOW) * wave;
+    const pulse = this.bright ? BRIGHT : PULSE_LOW + (1 - PULSE_LOW) * wave;
     this.amberUniforms.glow.value = pulse;
     this.amberUniforms.width.value = AMBER_WIDTH * pulse;
     if (!this.markers.visible) return;
@@ -306,7 +310,7 @@ export class Outlines {
   }
 
   /**
-   * With the device's stencil (WebGL), or without one (Ultra's WebGPU, whose frame's depth the
+   * With the device's stencil (WebGL), or without one (the removed WebGPU device, whose frame's depth the
    * ambient occlusion reads: three cannot read a depth that has a stencil with it): the mask then
    * writes depth instead, and the shells draw only their far side, which the object hides within
    * its own silhouette (a see-through vessel too: the mask's depth is its own).

@@ -1,0 +1,6129 @@
+{
+  "about": "Phase N11 (2026-12-13): the Physics hall as it was before the wing was rebuilt by topic room (docs/phase-n11-physics-wing.md). NOT bundled: the game never imports it. Unit fixtures (src/game/parkedPhysics.ts) rebuild the old hall from it, so the 28 parked experiments (planned until their room opens) keep their station, guide and model tests. A later phase moves their placements into their new rooms and deletes this file.",
+  "sceneRooms": ["physics-lab", "pendulum-bay", "waves-optics"],
+  "rooms": [
+    {
+      "id": "physics-lab",
+      "displayName": "Physics Laboratory",
+      "vi": {
+        "displayName": "Phòng thí nghiệm Vật lý"
+      },
+      "bounds": {
+        "min": [-5, 0, -12],
+        "max": [22.75, 6, 12]
+      },
+      "floorColor": "#8d99a6",
+      "floor": "vinyl",
+      "style": "starship-deck",
+      "ambience": "air-lab",
+      "wallColor": "#56606a",
+      "lights": [
+        {
+          "fixture": "light-1",
+          "role": "key",
+          "lux": 3.8,
+          "penumbra": 0.25,
+          "reachHeight": 0.9
+        },
+        {
+          "fixture": "light-2",
+          "role": "fill",
+          "lux": 3
+        },
+        {
+          "fixture": "light-3",
+          "role": "fill",
+          "lux": 3
+        },
+        {
+          "fixture": "light-4",
+          "role": "fill",
+          "lux": 3
+        },
+        {
+          "fixture": "light-5",
+          "role": "fill",
+          "lux": 3
+        },
+        {
+          "fixture": "light-teacher",
+          "role": "fill",
+          "lux": 3
+        }
+      ],
+      "openings": [
+        {
+          "wall": "west",
+          "center": 0,
+          "width": 0.9,
+          "height": 2
+        },
+        {
+          "wall": "east",
+          "center": -1.4,
+          "width": 6.8,
+          "height": 4.6
+        },
+        {
+          "wall": "east",
+          "center": 4.6,
+          "width": 2,
+          "height": 2.6
+        }
+      ],
+      "placements": [
+        {
+          "id": "lamp",
+          "item": "desk-lamp",
+          "position": [-2.567, 0.9, 8.8]
+        },
+        {
+          "id": "door-hub",
+          "item": "sliding-door",
+          "position": [-4.95, 0, 0],
+          "rotationY": 1.5708,
+          "params": {
+            "targetScene": "simlab-hub",
+            "label": "Back to SIMLAB Hub",
+            "arrival": "simlab-hub/door-physics"
+          },
+          "vi": {
+            "label": "Quay lại Sảnh SIMLAB"
+          }
+        },
+        {
+          "id": "door-hub-rail",
+          "item": "door-rail",
+          "position": [-4.98, 2.11, -0.5],
+          "rotationY": 1.5708
+        },
+        {
+          "id": "light-1",
+          "item": "ceiling-light",
+          "position": [9, 5.94, 0]
+        },
+        {
+          "id": "light-2",
+          "item": "ceiling-light",
+          "position": [1, 5.94, -7]
+        },
+        {
+          "id": "light-3",
+          "item": "ceiling-light",
+          "position": [17, 5.94, -7]
+        },
+        {
+          "id": "light-4",
+          "item": "ceiling-light",
+          "position": [1, 5.94, 7]
+        },
+        {
+          "id": "light-5",
+          "item": "ceiling-light",
+          "position": [17, 5.94, 7]
+        },
+        {
+          "id": "light-6",
+          "item": "ceiling-light",
+          "position": [9, 5.94, -7]
+        },
+        {
+          "id": "light-7",
+          "item": "ceiling-light",
+          "position": [9, 5.94, 7]
+        },
+        {
+          "id": "light-8",
+          "item": "ceiling-light",
+          "position": [1, 5.94, 0]
+        },
+        {
+          "id": "light-9",
+          "item": "ceiling-light",
+          "position": [17, 5.94, 0]
+        },
+        {
+          "id": "light-teacher",
+          "item": "ceiling-light-small",
+          "position": [-2.333, 5.94, 9]
+        },
+        {
+          "id": "diffuser-1",
+          "item": "ceiling-diffuser",
+          "position": [5, 5.96, -10]
+        },
+        {
+          "id": "diffuser-2",
+          "item": "ceiling-diffuser",
+          "position": [13, 5.96, -10]
+        },
+        {
+          "id": "diffuser-3",
+          "item": "ceiling-diffuser",
+          "position": [5, 5.96, 10]
+        },
+        {
+          "id": "diffuser-4",
+          "item": "ceiling-diffuser",
+          "position": [13, 5.96, 10]
+        },
+        {
+          "id": "return",
+          "item": "ceiling-return",
+          "position": [13, 5.97, 0],
+          "rotationY": 1.5708
+        }
+      ]
+    },
+    {
+      "id": "pendulum-bay",
+      "displayName": "Tall-rig corner",
+      "vi": {
+        "displayName": "Góc giàn cao"
+      },
+      "bounds": {
+        "min": [23, 0, -12],
+        "max": [31, 5, 3]
+      },
+      "floorColor": "#7c8794",
+      "floor": "concrete",
+      "style": "starship-deck",
+      "ambience": "air-hall",
+      "wallColor": "#56606a",
+      "lights": [
+        {
+          "fixture": "light-1",
+          "role": "key",
+          "lux": 4.6,
+          "penumbra": 0.25,
+          "reachHeight": 0.9
+        }
+      ],
+      "openings": [
+        {
+          "wall": "west",
+          "center": -1.4,
+          "width": 6.8,
+          "height": 4.6
+        }
+      ],
+      "placements": [
+        {
+          "id": "light-1",
+          "item": "ceiling-light",
+          "position": [27, 4.94, -5]
+        },
+        {
+          "id": "light-2",
+          "item": "ceiling-light",
+          "position": [27, 4.94, 1]
+        },
+        {
+          "id": "diffuser-1",
+          "item": "ceiling-diffuser",
+          "position": [27, 4.96, -9]
+        },
+        {
+          "id": "return",
+          "item": "ceiling-return",
+          "position": [27, 4.97, -1.5],
+          "rotationY": 1.5708
+        }
+      ]
+    },
+    {
+      "id": "waves-optics",
+      "displayName": "Waves & Optics Room",
+      "vi": {
+        "displayName": "Phòng Sóng và Quang học"
+      },
+      "bounds": {
+        "min": [23, 0, 3.25],
+        "max": [33, 5, 12]
+      },
+      "floorColor": "#2c323a",
+      "floor": "vinyl",
+      "style": "optics-darkroom",
+      "dark": true,
+      "ambience": "air-lab",
+      "wallColor": "#1f262f",
+      "lights": [
+        {
+          "fixture": "light-1",
+          "role": "fill",
+          "lux": 6
+        }
+      ],
+      "openings": [
+        {
+          "wall": "west",
+          "center": 4.6,
+          "width": 2,
+          "height": 2.6
+        }
+      ],
+      "placements": [
+        {
+          "id": "light-1",
+          "item": "ceiling-light",
+          "position": [27, 4.94, 7.6]
+        },
+        {
+          "id": "light-2",
+          "item": "ceiling-light",
+          "position": [27, 4.94, 9.9]
+        }
+      ]
+    }
+  ],
+  "placements": [
+    {
+      "room": "physics-lab",
+      "placements": [
+        {
+          "id": "speed-instructions",
+          "item": "measuring-speed-instructions",
+          "position": [5.85, 2.05, -3.6],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "speed-bench",
+          "item": "lab-bench-wide",
+          "position": [5, 0, -3.466667],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "collision-instructions",
+          "item": "collisions-instructions",
+          "position": [7.85, 2.05, -3.6],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "collision-bench",
+          "item": "lab-bench-wide",
+          "position": [7, 0, -3.466667],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "energy-instructions",
+          "item": "mechanical-energy-instructions",
+          "position": [9.85, 2.05, -3.6],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "energy-bench",
+          "item": "lab-bench-wide",
+          "position": [9, 0, -3.466667],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "whirl-instructions",
+          "item": "circular-motion-instructions",
+          "position": [11.7, 2.05, -3.55],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "whirl-bench",
+          "item": "lab-bench-wide",
+          "position": [11, 0, -3.466667],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "buoyancy-instructions",
+          "item": "buoyancy-instructions",
+          "position": [13.85, 2.05, -3.65],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "buoyancy-bench",
+          "item": "lab-bench-wide",
+          "position": [13, 0, -3.466667],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "forces-instructions",
+          "item": "force-composition-instructions",
+          "position": [15.85, 2.05, -3.65],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "forces-bench",
+          "item": "lab-bench-wide",
+          "position": [15, 0, -3.466667],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "lever",
+          "item": "lever-balance",
+          "position": [20.183, 0.099, -11.661],
+          "params": {
+            "experimentId": "moment-of-force",
+            "piece": "pivot",
+            "shelf": "F4"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "lever-instructions",
+          "item": "moment-of-force-instructions",
+          "position": [17.85, 2.05, -3.65],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "lever-bench",
+          "item": "lab-bench-wide",
+          "position": [17, 0, -3.466667],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "newton",
+          "item": "air-track-pulley",
+          "position": [11.425, 1.181, -11.775],
+          "rotationY": 0,
+          "params": {
+            "experimentId": "newtons-second-law",
+            "piece": "track",
+            "shelf": "L1"
+          }
+        },
+        {
+          "id": "newton-instructions",
+          "item": "newtons-second-law-instructions",
+          "position": [19.85, 2.05, -3.6],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "newton-bench",
+          "item": "lab-bench-wide",
+          "position": [19, 0, -3.466667],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "ohm-instructions",
+          "item": "ohms-law-instructions",
+          "position": [4.15, 2.05, 3.65]
+        },
+        {
+          "id": "ohm-bench",
+          "item": "lab-bench-wide",
+          "position": [5, 0, 3.466667]
+        },
+        {
+          "id": "power-instructions",
+          "item": "electrical-power-instructions",
+          "position": [6.15, 2.05, 3.65]
+        },
+        {
+          "id": "power-bench",
+          "item": "lab-bench-wide",
+          "position": [7, 0, 3.466667]
+        },
+        {
+          "id": "emf-instructions",
+          "item": "cell-emf-instructions",
+          "position": [8.15, 2.05, 3.65]
+        },
+        {
+          "id": "emf-bench",
+          "item": "lab-bench-wide",
+          "position": [9, 0, 3.466667]
+        },
+        {
+          "id": "rc-instructions",
+          "item": "capacitor-instructions",
+          "position": [10.15, 2.05, 3.65]
+        },
+        {
+          "id": "rc-bench",
+          "item": "lab-bench-wide",
+          "position": [11, 0, 3.466667]
+        },
+        {
+          "id": "balance-instructions",
+          "item": "magnetic-force-instructions",
+          "position": [12.15, 2.05, 3.65]
+        },
+        {
+          "id": "balance-bench",
+          "item": "lab-bench-wide",
+          "position": [13, 0, 3.466667]
+        },
+        {
+          "id": "induction-instructions",
+          "item": "induction-instructions",
+          "position": [14.15, 2.05, 3.6]
+        },
+        {
+          "id": "induction-bench",
+          "item": "lab-bench-wide",
+          "position": [15, 0, 3.466667]
+        },
+        {
+          "id": "generator-instructions",
+          "item": "ac-generator-instructions",
+          "position": [16.15, 2.05, 3.6]
+        },
+        {
+          "id": "generator-bench",
+          "item": "lab-bench-wide",
+          "position": [17, 0, 3.466667]
+        },
+        {
+          "id": "decay-instructions",
+          "item": "radioactive-decay-instructions",
+          "position": [18.15, 2.05, 3.65]
+        },
+        {
+          "id": "decay-bench",
+          "item": "lab-bench-wide",
+          "position": [19, 0, 3.466667]
+        },
+        {
+          "id": "pressure-instructions",
+          "item": "liquid-pressure-instructions",
+          "position": [19.6, 2.05, -0.25],
+          "rotationY": 1.5708
+        },
+        {
+          "id": "pressure-bench",
+          "item": "lab-bench-wide",
+          "position": [19.466667, 0, -1.1],
+          "rotationY": 1.5708
+        },
+        {
+          "id": "boyle-instructions",
+          "item": "boyle-instructions",
+          "position": [19.65, 2.05, 1.95],
+          "rotationY": 1.5708
+        },
+        {
+          "id": "boyle-bench",
+          "item": "lab-bench-wide",
+          "position": [19.466667, 0, 1.1],
+          "rotationY": 1.5708
+        },
+        {
+          "id": "boyle-syringe-1ml",
+          "item": "gas-syringe-1ml",
+          "position": [14.9495, 1.0825, 11.6185],
+          "params": {
+            "station": "boyle",
+            "piece": "syringe",
+            "material": "syringe-1ml",
+            "shelf": "E2"
+          }
+        },
+        {
+          "id": "boyle-syringe-2ml",
+          "item": "gas-syringe-2ml",
+          "position": [14.8845, 1.0825, 11.6185],
+          "params": {
+            "station": "boyle",
+            "piece": "syringe",
+            "material": "syringe-2ml",
+            "shelf": "E2"
+          }
+        },
+        {
+          "id": "boyle-piston",
+          "item": "syringe-piston",
+          "position": [14.823, 1.0825, 11.615],
+          "params": {
+            "station": "boyle",
+            "piece": "piston",
+            "shelf": "E2"
+          }
+        },
+        {
+          "id": "boyle-volume-stop",
+          "item": "volume-stop",
+          "position": [14.7565, 1.0825, 11.6235],
+          "params": {
+            "station": "boyle",
+            "piece": "stop",
+            "shelf": "E2"
+          }
+        },
+        {
+          "id": "boyle-gauge",
+          "item": "pressure-gauge",
+          "position": [14.639, 1.0825, 11.626],
+          "params": {
+            "station": "boyle",
+            "piece": "gauge",
+            "shelf": "E2"
+          }
+        },
+        {
+          "id": "calorimeter-instructions",
+          "item": "specific-heat-instructions",
+          "position": [4.35, 2.05, -2.75],
+          "rotationY": -1.5708
+        },
+        {
+          "id": "calorimeter-bench",
+          "item": "lab-bench-wide",
+          "position": [4.533333, 0, -1.9],
+          "rotationY": -1.5708
+        },
+        {
+          "id": "calorimeter-water-100",
+          "item": "water-beaker-100",
+          "position": [14.932, 1.5742, 11.636],
+          "params": {
+            "station": "calorimeter",
+            "piece": "water",
+            "material": "water-100",
+            "shelf": "E1"
+          }
+        },
+        {
+          "id": "calorimeter-water-200",
+          "item": "water-beaker-200",
+          "position": [14.832, 1.5742, 11.636],
+          "params": {
+            "station": "calorimeter",
+            "piece": "water",
+            "material": "water-200",
+            "shelf": "E1"
+          }
+        },
+        {
+          "id": "calorimeter-water-300",
+          "item": "water-beaker-300",
+          "position": [14.732, 1.5742, 11.636],
+          "params": {
+            "station": "calorimeter",
+            "piece": "water",
+            "material": "water-300",
+            "shelf": "E1"
+          }
+        },
+        {
+          "id": "calorimeter-heater",
+          "item": "immersion-heater",
+          "position": [14.652, 1.5742, 11.616],
+          "params": {
+            "station": "calorimeter",
+            "piece": "heater",
+            "shelf": "E1"
+          }
+        },
+        {
+          "id": "calorimeter-thermometer",
+          "item": "lab-thermometer",
+          "position": [14.592, 1.5742, 11.616],
+          "params": {
+            "station": "calorimeter",
+            "piece": "thermometer",
+            "shelf": "E1"
+          }
+        },
+        {
+          "id": "calorimeter-joulemeter-1j",
+          "item": "joulemeter-1j",
+          "position": [14.487, 1.5742, 11.651],
+          "params": {
+            "station": "calorimeter",
+            "piece": "joulemeter",
+            "material": "joulemeter-1j",
+            "shelf": "E1"
+          }
+        },
+        {
+          "id": "calorimeter-joulemeter-100j",
+          "item": "joulemeter-100j",
+          "position": [14.337, 1.5742, 11.651],
+          "params": {
+            "station": "calorimeter",
+            "piece": "joulemeter",
+            "material": "joulemeter-100j",
+            "shelf": "E1"
+          }
+        },
+        {
+          "id": "calorimeter-supply",
+          "item": "heater-supply",
+          "position": [14.167, 1.5742, 11.661],
+          "params": {
+            "station": "calorimeter",
+            "piece": "supply",
+            "shelf": "E1"
+          }
+        },
+        {
+          "id": "ice-instructions",
+          "item": "latent-heat-instructions",
+          "position": [4.35, 2.05, 1.05],
+          "rotationY": -1.5708
+        },
+        {
+          "id": "ice-bench",
+          "item": "lab-bench-wide",
+          "position": [4.533333, 0, 1.9],
+          "rotationY": -1.5708
+        },
+        {
+          "id": "ring-desk",
+          "item": "ring-desk",
+          "position": [12, 0, 0]
+        },
+        {
+          "id": "ring-desk-joint-ne",
+          "item": "ring-desk-joint",
+          "position": [19.466667, 0, -2.516667]
+        },
+        {
+          "id": "ring-desk-joint-se",
+          "item": "ring-desk-joint",
+          "position": [19.466667, 0, 2.516667]
+        },
+        {
+          "id": "ring-desk-joint-e",
+          "item": "ring-desk-joint-short",
+          "position": [19.466667, 0, 0]
+        },
+        {
+          "id": "ring-desk-joint-nw",
+          "item": "ring-desk-joint-narrow",
+          "position": [4.533333, 0, -2.916667]
+        },
+        {
+          "id": "ring-desk-joint-sw",
+          "item": "ring-desk-joint-narrow",
+          "position": [4.533333, 0, 2.916667]
+        },
+        {
+          "id": "ring-desk-joint-w",
+          "item": "ring-desk-joint-wide",
+          "position": [4.533333, 0, 0]
+        },
+        {
+          "id": "ice-heater",
+          "item": "immersion-heater",
+          "position": [14.652, 1.5742, 11.661],
+          "params": {
+            "station": "ice",
+            "piece": "heater",
+            "shelf": "E1"
+          }
+        },
+        {
+          "id": "ice-balance-heated",
+          "item": "electronic-balance",
+          "position": [13.997, 1.5742, 11.661],
+          "params": {
+            "station": "ice",
+            "piece": "balance-heated",
+            "shelf": "E1"
+          }
+        },
+        {
+          "id": "ice-balance-control",
+          "item": "electronic-balance",
+          "position": [13.997, 1.5742, 11.796],
+          "params": {
+            "station": "ice",
+            "piece": "balance-control",
+            "shelf": "E1"
+          }
+        },
+        {
+          "id": "ice-joulemeter-1j",
+          "item": "joulemeter-1j",
+          "position": [14.487, 1.5742, 11.766],
+          "params": {
+            "station": "ice",
+            "piece": "joulemeter",
+            "material": "joulemeter-1j",
+            "shelf": "E1"
+          }
+        },
+        {
+          "id": "ice-joulemeter-100j",
+          "item": "joulemeter-100j",
+          "position": [14.337, 1.5742, 11.766],
+          "params": {
+            "station": "ice",
+            "piece": "joulemeter",
+            "material": "joulemeter-100j",
+            "shelf": "E1"
+          }
+        },
+        {
+          "id": "ice-supply",
+          "item": "heater-supply",
+          "position": [14.167, 1.5742, 11.796],
+          "params": {
+            "station": "ice",
+            "piece": "supply",
+            "shelf": "E1"
+          }
+        },
+        {
+          "id": "launcher-cart",
+          "item": "equipment-cart",
+          "position": [-1.85, 0, 5.75]
+        },
+        {
+          "id": "ball-1",
+          "item": "projectile-ball",
+          "position": [-2.1, 0.8, 5.75]
+        },
+        {
+          "id": "ball-2",
+          "item": "projectile-ball",
+          "position": [-1.85, 0.8, 5.75]
+        },
+        {
+          "id": "ball-3",
+          "item": "projectile-ball",
+          "position": [-1.6, 0.8, 5.75]
+        },
+        {
+          "id": "launcher-instructions",
+          "item": "projectile-instructions",
+          "position": [2.05, 2.05, 4.47]
+        },
+        {
+          "id": "launcher-banner",
+          "item": "sign-projectile-motion",
+          "position": [22.72, 2.6, 8],
+          "rotationY": -1.5708
+        },
+        {
+          "id": "bench",
+          "item": "lab-bench",
+          "position": [-1.667, 0, 9]
+        },
+        {
+          "id": "steel-ball",
+          "item": "steel-ball",
+          "position": [-2.067, 1.4, 9]
+        },
+        {
+          "id": "sign",
+          "item": "sign-physics-lab",
+          "position": [9, 2.45, -11.97]
+        },
+        {
+          "id": "door-hub-header",
+          "item": "door-header-lab",
+          "position": [-4.93, 2.2, -0.44],
+          "rotationY": 1.5708
+        },
+        {
+          "id": "door-hub-jamb",
+          "item": "door-jamb-lab",
+          "position": [-4.9775, 0, 0.55],
+          "rotationY": 1.5708
+        },
+        {
+          "id": "door-hub-sign",
+          "item": "door-plate-hazard",
+          "position": [-4.996, 1.45, 0.8],
+          "rotationY": 1.5708
+        },
+        {
+          "id": "cable-tray",
+          "item": "cable-tray",
+          "position": [7, 5.72, -7.15]
+        },
+        {
+          "id": "whiteboard",
+          "item": "whiteboard",
+          "position": [-4.97, 1.25, 9],
+          "rotationY": 1.5708
+        },
+        {
+          "id": "board-lamp",
+          "item": "board-lamp",
+          "position": [-4.955, 2.2, 9],
+          "rotationY": 1.5708
+        },
+        {
+          "id": "cabinet-1",
+          "item": "teacher-cabinet",
+          "position": [-4.775, 0, 3.421],
+          "rotationY": 1.5708
+        },
+        {
+          "id": "cabinet-2",
+          "item": "teacher-cabinet",
+          "position": [-4.775, 0, 4.803],
+          "rotationY": 1.5708
+        },
+        {
+          "id": "sink",
+          "item": "teacher-sink",
+          "position": [-4.8, 0, 6.65],
+          "rotationY": 1.5708
+        },
+        {
+          "id": "door-optics-frame",
+          "item": "starship-door-frame",
+          "position": [22.875, 0, 4.6],
+          "rotationY": 1.5708
+        },
+        {
+          "id": "door-optics-leaf-a",
+          "item": "starship-door-leaf",
+          "position": [22.875, 0, 5.1],
+          "rotationY": -1.5708
+        },
+        {
+          "id": "door-optics-leaf-b",
+          "item": "starship-door-leaf",
+          "position": [22.875, 0, 4.1],
+          "rotationY": 1.5708
+        },
+        {
+          "id": "door-optics-sign",
+          "item": "darkroom-door-sign",
+          "position": [22.735, 3.3, 4.6],
+          "rotationY": -1.5708
+        },
+        {
+          "id": "circuit-table",
+          "item": "circuit-table",
+          "position": [9.98, 0, 11.6],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "circuit-trainer",
+          "item": "circuit-trainer",
+          "position": [9.98, 0.9, 11.48],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "circuit-cabinet",
+          "item": "circuit-cabinet",
+          "position": [8.72, 0, 11.75],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-cell-1v5-1",
+          "item": "part-cell-1v5",
+          "position": [9.02, 0.1, 11.87],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-cell-1v5-2",
+          "item": "part-cell-1v5",
+          "position": [8.9, 0.1, 11.87],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-cell-4v5-1",
+          "item": "part-cell-4v5",
+          "position": [8.78, 0.1, 11.87],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-cell-9v-1",
+          "item": "part-cell-9v",
+          "position": [8.66, 0.1, 11.87],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-switch-1",
+          "item": "part-switch",
+          "position": [8.54, 0.1, 11.87],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-switch-2",
+          "item": "part-switch",
+          "position": [8.42, 0.1, 11.87],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-resistor-10-1",
+          "item": "part-resistor-10",
+          "position": [9.02, 0.1, 11.68],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-resistor-10-2",
+          "item": "part-resistor-10",
+          "position": [8.9, 0.1, 11.68],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-resistor-22-1",
+          "item": "part-resistor-22",
+          "position": [8.78, 0.1, 11.68],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-resistor-22-2",
+          "item": "part-resistor-22",
+          "position": [8.66, 0.1, 11.68],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-resistor-47-1",
+          "item": "part-resistor-47",
+          "position": [8.54, 0.1, 11.68],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-resistor-47-2",
+          "item": "part-resistor-47",
+          "position": [8.42, 0.1, 11.68],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-resistor-100-1",
+          "item": "part-resistor-100",
+          "position": [9.02, 0.5417, 11.87],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-resistor-100-2",
+          "item": "part-resistor-100",
+          "position": [8.9, 0.5417, 11.87],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-resistor-220-1",
+          "item": "part-resistor-220",
+          "position": [8.78, 0.5417, 11.87],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-resistor-220-2",
+          "item": "part-resistor-220",
+          "position": [8.66, 0.5417, 11.87],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-resistor-1k-1",
+          "item": "part-resistor-1k",
+          "position": [8.54, 0.5417, 11.87],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-resistor-1k-2",
+          "item": "part-resistor-1k",
+          "position": [8.42, 0.5417, 11.87],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-resistor-10-5w-1",
+          "item": "part-resistor-10-5w",
+          "position": [9.02, 0.5417, 11.68],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-rheostat-20-1",
+          "item": "part-rheostat-20",
+          "position": [8.9, 0.5417, 11.68],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-rheostat-100-1",
+          "item": "part-rheostat-100",
+          "position": [8.78, 0.5417, 11.68],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-lamp-2v5-1",
+          "item": "part-lamp-2v5",
+          "position": [8.66, 0.5417, 11.68],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-lamp-2v5-2",
+          "item": "part-lamp-2v5",
+          "position": [8.54, 0.5417, 11.68],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-lamp-6-1",
+          "item": "part-lamp-6",
+          "position": [8.42, 0.5417, 11.68],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-lamp-6-2",
+          "item": "part-lamp-6",
+          "position": [9.02, 0.9835, 11.87],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-lamp-12-1",
+          "item": "part-lamp-12",
+          "position": [8.9, 0.9835, 11.87],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-lamp-12-2",
+          "item": "part-lamp-12",
+          "position": [8.78, 0.9835, 11.87],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-fuse-0a5-1",
+          "item": "part-fuse-0a5",
+          "position": [8.66, 0.9835, 11.87],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-fuse-0a5-2",
+          "item": "part-fuse-0a5",
+          "position": [8.54, 0.9835, 11.87],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-fuse-1a-1",
+          "item": "part-fuse-1a",
+          "position": [8.42, 0.9835, 11.87],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-fuse-1a-2",
+          "item": "part-fuse-1a",
+          "position": [9.02, 0.9835, 11.68],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-fuse-2a-1",
+          "item": "part-fuse-2a",
+          "position": [8.9, 0.9835, 11.68],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-fuse-2a-2",
+          "item": "part-fuse-2a",
+          "position": [8.78, 0.9835, 11.68],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-ammeter-1",
+          "item": "part-ammeter",
+          "position": [8.66, 0.9835, 11.68],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-ammeter-2",
+          "item": "part-ammeter",
+          "position": [8.54, 0.9835, 11.68],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-voltmeter-1",
+          "item": "part-voltmeter",
+          "position": [8.42, 0.9835, 11.68],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-voltmeter-2",
+          "item": "part-voltmeter",
+          "position": [9.02, 1.4252, 11.87],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "part-battery-12v-1",
+          "item": "part-battery-12v",
+          "position": [8.9, 1.4252, 11.87],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "co2-extinguisher",
+          "item": "co2-extinguisher",
+          "position": [8.14, 0, 11.7],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "housing-1",
+          "item": "lab-light-housing",
+          "position": [1, 5.9, -7]
+        },
+        {
+          "id": "housing-2",
+          "item": "lab-light-housing",
+          "position": [9, 5.9, -7]
+        },
+        {
+          "id": "housing-3",
+          "item": "lab-light-housing",
+          "position": [17, 5.9, -7]
+        },
+        {
+          "id": "housing-4",
+          "item": "lab-light-housing",
+          "position": [1, 5.9, 0]
+        },
+        {
+          "id": "housing-5",
+          "item": "lab-light-housing",
+          "position": [9, 5.9, 0]
+        },
+        {
+          "id": "housing-6",
+          "item": "lab-light-housing",
+          "position": [17, 5.9, 0]
+        },
+        {
+          "id": "housing-7",
+          "item": "lab-light-housing",
+          "position": [1, 5.9, 7]
+        },
+        {
+          "id": "housing-8",
+          "item": "lab-light-housing",
+          "position": [9, 5.9, 7]
+        },
+        {
+          "id": "housing-9",
+          "item": "lab-light-housing",
+          "position": [17, 5.9, 7]
+        },
+        {
+          "id": "cabinet-a",
+          "item": "phys-glass-cabinet",
+          "position": [0, 0, -11.75],
+          "rotationY": 0,
+          "params": {
+            "cabinet": "A"
+          }
+        },
+        {
+          "id": "cabinet-a-sign",
+          "item": "phys-cabinet-sign-a",
+          "position": [0, 2.2, -11.989],
+          "rotationY": 0
+        },
+        {
+          "id": "cabinet-a-label-1",
+          "item": "phys-shelf-label-a1",
+          "position": [-0.712, 1.5482, -11.5639],
+          "rotationY": 0
+        },
+        {
+          "id": "cabinet-a-label-2",
+          "item": "phys-shelf-label-a2",
+          "position": [-0.712, 1.0565, -11.5639],
+          "rotationY": 0
+        },
+        {
+          "id": "cabinet-a-label-3",
+          "item": "phys-shelf-label-a3",
+          "position": [-0.712, 0.5647, -11.5639],
+          "rotationY": 0
+        },
+        {
+          "id": "cabinet-a-label-4",
+          "item": "phys-shelf-label-a4",
+          "position": [-0.712, 0.099, -11.562],
+          "rotationY": 0
+        },
+        {
+          "id": "stock-a4-part-ammeter-1",
+          "item": "part-ammeter",
+          "position": [-0.7145, 0.099, -11.611],
+          "rotationY": 0,
+          "params": {
+            "shelf": "A4"
+          }
+        },
+        {
+          "id": "stock-a4-part-ammeter-2",
+          "item": "part-ammeter",
+          "position": [-0.5945, 0.099, -11.611],
+          "rotationY": 0,
+          "params": {
+            "shelf": "A4"
+          }
+        },
+        {
+          "id": "stock-a4-part-ammeter-3",
+          "item": "part-ammeter",
+          "position": [-0.7145, 0.099, -11.686],
+          "rotationY": 0,
+          "params": {
+            "shelf": "A4"
+          }
+        },
+        {
+          "id": "stock-a4-part-ammeter-4",
+          "item": "part-ammeter",
+          "position": [-0.5945, 0.099, -11.686],
+          "rotationY": 0,
+          "params": {
+            "shelf": "A4"
+          }
+        },
+        {
+          "id": "stock-a4-part-ammeter-5",
+          "item": "part-ammeter",
+          "position": [-0.7145, 0.099, -11.761],
+          "rotationY": 0,
+          "params": {
+            "shelf": "A4"
+          }
+        },
+        {
+          "id": "stock-a4-part-ammeter-6",
+          "item": "part-ammeter",
+          "position": [-0.5945, 0.099, -11.761],
+          "rotationY": 0,
+          "params": {
+            "shelf": "A4"
+          }
+        },
+        {
+          "id": "stock-a4-part-voltmeter-1",
+          "item": "part-voltmeter",
+          "position": [-0.4595, 0.099, -11.611],
+          "rotationY": 0,
+          "params": {
+            "shelf": "A4"
+          }
+        },
+        {
+          "id": "stock-a4-part-voltmeter-2",
+          "item": "part-voltmeter",
+          "position": [-0.3395, 0.099, -11.611],
+          "rotationY": 0,
+          "params": {
+            "shelf": "A4"
+          }
+        },
+        {
+          "id": "stock-a4-part-voltmeter-3",
+          "item": "part-voltmeter",
+          "position": [-0.4595, 0.099, -11.686],
+          "rotationY": 0,
+          "params": {
+            "shelf": "A4"
+          }
+        },
+        {
+          "id": "stock-a4-part-voltmeter-4",
+          "item": "part-voltmeter",
+          "position": [-0.3395, 0.099, -11.686],
+          "rotationY": 0,
+          "params": {
+            "shelf": "A4"
+          }
+        },
+        {
+          "id": "stock-a4-part-voltmeter-5",
+          "item": "part-voltmeter",
+          "position": [-0.4595, 0.099, -11.761],
+          "rotationY": 0,
+          "params": {
+            "shelf": "A4"
+          }
+        },
+        {
+          "id": "stock-a4-part-voltmeter-6",
+          "item": "part-voltmeter",
+          "position": [-0.3395, 0.099, -11.761],
+          "rotationY": 0,
+          "params": {
+            "shelf": "A4"
+          }
+        },
+        {
+          "id": "cabinet-b",
+          "item": "phys-glass-cabinet",
+          "position": [2.2, 0, -11.75],
+          "rotationY": 0,
+          "params": {
+            "cabinet": "B"
+          }
+        },
+        {
+          "id": "cabinet-b-sign",
+          "item": "phys-cabinet-sign-b",
+          "position": [2.2, 2.2, -11.989],
+          "rotationY": 0
+        },
+        {
+          "id": "cabinet-b-label-1",
+          "item": "phys-shelf-label-b1",
+          "position": [1.488, 1.5482, -11.5639],
+          "rotationY": 0
+        },
+        {
+          "id": "cabinet-b-label-2",
+          "item": "phys-shelf-label-b2",
+          "position": [1.488, 1.0565, -11.5639],
+          "rotationY": 0
+        },
+        {
+          "id": "cabinet-b-label-3",
+          "item": "phys-shelf-label-b3",
+          "position": [1.488, 0.5647, -11.5639],
+          "rotationY": 0
+        },
+        {
+          "id": "cabinet-b-label-4",
+          "item": "phys-shelf-label-b4",
+          "position": [1.488, 0.099, -11.562],
+          "rotationY": 0
+        },
+        {
+          "id": "cabinet-c",
+          "item": "phys-glass-cabinet",
+          "position": [4.4, 0, -11.75],
+          "rotationY": 0,
+          "params": {
+            "cabinet": "C"
+          }
+        },
+        {
+          "id": "cabinet-c-sign",
+          "item": "phys-cabinet-sign-c",
+          "position": [4.4, 2.2, -11.989],
+          "rotationY": 0
+        },
+        {
+          "id": "cabinet-c-label-1",
+          "item": "phys-shelf-label-c1",
+          "position": [3.688, 1.5482, -11.5639],
+          "rotationY": 0
+        },
+        {
+          "id": "cabinet-c-label-2",
+          "item": "phys-shelf-label-c2",
+          "position": [3.688, 1.0565, -11.5639],
+          "rotationY": 0
+        },
+        {
+          "id": "cabinet-c-label-3",
+          "item": "phys-shelf-label-c3",
+          "position": [3.688, 0.5647, -11.5639],
+          "rotationY": 0
+        },
+        {
+          "id": "cabinet-c-label-4",
+          "item": "phys-shelf-label-c4",
+          "position": [3.688, 0.099, -11.562],
+          "rotationY": 0
+        },
+        {
+          "id": "stock-c4-projectile-ball-1",
+          "item": "projectile-ball",
+          "position": [3.663, 0.099, -11.611],
+          "rotationY": 0,
+          "params": {
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "stock-c4-projectile-ball-2",
+          "item": "projectile-ball",
+          "position": [3.738, 0.099, -11.611],
+          "rotationY": 0,
+          "params": {
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "stock-c4-projectile-ball-3",
+          "item": "projectile-ball",
+          "position": [3.663, 0.099, -11.686],
+          "rotationY": 0,
+          "params": {
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "stock-c4-projectile-ball-4",
+          "item": "projectile-ball",
+          "position": [3.738, 0.099, -11.686],
+          "rotationY": 0,
+          "params": {
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "stock-c4-projectile-ball-5",
+          "item": "projectile-ball",
+          "position": [3.663, 0.099, -11.761],
+          "rotationY": 0,
+          "params": {
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "stock-c4-projectile-ball-6",
+          "item": "projectile-ball",
+          "position": [3.738, 0.099, -11.761],
+          "rotationY": 0,
+          "params": {
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "stock-c4-projectile-ball-7",
+          "item": "projectile-ball",
+          "position": [3.663, 0.099, -11.836],
+          "rotationY": 0,
+          "params": {
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "stock-c4-projectile-ball-8",
+          "item": "projectile-ball",
+          "position": [3.738, 0.099, -11.836],
+          "rotationY": 0,
+          "params": {
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "stock-c4-steel-ball-1",
+          "item": "steel-ball",
+          "position": [3.838, 0.099, -11.621],
+          "rotationY": 0,
+          "params": {
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "stock-c4-steel-ball-2",
+          "item": "steel-ball",
+          "position": [3.933, 0.099, -11.621],
+          "rotationY": 0,
+          "params": {
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "stock-c4-steel-ball-3",
+          "item": "steel-ball",
+          "position": [3.838, 0.099, -11.716],
+          "rotationY": 0,
+          "params": {
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "stock-c4-steel-ball-4",
+          "item": "steel-ball",
+          "position": [3.933, 0.099, -11.716],
+          "rotationY": 0,
+          "params": {
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "cabinet-f",
+          "item": "phys-glass-cabinet",
+          "position": [20.6, 0, -11.75],
+          "rotationY": 0,
+          "params": {
+            "cabinet": "F"
+          }
+        },
+        {
+          "id": "long-rack",
+          "item": "long-rack",
+          "position": [11.5, 0, -11.85],
+          "rotationY": 0,
+          "params": {
+            "cabinet": "L"
+          }
+        },
+        {
+          "id": "deep-shelves",
+          "item": "deep-shelf",
+          "position": [14.5, 0, -11.7],
+          "rotationY": 0,
+          "params": {
+            "cabinet": "S"
+          }
+        },
+        {
+          "id": "deep-shelves-2",
+          "item": "deep-shelf",
+          "position": [16.4, 0, -11.7],
+          "rotationY": 0,
+          "params": {
+            "cabinet": "T"
+          }
+        },
+        {
+          "id": "deep-shelves-3",
+          "item": "deep-shelf",
+          "position": [18.1, 0, -11.7],
+          "rotationY": 0,
+          "params": {
+            "cabinet": "U"
+          }
+        },
+        {
+          "id": "long-rack-2",
+          "item": "long-rack",
+          "position": [6.4, 0, -11.85],
+          "rotationY": 0,
+          "params": {
+            "cabinet": "M"
+          }
+        },
+        {
+          "id": "cabinet-f-sign",
+          "item": "phys-cabinet-sign-f",
+          "position": [20.6, 2.2, -11.989],
+          "rotationY": 0
+        },
+        {
+          "id": "cabinet-f-label-1",
+          "item": "phys-shelf-label-f1",
+          "position": [19.888, 1.5482, -11.5639],
+          "rotationY": 0
+        },
+        {
+          "id": "cabinet-f-label-2",
+          "item": "phys-shelf-label-f2",
+          "position": [19.888, 1.0565, -11.5639],
+          "rotationY": 0
+        },
+        {
+          "id": "cabinet-f-label-3",
+          "item": "phys-shelf-label-f3",
+          "position": [19.888, 0.5647, -11.5639],
+          "rotationY": 0
+        },
+        {
+          "id": "cabinet-f-label-4",
+          "item": "phys-shelf-label-f4",
+          "position": [19.888, 0.099, -11.562],
+          "rotationY": 0
+        },
+        {
+          "id": "cabinet-d",
+          "item": "phys-glass-cabinet",
+          "position": [12, 0, 11.75],
+          "rotationY": 3.14159,
+          "params": {
+            "cabinet": "D"
+          }
+        },
+        {
+          "id": "cabinet-d-sign",
+          "item": "phys-cabinet-sign-d",
+          "position": [12, 2.2, 11.989],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "cabinet-d-label-1",
+          "item": "phys-shelf-label-d1",
+          "position": [12.712, 1.5482, 11.5639],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "cabinet-d-label-2",
+          "item": "phys-shelf-label-d2",
+          "position": [12.712, 1.0565, 11.5639],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "cabinet-d-label-3",
+          "item": "phys-shelf-label-d3",
+          "position": [12.712, 0.5647, 11.5639],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "cabinet-d-label-4",
+          "item": "phys-shelf-label-d4",
+          "position": [12.712, 0.099, 11.562],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "stock-d1-part-cell-1v5-1",
+          "item": "part-cell-1v5",
+          "position": [12.7145, 1.5742, 11.631],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D1"
+          }
+        },
+        {
+          "id": "stock-d1-part-cell-1v5-2",
+          "item": "part-cell-1v5",
+          "position": [12.5945, 1.5742, 11.631],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D1"
+          }
+        },
+        {
+          "id": "stock-d1-part-cell-1v5-3",
+          "item": "part-cell-1v5",
+          "position": [12.7145, 1.5742, 11.706],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D1"
+          }
+        },
+        {
+          "id": "stock-d1-part-cell-1v5-4",
+          "item": "part-cell-1v5",
+          "position": [12.5945, 1.5742, 11.706],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D1"
+          }
+        },
+        {
+          "id": "stock-d1-part-cell-1v5-5",
+          "item": "part-cell-1v5",
+          "position": [12.7145, 1.5742, 11.781],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D1"
+          }
+        },
+        {
+          "id": "stock-d1-part-cell-1v5-6",
+          "item": "part-cell-1v5",
+          "position": [12.5945, 1.5742, 11.781],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D1"
+          }
+        },
+        {
+          "id": "stock-d1-part-cell-4v5-1",
+          "item": "part-cell-4v5",
+          "position": [12.4595, 1.5742, 11.631],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D1"
+          }
+        },
+        {
+          "id": "stock-d1-part-cell-4v5-2",
+          "item": "part-cell-4v5",
+          "position": [12.4595, 1.5742, 11.706],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D1"
+          }
+        },
+        {
+          "id": "stock-d1-part-cell-4v5-3",
+          "item": "part-cell-4v5",
+          "position": [12.4595, 1.5742, 11.781],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D1"
+          }
+        },
+        {
+          "id": "stock-d1-part-cell-9v-1",
+          "item": "part-cell-9v",
+          "position": [12.3245, 1.5742, 11.631],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D1"
+          }
+        },
+        {
+          "id": "stock-d1-part-cell-9v-2",
+          "item": "part-cell-9v",
+          "position": [12.3245, 1.5742, 11.706],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D1"
+          }
+        },
+        {
+          "id": "stock-d1-part-cell-9v-3",
+          "item": "part-cell-9v",
+          "position": [12.3245, 1.5742, 11.781],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D1"
+          }
+        },
+        {
+          "id": "stock-d1-part-battery-12v-1",
+          "item": "part-battery-12v",
+          "position": [12.1895, 1.5742, 11.631],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D1"
+          }
+        },
+        {
+          "id": "stock-d1-part-battery-12v-2",
+          "item": "part-battery-12v",
+          "position": [12.1895, 1.5742, 11.706],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D1"
+          }
+        },
+        {
+          "id": "stock-d2-part-resistor-10-1",
+          "item": "part-resistor-10",
+          "position": [12.7145, 1.0825, 11.631],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D2"
+          }
+        },
+        {
+          "id": "stock-d2-part-resistor-10-2",
+          "item": "part-resistor-10",
+          "position": [12.7145, 1.0825, 11.706],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D2"
+          }
+        },
+        {
+          "id": "stock-d2-part-resistor-22-1",
+          "item": "part-resistor-22",
+          "position": [12.5795, 1.0825, 11.631],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D2"
+          }
+        },
+        {
+          "id": "stock-d2-part-resistor-22-2",
+          "item": "part-resistor-22",
+          "position": [12.5795, 1.0825, 11.706],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D2"
+          }
+        },
+        {
+          "id": "stock-d2-part-resistor-47-1",
+          "item": "part-resistor-47",
+          "position": [12.4445, 1.0825, 11.631],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D2"
+          }
+        },
+        {
+          "id": "stock-d2-part-resistor-47-2",
+          "item": "part-resistor-47",
+          "position": [12.4445, 1.0825, 11.706],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D2"
+          }
+        },
+        {
+          "id": "stock-d2-part-resistor-100-1",
+          "item": "part-resistor-100",
+          "position": [12.3095, 1.0825, 11.631],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D2"
+          }
+        },
+        {
+          "id": "stock-d2-part-resistor-100-2",
+          "item": "part-resistor-100",
+          "position": [12.3095, 1.0825, 11.706],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D2"
+          }
+        },
+        {
+          "id": "stock-d2-part-resistor-220-1",
+          "item": "part-resistor-220",
+          "position": [12.1745, 1.0825, 11.631],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D2"
+          }
+        },
+        {
+          "id": "stock-d2-part-resistor-220-2",
+          "item": "part-resistor-220",
+          "position": [12.1745, 1.0825, 11.706],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D2"
+          }
+        },
+        {
+          "id": "stock-d2-part-resistor-1k-1",
+          "item": "part-resistor-1k",
+          "position": [12.0395, 1.0825, 11.631],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D2"
+          }
+        },
+        {
+          "id": "stock-d2-part-resistor-1k-2",
+          "item": "part-resistor-1k",
+          "position": [12.0395, 1.0825, 11.706],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D2"
+          }
+        },
+        {
+          "id": "stock-d2-part-resistor-10-5w-1",
+          "item": "part-resistor-10-5w",
+          "position": [11.9045, 1.0825, 11.631],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D2"
+          }
+        },
+        {
+          "id": "stock-d2-part-resistor-10-5w-2",
+          "item": "part-resistor-10-5w",
+          "position": [11.9045, 1.0825, 11.706],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D2"
+          }
+        },
+        {
+          "id": "stock-d2-part-rheostat-20-1",
+          "item": "part-rheostat-20",
+          "position": [11.7695, 1.0825, 11.631],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D2"
+          }
+        },
+        {
+          "id": "stock-d2-part-rheostat-20-2",
+          "item": "part-rheostat-20",
+          "position": [11.7695, 1.0825, 11.706],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D2"
+          }
+        },
+        {
+          "id": "stock-d2-part-rheostat-100-1",
+          "item": "part-rheostat-100",
+          "position": [11.6345, 1.0825, 11.631],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D2"
+          }
+        },
+        {
+          "id": "stock-d2-part-rheostat-100-2",
+          "item": "part-rheostat-100",
+          "position": [11.6345, 1.0825, 11.706],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D2"
+          }
+        },
+        {
+          "id": "stock-d3-part-lamp-2v5-1",
+          "item": "part-lamp-2v5",
+          "position": [12.7145, 0.5907, 11.631],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D3"
+          }
+        },
+        {
+          "id": "stock-d3-part-lamp-2v5-2",
+          "item": "part-lamp-2v5",
+          "position": [12.7145, 0.5907, 11.706],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D3"
+          }
+        },
+        {
+          "id": "stock-d3-part-lamp-6-1",
+          "item": "part-lamp-6",
+          "position": [12.5795, 0.5907, 11.631],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D3"
+          }
+        },
+        {
+          "id": "stock-d3-part-lamp-6-2",
+          "item": "part-lamp-6",
+          "position": [12.5795, 0.5907, 11.706],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D3"
+          }
+        },
+        {
+          "id": "stock-d3-part-lamp-12-1",
+          "item": "part-lamp-12",
+          "position": [12.4445, 0.5907, 11.631],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D3"
+          }
+        },
+        {
+          "id": "stock-d3-part-lamp-12-2",
+          "item": "part-lamp-12",
+          "position": [12.4445, 0.5907, 11.706],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D3"
+          }
+        },
+        {
+          "id": "stock-d3-part-switch-1",
+          "item": "part-switch",
+          "position": [12.3095, 0.5907, 11.631],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D3"
+          }
+        },
+        {
+          "id": "stock-d3-part-switch-2",
+          "item": "part-switch",
+          "position": [12.1895, 0.5907, 11.631],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D3"
+          }
+        },
+        {
+          "id": "stock-d3-part-switch-3",
+          "item": "part-switch",
+          "position": [12.3095, 0.5907, 11.706],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D3"
+          }
+        },
+        {
+          "id": "stock-d3-part-switch-4",
+          "item": "part-switch",
+          "position": [12.1895, 0.5907, 11.706],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D3"
+          }
+        },
+        {
+          "id": "stock-d3-part-switch-5",
+          "item": "part-switch",
+          "position": [12.3095, 0.5907, 11.781],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D3"
+          }
+        },
+        {
+          "id": "stock-d3-part-switch-6",
+          "item": "part-switch",
+          "position": [12.1895, 0.5907, 11.781],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D3"
+          }
+        },
+        {
+          "id": "stock-d3-part-fuse-0a5-1",
+          "item": "part-fuse-0a5",
+          "position": [12.0545, 0.5907, 11.631],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D3"
+          }
+        },
+        {
+          "id": "stock-d3-part-fuse-0a5-2",
+          "item": "part-fuse-0a5",
+          "position": [12.0545, 0.5907, 11.706],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D3"
+          }
+        },
+        {
+          "id": "stock-d3-part-fuse-1a-1",
+          "item": "part-fuse-1a",
+          "position": [11.9195, 0.5907, 11.631],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D3"
+          }
+        },
+        {
+          "id": "stock-d3-part-fuse-1a-2",
+          "item": "part-fuse-1a",
+          "position": [11.9195, 0.5907, 11.706],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D3"
+          }
+        },
+        {
+          "id": "stock-d3-part-fuse-2a-1",
+          "item": "part-fuse-2a",
+          "position": [11.7845, 0.5907, 11.631],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D3"
+          }
+        },
+        {
+          "id": "stock-d3-part-fuse-2a-2",
+          "item": "part-fuse-2a",
+          "position": [11.7845, 0.5907, 11.706],
+          "rotationY": 3.14159,
+          "params": {
+            "shelf": "D3"
+          }
+        },
+        {
+          "id": "cabinet-e",
+          "item": "phys-glass-cabinet",
+          "position": [14.2, 0, 11.75],
+          "rotationY": 3.14159,
+          "params": {
+            "cabinet": "E"
+          }
+        },
+        {
+          "id": "cabinet-e-sign",
+          "item": "phys-cabinet-sign-e",
+          "position": [14.2, 2.2, 11.989],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "cabinet-e-label-1",
+          "item": "phys-shelf-label-e1",
+          "position": [14.912, 1.5482, 11.5639],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "cabinet-e-label-2",
+          "item": "phys-shelf-label-e2",
+          "position": [14.912, 1.0565, 11.5639],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "cabinet-e-label-3",
+          "item": "phys-shelf-label-e3",
+          "position": [14.912, 0.5647, 11.5639],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "cabinet-e-label-4",
+          "item": "phys-shelf-label-e4",
+          "position": [14.912, 0.099, 11.562],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "cabinet-h",
+          "item": "phys-glass-cabinet",
+          "position": [16.4, 0, 11.75],
+          "rotationY": 3.14159,
+          "params": {
+            "cabinet": "H"
+          }
+        },
+        {
+          "id": "cabinet-h-sign",
+          "item": "phys-cabinet-sign-h",
+          "position": [16.4, 2.2, 11.989],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "cabinet-h-label-1",
+          "item": "phys-shelf-label-h1",
+          "position": [17.112, 1.5482, 11.5639],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "cabinet-h-label-2",
+          "item": "phys-shelf-label-h2",
+          "position": [17.112, 1.0565, 11.5639],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "cabinet-h-label-3",
+          "item": "phys-shelf-label-h3",
+          "position": [17.112, 0.5647, 11.5639],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "cabinet-h-label-4",
+          "item": "phys-shelf-label-h4",
+          "position": [17.112, 0.099, 11.562],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "wall-screen",
+          "item": "phys-wall-screen",
+          "position": [-3, 0.9, -11.97],
+          "rotationY": 0
+        },
+        {
+          "id": "tablet-1",
+          "item": "lab-tablet",
+          "position": [-0.132, 0.099, -11.668],
+          "params": {
+            "shelf": "A4"
+          }
+        },
+        {
+          "id": "tablet-2",
+          "item": "lab-tablet",
+          "position": [0.133, 0.099, -11.668],
+          "params": {
+            "shelf": "A4"
+          }
+        },
+        {
+          "id": "tablet-3",
+          "item": "lab-tablet",
+          "position": [0.398, 0.099, -11.668],
+          "params": {
+            "shelf": "A4"
+          }
+        },
+        {
+          "id": "tablet-4",
+          "item": "lab-tablet",
+          "position": [-0.642, 0.5907, -11.688],
+          "params": {
+            "shelf": "A3"
+          }
+        },
+        {
+          "id": "tablet-5",
+          "item": "lab-tablet",
+          "position": [-0.377, 0.5907, -11.688],
+          "params": {
+            "shelf": "A3"
+          }
+        },
+        {
+          "id": "tablet-6",
+          "item": "lab-tablet",
+          "position": [-0.112, 0.5907, -11.688],
+          "params": {
+            "shelf": "A3"
+          }
+        },
+        {
+          "id": "newton-foot",
+          "item": "air-track-foot",
+          "position": [3.658, 1.5742, -11.616],
+          "params": {
+            "station": "newton",
+            "piece": "foot",
+            "shelf": "C1"
+          }
+        },
+        {
+          "id": "newton-blower",
+          "item": "air-blower",
+          "position": [3.843, 1.5742, -11.701],
+          "params": {
+            "station": "newton",
+            "piece": "blower",
+            "shelf": "C1"
+          }
+        },
+        {
+          "id": "newton-hose",
+          "item": "air-hose",
+          "position": [4.018, 1.5742, -11.721],
+          "params": {
+            "station": "newton",
+            "piece": "hose",
+            "shelf": "C1"
+          }
+        },
+        {
+          "id": "newton-glider",
+          "item": "air-track-glider",
+          "position": [4.163, 1.5742, -11.651],
+          "params": {
+            "station": "newton",
+            "piece": "glider",
+            "shelf": "C1"
+          }
+        },
+        {
+          "id": "newton-glider-mass-1",
+          "item": "glider-mass",
+          "position": [4.313, 1.5742, -11.661],
+          "params": {
+            "station": "newton",
+            "piece": "glider-mass",
+            "shelf": "C1"
+          }
+        },
+        {
+          "id": "newton-glider-mass-2",
+          "item": "glider-mass",
+          "position": [4.368, 1.5742, -11.661],
+          "params": {
+            "station": "newton",
+            "piece": "glider-mass",
+            "shelf": "C1"
+          }
+        },
+        {
+          "id": "newton-pulley",
+          "item": "bench-pulley",
+          "position": [1.463, 0.5907, -11.621],
+          "params": {
+            "station": "newton",
+            "piece": "pulley",
+            "shelf": "B3"
+          }
+        },
+        {
+          "id": "newton-string",
+          "item": "track-string",
+          "position": [1.543, 0.5907, -11.621],
+          "params": {
+            "station": "newton",
+            "piece": "string",
+            "shelf": "B3"
+          }
+        },
+        {
+          "id": "newton-hanger",
+          "item": "mass-hanger",
+          "position": [1.449, 0.099, -11.597],
+          "params": {
+            "station": "newton",
+            "piece": "hanger",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "newton-rider-1",
+          "item": "rider-mass",
+          "position": [1.511, 0.099, -11.597],
+          "params": {
+            "station": "newton",
+            "piece": "rider",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "newton-rider-2",
+          "item": "rider-mass",
+          "position": [1.511, 0.099, -11.644],
+          "params": {
+            "station": "newton",
+            "piece": "rider",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "newton-rider-3",
+          "item": "rider-mass",
+          "position": [1.511, 0.099, -11.691],
+          "params": {
+            "station": "newton",
+            "piece": "rider",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "newton-gate-a",
+          "item": "light-gate",
+          "position": [1.473, 1.5742, -11.701],
+          "params": {
+            "station": "newton",
+            "piece": "gate-a",
+            "shelf": "B1"
+          }
+        },
+        {
+          "id": "newton-gate-b",
+          "item": "light-gate",
+          "position": [1.568, 1.5742, -11.701],
+          "params": {
+            "station": "newton",
+            "piece": "gate-b",
+            "shelf": "B1"
+          }
+        },
+        {
+          "id": "newton-timer",
+          "item": "digital-timer",
+          "position": [-0.667, 1.5742, -11.676],
+          "params": {
+            "station": "newton",
+            "piece": "timer",
+            "shelf": "A1"
+          }
+        },
+        {
+          "id": "newton-motion-sensor",
+          "item": "motion-sensor",
+          "position": [0.073, 0.5907, -11.641],
+          "params": {
+            "station": "newton",
+            "piece": "motion-sensor",
+            "shelf": "A3"
+          }
+        },
+        {
+          "id": "ohm-supply",
+          "item": "dc-supply",
+          "position": [11.997, 1.5742, 11.681],
+          "params": {
+            "station": "circuit",
+            "piece": "supply",
+            "shelf": "D1"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "ohm-leads",
+          "item": "lead-set",
+          "position": [11.632, 0.5907, 11.651],
+          "params": {
+            "station": "circuit",
+            "piece": "leads",
+            "shelf": "D3"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "ohm-ammeter",
+          "item": "board-ammeter",
+          "position": [12.7145, 0.099, 11.611],
+          "params": {
+            "station": "circuit",
+            "piece": "ammeter",
+            "shelf": "D4"
+          }
+        },
+        {
+          "id": "ohm-voltmeter",
+          "item": "board-voltmeter",
+          "position": [12.5795, 0.099, 11.611],
+          "params": {
+            "station": "circuit",
+            "piece": "voltmeter",
+            "shelf": "D4"
+          }
+        },
+        {
+          "id": "ohm-switch",
+          "item": "board-switch",
+          "position": [12.4445, 0.099, 11.611],
+          "params": {
+            "station": "circuit",
+            "piece": "switch",
+            "shelf": "D4"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "ohm-resistor-100-1",
+          "item": "board-resistor-100",
+          "position": [12.3095, 0.099, 11.611],
+          "params": {
+            "station": "circuit",
+            "piece": "resistor",
+            "shelf": "D4"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "ohm-resistor-100-2",
+          "item": "board-resistor-100",
+          "position": [12.3095, 0.099, 11.686],
+          "params": {
+            "station": "circuit",
+            "piece": "resistor",
+            "shelf": "D4"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "ohm-resistor-220-1",
+          "item": "board-resistor-220",
+          "position": [12.1745, 0.099, 11.611],
+          "params": {
+            "station": "circuit",
+            "piece": "resistor",
+            "shelf": "D4"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "ohm-resistor-220-2",
+          "item": "board-resistor-220",
+          "position": [12.1745, 0.099, 11.686],
+          "params": {
+            "station": "circuit",
+            "piece": "resistor",
+            "shelf": "D4"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "ohm-resistor-470-1",
+          "item": "board-resistor-470",
+          "position": [12.0395, 0.099, 11.611],
+          "params": {
+            "station": "circuit",
+            "piece": "resistor",
+            "shelf": "D4"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "ohm-resistor-470-2",
+          "item": "board-resistor-470",
+          "position": [12.0395, 0.099, 11.686],
+          "params": {
+            "station": "circuit",
+            "piece": "resistor",
+            "shelf": "D4"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "ohm-resistor-1000-1",
+          "item": "board-resistor-1000",
+          "position": [11.9045, 0.099, 11.611],
+          "params": {
+            "station": "circuit",
+            "piece": "resistor",
+            "shelf": "D4"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "ohm-resistor-1000-2",
+          "item": "board-resistor-1000",
+          "position": [11.9045, 0.099, 11.686],
+          "params": {
+            "station": "circuit",
+            "piece": "resistor",
+            "shelf": "D4"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "forces-ring",
+          "item": "force-ring",
+          "position": [3.648, 0.5907, -11.616],
+          "params": {
+            "station": "forces",
+            "piece": "ring",
+            "shelf": "C3"
+          }
+        },
+        {
+          "id": "forces-clamp",
+          "item": "ring-clamp",
+          "position": [3.718, 0.5907, -11.616],
+          "params": {
+            "station": "forces",
+            "piece": "clamp",
+            "shelf": "C3"
+          }
+        },
+        {
+          "id": "forces-balance-1",
+          "item": "spring-balance-10n",
+          "position": [0.5655, 0.099, -11.5935],
+          "params": {
+            "station": "forces",
+            "piece": "balance-1",
+            "shelf": "A4"
+          }
+        },
+        {
+          "id": "forces-balance-2",
+          "item": "spring-balance-10n",
+          "position": [0.5655, 0.099, -11.6335],
+          "params": {
+            "station": "forces",
+            "piece": "balance-2",
+            "shelf": "A4"
+          }
+        },
+        {
+          "id": "forces-balance-3",
+          "item": "spring-balance-10n",
+          "position": [0.5655, 0.099, -11.6735],
+          "params": {
+            "station": "forces",
+            "piece": "balance-3",
+            "material": "balance-medium",
+            "shelf": "A4"
+          }
+        },
+        {
+          "id": "forces-balance-3-fine",
+          "item": "spring-balance-10n-fine",
+          "position": [0.6205, 0.099, -11.5935],
+          "params": {
+            "station": "forces",
+            "piece": "balance-3",
+            "material": "balance-fine",
+            "shelf": "A4"
+          }
+        },
+        {
+          "id": "forces-balance-3-coarse",
+          "item": "spring-balance-10n-coarse",
+          "position": [0.6755, 0.099, -11.5935],
+          "params": {
+            "station": "forces",
+            "piece": "balance-3",
+            "material": "balance-coarse",
+            "shelf": "A4"
+          }
+        },
+        {
+          "id": "lever-bar",
+          "item": "lever-bar",
+          "position": [4.083, 0.5907, -11.607],
+          "params": {
+            "station": "lever",
+            "piece": "bar",
+            "shelf": "C3"
+          }
+        },
+        {
+          "id": "lever-nut",
+          "item": "lever-nut",
+          "position": [4.434, 0.5907, -11.612],
+          "params": {
+            "station": "lever",
+            "piece": "nut",
+            "shelf": "C3"
+          }
+        },
+        {
+          "id": "lever-hanger-left",
+          "item": "lever-hanger",
+          "position": [1.579, 0.099, -11.603],
+          "params": {
+            "station": "lever",
+            "piece": "hanger-left",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "lever-mass-left-1",
+          "item": "slotted-mass-50g",
+          "position": [1.656, 0.099, -11.606],
+          "params": {
+            "station": "lever",
+            "piece": "mass-left",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "lever-mass-left-2",
+          "item": "slotted-mass-50g",
+          "position": [1.721, 0.099, -11.606],
+          "params": {
+            "station": "lever",
+            "piece": "mass-left",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "lever-mass-left-3",
+          "item": "slotted-mass-50g",
+          "position": [1.656, 0.099, -11.671],
+          "params": {
+            "station": "lever",
+            "piece": "mass-left",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "lever-hanger-right",
+          "item": "lever-hanger",
+          "position": [1.579, 0.099, -11.662],
+          "params": {
+            "station": "lever",
+            "piece": "hanger-right",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "lever-mass-right-1",
+          "item": "slotted-mass-50g",
+          "position": [1.721, 0.099, -11.671],
+          "params": {
+            "station": "lever",
+            "piece": "mass-right",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "lever-mass-right-2",
+          "item": "slotted-mass-50g",
+          "position": [1.656, 0.099, -11.736],
+          "params": {
+            "station": "lever",
+            "piece": "mass-right",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "lever-mass-right-3",
+          "item": "slotted-mass-50g",
+          "position": [1.721, 0.099, -11.736],
+          "params": {
+            "station": "lever",
+            "piece": "mass-right",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "lever-rotary-sensor",
+          "item": "rotary-sensor",
+          "position": [0.308, 0.5907, -11.621],
+          "params": {
+            "station": "lever",
+            "piece": "rotary-sensor",
+            "shelf": "A3"
+          }
+        },
+        {
+          "id": "whirl-string",
+          "item": "whirl-string",
+          "position": [4.028, 0.099, -11.606],
+          "params": {
+            "station": "whirl",
+            "piece": "string",
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "whirl-bung-30",
+          "item": "rubber-bung-30",
+          "position": [4.098, 0.099, -11.596],
+          "params": {
+            "station": "whirl",
+            "piece": "bung",
+            "material": "bung-30",
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "whirl-bung-40",
+          "item": "rubber-bung-40",
+          "position": [4.16, 0.099, -11.598],
+          "params": {
+            "station": "whirl",
+            "piece": "bung",
+            "material": "bung-40",
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "whirl-bung-50",
+          "item": "rubber-bung-50",
+          "position": [4.226, 0.099, -11.6],
+          "params": {
+            "station": "whirl",
+            "piece": "bung",
+            "material": "bung-50",
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "whirl-clip",
+          "item": "marker-clip",
+          "position": [4.29, 0.099, -11.586],
+          "params": {
+            "station": "whirl",
+            "piece": "clip",
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "whirl-hanger",
+          "item": "whirl-hanger",
+          "position": [1.796, 0.099, -11.601],
+          "params": {
+            "station": "whirl",
+            "piece": "hanger",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "whirl-mass-1",
+          "item": "slotted-mass-100g",
+          "position": [1.874, 0.099, -11.608],
+          "params": {
+            "station": "whirl",
+            "piece": "mass",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "whirl-mass-2",
+          "item": "slotted-mass-100g",
+          "position": [1.944, 0.099, -11.608],
+          "params": {
+            "station": "whirl",
+            "piece": "mass",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "whirl-mass-3",
+          "item": "slotted-mass-100g",
+          "position": [1.874, 0.099, -11.678],
+          "params": {
+            "station": "whirl",
+            "piece": "mass",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "whirl-stopwatch",
+          "item": "stopwatch",
+          "position": [0.353, 1.5742, -11.6385],
+          "params": {
+            "station": "whirl",
+            "piece": "stopwatch",
+            "shelf": "A1"
+          }
+        },
+        {
+          "id": "whirl-camera",
+          "item": "overhead-camera",
+          "position": [2.448, 1.5742, -11.631],
+          "params": {
+            "station": "whirl",
+            "piece": "camera",
+            "shelf": "B1"
+          }
+        },
+        {
+          "id": "energy-cart",
+          "item": "energy-cart",
+          "position": [4.535, 0.5907, -11.651],
+          "params": {
+            "station": "energy",
+            "piece": "cart",
+            "shelf": "C3"
+          }
+        },
+        {
+          "id": "energy-bar-1",
+          "item": "mass-bar",
+          "position": [4.66, 0.5907, -11.621],
+          "params": {
+            "station": "energy",
+            "piece": "bar",
+            "shelf": "C3"
+          }
+        },
+        {
+          "id": "energy-bar-2",
+          "item": "mass-bar",
+          "position": [4.66, 0.5907, -11.676],
+          "params": {
+            "station": "energy",
+            "piece": "bar",
+            "shelf": "C3"
+          }
+        },
+        {
+          "id": "energy-bar-3",
+          "item": "mass-bar",
+          "position": [4.66, 0.5907, -11.731],
+          "params": {
+            "station": "energy",
+            "piece": "bar",
+            "shelf": "C3"
+          }
+        },
+        {
+          "id": "energy-sail-10",
+          "item": "card-sail-10",
+          "position": [4.727, 0.5907, -11.651],
+          "params": {
+            "station": "energy",
+            "piece": "sail",
+            "material": "sail-10",
+            "shelf": "C3"
+          }
+        },
+        {
+          "id": "energy-sail-15",
+          "item": "card-sail-15",
+          "position": [4.761, 0.5907, -11.676],
+          "params": {
+            "station": "energy",
+            "piece": "sail",
+            "material": "sail-15",
+            "shelf": "C3"
+          }
+        },
+        {
+          "id": "energy-sail-20",
+          "item": "card-sail-20",
+          "position": [4.795, 0.5907, -11.701],
+          "params": {
+            "station": "energy",
+            "piece": "sail",
+            "material": "sail-20",
+            "shelf": "C3"
+          }
+        },
+        {
+          "id": "energy-gate-a",
+          "item": "light-gate",
+          "position": [1.663, 1.5742, -11.701],
+          "params": {
+            "station": "energy",
+            "piece": "gate-a",
+            "shelf": "B1"
+          }
+        },
+        {
+          "id": "energy-gate-b",
+          "item": "light-gate",
+          "position": [1.758, 1.5742, -11.701],
+          "params": {
+            "station": "energy",
+            "piece": "gate-b",
+            "shelf": "B1"
+          }
+        },
+        {
+          "id": "energy-timer",
+          "item": "digital-timer",
+          "position": [-0.452, 1.5742, -11.676],
+          "params": {
+            "station": "energy",
+            "piece": "timer",
+            "shelf": "A1"
+          }
+        },
+        {
+          "id": "energy-motion-sensor",
+          "item": "motion-sensor",
+          "position": [0.148, 0.5907, -11.641],
+          "params": {
+            "station": "energy",
+            "piece": "motion-sensor",
+            "shelf": "A3"
+          }
+        },
+        {
+          "id": "collision-glider-a",
+          "item": "collision-glider-a",
+          "position": [4.573, 1.5742, -11.651],
+          "params": {
+            "station": "collision",
+            "piece": "glider-a",
+            "shelf": "C1"
+          }
+        },
+        {
+          "id": "collision-glider-b",
+          "item": "collision-glider-b",
+          "position": [4.803, 1.5742, -11.651],
+          "params": {
+            "station": "collision",
+            "piece": "glider-b",
+            "shelf": "C1"
+          }
+        },
+        {
+          "id": "collision-launcher",
+          "item": "launcher-spring",
+          "position": [4.963, 1.5742, -11.616],
+          "params": {
+            "station": "collision",
+            "piece": "launcher",
+            "shelf": "C1"
+          }
+        },
+        {
+          "id": "collision-foot",
+          "item": "air-track-foot",
+          "position": [3.658, 1.5742, -11.661],
+          "params": {
+            "station": "collision",
+            "piece": "foot",
+            "shelf": "C1"
+          }
+        },
+        {
+          "id": "collision-glider-mass-1",
+          "item": "glider-mass",
+          "position": [4.423, 1.5742, -11.661],
+          "params": {
+            "station": "collision",
+            "piece": "glider-mass",
+            "shelf": "C1"
+          }
+        },
+        {
+          "id": "collision-glider-mass-2",
+          "item": "glider-mass",
+          "position": [4.313, 1.5742, -11.796],
+          "params": {
+            "station": "collision",
+            "piece": "glider-mass",
+            "shelf": "C1"
+          }
+        },
+        {
+          "id": "collision-glider-mass-3",
+          "item": "glider-mass",
+          "position": [4.368, 1.5742, -11.796],
+          "params": {
+            "station": "collision",
+            "piece": "glider-mass",
+            "shelf": "C1"
+          }
+        },
+        {
+          "id": "collision-bumper-elastic",
+          "item": "bumper-elastic",
+          "position": [3.648, 1.0825, -11.626],
+          "params": {
+            "station": "collision",
+            "piece": "bumper",
+            "material": "elastic",
+            "shelf": "C2"
+          }
+        },
+        {
+          "id": "collision-bumper-spring",
+          "item": "bumper-spring",
+          "position": [3.708, 1.0825, -11.626],
+          "params": {
+            "station": "collision",
+            "piece": "bumper",
+            "material": "spring",
+            "shelf": "C2"
+          }
+        },
+        {
+          "id": "collision-bumper-pad",
+          "item": "bumper-pad",
+          "position": [3.768, 1.0825, -11.626],
+          "params": {
+            "station": "collision",
+            "piece": "bumper",
+            "material": "pad",
+            "shelf": "C2"
+          }
+        },
+        {
+          "id": "collision-bumper-velcro",
+          "item": "bumper-velcro",
+          "position": [3.828, 1.0825, -11.626],
+          "params": {
+            "station": "collision",
+            "piece": "bumper",
+            "material": "velcro",
+            "shelf": "C2"
+          }
+        },
+        {
+          "id": "collision-gate-1",
+          "item": "light-gate",
+          "position": [1.853, 1.5742, -11.701],
+          "params": {
+            "station": "collision",
+            "piece": "gate-1",
+            "shelf": "B1"
+          }
+        },
+        {
+          "id": "collision-gate-2",
+          "item": "light-gate",
+          "position": [1.948, 1.5742, -11.701],
+          "params": {
+            "station": "collision",
+            "piece": "gate-2",
+            "shelf": "B1"
+          }
+        },
+        {
+          "id": "collision-timer",
+          "item": "digital-timer",
+          "position": [-0.237, 1.5742, -11.676],
+          "params": {
+            "station": "collision",
+            "piece": "timer",
+            "shelf": "A1"
+          }
+        },
+        {
+          "id": "collision-motion-sensor",
+          "item": "motion-sensor",
+          "position": [0.223, 0.5907, -11.641],
+          "params": {
+            "station": "collision",
+            "piece": "motion-sensor",
+            "shelf": "A3"
+          }
+        },
+        {
+          "id": "buoyancy-force-sensor",
+          "item": "force-sensor",
+          "position": [0.423, 0.5907, -11.6185],
+          "params": {
+            "station": "buoyancy",
+            "piece": "force-sensor",
+            "shelf": "A3"
+          }
+        },
+        {
+          "id": "buoyancy-logger",
+          "item": "data-logger",
+          "position": [0.593, 0.5907, -11.656],
+          "params": {
+            "station": "buoyancy",
+            "piece": "logger",
+            "shelf": "A3"
+          }
+        },
+        {
+          "id": "buoyancy-cube-pp-20",
+          "item": "cube-pp-20",
+          "position": [14.957, 0.5907, 11.611],
+          "params": {
+            "station": "buoyancy",
+            "piece": "cube",
+            "material": "cube-pp-20",
+            "shelf": "E3"
+          }
+        },
+        {
+          "id": "buoyancy-cube-pp-30",
+          "item": "cube-pp-30",
+          "position": [14.902, 0.5907, 11.616],
+          "params": {
+            "station": "buoyancy",
+            "piece": "cube",
+            "material": "cube-pp-30",
+            "shelf": "E3"
+          }
+        },
+        {
+          "id": "buoyancy-cube-pp-40",
+          "item": "cube-pp-40",
+          "position": [14.837, 0.5907, 11.621],
+          "params": {
+            "station": "buoyancy",
+            "piece": "cube",
+            "material": "cube-pp-40",
+            "shelf": "E3"
+          }
+        },
+        {
+          "id": "buoyancy-cube-nylon-20",
+          "item": "cube-nylon-20",
+          "position": [14.777, 0.5907, 11.611],
+          "params": {
+            "station": "buoyancy",
+            "piece": "cube",
+            "material": "cube-nylon-20",
+            "shelf": "E3"
+          }
+        },
+        {
+          "id": "buoyancy-cube-nylon-30",
+          "item": "cube-nylon-30",
+          "position": [14.722, 0.5907, 11.616],
+          "params": {
+            "station": "buoyancy",
+            "piece": "cube",
+            "material": "cube-nylon-30",
+            "shelf": "E3"
+          }
+        },
+        {
+          "id": "buoyancy-cube-nylon-40",
+          "item": "cube-nylon-40",
+          "position": [14.657, 0.5907, 11.621],
+          "params": {
+            "station": "buoyancy",
+            "piece": "cube",
+            "material": "cube-nylon-40",
+            "shelf": "E3"
+          }
+        },
+        {
+          "id": "buoyancy-cube-al-20",
+          "item": "cube-al-20",
+          "position": [14.597, 0.5907, 11.611],
+          "params": {
+            "station": "buoyancy",
+            "piece": "cube",
+            "material": "cube-al-20",
+            "shelf": "E3"
+          }
+        },
+        {
+          "id": "buoyancy-cube-al-30",
+          "item": "cube-al-30",
+          "position": [14.542, 0.5907, 11.616],
+          "params": {
+            "station": "buoyancy",
+            "piece": "cube",
+            "material": "cube-al-30",
+            "shelf": "E3"
+          }
+        },
+        {
+          "id": "buoyancy-cube-al-40",
+          "item": "cube-al-40",
+          "position": [14.477, 0.5907, 11.621],
+          "params": {
+            "station": "buoyancy",
+            "piece": "cube",
+            "material": "cube-al-40",
+            "shelf": "E3"
+          }
+        },
+        {
+          "id": "buoyancy-cube-cu-20",
+          "item": "cube-cu-20",
+          "position": [14.417, 0.5907, 11.611],
+          "params": {
+            "station": "buoyancy",
+            "piece": "cube",
+            "material": "cube-cu-20",
+            "shelf": "E3"
+          }
+        },
+        {
+          "id": "buoyancy-cube-cu-30",
+          "item": "cube-cu-30",
+          "position": [14.362, 0.5907, 11.616],
+          "params": {
+            "station": "buoyancy",
+            "piece": "cube",
+            "material": "cube-cu-30",
+            "shelf": "E3"
+          }
+        },
+        {
+          "id": "buoyancy-cube-cu-40",
+          "item": "cube-cu-40",
+          "position": [14.297, 0.5907, 11.621],
+          "params": {
+            "station": "buoyancy",
+            "piece": "cube",
+            "material": "cube-cu-40",
+            "shelf": "E3"
+          }
+        },
+        {
+          "id": "buoyancy-bottle-ethanol",
+          "item": "bottle-ethanol",
+          "position": [14.932, 0.099, 11.616],
+          "params": {
+            "station": "buoyancy",
+            "piece": "liquid",
+            "material": "liquid-ethanol",
+            "shelf": "E4"
+          }
+        },
+        {
+          "id": "buoyancy-bottle-water",
+          "item": "bottle-water",
+          "position": [14.832, 0.099, 11.616],
+          "params": {
+            "station": "buoyancy",
+            "piece": "liquid",
+            "material": "liquid-water",
+            "shelf": "E4"
+          }
+        },
+        {
+          "id": "buoyancy-bottle-sea-water",
+          "item": "bottle-sea-water",
+          "position": [14.732, 0.099, 11.616],
+          "params": {
+            "station": "buoyancy",
+            "piece": "liquid",
+            "material": "liquid-sea-water",
+            "shelf": "E4"
+          }
+        },
+        {
+          "id": "buoyancy-bottle-salt-water",
+          "item": "bottle-salt-water",
+          "position": [14.632, 0.099, 11.616],
+          "params": {
+            "station": "buoyancy",
+            "piece": "liquid",
+            "material": "liquid-salt-water",
+            "shelf": "E4"
+          }
+        },
+        {
+          "id": "speed-block-5",
+          "item": "angle-block-5",
+          "position": [3.898, 1.0825, -11.631],
+          "params": {
+            "station": "speed",
+            "piece": "block",
+            "material": "block-5",
+            "shelf": "C2"
+          }
+        },
+        {
+          "id": "speed-block-10",
+          "item": "angle-block-10",
+          "position": [3.978, 1.0825, -11.631],
+          "params": {
+            "station": "speed",
+            "piece": "block",
+            "material": "block-10",
+            "shelf": "C2"
+          }
+        },
+        {
+          "id": "speed-block-15",
+          "item": "angle-block-15",
+          "position": [4.058, 1.0825, -11.631],
+          "params": {
+            "station": "speed",
+            "piece": "block",
+            "material": "block-15",
+            "shelf": "C2"
+          }
+        },
+        {
+          "id": "speed-magnet",
+          "item": "rail-magnet",
+          "position": [4.128, 1.0825, -11.616],
+          "params": {
+            "station": "speed",
+            "piece": "magnet",
+            "shelf": "C2"
+          }
+        },
+        {
+          "id": "speed-ball",
+          "item": "rail-ball",
+          "position": [4.183, 1.0825, -11.611],
+          "params": {
+            "station": "speed",
+            "piece": "ball",
+            "shelf": "C2"
+          }
+        },
+        {
+          "id": "speed-gate-a",
+          "item": "light-gate",
+          "position": [2.043, 1.5742, -11.701],
+          "params": {
+            "station": "speed",
+            "piece": "gate-a",
+            "shelf": "B1"
+          }
+        },
+        {
+          "id": "speed-gate-b",
+          "item": "light-gate",
+          "position": [2.138, 1.5742, -11.701],
+          "params": {
+            "station": "speed",
+            "piece": "gate-b",
+            "shelf": "B1"
+          }
+        },
+        {
+          "id": "speed-timer",
+          "item": "digital-timer",
+          "position": [-0.022, 1.5742, -11.676],
+          "params": {
+            "station": "speed",
+            "piece": "timer",
+            "shelf": "A1"
+          }
+        },
+        {
+          "id": "speed-motion-sensor",
+          "item": "motion-sensor",
+          "position": [0.073, 0.5907, -11.736],
+          "params": {
+            "station": "speed",
+            "piece": "motion-sensor",
+            "shelf": "A3"
+          }
+        },
+        {
+          "id": "launcher-tape",
+          "item": "tape-measure",
+          "position": [0.453, 1.574, -11.621],
+          "params": {
+            "station": "launcher",
+            "piece": "tape",
+            "shelf": "A1"
+          }
+        },
+        {
+          "id": "launcher-camera",
+          "item": "video-camera",
+          "position": [2.578, 1.5742, -11.641],
+          "params": {
+            "station": "launcher",
+            "piece": "camera",
+            "shelf": "B1"
+          }
+        },
+        {
+          "id": "decay-tube",
+          "item": "gm-tube",
+          "position": [17.156, 1.5742, 11.612],
+          "params": {
+            "station": "decay",
+            "piece": "tube",
+            "shelf": "H1"
+          }
+        },
+        {
+          "id": "decay-counter",
+          "item": "scaler-counter",
+          "position": [17.035, 1.5742, 11.661],
+          "params": {
+            "station": "decay",
+            "piece": "counter",
+            "shelf": "H1"
+          }
+        },
+        {
+          "id": "decay-source",
+          "item": "pa-generator",
+          "position": [17.152, 1.0825, 11.616],
+          "params": {
+            "station": "decay",
+            "piece": "source",
+            "shelf": "H2"
+          }
+        },
+        {
+          "id": "decay-tongs",
+          "item": "source-tongs",
+          "position": [16.987, 1.0825, 11.616],
+          "params": {
+            "station": "decay",
+            "piece": "tongs",
+            "shelf": "H2"
+          }
+        },
+        {
+          "id": "decay-timer",
+          "item": "digital-timer",
+          "position": [0.193, 1.574, -11.676],
+          "params": {
+            "station": "decay",
+            "piece": "timer",
+            "shelf": "A1"
+          }
+        },
+        {
+          "id": "ice-timer",
+          "item": "digital-timer",
+          "position": [-0.667, 1.5742, -11.841],
+          "params": {
+            "station": "ice",
+            "piece": "timer",
+            "shelf": "A1"
+          }
+        },
+        {
+          "id": "pressure-bottle-water",
+          "item": "bottle-water",
+          "position": [14.832, 0.099, 11.701],
+          "params": {
+            "station": "pressure",
+            "piece": "liquid",
+            "material": "liquid-water",
+            "shelf": "E4"
+          }
+        },
+        {
+          "id": "pressure-bottle-salt-water",
+          "item": "bottle-salt-water",
+          "position": [14.632, 0.099, 11.701],
+          "params": {
+            "station": "pressure",
+            "piece": "liquid",
+            "material": "liquid-salt-water",
+            "shelf": "E4"
+          }
+        },
+        {
+          "id": "pressure-bottle-ethanol",
+          "item": "bottle-ethanol",
+          "position": [14.932, 0.099, 11.701],
+          "params": {
+            "station": "pressure",
+            "piece": "liquid",
+            "material": "liquid-ethanol",
+            "shelf": "E4"
+          }
+        },
+        {
+          "id": "pressure-probe",
+          "item": "thistle-probe",
+          "position": [14.222, 0.5907, 11.626],
+          "params": {
+            "station": "pressure",
+            "piece": "probe",
+            "shelf": "E3"
+          }
+        },
+        {
+          "id": "pressure-manometer",
+          "item": "u-tube-manometer",
+          "position": [13.917, 0.5907, 11.611],
+          "params": {
+            "station": "pressure",
+            "piece": "manometer",
+            "shelf": "E3"
+          }
+        },
+        {
+          "id": "balance-electronic",
+          "item": "top-pan-balance",
+          "position": [17.102, 0.099, 11.651],
+          "params": {
+            "station": "balance",
+            "piece": "balance",
+            "material": "balance-coarse",
+            "shelf": "H4"
+          }
+        },
+        {
+          "id": "balance-electronic-fine",
+          "item": "top-pan-balance-fine",
+          "position": [16.942, 0.099, 11.651],
+          "params": {
+            "station": "balance",
+            "piece": "balance",
+            "material": "balance-fine",
+            "shelf": "H4"
+          }
+        },
+        {
+          "id": "balance-turntable",
+          "item": "angle-turntable",
+          "position": [16.807, 0.099, 11.621],
+          "params": {
+            "station": "balance",
+            "piece": "turntable",
+            "shelf": "H4"
+          }
+        },
+        {
+          "id": "balance-magnet",
+          "item": "u-magnet",
+          "position": [16.712, 0.099, 11.611],
+          "params": {
+            "station": "balance",
+            "piece": "magnet",
+            "shelf": "H4"
+          }
+        },
+        {
+          "id": "balance-loop-2",
+          "item": "wire-loop-2",
+          "position": [16.637, 0.099, 11.586],
+          "params": {
+            "station": "balance",
+            "piece": "loop",
+            "material": "loop-2",
+            "shelf": "H4"
+          }
+        },
+        {
+          "id": "balance-loop-4",
+          "item": "wire-loop-4",
+          "position": [16.557, 0.099, 11.586],
+          "params": {
+            "station": "balance",
+            "piece": "loop",
+            "material": "loop-4",
+            "shelf": "H4"
+          }
+        },
+        {
+          "id": "balance-loop-8",
+          "item": "wire-loop-8",
+          "position": [16.447, 0.099, 11.586],
+          "params": {
+            "station": "balance",
+            "piece": "loop",
+            "material": "loop-8",
+            "shelf": "H4"
+          }
+        },
+        {
+          "id": "balance-supply",
+          "item": "current-supply",
+          "position": [16.287, 0.099, 11.641],
+          "params": {
+            "station": "balance",
+            "piece": "supply",
+            "shelf": "H4"
+          }
+        },
+        {
+          "id": "balance-ammeter",
+          "item": "board-ammeter",
+          "position": [12.7145, 0.099, 11.686],
+          "params": {
+            "station": "balance",
+            "piece": "ammeter",
+            "shelf": "D4"
+          }
+        },
+        {
+          "id": "induction-foot",
+          "item": "air-track-foot",
+          "position": [3.658, 1.5742, -11.706],
+          "params": {
+            "station": "induction",
+            "piece": "foot",
+            "shelf": "C1"
+          }
+        },
+        {
+          "id": "induction-coil-200",
+          "item": "coil-200-turns",
+          "position": [17.132, 0.5907, 11.631],
+          "params": {
+            "station": "induction",
+            "piece": "coil",
+            "material": "coil-200",
+            "shelf": "H3"
+          }
+        },
+        {
+          "id": "induction-coil-400",
+          "item": "coil-400-turns",
+          "position": [17.032, 0.5907, 11.631],
+          "params": {
+            "station": "induction",
+            "piece": "coil",
+            "material": "coil-400",
+            "shelf": "H3"
+          }
+        },
+        {
+          "id": "induction-coil-800",
+          "item": "coil-800-turns",
+          "position": [16.932, 0.5907, 11.631],
+          "params": {
+            "station": "induction",
+            "piece": "coil",
+            "material": "coil-800",
+            "shelf": "H3"
+          }
+        },
+        {
+          "id": "induction-launcher",
+          "item": "magnet-launcher",
+          "position": [16.842, 0.5907, 11.616],
+          "params": {
+            "station": "induction",
+            "piece": "launcher",
+            "shelf": "H3"
+          }
+        },
+        {
+          "id": "induction-carriage",
+          "item": "magnet-carriage",
+          "position": [16.762, 0.5907, 11.616],
+          "params": {
+            "station": "induction",
+            "piece": "carriage",
+            "shelf": "H3"
+          }
+        },
+        {
+          "id": "induction-magnet",
+          "item": "bar-magnet",
+          "position": [16.687, 0.5907, 11.6085],
+          "params": {
+            "station": "induction",
+            "piece": "magnet",
+            "shelf": "H3"
+          }
+        },
+        {
+          "id": "induction-sensor",
+          "item": "voltage-sensor",
+          "position": [16.612, 0.5907, 11.636],
+          "params": {
+            "station": "induction",
+            "piece": "sensor",
+            "shelf": "H3"
+          }
+        },
+        {
+          "id": "induction-logger",
+          "item": "data-logger",
+          "position": [16.477, 0.5907, 11.656],
+          "params": {
+            "station": "induction",
+            "piece": "logger",
+            "shelf": "H3"
+          }
+        },
+        {
+          "id": "generator-magnets-005",
+          "item": "magnet-pair-005",
+          "position": [11.772, 0.099, 11.611],
+          "params": {
+            "station": "generator",
+            "piece": "magnets",
+            "material": "pair-005",
+            "shelf": "D4"
+          }
+        },
+        {
+          "id": "generator-magnets-02",
+          "item": "magnet-pair-02",
+          "position": [11.642, 0.099, 11.611],
+          "params": {
+            "station": "generator",
+            "piece": "magnets",
+            "material": "pair-02",
+            "shelf": "D4"
+          }
+        },
+        {
+          "id": "generator-magnets-05",
+          "item": "magnet-pair-05",
+          "position": [11.512, 0.099, 11.611],
+          "params": {
+            "station": "generator",
+            "piece": "magnets",
+            "material": "pair-05",
+            "shelf": "D4"
+          }
+        },
+        {
+          "id": "generator-coil",
+          "item": "generator-coil",
+          "position": [11.357, 0.099, 11.596],
+          "params": {
+            "station": "generator",
+            "piece": "coil",
+            "shelf": "D4"
+          }
+        },
+        {
+          "id": "generator-motor",
+          "item": "generator-motor",
+          "position": [16.142, 0.591, 11.641],
+          "params": {
+            "station": "generator",
+            "piece": "motor",
+            "shelf": "H3"
+          }
+        },
+        {
+          "id": "generator-sensor",
+          "item": "voltage-sensor",
+          "position": [16.612, 0.5907, 11.721],
+          "params": {
+            "station": "generator",
+            "piece": "sensor",
+            "shelf": "H3"
+          }
+        },
+        {
+          "id": "generator-logger",
+          "item": "data-logger",
+          "position": [16.302, 0.591, 11.656],
+          "params": {
+            "station": "generator",
+            "piece": "logger",
+            "shelf": "H3"
+          }
+        },
+        {
+          "id": "power-supply",
+          "item": "dc-supply",
+          "position": [11.762, 1.5742, 11.681],
+          "params": {
+            "station": "power",
+            "piece": "supply",
+            "shelf": "D1"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "power-leads",
+          "item": "lead-set",
+          "position": [11.477, 0.5907, 11.651],
+          "params": {
+            "station": "power",
+            "piece": "leads",
+            "shelf": "D3"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "power-resistor-10",
+          "item": "board-resistor-10-25w",
+          "position": [11.4995, 1.0825, 11.631],
+          "params": {
+            "station": "power",
+            "piece": "resistor",
+            "shelf": "D2"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "power-resistor-20",
+          "item": "board-resistor-20-25w",
+          "position": [11.3645, 1.0825, 11.631],
+          "params": {
+            "station": "power",
+            "piece": "resistor",
+            "shelf": "D2"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "power-switch",
+          "item": "board-switch",
+          "position": [12.4445, 0.099, 11.686],
+          "params": {
+            "station": "power",
+            "piece": "switch",
+            "shelf": "D4"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "power-ammeter",
+          "item": "board-ammeter",
+          "position": [12.714, 0.099, 11.761],
+          "params": {
+            "station": "power",
+            "piece": "ammeter",
+            "shelf": "D4"
+          }
+        },
+        {
+          "id": "power-voltmeter",
+          "item": "board-voltmeter",
+          "position": [12.5795, 0.099, 11.686],
+          "params": {
+            "station": "power",
+            "piece": "voltmeter",
+            "shelf": "D4"
+          }
+        },
+        {
+          "id": "emf-leads",
+          "item": "lead-set",
+          "position": [11.632, 0.5907, 11.766],
+          "params": {
+            "station": "emf",
+            "piece": "leads",
+            "shelf": "D3"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "emf-cell-new",
+          "item": "board-cell-new",
+          "position": [16.785, 1.083, 11.631],
+          "params": {
+            "station": "emf",
+            "piece": "cell",
+            "material": "cell-new",
+            "shelf": "H2"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "emf-cell-used",
+          "item": "board-cell-used",
+          "position": [16.65, 1.083, 11.631],
+          "params": {
+            "station": "emf",
+            "piece": "cell",
+            "material": "cell-used",
+            "shelf": "H2"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "emf-cell-pack",
+          "item": "board-cell-pack-3v",
+          "position": [16.515, 1.083, 11.631],
+          "params": {
+            "station": "emf",
+            "piece": "cell",
+            "material": "cell-pack",
+            "shelf": "H2"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "emf-rheostat",
+          "item": "board-rheostat-10",
+          "position": [16.38, 1.083, 11.631],
+          "params": {
+            "station": "emf",
+            "piece": "rheostat",
+            "shelf": "H2"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "emf-switch",
+          "item": "board-switch",
+          "position": [12.4445, 0.099, 11.761],
+          "params": {
+            "station": "emf",
+            "piece": "switch",
+            "shelf": "D4"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "emf-ammeter",
+          "item": "board-ammeter",
+          "position": [12.714, 0.099, 11.836],
+          "params": {
+            "station": "emf",
+            "piece": "ammeter",
+            "shelf": "D4"
+          }
+        },
+        {
+          "id": "emf-voltmeter",
+          "item": "board-voltmeter",
+          "position": [12.5795, 0.099, 11.761],
+          "params": {
+            "station": "emf",
+            "piece": "voltmeter",
+            "shelf": "D4"
+          }
+        },
+        {
+          "id": "rc-supply",
+          "item": "dc-supply",
+          "position": [11.527, 1.5742, 11.681],
+          "params": {
+            "station": "rc",
+            "piece": "supply",
+            "shelf": "D1"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "rc-leads",
+          "item": "lead-set",
+          "position": [11.477, 0.5907, 11.766],
+          "params": {
+            "station": "rc",
+            "piece": "leads",
+            "shelf": "D3"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "rc-resistor-1000",
+          "item": "board-resistor-1000",
+          "position": [16.873, 1.574, 11.631],
+          "params": {
+            "station": "rc",
+            "piece": "resistor",
+            "shelf": "H1"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "rc-resistor-2200",
+          "item": "board-resistor-2200",
+          "position": [16.738, 1.574, 11.631],
+          "params": {
+            "station": "rc",
+            "piece": "resistor",
+            "shelf": "H1"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "rc-resistor-4700",
+          "item": "board-resistor-4700",
+          "position": [16.603, 1.574, 11.631],
+          "params": {
+            "station": "rc",
+            "piece": "resistor",
+            "shelf": "H1"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "rc-capacitor-470",
+          "item": "board-capacitor-470",
+          "position": [16.468, 1.574, 11.631],
+          "params": {
+            "station": "rc",
+            "piece": "capacitor",
+            "material": "capacitor-470",
+            "shelf": "H1"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "rc-capacitor-1000",
+          "item": "board-capacitor-1000",
+          "position": [16.333, 1.574, 11.631],
+          "params": {
+            "station": "rc",
+            "piece": "capacitor",
+            "material": "capacitor-1000",
+            "shelf": "H1"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "rc-capacitor-2200",
+          "item": "board-capacitor-2200",
+          "position": [16.198, 1.574, 11.631],
+          "params": {
+            "station": "rc",
+            "piece": "capacitor",
+            "material": "capacitor-2200",
+            "shelf": "H1"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "rc-switch",
+          "item": "board-two-way-switch",
+          "position": [16.063, 1.574, 11.631],
+          "params": {
+            "station": "rc",
+            "piece": "switch",
+            "shelf": "H1"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "rc-logger",
+          "item": "data-logger",
+          "position": [16.477, 0.591, 11.781],
+          "params": {
+            "station": "rc",
+            "piece": "logger",
+            "shelf": "H3"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "rc-voltage-sensor",
+          "item": "voltage-sensor",
+          "position": [16.612, 0.591, 11.806],
+          "params": {
+            "station": "rc",
+            "piece": "voltage-sensor",
+            "shelf": "H3"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "rc-current-sensor",
+          "item": "current-sensor",
+          "position": [15.95, 1.574, 11.641],
+          "params": {
+            "station": "rc",
+            "piece": "current-sensor",
+            "shelf": "H1"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "rc-stopwatch",
+          "item": "stopwatch",
+          "position": [0.353, 1.5742, -11.7285],
+          "params": {
+            "station": "rc",
+            "piece": "stopwatch",
+            "shelf": "A1"
+          }
+        },
+        {
+          "id": "circuit",
+          "item": "circuit-work-mat",
+          "position": [14.257, 0.099, 11.646],
+          "rotationY": 3.14159,
+          "params": {
+            "experimentId": "ohms-law",
+            "piece": "position",
+            "shelf": "E4"
+          }
+        },
+        {
+          "id": "ohm-baseboard",
+          "item": "circuit-baseboard",
+          "position": [16.047, 1.0825, 11.616],
+          "rotationY": 3.14159,
+          "params": {
+            "station": "circuit",
+            "piece": "board",
+            "shelf": "H2"
+          }
+        },
+        {
+          "id": "collision",
+          "item": "air-track",
+          "position": [11.425, 0.731, -11.785],
+          "params": {
+            "experimentId": "collisions",
+            "piece": "track",
+            "shelf": "L2"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "energy",
+          "item": "energy-track",
+          "position": [11.5, 0.281, -11.795],
+          "rotationY": 0,
+          "params": {
+            "experimentId": "mechanical-energy",
+            "piece": "track",
+            "shelf": "L3"
+          }
+        },
+        {
+          "id": "whirl",
+          "item": "whirling-apparatus",
+          "position": [14.195, 1.201, -11.685],
+          "rotationY": 0,
+          "params": {
+            "experimentId": "circular-motion",
+            "piece": "frame",
+            "shelf": "S1"
+          }
+        },
+        {
+          "id": "generator",
+          "item": "ac-generator",
+          "position": [14.925, 1.201, -11.595],
+          "params": {
+            "experimentId": "ac-generator",
+            "piece": "base",
+            "shelf": "S1"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "pressure",
+          "item": "pressure-tank",
+          "position": [14.145, 0.651, -11.585],
+          "params": {
+            "experimentId": "liquid-pressure",
+            "piece": "tank",
+            "shelf": "S2"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "launcher",
+          "item": "projectile-launcher",
+          "position": [14.8, 0.651, -11.61],
+          "params": {
+            "experimentId": "projectile-motion",
+            "piece": "launcher",
+            "shelf": "S2"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "speed",
+          "item": "photogate-rail",
+          "position": [14.295, 0.101, -11.585],
+          "params": {
+            "experimentId": "measuring-speed",
+            "piece": "rail",
+            "shelf": "S3"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "buoyancy",
+          "item": "buoyancy-rig",
+          "position": [15.87, 1.201, -11.56],
+          "params": {
+            "experimentId": "buoyancy",
+            "piece": "rig",
+            "shelf": "T1"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "cabinet-i",
+          "item": "phys-glass-cabinet",
+          "position": [6, 0, 11.75],
+          "rotationY": 3.14159,
+          "params": {
+            "cabinet": "I"
+          }
+        },
+        {
+          "id": "cabinet-i-sign",
+          "item": "phys-cabinet-sign-i",
+          "position": [6, 2.2, 11.989],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "cabinet-i-label-1",
+          "item": "phys-shelf-label-i1",
+          "position": [6.712, 1.5482, 11.5639],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "cabinet-i-label-2",
+          "item": "phys-shelf-label-i2",
+          "position": [6.712, 1.0565, 11.5639],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "cabinet-i-label-3",
+          "item": "phys-shelf-label-i3",
+          "position": [6.712, 0.5647, 11.5639],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "cabinet-i-label-4",
+          "item": "phys-shelf-label-i4",
+          "position": [6.712, 0.099, 11.562],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "forces",
+          "item": "force-board",
+          "position": [6.417, 1.5742, 11.661],
+          "params": {
+            "experimentId": "force-composition",
+            "piece": "board",
+            "shelf": "I1"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "balance",
+          "item": "current-balance",
+          "position": [5.787, 1.5742, 11.751],
+          "params": {
+            "experimentId": "magnetic-force",
+            "piece": "stand",
+            "shelf": "I1"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "induction",
+          "item": "induction-coil",
+          "position": [6.467, 1.0825, 11.751],
+          "params": {
+            "experimentId": "induction",
+            "piece": "track",
+            "shelf": "I2"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "decay",
+          "item": "decay-counter",
+          "position": [5.887, 1.0825, 11.751],
+          "params": {
+            "experimentId": "radioactive-decay",
+            "piece": "frame",
+            "shelf": "I2"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "calorimeter",
+          "item": "joulemeter-calorimeter",
+          "position": [6.542, 0.5907, 11.751],
+          "params": {
+            "experimentId": "specific-heat",
+            "piece": "calorimeter",
+            "shelf": "I3"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "ice",
+          "item": "ice-funnels",
+          "position": [6.062, 0.5907, 11.751],
+          "params": {
+            "experimentId": "latent-heat",
+            "piece": "funnels",
+            "shelf": "I3"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "boyle",
+          "item": "boyle-syringe",
+          "position": [5.607, 0.5907, 11.751],
+          "params": {
+            "experimentId": "boyle",
+            "piece": "stand",
+            "shelf": "I3"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "power",
+          "item": "circuit-work-mat",
+          "position": [6.457, 0.099, 11.646],
+          "params": {
+            "experimentId": "electrical-power",
+            "piece": "position",
+            "shelf": "I4"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "emf",
+          "item": "circuit-work-mat",
+          "position": [6.457, 0.099, 11.791],
+          "params": {
+            "experimentId": "cell-emf",
+            "piece": "position",
+            "shelf": "I4"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "rc",
+          "item": "rc-work-mat",
+          "position": [5.807, 0.099, 11.646],
+          "params": {
+            "experimentId": "capacitor",
+            "piece": "position",
+            "shelf": "I4"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "power-baseboard",
+          "item": "circuit-baseboard",
+          "position": [14.294, 1.0825, 11.616],
+          "params": {
+            "station": "power",
+            "piece": "board",
+            "shelf": "E2"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "emf-baseboard",
+          "item": "circuit-baseboard",
+          "position": [14.294, 1.0825, 11.661],
+          "params": {
+            "station": "emf",
+            "piece": "board",
+            "shelf": "E2"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "rc-baseboard",
+          "item": "circuit-baseboard",
+          "position": [14.294, 1.0825, 11.706],
+          "params": {
+            "station": "rc",
+            "piece": "board",
+            "shelf": "E2"
+          },
+          "rotationY": 3.14159
+        }
+      ]
+    },
+    {
+      "room": "pendulum-bay",
+      "placements": [
+        {
+          "id": "pendulum",
+          "item": "pendulum-stand",
+          "position": [29.6, 0, -5.3],
+          "params": {
+            "experimentId": "pendulum",
+            "piece": "frame"
+          },
+          "rotationY": -1.5708
+        },
+        {
+          "id": "pendulum-boss-clamp",
+          "item": "boss-clamp",
+          "position": [26.9, 0, -3.7],
+          "params": {
+            "station": "pendulum",
+            "piece": "boss-clamp",
+            "shelf": "B2"
+          }
+        },
+        {
+          "id": "pendulum-chuck",
+          "item": "pendulum-chuck",
+          "position": [26.9, 0, -3.45],
+          "params": {
+            "station": "pendulum",
+            "piece": "chuck",
+            "shelf": "B2"
+          }
+        },
+        {
+          "id": "pendulum-string",
+          "item": "pendulum-string",
+          "position": [26.75, 0, -3.2],
+          "params": {
+            "station": "pendulum",
+            "piece": "string",
+            "shelf": "B3"
+          }
+        },
+        {
+          "id": "pendulum-bob",
+          "item": "pendulum-bob",
+          "position": [27, 0, -3],
+          "params": {
+            "station": "pendulum",
+            "piece": "bob",
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "pendulum-protractor",
+          "item": "protractor",
+          "position": [26.9, 0, -2.6],
+          "params": {
+            "station": "pendulum",
+            "piece": "protractor",
+            "shelf": "A2"
+          }
+        },
+        {
+          "id": "pendulum-light-gate",
+          "item": "light-gate",
+          "position": [26.8, 0, -2.25],
+          "params": {
+            "station": "pendulum",
+            "piece": "light-gate",
+            "shelf": "B1"
+          }
+        },
+        {
+          "id": "pendulum-timer",
+          "item": "digital-timer",
+          "position": [27.05, 0, -2.2],
+          "params": {
+            "station": "pendulum",
+            "piece": "timer",
+            "shelf": "A1"
+          }
+        },
+        {
+          "id": "pendulum-rotary-sensor",
+          "item": "rotary-sensor",
+          "position": [26.8, 0, -2],
+          "params": {
+            "station": "pendulum",
+            "piece": "rotary-sensor",
+            "shelf": "A3"
+          }
+        },
+        {
+          "id": "instructions",
+          "item": "pendulum-instructions",
+          "position": [27, 2.05, -9.84]
+        },
+        {
+          "id": "tower",
+          "item": "drop-tower",
+          "position": [24.8, 0, -11.3],
+          "params": {
+            "experimentId": "free-fall",
+            "piece": "tower"
+          }
+        },
+        {
+          "id": "tower-instructions",
+          "item": "free-fall-instructions",
+          "position": [23.65, 2.05, -11.3]
+        },
+        {
+          "id": "tower-magnet",
+          "item": "electromagnet",
+          "position": [24.1, 0, -9.2],
+          "params": {
+            "station": "tower",
+            "piece": "magnet",
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "tower-ball",
+          "item": "drop-ball",
+          "position": [24.3, 0, -9.2],
+          "params": {
+            "station": "tower",
+            "piece": "ball",
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "tower-light-gate",
+          "item": "light-gate",
+          "position": [24.5, 0, -9.2],
+          "params": {
+            "station": "tower",
+            "piece": "light-gate",
+            "shelf": "B1"
+          }
+        },
+        {
+          "id": "tower-timer",
+          "item": "digital-timer",
+          "position": [24.7, 0, -9.2],
+          "params": {
+            "station": "tower",
+            "piece": "timer",
+            "shelf": "A1"
+          }
+        },
+        {
+          "id": "tower-motion-sensor",
+          "item": "motion-sensor",
+          "position": [24.9, 0, -9.2],
+          "params": {
+            "station": "tower",
+            "piece": "motion-sensor",
+            "shelf": "A3"
+          }
+        },
+        {
+          "id": "spring",
+          "item": "spring-stand",
+          "position": [28.1, 0, -11.3],
+          "params": {
+            "experimentId": "hookes-law",
+            "piece": "frame"
+          }
+        },
+        {
+          "id": "spring-instructions",
+          "item": "hookes-law-instructions",
+          "position": [26.95, 2.05, -11.3]
+        },
+        {
+          "id": "spring-k5",
+          "item": "spring-k5",
+          "position": [26, 0, -10.35],
+          "params": {
+            "station": "spring",
+            "piece": "spring",
+            "material": "spring-5",
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "spring-k10",
+          "item": "spring-k10",
+          "position": [26.08, 0, -10.35],
+          "params": {
+            "station": "spring",
+            "piece": "spring",
+            "material": "spring-10",
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "spring-k20",
+          "item": "spring-k20",
+          "position": [26.16, 0, -10.35],
+          "params": {
+            "station": "spring",
+            "piece": "spring",
+            "material": "spring-20",
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "spring-k50",
+          "item": "spring-k50",
+          "position": [26.24, 0, -10.35],
+          "params": {
+            "station": "spring",
+            "piece": "spring",
+            "material": "spring-50",
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "spring-k100",
+          "item": "spring-k100",
+          "position": [26.32, 0, -10.35],
+          "params": {
+            "station": "spring",
+            "piece": "spring",
+            "material": "spring-100",
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "spring-k200",
+          "item": "spring-k200",
+          "position": [26.4, 0, -10.35],
+          "params": {
+            "station": "spring",
+            "piece": "spring",
+            "material": "spring-200",
+            "shelf": "C4"
+          }
+        },
+        {
+          "id": "spring-rule",
+          "item": "metre-rule",
+          "position": [26.48, 0, -10.35],
+          "params": {
+            "station": "spring",
+            "piece": "rule",
+            "shelf": "A2"
+          }
+        },
+        {
+          "id": "spring-hanger",
+          "item": "slotted-hanger",
+          "position": [26.56, 0, -10.35],
+          "params": {
+            "station": "spring",
+            "piece": "hanger",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "spring-mass-50g",
+          "item": "slotted-mass-50g",
+          "position": [26.64, 0, -10.35],
+          "params": {
+            "station": "spring",
+            "piece": "mass",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "spring-mass-100g-1",
+          "item": "slotted-mass-100g",
+          "position": [26.72, 0, -10.35],
+          "params": {
+            "station": "spring",
+            "piece": "mass",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "spring-mass-100g-2",
+          "item": "slotted-mass-100g",
+          "position": [26.8, 0, -10.35],
+          "params": {
+            "station": "spring",
+            "piece": "mass",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "spring-mass-200g",
+          "item": "slotted-mass-200g",
+          "position": [26.88, 0, -10.35],
+          "params": {
+            "station": "spring",
+            "piece": "mass",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "spring-mass-500g",
+          "item": "slotted-mass-500g",
+          "position": [26, 0, -10.47],
+          "params": {
+            "station": "spring",
+            "piece": "mass",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "spring-mass-1kg-1",
+          "item": "slotted-mass-1kg",
+          "position": [26.08, 0, -10.47],
+          "params": {
+            "station": "spring",
+            "piece": "mass",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "spring-mass-1kg-2",
+          "item": "slotted-mass-1kg",
+          "position": [26.16, 0, -10.47],
+          "params": {
+            "station": "spring",
+            "piece": "mass",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "spring-mass-2kg",
+          "item": "slotted-mass-2kg",
+          "position": [26.24, 0, -10.47],
+          "params": {
+            "station": "spring",
+            "piece": "mass",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "spring-vane-005",
+          "item": "damping-vane-005",
+          "position": [26.32, 0, -10.47],
+          "params": {
+            "station": "spring",
+            "piece": "vane",
+            "material": "vane-005",
+            "shelf": "B2"
+          }
+        },
+        {
+          "id": "spring-vane-01",
+          "item": "damping-vane-01",
+          "position": [26.4, 0, -10.47],
+          "params": {
+            "station": "spring",
+            "piece": "vane",
+            "material": "vane-01",
+            "shelf": "B2"
+          }
+        },
+        {
+          "id": "spring-vane-02",
+          "item": "damping-vane-02",
+          "position": [26.48, 0, -10.47],
+          "params": {
+            "station": "spring",
+            "piece": "vane",
+            "material": "vane-02",
+            "shelf": "B2"
+          }
+        },
+        {
+          "id": "spring-vane-05",
+          "item": "damping-vane-05",
+          "position": [26.56, 0, -10.47],
+          "params": {
+            "station": "spring",
+            "piece": "vane",
+            "material": "vane-05",
+            "shelf": "B2"
+          }
+        },
+        {
+          "id": "spring-vane-1",
+          "item": "damping-vane-1",
+          "position": [26.64, 0, -10.47],
+          "params": {
+            "station": "spring",
+            "piece": "vane",
+            "material": "vane-1",
+            "shelf": "B2"
+          }
+        },
+        {
+          "id": "spring-vane-2",
+          "item": "damping-vane-2",
+          "position": [26.72, 0, -10.47],
+          "params": {
+            "station": "spring",
+            "piece": "vane",
+            "material": "vane-2",
+            "shelf": "B2"
+          }
+        },
+        {
+          "id": "spring-motion-sensor",
+          "item": "motion-sensor",
+          "position": [26.8, 0, -10.47],
+          "params": {
+            "station": "spring",
+            "piece": "motion-sensor",
+            "shelf": "A3"
+          }
+        },
+        {
+          "id": "atwood",
+          "item": "atwood-machine",
+          "position": [25, 0.9, 2],
+          "params": {
+            "experimentId": "atwood-machine",
+            "piece": "stand"
+          },
+          "rotationY": 3.14159
+        },
+        {
+          "id": "atwood-instructions",
+          "item": "atwood-machine-instructions",
+          "position": [26.4, 2.25, 2],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "atwood-bench",
+          "item": "lab-bench",
+          "position": [25.55, 0, 2],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "atwood-pulley",
+          "item": "atwood-pulley",
+          "position": [24.3, 0, -1.6],
+          "params": {
+            "station": "atwood",
+            "piece": "pulley",
+            "shelf": "B3"
+          }
+        },
+        {
+          "id": "atwood-string",
+          "item": "atwood-string",
+          "position": [24.3, 0, -1.35],
+          "params": {
+            "station": "atwood",
+            "piece": "string",
+            "shelf": "B3"
+          }
+        },
+        {
+          "id": "atwood-pad",
+          "item": "atwood-pad",
+          "position": [24.3, 0, -1.1],
+          "params": {
+            "station": "atwood",
+            "piece": "pad",
+            "shelf": "B3"
+          }
+        },
+        {
+          "id": "atwood-masses-100",
+          "item": "atwood-masses-100",
+          "position": [24.3, 0, -0.8500000000000001],
+          "params": {
+            "station": "atwood",
+            "piece": "masses",
+            "material": "pair-100",
+            "shelf": "B3"
+          }
+        },
+        {
+          "id": "atwood-masses-150",
+          "item": "atwood-masses-150",
+          "position": [24.3, 0, -0.6000000000000001],
+          "params": {
+            "station": "atwood",
+            "piece": "masses",
+            "material": "pair-150",
+            "shelf": "B3"
+          }
+        },
+        {
+          "id": "atwood-masses-200",
+          "item": "atwood-masses-200",
+          "position": [24.3, 0, -0.3500000000000001],
+          "params": {
+            "station": "atwood",
+            "piece": "masses",
+            "material": "pair-200",
+            "shelf": "B3"
+          }
+        },
+        {
+          "id": "atwood-rider-5",
+          "item": "atwood-rider-5",
+          "position": [24.3, 0, -0.10000000000000009],
+          "params": {
+            "station": "atwood",
+            "piece": "rider",
+            "material": "rider-5",
+            "shelf": "B3"
+          }
+        },
+        {
+          "id": "atwood-rider-10",
+          "item": "atwood-rider-10",
+          "position": [24.3, 0, 0.1499999999999999],
+          "params": {
+            "station": "atwood",
+            "piece": "rider",
+            "material": "rider-10",
+            "shelf": "B3"
+          }
+        },
+        {
+          "id": "atwood-rider-20",
+          "item": "atwood-rider-20",
+          "position": [24.3, 0, 0.3999999999999999],
+          "params": {
+            "station": "atwood",
+            "piece": "rider",
+            "material": "rider-20",
+            "shelf": "B3"
+          }
+        },
+        {
+          "id": "atwood-rider-40",
+          "item": "atwood-rider-40",
+          "position": [24.3, 0, 0.6499999999999999],
+          "params": {
+            "station": "atwood",
+            "piece": "rider",
+            "material": "rider-40",
+            "shelf": "B3"
+          }
+        },
+        {
+          "id": "atwood-timer",
+          "item": "digital-timer",
+          "position": [24.3, 0, 1.15],
+          "params": {
+            "station": "atwood",
+            "piece": "timer",
+            "shelf": "A1"
+          }
+        },
+        {
+          "id": "atwood-rotary-sensor",
+          "item": "rotary-sensor",
+          "position": [24.3, 0, 1.4],
+          "params": {
+            "station": "atwood",
+            "piece": "rotary-sensor",
+            "shelf": "A3"
+          }
+        },
+        {
+          "id": "resonance-instructions",
+          "item": "resonance-instructions",
+          "position": [29.25, 2.05, 1.95],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "resonance-vibrator",
+          "item": "vibration-generator",
+          "position": [28, 0, 1.25],
+          "params": {
+            "station": "resonance",
+            "piece": "vibrator",
+            "shelf": "F1"
+          }
+        },
+        {
+          "id": "resonance-generator",
+          "item": "signal-generator",
+          "position": [28.08, 0, 1.25],
+          "params": {
+            "station": "resonance",
+            "piece": "generator",
+            "shelf": "F1"
+          }
+        },
+        {
+          "id": "resonance-spring",
+          "item": "driven-spring",
+          "position": [28.16, 0, 1.25],
+          "params": {
+            "station": "resonance",
+            "piece": "spring",
+            "shelf": "F1"
+          }
+        },
+        {
+          "id": "resonance-card-small",
+          "item": "damping-card-small",
+          "position": [28.24, 0, 1.25],
+          "params": {
+            "station": "resonance",
+            "piece": "card",
+            "material": "card-small",
+            "shelf": "F1"
+          }
+        },
+        {
+          "id": "resonance-card-medium",
+          "item": "damping-card-medium",
+          "position": [28.32, 0, 1.25],
+          "params": {
+            "station": "resonance",
+            "piece": "card",
+            "material": "card-medium",
+            "shelf": "F1"
+          }
+        },
+        {
+          "id": "resonance-card-large",
+          "item": "damping-card-large",
+          "position": [28.4, 0, 1.25],
+          "params": {
+            "station": "resonance",
+            "piece": "card",
+            "material": "card-large",
+            "shelf": "F1"
+          }
+        },
+        {
+          "id": "resonance-scale",
+          "item": "resonance-scale",
+          "position": [28.48, 0, 1.25],
+          "params": {
+            "station": "resonance",
+            "piece": "scale",
+            "shelf": "A2"
+          }
+        },
+        {
+          "id": "resonance-motion-sensor",
+          "item": "motion-sensor",
+          "position": [28.56, 0, 1.25],
+          "params": {
+            "station": "resonance",
+            "piece": "motion-sensor",
+            "shelf": "A3"
+          }
+        },
+        {
+          "id": "resonance-bench",
+          "item": "lab-bench",
+          "position": [28.4, 0, 2],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "incline-stop",
+          "item": "release-stop",
+          "position": [24.75, 0, -7.5],
+          "params": {
+            "station": "incline",
+            "piece": "stop",
+            "shelf": "C2"
+          }
+        },
+        {
+          "id": "incline-block",
+          "item": "incline-block",
+          "position": [24.9, 0, -7.5],
+          "params": {
+            "station": "incline",
+            "piece": "block",
+            "shelf": "C2"
+          }
+        },
+        {
+          "id": "incline-plate-400g",
+          "item": "brass-plate-400g",
+          "position": [25.05, 0, -7.5],
+          "params": {
+            "station": "incline",
+            "piece": "plate",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "incline-plate-500g",
+          "item": "brass-plate-500g",
+          "position": [25.2, 0, -7.5],
+          "params": {
+            "station": "incline",
+            "piece": "plate",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "incline-plate-1kg",
+          "item": "brass-plate-1kg",
+          "position": [25.35, 0, -7.5],
+          "params": {
+            "station": "incline",
+            "piece": "plate",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "incline-logger",
+          "item": "data-logger",
+          "position": [25.5, 0, -7.5],
+          "params": {
+            "station": "incline",
+            "piece": "logger",
+            "shelf": "A3"
+          }
+        },
+        {
+          "id": "incline-motion-sensor",
+          "item": "motion-sensor",
+          "position": [24.75, 0, -7.7],
+          "params": {
+            "station": "incline",
+            "piece": "motion-sensor",
+            "shelf": "A3"
+          }
+        },
+        {
+          "id": "incline-instructions",
+          "item": "inclined-plane-instructions",
+          "position": [24, 2.05, -4.4],
+          "rotationY": 1.5708
+        },
+        {
+          "id": "incline-bench",
+          "item": "lab-bench",
+          "position": [24, 0, -6],
+          "rotationY": 1.5708
+        },
+        {
+          "id": "incline-support",
+          "item": "ramp-support",
+          "position": [24.75, 0, -7.3],
+          "params": {
+            "station": "incline",
+            "piece": "support",
+            "shelf": "C2"
+          }
+        },
+        {
+          "id": "incline-foot",
+          "item": "incline-foot",
+          "position": [24.9, 0, -7.3],
+          "params": {
+            "station": "incline",
+            "piece": "foot",
+            "shelf": "C2"
+          }
+        },
+        {
+          "id": "incline-strip-teflon",
+          "item": "surface-strip-teflon",
+          "position": [25.05, 0, -7.3],
+          "params": {
+            "station": "incline",
+            "piece": "strip",
+            "material": "teflon",
+            "shelf": "C2"
+          }
+        },
+        {
+          "id": "incline-strip-oiled",
+          "item": "surface-strip-oiled",
+          "position": [25.2, 0, -7.3],
+          "params": {
+            "station": "incline",
+            "piece": "strip",
+            "material": "oiled-metal",
+            "shelf": "C2"
+          }
+        },
+        {
+          "id": "incline-strip-wood",
+          "item": "surface-strip-wood",
+          "position": [25.35, 0, -7.3],
+          "params": {
+            "station": "incline",
+            "piece": "strip",
+            "material": "wood",
+            "shelf": "C2"
+          }
+        },
+        {
+          "id": "incline-strip-steel",
+          "item": "surface-strip-steel",
+          "position": [25.5, 0, -7.3],
+          "params": {
+            "station": "incline",
+            "piece": "strip",
+            "material": "steel",
+            "shelf": "C2"
+          }
+        },
+        {
+          "id": "housing-1",
+          "item": "lab-light-housing",
+          "position": [27, 4.9, -9]
+        },
+        {
+          "id": "housing-2",
+          "item": "lab-light-housing",
+          "position": [27, 4.9, -1]
+        },
+        {
+          "id": "incline",
+          "item": "incline-ramp",
+          "position": [24, 0.9, -6],
+          "params": {
+            "experimentId": "inclined-plane",
+            "piece": "ramp",
+            "shelf": "M1"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "resonance",
+          "item": "resonance-rig",
+          "position": [28.4, 0.9, 2],
+          "params": {
+            "experimentId": "resonance",
+            "piece": "frame",
+            "shelf": "U3"
+          },
+          "rotationY": 0
+        }
+      ]
+    },
+    {
+      "room": "waves-optics",
+      "placements": [
+        {
+          "id": "refraction-instructions",
+          "item": "refraction-instructions",
+          "position": [25.35, 2.05, 6.4],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "refraction-bench",
+          "item": "optics-bench",
+          "position": [24.5, 0, 6.45],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "mirror-instructions",
+          "item": "reflection-instructions",
+          "position": [27.85, 2.05, 6.4],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "mirror-bench",
+          "item": "optics-bench-short",
+          "position": [27, 0, 6.45],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "lens-instructions",
+          "item": "converging-lens-instructions",
+          "position": [30.35, 2.05, 6.4],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "lens-bench",
+          "item": "optics-bench",
+          "position": [29.5, 0, 6.45],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "young-instructions",
+          "item": "double-slit-instructions",
+          "position": [23.65, 2.05, 8.2]
+        },
+        {
+          "id": "young-bench",
+          "item": "optics-bench",
+          "position": [24.5, 0, 8.15]
+        },
+        {
+          "id": "ripple-instructions",
+          "item": "ripple-tank-instructions",
+          "position": [26.15, 2.05, 8.2]
+        },
+        {
+          "id": "ripple-bench",
+          "item": "optics-bench-short",
+          "position": [27, 0, 8.15]
+        },
+        {
+          "id": "string-instructions",
+          "item": "standing-wave-instructions",
+          "position": [28.65, 2.05, 8.2]
+        },
+        {
+          "id": "string-bench",
+          "item": "optics-bench",
+          "position": [29.5, 0, 8.15]
+        },
+        {
+          "id": "charles-instructions",
+          "item": "charles-instructions",
+          "position": [26.15, 2.05, 3.7]
+        },
+        {
+          "id": "charles-bench",
+          "item": "optics-bench",
+          "position": [27, 0, 3.65]
+        },
+        {
+          "id": "charles-tube-8",
+          "item": "gas-column-tube-8",
+          "position": [26.3, 0, 3.5],
+          "params": {
+            "station": "charles",
+            "piece": "tube",
+            "material": "tube-8",
+            "shelf": "E2"
+          }
+        },
+        {
+          "id": "charles-tube-10",
+          "item": "gas-column-tube-10",
+          "position": [26.42, 0, 3.5],
+          "params": {
+            "station": "charles",
+            "piece": "tube",
+            "material": "tube-10",
+            "shelf": "E2"
+          }
+        },
+        {
+          "id": "charles-tube-12",
+          "item": "gas-column-tube-12",
+          "position": [26.54, 0, 3.5],
+          "params": {
+            "station": "charles",
+            "piece": "tube",
+            "material": "tube-12",
+            "shelf": "E2"
+          }
+        },
+        {
+          "id": "charles-ruler",
+          "item": "column-ruler",
+          "position": [26.66, 0, 3.5],
+          "params": {
+            "station": "charles",
+            "piece": "ruler",
+            "shelf": "E2"
+          }
+        },
+        {
+          "id": "charles-thermostat",
+          "item": "bath-thermostat",
+          "position": [26.78, 0, 3.5],
+          "params": {
+            "station": "charles",
+            "piece": "thermostat",
+            "shelf": "E2"
+          }
+        },
+        {
+          "id": "charles-thermometer",
+          "item": "lab-thermometer",
+          "position": [26.9, 0, 3.5],
+          "params": {
+            "station": "charles",
+            "piece": "thermometer",
+            "shelf": "E1"
+          }
+        },
+        {
+          "id": "tube-instructions",
+          "item": "speed-of-sound-instructions",
+          "position": [25.35, 2.05, 11.55],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "tube-bench",
+          "item": "optics-bench",
+          "position": [24.5, 0, 11.6],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "sound-instructions",
+          "item": "sound-frequency-instructions",
+          "position": [27.85, 2.05, 11.55],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "sound-bench",
+          "item": "optics-bench",
+          "position": [27, 0, 11.6],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "field-instructions",
+          "item": "electric-field-instructions",
+          "position": [30.35, 2.05, 11.6],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "field-bench",
+          "item": "optics-bench",
+          "position": [29.5, 0, 11.6],
+          "rotationY": 3.14159
+        },
+        {
+          "id": "housing-1",
+          "item": "lab-light-housing",
+          "position": [27, 4.9, 7.6]
+        },
+        {
+          "id": "cabinet-g",
+          "item": "phys-glass-cabinet",
+          "position": [29.6, 0, 3.5],
+          "rotationY": 0,
+          "params": {
+            "cabinet": "G"
+          }
+        },
+        {
+          "id": "cabinet-g-sign",
+          "item": "phys-cabinet-sign-g",
+          "position": [29.6, 2.2, 3.261],
+          "rotationY": 0
+        },
+        {
+          "id": "cabinet-g-label-1",
+          "item": "phys-shelf-label-g1",
+          "position": [28.888, 1.5482, 3.6861],
+          "rotationY": 0
+        },
+        {
+          "id": "cabinet-g-label-2",
+          "item": "phys-shelf-label-g2",
+          "position": [28.888, 1.0565, 3.6861],
+          "rotationY": 0
+        },
+        {
+          "id": "cabinet-g-label-3",
+          "item": "phys-shelf-label-g3",
+          "position": [28.888, 0.5647, 3.6861],
+          "rotationY": 0
+        },
+        {
+          "id": "cabinet-g-label-4",
+          "item": "phys-shelf-label-g4",
+          "position": [28.888, 0.099, 3.688],
+          "rotationY": 0
+        },
+        {
+          "id": "string-vibrator",
+          "item": "vibration-generator",
+          "position": [28.9, 0, 8.7],
+          "params": {
+            "station": "string",
+            "piece": "vibrator",
+            "shelf": "F1"
+          }
+        },
+        {
+          "id": "string-generator",
+          "item": "signal-generator",
+          "position": [28.98, 0, 8.7],
+          "params": {
+            "station": "string",
+            "piece": "generator",
+            "shelf": "F1"
+          }
+        },
+        {
+          "id": "string-pulley",
+          "item": "bench-pulley",
+          "position": [29.06, 0, 8.7],
+          "params": {
+            "station": "string",
+            "piece": "pulley",
+            "shelf": "B3"
+          }
+        },
+        {
+          "id": "string-cord",
+          "item": "track-string",
+          "position": [29.14, 0, 8.7],
+          "params": {
+            "station": "string",
+            "piece": "string",
+            "shelf": "B3"
+          }
+        },
+        {
+          "id": "string-hanger",
+          "item": "whirl-hanger",
+          "position": [29.22, 0, 8.7],
+          "params": {
+            "station": "string",
+            "piece": "hanger",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "string-mass-1",
+          "item": "slotted-mass-100g",
+          "position": [29.3, 0, 8.7],
+          "params": {
+            "station": "string",
+            "piece": "mass",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "string-mass-2",
+          "item": "slotted-mass-100g",
+          "position": [29.38, 0, 8.7],
+          "params": {
+            "station": "string",
+            "piece": "mass",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "string-mass-3",
+          "item": "slotted-mass-100g",
+          "position": [29.46, 0, 8.7],
+          "params": {
+            "station": "string",
+            "piece": "mass",
+            "shelf": "B4"
+          }
+        },
+        {
+          "id": "string-rule",
+          "item": "metre-rule",
+          "position": [29.54, 0, 8.7],
+          "params": {
+            "station": "string",
+            "piece": "rule",
+            "shelf": "A2"
+          }
+        },
+        {
+          "id": "tube-glass",
+          "item": "resonance-tube",
+          "position": [24.1, 0, 11],
+          "params": {
+            "station": "tube",
+            "piece": "tube",
+            "shelf": "F2"
+          }
+        },
+        {
+          "id": "tube-fork-384",
+          "item": "tuning-fork-384",
+          "position": [24.18, 0, 11],
+          "params": {
+            "station": "tube",
+            "piece": "fork",
+            "material": "fork-384",
+            "shelf": "F2"
+          }
+        },
+        {
+          "id": "tube-fork-440",
+          "item": "tuning-fork-440",
+          "position": [24.26, 0, 11],
+          "params": {
+            "station": "tube",
+            "piece": "fork",
+            "material": "fork-440",
+            "shelf": "F2"
+          }
+        },
+        {
+          "id": "tube-fork-512",
+          "item": "tuning-fork-512",
+          "position": [24.34, 0, 11],
+          "params": {
+            "station": "tube",
+            "piece": "fork",
+            "material": "fork-512",
+            "shelf": "F2"
+          }
+        },
+        {
+          "id": "tube-rule",
+          "item": "metre-rule",
+          "position": [24.42, 0, 11],
+          "params": {
+            "station": "tube",
+            "piece": "scale",
+            "shelf": "A2"
+          }
+        },
+        {
+          "id": "tube-microphone",
+          "item": "microphone",
+          "position": [24.5, 0, 11],
+          "params": {
+            "station": "tube",
+            "piece": "microphone",
+            "shelf": "F2"
+          }
+        },
+        {
+          "id": "sound-fork-256",
+          "item": "tuning-fork-256",
+          "position": [26.6, 0, 11],
+          "params": {
+            "station": "sound",
+            "piece": "fork",
+            "material": "fork-256",
+            "shelf": "F2"
+          }
+        },
+        {
+          "id": "sound-fork-320",
+          "item": "tuning-fork-320",
+          "position": [26.68, 0, 11],
+          "params": {
+            "station": "sound",
+            "piece": "fork",
+            "material": "fork-320",
+            "shelf": "F2"
+          }
+        },
+        {
+          "id": "sound-fork-384",
+          "item": "tuning-fork-384",
+          "position": [26.76, 0, 11],
+          "params": {
+            "station": "sound",
+            "piece": "fork",
+            "material": "fork-384",
+            "shelf": "F2"
+          }
+        },
+        {
+          "id": "sound-fork-440",
+          "item": "tuning-fork-440",
+          "position": [26.84, 0, 11],
+          "params": {
+            "station": "sound",
+            "piece": "fork",
+            "material": "fork-440",
+            "shelf": "F2"
+          }
+        },
+        {
+          "id": "sound-fork-512",
+          "item": "tuning-fork-512",
+          "position": [26.92, 0, 11],
+          "params": {
+            "station": "sound",
+            "piece": "fork",
+            "material": "fork-512",
+            "shelf": "F2"
+          }
+        },
+        {
+          "id": "sound-microphone",
+          "item": "microphone",
+          "position": [27, 0, 11],
+          "params": {
+            "station": "sound",
+            "piece": "microphone",
+            "shelf": "F2"
+          }
+        },
+        {
+          "id": "sound-scope",
+          "item": "oscilloscope",
+          "position": [27.08, 0, 11],
+          "params": {
+            "station": "sound",
+            "piece": "scope",
+            "shelf": "F4"
+          }
+        },
+        {
+          "id": "sound-readout",
+          "item": "cursor-readout",
+          "position": [27.16, 0, 11],
+          "params": {
+            "station": "sound",
+            "piece": "readout",
+            "shelf": "F4"
+          }
+        },
+        {
+          "id": "field-probe",
+          "item": "field-probe",
+          "position": [29.3, 0, 11],
+          "params": {
+            "station": "field",
+            "piece": "probe",
+            "shelf": "F4"
+          }
+        },
+        {
+          "id": "refraction-ray-box",
+          "item": "ray-box",
+          "position": [28.873, 1.5742, 3.629],
+          "params": {
+            "station": "refraction",
+            "piece": "ray-box",
+            "shelf": "G1"
+          }
+        },
+        {
+          "id": "mirror-ray-box",
+          "item": "ray-box",
+          "position": [28.873, 1.5742, 3.574],
+          "params": {
+            "station": "mirror",
+            "piece": "ray-box",
+            "shelf": "G1"
+          }
+        },
+        {
+          "id": "refraction-disc",
+          "item": "refraction-disc",
+          "position": [29.073, 1.5742, 3.519],
+          "params": {
+            "station": "refraction",
+            "piece": "disc",
+            "shelf": "G1"
+          }
+        },
+        {
+          "id": "mirror-disc",
+          "item": "mirror-disc",
+          "position": [29.363, 1.5742, 3.519],
+          "params": {
+            "station": "mirror",
+            "piece": "disc",
+            "shelf": "G1"
+          }
+        },
+        {
+          "id": "refraction-block-water",
+          "item": "block-water",
+          "position": [29.573, 1.5742, 3.624],
+          "params": {
+            "station": "refraction",
+            "piece": "block",
+            "material": "block-water",
+            "shelf": "G1"
+          }
+        },
+        {
+          "id": "refraction-block-acrylic",
+          "item": "block-acrylic",
+          "position": [29.703, 1.5742, 3.624],
+          "params": {
+            "station": "refraction",
+            "piece": "block",
+            "material": "block-acrylic",
+            "shelf": "G1"
+          }
+        },
+        {
+          "id": "refraction-block-crown",
+          "item": "block-crown",
+          "position": [29.833, 1.5742, 3.624],
+          "params": {
+            "station": "refraction",
+            "piece": "block",
+            "material": "block-crown",
+            "shelf": "G1"
+          }
+        },
+        {
+          "id": "refraction-block-flint",
+          "item": "block-flint",
+          "position": [29.963, 1.5742, 3.624],
+          "params": {
+            "station": "refraction",
+            "piece": "block",
+            "material": "block-flint",
+            "shelf": "G1"
+          }
+        },
+        {
+          "id": "mirror-mirror",
+          "item": "pivot-mirror",
+          "position": [30.093, 1.5742, 3.619],
+          "params": {
+            "station": "mirror",
+            "piece": "mirror",
+            "shelf": "G1"
+          }
+        },
+        {
+          "id": "lens-object",
+          "item": "object-slide",
+          "position": [28.858, 1.0825, 3.646],
+          "params": {
+            "station": "lens",
+            "piece": "object",
+            "shelf": "G2"
+          }
+        },
+        {
+          "id": "lens-lens-f10",
+          "item": "lens-f10",
+          "position": [28.941, 1.0825, 3.624],
+          "params": {
+            "station": "lens",
+            "piece": "lens",
+            "material": "lens-f10",
+            "shelf": "G2"
+          }
+        },
+        {
+          "id": "lens-lens-f15",
+          "item": "lens-f15",
+          "position": [29.027, 1.0825, 3.624],
+          "params": {
+            "station": "lens",
+            "piece": "lens",
+            "material": "lens-f15",
+            "shelf": "G2"
+          }
+        },
+        {
+          "id": "lens-lens-f20",
+          "item": "lens-f20",
+          "position": [29.113, 1.0825, 3.624],
+          "params": {
+            "station": "lens",
+            "piece": "lens",
+            "material": "lens-f20",
+            "shelf": "G2"
+          }
+        },
+        {
+          "id": "lens-screen",
+          "item": "lens-screen",
+          "position": [29.201, 1.0825, 3.569],
+          "params": {
+            "station": "lens",
+            "piece": "screen",
+            "shelf": "G2"
+          }
+        },
+        {
+          "id": "young-laser-red",
+          "item": "laser-red",
+          "position": [28.903, 0.5907, 3.629],
+          "params": {
+            "station": "young",
+            "piece": "laser",
+            "material": "laser-red",
+            "shelf": "G3"
+          }
+        },
+        {
+          "id": "young-laser-green",
+          "item": "laser-green",
+          "position": [29.073, 0.5907, 3.629],
+          "params": {
+            "station": "young",
+            "piece": "laser",
+            "material": "laser-green",
+            "shelf": "G3"
+          }
+        },
+        {
+          "id": "young-slits-02",
+          "item": "slits-02",
+          "position": [29.188, 0.5907, 3.609],
+          "params": {
+            "station": "young",
+            "piece": "slits",
+            "material": "slits-02",
+            "shelf": "G3"
+          }
+        },
+        {
+          "id": "young-slits-03",
+          "item": "slits-03",
+          "position": [29.248, 0.5907, 3.609],
+          "params": {
+            "station": "young",
+            "piece": "slits",
+            "material": "slits-03",
+            "shelf": "G3"
+          }
+        },
+        {
+          "id": "young-slits-05",
+          "item": "slits-05",
+          "position": [29.308, 0.5907, 3.609],
+          "params": {
+            "station": "young",
+            "piece": "slits",
+            "material": "slits-05",
+            "shelf": "G3"
+          }
+        },
+        {
+          "id": "young-screen",
+          "item": "fringe-screen",
+          "position": [29.368, 0.5907, 3.524],
+          "params": {
+            "station": "young",
+            "piece": "screen",
+            "shelf": "G3"
+          }
+        },
+        {
+          "id": "young-ruler",
+          "item": "screen-ruler",
+          "position": [29.563, 0.5907, 3.634],
+          "params": {
+            "station": "young",
+            "piece": "ruler",
+            "shelf": "G3"
+          }
+        },
+        {
+          "id": "young-sensor",
+          "item": "light-sensor",
+          "position": [29.768, 0.5907, 3.629],
+          "params": {
+            "station": "young",
+            "piece": "sensor",
+            "shelf": "G3"
+          }
+        },
+        {
+          "id": "ripple-foot",
+          "item": "ripple-foot",
+          "position": [26.85, 0, 8.3],
+          "params": {
+            "station": "ripple",
+            "piece": "foot",
+            "shelf": "F3"
+          }
+        },
+        {
+          "id": "ripple-vibrator",
+          "item": "ripple-vibrator",
+          "position": [26.950000000000003, 0, 8.3],
+          "params": {
+            "station": "ripple",
+            "piece": "vibrator",
+            "shelf": "F3"
+          }
+        },
+        {
+          "id": "ripple-dippers-4",
+          "item": "dippers-4",
+          "position": [27.05, 0, 8.3],
+          "params": {
+            "station": "ripple",
+            "piece": "dippers",
+            "material": "dippers-4",
+            "shelf": "F3"
+          }
+        },
+        {
+          "id": "ripple-dippers-6",
+          "item": "dippers-6",
+          "position": [27.150000000000002, 0, 8.3],
+          "params": {
+            "station": "ripple",
+            "piece": "dippers",
+            "material": "dippers-6",
+            "shelf": "F3"
+          }
+        },
+        {
+          "id": "ripple-dippers-8",
+          "item": "dippers-8",
+          "position": [27.25, 0, 8.3],
+          "params": {
+            "station": "ripple",
+            "piece": "dippers",
+            "material": "dippers-8",
+            "shelf": "F3"
+          }
+        },
+        {
+          "id": "ripple-strobe",
+          "item": "stroboscope",
+          "position": [27.35, 0, 8.3],
+          "params": {
+            "station": "ripple",
+            "piece": "strobe",
+            "shelf": "F3"
+          }
+        },
+        {
+          "id": "ripple-ruler",
+          "item": "tank-ruler",
+          "position": [27.450000000000003, 0, 8.3],
+          "params": {
+            "station": "ripple",
+            "piece": "ruler",
+            "shelf": "F3"
+          }
+        },
+        {
+          "id": "ripple-probe",
+          "item": "ripple-probe",
+          "position": [27.55, 0, 8.3],
+          "params": {
+            "station": "ripple",
+            "piece": "probe",
+            "shelf": "F3"
+          }
+        },
+        {
+          "id": "lens",
+          "item": "optical-bench",
+          "position": [29.5, 0.9, 6.45],
+          "rotationY": 0,
+          "params": {
+            "experimentId": "converging-lens",
+            "piece": "bench",
+            "shelf": "M2"
+          }
+        },
+        {
+          "id": "young",
+          "item": "double-slit-bench",
+          "position": [24.5, 0.9, 8.15],
+          "params": {
+            "experimentId": "double-slit",
+            "piece": "rail",
+            "shelf": "M3"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "sound",
+          "item": "oscilloscope-bench",
+          "position": [27, 0.9, 11.6],
+          "params": {
+            "experimentId": "sound-frequency",
+            "piece": "frame",
+            "shelf": "T1"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "string",
+          "item": "string-vibrator",
+          "position": [29.5, 0.9, 8.15],
+          "params": {
+            "experimentId": "standing-wave",
+            "piece": "frame",
+            "shelf": "T2"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "field",
+          "item": "electric-field-display",
+          "position": [29.5, 0.9, 11.6],
+          "params": {
+            "experimentId": "electric-field",
+            "piece": "frame",
+            "shelf": "T3"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "ripple",
+          "item": "ripple-tank-bench",
+          "position": [27, 0.9, 8.15],
+          "params": {
+            "experimentId": "ripple-tank",
+            "piece": "tank",
+            "shelf": "U1"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "tube",
+          "item": "resonance-tube-rig",
+          "position": [24.5, 0.9, 11.6],
+          "params": {
+            "experimentId": "speed-of-sound",
+            "piece": "frame",
+            "shelf": "U2"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "refraction",
+          "item": "ray-optics-board",
+          "position": [29.023, 0.099, 3.6315],
+          "rotationY": 0,
+          "params": {
+            "experimentId": "refraction",
+            "piece": "board",
+            "shelf": "G4"
+          }
+        },
+        {
+          "id": "mirror",
+          "item": "mirror-board",
+          "position": [29.433, 0.099, 3.629],
+          "rotationY": 0,
+          "params": {
+            "experimentId": "reflection",
+            "piece": "board",
+            "shelf": "G4"
+          }
+        },
+        {
+          "id": "charles",
+          "item": "gas-column",
+          "position": [29.803, 0.099, 3.519],
+          "params": {
+            "experimentId": "charles",
+            "piece": "bath",
+            "shelf": "G4"
+          },
+          "rotationY": 0
+        },
+        {
+          "id": "room-sign",
+          "item": "optics-room-sign",
+          "position": [32.97, 3.2, 7.625],
+          "rotationY": -1.5708
+        },
+        {
+          "id": "spectrum-caption",
+          "item": "spectrum-caption",
+          "position": [32.965, 1.03, 7.625],
+          "rotationY": -1.5708
+        },
+        {
+          "id": "laser-sign",
+          "item": "laser-warning-sign",
+          "position": [23.024, 1.5, 6.4],
+          "rotationY": 1.5708
+        }
+      ]
+    }
+  ]
+}

@@ -105,7 +105,7 @@ other user settings (sensitivity, audio) are later work.
 
 ## Languages — `src/core/i18n.ts`
 
-English (`en`, the default and the fallback) and Vietnamese (`vi`). One `Texts` object
+English (`en`, what texts are written in and the fallback for missing translations) and Vietnamese (`vi`, the first-visit language). One `Texts` object
 (`game.texts`) gives every text in the current language; systems and views get it as a
 dependency and read it when they show something, so a change of language reaches them at once.
 Text is looked up by key or by field, never by `if (language === …)`:
@@ -134,15 +134,16 @@ station's guard refuses first, in the player's language).
 
 The choice is a preference of the browser, not of a playthrough: `localStorage` key
 `simlab.settings.language`, outside the save (`src/persistence/settings.ts`). A stored value that
-is not a language (edited, or from a later version) gives English and a warning; if the browser
-cannot read or store it, English or the choice lasts until the tab closes. The main menu's
+is not a language (edited, or from a later version) gives Vietnamese and a warning; if the browser
+cannot read or store it, Vietnamese or the choice lasts until the tab closes. The main menu's
 Settings sets it, names each language in itself (English, Tiếng Việt) and sets `<html lang>` for
 screen readers. `LanguageChanged` makes the menu, HUD, results panel and station screens render
 again; signs are drawn when their scene loads (the language is only chosen in the main menu).
 
 **Frame-rate cap** (Phase P3.3, Settings in the main and pause menus): 30, 60 (the default since
-08/12/2026, user decision: phones ran hot at their display's 90–120 Hz), 90 or 120 FPS, or no
-limit (the pace the browser and display give). It paces frames only. The one frame loop
+08/12/2026, user decision: phones ran hot at their display's 90–120 Hz), 90 or 120 FPS, or no limit (the pace the browser and display give). It paces frames
+only. A frame within 1 ms of the beat moves the beat onto it, so the beat stays locked to the
+display's vsync: a display a hair off the cap (60.05 Hz at 60) never drifts into a skipped frame. The one frame loop
 (`main.ts`, `requestAnimationFrame`) asks `FrameClock` (`src/core/FrameClock.ts`) whether to run
 each display frame; a skipped frame is neither updated nor drawn, and a frame that runs gets the
 real time since the last one (capped at 0.1 s, as before). So physics takes its fixed steps for the

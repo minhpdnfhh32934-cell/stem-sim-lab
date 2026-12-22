@@ -32,6 +32,41 @@ const DOMAIN: readonly (readonly [string, (value: number) => boolean, string])[]
   ['duration', (t) => t > 0 && t < Infinity, 'finite and above 0 s'],
 ];
 
+/**
+ * Phase N8b, the apparatus as the hand set it up (each absent: as it should be), as [input,
+ * default, accepts, rule]: each of the supply's leads (`plusLead` the red, `minusLead` the black)
+ * 1 in its own post, 0 not plugged in, −1 in the other post; each meter's needle off 0 by its zero
+ * screw (`ammeterZero` A, `voltmeterZero` V).
+ */
+const SETUP: readonly (readonly [string, number, (value: number) => boolean, string])[] = [
+  ['plusLead', 1, (x) => x === 1 || x === 0 || x === -1, '1 (in +), 0 (out) or −1 (in −)'],
+  ['minusLead', 1, (x) => x === 1 || x === 0 || x === -1, '1 (in −), 0 (out) or −1 (in +)'],
+  ['ammeterZero', 0, Number.isFinite, 'a finite current in A'],
+  ['voltmeterZero', 0, Number.isFinite, 'a finite voltage in V'],
+];
+
+/** A setup input's value, its default when absent; refused with its reason when not accepted. */
+function setup(inputs: Inputs, id: string): number {
+  const entry = SETUP.find((e) => e[0] === id);
+  if (!entry) throw new Error(`Circuit setup input "${id}" is unknown`);
+  const [, fallback, accepts, rule] = entry;
+  const value = inputs[id] ?? fallback;
+  if (!accepts(value)) throw new Error(`Circuit input "${id}" must be ${rule}, got ${value}`);
+  return value;
+}
+
+/**
+ * The EMF the board's posts get from the supply (V): its `voltage` with both leads in their posts,
+ * reversed (−) with both crossed; nothing with a lead out, or with both in one post (the supply
+ * shorted there, the board unfed).
+ */
+export function fedVoltage(inputs: Inputs): number {
+  const plus = setup(inputs, 'plusLead');
+  const minus = setup(inputs, 'minusLead');
+  const v = inputs.voltage ?? 0;
+  return plus === 1 && minus === 1 ? v : plus === -1 && minus === -1 ? -v : 0;
+}
+
 function refuseInvalid(inputs: Inputs): void {
   for (const [id, accepts, rule] of DOMAIN) {
     const value = inputs[id];
@@ -41,6 +76,7 @@ function refuseInvalid(inputs: Inputs): void {
   if (!((inputs.duration ?? NaN) > (inputs.switchTime ?? NaN))) {
     throw new Error('Circuit input "duration" must be later than "switchTime"');
   }
+  for (const [id] of SETUP) setup(inputs, id);
 }
 
 /** R_eq (Ω): R1 alone, R1 + R2 in series, or R1·R2/(R1 + R2) in parallel. */
@@ -59,19 +95,23 @@ function derive(state: Float64Array, inputs: Inputs): void {
   const t = state[CLOCK] ?? 0;
   const ts = inputs.switchTime ?? 0;
   const closed = t >= ts;
-  const v = closed ? (inputs.voltage ?? 0) : 0;
+  const v = closed ? fedVoltage(inputs) : 0;
   const r1 = inputs.resistance1 ?? 1;
   const r2 = inputs.resistance2 ?? 1;
   const req = equivalentResistance(inputs);
   const i = v / req;
   const c = inputs.configuration;
+  // What the meters read: the values plus each needle's offset from 0 (Phase N8b: a meter not
+  // zeroed), also with the switch open; P, V/I and E as the meters give them.
+  const vRead = v + setup(inputs, 'voltmeterZero');
+  const iRead = i + setup(inputs, 'ammeterZero');
   state[SWITCH] = closed ? 1 : 0;
-  state[VOLTAGE] = v;
-  state[CURRENT] = i;
-  state[POWER] = v * i;
+  state[VOLTAGE] = vRead;
+  state[CURRENT] = iRead;
+  state[POWER] = vRead * iRead;
   // V/I as the meters give it; 0 while no current flows (switch open or 0 V), never 0/0.
-  state[RESISTANCE] = i > 0 ? v / i : 0;
-  state[ENERGY] = closed ? v * i * (t - ts) : 0;
+  state[RESISTANCE] = i !== 0 && iRead !== 0 ? vRead / iRead : 0;
+  state[ENERGY] = closed ? vRead * iRead * (t - ts) : 0;
   // Series: one current, the voltage divides as R; parallel: one voltage, the current as 1/R.
   state[VOLTAGE1] = c === CIRCUIT_SERIES ? i * r1 : v;
   state[VOLTAGE2] = c === CIRCUIT_SERIES ? i * r2 : c === CIRCUIT_PARALLEL ? v : 0;
@@ -95,6 +135,12 @@ function derive(state: Float64Array, inputs: Inputs): void {
  * so the current is its steady value I = V/R_eq from the instant the switch closes. A step that
  * would pass t_s or the end is shortened to stop exactly there.
  *
+ * Phase N8b, the circuit as the hand set it up (each absent: as it should be): the supply's leads
+ * (`plusLead`, `minusLead`) both crossed feed the posts reversed — every current and voltage comes
+ * out negative —, one out or both in one post feed nothing; a meter not zeroed (`ammeterZero` A,
+ * `voltmeterZero` V) reads its needle's offset on top of the value, even with the switch open, and
+ * P, V/I and E worked out from the meters carry it. The theory is the circuit's own (no offsets).
+ *
  * Variables: `clock` t (s), `switch` (0 open, 1 closed), `voltage` V across the network (V),
  * `current` I through the ammeter (A), `power` P = V·I (W), `resistance` V/I (Ω; 0 while no
  * current flows), `energy` delivered since the switch closed, E = P·(t − t_s) (J), and each
@@ -103,7 +149,16 @@ function derive(state: Float64Array, inputs: Inputs): void {
  */
 export const circuitModel: SimulationModel = {
   id: 'electric.dc-circuit',
-  inputs: ['voltage', 'resistance1', 'resistance2', 'configuration', 'switchTime', 'duration'],
+  inputs: [
+    'voltage',
+    'resistance1',
+    'resistance2',
+    'configuration',
+    'switchTime',
+    'duration',
+    // Phase N8b setup inputs, each optional (absent: as it should be): plusLead, minusLead,
+    // ammeterZero, voltmeterZero (SETUP).
+  ],
   variables: [
     'clock',
     'switch',
@@ -160,7 +215,7 @@ export const circuitModel: SimulationModel = {
    */
   predict(inputs) {
     refuseInvalid(inputs);
-    const v = inputs.voltage ?? NaN;
+    const v = fedVoltage(inputs);
     const r1 = inputs.resistance1 ?? NaN;
     const r2 = inputs.resistance2 ?? NaN;
     const req = equivalentResistance(inputs);

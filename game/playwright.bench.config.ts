@@ -64,5 +64,6 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     timeout: 180_000,
+    env: { VITE_ALL_SUBJECTS: '1' },
   },
 });

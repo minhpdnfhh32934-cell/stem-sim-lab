@@ -1,67 +1,371 @@
 import * as THREE from 'three';
 
 /*
- * What Linh and Khoa hold (Phase W-4): Linh's karambit — a claw blade, a black handle ending in a
- * ring the finger goes through (it spins round that ring) — and Khoa's black card, metal, with a
+ * What the two hold (Phase W-4; Minh's since Phú 2026-11-30): Minh's Rubik's cube, turned a layer
+ * at a time, and the sheet he folds into a paper dart and throws; Khoa's black card, metal, with a
  * gold chip and its own mark (no real bank's), plus the hologram it throws by night. Made at real
- * size (m); each a group whose origin is where the hand holds it.
+ * size (m). The card is a group whose origin is where the hand holds it; the cube and the paper
+ * are placed by the cast, about their middles.
  */
 
 export interface Prop {
   readonly group: THREE.Group;
   /** The part that spins or flips in the fingers. */
   readonly turn: THREE.Object3D;
-  /** 0 day … 1 night: the blade's edge, the card's hologram. */
+  /** 0 day … 1 night: the card's hologram. */
   setNight(night: number, time: number): void;
   dispose(): void;
 }
 
-export function karambit(): Prop {
+/** One cubie's place (m): the cube 57 mm across. */
+const CUBIE = 0.019;
+/** The stickers' colours by the face they start on: +x, −x, +y, −y, +z, −z. */
+const FACES = ['#c8102e', '#ff6a13', '#f4f4f0', '#ffd500', '#009b48', '#0046ad'] as const;
+const AXES = [
+  new THREE.Vector3(1, 0, 0),
+  new THREE.Vector3(0, 1, 0),
+  new THREE.Vector3(0, 0, 1),
+] as const;
+/** A quarter turn of a layer: its axis (0 x, 1 y, 2 z), the layer (−1, 0, 1), the way (±1). */
+type Move = readonly [0 | 1 | 2, -1 | 0 | 1, 1 | -1];
+/** How the cube comes out mixed; he undoes it move by move, the last first. */
+const SCRAMBLE: readonly Move[] = [
+  [0, 1, 1],
+  [1, 1, -1],
+  [2, 1, 1],
+  [0, -1, -1],
+  [1, -1, 1],
+  [2, -1, -1],
+  [0, 1, -1],
+  [1, 1, 1],
+];
+
+export interface Cube {
+  readonly group: THREE.Group;
+  /**
+   * The cube `k` of the way through its solve: 0 as it comes out (mixed) … 1 solved; between, a
+   * layer turning (each undoing turn over the first 60 % of its share, then a pause).
+   */
+  solve(k: number): void;
+  /** Where cubie `i` is now on the grid (x, y, z each −1, 0 or 1) and how it is turned. */
+  place(i: number): { at: [number, number, number]; turned: THREE.Quaternion };
+  dispose(): void;
+}
+
+export function rubikCube(): Cube {
   const group = new THREE.Group();
-  const turn = new THREE.Group();
-  group.add(turn);
-  const steel = new THREE.MeshStandardMaterial({ color: '#c9ced3', metalness: 1, roughness: 0.16 });
-  const edge = new THREE.MeshStandardMaterial({
-    color: '#e8edf2',
-    metalness: 1,
-    roughness: 0.1,
-    emissive: '#ff38d8',
+  const homes: [number, number, number][] = [];
+  for (let x = -1; x <= 1; x++)
+    for (let y = -1; y <= 1; y++)
+      for (let z = -1; z <= 1; z++) if (x || y || z) homes.push([x, y, z]);
+  const n = homes.length;
+  const plastic = new THREE.MeshStandardMaterial({ color: '#141416', roughness: 0.45 });
+  const gloss = new THREE.MeshStandardMaterial({ roughness: 0.32 });
+  const bodies = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(CUBIE * 0.96, CUBIE * 0.96, CUBIE * 0.96),
+    plastic,
+    n,
+  );
+  // A sticker on each face of a cubie that is outside when the cube is solved.
+  const stickerOf: { cubie: number; local: THREE.Matrix4 }[] = [];
+  const colour = new THREE.Color();
+  const colours: THREE.Color[] = [];
+  for (const [i, home] of homes.entries()) {
+    for (const a of [0, 1, 2] as const) {
+      const s = home[a];
+      if (s === 0) continue;
+      const normal = AXES[a].clone().multiplyScalar(s);
+      stickerOf.push({
+        cubie: i,
+        local: new THREE.Matrix4().compose(
+          normal.clone().multiplyScalar(CUBIE * 0.48 + 0.0003),
+          new THREE.Quaternion().setFromUnitVectors(AXES[2], normal),
+          new THREE.Vector3(1, 1, 1),
+        ),
+      });
+      colours.push(new THREE.Color(FACES[a * 2 + (s > 0 ? 0 : 1)]));
+    }
+  }
+  const stickers = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(CUBIE * 0.82, CUBIE * 0.82),
+    gloss,
+    stickerOf.length,
+  );
+  for (const [j, c] of colours.entries()) stickers.setColorAt(j, colour.copy(c));
+  bodies.castShadow = true;
+  // (The instances move inside the cube's 3 cm: never culled by a stale bound.)
+  bodies.frustumCulled = stickers.frustumCulled = false;
+  group.add(bodies, stickers);
+
+  const at = new Int8Array(n * 3);
+  const turned = homes.map(() => new THREE.Quaternion());
+  const quarter = new THREE.Quaternion();
+  const matrices = homes.map(() => new THREE.Matrix4());
+  const p = new THREE.Vector3();
+  const q = new THREE.Quaternion();
+  const one = new THREE.Vector3(1, 1, 1);
+  const tmp = new THREE.Matrix4();
+  let shown = -1;
+  /** The cubies of a layer a quarter round its axis (their places stay on the grid). */
+  const quarterTurn = (axis: 0 | 1 | 2, layer: number, way: number) => {
+    quarter.setFromAxisAngle(AXES[axis], (way * Math.PI) / 2);
+    const b = (axis + 1) % 3;
+    const c = (axis + 2) % 3;
+    for (let i = 0; i < n; i++) {
+      if (at[i * 3 + axis] !== layer) continue;
+      const u = at[i * 3 + b] ?? 0;
+      const v = at[i * 3 + c] ?? 0;
+      at[i * 3 + b] = -way * v;
+      at[i * 3 + c] = way * u;
+      turned[i]?.premultiply(quarter);
+    }
+  };
+
+  const cube: Cube = {
+    group,
+    solve(k) {
+      if (k === shown) return;
+      shown = k;
+      for (const [i, home] of homes.entries()) {
+        at.set(home, i * 3);
+        turned[i]?.identity();
+      }
+      for (const [axis, layer, way] of SCRAMBLE) quarterTurn(axis, layer, way);
+      const moves = SCRAMBLE.length;
+      const done = Math.min(moves, Math.max(0, k) * moves);
+      const whole = Math.floor(done);
+      for (let j = 0; j < whole; j++) {
+        const m = SCRAMBLE[moves - 1 - j];
+        if (m) quarterTurn(m[0], m[1], -m[2]);
+      }
+      // The undoing turn under way.
+      const next = whole < moves ? SCRAMBLE[moves - 1 - whole] : undefined;
+      const f = next ? smooth01((done - whole) / 0.6) : 0;
+      if (next) quarter.setFromAxisAngle(AXES[next[0]], (-next[2] * f * Math.PI) / 2);
+      for (let i = 0; i < n; i++) {
+        p.set(at[i * 3] ?? 0, at[i * 3 + 1] ?? 0, at[i * 3 + 2] ?? 0).multiplyScalar(CUBIE);
+        q.copy(turned[i] ?? q.identity());
+        if (next && f > 0 && at[i * 3 + next[0]] === next[1]) {
+          p.applyQuaternion(quarter);
+          q.premultiply(quarter);
+        }
+        const m = matrices[i];
+        if (!m) continue;
+        m.compose(p, q, one);
+        bodies.setMatrixAt(i, m);
+      }
+      for (const [j, s] of stickerOf.entries()) {
+        const m = matrices[s.cubie];
+        if (m) stickers.setMatrixAt(j, tmp.multiplyMatrices(m, s.local));
+      }
+      bodies.instanceMatrix.needsUpdate = true;
+      stickers.instanceMatrix.needsUpdate = true;
+    },
+    place: (i) => ({
+      at: [at[i * 3] ?? 0, at[i * 3 + 1] ?? 0, at[i * 3 + 2] ?? 0],
+      turned: (turned[i] ?? new THREE.Quaternion()).clone(),
+    }),
+    dispose: () => {
+      bodies.geometry.dispose();
+      stickers.geometry.dispose();
+      bodies.dispose();
+      stickers.dispose();
+      plastic.dispose();
+      gloss.dispose();
+    },
+  };
+  cube.solve(0);
+  return cube;
+}
+
+/** A sheet of A4 (m). */
+const SHEET = { w: 0.21, l: 0.297 } as const;
+/** How far out from the centre crease the wings are folded at the tail (m): the keel's depth. */
+const KEEL = 0.03;
+
+export interface Paper {
+  readonly group: THREE.Group;
+  /**
+   * Folded `k` of the way: 0 a flat sheet (level, its nose towards −z) … 1 a paper dart (nose −z,
+   * the wings on top, the keel below). Its front corners fold in first, then it folds in half along
+   * its middle, then each wing folds out from the keel.
+   */
+  fold(k: number): void;
+  /**
+   * Where a corner of its left half is now (local; `side` 1 the right's): `front` the front corner
+   * (folded in first), `rear` the rear one (a wing's tip in the end).
+   */
+  corner(which: 'front' | 'rear', side: -1 | 1, out: THREE.Vector3): THREE.Vector3;
+  setNight(night: number): void;
+  dispose(): void;
+}
+
+export function paperDart(): Paper {
+  const { w, l } = SHEET;
+  // The sheet's left half, flat (y 0): the nose's middle, the tail's middle, where the wing's fold
+  // meets the tail, the rear corner, where the front corner's fold meets the side (taking the corner
+  // in just past the wing's fold) and the front corner.
+  const N = new THREE.Vector3(0, 0, -l / 2);
+  const C = new THREE.Vector3(0, 0, l / 2);
+  const D = new THREE.Vector3(-KEEL, 0, l / 2);
+  const T = new THREE.Vector3(-w / 2, 0, l / 2);
+  const S = new THREE.Vector3(-w / 2, 0, -l / 2 + w / (2 * Math.SQRT2));
+  const A = new THREE.Vector3(-w / 2, 0, -l / 2);
+  const KEEL_PART = 0;
+  const WING = 1;
+  const FLAP = 2;
+  /** The left half's triangles: the keel, the wing (two), the folded-in corner. */
+  const triangles: readonly (readonly [THREE.Vector3, THREE.Vector3, THREE.Vector3, number])[] = [
+    [N, C, D, KEEL_PART],
+    [N, D, T, WING],
+    [N, T, S, WING],
+    [N, S, A, FLAP],
+  ];
+  const count = triangles.length * 2 * 3;
+  const positions = new Float32Array(count * 3);
+  const normals = new Float32Array(count * 3);
+  const geometry = new THREE.BufferGeometry();
+  const position = new THREE.BufferAttribute(positions, 3);
+  const normal = new THREE.BufferAttribute(normals, 3);
+  position.setUsage(THREE.DynamicDrawUsage);
+  normal.setUsage(THREE.DynamicDrawUsage);
+  geometry.setAttribute('position', position);
+  geometry.setAttribute('normal', normal);
+  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), l * 0.6);
+  const material = new THREE.MeshStandardMaterial({
+    color: '#f3f0e8',
+    roughness: 0.92,
+    side: THREE.DoubleSide,
+    emissive: '#ffffff',
     emissiveIntensity: 0,
   });
-  const grip = new THREE.MeshStandardMaterial({ color: '#16171b', roughness: 0.62 });
-  // The ring round the origin (its axis z), the handle below it, the blade curving out past it.
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0042, 10, 28), steel);
-  const handle = new THREE.Mesh(new THREE.CapsuleGeometry(0.007, 0.07, 6, 10), grip);
-  handle.position.set(0, -0.052, 0);
-  const shape = new THREE.Shape();
-  shape.moveTo(-0.006, -0.09);
-  shape.bezierCurveTo(0.03, -0.1, 0.07, -0.12, 0.064, -0.168);
-  shape.bezierCurveTo(0.05, -0.14, 0.025, -0.115, 0.006, -0.112);
-  shape.lineTo(-0.006, -0.09);
-  const bladeGeometry = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.0018,
-    bevelEnabled: true,
-    bevelThickness: 0.0008,
-    bevelSize: 0.0007,
-    bevelSegments: 2,
-    curveSegments: 18,
-  });
-  bladeGeometry.translate(0, 0, -0.0009);
-  const blade = new THREE.Mesh(bladeGeometry, [steel, edge]);
-  turn.add(ring, handle, blade);
-  for (const m of [ring, handle, blade]) m.castShadow = true;
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.castShadow = true;
+  const group = new THREE.Group();
+  group.add(mesh);
+
+  // This fold's turns (worked out in `fold`), and scratch.
+  const flapAxis = new THREE.Vector3().subVectors(S, N).normalize();
+  const zAxis = new THREE.Vector3(0, 0, 1);
+  const wingAxis = new THREE.Vector3();
+  const turns = { flap: 0, lift: 0, half: 0, wing: 0 };
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  const c = new THREE.Vector3();
+  const e1 = new THREE.Vector3();
+  const e2 = new THREE.Vector3();
+  let shown = -1;
+  let i = 0;
+  /** Writes a corner of the triangle being made, with its face's normal (in e1). */
+  const write = (v: THREE.Vector3) => {
+    positions[i] = v.x;
+    positions[i + 1] = v.y;
+    positions[i + 2] = v.z;
+    normals[i] = e1.x;
+    normals[i + 1] = e1.y;
+    normals[i + 2] = e1.z;
+    i += 3;
+  };
+
+  /** Where a point of the flat left half goes, as part of `region`, at this fold. */
+  const place = (src: THREE.Vector3, region: number, out: THREE.Vector3): THREE.Vector3 => {
+    out.copy(src);
+    if (region === FLAP) {
+      // The corner up and over its fold onto the wing (lifted off it a little: no flicker).
+      out.sub(N).applyAxisAngle(flapAxis, turns.flap).add(N);
+      out.y += turns.lift;
+    }
+    // In half: the left half up about the centre crease (open a little: the halves apart).
+    out.applyAxisAngle(zAxis, turns.half);
+    // The wing out from the keel about its fold, a little short of level.
+    if (region !== KEEL_PART) out.sub(N).applyAxisAngle(wingAxis, turns.wing).add(N);
+    return out;
+  };
+
   return {
     group,
-    turn,
-    setNight: (night) => {
-      edge.emissiveIntensity = 3 * night;
+    fold(k) {
+      if (k === shown) return;
+      shown = k;
+      const s1 = smooth01(k / 0.3);
+      const s2 = smooth01((k - 0.35) / 0.3);
+      const s3 = smooth01((k - 0.68) / 0.32);
+      turns.flap = -Math.PI * s1;
+      turns.lift = 0.0006 * s1;
+      turns.half = -(Math.PI / 2 - 0.05) * s2;
+      turns.wing = (Math.PI / 2 - 0.12) * s3;
+      wingAxis.copy(D).applyAxisAngle(zAxis, turns.half).sub(N).normalize();
+      i = 0;
+      for (let side = -1; side <= 1; side += 2) {
+        for (const [p0, p1, p2, region] of triangles) {
+          place(p0, region, a);
+          place(p1, region, b);
+          place(p2, region, c);
+          if (side > 0) {
+            // The right half: the left's mirror.
+            a.x = -a.x;
+            b.x = -b.x;
+            c.x = -c.x;
+          }
+          e1.subVectors(b, a);
+          e2.subVectors(c, a);
+          e1.cross(e2).normalize();
+          write(a);
+          write(b);
+          write(c);
+        }
+      }
+      position.needsUpdate = true;
+      normal.needsUpdate = true;
+    },
+    corner(which, side, out) {
+      place(which === 'front' ? A : T, which === 'front' ? FLAP : WING, out);
+      if (side > 0) out.x = -out.x;
+      return out;
+    },
+    setNight(night) {
+      // A little light of its own by night (white paper against the dark city).
+      material.emissiveIntensity = 0.12 * night;
     },
     dispose: () => {
-      for (const m of [ring, handle, blade]) m.geometry.dispose();
-      for (const m of [steel, edge, grip]) m.dispose();
+      geometry.dispose();
+      material.dispose();
     },
   };
 }
+
+/**
+ * The FPT school's mark for Minh's uniform (Phú 2026-11-30): three slanted blocks, blue, orange
+ * and green, with "F", "P", "T" in white; worn very small.
+ */
+export function fptMark(): THREE.Texture {
+  const [c, g] = canvas(192, 64);
+  const blocks = ['#0b62b0', '#f26f21', '#1aa64b'] as const;
+  for (const [i, colour] of blocks.entries()) {
+    const x = 8 + i * 60;
+    g.fillStyle = colour;
+    g.beginPath();
+    g.moveTo(x + 12, 4);
+    g.lineTo(x + 60, 4);
+    g.lineTo(x + 48, 60);
+    g.lineTo(x, 60);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#ffffff';
+    g.font = 'bold 44px "Segoe UI", Arial, sans-serif';
+    g.textAlign = 'center';
+    g.fillText('FPT'[i] ?? '', x + 30, 49);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+const smooth01 = (x: number) => {
+  const t = Math.min(1, Math.max(0, x));
+  return t * t * (3 - 2 * t);
+};
 
 export function blackCard(): Prop {
   const group = new THREE.Group();

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { BenchPose } from '../../../gameplay/experiment/StationSystem';
+import type { BenchPose, PieceState } from '../../../gameplay/experiment/StationSystem';
 import type { ItemDefinition } from '../../../gameplay/item';
 import { Assembly, at, slab, swaps } from '../assembly';
 import { LOOKS } from '../looks';
@@ -16,7 +16,9 @@ import type { BenchFrame, BenchModel, BenchRig } from './registry';
 // Item frame: origin at the centre of the item's box, +z the front (ruler and protractor side),
 // `bench.top` the hinge line (from the base centre), the ramp rising towards −x. The ramp's
 // angle, surface pair, mass and the release stop come from the pose's parameters (the run's own
-// inputs, else the dials); the block slides by the model's `distance`.
+// inputs, else the dials); the block slides by the model's `distance`. Assembled by hand (Phase N3,
+// `pose.piece`): the support's clamp and cross rod, the strip, the release stop and the block are
+// each drawn only once their piece is fitted; at a desk (no `piece`) everything is drawn.
 
 const DEG = Math.PI / 180;
 const FOOT = 0.006; // rubber pads under the base board
@@ -55,6 +57,10 @@ const PEG = { radius: 0.004, above: 0.008 } as const; // it stands `above` m ove
 const STACK_TOP = BLOCK.height + MASSES * MASS.thick + PEG.above;
 /** The idle setup until the station gives its dials: the definition's defaults. */
 const IDLE = { angle: 30, surface: 3, mass: 0.5, length: 1 } as const;
+/** Every piece fitted: a desk station's rig, where every part is the apparatus's own. */
+const FITTED: Readonly<PieceState> = { fitted: true, slide: 0, turn: 0 };
+/** Piece `id` as assembled now (`BenchPose.piece`), every piece at a desk. */
+const fitted = (p: BenchPose, id: string) => (p.piece?.(id) ?? FITTED).fitted;
 
 /**
  * The surface pairs `surface` 1–4 selects (`SURFACES` in the model): the ramp's strip and the
@@ -475,7 +481,12 @@ function rig(item: ItemDefinition): BenchRig {
   let mass = NaN;
   let length = NaN;
   let slid = NaN;
-  const pose = ({ parameters, sample }: BenchPose) => {
+  const pose = (p: BenchPose) => {
+    const { parameters, sample } = p;
+    support.visible = fitted(p, 'support');
+    strip.visible = fitted(p, 'strip');
+    stop.visible = fitted(p, 'stop');
+    block.visible = fitted(p, 'block');
     const a = finite(parameters.angle, IDLE.angle);
     if (a !== angle) {
       angle = a;

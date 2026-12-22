@@ -10,43 +10,98 @@
   },
   "requiredEquipment": ["air-track"],
   "model": "mechanics.collision",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "massA",
       "label": "Mass of glider A (moving)",
-      "vi": { "label": "Khối lượng xe A (xe chuyển động)" },
+      "vi": {
+        "label": "Khối lượng xe A (xe chuyển động)"
+      },
       "symbol": "m_A",
       "unit": "kg",
       "default": 0.3,
       "min": 0.2,
       "max": 0.5,
       "presets": [
-        { "label": "0.2 kg (glider alone)", "vi": { "label": "0,2 kg (chỉ có xe)" }, "value": 0.2 },
-        { "label": "0.3 kg (+ 0.1 kg)", "vi": { "label": "0,3 kg (+ 0,1 kg)" }, "value": 0.3 },
-        { "label": "0.4 kg (+ 0.2 kg)", "vi": { "label": "0,4 kg (+ 0,2 kg)" }, "value": 0.4 },
-        { "label": "0.5 kg (+ 0.3 kg)", "vi": { "label": "0,5 kg (+ 0,3 kg)" }, "value": 0.5 }
+        {
+          "label": "0.2 kg (glider alone)",
+          "vi": {
+            "label": "0,2 kg (chỉ có xe)"
+          },
+          "value": 0.2
+        },
+        {
+          "label": "0.3 kg (+ 0.1 kg)",
+          "vi": {
+            "label": "0,3 kg (+ 0,1 kg)"
+          },
+          "value": 0.3
+        },
+        {
+          "label": "0.4 kg (+ 0.2 kg)",
+          "vi": {
+            "label": "0,4 kg (+ 0,2 kg)"
+          },
+          "value": 0.4
+        },
+        {
+          "label": "0.5 kg (+ 0.3 kg)",
+          "vi": {
+            "label": "0,5 kg (+ 0,3 kg)"
+          },
+          "value": 0.5
+        }
       ]
     },
     {
       "id": "speed",
       "label": "Speed of glider A before the collision",
-      "vi": { "label": "Tốc độ của xe A trước va chạm" },
+      "vi": {
+        "label": "Tốc độ của xe A trước va chạm"
+      },
       "symbol": "u_A",
       "unit": "m/s",
       "default": 0.3,
       "min": 0.2,
       "max": 0.5,
       "presets": [
-        { "label": "0.2 m/s", "vi": { "label": "0,2 m/s" }, "value": 0.2 },
-        { "label": "0.3 m/s", "vi": { "label": "0,3 m/s" }, "value": 0.3 },
-        { "label": "0.4 m/s", "vi": { "label": "0,4 m/s" }, "value": 0.4 },
-        { "label": "0.5 m/s", "vi": { "label": "0,5 m/s" }, "value": 0.5 }
+        {
+          "label": "0.2 m/s",
+          "vi": {
+            "label": "0,2 m/s"
+          },
+          "value": 0.2
+        },
+        {
+          "label": "0.3 m/s",
+          "vi": {
+            "label": "0,3 m/s"
+          },
+          "value": 0.3
+        },
+        {
+          "label": "0.4 m/s",
+          "vi": {
+            "label": "0,4 m/s"
+          },
+          "value": 0.4
+        },
+        {
+          "label": "0.5 m/s",
+          "vi": {
+            "label": "0,5 m/s"
+          },
+          "value": 0.5
+        }
       ]
     },
     {
       "id": "restitution",
       "label": "Bumpers (coefficient of restitution)",
-      "vi": { "label": "Đệm va chạm (hệ số phục hồi)" },
+      "vi": {
+        "label": "Đệm va chạm (hệ số phục hồi)"
+      },
       "symbol": "e",
       "unit": "",
       "default": 1,
@@ -55,18 +110,30 @@
       "presets": [
         {
           "label": "Elastic bumpers, e = 1 (ideal)",
-          "vi": { "label": "Đệm đàn hồi, e = 1 (lý tưởng)" },
+          "vi": {
+            "label": "Đệm đàn hồi, e = 1 (lý tưởng)"
+          },
           "value": 1
         },
         {
           "label": "Spring bumpers, e = 0.9",
-          "vi": { "label": "Đệm lò xo, e = 0,9" },
+          "vi": {
+            "label": "Đệm lò xo, e = 0,9"
+          },
           "value": 0.9
         },
-        { "label": "Soft pads, e = 0.5", "vi": { "label": "Đệm mềm, e = 0,5" }, "value": 0.5 },
+        {
+          "label": "Soft pads, e = 0.5",
+          "vi": {
+            "label": "Đệm mềm, e = 0,5"
+          },
+          "value": 0.5
+        },
         {
           "label": "Velcro: the gliders stick, e = 0",
-          "vi": { "label": "Băng nhám dính: hai xe dính nhau, e = 0" },
+          "vi": {
+            "label": "Băng nhám dính: hai xe dính nhau, e = 0"
+          },
           "value": 0
         }
       ]
@@ -74,16 +141,36 @@
     {
       "id": "timerResolution",
       "label": "Timer resolution",
-      "vi": { "label": "Độ phân giải của đồng hồ đo thời gian" },
+      "vi": {
+        "label": "Độ phân giải của đồng hồ đo thời gian"
+      },
       "symbol": "d",
       "unit": "s",
       "default": 0.001,
       "min": 0.0001,
       "max": 0.01,
       "presets": [
-        { "label": "0.0001 s (0.1 ms)", "vi": { "label": "0,0001 s (0,1 ms)" }, "value": 0.0001 },
-        { "label": "0.001 s (1 ms)", "vi": { "label": "0,001 s (1 ms)" }, "value": 0.001 },
-        { "label": "0.01 s (10 ms)", "vi": { "label": "0,01 s (10 ms)" }, "value": 0.01 }
+        {
+          "label": "0.0001 s (0.1 ms)",
+          "vi": {
+            "label": "0,0001 s (0,1 ms)"
+          },
+          "value": 0.0001
+        },
+        {
+          "label": "0.001 s (1 ms)",
+          "vi": {
+            "label": "0,001 s (1 ms)"
+          },
+          "value": 0.001
+        },
+        {
+          "label": "0.01 s (10 ms)",
+          "vi": {
+            "label": "0,01 s (10 ms)"
+          },
+          "value": 0.01
+        }
       ]
     }
   ],
@@ -95,126 +182,201 @@
     "startB": 0.8,
     "gate1": 0.35,
     "gate2": 1,
-    "trackLength": 1.5
+    "trackLength": 1.5,
+    "tilt": 0,
+    "gate1Lead": 1,
+    "gate2Lead": 1
   },
   "inputs": {
-    "massB": { "symbol": "m_B", "unit": "kg" },
-    "flagLength": { "symbol": "L", "unit": "m" },
-    "gliderLength": { "symbol": "ℓ", "unit": "m", "desk": false },
-    "startA": { "symbol": "x_A0", "unit": "m", "desk": false },
-    "startB": { "symbol": "x_B0", "unit": "m", "desk": false },
-    "gate1": { "symbol": "x_1", "unit": "m", "desk": false },
-    "gate2": { "symbol": "x_2", "unit": "m", "desk": false },
-    "trackLength": { "symbol": "x_end", "unit": "m", "desk": false }
+    "massB": {
+      "symbol": "m_B",
+      "unit": "kg"
+    },
+    "flagLength": {
+      "symbol": "L",
+      "unit": "m"
+    },
+    "gliderLength": {
+      "symbol": "ℓ",
+      "unit": "m",
+      "desk": false
+    },
+    "startA": {
+      "symbol": "x_A0",
+      "unit": "m",
+      "desk": false
+    },
+    "startB": {
+      "symbol": "x_B0",
+      "unit": "m",
+      "desk": false
+    },
+    "gate1": {
+      "symbol": "x_1",
+      "unit": "m",
+      "desk": false
+    },
+    "gate2": {
+      "symbol": "x_2",
+      "unit": "m",
+      "desk": false
+    },
+    "trackLength": {
+      "symbol": "x_end",
+      "unit": "m",
+      "desk": false
+    }
   },
-  "simulation": { "timeStep": 0.001, "maxDuration": 15, "sampleInterval": 0.01 },
+  "simulation": {
+    "timeStep": 0.001,
+    "maxDuration": 15,
+    "sampleInterval": 0.01
+  },
   "measurements": [
     {
       "id": "velocityA",
       "label": "Velocity of glider A",
-      "vi": { "label": "Vận tốc của xe A" },
+      "vi": {
+        "label": "Vận tốc của xe A"
+      },
       "symbol": "v_A",
       "unit": "m/s",
-      "variable": "velocityA"
+      "variable": "velocityA",
+      "instrument": "motion-sensor"
     },
     {
       "id": "velocityB",
       "label": "Velocity of glider B",
-      "vi": { "label": "Vận tốc của xe B" },
+      "vi": {
+        "label": "Vận tốc của xe B"
+      },
       "symbol": "v_B",
       "unit": "m/s",
-      "variable": "velocityB"
+      "variable": "velocityB",
+      "instrument": "motion-sensor"
     },
     {
       "id": "momentum",
       "label": "Total momentum",
-      "vi": { "label": "Tổng động lượng" },
+      "vi": {
+        "label": "Tổng động lượng"
+      },
       "symbol": "p",
       "unit": "kg·m/s",
-      "variable": "momentum"
+      "variable": "momentum",
+      "instrument": "motion-sensor"
     },
     {
       "id": "momentumA",
       "label": "Momentum of glider A",
-      "vi": { "label": "Động lượng của xe A" },
+      "vi": {
+        "label": "Động lượng của xe A"
+      },
       "symbol": "p_A",
       "unit": "kg·m/s",
-      "variable": "momentumA"
+      "variable": "momentumA",
+      "instrument": "motion-sensor"
     },
     {
       "id": "momentumB",
       "label": "Momentum of glider B",
-      "vi": { "label": "Động lượng của xe B" },
+      "vi": {
+        "label": "Động lượng của xe B"
+      },
       "symbol": "p_B",
       "unit": "kg·m/s",
-      "variable": "momentumB"
+      "variable": "momentumB",
+      "instrument": "motion-sensor"
     },
     {
       "id": "kinetic",
       "label": "Total kinetic energy",
-      "vi": { "label": "Tổng động năng" },
+      "vi": {
+        "label": "Tổng động năng"
+      },
       "symbol": "E_k",
       "unit": "J",
-      "variable": "kinetic"
+      "variable": "kinetic",
+      "instrument": "motion-sensor"
     },
     {
       "id": "kineticA",
       "label": "Kinetic energy of glider A",
-      "vi": { "label": "Động năng của xe A" },
+      "vi": {
+        "label": "Động năng của xe A"
+      },
       "symbol": "E_kA",
       "unit": "J",
-      "variable": "kineticA"
+      "variable": "kineticA",
+      "instrument": "motion-sensor"
     },
     {
       "id": "kineticB",
       "label": "Kinetic energy of glider B",
-      "vi": { "label": "Động năng của xe B" },
+      "vi": {
+        "label": "Động năng của xe B"
+      },
       "symbol": "E_kB",
       "unit": "J",
-      "variable": "kineticB"
+      "variable": "kineticB",
+      "instrument": "motion-sensor"
     },
     {
       "id": "positionA",
       "label": "Position of glider A",
-      "vi": { "label": "Vị trí của xe A" },
+      "vi": {
+        "label": "Vị trí của xe A"
+      },
       "symbol": "x_A",
       "unit": "m",
-      "variable": "positionA"
+      "variable": "positionA",
+      "instrument": "motion-sensor"
     },
     {
       "id": "positionB",
       "label": "Position of glider B",
-      "vi": { "label": "Vị trí của xe B" },
+      "vi": {
+        "label": "Vị trí của xe B"
+      },
       "symbol": "x_B",
       "unit": "m",
-      "variable": "positionB"
+      "variable": "positionB",
+      "instrument": "motion-sensor"
     }
   ],
   "results": [
     {
       "id": "momentumBefore",
       "label": "Total momentum before the collision",
-      "vi": { "label": "Tổng động lượng trước va chạm" },
+      "vi": {
+        "label": "Tổng động lượng trước va chạm"
+      },
       "symbol": "p",
       "unit": "kg·m/s",
       "variable": "momentumBefore",
       "reduce": "final",
-      "theory": "momentumBefore"
+      "theory": "momentumBefore",
+      "instrument": "timer"
     },
     {
       "id": "momentumAfter",
       "label": "Total momentum after the collision",
-      "vi": { "label": "Tổng động lượng sau va chạm" },
+      "vi": {
+        "label": "Tổng động lượng sau va chạm"
+      },
       "symbol": "p′",
       "unit": "kg·m/s",
       "variable": "momentum",
       "reduce": "final",
-      "theory": "momentumAfter"
+      "theory": "momentumAfter",
+      "instrument": "timer"
     },
     {
       "id": "kineticPercent",
       "label": "Kinetic energy kept",
-      "vi": { "label": "Phần động năng còn lại" },
+      "vi": {
+        "label": "Phần động năng còn lại"
+      },
       "symbol": "E_k′/E_k",
       "unit": "%",
       "variable": "kineticPercent",
@@ -224,82 +386,127 @@
         {
           "max": 99.95,
           "label": "Inelastic: some lost",
-          "vi": { "label": "Không đàn hồi: mất một phần" }
+          "vi": {
+            "label": "Không đàn hồi: mất một phần"
+          }
         },
-        { "label": "Elastic: all kept", "vi": { "label": "Đàn hồi: giữ nguyên" } }
-      ]
+        {
+          "label": "Elastic: all kept",
+          "vi": {
+            "label": "Đàn hồi: giữ nguyên"
+          }
+        }
+      ],
+      "instrument": "timer"
     },
     {
       "id": "velocityA",
       "label": "Velocity of glider A after the collision",
-      "vi": { "label": "Vận tốc của xe A sau va chạm" },
+      "vi": {
+        "label": "Vận tốc của xe A sau va chạm"
+      },
       "symbol": "v_A′",
       "unit": "m/s",
       "variable": "velocityA",
       "reduce": "final",
       "theory": "velocityA",
       "classes": [
-        { "max": -0.0005, "label": "Bounces back", "vi": { "label": "Bật ngược lại" } },
-        { "max": 0.0005, "label": "Stops", "vi": { "label": "Dừng lại" } },
-        { "label": "Moves on", "vi": { "label": "Tiếp tục đi tới" } }
-      ]
+        {
+          "max": -0.0005,
+          "label": "Bounces back",
+          "vi": {
+            "label": "Bật ngược lại"
+          }
+        },
+        {
+          "max": 0.0005,
+          "label": "Stops",
+          "vi": {
+            "label": "Dừng lại"
+          }
+        },
+        {
+          "label": "Moves on",
+          "vi": {
+            "label": "Tiếp tục đi tới"
+          }
+        }
+      ],
+      "instrument": "timer"
     },
     {
       "id": "velocityB",
       "label": "Velocity of glider B after the collision",
-      "vi": { "label": "Vận tốc của xe B sau va chạm" },
+      "vi": {
+        "label": "Vận tốc của xe B sau va chạm"
+      },
       "symbol": "v_B′",
       "unit": "m/s",
       "variable": "velocityB",
       "reduce": "final",
-      "theory": "velocityB"
+      "theory": "velocityB",
+      "instrument": "timer"
     },
     {
       "id": "gateTimeA",
       "label": "Time at gate 1 (glider A, before)",
-      "vi": { "label": "Thời gian chắn sáng ở cổng 1 (xe A, trước va chạm)" },
+      "vi": {
+        "label": "Thời gian chắn sáng ở cổng 1 (xe A, trước va chạm)"
+      },
       "symbol": "Δt₁",
       "unit": "s",
       "variable": "gateTimeA",
       "reduce": "final",
-      "theory": "gateTimeA"
+      "theory": "gateTimeA",
+      "instrument": "timer"
     },
     {
       "id": "gateTimeB",
       "label": "Time at gate 2 (glider B, after)",
-      "vi": { "label": "Thời gian chắn sáng ở cổng 2 (xe B, sau va chạm)" },
+      "vi": {
+        "label": "Thời gian chắn sáng ở cổng 2 (xe B, sau va chạm)"
+      },
       "symbol": "Δt₂",
       "unit": "s",
       "variable": "gateTimeB",
       "reduce": "final",
-      "theory": "gateTimeB"
+      "theory": "gateTimeB",
+      "instrument": "timer"
     },
     {
       "id": "kineticBefore",
       "label": "Total kinetic energy before the collision",
-      "vi": { "label": "Tổng động năng trước va chạm" },
+      "vi": {
+        "label": "Tổng động năng trước va chạm"
+      },
       "symbol": "E_k",
       "unit": "J",
       "variable": "kineticBefore",
       "reduce": "final",
-      "theory": "kineticBefore"
+      "theory": "kineticBefore",
+      "instrument": "timer"
     },
     {
       "id": "kineticAfter",
       "label": "Total kinetic energy after the collision",
-      "vi": { "label": "Tổng động năng sau va chạm" },
+      "vi": {
+        "label": "Tổng động năng sau va chạm"
+      },
       "symbol": "E_k′",
       "unit": "J",
       "variable": "kinetic",
       "reduce": "final",
-      "theory": "kineticAfter"
+      "theory": "kineticAfter",
+      "instrument": "timer"
     }
   ],
   "graphs": [
     {
       "id": "momentum-time",
       "title": "Momentum against time",
-      "vi": { "title": "Động lượng theo thời gian" },
+      "vi": {
+        "title": "Động lượng theo thời gian"
+      },
       "x": "time",
       "y": ["momentumA", "momentumB", "momentum"],
       "yLabel": "p",
@@ -308,7 +515,9 @@
     {
       "id": "velocity-time",
       "title": "Velocity against time",
-      "vi": { "title": "Vận tốc theo thời gian" },
+      "vi": {
+        "title": "Vận tốc theo thời gian"
+      },
       "x": "time",
       "y": ["velocityA", "velocityB"],
       "yLabel": "v",
@@ -317,7 +526,9 @@
     {
       "id": "energy-time",
       "title": "Kinetic energy against time",
-      "vi": { "title": "Động năng theo thời gian" },
+      "vi": {
+        "title": "Động năng theo thời gian"
+      },
       "x": "time",
       "y": ["kineticA", "kineticB", "kinetic"],
       "yLabel": "E_k",
@@ -326,7 +537,9 @@
     {
       "id": "position-time",
       "title": "Position on the track against time",
-      "vi": { "title": "Vị trí trên máng theo thời gian" },
+      "vi": {
+        "title": "Vị trí trên máng theo thời gian"
+      },
       "x": "time",
       "y": ["positionA", "positionB"],
       "yLabel": "x"
@@ -334,31 +547,37 @@
   ],
   "monitor": "momentum-time",
   "compare": [
-    { "graph": "momentum-time", "series": "momentum" },
-    { "graph": "energy-time", "series": "kinetic" }
+    {
+      "graph": "momentum-time",
+      "series": "momentum"
+    },
+    {
+      "graph": "energy-time",
+      "series": "kinetic"
+    }
   ],
   "instruments": [
     {
       "result": "gateTimeA",
       "quantity": "Gate time Δt₁ (glider A at gate 1)",
-      "name": "Light gate 1 and digital timer",
+      "name": "Digital timer",
       "resolution": "timerResolution",
       "excludes": "the width of the light beam and where on the card it is cut, how well the card's length L is known, and the timer's calibration",
       "vi": {
         "quantity": "Thời gian chắn sáng Δt₁ (xe A ở cổng 1)",
-        "name": "Cổng quang điện 1 và đồng hồ đo thời gian hiện số",
+        "name": "Đồng hồ đo thời gian hiện số",
         "excludes": "độ rộng của chùm sáng và vị trí trên tấm chắn nơi chùm sáng bị che, độ chính xác của chiều dài L của tấm chắn, và sai số hiệu chuẩn của đồng hồ"
       }
     },
     {
       "result": "gateTimeB",
       "quantity": "Gate time Δt₂ (glider B at gate 2)",
-      "name": "Light gate 2 and digital timer",
+      "name": "Digital timer",
       "resolution": "timerResolution",
       "excludes": "the width of the light beam and where on the card it is cut, how well the card's length L is known, and the timer's calibration",
       "vi": {
         "quantity": "Thời gian chắn sáng Δt₂ (xe B ở cổng 2)",
-        "name": "Cổng quang điện 2 và đồng hồ đo thời gian hiện số",
+        "name": "Đồng hồ đo thời gian hiện số",
         "excludes": "độ rộng của chùm sáng và vị trí trên tấm chắn nơi chùm sáng bị che, độ chính xác của chiều dài L của tấm chắn, và sai số hiệu chuẩn của đồng hồ"
       }
     }
@@ -386,7 +605,9 @@
       ],
       "slope": {
         "label": "Slope of p′ against p",
-        "vi": { "label": "Hệ số góc của p′ theo p" },
+        "vi": {
+          "label": "Hệ số góc của p′ theo p"
+        },
         "symbol": "p′/p",
         "unit": "",
         "theory": "momentumSlope"
@@ -413,7 +634,9 @@
       ],
       "slope": {
         "label": "Fraction of kinetic energy kept",
-        "vi": { "label": "Phần động năng còn lại" },
+        "vi": {
+          "label": "Phần động năng còn lại"
+        },
         "symbol": "E_k′/E_k",
         "unit": "",
         "theory": "kineticSlope"
@@ -425,46 +648,134 @@
     {
       "id": "read",
       "instruction": "Read the collision instructions on the board.",
-      "vi": { "instruction": "Đọc hướng dẫn thí nghiệm va chạm trên bảng." },
-      "done": { "kind": "inspected", "item": "collisions-instructions" }
+      "vi": {
+        "instruction": "Đọc hướng dẫn thí nghiệm va chạm trên bảng."
+      },
+      "done": {
+        "kind": "inspected",
+        "item": "collisions-instructions"
+      }
+    },
+    {
+      "id": "assemble",
+      "instruction": "Assemble the air track: its levelling foot, the launcher’s spring, gliders A and B, a bumper on A, both light gates and the timer.",
+      "vi": {
+        "instruction": "Lắp đệm khí: chân vít cân bằng, lò xo của bộ phóng, xe A và xe B, một đệm va chạm trên xe A, hai cổng quang và đồng hồ đo."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "timer"
+      }
+    },
+    {
+      "id": "level",
+      "instruction": "Turn the levelling foot until the track is level: a glider at rest stays put.",
+      "vi": {
+        "instruction": "Vặn chân vít cân bằng cho tới khi đệm nằm ngang: xe đứng yên không trôi."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "level"
+      }
     },
     {
       "id": "bumpers",
-      "instruction": "Choose the bumpers with the e dial: elastic or spring bumpers, soft pads, or Velcro so the gliders stick.",
+      "instruction": "Fit the bumper you want on glider A’s front: elastic, spring, a soft pad, or Velcro so the gliders stick.",
       "vi": {
-        "instruction": "Chọn loại đệm va chạm bằng núm e: đệm đàn hồi hoặc đệm lò xo, đệm mềm, hoặc băng nhám dính để hai xe dính vào nhau."
+        "instruction": "Gắn đệm va chạm muốn dùng vào đầu trước xe A: đàn hồi, lò xo, đệm mềm, hoặc Velcro để hai xe dính vào nhau."
       },
-      "done": { "kind": "adjusted", "parameter": "restitution" }
+      "done": {
+        "kind": "setup",
+        "step": "bumper"
+      }
     },
     {
-      "id": "mass",
-      "instruction": "Set the mass of glider A, m_A, and its speed u_A.",
-      "vi": { "instruction": "Đặt khối lượng m_A của xe A và tốc độ u_A của nó." },
-      "done": { "kind": "adjusted", "parameter": "massA" }
+      "id": "speed",
+      "instruction": "Turn the launcher's notch to u_A: aim at the launcher spring, press E or G.",
+      "vi": {
+        "instruction": "Vặn nấc bộ phóng tới u_A: nhắm vào lò xo bộ phóng, nhấn E hoặc G."
+      },
+      "done": {
+        "kind": "adjusted",
+        "parameter": "speed"
+      }
     },
     {
       "id": "run",
-      "instruction": "Press RUN: glider A passes light gate 1, hits glider B, and B passes light gate 2.",
+      "instruction": "Hold the left mouse button on glider A, draw it back to the launcher, let go.",
       "vi": {
-        "instruction": "Nhấn CHẠY: xe A đi qua cổng quang điện 1, va chạm với xe B, rồi xe B đi qua cổng quang điện 2."
+        "instruction": "Giữ chuột trái vào xe A, kéo lùi sát bộ phóng rồi buông."
       },
-      "done": { "kind": "completed" }
+      "done": {
+        "kind": "completed"
+      }
     },
     {
       "id": "results",
-      "instruction": "Read the gate times and the momentum before and after on the results monitor: are they equal? Is the kinetic energy kept?",
+      "instruction": "Aim at the Digital timer, press E: compare the momentum before and after, and the kinetic energy.",
       "vi": {
-        "instruction": "Đọc thời gian chắn sáng, tổng động lượng trước và sau va chạm trên màn hình kết quả: chúng có bằng nhau không? Động năng có được giữ nguyên không?"
+        "instruction": "Nhắm vào Đồng hồ đo thời gian hiện số, nhấn E: so động lượng trước và sau va chạm, và động năng."
       },
-      "done": { "kind": "viewed" }
+      "done": {
+        "kind": "viewed"
+      }
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change u_A or m_A, and run again to add points to the analyses.",
+      "instruction": "Steady the gliders, change u_A or m_A by hand, and let go again to add points to the analyses.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, thay đổi u_A hoặc m_A rồi chạy lại để thêm điểm vào phần phân tích."
+        "instruction": "Giữ yên các xe, đổi u_A hoặc m_A bằng tay, rồi buông lại để thêm điểm vào các phân tích."
       },
-      "done": { "kind": "reset" }
+      "done": {
+        "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "speed",
+      "phase": "setup",
+      "milestone": "adjusted:speed",
+      "text": "Set u_A: aim at the Launcher spring (its notched end) and press E or G until it shows 0.3 m/s.",
+      "vi": {
+        "text": "Đặt u_A: nhắm vào Lò xo bộ phóng (đầu có nấc) và nhấn E hoặc G cho tới khi chỉ 0,3 m/s."
+      }
+    },
+    {
+      "id": "start",
+      "phase": "setup",
+      "setup": "bumper",
+      "text": "Start: hold the left mouse button on Glider A, draw it back against the launcher and let go. Do not push it.",
+      "vi": {
+        "text": "Xuất phát: giữ chuột trái vào Xe A, kéo lùi sát bộ phóng rồi buông. Không đẩy xe."
+      }
+    },
+    {
+      "id": "watch",
+      "phase": "run",
+      "milestone": "completed",
+      "text": "Watch glider A pass gate 1 and hit glider B, and B pass gate 2. The run ends when B reaches the far buffer.",
+      "vi": {
+        "text": "Quan sát xe A qua cổng 1 rồi va vào xe B, xe B qua cổng 2. Lần chạy kết thúc khi xe B tới chặn cuối đệm."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "results",
+      "milestone": "viewed",
+      "text": "Read the result: aim at the Digital timer and press E. The momentum after equals the momentum before. Only an elastic bumper (e = 1) also keeps the kinetic energy.",
+      "vi": {
+        "text": "Đọc kết quả: nhắm vào Đồng hồ đo thời gian hiện số và nhấn E. Động lượng sau bằng động lượng trước. Chỉ đệm đàn hồi (e = 1) mới giữ cả động năng."
+      }
+    },
+    {
+      "id": "vary",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Run again with another u_A or another bumper (Velcro: the gliders stick together). Each run adds a point to the analyses.",
+      "vi": {
+        "text": "Chạy lại với u_A khác hoặc đệm khác (Velcro: hai xe dính vào nhau). Mỗi lần chạy thêm một điểm vào các phân tích."
+      }
     }
   ],
   "examples": [
@@ -474,14 +785,30 @@
       "vi": {
         "question": "Xe A ({massA} kg) chuyển động với tốc độ {speed} m/s va vào xe B ({massB} kg) đang đứng yên; băng dính gai làm hai xe dính vào nhau. Tìm vận tốc chung và phần trăm động năng còn lại."
       },
-      "set": { "massA": 0.3, "speed": 0.4, "restitution": 0 },
-      "find": [{ "theory": "velocityB" }, { "theory": "kineticPercent" }],
+      "set": {
+        "massA": 0.3,
+        "speed": 0.4,
+        "restitution": 0
+      },
+      "find": [
+        {
+          "theory": "velocityB"
+        },
+        {
+          "theory": "kineticPercent"
+        }
+      ],
       "steps": [
         {
           "say": "Momentum is conserved, and after the impact both gliders move together.",
-          "vi": { "say": "Động lượng được bảo toàn, và sau va chạm hai xe chuyển động cùng nhau." },
+          "vi": {
+            "say": "Động lượng được bảo toàn, và sau va chạm hai xe chuyển động cùng nhau."
+          },
           "write": "v = {massA}·{speed}/({massA} + {massB}) = {@velocityB} m/s",
-          "check": { "expr": "massA*speed/(massA+massB)", "equals": "velocityB" }
+          "check": {
+            "expr": "massA*speed/(massA+massB)",
+            "equals": "velocityB"
+          }
         },
         {
           "say": "Compare the kinetic energy after, ½(m_A + m_B)v², with the energy before, ½m_A·u_A². The rest became heat and sound.",
@@ -502,8 +829,19 @@
       "vi": {
         "question": "Xe A, {massA} kg, chuyển động với {speed} m/s, va chạm đàn hồi (e = {restitution}) với xe B ({massB} kg) đang đứng yên. Tìm vận tốc của hai xe sau va chạm."
       },
-      "set": { "massA": 0.5, "speed": 0.4, "restitution": 1 },
-      "find": [{ "theory": "velocityA" }, { "theory": "velocityB" }],
+      "set": {
+        "massA": 0.5,
+        "speed": 0.4,
+        "restitution": 1
+      },
+      "find": [
+        {
+          "theory": "velocityA"
+        },
+        {
+          "theory": "velocityB"
+        }
+      ],
       "steps": [
         {
           "say": "Two laws: momentum is conserved, m_A·u_A = m_A·v_A′ + m_B·v_B′; and the gliders separate e times as fast as they approached.",
@@ -514,9 +852,14 @@
         },
         {
           "say": "Solving the two together gives B’s velocity.",
-          "vi": { "say": "Giải hệ hai phương trình được vận tốc của xe B." },
+          "vi": {
+            "say": "Giải hệ hai phương trình được vận tốc của xe B."
+          },
           "write": "v_B′ = u_A·m_A(1 + e)/(m_A + m_B) = {@velocityB} m/s",
-          "check": { "expr": "speed*massA*(1+restitution)/(massA+massB)", "equals": "velocityB" }
+          "check": {
+            "expr": "speed*massA*(1+restitution)/(massA+massB)",
+            "equals": "velocityB"
+          }
         },
         {
           "say": "Then A’s velocity: positive, so the heavier glider A follows B forwards.",
@@ -524,7 +867,10 @@
             "say": "Từ đó suy ra vận tốc xe A: dương, nên xe A nặng hơn tiếp tục đi theo xe B."
           },
           "write": "v_A′ = v_B′ − e·u_A = {@velocityB} − {restitution}·{speed} = {@velocityA} m/s",
-          "check": { "expr": "@velocityB-restitution*speed", "equals": "velocityA" }
+          "check": {
+            "expr": "@velocityB-restitution*speed",
+            "equals": "velocityA"
+          }
         }
       ]
     }
@@ -659,5 +1005,443 @@
         "parts": ["track"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "track",
+        "kind": "air-track",
+        "slot": "bench",
+        "label": "Air track",
+        "vi": {
+          "label": "Đệm khí"
+        },
+        "owns": []
+      },
+      {
+        "id": "foot",
+        "kind": "air-track-foot",
+        "slot": "CO2",
+        "label": "Levelling foot",
+        "vi": {
+          "label": "Chân vít cân bằng"
+        },
+        "owns": []
+      },
+      {
+        "id": "launcher",
+        "kind": "launcher-spring",
+        "slot": "CO2",
+        "label": "Launcher spring",
+        "vi": {
+          "label": "Lò xo bộ phóng"
+        },
+        "owns": ["speed"]
+      },
+      {
+        "id": "glider-a",
+        "kind": "collision-glider-a",
+        "slot": "CO2",
+        "label": "Glider A",
+        "vi": {
+          "label": "Xe A"
+        },
+        "owns": ["massA"]
+      },
+      {
+        "id": "glider-mass",
+        "kind": "glider-mass",
+        "slot": "CO2",
+        "label": "Slotted mass pair",
+        "vi": {
+          "label": "Cặp quả nặng có rãnh"
+        },
+        "owns": []
+      },
+      {
+        "id": "glider-b",
+        "kind": "collision-glider-b",
+        "slot": "CO2",
+        "label": "Glider B",
+        "vi": {
+          "label": "Xe B"
+        },
+        "owns": []
+      },
+      {
+        "id": "bumper",
+        "kind": "bumper",
+        "slot": "CO3",
+        "label": "Bumper",
+        "vi": {
+          "label": "Đệm va chạm"
+        },
+        "owns": ["restitution"]
+      },
+      {
+        "id": "gate-1",
+        "kind": "light-gate",
+        "slot": "CO1",
+        "label": "Light gate 1",
+        "vi": {
+          "label": "Cổng quang 1"
+        },
+        "owns": []
+      },
+      {
+        "id": "gate-2",
+        "kind": "light-gate",
+        "slot": "CO1",
+        "label": "Light gate 2",
+        "vi": {
+          "label": "Cổng quang 2"
+        },
+        "owns": []
+      },
+      {
+        "id": "timer",
+        "kind": "digital-timer",
+        "slot": "CO1",
+        "label": "Timer",
+        "vi": {
+          "label": "Đồng hồ đo"
+        },
+        "owns": ["timerResolution"]
+      },
+      {
+        "id": "motion-sensor",
+        "kind": "motion-sensor",
+        "slot": "CO1",
+        "label": "Motion sensor",
+        "vi": {
+          "label": "Cảm biến chuyển động"
+        },
+        "owns": []
+      }
+    ],
+    "materials": [
+      {
+        "id": "elastic",
+        "kind": "bumper",
+        "label": "Elastic bumper, e = 1",
+        "vi": {
+          "label": "Đệm đàn hồi, e = 1"
+        },
+        "sets": {
+          "parameter": "restitution",
+          "value": 1
+        }
+      },
+      {
+        "id": "spring",
+        "kind": "bumper",
+        "label": "Spring bumper, e = 0.9",
+        "vi": {
+          "label": "Đệm lò xo, e = 0,9"
+        },
+        "sets": {
+          "parameter": "restitution",
+          "value": 0.9
+        }
+      },
+      {
+        "id": "pad",
+        "kind": "bumper",
+        "label": "Soft pad, e = 0.5",
+        "vi": {
+          "label": "Đệm mềm, e = 0,5"
+        },
+        "sets": {
+          "parameter": "restitution",
+          "value": 0.5
+        }
+      },
+      {
+        "id": "velcro",
+        "kind": "bumper",
+        "label": "Velcro, e = 0",
+        "vi": {
+          "label": "Velcro, e = 0"
+        },
+        "sets": {
+          "parameter": "restitution",
+          "value": 0
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "foot",
+        "instruction": "Screw the levelling foot in under the track’s near end.",
+        "refusal": "First screw the levelling foot in under the track’s near end.",
+        "vi": {
+          "instruction": "Vặn chân vít cân bằng vào dưới đầu gần của đệm.",
+          "refusal": "Hãy vặn chân vít cân bằng vào dưới đầu gần của đệm trước."
+        },
+        "place": "foot",
+        "onto": "track",
+        "by": "attach",
+        "mount": "foot",
+        "subAssembly": true,
+        "attachKind": "screw"
+      },
+      {
+        "id": "level",
+        "instruction": "Turn the levelling foot until the track is level: a glider at rest stays put.",
+        "refusal": "Level the track with its foot.",
+        "vi": {
+          "instruction": "Vặn chân vít cân bằng cho tới khi đệm nằm ngang: xe đứng yên không trôi.",
+          "refusal": "Hãy cân bằng đệm bằng chân vít."
+        },
+        "place": "foot",
+        "onto": "track",
+        "by": "adjust",
+        "after": ["foot"],
+        "subAssembly": true,
+        "adjust": {
+          "kind": "level",
+          "of": "turn",
+          "tolerance": 90,
+          "notice": "The track is not level: the slope pulled both gliders along the track with g·sin θ, even glider B at rest, so their speeds changed and the momentum after the impact is not the momentum before (the slope is a force from outside).",
+          "vi": {
+            "notice": "Đệm chưa nằm ngang: mặt nghiêng kéo cả hai xe dọc đệm với gia tốc g·sin θ, kể cả xe B đang đứng yên, nên tốc độ của các xe thay đổi và động lượng sau va chạm không bằng động lượng trước (độ nghiêng là một lực từ bên ngoài).",
+            "standard": "Bọt khí ở giữa: lệch không quá một phần tư vòng vít (±0,25 mm)"
+          },
+          "shifts": {
+            "input": "tilt",
+            "per": 0.000001984
+          },
+          "standard": "Bubble centred: within a quarter turn of the foot (±0.25 mm)"
+        }
+      },
+      {
+        "id": "launcher",
+        "instruction": "Slide the spring into the launcher at the track’s near end.",
+        "refusal": "First slide the spring into the launcher.",
+        "vi": {
+          "instruction": "Lắp lò xo vào bộ phóng ở đầu gần của đệm.",
+          "refusal": "Hãy lắp lò xo vào bộ phóng trước."
+        },
+        "place": "launcher",
+        "onto": "track",
+        "by": "attach",
+        "mount": "launcher",
+        "subAssembly": true,
+        "attachKind": "insert"
+      },
+      {
+        "id": "glider-b",
+        "instruction": "Set glider B on the track at rest, at its 0.80 m mark.",
+        "refusal": "First set glider B on the track at its mark.",
+        "vi": {
+          "instruction": "Đặt xe B đứng yên trên đệm, tại vạch 0,80 m.",
+          "refusal": "Hãy đặt xe B lên đệm tại vạch của nó trước."
+        },
+        "place": "glider-b",
+        "onto": "track",
+        "by": "attach",
+        "mount": "glider-b",
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "glider-a",
+        "instruction": "Set glider A on the track, against the launcher.",
+        "refusal": "First set glider A on the track against the launcher.",
+        "vi": {
+          "instruction": "Đặt xe A lên đệm, sát bộ phóng.",
+          "refusal": "Hãy đặt xe A lên đệm sát bộ phóng trước."
+        },
+        "place": "glider-a",
+        "onto": "track",
+        "by": "attach",
+        "mount": "glider-a",
+        "fit": {
+          "orient": "symmetric"
+        },
+        "sums": {
+          "parameter": "massA"
+        }
+      },
+      {
+        "id": "glider-masses",
+        "instruction": "Optional: put slotted masses on glider A’s pegs, 0.1 kg a pair, for a heavier m_A.",
+        "refusal": "First set glider A on the track.",
+        "vi": {
+          "instruction": "Tùy chọn: đặt các quả nặng có rãnh lên chốt của xe A, mỗi cặp 0,1 kg, để m_A lớn hơn.",
+          "refusal": "Hãy đặt xe A lên đệm trước."
+        },
+        "place": "glider-mass",
+        "onto": "glider-a",
+        "by": "attach",
+        "after": ["glider-a"],
+        "optional": true,
+        "sums": {
+          "parameter": "massA"
+        }
+      },
+      {
+        "id": "bumper",
+        "instruction": "Fit a bumper on glider A’s front, facing glider B.",
+        "refusal": "Fit a bumper on glider A’s front first.",
+        "vi": {
+          "instruction": "Gắn một đệm va chạm vào đầu trước xe A, hướng về xe B.",
+          "refusal": "Hãy gắn một đệm va chạm vào đầu trước xe A trước."
+        },
+        "place": "bumper",
+        "onto": "glider-a",
+        "by": "attach",
+        "after": ["glider-a"],
+        "mount": "bumper"
+      },
+      {
+        "id": "gate-1",
+        "instruction": "Stand light gate 1 astride the track between the launcher and glider B.",
+        "refusal": "First stand light gate 1 between the launcher and glider B.",
+        "vi": {
+          "instruction": "Đặt cổng quang 1 vắt ngang đệm, giữa bộ phóng và xe B.",
+          "refusal": "Hãy đặt cổng quang 1 giữa bộ phóng và xe B trước."
+        },
+        "place": "gate-1",
+        "onto": "track",
+        "by": "attach",
+        "mount": "gate-1",
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "gate-2",
+        "instruction": "Stand light gate 2 astride the track beyond glider B.",
+        "refusal": "First stand light gate 2 beyond glider B.",
+        "vi": {
+          "instruction": "Đặt cổng quang 2 vắt ngang đệm, phía sau xe B.",
+          "refusal": "Hãy đặt cổng quang 2 phía sau xe B trước."
+        },
+        "place": "gate-2",
+        "onto": "track",
+        "by": "attach",
+        "mount": "gate-2",
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "timer",
+        "instruction": "Stand the timer in front of the track and plug both gates’ leads into it.",
+        "refusal": "Stand the timer in front of the track and plug both gates into it first.",
+        "vi": {
+          "instruction": "Đặt đồng hồ đo trước đệm và cắm dây của cả hai cổng vào.",
+          "refusal": "Hãy đặt đồng hồ đo trước đệm và cắm cả hai cổng vào trước."
+        },
+        "place": "timer",
+        "onto": "track",
+        "by": "attach",
+        "after": ["gate-1", "gate-2"],
+        "mount": "timer",
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "gate-1-lead",
+              "kind": "plug",
+              "label": "Plug light gate 1's lead into the timer's socket A",
+              "wrong": "Plug light gate 1's lead into socket B",
+              "input": "gate1Lead",
+              "vi": {
+                "label": "Cắm dây của cổng quang 1 vào ổ A của đồng hồ",
+                "wrong": "Cắm dây của cổng quang 1 vào ổ B"
+              }
+            },
+            {
+              "id": "gate-2-lead",
+              "kind": "plug",
+              "label": "Plug light gate 2's lead into the timer's socket B",
+              "wrong": "Plug light gate 2's lead into socket A",
+              "input": "gate2Lead",
+              "vi": {
+                "label": "Cắm dây của cổng quang 2 vào ổ B của đồng hồ",
+                "wrong": "Cắm dây của cổng quang 2 vào ổ A"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "sensor",
+        "instruction": "Optional: fit the motion sensor behind the launcher to log both gliders’ positions and velocities for the graphs.",
+        "refusal": "First fit the motion sensor behind the launcher.",
+        "vi": {
+          "instruction": "Tùy chọn: lắp cảm biến chuyển động phía sau bộ phóng để ghi vị trí và vận tốc của hai xe cho các đồ thị.",
+          "refusal": "Hãy lắp cảm biến chuyển động phía sau bộ phóng trước."
+        },
+        "place": "motion-sensor",
+        "onto": "track",
+        "by": "attach",
+        "optional": true,
+        "mount": "sensor"
+      }
+    ],
+    "release": {
+      "place": "glider-a",
+      "variable": "positionA"
+    },
+    "assembly": {
+      "purpose": "To test that the total momentum is the same after a collision as before, and to see which collisions keep the kinetic energy, from the times two light gates give for two gliders on a level air track.",
+      "specs": [
+        {
+          "label": "Track",
+          "value": "1.5 m, aluminium, air cushion",
+          "vi": {
+            "label": "Đệm khí",
+            "value": "1,5 m, nhôm, đệm không khí"
+          }
+        },
+        {
+          "label": "Gliders",
+          "value": "A 0.2 kg (+0.1 kg a pair of slotted masses); B 0.3 kg; card 0.10 m",
+          "vi": {
+            "label": "Xe trượt",
+            "value": "A 0,2 kg (+0,1 kg mỗi cặp gia trọng); B 0,3 kg; tấm chắn 0,10 m"
+          }
+        },
+        {
+          "label": "Launcher",
+          "value": "glider A at 0.2, 0.3, 0.4 or 0.5 m/s",
+          "vi": {
+            "label": "Bộ phóng",
+            "value": "xe A với 0,2; 0,3; 0,4 hoặc 0,5 m/s"
+          }
+        },
+        {
+          "label": "Bumpers",
+          "value": "elastic e = 1, spring e = 0.9, soft pad e = 0.5, Velcro e = 0",
+          "vi": {
+            "label": "Đệm va chạm",
+            "value": "đàn hồi e = 1, lò xo e = 0,9, đệm mềm e = 0,5, Velcro e = 0"
+          }
+        },
+        {
+          "label": "Light gates",
+          "value": "1 at 0.35 m, 2 at 1.00 m from the launcher end",
+          "vi": {
+            "label": "Cổng quang",
+            "value": "cổng 1 ở 0,35 m, cổng 2 ở 1,00 m tính từ đầu bộ phóng"
+          }
+        },
+        {
+          "label": "Timer",
+          "value": "resolution 0.1 ms to 10 ms",
+          "vi": {
+            "label": "Đồng hồ đo thời gian",
+            "value": "độ phân giải 0,1 ms đến 10 ms"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Kiểm tra tổng động lượng sau va chạm bằng tổng động lượng trước va chạm, và xem những va chạm nào bảo toàn động năng, từ thời gian hai cổng quang đo được cho hai xe trên đệm khí nằm ngang."
+      }
+    }
   }
 }

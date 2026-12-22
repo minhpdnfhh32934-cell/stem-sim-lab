@@ -13,15 +13,18 @@ interface Shot {
   angle: number;
   gravity?: number;
   height?: number;
+  tapeZero?: number;
+  tapeSkew?: number;
 }
 
 /** Runs the experiment headless to the end. */
-function fly({ velocity, angle, gravity = 9.81, height = 0 }: Shot) {
+function fly({ velocity, angle, gravity = 9.81, height = 0, ...tape }: Shot) {
   const run = new ExperimentRuntime('test', definition, projectileModel, {
     velocity,
     angle,
     gravity,
     height,
+    ...tape,
   });
   run.runToCompletion();
   expect(run.status).toBe('completed');
@@ -187,5 +190,57 @@ describe('projectile measurements', () => {
     }
     expect(framed.results).toEqual(instant.results);
     expect(framed.sampleCount).toBe(instant.sampleCount);
+  });
+});
+
+describe('the tape as it is set up (Phase N8d)', () => {
+  // The shot: 10 m/s at 30°, g 9.81, from the floor.
+  //   R = v²·sin 2θ/g = 100·sin 60°/9.81 = 86.60254/9.81 = 8.82799 m
+  //   T = 2·v·sin θ/g = 2·10·0.5/9.81 = 1.01937 s
+  const shot = { velocity: 10, angle: 30 };
+  const R = 8.82799;
+
+  it('as it should be (absent or 0): the tape reads the true range', () => {
+    const run = fly(shot);
+    expect(run.results?.range).toBeCloseTo(R, 4);
+    expect(run.results?.range).toBeCloseTo(run.theory()?.range ?? NaN, 9);
+    const same = fly({ ...shot, tapeZero: 0, tapeSkew: 0 });
+    expect(same.results?.range).toBe(run.results?.range);
+  });
+
+  it('a 0 mark 0.15 m past the foot reads 0.15 m short', () => {
+    // reading = (R − s₀)·cos 0° = 8.82799 − 0.15 = 8.67799 m
+    const run = fly({ ...shot, tapeZero: 0.15 });
+    expect(run.results?.range).toBeCloseTo(8.67799, 4);
+    // The flight itself is the same: the theory, the camera's x and the time are the true ones.
+    expect(run.theory()?.range).toBeCloseTo(R, 4);
+    expect(run.results?.['flight-time']).toBeCloseTo(1.01937, 4);
+    const x = run.sampleValues[definition.measurements.findIndex((m) => m.id === 'x')];
+    expect(x?.[run.sampleCount - 1]).toBeCloseTo(R, 4);
+  });
+
+  it('a 0 mark behind the foot (−0.1 m) reads 0.1 m long', () => {
+    // (R + 0.1)·1 = 8.92799 m
+    expect(fly({ ...shot, tapeZero: -0.1 }).results?.range).toBeCloseTo(8.92799, 4);
+  });
+
+  it('a tape turned 20° off the flight reads R·cos 20°', () => {
+    // cos 20° = 0.9396926; 8.82799·0.9396926 = 8.29560 m (0.53 m short)
+    const run = fly({ ...shot, tapeSkew: 20 });
+    expect(run.results?.range).toBeCloseTo(8.2956, 3);
+    expect(fly({ ...shot, tapeSkew: -20 }).results?.range).toBeCloseTo(8.2956, 3); // either way
+    expect(run.theory()?.range).toBeCloseTo(R, 4);
+  });
+
+  it('both together: (R − s₀)·cos φ; at 60° half of it', () => {
+    // (8.82799 − 0.15)·cos 20° = 8.67799·0.9396926 = 8.15464 m
+    expect(fly({ ...shot, tapeZero: 0.15, tapeSkew: 20 }).results?.range).toBeCloseTo(8.1546, 3);
+    // 8.82799·cos 60° = 4.41400 m
+    expect(fly({ ...shot, tapeSkew: 60 }).results?.range).toBeCloseTo(4.414, 3);
+  });
+
+  it('refuses a tape across the flight, or a non-finite zero, with the reason', () => {
+    expect(() => fly({ ...shot, tapeSkew: 90 })).toThrow(/tapeSkew.*between −90° and 90°/);
+    expect(() => fly({ ...shot, tapeZero: Number.NaN })).toThrow(/tapeZero.*finite/);
   });
 });

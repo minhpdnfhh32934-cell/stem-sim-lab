@@ -34,7 +34,30 @@ const DOMAIN: readonly (readonly [string, (value: number) => boolean, string])[]
   ['duration', (t) => t > 0 && t <= 120, 'above 0 and at most 120 s'],
 ];
 
-function oscillator(inputs: Readonly<Record<string, number>>): Oscillator {
+/**
+ * Optional setup inputs (Phase N8d), absent = as it should be. `driveLead`: 1 the vibration
+ * generator's lead is in the signal generator's output, 0 not plugged, −1 plugged into the wrong
+ * socket (the SYNC output, which carries no drive): the motor is not driven. `scaleZero` (m): the
+ * scale's 0 stands this far above the mass at rest.
+ */
+const MAX_SCALE_ZERO = 0.1;
+
+function setup(inputs: Readonly<Record<string, number>>): { fed: boolean; zero: number } {
+  const lead = inputs.driveLead ?? 1;
+  if (lead !== 1 && lead !== 0 && lead !== -1) {
+    throw new Error(`Resonance input "driveLead" must be 1, 0 or -1, got ${lead}`);
+  }
+  const zero = inputs.scaleZero ?? 0;
+  if (!Number.isFinite(zero) || Math.abs(zero) > MAX_SCALE_ZERO) {
+    throw new Error(
+      `Resonance input "scaleZero" must be within ±${MAX_SCALE_ZERO} m of the mass at rest, got ${zero}`,
+    );
+  }
+  return { fed: lead === 1, zero };
+}
+
+/** `fed` false: the motor gets no drive (the run); the theory is always of the fed apparatus. */
+function oscillator(inputs: Readonly<Record<string, number>>, fed = true): Oscillator {
   for (const [id, accepts, rule] of DOMAIN) {
     const value = inputs[id];
     if (value === undefined) throw new Error(`Resonance input "${id}" is missing`);
@@ -43,7 +66,7 @@ function oscillator(inputs: Readonly<Record<string, number>>): Oscillator {
   const w0 = Math.sqrt((inputs.stiffness ?? NaN) / (inputs.mass ?? NaN));
   const zeta = inputs.dampingRatio ?? NaN;
   const w = 2 * Math.PI * (inputs.driveFrequency ?? NaN);
-  const a = inputs.driveAmplitude ?? NaN;
+  const a = fed ? (inputs.driveAmplitude ?? NaN) : 0;
   const A = (w0 * w0 * a) / Math.hypot(w0 * w0 - w * w, 2 * zeta * w0 * w);
   const phi = Math.atan2(2 * zeta * w0 * w, w0 * w0 - w * w);
   const wd = w0 * Math.sqrt(1 - zeta * zeta);
@@ -61,26 +84,36 @@ function displacementAt(o: Oscillator, t: number): number {
 }
 
 /** The largest |x| over the drive period that ends at t (0 before a whole period has passed). */
-function amplitudeBefore(o: Oscillator, t: number): number {
+function amplitudeBefore(o: Oscillator, t: number, zero: number): number {
   const period = (2 * Math.PI) / o.w;
   if (t < period) return 0;
   let largest = 0;
   for (let i = 0; i <= SEARCH; i++) {
-    largest = Math.max(largest, Math.abs(displacementAt(o, t - (period * i) / SEARCH)));
+    // Read from the scale's 0, `zero` above the rest position: |x − zero|.
+    largest = Math.max(largest, Math.abs(displacementAt(o, t - (period * i) / SEARCH) - zero));
   }
   return largest;
 }
 
-function derive(state: Float64Array, o: Oscillator, t: number, measure: boolean): void {
+/** `nominal`: the motor's own amplitude a (the ratio's divisor); `steady`: the fed theory's A. */
+function derive(
+  state: Float64Array,
+  o: Oscillator,
+  t: number,
+  measure: boolean,
+  zero: number,
+  nominal: number,
+  steady: number,
+): void {
   state[CLOCK] = t;
   state[DISPLACEMENT] = displacementAt(o, t);
   state[DRIVER] = o.a * Math.cos(o.w * t);
   if (measure) {
-    const amplitude = amplitudeBefore(o, t);
+    const amplitude = amplitudeBefore(o, t, zero);
     state[AMPLITUDE] = amplitude;
-    state[RATIO] = amplitude / o.a;
+    state[RATIO] = amplitude / nominal;
   }
-  state[STEADY] = o.A;
+  state[STEADY] = steady;
 }
 
 /**
@@ -98,6 +131,12 @@ function derive(state: Float64Array, o: Oscillator, t: number, measure: boolean)
  * oscillation; by the run's end (`duration`) it has died away. Gravity only shifts the rest
  * position. Spring massless and linear, the motor unaffected by the mass.
  *
+ * Setup inputs (Phase N8d; absent: as it should be): `driveLead` 1 / 0 / −1 (the vibration
+ * generator's lead in the signal generator's output / not plugged / in the SYNC socket: the motor
+ * gets no drive, the mass stays at rest, A = 0; the theory stays that of the fed apparatus);
+ * `scaleZero` z (m): the scale's 0 stands z above the mass at rest, so the amplitude is read as the
+ * largest |x − z| over the period = A + |z| (the reading is off by |z|, the motion is not).
+ *
  * Variables: `clock` t (s), `displacement` x and `driver` (m), `amplitude` (m, over the last whole
  * period; measured only at the run's end, 0 before), `steadyAmplitude` A (m), `amplitudeRatio`
  * amplitude/a.
@@ -114,17 +153,22 @@ export const resonanceModel: SimulationModel = {
     'peakFrequency',
   ],
 
+  // Optional setup inputs (N8d, absent = as it should be): driveLead, scaleZero.
   init(inputs, state) {
     state.fill(0);
-    derive(state, oscillator(inputs), 0, false);
+    const { fed, zero } = setup(inputs);
+    const theory = oscillator(inputs);
+    derive(state, oscillator(inputs, fed), 0, false, zero, theory.a, theory.A);
   },
 
   step(state, dt, inputs) {
-    const o = oscillator(inputs);
+    const { fed, zero } = setup(inputs);
+    const theory = oscillator(inputs);
+    const o = fed ? theory : oscillator(inputs, false);
     const t0 = state[CLOCK] ?? 0;
     const t1 = Math.min(t0 + dt, o.duration);
     // The search over a period costs 400 evaluations: only where it is read, at the end.
-    derive(state, o, t1, t1 >= o.duration);
+    derive(state, o, t1, t1 >= o.duration, zero, theory.a, theory.A);
     return t1 - t0;
   },
 

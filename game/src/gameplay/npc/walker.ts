@@ -4,7 +4,7 @@ import type { GameEvents } from '../../game/GameEvents';
 import { arrivalPose } from '../../world/arrival';
 import type { DoorPair } from '../../world/campus';
 import type { RoomDefinition } from '../../world/definitions';
-import { findPath, type NavGrid, nearestFree } from '../../world/navGrid';
+import { findPath, type NavGrid, nearestFree, regionAt } from '../../world/navGrid';
 import type { WorldEntity } from '../../world/World';
 import { handPoint } from '../action/handPoint';
 import type { DoorState } from '../door/DoorSystem';
@@ -41,6 +41,25 @@ const TAPS = 3;
 const LINE_M = 0.8;
 const LINE_S = 0.35;
 const TURN_RATE = 10;
+/**
+ * A kick at a leaf (Phú 2026-12-01): standing this far (m) before it, the foot lands KICK_AT s into
+ * the KICK_S kick (the renderer draws it by the same times). After KICKS that leave it whole (a
+ * scene that would not come), the door is opened as anyone opens it.
+ */
+export const KICK_S = 1.05;
+export const KICK_AT = 0.42;
+const KICK_STAND_M = 0.85;
+const KICKS = 4;
+
+/** Doors kicked in rather than opened (Phú 2026-12-01: the fire brigade into the Physics Lab). */
+export interface BreakIn {
+  /** Whether a shut door on the way into `sceneId` is kicked in (asked as a walk comes to one). */
+  into(sceneId: string): boolean;
+  /** Who kicks each door (leaf id → walker id): one at a door, the others wait behind them. */
+  readonly by: Map<string, string>;
+  /** A kick landed on the leaf. */
+  landed(entityId: string): void;
+}
 
 /** What a person's walk needs of the world. */
 export interface WalkWorld {
@@ -59,6 +78,8 @@ export interface WalkWorld {
     | undefined;
   /** Doors people never take (a procedure's entrance: the player's own way in, by its steps). */
   readonly barred: ReadonlySet<string>;
+  /** Doors this walk kicks in (a squad's); none: every door is opened. */
+  readonly breakIn?: BreakIn | undefined;
 }
 
 /** Where a person's scene is (the NpcSystem keeps it current). */
@@ -104,7 +125,7 @@ export class Walker {
   private goalZ = NaN;
   private replan = 0;
   private route: Route | null = null;
-  /** Going through a doorway: from where to where (session frame), how far (0–1). */
+  /** Going through a doorway: from where to where (session frame), how far (0–1), duration (s). */
   private cross: {
     fx: number;
     fz: number;
@@ -116,11 +137,19 @@ export class Walker {
     to: string;
     door: string;
     f: number;
+    duration: number;
   } | null = null;
   /** A card being tapped on a reader: how far into it (s), and whether it has been taken. */
   private swipe = -1;
   private tapped = false;
   private taps = 0;
+  /** A kick under way: how far into it (s), the leaf, and whether the foot has landed. */
+  private kick = -1;
+  private kickDoor = '';
+  private kickLanded = false;
+  private kickX = 0;
+  private kickZ = 0;
+  private kicks = 0;
   private doorWait = 0;
   /** Seconds their turn in a line at an open door has been coming. */
   private lined = 0;
@@ -146,20 +175,37 @@ export class Walker {
 
   /** Going through a doorway or tapping a card: it is finished first (`go`). */
   get busy(): boolean {
-    return this.cross !== null || this.swipe >= 0;
+    return this.cross !== null || this.swipe >= 0 || this.kick >= 0;
   }
 
-  /** On with what is under way (`busy`): the doorway walked through, the card tapped. */
+  /** Kicking a door's leaf now (`BreakIn`). */
+  get kicking(): boolean {
+    return this.kick >= 0;
+  }
+
+  /** On with what is under way (`busy`): the doorway walked through, the card tapped, the kick. */
   go(dt: number): void {
     if (this.cross) this.crossing(dt);
     else if (this.swipe >= 0) this.tapping(dt);
+    else if (this.kick >= 0) this.kicked(dt);
   }
 
   /**
    * One step towards (x, z) in scene `sceneId`, stopping `keep` m short, at `speed` (m/s); true
    * when there. Through the doors between on the way; with no way they may take, they wait.
+   * When `fast` is true (owner, N11 2026-12-14: a remote peer watching Mr. Quang sprint to a call),
+   * shut doors are requested immediately on approach without pausing to swipe a card, and doorway
+   * crossings scale with `speed`.
    */
-  to(sceneId: string, x: number, z: number, speed: number, dt: number, keep: number): boolean {
+  to(
+    sceneId: string,
+    x: number,
+    z: number,
+    speed: number,
+    dt: number,
+    keep: number,
+    fast = false,
+  ): boolean {
     const { view } = this;
     if (this.busy) {
       this.go(dt); // a doorway or a card under way is finished first
@@ -187,7 +233,51 @@ export class Walker {
     const back = waiting ? this.queue * LINE_M : 0;
     const sx = route.sx + route.ax * back;
     const sz = route.sz + route.az * back;
-    if (shut && this.taps < TAPS && !this.at.resident) {
+    const breakIn = this.w.breakIn;
+    if (shut && breakIn && this.kicks < KICKS && breakIn.into(route.to)) {
+      // Kicked in, not opened (Phú 2026-12-01): one kicks it, the others wait in line behind.
+      const by = breakIn.by.get(near.entityId);
+      if (by !== undefined && by !== this.id) {
+        const behind = Math.max(1, this.queue) * LINE_M;
+        this.approach(
+          view.sceneId,
+          route.sx + route.ax * behind,
+          route.sz + route.az * behind,
+          speed,
+          dt,
+          0,
+        );
+        return false;
+      }
+      breakIn.by.set(near.entityId, this.id);
+      // Before the leaf, on their side (the side of the door's standing point), facing it.
+      const [lx, , lz] = near.door.position;
+      const nx = route.sx - lx;
+      const nz = route.sz - lz;
+      const n = Math.hypot(nx, nz) || 1;
+      const kx = lx + (nx / n) * KICK_STAND_M;
+      const kz = lz + (nz / n) * KICK_STAND_M;
+      if (this.approach(view.sceneId, kx, kz, speed, dt, 0)) {
+        this.kick = 0;
+        this.kickDoor = near.entityId;
+        this.kickLanded = false;
+        this.kickX = lx;
+        this.kickZ = lz;
+        this.kicks++;
+      }
+      return false;
+    }
+    if (shut && this.taps < TAPS && fast) {
+      // Sprinting to a call (owner, N11 2026-12-14): request the door open as soon as he nears it
+      // rather than stopping for the 1.5 s card-reader swipe.
+      if (Math.hypot(sx - view.x, sz - view.z) <= 2.5) {
+        const far = near === route.pair.a ? route.pair.b : route.pair.a;
+        this.w.events.publish('DoorRequested', {
+          entityId: this.at.resident ? near.entityId : far.entityId,
+        });
+        this.taps++;
+      }
+    } else if (shut && this.taps < TAPS && !this.at.resident) {
       // Their side not drawn, the far side seen (Phú 2026-11-19: never through a shut door): at
       // the door the card is not seen, so it is asked at once, by the seen side's leaf — the door
       // brings in the scene behind that leaf (theirs) before it opens.
@@ -197,8 +287,7 @@ export class Walker {
         this.taps++;
       }
       return false;
-    }
-    if (shut && this.taps < TAPS) {
+    } else if (shut && this.taps < TAPS) {
       // Shut: to its reader, and the card on it.
       const reader = this.readerOf(route, near.entityId);
       if (reader && this.approach(view.sceneId, reader.x, reader.z, speed, dt, 0)) {
@@ -221,12 +310,14 @@ export class Walker {
     }
     this.doorWait = 0;
     this.taps = 0;
+    this.kicks = 0;
     this.lined = 0;
     const far = this.w.offsetOf(route.to);
     if (!far) {
       this.arrive(route.to, route.tx, route.tz, route.yaw);
       return false;
     }
+    const duration = fast ? Math.max(0.25, CROSS_S * (1.1 / Math.max(1.1, speed))) : CROSS_S;
     this.cross = {
       fx: view.x + this.at.ox,
       fz: view.z + this.at.oz,
@@ -238,6 +329,7 @@ export class Walker {
       to: route.to,
       door: near.entityId,
       f: 0,
+      duration,
     };
     return false;
   }
@@ -261,6 +353,8 @@ export class Walker {
     this.doorWait = 0;
     this.lined = 0;
     this.taps = 0;
+    this.kick = -1;
+    this.kicks = 0;
     this.route = null;
     this.gait.reset();
   }
@@ -319,7 +413,9 @@ export class Walker {
     if (!grid) return;
     let gx = x;
     let gz = z;
-    if (nearestFree(grid, x, z, 1.5, this.free)) [gx, gz] = this.free;
+    // Beside the goal on floor he can walk to (not a part closed in all round, 2026-12-12).
+    const region = regionAt(grid, this.view.x, this.view.z);
+    if (nearestFree(grid, x, z, 1.5, this.free, region)) [gx, gz] = this.free;
     if (findPath(grid, this.view.x, this.view.z, gx, gz, this.path) === 0) this.path.length = 0;
   }
 
@@ -394,15 +490,28 @@ export class Walker {
     }
   }
 
+  /** The kick: turned to the leaf, the foot landing on it at KICK_AT, the leg back by KICK_S. */
+  private kicked(dt: number): void {
+    const { view } = this;
+    view.speed = 0;
+    this.turn(Math.atan2(-(this.kickX - view.x), -(this.kickZ - view.z)), dt);
+    this.kick += dt;
+    if (!this.kickLanded && this.kick >= KICK_AT) {
+      this.kickLanded = true;
+      this.w.breakIn?.landed(this.kickDoor);
+    }
+    if (this.kick >= KICK_S) this.kick = -1;
+  }
+
   /** Through a doorway: along the line from one side's standing point to the other's. */
   private crossing(dt: number): void {
     const c = this.cross;
     if (!c) return;
     const { view } = this;
-    c.f = Math.min(1, c.f + dt / CROSS_S);
+    c.f = Math.min(1, c.f + dt / c.duration);
     const offset = this.w.offsetOf(c.to);
     view.heading = Math.atan2(-(c.tx - c.fx), -(c.tz - c.fz));
-    view.speed = Math.hypot(c.tx - c.fx, c.tz - c.fz) / CROSS_S;
+    view.speed = Math.hypot(c.tx - c.fx, c.tz - c.fz) / c.duration;
     this.passing.entityId = c.door;
     this.w.events.publish('DoorPassing', this.passing);
     if (!offset) {
@@ -463,6 +572,7 @@ export class Walker {
     };
     this.lined = 0;
     this.taps = 0;
+    this.kicks = 0;
     return this.route;
   }
 

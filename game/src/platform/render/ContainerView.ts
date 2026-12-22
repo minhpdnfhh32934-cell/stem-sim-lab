@@ -212,7 +212,7 @@ interface Entry {
   /** The placement it names as its station (entity id), if any. */
   readonly named: string | null;
   readonly lvl: { y: number; r: number };
-  /** Ultra's surface (liquidSurface): its uniforms, how stirred it is (0–1), the volume last seen. */
+  /** High's surface (liquidSurface): its uniforms, how stirred it is (0–1), the volume last seen. */
   readonly surface: SurfaceUniforms;
   stir: number;
   fed: number;
@@ -239,7 +239,7 @@ interface SurfaceUniforms {
 }
 
 /**
- * Ultra's liquid surface on the surface's reflection pass (looks.ts `sheen`, the level's disc): the
+ * High's liquid surface on the surface's reflection pass (looks.ts `sheen`, the level's disc): the
  * meniscus — the surface curving up the last few millimetres to the glass, so the room's light
  * runs round the rim in a bright line as on real water — and ripples spreading from where a
  * stream or a drop falls in, dying away (`uRipple`). Only the reflection's normal is bent: the
@@ -369,10 +369,10 @@ export class ContainerViews {
   private readonly spout: Vec3 = [0, 0, 0];
   private readonly local = new THREE.Vector3();
   private readonly through: [number, number, number] = [1, 1, 1];
-  /** Ultra's liquid surfaces (quality.ts `liquids`): the meniscus and the ripples drawn. */
+  /** High's liquid surfaces (quality.ts `liquids`): the meniscus and the ripples drawn. */
   private detail = false;
   private readonly hit = new THREE.Vector3();
-  /** The surfaces still stirred this frame (Ultra; effectsPass.ts draws their ripples). */
+  /** The surfaces still stirred this frame (High; effectsPass.ts draws their ripples). */
   private readonly stirring: Entry[] = [];
 
   constructor(private readonly deps: ContainerViewDeps) {
@@ -539,7 +539,7 @@ export class ContainerViews {
     if (this.streamFrom === entityId) this.stream.visible = false;
   }
 
-  /** Ultra's liquid surfaces on or off (quality.ts `liquids`): each surface's program again on a change. */
+  /** High's liquid surfaces on or off (quality.ts `liquids`): each surface's program again on a change. */
   setDetail(on: boolean): void {
     if (on === this.detail) return;
     this.detail = on;
@@ -562,7 +562,7 @@ export class ContainerViews {
     for (const e of this.list) if (e.cap?.visible === true && e.stir > STILL) this.stirring.push(e);
   }
 
-  /** Ultra's liquid surfaces still stirred (a stream or a drop fell in lately): their ripples. */
+  /** High's liquid surfaces still stirred (a stream or a drop fell in lately): their ripples. */
   stirred(): readonly Entry[] {
     return this.stirring;
   }

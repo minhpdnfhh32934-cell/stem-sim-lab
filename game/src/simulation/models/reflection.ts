@@ -11,7 +11,20 @@ const REFLECTION_DEG = 5;
 const REFLECTED = 6;
 const REFLECTED_DEG = 7;
 const BETWEEN_DEG = 8;
+const REFLECTED_DIR = 9;
+const EXIT_X = 10;
+const EXIT_Y = 11;
+const REACH_IN = 12;
 const DEG = Math.PI / 180;
+
+/** The disc's radius, where the reflected ray is read (m). */
+const DISC_R = 0.13;
+/** The mirror's half-width (m): it is 10 cm wide. */
+const MIRROR_HALF = 0.05;
+/** Crown glass (n), the plate of a mirror silvered on its back. */
+const GLASS_N = 1.52;
+/** The farthest the mirror's face may stand off the disc's line, and the glass in front of the silver (m). */
+const MAX_OFFSET = 0.02;
 
 /**
  * What the model accepts, as [input, accepts, rule]; anything else is refused with its reason,
@@ -37,6 +50,39 @@ function refuseInvalid(inputs: Inputs): void {
         `striking its back; keep θ + α below 90°`,
     );
   }
+  // Phase N8d setup inputs (absent: as it should be).
+  if ((inputs.rayAway ?? 0) >= 0.5) {
+    throw new Error(
+      'Reflection: the ray box faces away from the disc: its ray goes off the board and never ' +
+        'meets the mirror; turn the ray box round',
+    );
+  }
+  const d = inputs.mirrorOffset ?? 0;
+  const glass = inputs.mirrorGlass ?? 0;
+  if (!(Math.abs(d) <= MAX_OFFSET)) {
+    throw new Error(
+      `Reflection input "mirrorOffset" must be within ±${MAX_OFFSET} m of the disc's line, got ${d}`,
+    );
+  }
+  if (!(glass >= 0 && glass <= MAX_OFFSET)) {
+    throw new Error(
+      `Reflection input "mirrorGlass" must be from 0 to ${MAX_OFFSET} m, got ${glass}`,
+    );
+  }
+  if (d !== 0 || glass !== 0) {
+    // Where the ray meets the face, and where it leaves it (the silver is `glass` behind the face),
+    // must be on the mirror: the ray at the angle `reach` is the worst case.
+    const i = reach * DEG;
+    const sinG = Math.sin(i) / GLASS_N;
+    const hit = -d * Math.tan(i);
+    const out = hit + (2 * glass * sinG) / Math.sqrt(1 - sinG * sinG);
+    if (!(Math.abs(hit) <= MIRROR_HALF && Math.abs(out) <= MIRROR_HALF)) {
+      throw new Error(
+        `Reflection: the ray would meet the mirror ${(Math.max(Math.abs(hit), Math.abs(out)) * 1000).toFixed(0)} ` +
+          `mm from its centre, past its ${MIRROR_HALF * 1000} mm half-width; slide the mirror back to the line`,
+      );
+    }
+  }
 }
 
 /**
@@ -58,15 +104,51 @@ function derive(state: Float64Array, inputs: Inputs): void {
   const ry = -uy - 2 * dn * ny;
   const i = Math.atan2(Math.abs(ux * ny - uy * nx), ux * nx + uy * ny);
   const reflection = Math.atan2(Math.abs(rx * ny - ry * nx), rx * nx + ry * ny);
-  const reflected = 0 - Math.atan2(ry, rx); // 0 − x: never −0
   state[RAY_BOX_DEG] = box / DEG;
   state[INCIDENCE] = i;
   state[INCIDENCE_DEG] = i / DEG;
-  state[REFLECTION] = reflection;
-  state[REFLECTION_DEG] = reflection / DEG;
-  state[REFLECTED] = reflected;
-  state[REFLECTED_DEG] = reflected / DEG;
-  state[BETWEEN_DEG] = Math.atan2(Math.abs(ux * ry - uy * rx), ux * rx + uy * ry) / DEG;
+  const d = inputs.mirrorOffset ?? 0;
+  const glass = inputs.mirrorGlass ?? 0;
+  if (d === 0 && glass === 0) {
+    const reflected = 0 - Math.atan2(ry, rx); // 0 − x: never −0
+    state[REFLECTION] = reflection;
+    state[REFLECTION_DEG] = reflection / DEG;
+    state[REFLECTED] = reflected;
+    state[REFLECTED_DEG] = reflected / DEG;
+    state[BETWEEN_DEG] = Math.atan2(Math.abs(ux * ry - uy * rx), ux * rx + uy * ry) / DEG;
+    state[REFLECTED_DIR] = reflected;
+    return;
+  }
+  // The reflecting face (or silver) is off the centre: the reflected ray leaves the point
+  // Q = d·n + q·τ (τ along the face, the way the light travels along it) in the direction r, and
+  // the protractor reads where it meets the disc's rim, seen from the centre.
+  let tx = -ny;
+  let ty = nx;
+  if (-(ux * tx + uy * ty) < 0) {
+    tx = -tx;
+    ty = -ty;
+  }
+  const sinG = Math.sin(i) / GLASS_N;
+  const q = -d * Math.tan(i) + (2 * glass * sinG) / Math.sqrt(1 - sinG * sinG);
+  const qx = d * nx + q * tx;
+  const qy = d * ny + q * ty;
+  const b = qx * rx + qy * ry;
+  const along = -b + Math.sqrt(b * b - (qx * qx + qy * qy) + DISC_R * DISC_R);
+  const px = qx + along * rx;
+  const py = qy + along * ry;
+  const read = Math.atan2(Math.abs(px * ny - py * nx), px * nx + py * ny);
+  const seen = 0 - Math.atan2(py, px);
+  state[REFLECTION] = read;
+  state[REFLECTION_DEG] = read / DEG;
+  state[REFLECTED] = seen;
+  state[REFLECTED_DEG] = seen / DEG;
+  state[BETWEEN_DEG] = Math.atan2(Math.abs(ux * py - uy * px), ux * px + uy * py) / DEG;
+  // For drawing: the ray's real direction and where it leaves the mirror, and how far from the
+  // centre the incident ray meets the face (d/cos i, towards the ray box).
+  state[REFLECTED_DIR] = 0 - Math.atan2(ry, rx);
+  state[EXIT_X] = qx;
+  state[EXIT_Y] = qy;
+  state[REACH_IN] = d / Math.cos(i);
 }
 
 /**
@@ -89,10 +171,23 @@ function derive(state: Float64Array, inputs: Inputs): void {
  * the angle reached, so it is exact at every step, and the step that reaches θ is shortened to
  * land on it, where the run ends.
  *
+ * Setup inputs (Phase N8d, each optional — absent: as it should be): `mirrorOffset` d (m), the
+ * mirror's face standing d from the disc's line along its normal, + towards the ray box (the
+ * mirror slid on its mount): the reflected ray leaves 2d·sin i beside the centre, parallel to the
+ * law's, so the angle a protractor reads at the rim is off; `mirrorGlass` t (m), the mirror turned
+ * back to front, its silver t behind a plate of glass (n = 1.52): the ray refracts in, reflects
+ * and refracts out, leaving 2t·tan r further along the face (sin r = sin i/1.52); `rayAway` 1: the
+ * ray box faces away from the disc, the run is refused. The theory stays the law for a mirror on
+ * the line, so the comparison shows how far off it stood. The faint second reflection at the
+ * glass's front face is not modelled.
+ *
  * Variables: `rayBox` θ_box (rad, and in degrees); `incidence` i and `reflection` i′ (rad, and in
  * degrees), each measured from the mirror's normal; `reflected` φ, the reflected ray's angle on the
  * disc on the side away from the ray box (rad, and in degrees); `betweenDeg`, the angle between
- * the incident and reflected rays (°, = i + i′ = 2i).
+ * the incident and reflected rays (°, = i + i′ = 2i); for drawing, the reflected ray's real
+ * direction `reflectedDir` (rad, as `reflected`), the point it leaves the mirror `exitX`, `exitY`
+ * (m, board axes) and how far from the centre the incident ray meets the face, `reachIn` (m). With
+ * a setup input the angles `reflection`, `reflected` and `betweenDeg` are those read at the rim.
  */
 export const reflectionModel: SimulationModel = {
   id: 'optics.reflection',
@@ -107,6 +202,10 @@ export const reflectionModel: SimulationModel = {
     'reflected',
     'reflectedDeg',
     'betweenDeg',
+    'reflectedDir',
+    'exitX',
+    'exitY',
+    'reachIn',
   ],
   predictions: [
     'rayBoxDeg',

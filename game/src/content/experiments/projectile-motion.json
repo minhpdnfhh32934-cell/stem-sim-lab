@@ -5,11 +5,14 @@
   "description": "A ball leaves the launcher at speed v₀ and angle θ above the horizontal and flies without air resistance until it lands on the floor. Its position and velocity are measured throughout the flight and compared with the theory.",
   "requiredEquipment": ["projectile-launcher", "projectile-ball"],
   "model": "kinematics.projectile",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "velocity",
       "label": "Initial velocity",
-      "vi": { "label": "Vận tốc ban đầu" },
+      "vi": {
+        "label": "Vận tốc ban đầu"
+      },
       "symbol": "v₀",
       "unit": "m/s",
       "default": 8,
@@ -20,7 +23,9 @@
     {
       "id": "angle",
       "label": "Launch angle",
-      "vi": { "label": "Góc ném" },
+      "vi": {
+        "label": "Góc ném"
+      },
       "symbol": "θ",
       "unit": "°",
       "default": 45,
@@ -31,120 +36,208 @@
     {
       "id": "gravity",
       "label": "Gravitational acceleration",
-      "vi": { "label": "Gia tốc trọng trường" },
+      "vi": {
+        "label": "Gia tốc trọng trường"
+      },
       "symbol": "g",
       "unit": "m/s²",
       "default": 9.81,
       "min": 1,
       "max": 25,
       "step": 0.1,
+      "simulated": true,
       "presets": [
-        { "label": "Moon", "vi": { "label": "Mặt Trăng" }, "value": 1.62 },
-        { "label": "Mars", "vi": { "label": "Sao Hỏa" }, "value": 3.71 },
-        { "label": "Earth", "vi": { "label": "Trái Đất" }, "value": 9.81 },
-        { "label": "Jupiter", "vi": { "label": "Sao Mộc" }, "value": 24.79 }
+        {
+          "label": "Moon",
+          "vi": {
+            "label": "Mặt Trăng"
+          },
+          "value": 1.62
+        },
+        {
+          "label": "Mars",
+          "vi": {
+            "label": "Sao Hỏa"
+          },
+          "value": 3.71
+        },
+        {
+          "label": "Earth",
+          "vi": {
+            "label": "Trái Đất"
+          },
+          "value": 9.81
+        },
+        {
+          "label": "Jupiter",
+          "vi": {
+            "label": "Sao Mộc"
+          },
+          "value": 24.79
+        }
       ]
     },
     {
       "id": "resolution",
       "label": "Tape resolution",
-      "vi": { "label": "Độ phân giải thước dây" },
+      "vi": {
+        "label": "Độ phân giải thước dây"
+      },
       "symbol": "d",
       "unit": "m",
       "default": 0.01,
       "min": 0.001,
       "max": 0.1,
       "presets": [
-        { "label": "0.001 m", "value": 0.001 },
-        { "label": "0.01 m", "value": 0.01 },
-        { "label": "0.1 m", "value": 0.1 }
+        {
+          "label": "0.001 m",
+          "value": 0.001
+        },
+        {
+          "label": "0.01 m",
+          "value": 0.01
+        },
+        {
+          "label": "0.1 m",
+          "value": 0.1
+        }
       ]
     }
   ],
-  "initialConditions": { "height": 0 },
-  "inputs": { "height": { "symbol": "h", "unit": "m" } },
-  "simulation": { "timeStep": 0.001, "maxDuration": 12, "sampleInterval": 0.01 },
+  "initialConditions": {
+    "height": 0,
+    "tapeZero": 0,
+    "tapeSkew": 0
+  },
+  "inputs": {
+    "height": {
+      "symbol": "h",
+      "unit": "m"
+    }
+  },
+  "simulation": {
+    "timeStep": 0.001,
+    "maxDuration": 32,
+    "sampleInterval": 0.01
+  },
   "measurements": [
     {
       "id": "x",
       "label": "Horizontal distance",
-      "vi": { "label": "Khoảng cách ngang" },
+      "vi": {
+        "label": "Khoảng cách ngang"
+      },
       "unit": "m",
-      "variable": "x"
+      "variable": "x",
+      "instrument": "camera"
     },
-    { "id": "y", "label": "Height", "vi": { "label": "Độ cao" }, "unit": "m", "variable": "y" },
+    {
+      "id": "y",
+      "label": "Height",
+      "vi": {
+        "label": "Độ cao"
+      },
+      "unit": "m",
+      "variable": "y",
+      "instrument": "camera"
+    },
     {
       "id": "vx",
       "label": "Horizontal velocity",
-      "vi": { "label": "Vận tốc ngang" },
+      "vi": {
+        "label": "Vận tốc ngang"
+      },
       "unit": "m/s",
-      "variable": "vx"
+      "variable": "vx",
+      "instrument": "camera"
     },
     {
       "id": "vy",
       "label": "Vertical velocity",
-      "vi": { "label": "Vận tốc thẳng đứng" },
+      "vi": {
+        "label": "Vận tốc thẳng đứng"
+      },
       "unit": "m/s",
-      "variable": "vy"
+      "variable": "vy",
+      "instrument": "camera"
     },
     {
       "id": "speed",
       "label": "Speed",
-      "vi": { "label": "Tốc độ" },
+      "vi": {
+        "label": "Tốc độ"
+      },
       "unit": "m/s",
-      "variable": "speed"
+      "variable": "speed",
+      "instrument": "camera"
     }
   ],
   "results": [
     {
       "id": "flight-time",
       "label": "Flight time",
-      "vi": { "label": "Thời gian bay" },
+      "vi": {
+        "label": "Thời gian bay"
+      },
       "unit": "s",
       "variable": "time",
       "reduce": "final",
-      "theory": "flightTime"
+      "theory": "flightTime",
+      "instrument": "camera"
     },
     {
       "id": "range",
       "label": "Range",
-      "vi": { "label": "Tầm xa" },
+      "vi": {
+        "label": "Tầm xa"
+      },
       "unit": "m",
-      "variable": "x",
+      "variable": "tape",
       "reduce": "final",
-      "theory": "range"
+      "theory": "range",
+      "instrument": "tape"
     },
     {
       "id": "max-height",
       "label": "Max height",
-      "vi": { "label": "Độ cao cực đại" },
+      "vi": {
+        "label": "Độ cao cực đại"
+      },
       "unit": "m",
       "variable": "y",
       "reduce": "max",
-      "theory": "maxHeight"
+      "theory": "maxHeight",
+      "instrument": "camera"
     },
     {
       "id": "impact-speed",
       "label": "Impact speed",
-      "vi": { "label": "Tốc độ chạm sàn" },
+      "vi": {
+        "label": "Tốc độ chạm sàn"
+      },
       "unit": "m/s",
       "variable": "speed",
       "reduce": "final",
-      "theory": "impactSpeed"
+      "theory": "impactSpeed",
+      "instrument": "camera"
     }
   ],
   "graphs": [
     {
       "id": "height-time",
       "title": "Height against time",
-      "vi": { "title": "Độ cao theo thời gian" },
+      "vi": {
+        "title": "Độ cao theo thời gian"
+      },
       "x": "time",
       "y": ["y"]
     },
     {
       "id": "trajectory",
       "title": "Trajectory",
-      "vi": { "title": "Quỹ đạo" },
+      "vi": {
+        "title": "Quỹ đạo"
+      },
       "x": "x",
       "y": ["y"],
       "mark": "range"
@@ -152,14 +245,23 @@
     {
       "id": "velocity-time",
       "title": "Velocity against time",
-      "vi": { "title": "Vận tốc theo thời gian" },
+      "vi": {
+        "title": "Vận tốc theo thời gian"
+      },
       "x": "time",
       "y": ["vx", "vy", "speed"],
       "yLabel": "v"
     }
   ],
   "monitor": "trajectory",
-  "compare": [{ "graph": "trajectory" }, { "graph": "height-time" }],
+  "compare": [
+    {
+      "graph": "trajectory"
+    },
+    {
+      "graph": "height-time"
+    }
+  ],
   "instruments": [
     {
       "result": "range",
@@ -184,32 +286,100 @@
     {
       "id": "read",
       "instruction": "Read the experiment instructions on the board.",
-      "vi": { "instruction": "Đọc hướng dẫn thí nghiệm trên bảng." },
-      "done": { "kind": "inspected", "item": "projectile-instructions" }
+      "vi": {
+        "instruction": "Đọc hướng dẫn thí nghiệm trên bảng."
+      },
+      "done": {
+        "kind": "inspected",
+        "item": "projectile-instructions"
+      }
     },
     {
       "id": "load",
-      "instruction": "Take a projectile ball from the tray and load it into the launcher.",
-      "vi": { "instruction": "Lấy một quả bóng từ khay và nạp vào bệ phóng." },
-      "done": { "kind": "loaded" }
+      "instruction": "Hold a projectile ball (cart or shelf C4), aim at the launcher, press E.",
+      "vi": {
+        "instruction": "Cầm một quả bóng phóng (trên xe đẩy hoặc ngăn C4), nhắm vào bệ phóng, nhấn E."
+      },
+      "done": {
+        "kind": "loaded"
+      }
     },
     {
       "id": "configure",
-      "instruction": "Set v₀, θ and g with the dials on the control desk.",
-      "vi": { "instruction": "Đặt v₀, θ và g bằng các núm xoay trên bàn điều khiển." },
-      "done": { "kind": "adjusted" }
+      "instruction": "Hold the left mouse button and drag the speed knob (v₀) and the barrel (θ).",
+      "vi": {
+        "instruction": "Giữ chuột trái, kéo núm tốc độ (v₀) và kéo nòng (θ) của bệ phóng."
+      },
+      "done": {
+        "kind": "adjusted"
+      }
     },
     {
       "id": "run",
-      "instruction": "Press RUN and watch the ball until it lands.",
-      "vi": { "instruction": "Nhấn CHẠY và quan sát bóng cho đến khi chạm sàn." },
-      "done": { "kind": "completed" }
+      "instruction": "Aim at the launcher, press E (Pull the cord); watch the ball land.",
+      "vi": {
+        "instruction": "Nhắm vào bệ phóng, nhấn E (Giật dây cò); quan sát bóng cho tới khi chạm sàn."
+      },
+      "done": {
+        "kind": "completed"
+      }
     },
     {
       "id": "results",
-      "instruction": "Read the results and graphs on the results monitor.",
-      "vi": { "instruction": "Đọc kết quả và đồ thị trên màn hình kết quả." },
-      "done": { "kind": "viewed" }
+      "instruction": "Aim at the tape measure, press E: read the range R and compare with theory.",
+      "vi": {
+        "instruction": "Nhắm vào thước dây, nhấn E: đọc tầm xa R và so sánh với lý thuyết."
+      },
+      "done": {
+        "kind": "viewed"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "load",
+      "phase": "setup",
+      "milestone": "loaded",
+      "text": "Load a ball: take a projectile ball (from the cart or shelf C4), aim at the Projectile launcher and press E.",
+      "vi": {
+        "text": "Nạp bóng: lấy một quả bóng phóng (trên xe đẩy hoặc ngăn C4), nhắm vào Bệ phóng và nhấn E."
+      }
+    },
+    {
+      "id": "aim",
+      "phase": "setup",
+      "milestone": "adjusted:angle",
+      "text": "Set θ and v₀: hold the left mouse button on the barrel and drag it to 45°; hold it on the speed knob and slide it to 8 m/s.",
+      "vi": {
+        "text": "Đặt θ và v₀: giữ chuột trái vào nòng và kéo tới 45°; giữ chuột trái vào núm tốc độ và trượt tới 8 m/s."
+      }
+    },
+    {
+      "id": "watch",
+      "phase": "run",
+      "milestone": "completed",
+      "text": "Watch the ball fly along a parabola. The run ends when it lands on the floor.",
+      "vi": {
+        "text": "Quan sát bóng bay theo đường parabol. Lần chạy kết thúc khi bóng chạm sàn."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "results",
+      "milestone": "viewed",
+      "text": "Read the result: aim at the Tape measure and press E. R is close to v₀²·sin 2θ / g, a little more because the barrel is 0.62 m up.",
+      "vi": {
+        "text": "Đọc kết quả: nhắm vào Thước dây và nhấn E. R gần bằng v₀²·sin 2θ / g, hơi lớn hơn vì nòng cao 0,62 m."
+      }
+    },
+    {
+      "id": "vary",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Load the next ball, change only θ (try 30° and 60°) and fire again. 45° reaches farthest.",
+      "vi": {
+        "text": "Nạp quả bóng tiếp theo, chỉ đổi θ (thử 30° và 60°) rồi bắn lại. Góc 45° cho tầm xa lớn nhất."
+      }
     }
   ],
   "examples": [
@@ -219,10 +389,21 @@
       "vi": {
         "question": "Một quả bóng được ném từ mặt sàn với vận tốc {velocity} m/s, hợp với phương ngang góc {angle}° (g = {gravity} m/s², bỏ qua lực cản không khí). Bóng bay trong bao lâu, và rơi cách chỗ ném bao xa?"
       },
-      "set": { "velocity": 3, "angle": 30 },
+      "set": {
+        "velocity": 3,
+        "angle": 30
+      },
       "find": [
-        { "theory": "flightTime", "symbol": "t", "unit": "s" },
-        { "theory": "range", "symbol": "L", "unit": "m" }
+        {
+          "theory": "flightTime",
+          "symbol": "t",
+          "unit": "s"
+        },
+        {
+          "theory": "range",
+          "symbol": "L",
+          "unit": "m"
+        }
       ],
       "steps": [
         {
@@ -231,7 +412,10 @@
             "say": "Phân tích vận tốc: theo phương ngang v₀·cos θ không đổi; theo phương thẳng đứng v₀·sin θ bị g làm chậm dần. Bóng chạm sàn khi độ cao trở về 0."
           },
           "write": "t = 2v₀·sin θ/g = 2·{velocity}·sin {angle}°/{gravity} ≈ {@flightTime} s",
-          "check": { "expr": "2*velocity*sin(rad(angle))/gravity", "equals": "flightTime" }
+          "check": {
+            "expr": "2*velocity*sin(rad(angle))/gravity",
+            "equals": "flightTime"
+          }
         },
         {
           "say": "All that time it moves sideways at v₀·cos θ.",
@@ -239,7 +423,10 @@
             "say": "Trong suốt thời gian đó bóng chuyển động theo phương ngang với v₀·cos θ."
           },
           "write": "L = v₀·cos θ·t = {velocity}·cos {angle}°·{@flightTime} ≈ {@range} m",
-          "check": { "expr": "velocity*cos(rad(angle))*@flightTime", "equals": "range" }
+          "check": {
+            "expr": "velocity*cos(rad(angle))*@flightTime",
+            "equals": "range"
+          }
         }
       ]
     },
@@ -249,10 +436,22 @@
       "vi": {
         "question": "Trên Sao Hỏa (g = {gravity} m/s²), một quả bóng được ném từ mặt đất với vận tốc {velocity} m/s, hợp với phương ngang góc {angle}°. Tìm độ cao cực đại và tầm xa của bóng."
       },
-      "set": { "velocity": 3, "angle": 60, "gravity": 3.71 },
+      "set": {
+        "velocity": 3,
+        "angle": 60,
+        "gravity": 3.71
+      },
       "find": [
-        { "theory": "maxHeight", "symbol": "H", "unit": "m" },
-        { "theory": "range", "symbol": "L", "unit": "m" }
+        {
+          "theory": "maxHeight",
+          "symbol": "H",
+          "unit": "m"
+        },
+        {
+          "theory": "range",
+          "symbol": "L",
+          "unit": "m"
+        }
       ],
       "steps": [
         {
@@ -261,13 +460,21 @@
             "say": "Ở điểm cao nhất vận tốc theo phương thẳng đứng bằng 0: (v₀·sin θ)² = 2g·H."
           },
           "write": "H = ({velocity}·sin {angle}°)²/(2·{gravity}) ≈ {@maxHeight} m",
-          "check": { "expr": "(velocity*sin(rad(angle)))^2/(2*gravity)", "equals": "maxHeight" }
+          "check": {
+            "expr": "(velocity*sin(rad(angle)))^2/(2*gravity)",
+            "equals": "maxHeight"
+          }
         },
         {
           "say": "Time in the air times the horizontal velocity gives L = v₀²·sin 2θ/g.",
-          "vi": { "say": "Thời gian bay nhân vận tốc theo phương ngang cho L = v₀²·sin 2θ/g." },
+          "vi": {
+            "say": "Thời gian bay nhân vận tốc theo phương ngang cho L = v₀²·sin 2θ/g."
+          },
           "write": "L = v₀²·sin 2θ/g = {velocity}²·sin {=2*angle}°/{gravity} ≈ {@range} m",
-          "check": { "expr": "velocity^2*sin(rad(2*angle))/gravity", "equals": "range" }
+          "check": {
+            "expr": "velocity^2*sin(rad(2*angle))/gravity",
+            "equals": "range"
+          }
         }
       ]
     }
@@ -371,5 +578,158 @@
         "parts": ["barrel"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "launcher",
+        "kind": "projectile-launcher",
+        "slot": "floor",
+        "label": "Launcher",
+        "vi": {
+          "label": "Bệ phóng"
+        },
+        "owns": ["velocity", "angle"]
+      },
+      {
+        "id": "tape",
+        "kind": "tape-measure",
+        "slot": "PM1",
+        "label": "Tape measure",
+        "vi": {
+          "label": "Thước dây"
+        },
+        "owns": ["resolution"]
+      },
+      {
+        "id": "camera",
+        "kind": "video-camera",
+        "slot": "PM1",
+        "label": "Video camera",
+        "vi": {
+          "label": "Máy quay video"
+        },
+        "owns": []
+      }
+    ],
+    "setup": [
+      {
+        "id": "tape",
+        "instruction": "Hook the tape measure on the launcher's foot: it reads the range R from there.",
+        "refusal": "Hook the tape measure on the launcher's foot first.",
+        "vi": {
+          "instruction": "Móc thước dây vào chân bệ phóng: nó đo tầm xa R tính từ đó.",
+          "refusal": "Hãy móc thước dây vào chân bệ phóng trước."
+        },
+        "place": "tape",
+        "onto": "launcher",
+        "by": "attach",
+        "mount": "tape",
+        "optional": true,
+        "fit": {
+          "orient": "free",
+          "mistake": {
+            "input": "tapeSkew",
+            "value": 30
+          }
+        }
+      },
+      {
+        "id": "tape-zero",
+        "instruction": "Slide the tape along its hook until its 0 mark is on the launcher's foot.",
+        "refusal": "Slide the tape until its 0 mark is on the launcher's foot.",
+        "vi": {
+          "instruction": "Trượt thước dây dọc theo móc cho tới khi vạch 0 của nó nằm đúng chân bệ phóng.",
+          "refusal": "Hãy trượt thước dây cho vạch 0 nằm đúng chân bệ phóng."
+        },
+        "place": "tape",
+        "onto": "launcher",
+        "by": "adjust",
+        "after": ["tape"],
+        "adjust": {
+          "kind": "align",
+          "of": "slide",
+          "tolerance": 0.003,
+          "notice": "The tape's 0 mark is not on the launcher's foot: the tape read the landing distance from where its 0 stands, so the range it gave is off by that much.",
+          "vi": {
+            "notice": "Vạch 0 của thước dây không nằm đúng chân bệ phóng: thước đọc khoảng cách chạm sàn tính từ chỗ vạch 0 đứng, nên tầm xa nó cho bị lệch đúng bằng khoảng đó.",
+            "standard": "Vạch 0 đúng chân bệ phóng, lệch không quá ±3 mm"
+          },
+          "shifts": {
+            "input": "tapeZero",
+            "per": 1
+          },
+          "standard": "0 mark on the launcher's foot, within ±3 mm"
+        }
+      },
+      {
+        "id": "camera",
+        "instruction": "Optional: stand the video camera at the launcher's side to film the flight: x, y and the speeds for the graphs.",
+        "refusal": "Stand the video camera at the launcher's side first.",
+        "vi": {
+          "instruction": "Tùy chọn: đặt máy quay video cạnh bệ phóng để quay đường bay: x, y và các tốc độ cho các đồ thị.",
+          "refusal": "Hãy đặt máy quay video cạnh bệ phóng trước."
+        },
+        "place": "camera",
+        "onto": "launcher",
+        "by": "attach",
+        "mount": "camera",
+        "optional": true,
+        "fit": {
+          "orient": "symmetric"
+        }
+      }
+    ],
+    "assembly": {
+      "purpose": "To launch a ball at a chosen speed and angle, measure where it lands with a tape and film its flight, then compare the range, flight time, greatest height and impact speed with the theory of a flight without air resistance.",
+      "vi": {
+        "purpose": "Bắn một quả bóng với tốc độ và góc chọn trước, đo chỗ bóng chạm sàn bằng thước dây và quay lại đường bay, rồi so sánh tầm xa, thời gian bay, độ cao cực đại và tốc độ chạm sàn với lý thuyết của chuyển động không có lực cản không khí."
+      },
+      "specs": [
+        {
+          "label": "Launch speed v₀",
+          "value": "1–15 m/s, set with the speed knob",
+          "vi": {
+            "label": "Tốc độ bắn v₀",
+            "value": "1–15 m/s, đặt bằng núm tốc độ"
+          }
+        },
+        {
+          "label": "Launch angle θ",
+          "value": "0–90° above the horizontal, scale marked every 5°",
+          "vi": {
+            "label": "Góc bắn θ",
+            "value": "0–90° so với phương ngang, thước chia mỗi 5°"
+          }
+        },
+        {
+          "label": "Launch point",
+          "value": "the barrel's pivot, 0.62 m above the surface the launcher stands on",
+          "vi": {
+            "label": "Điểm bắn",
+            "value": "trục quay của nòng, cao 0,62 m so với mặt bệ phóng đứng"
+          }
+        },
+        {
+          "label": "Ball",
+          "value": "nylon, 60 mm across, 130 g",
+          "vi": {
+            "label": "Quả bóng",
+            "value": "nylon, đường kính 60 mm, nặng 130 g"
+          }
+        },
+        {
+          "label": "Tape resolution",
+          "value": "0.001, 0.01 or 0.1 m, chosen with the tape",
+          "vi": {
+            "label": "Độ phân giải thước dây",
+            "value": "0,001; 0,01 hoặc 0,1 m, chọn khi dùng thước"
+          }
+        }
+      ]
+    },
+    "trigger": {
+      "place": "launcher"
+    }
   }
 }

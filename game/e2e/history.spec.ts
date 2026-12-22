@@ -1,45 +1,141 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import {
+  afterFrame,
   Aim,
   approach,
-  AT_DESK,
-  AT_MONITOR,
-  BAY,
   continueFrom,
-  dial,
   expectDebug,
+  EYE_HEIGHT,
   expectStation,
   exportRun,
+  fallTime,
   freeMouse,
+  handsFree,
   labSave,
   openResults,
-  PENDULUM_TARGETS as P,
-  pendulumPeriod30,
   position,
-  PROJECTILE_TARGETS as T,
   projectileTheory,
-  RANGE,
   readCsv,
   shot,
+  SPRING,
+  SPRING_RUN_MS,
+  TOWER,
   use,
   type Vec3,
 } from './support';
+import {
+  AT_SPRING,
+  ballBack,
+  dragHeight,
+  dragLauncher,
+  LAUNCHER_HAND,
+  LAUNCHER_TAPE,
+  launcherStates,
+  letGoSpring,
+  loadBall,
+  nextSave,
+  pullCord,
+  RULE_READ,
+  springEnd,
+  springStates,
+  switchOff,
+  TOWER_HAND,
+  TOWER_TIMER,
+  towerStates,
+  turnTape,
+  turnTimer,
+} from './byHand';
+import { LAUNCHER as PAD } from './station';
 
-// Phase 6C.3 in the real app: run history, comparison and CSV export at both stations, reached
+// Phase 6C.3 in the real app: run history, comparison and CSV export at two stations, reached
 // by Continue (no developer jump). Two runs with different settings, both listed; one picked to
 // view, both picked to compare (overlays from each run's samples, each with its own theory); a
-// run exported and the downloaded file read back; then the dials changed and the first run
+// run exported and the downloaded file read back; then the settings changed and the first run
 // opened again — its settings and theory are those it ran with. The closure tests below add
-// three and four runs compared, the fifth refused, keyboard-only ticking, the real Escape key,
-// keys and focus, and narrow or short windows. Rendering is software WebGL.
+// three and four runs compared, the fifth refused, a stopped run kept out, keyboard-only ticking,
+// the real Escape key, keys and focus, and narrow or short windows.
+//
+// Since Phase N3 every station here is worked by hand, from saves of it assembled by hand (the
+// entity states an assembly keeps, byHand.ts): no desk, so these tests outlive the desks (N4–N6).
+// The projectile launcher (tape on its foot, camera at its side: every reading and graph offered,
+// as the desk's monitor showed them): v₀ and θ dragged on the knob and the barrel, RUN the cord
+// pulled, the next run a ball from the cart loaded (that discards the finished run: RESET by
+// hand), the results read on the tape, d its graduation turned. The free-fall tower (timer and
+// motion sensor fitted): h dragged with the electromagnet, RUN switching it off, RESET the ball
+// put back on it, the results read on the timer, d its range switch turned. g is not set at the
+// apparatus (the tablet's simulation, D6): a run at another g starts from a save with it (the runs
+// stay in the run history store across the reload), and the later settings that must change
+// nothing are set by hand (h or v₀, and d). The spring stand, for a run long enough to STOP by
+// hand: one save of its assembly a run — on its floor bay in Dynamics since N11 phase 2a
+// (2026-12-14). The launcher and the tower stand in Kinematics (e2e/station.ts, byHand's
+// LAUNCHER_HAND and TOWER_HAND).
 
-/** At the projectile desk, a ball loaded, the defaults v₀ 8 m/s, θ 45°, Earth. */
-const RANGE_SAVE = labSave([AT_DESK.x, 0, AT_DESK.z], T.dialVelocity, {
-  [`${RANGE}/launcher`]: { loaded: `${RANGE}/ball-2` },
-});
-/** East of the pendulum desk: its dials, RUN, RESET and the results monitor all within reach. */
-const BAY_STAND: Vec3 = [3.6, 0, -8.7];
-const BAY_SAVE = labSave(BAY_STAND, P.run, { [`${BAY}/pendulum`]: { 'param.angle': 30 } });
+const LAUNCHER = PAD.id;
+const RANGE_STAND: Vec3 = [LAUNCHER_HAND.stand.x, 0, LAUNCHER_HAND.stand.z];
+/**
+ * Before the launcher assembled by hand — the tape on its foot, the camera at its side — a ball
+ * from the cart in it (ball-2), the defaults v₀ 8 m/s, θ 45°, Earth, d 0.01 m unless given.
+ */
+const rangeSave = (options: { velocity?: number; angle?: number; gravity?: number } = {}) =>
+  labSave(RANGE_STAND, LAUNCHER_HAND.launcher, launcherStates({ ...options, camera: true }));
+const RANGE_SAVE = rangeSave();
+/** The cart's other two balls (ball-2 between them), as their grab points. */
+const CART_BALL_1 = { id: PAD.piece('ball-1'), at: LAUNCHER_HAND.balls[0] as Vec3 };
+const CART_BALL_3 = { id: PAD.piece('ball-3'), at: LAUNCHER_HAND.balls[2] as Vec3 };
+/** Reads the launcher's results: on the tape hooked on its foot, from before it. */
+async function rangeResults(page: Page, aim: Aim): Promise<Locator> {
+  await approach(page, aim, LAUNCHER_HAND.stand.x, LAUNCHER_HAND.stand.z);
+  return openResults(page, aim, LAUNCHER_HAND.tape, LAUNCHER_TAPE);
+}
+/**
+ * Before the free-fall tower assembled by hand (h 1.5 m, Earth, d 0.01 s), the motion sensor under
+ * its head (the height and velocity graphs, as the desk's monitor drew them).
+ */
+const TOWER_STAND: Vec3 = [TOWER_HAND.stand.x, 0, TOWER_HAND.stand.z];
+const TOWER_SAVE = labSave(TOWER_STAND, TOWER_HAND.column, towerStates({ sensor: true }));
+/** Reads the tower's results: on the timer by its foot, from before it. */
+async function towerResults(page: Page, aim: Aim): Promise<Locator> {
+  await approach(page, aim, TOWER_HAND.stand.x, TOWER_HAND.stand.z);
+  return openResults(page, aim, TOWER_HAND.timer, TOWER_TIMER);
+}
+/** The run ids the run history store (IndexedDB) holds now, read by the page itself. */
+const keptRuns = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<string[]>((resolve, reject) => {
+        const open = indexedDB.open('simlab.history');
+        open.onerror = () => reject(open.error ?? new Error('open failed'));
+        open.onsuccess = () => {
+          const db = open.result;
+          if (!db.objectStoreNames.contains('runs')) {
+            db.close();
+            resolve([]);
+            return;
+          }
+          const keys = db.transaction('runs').objectStore('runs').getAllKeys();
+          keys.onerror = () => reject(keys.error ?? new Error('read failed'));
+          keys.onsuccess = () => {
+            resolve(keys.result.map(String).sort());
+            db.close();
+          };
+        };
+      }),
+  );
+/**
+ * Before the spring stand, assembled by hand (Phase N3) with `spring`, the hanger's `masses`, the
+ * ζ = 0.1 vane and the rule zeroed: one save a run, the runs kept in the run history store.
+ */
+const springSave = (spring: string, masses: readonly string[]) =>
+  labSave(
+    [AT_SPRING.x, 0, AT_SPRING.z],
+    RULE_READ,
+    springStates({ spring, masses, vane: 'vane-01' }),
+  );
+const HALF_KG = ['mass-50g', 'mass-200g', 'mass-100g-1', 'mass-100g-2'];
+/** A spring run ends at rest, its swing under 0.1 % of its rest extension (spring.ts). */
+const SPRING_SETTLED = 1e-3;
+/** The spring's rest extension Δl = m·g/k (m), written out independently of the game. */
+const extension = (m: number, k: number) => (m * 9.81) / k;
 
 test('projectile: two runs listed, compared and exported; run 1 keeps its own settings', async ({
   page,
@@ -48,30 +144,32 @@ test('projectile: two runs listed, compared and exported; run 1 keeps its own se
   const errors = await continueFrom(page, RANGE_SAVE);
   const aim = new Aim(page);
   await aim.sync();
-  const launcher = `${RANGE}/launcher`;
+  const launcher = LAUNCHER;
   await expectStation(page, launcher, 'configured velocity=8 angle=45 gravity=9.81');
 
-  // Run 1: v₀ down to 6 m/s (F, 0.5 m/s a click), 45°, Earth.
-  await dial(page, aim, T.dialVelocity, `${RANGE}/dial-velocity`, 'f', 4);
+  // Run 1: v₀ down to 6 m/s (the speed knob dragged along its scale), 45°, Earth; the cord pulled.
+  await dragLauncher(page, aim, 'knob', 8, 6);
   await expectStation(page, launcher, 'configured velocity=6 angle=45 gravity=9.81');
   const first = projectileTheory(6, 45, 9.81);
-  await use(page, aim, T.run, `${RANGE}/button-run`, 'RUN');
+  await pullCord(page, aim);
   await expectStation(page, launcher, `completed .* range=${first.range.toFixed(3)} `);
 
-  // Run 2: θ down to 30°, RESET, RUN.
-  await dial(page, aim, T.dialAngle, `${RANGE}/dial-angle`, 'f', 3);
-  await use(page, aim, T.reset, `${RANGE}/button-reset`, 'RESET');
+  // Run 2: θ down to 30° (the barrel dragged, run 1 finished), the next ball from the cart loaded
+  // (by hand that is RESET: the finished run is done with), the cord pulled.
+  await dragLauncher(page, aim, 'barrel', 45, 30);
+  await expectStation(page, launcher, 'completed velocity=6 angle=30 gravity=9.81');
+  await loadBall(page, aim, CART_BALL_1.id, CART_BALL_1.at);
+  await expectStation(page, launcher, 'configured velocity=6 angle=30 gravity=9.81');
   const second = projectileTheory(6, 30, 9.81);
-  await use(page, aim, T.run, `${RANGE}/button-run`, 'RUN');
+  await pullCord(page, aim);
   await expectStation(
     page,
     launcher,
     `completed velocity=6 angle=30 .* range=${second.range.toFixed(3)} `,
   );
 
-  // The results monitor: both runs listed, newest first, the current one marked.
-  await approach(page, aim, AT_MONITOR.x, AT_MONITOR.z);
-  let panel = await openResults(page, aim, T.monitor, `${RANGE}/monitor`);
+  // The results, read on the tape: both runs listed, newest first, the current one marked.
+  let panel = await rangeResults(page, aim);
   const rows = panel.locator('li.results-run[data-run]');
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toHaveAttribute('data-run', '2');
@@ -125,13 +223,12 @@ test('projectile: two runs listed, compared and exported; run 1 keeps its own se
   expect(landing[2]).toBe(0);
   expect((await exportRun(page, panel, 1)).text).toBe(csv.text);
 
-  // New dials at the desk (v₀ up to 10 m/s); run 1, opened again, is as it was run.
-  await approach(page, aim, AT_DESK.x, AT_DESK.z);
+  // A new setting by hand (the knob dragged to v₀ 10 m/s: looking away from the tape closes the
+  // results); run 1, opened again, is as it was run.
+  await dragLauncher(page, aim, 'knob', 6, 10);
   await expect(panel).toBeHidden();
-  await dial(page, aim, T.dialVelocity, `${RANGE}/dial-velocity`, 'e', 8);
   await expectStation(page, launcher, 'completed velocity=10 angle=30 gravity=9.81');
-  await approach(page, aim, AT_MONITOR.x, AT_MONITOR.z);
-  panel = await openResults(page, aim, T.monitor, `${RANGE}/monitor`);
+  panel = await rangeResults(page, aim);
   await expect(panel.locator('h2')).toContainText('comparing runs #1, #2'); // still picked
   await freeMouse(page);
   await panel.getByRole('checkbox', { name: 'Select run 2' }).uncheck();
@@ -142,6 +239,7 @@ test('projectile: two runs listed, compared and exported; run 1 keeps its own se
   await expect(params.nth(2)).toHaveText('9.81 m/s²');
   await expect(range.locator('.theory')).toHaveText(`${first.range.toFixed(3)} m`);
   await expect(range.locator('.measured')).toHaveText(`${first.range.toFixed(3)} m`);
+  // The game's own words still say "dials" for the station's current settings (ResultsPanel).
   await expect(panel.locator('.results-recorded')).toContainText(
     'The dials now read v₀ 10 m/s · θ 30 ° · g Earth',
   );
@@ -149,95 +247,103 @@ test('projectile: two runs listed, compared and exported; run 1 keeps its own se
   expect(errors).toEqual([]);
 });
 
-test('pendulum: two lengths compared and exported; run 1 keeps its own theory', async ({
+test('free fall: two heights compared and exported; run 1 keeps its own theory', async ({
   page,
 }) => {
   test.setTimeout(300_000);
-  const errors = await continueFrom(page, BAY_SAVE);
+  const errors = await continueFrom(page, TOWER_SAVE);
   const aim = new Aim(page);
   await aim.sync();
-  const pendulum = `${BAY}/pendulum`;
-  await expectStation(page, pendulum, 'configured length=1 angle=30 gravity=9.81');
+  await expectStation(page, TOWER, 'configured height=1.5 gravity=9.81 resolution=0.01 ');
 
-  // Run 1 at 1 m, run 2 at 1.5 m (θ₀ 30°, Earth): three periods each.
-  const T1 = pendulumPeriod30(1, 9.81);
-  const T2 = pendulumPeriod30(1.5, 9.81);
-  await use(page, aim, P.run, `${BAY}/button-run`, 'RUN');
-  await expectStation(page, pendulum, `completed .* period=${T1.toFixed(3)} `);
-  await dial(page, aim, P.dialLength, `${BAY}/dial-length`, 'e', 2);
-  await use(page, aim, P.reset, `${BAY}/button-reset`, 'RESET');
-  await use(page, aim, P.run, `${BAY}/button-run`, 'RUN');
-  await expectStation(page, pendulum, `completed length=1.5 .* period=${T2.toFixed(3)} `);
+  // Run 1 from 1.5 m, run 2 from 2 m (Earth): each from rest to the floor. RUN is switching the
+  // electromagnet off; between the runs the ball is put back on it (RESET) and the electromagnet
+  // dragged up the column to 2 m (h, snapped to 0.1 m).
+  const t1 = fallTime(1.5, 9.81);
+  const t2 = fallTime(2, 9.81);
+  await switchOff(page, aim, 1.5);
+  await expectStation(page, TOWER, `completed .* fall-time=${t1.toFixed(3)} `);
+  await ballBack(page, aim, 1.5);
+  await expectStation(page, TOWER, 'configured height=1.5 ');
+  await dragHeight(page, aim, 1.5, 2);
+  await expectStation(page, TOWER, 'configured height=2 gravity=9.81 resolution=0.01 ');
+  await switchOff(page, aim, 2);
+  await expectStation(page, TOWER, `completed height=2 .* fall-time=${t2.toFixed(3)} `);
 
-  // Both compared: θ, ω, phase and total energy overlaid; each run's own exact period marked.
-  let panel = await openResults(page, aim, P.monitor, `${BAY}/monitor`);
+  // Both compared (read on the timer): height and velocity overlaid; each run's own exact fall
+  // time marked.
+  let panel = await towerResults(page, aim);
   await expect(panel.locator('li.results-run[data-run]')).toHaveCount(2);
   await freeMouse(page);
   await panel.getByRole('checkbox', { name: 'Select run 1' }).check();
   await panel.getByRole('checkbox', { name: 'Select run 2' }).check();
   await expect(panel.locator('h2')).toContainText('comparing runs #1, #2');
-  for (const graph of ['angle-time', 'angular-velocity-time', 'phase', 'energy-time']) {
+  for (const graph of ['height-time', 'velocity-time']) {
     await expect(panel.locator(`svg[data-compare="${graph}"] polyline[data-run]`)).toHaveCount(2);
   }
-  const marks = panel.locator('svg[data-compare="angle-time"] line.mark');
-  expect(Number(await marks.nth(0).getAttribute('data-value'))).toBeCloseTo(T1, 9);
-  expect(Number(await marks.nth(1).getAttribute('data-value'))).toBeCloseTo(T2, 9);
-  await expect(panel.locator('.results-legend')).toContainText('#1 · L 1 m');
-  await expect(panel.locator('.results-legend')).toContainText('#2 · L 1.5 m');
-  const periods = panel.locator('table.results-compare tr[data-result="period"] td');
-  await expect(periods.nth(0)).toContainText(`theory ${T1.toFixed(3)} s`);
-  await expect(periods.nth(1)).toContainText(`theory ${T2.toFixed(3)} s`);
-  await shot(page, 'history-4-pendulum-compare');
+  const marks = panel.locator('svg[data-compare="height-time"] line.mark');
+  expect(Number(await marks.nth(0).getAttribute('data-value'))).toBeCloseTo(t1, 9);
+  expect(Number(await marks.nth(1).getAttribute('data-value'))).toBeCloseTo(t2, 9);
+  await expect(panel.locator('.results-legend')).toContainText('#1 · h 1.5 m');
+  await expect(panel.locator('.results-legend')).toContainText('#2 · h 2 m');
+  const times = panel.locator('table.results-compare tr[data-result="fall-time"] td');
+  await expect(times.nth(0)).toContainText(`theory ${t1.toFixed(3)} s`);
+  await expect(times.nth(1)).toContainText(`theory ${t2.toFixed(3)} s`);
+  await shot(page, 'history-4-free-fall-compare');
   // The other tested window size: the maximized native window's 1699×935 CSS pixels.
   await page.setViewportSize({ width: 1699, height: 935 });
-  await shot(page, 'history-4b-pendulum-compare-1699x935');
+  await shot(page, 'history-4b-free-fall-compare-1699x935');
   await page.setViewportSize({ width: 1280, height: 720 });
 
-  // Run 2 exported: θ as stored (with a degrees copy), every sample, the run's end last.
+  // Run 2 exported: every sample as stored, from the release at rest to the floor, the landing
+  // last; identical each time.
   const csv = await exportRun(page, panel, 2);
-  expect(csv.name).toBe('simlab-pendulum-run-002.csv');
+  expect(csv.name).toBe('simlab-free-fall-run-002.csv');
   const { meta, header, rows: data } = readCsv(csv.text);
-  expect(meta).toContain('# Parameter length (L) = 1.5 m');
-  expect(header.slice(0, 4)).toEqual(['time_s', 'theta_rad', 'theta_deg', 'omega_rad_s']);
+  expect(meta).toContain('# Parameter height (h) = 2 m');
+  expect(header).toEqual(['time_s', 'height_m', 'velocity_m_s', 'acceleration_m_s2']);
   const samples = Number(
     await panel
-      .locator('svg[data-compare="angle-time"] polyline[data-run="2"]')
+      .locator('svg[data-compare="height-time"] polyline[data-run="2"]')
       .getAttribute('data-samples'),
   );
   expect(data).toHaveLength(samples);
-  expect(data[0]?.[1]).toBe((30 * Math.PI) / 180);
-  expect(data[0]?.[2]).toBeCloseTo(30, 12);
-  expect(data.at(-1)?.[0]).toBeCloseTo(3 * T2, 6); // ends at the third full swing
+  expect(data[0]?.slice(0, 3)).toEqual([0, 2, 0]);
+  const landing = data.at(-1) ?? [];
+  expect(landing[0]).toBeCloseTo(t2, 9);
+  expect(landing[1]).toBe(0);
+  expect((await exportRun(page, panel, 2)).text).toBe(csv.text);
 
-  // New dials (L 0.5 m, Moon); run 1, opened again, keeps its own settings and theory.
-  await dial(page, aim, P.dialLength, `${BAY}/dial-length`, 'f', 4);
+  // New settings by hand: h 1 m (the electromagnet dragged down, run 2 finished: looking away from
+  // the timer closes the results) and d 0.1 s (the timer's range switch turned up: F, its E reads
+  // the results). Two settings changed, as before; g is not one (not set at the tower: the
+  // tablet's simulation, D6), d is. Run 1, opened again, keeps its own settings and theory.
+  await dragHeight(page, aim, 2, 1);
   await expect(panel).toBeHidden();
-  await dial(page, aim, P.dialGravity, `${BAY}/dial-gravity`, 'f', 2);
-  await expectStation(page, pendulum, 'completed length=0.5 angle=30 gravity=1.62');
-  panel = await openResults(page, aim, P.monitor, `${BAY}/monitor`);
+  await turnTimer(page, aim, 'g', 1);
+  await expectStation(page, TOWER, 'completed height=1 gravity=9.81 resolution=0.1 ');
+  panel = await towerResults(page, aim);
   await freeMouse(page);
   await panel.getByRole('checkbox', { name: 'Select run 2' }).uncheck();
   await expect(panel.locator('h2')).toContainText('run 1 (completed)');
   const params = panel.locator('.results-params dd');
-  await expect(params.nth(0)).toHaveText('1 m');
-  await expect(params.nth(1)).toHaveText('30 °');
-  await expect(params.nth(2)).toHaveText('9.81 m/s²');
-  const exact = panel.locator('tr[data-result="period"]');
-  await expect(exact.locator('.theory')).toHaveText(`${T1.toFixed(3)} s`);
-  await expect(exact.locator('.measured')).toHaveText(`${T1.toFixed(3)} s`);
-  await expect(panel.locator('tr[data-result="period-small-angle"] .theory')).toHaveText(
-    `${(2 * Math.PI * Math.sqrt(1 / 9.81)).toFixed(3)} s`,
+  await expect(params.nth(0)).toHaveText('1.5 m');
+  await expect(params.nth(1)).toHaveText('9.81 m/s²');
+  await expect(params.nth(2)).toHaveText('0.01 s');
+  const time = panel.locator('tr[data-result="fall-time"]');
+  await expect(time.locator('.theory')).toHaveText(`${t1.toFixed(3)} s`);
+  await expect(time.locator('.measured')).toHaveText(`${t1.toFixed(3)} s`);
+  await expect(panel.locator('tr[data-result="impact-velocity"] .theory')).toHaveText(
+    `−${Math.sqrt(2 * 9.81 * 1.5).toFixed(3)} m/s`,
   );
   await expect(panel.locator('.results-recorded')).toContainText(
-    'The dials now read L 0.5 m · θ₀ 30 ° · g Moon',
+    'The dials now read h 1 m · g Earth · d 0.1 s',
   );
-  await shot(page, 'history-5-pendulum-run1-later');
+  await shot(page, 'history-5-free-fall-run1-later');
   expect(errors).toEqual([]);
 });
 
 // ---- Phase 6C.3 closure ------------------------------------------------------------------------
-
-type Turn = [Vec3, string, 'e' | 'f', number];
 
 /** Presses Tab until the control named `name` has the keyboard focus (no mouse). */
 async function tabTo(page: Page, name: string) {
@@ -256,13 +362,21 @@ const runsIn = (panel: Locator, selector: string) =>
 
 /**
  * The comparison shows exactly `picked`, in the order picked, everywhere (heading, legend,
- * table, every overlay), and each run's theory mark and table values are its own (`theory`).
+ * table, every overlay), and each run's theory mark and table values are its own (`theory`): its
+ * measured value shown as its theory (the projectile's range), or within `within` of it, a share of
+ * it, plus the display's rounding (a spring's extension where it came to rest, SPRING_SETTLED).
  */
 async function expectCompared(
   panel: Locator,
   picked: number[],
   graphs: string[],
-  own: { graph: string; result: string; unit: string; theory: Record<number, number> },
+  own: {
+    graph: string;
+    result: string;
+    unit: string;
+    theory: Record<number, number>;
+    within?: number;
+  },
 ) {
   await expect(panel.locator('h2')).toContainText(
     `comparing runs ${picked.map((n) => `#${n}`).join(', ')}`,
@@ -281,7 +395,14 @@ async function expectCompared(
     await expect(cells.nth(i).locator('.theory')).toHaveText(
       `theory ${value.toFixed(3)} ${own.unit}`,
     );
-    await expect(cells.nth(i).locator('.measured')).toHaveText(`${value.toFixed(3)} ${own.unit}`);
+    const measured = cells.nth(i).locator('.measured');
+    if (!own.within) {
+      await expect(measured).toHaveText(`${value.toFixed(3)} ${own.unit}`);
+      continue;
+    }
+    const text = (await measured.textContent()) ?? '';
+    expect(text).toMatch(new RegExp(String.raw`^\d+\.\d{3} ${own.unit}$`));
+    expect(Math.abs(parseFloat(text) - value)).toBeLessThanOrEqual(own.within * value + 0.0005);
   }
 }
 
@@ -302,36 +423,46 @@ const drawn = (panel: Locator) =>
     legend: root.querySelector('.results-legend')?.textContent,
   }));
 
-test('projectile: three and four runs compared, a fifth refused, one dropped; later dials change nothing', async ({
+test('projectile: three and four runs compared, a fifth refused, one dropped; later settings change nothing', async ({
   page,
 }) => {
-  test.setTimeout(400_000);
+  test.setTimeout(600_000); // five runs worked by hand, three balls fetched from the cart
   const errors = await continueFrom(page, RANGE_SAVE);
   const aim = new Aim(page);
   await aim.sync();
-  const launcher = `${RANGE}/launcher`;
-  // Five runs, the dials turned before each new one: (v₀, θ, g).
-  const plan: [[number, number, number], Turn[]][] = [
-    [[8, 45, 9.81], []],
-    [[8, 30, 9.81], [[T.dialAngle, `${RANGE}/dial-angle`, 'f', 3]]],
-    [[6, 30, 9.81], [[T.dialVelocity, `${RANGE}/dial-velocity`, 'f', 4]]],
-    [[6, 30, 3.71], [[T.dialGravity, `${RANGE}/dial-gravity`, 'f', 1]]],
-    [[6, 60, 3.71], [[T.dialAngle, `${RANGE}/dial-angle`, 'e', 6]]],
-  ];
+  const launcher = LAUNCHER;
   const range: Record<number, number> = {};
-  for (const [i, [[v, angle, g], turns]] of plan.entries()) {
-    for (const turn of turns) await dial(page, aim, ...turn);
-    if (i > 0) await use(page, aim, T.reset, `${RANGE}/button-reset`, 'RESET');
+  /** Run `n` at (v₀, θ, g): the launcher loaded and set so, its cord pulled, to the landing. */
+  const fire = async (n: number, v: number, angle: number, g: number) => {
     await expectStation(page, launcher, `configured velocity=${v} angle=${angle} gravity=${g} `);
     const expected = projectileTheory(v, angle, g).range;
-    range[i + 1] = expected;
-    await use(page, aim, T.run, `${RANGE}/button-run`, 'RUN');
+    range[n] = expected;
+    await pullCord(page, aim);
     await expectStation(page, launcher, `completed .* range=${expected.toFixed(3)} `);
-  }
+  };
+  // Five runs, a setting changed before each new one: (v₀, θ, g). By hand the next ball loaded
+  // after a finished run is its RESET; a landed ball stays where it landed, so each run takes
+  // another ball from the cart.
+  await fire(1, 8, 45, 9.81); // ball-2, loaded in the save
+  await dragLauncher(page, aim, 'barrel', 45, 30);
+  await loadBall(page, aim, CART_BALL_1.id, CART_BALL_1.at);
+  await fire(2, 8, 30, 9.81);
+  await dragLauncher(page, aim, 'knob', 8, 6);
+  await loadBall(page, aim, CART_BALL_3.id, CART_BALL_3.at);
+  await fire(3, 6, 30, 9.81);
+  // Mars' g is not set at the launcher (the tablet's simulation, D6): run 4 starts from a save of
+  // the launcher as it stands, at g 3.71 (ball-2 in it, the cart full again). Runs 1–3 are in the
+  // run history store first, and are listed after the reload.
+  await expect.poll(() => keptRuns(page)).toEqual([1, 2, 3].map((n) => `${launcher}#${n}`).sort());
+  await nextSave(page, rangeSave({ velocity: 6, angle: 30, gravity: 3.71 }));
+  await aim.sync();
+  await fire(4, 6, 30, 3.71);
+  await dragLauncher(page, aim, 'barrel', 30, 60);
+  await loadBall(page, aim, CART_BALL_1.id, CART_BALL_1.at);
+  await fire(5, 6, 60, 3.71);
   const own = { graph: 'trajectory', result: 'range', unit: 'm', theory: range };
   const graphs = ['trajectory', 'height-time'];
-  await approach(page, aim, AT_MONITOR.x, AT_MONITOR.z);
-  let panel = await openResults(page, aim, T.monitor, `${RANGE}/monitor`);
+  let panel = await rangeResults(page, aim);
   await expect(panel.locator('li.results-run[data-run]')).toHaveCount(5);
 
   // Three runs ticked with the keyboard alone (Tab to a box, Space), the mouse still captured.
@@ -352,8 +483,19 @@ test('projectile: three and four runs compared, a fifth refused, one dropped; la
     .poll(async () => Math.hypot(...(await position(page)).map((c, k) => c - (at[k] ?? 0))))
     .toBeGreaterThan(0.1);
   await page.keyboard.up('s');
-  await approach(page, aim, AT_MONITOR.x, AT_MONITOR.z);
-  panel = await openResults(page, aim, T.monitor, `${RANGE}/monitor`);
+  // Stopped before walking back: the 4 Hz debug text read while still moving put the player within
+  // reach of the stand while it went on 0.5 m further (GPU ni-R1-11: the tape out of reach).
+  let last = await position(page);
+  await expect
+    .poll(async () => {
+      await page.waitForTimeout(300);
+      const now = await position(page);
+      const moved = Math.hypot(...now.map((c, k) => c - (last[k] ?? 0)));
+      last = now;
+      return moved;
+    })
+    .toBeLessThan(0.005);
+  panel = await rangeResults(page, aim);
   await expectCompared(panel, [3, 2, 1], graphs, own);
 
   // A fourth with the mouse; then at most four: run 4's box is disabled, a click changes nothing.
@@ -378,61 +520,75 @@ test('projectile: three and four runs compared, a fifth refused, one dropped; la
   await expect(fifth).toBeEnabled();
   const kept = await drawn(panel);
 
-  // Later dials (v₀ 10 m/s, Moon): the same lines, samples, marks, table and legend.
-  await approach(page, aim, AT_DESK.x, AT_DESK.z);
+  // Later settings by hand — v₀ 10 m/s (the knob dragged: looking away from the tape closes the
+  // results) and d 0.1 m (the tape's graduation turned up: F, its E reads the results) — two
+  // settings changed, as before; g is not one (not set at the launcher, D6), d is: the same lines,
+  // samples, marks, table (every run's own d in it) and legend.
+  await dragLauncher(page, aim, 'knob', 6, 10);
   await expect(panel).toBeHidden();
-  await dial(page, aim, T.dialVelocity, `${RANGE}/dial-velocity`, 'e', 8);
-  await dial(page, aim, T.dialGravity, `${RANGE}/dial-gravity`, 'f', 1);
-  await expectStation(page, launcher, 'completed velocity=10 angle=60 gravity=1.62');
-  await approach(page, aim, AT_MONITOR.x, AT_MONITOR.z);
-  panel = await openResults(page, aim, T.monitor, `${RANGE}/monitor`);
+  await turnTape(page, aim, 'g', 1);
+  await expectStation(
+    page,
+    launcher,
+    'completed velocity=10 angle=60 gravity=3.71 resolution=0.1 ',
+  );
+  panel = await rangeResults(page, aim);
   await expectCompared(panel, [3, 1, 5], graphs, own);
   expect(await drawn(panel)).toEqual(kept);
   expect(errors).toEqual([]);
 });
 
-test('pendulum: three and four runs on all four overlays, a stopped run kept out; usable from 1280 down to 430 px', async ({
+test('spring: three and four runs on both overlays, a stopped run kept out; usable from 1280 down to 430 px', async ({
   page,
 }) => {
-  test.setTimeout(400_000);
-  const errors = await continueFrom(page, BAY_SAVE);
+  test.setTimeout(600_000); // four runs of 8–12 s of game time, each to rest, at a few frames a second
+  // Four runs let go 0.1 m below rest at ζ 0.1: (m, k), within the spring's elastic limit and
+  // never slack (HookeStation.test); each from a save of the stand assembled so.
+  const plan: [[number, number], string, readonly string[]][] = [
+    [[0.5, 20], 'k20', HALF_KG],
+    [[1, 20], 'k20', [...HALF_KG, 'mass-500g']],
+    [[0.3, 20], 'k20', ['mass-50g', 'mass-200g']],
+    [[1, 50], 'k50', [...HALF_KG, 'mass-500g']],
+  ];
+  const errors = await continueFrom(page, springSave(plan[0]![1], plan[0]![2]));
   const aim = new Aim(page);
-  await aim.sync();
-  const pendulum = `${BAY}/pendulum`;
-  const length = (key: 'e' | 'f', times: number): Turn => [
-    P.dialLength,
-    `${BAY}/dial-length`,
-    key,
-    times,
-  ];
-  // Four runs at θ₀ 30°: (L, g).
-  const plan: [[number, number], Turn[]][] = [
-    [[1, 9.81], []],
-    [[1.5, 9.81], [length('e', 2)]],
-    [[0.5, 9.81], [length('f', 4)]],
-    [
-      [1, 3.71],
-      [length('e', 2), [P.dialGravity, `${BAY}/dial-gravity`, 'f', 1]],
-    ],
-  ];
-  const period: Record<number, number> = {};
-  for (const [i, [[L, g], turns]] of plan.entries()) {
-    for (const turn of turns) await dial(page, aim, ...turn);
-    if (i > 0) await use(page, aim, P.reset, `${BAY}/button-reset`, 'RESET');
-    await expectStation(page, pendulum, `configured length=${L} angle=30 gravity=${g} `);
-    const expected = pendulumPeriod30(L, g);
-    period[i + 1] = expected;
-    await use(page, aim, P.run, `${BAY}/button-run`, 'RUN');
-    await expectStation(page, pendulum, `completed .* period=${expected.toFixed(3)} `);
+  const rest: Record<number, number> = {};
+  for (const [i, [[m, k], spring, masses]] of plan.entries()) {
+    if (i > 0) await nextSave(page, springSave(spring, masses));
+    await aim.sync();
+    await expectStation(page, SPRING, `configured mass=${m} stiffness=${k} `);
+    rest[i + 1] = extension(m, k);
+    await letGoSpring(page, aim, m, k, 0.1);
+    await expectStation(page, SPRING, `completed mass=${m} stiffness=${k} `, SPRING_RUN_MS);
   }
-  // A fifth run STOPped mid-swing: kept, marked and exportable, never viewed or compared.
-  await use(page, aim, P.reset, `${BAY}/button-reset`, 'RESET');
-  await use(page, aim, P.run, `${BAY}/button-run`, 'RUN');
-  await use(page, aim, P.stop, `${BAY}/button-stop`, 'STOP');
-  await expectStation(page, pendulum, String.raw`stopped .* t=\d`);
-  const own = { graph: 'angle-time', result: 'period', unit: 's', theory: period };
-  const graphs = ['angle-time', 'angular-velocity-time', 'phase', 'energy-time'];
-  let panel = await openResults(page, aim, P.monitor, `${BAY}/monitor`);
+  // A fifth run (1 kg on 50 N/m again) caught mid-swing (STOP): kept, marked and exportable, never
+  // viewed or compared. Aim 30 mm below the hanger's top edge (on its bare stem, clear of the
+  // masses, as letGoSpring does) and retry E while it oscillates past the crosshair until caught.
+  const end = springEnd(rest[4]!);
+  const stem: Vec3 = [end[0], end[1] - 0.03, end[2]];
+  await use(page, aim, stem, `${SPRING}-hanger`, 'Steady the');
+  await letGoSpring(page, aim, 1, 50, 0.1);
+  await handsFree(page);
+  await aim.at(stem);
+  await expect(async () => {
+    await expect(page.locator('.hud-prompt')).toContainText('Catch the', { timeout: 2_000 });
+    await page.keyboard.press('e');
+    await afterFrame(page);
+    await expect(page.locator('.debug-text')).toContainText(
+      new RegExp(`Station:\\s+${SPRING} stopped .* t=\\d`),
+      { timeout: 1_000 },
+    );
+  }).toPass({ timeout: 15_000 });
+  // Each run's own rest extension marked; the one it came to rest at, within SPRING_SETTLED.
+  const own = {
+    graph: 'force-extension',
+    result: 'extension',
+    unit: 'm',
+    theory: rest,
+    within: SPRING_SETTLED,
+  };
+  const graphs = ['force-extension', 'displacement-time'];
+  let panel = await openResults(page, aim, RULE_READ, `${SPRING}-rule`);
   await freeMouse(page);
   const stopped = panel.locator('li.results-run[data-run="5"]');
   await expect(stopped).toHaveAttribute('data-status', 'stopped');
@@ -444,19 +600,19 @@ test('pendulum: three and four runs on all four overlays, a stopped run kept out
     'Only completed runs can be viewed and compared; export it as CSV.',
   );
   const partial = await exportRun(page, panel, 5);
-  expect(partial.name).toBe('simlab-pendulum-run-005.csv');
+  expect(partial.name).toBe('simlab-hookes-law-run-005.csv');
   const { meta: partialMeta, rows: partialRows } = readCsv(partial.text);
   expect(partialMeta.some((l) => l.startsWith('# Status: stopped at '))).toBe(true);
   expect(partialMeta).toContain('# Results: none (the run did not complete)');
   expect(partialRows.length).toBeGreaterThan(10);
   for (const n of [1, 2, 3]) await panel.getByRole('checkbox', { name: `Select run ${n}` }).check();
   await expectCompared(panel, [1, 2, 3], graphs, own);
-  await expect(panel.locator('.results-legend')).toContainText('#3 · L 0.5 m');
-  await shot(page, 'closure-3-pendulum-3-runs');
+  await expect(panel.locator('.results-legend')).toContainText('#3 · m 0.3 kg');
+  await shot(page, 'closure-3-spring-3-runs');
   await panel.getByRole('checkbox', { name: 'Select run 4' }).check();
   await expectCompared(panel, [1, 2, 3, 4], graphs, own);
-  await expect(panel.locator('.results-legend')).toContainText('#4 · L 1 m · g Mars');
-  await shot(page, 'closure-4-pendulum-4-runs');
+  await expect(panel.locator('.results-legend')).toContainText('#4 · m 1 kg · k 50 N/m');
+  await shot(page, 'closure-4-spring-4-runs');
 
   // Narrow and short windows: the panel stays inside the window and nothing is lost: every
   // run's box and CSV button, the table's last cell and the last graph can be scrolled to, and
@@ -492,7 +648,7 @@ test('pendulum: three and four runs on all four overlays, a stopped run kept out
     }
     for (const part of [
       panel.locator('table.results-compare tr').last().locator('td').last(),
-      panel.locator('svg[data-compare="energy-time"]'),
+      panel.locator('svg[data-compare="displacement-time"]'),
     ]) {
       await part.scrollIntoViewIfNeeded();
       await expect(part, size).toBeInViewport();
@@ -501,19 +657,23 @@ test('pendulum: three and four runs on all four overlays, a stopped run kept out
     await four.uncheck();
     await four.check();
     await expectCompared(panel, [1, 2, 3, 4], graphs, own);
-    await shot(page, `closure-5-pendulum-4-runs-${width}x${height}`);
+    await shot(page, `closure-5-spring-4-runs-${width}x${height}`);
   }
   await page.setViewportSize({ width: 1280, height: 720 });
 
-  // One dropped; later dials (L 3 m, Moon) change nothing drawn or tabulated.
+  // One dropped; a later setting (the rule turned to its 5 mm edge) changes nothing drawn or
+  // tabulated.
   await panel.getByRole('checkbox', { name: 'Select run 2' }).uncheck();
   await expectCompared(panel, [1, 3, 4], graphs, own);
   const kept = await drawn(panel);
-  await dial(page, aim, P.dialLength, `${BAY}/dial-length`, 'e', 8);
+  // Looking away closes the panel (it stays open while its instrument is aimed at); back at the rule.
+  await aim.at([RULE_READ[0] - 1.5, EYE_HEIGHT, RULE_READ[2] + 3]);
   await expect(panel).toBeHidden();
-  await dial(page, aim, P.dialGravity, `${BAY}/dial-gravity`, 'f', 1);
-  await expectStation(page, pendulum, 'stopped length=3 angle=30 gravity=1.62');
-  panel = await openResults(page, aim, P.monitor, `${BAY}/monitor`);
+  await aim.at(RULE_READ);
+  await expectDebug(page, 'Focus', `${SPRING}-rule`);
+  await page.keyboard.press('g'); // turn the rule up: d 1 mm → 5 mm
+  await expectStation(page, SPRING, 'stopped mass=1 stiffness=50 resolution=0.005 ');
+  panel = await openResults(page, aim, RULE_READ, `${SPRING}-rule`);
   await expectCompared(panel, [1, 3, 4], graphs, own);
   expect(await drawn(panel)).toEqual(kept);
   expect(errors).toEqual([]);
@@ -522,7 +682,8 @@ test('pendulum: three and four runs on all four overlays, a stopped run kept out
 test('keys: Escape pauses the game, a click on the view resumes it, a select keeps its keys', async ({
   page,
 }) => {
-  const errors = await continueFrom(page, BAY_SAVE);
+  // Before the free-fall tower assembled by hand (no desk since Phase N3): only a place to stand.
+  const errors = await continueFrom(page, TOWER_SAVE);
   const aim = new Aim(page);
   await aim.sync();
   await aim.to(aim.yaw + 0.2, aim.pitch); // a click on the view captures the mouse
@@ -573,6 +734,9 @@ test('keys: Escape pauses the game, a click on the view resumes it, a select kee
 test('menu at 430 px: it fits the window, and its character row opens the character page', async ({
   page,
 }) => {
+  // The game's own menu background, as in menu.spec: the live one's wallpaper, drawn behind the
+  // menu on SwiftShader, slowed the character room's building (a person a frame) past 5 s.
+  await page.addInitScript(() => localStorage.setItem('simlab.settings.menuBackground', 'default'));
   await page.setViewportSize({ width: 430, height: 860 });
   await page.goto('/');
   const menu = page.locator('.menu-panel');

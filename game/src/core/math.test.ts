@@ -5,9 +5,21 @@ import {
   nlerpQuat,
   type Quat,
   quatFromYaw,
+  smoothstep,
   turnView,
   type Vec3,
 } from './math';
+
+describe('smoothstep', () => {
+  it('clamps to [0, 1] and eases symmetrically', () => {
+    expect(smoothstep(-0.5)).toBe(0);
+    expect(smoothstep(0)).toBe(0);
+    expect(smoothstep(0.5)).toBe(0.5);
+    expect(smoothstep(1)).toBe(1);
+    expect(smoothstep(2)).toBe(1);
+    expect(smoothstep(0.25) + smoothstep(0.75)).toBeCloseTo(1, 12);
+  });
+});
 
 describe('lerp3', () => {
   it('gives a at 0, b at 1 and the midpoint at ½', () => {

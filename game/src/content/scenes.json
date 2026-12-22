@@ -56,8 +56,21 @@
     "vi": {
       "displayName": "Phòng thí nghiệm Vật lý"
     },
-    "rooms": ["physics-lab", "projectile-range", "pendulum-bay", "waves-optics"],
+    "rooms": [
+      "physics-lab",
+      "phys-kinematics",
+      "phys-electricity",
+      "phys-field-booth",
+      "phys-dynamics",
+      "phys-energy",
+      "phys-optics",
+      "phys-matter",
+      "phys-waves",
+      "phys-ripple-booth",
+      "phys-magnetism"
+    ],
     "lighting": "enhanced",
+    "fireEntry": "kick",
     "spawn": {
       "position": [-4, 0, 0],
       "yaw": -1.5708
@@ -70,7 +83,7 @@
     "vi": {
       "displayName": "Phòng thí nghiệm Hóa học"
     },
-    "rooms": ["chemistry-lab", "chemistry-annex"],
+    "rooms": ["chemistry-lab"],
     "lighting": "enhanced",
     "spawn": {
       "position": [0, 0, 3],

@@ -598,3 +598,59 @@ Checks:
 
 `character-page.spec` now also checks the room's canvas is out of the page when closed and gone in
 the world.
+
+## 12. Linh dressed modestly (2026-11-30 — not committed)
+
+Phú (2026-11-30): Linh's clothes more modest, on the main menu (the roof scene: a black crop top
+with the belly bare, under the red jacket) and in the game (the character page and Linh as a person,
+at every graphics level).
+
+### Built
+
+- **Data only** (`content/characters.json`, `intern-linh`): `crop` removed (the black top reaches
+  the waist, its ribbed hem over the trousers: belly and waist covered) and `legs` `shorts` →
+  `trousers` (straight black trousers tucked into her black over-the-knee boots: no bare thigh,
+  and the garter strap, drawn only on bare legs, is gone). Kept: the red cropped jacket with its
+  sleeves, the black top, the fingerless gloves, the choker, the pink hair, her figure. No code
+  changed: the body builder (`BodyModel.ts`) already draws these clothes at every level, and the
+  menu's roof scene reads the same definition (`wallpaper/cast.ts`: only her hair and figure, and
+  at night the colours, are its own).
+- **The menu's still** (`public/menu/live-still.jpg`, `npm run live-still`), shown while the roof
+  scene is built, drawn again with the new clothes (ANGLE D3D11, RTX 5070 Laptop GPU).
+- The menu's cached 3D portrait of Linh (`simlab.portrait.<id>.<hash>`) is drawn again by itself:
+  its key hashes the appearance.
+
+### Seen
+
+Stills before and after on this computer (headless Edge, **ANGLE D3D11, RTX 5070 Laptop GPU**):
+the roof scene from the menu's framing (afternoon, night), Linh up close from the front and side,
+Khoa lying with his head on her lap (`lapAt`, close: his head lies on the trousers as it lay on the
+bare thigh, nothing new through it), and the character page on Linh (dev server, Medium). Belly,
+waist and thighs covered in each.
+
+### Other characters (not changed — Phú to decide)
+
+No one else shows the belly or the thighs. Less covered than the rest: **Vy** (a sleeveless black
+dress to the knee over tights, long fingerless gloves, the shoulders bare) and **Huy** (a sleeveless
+top under a tactical vest, the arms bare).
+
+### Tests
+
+- `npx tsc --noEmit`, `npx eslint .`: **PASS**. `npx prettier --check .`: **PASS** (one `npm run
+check` stopped at the format step on `docs/phase-k-report.md`, another session's file being
+  written then; PASS on the next run).
+- `npm run test` (full, 346 files): **FAIL**, twice, only 5 s timeouts and different tests each run
+  (7, then 3: titration bench, circuit fire, enzyme station, projectile station, hub teacher,
+  `body.test`, `quality.test`) with other sessions busy on the machine; no assertion failed. Those
+  files run alone (`npx vitest run …` with `src/content`): **PASS** 8 files / 85 tests and 3 files /
+  58 tests. So not counted as a clean pass.
+- e2e (`e2e/menu.spec.ts`, `e2e/character-page.spec.ts`): **NOT RUN**. Phú stopped the work here
+  (2026-11-30).
+
+### Not done, next
+
+- Not seen on Phú's 300 Hz display. Not committed.
+- Later the same day (Phú): Linh taken out of the menu's roof scene altogether — Minh in an FPT
+  school uniform in her place, no lap or hug, a Rubik's cube and paper darts instead; written in
+  `docs/phase-w-report.md` (2026-11-30). Linh's clothes here still count for the game (the
+  character page and the people), and the Lively thumbnail is now drawn again with Minh.

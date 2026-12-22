@@ -79,10 +79,6 @@ function rig(item: ItemDefinition): BenchRig {
   const colourA = new THREE.Color('#3a7bd5');
   const colourB = new THREE.Color('#3fae5a');
   const colourP = new THREE.Color('#8a4fc2');
-  const matrix = new THREE.Matrix4();
-  const scale = new THREE.Vector3();
-  const at = new THREE.Vector3();
-  const turn = new THREE.Quaternion();
   let shownT = NaN;
   let shownProducts = -1;
 
@@ -104,6 +100,7 @@ function rig(item: ItemDefinition): BenchRig {
       if (balls.instanceColor) balls.instanceColor.needsUpdate = true;
     }
     const step = Math.min(dt, 0.05);
+    const moved = balls.instanceMatrix.array;
     for (let i = 0; i < BALLS; i++) {
       const v = (speeds[(i * 37) % BALLS] ?? 0) * VISUAL * step;
       for (let k = 0; k < 3; k++) {
@@ -119,13 +116,15 @@ function rig(item: ItemDefinition): BenchRig {
       const product = pair < products;
       // A product is one bigger ball where its A was; its B is gone (scaled to nothing).
       const size = product ? ((i & 1) === 0 ? 1.6 : 0) : 1;
-      at.set(
-        centre.x + (position[i * 3] ?? 0),
-        centre.y + (position[i * 3 + 1] ?? 0),
-        centre.z + (position[i * 3 + 2] ?? 0),
-      );
-      matrix.compose(at, turn, scale.setScalar(Math.max(size, 1e-4)));
-      balls.setMatrixAt(i, matrix);
+      // A scale and a place, unturned: only those of each matrix (the rest stays three's identity).
+      const m = i * 16;
+      const scaled = Math.max(size, 1e-4);
+      moved[m] = scaled;
+      moved[m + 5] = scaled;
+      moved[m + 10] = scaled;
+      moved[m + 12] = centre.x + (position[i * 3] ?? 0);
+      moved[m + 13] = centre.y + (position[i * 3 + 1] ?? 0);
+      moved[m + 14] = centre.z + (position[i * 3 + 2] ?? 0);
     }
     balls.instanceMatrix.needsUpdate = true;
   };

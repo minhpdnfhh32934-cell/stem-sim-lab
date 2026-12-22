@@ -118,6 +118,13 @@ function setup() {
 
 const AT = { x: 0.25, y: 0.5, pressed: false };
 const CLOSED = { ...AT, pressed: true };
+const PRESSED_THEN_CANCELLED = [
+  'pointermove',
+  'mousemove',
+  'pointerdown',
+  'mousedown',
+  'pointercancel',
+];
 
 describe('the hand as a pointer over a panel', () => {
   it('shows where the hand points and moves over what lies there', () => {
@@ -194,8 +201,12 @@ describe('the hand as a pointer over a panel', () => {
     under = b;
     frame({ ...CLOSED, x: 0.6 });
     frame({ ...AT, x: 0.6 });
-    expect(a.heard).toEqual(['pointermove', 'mousemove', 'pointerdown', 'mousedown']);
-    expect(b.heard).toEqual(['pointermove', 'mousemove', 'pointerup', 'mouseup']);
+    // What was pressed hears the whole drag, as a view that captured the mouse does.
+    expect(a.heard).toEqual([
+      ...['pointermove', 'mousemove', 'pointerdown', 'mousedown'],
+      ...['pointermove', 'mousemove', 'pointerup', 'mouseup'],
+    ]);
+    expect(b.heard).toEqual([]);
     // As with a mouse, the click goes to what both were on.
     expect(row.heard).toEqual(['click']);
   });
@@ -232,7 +243,7 @@ describe('the hand as a pointer over a panel', () => {
     under = b;
     frame({ ...CLOSED, x: 0.9 });
     frame({ ...CLOSED, x: 0.9 });
-    expect(a.heard).toEqual(['pointermove', 'mousemove', 'pointerdown', 'mousedown']);
+    expect(a.heard).toEqual(PRESSED_THEN_CANCELLED);
     expect(b.heard).toEqual(['pointermove', 'mousemove']);
     expect(row.heard).toEqual([]);
     frame({ ...AT, x: 0.9 });
@@ -326,7 +337,7 @@ describe('the hand as a pointer over a panel', () => {
     frame(AT);
     expect(mark.hidden).toBe(true);
     expect(told).toEqual(['panel', 'panel']);
-    // Pressed when the panel closed: no release, no click.
-    expect(button.heard).toEqual(['pointermove', 'mousemove', 'pointerdown', 'mousedown']);
+    // Pressed when the panel closed: given up, no release, no click.
+    expect(button.heard).toEqual(PRESSED_THEN_CANCELLED);
   });
 });

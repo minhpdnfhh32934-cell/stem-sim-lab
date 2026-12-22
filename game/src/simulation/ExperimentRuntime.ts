@@ -122,6 +122,11 @@ export class ExperimentRuntime {
     readonly definition: ExperimentDefinition,
     private readonly model: SimulationModel,
     overrides: Readonly<Record<string, number>> = {},
+    /**
+     * Adjustments that were off when it started (Phase N, D5: setup step ids): the model is not
+     * changed by them, so its values are those of an adjusted apparatus; kept with the record.
+     */
+    readonly flags: readonly string[] = [],
   ) {
     const problems = checkExperimentAgainstModel(definition, model);
     if (problems.length > 0) {

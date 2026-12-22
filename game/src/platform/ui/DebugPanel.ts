@@ -5,6 +5,7 @@ import { totalUl } from '../../simulation/liquid';
 import { clockText } from '../../world/clock';
 import type { FrameClock } from '../../core/FrameClock';
 import { PHONE_ITEM } from '../../gameplay/phone/PhoneSystem';
+import { headingOf } from '../../gameplay/interaction/hold';
 import { el } from './dom';
 import { FrameMeter, frameLines } from './FrameMeter';
 
@@ -30,8 +31,18 @@ export class DebugPanel implements GameSystem {
     private readonly parent: HTMLElement,
     private readonly game: Game,
     private readonly audio: { readonly status: string } | null,
-    /** The renderer's rooms not drawn (RendererHost.roomsAsleep). */
-    private readonly rooms: { readonly roomsAsleep: string; readonly shadowMaps: string } | null,
+    /**
+     * The renderer's rooms not drawn (RendererHost.roomsAsleep: asleep; roomsHidden: awake behind a
+     * shut door), and the lights-on show's stills.
+     */
+    private readonly rooms: {
+      readonly roomsAsleep: string;
+      readonly roomsHidden: string;
+      readonly shadowMaps: string;
+      lightShowStart(): string;
+      lightShowFreeze(t: number | null): void;
+      readonly lightShowTime: number | null;
+    } | null,
     /** The game's frame loop's clock: the frame rate it shows. */
     clock: FrameClock,
   ) {
@@ -63,6 +74,19 @@ export class DebugPanel implements GameSystem {
     const flag = new URLSearchParams(location.search).get('debug');
     const asked = flag !== null && flag !== '0';
     if (!asked && (touch || !navigator.webdriver)) this.root.classList.add('hidden');
+    // The lights-on show's stills (High; dev builds only), e.g. from Playwright:
+    //   await page.evaluate(() => simlabLightShow.start());   // the room stood in, else the one ahead: its id, or why not
+    //   await page.evaluate(() => simlabLightShow.freeze(3.2)); // held at 3.2 s (0–8.6), then screenshot
+    //   await page.evaluate(() => simlabLightShow.freeze(null)); // let it run on (or a key skips it)
+    // Doors play it under Playwright too with localStorage 'simlab.dev.lightShow' = 'force'.
+    const rooms = this.rooms;
+    if (rooms) {
+      (window as unknown as { simlabLightShow?: object }).simlabLightShow = {
+        start: () => rooms.lightShowStart(),
+        freeze: (t: number | null) => rooms.lightShowFreeze(t),
+        time: () => rooms.lightShowTime,
+      };
+    }
   }
 
   update(): void {
@@ -73,10 +97,11 @@ export class DebugPanel implements GameSystem {
   }
 
   dispose(): void {
+    delete (window as unknown as { simlabLightShow?: object }).simlabLightShow;
     this.root.remove();
   }
 
-  /** Load status, world counts, step cost and up to four dynamic bodies (held/focused first). */
+  /** Load status, world counts, step cost and up to four dynamic bodies (held/focused, then nearest). */
   private physicsLines(physics: Game['physics']): string[] {
     const stats = physics.stats();
     const head = stats.active
@@ -85,9 +110,17 @@ export class DebugPanel implements GameSystem {
         ? 'idle (Rapier not loaded)'
         : stats.status;
     const focused = this.game.interaction.heldId ?? this.game.interaction.focused?.id;
+    // The held or focused body first, then the nearest to the player: N7/N8 put many portable
+    // apparatus and pieces in the world, and in the physics' order the four listed were far ones
+    // (the steel ball on the bench before the player was not among them).
+    const [px, py, pz] = this.game.state.player.position;
+    const away = (id: string) => {
+      const at = physics.body(id)?.position;
+      return at ? Math.hypot(at[0] - px, at[1] - py, at[2] - pz) : Infinity;
+    };
     const ids = physics
       .dynamicBodyIds()
-      .sort((a, b) => Number(b === focused) - Number(a === focused));
+      .sort((a, b) => Number(b === focused) - Number(a === focused) || away(a) - away(b));
     // In the current scene's own coordinates, as Position.
     const [ox, oy, oz] = this.game.scenes.origin;
     const bodies = ids.slice(0, 4).map((id) => {
@@ -95,7 +128,10 @@ export class DebugPanel implements GameSystem {
       if (!b) return `  ${id}`;
       if (b.driven) return `  ${id}  driven (its pose is set by an experiment)`;
       const [x, y, z] = b.position;
-      return `  ${id}  ${(x - ox).toFixed(3)}, ${(y - oy).toFixed(3)}, ${(z - oz).toFixed(3)} m  ${b.speed.toFixed(2)} m/s${b.sleeping ? '  asleep' : ''}`;
+      // Its heading about the vertical (Phase N7: an apparatus turned with the wheel).
+      const turn = this.game.world.entity(id)?.pose.rotation;
+      const yaw = turn ? `  yaw ${Math.round((headingOf(turn) * 180) / Math.PI)}°` : '';
+      return `  ${id}  ${(x - ox).toFixed(3)}, ${(y - oy).toFixed(3)}, ${(z - oz).toFixed(3)} m  ${b.speed.toFixed(2)} m/s${yaw}${b.sleeping ? '  asleep' : ''}`;
     });
     return [`Physics:      ${head}`, ...(bodies.length > 0 ? ['Dynamic:', ...bodies] : [])];
   }
@@ -104,6 +140,14 @@ export class DebugPanel implements GameSystem {
    * The station in the player's room (else the scene's first): state, parameters, the run's time
    * and the live value of its first measurement, the results once completed, checklist position.
    */
+  /** The fitted piece's slide aimed at or held (HandleSystem), its value to a tenth of a µm. */
+  private slideText(): string {
+    const part = this.game.handles.part;
+    if (!part) return '—';
+    const value = this.game.stations.slideValue(part.entity.id, part.handle.id);
+    return `${part.entity.id} ${part.handle.id} ${value.toFixed(7)}${this.game.handles.dragging ? ' held' : ''}`;
+  }
+
   private stationText(): string {
     const view = this.game.stations.activeStation();
     if (!view) return '—';
@@ -123,7 +167,12 @@ export class DebugPanel implements GameSystem {
             .map((r) => ` ${r.id}=${(run.results?.[r.id] ?? NaN).toFixed(3)}`)
             .join('')
         : '';
-    return `${view.id} ${session.state} ${params}${runText}${results} step ${view.next}/${view.checklist.length}`;
+    // A launcher's landing (D2): the distance drawn, and its notes.
+    const landing = view.kind === 'launcher' ? view.landing : null;
+    const landed = landing
+      ? ` landed=${landing.distance.toFixed(3)}${landing.flags.map((f) => ` [${f}]`).join('')}`
+      : '';
+    return `${view.id} ${session.state} ${params}${runText}${results}${landed} step ${view.next}/${view.checklist.length}`;
   }
 
   /**
@@ -179,7 +228,25 @@ export class DebugPanel implements GameSystem {
       `Circuit:      ${this.circuitText()}`,
       `Fire:         ${this.fireText()}`,
       `Phone:        ${this.phoneText()}`,
+      `Stock:        ${this.stockText()}`,
+      `Screen:       ${this.game.wallScreen.chosen ?? '—'}`,
     ];
+  }
+
+  /** The cabinets' stock (Phase N2): pieces in stock / in all in the player's scene, the held one's slot. */
+  private stockText(): string {
+    const { stock, scenes, interaction } = this.game;
+    let stored = 0;
+    let all = 0;
+    for (const sceneId of scenes.residentIds) {
+      for (const slot of stock.slotsIn(sceneId)) {
+        stored += stock.stored(slot);
+        all += slot.pieces.length;
+      }
+    }
+    const held = interaction.heldId;
+    const shelf = held ? stock.slotOf(held)?.shelf.id : undefined;
+    return `${stored}/${all} in stock${shelf ? ` · holding a piece of ${shelf}` : ''}`;
   }
 
   /** Each circuit board: parts, leads, the supply's output, what the aim is on. */
@@ -210,7 +277,7 @@ export class DebugPanel implements GameSystem {
     // The leader where he is (his scene's frame), for a test to look at him.
     const lead = e.views[0];
     const at = lead?.visible
-      ? ` · lead ${lead.sceneId} ${lead.x.toFixed(2)}, ${lead.z.toFixed(2)} ${lead.speed.toFixed(2)} m/s`
+      ? ` · lead ${lead.sceneId} ${lead.x.toFixed(2)}, ${lead.z.toFixed(2)} ${lead.speed.toFixed(2)} m/s ${lead.action}`
       : '';
     const call = e.squad ? ` · ${e.squad.id} ${e.phase} ${e.t.toFixed(1)}${at}` : '';
     return `${fires}${f.spraying ? ' · spraying' : ''}${call}`;
@@ -286,7 +353,12 @@ export class DebugPanel implements GameSystem {
 
   private actionText(): string {
     const a = this.game.actions.current;
-    return a ? `${a.sequence.id} ${a.t.toFixed(1)}/${a.sequence.seconds} s` : '—';
+    if (!a) return '—';
+    const two = a.twoHand;
+    if (!two) return `${a.sequence.id} ${a.t.toFixed(1)}/${a.sequence.seconds} s`;
+    const hand = two.plan.insert > 0 ? 'R' : 'L';
+    const swap = two.plan.swap ? ' swap' : '';
+    return `${a.sequence.id} ${a.t.toFixed(1)}/${a.seconds.toFixed(2)} s ${two.sample.phase} ${hand}${swap}`;
   }
 
   private doorsText(): string {
@@ -294,7 +366,10 @@ export class DebugPanel implements GameSystem {
     const f = (id: string) => doors.fraction(id).toFixed(2);
     const open = doors.pairIds
       .filter(([id]) => doors.state(id) !== 'closed')
-      .map(([id, other]) => `${id} ${doors.state(id) ?? '?'} ${f(id)} ${f(other)}`);
+      .map(
+        ([id, other]) =>
+          `${id} ${doors.state(id) ?? '?'}${doors.broken(id) ? ' broken' : ''} ${f(id)} ${f(other)}`,
+      );
     return open.join(', ') || '—';
   }
 
@@ -324,14 +399,19 @@ export class DebugPanel implements GameSystem {
       `Position mm:  ${(p.position[0] - ox).toFixed(3)}, ${(p.position[1] - oy).toFixed(3)}, ${(p.position[2] - oz).toFixed(3)} m`,
       `Campus:      ${fixed(p.position[0] + cx)}, ${fixed(p.position[1] + cy)}, ${fixed(p.position[2] + cz)} m`,
       `Look:         yaw ${deg(p.yaw)}°  pitch ${deg(p.pitch)}°`,
+      // To a thousandth of a degree (≈ 0.02 mm at 1 m), for a test taking the aim from the panel.
+      `Look exact:   yaw ${((p.yaw * 180) / Math.PI).toFixed(3)}°  pitch ${((p.pitch * 180) / Math.PI).toFixed(3)}°`,
       `Room:         ${p.roomId ?? '—'}  ${p.grounded ? 'grounded' : 'airborne'}`,
       `Clock:        ${clockText(state.world.clockS)}`,
       `Resident:     ${scenes.residentIds.join(', ') || '—'}`,
       `Asleep:       ${this.rooms?.roomsAsleep ?? '—'}`,
+      `Hidden:       ${this.rooms?.roomsHidden ?? '—'}`,
       `Shadow maps:  ${this.rooms?.shadowMaps ?? '—'}`,
       `Doors:        ${this.doorsText()}`,
       `Focus:        ${interaction.focused?.id ?? '—'}`,
       `Holding:      ${interaction.heldId ?? '—'}`,
+      // Seated or lying (RestSystem): on what, and the eye's height the view is drawn from.
+      `Seat:         ${p.rest ? `${p.rest.kind} ${p.rest.entityId} · eye ${fixed(p.rest.eye[1] - oy)} m` : '—'}`,
       `Action:       ${this.actionText()}`,
       `Talk:         ${this.talkText()}`,
       `Papers:       ${this.papersText()}`,
@@ -354,6 +434,7 @@ export class DebugPanel implements GameSystem {
       `Completed:    ${state.progression.completedExperiments.join(', ') || '—'}`,
       `Equipment:    ${this.game.equipment.worn.join(', ') || '—'}`,
       `Station:      ${this.stationText()}`,
+      `Slide:        ${this.slideText()}`,
       `Procedure:    ${this.procedureText()}`,
       ...this.taskLines(),
       `Systems:      ${systems

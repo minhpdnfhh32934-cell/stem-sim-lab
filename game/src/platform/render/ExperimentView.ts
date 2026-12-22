@@ -9,12 +9,13 @@ import {
   type LauncherView,
   releaseHeight,
   springExtension,
+  type SpringHung,
   type StationView,
-  swingAngle,
   swingLength,
 } from '../../gameplay/experiment/StationSystem';
 import { type ExperimentDefinition, shownInputs, theoryShown } from '../../simulation/experiment';
 import type { SessionState } from '../../simulation/ExperimentSession';
+import type { Landing } from '../../simulation/landing';
 import type { WorldEntity } from '../../world/World';
 import { formatQuantity } from '../ui/dom';
 import { setNodeLook } from './nodeLooks';
@@ -36,18 +37,22 @@ import { buildTowerCarriage, type TowerCarriage, towerLayout } from './towerMode
 const LIVE_HZ = 10;
 /**
  * Texels per metre, one value for every graphics preset (render-quality audit F2, sharp from about
- * 1 m at native resolution): the pendulum/tower ruler (was 914) and the launcher's floor tape
- * along the lane (was 96), drawn once. Live screens take the preset's (quality.ts
- * `screenPxPerM`). A canvas is at most MAX_PX a side.
+ * 1 m at native resolution): the pendulum/tower ruler (was 914), drawn once. Live screens take the
+ * preset's (quality.ts `screenPxPerM`). A canvas is at most MAX_PX a side.
  */
 const RULER_PX_PER_M = 2000;
-const TAPE_PX_PER_M = 512;
 const MAX_PX = 4096;
 const INK = '#e8eef4';
 const DIM = '#8fa3b5';
 const ACCENT = '#4fb3d9';
 const AMBER = '#f0b54a';
 const GREEN = '#7bd88f';
+/** A launcher's landing label (D2): its red notes, its canvas (px) and its size in the world (m). */
+const RED = '#ff5a52';
+const LABEL_PX: readonly [number, number] = [512, 192];
+const LABEL_M: readonly [number, number] = [0.8, 0.3];
+/** The landing line and marker sit this far (m) over what the ball landed on, clear of it. */
+const ON_GROUND = 0.004;
 // The desk display, in layout units (1/100 of its width): first results row and their spacing;
 // the footer's line height, its first line FOOTER_UP above the bottom edge.
 const ROWS_TOP = 22;
@@ -70,15 +75,23 @@ interface Screen {
   readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
 }
 
-/** A launcher station's lane visuals. */
+/** A launcher station's visuals: its trail, and its landing (D2) — marker, line and label. */
 interface StationVisuals {
   readonly trail: THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial>;
   readonly positions: Float32Array;
   readonly marker: THREE.Group;
-  readonly tape: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
+  /** From the launcher's foot to where the ball first touched the ground (two points, reused). */
+  readonly line: THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial>;
+  readonly ends: Float32Array;
+  /** The distance, the model's range and the red notes, painted on its canvas when it lands. */
+  readonly label: THREE.Sprite;
+  readonly labelCanvas: HTMLCanvasElement;
+  readonly labelTexture: THREE.CanvasTexture;
   /** Run whose samples the trail holds, and how many of them. */
   runId: string | null;
   drawn: number;
+  /** The landing drawn (the station's own object, compared by identity), or null. */
+  landing: Landing | null;
 }
 
 /**
@@ -92,6 +105,12 @@ interface PendulumRig {
   readonly model: PendulumSwing;
   /** The protractor and the length scale. */
   readonly parts: readonly THREE.Object3D[];
+  /**
+   * Assembled by hand (Phase N): the protractor turned about the pivot as its piece is (its zero),
+   * hidden while none is fitted on the frame's mount `mount` (null: part of the frame).
+   */
+  readonly protractor: THREE.Object3D;
+  readonly mount: string | null;
 }
 
 /**
@@ -105,6 +124,11 @@ interface TowerRig {
   readonly model: TowerCarriage;
   /** The scale. */
   readonly parts: readonly THREE.Object3D[];
+  /**
+   * By hand (Phase N3): the tower's mount whose piece it draws as the carriage, only once fitted;
+   * the ball is then a piece of its own (drawn by the world). Null: both part of the tower.
+   */
+  readonly release: string | null;
 }
 
 /**
@@ -121,6 +145,9 @@ interface SpringRig {
   readonly parts: readonly THREE.Object3D[];
   /** Its extension (m) while the mass is held before RUN: at y₀ from rest (the station's view). */
   held: number;
+  /** The ruler and its height (frame y) at its zero, where a desk stand draws it. */
+  readonly ruler: THREE.Object3D;
+  readonly rulerY: number;
 }
 
 /**
@@ -141,8 +168,10 @@ type Rig = PendulumRig | TowerRig | SpringRig | BenchRigView;
 /**
  * What a station shows in the world, all read from its session through the StationSystem view:
  * the screens (desk status, results monitor graph); for a launcher the trajectory trail — the
- * run's own samples, put in the world by the same mapping that places the ball — the landing
- * marker and the measuring tape along the lane; for a pendulum the stand, rod and bob, posed
+ * run's own samples while the ball followed it, put in the world by the same mapping that places
+ * the ball — and its landing (D2): a marker where the ball first touched the ground, a straight
+ * line to it from the launcher's foot and a label with its distance, the model's range and the
+ * red notes (it met something first; another height); for a pendulum the stand, rod and bob, posed
  * every frame from the session (the model's angle while a run exists, the release angle
  * otherwise); for a free-fall tower the clamp and the ball, posed the same way (the model's height
  * while a run exists, the release height otherwise). Screens repaint on station events, and at
@@ -157,6 +186,12 @@ export class ExperimentView {
   private clock = 0;
   private nextLive = 0;
 
+  /**
+   * Told of what is made for a station (a launcher's trail and landing marks), with the station's
+   * id: the renderer holds what is made for a scene being attached until it is compiled.
+   */
+  made: ((stationId: string, objects: THREE.Object3D[]) => void) | null = null;
+
   constructor(private readonly game: Game) {}
 
   attach(subscriptions: Disposables): void {
@@ -165,7 +200,7 @@ export class ExperimentView {
       events.subscribe('ExperimentStationChanged', ({ stationId }) => this.refresh(stationId)),
     );
     subscriptions.add(events.subscribe('SceneUnloaded', () => this.clearStations()));
-    // A launcher's lane goes with its apparatus (a neighbour scene released).
+    // A launcher's trail and landing go with its apparatus (a neighbour scene released).
     subscriptions.add(
       events.subscribe('EntityDespawned', ({ entityId }) => this.removeStation(entityId)),
     );
@@ -175,6 +210,10 @@ export class ExperimentView {
         for (const screen of this.screens.values()) {
           const view = this.game.stations.view(screen.stationId);
           if (view) this.paint(screen, view);
+        }
+        for (const [id, visuals] of this.stations) {
+          const view = this.game.stations.view(id);
+          if (view?.kind === 'launcher' && visuals.landing) this.paintLabel(view, visuals);
         }
       }),
     );
@@ -311,8 +350,12 @@ export class ExperimentView {
     const parts: THREE.Object3D[] = [];
     const protractor = this.protractor(layout.protractor.radius);
     protractor.name = 'protractor'; // named: the Explain view labels it
-    protractor.position.copy(layout.protractor.center);
-    this.attachPart(group, parts, protractor, false);
+    // Hung from the pivot, so it turns about it (its zero, when assembled by hand).
+    const hanger = new THREE.Group();
+    hanger.position.set(px, py - h / 2, layout.protractor.center.z);
+    protractor.position.set(0, layout.protractor.center.y - hanger.position.y, 0);
+    hanger.add(protractor);
+    this.attachPart(group, parts, hanger, false);
     const ruler = this.ruler(layout.ruler.length);
     ruler.name = 'length-scale';
     ruler.position.copy(layout.ruler.center);
@@ -320,7 +363,14 @@ export class ExperimentView {
 
     const model = buildPendulumSwing(pendulum, new THREE.Vector3(px, py - h / 2, pz));
     group.add(model.swing);
-    const rig: PendulumRig = { kind: 'pendulum', stationId: entity.id, model, parts };
+    const rig: PendulumRig = {
+      kind: 'pendulum',
+      stationId: entity.id,
+      model,
+      parts,
+      protractor: hanger,
+      mount: pendulum.protractor ?? null,
+    };
     this.rigs.set(entity.id, rig);
     this.pose(rig);
   }
@@ -344,7 +394,8 @@ export class ExperimentView {
 
     const model = buildTowerCarriage(entity.item, tower);
     group.add(model.group);
-    const rig: TowerRig = { kind: 'drop', stationId: entity.id, model, parts };
+    const release = tower.release ?? null;
+    const rig: TowerRig = { kind: 'drop', stationId: entity.id, model, parts, release };
     this.rigs.set(entity.id, rig);
     this.pose(rig);
   }
@@ -377,9 +428,26 @@ export class ExperimentView {
       naturalLength: stand.naturalLength,
       parts,
       held: this.heldOf(entity.id),
+      ruler,
+      rulerY: layout.ruler.center.y,
     };
     this.rigs.set(entity.id, rig);
+    const view = this.game.stations.view(entity.id);
+    if (view?.kind === 'spring') this.hang(rig, view.hung);
     this.pose(rig);
+  }
+
+  /**
+   * What a spring stand draws (Phase N3): assembled by hand, the spring, the hanger and the ruler
+   * only once fitted, the ruler where its slide has it; at a desk (no `hung`), all of it.
+   */
+  private hang(rig: SpringRig, hung: SpringHung | undefined): void {
+    rig.model.show(hung?.spring ?? true, hung?.hanger ?? true, hung === undefined);
+    const rule = hung === undefined ? 0 : hung.rule;
+    rig.ruler.visible = rule !== null;
+    rig.ruler.position.y = rig.rulerY + (rule ?? 0);
+    // Phase N8d: clipped end for end (half a turn off its heading) its scale hangs upside down.
+    rig.ruler.rotation.z = hung?.ruleQuarter === 2 ? Math.PI : 0;
   }
 
   removeRig(entityId: string): void {
@@ -433,9 +501,19 @@ export class ExperimentView {
     if (rig.kind === 'drop') {
       // Let go once a run exists (RESET clears it: held again).
       rig.model.pose(releaseHeight(session), dropHeight(session), session.run !== null);
+      if (rig.release !== null) {
+        rig.model.carriage.visible = this.game.stations.mountFitted(rig.stationId, rig.release);
+        rig.model.ball.visible = false;
+      }
       return;
     }
-    rig.model.pose(swingLength(session), swingAngle(session));
+    // By hand (Phase N) the station says what is fitted and where the hand holds the bob.
+    const { stations } = this.game;
+    rig.model.swing.visible = stations.swingShown(rig.stationId);
+    rig.model.pose(swingLength(session), stations.bobAngle(rig.stationId));
+    const turn = rig.mount === null ? 0 : stations.mountTurn(rig.stationId, rig.mount);
+    rig.protractor.visible = turn !== null;
+    rig.protractor.rotation.z = (turn ?? 0) * DEG;
   }
 
   /** A clear protractor hanging below the pivot: ticks every 5°, figures every 15°. */
@@ -478,10 +556,32 @@ export class ExperimentView {
     }
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
-    return new THREE.Mesh(
+    const sheet = new THREE.Mesh(
       new THREE.PlaneGeometry(w, h),
       new THREE.MeshBasicMaterial({ map: texture, transparent: true, side: THREE.DoubleSide }),
     );
+    // Phase N8b: the clear sheet's moulded edge along its arc and the tab it hangs by at the
+    // pivot (the arc's centre, radius/2 above the sheet's middle), as the protractor piece has them.
+    const pivot = h / 2 - 0.04;
+    const edge = new THREE.Mesh(
+      new THREE.TorusGeometry(radius, 0.0025, 4, 40, (140 * Math.PI) / 180).rotateZ(
+        (200 * Math.PI) / 180,
+      ),
+      new THREE.MeshStandardMaterial({
+        color: '#cfdbe2',
+        roughness: 0.3,
+        transparent: true,
+        opacity: 0.75,
+      }),
+    );
+    edge.position.set(0, pivot, 0);
+    const tab = new THREE.Mesh(
+      new THREE.BoxGeometry(0.06, 0.045, 0.004),
+      new THREE.MeshStandardMaterial({ color: '#dfe8ee', roughness: 0.42 }),
+    );
+    tab.position.set(0, pivot + 0.012, -0.003);
+    sheet.add(edge, tab);
+    return sheet;
   }
 
   /**
@@ -519,19 +619,22 @@ export class ExperimentView {
     );
   }
 
-  // ---- launcher lane ------------------------------------------------------------------------
+  // ---- launcher trail and landing ----------------------------------------------------------
 
   private refresh(stationId: string): void {
     const view = this.game.stations.view(stationId);
     if (!view) return;
     const rig = this.rigs.get(stationId);
-    if (rig?.kind === 'spring' && view.kind === 'spring') rig.held = view.held;
+    if (rig?.kind === 'spring' && view.kind === 'spring') {
+      rig.held = view.held;
+      this.hang(rig, view.hung);
+    }
     if (rig?.kind === 'bench' && view.kind === 'bench') rig.pose = view.pose;
-    // No lane for an apparatus already gone (its run stopped as its scene was released).
+    // Nothing for an apparatus already gone (its run stopped as its scene was released).
     if (view.kind === 'launcher' && this.game.world.entity(stationId)) {
       const visuals = this.stations.get(stationId) ?? this.createStation(view);
       this.updateTrail(view, visuals);
-      this.updateMarker(view, visuals);
+      this.updateLanding(view, visuals);
     }
     for (const screen of this.screens.values()) {
       if (screen.stationId === stationId) this.paint(screen, view);
@@ -568,61 +671,49 @@ export class ExperimentView {
     marker.add(ring, post);
     marker.visible = false;
 
-    const tape = this.createTape(view);
-    this.group.add(trail, marker, tape);
-    const visuals: StationVisuals = { trail, positions, marker, tape, runId: null, drawn: 0 };
+    // The landing line: its two ends rewritten in place when the ball lands.
+    const ends = new Float32Array(6);
+    const lineGeometry = new THREE.BufferGeometry();
+    lineGeometry.setAttribute('position', new THREE.BufferAttribute(ends, 3));
+    const line = new THREE.Line(lineGeometry, new THREE.LineBasicMaterial({ color: AMBER }));
+    line.frustumCulled = false; // its ends move
+    line.visible = false;
+
+    // Its label: a canvas painted once per landing (and per language), facing the camera.
+    const labelCanvas = document.createElement('canvas');
+    [labelCanvas.width, labelCanvas.height] = LABEL_PX;
+    const labelTexture = new THREE.CanvasTexture(labelCanvas);
+    labelTexture.colorSpace = THREE.SRGBColorSpace;
+    const label = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: labelTexture, transparent: true, depthWrite: false }),
+    );
+    label.scale.set(LABEL_M[0], LABEL_M[1], 1);
+    label.name = 'landing-label';
+    label.visible = false;
+
+    this.group.add(trail, marker, line, label);
+    this.made?.(view.id, [trail, marker, line, label]);
+    const visuals: StationVisuals = {
+      trail,
+      positions,
+      marker,
+      line,
+      ends,
+      label,
+      labelCanvas,
+      labelTexture,
+      runId: null,
+      drawn: 0,
+      landing: null,
+    };
     this.stations.set(view.id, visuals);
     return visuals;
   }
 
-  /** A floor tape along the lane with a mark every 0.5 m, numbered every metre from launch. */
-  private createTape(
-    view: LauncherView,
-  ): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> {
-    const length = Math.max(1, Math.floor(view.lane));
-    const width = 0.36;
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.min(MAX_PX, length * TAPE_PX_PER_M);
-    // Across at the density along (the figures keep their shape); the layout was drawn 48 px high.
-    canvas.height = Math.round(width * (canvas.width / length));
-    const k = canvas.height / 48;
-    const ctx = canvas.getContext('2d');
-    const perMetre = canvas.width / length;
-    if (ctx) {
-      ctx.fillStyle = '#f2d75a';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#1d2731';
-      ctx.font = `600 ${20 * k}px system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      for (let half = 0; half <= length * 2; half++) {
-        const x = Math.min(canvas.width - 2 * k, half * (perMetre / 2));
-        const metre = half % 2 === 0;
-        ctx.fillRect(x - k, 0, 2 * k, (metre ? 18 : 10) * k);
-        if (metre && half > 0 && half < length * 2) ctx.fillText(String(half / 2), x, 42 * k);
-      }
-    }
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 4; // the preset may raise it (finishes.ts)
-    const tape = new THREE.Mesh(
-      new THREE.PlaneGeometry(length, width),
-      new THREE.MeshStandardMaterial({ map: texture, roughness: 0.8 }),
-    );
-    // Flat on the floor, centred on the launch line, starting under the launch point.
-    const start = view.toWorld(0, 0, this.point);
-    const [dx, , dz] = view.direction;
-    tape.rotation.order = 'YXZ';
-    tape.rotation.set(-Math.PI / 2, Math.atan2(-dz, dx), 0);
-    tape.position.set(
-      start[0] + (dx * length) / 2,
-      view.floor + 0.003,
-      start[2] + (dz * length) / 2,
-    );
-    tape.receiveShadow = true;
-    return tape;
-  }
-
-  /** New samples of the run are appended; a new run starts the trail again. */
+  /**
+   * New samples of the run are appended; a new run starts the trail again. It stops where the
+   * ball left the model's path (it met something: physics has had it since).
+   */
   private updateTrail(view: LauncherView, visuals: StationVisuals): void {
     const run = view.session.run;
     const geometry = visuals.trail.geometry;
@@ -638,7 +729,8 @@ export class ExperimentView {
     }
     const xs = run.sampleValues[view.definition.measurements.findIndex((m) => m.id === 'x')];
     const ys = run.sampleValues[view.definition.measurements.findIndex((m) => m.id === 'y')];
-    const count = Math.min(run.sampleCount, visuals.positions.length / 3);
+    let count = Math.min(run.sampleCount, visuals.positions.length / 3);
+    while (count > 0 && (run.sampleTimes[count - 1] ?? 0) > view.followedUntil) count--;
     if (!xs || !ys || count === visuals.drawn) return;
     for (let i = visuals.drawn; i < count; i++) {
       const p = view.toWorld(xs[i] ?? 0, ys[i] ?? 0, this.point);
@@ -652,20 +744,92 @@ export class ExperimentView {
     attribute.needsUpdate = true;
   }
 
-  private updateMarker(view: LauncherView, visuals: StationVisuals): void {
-    const range =
-      view.session.run?.status === 'completed' ? view.session.run.results?.range : undefined;
-    visuals.marker.visible = range !== undefined;
-    if (range === undefined) return;
-    const p = view.toWorld(range, 0, this.point);
-    visuals.marker.position.set(p[0], view.floor + 0.004, p[2]);
+  /**
+   * The landing (D2), once the ball has touched the ground: the marker there, the straight line to
+   * it from the launcher's foot and its label over the line's middle; none without a landing.
+   */
+  private updateLanding(view: LauncherView, visuals: StationVisuals): void {
+    const landing = view.landing;
+    if (landing === visuals.landing) return;
+    visuals.landing = landing;
+    visuals.marker.visible = landing !== null;
+    visuals.line.visible = landing !== null;
+    visuals.label.visible = landing !== null;
+    if (!landing) return;
+    const { from, to } = landing;
+    visuals.marker.position.set(to[0], to[1] + ON_GROUND, to[2]);
+    const ends = visuals.ends;
+    for (let i = 0; i < 3; i++) {
+      const lift = i === 1 ? ON_GROUND : 0;
+      ends[i] = (from[i] ?? 0) + lift;
+      ends[3 + i] = (to[i] ?? 0) + lift;
+    }
+    const attribute = visuals.line.geometry.getAttribute('position');
+    attribute.needsUpdate = true;
+    visuals.line.geometry.computeBoundingSphere();
+    visuals.label.position.set(
+      (from[0] + to[0]) / 2,
+      Math.max(from[1], to[1]) + 0.35,
+      (from[2] + to[2]) / 2,
+    );
+    this.paintLabel(view, visuals);
+  }
+
+  /**
+   * The landing's label: its distance (measured, as it is), the model's range for the run (level
+   * ground at the launcher's foot; not where the theory is withheld) and a red note for what the
+   * flight met — something before landing, another height.
+   */
+  private paintLabel(view: LauncherView, visuals: StationVisuals): void {
+    const landing = visuals.landing;
+    const ctx = visuals.labelCanvas.getContext('2d');
+    if (!landing || !ctx) return;
+    const { texts: t } = this.game;
+    const [w, h] = LABEL_PX;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(11, 16, 22, 0.82)';
+    ctx.beginPath();
+    ctx.roundRect(4, 4, w - 8, h - 8, 18);
+    ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const lines: [string, string, number][] = [
+      [
+        t.ui('landing.distance', 'Distance {distance} m', {
+          distance: landing.distance.toFixed(3),
+        }),
+        INK,
+        40,
+      ],
+    ];
+    const range = theoryShown(view.definition) ? view.session.run?.theory()?.range : undefined;
+    if (range !== undefined) {
+      lines.push([
+        t.ui('landing.model', 'Model (level ground): {range} m', { range: range.toFixed(3) }),
+        DIM,
+        26,
+      ]);
+    }
+    if (landing.collided) {
+      lines.push([t.ui('landing.collided', 'Hit something before landing'), RED, 26]);
+    }
+    if (landing.heightChanged) {
+      lines.push([t.ui('landing.height', 'Landed at another height'), RED, 26]);
+    }
+    const pitch = (h - 24) / lines.length;
+    lines.forEach(([text, color, size], i) => {
+      ctx.font = `${i === 0 ? 700 : 600} ${size}px system-ui, sans-serif`;
+      ctx.fillStyle = color;
+      ctx.fillText(text, w / 2, 12 + pitch * (i + 0.5), w - 32);
+    });
+    visuals.labelTexture.needsUpdate = true;
   }
 
   private clearStations(): void {
     for (const id of [...this.stations.keys()]) this.removeStation(id);
   }
 
-  /** Frees one launcher station's trail, marker and tape (none: nothing happens). */
+  /** Frees one launcher station's trail, marker, line and label (none: nothing happens). */
   private removeStation(stationId: string): void {
     const visuals = this.stations.get(stationId);
     if (!visuals) return;
@@ -679,10 +843,12 @@ export class ExperimentView {
         (node.material as THREE.Material).dispose();
       }
     });
-    visuals.tape.removeFromParent();
-    visuals.tape.geometry.dispose();
-    visuals.tape.material.map?.dispose();
-    visuals.tape.material.dispose();
+    visuals.line.removeFromParent();
+    visuals.line.geometry.dispose();
+    visuals.line.material.dispose();
+    visuals.label.removeFromParent();
+    visuals.label.material.dispose();
+    visuals.labelTexture.dispose();
     this.stations.delete(stationId);
   }
 

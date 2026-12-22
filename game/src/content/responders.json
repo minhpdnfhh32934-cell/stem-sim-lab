@@ -26,7 +26,6 @@
     "members": [
       {
         "id": "firefighter-1",
-        "realBody": "rocketbox-fire-male-01",
         "displayName": "Firefighter 1",
         "role": "Firefighter",
         "trait": "Quick, calm and very serious about false alarms.",
@@ -75,7 +74,6 @@
       },
       {
         "id": "firefighter-2",
-        "realBody": "rocketbox-fire-male-03",
         "displayName": "Firefighter 2",
         "role": "Firefighter",
         "trait": "Quick, calm and very serious about false alarms.",
@@ -124,7 +122,6 @@
       },
       {
         "id": "firefighter-3",
-        "realBody": "rocketbox-fire-male-05",
         "displayName": "Firefighter 3",
         "role": "Firefighter",
         "trait": "Quick, calm and very serious about false alarms.",
@@ -173,7 +170,6 @@
       },
       {
         "id": "firefighter-4",
-        "realBody": "rocketbox-fire-male-06",
         "displayName": "Firefighter 4",
         "role": "Firefighter",
         "trait": "Quick, calm and very serious about false alarms.",
@@ -279,6 +275,20 @@
           "text": "Out. Good. Keep everyone back from it until it is cold.",
           "vi": {
             "text": "Tắt rồi. Tốt. Giữ mọi người tránh xa cho đến khi nó nguội hẳn."
+          }
+        }
+      ],
+      "breakIn": [
+        {
+          "text": "Door's shut! Stand back — we're going in!",
+          "vi": {
+            "text": "Cửa đóng! Lùi lại — chúng tôi vào đây!"
+          }
+        },
+        {
+          "text": "No time for that door. Stand clear!",
+          "vi": {
+            "text": "Không có thời gian mở cửa. Tránh ra!"
           }
         }
       ],
@@ -507,7 +517,6 @@
     "members": [
       {
         "id": "police-1",
-        "realBody": "rocketbox-police-male-01",
         "displayName": "Police officer 1",
         "role": "Police officer",
         "trait": "Firm, polite, and here to see that everyone is safe.",
@@ -556,7 +565,6 @@
       },
       {
         "id": "police-2",
-        "realBody": "rocketbox-police-male-02",
         "displayName": "Police officer 2",
         "role": "Police officer",
         "trait": "Firm, polite, and here to see that everyone is safe.",
@@ -605,7 +613,6 @@
       },
       {
         "id": "police-3",
-        "realBody": "rocketbox-police-male-03",
         "displayName": "Police officer 3",
         "role": "Police officer",
         "trait": "Firm, polite, and here to see that everyone is safe.",
@@ -654,7 +661,6 @@
       },
       {
         "id": "police-4",
-        "realBody": "rocketbox-police-male-04",
         "displayName": "Police officer 4",
         "role": "Police officer",
         "trait": "Firm, polite, and here to see that everyone is safe.",

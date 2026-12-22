@@ -27,7 +27,7 @@ function scrollerOf(el: Element): Element | null {
  * src/app/game/gameHand.ts), never a picture. A round mark shows it; closing the hand presses what
  * lies under it, opening it lets go, and a press let go over the same thing clicks it, as with a
  * mouse button. Moved up or down while closed, it scrolls the list or page it pressed, as a finger
- * on a touch screen does, and clicks nothing. A hand already closed when the panel opened (the fist
+ * on a touch screen does, and clicks nothing; a 3D model it pressed turns with it. A hand already closed when the panel opened (the fist
  * that pressed E) presses only once it has been seen open. No panel: the mark hides and nothing is
  * sent. The world is never touched: walking, looking and E are handInput.ts's, which leaves it alone
  * meanwhile, and the world's view takes nothing from the hand.
@@ -89,7 +89,9 @@ export class HandCursor implements GameSystem {
       this.x = x;
       this.y = y;
       this.mark.style.transform = `translate(${x}px, ${y}px)`;
-      if (target) this.fire(target, 'move');
+      // As a mouse that a view has captured (a 3D model turned): the drag stays with what was pressed.
+      const moved = this.down ?? target;
+      if (moved) this.fire(moved, 'move');
       if (this.pressing && this.scroller) {
         this.scrolled ||= Math.abs(y - this.pressY) > SCROLL_SLOP;
         // The content follows the hand, as under a finger.
@@ -122,9 +124,9 @@ export class HandCursor implements GameSystem {
     const down = this.down;
     this.down = null;
     this.scroller = null;
-    if (!target) return;
-    this.fire(target, 'up');
-    if (this.scrolled) return;
+    const held = down ?? target;
+    if (held) this.fire(held, 'up');
+    if (!target || this.scrolled) return;
     // As a mouse button: the click goes to what both the press and the release were on.
     let both = down;
     while (both && !both.contains(target)) both = both.parentElement;
@@ -164,6 +166,9 @@ export class HandCursor implements GameSystem {
   /** No panel, no hand, or paused: nothing stays pressed, and a closed hand must open first. */
   private letGo(): void {
     this.pressing = false;
+    this.down?.dispatchEvent(
+      new PointerEvent('pointercancel', { ...this.eventInit(), pointerId: POINTER_ID }),
+    );
     this.down = null;
     this.scroller = null;
     this.armed = false;

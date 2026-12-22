@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import type { PrepareReal } from '../body/realBody';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Game } from '../../../game/Game';
 import {
@@ -8,6 +7,7 @@ import {
   type ResponderView,
 } from '../../../gameplay/emergency/EmergencySystem';
 import type { ResponderSquad } from '../../../gameplay/emergency/squad';
+import { KICK_AT, KICK_S } from '../../../gameplay/npc/walker';
 import { daylight } from '../../../world/clock';
 import { Actor } from '../body/actor';
 import type { Gesture, PersonView } from '../body/person';
@@ -39,12 +39,14 @@ export interface EmergencyViewDeps {
 type Writable<T> = { -readonly [K in keyof T]: T[K] };
 
 /** Water from a lance, by preset (particles a second, each firefighter). */
-const WATER_PER_S = { low: 50, medium: 120, high: 170, ultra: 240 } as const;
+const WATER_PER_S = { low: 50, medium: 120, high: 170 } as const;
 /** How far behind their rope a body hangs (m): the rope runs in front of them, between the hands. */
 const ROPE_GAP = 0.24;
 /** The slap: winding up, then across (s). */
 const WIND_S = 0.3;
 const SWING_S = 0.16;
+/** The kick at a door (Phú 2026-12-01): the knee up by CHAMBER_S, the leg out by the foot's landing. */
+const CHAMBER_S = 0.3;
 const HOVERING: ReadonlySet<EmergencyPhase> = new Set([
   'breach',
   'rappel',
@@ -60,6 +62,8 @@ interface Member {
   readonly lance: THREE.Group | null;
   /** When their slap began (s, this view's clock), or −1. */
   hitAt: number;
+  /** When their kick at a door began (s, this view's clock), or −1. */
+  kickAt: number;
   /** On their rope (1) or off it (0), eased: where they are drawn and which way they face. */
   rope: number;
   crouch: number;
@@ -75,10 +79,6 @@ interface Member {
  * made when a call starts and freed when it ends.
  */
 export class EmergencyView {
-  /** Where a real person that did not load is reported (Max). */
-  private readonly warn = (message: string) => this.game.log.warn(message);
-  /** Makes a real person ready before it is shown (WorldRenderer), or none. */
-  prepareReal: PrepareReal | null = null;
   private readonly group = new THREE.Group();
   private squad: ResponderSquad | null = null;
   private helicopter: Helicopter | null = null;
@@ -114,7 +114,7 @@ export class EmergencyView {
     drag: 0.8,
     air: 0.6,
   });
-  /** Ultra's steam off a fire (`effects`): billows of mist, white, thinning as they rise. */
+  /** High's steam off a fire (`effects`): billows of mist, white, thinning as they rise. */
   private readonly wisps = new Particles(500, '#f4f5f6', false, {
     opacity: 0.3,
     grow: 2.6,
@@ -303,15 +303,7 @@ export class EmergencyView {
       actor.model.shadows.coat.castShadow = false;
       actor.group.name = `responder-${squad.id}-${i}`;
       actor.group.visible = false;
-      // What the uniform adds to the drawn body: hidden for a real person (who wears their own).
-      const had = new Set<THREE.Object3D>();
-      actor.model.root.traverse((o) => had.add(o));
       this.dress(actor, squad);
-      const gear: THREE.Object3D[] = [];
-      actor.model.root.traverse((o) => {
-        if (!had.has(o) && o.parent && had.has(o.parent)) gear.push(o);
-      });
-      actor.drawnOnly(gear);
       this.group.add(actor.group);
       const lance = squad.pack === 'air-tank' ? this.lance() : null;
       if (lance) this.group.add(lance);
@@ -320,6 +312,7 @@ export class EmergencyView {
         key: `responder-${i}`,
         lance,
         hitAt: -1,
+        kickAt: -1,
         rope: 1,
         crouch: 0,
         water: 0,
@@ -561,14 +554,40 @@ export class EmergencyView {
       point = this.slap(this.time - member.hitAt, x, z, heading, offset[1]);
       person.paper = true; // the right hand, whichever side the point is on (see Actor.aim)
     } else member.hitAt = -1;
-    actor.setMotion(QUALITY[this.game.graphicsQuality].motion);
-    actor.setReal(QUALITY[this.game.graphicsQuality].realPeople, this.warn, this.prepareReal);
+    const quality = QUALITY[this.game.graphicsQuality];
+    actor.setMotion(quality.motion);
     actor.update(person, dt, this.time, look, point);
+    if (view.action === 'kick') {
+      if (member.kickAt < 0) member.kickAt = this.time;
+      this.kick(actor, (this.time - member.kickAt) % KICK_S);
+    } else member.kickAt = -1;
     member.crouch += ((person.gesture === 'land' ? 1 : 0) - member.crouch) * Math.min(1, dt * 10);
     actor.group.position.y += view.y + offset[1] - 0.22 * member.crouch;
     const lift = Math.min(1, view.y / 6);
     this.contact.place(member.key, x, offset[1], z, 0.42 * (1 - 0.6 * lift));
     this.spray(member, view, offset, dt);
+  }
+
+  /**
+   * A front kick at a door's leaf, `u` s into it, laid over the pose the body has (blended in and
+   * out): the right knee drawn up, the leg driven out flat-footed as the foot lands (KICK_AT, as the
+   * gameplay times it), held, drawn back and down; the body leaning back, the hands up for balance.
+   */
+  private kick(actor: Actor, u: number): void {
+    const w = ease(u / 0.15) * (1 - ease((u - 0.75) / (KICK_S - 0.75)));
+    const up = ease(u / CHAMBER_S);
+    const out = ease((u - CHAMBER_S) / (KICK_AT - CHAMBER_S)) * (1 - ease((u - 0.55) / 0.2));
+    const b = actor.model.bones;
+    bend(b.thighR, 1.45 * up - 0.2 * out, w);
+    bend(b.shinR, -1.9 * up + 1.75 * out, w);
+    bend(b.thighL, 0.15 * up, w);
+    bend(b.shinL, -0.3 * up, w);
+    bend(b.spine, 0.12 * up + 0.2 * out, w);
+    bend(b.head, -0.1 * up, w);
+    bend(b.upperArmR, 0.5 * up, w);
+    bend(b.upperArmL, 0.5 * up, w);
+    bend(b.foreArmR, 1.3 * up, w);
+    bend(b.foreArmL, 1.3 * up, w);
   }
 
   /** Where the slapping hand points, `u` s into it, in the world. */
@@ -598,7 +617,10 @@ export class EmergencyView {
   private spray(member: Member, view: ResponderView, offset: readonly number[], dt: number): void {
     const lance = member.lance;
     const spraying = view.action === 'spray' && lance !== null;
-    if (lance) lance.visible = spraying || view.action === 'walk' || view.action === 'none';
+    if (lance) {
+      lance.visible =
+        spraying || view.action === 'walk' || view.action === 'none' || view.action === 'kick';
+    }
     if (!lance || !lance.visible) return;
     member.actor.model.bones.handR.getWorldPosition(this.hand);
     lance.position.copy(this.hand);
@@ -853,6 +875,17 @@ export class EmergencyView {
 }
 
 /** What their body does, by what they are doing. */
+/** 0 … 1 eased in and out over v in 0 … 1. */
+function ease(v: number): number {
+  const c = Math.min(1, Math.max(0, v));
+  return c * c * (3 - 2 * c);
+}
+
+/** A bone turned about its x towards `x` by `w` (0 as it is … 1 all the way). */
+function bend(bone: THREE.Bone, x: number, w: number): void {
+  bone.rotation.x += (x - bone.rotation.x) * w;
+}
+
 function gestureOf(view: ResponderView, i: number): Gesture {
   switch (view.action) {
     case 'rappel':

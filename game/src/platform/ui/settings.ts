@@ -7,12 +7,11 @@ import {
   GRAPHICS_QUALITIES,
   type GraphicsQuality,
   MENU_BACKGROUNDS,
-  highOrMore,
 } from '../../persistence/settings';
+import { QUALITY } from '../render/quality';
 import {
   checkUltra,
   type Experience,
-  experienceOf,
   type MachineFacts,
   readMachine,
   ULTRA_MINIMUM,
@@ -101,7 +100,7 @@ export class SettingsPanel implements GameSystem {
   private readonly menuBackgroundHelp = el('p', 'menu-help');
   /** The red dot on the menu background's row, shown once the player follows the dots here. */
   private hintRow = false;
-  /** Ultra's consent (Phase G, contract §3): shown before Ultra is turned on, never after. */
+  /** High's consent (Phase G, contract §3): shown before High is turned on, never after. */
   private readonly ultra = el('div', 'menu-dialog-backdrop hidden');
   private readonly ultraBox = el('div', 'menu-dialog');
   private readonly ultraTitle = el('h2', 'menu-dialog-title');
@@ -109,7 +108,7 @@ export class SettingsPanel implements GameSystem {
   private readonly ultraNotes = el('ul', 'menu-dialog-notes');
   private readonly ultraOn = el('button', 'menu-button primary');
   private readonly ultraCancel = el('button', 'menu-button');
-  /** Ultra's minimum against this computer (Phú 2026-11-16): a table as a game's specs page. */
+  /** High's minimum against this computer (Phú 2026-11-16): a table as a game's specs page. */
   private readonly ultraSpecs = el('table', 'ultra-specs');
   /** The experience expected here: one solid badge (good, playable, not advised). */
   private readonly ultraExpect = el('div', 'ultra-expect');
@@ -121,11 +120,6 @@ export class SettingsPanel implements GameSystem {
   private readonly warnMissing = el('ul', 'menu-dialog-notes');
   private readonly warnOn = el('button', 'menu-button');
   private readonly warnKeep = el('button', 'menu-button primary');
-  /** Ultra measured while playing here: shown under the presets while Ultra is on. */
-  private readonly ultraNow = el('p', 'ultra-now');
-  private ultraNowAt = 0;
-  /** The level the dialog asks about: Ultra or Max (Max takes the same dialog, its own words). */
-  private asking: 'high' | 'ultra' = 'high';
   /** The dialog open now (its buttons, the first focused; Escape closes it), or null. */
   private dialog: { buttons: HTMLButtonElement[]; close: () => void } | null = null;
   private readonly ultraKeys = (e: KeyboardEvent) => {
@@ -148,6 +142,11 @@ export class SettingsPanel implements GameSystem {
   private readonly roomSleepBox = el('input');
   private readonly roomSleepName = el('span');
   private readonly roomSleepHelp = el('p', 'menu-help');
+  /** The lights-on show (render/lightShow.ts): a switch, shown at High (quality.ts). */
+  private readonly lightShow = el('div', 'menu-field');
+  private readonly lightShowBox = el('input');
+  private readonly lightShowName = el('span');
+  private readonly lightShowHelp = el('p', 'menu-help');
   private readonly subscriptions = new Disposables();
 
   constructor(private readonly game: Game) {}
@@ -191,8 +190,6 @@ export class SettingsPanel implements GameSystem {
     this.quality.setAttribute('aria-describedby', this.qualityHelp.id);
     this.quality.append(this.qualityLegend);
     GRAPHICS_QUALITIES.forEach((quality, i) => {
-      // Inside SimLab (docs/GAME.md): no Ultra; its textures and real people are not shipped.
-      if (quality === 'ultra' && import.meta.env.VITE_SIMLAB_EMBED === '1') return;
       const tile = el('span', 'settings-tile');
       const hint = this.qualityHints[i] ?? el('span');
       // The hint is shown, not part of the choice's name (read as its description instead).
@@ -202,17 +199,14 @@ export class SettingsPanel implements GameSystem {
       const name = tile;
       this.quality.append(
         radio('graphics-quality', quality, quality === this.game.graphicsQuality, name, () =>
-          quality === 'high' || quality === 'ultra'
-            ? this.askUltra(quality)
-            : this.game.setGraphicsQuality(quality),
+          quality === 'high' ? this.askHigh() : this.game.setGraphicsQuality(quality),
         ),
       );
       this.quality.lastElementChild
         ?.querySelector('input')
         ?.setAttribute('aria-describedby', hint.id);
     });
-    // The measured line last: a row of its own under the name and the selector.
-    this.quality.append(this.qualityHelp, this.ultraNow);
+    this.quality.append(this.qualityHelp);
     // The menu's background: the live one costs the graphics card, so it sits with the load's
     // settings, and is not offered at Low.
     this.menuBackgroundHelp.id = 'settings-menu-background-help';
@@ -247,12 +241,23 @@ export class SettingsPanel implements GameSystem {
     );
     row.append(this.roomSleepBox, this.roomSleepName);
     this.roomSleep.append(row, this.roomSleepHelp);
+    const showRow = el('label', 'menu-option');
+    this.lightShowBox.type = 'checkbox';
+    this.lightShowBox.id = 'settings-light-show';
+    this.lightShowHelp.id = 'settings-light-show-help';
+    this.lightShowBox.setAttribute('aria-describedby', this.lightShowHelp.id);
+    this.lightShowBox.addEventListener('change', () =>
+      this.game.setLightShow(this.lightShowBox.checked),
+    );
+    showRow.append(this.lightShowBox, this.lightShowName);
+    this.lightShow.append(showRow, this.lightShowHelp);
     this.graphics.append(
       this.graphicsTitle,
       this.quality,
       this.frameCap,
       this.menuBackground,
       this.roomSleep,
+      this.lightShow,
     );
     for (const group of [this.languages, this.quality, this.frameCap, this.menuBackground]) {
       this.selector(group);
@@ -285,7 +290,7 @@ export class SettingsPanel implements GameSystem {
     this.ultraOn.addEventListener('click', () => {
       this.closeUltra();
       // Below the minimum: asked a second time, with what that means for playing here.
-      if (this.check().expected === 'good') this.game.setGraphicsQuality(this.asking);
+      if (this.check().expected === 'good') this.game.setGraphicsQuality('high');
       else this.askAgain();
     });
     this.ultraCancel.addEventListener('click', () => this.closeUltra());
@@ -309,7 +314,7 @@ export class SettingsPanel implements GameSystem {
     this.warnKeep.type = 'button';
     this.warnOn.addEventListener('click', () => {
       this.closeWarn();
-      this.game.setGraphicsQuality(this.asking);
+      this.game.setGraphicsQuality('high');
     });
     this.warnKeep.addEventListener('click', () => this.closeWarn());
     const warnActions = el('div', 'menu-dialog-actions');
@@ -337,19 +342,11 @@ export class SettingsPanel implements GameSystem {
           input.checked = input.value === quality;
         }
         this.menuBackground.hidden = quality === 'low';
+        this.lightShow.hidden = !QUALITY[quality].lightShow;
         this.paintHints();
         this.follow(false);
-        this.showUltraNow();
       }),
     );
-  }
-
-  /** Ultra's measured experience, written again once a second while the settings are shown. */
-  update(dt: number): void {
-    this.ultraNowAt -= dt;
-    if (this.ultraNowAt > 0 || !this.root.isConnected) return;
-    this.ultraNowAt = 1;
-    this.showUltraNow();
   }
 
   /** A section of settings that arrives later (the sound, with its engine), after the others. */
@@ -381,8 +378,11 @@ export class SettingsPanel implements GameSystem {
     }
   }
 
-  /** A radio group as ‹ value ›: its choices side by side in a track that shows one. */
-  private selector(group: HTMLFieldSetElement): void {
+  /**
+   * A radio group as ‹ value ›: its choices side by side in a track that shows one. Also for a
+   * section added later (the controls' device mode).
+   */
+  selector(group: HTMLFieldSetElement): void {
     const labels = [...group.querySelectorAll<HTMLLabelElement>(':scope > label.menu-option')];
     const inputs = labels.flatMap((label) => {
       const input = label.querySelector('input');
@@ -546,17 +546,15 @@ export class SettingsPanel implements GameSystem {
   }
 
   /**
-   * High or Ultra chosen: the preset stays as it was (its radio checked again) until the player
-   * agrees in the dialog. Each time either is chosen from another preset (decision D2; the dialog
-   * was Ultra's and Max's before the levels were renamed, 2026-11-18).
+   * High chosen: the preset stays as it was (its radio checked again) until the player agrees in
+   * the dialog. Each time it is chosen from another preset (decision D2).
    */
-  private askUltra(level: 'high' | 'ultra'): void {
-    this.asking = level;
+  private askHigh(): void {
     const current = this.game.graphicsQuality;
     for (const input of this.quality.querySelectorAll('input')) {
       input.checked = input.value === current;
     }
-    this.follow(false); // Ultra's radio put back: the selector shows the preset kept
+    this.follow(false); // High's radio put back: the selector shows the preset kept
     this.words();
     this.open(this.ultra, [this.ultraCancel, this.ultraOn], () => this.closeUltra());
   }
@@ -565,7 +563,7 @@ export class SettingsPanel implements GameSystem {
     this.shut(this.ultra);
   }
 
-  /** The second warning: what this computer lacks, and what playing at Ultra will be like here. */
+  /** The second warning: what this computer lacks, and what playing at High will be like here. */
   private askAgain(): void {
     this.warnWords();
     this.open(this.warn, [this.warnKeep, this.warnOn], () => this.closeWarn());
@@ -586,10 +584,10 @@ export class SettingsPanel implements GameSystem {
     backdrop.classList.add('hidden');
     this.dialog = null;
     window.removeEventListener('keydown', this.ultraKeys, true);
-    this.quality.querySelector<HTMLInputElement>(`input[value="${this.asking}"]`)?.focus();
+    this.quality.querySelector<HTMLInputElement>('input[value="high"]')?.focus();
   }
 
-  /** Ultra's minimum against this computer, as the browser tells it. */
+  /** High's minimum against this computer, as the browser tells it. */
   private check(): UltraCheck {
     return checkUltra(this.machine());
   }
@@ -610,40 +608,11 @@ export class SettingsPanel implements GameSystem {
     return el('span', 'ultra-badge ' + experience, words[experience]);
   }
 
-  /** High or Ultra on: how it plays here, measured (or being measured); hidden under the others. */
-  private showUltraNow(): void {
-    const on = highOrMore(this.game.graphicsQuality);
-    this.ultraNow.hidden = !on;
-    if (!on) return;
-    const t = this.game.texts;
-    const fps = this.game.ultraFps;
-    const label = el(
-      'span',
-      'ultra-now-name',
-      t.ui('menu.levelHere', '{level} on this computer', {
-        level: this.levelName(this.game.graphicsQuality),
-      }),
-    );
-    if (fps === null) {
-      const note = t.ui('menu.ultraMeasuring', 'measured while you play…');
-      this.ultraNow.replaceChildren(label, el('span', 'ultra-now-note', note));
-      return;
-    }
-    const measured = t.ui('menu.ultraMeasured', '{fps} frames a second while playing', {
-      fps: String(Math.round(fps)),
-    });
-    this.ultraNow.replaceChildren(
-      label,
-      this.badge(experienceOf(fps, this.game.frameCap)),
-      el('span', 'ultra-now-note', measured),
-    );
-  }
-
   /** The second warning's words: what is below the minimum here. */
   private warnWords(): void {
     const t = this.game.texts;
     const c = this.check();
-    const level = this.levelName(this.asking);
+    const level = this.levelName('high');
     this.warnTitle.textContent = t.ui('menu.levelWarnTitle', 'Below the minimum for {level}', {
       level,
     });
@@ -767,32 +736,24 @@ export class SettingsPanel implements GameSystem {
         return t.ui('menu.graphicsMedium', 'Medium');
       case 'high':
         return t.ui('menu.graphicsHigh', 'High');
-      case 'ultra':
-        return t.ui('menu.graphicsUltra', 'Ultra');
     }
   }
 
   /** The dialog's words, in the interface language (and the software renderer's warning). */
   private words(): void {
     const t = this.game.texts;
-    const ultra = this.asking === 'ultra';
-    const level = this.levelName(this.asking);
+    const level = this.levelName('high');
     this.ultraTitle.textContent = t.ui('menu.levelTitle', 'Turn on {level} graphics?', { level });
-    this.ultraIntro.textContent = ultra
-      ? t.ui(
-          'menu.ultraIntro',
-          'Ultra is everything High draws and more: the most detail the game has, made as real as it can be, from the people to the objects and what happens in the labs. It is the heaviest level. Before you turn it on:',
-        )
-      : t.ui(
-          'menu.highIntro',
-          'High adds ambient occlusion where things meet, soft shadows, reflections of the room you are in and the glow of lamps and screens. Before you turn it on:',
-        );
+    this.ultraIntro.textContent = t.ui(
+      'menu.highIntro',
+      'High adds ambient occlusion where things meet, soft shadows, reflections of the room you are in, the glow of lamps and screens, glass that bends light, liquids in detail, hair and clothes that move and each room’s colour grade. It is the heaviest level. Before you turn it on:',
+    );
     this.specs();
     const notes = [
       t.ui(
         'menu.ultraCost',
         'It draws fewer frames per second than {lower}, and on a laptop it brings more heat, fan noise and battery use.',
-        { lower: this.levelName(ultra ? 'high' : 'medium') },
+        { lower: this.levelName('medium') },
       ),
       t.ui(
         'menu.ultraLoad',
@@ -835,7 +796,6 @@ export class SettingsPanel implements GameSystem {
       t.ui('menu.graphicsLow', 'Low'),
       t.ui('menu.graphicsMedium', 'Medium'),
       t.ui('menu.graphicsHigh', 'High'),
-      t.ui('menu.graphicsUltra', 'Ultra'),
     ];
     this.qualityNames.forEach((span, i) => (span.textContent = names[i] ?? ''));
     const hints = [
@@ -846,11 +806,7 @@ export class SettingsPanel implements GameSystem {
       ),
       t.ui(
         'menu.graphicsHighHint',
-        'Ambient occlusion, soft shadows, reflections of the room. A strong graphics card.',
-      ),
-      t.ui(
-        'menu.graphicsUltraHint',
-        'Everything of High, and the most detail: as real as the game can draw. The strongest graphics cards.',
+        'Ambient occlusion, soft shadows, reflections of the room, glass that bends light, liquids in detail, moving hair and clothes. A strong graphics card.',
       ),
     ];
     this.qualityHints.forEach((span, i) => (span.textContent = hints[i] ?? ''));
@@ -867,7 +823,7 @@ export class SettingsPanel implements GameSystem {
     this.menuBackgroundNames.forEach((span, i) => (span.textContent = backgrounds[i] ?? ''));
     this.menuBackgroundHelp.textContent = t.ui(
       'menu.menuBackgroundHelp',
-      'Live: Linh and Khoa on a rooftop over the city, from afternoon into the night; scroll the mouse to turn the view. It uses the graphics card while the menu shows. Not at Low quality.',
+      'Live: Minh and Khoa on a rooftop over the city, from afternoon into the night; scroll the mouse to turn the view. It uses the graphics card while the menu shows. Not at Low quality.',
     );
     for (const input of this.menuBackground.querySelectorAll('input')) {
       input.checked = input.value === this.game.menuBackground;
@@ -878,7 +834,13 @@ export class SettingsPanel implements GameSystem {
       'Rooms behind closed doors you are far from are not drawn or kept in graphics memory, and are made ready again as you walk towards their door, before it opens. Lighter for the machine; experiments and everything else go on in every room.',
     );
     this.roomSleepBox.checked = this.game.roomSleep;
-    this.showUltraNow();
+    this.lightShowName.textContent = t.ui('menu.lightShow', 'Lights-on show when entering a lab');
+    this.lightShowHelp.textContent = t.ui(
+      'menu.lightShowHelp',
+      'High: as a lab door opens onto a dark room, blue LED lines trace its furniture, the floor joints light up in a wave and the ceiling lights switch on row by row.',
+    );
+    this.lightShowBox.checked = this.game.lightShow;
+    this.lightShow.hidden = !QUALITY[this.game.graphicsQuality].lightShow;
   }
 }
 
@@ -892,7 +854,7 @@ function cardName(renderer: string): string {
 }
 
 /** Plays a CSS animation class again (removed, laid out, added). */
-function replay(element: HTMLElement, name: string): void {
+export function replay(element: HTMLElement, name: string): void {
   element.classList.remove(name);
   element.getBoundingClientRect();
   element.classList.add(name);

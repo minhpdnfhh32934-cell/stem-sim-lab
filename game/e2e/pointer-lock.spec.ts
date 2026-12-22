@@ -56,7 +56,7 @@ test('pointer lock: a grant that arrives after pausing is given back at once; on
   page,
 }) => {
   await holdPointerLockGrants(page);
-  const errors = await continueFrom(page, labSave([12.417, 0, -5.35], [12.667, 0.875, -5.9]));
+  const errors = await continueFrom(page, labSave([28.65, 0, -9.6], [28.9, 0.875, -10.15]));
 
   // Entering the world asked for the mouse; the browser has not granted it yet. Esc pauses.
   await expect.poll(async () => (await pointer(page)).log).toEqual(['request']);

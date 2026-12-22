@@ -551,6 +551,11 @@ export class MultiplayerPage {
         return t.ui('room.unknown', 'No open room has that ID.');
       case 'too-many-rooms':
         return t.ui('room.tooMany', 'Too many rooms are open on this server.');
+      case 'version':
+        return t.ui(
+          'room.version',
+          'Different game version: both players must run the same build to share a room.',
+        );
       case 'not-in-room':
       case 'taken':
       case null:

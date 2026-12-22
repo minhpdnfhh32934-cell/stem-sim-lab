@@ -16,6 +16,8 @@ export class InputState {
    */
   stickX = 0;
   stickY = 0;
+  /** The run key as the hands before the camera hold it: letting it go never lets go of a real key. */
+  handRun = false;
   /** Turns this frame in radians, as the device turned (a gyroscope): left and up positive. */
   turnYaw = 0;
   turnPitch = 0;
@@ -56,6 +58,7 @@ export class InputState {
     this.held.clear();
     this.stickX = 0;
     this.stickY = 0;
+    this.handRun = false;
     this.endFrame();
   }
 }

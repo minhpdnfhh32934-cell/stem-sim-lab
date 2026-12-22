@@ -342,10 +342,11 @@ const PLACEMENTS = [
  * physical-lab dilution station added, as a fresh copy.
  */
 /**
- * The Physics Lab's bench the fixture stands on: the teacher's bench (moved by Phase U-2), the old lab
- * bench moved by this shift. `onBench` moves a point given on the old bench to it.
+ * The Physics Lab's bench the fixture stands on: the teacher's bench (moved by Phase U-2, then by
+ * Phase N1 to the hall's west wall, south half), the old lab bench moved by this shift. `onBench`
+ * moves a point given on the old bench to it.
  */
-export const BENCH_SHIFT = [-3.167, 0, -4.474] as const;
+export const BENCH_SHIFT = [-3.167, 0, 9] as const;
 export const onBench = (p: readonly [number, number, number]): [number, number, number] => [
   p[0] + BENCH_SHIFT[0],
   p[1] + BENCH_SHIFT[1],

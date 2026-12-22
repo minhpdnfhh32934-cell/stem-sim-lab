@@ -69,6 +69,58 @@ describe('concurrent forces', () => {
     expect(other[model.variables.indexOf('offset')]).toBeCloseTo(u, 12);
   });
 
+  // Phase N8d: the apparatus as it was set up.
+  it('reads a balance’s zero error on top of its force, the force itself unchanged', () => {
+    // 3 N and 4 N at 90°: R = 5 N. Balance 1 zero error −0.15 N → 3 − 0.15 = 2.85 N on its dial;
+    // balance 2 +0.10 N → 4.10 N; balance 3 +0.15 N → 5 + 0.15 = 5.15 N. Squared: 26.5225 N².
+    const inputs = { ...INPUTS, zero1: -0.15, zero2: 0.1, zero3: 0.15 };
+    const end = run(inputs, 0.01);
+    expect(end.reading1).toBeCloseTo(2.85, 9);
+    expect(end.reading2).toBeCloseTo(4.1, 9);
+    expect(end.reading3).toBeCloseTo(5.15, 9);
+    expect(end.resultantSquared).toBeCloseTo(26.5225, 9);
+    expect(end.resultant).toBeCloseTo(5, 12); // the pulls are those set
+    expect(model.predict?.(inputs).resultant).toBeCloseTo(5, 12); // so the theory is the same
+  });
+
+  it('carries the zero error through the run too (at the start: the offset’s slackening on top)', () => {
+    const state = new Float64Array(model.variables.length);
+    model.init({ ...INPUTS, zero3: 0.15 }, state);
+    // 5 − k·u0 (50·0.01 = 0.5) + 0.15 = 4.65 N
+    expect(state[model.variables.indexOf('reading3')]).toBeCloseTo(4.65, 12);
+  });
+
+  it('with the clamp read on the other scale pulls at 180° − α: 60° set is 120°', () => {
+    // 3 N and 4 N at 120°: R² = 9 + 16 + 2·3·4·cos 120° = 25 − 12 = 13, R = 3.6056 N;
+    // tan θ = 4·sin 120°/(3 + 4·cos 120°) = 3.4641/1 → θ = 73.898°. cos α stays that of 60°: 0.5.
+    const inputs = { ...INPUTS, angle: 60, protractorFlip: 1 };
+    const end = run(inputs, 0.01);
+    expect(end.reading3).toBeCloseTo(Math.sqrt(13), 9);
+    expect(end.resultantSquared).toBeCloseTo(13, 9);
+    expect(end.resultantAngle).toBeCloseTo(73.898, 3);
+    expect(end.cosAngle).toBeCloseTo(0.5, 12);
+    // Right way: 25 + 24·0.5 = 37 N². Flipped, F3² against the set cos α runs the other way.
+    expect(run({ ...INPUTS, angle: 60 }, 0.01).resultantSquared).toBeCloseTo(37, 9);
+    const points = [30, 60, 120, 150].map((angle) => {
+      const e = run({ ...INPUTS, angle, protractorFlip: 1 }, 0.05);
+      return [e.cosAngle ?? NaN, e.resultantSquared ?? NaN] as const;
+    });
+    for (const [c, s] of points) expect(s).toBeCloseTo(25 - 24 * c, 9); // slope −2·F1·F2
+  });
+
+  it('is unchanged by the flip at 90°, and by absent setup inputs', () => {
+    expect(run({ ...INPUTS, protractorFlip: 1 }, 0.01).reading3).toBeCloseTo(5, 9);
+    expect(run({ ...INPUTS, protractorFlip: 0, zero1: 0, zero2: 0, zero3: 0 }, 0.01)).toEqual(
+      run(INPUTS, 0.01),
+    );
+  });
+
+  it('refuses a zero error beyond the screw’s range and a flip that is neither 0 nor 1', () => {
+    const state = new Float64Array(model.variables.length);
+    expect(() => model.init({ ...INPUTS, zero3: 0.6 }, state)).toThrow(/zero3/);
+    expect(() => model.init({ ...INPUTS, protractorFlip: 2 }, state)).toThrow(/protractorFlip/);
+  });
+
   it('refuses what it cannot run', () => {
     const state = new Float64Array(model.variables.length);
     expect(() => model.init({ ...INPUTS, angle: 0 }, state)).toThrow(/angle/);

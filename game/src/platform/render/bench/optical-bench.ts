@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { setNodeLook } from '../nodeLooks';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { BenchPose } from '../../../gameplay/experiment/StationSystem';
+import type { BenchPose, PieceState } from '../../../gameplay/experiment/StationSystem';
 import type { ItemDefinition } from '../../../gameplay/item';
 import { Assembly, loft, slab, swaps, type Outline } from '../assembly';
 import { LOOKS } from '../looks';
@@ -22,8 +22,17 @@ import type { BenchFrame, BenchModel, BenchRig } from './registry';
  * `screenImageHeight`/h (negative: inverted), each edge softened over the blur-disc diameter
  * `blur` (crisp when it is 0, the sharp image), dimmer as the patch grows (a display cue,
  * brightness ∝ (h/|h_screen|)², floored so the patch stays visible), clipped to the face.
- * Nothing else is drawn from the run; `pose` assigns only when something changed.
+ * Nothing else is drawn from the run; `pose` assigns only when something changed. Assembled by
+ * hand (Phase N5, `pose.piece`): the object slide, the lens rider and the screen rider drawn once
+ * fitted, the lens raised by its height screw until centred. Phase N8d: the model has that height
+ * (`lensHeight`), so the image is drawn from its foot `imageFootHeight` above the axis; the object
+ * slide fitted back to front (`PieceState.quarter` 2) shows its arrow 3 mm behind the slide.
  */
+
+/** Every piece fitted: a desk station's rig, where every part is the apparatus's own. */
+const FITTED: Readonly<PieceState> = { fitted: true, slide: 0, turn: 0 };
+/** Piece `id` as assembled now (`BenchPose.piece`), every piece at a desk. */
+const pieceOf = (p: BenchPose, id: string) => p.piece?.(id) ?? FITTED;
 
 const AXIS = 0.12; // the optical axis above the rail's top
 const OBJECT = { height: 0.03, shaft: 0.005, head: 0.011, headWidth: 0.016 }; // the arrow
@@ -35,6 +44,8 @@ const SCALE = { from: -0.03, to: 1.07, top: -0.01, height: 0.02, pxPerMetre: 200
 const RIDER = { width: 0.05, height: 0.02, depth: 0.056, skirt: 0.01, rod: 0.005 };
 const LAMP = { x: -0.0515, width: 0.087, depth: 0.09, height: 0.2 };
 const SLIDE = { size: 0.05, thick: 0.002 };
+/** The arrow of a slide put in back to front lies this far behind (m): the model's `objectShift`. */
+const OBJECT_BEHIND = 0.003;
 const SCREEN = { face: 0.14, frame: 0.156, thick: 0.008 };
 const INDEX = '#d8302a'; // a rider's index mark, read against the scale
 
@@ -425,7 +436,19 @@ function rig(item: ItemDefinition): BenchRig {
   let focal = NaN;
   let scale = NaN; // the image's lateral scale, NaN while none is shown
   let softness = NaN;
-  const pose = ({ status, parameters, sample }: BenchPose) => {
+  let pieces = -1;
+  let raised = NaN;
+  let footAt = NaN;
+  let behind = false;
+  const pose = (p: BenchPose) => {
+    const { status, parameters, sample } = p;
+    // Assembled by hand (Phase N5): what is fitted is drawn; the lens raised by its height screw
+    // (0.5 mm a quarter turn above the axis, a look: the image stays the model's).
+    const object = pieceOf(p, 'object').fitted;
+    const lens = pieceOf(p, 'lens');
+    const screen = pieceOf(p, 'screen').fitted;
+    const fitted = (object ? 1 : 0) + (lens.fitted ? 2 : 0) + (screen ? 4 : 0);
+    const lift = lens.fitted ? (lens.turn / 90) * 0.0005 : 0;
     // A run exists while it is in progress, stopped or completed: the lamp is on and the screen
     // stands where the run has it; idle and RESET (configured) switch it off, the screen at s₀.
     const run = status === 'running' || status === 'stopped' || status === 'completed';
@@ -438,36 +461,53 @@ function rig(item: ItemDefinition): BenchRig {
     const tip = sample.screenImageHeight ?? NaN;
     const blur = sample.blur ?? NaN;
     const shown = run && Number.isFinite(tip) && tip !== 0 && blur >= 0 && height > 0;
-    const m = shown ? tip / height : NaN;
+    // Phase N8d: a lens off the axis lands the image's foot off the axis (`imageFootHeight`): the
+    // arrow is drawn from there at its own scale. The slide back to front: its arrow farther.
+    const footRaw = sample.imageFootHeight ?? 0;
+    const foot = shown && Number.isFinite(footRaw) ? footRaw : 0;
+    const m = shown ? (tip - foot) / height : NaN;
     const b = shown ? blur : NaN;
+    const backed = object && pieceOf(p, 'object').quarter === 2;
     if (
       run === on &&
       Object.is(u, objectAt) &&
       Object.is(s, screenAt) &&
       Object.is(f, focal) &&
       Object.is(m, scale) &&
-      Object.is(b, softness)
+      Object.is(b, softness) &&
+      foot === footAt &&
+      backed === behind &&
+      fitted === pieces &&
+      lift === raised
     )
       return;
+    footAt = foot;
+    behind = backed;
+    arrow.position.x = backed ? -OBJECT_BEHIND : 0;
+    picture.position.y = AXIS + foot;
     on = run;
     objectAt = u;
     screenAt = s;
     focal = f;
     scale = m;
     softness = b;
+    pieces = fitted;
+    raised = lift;
+    slide.visible = object;
+    arrow.visible = object;
     arrow.material = run ? lit : frosted;
-    // The riders stand only where u is known (the dials give it); the screen's face is at u + s.
+    // The riders stand only where u is known (the settings give it); the screen's face at u + s.
     const placed = Number.isFinite(u) && Number.isFinite(s);
-    lensRider.visible = placed;
-    screenRider.visible = placed;
+    lensRider.visible = placed && lens.fitted;
+    screenRider.visible = placed && screen;
     if (placed) {
-      lensRider.position.x = u;
+      lensRider.position.set(u, lift, 0);
       screenRider.position.x = u + s;
     }
     const sag = f > 0 && Number.isFinite(f) ? LENS.sagPerInverseF / f : NaN;
-    for (const lens of faces) {
-      lens.visible = sag > 0;
-      if (sag > 0) lens.scale.y = sag;
+    for (const face of faces) {
+      face.visible = sag > 0;
+      if (sag > 0) face.scale.y = sag;
     }
     picture.visible = shown;
     if (shown) {
@@ -484,5 +524,7 @@ function rig(item: ItemDefinition): BenchRig {
 export const opticalBench: BenchModel = {
   frame,
   rig,
-  reads: ['screenDistance', 'blur', 'screenImageHeight'],
+  reads: ['screenDistance', 'blur', 'screenImageHeight', 'imageFootHeight'],
+  // A lens off the axis puts the foot of the image at most a few mm off it.
+  fullScale: { imageFootHeight: 0.005 },
 };

@@ -94,6 +94,12 @@ export function clamp(value: number, min: number, max: number): number {
   return value < min ? min : value > max ? max : value;
 }
 
+/** Hermite smoothstep of `t` clamped to [0, 1]: 0 → 0, 1 → 1, flat at both ends, monotonic. */
+export function smoothstep(t: number): number {
+  const x = clamp(t, 0, 1);
+  return x * x * (3 - 2 * x);
+}
+
 /** `out` = a + (b − a)·t, component-wise (t 0: a, t 1: b). */
 export function lerp3(a: Readonly<Vec3>, b: Readonly<Vec3>, t: number, out: Vec3): Vec3 {
   out[0] = a[0] + (b[0] - a[0]) * t;

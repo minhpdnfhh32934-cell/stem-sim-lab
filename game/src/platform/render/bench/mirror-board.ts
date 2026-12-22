@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { BenchPose } from '../../../gameplay/experiment/StationSystem';
+import type { BenchPose, PieceState } from '../../../gameplay/experiment/StationSystem';
 import type { ItemDefinition } from '../../../gameplay/item';
 import { Assembly, slab, swaps } from '../assembly';
 import { LOOKS, METAL } from '../looks';
@@ -16,7 +16,13 @@ import type { BenchFrame, BenchModel, BenchRig } from './registry';
  * pointer on the normal reads α on the fixed inner scale. Two arcs from the normal to each ray
  * show `incidence` and `reflection`. Every turning part is built pointing along its local +z, so
  * rotation.y is its angle on the disc (negative on the ray box's side). No real-time reflection:
- * the mirror is a bright, smooth standard material, never a Reflector or an extra pass.
+ * the mirror is a bright, smooth standard material, never a Reflector or an extra pass. Assembled
+ * by hand (Phase N5, `pose.piece`): the disc, the mirror and the ray box drawn once fitted, the
+ * mirror slid along its normal where the hand left it. Phase N8d: the model has that offset d (a
+ * face off the line), so the incident ray ends where it meets the face (`reachIn`) and the
+ * reflected ray starts where it leaves it (`exitX`, `exitY`) along its real direction
+ * (`reflectedDir`); the mirror fitted back to front (`PieceState.quarter` 2) shows its glass in
+ * front and its silver behind it.
  */
 
 const FOOT = 0.004; // rubber feet under the board
@@ -108,8 +114,8 @@ function discTexture(): THREE.CanvasTexture | null {
 }
 
 /**
- * The board (the entity's mesh) on four rubber feet, its corner screws, and the white protractor
- * disc on it: a chamfered rim and the printed face.
+ * The board (the entity's mesh) on four rubber feet and its corner screws. The protractor disc is
+ * a piece laid on it (the rig's).
  */
 function frame(item: ItemDefinition, _painted: THREE.MeshStandardMaterial): BenchFrame {
   const [w, h, d] = item.visual.size;
@@ -117,38 +123,11 @@ function frame(item: ItemDefinition, _painted: THREE.MeshStandardMaterial): Benc
   const { keep, own, mesh } = kit;
   const floor = -h / 2;
   const boardTop = floor + FOOT + BOARD;
-  const texture = discTexture();
-  const white = own(new THREE.MeshStandardMaterial({ color: '#f4f6f7', ...LOOKS.plastic }));
-  const printed = own(
-    new THREE.MeshStandardMaterial({ color: '#ffffff', ...LOOKS.matte, map: texture }),
-  );
   const steel = own(new THREE.MeshStandardMaterial({ color: '#b4bcc4', ...LOOKS.metal }));
   const rubber = own(new THREE.MeshStandardMaterial({ color: '#202428', ...LOOKS.rubber }));
 
   const body = keep(slab(w, d, BOARD, 0.02, 0.003));
   body.translate(0, floor + FOOT, 0);
-
-  const rim = mesh(
-    keep(
-      new THREE.LatheGeometry(
-        [
-          new THREE.Vector2(DISC_R - 0.001, 0),
-          new THREE.Vector2(DISC_R, 0.0008),
-          new THREE.Vector2(DISC_R, DISC - 0.0008),
-          new THREE.Vector2(DISC_R - 0.0008, DISC),
-        ],
-        96,
-      ),
-    ),
-    white,
-  );
-  rim.name = 'disc-rim';
-  rim.position.y = boardTop;
-  const face = mesh(keep(new THREE.CircleGeometry(DISC_R - 0.0008, 96)), printed);
-  face.name = 'disc';
-  face.rotation.x = -Math.PI / 2; // u along x, v along −z: the canvas's rows run along +z
-  face.position.y = boardTop + DISC;
-  face.castShadow = false;
 
   // Parts smaller than a shadow-map texel (~2 cm over the lab) cast no shadow: they would not show.
   const corners = [-1, 1].flatMap((sx) =>
@@ -175,15 +154,13 @@ function frame(item: ItemDefinition, _painted: THREE.MeshStandardMaterial): Benc
     rubber,
   ).castShadow = false;
 
-  return {
-    body,
-    parts: kit.group,
-    dispose: () => {
-      kit.dispose();
-      texture?.dispose();
-    },
-  };
+  return { body, parts: kit.group, dispose: () => kit.dispose() };
 }
+
+/** Every piece fitted: a desk station's rig, where every part is the apparatus's own. */
+const FITTED: Readonly<PieceState> = { fitted: true, slide: 0, turn: 0 };
+/** Piece `id` as assembled now (`BenchPose.piece`), every piece at a desk. */
+const pieceOf = (p: BenchPose, id: string) => p.piece?.(id) ?? FITTED;
 
 /**
  * A quarter-ring sector, flat on the disc, from local +z sweeping towards +x; `sweep` shows the
@@ -230,6 +207,34 @@ function rig(item: ItemDefinition): BenchRig {
     }),
   );
 
+  // The protractor disc: its rim turned with a chamfer on top, the printed face laid in it.
+  const texture = discTexture();
+  const printed = own(
+    new THREE.MeshStandardMaterial({ color: '#ffffff', ...LOOKS.matte, map: texture }),
+  );
+  const disc = new THREE.Group();
+  disc.name = 'protractor';
+  kit.group.add(disc);
+  mesh(
+    keep(
+      new THREE.LatheGeometry(
+        [
+          new THREE.Vector2(DISC_R - 0.001, -DISC),
+          new THREE.Vector2(DISC_R, 0.0008 - DISC),
+          new THREE.Vector2(DISC_R, -0.0008),
+          new THREE.Vector2(DISC_R - 0.0008, 0),
+        ],
+        96,
+      ),
+    ),
+    white,
+    disc,
+  ).name = 'disc-rim';
+  const face = mesh(keep(new THREE.CircleGeometry(DISC_R - 0.0008, 96)), printed, disc);
+  face.name = 'disc';
+  face.rotation.x = -Math.PI / 2; // u along x, v along −z: the canvas's rows run along +z
+  face.castShadow = false;
+
   // The mirror's turntable, its face through the centre facing local +z, the clip behind it.
   const mirror = new THREE.Group();
   mirror.name = 'mirror';
@@ -247,11 +252,30 @@ function rig(item: ItemDefinition): BenchRig {
     plastic,
     mirror,
   ).name = 'clip';
-  mesh(
+  const glassPlate = mesh(
     keep(box(MIRROR.width, MIRROR.height, MIRROR.thick, 0, postY, -MIRROR.thick / 2)),
     silver,
     mirror,
-  ).name = 'glass';
+  );
+  glassPlate.name = 'glass';
+  // Turned back to front (Phase N8d, `PieceState.quarter` 2) the light meets the glass first and
+  // the silver is behind it: the plate is clear and a thin silver sheet lies at its back.
+  const clear = own(
+    new THREE.MeshStandardMaterial({
+      color: '#dff3f5',
+      ...LOOKS.glass,
+      opacity: 0.35,
+      depthWrite: false,
+    }),
+  );
+  const backing = mesh(
+    keep(box(MIRROR.width, MIRROR.height, 0.0006, 0, postY, -MIRROR.thick + 0.0003)),
+    silver,
+    mirror,
+  );
+  backing.name = 'silver-back';
+  backing.visible = false;
+  let reversed = false;
   // The normal: a line across the turntable's top and a pointer arm over the fixed inner scale.
   const pointer = mesh(
     keep(
@@ -362,27 +386,55 @@ function rig(item: ItemDefinition): BenchRig {
   let phi = NaN;
   let incidence = NaN;
   let reflection = NaN;
-  const pose = ({ parameters, sample }: BenchPose) => {
-    // The run's α during a run, the dial's otherwise: the mirror follows the dial while idle.
+  let direction = NaN;
+  let leavesX = NaN;
+  let leavesY = NaN;
+  let reachedIn = NaN;
+  const pose = (p: BenchPose) => {
+    const { parameters, sample } = p;
+    disc.visible = pieceOf(p, 'disc').fitted;
+    const held = pieceOf(p, 'mirror');
+    mirror.visible = held.fitted;
+    const back = held.fitted && held.quarter === 2;
+    if (back !== reversed) {
+      reversed = back;
+      glassPlate.material = back ? clear : silver;
+      backing.visible = back;
+    }
+    rayBox.visible = pieceOf(p, 'ray-box').fitted;
+    // The run's α during a run, the turntable's otherwise: the mirror follows it while idle.
     const a = (parameters.mirrorTurn ?? 0) * DEG;
     const turn = Number.isFinite(a) ? a : 0;
     if (turn !== alpha) {
       alpha = turn;
       mirror.rotation.y = turn;
     }
+    // Slid along its normal (Phase N8d: a face off the 90°–90° line is where the model has it).
+    const slid = held.fitted ? held.slide : 0;
+    mirror.position.set(slid * Math.sin(alpha), 0, slid * Math.cos(alpha));
     const run = sample.rayBox ?? NaN;
-    const lamp = Number.isFinite(run);
+    const lamp = Number.isFinite(run) && rayBox.visible;
     // No run: the ray box rests on the 0° mark, where a run's sweep starts, its lamp off.
     const t = lamp ? run : 0;
     const r = sample.reflected ?? NaN;
     const i = sample.incidence ?? NaN;
     const i2 = sample.reflection ?? NaN;
+    // The reflected ray's real direction and where it leaves the mirror (Phase N8d: for a face off
+    // the line it is not the angle read at the rim, and does not start at the centre).
+    const dir = sample.reflectedDir ?? NaN;
+    const exitX = sample.exitX ?? NaN;
+    const exitY = sample.exitY ?? NaN;
+    const reach = sample.reachIn ?? NaN;
     if (
       t === theta &&
       lamp === on &&
       Object.is(r, phi) &&
       Object.is(i, incidence) &&
-      Object.is(i2, reflection)
+      Object.is(i2, reflection) &&
+      Object.is(dir, direction) &&
+      Object.is(exitX, leavesX) &&
+      Object.is(exitY, leavesY) &&
+      Object.is(reach, reachedIn)
     )
       return;
     theta = t;
@@ -390,22 +442,55 @@ function rig(item: ItemDefinition): BenchRig {
     phi = r;
     incidence = i;
     reflection = i2;
+    direction = dir;
+    leavesX = exitX;
+    leavesY = exitY;
+    reachedIn = reach;
     rayBox.rotation.y = -t;
     slit.material = lamp ? lit : dark;
     incident.rotation.y = -t;
+    // The incident ray ends where it meets the face: reach m from the centre towards the box.
+    const hit = Number.isFinite(reach) ? reach : 0;
+    incident.position.set(-hit * Math.sin(t), 0, hit * Math.cos(t));
+    incident.scale.z = SLIT - hit;
     incident.visible = lamp;
     reflected.visible = lamp && Number.isFinite(r);
-    if (reflected.visible) reflected.rotation.y = r;
+    if (reflected.visible) {
+      reflected.rotation.y = Number.isFinite(dir) ? dir : r;
+      reflected.position.set(
+        Number.isFinite(exitY) ? -exitY : 0,
+        0,
+        Number.isFinite(exitX) ? exitX : 0,
+      );
+    }
     arcIn.visible = lamp && Number.isFinite(i);
     if (arcIn.visible) sweep(arcIn, i);
     arcOut.visible = lamp && Number.isFinite(i2);
     if (arcOut.visible) sweep(arcOut, i2);
   };
-  return { group: kit.group, pose, dispose: () => kit.dispose() };
+  return {
+    group: kit.group,
+    pose,
+    dispose: () => {
+      kit.dispose();
+      texture?.dispose();
+    },
+  };
 }
 
 export const mirrorBoard: BenchModel = {
   frame,
   rig,
-  reads: ['rayBox', 'reflected', 'incidence', 'reflection'],
+  reads: [
+    'rayBox',
+    'reflected',
+    'incidence',
+    'reflection',
+    'reflectedDir',
+    'exitX',
+    'exitY',
+    'reachIn',
+  ],
+  // The mirror's face stands at most 2 cm off the line: where the reflected ray leaves it.
+  fullScale: { exitX: 0.02, exitY: 0.02, reachIn: 0.03 },
 };

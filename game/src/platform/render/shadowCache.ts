@@ -28,11 +28,22 @@ interface Bones {
 const LIGHT_STATE = 20;
 /**
  * A change smaller than this (m, or a rotation's sine) is not drawn: 0.1 mm, against 1.5 mm a
- * texel for Ultra's 4096² map over a 6 m room. The player standing still moves by less every
+ * texel for High's 4096² map over a 6 m room. The player standing still moves by less every
  * frame (a settling hand, the capsule's own float noise); kept to the value last drawn, a slow
  * drift still draws once it adds up.
  */
 const STILL = 1e-4;
+/**
+ * A bone's change smaller than this is not drawn (2026-12-14, N11 round 4): 5 mm of its joint's
+ * place, 0.01 of its axes (0.6°). A person standing breathes (actor.ts: the chest turns ±0.02 rad,
+ * the head and hands about it move ±7–8 mm), which at STILL drew the key light's whole map 30 times
+ * a second at Medium and every frame from High up — 89 draws more a frame in the hub, 612 in the
+ * Physics wing's Electricity (RTX 5070 laptop, Medium) — for a shadow moved by about a texel of
+ * Medium's map. A gesture, a step or a turn moves far more and draws as before; the stored value
+ * is the last drawn, so a slow drift still draws once it adds up.
+ */
+const BONE_STILL_M = 0.005;
+const BONE_TURN = 0.01;
 const point = new THREE.Vector3();
 const box = new THREE.Box3();
 
@@ -209,8 +220,17 @@ export class ShadowCache {
     this.put(geometry.drawRange.start);
     this.put(geometry.drawRange.count);
     const instanced = (mesh as Partial<THREE.InstancedMesh>).isInstancedMesh === true;
-    this.put(instanced ? (mesh as unknown as THREE.InstancedMesh).instanceMatrix.version : 0);
-    this.put(instanced ? (mesh as unknown as THREE.InstancedMesh).count : 0);
+    // A static batch (BatchedMesh, N11 Tier 2): its instances' matrices, and how many it holds.
+    const batch =
+      (mesh as Partial<THREE.BatchedMesh>).isBatchedMesh === true ? batchOf(mesh) : null;
+    this.put(
+      instanced
+        ? (mesh as unknown as THREE.InstancedMesh).instanceMatrix.version
+        : (batch?._matricesTexture?.version ?? 0),
+    );
+    this.put(
+      instanced ? (mesh as unknown as THREE.InstancedMesh).count : (batch?.instanceCount ?? 0),
+    );
     const material = mesh.material;
     this.put(Array.isArray(material) ? 1 : material.visible ? 1 : 0);
     if (influences) for (let i = 0; i < influences.length; i++) this.put(influences[i] ?? 0);
@@ -223,9 +243,10 @@ export class ShadowCache {
     this.touch(caster.sphere, mesh); // where it was
     const sphere = caster.sphere;
     if (bones) sphere.copy(bones.sphere);
-    else if (instanced) {
-      // shortcut: an instanced mesh that changes marks every light (its instances' bounds would
-      // cost a pass over them); none changes while a lab is used — the city has its own sun.
+    else if (instanced || batch) {
+      // shortcut: an instanced mesh (or a static batch) that changes marks every light (its
+      // instances' bounds would cost a pass over them); none changes while a lab is used — the
+      // city has its own sun.
       sphere.set(point.set(0, 0, 0), Infinity);
     } else {
       // Its own bounds when it has them: a room waking shows hundreds at once (one wake frame).
@@ -259,7 +280,9 @@ export class ShadowCache {
     for (let b = 0; b < skeleton.bones.length; b++) {
       const bone = skeleton.bones[b] as THREE.Bone;
       const e = bone.matrixWorld.elements;
-      for (let i = 0; i < 16; i++) this.put(e[i] ?? 0);
+      // Its axes (columns 0–2), then its place (12–14), each within its own tolerance.
+      for (let i = 0; i < 12; i++) this.put(e[i] ?? 0, BONE_TURN);
+      for (let i = 12; i < 16; i++) this.put(e[i] ?? 0, BONE_STILL_M);
       box.expandByPoint(point.setFromMatrixPosition(bone.matrixWorld));
     }
     bones.changed = this.anyChange();
@@ -326,15 +349,25 @@ export class ShadowCache {
     return this.changed;
   }
 
-  private put(value: number): void {
+  private put(value: number, still = STILL): void {
     const was = this.state[this.cursor] ?? NaN;
     // (NaN: never seen; Infinity: a whole draw range; an integer — a version — differs by 1.)
-    if (was !== value && !(Math.abs(was - value) <= STILL)) {
+    if (was !== value && !(Math.abs(was - value) <= still)) {
       this.state[this.cursor] = value;
       this.changed = true;
     }
     this.cursor++;
   }
+}
+
+/** What a static batch's caster check reads of it (three keeps its matrices in a texture). */
+interface BatchState {
+  readonly instanceCount: number;
+  readonly _matricesTexture?: { readonly version: number } | null;
+}
+
+function batchOf(mesh: THREE.Mesh): BatchState {
+  return mesh as unknown as BatchState;
 }
 
 function lit(light: ShadowLight): boolean {

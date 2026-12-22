@@ -67,8 +67,8 @@ export class WorkspaceController {
       }),
     );
     s.add(
-      events.subscribe('ExperimentResultsViewed', ({ stationId: id }) => {
-        if (id !== stationId) return;
+      events.subscribe('ExperimentResultsViewed', ({ stationId: id, on }) => {
+        if (id !== stationId || on === 'tablet') return;
         this.layers.push('results');
         this.changed = true;
       }),

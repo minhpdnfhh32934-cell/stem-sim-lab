@@ -9,7 +9,7 @@ const FOAM = '#ffffff';
 /** A quick step's motion (wet, soap, rinse, dry) plays this long after it is done. */
 const AFTER_S = 0.9;
 
-type Motion = HandMotion | 'rest' | 'raised';
+type Motion = HandMotion | 'rest' | 'raised' | 'climb-press' | 'brace' | 'catch';
 const BOTH = [0, 1] as const;
 const ONLY_RIGHT = [1] as const;
 /**
@@ -74,6 +74,23 @@ export function posesFor(motion: Motion, t: number, l: Pose, r: Pose): void {
     case 'dry':
       set(l, -0.05, -0.23 + 0.01 * s, -0.45, 0.3, 0, 1.3);
       set(r, 0.05, -0.23 - 0.01 * s, -0.45, 0.3, 0, -1.3);
+      break;
+    case 'climb-press': {
+      // Both palms flat down pressing on the bench edge in front of the view.
+      const press = 0.015 * Math.sin(t * 4);
+      set(l, -0.21, -0.22 - press, -0.44, -0.18, 0.08, 0);
+      mirror(l, r);
+      break;
+    }
+    case 'brace':
+      // Run into a bench: both palms flat on its top, low before the dipped view, wide apart.
+      set(l, -0.24, -0.34, -0.4, -0.35, 0.1, 0);
+      mirror(l, r);
+      break;
+    case 'catch':
+      // Falling backwards: the arms out and down to the sides, the palms down to catch the floor.
+      set(l, -0.42, -0.4, -0.12, -0.6, 0.4, 0.3);
+      mirror(l, r);
       break;
   }
 }
@@ -164,8 +181,19 @@ export class HandsView {
     if (!this.group.visible) return;
     this.time += dt;
     this.recentLeft = Math.max(0, this.recentLeft - dt);
-    const motion =
-      this.timed ?? (this.recentLeft > 0 ? this.recent : null) ?? (this.raised ? 'raised' : 'rest');
+    // A stumble (`stumble.ts`): the body's hands go to the bench top or the floor (BodyView); these
+    // pose the same way, before the view.
+    const stumble = this.game.state.player.stumble ?? null;
+    const motion: Motion =
+      this.game.state.player.climb !== null
+        ? 'climb-press'
+        : stumble !== null
+          ? stumble.kind === 'brace'
+            ? 'brace'
+            : 'catch'
+          : (this.timed ??
+            (this.recentLeft > 0 ? this.recent : null) ??
+            (this.raised ? 'raised' : 'rest'));
     this.posing = motion !== 'rest';
     const [left, right] = this.hands;
     posesFor(motion, this.time, left.pose, right.pose);
@@ -187,7 +215,15 @@ export class HandsView {
    * the soap's nozzle, at the towels) — the soap's right hand under the nozzle, the left as it is.
    */
   private atWork(motion: Motion, l: Pose, r: Pose): void {
-    if (motion === 'rest' || motion === 'raised') return;
+    if (
+      motion === 'rest' ||
+      motion === 'raised' ||
+      motion === 'climb-press' ||
+      motion === 'brace' ||
+      motion === 'catch'
+    ) {
+      return;
+    }
     const work = this.game.actions.work;
     if (!work) return;
     this.group.updateWorldMatrix(true, false);

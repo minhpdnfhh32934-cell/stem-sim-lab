@@ -52,7 +52,7 @@ async function lab() {
 /** Stands at the island front (between the stools) and looks at the item. */
 function face(game: Game, id: string): void {
   const [x, y, z] = centre(game, id);
-  placePlayer(game, [Math.min(-5.414, Math.max(-6.014, x)), 0, FRONT_Z]);
+  placePlayer(game, [Math.min(-8.414, Math.max(-9.014, x)), 0, FRONT_Z]);
   lookAt(game, [x, y, z]);
   game.update(H);
 }
@@ -76,7 +76,7 @@ function use(game: Game, id: string, secondary = false): boolean {
 
 /** Sets the held item down on the island at `spot`, from its front. */
 function setDownAt(game: Game, spot: Readonly<Vec3>): boolean {
-  placePlayer(game, [Math.min(-5.414, Math.max(-6.014, spot[0])), 0, FRONT_Z]);
+  placePlayer(game, [Math.min(-8.414, Math.max(-9.014, spot[0])), 0, FRONT_Z]);
   lookAt(game, spot);
   frames(game, 0.4);
   const ok = game.interaction.setDown();
@@ -93,7 +93,7 @@ const tileOf = (game: Game) =>
   worldOf(game, 'titration', game.world.entity(STATION)!.item.seats![0]!.center);
 
 /** Where the burette stands on the floor to be filled: south of the island, clear of its stools. */
-const FLOOR_SPOT: Vec3 = [-5.714, 0, -0.353];
+const FLOOR_SPOT: Vec3 = [-8.714, 0, -0.353];
 
 /** The held burette stood upright on the floor (Phú: its mouth 0.6 m up, easy to pour into). */
 function standOnFloor(game: Game): void {
@@ -144,15 +144,15 @@ function setUp(
   standOnFloor(game);
   take(game, naoh);
   fillBurette(game, naoh, 12);
-  expect(setDownAt(game, [-6.614, 0.9, -2.053])).toBe(true);
+  expect(setDownAt(game, [-9.614, 0.9, -2.053])).toBe(true);
   clampBurette(game);
   take(game, pipette);
   expect(use(game, 'hcl'), 'filled from the HCl').toBe(true);
   expect(use(game, 'conical-flask'), 'delivered').toBe(true);
-  expect(setDownAt(game, [-5.514, 0.9, -2.153])).toBe(true);
+  expect(setDownAt(game, [-8.514, 0.9, -2.153])).toBe(true);
   take(game, indicator);
   expect(use(game, 'conical-flask'), 'drops').toBe(true);
-  expect(setDownAt(game, [-6.214, 0.9, -2.103])).toBe(true);
+  expect(setDownAt(game, [-9.214, 0.9, -2.103])).toBe(true);
   if (!onTile) return;
   take(game, 'conical-flask');
   expect(setDownAt(game, tileOf(game))).toBe(true);
@@ -380,7 +380,7 @@ describe('the burette filled on the floor (Phú: the clamp was too high to pour 
     take(game, 'naoh-01');
     fillBurette(game, 'naoh-01', 12);
     expect(ul(game, 'burette')).toBe(50_000);
-    expect(setDownAt(game, [-6.614, 0.9, -2.053])).toBe(true);
+    expect(setDownAt(game, [-9.614, 0.9, -2.053])).toBe(true);
     clampBurette(game);
     expect(mouthY()).toBeCloseTo(0.9 + 0.38 + 0.1 + 0.3, 3); // the clamp's one height: tip over the tile
     // The clamp no longer slides.

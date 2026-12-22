@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { BenchPose } from '../../../gameplay/experiment/StationSystem';
+import type { BenchPose, PieceState } from '../../../gameplay/experiment/StationSystem';
 import { ItemDefinitionSchema } from '../../../gameplay/item';
 import { quantize } from '../../../simulation/measurement';
 import { buoyancyModel } from '../../../simulation/models/buoyancy';
@@ -316,5 +316,32 @@ describe('buoyancy rig bench model', () => {
     rig.dispose();
     expect(freed.size).toBe(made.size);
     expect(paintedFreed).toBe(false);
+  });
+
+  it('assembled by hand: each part drawn once its piece is fitted; the LCD lit by the logger', () => {
+    const { rig, named, reads, cubeBottom } = build();
+    const fitted = new Set<string>();
+    const piece = (id: string): PieceState => ({ fitted: fitted.has(id), slide: 0, turn: 0 });
+    const p = inputs({ edgeLength: 0.03 });
+    const at = (status: BenchPose['status'], sample: Record<string, number>): BenchPose => ({
+      ...pose(status, p, sample),
+      piece,
+    });
+    rig.pose(at('idle', none), 0);
+    for (const name of ['slide', 'cube', 'bath', 'collected', 'stream']) {
+      expect(named(name).visible, name).toBe(false);
+    }
+    for (const id of ['force-sensor', 'cube', 'liquid']) fitted.add(id);
+    // Where the hand left the carriage before a run (a model variable placed by hand).
+    rig.pose(at('configured', { ...none, depth: 0.01 }), 0);
+    expect(named('slide').visible && named('cube').visible && named('bath').visible).toBe(true);
+    expect(cubeBottom()).toBeCloseTo(SURFACE - 0.01, 9);
+    // Run, no logger: the sensor's display stays dark; plugged in, it reads.
+    const sample = sampleAt(p, 4);
+    rig.pose(at('running', sample), 0);
+    expect(reads()).not.toMatch(/[0-9]/);
+    fitted.add('logger');
+    rig.pose(at('running', sample), 0);
+    expect(reads()).toMatch(/[0-9]/);
   });
 });

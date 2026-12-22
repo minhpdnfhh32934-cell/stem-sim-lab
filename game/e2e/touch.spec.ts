@@ -1,17 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
+import { TOWER_HAND, TOWER_ID, TOWER_MAGNET, TOWER_TIMER, towerStates } from './byHand';
 import { continueInto, sceneSave } from './saves';
 import {
-  BAY,
   captureAt,
   expectDebug,
   exportRun,
   labSave,
-  PENDULUM_TARGETS,
+  lookAngles,
   position,
   shot,
   menuContinue,
   openSettings,
   settingsSection,
+  type Vec3,
 } from './support';
 
 // Touch controls (2026-11-12): a phone or tablet gets a stick, a drag to look and buttons; a
@@ -44,6 +45,32 @@ async function open(page: Page, address: string, onMenu?: () => Promise<void>) {
 
 const yaw = async (page: Page) =>
   Number(/Look:\s+yaw (-?\d+)°/.exec(await page.locator('.debug-text').innerText())?.[1]);
+
+/** Before the free-fall tower, put together, its ball held up: E lets it drop; its results open. */
+async function towerResults(page: Page, address: string, look: { x: number; y: number }) {
+  const stand: Vec3 = [TOWER_HAND.stand.x, 0, TOWER_HAND.stand.z];
+  const magnet = TOWER_HAND.magnet(1.5);
+  const errors = await continueInto(page, labSave(stand, magnet, towerStates()), address);
+  const controls = page.locator('.touch-controls');
+  const use = controls.getByRole('button', { name: 'E Use' });
+  await expectDebug(page, 'Focus', TOWER_MAGNET);
+  await use.click();
+  await expectDebug(page, 'Station', `${TOWER_ID} completed `, 60_000);
+  // From the electromagnet down to the timer at the foot: a finger's drag, 0.004 rad a pixel.
+  const [yaw0, pitch0] = lookAngles(stand, magnet);
+  const [yaw1, pitch1] = lookAngles(stand, TOWER_HAND.timer);
+  await page.mouse.move(look.x, look.y);
+  await page.mouse.down();
+  await page.mouse.move(look.x - (yaw1 - yaw0) / 0.004, look.y - (pitch1 - pitch0) / 0.004, {
+    steps: 12,
+  });
+  await page.mouse.up();
+  await expectDebug(page, 'Focus', TOWER_TIMER);
+  await use.click();
+  const panel = page.locator('.results-panel');
+  await expect(panel).toBeVisible();
+  return { errors, controls, use, panel };
+}
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 844, height: 390 } });
@@ -129,23 +156,10 @@ test.describe('on a phone', () => {
 
   test('a station’s results: read, scrolled and closed by finger', async ({ page }) => {
     test.setTimeout(180_000);
-    // East of the pendulum desk, looking at RUN, the results monitor within reach.
-    const save = labSave([3.6, 0, -8.7], PENDULUM_TARGETS.run);
-    const errors = await continueInto(page, save, '/?device=phone&debug=1');
-    const controls = page.locator('.touch-controls');
-    const use = controls.getByRole('button', { name: 'E Use' });
-    await expectDebug(page, 'Focus', `${BAY}/button-run`);
-    await use.click();
-    await expectDebug(page, 'Station', `${BAY}/pendulum completed `);
-    // From RUN to the monitor: 1.90 rad right and 0.53 rad up, 0.004 rad a pixel.
-    await page.mouse.move(300, 150);
-    await page.mouse.down();
-    await page.mouse.move(774, 18, { steps: 12 });
-    await page.mouse.up();
-    await expectDebug(page, 'Focus', `${BAY}/monitor`);
-    await use.click();
-    const panel = page.locator('.results-panel');
-    await expect(panel).toBeVisible();
+    const { errors, controls, use, panel } = await towerResults(page, '/?device=phone&debug=1', {
+      x: 420,
+      y: 60,
+    });
     await expect(controls).toBeHidden(); // nothing lies over the results
     await shot(page, 'touch-3-results');
 
@@ -182,31 +196,15 @@ test.describe('on a phone', () => {
 test.describe('on a tablet', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('a station’s results in the chemistry lab: the task panel leaves Close free', async ({
-    page,
-  }) => {
+  test('a station’s results: Close lies free, and a finger closes them', async ({ page }) => {
     test.setTimeout(180_000);
-    // At the solubility bench, looking at RUN, its monitor right behind it.
-    const save = sceneSave('chemistry-lab', [6.6, 0, 0.1], [6.55, 0.875, 0.65]);
-    const errors = await continueInto(page, save, '/?device=tablet&debug=1');
-    const use = page.locator('.touch-controls').getByRole('button', { name: 'E Use' });
-    const tasks = page.locator('.task-panel');
-    await expect(tasks).toBeVisible();
-    await use.click();
-    await expectDebug(page, 'Station', 'chemistry-lab/solubility running ');
-    // From RUN up to the monitor: 0.95 rad up and 0.12 rad left, 0.004 rad a pixel.
-    await page.mouse.move(640, 600);
-    await page.mouse.down();
-    await page.mouse.move(610, 362, { steps: 12 });
-    await page.mouse.up();
-    await expectDebug(page, 'Focus', 'chemistry-lab/solubility-monitor');
-    await use.click();
-    const panel = page.locator('.results-panel');
-    await expect(panel).toBeVisible();
+    const { errors, panel } = await towerResults(page, '/?device=tablet&debug=1', {
+      x: 640,
+      y: 200,
+    });
     await shot(page, 'touch-4-tablet-results');
     await panel.getByRole('button', { name: 'Close' }).click({ timeout: 5_000 });
     await expect(panel).toBeHidden();
-    await expect(tasks).toBeVisible();
     expect(errors).toEqual([]);
   });
 });

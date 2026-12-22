@@ -8,21 +8,21 @@ import { flight, HANG, HANG_OUT, inFlight, makeStuntFrame, SKID_S, type StuntFra
 
 /*
  * The rocket opening, played in the live wallpaper's world (Phú 2026-11-18; plan.ts tells it):
- * the rocket on its swoop, Khoa's part of it (the cast plays it from `stunt`), Linh watching
+ * the rocket on its swoop, Khoa's part of it (the cast plays it from `stunt`), Minh watching
  * (`attention`), the camera's shots, the notes' molecules and arrows, and what the page's notes
  * need (`view`). The wallpaper steps it each frame and runs its world on the rocket's clock.
  */
 
 /** Where the bar Khoa hangs from is as he lets go (world): just off the roof's north-east. */
 const GRIP_AT_RELEASE = new THREE.Vector3(21.66, 5.0, -4.11);
-/** Where his skid ends on the roof: behind Linh, to her right. */
+/** Where his skid ends on the roof: behind Minh, to his right. */
 const STOP = new THREE.Vector3(3.6, 0, 2.6);
-/** The wallpaper's clock when he reaches his place by Linh: the sunset sit starts then. */
-export const SIT_CLOCK = 140;
+/** The wallpaper's clock when he reaches his place by Minh: late in the afternoon. */
+export const AT_PLACE_CLOCK = 140;
 /** Puffs of dust where he lands. */
 const DUST = 26;
-/** Seated and held by her (the sit and the hug's easing done), for a skip. */
-const SEATED_AFTER = 8.8;
+/** At his place a while, his hands in his pockets, for a skip. */
+const SETTLED_AFTER = 8.8;
 
 export interface PrologueView {
   /** Real seconds into it, the rocket's clock, how fast time runs. */
@@ -161,13 +161,13 @@ export class Prologue {
       this.tau = this.plan.tauAt(this.t);
       if (this.t >= this.plan.end) this.finish();
     } else this.tau += dt;
-    return { dt: this.tau - before, clock: SIT_CLOCK + (this.tau - STUNT.standing) };
+    return { dt: this.tau - before, clock: AT_PLACE_CLOCK + (this.tau - STUNT.standing) };
   }
 
-  /** Straight to its end: he is sat by her, the rocket gone. */
+  /** Straight to its end: he is at his place by Minh, the rocket gone. */
   skip(): void {
     if (this.finished) return;
-    this.tau = STUNT.standing + SEATED_AFTER;
+    this.tau = STUNT.standing + SETTLED_AFTER;
     this.t = this.plan.end;
     this.finish();
   }
@@ -184,7 +184,7 @@ export class Prologue {
     return this.tau < STUNT.standing && !this.finished ? this.stunt : null;
   }
 
-  /** Linh's look, or none. */
+  /** Minh's look, or none. */
   attentionNow(): THREE.Vector3 | null {
     if (this.finished || this.tau >= STUNT.standing) return null;
     return this.attention;
@@ -227,9 +227,9 @@ export class Prologue {
     r.local(CABIN.sill, s.sill);
     r.local(CABIN.sillL, s.sillL);
     r.local(CABIN.sillR, s.sillR);
-    s.view.set(0.35, 1.0, -0.12); // Linh, on the ledge
+    s.view.set(0.35, 1.0, -0.12); // Minh, on the ledge
     s.rocket.copy(r.group.position);
-    // Linh: the rocket coming down, its door as it nears, then him.
+    // Minh: the rocket coming down, its door as it nears, then him.
     if (tau < -1.6) this.attention.copy(r.group.position);
     else if (tau < STUNT.release) this.attention.copy(s.grip);
     else if (tau < STUNT.land) inFlight(s.release, s.velocity, tau - STUNT.release, this.attention);
@@ -269,7 +269,7 @@ export class Prologue {
     let cabinUp = false;
     switch (m.shot) {
       case 'sky': {
-        // From the roof by Linh, low, looking up past her at the rocket diving out of the sky.
+        // From the roof by Minh, low, looking up past him at the rocket diving out of the sky.
         this.eye.set(-3.0, 1.35, 1.9);
         this.a.set(0.35, 0.9, -0.12).sub(this.eye).normalize();
         this.b.copy(com).sub(this.eye).normalize().multiplyScalar(0.85);
@@ -312,7 +312,7 @@ export class Prologue {
         cabinUp = true;
         break;
       case 'hang':
-        // Above and behind him, riding with the rocket: him hanging, the roof and Linh ahead below.
+        // Above and behind him, riding with the rocket: him hanging, the roof and Minh ahead below.
         r.local(this.a.set(2.3, FLOOR + 1.9, 4.3), this.eye);
         this.look
           .copy(this.stunt.grip)
@@ -324,7 +324,7 @@ export class Prologue {
       case 'land':
       case 'crane': {
         // Low on the roof, looking up as he comes over the ledge and lands; then craning into
-        // the wallpaper's own framing as he walks to Linh.
+        // the wallpaper's own framing as he walks to his place by Minh.
         this.khoaAt(this.a);
         const lag = 1 - Math.exp(-6 * dt);
         if (!this.followSet) {

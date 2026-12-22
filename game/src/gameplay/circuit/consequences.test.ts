@@ -5,6 +5,7 @@ import { bootTestGame, flush, placePlayer, lookAt } from '../../game/testing';
 import { BURNING_KEY } from '../fire/FireSystem';
 import { plusPost, minusPost, type BoardSpec, type MountedPart, nodeAt } from './board';
 import { BROKEN_KEY, CIRCUIT_KEY } from './CircuitSystem';
+import { oldPhysicsHall } from '../../game/parkedPhysics';
 
 // Phase E-2 in the real Physics Lab: what heat does to parts plugged in wrongly, and what fire
 // does then — each case laid on the board through its saved state, then played in time.
@@ -22,11 +23,12 @@ const part = (id: string, item: string, edge: number, setting = 0): MountedPart 
   flip: false,
   setting,
   broken: false,
+  ruptured: false,
 });
 
 /** The lab with the board holding `parts` and `wires`, its supply at `volts`. */
 async function lab(parts: MountedPart[], wires: [number, number][], volts: number) {
-  const { game } = await bootTestGame();
+  const { game } = await bootTestGame({ content: oldPhysicsHall() });
   await game.newGame('researcher-male');
   game.state.world.entityStates[BOARD] = {
     [CIRCUIT_KEY]: JSON.stringify({ parts, wires, volts, burnt: false }),
@@ -142,7 +144,7 @@ describe('fire', () => {
 
   it('the CO₂ extinguisher, held and sprayed at it, puts a young fire out', async () => {
     const { game } = await burning();
-    placePlayer(game, [0.98, 0, 6.3]);
+    placePlayer(game, [9.98, 0, 10.8]);
     const extinguisher = game.world.entity('physics-lab/co2-extinguisher')!;
     expect(game.interaction.grab(extinguisher)).toBe(true);
     const fire = game.fires.list[0]!;
@@ -171,8 +173,8 @@ describe('fire', () => {
     expect(game.emergency.call('115')).toBe('other-service');
     expect(game.emergency.call('0909')).toBe('no-answer');
     // The burnt board replaced, its parts back in the cabinet sound.
-    placePlayer(game, [0.98, 0, 6.3]);
-    lookAt(game, [0.98, 0.94, 6.98]);
+    placePlayer(game, [9.98, 0, 10.8]);
+    lookAt(game, [9.98, 0.94, 11.48]);
     game.update(H);
     expect(board().state.burnt).toBe(true); // burning 36 s: past half its size
     expect(game.interaction.perform(BOARD, 'replace-board')).toBe(true);
@@ -194,10 +196,10 @@ describe('fire', () => {
     run(game, 0.2);
     expect(board().state.parts[0]!.broken).toBe(true);
     // Take it off (aimed at its top), then hand it in.
-    placePlayer(game, [0.98, 0, 6.3]);
+    placePlayer(game, [9.98, 0, 10.8]);
     const [x, z] = nodeAt(board().spec, 0);
     const [x1, z1] = nodeAt(board().spec, 1);
-    lookAt(game, [0.98 - (x + x1) / 2, 0.97, 6.98 - (z + z1) / 2]);
+    lookAt(game, [9.98 - (x + x1) / 2, 0.97, 11.48 - (z + z1) / 2]);
     game.update(H);
     expect(game.interaction.perform(BOARD, 'take-off')).toBe(true);
     const lamp = 'physics-lab/part-lamp-2v5-1';

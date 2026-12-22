@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { SAVE_VERSION } from '../src/persistence/saveData';
 import {
   Aim,
   approach,
@@ -98,6 +99,7 @@ test('full cleanroom entry and exit: preparation, refused entry, entry, Continue
   await expect(blockedPrompt(page)).toHaveText(
     'Not yet. Next: Read the cleanroom entry rules on the notice board.',
   );
+  await handsFree(page); // the wardrobe's own opening done: a press during it is not read
   await page.keyboard.press('e');
   await expect(warn).toHaveText(
     'Not yet. Next: Read the cleanroom entry rules on the notice board.',
@@ -172,6 +174,8 @@ test('full cleanroom entry and exit: preparation, refused entry, entry, Continue
   await use(page, aim, T.faucet, 'cleanroom-corridor/faucet', 'Turn off water');
   await use(page, aim, T.towels, 'cleanroom-corridor/paper-towels', 'Dry hands');
   await expect(objective(page)).toContainText('Step 14 of 15 · Hand disinfection');
+  // Abreast of the sanitizer: from the basin the paper towels stand in the line to it.
+  await approach(page, aim, -0.45, -8.6);
   await use(page, aim, T.sanitizer, 'cleanroom-corridor/hand-sanitizer', 'Rub in hand sanitizer');
   await expect(objective(page)).toContainText('Step 15 of 15 · Gloves', { timeout: 15_000 });
   await page.screenshot({ path: 'test-results/prep-sanitized.png' });
@@ -227,7 +231,7 @@ test('full cleanroom entry and exit: preparation, refused entry, entry, Continue
     player: { equipment: string[]; position: number[] };
     progression: { procedures: Record<string, { completed: string[]; entered: boolean }> };
   };
-  expect(data.version).toBe(11); // SAVE_VERSION 11: the hub teacher's test papers (Phase Y-5)
+  expect(data.version).toBe(SAVE_VERSION); // written by this build: no migration ran on it
   expect(data.player.equipment).toEqual(['lab-coat', 'safety-goggles', 'nitrile-gloves']);
   // Where the player stood then, in the hub's own coordinates (the panel rounds to 1 cm).
   expect(Math.abs(data.player.position[0]! - inHub[0])).toBeLessThan(0.6);

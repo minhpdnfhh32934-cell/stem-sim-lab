@@ -2,7 +2,7 @@ import { fail, ok, type Result } from '../core/schema';
 import { describeError } from '../core/SystemRunner';
 import type { ExperimentDefinition, ExperimentParameter } from './experiment';
 import { checkExperimentAgainstModel, ExperimentRuntime, isDriven } from './ExperimentRuntime';
-import { recordRun, type RunRecord } from './RunRecord';
+import { recordRun, type RunRecord, withFlags } from './RunRecord';
 import type { SimulationModel } from './SimulationModel';
 
 /**
@@ -226,8 +226,15 @@ export class ExperimentSession {
     for (const variable of this.model.variables) out[variable] = run ? run.value(variable) : NaN;
   }
 
-  /** Starts a run with the current parameters; returns why it cannot start, or null. */
-  start(apparatus: Readonly<Record<string, number>> = {}, check?: RunCheck): string | null {
+  /**
+   * Starts a run with the current parameters; returns why it cannot start, or null. `flags`: the
+   * adjustments off as it starts (Phase N, D5), kept with its record.
+   */
+  start(
+    apparatus: Readonly<Record<string, number>> = {},
+    check?: RunCheck,
+    flags: readonly string[] = [],
+  ): string | null {
     const state = this.state;
     if (state === 'running') return 'A run is already in progress.';
     if (state === 'stopped' || state === 'completed') return 'Press RESET before the next run.';
@@ -237,10 +244,13 @@ export class ExperimentSession {
     if (!theory.ok) return theory.error;
     const problem = check?.(inputs, theory.value ?? {}) ?? null;
     if (problem) return problem;
-    const run = new ExperimentRuntime(`${this.id}#${++this.runs}`, this.definition, this.model, {
-      ...this.values,
-      ...apparatus,
-    });
+    const run = new ExperimentRuntime(
+      `${this.id}#${++this.runs}`,
+      this.definition,
+      this.model,
+      { ...this.values, ...apparatus },
+      flags,
+    );
     run.start();
     this.current = run;
     return null;
@@ -287,6 +297,19 @@ export class ExperimentSession {
     if (this.current?.status !== 'running') return;
     this.current.advance(dt);
     if (this.state !== 'running') this.keep(); // it completed or failed in these steps
+  }
+
+  /**
+   * Notes `flags` on the ended run `runId` of the history (`withFlags`: its data unchanged): the
+   * new record, or null when no ended run has that id — still running, or never kept.
+   */
+  flagRun(runId: string, flags: readonly string[]): RunRecord | null {
+    const i = this.records.findIndex((r) => r.runId === runId);
+    const record = this.records[i];
+    if (!record) return null;
+    const flagged = withFlags(record, flags);
+    this.records[i] = flagged;
+    return flagged;
   }
 
   /** Freezes the current run, which has just ended, into the history: once, oldest out first. */

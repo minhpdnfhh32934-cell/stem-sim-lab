@@ -194,7 +194,7 @@ describe('CSV export of a recorded run', () => {
       expect.stringMatching(/^# Run: 1 /),
       '# Parameter resolution (d) = 0.1 s',
       expect.stringMatching(
-        /^# Measurement period \(Period T\) by Timer \(period mode\): reading = \d\.\d s at resolution d = 0\.1 s$/,
+        /^# Measurement period \(Period T\) by Digital timer: reading = \d\.\d s at resolution d = 0\.1 s$/,
       ),
       `# Measurement period: standard uncertainty u = d/√12 = ${0.1 / Math.sqrt(12)} s; ` +
         'bound d/2 = 0.05 s',

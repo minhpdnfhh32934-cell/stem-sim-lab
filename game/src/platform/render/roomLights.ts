@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { DEFAULT_PENUMBRA, LIGHT_SLOTS, type RoomLight } from '../../world/lighting';
+import type { LightBudget } from './quality';
 
 /**
  * Shadow map of a key light until the preset sets its own (`mapSize`, quality.ts): one room each
@@ -8,7 +9,7 @@ import { DEFAULT_PENUMBRA, LIGHT_SLOTS, type RoomLight } from '../../world/light
 const SHADOW_MAP = 1024;
 
 /**
- * The layer of Ultra's light in the air (WebGPU, G2-2: gpu/air.ts): its pass draws only that layer,
+ * The layer of the light in the air (WebGPU, G2-2: gpu/air.ts, removed): its pass draws only that layer,
  * and three lights a pass with the lights on its layers. The lights that shine in it are on it too.
  */
 export const AIR_LAYER = 8;
@@ -29,6 +30,14 @@ export class RoomLightPool {
   );
   /** Lights the last assignment had no slot for (a third scene left open): drawn without them. */
   dropped = 0;
+  /** Shown (enhanced scenes), casting (the preset), and how many slots draw (`budget`). */
+  private drawn = true;
+  private casting = true;
+  private limit: LightBudget = {
+    key: LIGHT_SLOTS.key,
+    shadowed: LIGHT_SLOTS.key,
+    other: LIGHT_SLOTS.other,
+  };
 
   constructor(scene: THREE.Scene) {
     for (let i = 0; i < LIGHT_SLOTS.key; i++) this.keys.push(spot(scene, true));
@@ -45,11 +54,16 @@ export class RoomLightPool {
     this.dropped = 0;
     const keys = lights.map(lightKey);
     const wanted = new Set(keys);
-    // More lights than slots (a third scene open): assigned afresh in order, the current scene's
-    // first, as before.
+    const { key: keySlots, other: otherSlots, shadowed } = this.limit;
+    // More lights than slots (a third scene open, or a lite budget): assigned afresh in order, the
+    // current scene's first, as before. Under a budget that shadows fewer keys than it draws, the
+    // keys always so: the first (the player's room's: the caller's order) takes the casting slot.
     const keyLights = lights.filter((l) => l.role === 'key').length;
-    if (keyLights > this.keys.length) this.keyOwners.fill(null);
-    if (lights.length - keyLights > this.others.length) this.otherOwners.fill(null);
+    if (keyLights > keySlots || shadowed < keySlots) this.keyOwners.fill(null);
+    if (lights.length - keyLights > otherSlots) this.otherOwners.fill(null);
+    // Slots the budget does not draw hold nothing.
+    for (let i = keySlots; i < this.keyOwners.length; i++) this.keyOwners[i] = null;
+    for (let i = otherSlots; i < this.otherOwners.length; i++) this.otherOwners[i] = null;
     // Slots whose light is gone are free; the others keep theirs.
     for (const owners of [this.keyOwners, this.otherOwners]) {
       owners.forEach((owner, i) => {
@@ -58,10 +72,13 @@ export class RoomLightPool {
     }
     lights.forEach((light, n) => {
       const key = keys[n] ?? '';
-      const [slots, owners] =
-        light.role === 'key' ? [this.keys, this.keyOwners] : [this.others, this.otherOwners];
+      const [slots, owners, drawn] =
+        light.role === 'key'
+          ? [this.keys, this.keyOwners, keySlots]
+          : [this.others, this.otherOwners, otherSlots];
       let i = owners.indexOf(key);
       if (i < 0) i = owners.indexOf(null);
+      if (i >= drawn) i = -1;
       const slot = slots[i];
       if (i < 0 || !slot) {
         this.dropped++;
@@ -72,6 +89,7 @@ export class RoomLightPool {
       slot.target.position.fromArray(light.target);
       slot.color.set(light.color);
       slot.intensity = light.intensity;
+      slot.userData.full = light.intensity; // what dim scales
       slot.angle = light.angle;
       slot.penumbra = light.penumbra;
       slot.distance = light.range; // also the shadow camera's far plane (SpotLightShadow)
@@ -89,14 +107,69 @@ export class RoomLightPool {
     dark(this.others, this.otherOwners);
   }
 
+  /**
+   * Each light of room `roomId` at `share(light)` of its own intensity (the lights-on show:
+   * row by row, then ramped up): no shader changes, no allocation. A share of 1 is its own
+   * intensity exactly, as the next assignment also puts it.
+   */
+  dim(roomId: string, share: (light: THREE.SpotLight) => number): void {
+    this.scale(this.keys, this.keyOwners, roomId, share);
+    this.scale(this.others, this.otherOwners, roomId, share);
+  }
+
+  private scale(
+    slots: readonly THREE.SpotLight[],
+    owners: readonly (string | null)[],
+    roomId: string,
+    share: (light: THREE.SpotLight) => number,
+  ): void {
+    for (let i = 0; i < slots.length; i++) {
+      const slot = slots[i];
+      const owner = owners[i];
+      if (!slot || owner?.startsWith(roomId) !== true || owner.charAt(roomId.length) !== '|') {
+        continue;
+      }
+      const full = (slot.userData.full as number | undefined) ?? 0;
+      const s = share(slot);
+      slot.intensity = s >= 1 ? full : full * s;
+    }
+  }
+
   /** Shown in enhanced scenes; hiding them changes the shaders, so only the preset does. */
   set visible(on: boolean) {
-    for (const light of [...this.keys, ...this.others]) light.visible = on;
+    this.drawn = on;
+    this.show();
   }
 
   /** The key lights' shadows (the graphics quality). */
   set shadows(on: boolean) {
-    for (const light of this.keys) light.castShadow = on;
+    this.casting = on;
+    this.show();
+  }
+
+  /**
+   * How many slots draw and cast (quality.ts `lightBudget`; N11 Tier 2, 2026-12-13): the others
+   * are hidden, so the shaders leave them out (a change recompiles them, as a preset does). The
+   * next assignment fills the slots drawn.
+   */
+  get budget(): LightBudget {
+    return this.limit;
+  }
+
+  set budget(budget: LightBudget) {
+    const { key, shadowed, other } = this.limit;
+    this.limit = budget;
+    if (budget.key === key && budget.shadowed === shadowed && budget.other === other) return;
+    this.show();
+  }
+
+  private show(): void {
+    const { key, shadowed, other } = this.limit;
+    this.keys.forEach((light, i) => {
+      light.visible = this.drawn && i < key;
+      light.castShadow = this.casting && i < shadowed;
+    });
+    this.others.forEach((light, i) => (light.visible = this.drawn && i < other));
   }
 
   /**

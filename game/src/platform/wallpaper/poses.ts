@@ -1,7 +1,7 @@
 import type { BoneName } from '../render/body/BodyModel';
 
 /*
- * What Linh and Khoa do (Phase W): their actions as clips — a name, how long, how softly it comes
+ * What Minh and Khoa do (Phase W): their actions as clips — a name, how long, how softly it comes
  * and goes (`weightOf`) — and the pose type the cast writes joint angles into (x, y, z and 1 when
  * set this frame). The poses themselves are written in `cast.ts`; `director.ts` picks the clips.
  */
@@ -10,9 +10,9 @@ import type { BoneName } from '../render/body/BodyModel';
 export type Angles = [number, number, number, number];
 export type Pose = Partial<Record<BoneName, Angles>>;
 
-export type LinhAction =
-  'lean' | 'forward' | 'karambit' | 'stretch' | 'knee' | 'hair' | 'chat' | 'startle';
-export type KhoaAction = 'card' | 'kick' | 'glance' | 'neck' | 'holo' | 'tired' | 'startle';
+export type MinhAction =
+  'lean' | 'forward' | 'rubik' | 'plane' | 'stretch' | 'knee' | 'chat' | 'startle';
+export type KhoaAction = 'card' | 'kick' | 'glance' | 'neck' | 'holo' | 'startle';
 
 export interface Clip<A extends string> {
   readonly name: A;
@@ -22,13 +22,15 @@ export interface Clip<A extends string> {
   readonly ease: number;
 }
 
-export const LINH_CLIPS: Record<LinhAction, Clip<LinhAction>> = {
+export const MINH_CLIPS: Record<MinhAction, Clip<MinhAction>> = {
   lean: { name: 'lean', length: 7, ease: 1.2 },
   forward: { name: 'forward', length: 7, ease: 1.3 },
-  karambit: { name: 'karambit', length: 9.5, ease: 0.9 },
+  // The cube out, solved a layer at a time, shown off (Phú 2026-11-30).
+  rubik: { name: 'rubik', length: 13, ease: 1 },
+  // A sheet folded into a dart, aimed and thrown out over the city (Phú 2026-11-30).
+  plane: { name: 'plane', length: 14, ease: 0.9 },
   stretch: { name: 'stretch', length: 4.5, ease: 1 },
   knee: { name: 'knee', length: 10, ease: 1.4 },
-  hair: { name: 'hair', length: 3.6, ease: 0.8 },
   // Turned to sit along the ledge, propped on a hand, talking to Khoa (its own ins and outs).
   chat: { name: 'chat', length: 32, ease: 0.2 },
   startle: { name: 'startle', length: 6, ease: 0.35 },
@@ -40,7 +42,6 @@ export const KHOA_CLIPS: Record<KhoaAction, Clip<KhoaAction>> = {
   glance: { name: 'glance', length: 4.5, ease: 1 },
   neck: { name: 'neck', length: 3.4, ease: 0.7 },
   holo: { name: 'holo', length: 9, ease: 0.9 },
-  tired: { name: 'tired', length: 4.5, ease: 1.1 },
   startle: { name: 'startle', length: 6, ease: 0.3 },
 };
 

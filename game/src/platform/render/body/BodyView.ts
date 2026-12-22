@@ -9,13 +9,20 @@ import {
   type HandSample,
   sampleHand,
 } from '../../../gameplay/action/action';
-import type { PlayingAction } from '../../../gameplay/action/ActionSystem';
+import type { PlayingAction, TwoHandPlaying } from '../../../gameplay/action/ActionSystem';
 import { handPoint } from '../../../gameplay/action/handPoint';
-import { type ItemDefinition, WORN_ON, type WornOn } from '../../../gameplay/item';
+import type { ItemDefinition, WornOn } from '../../../gameplay/item';
 import { leanDirection } from '../../../gameplay/player/lean';
-import { QUALITY } from '../quality';
+import { climbBodyYaw, createClimbPose, sampleClimbPose } from '../../../gameplay/player/climb';
+import {
+  createStumblePose,
+  sampleStumble,
+  stumbleBodyYaw,
+  stumbleViewPitch,
+  stumbleViewYaw,
+} from '../../../gameplay/player/stumble';
+import { SEAT_HIP } from '../../../gameplay/player/RestSystem';
 import { Cloth } from './cloth';
-import { type PrepareReal, RealBody, realPerson } from './realBody';
 import { blushColour, lipColour } from './head';
 import {
   type BodyModel,
@@ -88,6 +95,11 @@ const parent = new THREE.Quaternion();
 const gripAt = new THREE.Vector3();
 const gripTurn = new THREE.Quaternion();
 const actionTurn = new THREE.Quaternion();
+const climbFacing = new THREE.Quaternion();
+const viewAxis = new THREE.Vector3();
+const cutAt = new THREE.Vector3();
+const cutDown = new THREE.Vector3();
+const UP_AXIS = new THREE.Vector3(0, 1, 0);
 /** The view's pitch (looking down, rad) at which idle hands start to come up, and are fully up. */
 const LOOK_DOWN_FROM = 0.35;
 const LOOK_DOWN_TO = 0.8;
@@ -118,6 +130,39 @@ const GRIP_AHEAD = 0.03;
 const SHOULDER_REACH = 0.05;
 /** The spine's joint below the eye, as a share of the height (BodyModel: 0.93 − 0.6). */
 const SPINE_TO_EYE = 0.33;
+/**
+ * First person, nothing of the body but its hands is drawn in a box about the eye, in the view's
+ * frame (m): up to NEAR_CUT.ahead before it and NEAR_CUT.behind behind it, NEAR_CUT.side to each
+ * side and NEAR_CUT.side above and below. A shoulder, an arm raised past the face to a high hook or
+ * the chest looked down at filled the whole view (Phú 2026-12-10). A box, not one plane across the
+ * view: that cut the forearms too, reaching out to a bench, and left floating hands in open sleeves.
+ * Mirrors draw the whole body (`reflecting`).
+ */
+export const NEAR_CUT = { ahead: 0.26, behind: 0.35, side: 0.22 } as const;
+/**
+ * On its feet or seated, the cut never reaches below this line on the chest (a share of the height,
+ * above the coat's collar at 0.856 and a zip jacket's stand-up collar at 0.872, under the head's
+ * joint at 0.89): the torso is never cut. Cut, a body looked down at showed the
+ * insides of the coat and the shirt, a hollow shell open at the cut, the legs seen through it (Phú
+ * 2026-12-11). Fallen (`stumble.ts`), the eye looks along the torso from close by: it is cut whole
+ * in the box (fallView.test).
+ */
+export const CUT_FLOOR = 0.88;
+/**
+ * Looking down, the head bends forward on the neck and the eyes come out over the chest: the body
+ * stands up to NOD.forward m further behind the eye, eased in between NOD.from and NOD.to of the
+ * view's pitch down (rad), in NOD.easeS (s). Only with the hands free and idle: an action's and a
+ * held object's hands are placed from the body as it stands under the eye. The eye itself
+ * stays (the view, aiming and reach are the player's). Without it the eye was over the collar, the
+ * chest filling the view.
+ */
+export const NOD = { forward: 0.1, from: 0.6, to: 1.35, easeS: 0.15 } as const;
+/** No nearer the eye (m) than this is a hand taken in a two-handed action: it would fill the view. */
+export const HAND_CLEAR = 0.3;
+/** A plane constant that cuts nothing (every point far on its kept side). */
+const NO_CUT = 1e6;
+/** Never cut: the hands, and the face's photo (the head's own: SELF_LAYER, seen in mirrors only). */
+const UNCUT: ReadonlySet<Surface> = new Set(['hands', 'photo']);
 
 /** Each digit's curl (rad) at its two joints, thumb first. */
 type Curl = readonly (readonly [number, number])[];
@@ -153,6 +198,14 @@ const GRIP: Curl = [
   [1.05, 1.15],
 ];
 const CURLS: Record<HandKey['fingers'], Curl> = { open: OPEN, grip: GRIP, fist: FIST };
+/** A heavy box carried by its sides: the fingers hooked closed on its edge, the thumb along it. */
+const SIDE_GRIP: Curl = [
+  [0.45, 0.3],
+  [1.1, 1.2],
+  [1.15, 1.25],
+  [1.2, 1.3],
+  [1.2, 1.35],
+];
 
 /**
  * An action key's hand turned in the body's frame, per side (−1 left): its fingers ahead (−z) and
@@ -231,6 +284,21 @@ const FULL_SWING_SPEED = 2.2;
 /** The thighs' swing at full speed (rad); the arms swing a little less, opposite. */
 const THIGH_SWING = 0.42;
 
+/** Seated: the thighs' and the knees' bend (rad), as the actors sit (`actor.ts`). */
+const SIT_THIGH = 1.5;
+/** Seated: the upper arms forward and the elbows bent (rad), the hands resting on the lap. */
+const SIT_ARM = 0.3;
+const SIT_FOREARM = 1.1;
+/** Seated: how far (m) behind the seat's place the hips sit, as the actors do. */
+const SIT_BACK = 0.12;
+/** Seated: how far the body turns towards the view (rad), and the head past it. */
+const SEAT_TURN = 0.6;
+const HEAD_TURN = 1.1;
+/** The hip joints' height as a share of the body's (BodyModel's joints). */
+const HIP_SHARE = 0.53;
+/** The chest's joint height, the same way. */
+const CHEST_SHARE = 0.72;
+
 /**
  * The player's body in the world (Phase H-1): built from the character's appearance, dressed in
  * what is worn, stood at the drawn feet behind the eye and turned to the view; the legs step and
@@ -290,25 +358,35 @@ export class BodyView {
   };
   /** The fingers between two action keys (per frame, reused). */
   private readonly actionCurl = DIGITS.map((): [number, number] => [0, 0]);
+  /** Reused climb pose sample (per frame, zero allocation). */
+  private readonly climbPose = createClimbPose();
+  /** Reused stumble pose sample (per frame, zero allocation). */
+  private readonly stumblePose = createStumblePose();
+  /** How far the head is bent to look down now (0–1 of NOD.forward), eased. */
+  private nodded = 0;
   /** What is worn changed (or the scene): its look waits for the playing action's `swap`. */
   private stale = false;
-  /** Max: the character as its real person (realBody.ts), built for this body once loaded. */
-  private real: RealBody | null = null;
-  /** The real person the character names (`realBody`), and the one being loaded. */
-  private realId: string | undefined;
-  private realLoading: string | null = null;
-  private realShown = false;
-  /** Makes the real person ready before it is shown (the renderer's), or none. */
-  prepare: PrepareReal | null = null;
-  /** What is worn now, by slot (the real person dresses as this). */
-  private worn: Partial<Record<WornOn, string>> = {};
   /** The worn item carried in the right hand during an action (`carry`): one box, recoloured. */
   private readonly carried = new THREE.Mesh(
     new THREE.BoxGeometry(1, 1, 1),
     new THREE.MeshStandardMaterial({ roughness: 0.8 }),
   );
+  /**
+   * The first-person cut (`NEAR_CUT`): what of the body lies inside all seven (their intersection,
+   * the box about the eye, above the chest's CUT_FLOOR) is not drawn — every material but those in
+   * UNCUT. The first, ahead, cuts nothing while a mirror's reflection is drawn.
+   */
+  readonly nearCut = [0, 1, 2, 3, 4, 5, 6].map(
+    () => new THREE.Plane(new THREE.Vector3(0, 0, -1), NO_CUT),
+  );
+  /** The first plane's constant for the player's view this frame (put back after a reflection). */
+  private cut = NO_CUT;
+  /** The eye (world) this frame: a two-handed action's hands keep HAND_CLEAR from it. */
+  private readonly eye = new THREE.Vector3();
 
   constructor(private readonly game: Game) {
+    // The yaw last: a stumble's tilt back is about the body's own x (no tilt: the same turn).
+    this.group.rotation.order = 'YXZ';
     // Vertex colours: the cloth's folds drawn darker (C-10).
     const m = (color: string) => clothMaterial(color, this.gradient);
     // Colours from the character (refresh); these are the looks.
@@ -344,6 +422,11 @@ export class BodyView {
     this.materials.shield.opacity = 0.3;
     this.materials.goggles.transparent = true;
     this.materials.goggles.opacity = 0.8;
+    for (const [surface, material] of Object.entries(this.materials)) {
+      if (UNCUT.has(surface as Surface)) continue;
+      material.clippingPlanes = this.nearCut;
+      material.clipIntersection = true;
+    }
     // Foam: blobs on the palm's face (the bind hand's palm is towards the body: −x right, +x left).
     FOAM.forEach(([x, y, z, r]) => {
       this.foam.forEach((group, i) => {
@@ -365,83 +448,32 @@ export class BodyView {
     this.refresh();
   }
 
-  /** Shadows on or off (the preset's). */
-  set castShadow(on: boolean) {
-    this.casts = on;
-    this.applyCasts();
-  }
-
-  /** The drawn body's shadow or the real person's, whichever is shown, while shadows are on. */
-  private applyCasts(): void {
-    const shadows = this.model?.shadows;
-    if (shadows) {
-      shadows.body.castShadow = this.casts && !this.realShown;
-      shadows.coat.castShadow = this.casts && !this.realShown;
-    }
-    for (const shadow of this.real?.shadows ?? []) shadow.castShadow = this.casts && this.realShown;
+  /**
+   * The body as the character is now, made at once rather than in the next frame: a world entry
+   * builds the player's body before its first frame, compiled and warmed with the scene
+   * (2026-12-13, N11 loading: ~0.2 s of the first frame on the RTX 5070 laptop). Built again only
+   * if its shape changed; a refresh still asked for (`stale`) then only recolours.
+   */
+  prepare(): void {
+    this.refresh();
   }
 
   /**
-   * Max's real person (quality.ts `realPeople`) for a character that names one: loaded the first
-   * time and built on this body's skeleton; the drawn body's materials, outline and shadow hidden
-   * while it is shown.
+   * A mirror's reflection is being drawn (true) or is done (false): it shows the whole body, so the
+   * first-person cut is lifted meanwhile.
    */
-  private syncReal(model: BodyModel): void {
-    const id = this.realId;
-    const on = id !== undefined && QUALITY[this.game.graphicsQuality].realPeople;
-    if (on && !this.real && this.realLoading !== id) {
-      this.realLoading = id;
-      const warn = (message: string) => this.game.log.warn(message);
-      void realPerson(id, warn).then(async (asset) => {
-        if (this.realLoading !== id) return; // another body or person since
-        if (!asset || this.model !== model) {
-          this.realLoading = null;
-          return;
-        }
-        let real: RealBody;
-        try {
-          real = new RealBody(asset, model, this.heightM, { shadow: this.shadowMaterial });
-        } catch (error) {
-          this.realLoading = null;
-          warn(`Ultra: the real person ${id} could not be built (${String(error)})`);
-          return;
-        }
-        // Ready to draw before it is shown: the drawn body stays meanwhile.
-        if (this.prepare) {
-          await this.prepare(real.group, asset.maps).catch((error: unknown) =>
-            warn(`Ultra: the real person ${id} was not prepared (${String(error)})`),
-          );
-        }
-        if (this.realLoading !== id || this.model !== model) {
-          real.dispose();
-          return;
-        }
-        this.realLoading = null;
-        this.real = real;
-        real.wear(this.worn);
-        model.group.add(real.group);
-      });
-    }
-    const shown = on && this.real !== null;
-    if (shown === this.realShown) return;
-    this.realShown = shown;
-    if (this.real) this.real.group.visible = shown;
-    for (const material of Object.values(this.materials)) material.visible = !shown;
-    this.outline.visible = !shown;
-    this.applyCasts();
+  reflecting(on: boolean): void {
+    const ahead = this.nearCut[0];
+    if (ahead) ahead.constant = on ? NO_CUT : this.cut;
   }
 
-  /** No real person (the drawn body back): when the body is built again or goes. */
-  private dropReal(): void {
-    this.real?.dispose();
-    this.real = null;
-    this.realLoading = null;
-    if (this.realShown) {
-      this.realShown = false;
-      for (const material of Object.values(this.materials)) material.visible = true;
-      this.outline.visible = true;
-      this.applyCasts();
-    }
+  /** Shadows on or off (the preset's). */
+  set castShadow(on: boolean) {
+    this.casts = on;
+    const shadows = this.model?.shadows;
+    if (!shadows) return;
+    shadows.body.castShadow = on;
+    shadows.coat.castShadow = on;
   }
 
   /**
@@ -467,28 +499,117 @@ export class BodyView {
       this.stale = false;
       this.refresh();
     }
-    this.group.visible = state.session.phase === 'playing' && this.model !== null;
+    // Lying (a bed), the body is not drawn: the view from the pillow looks up past it.
+    const rest = state.player.rest;
+    this.group.visible =
+      state.session.phase === 'playing' && this.model !== null && rest?.kind !== 'lie';
     const model = this.model;
     if (!model || !this.group.visible) return;
+    this.cutBox(camera);
     this.carry(action);
     this.foam[0].visible = this.foamy;
     this.foam[1].visible = this.foamy;
-    const { yaw, pitch, lean } = state.player;
+    const { yaw, pitch } = state.player;
+    // Seated (RestSystem): the body faces the seat's way, turned at most SEAT_TURN towards the view
+    // (the head the rest); the view itself turns freely. Leaning in is for standing.
+    const climb = state.player.climb;
+    const seat = rest?.kind === 'sit' ? rest : null;
+    let bodyYaw = yaw;
+    let headTurn = 0;
+    if (seat) {
+      const off = Math.atan2(Math.sin(yaw - seat.facing), Math.cos(yaw - seat.facing));
+      const turned = THREE.MathUtils.clamp(off, -SEAT_TURN, SEAT_TURN);
+      bodyYaw = seat.facing + turned;
+      headTurn = THREE.MathUtils.clamp(off - turned, -HEAD_TURN, HEAD_TURN);
+    }
+    const cPose = climb ? sampleClimbPose(climb, this.heightM, this.climbPose) : null;
+    if (climb) {
+      // Smoothly align the body toward the bench edge during the climb, leaving the head free
+      // (WorldRenderer draws the view from this body's eye: `climbEye`).
+      bodyYaw = climbBodyYaw(climb, yaw);
+      headTurn = THREE.MathUtils.clamp(
+        Math.atan2(Math.sin(yaw - bodyYaw), Math.cos(yaw - bodyYaw)),
+        -HEAD_TURN,
+        HEAD_TURN,
+      );
+    }
+    // Braced on a bench run into, or fallen (`stumble.ts`): the body faces the bench, or the way it
+    // ran, eased in and out of it as a climb's; its pose is the stumble's, the eye's too.
+    const stumble = seat || climb ? null : (state.player.stumble ?? null);
+    const sPose = stumble
+      ? sampleStumble(
+          stumble,
+          feet,
+          state.player, // the size the camera is drawn from too (WorldRenderer)
+          this.stumblePose,
+        )
+      : null;
+    // The head turned and pitched as the view is (WorldRenderer draws it from `stumbleEye`).
+    let looks = pitch + state.player.glance; // where the eyes look: the head follows them
+    if (stumble && sPose) {
+      bodyYaw = stumbleBodyYaw(stumble, yaw);
+      const view = stumbleViewYaw(bodyYaw, yaw) - bodyYaw;
+      headTurn = THREE.MathUtils.clamp(view, -HEAD_TURN, HEAD_TURN);
+      // Relative to the torso tilted back (the bow is taken back out below, as standing).
+      looks = THREE.MathUtils.clamp(stumbleViewPitch(sPose, looks) - sPose.torso, -1.2, 1.2);
+    }
+    const lean = seat || climb || stumble ? 0 : state.player.lean;
+    const free = !seat && !climb && !stumble && !action && held === null && !posing;
+    const nodTo = free ? THREE.MathUtils.smoothstep(-looks, NOD.from, NOD.to) : 0;
+    if (dt > 0) this.nodded = nodTo + (this.nodded - nodTo) * Math.exp(-dt / NOD.easeS);
     // Leaning in: the back bends forward so that the eye comes forward by the lean's reach; what
     // that leaves of its drop the knees give (a crouch), the feet staying where they are.
     leanDirection(yaw, pitch, leanDir);
     const ahead = lean * Math.hypot(leanDir[0], leanDir[2]);
     const spine = SPINE_TO_EYE * this.heightM;
-    const bow = Math.asin(THREE.MathUtils.clamp(ahead / spine, 0, 0.9));
+    const bow = cPose
+      ? cPose.spineBow
+      : sPose
+        ? sPose.bow
+        : Math.asin(THREE.MathUtils.clamp(ahead / spine, 0, 0.9));
     const drop = spine * (1 - Math.cos(bow)) + EYE_FORWARD * Math.sin(bow);
-    const crouch = Math.max(0, -lean * leanDir[1] - drop);
-    // Behind the eye: the camera is EYE_FORWARD in front of the neck's axis.
-    this.group.position.set(
-      feet[0] + Math.sin(yaw) * EYE_FORWARD,
-      feet[1] - crouch,
-      feet[2] + Math.cos(yaw) * EYE_FORWARD,
-    );
-    this.group.rotation.set(0, yaw, 0);
+    const crouch = cPose || sPose ? 0 : Math.max(0, -lean * leanDir[1] - drop);
+    if (sPose) {
+      // The hips where the stumble has them (the neck's axis EYE_FORWARD behind the eye's line, as
+      // standing), the whole body tilted back about them by `torso`.
+      const s = Math.sin(bodyYaw);
+      const c = Math.cos(bodyYaw);
+      const behind = EYE_FORWARD - sPose.hipForward;
+      const hipLocal = HIP_SHARE * this.heightM;
+      const lift = Math.sin(sPose.torso) * hipLocal;
+      this.group.position.set(
+        feet[0] + s * behind - s * lift,
+        feet[1] + sPose.hipY - Math.cos(sPose.torso) * hipLocal,
+        feet[2] + c * behind - c * lift,
+      );
+    } else if (seat) {
+      // Sat a little back on the seat (as the actors sit), the hip joints SEAT_HIP over its top.
+      this.group.position.set(
+        seat.at[0] + Math.sin(seat.facing) * SIT_BACK,
+        seat.at[1] + SEAT_HIP - HIP_SHARE * this.heightM,
+        seat.at[2] + Math.cos(seat.facing) * SIT_BACK,
+      );
+    } else if (climb && cPose) {
+      // As `climbEye` has it (the view is drawn from there); a nod looking down as the climb began
+      // eases out rather than jumping.
+      const behind = EYE_FORWARD + NOD.forward * this.nodded;
+      this.group.position.set(
+        feet[0] + Math.sin(bodyYaw) * behind - climb.normal[0] * cPose.bodyForward,
+        feet[1] - cPose.hipDrop,
+        feet[2] + Math.cos(bodyYaw) * behind - climb.normal[2] * cPose.bodyForward,
+      );
+    } else {
+      // Behind the eye: the camera is EYE_FORWARD in front of the neck's axis, and more as the
+      // head bends to look down (NOD).
+      const behind = EYE_FORWARD + NOD.forward * this.nodded;
+      this.group.position.set(
+        feet[0] + Math.sin(yaw) * behind,
+        feet[1] - crouch,
+        feet[2] + Math.cos(yaw) * behind,
+      );
+    }
+    // (Order YXZ: the tilt back about the body's own x, then its yaw.)
+    this.group.rotation.set(sPose ? sPose.torso : 0, bodyYaw, 0);
 
     // The player's walk (GaitSystem): the legs swing in time with the footsteps heard.
     const { speed, phase } = this.game.gait.gait;
@@ -497,17 +618,34 @@ export class BodyView {
     const b = model.bones;
     // Whole turns, never one axis: a crouch's leg IK (stand) turns these bones about every axis.
     b.spine.rotation.set(-bow, 0, 0);
-    b.thighL.rotation.set(THIGH_SWING * s, 0, 0);
-    b.thighR.rotation.set(-THIGH_SWING * s, 0, 0);
-    // The knee bends as its leg swings back and lifts.
-    b.shinL.rotation.set(-0.7 * swing * Math.max(0, -Math.sin(phase + 0.6)), 0, 0);
-    b.shinR.rotation.set(-0.7 * swing * Math.max(0, Math.sin(phase + 0.6)), 0, 0);
-    b.footL.rotation.set(0, 0, 0);
-    b.footR.rotation.set(0, 0, 0);
+    if (cPose) {
+      // Coordinated climbing legs: one knee up onto the bench, trailing leg follows, then stand.
+      b.thighL.rotation.set(cPose.thighL, 0, -0.05);
+      b.thighR.rotation.set(cPose.thighR, 0, 0.05);
+      b.shinL.rotation.set(cPose.shinL, 0, 0);
+      b.shinR.rotation.set(cPose.shinR, 0, 0);
+      b.footL.rotation.set(cPose.footL, 0, 0);
+      b.footR.rotation.set(cPose.footR, 0, 0);
+    } else if (sPose && stumble?.kind === 'fall') {
+      // Slipped: the legs out before the body (one a little more), the knees as the pose bends them.
+      b.thighL.rotation.set(sPose.thigh * 1.08, 0, -0.06);
+      b.thighR.rotation.set(sPose.thigh * 0.92, 0, 0.06);
+      b.shinL.rotation.set(sPose.knee, 0, 0);
+      b.shinR.rotation.set(sPose.knee * 1.1, 0, 0);
+      b.footL.rotation.set(0, 0, 0);
+      b.footR.rotation.set(0, 0, 0);
+    } else {
+      b.thighL.rotation.set(THIGH_SWING * s, 0, 0);
+      b.thighR.rotation.set(-THIGH_SWING * s, 0, 0);
+      // The knee bends as its leg swings back and lifts.
+      b.shinL.rotation.set(-0.7 * swing * Math.max(0, -Math.sin(phase + 0.6)), 0, 0);
+      b.shinR.rotation.set(-0.7 * swing * Math.max(0, Math.sin(phase + 0.6)), 0, 0);
+      b.footL.rotation.set(0, 0, 0);
+      b.footR.rotation.set(0, 0, 0);
+    }
     // The head looks where the view does (the bow taken back out); the neck takes a little of it.
-    const looks = pitch + state.player.glance; // where the eyes look: the head follows them
-    b.neck.rotation.set(0.2 * looks + 0.3 * bow, 0, 0);
-    b.head.rotation.set(0.6 * looks + 0.7 * bow, 0, 0);
+    b.neck.rotation.set(0.2 * looks + 0.3 * bow, 0.3 * headTurn, 0);
+    b.head.rotation.set(0.6 * looks + 0.7 * bow, 0.7 * headTurn, 0);
     // Relaxed: hanging a little out from the sides, the elbows soft, swinging opposite the legs.
     b.upperArmL.rotation.set(-0.7 * THIGH_SWING * s, 0, -this.hang);
     b.upperArmR.rotation.set(0.7 * THIGH_SWING * s, 0, this.hang);
@@ -517,7 +655,19 @@ export class BodyView {
     b.handR.rotation.set(0, 0, 0);
     b.upperArmL.position.copy(this.shoulders[0]);
     b.upperArmR.position.copy(this.shoulders[1]);
+    if (seat) {
+      // The thighs along the seat, a little apart, the shins down to the floor; the hands on the lap.
+      b.thighL.rotation.set(SIT_THIGH, 0, -0.06);
+      b.thighR.rotation.set(SIT_THIGH, 0, 0.06);
+      b.shinL.rotation.set(-SIT_THIGH, 0, 0);
+      b.shinR.rotation.set(-SIT_THIGH, 0, 0);
+      b.upperArmL.rotation.set(SIT_ARM, 0, -this.hang);
+      b.upperArmR.rotation.set(SIT_ARM, 0, this.hang);
+      b.foreArmL.rotation.set(SIT_FOREARM, 0, 0);
+      b.foreArmR.rotation.set(SIT_FOREARM, 0, 0);
+    }
     this.group.updateMatrixWorld(true);
+    this.cutFloor(model, stumble?.kind === 'fall');
     if (crouch > 1e-3) {
       this.stand(model, -1, feet[1]);
       this.stand(model, 1, feet[1]);
@@ -533,6 +683,39 @@ export class BodyView {
     held?.group.updateMatrixWorld(true);
     for (const side of SIDES) {
       const i = side < 0 ? 0 : 1;
+      // Climbing onto/down from a bench: both palms anchored flat on the bench edge pressing down.
+      if (climb && cPose) {
+        const weight = cPose.handWeight;
+        this.raised[i] = weight;
+        this.curl(model, side, OPEN, weight);
+        if (weight < 1e-3) continue;
+        const p = side < 0 ? cPose.handL : cPose.handR;
+        goal.set(p[0], p[1], p[2]);
+        climbFacing.setFromAxisAngle(UP_AXIS, climb.facing);
+        goalTurn.copy(climbFacing).multiply(PALMS.forward[side]);
+        goal.add(back.set(0, PALM_DROP, 0).applyQuaternion(goalTurn));
+        this.reach(model, side, weight);
+        continue;
+      }
+      // Braced or fallen: both palms flat on the bench top, or on the floor about the hips.
+      if (stumble && sPose) {
+        const weight = sPose.handWeight;
+        this.raised[i] = weight;
+        this.curl(model, side, OPEN, weight);
+        if (weight < 1e-3) continue;
+        const p = side < 0 ? sPose.handL : sPose.handR;
+        goal.set(p[0], p[1], p[2]);
+        climbFacing.setFromAxisAngle(UP_AXIS, stumble.facing);
+        goalTurn.copy(climbFacing).multiply(PALMS.forward[side]);
+        goal.add(back.set(0, PALM_DROP, 0).applyQuaternion(goalTurn));
+        this.reach(model, side, weight);
+        continue;
+      }
+      // Done with both hands: one steadies the apparatus, the other fits the piece (twoHand.ts).
+      if (action?.twoHand) {
+        this.twoHanded(model, action.twoHand, side, yaw);
+        continue;
+      }
       // An action acted out leads the hands it moves (Phase H-3).
       if (
         action &&
@@ -572,9 +755,7 @@ export class BodyView {
       if (!grips) this.restGoal(side, hand(hands, side), posing);
       this.reach(model, side, weight);
     }
-    this.cloth?.step(dt);
-    this.syncReal(model);
-    if (this.realShown) this.real?.drive(dt);
+    this.cloth?.step(dt, seat ? seat.at[1] : feet[1]);
   }
 
   /**
@@ -677,20 +858,47 @@ export class BodyView {
     const at = side > 0 ? (grip?.at ?? ZERO) : grip?.other;
     if (!at) return false;
     const object = held.group;
-    goal.set(at[0], at[1], at[2]).applyMatrix4(object.matrixWorld);
+    // Held by its sides in both hands (a box: no radius): both palms on its sides, across the view
+    // from the middle of its two grip points. Its points may be its faces (the launcher's, ±z): from
+    // each the hand was pushed out its half width again and hovered open beside it (Phú 2026-12-10).
+    const o = grip?.radius === undefined ? grip?.other : undefined;
+    const sides = o !== undefined;
+    if (o) {
+      const a = grip?.at ?? ZERO;
+      goal.set((a[0] + o[0]) / 2, (a[1] + o[1]) / 2, (a[2] + o[2]) / 2);
+    } else goal.set(at[0], at[1], at[2]);
+    goal.applyMatrix4(object.matrixWorld);
     object.getWorldQuaternion(objectTurn);
+    this.gripFrom(item, side, yaw, held.behind === true);
+    // Its sides are flat and wide: the fingers close on them, not round its whole width.
+    for (let k = 0; sides && k < DIGITS.length; k++) {
+      const joint = this.gripCurl[k];
+      const to = SIDE_GRIP[k];
+      if (!joint || !to) continue;
+      joint[0] = to[0];
+      joint[1] = to[1];
+    }
+    return true;
+  }
+
+  /**
+   * The hand's goal for a grip on `item` (as `gripGoal`) from its grip point (`goal`, world) and
+   * the object's turn (`objectTurn`), both set before: `goal`, `goalTurn` and `gripCurl` out.
+   */
+  private gripFrom(item: ItemDefinition, side: -1 | 1, yaw: number, behind: boolean): void {
+    const grip = item.grip;
     // Its axis: its own +y, unless it is held as it was grabbed (a ball): then upright.
     up.set(0, 1, 0);
     if (item.physical.handling !== 'free') up.applyQuaternion(objectTurn);
     // From the side: across the view (its right); from behind: ahead, away from the eye.
-    if (held.behind) right.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+    if (behind) right.set(-Math.sin(yaw), 0, -Math.cos(yaw));
     else right.set(Math.cos(yaw), 0, -Math.sin(yaw));
     right.addScaledVector(up, -right.dot(up)).normalize();
     fingers.crossVectors(up, right);
     let radius = grip?.radius;
     // From behind the fingers reach across its back to the far edge; the palm lies on its back.
     let palmOut = radius;
-    if (held.behind) {
+    if (behind) {
       const [w, , d] = item.visual.size;
       radius = w / 2;
       palmOut = d / 2;
@@ -700,6 +908,17 @@ export class BodyView {
       const [w, h, d] = item.visual.size;
       local.copy(right).applyQuaternion(objectTurn.invert());
       radius = Math.hypot((local.x * w) / 2, (local.z * d) / 2) + (Math.abs(local.y) * h) / 2;
+      // Held by its sides in both hands: as far out as its two points lie across the view (the
+      // launcher's pedestal, narrower than its box), when they do.
+      const o = grip?.other;
+      const a = grip?.at;
+      if (o && a) {
+        const [ax, ay, az] = a;
+        const across = Math.abs(
+          local.x * (ax - o[0]) + local.y * (ay - o[1]) + local.z * (az - o[2]),
+        );
+        if (across > 0.04) radius = across / 2;
+      }
     }
     if (grip?.pose === 'pinch') {
       for (let k = 0; k < DIGITS.length; k++) {
@@ -718,7 +937,115 @@ export class BodyView {
     across.crossVectors(fingers, right);
     gripBasis.makeBasis(right, back, across);
     goalTurn.setFromRotationMatrix(gripBasis);
-    return true;
+  }
+
+  /**
+   * One hand in a two-handed action (`ActionSystem.twoHand`, `twoHand.ts`): the working hand on
+   * the piece (holding it, at the mouth as it goes home, backing out), the steadying hand from the
+   * piece it passed across (if it did) to its place on the apparatus' top, palm down — each
+   * weighted from its own pose, its fingers closing and opening as the timeline says, the working
+   * fingers rolling as they turn the piece to its seat.
+   */
+  private twoHanded(model: BodyModel, two: TwoHandPlaying, side: -1 | 1, yaw: number): void {
+    const i = side < 0 ? 0 : 1;
+    const { plan, sample, points, item, rotation } = two;
+    const working = side === plan.insert;
+    const track = working ? sample.insert : sample.steady;
+    const onTarget = working ? 0 : track.onTarget;
+    this.raised[i] = track.weight;
+    // On the piece, from this side: its grip point turned as it was held.
+    const palm = working ? points.insert : points.object;
+    const at = item.grip?.at ?? ZERO;
+    objectTurn.set(rotation[0], rotation[1], rotation[2], rotation[3]);
+    goal
+      .set(at[0], at[1], at[2])
+      .applyQuaternion(objectTurn)
+      .add(local.set(palm[0], palm[1], palm[2]));
+    this.gripFrom(item, side, yaw, false);
+    if (onTarget > 0) {
+      // On the apparatus: the palm flat on its top, the wrist behind it.
+      gripAt.copy(goal);
+      gripTurn.copy(goalTurn);
+      const s = points.steady;
+      keyTurn.copy(this.group.quaternion).multiply(PALMS.forward[side]);
+      keyAt
+        .set(s[0], s[1] + PALM_HALF, s[2])
+        .add(back.set(0, PALM_DROP, 0).applyQuaternion(keyTurn));
+      goal.lerpVectors(gripAt, keyAt, onTarget);
+      goalTurn.copy(gripTurn).slerp(keyTurn, onTarget);
+    }
+    // Fingers: round the piece, or closed on the apparatus; opened as far as the grip says.
+    const roll = working ? sample.fingerRoll : 0;
+    for (let k = 0; k < DIGITS.length; k++) {
+      const joint = this.actionCurl[k];
+      const piece = this.gripCurl[k];
+      const body = GRIP[k];
+      const open = OPEN[k];
+      if (!joint || !piece || !body || !open) continue;
+      for (let j = 0; j < 2; j++) {
+        const closed = (piece[j] ?? 0) + ((body[j] ?? 0) - (piece[j] ?? 0)) * onTarget;
+        joint[j] = (open[j] ?? 0) + (closed - (open[j] ?? 0)) * track.grip;
+      }
+      // Turning the piece: the thumb and index roll it one way, the middle finger the other.
+      joint[0] += roll * (k === 0 ? 0.5 : k === 1 ? 0.6 : k === 2 ? -0.3 : 0);
+    }
+    this.curl(model, side, this.actionCurl, track.weight);
+    if (track.weight < 1e-3) return;
+    // Never right before the eye: out along the line from it to HAND_CLEAR.
+    const near = goal.distanceTo(this.eye);
+    if (near < HAND_CLEAR && near > 1e-6) {
+      goal
+        .sub(this.eye)
+        .multiplyScalar(HAND_CLEAR / near)
+        .add(this.eye);
+    }
+    this.reach(model, side, track.weight);
+  }
+
+  /**
+   * The first-person cut's planes for `camera`'s view (NEAR_CUT), each with the box on its negative
+   * side: ahead, behind, right, left, up, down. Sets `eye`.
+   */
+  private cutBox(camera: THREE.Camera): void {
+    camera.updateMatrixWorld(true);
+    this.eye.setFromMatrixPosition(camera.matrixWorld);
+    const e = this.eye;
+    const { ahead, behind, side } = NEAR_CUT;
+    const planes = this.nearCut;
+    // The view's axes: x right, y up, −z ahead.
+    for (let k = 0; k < 3; k++) {
+      viewAxis.setFromMatrixColumn(camera.matrixWorld, k).normalize();
+      if (k === 2) viewAxis.negate();
+      const along = viewAxis.dot(e);
+      const far = k === 2 ? ahead : side;
+      const near = k === 2 ? behind : side;
+      const plus = planes[k === 2 ? 0 : 2 * k + 2];
+      const minus = planes[k === 2 ? 1 : 2 * k + 3];
+      plus?.normal.copy(viewAxis);
+      if (plus) plus.constant = -along - far;
+      minus?.normal.copy(viewAxis).negate();
+      if (minus) minus.constant = along - near;
+    }
+    this.cut = planes[0]?.constant ?? NO_CUT;
+  }
+
+  /**
+   * The cut's last plane, posed: across the chest at CUT_FLOOR, the box on its upper side, so that
+   * the torso below it (standing, the back bent, seated) is never cut open. Fallen, it lies past
+   * everything (the box alone cuts).
+   */
+  private cutFloor(model: BodyModel, fallen: boolean): void {
+    const floor = this.nearCut[6];
+    if (!floor) return;
+    if (fallen) {
+      floor.normal.set(0, 0, -1);
+      floor.constant = -NO_CUT; // every point on its cut side
+      return;
+    }
+    const chest = model.bones.chest;
+    chest.localToWorld(cutAt.set(0, (CUT_FLOOR - CHEST_SHARE) * this.heightM, 0));
+    cutDown.set(0, -1, 0).transformDirection(chest.matrixWorld);
+    floor.setFromNormalAndCoplanarPoint(cutDown, cutAt);
   }
 
   /** The wrist's goal and the hand's turn: at the drawn hand's (`posing`), or before the waist. */
@@ -759,10 +1086,17 @@ export class BodyView {
       upper.position.add(along.applyQuaternion(parent));
       upper.updateMatrixWorld(true);
     }
-    pole.set(side * 0.45, -1, 0.35).applyQuaternion(this.group.quaternion);
+    // Reaching up over the head (a high hook): the elbow out to its side, up and back beside the
+    // head, as a person's — not down before the face, where the forearm ran from under the eye up
+    // to the hand and its sleeve filled the view.
+    const high = THREE.MathUtils.smoothstep(goal.y - shoulder.y, 0.12, 0.4);
+    pole
+      .set(side * (0.45 + 0.8 * high), -1 + 1.5 * high, 0.35 + 0.3 * high)
+      .applyQuaternion(this.group.quaternion);
     this.twoBone(upper, fore, wrist, pole);
     fore.getWorldQuaternion(parent).invert();
     wrist.quaternion.copy(parent.multiply(goalTurn));
+    wrist.updateMatrixWorld(true);
   }
 
   /** Keeps the foot of `side` on the floor (`floor`, m) as the body crouches: the knee forward. */
@@ -868,10 +1202,6 @@ export class BodyView {
       return;
     }
     const a = character.appearance;
-    if (character.realBody !== this.realId) {
-      this.dropReal();
-      this.realId = character.realBody;
-    }
     const shape = bodyShapeOf(a);
     const key = JSON.stringify(shape);
     if (key !== this.shapeKey) {
@@ -908,13 +1238,6 @@ export class BodyView {
     }
     const gloves = this.wornOn('hands');
     this.materials.hands.color.set(gloves ?? a.skinTone);
-    const worn: Partial<Record<WornOn, string>> = {};
-    for (const slot of WORN_ON) {
-      const colour = this.wornOn(slot);
-      if (colour !== undefined) worn[slot] = colour;
-    }
-    this.worn = worn;
-    this.real?.wear(worn);
     for (const mesh of this.model?.meshes ?? []) {
       const slot = SHOWN_BY[mesh.userData.surface as Surface];
       if (!slot) continue;
@@ -931,7 +1254,6 @@ export class BodyView {
   }
 
   private drop(): void {
-    this.dropReal();
     if (!this.model) return;
     this.model.group.removeFromParent();
     for (const mesh of this.model.meshes) mesh.geometry.dispose();

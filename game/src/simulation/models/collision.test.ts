@@ -282,6 +282,113 @@ describe('collision inputs: refused with a reason, never clamped', () => {
   });
 });
 
+describe('collision: the apparatus as the hand set it up (Phase N8d)', () => {
+  // A foot off level so that the slope's pull on every glider is exactly α = g·sin θ = ±0.01 m/s²
+  // (sin θ = 0.01/9.81, the model's g).
+  const ALPHA = 0.01;
+  const tilt = ALPHA / 9.81;
+  const equal = { massA: 0.3, speed: 0.4, restitution: 1 }; // equal gliders, m_B = 0.3 kg
+
+  it('level and wired right: unchanged (the inputs absent = their defaults)', () => {
+    const plain = run(inputsOf(equal), 0.01).state;
+    const stated = run(inputsOf({ ...equal, tilt: 0, gate1Lead: 1, gate2Lead: 1 }), 0.01).state;
+    expect([...stated]).toEqual([...plain]);
+  });
+
+  it('a track sloping down towards the far end: both gliders drift, momentum is not conserved over the run', () => {
+    // Gap A–B closes at u: the impact at T = (0.8 − 0.2 − 0.15)/0.4 = 1.125 s (as on a level track).
+    // A is then at 0.4 + 0.01·1.125 = 0.41125 m/s, B (drifting from rest) at 0.01125 m/s, 0.00632813 m
+    // = ½·0.01·1.125² on from its mark. Equal gliders, e = 1, approach speed 0.4: they swap the
+    // velocities they have, vA′ = 0.01125, vB′ = 0.41125 (centre of mass 0.21125 ∓ 0.2).
+    // B (at 0.80632813) must go to 1.4 m: D = 0.59367188; v² = 0.41125² + 2·0.01·D = 0.181, so the
+    // run ends with v_B = √0.181 = 0.425441 after t = (0.425441 − 0.41125)/0.01 = 1.41909 s, and A,
+    // still pulled, at 0.01125 + 0.01·1.41909 = 0.025441 m/s. The pair's momentum at the end is
+    // 0.3·(0.425441 + 0.025441) = 0.135265 = p + M·α·(1.125 + 1.41909) = 0.12 + 0.6·0.01·2.54409:
+    // the slope's impulse, not a failure of conservation at the impact.
+    const { state, time } = run(inputsOf({ ...equal, tilt }), 0.01);
+    expect(time).toBeCloseTo(1.125 + 1.41909477, 6);
+    expect(state[VB]).toBeCloseTo(Math.sqrt(0.181), 6);
+    expect(state[VA]).toBeCloseTo(0.01125 + ALPHA * 1.41909477, 6);
+    expect(state[P]).toBeCloseTo(0.12 + 0.6 * ALPHA * (1.125 + 1.41909477), 6);
+    expect(state[P]).toBeGreaterThan(0.12);
+    expect(state[XB]).toBeCloseTo(1.4, 12);
+    // Gate 1 times A's card on its way up: ½·0.01·t² + 0.4·t = d for d = 0.15 m and 0.25 m (card
+    // edge in, edge out): t = 0.373258 s and 0.620192 s, so 0.246934 s instead of 0.1/0.4 = 0.25 s.
+    expect(state[GATE_A]).toBeCloseTo(0.246934, 5);
+  });
+
+  it('a track sloping up towards the far end: A arrives slower, B rolled back, momentum falls', () => {
+    // α = −0.01: A reaches B at 0.4 − 0.01125 = 0.38875 m/s, B has rolled back to
+    // 0.8 − 0.00632813 = 0.79367 m at −0.01125 m/s; swapping: vA′ = −0.01125, vB′ = 0.38875.
+    // B to 1.4 m: D = 0.60633; v² = 0.38875² − 2·0.01·0.60633 = 0.139, v_B = 0.372827 after
+    // (0.38875 − 0.372827)/0.01 = 1.5923 s. A: −0.01125 − 0.015923 = −0.027173 m/s.
+    // p′ = 0.3·(0.372827 − 0.027173) = 0.103696 = 0.12 − 0.6·0.01·(1.125 + 1.5923).
+    const { state } = run(inputsOf({ ...equal, tilt: -tilt }), 0.01);
+    expect(state[VB]).toBeCloseTo(Math.sqrt(0.139), 5);
+    expect(state[VA]).toBeCloseTo(-0.027173, 4);
+    expect(state[P]).toBeCloseTo(0.103696, 4);
+    expect(state[P]).toBeLessThan(0.12);
+  });
+
+  it('keeps the theory the level track’s: the predictions do not move with the slope', () => {
+    const level = collisionModel.predict!(inputsOf(equal));
+    const tilted = collisionModel.predict!(inputsOf({ ...equal, tilt }));
+    expect(tilted).toEqual(level);
+  });
+
+  it('refuses a slope that would stop A or B before the job is done, with the reason', () => {
+    const init = (change: Record<string, number>) => () =>
+      collisionModel.init(inputsOf(change), new Float64Array(collisionModel.variables.length));
+    // 0.2 m/s up a slope sin θ = −0.02 (α = −0.1962): T = 0.45/0.2 = 2.25 s, 0.2 − 0.1962·2.25 < 0.
+    expect(init({ speed: 0.2, tilt: -0.02 })).toThrow(/slopes up towards the far end: glider A/);
+    // m_A 0.5 kg stuck at 0.2 m/s, α = −0.03924: A is at 0.1117 m/s at the impact, B at −0.0883 m/s;
+    // together 0.0367 m/s, and 0.0367² < 2·0.03924·0.6993: they stop before the far end.
+    expect(init({ massA: 0.5, speed: 0.2, restitution: 0, tilt: -0.004 })).toThrow(
+      /glider B would stop before it reaches the far end/,
+    );
+    expect(init({ tilt: 1 })).toThrow(/sin θ between −1 and 1/);
+  });
+
+  it('a lead not plugged in: that socket shows nothing, the other still times its gate', () => {
+    // e = 0.5, m_A = 0.3 kg at 0.4 m/s: vB′ = 0.4·0.3·1.5/0.6 = 0.3 m/s, so gate 2 times 0.1/0.3 s.
+    const half = { massA: 0.3, speed: 0.4, restitution: 0.5 };
+    const out1 = run(inputsOf({ ...half, gate1Lead: 0 }), 0.01).state;
+    expect(out1[GATE_A]).toBe(0);
+    expect(out1[GATE_B]).toBeCloseTo(0.1 / 0.3, 12);
+    const out2 = run(inputsOf({ ...half, gate2Lead: 0 }), 0.01).state;
+    expect(out2[GATE_A]).toBeCloseTo(0.25, 12); // 0.1/0.4
+    expect(out2[GATE_B]).toBe(0);
+  });
+
+  it('leads in each other’s sockets: the timer’s readings swap', () => {
+    // Socket 1 now has gate 2's lead: it shows B's 0.1/0.3 s, socket 2 shows A's 0.1/0.4 s.
+    const state = run(
+      inputsOf({ massA: 0.3, speed: 0.4, restitution: 0.5, gate1Lead: -1, gate2Lead: -1 }),
+      0.01,
+    ).state;
+    expect(state[GATE_A]).toBeCloseTo(0.1 / 0.3, 12);
+    expect(state[GATE_B]).toBeCloseTo(0.25, 12);
+  });
+
+  it('both leads in socket 2: gate 2’s own wins it, socket 1 shows nothing', () => {
+    const state = run(
+      inputsOf({ massA: 0.3, speed: 0.4, restitution: 0.5, gate1Lead: -1, gate2Lead: 1 }),
+      0.01,
+    ).state;
+    expect(state[GATE_A]).toBe(0);
+    expect(state[GATE_B]).toBeCloseTo(0.1 / 0.3, 12);
+  });
+
+  it('refuses a lead value that is not 1, 0 or −1', () => {
+    expect(() =>
+      collisionModel.init(
+        inputsOf({ gate1Lead: 2 }),
+        new Float64Array(collisionModel.variables.length),
+      ),
+    ).toThrow(/"gate1Lead" must be 1/);
+  });
+});
+
 describe('collision in the experiment runtime', () => {
   const definition = ExperimentDefinitionSchema.parse({
     id: 'collision-test',

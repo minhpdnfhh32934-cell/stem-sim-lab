@@ -20,6 +20,47 @@ const DOMAIN: readonly (readonly [string, (value: number) => boolean, string])[]
   ['holdTime', (t) => t >= 0 && t <= 60, 'from 0 to 60 s'],
 ];
 
+/**
+ * Phase N8d, what the apparatus as set up does (each absent: as it should be), as [input, default,
+ * accepts, rule]:
+ * - `pulleyHeight` h (m): the pulley's top above the spindle's height (the clamp not slid level).
+ *   The string runs from the spindle to the pulley's top, √(L² + h²) long, not L.
+ * - `hangerFree` 1 the hanger hangs free, 0 it rests on the bench (the pulley clamped turned back
+ *   over the bench): the string is slack, T = 0.
+ * - `vibratorClamp` 1 the generator's clamp screw tight, 0 loose: the case rocks on the bench, so
+ *   the spindle end is a spring of stiffness `LOOSE_CLAMP` rather than a node.
+ * - `driveLead` 1 the generator's lead is in the signal generator, 0 it is not: nothing drives
+ *   the string.
+ */
+const SETUP: readonly (readonly [string, number, (value: number) => boolean, string])[] = [
+  [
+    'pulleyHeight',
+    0,
+    (h) => Number.isFinite(h) && Math.abs(h) < 0.5,
+    'a height within 0.5 m of the spindle',
+  ],
+  ['hangerFree', 1, (x) => x === 0 || x === 1, '1 (hanging free) or 0 (resting on the bench)'],
+  ['vibratorClamp', 1, (x) => x === 0 || x === 1, '1 (clamp tight) or 0 (clamp loose)'],
+  ['driveLead', 1, (x) => x === 0 || x === 1, '1 (plugged in) or 0 (not plugged in)'],
+];
+
+/**
+ * Stiffness (N/m) of a spindle end whose clamp is loose: an illustrative value, the case rocking
+ * on the bench. A string whose end is held by a spring k behaves as if it were longer by T/k (to
+ * first order, T ≪ k·L): that is its end correction.
+ */
+export const LOOSE_CLAMP = 500;
+
+/** A setup input's value, its default when absent; refused with its reason when not accepted. */
+function setup(inputs: Readonly<Record<string, number>>, id: string): number {
+  const entry = SETUP.find((e) => e[0] === id);
+  if (!entry) throw new Error(`Standing wave setup input "${id}" is unknown`);
+  const [, fallback, accepts, rule] = entry;
+  const value = inputs[id] ?? fallback;
+  if (!accepts(value)) throw new Error(`Standing wave input "${id}" must be ${rule}, got ${value}`);
+  return value;
+}
+
 function string(inputs: Readonly<Record<string, number>>) {
   for (const [id, accepts, rule] of DOMAIN) {
     const value = inputs[id];
@@ -27,9 +68,16 @@ function string(inputs: Readonly<Record<string, number>>) {
     if (!accepts(value))
       throw new Error(`Standing wave input "${id}" must be ${rule}, got ${value}`);
   }
-  const tension = (inputs.hangingMass ?? NaN) * (inputs.gravity ?? NaN);
+  // A hanger resting on the bench leaves the string slack: no tension, no wave.
+  const tension =
+    setup(inputs, 'hangerFree') === 1 ? (inputs.hangingMass ?? NaN) * (inputs.gravity ?? NaN) : 0;
   const v = Math.sqrt(tension / (inputs.linearDensity ?? NaN));
-  const L = inputs.stringLength ?? NaN;
+  // The string as it really lies: from the spindle to the pulley's top, plus the loose clamp's end
+  // correction T/k.
+  const h = setup(inputs, 'pulleyHeight');
+  const L =
+    Math.hypot(inputs.stringLength ?? NaN, h) +
+    (setup(inputs, 'vibratorClamp') === 1 ? 0 : tension / LOOSE_CLAMP);
   const n = inputs.loops ?? NaN;
   const sweep = inputs.sweepTime ?? NaN;
   return {
@@ -37,6 +85,7 @@ function string(inputs: Readonly<Record<string, number>>) {
     L,
     n,
     fn: (n * v) / (2 * L),
+    driven: setup(inputs, 'driveLead') === 1,
     a: inputs.driveAmplitude ?? NaN,
     zeta: inputs.dampingRatio ?? NaN,
     sweep,
@@ -51,10 +100,16 @@ const frequencyAt = (s: Str, t: number) => s.fn * (0.6 + 0.4 * Math.min(t / s.sw
 
 function derive(state: Float64Array, s: Str, t: number): void {
   const f = frequencyAt(s, t);
-  const r = f / s.fn;
   state[CLOCK] = t;
   state[FREQUENCY] = f;
-  state[AMPLITUDE] = s.a / Math.hypot(1 - r * r, 2 * s.zeta * r);
+  if (!s.driven) {
+    state[AMPLITUDE] = 0; // not plugged in: nothing shakes the spindle
+  } else if (s.fn === 0) {
+    state[AMPLITUDE] = s.a; // a slack string just follows the spindle: no resonance
+  } else {
+    const r = f / s.fn;
+    state[AMPLITUDE] = s.a / Math.hypot(1 - r * r, 2 * s.zeta * r);
+  }
   state[RESONANT] = s.fn;
   state[SPEED] = (2 * s.L * s.fn) / s.n;
   state[WAVELENGTH] = (2 * s.L) / s.n;
@@ -71,7 +126,9 @@ function derive(state: Float64Array, s: Str, t: number): void {
  * loops stand still and large. The swing at an antinode is the n-th mode's steady response to the
  * generator's `driveAmplitude` a, a/√((1 − r²)² + (2ζr)²), r = f/f_n (`dampingRatio` ζ,
  * illustrative); the other modes are left out. In closed form in time. A uniform, perfectly
- * flexible string, the generator's end a node, tension unchanged by the swing.
+ * flexible string, the generator's end a node, tension unchanged by the swing. Phase N8d: optional
+ * setup inputs (`SETUP`: `pulleyHeight`, `hangerFree`, `vibratorClamp`, `driveLead`; absent, the
+ * apparatus is as it should be) run the common wrong setups wrong.
  *
  * Variables: `clock` t (s), `frequency` f (Hz), `amplitude` (m), `resonantFrequency` f_n (Hz),
  * `waveSpeed` v = 2L·f_n/n (m/s), `wavelength` λ_n = 2L/n (m).

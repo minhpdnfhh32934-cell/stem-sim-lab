@@ -47,6 +47,24 @@ function refuseInvalid(inputs: Inputs): void {
       throw new Error(`Circular motion input "${id}" must be ${rule}, got ${value}`);
     }
   }
+  // Phase N8d setup inputs, each optional (absent: as it should be).
+  const gap = inputs.clipGap ?? 0;
+  if (!(gap >= 0 && gap < (inputs.length ?? NaN))) {
+    throw new Error(
+      `Circular motion input "clipGap" must be from 0 up to (not including) the length ` +
+        `${inputs.length} m: the marker clip stands that far below the tube, got ${gap}`,
+    );
+  }
+  if (!(inputs.clipGrip === undefined || inputs.clipGrip === 0 || inputs.clipGrip === 1)) {
+    throw new Error(`Circular motion input "clipGrip" must be 0 or 1, got ${inputs.clipGrip}`);
+  }
+  if (inputs.clipGrip === 0) {
+    throw new Error(
+      'Circular motion: the marker clip is not squeezed shut on the string, so it does not hold ' +
+        'it: the hanger draws the string down through the tube until the bung is at its top ' +
+        'and there is no length L to whirl on; squeeze the clip onto the string',
+    );
+  }
   const big = inputs.hangingMass ?? NaN;
   const small = inputs.bungMass ?? NaN;
   // sin β = m/M: a pull M·g no larger than the bung's weight cannot hold it up and in as well.
@@ -68,11 +86,17 @@ const cosDroop = (inputs: Inputs) => {
   return Math.sqrt((1 - s) * (1 + s));
 };
 
-/** ω = √(M·g/(m·L)), from M·g = m·ω²·L (rad/s). */
-const angularVelocityOf = (inputs: Inputs) =>
+/**
+ * The length the bung really whirls on (m): the set L less `clipGap`, how far the marker clip
+ * stands below the tube's lower end (Phase N8d; absent: 0, just under it). The clip stays a fixed
+ * string length from the bung, so a clip s below the tube has drawn s of string down through it.
+ */
+const runLength = (inputs: Inputs) => (inputs.length ?? NaN) - (inputs.clipGap ?? 0);
+
+/** ω = √(M·g/(m·L)), from M·g = m·ω²·L (rad/s), for the length `length` (the run's by default). */
+const angularVelocityOf = (inputs: Inputs, length: number = runLength(inputs)) =>
   Math.sqrt(
-    ((inputs.hangingMass ?? NaN) * (inputs.gravity ?? NaN)) /
-      ((inputs.bungMass ?? NaN) * (inputs.length ?? NaN)),
+    ((inputs.hangingMass ?? NaN) * (inputs.gravity ?? NaN)) / ((inputs.bungMass ?? NaN) * length),
   );
 
 /**
@@ -89,6 +113,13 @@ const angularVelocityOf = (inputs: Inputs) =>
  * T = 2π/ω = 2π√(m·L/(M·g)). The circle is L·sin β below the top of the tube. The bung's speed is
  * v = ω·r, its centripetal acceleration ω²·r = v²/r towards the axis, and the centripetal force on
  * it, the horizontal part of the tension, m·ω²·r = M·g·cos β.
+ *
+ * Phase N8d, the apparatus as the hand set it up (each input absent: as it should be). The marker
+ * clip `clipGap` m below the tube's lower end: it stays the same string length from the bung, so
+ * that much string has been drawn down through the tube and the bung whirls on L − clipGap; the
+ * run (ω, r, drop) is that of the shorter string while the theory stays that of the L set. The
+ * clip not squeezed shut on the string (`clipGrip` 0) holds nothing: the hanger draws the string
+ * down until the bung is at the tube, so there is no run — refused with its reason.
  *
  * Assumed: a massless, inextensible string; no friction where it runs over the top of the tube;
  * no air resistance; the tube still and vertical; the bung a point at its centre. The run starts
@@ -148,9 +179,9 @@ export const circularModel: SimulationModel = {
     refuseInvalid(inputs);
     state.fill(0);
     const omega = angularVelocityOf(inputs);
-    const r = (inputs.length ?? NaN) * cosDroop(inputs);
+    const r = runLength(inputs) * cosDroop(inputs);
     state[X] = r;
-    state[DROP] = (inputs.length ?? NaN) * sinDroop(inputs);
+    state[DROP] = runLength(inputs) * sinDroop(inputs);
     state[RADIUS] = r;
     state[DROOP_ANGLE] = Math.asin(sinDroop(inputs)) / DEG;
     state[SPEED] = omega * r;
@@ -204,7 +235,9 @@ export const circularModel: SimulationModel = {
     const small = inputs.bungMass ?? NaN;
     const length = inputs.length ?? NaN;
     const g = inputs.gravity ?? NaN;
-    const omega = angularVelocityOf(inputs);
+    // The theory is for the L the player set (the clip just under the tube): a clip below it
+    // (`clipGap`) is a setup error the measured values show against this.
+    const omega = angularVelocityOf(inputs, length);
     const period = TURN / omega;
     const r = length * cosDroop(inputs);
     return {

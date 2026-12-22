@@ -46,6 +46,50 @@ const DOMAIN: readonly (readonly [string, (value: number) => boolean, string])[]
   ['gateAbovePad', positive, 'above 0 m and finite'],
 ];
 
+const lead = (x: number) => x === 1 || x === 0 || x === -1;
+
+/**
+ * Phase N8d setup inputs, each optional (absent: as it should be), as [input, default, accepts,
+ * rule]: `trim` the net weight, as a mass (kg), the trim screw leaves on the right side on top of
+ * the rider (0: friction exactly made up; below 0: not made up, so the pair is held back);
+ * `riderSide` 1 the rider on the right mass, −1 on the left one (the pair hung the wrong way
+ * round); `stopLead` and `gateLead` each lead of the pad: 1 in its own timer socket, 0 not
+ * plugged in, −1 in the other one's.
+ */
+const SETUP: readonly (readonly [string, number, (value: number) => boolean, string])[] = [
+  ['trim', 0, (x) => Number.isFinite(x), 'a finite mass in kg'],
+  ['riderSide', 1, (x) => x === 1 || x === -1, '1 (right) or −1 (left)'],
+  ['stopLead', 1, lead, '1 (in the stop socket), 0 (not plugged in) or −1 (in the gate socket)'],
+  ['gateLead', 1, lead, '1 (in the gate socket), 0 (not plugged in) or −1 (in the stop socket)'],
+];
+
+/** A setup input's value, its default when absent; refused with its reason when not accepted. */
+function setup(inputs: Inputs, id: string): number {
+  const entry = SETUP.find((e) => e[0] === id);
+  if (!entry) throw new Error(`Atwood setup input "${id}" is unknown`);
+  const [, fallback, accepts, rule] = entry;
+  const value = inputs[id] ?? fallback;
+  if (!accepts(value)) throw new Error(`Atwood input "${id}" must be ${rule}, got ${value}`);
+  return value;
+}
+
+/**
+ * What the timer's stop socket sees, as a time of the run: the pad (`landing`) with its own lead
+ * in it, the gate's beam first cut (`enter`) with the gate's lead in it instead, or nothing (NaN).
+ */
+function stopTime(inputs: Inputs, land: number, enter: number): number {
+  if (setup(inputs, 'stopLead') === 1) return land;
+  return setup(inputs, 'gateLead') === -1 ? enter : NaN;
+}
+
+/**
+ * Whether the timer's gate socket sees the card: the gate's own lead is in it (each socket takes
+ * one lead, the pad's stop lead first: with it in the gate socket, that socket sees the pad's
+ * contact, which closes at landing and never opens again).
+ */
+const gateSeen = (inputs: Inputs) =>
+  setup(inputs, 'gateLead') === 1 && setup(inputs, 'stopLead') !== -1;
+
 function machine(inputs: Inputs): Machine {
   for (const [id, accepts, rule] of DOMAIN) {
     const value = inputs[id];
@@ -65,7 +109,20 @@ function machine(inputs: Inputs): Machine {
   if (!(gate + card / 2 < drop)) {
     throw new Error('Atwood layout: the card must clear the light gate before the mass lands');
   }
-  const a = (dm * g) / (2 * M + dm + mu);
+  for (const [id] of SETUP) setup(inputs, id); // each accepted, or refused with its reason
+  if (setup(inputs, 'riderSide') === -1) {
+    throw new Error(
+      'Atwood layout: the rider is on the left mass, which falls away from the pad and its gate',
+    );
+  }
+  // The trim screw's net weight adds to (or, friction not made up, takes from) the rider's.
+  const drive = dm + setup(inputs, 'trim');
+  if (!(drive > 0)) {
+    throw new Error(
+      'Atwood layout: the trim screw leaves more friction than the rider outweighs, so the right side does not fall',
+    );
+  }
+  const a = (drive * g) / (2 * M + dm + mu);
   return { a, g, light: M, heavy: M + dm, drop, card, gate, ratio: dm / (2 * M + dm) };
 }
 
@@ -88,6 +145,15 @@ const timeAt = (x: number, m: Machine) => Math.sqrt((2 * x) / m.a);
  * of g = a·(2M + Δm)/Δm (which leaves out the pulley's inertia: low by the factor
  * (2M + Δm)/(2M + Δm + μ)). A light gate `gateAbovePad` (m) above the pad times a card
  * `cardLength` L long on the right mass: its speed there, L/Δt.
+ *
+ * Phase N8d, setup inputs (absent: as it should be; see SETUP): `trim` (kg) — the trim screw's net
+ * weight on the right side, a = (Δm + trim)·g/(2M + Δm + μ) (below 0 the pulley's friction is not
+ * made up; the pulls then differ by trim·g; the g estimate leaves it out, so it comes out off by
+ * (Δm + trim)/Δm); `riderSide` −1 (the pair hung round: the rider falls away from the pad:
+ * refused); `stopLead`, `gateLead` (the pad's two leads in the timer: out, the timer never stops
+ * or the gate never reads; crossed, the timer stops as the card first cuts the beam and the gate
+ * socket sees the pad's contact, which never opens). The theory is the machine's own: readings
+ * differ from it where the timer is wrong.
  *
  * Variables: `clock` t (s), `fall` x (m), `speed` v (m/s), `acceleration` a (m/s²),
  * `tensionLeft`, `tensionRight` (N), `gateBlocked` (0 or 1), `blocked` Δt (s), `gateSpeed` (m/s),
@@ -154,18 +220,24 @@ export const atwoodModel: SimulationModel = {
     state[V] = m.a * t1;
     const enter = timeAt(m.gate - m.card / 2, m);
     const leave = timeAt(m.gate + m.card / 2, m);
+    // The card blocks the beam whatever the leads; the timer only sees it with the gate's lead in.
+    const seen = gateSeen(inputs);
     state[BLOCKED] = t1 >= enter && t1 < leave ? 1 : 0;
-    if (t1 >= leave && state[DT] === 0) {
+    if (seen && t1 >= leave && state[DT] === 0) {
       state[DT] = leave - enter;
       state[GATE_SPEED] = m.card / (leave - enter);
     }
     if (t1 >= land && state[LANDED] === 0) {
       state[LANDED] = 1;
       state[V] = 0; // on the pad
-      state[FALL_TIME] = land;
-      const a = (2 * m.drop) / (land * land);
-      state[MEASURED_A] = a;
-      state[G_ESTIMATE] = (a * (m.light + m.heavy)) / (m.heavy - m.light);
+      // What stopped the timer: the pad, the gate's beam (leads crossed) or nothing (no lead).
+      const stop = stopTime(inputs, land, enter);
+      if (Number.isFinite(stop)) {
+        state[FALL_TIME] = stop;
+        const a = (2 * m.drop) / (stop * stop);
+        state[MEASURED_A] = a;
+        state[G_ESTIMATE] = (a * (m.light + m.heavy)) / (m.heavy - m.light);
+      }
     }
     return t1 - t0;
   },

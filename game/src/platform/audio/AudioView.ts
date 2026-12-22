@@ -7,7 +7,9 @@ import rawBank from '../../content/sounds.json';
 import { type Bank, parseBank, type Sound } from './bank';
 import { type SoundOut, SoundCues } from './cues';
 import { Music } from './music';
+import { RoomReverb } from './roomReverb';
 import { impulseResponse, renderSynth } from './synth';
+import { SynthAhead, type SynthWorker } from './synthAhead';
 
 export { SoundSettings } from './SoundSettings';
 
@@ -40,19 +42,27 @@ export class AudioView implements GameSystem, SoundOut {
   private readonly subscriptions = new Disposables();
   private ctx: AudioContext | null = null;
   private buses: Record<AudioBus, GainNode> | null = null;
-  private reverb: ConvolverNode | null = null;
+  /** The rooms' reverbs, a convolver for each RT60, switched at a doorway (roomReverb.ts). */
+  private reverb: RoomReverb | null = null;
   private music: Music | null = null;
   private send: GainNode | null = null;
   /** The world muffled while the player is stunned (all but the interface: the ringing is there). */
   private muffle: BiquadFilterNode | null = null;
   private muffledHz = 0;
   private readonly takes = new Map<string, AudioBuffer[] | 'loading' | 'failed'>();
+  /** The synthesised sounds being rendered in a worker (null without one: rendered here). */
+  private ahead: SynthAhead | null = null;
   private readonly lastTake = new Map<string, number>();
   private readonly reverbs = new Map<string, AudioBuffer>();
   private air: { id: string; source: AudioBufferSourceNode; gain: GainNode } | null = null;
   private wanted: { roomId: string; ambience: string | null; rt60: number } | null = null;
   private voices = 0;
   private played = 0;
+  /** Each sound's voices still playing (`stop` fades them). */
+  private readonly playing = new Map<
+    string,
+    Set<{ source: AudioBufferSourceNode; level: GainNode }>
+  >();
   private lastSound = '—';
   private paused = false;
   private readonly unlock = () => this.start();
@@ -184,7 +194,12 @@ export class AudioView implements GameSystem, SoundOut {
     this.voices++;
     this.played++;
     this.lastSound = sound.id;
+    const voice = { source, level };
+    let voices = this.playing.get(soundId);
+    if (!voices) this.playing.set(soundId, (voices = new Set()));
+    voices.add(voice);
     source.onended = () => {
+      voices.delete(voice);
       this.voices--;
       source.disconnect();
       level.disconnect();
@@ -193,14 +208,31 @@ export class AudioView implements GameSystem, SoundOut {
     source.start(ctx.currentTime + delay);
   }
 
+  stop(soundId: string): void {
+    const ctx = this.ctx;
+    const voices = this.playing.get(soundId);
+    if (!ctx || !voices) return;
+    const t = ctx.currentTime;
+    for (const { source, level } of voices) {
+      level.gain.cancelScheduledValues(t);
+      level.gain.setTargetAtTime(0, t, 0.04); // a quick fade, no click
+      source.stop(t + 0.25);
+    }
+    voices.clear();
+  }
+
   room(roomId: string, ambience: string | null, rt60: number): void {
     this.wanted = { roomId, ambience, rt60 };
     const ctx = this.ctx;
     if (!ctx || !this.buses || !this.reverb) return;
     if (roomId) {
-      // shortcut: the reverb switches at once at a doorway (no crossfade between two convolvers);
-      // crossfade them if the change is heard.
-      this.reverb.buffer = this.reverbOf(ctx, roomId, rt60);
+      // The send moves to the room's own convolver at the doorway, the last room's ringing out;
+      // one of this RT60 already kept needs no impulse (roomReverb.ts).
+      const known = this.reverbs.get(roomId) ?? null;
+      if (known || this.reverb.has(rt60)) this.reverb.use(rt60, known);
+      else if (this.ahead)
+        this.ahead.reverb(roomId, rt60); // set when it is back (renderAhead)
+      else this.reverb.use(rt60, this.reverbOf(ctx, roomId, rt60));
     }
     if (this.air?.id === ambience) return;
     const t = ctx.currentTime;
@@ -231,6 +263,10 @@ export class AudioView implements GameSystem, SoundOut {
     }
     document.removeEventListener('click', this.onClick, { capture: true });
     document.removeEventListener('visibilitychange', this.onVisibility);
+    this.ahead?.dispose();
+    this.ahead = null;
+    this.reverb?.clear();
+    this.reverb = null;
     void this.ctx?.close();
     this.ctx = null;
   }
@@ -258,13 +294,12 @@ export class AudioView implements GameSystem, SoundOut {
       buses[bus].connect(bus === 'interface' ? master : this.muffle);
     }
     this.buses = buses;
-    this.reverb = ctx.createConvolver();
-    this.reverb.connect(buses.effects);
     this.send = ctx.createGain();
     this.send.gain.value = REVERB_SEND;
-    this.send.connect(this.reverb);
+    this.reverb = new RoomReverb(() => ctx.createConvolver(), this.send, buses.effects);
     this.music = new Music(ctx, buses.music);
     this.mix();
+    this.ahead = this.renderAhead(ctx);
     ctx.onstatechange = () => {
       if (ctx.state === 'running' && this.wanted) {
         const { roomId, ambience, rt60 } = this.wanted;
@@ -298,6 +333,13 @@ export class AudioView implements GameSystem, SoundOut {
    * in the frame they were walked into, the hub's took ~20 ms of it (RTX 5070 machine, 2026-11-14).
    */
   prepare(rooms: readonly { roomId: string; ambience: string | null; rt60: number }[]): void {
+    // With a worker: their reverbs made there, their air already on its way (renderAhead).
+    const ahead = this.ahead;
+    if (ahead) {
+      for (const { roomId, rt60 } of rooms)
+        if (!this.reverbs.has(roomId)) ahead.reverb(roomId, rt60);
+      return;
+    }
     const later =
       typeof requestIdleCallback === 'function'
         ? (run: () => void) => requestIdleCallback(run, { timeout: 1000 })
@@ -326,6 +368,53 @@ export class AudioView implements GameSystem, SoundOut {
     return impulse;
   }
 
+  /**
+   * The synthesised sounds rendered in a worker, off the page's thread (2026-12-13, N11 loading;
+   * synthAhead.ts); null where no worker can be made (each is then rendered here at its first use).
+   */
+  private renderAhead(ctx: AudioContext): SynthAhead | null {
+    let worker: SynthWorker;
+    try {
+      worker = new Worker(new URL('./synthWorker.ts', import.meta.url), {
+        type: 'module',
+      }) as unknown as SynthWorker;
+    } catch (error) {
+      this.game.log.warn('Sounds are made on the page: no worker', error);
+      return null;
+    }
+    return new SynthAhead(
+      worker,
+      ctx.sampleRate,
+      [...this.sounds.values()],
+      (sound) => this.seedOf(sound),
+      {
+        sound: (id, samples) => {
+          if (this.ctx !== ctx || Array.isArray(this.takes.get(id))) return; // made here meanwhile
+          const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+          buffer.copyToChannel(samples, 0);
+          this.takes.set(id, [buffer]);
+          if (this.wanted?.ambience === id) {
+            const { roomId, ambience, rt60 } = this.wanted;
+            this.room(roomId, ambience, rt60);
+          }
+        },
+        reverb: (roomId, left, right) => {
+          if (this.ctx !== ctx || this.reverbs.has(roomId)) return;
+          const impulse = ctx.createBuffer(2, left.length, ctx.sampleRate);
+          impulse.copyToChannel(left, 0);
+          impulse.copyToChannel(right, 1);
+          this.reverbs.set(roomId, impulse);
+          if (this.wanted?.roomId === roomId) this.reverb?.use(this.wanted.rt60, impulse);
+        },
+      },
+    );
+  }
+
+  /** A synthesised sound's noise seed (the same in the worker and here). */
+  private seedOf(sound: Sound): number {
+    return this.sounds.size + sound.id.length;
+  }
+
   /** A sound's takes, made or loaded on first need (null until they are there). */
   private buffersOf(sound: Sound): AudioBuffer[] | null {
     const ctx = this.ctx;
@@ -334,7 +423,10 @@ export class AudioView implements GameSystem, SoundOut {
     if (Array.isArray(known)) return known;
     if (known) return null;
     if (sound.synth) {
-      const samples = renderSynth(sound.synth, ctx.sampleRate, this.sounds.size + sound.id.length);
+      // A room's air on its way from the worker: started when it is back (wanted); anything else
+      // needed now is made here.
+      if (sound.bus === 'room' && this.ahead?.pending(sound.id)) return null;
+      const samples = renderSynth(sound.synth, ctx.sampleRate, this.seedOf(sound));
       const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
       buffer.copyToChannel(samples, 0);
       this.takes.set(sound.id, [buffer]);

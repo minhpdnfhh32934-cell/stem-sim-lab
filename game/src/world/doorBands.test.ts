@@ -158,15 +158,27 @@ describe('the doors’ leaf bands and ways', () => {
   );
 
   it('door trim is used only at doors', () => {
+    // Either a walk-through travel door or an intra-scene room doorway opening (owner, N11 2026-12-14).
+    const nearOpening = (room: (typeof rooms)[number], p: Placement): boolean =>
+      room.openings.some((o) => {
+        const { min, max } = room.bounds;
+        const [x, , z] = p.position;
+        if (o.wall === 'north') return Math.abs(x - o.center) <= DOOR_BAND && z - min[2] <= FRONT;
+        if (o.wall === 'south') return Math.abs(x - o.center) <= DOOR_BAND && max[2] - z <= FRONT;
+        if (o.wall === 'west') return Math.abs(z - o.center) <= DOOR_BAND && x - min[0] <= FRONT;
+        return Math.abs(z - o.center) <= DOOR_BAND && max[0] - x <= FRONT;
+      });
     const stray = rooms.flatMap((room) =>
       room.placements
         .filter((p) => itemOf(p.item)?.tags.includes(TRIM))
-        .filter((p) =>
-          room.placements.filter(isDoor).every((door) => {
-            const { off, along } = frameOf(room, door);
-            const u = along(p.position[0], p.position[2]);
-            return Math.abs(u) > DOOR_BAND || off(p.position[0], p.position[2]) > FRONT;
-          }),
+        .filter(
+          (p) =>
+            !nearOpening(room, p) &&
+            room.placements.filter(isDoor).every((door) => {
+              const { off, along } = frameOf(room, door);
+              const u = along(p.position[0], p.position[2]);
+              return Math.abs(u) > DOOR_BAND || off(p.position[0], p.position[2]) > FRONT;
+            }),
         )
         .map((p) => `${room.id}/${p.id}`),
     );

@@ -40,30 +40,30 @@ const LAB = 'chemistry-lab';
 const at = (id: string) => `${LAB}/${id}`;
 const HOLD = 0.45; // config player.holdDistance, m
 const HOLD_PITCH = 0.87; // HOLD_PITCH_LIMIT (src/gameplay/interaction/hold.ts): the lowest hold
-const STAND: Vec3 = [3.286, 0, -9.5]; // in front of the cabinet, clear of its open doors
-const BENCH_Z = -6.869; // pressed against the bench front
+const STAND: Vec3 = [3.286, 0, -14.5]; // in front of the cabinet, clear of its open doors
+const BENCH_Z = -11.869; // pressed against the bench front
 
 // Centres of what the player looks at (item centre: placement base + half its height).
 const T = {
-  cabinet: [3.286, 1, -10.5], // the doors' face
-  stock20: [3.286, 0.611, -10.71],
-  flask50: [3.146, 1.039, -10.71],
-  pipette5: [3.386, 1.589, -10.71],
-  wash: [3.736, 0.636, -10.71],
-  monitor: [-0.6, 1.475, -10.955],
-  clear: [0.62, 0.925, -7.279],
-  benchFront: [0.2, 0.45, -7.179], // a vertical face: nothing to set a glass down on
+  cabinet: [3.286, 1, -15.5], // the doors' face
+  stock20: [3.286, 0.611, -15.71],
+  flask50: [3.146, 1.039, -15.71],
+  pipette5: [3.386, 1.589, -15.71],
+  wash: [3.736, 0.636, -15.71],
+  monitor: [-0.6, 1.475, -15.955],
+  clear: [0.62, 0.925, -12.279],
+  benchFront: [0.2, 0.45, -12.179], // a vertical face: nothing to set a glass down on
 } satisfies Record<string, Vec3>;
 // Where things are set down (on the bench top, y 0.9) and what stands there after.
 const SPOT = {
-  bottle: [0.15, 0.9, -7.429],
-  pipette: [0.4, 0.9, -7.379],
-  wash: [-0.1, 0.9, -7.379],
+  bottle: [0.15, 0.9, -12.429],
+  pipette: [0.4, 0.9, -12.379],
+  wash: [-0.1, 0.9, -12.379],
 } satisfies Record<string, Vec3>;
-const TILE: Vec3 = [-0.6, 0.906, -7.459]; // the seat's centre: the flask's base stands here
+const TILE: Vec3 = [-0.6, 0.906, -12.459]; // the seat's centre: the flask's base stands here
 const FLASK_AT: Vec3 = [TILE[0], TILE[1] + 0.0563, TILE[2]]; // its centre (the 50 mL flask is 0.1126 m)
 const FLASK_MOUTH: Vec3 = [TILE[0], TILE[1] + 0.1126, TILE[2]];
-const CUVETTE: Vec3 = [-0.33, 1.029, -7.519]; // the cuvette's mouth
+const CUVETTE: Vec3 = [-0.33, 1.029, -12.519]; // the cuvette's mouth
 const FLASK_HALF = 0.0563;
 const TILT = (115 * Math.PI) / 180; // the flask's full tilt
 
@@ -110,7 +110,7 @@ async function press(page: Page, key: string) {
 
 /** Stands in front of the cabinet (behind the bench, on the north wall: round the bench's east end). */
 async function atCabinet(page: Page, aim: Aim) {
-  await approach(page, aim, 1.6, -6.579);
+  await approach(page, aim, 1.6, -11.579);
   await approach(page, aim, STAND[0], STAND[2]);
 }
 
@@ -142,11 +142,11 @@ async function leaveCabinet(page: Page, aim: Aim) {
 /** Walks to the bench front near x and stands pressed against it, facing north. */
 async function atBench(page: Page, aim: Aim, x: number, within?: number) {
   // From the cabinet (behind the bench), round its east end; from the bench front, straight along it.
-  if ((await position(page))[2] < -8.079) {
+  if ((await position(page))[2] < -13.079) {
     await leaveCabinet(page, aim);
-    await approach(page, aim, 1.6, -6.579);
+    await approach(page, aim, 1.6, -11.579);
   }
-  await approach(page, aim, x, -6.579);
+  await approach(page, aim, x, -11.579);
   await aim.to(0, 0);
   await walkUntil(page, 'w', (p) => p[2] <= BENCH_Z + 0.005);
   await strafeTo(page, aim, x, within);
@@ -264,6 +264,10 @@ test('dilution by hand: cabinet, bottle, flask on the tile, pipette, water to th
   await press(page, 'e');
   await expectUl(page, 'stock-20', 145_000);
   await expectUl(page, 'pipette-5', 5000);
+  // The fill is acted out (pipette-fill, 1 s of game time) and the hands take no press meanwhile
+  // (InteractionSystem: busy). A race: when the aim at the flask took less than that, the delivery's
+  // E was dropped (the pipette kept its 5 mL; once in two GPU runs, 2026-12-04).
+  await handsFree(page);
   await aim.at(FLASK_AT);
   await expectDebug(page, 'Focus', at('flask-50'));
   await expect(page.locator('.hud-prompt')).toContainText('Deliver into');
@@ -308,7 +312,7 @@ test('dilution by hand: cabinet, bottle, flask on the tile, pipette, water to th
   await aim.at(FLASK_AT);
   await expectDebug(page, 'Focus', at('flask-50'));
   await expect(page.locator('.hud-prompt')).toContainText('Put the stopper in');
-  await press(page, 'f');
+  await press(page, 'g');
   await expect.poll(() => flaskLine(page)).toContain('closed');
   await handsFree(page); // the stopper put in (acted out)
   await press(page, 'e'); // pick it up
@@ -329,7 +333,7 @@ test('dilution by hand: cabinet, bottle, flask on the tile, pipette, water to th
   await aim.at(FLASK_AT);
   await expectDebug(page, 'Focus', at('flask-50'));
   await expect(page.locator('.hud-prompt')).toContainText('Take the stopper out');
-  await press(page, 'f');
+  await press(page, 'g');
   await expect.poll(() => flaskLine(page)).not.toContain('closed');
 
   // 7. A sample into the cuvette: the unstoppered flask in hand, tilted over it (R held), its lip
@@ -369,9 +373,9 @@ test('dilution by hand: cabinet, bottle, flask on the tile, pipette, water to th
   await page.waitForTimeout(1500);
 
   // 8. The reading: C₂ on the results monitor, behind the bench (round its west end).
-  await approach(page, aim, -1.5, -6.679);
-  await approach(page, aim, -1.5, -8.579);
-  await approach(page, aim, -0.6, -9.184);
+  await approach(page, aim, -1.5, -11.679);
+  await approach(page, aim, -1.5, -13.579);
+  await approach(page, aim, -0.6, -14.184);
   await aim.at(T.monitor);
   await expectDebug(page, 'Focus', at('dilution-monitor'));
   await press(page, 'e');
@@ -393,8 +397,8 @@ test('dilution by hand: cabinet, bottle, flask on the tile, pipette, water to th
   await shot(page, 'physical-lab-5-reading');
 
   // 9. Clear the bench: everything back in its place, full again, the run and the setup gone.
-  await approach(page, aim, -1.5, -8.579); // back round the bench's west end
-  await approach(page, aim, -1.5, -6.679);
+  await approach(page, aim, -1.5, -13.579); // back round the bench's west end
+  await approach(page, aim, -1.5, -11.679);
   await atBench(page, aim, 0.5); // walking away closes the results
   await expect(panel).toBeHidden();
   await aim.at(T.clear);

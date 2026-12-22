@@ -261,10 +261,85 @@ describe('plane-mirror board', () => {
     expect(count()).toEqual(before);
   });
 
-  it('keeps its draws modest: five frame meshes with the board, ten in the rig', () => {
+  it('draws by hand each piece once fitted; the mirror slid along the 0° line until aligned', () => {
+    const { rig, named } = build();
+    const fitted = new Set<string>();
+    const mirror: { fitted: boolean; slide: number; turn: number; quarter?: number } = {
+      fitted: false,
+      slide: 0.005,
+      turn: 0,
+    };
+    const p = (sample: Record<string, number>): BenchPose => ({
+      ...pose('running', params(30, 10), sample),
+      piece: (id) => (id === 'mirror' ? mirror : { fitted: fitted.has(id), slide: 0, turn: 0 }),
+    });
+    rig.pose(p(NONE), 1 / 60);
+    for (const part of ['protractor', 'mirror', 'ray-box']) expect(named(part).visible).toBe(false);
+    fitted.add('disc');
+    fitted.add('ray-box');
+    mirror.fitted = true;
+    const sample = runTo(30, 10);
+    rig.pose(p(sample), 1 / 60);
+    for (const part of ['protractor', 'mirror', 'ray-box']) expect(named(part).visible).toBe(true);
+    // 5 mm off the 90°–90° line, along the mirror's own normal (turned α = 10° from the 0° line).
+    expect(named('mirror').position.z).toBeCloseTo(0.005 * Math.cos(10 * DEG), 12);
+    expect(named('mirror').position.x).toBeCloseTo(0.005 * Math.sin(10 * DEG), 12);
+    expect(named('mirror').rotation.y).toBeCloseTo(10 * DEG, 12); // α as set
+    expect(named('reflected').rotation.y).toBe(sample.reflected); // the model's ray
+    mirror.slide = 0;
+    rig.pose(p(sample), 1 / 60);
+    expect(named('mirror').position.z).toBe(0);
+    expect(named('mirror').position.x).toBe(0);
+    fitted.delete('ray-box');
+    rig.pose(p(sample), 1 / 60);
+    expect(named('incident').visible).toBe(false); // no ray box, no ray
+  });
+
+  it('draws the mirror back to front with its glass in front of the silver, and the rays where the model has them', () => {
+    const { rig, named } = build();
+    const mirror: { fitted: boolean; slide: number; turn: number; quarter?: number } = {
+      fitted: true,
+      slide: 0,
+      turn: 0,
+    };
+    const p = (sample: Record<string, number>): BenchPose => ({
+      ...pose('running', params(30, 0), sample),
+      piece: (id) => (id === 'mirror' ? mirror : { fitted: true, slide: 0, turn: 0 }),
+    });
+    const sample = runTo(30, 0);
+    rig.pose(p(sample), 1 / 60);
+    const silver = named('glass').material;
+    expect(named('silver-back').visible).toBe(false);
+    mirror.quarter = 2;
+    rig.pose(p(sample), 1 / 60);
+    expect(named('silver-back').visible).toBe(true);
+    expect(named('glass').material).not.toBe(silver); // clear glass in front
+    mirror.quarter = 0;
+    rig.pose(p(sample), 1 / 60);
+    expect(named('glass').material).toBe(silver);
+    expect(named('silver-back').visible).toBe(false);
+    // The reflected ray starts at the model's exit point (rig x = −y, z = x) along its direction,
+    // the incident ray ends where it meets the face, `reachIn` from the centre towards the box.
+    const off = {
+      ...sample,
+      exitX: 0.01,
+      exitY: -0.0057735,
+      reachIn: 0.0115,
+      reflectedDir: 0.4,
+    };
+    rig.pose(p(off), 1 / 60);
+    expect(named('reflected').position.x).toBeCloseTo(0.0057735, 9);
+    expect(named('reflected').position.z).toBeCloseTo(0.01, 9);
+    expect(named('reflected').rotation.y).toBe(0.4);
+    const t = sample.rayBox!;
+    expect(named('incident').position.z).toBeCloseTo(0.0115 * Math.cos(t), 9);
+    expect(named('incident').scale.z).toBeCloseTo(0.085 - 0.0115, 9);
+  });
+
+  it('keeps its draws modest: three frame meshes with the board, thirteen in the rig (the disc in it)', () => {
     const { frame, rig } = build();
-    expect(1 + meshes(frame.parts)).toBe(5);
-    expect(meshes(rig.group)).toBe(10);
+    expect(1 + meshes(frame.parts)).toBe(3);
+    expect(meshes(rig.group)).toBe(13); // 15 in all, as before the disc became a piece; + the silver back (N8d)
     // renderOrder is global: never after the other bench models' glass (2).
     rig.group.traverse((o) => expect(o.renderOrder).toBeLessThanOrEqual(2));
   });

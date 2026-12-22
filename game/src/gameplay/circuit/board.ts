@@ -49,10 +49,18 @@ const MountedSchema = z.object({
   edge: z.number().int().nonnegative(),
   /** Its `a` (+) terminal at the higher-numbered hole. */
   flip: z.boolean(),
-  /** A switch: 1 closed · a rheostat: the share of its track in the circuit (0…1) · else 0. */
+  /**
+   * A switch: 1 closed · a rheostat: the share of its track in the circuit (0…1) · a meter with a
+   * range switch (Phase N4): its position k of n as k/(n − 1) · else 0.
+   */
   setting: z.number().min(0).max(1),
   /** Damaged (Phase E-2): burnt, melted or blown open — it carries nothing. */
   broken: z.boolean().default(false),
+  /**
+   * An electrolytic capacitor burst (owner's request 2026-12-11): its vent torn open, its winding
+   * spilled — what is left of it is drawn so (always with `broken`).
+   */
+  ruptured: z.boolean().default(false),
 });
 export const BoardStateSchema = z.object({
   parts: z.array(MountedSchema),
@@ -103,6 +111,8 @@ export const SWITCH_OHMS = 0.005;
 export const RHEOSTAT_MIN_OHMS = 0.05;
 /** The supply's output resistance in its voltage mode (Ω). */
 export const SUPPLY_OHMS = 0.01;
+/** A broken-down electrolytic capacitor's resistance (Ω) when its item gives none. */
+export const FAULT_OHMS = 2;
 /** A digital voltmeter's input resistance (Ω). */
 export const VOLTMETER_OHMS = 1e7;
 
@@ -110,11 +120,16 @@ export const VOLTMETER_OHMS = 1e7;
 export type Origin =
   { kind: 'supply' } | { kind: 'wire'; index: number } | { kind: 'part'; index: number };
 
-/** The circuit a board makes: the solver's parts, each with where it came from. */
+/**
+ * The circuit a board makes: the solver's parts, each with where it came from. A capacitor whose
+ * dielectric has broken down (`faulted`, by mounted index: `simulation/capacitorFault`) conducts
+ * as its `ohms`.
+ */
 export function netlist(
   b: BoardSpec,
   state: BoardState,
   specOf: (itemId: string) => PartSpec | undefined,
+  faulted: readonly (string | null | undefined)[] = [],
 ): { parts: Part[]; origins: Origin[] } {
   const parts: Part[] = [];
   const origins: Origin[] = [];
@@ -134,7 +149,11 @@ export function netlist(
   state.parts.forEach((mounted, index) => {
     const spec = specOf(mounted.item);
     if (!spec || mounted.broken) return;
-    const part = solverPart(spec, mounted.setting, ...partNodes(b, mounted));
+    const [a, z] = partNodes(b, mounted);
+    const part: Part | null =
+      spec.kind === 'capacitor' && faulted[index]
+        ? { kind: 'resistor', a, b: z, ohms: spec.ohms ?? FAULT_OHMS }
+        : solverPart(spec, mounted.setting, a, z);
     if (!part) return;
     parts.push(part);
     origins.push({ kind: 'part', index });
@@ -160,7 +179,30 @@ export function solverPart(spec: PartSpec, setting: number, a: number, b: number
       return setting >= 0.5 ? { kind: 'resistor', a, b, ohms: SWITCH_OHMS } : null;
     case 'rheostat':
       return { kind: 'resistor', a, b, ohms: Math.max(RHEOSTAT_MIN_OHMS, setting * ohms) };
+    case 'capacitor':
+      // The board is solved in its steady state: a charged capacitor carries no current.
+      return null;
   }
+}
+
+/** A rheostat's resistance in the circuit (Ω) at `setting`, its share of the track. */
+export const rheostatOhms = (spec: PartSpec, setting: number): number =>
+  Math.max(RHEOSTAT_MIN_OHMS, Math.round(setting * (spec.ohms ?? 1) * 1e9) / 1e9);
+
+/** The position (0, 1, …) of a meter's range switch at `setting` (Phase N4), 0 without ranges. */
+export function rangeIndex(spec: PartSpec, setting: number): number {
+  const n = spec.ranges?.length ?? 0;
+  return n < 2 ? 0 : Math.min(n - 1, Math.max(0, Math.round(setting * (n - 1))));
+}
+
+/** The resolution a meter reads to at `setting` (Phase N4: its range switch), or null. */
+export const rangeResolution = (spec: PartSpec, setting: number): number | null =>
+  spec.ranges?.[rangeIndex(spec, setting)] ?? null;
+
+/** The setting of a meter's range switch one position on (round past the last), Phase N4. */
+export function nextRange(spec: PartSpec, setting: number): number {
+  const n = spec.ranges?.length ?? 0;
+  return n < 2 ? 0 : ((rangeIndex(spec, setting) + 1) % n) / (n - 1);
 }
 
 /** What the aim is on, on a board's top face. */
@@ -181,6 +223,9 @@ export type SpotCode = number;
 const NODE = 1;
 const EDGE = 1001;
 const PART = 2001;
+
+/** The spot code for mounted part `index`. */
+export const partCode = (index: number): SpotCode => PART + index;
 
 /** The spot a code stands for. */
 export function spotOf(code: SpotCode): Spot | null {

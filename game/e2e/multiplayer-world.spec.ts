@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { sceneSave } from './saves';
+import { K_DOOR, KINEMATICS, WING_SCENE } from './station';
 import {
   Aim,
   captureAt,
@@ -118,8 +119,8 @@ test('one world: the coat seen, the teacher shared and overheard, no walking thr
   await expect(b.locator('.dialogue-box')).toBeHidden();
   await shot(b, 'mpw-2-teacher-busy');
 
-  // A says goodbye: he is free, and B can talk to him.
-  await captureAt(a, { x: 640, y: 360 });
+  // A says goodbye: he is free, and B can talk to him. (A's dialogue keeps the mouse for its
+  // choices: there is none to capture, and the keys work without it.)
   await a.keyboard.press('e'); // on to the choices
   await expectDebug(a, 'Talk', 'teacher menu #0');
   await a.keyboard.press('4'); // Goodbye
@@ -189,18 +190,23 @@ test('one world: a ball in the hand seen, thrown at the other player, their scre
 }) => {
   test.setTimeout(300_000);
   const errors: string[] = [];
-  const saveA = sceneSave('physics-lab', [-1, 0, 0], [-1, 1.25, -3]);
+  // Both on Kinematics' open floor (Phase N11), 3 m apart down the room; A has the demonstration
+  // bench's steel ball in the bag.
+  const BALL = `${KINEMATICS}/steel-ball`;
+  const [x, zA, zB] = [K_DOOR.centre.x + 0.5, K_DOOR.centre.z - 5.875, K_DOOR.centre.z - 8.875];
+  const saveA = sceneSave(WING_SCENE, [x, 0, zA], [x, 1.25, zB]);
   saveA.player.inventory = {
-    stacks: [{ slot: 0, item: 'steel-ball', placements: ['physics-lab/steel-ball'] }],
+    stacks: [{ slot: 0, item: 'steel-ball', placements: [BALL] }],
     selected: 0,
   };
-  const saveB = sceneSave('physics-lab', [-1, 0, -3], [-1, 1.6, 0]);
+  const saveB = sceneSave(WING_SCENE, [x, 0, zB], [x, 1.6, zA]);
   const { a, b, id } = await room(browser, errors, saveA, saveB);
-  const CHEST: Vec3 = [-1, 1.25, -3]; // B's chest, 3 m ahead
+  const CHEST: Vec3 = [x, 1.25, zB]; // B's chest, 3 m ahead
   await aimAt(a, CHEST);
   await a.keyboard.press('q'); // the ball out of the bag, into the hand
-  await expectDebug(a, 'Holding', 'physics-lab/steel-ball');
-  await expectDebug(b, 'Players', `${id} 2/8 · An physics-lab -1.00, -?0.00 holds steel-ball`);
+  await expectDebug(a, 'Holding', BALL);
+  const at = `-?${x.toFixed(2)}, -?${zA.toFixed(2)}`.replace(/\./g, '\\.');
+  await expectDebug(b, 'Players', `${id} 2/8 · An ${WING_SCENE} ${at} holds steel-ball`);
   await captureAt(b, { x: 640, y: 360 });
   await b.waitForTimeout(600);
   await shot(b, 'mpw-4-ball-held');

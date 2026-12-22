@@ -26,11 +26,15 @@ function fold(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/giu, 'd').toLowerCase();
 }
 
-/** Folded words separated by single spaces ("Thầy Quang," → "thay quang"). */
+/**
+ * Folded words separated by single spaces ("Thầy Quang," → "thay quang"). "mô phỏng" (simulation)
+ * becomes one word, typed without accents too, so "mo phong dong hoc" never names the room "phòng
+ * Động học"; "mở phòng" (open a room), with its accents, stays two.
+ */
 function words(text: string): string {
-  return fold(text)
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
+  return fold(
+    plain(text).replace(/(?<![\p{L}\p{N}])(?:mô phỏng|mo phong)(?![\p{L}\p{N}])/gu, 'mophong'),
+  );
 }
 
 /** Lower case, accents kept, words separated by single spaces ("Bảng tuần hoàn?" → "bảng tuần hoàn"). */
@@ -93,8 +97,12 @@ const GAME_PHRASES = phrases([
   'mr quang',
   'sảnh simlab',
   'simlab hub',
-  'khu ném xiên',
-  'khu con lắc',
+  'hành lang vật lý',
+  'hành lang vật lí',
+  'physics gallery',
+  'phòng động học',
+  'phòng động lực học',
+  'phòng quang học',
   'phòng chuẩn bị',
   'preparation room',
   'hành lang phòng sạch',
@@ -104,10 +112,10 @@ const GAME_PHRASES = phrases([
   'teacher room',
   'teacher s room',
   'teacher bathroom',
-  'chemistry annex',
-  'biology annex',
-  'phòng sóng và quang học',
-  'pendulum bay',
+  'buồng tối điện trường',
+  'field darkroom',
+  'buồng tối chậu sóng',
+  'ripple darkroom',
   'tạo nhân vật',
   'chọn nhân vật',
   'nhân vật của bạn',
@@ -137,6 +145,7 @@ const GAME_THINGS = phrases([
   'laptop',
   'bàn làm việc',
   'bàn điều khiển',
+  'máy tính bảng thí nghiệm',
   'đồ bảo hộ',
   'găng tay',
   'kính bảo hộ',
@@ -204,6 +213,8 @@ const SECTION_HINTS: [(query: string) => boolean, string][] = [
       'khớp đường thẳng',
       'phân tích các lần chạy',
       'chạy thí nghiệm',
+      'máy tính bảng',
+      'lắp ráp',
       'làm thí nghiệm',
       'workbench',
       'control desk',

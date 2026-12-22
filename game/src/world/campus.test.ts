@@ -103,16 +103,18 @@ describe('the campus frame of the shipped world', () => {
       }
     });
     expect(closer).toEqual([]);
-    // The hub's east wall also backs onto the projectile range and the pendulum bay (no door).
+    // Phase N11: the Physics gallery and its Kinematics and Electricity rooms back onto the hub's
+    // east wall (their west walls at x −5, as the hall's was); Kinematics, 26 m deep, backs onto the
+    // Chemistry hall's east wall (no door), as the hall did.
     expect(touching).toEqual([
       'preparation-room | teacher-room',
       'cleanroom-corridor | simlab-hub',
       'simlab-hub | physics-lab',
-      'simlab-hub | projectile-range',
-      'simlab-hub | pendulum-bay',
+      'simlab-hub | phys-kinematics',
+      'simlab-hub | phys-electricity',
       'simlab-hub | chemistry-lab',
-      'simlab-hub | chemistry-annex',
       'simlab-hub | biology-lab',
+      'phys-kinematics | chemistry-lab',
     ]);
   });
 });

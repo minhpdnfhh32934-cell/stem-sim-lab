@@ -119,6 +119,8 @@ export class ExplainView implements GameSystem {
       !state.session.paused &&
       (state.session.workspace ?? null) === null &&
       (state.session.conversation ?? null) === null &&
+      (state.session.assembly ?? null) === null &&
+      (state.session.examine ?? null) === null &&
       this.game.explain.aimed() !== null;
     this.hint.classList.toggle('hidden', !near);
   }
@@ -217,6 +219,11 @@ export class ExplainView implements GameSystem {
     this.next.disabled = open.step >= explain.steps.length - 1;
     this.run.textContent = t.ui('explain.run', 'Run');
     this.reset.textContent = t.ui('explain.reset', 'Reset');
+    // Phase N8a: an apparatus worked as in a real lab (its experiment has an assembly view) runs
+    // only by its own real actions (a switch closed, a bob let go): no Run or Reset button here.
+    const real = view.definition.workspace?.assembly !== undefined;
+    this.run.hidden = real;
+    this.reset.hidden = real;
     this.close.textContent = t.ui('explain.close', 'Close ({key})', { key });
     for (const tag of this.tags) tag.root.classList.toggle('lit', lit.has(tag.id));
   }

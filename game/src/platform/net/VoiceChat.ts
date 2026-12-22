@@ -55,6 +55,8 @@ export class VoiceChat implements GameSystem {
   private readonly waiting: { from: string; signal: Signal }[] = [];
   private mic: MediaStream | null = null;
   private micState: MicState = 'off';
+  /** Microphone asks: one given up meanwhile (out of the room) gives its microphone back. */
+  private micAsks = 0;
   /** Why there is no microphone ('' if there is one or none was asked yet). */
   private micProblem = '';
   private context: AudioContext | null = null;
@@ -210,6 +212,7 @@ export class VoiceChat implements GameSystem {
   /** The microphone, once per room: echo and noise taken out by the browser; silent until V. */
   private async askMic(): Promise<void> {
     const t = this.game.texts;
+    const ask = ++this.micAsks;
     this.micState = 'asking';
     this.context ??= new AudioContext();
     if (!window.isSecureContext || !('mediaDevices' in navigator)) {
@@ -225,9 +228,9 @@ export class VoiceChat implements GameSystem {
       const mic = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
-      if (!this.game.peers.room) {
+      if (ask !== this.micAsks || !this.game.peers.room) {
         for (const track of mic.getTracks()) track.stop();
-        this.micState = 'off';
+        if (ask === this.micAsks) this.micState = 'off'; // else a newer ask goes on
         return;
       }
       for (const track of mic.getAudioTracks()) track.enabled = false;
@@ -236,6 +239,7 @@ export class VoiceChat implements GameSystem {
       this.micState = 'on';
       this.micProblem = '';
     } catch {
+      if (ask !== this.micAsks) return; // given up: a newer ask says how it went
       this.noMic(
         t.ui('voice.denied', 'No microphone (refused or missing). You still hear the others.'),
       );
@@ -374,6 +378,7 @@ export class VoiceChat implements GameSystem {
 
   /** Out of the room: every call ended, the microphone given back. */
   private hangUp(): void {
+    this.micAsks++; // an ask still waiting gives its microphone back when it comes
     for (const id of [...this.calls.keys()]) this.close(id);
     for (const track of this.mic?.getTracks() ?? []) track.stop();
     this.mic = null;

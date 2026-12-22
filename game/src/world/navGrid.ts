@@ -1,11 +1,12 @@
 import type { ItemDefinition } from '../gameplay/item';
-import type { RoomDefinition } from './definitions';
+import type { Opening, RoomDefinition, Wall } from './definitions';
 
 /**
  * Where the player can walk in a scene's rooms, as a grid (Phase A contract A5): the floor of each
  * room, less every standing obstacle (static items between the ankles and the head: benches,
- * cabinets, stools…) grown by the player's radius and a margin, less a band along the walls. The
- * guided task's floor path is found on it. Pure and deterministic: no physics, no allocation per
+ * cabinets, stools…) grown by the player's radius and a margin, less a band along the walls — but
+ * not across an opening between two of its rooms (a doorway, the hall open to its corner), so a
+ * path leads from one room to the next. The guided task's floor path is found on it. Pure and deterministic: no physics, no allocation per
  * query beyond the path written out.
  */
 export interface NavGrid {
@@ -16,6 +17,12 @@ export interface NavGrid {
   readonly rows: number;
   /** 1: blocked (outside every room, a wall band or an obstacle), 0: free. */
   readonly blocked: Uint8Array;
+  /**
+   * Which walkable part of the floor each free cell is in (−1: blocked): cells joined by a walk
+   * share one. A floor closed in all round (the Physics Lab's O-desk, 2026-12-12) is a part of its
+   * own: a stand point there is no way to an object from outside it.
+   */
+  readonly region: Int32Array;
 }
 
 export interface NavOptions {
@@ -44,7 +51,15 @@ export function buildNavGrid(
     maxZ = Math.max(maxZ, bounds.max[2]);
   }
   if (!Number.isFinite(minX))
-    return { cell, minX: 0, minZ: 0, cols: 0, rows: 0, blocked: new Uint8Array() };
+    return {
+      cell,
+      minX: 0,
+      minZ: 0,
+      cols: 0,
+      rows: 0,
+      blocked: new Uint8Array(),
+      region: new Int32Array(),
+    };
   const cols = Math.ceil((maxX - minX) / cell);
   const rows = Math.ceil((maxZ - minZ) / cell);
   const blocked = new Uint8Array(cols * rows).fill(1);
@@ -59,6 +74,35 @@ export function buildNavGrid(
         if (x >= bounds.min[0] + clearance && x <= bounds.max[0] - clearance)
           blocked[r * cols + c] = 0;
       }
+    }
+  }
+  // An opening between two of these rooms (each lists it on its facing wall): floor through the
+  // wall bands and the wall between, across the opening's width less the clearance at its sides.
+  // The doors in it are no obstacles (`stands`); an opening into another scene leads nowhere here.
+  for (const room of rooms) {
+    for (const opening of room.openings) {
+      const a = wallPlane(room, opening.wall);
+      const other = rooms.find(
+        (q) =>
+          q !== room &&
+          Math.abs(wallPlane(q, OPPOSITE[opening.wall]) - a) < WALL_MAX &&
+          q.openings.some((o) => facing(opening, o)),
+      );
+      if (!other) continue;
+      const b = wallPlane(other, OPPOSITE[opening.wall]);
+      const [u0, u1] = [Math.min(a, b) - clearance, Math.max(a, b) + clearance];
+      const [v0, v1] = [
+        opening.center - opening.width / 2 + clearance,
+        opening.center + opening.width / 2 - clearance,
+      ];
+      // u across the wall, v along it: x and z for an east or west wall, z and x otherwise.
+      const ew = opening.wall === 'east' || opening.wall === 'west';
+      const [x0, x1, z0, z1] = ew ? [u0, u1, v0, v1] : [v0, v1, u0, u1];
+      const c0 = Math.max(0, Math.ceil((x0 - minX) / cell - 0.5));
+      const c1 = Math.min(cols - 1, Math.floor((x1 - minX) / cell - 0.5));
+      const r0 = Math.max(0, Math.ceil((z0 - minZ) / cell - 0.5));
+      const r1 = Math.min(rows - 1, Math.floor((z1 - minZ) / cell - 0.5));
+      for (let r = r0; r <= r1; r++) blocked.fill(0, r * cols + c0, r * cols + c1 + 1);
     }
   }
   // Standing obstacles, grown by the clearance.
@@ -89,13 +133,70 @@ export function buildNavGrid(
       }
     }
   }
-  return { cell, minX, minZ, cols, rows, blocked };
+  return { cell, minX, minZ, cols, rows, blocked, region: regions(blocked, cols, rows) };
 }
 
-/** An item the walker must go round: a body that stops it, between the ankles and the head. */
+/**
+ * The walkable parts of a grid: a flood over free cells side by side (a diagonal step needs both
+ * cells beside it free, so sides alone join the same cells as the walk's 8 neighbours).
+ */
+function regions(blocked: Uint8Array, cols: number, rows: number): Int32Array {
+  const region = new Int32Array(blocked.length).fill(-1);
+  const queue = new Int32Array(blocked.length);
+  let next = 0;
+  for (let seed = 0; seed < blocked.length; seed++) {
+    if (blocked[seed] || region[seed] !== -1) continue;
+    let [head, tail] = [0, 0];
+    region[seed] = next;
+    queue[tail++] = seed;
+    while (head < tail) {
+      const i = queue[head++] ?? 0;
+      const c = i % cols;
+      const r = (i - c) / cols;
+      const visit = (j: number) => {
+        if (!blocked[j] && region[j] === -1) {
+          region[j] = next;
+          queue[tail++] = j;
+        }
+      };
+      if (c > 0) visit(i - 1);
+      if (c < cols - 1) visit(i + 1);
+      if (r > 0) visit(i - cols);
+      if (r < rows - 1) visit(i + cols);
+    }
+    next++;
+  }
+  return region;
+}
+
+/** The most (m) a wall between two rooms is thick: their openings are one only that close. */
+const WALL_MAX = 1;
+
+const OPPOSITE: Record<Wall, Wall> = { west: 'east', east: 'west', north: 'south', south: 'north' };
+
+/** Where a room's wall stands: x for its west and east walls, z for its north and south walls. */
+function wallPlane(room: RoomDefinition, wall: Wall): number {
+  const { min, max } = room.bounds;
+  if (wall === 'west') return min[0];
+  if (wall === 'east') return max[0];
+  return wall === 'north' ? min[2] : max[2];
+}
+
+/** Whether `b` is the other side of opening `a`: on the facing wall, the same place and width. */
+const facing = (a: Opening, b: Opening) =>
+  b.wall === OPPOSITE[a.wall] &&
+  Math.abs(b.center - a.center) < 1e-6 &&
+  Math.abs(b.width - a.width) < 1e-6;
+
+/**
+ * An item the walker must go round: a body that stops it, between the ankles and the head. A door
+ * is none: a scene-change door's leaf, or a sliding leaf between two rooms (a starship's door,
+ * Phase N5-B), which opens by itself before the walker.
+ */
 function stands(item: ItemDefinition, base: number): boolean {
   const { body } = item.physical;
   if (body === 'dynamic' || body === 'none' || item.door !== undefined) return false;
+  if (item.slider !== undefined) return false;
   const top = base + item.visual.size[1];
   return top > FLOOR_ITEM && base < OVERHEAD;
 }
@@ -115,7 +216,8 @@ const zOf = (g: NavGrid, i: number) => g.minZ + (Math.floor(i / g.cols) + 0.5) *
 
 /**
  * The free cell nearest (x, z) within `reach` m (an object on a bench: where to stand by it), as
- * its centre written into `out`; false if none.
+ * its centre written into `out`; false if none. With `region` (≥ 0, from `regionAt`), only a
+ * cell of that walkable part: one a walker there can get to.
  */
 export function nearestFree(
   g: NavGrid,
@@ -123,6 +225,7 @@ export function nearestFree(
   z: number,
   reach: number,
   out: [number, number],
+  region = -1,
 ): boolean {
   let best = -1;
   let bestD = Infinity;
@@ -132,7 +235,7 @@ export function nearestFree(
   for (let r = Math.max(0, r0 - n); r <= Math.min(g.rows - 1, r0 + n); r++) {
     for (let c = Math.max(0, c0 - n); c <= Math.min(g.cols - 1, c0 + n); c++) {
       const i = r * g.cols + c;
-      if (g.blocked[i]) continue;
+      if (g.blocked[i] || (region >= 0 && g.region[i] !== region)) continue;
       const d = Math.hypot(xOf(g, i) - x, zOf(g, i) - z);
       if (d <= reach && d < bestD) [best, bestD] = [i, d];
     }
@@ -141,6 +244,18 @@ export function nearestFree(
   out[0] = xOf(g, best);
   out[1] = zOf(g, best);
   return true;
+}
+
+const NEAR: [number, number] = [0, 0];
+
+/**
+ * The walkable part (x, z) is in, or for a point on a blocked cell (pressed against a bench, as
+ * `findPath` starts) the part of the free cell nearest it within 1 m; −1 if none.
+ */
+export function regionAt(g: NavGrid, x: number, z: number): number {
+  const i = cellOf(g, x, z);
+  if (i >= 0 && !g.blocked[i]) return g.region[i] ?? -1;
+  return nearestFree(g, x, z, 1, NEAR) ? (g.region[cellOf(g, NEAR[0], NEAR[1])] ?? -1) : -1;
 }
 
 /**
@@ -230,17 +345,37 @@ export function findPath(
   return out.length / 2;
 }
 
-/** Whether the straight segment between two cells' centres crosses only free cells. */
+/**
+ * Whether the straight segment between two cells' centres crosses only free cells: every cell it
+ * passes through, walked border by border (sampling it every half cell could step over a blocked
+ * cell's corner, and the drawn way clipped a desk). Through a cell corner exactly, both cells
+ * beside it must be free too.
+ */
 function clear(g: NavGrid, a: number, b: number): boolean {
-  const ax = xOf(g, a);
-  const az = zOf(g, a);
-  const bx = xOf(g, b);
-  const bz = zOf(g, b);
-  const steps = Math.ceil((Math.hypot(bx - ax, bz - az) / g.cell) * 2);
-  for (let k = 1; k < steps; k++) {
-    const t = k / steps;
-    const i = cellOf(g, ax + (bx - ax) * t, az + (bz - az) * t);
-    if (i < 0 || g.blocked[i]) return false;
+  let c = a % g.cols;
+  let r = Math.floor(a / g.cols);
+  const nc = Math.abs((b % g.cols) - c);
+  const nr = Math.abs(Math.floor(b / g.cols) - r);
+  const dc = Math.sign((b % g.cols) - c);
+  const dr = Math.sign(Math.floor(b / g.cols) - r);
+  for (let ic = 0, ir = 0; ic < nc || ir < nr;) {
+    // Where (0…1 along the segment) it crosses the next border of each axis.
+    const tc = ic < nc ? (ic + 0.5) / nc : Infinity;
+    const tr = ir < nr ? (ir + 0.5) / nr : Infinity;
+    if (tc < tr) {
+      c += dc;
+      ic++;
+    } else if (tr < tc) {
+      r += dr;
+      ir++;
+    } else {
+      if (g.blocked[r * g.cols + c + dc] || g.blocked[(r + dr) * g.cols + c]) return false;
+      c += dc;
+      r += dr;
+      ic++;
+      ir++;
+    }
+    if (g.blocked[r * g.cols + c]) return false;
   }
   return true;
 }

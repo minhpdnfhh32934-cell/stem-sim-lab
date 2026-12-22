@@ -5,7 +5,7 @@
  * forces bending its path); it swoops on towards the building; inside the cabin Khoa presses to the
  * window, looks at the roof, opens the door; outside, he swings out and hangs from the doorway by
  * one hand; over the roof he lets go and lands (the camera low, looking up); the rocket climbs
- * away towards SimLab; he walks to Linh and sits down by her, and the menu comes in.
+ * away towards SimLab; he walks to his place by Minh, and the menu comes in.
  *
  * Two clocks: the opening's own (real seconds since it began, `t`), and the rocket's (`tau`, s;
  * 0 when Khoa lets go, as `simulation/rocketSwoop.ts` keeps it). Time runs slow or fast between
@@ -36,7 +36,7 @@ export const STUNT = {
   /** He lets go; lands. */
   release: 0,
   land: 0.85,
-  /** Crouched until, risen by; watches the rocket go until; at his place by Linh by. */
+  /** Crouched until, risen by; watches the rocket go until; at his place by Minh by. */
   crouch: 1.75,
   risen: 2.5,
   watched: 3.25,

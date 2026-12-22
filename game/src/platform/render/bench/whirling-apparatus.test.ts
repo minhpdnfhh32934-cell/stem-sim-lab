@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { BenchPose } from '../../../gameplay/experiment/StationSystem';
+import type { BenchPose, PieceState } from '../../../gameplay/experiment/StationSystem';
 import { ItemDefinitionSchema } from '../../../gameplay/item';
 import { decimals, quantize } from '../../../simulation/measurement';
 import { circularModel } from '../../../simulation/models/circular';
@@ -133,8 +133,9 @@ describe('whirling apparatus bench model', () => {
     frame.parts.traverse((o) => {
       if (o instanceof THREE.Mesh) names.push(o.name);
     });
-    expect(names.sort()).toEqual(['backlit', 'glass', 'metal', 'plastic']);
-    expect(meshes(rig.group)).toBe(6); // bung, string, clip, hanger, discs, digits
+    expect(names.sort()).toEqual(['glass', 'metal', 'plastic']);
+    // bung, string, clip, hanger, discs; the stopwatch (a piece by hand): case, panel, digits
+    expect(meshes(rig.group)).toBe(8);
     let casts = 0;
     rig.group.traverse((o) => (casts += o instanceof THREE.Mesh && o.castShadow ? 1 : 0));
     expect(casts).toBe(1); // the bung alone
@@ -246,7 +247,7 @@ describe('whirling apparatus bench model', () => {
     expect(instanced('string').count).toBe(1);
   });
 
-  it('stacks (M − 0.05)/0.05 slotted discs on the hanger’s plate', () => {
+  it('stacks (M − 0.1)/0.1 slotted 100 g masses on the 100 g hanger’s plate', () => {
     const { rig, named, instanced } = build();
     const discs = instanced('discs');
     const m = new THREE.Matrix4();
@@ -255,10 +256,10 @@ describe('whirling apparatus bench model', () => {
       new THREE.Vector3().setFromMatrixPosition(m)
     );
     for (const [M, n] of [
-      [0.1, 1],
-      [0.2, 3],
-      [0.3, 5],
-      [0.4, 7],
+      [0.1, 0],
+      [0.2, 1],
+      [0.3, 2],
+      [0.4, 3],
     ] as const) {
       rig.pose(pose('configured', inputs({ hangingMass: M })), 1 / 60);
       expect(discs.count).toBe(n);
@@ -269,7 +270,7 @@ describe('whirling apparatus bench model', () => {
       }
     }
     expect(DISC.max * DISC.mass + HANGER.mass).toBeCloseTo(0.4, 12); // the dial's most
-    rig.pose(pose('configured', inputs({ hangingMass: 0.05 })), 1 / 60); // the hanger alone
+    rig.pose(pose('configured', inputs({ hangingMass: 0.1 })), 1 / 60); // the hanger alone
     expect(discs.count).toBe(0);
   });
 
@@ -378,5 +379,28 @@ describe('whirling apparatus bench model', () => {
     rig.dispose();
     expect(freed.size).toBe(made.size);
     expect(paintedFreed).toBe(false);
+  });
+
+  it('by hand (Phase N3): draws the string, bung, clip, hanger and stopwatch only once fitted', () => {
+    const { rig, root } = build();
+    const shown = (name: string) => (root.getObjectByName(name) as THREE.Object3D).visible;
+    const states: Record<string, PieceState> = {};
+    const byHand = (): BenchPose => ({
+      ...pose('configured', inputs()),
+      piece: (id) => states[id] ?? { fitted: false, slide: 0, turn: 0 },
+    });
+    const parts = ['string', 'bung', 'clip', 'hanger', 'discs', 'stopwatch'];
+    rig.pose(byHand(), 0);
+    for (const part of parts) expect(shown(part), part).toBe(false);
+    for (const id of ['string', 'bung', 'clip', 'hanger', 'stopwatch']) {
+      states[id] = { fitted: true, slide: 0, turn: 0 };
+    }
+    rig.pose(byHand(), 0);
+    for (const part of parts) expect(shown(part), part).toBe(true);
+    // Without its string nothing hangs or whirls, whatever else is fitted.
+    states.string = { fitted: false, slide: 0, turn: 0 };
+    rig.pose(byHand(), 0);
+    for (const part of ['bung', 'clip', 'hanger', 'discs']) expect(shown(part), part).toBe(false);
+    expect(shown('stopwatch')).toBe(true);
   });
 });

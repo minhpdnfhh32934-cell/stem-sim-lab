@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { BenchPose } from '../../../gameplay/experiment/StationSystem';
+import type { BenchPose, PieceState } from '../../../gameplay/experiment/StationSystem';
 import type { ItemDefinition } from '../../../gameplay/item';
 import { decimals, quantize } from '../../../simulation/measurement';
 import { Assembly } from '../assembly';
@@ -15,7 +15,7 @@ import type { BenchFrame, BenchModel, BenchRig } from './registry';
  * spout 0.17 m up its wall pointing +x and down; a 100 mL glass measuring cylinder (inner Ø 27 mm,
  * its scale 1 mL to 100 mL) on a drip tray under the spout's tip. The stand's plate and the
  * jack's plates are the entity's mesh, in the item's colour (focus shows on them).
- * Moving (rig, from the run only): the slide — a motorised carriage on the rod, its arm, the
+ * Moving (rig, from the run): the slide — a motorised carriage on the rod, its arm, the
  * force sensor (LCD facing +z) and the rigid Ø 3 mm rod screwed into the cube — goes down with
  * the cube, whose bottom is `depth` under the can's surface (the surface stays at the spout: an
  * overflow can); the liquid in the measuring cylinder, its height `submergedVolume`/(π·r²); a
@@ -23,6 +23,9 @@ import type { BenchFrame, BenchModel, BenchRig } from './registry';
  * LCD, `reading` to the dialled resolution d as `measurement.ts` reads it, a minus sign when the
  * rod pushes a light cube under. Before a run the cube rests the clearance above the surface,
  * the cylinder is empty and the LCD shows dashes: nothing has been measured.
+ * Assembled by hand (Phase N3, `pose.piece`): the slide is drawn once the force sensor is on the
+ * carriage, where the hand left it before a run; the cube once screwed on; the can's liquid once
+ * filled from a bottle; the LCD lit only with the data logger plugged in. At a desk, all of it.
  * The cube is drawn at its true edge (`edgeLength`); its look and the liquid's tint come from the
  * nearest preset of `objectDensity` and `fluidDensity` (presentation only).
  */
@@ -67,6 +70,11 @@ export const FLUID_LOOKS = [
   { density: 1197.2, color: '#dfe4e6', opacity: 0.4 }, // salt water: a faint haze
 ] as const;
 const OTHER_CUBE = { density: NaN, color: '#8a8f94', roughness: 0.6, metalness: 0 };
+
+/** Every piece fitted: a desk station's rig, where every part is the apparatus's own. */
+const FITTED: Readonly<PieceState> = { fitted: true, slide: 0, turn: 0 };
+/** Piece `id` as assembled now (`BenchPose.piece`), every piece at a desk. */
+const pieceOf = (p: BenchPose, id: string) => p.piece?.(id) ?? FITTED;
 
 /** Lit segments of a 7-segment digit, bit 0 = a (top) … bit 6 = g (middle), for 0–9. */
 export const SEGMENTS = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f] as const;
@@ -538,26 +546,34 @@ function rig(item: ItemDefinition): BenchRig {
   let fluidLook = -2;
   let shownReading = NaN;
   let shownResolution = -1; // never a resolution: the first pose always writes the LCD
-  const pose = ({ status, parameters, sample }: BenchPose) => {
+  const pose = (p: BenchPose) => {
+    const { status, parameters, sample } = p;
     const a = parameters.edgeLength ?? NaN;
     const clearance = parameters.clearance ?? CLEARANCE;
     const d = parameters.forceResolution ?? NaN;
     const run = status === 'running' || status === 'stopped' || status === 'completed';
-    const depth = (run ? sample.depth : NaN) ?? NaN;
+    // The run's depth, or where the hand left the carriage (by hand, Phase N3), or its top.
+    const depth = sample.depth ?? NaN;
     const edge = a > 0 && Number.isFinite(a) ? a : 0;
     const h = Number.isFinite(depth)
       ? depth
       : -(Number.isFinite(clearance) ? clearance : CLEARANCE);
-    cube.visible = edge > 0;
+    // Assembled by hand (Phase N3, `pose.piece`): each part drawn once its piece is fitted.
+    const sensorOn = pieceOf(p, 'force-sensor').fitted;
+    const filled = pieceOf(p, 'liquid').fitted;
+    const logged = pieceOf(p, 'logger').fitted;
+    slide.visible = sensorOn;
+    bath.visible = filled;
+    cube.visible = edge > 0 && pieceOf(p, 'cube').fitted;
     cube.scale.setScalar(edge);
     cube.position.y = -edge / 2;
     slide.position.y = SURFACE - h + edge;
 
     const volume = (run ? sample.submergedVolume : NaN) ?? NaN;
     const height = volume > 0 ? volume / BORE : 0;
-    collected.visible = height > 0;
+    collected.visible = height > 0 && filled;
     collected.scale.y = Math.max(height, 1e-6);
-    const flowing = status === 'running' && h > 0 && h < edge;
+    const flowing = status === 'running' && h > 0 && h < edge && filled;
     stream.visible = flowing;
     // Shrunk when hidden, so a hidden stream never widens the rig's bounds.
     stream.scale.y = flowing ? SPOUT.tipY - (collected.position.y + height) : 1e-6;
@@ -578,7 +594,8 @@ function rig(item: ItemDefinition): BenchRig {
       liquid.opacity = l.opacity;
     }
 
-    const reading = (run ? sample.reading : NaN) ?? NaN;
+    // The sensor's display is lit by the logger it is plugged into.
+    const reading = (run && logged ? sample.reading : NaN) ?? NaN;
     if (!Object.is(reading, shownReading) || !Object.is(d, shownResolution)) {
       shownReading = reading;
       shownResolution = d;
