@@ -645,7 +645,7 @@ export class WorldRenderer implements GameSystem {
     roomAt: (x, z) => this.game.world.roomAt(x, z)?.id ?? null,
     objectsOf: (roomId) => this.objectsOf(roomId),
     scene: this.scene,
-    warm: (objects) => this.warmRoom(objects),
+    warm: (objects, wanted) => this.warmRoom(objects, wanted),
     hurry: () => {
       this.hurried = true;
       this.warming?.done(this.warming.frames);
@@ -4129,7 +4129,7 @@ export class WorldRenderer implements GameSystem {
    * A room waking: its objects compiled and drawn into one pixel a few a frame (warmDraw), out of
    * the camera's layer until then, as a neighbour scene's are.
    */
-  private async warmRoom(objects: THREE.Object3D[]): Promise<void> {
+  private async warmRoom(objects: THREE.Object3D[], wanted: () => boolean): Promise<void> {
     const renderer = this.renderer;
     for (const object of objects) object.layers.set(PENDING_LAYER);
     if (!renderer) return;
@@ -4138,7 +4138,7 @@ export class WorldRenderer implements GameSystem {
     // One label a frame: the warm-up's batches painted three or four in one (60 ms, #481).
     const slices = new Slicer(WAKE_SLICE_MS, nextFrame, { share: 0.2 });
     // A door opened meanwhile: shown now, a slow frame rather than an empty room.
-    if (!(await this.paintLabels(objects, slices))) return;
+    if (!(await this.paintLabels(objects, slices)) || !wanted()) return;
     await this.warmDraw(this.firstDraws(renderer, objects), null, WAKE_BYTES);
   }
 

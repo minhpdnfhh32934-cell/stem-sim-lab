@@ -143,6 +143,12 @@ describe('Mendel3DView', () => {
     expect(screen.getByRole('button', { name: 'Bước trước' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Bước tiếp theo' }));
     expect(useMendel3D.getState().t).toBe(stepEnd(0));
+    // Just past a step while it plays: back to that step, not to the one before it.
+    act(() => {
+      useMendel3D.setState({ t: stepEnd(1) + 0.05, playing: true });
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Bước trước' }));
+    expect(useMendel3D.getState().t).toBe(stepEnd(1));
   });
 
   it('a picked cell, gamete, parent or bar: genotype, probability as a fraction, phenotype', () => {
