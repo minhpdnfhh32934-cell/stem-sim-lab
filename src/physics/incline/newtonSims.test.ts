@@ -142,15 +142,13 @@ describe('Newton lesson cart scenes', () => {
     expect(evaluate(dumpBed, DUMP_BED_CHALLENGE, firstStep, {}).state).toBe('done');
     expect(evaluate(dumpBed, DUMP_BED_CHALLENGE, beforeStep, {}).state).not.toBe('done');
 
-    const target = { ...bagSlide.defaults, g };
-    const found = Array.from({ length: 161 }, (_, i) => ({ ...target, v0: i * 0.05 })).some((p) => {
-      const gap = answer(bagSlide, p, 'gap').value;
-      return (
-        Math.abs(gap) <=
-        (BAG_SLIDE_CHALLENGE.goal.kind === 'target' ? BAG_SLIDE_CHALLENGE.goal.tol : 0)
-      );
-    });
-    expect(found).toBe(true);
+    const start = { ...bagSlide.defaults, ...BAG_SLIDE_CHALLENGE.start, g };
+    const speeds = Array.from({ length: 101 }, (_, i) => i * 0.05);
+    expect(
+      speeds.some(
+        (v0) => evaluate(bagSlide, BAG_SLIDE_CHALLENGE, { ...start, v0 }, {}).state === 'done',
+      ),
+    ).toBe(true);
   });
 
   it('coasts to the finish at the default speed and agrees across closed form, engine and DOPRI5', () => {

@@ -143,7 +143,7 @@ describe('bean bag slide scene', () => {
     });
 
     for (const point of [
-      [-0.5, 0],
+      [bagSlide.view(p).xMin, 0],
       [court.end, 0],
       [court.start, 0.01],
       [court.start, 1.2],
@@ -179,12 +179,11 @@ describe('bean bag slide scene', () => {
     expect(bagStopDistance(p)).toBe(0);
     expect(bagStopTime(p)).toBe(0);
     expect(answer(p, 'stop_distance').value).toBe(0);
-    expect(answer(p, 'stop_distance').check).toBe(0);
     expect(answer(p, 'gap').value).toBe(p.L ?? 3);
-    expect(answer(p, 'gap').check).toBe(p.L ?? 3);
     expect(answer(p, 'stop_time').value).toBe(0);
-    expect(answer(p, 'stop_time').check).toBe(0);
     expect(answer(p, 'friction_work').value).toBe(0);
+    // Nothing moves, so nothing is integrated: no answer may claim an independent check.
+    expect(bagSlide.solve(p, 'vi').answers.every((item) => item.check === undefined)).toBe(true);
     expect(bagSlide.solve(p, 'vi').answers.some((item) => item.id === 'line_speed')).toBe(false);
     expect(bagSlide.solve(p, 'vi').steps[0]?.tex).toContain('s=0');
     expect(bagSlide.solve(p, 'vi').steps[2]?.tex).toContain('t=0');
@@ -209,6 +208,9 @@ describe('bean bag slide scene', () => {
     expect(exact(p, stop - 1e-8)[IS.v]).toBeGreaterThan(0);
     expect(exact(p, stop)[IS.v]).toBe(0);
     expect(exact(p, stop + 1e-8)[IS.s]).toBeCloseTo(bagStopDistance(p), 10);
+    // 2.1/(0.7·10) comes out a hair above 0.3: at rest there all the same.
+    const tie = { ...p, v0: 2.1, mu: 0.7, m: 4.5, g: 10 };
+    for (const index of [IS.v, IS.a, IS.friction]) expect(exact(tie, 0.3)[index]).toBe(0);
 
     const engine = new InclineEngine();
     engine.reset(bagEngineParams(p));
@@ -247,12 +249,14 @@ describe('bean bag slide scene', () => {
   it('asks for another push when the bag would slide off the court', () => {
     expect(bagSlide.validate?.(bagSlide.defaults)).toEqual([]);
     expect(bagSlide.validate?.({ ...bagSlide.defaults, g: 1.62 })[0]?.vi).toContain('8 m');
+    // Exactly at the end of the court (8.000000000000002 m as computed): still on it.
+    expect(bagSlide.validate?.({ ...bagSlide.defaults, v0: 4.4, mu: 0.2, g: 6.05 })).toEqual([]);
   });
 
   it('can stop within 10 cm of the line whatever g the settings use', () => {
-    for (const g of [1, 1.62, 9.8, 9.81, 10, 25]) {
+    for (const g of [1, 1.62, 9.8, 9.81, 10, 16.67, 25]) {
       const start: Params = { ...bagSlide.defaults, ...BAG_SLIDE_CHALLENGE.start, g };
-      expect(evaluate(bagSlide, BAG_SLIDE_CHALLENGE, start, {}).state).not.toBe('done');
+      expect(evaluate(bagSlide, BAG_SLIDE_CHALLENGE, start, {}).state).toBe('trying');
       const speeds = Array.from({ length: 101 }, (_, k) => k * 0.05);
       expect(
         speeds.some(
@@ -261,6 +265,24 @@ describe('bean bag slide scene', () => {
         `g = ${g}`,
       ).toBe(true);
     }
+  });
+
+  it('counts a miss of exactly 10 cm, and keeps its line when the prediction is run meanwhile', () => {
+    const miss = { ...bagSlide.defaults, L: 1.2, v0: 2.6, mu: 0.4, g: 6.5 };
+    expect(answer(miss, 'gap').value).toBeCloseTo(-0.1, 12);
+    expect(evaluate(bagSlide, BAG_SLIDE_CHALLENGE, miss, {}).state).toBe('done');
+    expect(BAG_SLIDE_POE.start?.L).toBe(BAG_SLIDE_CHALLENGE.start?.L);
+  });
+
+  it('keeps the friction arrow and its name inside the picture at the start', () => {
+    for (const mu of [0.2, 0.4, 1])
+      for (const L of [1, 3, 6]) {
+        const p = { ...bagSlide.defaults, mu, L, g: 9.8 };
+        const { xMin, xMax } = bagSlide.view(p);
+        const tip = -BAG_SIZE.length / 2 - 0.1 * mu * (xMax - xMin);
+        // At least 5.9 % of the picture is left for the name.
+        expect((tip - xMin) / (xMax - xMin), `μ = ${mu}, L = ${L}`).toBeGreaterThan(0.059);
+      }
   });
 
   it('shows the whole slide at every value the sliders offer on Earth, the bag still in sight', () => {

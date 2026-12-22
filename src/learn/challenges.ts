@@ -760,7 +760,8 @@ export function evaluate(
   const value = answerValue(scene, params, c.goal.answer);
   if (value === null) return { state: 'invalid' };
   if (c.goal.kind === 'target') {
-    const ok = Math.abs(value - c.goal.value) <= c.goal.tol;
+    // A value exactly on the margin counts, whatever its last binary digit.
+    const ok = Math.abs(value - c.goal.value) <= c.goal.tol * (1 + 1e-9);
     return { state: ok ? 'done' : 'trying', value, goal: c.goal.value, tol: c.goal.tol };
   }
   const target = best ?? optimum(scene, c, params).value;

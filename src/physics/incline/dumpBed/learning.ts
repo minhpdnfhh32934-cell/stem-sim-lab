@@ -5,18 +5,15 @@ import type { Poe } from '@/learn/poe';
 const L = (vi: string, en: string): LocalizedText => ({ vi, en });
 
 export const DUMP_BED_CHALLENGE: Challenge = {
-  id: 'dumpBed.firstSlidingStep',
+  id: 'dumpBed.justSliding',
   topic: 'dumpBed',
-  title: L(
-    'Tìm bậc góc đầu tiên làm thùng trượt',
-    'Find the first angle step that makes the crate slide',
-  ),
+  title: L('Nghiêng sàn vừa đủ để thùng trượt', 'Tip the bed just enough for the crate to slide'),
   task: L(
-    'Chỉnh góc sàn đến bậc 1° đầu tiên làm thùng trượt; bậc ngay trước đó phải còn đứng yên.',
-    'Set the bed angle to the first 1° step that makes the crate slide; the step before it must still be at rest.',
+    'Chỉnh góc sàn lớn hơn góc tới hạn 0,2° (cho phép lệch 0,1°): thùng vừa đủ trượt.',
+    'Set the bed angle 0.2° above the critical angle (within 0.1°): just enough for the crate to slide.',
   ),
   controls: ['theta'],
-  // Of the 1° steps only the first one that slides is this near the critical angle.
+  // The slider's 22° is within it at the default coefficient (the critical angle has no g in it).
   goal: {
     answer: 'angle_excess',
     kind: 'target',

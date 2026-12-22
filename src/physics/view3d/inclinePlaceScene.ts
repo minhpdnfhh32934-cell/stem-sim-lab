@@ -16,6 +16,7 @@ import {
   bagPictureEnd,
   bagStopDistance,
   bagStopTime,
+  bagStopped,
 } from '../incline/bagSlide/variants';
 import { accelFor } from '../incline/model';
 import { IS } from '../incline/engine';
@@ -490,7 +491,7 @@ function addTruck(
       setBetween(outerRod, foot, innerStart, 0.055, direction, middle);
       setBetween(innerRod, innerStart, attach, 0.028, direction, middle);
 
-      crate.localToWorld(crateCenter.set(0, 0.34, 0));
+      crate.localToWorld(crateCenter.set(0, 0.3, 0));
       const x = crateCenter.x;
       const y = crateCenter.y;
       const z = crateCenter.z;
@@ -726,16 +727,18 @@ function buildBag(kit: SceneKit, o: PlaceOptions): Bio3DScene {
     bounds: (() => {
       const viewEnd = Math.max((p.L ?? 3) + 0.1, bagStopDistance(p) + 0.1, standX + 0.175);
       // Room before the line for the friction arrow and its name.
-      const view = bounds(-0.32, viewEnd, 0.36, 0.28);
+      const view = bounds(Math.min(-0.32, -0.12 - 0.5 * q.muK), viewEnd, 0.36, 0.28);
       view.fitMargin = 1;
       view.fitEye = 1.2;
       return view;
     })(),
     setTime(t) {
       const state = o.read();
-      const x = state?.[IS.s] ?? 0;
-      const speed = state?.[IS.v] ?? q.v0;
-      const friction = state?.[IS.friction] ?? (q.v0 > 0 ? accelFor(q, q.v0).friction : 0);
+      // The state between two engine steps is a blend: past the stop, the bag is at rest there.
+      const stopped = bagStopped(p, t);
+      const x = stopped ? bagStopDistance(p) : (state?.[IS.s] ?? 0);
+      const speed = stopped ? 0 : (state?.[IS.v] ?? q.v0);
+      const friction = stopped ? 0 : (state?.[IS.friction] ?? accelFor(q, q.v0).friction);
       bag.position.set(x, 0, 0);
       const velocityLength = Math.max(0, speed * 0.18);
       const frictionLength = friction * forceScale;
@@ -743,7 +746,6 @@ function buildBag(kit: SceneKit, o: PlaceOptions): Bio3DScene {
       frictionArrow.set(x, y, 0, frictionLength, 0, 0);
       moveLabel(velocityLabel, velocityArrow.group.visible, x, y, 0, velocityLength, 0, 0);
       moveLabel(frictionLabel, frictionArrow.group.visible, x, y, 0, frictionLength, 0, 0);
-      const stopped = t >= stopAt || stopAt - t <= Math.abs(stopAt) * 1e-9;
       stopMark.visible = stopped && q.v0 > 0;
       const reading = stopped ? o.formatTime(stopAt) : '';
       if (timer.text() !== reading) timer.show(reading);

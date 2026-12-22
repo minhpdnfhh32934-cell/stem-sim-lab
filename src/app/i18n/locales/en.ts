@@ -15,8 +15,7 @@ const en: Messages = {
     placeCaption: {
       shotPut:
         'Illustration: shot, throwing circle, sector and ground marks · Background: real photo',
-      bagSlide:
-        'The cloth bag is 0.22 m long; the court and line are drawn in metres, past the stopping point.',
+      bagSlide: 'The cloth bag is 0.22 m long; the court and line are drawn in metres.',
       result: {
         made: 'Made basket',
         short: 'Missed: short by {distance} cm',

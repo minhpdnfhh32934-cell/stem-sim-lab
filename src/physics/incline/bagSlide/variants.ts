@@ -59,6 +59,16 @@ export function bagStopTime(p: Params): number {
   return q.v0 / (q.muK * q.g);
 }
 
+/** Whether the bag has stopped at time t: one rule for the replay, the 3D picture and its timer. */
+export function bagStopped(p: Params, t: number): boolean {
+  return t >= bagStopTime(p) * (1 - 1e-9);
+}
+
+/** Whether the bag stays on the court; a stop exactly at its end does, whatever the last digit. */
+export function bagStaysOnCourt(p: Params): boolean {
+  return bagStopDistance(p) <= BAG_COURT_LENGTH * (1 + 1e-9);
+}
+
 export function bagDeceleration(p: Params): number {
   const q = bagInput(p);
   return q.muK * q.g;
@@ -104,7 +114,7 @@ export function numericBagLineSpeed(input: InclineInput, line: number): number |
 
 /** Numerical friction work through the stop event. */
 export function numericBagWork(input: InclineInput): number | null {
-  if (!(input.v0 > 0)) return 0;
+  if (!(input.v0 > 0)) return null;
   const stop = numericStop(input.muK * input.g, input.v0);
   if (!stop) return null;
   const result = dopri5(

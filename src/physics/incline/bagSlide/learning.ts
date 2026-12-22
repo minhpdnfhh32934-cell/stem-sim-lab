@@ -14,7 +14,7 @@ export const BAG_SLIDE_CHALLENGE: Challenge = {
   ),
   controls: ['v0'],
   // Near enough for the slowest and the fastest push to reach it with g from 1 to 25 m/s².
-  start: { L: 1.2 },
+  start: { L: 1.2, v0: 0 },
   goal: { answer: 'gap', kind: 'target', value: 0, tol: 0.1 },
   hint: L(
     'Tốc độ cần thiết tỉ lệ với căn bậc hai của quãng đường; thử quanh √(2μₜgL).',
@@ -37,5 +37,6 @@ export const BAG_SLIDE_POE: Poe = {
     { kind: 'ratio', ratio: 2 },
     { kind: 'ratio', ratio: 4 },
   ],
-  start: { v0: 1.25 },
+  // The challenge's own line: a prediction run meanwhile must not move it.
+  start: { v0: 1.25, L: 1.2 },
 };

@@ -23,8 +23,10 @@ import {
   bagEngineParams,
   bagInput,
   bagPassesLine,
+  bagStaysOnCourt,
   bagStopDistance,
   bagStopTime,
+  bagStopped,
   numericBagLineSpeed,
   numericBagWork,
 } from './variants';
@@ -120,7 +122,8 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
   const q = bagInput(p);
   const distance = bagStopDistance(p);
   const time = bagStopTime(p);
-  const numeric = q.v0 === 0 ? { t: 0, s: 0 } : numericStop(q.muK * q.g, q.v0);
+  // At rest there is nothing to integrate, so nothing to compare with.
+  const numeric = q.v0 === 0 ? null : numericStop(q.muK * q.g, q.v0);
   const passed = bagPassesLine(p);
   const workCheck = numericBagWork(q);
   const line = p.L ?? BAG_SLIDE_DEFAULTS.L;
@@ -255,14 +258,17 @@ export const bagSlide: PhysicsScene = {
   engineParams: bagEngineParams,
   exactState: (p, t) => {
     const q = bagInput(p);
-    const value = stateAt(segments(q), Math.max(0, t));
     const out = new Float64Array(6);
+    out[IS.N] = q.m * q.g;
+    if (bagStopped(p, t)) {
+      out[IS.s] = bagStopDistance(p);
+      return out;
+    }
+    const value = stateAt(segments(q), Math.max(0, t));
     out[IS.s] = value.s;
     out[IS.v] = value.v;
     out[IS.a] = value.a;
-    out[IS.friction] = value.friction === 0 ? 0 : value.friction;
-    out[IS.N] = q.m * q.g;
-    out[IS.off] = 0;
+    out[IS.friction] = value.friction;
     return out;
   },
   validate: (p) => {
@@ -273,7 +279,7 @@ export const bagSlide: PhysicsScene = {
           'Friction, mass and distance must be positive.',
         ),
       ];
-    return bagStopDistance(p) <= BAG_COURT_LENGTH
+    return bagStaysOnCourt(p)
       ? []
       : [
           L(

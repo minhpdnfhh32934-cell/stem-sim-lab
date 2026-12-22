@@ -13,7 +13,7 @@ import {
   placeLabelOverlaps,
   testPlace,
 } from './placeTesting';
-import { InclineEngine } from '../incline/engine';
+import { InclineEngine, IS } from '../incline/engine';
 import { cargoTow } from '../incline/cargoTow/scenes';
 import { coastingCart } from '../incline/coastingCart/scenes';
 import { dumpBed } from '../incline/dumpBed/scenes';
@@ -502,7 +502,7 @@ describe('Newton apparatus in real places', () => {
       // A name stands beside the arrow it names, and θ in its angle.
       const at = (name: string) =>
         (kit.scene.getObjectByName(name) as THREE.Object3D).getWorldPosition(new THREE.Vector3());
-      const middle = crate.localToWorld(new THREE.Vector3(0, 0.34, 0));
+      const middle = crate.localToWorld(new THREE.Vector3(0, 0.3, 0));
       expect(at('dump-weight-label').x).toBeCloseTo(middle.x, 6);
       expect(at('dump-weight-label').y).toBeLessThan(middle.y);
       expect(at('dump-normal-label').y).toBeGreaterThan(middle.y);
@@ -625,6 +625,30 @@ describe('Newton apparatus in real places', () => {
     const x = bagSlide.exactState?.(params, time)[0] ?? NaN;
     expect(x).toBeGreaterThan(0.5);
     expect(kit.scene.getObjectByName('bag-slide-bag')?.position.x).toBeCloseTo(x, 9);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('shows the bag at rest once its timer has stopped, whatever the blended state still says', () => {
+    const params = { ...bagSlide.defaults, v0: 0.05, mu: 1, g: 25 };
+    // Between the engine's first two samples: half way through a step in which the bag stops.
+    const blend = new Float64Array(6);
+    blend[IS.s] = 2.5e-5;
+    blend[IS.v] = 0.02;
+    blend[IS.friction] = -10;
+    const { kit, track, start } = testKit('low');
+    const scene = buildDynamicsScene(kit, {
+      mode: 'bagSlide',
+      params,
+      place: null,
+      read: () => blend,
+      formatDistance: String,
+      formatTime: String,
+    });
+    scene.setTime?.(0.0025);
+    expect(kit.scene.getObjectByName('bag-stop-marker')?.visible).toBe(true);
+    for (const name of ['bag-velocity-arrow', 'bag-friction-arrow'])
+      expect(kit.scene.getObjectByName(name)?.visible, name).toBe(false);
+    expect(kit.scene.getObjectByName('bag-slide-bag')?.position.x).toBe(bagStopDistance(params));
     expectAllFreed(kit, track, start);
   });
 
