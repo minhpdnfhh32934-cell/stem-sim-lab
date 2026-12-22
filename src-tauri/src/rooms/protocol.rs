@@ -30,9 +30,18 @@ pub const ROOM_ID_CHARS: &[u8; 32] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 pub const ROOM_ID_LEN: usize = 6;
 
 /// Station commands followed on the others' copies (`COMMANDS`).
-const COMMANDS: [&str; 7] = ["run", "stop", "reset", "adjust", "set", "setup", "clear"];
+const COMMANDS: [&str; 8] = [
+    "run",
+    "stop",
+    "reset",
+    "adjust",
+    "set",
+    "setup",
+    "clear",
+    "reset-station",
+];
 /// Entity states kept alike in every game of the room (`SHARED_STATE_KEYS`).
-const SHARED_STATE_KEYS: [&str; 9] = [
+const SHARED_STATE_KEYS: [&str; 10] = [
     "open",
     "running",
     "active",
@@ -42,13 +51,16 @@ const SHARED_STATE_KEYS: [&str; 9] = [
     "burningAt",
     "charred",
     "broken",
+    "ruptured",
 ];
 const EMERGENCY_PHASES: [&str; 9] = [
     "idle", "inbound", "breach", "rappel", "mission", "regroup", "ascend", "outbound", "repair",
 ];
-const RESPONDER_MOVES: [&str; 9] = [
-    "none", "rappel", "land", "walk", "look", "spray", "talk", "hit", "climb",
+const RESPONDER_MOVES: [&str; 10] = [
+    "none", "rappel", "land", "walk", "look", "spray", "talk", "hit", "climb", "kick",
 ];
+/// What a player is drawn doing (`PoseSchema`, `doing`).
+const DOINGS: [&str; 7] = ["paper", "talk", "work", "call", "dial", "hands", "climb"];
 const RESPONDER_MODES: [&str; 7] = ["idle", "read", "drink", "wait", "talk", "listen", "write"];
 /// zod 4's `.int()` accepts safe integers only.
 const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
@@ -58,15 +70,18 @@ const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
 pub enum ClientMessage {
     List,
     Ping(Value),
+    /// `content`: the version of the game's rooms and stations the page has (its save version).
     Create {
         room: String,
         player: String,
         character: Value,
+        content: Option<u64>,
     },
     Join {
         room_id: String,
         player: String,
         character: Value,
+        content: Option<u64>,
     },
     Leave,
     /// A pose, or null (not in a world).
@@ -105,11 +120,13 @@ pub fn parse_client(v: &Value) -> Option<ClientMessage> {
             room: name(field("room")?, ROOM_NAME_MAX)?,
             player: name(field("player")?, PLAYER_NAME_MAX)?,
             character: character(field("character")?)?,
+            content: content(field("content"))?,
         },
         "join" => ClientMessage::Join {
             room_id: room_id(field("roomId")?)?,
             player: name(field("player")?, PLAYER_NAME_MAX)?,
             character: character(field("character")?)?,
+            content: content(field("content"))?,
         },
         "leave" => ClientMessage::Leave,
         "pose" => ClientMessage::Pose(nullable(pose)(field("pose")?)?),
@@ -299,6 +316,14 @@ fn vec3(v: &Value) -> Option<Value> {
     tuple(v, &[&coord, &coord, &coord])
 }
 
+/// The optional content version: `Some(None)` when missing (a game from before 0.13), None when bad.
+fn content(v: Option<&Value>) -> Option<Option<u64>> {
+    match v {
+        None => Some(None),
+        Some(v) => Some(Some(int_in(v, 1.0, MAX_SAFE_INTEGER)?.as_f64()? as u64)),
+    }
+}
+
 /// `PoseSchema`.
 fn pose(v: &Value) -> Option<Value> {
     Some(
@@ -317,10 +342,23 @@ fn pose(v: &Value) -> Option<Value> {
                 tuple(v, &[&finite, &finite, &finite, &finite])
             })?
             .opt("act", nullable(id))?
-            .opt(
-                "doing",
-                nullable(|v| one_of(v, &["paper", "talk", "work", "call", "dial", "hands"])),
-            )?
+            .opt("doing", nullable(|v| one_of(v, &DOINGS)))?
+            .opt("stumble", nullable(stumble))?
+            .done(),
+    )
+}
+
+/// A stumble in a pose: braced on a bench run into, or fallen.
+fn stumble(v: &Value) -> Option<Value> {
+    Some(
+        Out::of(v)?
+            .req("k", |v| one_of(v, &["brace", "fall"]))?
+            .req("t", |v| num_in(v, 0.0, 10.0))?
+            .req("face", |v| num_in(v, -100.0, 100.0))?
+            .req("speed", |v| num_in(v, 0.0, 20.0))?
+            .opt("edge", vec3)?
+            .opt("nrm", |v| tuple(v, &[&coord, &coord]))?
+            .opt("room", |v| num_in(v, 0.0, 10.0))?
             .done(),
     )
 }
@@ -504,13 +542,24 @@ mod tests {
             Some(ClientMessage::Create {
                 room: "Lớp 12A1".into(),
                 player: "Phú".into(),
-                character: character()
+                character: character(),
+                content: None
             })
         );
         let join = parse_client(&json!({
             "t": "join", "roomId": " abcdef ", "player": "An", "character": character()
         }));
         assert!(matches!(join, Some(ClientMessage::Join { room_id, .. }) if room_id == "ABCDEF"));
+        let versioned = json!({
+            "t": "join", "roomId": "ABCDEF", "player": "An", "character": {}, "content": 24
+        });
+        assert!(matches!(
+            parse_client(&versioned),
+            Some(ClientMessage::Join {
+                content: Some(24),
+                ..
+            })
+        ));
         // I, O, 0 and 1 read alike: never in an ID.
         for bad in ["ABCDE1", "ABCDEO", "ABCDE", "ABCDEFG"] {
             let m = json!({ "t": "join", "roomId": bad, "player": "An", "character": character() });
@@ -540,6 +589,8 @@ mod tests {
             json!({ "t": "create", "room": "R", "player": "A", "character": "x" }),
             json!({ "t": "pose", "pose": { "scene": "s", "x": 1, "y": 0, "z": 2, "yaw": 0, "speed": 21 } }),
             json!({ "t": "pose" }),
+            json!({ "t": "join", "roomId": "ABCDEF", "player": "A", "character": {}, "content": 0 }),
+            json!({ "t": "create", "room": "R", "player": "A", "character": {}, "content": "24" }),
             json!({ "t": "nope" }),
             json!({ "t": "chat", "text": "   " }),
             json!({ "t": "chat", "text": "x".repeat(201) }),
@@ -575,6 +626,15 @@ mod tests {
             parse_client(&json!({ "t": "pose", "pose": null })),
             Some(ClientMessage::Pose(Value::Null))
         );
+        let mut fallen = pose_sample();
+        fallen["doing"] = json!("climb");
+        fallen["stumble"] = json!({ "k": "fall", "t": 0.5, "face": 1.2, "speed": 4.5, "edge": [1, 0.9, 2], "nrm": [0, 1], "room": 0.6 });
+        assert_eq!(
+            parse_client(&json!({ "t": "pose", "pose": fallen })),
+            Some(ClientMessage::Pose(fallen.clone()))
+        );
+        fallen["stumble"]["t"] = json!(11);
+        assert_eq!(parse_client(&json!({ "t": "pose", "pose": fallen })), None);
         let mut short = pose_sample();
         short["restAt"] = json!([1, 2, 3]);
         assert_eq!(parse_client(&json!({ "t": "pose", "pose": short })), None);
