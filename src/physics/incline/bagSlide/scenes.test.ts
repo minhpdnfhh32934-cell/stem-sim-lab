@@ -198,6 +198,31 @@ describe('bean bag slide scene', () => {
     expect(answer(past, 'gap').label).toEqual(answer(bagSlide.defaults, 'gap').label);
   });
 
+  it('records the same state as the replay and the 3D picture at every step, a stop on a step too', () => {
+    // The first two stop exactly on a step (0.025 s = 6 steps, 0.3 s = 72 steps).
+    const cases: Params[] = [
+      { v0: 0.05, mu: 0.2, m: 1, L: 3, g: 10 },
+      { v0: 2.1, mu: 0.7, m: 4.5, L: 3, g: 10 },
+      { v0: 0, mu: 0.4, m: 1, L: 1.2, g: 9.81 },
+    ];
+    for (const g of [9.8, 9.81, 10])
+      for (const mu of [0.2, 0.4, 0.5, 1])
+        for (let k = 1; k <= 20; k++) cases.push({ v0: k * 0.25, mu, m: 1, L: 3, g });
+    const engine = new InclineEngine();
+    const state = new Float64Array(engine.stateSize);
+    for (const p of cases) {
+      if ((bagSlide.validate?.(p) ?? []).length > 0) continue;
+      engine.reset(bagEngineParams(p));
+      while (!engine.finished()) {
+        engine.step();
+        engine.readState(state);
+        const exact = bagSlide.exactState?.(p, engine.time()) ?? new Float64Array(6);
+        const gap = Math.max(...state.map((value, i) => Math.abs(value - (exact[i] ?? NaN))));
+        if (!(gap < 1e-9)) throw new Error(`${JSON.stringify(p)} t=${engine.time()} gap=${gap}`);
+      }
+    }
+  });
+
   it('keeps exact replay continuous at release and the stop, and ends the engine at the stop', () => {
     const p = bagSlide.defaults;
     const exact = bagSlide.exactState;

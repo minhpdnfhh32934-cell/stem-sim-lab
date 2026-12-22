@@ -336,8 +336,8 @@ export const bagSlide: PhysicsScene = {
     ),
     confidence: 'exact',
     confidenceNote: L(
-      'Quãng đường và thời gian dừng được so với numericStop; vận tốc ở vạch và công ma sát được tích phân bằng DOPRI5.',
-      'Stopping distance and time are checked with numericStop; line speed and friction work use DOPRI5.',
+      'Khi v₀ > 0, quãng đường và thời gian dừng được so với numericStop; vận tốc ở vạch và công ma sát được tích phân bằng DOPRI5.',
+      'When v₀ > 0, stopping distance and time are checked with numericStop; line speed and friction work use DOPRI5.',
     ),
     method: L(
       'Engine phys.incline dùng gia tốc không đổi chính xác và dừng tại thời điểm v = 0.',
