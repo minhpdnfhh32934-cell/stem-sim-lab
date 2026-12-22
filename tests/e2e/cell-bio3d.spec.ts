@@ -62,8 +62,12 @@ test('cell 3D: three cells, a tap opens the part card, names, 3D ↔ 2D', async 
     ['Thực vật', 'plant'],
     ['Động vật', 'animal'],
   ] as const) {
+    const before = (await hook(page))?.frames ?? 0;
     await panel.getByRole('radio', { name: label }).click();
     await expect.poll(async () => (await hook(page))?.state?.kind).toBe(kind);
+    // Drawn as well: until then the canvas is hidden and the tap below would miss it.
+    await expect.poll(async () => (await hook(page))?.frames ?? 0).toBeGreaterThan(before);
+    await expect(canvas).toBeVisible();
   }
   const parts = (await hook(page))?.state?.parts ?? [];
   expect(parts).toContain('nucleus');
