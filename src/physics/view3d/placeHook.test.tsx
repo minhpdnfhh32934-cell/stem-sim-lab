@@ -22,28 +22,27 @@ describe('usePlace request identity', () => {
   it('does not return a disposed High place when High → Medium → High starts another load', async () => {
     const closed: ReturnType<typeof vi.fn>[] = [];
     let bitmapLoads = 0;
-    let deferMediumSky = false;
     let resolveMediumSky: (() => void) | undefined;
     let resolveSecondBitmap: ((bitmap: ImageBitmap) => void) | undefined;
-    vi.spyOn(THREE.ImageBitmapLoader.prototype, 'loadAsync').mockImplementation(() => {
-      bitmapLoads++;
+    vi.spyOn(THREE.ImageBitmapLoader.prototype, 'loadAsync').mockImplementation((path) => {
       const close = vi.fn();
-      closed.push(close);
       const bitmap = { close } as unknown as ImageBitmap;
+      if (path.endsWith('/sky.webp'))
+        return new Promise<ImageBitmap>((resolve) => {
+          resolveMediumSky = () => {
+            resolve(bitmap);
+          };
+        });
+      bitmapLoads++;
+      closed.push(close);
       if (bitmapLoads === 1) return Promise.resolve(bitmap);
       return new Promise<ImageBitmap>((resolve) => {
         resolveSecondBitmap = resolve;
       });
     });
-    vi.spyOn(THREE.TextureLoader.prototype, 'loadAsync').mockImplementation((path) => {
-      if (deferMediumSky && path.endsWith('/sky.webp'))
-        return new Promise<THREE.Texture<HTMLImageElement>>((resolve) => {
-          resolveMediumSky = () => {
-            resolve(new THREE.Texture(document.createElement('img')));
-          };
-        });
-      return Promise.resolve(new THREE.Texture());
-    });
+    vi.spyOn(THREE.TextureLoader.prototype, 'loadAsync').mockImplementation(() =>
+      Promise.resolve(new THREE.Texture()),
+    );
     vi.spyOn(HDRLoader.prototype, 'loadAsync').mockImplementation(() =>
       Promise.resolve(new THREE.DataTexture(new Uint8Array(4), 1, 1)),
     );
@@ -55,7 +54,6 @@ describe('usePlace request identity', () => {
     });
     const firstPlace = result.current;
 
-    deferMediumSky = true;
     act(() => {
       usePerfStore.setState({ preference: 'medium' });
     });

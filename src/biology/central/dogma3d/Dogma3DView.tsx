@@ -529,7 +529,9 @@ function Dogma3DScene({
       accents: quality.accents,
     });
     sceneRef.current = sc;
-    h.setScene(sc.scene);
+    h.setScene(sc.scene, () => {
+      sc.dispose();
+    });
     const ui = useDogma3D.getState();
     sc.update(momentAt(clock, ui.t));
     sc.setSelection(ui.selected);
@@ -569,7 +571,6 @@ function Dogma3DScene({
         sceneRef.current = null;
         h.setScene(null);
       }
-      sc.dispose();
     };
     // frameCamera, placement and follow only read refs and the model.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -16,7 +16,11 @@ export interface RendererLike {
   /** The WebGL context for checking upload errors after `initTexture`. */
   getContext?: () => WebGLRenderingContext | WebGL2RenderingContext;
   /** Compiles programs without blocking when KHR_parallel_shader_compile is available. */
-  compileAsync?: (scene: THREE.Scene, camera: THREE.Camera) => Promise<unknown>;
+  compileAsync?: (
+    scene: THREE.Object3D,
+    camera: THREE.Camera,
+    targetScene?: THREE.Scene | null,
+  ) => Promise<unknown>;
   dispose: () => void;
   /** Frees the GPU context at once (THREE.WebGLRenderer has it). */
   forceContextLoss?: () => void;

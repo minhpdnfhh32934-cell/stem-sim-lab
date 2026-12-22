@@ -593,7 +593,7 @@ describe('the module shows the 2D picture when 3D cannot be drawn', () => {
     gl.real = false;
     gl.made.length = 0;
     // WebGL 2 reported and Medium quality: the module starts with the 3D view.
-    usePerfStore.setState({ preference: 'medium', benchmark, degraded: false });
+    usePerfStore.setState({ preference: 'medium', benchmark, degraded: false, coarse: false });
     // jsdom has no canvas: the 2D picture draws nothing (its controls and table still work).
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   });
@@ -603,7 +603,7 @@ describe('the module shows the 2D picture when 3D cannot be drawn', () => {
     cleanup();
     for (const stop of stops.splice(0)) stop();
     gl.real = false;
-    usePerfStore.setState({ preference: 'auto', benchmark: null, degraded: false });
+    usePerfStore.setState({ preference: 'auto', benchmark: null, degraded: false, coarse: false });
   });
 
   /** Stage, inspector panel and bottom table, as the module shows them (3D view lazy-loaded). */
@@ -716,13 +716,17 @@ describe('the module shows the 2D picture when 3D cannot be drawn', () => {
     act(() => {
       useMitosis3D.setState({ playing: true });
     });
-    for (let k = 0; k < 60 && container.querySelector('.m3d'); k++) {
+    // Two rungs: fewer pixels first (still 3D), then the lower tier.
+    let coarse3d = false;
+    for (let k = 0; k < 110 && container.querySelector('.m3d'); k++) {
+      coarse3d ||= usePerfStore.getState().coarse;
       now += 50;
       const due = frames.splice(0);
       act(() => {
         for (const cb of due) cb(now);
       });
     }
+    expect(coarse3d).toBe(true);
     // The app lowered the quality by itself (Medium → Low draws 2D).
     expect(usePerfStore.getState()).toMatchObject({ preference: 'medium', degraded: true });
     expect(shown).toEqual([true, false]);

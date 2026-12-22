@@ -6,7 +6,7 @@ import { StatusBar } from './StatusBar';
 
 afterEach(() => {
   act(() => {
-    usePerfStore.setState({ timeScale: 1, degraded: false });
+    usePerfStore.setState({ timeScale: 1, degraded: false, coarse: false });
   });
 });
 
@@ -21,6 +21,16 @@ describe('the overload ladder is never silent', () => {
       'Chuyển động chậm ×0,5 để giữ độ chính xác',
       'Đã hạ chất lượng hiển thị để giữ độ mượt (số liệu không đổi)',
     ]);
+  });
+
+  it('both say so when only the 3D picture was made coarser (#481)', () => {
+    render(<StatusBar />);
+    render(<PerfNotes />);
+    act(() => {
+      usePerfStore.setState({ coarse: true });
+    });
+    for (const note of screen.getAllByRole('status'))
+      expect(note).toHaveTextContent('Đã hạ chất lượng hiển thị để giữ độ mượt');
   });
 
   // Presentation mode hides the status bar; these notices say the same over the stage.

@@ -13,10 +13,11 @@
  * the theme-dependent part (`applyStageLook`) whenever it is given a scene.
  */
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { kelvinLinear } from './color';
 import { LAYER } from './layers';
 import { isWebGLRenderer, type RendererLike } from './renderer';
+import { studioPixels } from './studio';
+import { studioFromPixels, studioLight } from './studioLight';
 
 export type LookPreset = 'studio' | 'outdoor';
 export type StageTheme = 'light' | 'dark';
@@ -53,11 +54,8 @@ export interface Environment {
 /** One environment per renderer (shared by every scene the renderer draws). */
 export function createEnvironment(renderer: RendererLike): Environment {
   if (!isWebGLRenderer(renderer)) return { texture: null, dispose: () => undefined };
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const room = new RoomEnvironment();
-  const target = pmrem.fromScene(room, 0.04);
-  room.dispose();
-  pmrem.dispose();
+  const pixels = studioPixels();
+  const target = pixels ? studioFromPixels(renderer, pixels) : studioLight(renderer);
   return {
     texture: target.texture,
     dispose: () => {

@@ -1144,6 +1144,15 @@ Progress log: `docs/PROGRESS.md`.
   never `requestAnimationFrame`: one beat of at most 60 a second for all, stopped while the game
   covers the page. A simulation never ties its own step to the frame rate (`GAS_STEP`, the engines'
   fixed `dt`). `setInterval` lessons ask `pageCovered()`. Measured with `scripts/perf/measure-app.ps1`.
+- **Opening and moving a 3D view (#481):** `ThreeHost.setScene(scene, dispose)` owns the scene: the old
+  picture stays until the new one is drawn (≤ `OLD_PICTURE_MS`), then the old scene is freed; a view
+  never hides its canvas itself. The studio light and the card's name come from `studio.worker.ts`
+  (`prepareStudio()`, started by `AppShell`); a program is compiled ahead for the target it is drawn
+  into and for the attributes of the geometry it is drawn on, or three.js makes it again mid-frame.
+- Overload in 3D: `report3dOverload()` first draws half the pixels (`perfStore.coarse`), then lowers the
+  tier; `loweredByApp()` is what the `StatusBar` and `PerfNotes` say. Frames are measured by
+  `frameMeter()` (`src/ui/three/loop.ts`), physics 3D included. On Low, or when lowered, `data-glass` is
+  `solid`: panels lose their blur.
 - Overload: render loops call `reportOverload()` from a `FrameMonitor`; memory watchdog in
   `src/perf/memory.ts` (`registerCacheRelease`). Advanced shows the render quality, FPS and RAM in
   the status bar and, with the quality's measurement, in Tệp → "Thông tin máy"

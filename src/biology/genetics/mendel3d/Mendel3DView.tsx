@@ -510,7 +510,9 @@ function Mendel3DScene({
       accents: quality.accents,
     });
     sceneRef.current = sc;
-    h.setScene(sc.scene);
+    h.setScene(sc.scene, () => {
+      sc.dispose();
+    });
     const ui = useMendel3D.getState();
     sc.setField(fieldRef.current);
     shownField.current = fieldRef.current;
@@ -585,7 +587,6 @@ function Mendel3DScene({
         sceneRef.current = null;
         h.setScene(null);
       }
-      sc.dispose();
     };
     // frameCamera and placement only read refs and the scene.
     // eslint-disable-next-line react-hooks/exhaustive-deps

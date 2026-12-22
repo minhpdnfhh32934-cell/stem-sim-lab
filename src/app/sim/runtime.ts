@@ -132,7 +132,7 @@ class SimRuntime {
     };
     this.close();
     useSimStore.setState({ loading: true, error: null, requested: topicId, lesson });
-    usePerfStore.setState({ degraded: false });
+    usePerfStore.setState({ degraded: false, coarse: false });
     try {
       const scene = await loadScene(topicId);
       if (seq !== this.openSeq) return;

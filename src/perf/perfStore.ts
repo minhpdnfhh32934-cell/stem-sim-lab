@@ -22,6 +22,11 @@ export interface PerfState {
    * overload. Visual only — the numbers never change. Cleared when another topic opens.
    */
   degraded: boolean;
+  /**
+   * The rung before it, 3D views only: the picture is drawn with half the pixels and stretched
+   * (`COARSE_PIXELS`), so a slow graphics card keeps 3D where the lower tier would be the 2D picture.
+   */
+  coarse: boolean;
   /** Last JS heap reading (MB) from the memory watchdog; null when not available. */
   memoryMB: number | null;
   setPreference: (p: QualityPreference) => void;
@@ -40,6 +45,7 @@ export const usePerfStore = create<PerfState>()(
       fps: null,
       timeScale: 1,
       degraded: false,
+      coarse: false,
       memoryMB: null,
       setPreference: (preference) => {
         set({ preference });
@@ -87,11 +93,24 @@ export function effectiveTier(
  */
 export const E2E_NO_OVERLOAD_KEY = 'stemsim.e2e.noOverload';
 
-/** Called by render loops when a FrameMonitor reports sustained overload. */
+/** Whether the app lowered the quality by itself (the notices ask this: it is never silent). */
+export const loweredByApp = (s: Pick<PerfState, 'degraded' | 'coarse'>): boolean =>
+  s.degraded || s.coarse;
+
+const ladderOff = () => import.meta.env.DEV && localStorage.getItem(E2E_NO_OVERLOAD_KEY) === '1';
+
+/** Called by 2D render loops when a FrameMonitor reports sustained overload. */
 export function reportOverload(): void {
-  if (import.meta.env.DEV && localStorage.getItem(E2E_NO_OVERLOAD_KEY) === '1') return;
+  if (ladderOff()) return;
   const s = usePerfStore.getState();
   if (!s.degraded && effectiveTier(s) !== 'low') usePerfStore.setState({ degraded: true });
+}
+
+/** The same for a 3D view: fewer pixels first, the lower tier only if it is still too slow. */
+export function report3dOverload(): void {
+  if (ladderOff()) return;
+  if (usePerfStore.getState().coarse) reportOverload();
+  else usePerfStore.setState({ coarse: true });
 }
 
 export function useTierConfig(): TierConfig {

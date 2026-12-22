@@ -5,19 +5,22 @@
  * normally drives it, is not mounted).
  */
 import { Suspense, useEffect, useState } from 'react';
+import { useWorkspaceStore } from '@/app/workspaceStore';
 import type { Bio3DLesson } from '@/biology/view3d/prefs';
 import { useShow3d } from '@/biology/view3d/support';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
 import { cancelFrame, requestFrame } from '@/perf/frames';
 import type { PhysicsScene } from '@/physics/types';
 import { SceneExplanation } from './SceneExplanation';
+import { frameMeter } from '@/ui/three/loop';
 import { sim } from './runtime';
 import { StageCanvas } from './StageCanvas';
 import { StageSkeleton } from './StageSkeleton';
 
 /**
  * Advances the engine at most 60 times a second (what `StageCanvas`'s loop does, minus drawing) while
- * the run plays or a frame is owed; paused, it sleeps until the runtime wakes it (#402).
+ * the run plays or a frame is owed; paused, it sleeps until the runtime wakes it (#402). While it
+ * plays, its frames are measured like any 3D view's: too slow, and the overload ladder steps in.
  */
 function useEngineClock(on: boolean): void {
   useEffect(() => {
@@ -25,9 +28,13 @@ function useEngineClock(on: boolean): void {
     // -1: just (re)started, the first frame only reads the clock (as in `StageCanvas`).
     let last = -1;
     let raf = 0;
+    const meter = frameMeter();
     const loop = (now: number) => {
-      sim.tick(last < 0 ? 0 : (now - last) / 1000);
+      const dt = last < 0 ? 0 : (now - last) / 1000;
       last = now;
+      if (useWorkspaceStore.getState().playing) meter.frame(now, dt);
+      else meter.stop();
+      sim.tick(dt);
       raf = sim.awake ? requestFrame(loop) : 0;
     };
     const wake = () => {
@@ -40,6 +47,7 @@ function useEngineClock(on: boolean): void {
     return () => {
       off();
       cancelFrame(raf);
+      meter.stop();
     };
   }, [on]);
 }

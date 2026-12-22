@@ -2,7 +2,7 @@ import { Gauge, HandGrab, Turtle } from 'lucide-react';
 import { formatNumber, useT } from '@/app/i18n';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useHandStore } from '@/input/hand/handStore';
-import { usePerfStore } from '@/perf/perfStore';
+import { loweredByApp, usePerfStore } from '@/perf/perfStore';
 
 /**
  * What the overload ladder did, said on the stage (MASTER_PROMPT §2.6: smoothness goes first,
@@ -16,7 +16,7 @@ export function PerfNotes({ className }: { className?: string }) {
   const t = useT();
   const locale = useSettingsStore((s) => s.locale);
   const timeScale = usePerfStore((s) => s.timeScale);
-  const degraded = usePerfStore((s) => s.degraded);
+  const degraded = usePerfStore(loweredByApp);
   const handSlowed = useHandStore((s) => s.slowed);
   const slow = timeScale < 0.98;
   const spoken = [

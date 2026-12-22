@@ -36,12 +36,21 @@ function formatParam(locale: Locale, value: string | number): string {
   return typeof value === 'number' ? formatNumber(locale, value) : value;
 }
 
+/** Making one costs far more than using it, and the panels write their numbers ten times a second. */
+const numberFormats = new Map<string, Intl.NumberFormat>();
+
 export function formatNumber(
   locale: Locale,
   value: number,
   options?: Intl.NumberFormatOptions,
 ): string {
-  return new Intl.NumberFormat(locale === 'vi' ? 'vi-VN' : 'en-US', options).format(value);
+  const key = locale + JSON.stringify(options);
+  let format = numberFormats.get(key);
+  if (!format) {
+    format = new Intl.NumberFormat(locale === 'vi' ? 'vi-VN' : 'en-US', options);
+    numberFormats.set(key, format);
+  }
+  return format.format(value);
 }
 
 export type TFunction = (key: MessageKey, params?: MessageParams) => string;
