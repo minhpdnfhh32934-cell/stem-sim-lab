@@ -3008,8 +3008,8 @@ export class WorldRenderer implements GameSystem {
         this.buildRooms(sceneId, rooms, enhanced);
       }
     }
-    this.contact.visible = this.enhanced && q.contactShadows;
-    setRoomShadeStrength(this.enhanced ? q.roomShade : 0);
+    this.contact.visible = this.enhanced;
+    setRoomShadeStrength(this.enhanced ? q.roomShade : 0, this.enhanced ? q.roomBounce : 0);
     // High: the room the player stands in, captured upright; otherwise the generated room, tilted.
     const captured =
       q.roomReflections && this.reflectedRoom !== null
@@ -3840,7 +3840,8 @@ export class WorldRenderer implements GameSystem {
       const f = footprint(entity);
       if (f) things.push(f);
     }
-    setRoomShade(shadeMap(this.game.world.activeRooms, things));
+    const rooms = [...this.sceneRooms.values()].flatMap((scene) => scene.rooms);
+    setRoomShade(shadeMap(rooms, things));
   }
 
   /** High's fittings in a room (dress/fittings.ts): a draw per finish, like its dressing. */

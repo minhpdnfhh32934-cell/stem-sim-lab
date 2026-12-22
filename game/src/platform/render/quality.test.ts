@@ -13,7 +13,7 @@ import type { WorldEntity } from '../../world/World';
 import type { BodyView } from './body/BodyView';
 import { ContactShadows } from './contactShadows';
 import type { ExperimentView } from './ExperimentView';
-import { DETAIL_DISTANCE, Finishes, glassEdge } from './finishes';
+import { DETAIL_DISTANCE, Finishes, glassEdge, REFLECTING } from './finishes';
 import { PEAK } from './lightShow';
 import {
   GLASSWARE,
@@ -109,7 +109,7 @@ const BENCH_GLASSWARE = [
 // The graphics presets' cost, without WebGL (init() is never called: its scene is assembled and
 // what it follows is followed here, through the renderer's own code, as propsWiring.test.ts): Low
 // is the cheap path an integrated GPU can run — three lights, no shadow map, no image-based light,
-// no env map, no sheen pass or contact shadow, one pixel per CSS pixel — what each preset sets on
+// no env map, no sheen pass, one pixel per CSS pixel — what each preset sets on
 // materials and textures is set and given back on a switch (render-quality audit §5.2), and no
 // preset reaches the simulation. Reads private members on purpose, as WorldRenderer.test.ts.
 
@@ -135,6 +135,7 @@ interface View {
   readonly finishes: Finishes;
   deviceBox: { width: number; height: number } | null;
   ground(view: { group: THREE.Group; entity: { id: string; item: object } }): void;
+  rest(view: object, held: boolean): void;
   observeDevicePixels(): void;
   resize(): void;
   readonly resolution: DynamicResolution;
@@ -335,8 +336,8 @@ describe('materials under every preset (render-quality audit §5, §7.7)', () =>
           if (m.name === METAL) {
             seen.metal++;
             expect(s.envMap ?? null, at).toBe(q.reflections > 0 ? room : null);
-            if (q.reflections > 0) expect(s.metalness, at).toBe(1);
-            else expect(s.metalness, at).toBeLessThan(1); // no full metal without a reflection
+            if (q.reflections > 0) expect(s.metalness, at).toBe(REFLECTING);
+            else expect(s.metalness, at).toBeLessThan(REFLECTING); // no full metal without a reflection
           }
           if (m.name === GLASSWARE) {
             seen.glassware++;
@@ -900,11 +901,47 @@ describe('contact shadows under vessels (audit F14)', () => {
     expect(shadow()[1]).toBe(0);
   });
 
-  it.each(GRAPHICS_QUALITIES)('%s: shown from Medium up only', async (quality) => {
+  it('under apparatus only where it stands: none as it moves, is held, hangs or lies on its side', async () => {
+    const { game, view } = await follow('low');
+    let below = 0.1; // from its centre to what is under it: its own half height
+    vi.spyOn(game.physics, 'groundBelow').mockImplementation(() => below);
+    const group = new THREE.Group();
+    group.position.set(1, 1, 2);
+    const timer = {
+      group,
+      entity: { id: 'timer', item: { visual: { size: [0.3, 0.2, 0.1] } } },
+      rested: { at: new THREE.Vector3(Infinity), looked: false, shown: false },
+    };
+    const shown = () => view.contact.placed.includes('timer');
+    const settle = (held = false) => {
+      view.rest(timer, held);
+      view.rest(timer, held);
+      return shown();
+    };
+    expect(settle()).toBe(true);
+    const at = new THREE.Matrix4();
+    view.contact.mesh.getMatrixAt(view.contact.placed.indexOf('timer'), at);
+    expect(at.elements[13]).toBeCloseTo(0.901, 5); // at its foot
+    expect(at.elements[0]).toBeGreaterThan(at.elements[10]); // as long as it is
+    group.position.x += 0.01;
+    view.rest(timer, false);
+    expect(shown()).toBe(false); // pushed along
+    expect(settle()).toBe(true);
+    expect(settle(true)).toBe(false); // in the hand
+    group.position.x += 1;
+    below = 0.4;
+    expect(settle()).toBe(false); // hanging: the bench is 30 cm below it
+    below = 0.1;
+    group.position.x += 1;
+    group.rotation.z = Math.PI / 2;
+    expect(settle()).toBe(false);
+  });
+
+  it.each(GRAPHICS_QUALITIES)('%s: shown', async (quality) => {
     const { game, view } = await follow(quality);
     await game.scenes.load('chemistry-lab');
     view.contact.place('vessel', 0, 0.9, 0, 0.05);
-    expect(view.contact.mesh.visible).toBe(QUALITY[quality].contactShadows);
+    expect(view.contact.mesh.visible).toBe(true);
   });
 });
 

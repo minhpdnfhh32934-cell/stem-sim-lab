@@ -44,7 +44,7 @@ export class ContactShadows {
     this.mesh.visible = false;
   }
 
-  /** Shown (from Medium up) or not: no draw at all when off or empty. */
+  /** Shown (in the enhanced scenes) or not: no draw at all when off or empty. */
   set visible(on: boolean) {
     this.enabled = on;
     this.mesh.visible = on && this.mesh.count > 0;

@@ -31,7 +31,10 @@ const OFF_M = 0.5;
 const OWN = WALL.dark * Math.exp(-OFF_M / WALL.reach);
 
 export interface ShadeMap {
-  /** Red: the shade on the floor; green: the room's height, 0 outside; blue: the walls' alone. */
+  /**
+   * Red: the shade on the floor; green: the room's height, 0 outside; blue: the walls' alone;
+   * alpha: whether light is thrown back in it (not in a darkroom).
+   */
   readonly data: Uint8Array;
   readonly width: number;
   readonly height: number;
@@ -87,6 +90,7 @@ export function shadeMap(
     for (let j = Math.floor((min[2] - z0) / TEXEL_M); j < (max[2] - z0) / TEXEL_M; j++) {
       for (let i = Math.floor((min[0] - x0) / TEXEL_M); i < (max[0] - x0) / TEXEL_M; i++) {
         data[(j * width + i) * 4 + 1] = tall;
+        data[(j * width + i) * 4 + 3] = room.dark ? 0 : 255;
       }
     }
   }
@@ -105,9 +109,10 @@ const uniforms = {
   tRoomShade: { value: none },
   uRoomShadeBox: { value: new THREE.Vector4() },
   uRoomShade: { value: 0 },
+  uRoomBounce: { value: 0 },
 };
 
-/** The map drawn from now on (null: none), and how strong it is (0: off). */
+/** The map drawn from now on (null: none). */
 export function setRoomShade(map: ShadeMap | null): void {
   if (uniforms.tRoomShade.value !== none) uniforms.tRoomShade.value.dispose();
   uniforms.tRoomShade.value = none;
@@ -120,8 +125,10 @@ export function setRoomShade(map: ShadeMap | null): void {
   uniforms.uRoomShadeBox.value.fromArray(map.box);
 }
 
-export function setRoomShadeStrength(strength: number): void {
-  uniforms.uRoomShade.value = strength;
+/** How strong the shade is, and the light thrown back high on the walls (0: none of it). */
+export function setRoomShadeStrength(shade: number, bounce: number): void {
+  uniforms.uRoomShade.value = shade;
+  uniforms.uRoomBounce.value = bounce;
 }
 
 /**
@@ -154,23 +161,32 @@ THREE.MeshStandardMaterial.prototype.onBeforeCompile = function roomShade(shader
 uniform sampler2D tRoomShade;
 uniform vec4 uRoomShadeBox;
 uniform float uRoomShade;
+uniform float uRoomBounce;
 void main() {`,
     )
     .replace(
       '#include <normal_fragment_maps>',
       /* glsl */ `#include <normal_fragment_maps>
-if ( uRoomShade > 0.0 ) {
+float roomBounce = 0.0;
+{
   vec3 roomN = inverseTransformDirection( normal, viewMatrix );
   float upright = 1.0 - abs( roomN.y );
   vec2 roomUv = ( vRoomAt.xz + roomN.xz * ${OFF_M.toFixed(2)} - uRoomShadeBox.xy ) * uRoomShadeBox.zw;
-  vec3 room = texture2D( tRoomShade, roomUv ).rgb;
+  vec4 room = texture2D( tRoomShade, roomUv );
   float under = room.g * ${TALLEST_M.toFixed(1)} - vRoomAt.y; // below the ceiling
   float foot = max( vRoomAt.y, 0.0 );
   float shade = max( roomN.y, 0.0 ) * room.r * ( 1.0 - smoothstep( 0.03, 0.1, foot ) ) // on the floor
     + max( - roomN.y, 0.0 ) * room.b * ( 1.0 - smoothstep( 0.05, 0.3, under ) ) // the ceiling
     + upright * ( 0.38 * exp( - foot / 0.35 ) + 0.34 * exp( - max( under, 0.0 ) / 0.8 )
       + max( room.b - ${OWN.toFixed(3)}, 0.0 ) );
-  diffuseColor.rgb *= 1.0 - uRoomShade * min( shade, 0.8 ) * step( 0.001, room.g ) * step( - 0.2, vRoomAt.y );
+  float inside = step( 0.001, room.g ) * step( - 0.2, vRoomAt.y );
+  diffuseColor.rgb *= 1.0 - uRoomShade * min( shade, 0.8 ) * inside;
+  // What the lamps throw on the floor and the ceiling comes back on the upper walls.
+  roomBounce = uRoomBounce * inside * room.a * mix( 0.4, 1.0, smoothstep( 0.1, 0.8, vRoomAt.y / max( room.g * ${TALLEST_M.toFixed(1)}, 1.0 ) ) );
 }`,
+    )
+    .replace(
+      '#include <lights_fragment_maps>',
+      '#include <lights_fragment_maps>\nirradiance += roomBounce * vec3( 0.97, 0.98, 1.0 );',
     );
 };

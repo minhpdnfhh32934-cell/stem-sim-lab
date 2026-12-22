@@ -214,6 +214,15 @@ describe('ShelfSigns scene assembly and resource sharing (N11, 2026-12-14)', () 
     expect(meshOf(pmRoot, 'standoffs').material).toBe(meshOf(olRoot, 'standoffs').material);
     expect(meshOf(pmRoot, 'accent-bar').material).not.toBe(meshOf(olRoot, 'accent-bar').material);
 
+    // The pilot room's is there twice more, across the wall: the same picture and board (#481).
+    const blade = pmRoot.getObjectByName('blade');
+    const faces: THREE.Object3D[] = [];
+    blade?.traverse((o) => {
+      if ((o as THREE.Mesh).material === meshOf(pmRoot, 'face').material) faces.push(o);
+    });
+    expect(faces).toHaveLength(2);
+    expect(olRoot.getObjectByName('blade')).toBeUndefined();
+
     // Per-sign matte self-lit face material (high roughness, emissive glow).
     const pmFaceMat = meshOf(pmRoot, 'face').material as THREE.MeshStandardMaterial;
     const olFaceMat = meshOf(olRoot, 'face').material as THREE.MeshStandardMaterial;
