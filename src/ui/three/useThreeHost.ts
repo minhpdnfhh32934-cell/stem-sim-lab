@@ -91,6 +91,7 @@ export interface QualityInEffect {
 type CompileAttempt = { scene: THREE.Scene; postfx: PostFx | null; version: number };
 
 const PROGRAM_COMPILE_TIMEOUT_MS = 2_000;
+const OLD_PICTURE_MS = 150;
 
 /** Read-only hooks of the 3D views for end-to-end tests (dev builds only). */
 declare global {
@@ -136,6 +137,12 @@ export class ThreeHost {
   private held = false;
   private readonly cleanups: (() => void)[] = [];
   private disposed = false;
+  private disposeScene: (() => void) | null = null;
+  /** The scene set last has been drawn. */
+  private drawn = false;
+  /** Frees the scene before it, whose picture is still shown. */
+  private replaced: (() => void) | null = null;
+  private hideTimer: ReturnType<typeof setTimeout> | undefined;
   private contextLost = false;
   private readonly opts: () => ThreeHostOptions;
 
@@ -258,9 +265,22 @@ export class ThreeHost {
     if (!this.raf && !this.disposed) this.raf = requestAnimationFrame(this.render);
   };
 
-  setScene(scene: THREE.Scene | null): void {
+  /**
+   * Shows a scene and owns it: `dispose` runs once the next scene is drawn, or with the host. Until
+   * then the last picture, its labels and its compiled programs stay, so a slider that builds the
+   * lesson's scene anew at every step does not blank the view (#481) — for `OLD_PICTURE_MS` at most:
+   * an old picture must not stand next to new numbers while programs compile or a place loads.
+   * `null`: the next scene is on its way, or there is none.
+   */
+  setScene(scene: THREE.Scene | null, dispose?: () => void): void {
     this.cancelCompilation();
-    this.canvas.style.visibility = 'hidden';
+    if (this.drawn) {
+      this.replaced = this.disposeScene;
+      this.hideTimer = setTimeout(this.hide, OLD_PICTURE_MS);
+    } else this.disposeScene?.();
+    this.disposeScene = dispose ?? null;
+    this.drawn = false;
+    if (this.frames === 0) this.hide();
     this.scene = scene;
     this.sceneVersion++;
     if (scene) {
@@ -269,6 +289,18 @@ export class ThreeHost {
       this.preparePostFx(scene);
     }
     this.request();
+  }
+
+  /** Nothing of an earlier scene is shown any more. */
+  private readonly hide = (): void => {
+    this.canvas.style.visibility = 'hidden';
+    this.freeReplaced();
+  };
+
+  private freeReplaced(): void {
+    clearTimeout(this.hideTimer);
+    this.replaced?.();
+    this.replaced = null;
   }
 
   /** The camera's pose now. */
@@ -431,6 +463,9 @@ export class ThreeHost {
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = 0;
     for (const c of this.cleanups.splice(0)) c();
+    this.freeReplaced();
+    this.disposeScene?.();
+    this.disposeScene = null;
     this.controls.dispose();
     this.postfx?.dispose();
     this.postfx = null;
@@ -495,6 +530,8 @@ export class ThreeHost {
     this.canvas.style.visibility = '';
     this.frames++;
     this.opts().onFrame?.(this);
+    this.drawn = true;
+    this.freeReplaced();
   };
 
   /** Holds the first draw until the scene and, when present, its post-processing programs compile. */

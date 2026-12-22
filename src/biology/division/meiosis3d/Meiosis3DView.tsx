@@ -515,7 +515,9 @@ export function Meiosis3DView({
       accents: quality.accents,
     });
     sceneRef.current = { scene: ms, tl };
-    h.setScene(ms.scene);
+    h.setScene(ms.scene, () => {
+      ms.dispose();
+    });
     const ui = useMeiosis3D.getState();
     ms.update(meiosisStateFor(tl, Math.min(ui.t, tl.total)));
     ms.setSelection(ui.selected);
@@ -558,7 +560,6 @@ export function Meiosis3DView({
         sceneRef.current = null;
         h.setScene(null);
       }
-      ms.dispose();
     };
     // createRenderer: a new renderer (tests) needs a new scene too. frameCamera and refit only
     // read refs.

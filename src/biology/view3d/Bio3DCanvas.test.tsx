@@ -192,7 +192,7 @@ describe('biology 3D canvas', () => {
     expect(probe.calls.builds).toBe(1);
     expect(probe.calls.times.at(-1)).toBe(2);
     expect(vi.mocked(renderer.render).mock.calls.length).toBe(drawn + 1);
-    // A new model: rebuilt, the old scene freed, the renderer kept.
+    // A new model: rebuilt, the renderer kept, the old scene freed once the new one is drawn.
     view.rerender(
       <Bio3DCanvas
         lesson="logistic"
@@ -204,6 +204,9 @@ describe('biology 3D canvas', () => {
       />,
     );
     expect(probe.calls.builds).toBe(2);
+    expect(probe.calls.disposed).toBe(0);
+    expect(renderer.domElement.style.visibility).toBe('');
+    await act(() => new Promise((res) => setTimeout(res, 5)));
     expect(probe.calls.disposed).toBe(1);
     expect(r.made).toHaveLength(1);
     view.unmount();

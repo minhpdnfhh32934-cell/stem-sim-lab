@@ -397,7 +397,7 @@ describe('useThreeHost', () => {
     view.unmount();
   });
 
-  it('hides a previously drawn scene until its replacement is drawn', async () => {
+  it('keeps the drawn scene for a moment, then hides it until its replacement is drawn', async () => {
     const { factory, made } = fakeRenderer();
     const pending = deferred<undefined>();
     let waitingFor: THREE.Scene | null = null;
@@ -413,7 +413,8 @@ describe('useThreeHost', () => {
     const first = new THREE.Scene();
     const second = new THREE.Scene();
     const canvas = made[0]!.domElement;
-    out.host!.setScene(first);
+    const freed: string[] = [];
+    out.host!.setScene(first, () => freed.push('first'));
     flush();
     await act(async () => {
       await Promise.resolve();
@@ -424,12 +425,19 @@ describe('useThreeHost', () => {
     expect(made[0]?.render).toHaveBeenCalledWith(first, out.host!.camera);
 
     waitingFor = second;
-    out.host!.setScene(second);
-    expect(canvas.style.visibility).toBe('hidden');
-    expect(made[0]?.render).toHaveBeenCalledTimes(1);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    // Replaced before it was drawn: freed at once, and the picture's time is not extended.
+    out.host!.setScene(new THREE.Scene(), () => freed.push('never drawn'));
+    vi.advanceTimersByTime(100);
+    out.host!.setScene(second, () => freed.push('second'));
+    expect(freed).toEqual(['never drawn']);
+    expect(canvas.style.visibility).toBe('');
     flush();
-    expect(canvas.style.visibility).toBe('hidden');
     expect(made[0]?.render).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(60);
+    vi.useRealTimers();
+    expect(canvas.style.visibility).toBe('hidden');
+    expect(freed).toEqual(['never drawn', 'first']);
     await act(async () => {
       pending.resolve(undefined);
       await pending.promise;
@@ -439,7 +447,14 @@ describe('useThreeHost', () => {
     flush();
     expect(made[0]?.render).toHaveBeenLastCalledWith(second, out.host!.camera);
     expect(canvas.style.visibility).toBe('');
+    // The next one is ready in time: no blank, and the scene before it is freed once it is drawn.
+    out.host!.setScene(first, () => freed.push('third'));
+    expect(freed).toHaveLength(2);
+    flush();
+    expect(canvas.style.visibility).toBe('');
+    expect(freed.at(-1)).toBe('second');
     view.unmount();
+    expect(freed).toEqual(['never drawn', 'first', 'second', 'third']);
   });
 
   it('falls back to drawing if async program compilation rejects', async () => {
