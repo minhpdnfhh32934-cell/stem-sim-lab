@@ -259,8 +259,8 @@ to Trung bình and say so.
 8. A 3D lesson playing, the app sent to the background for 2 minutes, then brought back: does the
    picture come back, or does the lesson fall back to its 2D picture?
 
-**SimLab 3D.** The time from the tap until its menu shows; the frame rate in its three rooms
-(preparation room, hall, Physics room); Back inside the game (the APK has no trailer, so the
+**SimLab 3D.** The time from the tap until its menu shows; the frame rate in the
+preparation room, the hall, the Physics gallery and one of its rooms (Kinematics); Back inside the game (the APK has no trailer, so the
 menu shows no trailer button); the app sent to the background and brought back; opening the game
 from a playing physics lesson (the lesson should be paused when you come back, and stay paused). Read the frame rate from the game's own overlay: **F3** shows the FPS, the frame
 times (mean and slowest), the display rate the browser offers, the frame cap, the graphics preset
