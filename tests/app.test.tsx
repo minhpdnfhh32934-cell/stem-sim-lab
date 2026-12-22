@@ -173,7 +173,7 @@ describe('App shell (Phase 0)', () => {
     const user = userEvent.setup();
     renderInLab();
     await user.click(screen.getByRole('button', { name: 'Cài đặt' }));
-    await user.click(screen.getByRole('radio', { name: 'English' }));
+    await user.click(await screen.findByRole('radio', { name: 'English' }));
     expect(screen.getByRole('radio', { name: 'Physics' })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('en');
   });
@@ -190,6 +190,7 @@ describe('App shell (Phase 0)', () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole('button', { name: 'Cài đặt' }));
+    await screen.findByRole('dialog');
     await user.keyboard('{F5}');
     expect(useLayoutStore.getState().presentation).toBe(false);
   });

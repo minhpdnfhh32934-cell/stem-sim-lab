@@ -4136,19 +4136,22 @@ export class WorldRenderer implements GameSystem {
     this.hurried = false;
     await this.compileOnly(renderer, objects);
     // One label a frame: the warm-up's batches painted three or four in one (60 ms, #481).
-    await this.paintLabels(objects, new Slicer(WAKE_SLICE_MS, nextFrame, { share: 0.2 }));
+    const slices = new Slicer(WAKE_SLICE_MS, nextFrame, { share: 0.2 });
+    // A door opened meanwhile: shown now, a slow frame rather than an empty room.
+    if (!(await this.paintLabels(objects, slices))) return;
     await this.warmDraw(this.firstDraws(renderer, objects), null, WAKE_BYTES);
   }
 
-  /** The labels among `objects` painted ahead of their upload, until a door opens on their room. */
-  private async paintLabels(objects: readonly THREE.Object3D[], slices: Slicer): Promise<void> {
+  /** The labels among `objects` painted ahead of their upload; false if a door opened on their room. */
+  private async paintLabels(objects: readonly THREE.Object3D[], slices: Slicer): Promise<boolean> {
     for (const object of objects) {
       const { map } = (object as THREE.Mesh).material as Partial<THREE.MeshStandardMaterial>;
       if (!(map instanceof PaintedTexture)) continue;
       await slices.tick();
-      if (this.hurried) return;
+      if (this.hurried) return false;
       map.prepare();
     }
+    return !this.hurried;
   }
 
   private addEntity(entity: WorldEntity): void {

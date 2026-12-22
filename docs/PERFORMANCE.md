@@ -167,6 +167,30 @@ hồ sơ trình duyệt mới; "lần sau" là mở lại khi trình duyệt đ�
 
 Còn lại ở hai bài cảnh thật là lúc đưa ảnh 8K lên card (khoảng 0,1–0,2 s).
 
+## Mở ứng dụng và vào game nhẹ hơn (#481, 23/12/2026)
+
+**Mã tải lúc mở ứng dụng:** hộp Cài đặt và khung chat AI Teacher chỉ tải khi mở lần đầu (`useLoaded`), nên
+mã khởi động giảm 35 %. **Phân tử 3D:** chọn một nguyên tử chỉ vẽ lại phần tô sáng; trước đó mỗi lần bấm dựng lại cả
+trình xem (6 ngữ cảnh WebGL mới, khung dài nhất 18–25 ms; nay 0 và 7–11 ms).
+
+**Thanh bước của bốn bài Sinh học 3D** (nguyên phân, giảm phân, DNA → protein, Mendel): `shownTime` cập nhật 10 lần
+mỗi giây khi đang chạy, đúng thời điểm khi dừng; hình vẫn vẽ mỗi khung. Bài Mendel: luồng chính 26 → 22 %.
+
+**Vào khu Vật lí của SimLab 3D**, mức Thấp, RTX 5060, cửa sổ 2560×1600, bản dựng chưa nén, đứng 3 s ở menu:
+
+| Đo                                  | Trước        | Sau                      |
+| ----------------------------------- | ------------ | ------------------------ |
+| Thời gian vào, CPU thường           | 8,0 s        | 6,2 s                    |
+| Thời gian vào, CPU làm chậm 4 lần   | 29–30 s      | 24 s                     |
+| Bộ nhớ của trang, Thấp / Cao        | 1,6 / 2,4 GB | 1,1 / 1,9 GB             |
+| Bộ nhớ trên card, Thấp / Cao        | 0,8 / 1,5 GB | 0,4 / 1,0 GB             |
+| Khung dài nhất khi đi qua phòng ngủ | 18 ms        | 36 ms (780M: 24 → 42 ms) |
+
+Cả mười phòng từng được biên dịch, viết chữ và vẽ thử trước khi vào. Nay chỉ phòng ở gần; phòng xa ngủ ngay từ đầu và được
+chuẩn bị khi người chơi tới gần, mỗi khung một nhãn chữ và 2 MB ảnh (`WAKE_BYTES`). Chữ trên nhãn chỉ vẽ lúc card cần, rồi
+trả lại bộ nhớ (`paintedTexture.ts`): 317 → 46 MB ảnh nhãn. **Chưa đạt đích 15 s** trên CPU chậm (giả lập): phần còn lại
+là dựng đồ vật của cả mười phòng, cơ thể nhân vật và trình điều khiển đồ họa.
+
 ## Chọn mức chất lượng tự động (Giai đoạn 1)
 
 Lần đầu mở app, app đo nhanh cấu hình máy trong khoảng 1,2 giây (`src/perf/benchmark.ts`):

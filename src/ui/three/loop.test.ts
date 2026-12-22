@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePerfStore } from '@/perf/perfStore';
-import { frameMeter, useFrameLoop } from './loop';
+import { frameMeter, shownTime, useFrameLoop } from './loop';
 
 /** Manual requestAnimationFrame queue: each `frames(n)` advances n frames of `ms`. */
 let queue = new Map<number, FrameRequestCallback>();
@@ -111,4 +111,9 @@ describe('the overload ladder of a 3D view with two loops (#481)', () => {
     slow(10);
     expect(usePerfStore.getState().degraded).toBe(true);
   });
+});
+
+it('shownTime: ten steps a second while it plays, the exact time when it stands', () => {
+  expect(shownTime({ t: 1.2345, playing: true })).toBe(1.2);
+  expect(shownTime({ t: 1.2345, playing: false })).toBe(1.2345);
 });
