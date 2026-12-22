@@ -35,11 +35,11 @@ const ParameterSchema = z
   })
   .refine((p) => p.min <= p.default && p.default <= p.max, 'must satisfy min ≤ default ≤ max')
   .refine((p) => p.presets.every((s) => s.value >= p.min && s.value <= p.max), {
-    message: 'every preset must lie within min … max',
+    error: 'every preset must lie within min … max',
     path: ['presets'],
   })
   .refine((p) => !p.simulated || p.presets.some((s) => s.value === p.default), {
-    message: 'a simulated setting offers its default (the real lab’s value) among its presets',
+    error: 'a simulated setting offers its default (the real lab’s value) among its presets',
     path: ['simulated'],
   });
 

@@ -5,17 +5,27 @@
 //! - `store`: the MSIX package from the Microsoft Store. Windows gives a packaged app a
 //!   "package identity"; the Store installs and updates it, so the in-app web update is off
 //!   (user decision 2026-10-13: Store copies update only through the Store).
+//! - `android`: the APK (plan #364). A new APK replaces the app as a whole: no web update either.
 
 use std::sync::OnceLock;
 
-/// "store" when the app runs from an MSIX package, else "github".
+/// "android" on Android, "store" when the app runs from an MSIX package, else "github".
 pub fn current() -> &'static str {
     static CHANNEL: OnceLock<&'static str> = OnceLock::new();
-    CHANNEL.get_or_init(|| if packaged() { "store" } else { "github" })
+    CHANNEL.get_or_init(|| {
+        if cfg!(target_os = "android") {
+            "android"
+        } else if packaged() {
+            "store"
+        } else {
+            "github"
+        }
+    })
 }
 
-pub fn is_store() -> bool {
-    current() == "store"
+/// Only a GitHub install downloads its own web part; Store and Android copies are replaced whole.
+pub fn updates_itself() -> bool {
+    current() == "github"
 }
 
 #[cfg(windows)]
@@ -41,6 +51,6 @@ mod tests {
     fn tests_run_outside_a_package() {
         // `cargo test` never runs inside an MSIX package.
         assert_eq!(current(), "github");
-        assert!(!is_store());
+        assert!(updates_itself());
     }
 }

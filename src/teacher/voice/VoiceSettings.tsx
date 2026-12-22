@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { getTransport } from '@/ai/transport';
+import { useIsAndroid } from '@/app/android/platform';
 import { formatNumber, useT } from '@/app/i18n';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
@@ -32,7 +33,8 @@ import {
   localVoiceStatus,
   type LocalVoiceStatus,
 } from './localVoice';
-import { listVoices, speechSupported, toSpokenText, vietnameseVoices } from './speak';
+import { speechSupported, toSpokenText, vietnameseVoices } from './speak';
+import { useOsVoices } from './useOsVoices';
 import {
   GEMINI_TTS_MODELS,
   GEMINI_VOICES,
@@ -51,24 +53,6 @@ import '@/teacher/chat/chat.css';
 import './voice.css';
 
 const ENGINE_ICONS = { system: Monitor, gemini: Cloud, local: HardDrive } as const;
-
-function useOsVoices(): SpeechSynthesisVoice[] {
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>(() => listVoices());
-  useEffect(() => {
-    const update = () => {
-      setVoices(listVoices());
-    };
-    try {
-      speechSynthesis.addEventListener('voiceschanged', update);
-      return () => {
-        speechSynthesis.removeEventListener('voiceschanged', update);
-      };
-    } catch {
-      return;
-    }
-  }, []);
-  return voices;
-}
 
 /** Settings → "Giọng nói": the voice source, how it reads, and a preview. */
 export function VoiceSettings() {
@@ -408,6 +392,8 @@ function GeminiVoice() {
 
 function LocalVoice() {
   const t = useT();
+  // Not on the Android copy (plan #402, decision Q4): localVoice.ts refuses it there too.
+  const android = useIsAndroid();
   const locale = useSettingsStore((s) => s.locale);
   const [status, setStatus] = useState<LocalVoiceStatus | 'checking'>('checking');
   const [progress, setProgress] = useState<{
@@ -484,13 +470,17 @@ function LocalVoice() {
       <p className="muted small">
         {t('voice.localLicence', { licence: LOCAL_VOICE.licence, size: LOCAL_VOICE.sizeLabel })}
       </p>
+      {android && <p className="muted">{t('voice.localNotOnPhone')}</p>}
       <div className="settings-actions">
         {status === 'ready' ? (
           <>
-            <span className="voice-status is-ok">
-              <CircleCheck size={14} aria-hidden="true" />
-              {t('voice.localReady')}
-            </span>
+            {/* On Android a voice an older APK downloaded is stored but never read: delete only. */}
+            {!android && (
+              <span className="voice-status is-ok">
+                <CircleCheck size={14} aria-hidden="true" />
+                {t('voice.localReady')}
+              </span>
+            )}
             <button type="button" className="btn" disabled={busy} onClick={() => void remove()}>
               <Trash2 size={14} />
               {t('voice.localDelete')}
@@ -500,7 +490,7 @@ function LocalVoice() {
           <button
             type="button"
             className="btn btn--accent"
-            disabled={busy || status === 'checking'}
+            disabled={busy || status === 'checking' || android}
             onClick={() => void download()}
           >
             {busy ? <LoaderCircle size={14} className="spin" /> : <Download size={14} />}

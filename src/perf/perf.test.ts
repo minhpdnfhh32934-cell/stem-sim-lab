@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { classify, cpuProbe } from './benchmark';
+import { describe, expect, it, vi } from 'vitest';
+import { classify, cpuProbe, hasWebGL2 } from './benchmark';
 import { FrameMonitor } from './frameMonitor';
 import { E2E_NO_OVERLOAD_KEY, effectiveTier, reportOverload, usePerfStore } from './perfStore';
 import { TIERS, lowerTier } from './tiers';
@@ -93,5 +93,23 @@ describe('memory watchdog', () => {
     off();
     releaseCaches();
     expect(freed).toBe(1);
+  });
+});
+
+describe('WebGL 2 probe (#402)', () => {
+  it('hands its context back as soon as it has looked', () => {
+    const loseContext = vi.fn();
+    const gl = {
+      getExtension: (name: string) => (name === 'WEBGL_lose_context' ? { loseContext } : null),
+    };
+    const spy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(gl as never);
+    try {
+      expect(hasWebGL2()).toBe(true);
+      expect(loseContext).toHaveBeenCalledTimes(1);
+      spy.mockReturnValue(null);
+      expect(hasWebGL2()).toBe(false);
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });

@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { pickTex } from '@/core/data/dataset';
 import { registeredEngines } from '@/core/sim/engine';
 import '@/workers/engines';
-import { loadScene, sceneIds } from './registry';
+import { hasScene, lessonOf, lessonSims, loadScene, sceneIds } from './registry';
 import { Camera } from './render/camera';
 import type { DrawOptions, ThemeColors } from './types';
+import { TOPICS_3D } from '@/app/topicView';
 
 describe('physics registry', () => {
   it('every scene has its engine registered in src/workers/engines.ts', async () => {
@@ -14,6 +15,83 @@ describe('physics registry', () => {
       expect(scene.id, id).toBe(id);
       expect(engines, `${id} → ${scene.engineId}`).toContain(scene.engineId);
     }
+  });
+
+  it('a name every object has is neither a scene nor a lesson (a file may hold any text)', () => {
+    for (const name of ['constructor', 'toString', '__proto__']) {
+      expect(hasScene(name)).toBe(false);
+      expect(lessonSims(name)).toEqual([]);
+    }
+  });
+
+  it('keeps both basketball variants in the oblique lesson row in the requested order', () => {
+    expect(lessonSims('obliqueProjectile').map((scene) => scene.id)).toEqual([
+      'obliqueProjectile',
+      'shotPut',
+      'basketShot',
+      'basketShotDrag',
+    ]);
+  });
+
+  it('adds the Bài 10 sub-simulations in order without expanding the AI topic list', async () => {
+    const entries = lessonSims('freeFall');
+    const row = entries.map((entry) => entry.id);
+    expect(row.slice(-2)).toEqual(['fallMarker', 'twinDrop']);
+    for (const entry of entries.filter((item) => ['fallMarker', 'twinDrop'].includes(item.id)))
+      expect(entry.params?.g).toBeUndefined();
+    expect(lessonOf('fallMarker')).toBe('freeFall');
+    expect(lessonOf('twinDrop')).toBe('freeFall');
+    const aiTopics = sceneIds().filter((id) => lessonOf(id) === id);
+    expect(aiTopics).not.toContain('fallMarker');
+    expect(aiTopics).not.toContain('twinDrop');
+    expect(TOPICS_3D.has('fallMarker')).toBe(true);
+    expect(TOPICS_3D.has('twinDrop')).toBe(true);
+    for (const id of ['fallMarker', 'twinDrop']) {
+      expect(hasScene(id)).toBe(true);
+      expect((await loadScene(id)).view3d).toBeDefined();
+    }
+  });
+
+  it('keeps every free-fall slider bounded, stepped, unit-labelled, and valid for its defaults', async () => {
+    for (const id of ['fallMarker', 'twinDrop']) {
+      const scene = await loadScene(id);
+      for (const param of scene.params.filter((item) => item.kind === 'number')) {
+        const value = scene.defaults[param.key];
+        if (value === undefined) throw new Error(`${id}/${param.key} has no default`);
+        expect(param.unit, `${id}/${param.key} unit`).toBeTruthy();
+        expect(param.min, `${id}/${param.key} minimum`).toBeDefined();
+        expect(param.max, `${id}/${param.key} maximum`).toBeDefined();
+        expect(param.step, `${id}/${param.key} step`).toBeGreaterThan(0);
+        expect(value, `${id}/${param.key} default`).toBeGreaterThanOrEqual(param.min!);
+        expect(value, `${id}/${param.key} default`).toBeLessThanOrEqual(param.max!);
+        const steps = (value - param.min!) / param.step!;
+        expect(steps, `${id}/${param.key} default step`).toBeCloseTo(Math.round(steps), 8);
+      }
+    }
+    const marker = await loadScene('fallMarker');
+    expect(marker.defaults).toMatchObject({ s: 2, m: 4 });
+    expect(marker.params.find((param) => param.key === 's')).toMatchObject({
+      min: 0,
+      max: 5,
+      step: 0.05,
+      unit: 'm',
+    });
+    const twin = await loadScene('twinDrop');
+    expect(twin.defaults).toMatchObject({ h1: 4, h2: 8, m1: 4, m2: 7 });
+    for (const key of ['h1', 'h2'])
+      expect(twin.params.find((param) => param.key === key)).toMatchObject({
+        min: 0.1,
+        max: 200,
+        step: 0.1,
+        unit: 'm',
+      });
+    for (const key of ['m1', 'm2'])
+      expect(twin.params.find((param) => param.key === key)).toMatchObject({
+        min: 0.01,
+        max: 20,
+        step: 0.01,
+        unit: 'kg',
+      });
   });
 
   it('a scene marked endless runs on: no end without a caller tEnd (#205 C1)', async () => {

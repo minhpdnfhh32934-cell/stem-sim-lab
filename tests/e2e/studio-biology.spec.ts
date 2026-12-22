@@ -1,6 +1,6 @@
 declare const process: { env: Record<string, string | undefined> };
 import { expect, test, type Page } from '@playwright/test';
-import { enterLab, enterStudio } from './nav';
+import { enterLab, enterStudio, expectStudioShown } from './nav';
 
 /**
  * Biology Studio, lesson "Nguyên phân 3D" on the lab's own mitosis model: predict → experiment
@@ -61,7 +61,7 @@ async function expectSoftwareWebGL(page: Page): Promise<void> {
 
 async function openMitosisTopic(page: Page): Promise<void> {
   await page.getByRole('radio', { name: 'Sinh học' }).click();
-  // The topic's "Đã học" mark is the button's description; the pattern also allows a suffix.
+  // The topic's "Đã mở" mark is the button's description; the pattern also allows a suffix.
   await page
     .getByRole('list', { name: 'Sinh học' })
     .getByRole('button', { name: /^Nguyên phân( |$)/ })
@@ -103,6 +103,7 @@ test('Biology Studio: mitosis lesson end to end, session kept, lab settings give
     .getByRole('complementary', { name: 'Bảng thuộc tính' })
     .getByRole('button', { name: /^Học theo bài: Nguyên phân 3D/ })
     .click();
+  await expectStudioShown(page);
   await expect(page.getByRole('tab', { name: 'Sinh học' })).toHaveAttribute(
     'aria-selected',
     'true',

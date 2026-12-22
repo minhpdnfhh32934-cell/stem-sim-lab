@@ -81,6 +81,8 @@ export class Hud implements GameSystem {
   private results: ResultsPanel | null = null;
   private resultsLoad: Promise<void> | null = null;
   private resultsProblem = '';
+  /** Closes the results under a finger (shown on phones and tablets only: no look then). */
+  private readonly resultsClose = el('button', 'menu-button results-close');
   /** The station whose results are open, and the monitor they were opened at. */
   private resultsOpen: { stationId: string; monitorId: string | null } | null = null;
 
@@ -714,6 +716,9 @@ export class Hud implements GameSystem {
     this.resultsLoad ??= import('./ResultsPanel').then(
       ({ ResultsPanel }) => {
         this.results = new ResultsPanel(this.game.texts);
+        this.resultsClose.type = 'button';
+        this.resultsClose.addEventListener('click', () => this.closeResults());
+        this.results.root.append(this.resultsClose);
         this.root.append(this.results.root);
       },
       (error: unknown) => {
@@ -778,6 +783,7 @@ export class Hud implements GameSystem {
             keys,
           );
     this.objective.setAttribute('aria-label', t.ui('hud.objective', 'Objective'));
+    this.resultsClose.textContent = t.ui('controls.close', 'Close');
   }
 
   /**
@@ -790,6 +796,7 @@ export class Hud implements GameSystem {
     const active = procedures.activeProcedure();
     if (!active) {
       this.experimentObjective();
+      this.objective.scrollTop = 0;
       return;
     }
     this.dockObjective(false);
@@ -849,6 +856,8 @@ export class Hud implements GameSystem {
       el('p', 'sr-only', `${position}${view.stageLabel ? ` · ${view.stageLabel}` : ''}`),
       list,
     );
+    // A short screen's plate scrolls (styles.css): after a change it shows its top again.
+    this.objective.scrollTop = 0;
   }
 
   /**

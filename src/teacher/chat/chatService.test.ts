@@ -165,6 +165,42 @@ describe('AI Teacher chat service', () => {
     ).rejects.toMatchObject({ section: 'ai', retry: false });
   });
 
+  it('with "Tra thêm Wikipedia" on, a question no AI can answer is not sent to Wikipedia', async () => {
+    useChatStore.setState({ webLookup: true });
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'));
+    setTransportForTests(transport(['gemini'], calls));
+    // Think without the reviewer's key, then no AI connected at all.
+    await expect(
+      askTeacher('lực là gì', 'vi', [], { includeScreen: false, think: true }),
+    ).rejects.toThrow(/API thứ hai/);
+    useAiStore.setState({ provider: 'off' });
+    await expect(
+      askTeacher('lực là gì', 'vi', [], { includeScreen: false, think: false }),
+    ).rejects.toThrow(/AI trực tuyến đang tắt/);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(0);
+    fetchSpy.mockRestore();
+  });
+
+  it('with "Tra thêm Wikipedia" on, nothing goes to Wikipedia without the API key or Gemma', async () => {
+    useChatStore.setState({ webLookup: true });
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'));
+    // Gemini chosen, no key at all.
+    setTransportForTests(transport([], calls));
+    await expect(
+      askTeacher('lực là gì', 'vi', [], { includeScreen: false, think: false }),
+    ).rejects.toThrow(/Chưa có khóa API/);
+    // Gemma chosen by the learner, no WebGPU here.
+    useChatStore.setState({ engine: 'gemma', engineChosen: true });
+    setTransportForTests(transport(['gemini'], calls));
+    await expect(
+      askTeacher('lực là gì', 'vi', [], { includeScreen: false, think: false }),
+    ).rejects.toThrow(/WebGPU/);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(0);
+    fetchSpy.mockRestore();
+  });
+
   it('the screen-context system prompt reaches the provider only when enabled', async () => {
     setTransportForTests(transport(['gemini'], calls));
     await askTeacher('lực là gì', 'vi', [], { includeScreen: false, think: false });
@@ -432,6 +468,25 @@ describe('AI Teacher long conversations', () => {
     expect(sent.join(' ')).not.toContain('0912345678');
     expect(sent.at(-1)).toContain('Gia tốc là gì?');
     expect(sent).toHaveLength(3);
+  });
+
+  it('a question stopped with "Dừng" (no answer) never travels as history', async () => {
+    // Machine B's sweep 19/11 (N2): Gemma 1B and E2B answered the stopped question
+    // ("ném ngang") instead of the new one ("ba định luật Newton").
+    setTransportForTests(scripted(() => ({ content: 'Câu trả lời' })));
+    const saved: ChatMessageRecord[] = [
+      { id: 'u1', role: 'user', content: 'Lực là gì?' },
+      { id: 'a1', role: 'assistant', content: 'Lực là đại lượng vectơ.' },
+      { id: 'u2', role: 'user', content: 'Giảng bài ném ngang' },
+    ];
+    await askTeacher('Ba định luật Newton là gì?', 'vi', saved, {
+      includeScreen: false,
+      think: false,
+    });
+    const sent = calls.at(-1)?.messages.map((m) => m.content) ?? [];
+    expect(sent.join(' ')).not.toContain('ném ngang');
+    expect(sent).toHaveLength(3);
+    expect(sent.at(-1)).toContain('Ba định luật Newton');
   });
 
   it('a failed summary never blocks the answer', async () => {

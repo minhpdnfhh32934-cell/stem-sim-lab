@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useIsAndroid } from '@/app/android/platform';
 import { useT } from '@/app/i18n';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useWorkspaceStore, type SettingsSection } from '@/app/workspaceStore';
@@ -37,14 +38,17 @@ function downscalePhoto(dataUrl: string): Promise<string> {
  * Photograph-a-problem flow shared by the home page and the simulation top bar: camera dialog
  * state plus "Lấy ảnh" transcription (`readProblemPhoto`: safety gates, the learner's own AI, the
  * output filter). The text always lands in the problem box for review; analysis (with its input
- * checks) stays separate. `cameraAllowed` is false while the safety gates are closed: the camera
- * buttons are then hidden.
+ * checks) stays separate. `cameraAllowed` is false while the safety gates are closed and on the
+ * Android copy: the camera buttons are then hidden.
  */
 export function usePhotoCapture() {
   const t = useT();
   const locale = useSettingsStore((s) => s.locale);
   const setProblemText = useWorkspaceStore((s) => s.setProblemText);
-  const cameraAllowed = useSafetyStore((s) => s.status?.aiAllowed ?? false);
+  // Nor on the Android copy (plan #402): reading a photo needs an AI the phone does not have, and
+  // the manifest asks for no camera permission.
+  const android = useIsAndroid();
+  const cameraAllowed = useSafetyStore((s) => s.status?.aiAllowed ?? false) && !android;
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraBusy, setCameraBusy] = useState(false);
   const [cameraError, setError] = useState('');

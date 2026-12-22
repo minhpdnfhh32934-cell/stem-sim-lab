@@ -2,6 +2,7 @@ import { Disposables } from '../../core/EventBus';
 import { describeError, type GameSystem } from '../../core/SystemRunner';
 import type { Game } from '../../game/Game';
 import { listen } from '../BrowserInput';
+import { simlabGame } from '../net/simlabHost';
 import { controlGroups } from './ControlsPanel';
 import { el } from './dom';
 import type { SettingsPanel } from './settings';
@@ -31,6 +32,9 @@ export class PauseMenu implements GameSystem {
   };
   private readonly resumeButton = el('button', 'menu-button primary');
   private readonly settingsButton = el('button', 'menu-button');
+  /** Hand control by camera, where SimLab offers it (2026-12-17). */
+  private readonly handButton = el('button', 'menu-button');
+  private handOn = false;
   private readonly homeButton = el('button', 'menu-button caution');
   private readonly confirmText = el('p', 'pause-note');
   private readonly leaveButton = el('button', 'menu-button caution');
@@ -72,6 +76,7 @@ export class PauseMenu implements GameSystem {
       note,
       button(this.resumeButton, () => this.resume()),
       button(this.settingsButton, () => this.show('settings')),
+      ...(simlabGame()?.hand ? [button(this.handButton, () => this.toggleHands())] : []),
       button(this.homeButton, () => this.askToLeave()),
     );
     const keys = el('section', 'pause-keys');
@@ -97,6 +102,7 @@ export class PauseMenu implements GameSystem {
       this.resumeButton.textContent = t.ui('pause.resume', 'Resume');
       this.settingsButton.textContent = t.ui('menu.settings', 'Settings');
       this.homeButton.textContent = t.ui('pause.home', 'Back to the main menu');
+      this.handText();
       backButton.textContent = t.ui('pause.back', 'Back');
       cancelButton.textContent = t.ui('pause.cancel', 'Cancel');
       this.keysTitle.textContent = t.ui('controls.title', 'Controls');
@@ -141,6 +147,27 @@ export class PauseMenu implements GameSystem {
   dispose(): void {
     this.subscriptions.dispose();
     this.root.remove();
+  }
+
+  /** The camera may stop by itself (unplugged, or "Tắt camera" beside the game). */
+  update(): void {
+    if ((simlabGame()?.hand?.on() ?? false) !== this.handOn) this.handText();
+  }
+
+  /** Stays paused: Windows may ask for the camera first, and that needs the mouse. */
+  private toggleHands(): void {
+    const hand = simlabGame()?.hand;
+    if (hand?.on()) hand.stop();
+    else hand?.start();
+    this.handText();
+  }
+
+  private handText(): void {
+    const t = this.game.texts;
+    this.handOn = simlabGame()?.hand?.on() ?? false;
+    this.handButton.textContent = this.handOn
+      ? t.ui('pause.handsOff', 'Stop using my hands')
+      : t.ui('pause.hands', 'Play with my hands (camera)');
   }
 
   private playing(): boolean {

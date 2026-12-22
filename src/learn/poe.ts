@@ -1,6 +1,11 @@
 import type { LocalizedText } from '@/core/data/dataset';
 import type { Params, PhysicsScene } from '@/physics/types';
-import { answerValue } from './challenges';
+import { answerValue, optimum, type Challenge } from './challenges';
+import { COASTING_CART_POE } from '@/physics/incline/coastingCart/learning';
+import { CARGO_TOW_POE } from '@/physics/incline/cargoTow/learning';
+import { SPRING_LAUNCHER_POE } from '@/physics/thirdlaw/springLauncher/learning';
+import { FALL_MARKER_POE } from '@/physics/projectile/fallMarker/learning';
+import { TWIN_DROP_POE } from '@/physics/projectile/twinDrop/learning';
 
 /**
  * "Dự đoán trước" — Predict, Observe, Explain (PROMPT_PHAN_2 A4.1). One question per topic:
@@ -10,6 +15,8 @@ import { answerValue } from './challenges';
  */
 export type PoeChoice =
   | { kind: 'direction'; dir: 'up' | 'down' | 'same' }
+  | { kind: 'angleOrder'; relation: 'less' | 'equal' | 'greater' }
+  | { kind: 'basketOutcome'; outcome: 'short' | 'score' | 'long' }
   /** after / before ratio offered as a choice. */
   | { kind: 'ratio'; ratio: number };
 
@@ -20,9 +27,13 @@ export interface Poe {
   param: string;
   factor: number;
   answer: string;
+  /** A second solver answer to compare with `answer`, both at the same input values. */
+  compareTo?: string;
   question: LocalizedText;
   choices: PoeChoice[];
   start?: Params;
+  /** Compare the solver's optimal value of `param` with this reference via the challenge grid. */
+  optimum?: { reference: number };
 }
 
 const L = (vi: string, en: string): LocalizedText => ({ vi, en });
@@ -31,9 +42,17 @@ const DIRS: PoeChoice[] = [
   { kind: 'direction', dir: 'down' },
   { kind: 'direction', dir: 'same' },
 ];
+const ANGLE_ORDER: PoeChoice[] = [
+  { kind: 'angleOrder', relation: 'less' },
+  { kind: 'angleOrder', relation: 'equal' },
+  { kind: 'angleOrder', relation: 'greater' },
+];
 const ratios = (...r: number[]): PoeChoice[] => r.map((ratio) => ({ kind: 'ratio', ratio }));
 
 export const POES: readonly Poe[] = [
+  COASTING_CART_POE,
+  CARGO_TOW_POE,
+  SPRING_LAUNCHER_POE,
   {
     id: 'uniformMotion.vA',
     topic: 'uniformMotion',
@@ -71,6 +90,33 @@ export const POES: readonly Poe[] = [
     choices: ratios(1, Math.SQRT2, 2, 4),
   },
   {
+    id: 'gravityTiming.s',
+    topic: 'gravityTiming',
+    param: 's',
+    factor: 4,
+    answer: 't_gate',
+    question: L(
+      'Nếu hạ cổng quang từ 0,2 m xuống 0,8 m dưới chỗ thả (xa gấp 4 lần), thời gian rơi tới cổng quang thay đổi thế nào?',
+      'If the light gate is lowered from 0.2 m to 0.8 m below the release (four times as far), how does the time to fall to it change?',
+    ),
+    choices: ratios(1, 2, 4, 16),
+    start: { s: 0.2 },
+  },
+  FALL_MARKER_POE,
+  TWIN_DROP_POE,
+  {
+    id: 'reactionRuler.d',
+    topic: 'reactionRuler',
+    param: 'd',
+    factor: 2,
+    answer: 'reaction_time',
+    question: L(
+      'Một bạn bắt được thước ở vạch xa gấp đôi (thước rơi quãng đường gấp đôi). Thời gian phản xạ của bạn đó gấp mấy lần?',
+      'Someone catches the ruler at a mark twice as far along (the ruler falls twice as far). How many times as long is their reaction time?',
+    ),
+    choices: ratios(1, Math.SQRT2, 2, 4),
+  },
+  {
     id: 'horizontalProjectile.v0',
     topic: 'horizontalProjectile',
     param: 'v0',
@@ -83,6 +129,30 @@ export const POES: readonly Poe[] = [
     choices: ratios(0.5, 1, 2),
   },
   {
+    id: 'droneDrop.h0',
+    topic: 'droneDrop',
+    param: 'h0',
+    factor: 2,
+    answer: 'range',
+    question: L(
+      'Giữ nguyên tốc độ drone, nếu tăng gấp đôi độ cao thả thì kiện hàng rơi xa hơn bao nhiêu lần trong mô hình?',
+      'Keeping the drone speed the same, how many times farther does the parcel travel if the release height doubles?',
+    ),
+    choices: ratios(1, Math.SQRT2, 2),
+  },
+  {
+    id: 'tableEdge.v0',
+    topic: 'tableEdge',
+    param: 'v0',
+    factor: 2,
+    answer: 'range',
+    question: L(
+      'Nếu viên bi rời mép bàn nhanh gấp đôi, khoảng cách từ chân bàn đến chỗ rơi thay đổi thế nào?',
+      'If the marble leaves the table twice as fast, how does its distance from the table foot change?',
+    ),
+    choices: ratios(1, 2, 4),
+  },
+  {
     id: 'obliqueProjectile.m',
     topic: 'obliqueProjectile',
     param: 'm',
@@ -93,6 +163,49 @@ export const POES: readonly Poe[] = [
       'Ignoring air resistance: if the object is twice as heavy, how does the range change?',
     ),
     choices: ratios(0.5, 1, 2),
+  },
+  {
+    id: 'shotPut.optimumAngle',
+    topic: 'shotPut',
+    param: 'angle',
+    factor: 1,
+    answer: 'range',
+    question: L(
+      'Buông tạ từ độ cao 2 m: góc ném xa nhất nhỏ hơn, bằng hay lớn hơn 45°?',
+      'Released from 2 m, is the angle for maximum range less than, equal to, or greater than 45°?',
+    ),
+    choices: ANGLE_ORDER,
+    start: { v0: 12, angle: Math.PI / 4, h0: 2, m: 7.26 },
+    optimum: { reference: Math.PI / 4 },
+  },
+  {
+    id: 'basketShot.v0',
+    topic: 'basketShot',
+    param: 'v0',
+    factor: 1.02,
+    answer: 'basket_miss',
+    question: L(
+      'Ném mạnh hơn một chút thì bóng rơi ngắn hơn, trúng hay dài hơn rổ?',
+      'If you throw a little harder, does the ball fall short, score, or go long?',
+    ),
+    choices: [
+      { kind: 'basketOutcome', outcome: 'short' },
+      { kind: 'basketOutcome', outcome: 'score' },
+      { kind: 'basketOutcome', outcome: 'long' },
+    ],
+  },
+  {
+    id: 'basketShotDrag.v0',
+    topic: 'basketShotDrag',
+    param: 'v0',
+    factor: 1,
+    answer: 'basket_required_speed',
+    compareTo: 'basket_no_drag_speed',
+    question: L(
+      'Có sức cản, để bóng vào rổ cần ném nhanh hơn, chậm hơn hay như cũ?',
+      'With air drag, does the ball need to be thrown faster, slower, or at the same speed to score?',
+    ),
+    choices: DIRS,
   },
   {
     id: 'newtonLaws.m',
@@ -435,14 +548,59 @@ export interface PoeOutcome {
   correct: number;
 }
 
+function optimumParameter(scene: PhysicsScene, poe: Poe, params: Params): number | null {
+  if (!poe.optimum) return null;
+  const challenge: Challenge = {
+    id: `${poe.id}.grid`,
+    topic: poe.topic,
+    title: poe.question,
+    task: poe.question,
+    controls: [poe.param],
+    goal: { answer: poe.answer, kind: 'max' },
+    hint: poe.question,
+  };
+  return optimum(scene, challenge, params).params[poe.param] ?? null;
+}
+
 /** Computes the observation: the answer before and after the change, and the right choice. */
 export function observe(scene: PhysicsScene, poe: Poe, params: Params): PoeOutcome | null {
+  if (poe.compareTo) {
+    const before = answerValue(scene, params, poe.compareTo);
+    const after = answerValue(scene, params, poe.answer);
+    if (before === null || after === null) return null;
+    const rel = (after - before) / Math.max(Math.abs(before), 1e-12);
+    const dir = Math.abs(rel) < SAME ? 'same' : rel > 0 ? 'up' : 'down';
+    return {
+      before,
+      after,
+      correct: poe.choices.findIndex((choice) => choice.kind === 'direction' && choice.dir === dir),
+    };
+  }
+  if (poe.optimum) {
+    const after = optimumParameter(scene, poe, params);
+    if (after === null) return null;
+    const before = poe.optimum.reference;
+    const diff = after - before;
+    const relation = Math.abs(diff) < 1e-9 ? 'equal' : diff > 0 ? 'greater' : 'less';
+    return {
+      before,
+      after,
+      correct: poe.choices.findIndex(
+        (choice) => choice.kind === 'angleOrder' && choice.relation === relation,
+      ),
+    };
+  }
   const before = answerValue(scene, params, poe.answer);
   const changed = { ...params, [poe.param]: (params[poe.param] ?? 0) * poe.factor };
   const after = answerValue(scene, changed, poe.answer);
   if (before === null || after === null) return null;
   let correct = -1;
-  if (poe.choices[0]?.kind === 'direction') {
+  if (poe.choices[0]?.kind === 'basketOutcome') {
+    const outcome = after < 0 ? 'short' : after > 0 ? 'long' : 'score';
+    correct = poe.choices.findIndex(
+      (choice) => choice.kind === 'basketOutcome' && choice.outcome === outcome,
+    );
+  } else if (poe.choices[0]?.kind === 'direction') {
     const rel = (after - before) / Math.max(Math.abs(before), 1e-12);
     const dir = Math.abs(rel) < SAME ? 'same' : rel > 0 ? 'up' : 'down';
     correct = poe.choices.findIndex((c) => c.kind === 'direction' && c.dir === dir);
@@ -464,6 +622,9 @@ export function observe(scene: PhysicsScene, poe: Poe, params: Params): PoeOutco
 }
 
 /** The changed parameter value (SI), for "Quan sát" (applied to the simulation). */
-export function changedValue(poe: Poe, params: Params): number {
+export function changedValue(poe: Poe, params: Params, scene?: PhysicsScene): number {
+  if (scene && poe.optimum) return optimumParameter(scene, poe, params) ?? params[poe.param] ?? 0;
+  if (scene && poe.compareTo)
+    return answerValue(scene, params, poe.answer) ?? params[poe.param] ?? 0;
   return (params[poe.param] ?? 0) * poe.factor;
 }

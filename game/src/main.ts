@@ -8,6 +8,8 @@ import { BrowserInput } from './platform/BrowserInput';
 import { AppIntro, type IntroPhases } from './platform/ui/AppIntro';
 import { detectDevice } from './platform/device';
 import { GamepadInput } from './platform/gamepad';
+import { HandInput } from './platform/handInput';
+import { HandCursor } from './platform/handCursor';
 import { TiltLook } from './platform/tilt';
 import { ControlSettings } from './platform/ui/ControlSettings';
 import { RendererHost, webgl2Gpu } from './platform/render/RendererHost';
@@ -37,6 +39,7 @@ import { SettingsPanel } from './platform/ui/settings';
 import { WorkspaceLoader } from './platform/ui/workspace/WorkspaceLoader';
 import { LanRooms } from './platform/net/LanRooms';
 import { VoiceChat } from './platform/net/VoiceChat';
+import { EMBEDDED, simlabGame } from './platform/net/simlabHost';
 import { ChatView } from './platform/ui/ChatView';
 import { emulatePointerLockUnderAutomation } from './platform/automationPointerLock';
 import { WorldAhead } from './platform/worldAhead';
@@ -134,12 +137,11 @@ async function start(app: HTMLElement, opening: IntroPhases, gpu: string | null)
       const audio = new AudioLoader(g, settings);
       // LAN rooms (Phase M): only under the dev server (npm run dev:lan); the menu says so otherwise.
       const rooms = new LanRooms(g);
-      // A panel has the mouse (or the finger): no pause for a freed mouse, no touch controls.
+      // A panel is open: the gamepad and the hands leave the world alone.
       // The room's chat line and voice (2026-11-12); the chat line has the mouse while typing.
       let chat: ChatView | null = null;
-      const panelHasMouse = (): boolean =>
+      const panelOpen = (): boolean =>
         (chat?.shown ?? false) ||
-        hud.resultsShown ||
         inventory.shown ||
         laptop.shown ||
         tablet.shown ||
@@ -151,16 +153,22 @@ async function start(app: HTMLElement, opening: IntroPhases, gpu: string | null)
         inspect.shown ||
         dialogue.shown ||
         paper.shown;
+      // A panel has the mouse (or the finger): no pause for a freed mouse, no touch controls. A
+      // station's results too, but those only close by looking away: whoever looks must still turn.
+      const panelHasMouse = (): boolean => hud.resultsShown || panelOpen();
       chat = new ChatView(app, g, rooms, panelHasMouse, () => input.lockPointer());
-      const voice = new VoiceChat(app, g, rooms);
+      // Inside SimLab no voice (user decision 19/11/2026, simlabHost.ts): no microphone at all.
+      const voice = EMBEDDED ? null : new VoiceChat(app, g, rooms);
       // A gamepad, on any device (2026-11-12): read each frame, beside the keys and the mouse.
-      const gamepad = new GamepadInput(g);
+      const gamepad = new GamepadInput(g, panelOpen);
       // Touch buttons shown only while they can act: asked again each time the prompt is drawn.
       const touch = device === 'computer' ? null : new TouchControls(app, g, device, panelHasMouse);
       if (touch) hud.onPrompt = () => touch.promptChanged();
       return [
         input,
         gamepad,
+        // Hands before the camera, read by SimLab around the game (2026-12-17).
+        new HandInput(g, panelOpen),
         renderer,
         ahead,
         audio,
@@ -182,6 +190,8 @@ async function start(app: HTMLElement, opening: IntroPhases, gpu: string | null)
         ...(touch ? [touch, new TiltLook(g)] : []),
         testSetup,
         paper,
+        // Over a panel the hand is a pointer (2026-12-18): its mark over every panel.
+        new HandCursor(app, g, viewport, panelOpen),
         settings,
         // The look sensitivity, the tilt, the gamepad's buttons: a section of the settings.
         new ControlSettings(g, settings, device, deviceMode, (mode) =>
@@ -189,7 +199,7 @@ async function start(app: HTMLElement, opening: IntroPhases, gpu: string | null)
         ),
         rooms,
         chat,
-        voice,
+        ...(voice ? [voice] : []),
         new MainMenu(app, g, enterWorld, !persistent, settings, rooms, opening),
         new PauseMenu(app, g, settings, () => input.lockPointer(), panelHasMouse),
         // Dev only: in a production build this is false at compile time and the panel is not
@@ -220,6 +230,13 @@ function showFatalError(app: HTMLElement, error: unknown): void {
     el('p', undefined, error instanceof BootError ? `Stage: ${error.stage}` : 'Unexpected error'),
     el('pre', undefined, error instanceof Error ? error.message : String(error)),
   );
+  // Inside SimLab the main menu's "Back to SimLab" never came: the way out is here instead.
+  if (simlabGame()) {
+    const back = el('button', 'menu-button', 'Back to SimLab');
+    back.type = 'button';
+    back.addEventListener('click', () => simlabGame()?.back());
+    box.append(back);
+  }
   app.replaceChildren(box);
 }
 

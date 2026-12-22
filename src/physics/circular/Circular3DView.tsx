@@ -8,6 +8,7 @@ import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
+import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { L } from '../common/scene-helpers';
 import { fmtQty } from '../common/tex';
@@ -24,6 +25,7 @@ export default function Circular3DView() {
   const locale = useSettingsStore((s) => s.locale);
   const params = useSimStore((s) => s.params);
   const scrub = useSimStore((s) => s.scrubTime);
+  const frame = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   const c = circular(params);
@@ -47,11 +49,13 @@ export default function Circular3DView() {
           L(`Chuyển động tròn đều trong 3D: ${header}`, `Uniform circular motion in 3D: ${header}`),
         ),
         time: scrub ?? simTime,
+        frame,
         running: playing,
         viewDir: [0.2, 0.9, 1],
       }}
       top={<span className="chem-chip mono">{header}</span>}
       caption={Lz(CAPTION)}
+      captionSummary={<PhysicsCaptionSummary />}
     />
   );
 }

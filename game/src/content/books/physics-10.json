@@ -26,7 +26,7 @@
               "paragraphs": [
                 "Các nhà vật lí dùng hai phương pháp chính: phương pháp thực nghiệm (làm thí nghiệm để kiểm tra, phát hiện quy luật) và phương pháp lí thuyết (xây dựng mô hình, dùng toán học để suy luận).",
                 "Quá trình tìm hiểu thường đi theo các bước: quan sát hiện tượng, đặt câu hỏi, đưa ra giả thuyết, kiểm tra giả thuyết bằng thí nghiệm hoặc suy luận, rồi rút ra kết luận. Nếu kết quả không phù hợp, ta quay lại sửa giả thuyết.",
-                "Mô hình là cách đơn giản hoá thực tế để dễ nghiên cứu, ví dụ coi một chiếc ô tô là một chất điểm khi xét quãng đường dài hàng trăm kilômét."
+                "Mô hình là cách đơn giản hóa thực tế để dễ nghiên cứu, ví dụ coi một chiếc ô tô là một chất điểm khi xét quãng đường dài hàng trăm kilômét."
               ],
               "tip": "Một giả thuyết chỉ được chấp nhận khi kết quả thí nghiệm ủng hộ nó, chứ không phải vì nghe có vẻ hợp lí."
             },
@@ -42,7 +42,7 @@
             "Vật lí nghiên cứu các dạng vận động của vật chất và năng lượng.",
             "Hai phương pháp chính: thực nghiệm và lí thuyết.",
             "Các bước tìm hiểu: quan sát, đặt câu hỏi, giả thuyết, kiểm tra, kết luận.",
-            "Mô hình giúp đơn giản hoá thực tế để nghiên cứu.",
+            "Mô hình giúp đơn giản hóa thực tế để nghiên cứu.",
             "Vật lí là nền tảng của nhiều cuộc cách mạng công nghiệp."
           ],
           "check": {
@@ -66,7 +66,7 @@
               "heading": "2. Những nguy cơ thường gặp",
               "paragraphs": [
                 "Điện giật khi chạm vào dây trần hoặc ổ điện bằng tay ướt; chập điện, cháy nổ khi nối tắt hai cực nguồn.",
-                "Bỏng do dụng cụ nóng, đèn cồn, hơi nước; tổn thương mắt do tia laser; đứt tay do thuỷ tinh vỡ.",
+                "Bỏng do dụng cụ nóng, đèn cồn, hơi nước; tổn thương mắt do tia laser; đứt tay do thủy tinh vỡ.",
                 "Mỗi nguy cơ đều có thể tránh được nếu em tuân thủ hướng dẫn và không tự ý thao tác."
               ]
             },
@@ -159,7 +159,7 @@
             {
               "heading": "1. Vị trí và hệ quy chiếu",
               "paragraphs": [
-                "Để xác định vị trí của một vật, ta cần một vật làm gốc, một hệ trục toạ độ gắn với vật làm gốc và một mốc thời gian cùng đồng hồ đo. Tất cả gộp lại gọi là hệ quy chiếu.",
+                "Để xác định vị trí của một vật, ta cần một vật làm gốc, một hệ trục tọa độ gắn với vật làm gốc và một mốc thời gian cùng đồng hồ đo. Tất cả gộp lại gọi là hệ quy chiếu.",
                 "Chuyển động có tính tương đối: cùng một vật có thể đứng yên trong hệ quy chiếu này nhưng chuyển động trong hệ quy chiếu khác. Hành khách ngồi yên so với toa tàu nhưng chuyển động so với nhà ga."
               ]
             },
@@ -182,7 +182,7 @@
             }
           ],
           "remember": [
-            "Hệ quy chiếu gồm vật làm gốc, hệ toạ độ, mốc thời gian và đồng hồ.",
+            "Hệ quy chiếu gồm vật làm gốc, hệ tọa độ, mốc thời gian và đồng hồ.",
             "Độ dịch chuyển là vectơ nối vị trí đầu với vị trí cuối.",
             "Quãng đường là độ dài đường đi, không âm.",
             "Chuyển động thẳng không đổi chiều: d = s.",
@@ -829,8 +829,8 @@
             {
               "heading": "1. Các bước giải",
               "paragraphs": [
-                "Bước 1: Chọn vật (hệ vật) khảo sát, chọn hệ trục toạ độ và chiều dương. Bước 2: Vẽ hình, biểu diễn đầy đủ các lực tác dụng lên vật.",
-                "Bước 3: Viết định luật 2 Newton dạng vectơ, rồi chiếu lên các trục toạ độ.",
+                "Bước 1: Chọn vật (hệ vật) khảo sát, chọn hệ trục tọa độ và chiều dương. Bước 2: Vẽ hình, biểu diễn đầy đủ các lực tác dụng lên vật.",
+                "Bước 3: Viết định luật 2 Newton dạng vectơ, rồi chiếu lên các trục tọa độ.",
                 "Bước 4: Giải hệ phương trình tìm gia tốc, kết hợp các công thức động học để tìm đại lượng cần tìm."
               ],
               "example": {
@@ -862,7 +862,7 @@
             }
           ],
           "remember": [
-            "Chọn vật, chọn trục toạ độ và chiều dương.",
+            "Chọn vật, chọn trục tọa độ và chiều dương.",
             "Vẽ đầy đủ các lực tác dụng lên vật.",
             "Viết định luật 2 Newton dạng vectơ rồi chiếu lên trục.",
             "Hệ vật nối dây không dãn: cùng độ lớn gia tốc."
@@ -974,8 +974,8 @@
             {
               "heading": "1. Năng lượng",
               "paragraphs": [
-                "Năng lượng tồn tại ở nhiều dạng: động năng, thế năng, nhiệt năng, điện năng, quang năng, hoá năng, năng lượng hạt nhân... Đơn vị năng lượng là jun (J).",
-                "Năng lượng có thể truyền từ vật này sang vật khác hoặc chuyển hoá từ dạng này sang dạng khác. Định luật bảo toàn năng lượng: năng lượng không tự sinh ra cũng không tự mất đi, tổng năng lượng luôn được bảo toàn.",
+                "Năng lượng tồn tại ở nhiều dạng: động năng, thế năng, nhiệt năng, điện năng, quang năng, hóa năng, năng lượng hạt nhân... Đơn vị năng lượng là jun (J).",
+                "Năng lượng có thể truyền từ vật này sang vật khác hoặc chuyển hóa từ dạng này sang dạng khác. Định luật bảo toàn năng lượng: năng lượng không tự sinh ra cũng không tự mất đi, tổng năng lượng luôn được bảo toàn.",
                 "Năng lượng có thể được truyền bằng hai cách: thực hiện công và truyền nhiệt."
               ]
             },
@@ -996,7 +996,7 @@
           ],
           "remember": [
             "Năng lượng có nhiều dạng, đơn vị jun (J).",
-            "Năng lượng được bảo toàn, chỉ truyền hoặc chuyển hoá.",
+            "Năng lượng được bảo toàn, chỉ truyền hoặc chuyển hóa.",
             "A = F·s·cos α.",
             "α < 90°: công phát động; α = 90°: không sinh công; α > 90°: công cản."
           ],
@@ -1101,7 +1101,7 @@
               "heading": "1. Cơ năng",
               "paragraphs": [
                 "Cơ năng của vật là tổng động năng và thế năng của vật.",
-                "Khi vật chuyển động trong trọng trường, động năng và thế năng có thể chuyển hoá qua lại: vật đi xuống thì thế năng giảm, động năng tăng; vật đi lên thì ngược lại."
+                "Khi vật chuyển động trong trọng trường, động năng và thế năng có thể chuyển hóa qua lại: vật đi xuống thì thế năng giảm, động năng tăng; vật đi lên thì ngược lại."
               ],
               "formulas": ["W = W_đ + W_t"]
             },
@@ -1127,7 +1127,7 @@
             "Cơ năng = động năng + thế năng.",
             "Chỉ có trọng lực (hoặc lực đàn hồi): cơ năng bảo toàn.",
             "Có ma sát, lực cản: cơ năng giảm, chuyển thành nhiệt.",
-            "Động năng và thế năng chuyển hoá qua lại."
+            "Động năng và thế năng chuyển hóa qua lại."
           ],
           "check": {
             "question": "Con lắc đơn dao động không ma sát. Tại vị trí nào động năng lớn nhất?",
@@ -1143,7 +1143,7 @@
             {
               "heading": "1. Năng lượng có ích và năng lượng hao phí",
               "paragraphs": [
-                "Khi một máy hoạt động, năng lượng toàn phần cung cấp cho máy chia thành hai phần: năng lượng có ích (phục vụ mục đích sử dụng) và năng lượng hao phí (thường toả ra dưới dạng nhiệt).",
+                "Khi một máy hoạt động, năng lượng toàn phần cung cấp cho máy chia thành hai phần: năng lượng có ích (phục vụ mục đích sử dụng) và năng lượng hao phí (thường tỏa ra dưới dạng nhiệt).",
                 "Ví dụ: với bóng đèn, năng lượng có ích là ánh sáng, hao phí là nhiệt; với động cơ ô tô, năng lượng có ích là cơ năng làm xe chạy."
               ],
               "formulas": ["W_tp = W_ci + W_hp"]
@@ -1435,7 +1435,7 @@
                   "Δl = F/k = 1,96/100 = 0,0196 m ≈ 2 cm."
                 ]
               },
-              "tip": "Đồ thị lực theo độ biến dạng là đường thẳng qua gốc toạ độ; độ dốc của nó chính là k."
+              "tip": "Đồ thị lực theo độ biến dạng là đường thẳng qua gốc tọa độ; độ dốc của nó chính là k."
             }
           ],
           "remember": [

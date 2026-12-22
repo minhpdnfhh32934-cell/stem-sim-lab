@@ -155,3 +155,30 @@ _Chưa có buổi thử nghiệm nào. Điền bảng dưới sau mỗi buổi; 
 **Câu nói đáng chú ý** (giữ nguyên lời, kèm mã người thử):
 
 -
+
+## 8. Điện thoại (Android, #402)
+
+Thử SimLab trên điện thoại Android, máy **cầm ngang**, làm mọi thao tác **bằng chạm** (không chuột,
+không bàn phím rời). Cách ghi thông tin máy và cách đo số hiệu năng: mục "Testing on a real phone"
+của `docs/ANDROID.md`; số đo ghi vào bảng "Điện thoại" của `docs/PERFORMANCE.md`, không ghi ở đây.
+
+Trên điện thoại chưa có AI (#364), nên không giao các nhiệm vụ cần AI (A4, B2, B3).
+
+**Nhiệm vụ:** A1, A3, A5, A6 của mục 3, nói với người thử đúng lời trong bảng ở mục 3. Riêng A6:
+"xoay thử bằng ngón tay". Mã người thử, lời giới thiệu và cách gợi ý khi kẹt giữ như mục 2 và 3.
+
+**Phiếu quan sát:** dùng phiếu ở mục 4, ô "Máy / màn hình" ghi model điện thoại, bản Android và cỡ
+chữ hệ thống. Ngoài các cột của phiếu, để ý riêng những chỗ chỉ có trên điện thoại: chạm trượt
+hoặc chạm nhầm nút bên cạnh, chữ quá nhỏ để đọc, mở và đóng ngăn kéo Thư viện / Thuộc tính, bàn
+phím ảo che ô đang gõ, nút Back đưa về đâu, máy nóng lên.
+
+Ghi **đúng điều quan sát được** ("chạm vào nút Chạy hai lần mới ăn"), không ghi suy đoán ("chắc
+nút nhỏ quá"). Chưa làm buổi nào thì để trống bảng kết quả, không điền thay.
+
+### Kết quả trên điện thoại
+
+_Chưa có buổi thử nào trên điện thoại._
+
+| Ngày | Máy (model, Android) | Số người | Tỉ lệ hoàn thành A1 / A3 / A5 / A6 (✔ / ◐ / ✘) | Chỗ vướng gặp ở từ 2 người |
+| ---- | -------------------- | -------- | ---------------------------------------------- | -------------------------- |
+|      |                      |          |                                                |                            |

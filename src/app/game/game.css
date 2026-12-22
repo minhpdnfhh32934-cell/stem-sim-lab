@@ -1,4 +1,4 @@
-/* "SimLab 3D" (docs/GAME.md): the game fills the window under a bar with the way back. */
+/* "SimLab 3D" (docs/GAME.md): the game alone fills the window (its way back is in its menu). */
 .dialog.game-dialog {
   width: 100vw;
   max-width: none;
@@ -15,23 +15,55 @@
 .dialog.game-dialog[open] {
   display: flex;
 }
-.game-dialog__bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: calc(var(--target) + 2 * var(--space-2));
-  padding: var(--space-2) var(--space-4);
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-panel);
-}
-.game-dialog__title {
-  margin: 0;
-  font-size: var(--text-lg);
-  white-space: nowrap;
-}
 .game-dialog__frame {
   flex: 1;
   width: 100%;
   border: 0;
   background: var(--bg-stage);
+}
+/* Over the game's picture, which does not follow the app's theme: glass would leave the words pale. */
+.game-dialog .hand-panel {
+  background: var(--bg-panel);
+  backdrop-filter: none;
+}
+/* The practice before playing by hand (GameHandPanel.tsx): the sign asked for, and a bar that fills
+   while the camera reads it (none with reduced motion). */
+.hand-practice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.hand-practice__sign {
+  margin: 0;
+  font-size: var(--text-content);
+}
+.hand-practice__held {
+  display: block;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  transform-origin: left;
+}
+/* Between the game's touch buttons: E, throw, pour… below, pause and the others above. On a short
+   screen the picture gives way first, then the words; the mark and the buttons always show. */
+@media (hover: none) and (pointer: coarse) {
+  .game-dialog .hand-panel {
+    bottom: 340px;
+    /* Wide enough for both buttons in one row with large text. */
+    max-width: min(17rem, 40%);
+    max-height: calc(100% - 340px - 72px);
+  }
+  .game-dialog .hand-panel__line,
+  .game-dialog .hand-panel__actions {
+    flex: none;
+  }
+  .game-dialog .hand-panel__hint,
+  .game-dialog .hand-practice {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .game-dialog .hand-panel__preview {
+    flex: 0 99 auto;
+    min-height: 0;
+  }
 }

@@ -79,6 +79,8 @@ export interface Answer {
    * measurement on sampled data; the Science Card says why, and a test proves it is met.
    */
   checkTol?: number;
+  /** Decimals the value is always written with, in `unit`: the digits of an instrument ("0,40 s"). */
+  decimals?: number;
 }
 
 export interface SolutionStep {
@@ -140,6 +142,12 @@ export interface ThemeColors {
   ground: string;
   body: string;
   bodyAlt: string;
+  /** Real things at true size (`--place-*`, as in 3D); never a chart colour. */
+  wood: string;
+  carton: string;
+  ball: string;
+  metal: string;
+  paint: string;
   accent: string;
   velocity: string;
   acceleration: string;
@@ -174,6 +182,8 @@ export interface PhysicsScene {
    * history keeps its latest stretch (graphs, data table, CSV, scrubbing slide with it).
    */
   endless?: boolean;
+  /** The engine pulls two bodies at once (one per hand); without it a second hand must wait. */
+  twoDrags?: boolean;
   title: LocalizedText;
   params: ParamDef[];
   /**
@@ -193,6 +203,12 @@ export interface PhysicsScene {
   suggestedSpeed?: (p: Params) => number;
   /** Maps scene parameters to the engine's parameters (identity when omitted). */
   engineParams?: (p: Params) => Params;
+  /**
+   * The engine's state at any time of an untouched run, from its closed form (engine parameters).
+   * A replay reads it instead of the line between two samples, which is wrong across an event
+   * shorter than a sample (a stiff spring pushes for a few milliseconds).
+   */
+  exactState?: (p: Params, t: number) => Float64Array;
   /** Stops/validates parameter combinations; returns localized error messages. */
   validate?: (p: Params) => LocalizedText[];
   scienceCard: (p: Params) => ScienceCardData;

@@ -1,13 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
-import { sceneSave } from './saves';
+import { TOWER_HAND, TOWER_ID, TOWER_MAGNET, TOWER_TIMER, towerStates } from './byHand';
+import { continueInto, sceneSave } from './saves';
 import {
   captureAt,
   expectDebug,
+  exportRun,
+  labSave,
+  lookAngles,
   position,
   shot,
   menuContinue,
   openSettings,
   settingsSection,
+  type Vec3,
 } from './support';
 
 // Touch controls (2026-11-12): a phone or tablet gets a stick, a drag to look and buttons; a
@@ -40,6 +45,32 @@ async function open(page: Page, address: string, onMenu?: () => Promise<void>) {
 
 const yaw = async (page: Page) =>
   Number(/Look:\s+yaw (-?\d+)°/.exec(await page.locator('.debug-text').innerText())?.[1]);
+
+/** Before the free-fall tower, put together, its ball held up: E lets it drop; its results open. */
+async function towerResults(page: Page, address: string, look: { x: number; y: number }) {
+  const stand: Vec3 = [TOWER_HAND.stand.x, 0, TOWER_HAND.stand.z];
+  const magnet = TOWER_HAND.magnet(1.5);
+  const errors = await continueInto(page, labSave(stand, magnet, towerStates()), address);
+  const controls = page.locator('.touch-controls');
+  const use = controls.getByRole('button', { name: 'E Use' });
+  await expectDebug(page, 'Focus', TOWER_MAGNET);
+  await use.click();
+  await expectDebug(page, 'Station', `${TOWER_ID} completed `, 60_000);
+  // From the electromagnet down to the timer at the foot: a finger's drag, 0.004 rad a pixel.
+  const [yaw0, pitch0] = lookAngles(stand, magnet);
+  const [yaw1, pitch1] = lookAngles(stand, TOWER_HAND.timer);
+  await page.mouse.move(look.x, look.y);
+  await page.mouse.down();
+  await page.mouse.move(look.x - (yaw1 - yaw0) / 0.004, look.y - (pitch1 - pitch0) / 0.004, {
+    steps: 12,
+  });
+  await page.mouse.up();
+  await expectDebug(page, 'Focus', TOWER_TIMER);
+  await use.click();
+  const panel = page.locator('.results-panel');
+  await expect(panel).toBeVisible();
+  return { errors, controls, use, panel };
+}
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 844, height: 390 } });
@@ -120,6 +151,63 @@ test.describe('on a phone', () => {
     await expectDebug(page, 'Phase', 'playing');
     await expect(page.locator('.pause')).toBeVisible();
     await expect(controls).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+
+  test('a station’s results: read, scrolled and closed by finger', async ({ page }) => {
+    test.setTimeout(180_000);
+    const { errors, controls, use, panel } = await towerResults(page, '/?device=phone&debug=1', {
+      x: 420,
+      y: 60,
+    });
+    await expect(controls).toBeHidden(); // nothing lies over the results
+    await shot(page, 'touch-3-results');
+
+    // Its own controls: a run ticked, its CSV; the results under a finger's scroll.
+    const run = panel.getByRole('checkbox', { name: 'Select run 1' });
+    await run.click();
+    await expect(run).toBeChecked();
+    expect((await exportRun(page, panel, 1)).name).toMatch(/\.csv$/);
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: y === undefined ? [] : [{ x: 600, y }],
+      });
+    await touch('touchStart', 300);
+    for (let y = 290; y >= 100; y -= 10) await touch('touchMove', y);
+    await touch('touchEnd');
+    await expect
+      .poll(() => panel.locator('.results-main').evaluate((main) => main.scrollTop))
+      .toBeGreaterThan(100);
+
+    // Closed: the stick, the look and the pause are back; E opens the results again.
+    const close = panel.getByRole('button', { name: 'Close' });
+    expect((await close.boundingBox())?.height).toBeGreaterThanOrEqual(40);
+    await close.click();
+    await expect(panel).toBeHidden();
+    await expect(controls.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await use.click();
+    await expect(panel).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('on a tablet', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('a station’s results: the top-right stack leaves Close free', async ({ page }) => {
+    test.setTimeout(180_000);
+    const { errors, panel } = await towerResults(page, '/?device=tablet&debug=1', {
+      x: 640,
+      y: 200,
+    });
+    const stack = page.locator('.hud-right-stack');
+    await expect(stack).toBeHidden();
+    await shot(page, 'touch-4-tablet-results');
+    await panel.getByRole('button', { name: 'Close' }).click({ timeout: 5_000 });
+    await expect(panel).toBeHidden();
+    await expect(stack).toBeVisible();
     expect(errors).toEqual([]);
   });
 });

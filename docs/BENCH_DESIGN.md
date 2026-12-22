@@ -433,7 +433,8 @@ Under 18: door 2 becomes a non-interactive card the same size, with a Lock icon 
       default values, light and dark (`public/shelf/<topic>.<light|dark>.webp`, made by
       `node scripts/bench/shelf-previews.mjs`, listed in `src/app/bench/shelfPreviews.ts`; run the
       script again when a lesson's stage changes look). The "Tiếp tục" thumbnail uses the same
-      picture. A picture that cannot load falls back to the subject's line art;
+      picture. A picture that cannot load falls back to the subject's line art. The pictures and
+      the script were deleted in #402 (12/2026): nothing read them after the bench was removed;
     - title 16/22 600 on up to 2 lines, never cut;
     - dashed pending chip "Lớp 10 · Bài 8 · chờ giáo viên duyệt";
     - `.shelf-card__mark[data-state=opened|complete]` (Lucide Check "Đã xong" or Dot "Đã mở");

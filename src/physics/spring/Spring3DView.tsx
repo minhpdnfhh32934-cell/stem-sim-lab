@@ -8,6 +8,7 @@ import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
+import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { L } from '../common/scene-helpers';
 import { plain, sym } from '../common/symbols';
@@ -31,6 +32,7 @@ export default function Spring3DView() {
   const locale = useSettingsStore((s) => s.locale);
   const params = useSimStore((s) => s.params);
   const scrub = useSimStore((s) => s.scrubTime);
+  const frame = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   const q = springInput(params);
@@ -61,16 +63,18 @@ export default function Spring3DView() {
           L(`Con lắc lò xo trong 3D: ${header}`, `Spring–mass oscillator in 3D: ${header}`),
         ),
         time: scrub ?? simTime,
+        frame,
         running: playing,
         viewDir: q.vertical ? [0.45, 0.15, 1] : [0.3, 0.35, 1],
       }}
       top={
         <>
-          <span className="chem-chip mono">{header}</span>
+          <span className="chem-chip chem-chip--inputs mono">{header}</span>
           <span className="chem-chip mono">x = {fmtQty(locale, x, 'cm', 3)}</span>
         </>
       }
       caption={Lz(q.vertical ? CAPTION.vertical : CAPTION.horizontal)}
+      captionSummary={<PhysicsCaptionSummary />}
     />
   );
 }

@@ -126,6 +126,8 @@ body.live-ui.live-night {
 /* Waiting for the opening to leave: the panel and the corners kept back for their entrance. */
 .menu.live.live-wait :is(.menu-panel, .menu-live-clock, .menu-live-hint) {
   opacity: 0;
+  /* Unseen is also untouchable: a click during the opening started a game from an unseen Play. */
+  visibility: hidden;
 }
 
 .menu.live .menu-sky,
@@ -147,6 +149,15 @@ body.live-ui.live-night {
   --brand-y: 27vh;
   --controls-x: clamp(28px, 8vw, 170px);
   --controls-y: 48vh;
+
+  /* A short window (a laptop at 125–150 %, or a small window in SimLab) moves the buttons
+     up until the last one ends inside it, and the name up with them; their heights are measured
+     by LiveMenu (--controls-h, --brand-h). */
+  --controls-top: max(8px, min(var(--controls-y), calc(100vh - var(--controls-h, 0px) - 24px)));
+  --brand-top: max(
+    8px,
+    min(var(--brand-y), calc(var(--controls-top) - var(--brand-h, 0px) - 12px))
+  );
 }
 
 .menu.live.live-front .menu-panel {
@@ -174,7 +185,7 @@ body.live-ui.live-night {
 .menu.live .menu-brand {
   position: absolute;
   left: var(--brand-x);
-  top: var(--brand-y);
+  top: var(--brand-top);
   text-align: left;
   transform: skewX(-10deg);
   transform-origin: left bottom;
@@ -236,7 +247,7 @@ body.live-ui.live-night {
 .menu.live .menu-controls {
   position: absolute;
   left: var(--controls-x);
-  top: var(--controls-y);
+  top: var(--controls-top);
   width: min(440px, 36vw);
   min-width: 300px;
   gap: 14px;
@@ -269,7 +280,7 @@ body.live-ui.live-night {
   --i: 4;
 }
 
-.menu.live .menu-controls > :nth-child(7) {
+.menu.live .menu-controls > :nth-child(n + 7) {
   --i: 5;
 }
 
@@ -415,6 +426,10 @@ body.live-ui.live-night {
 
 .menu.live .menu-settings-open {
   --icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'><circle cx='12' cy='12' r='3.4'/><path d='M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1'/></svg>");
+}
+
+.menu.live .menu-simlab-back {
+  --icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'><path d='M19 12H5M11 6l-6 6 6 6'/></svg>");
 }
 
 /* The character: the face in an inked ring, the name on a slanted label. */
@@ -825,6 +840,144 @@ body.live-ui.live-night {
     opacity: 0;
     transform: translateY(60px) rotate(-2deg) scale(0.94);
   }
+}
+
+/* A short window (a laptop, a small window in SimLab): slimmer buttons first, so the name and
+   the buttons keep their places; only a shorter one still moves them up (--controls-top). */
+@media (max-height: 760px) {
+  .menu.live .menu-controls {
+    gap: 10px;
+  }
+
+  .menu.live .menu-controls .menu-button {
+    min-height: 52px;
+  }
+
+  .menu.live .menu-controls .menu-play {
+    min-height: 72px;
+  }
+}
+
+/* A phone held sideways (a short, wide window): the cascade and the name do not fit above one
+   another, so in every view the name sits small at the top left and the buttons in two columns
+   under it, a long Play across both; the corner labels smaller. (`:is()` outweighs the front
+   view's own rules.) */
+@media (height <= 520px) and (width >= 600px) {
+  .menu.live:is(.live-back, .live-front, .live-side) .menu-panel {
+    --brand-x: 24px;
+    --controls-x: 28px;
+    --brand-top: 8px;
+    /* Under the name; pushed up only if a room or a message line would end below the window. */
+    --controls-top: max(
+      8px,
+      min(
+        calc(var(--brand-top) + var(--brand-h, 0px) + 12px),
+        calc(100vh - var(--controls-h, 0px) - 10px)
+      )
+    );
+  }
+
+  .menu.live .menu-title {
+    font-size: 44px;
+  }
+
+  .menu.live .menu-subtitle {
+    margin-top: 8px;
+    padding: 4px 10px;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+  }
+
+  .menu.live .menu-promo-open {
+    position: relative;
+    margin-top: 8px;
+    padding: 3px 10px;
+  }
+
+  /* A finger's target (40 px) around the small link, without moving anything. */
+  .menu.live .menu-promo-open::after {
+    content: '';
+    position: absolute;
+    inset: -8px -4px;
+  }
+
+  .menu.live:is(.live-back, .live-front, .live-side) .menu-controls {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    gap: 10px 14px;
+    width: max-content;
+    min-width: 0;
+  }
+
+  .menu.live:is(.live-back, .live-front, .live-side) .menu-controls > * {
+    margin-left: 0;
+  }
+
+  .menu.live:is(.live-back, .live-front, .live-side)
+    :is(.menu-character, .menu-play, .menu-room, .menu-message) {
+    grid-column: 1 / -1;
+  }
+
+  .menu.live:is(.live-back, .live-front, .live-side) .menu-controls .menu-button:not(.menu-play) {
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 16px;
+    gap: 10px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .menu.live .menu-controls .menu-button::before {
+    width: 22px;
+    height: 22px;
+  }
+
+  .menu.live:is(.live-back, .live-front, .live-side) .menu-controls .menu-play {
+    min-height: 48px;
+    padding: 0 20px;
+    font-size: 20px;
+  }
+
+  .menu.live .menu-character {
+    gap: 0 12px;
+  }
+
+  .menu.live .menu-character-portrait {
+    width: 44px;
+    height: 44px;
+    border-width: 3px;
+  }
+
+  .menu.live .menu-character-label {
+    padding: 1px 12px;
+    font-size: 9px;
+  }
+
+  .menu.live .menu-character-name {
+    padding: 0 12px;
+    font-size: 16px;
+  }
+
+  .menu-live-clock,
+  .menu-live-hint {
+    right: 16px;
+    padding: 5px 12px;
+    font-size: 11px;
+    letter-spacing: 0.16em;
+  }
+
+  .menu-live-clock {
+    top: 10px;
+  }
+
+  .menu-live-hint {
+    bottom: 10px;
+  }
+}
+
+/* A finger does not turn the view (only a mouse wheel does: Wallpaper.ts): no wheel hint. */
+html:is([data-device='phone'], [data-device='tablet']) .menu-live-hint {
+  display: none;
 }
 
 /* Less motion asked for: no flights, stamps or shines; the colours still change. */

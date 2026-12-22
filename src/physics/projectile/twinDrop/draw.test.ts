@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+import type { Camera } from '@/physics/render/camera';
+import { drawTwinDrop } from './draw';
+import { TWIN_DROP_2D_PAD_WIDTH, TWIN_DROP_PAD_GAP } from './variants';
+
+type DrawCall =
+  | { type: 'arc'; x: number }
+  | {
+      type: 'stroke';
+      points: [number, number][];
+      strokeStyle: string;
+      lineWidth: number;
+    };
+
+describe('twinDrop 2D pad layout', () => {
+  it('spaces both pads and paints their strokes behind the landed shots', () => {
+    const calls: DrawCall[] = [];
+    let path: [number, number][] = [];
+    let strokeStyle = '';
+    let lineWidth = 1;
+    const ctx = {
+      get strokeStyle() {
+        return strokeStyle;
+      },
+      set strokeStyle(value: string) {
+        strokeStyle = value;
+      },
+      fillStyle: '',
+      get lineWidth() {
+        return lineWidth;
+      },
+      set lineWidth(value: number) {
+        lineWidth = value;
+      },
+      font: '12px system-ui',
+      textAlign: 'left',
+      textBaseline: 'alphabetic',
+      save() {},
+      restore() {},
+      beginPath() {
+        path = [];
+      },
+      moveTo(x: number, y: number) {
+        path.push([x, y]);
+      },
+      lineTo(x: number, y: number) {
+        path.push([x, y]);
+      },
+      stroke() {
+        calls.push({ type: 'stroke', points: [...path], strokeStyle, lineWidth });
+      },
+      arc(x: number) {
+        calls.push({ type: 'arc', x });
+      },
+      fill() {},
+      measureText() {
+        return { width: 8 };
+      },
+      fillText() {},
+      strokeText() {},
+      setLineDash() {},
+      createRadialGradient() {
+        return { addColorStop() {} };
+      },
+    } as unknown as CanvasRenderingContext2D;
+    const cam = {
+      scale: 100,
+      visible: () => ({ xMin: -5, xMax: 5, yMin: -1, yMax: 10 }),
+      toScreen: (x: number, y: number) => ({ sx: x * 100, sy: -y * 100 }),
+    } as unknown as Camera;
+    const colors = {
+      text: 'text',
+      muted: 'muted',
+      faint: 'faint',
+      grid: 'grid',
+      gridMajor: 'gridMajor',
+      ground: 'ground',
+      body: 'body',
+      bodyAlt: 'bodyAlt',
+      wood: 'wood',
+      carton: 'carton',
+      ball: 'ball',
+      metal: 'metal',
+      paint: 'paint',
+      accent: 'accent',
+      velocity: 'velocity',
+      acceleration: 'acceleration',
+      force: 'force',
+      spring: 'spring',
+      panel: 'panel',
+      stage: 'stage',
+    };
+    const params = { h1: 0.1, h2: 0.1, m1: 0.01, m2: 0.01 };
+    drawTwinDrop({
+      ctx,
+      cam,
+      state: new Float64Array([0, 0, 0, 0, 1, 1]),
+      p: params,
+      opts: {
+        vectors: false,
+        intervened: false,
+        trail: false,
+        selected: null,
+        locale: 'en',
+        colors,
+        time: 1,
+      },
+    });
+
+    const centers = calls.filter(
+      (call): call is Extract<DrawCall, { type: 'arc' }> => call.type === 'arc',
+    );
+    expect(centers).toHaveLength(2);
+    expect(Math.abs((centers[1]?.x ?? 0) - (centers[0]?.x ?? 0))).toBeGreaterThanOrEqual(
+      (TWIN_DROP_2D_PAD_WIDTH + TWIN_DROP_PAD_GAP) * 100 - 1e-9,
+    );
+
+    const firstSphere = calls.findIndex((call) => call.type === 'arc');
+    const padStrokes = calls
+      .map((call, index) => ({ call, index }))
+      .filter(
+        ({ call }) =>
+          call.type === 'stroke' &&
+          call.strokeStyle === 'paint' &&
+          call.lineWidth === 5 &&
+          call.points.length === 2 &&
+          Math.abs((call.points[0]?.[1] ?? 0) + 2) < 1e-9 &&
+          Math.abs((call.points[1]?.[0] ?? 0) - (call.points[0]?.[0] ?? 0)) >=
+            TWIN_DROP_2D_PAD_WIDTH * 100 - 1e-9,
+      );
+    expect(padStrokes).toHaveLength(2);
+    expect(padStrokes.every(({ index }) => index < firstSphere)).toBe(true);
+  });
+});

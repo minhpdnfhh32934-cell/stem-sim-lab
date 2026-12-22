@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setTransportForTests, type LlmTransport } from '@/ai/transport';
+import { usePlatformStore } from '@/app/android/platform';
 import { LOCAL_VOICE } from './localVoice';
 import { useVoiceStore } from './voiceStore';
 
@@ -25,11 +26,23 @@ vi.mock('./naturalVoice', async (importOriginal) => ({
   },
 }));
 
-const { canSpeakOnDevice, onDeviceSystemVoice, speak, stopSpeaking, voiceStaysOnDevice } =
-  await import('./speak');
+const {
+  canSpeakOnDevice,
+  newVoiceSession,
+  onDeviceSystemVoice,
+  onlineSystemVoice,
+  speak,
+  stopSpeaking,
+  voiceStaysOnDevice,
+} = await import('./speak');
 
-function voice(name: string, lang: string, localService: boolean): SpeechSynthesisVoice {
-  return { name, lang, localService, voiceURI: name, default: false };
+function voice(
+  name: string,
+  lang: string,
+  localService: boolean,
+  isDefault = false,
+): SpeechSynthesisVoice {
+  return { name, lang, localService, voiceURI: name, default: isDefault };
 }
 const HOAIMY = voice('Microsoft HoaiMy Online (Natural) - Vietnamese (Vietnam)', 'vi-VN', false);
 const GOOGLE = voice('Google Tiếng Việt', 'vi-VN', false);
@@ -127,6 +140,42 @@ describe('speak(…, { onDevice: true })', () => {
     expect(ttsTexts.join(' ')).toContain('PRIVATE-HANDWRITING');
   });
 
+  it('the chosen voice fails and no Windows voice is listed: Settings never says one read', async () => {
+    useVoiceStore.setState({ engine: 'gemini', voiceURI: '', lastError: null });
+    setTransportForTests({
+      hasKey: () => Promise.resolve(false),
+      tts: () => Promise.reject(new Error('gemini-tts-no-key')),
+    } as unknown as LlmTransport);
+    const spoken = fakeSystemVoice([]);
+    await speak('Một câu.');
+    expect(spoken).toEqual([]);
+    expect(useVoiceStore.getState().lastError).toMatch(/no-system-voice/);
+  });
+
+  it('no voice listed even after waiting: nothing is read, and the voice says why', async () => {
+    useVoiceStore.setState({ engine: 'system', voiceURI: '', lastError: null });
+    const spoken = fakeSystemVoice([]);
+    await speak('Một câu.');
+    expect(spoken).toEqual([]);
+    expect(useVoiceStore.getState().lastError).toMatch(/no-system-voice/);
+  });
+
+  it('no Vietnamese voice: the default voice is set on the utterance, the one the box names', async () => {
+    useVoiceStore.setState({ engine: 'system', voiceURI: '' });
+    const french = voice('Microsoft Julie - French', 'fr-FR', true, true);
+    const english = voice('Microsoft Aria Online (Natural) - English', 'en-US', false);
+    const spoken = fakeSystemVoice([english, french]);
+    await speak('Một câu.');
+    expect(new Set(spoken.map((s) => s.voice))).toEqual(new Set([french.name]));
+    expect(onlineSystemVoice([english, french], '')).toBeNull();
+    // An online default is both what reads and what the box names.
+    const online = voice(english.name, 'en-US', false, true);
+    const again = fakeSystemVoice([online, voice(french.name, 'fr-FR', true)]);
+    await speak('Một câu.');
+    expect(new Set(again.map((s) => s.voice))).toEqual(new Set([online.name]));
+    expect(onlineSystemVoice([online], '')?.name).toBe(online.name);
+  });
+
   it('a Windows voice reads it only when that voice reads here', async () => {
     let spoken = fakeSystemVoice([HOAIMY, GOOGLE]);
     expect(await canSpeakOnDevice()).toBe(false);
@@ -154,6 +203,18 @@ describe('speak(…, { onDevice: true })', () => {
     expect(await canSpeakOnDevice()).toBe(true);
   });
 
+  it('on the Android copy a stored on-device voice never counts (plan #402)', async () => {
+    useVoiceStore.setState({ engine: 'local' });
+    localStorage.setItem('stemsim.voice-model', LOCAL_VOICE.repo);
+    fakeSystemVoice([HOAIMY]);
+    usePlatformStore.setState({ android: true });
+    try {
+      expect(await canSpeakOnDevice()).toBe(false);
+    } finally {
+      usePlatformStore.setState({ android: false });
+    }
+  });
+
   it('the on-device voice reads it; when it fails, only a Windows voice that reads here goes on', async () => {
     useVoiceStore.setState({ engine: 'local' });
     // Downloaded (the weights' check needs storage these tests do not have).
@@ -175,5 +236,43 @@ describe('speak(…, { onDevice: true })', () => {
     expect(spoken.length).toBeGreaterThan(0);
     expect(new Set(spoken.map((s) => s.voice))).toEqual(new Set([AN.name]));
     expect(ttsTexts).toEqual([]);
+  });
+
+  it('no Windows voice at all: the on-device failure says none is listed, not that one reads online', async () => {
+    useVoiceStore.setState({ engine: 'local', lastError: null });
+    natural.fail = true;
+    const spoken = fakeSystemVoice([]);
+    await speak(TEXT, { onDevice: true });
+    expect(spoken).toEqual([]);
+    expect(useVoiceStore.getState().lastError).toBe('no-system-voice');
+  });
+
+  it('a later sentence of the lesson that no Windows voice here can read is said as not read', async () => {
+    useVoiceStore.setState({ engine: 'local', lastError: null });
+    natural.fail = true;
+    const session = newVoiceSession();
+    session.skipped = { engine: 'local', reason: 'worker-crashed' };
+    let spoken = fakeSystemVoice([AN]);
+    await speak(TEXT, { onDevice: true, session });
+    expect(spoken.length).toBeGreaterThan(0);
+    expect(useVoiceStore.getState().lastError).toBe('worker-crashed');
+
+    spoken = fakeSystemVoice([HOAIMY]);
+    await speak(TEXT, { onDevice: true, session });
+    expect(spoken).toEqual([]);
+    expect(useVoiceStore.getState().lastError).toBe('no-system-voice-here');
+  });
+
+  it('reports that private text was not read when only online Windows voices are available', async () => {
+    useVoiceStore.setState({ engine: 'local', lastError: null });
+    natural.fail = true;
+    const spoken = fakeSystemVoice([HOAIMY]);
+
+    await speak(TEXT, { onDevice: true });
+
+    expect(natural.calls).toBe(1);
+    expect(spoken).toEqual([]);
+    expect(ttsTexts).toEqual([]);
+    expect(useVoiceStore.getState().lastError).toBe('no-system-voice-here');
   });
 });

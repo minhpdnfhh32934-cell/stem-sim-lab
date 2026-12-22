@@ -519,16 +519,20 @@ export function particleMaterial(kit: SceneKit, role: ParticleRole): THREE.MeshS
  * (--m3d-shell-ink) the front face also darkens towards its silhouette and edges
  * (`shellInkColor`), so pale glass on the pale stage still shows where the vessel is. `edge`: on
  * the dark stage (--m3d-glass-edge > 0) the silhouette turns towards a light --bio3d-glass-edge
- * instead (dark glass on a dark stage would vanish), on every tier.
+ * instead (dark glass on a dark stage would vanish), on every tier. `refract` false: never bends or
+ * blurs what is behind it (a body inside whose place is read off).
  */
-export function glassware(kit: SceneKit, o: { ink?: boolean; edge?: boolean } = {}): ShellLook {
+export function glassware(
+  kit: SceneKit,
+  o: { ink?: boolean; edge?: boolean; refract?: boolean } = {},
+): ShellLook {
   const color = structureColor(tok.bind(null, kit), 'glass');
   const edgeAmount = o.edge ? themeNumber(kit, '--m3d-glass-edge', 0) : 0;
   const edge: RimInk | null =
     edgeAmount > 0
       ? { color: tok(kit, '--bio3d-glass-edge'), amount: edgeAmount, power: 2.4 }
       : null;
-  if (kit.transmission) {
+  if (kit.transmission && o.refract !== false) {
     const m = new THREE.MeshPhysicalMaterial({
       color,
       transmission: 1,

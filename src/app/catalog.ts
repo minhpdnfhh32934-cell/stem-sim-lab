@@ -1,7 +1,7 @@
 import type { MessageKey } from '@/app/i18n';
 import type { Subject } from '@/app/workspaceStore';
 import { hasModule } from '@/modules/registry';
-import { hasScene } from '@/physics/registry';
+import { hasScene, lessonOf, lessonSims } from '@/physics/registry';
 
 /**
  * Topic catalog shown in the Library (MASTER_PROMPT §6, MVP scope).
@@ -180,6 +180,20 @@ export const CATALOG: Record<Subject, ChapterEntry[]> = {
     chapter('integrationGroup', ['bodyIntegration']),
   ],
 };
+
+export interface SubSim extends TopicEntry {
+  /** Other names a search knows it by, separated by ", ". */
+  wordsKey: MessageKey;
+}
+
+/**
+ * The simulations that open only from a topic's row (#454). They are no topics of the catalog
+ * (its tree and counts, the problem reader), but a search must find them.
+ */
+export const subSims = (topicId: string): SubSim[] =>
+  lessonSims(topicId)
+    .filter(({ id }) => lessonOf(id) !== id && hasScene(id))
+    .map(({ id }) => ({ ...planned(id), wordsKey: `lessonSims.words.${id}` as MessageKey }));
 
 /** Vietnamese-aware normalisation for search: "Dao động" matches "dao dong". */
 export function normalizeForSearch(text: string): string {

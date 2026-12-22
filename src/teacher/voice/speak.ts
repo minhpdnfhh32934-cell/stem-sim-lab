@@ -10,6 +10,7 @@ import { newRequestId, getTransport } from '@/ai/transport';
 import { useAiStore } from '@/ai/aiStore';
 import { isQuotaError } from '@/ai/fallback';
 import { AiError } from '@/ai/types';
+import { isAndroid } from '@/app/android/platform';
 import { decodeAudio, isSilent, pause, playPcm, stopAudio, type Pcm } from './audio';
 import { markWord } from './voiceLevel';
 import { localVoiceStatus } from './localVoice';
@@ -82,9 +83,10 @@ export function vietnameseVoices(voices = listVoices()): SpeechSynthesisVoice[] 
 }
 
 /**
- * The voice to use: the one picked in Settings, else the best Vietnamese voice (natural /
- * online voices first, then the installed Windows voice "Microsoft An"), else none (the
- * engine then reads with its default voice and `lang = vi-VN`).
+ * The voice to use: the one picked in Settings, else the best Vietnamese voice: one that reads on
+ * this computer first (an online voice sends the text to Microsoft, which "Tự động" must not do
+ * while one that reads here exists), natural ones before plain ones; else none (the engine then
+ * reads with its default voice and `lang = vi-VN`).
  */
 export function pickVoice(
   voices: SpeechSynthesisVoice[],
@@ -96,6 +98,7 @@ export function pickVoice(
   }
   const vi = vietnameseVoices(voices);
   const score = (v: SpeechSynthesisVoice) =>
+    (voiceStaysOnDevice(v) ? 8 : 0) +
     (/natural|neural|online/i.test(v.name) ? 4 : 0) +
     (/hoaimy|namminh/i.test(v.name) ? 2 : 0) +
     (v.localService ? 1 : 0);
@@ -108,6 +111,30 @@ export function pickVoice(
  */
 export function voiceStaysOnDevice(voice: SpeechSynthesisVoice): boolean {
   return voice.localService && !/online|natural/i.test(voice.name);
+}
+
+/**
+ * The system voice that would read an answer, if it reads online (Edge's "… Online (Natural)", a
+ * Google voice…): its maker gets the text. Null when it reads on this computer or there is none.
+ */
+export function onlineSystemVoice(
+  voices: SpeechSynthesisVoice[],
+  wanted: string,
+): SpeechSynthesisVoice | null {
+  const voice = systemVoice(voices, wanted);
+  return voice && !voiceStaysOnDevice(voice) ? voice : null;
+}
+
+/**
+ * The system voice that reads: the picked or best Vietnamese one, else the default voice. It is
+ * always set on the utterance, so the engine never picks another one (which the data-flow box
+ * could not name).
+ */
+export function systemVoice(
+  voices: SpeechSynthesisVoice[],
+  wanted: string,
+): SpeechSynthesisVoice | null {
+  return pickVoice(voices, wanted) ?? voices.find((v) => v.default) ?? voices[0] ?? null;
 }
 
 /**
@@ -132,7 +159,7 @@ export function onDeviceSystemVoice(
  */
 export async function canSpeakOnDevice(): Promise<boolean> {
   const { engine, voiceURI } = useVoiceStore.getState();
-  if (engine === 'local' && (await localVoiceStatus()) === 'ready') return true;
+  if (engine === 'local' && !isAndroid() && (await localVoiceStatus()) === 'ready') return true;
   if ((engine !== 'system' && engine !== 'local') || !speechSupported()) return false;
   return onDeviceSystemVoice(await voicesWhenLoaded(), voiceURI) !== null;
 }
@@ -238,12 +265,14 @@ export async function speak(text: string, opts: SpeakOptions = {}): Promise<void
   const engine = session.skipped?.engine === store.engine ? 'system' : store.engine;
   const onDevice = opts.onDevice === true;
   // Text that must stay here is never handed to a voice that reads online.
-  if (
-    onDevice &&
-    engine !== 'local' &&
-    (engine !== 'system' || onDeviceSystemVoice(listVoices(), store.voiceURI) === null)
-  ) {
-    return;
+  if (onDevice && engine !== 'local') {
+    const voices = listVoices();
+    if (engine !== 'system') return;
+    if (onDeviceSystemVoice(voices, store.voiceURI) === null) {
+      // Nothing is read: Settings must not keep saying the Windows voice read the lesson.
+      store.setLastError(noVoiceError(voices, true));
+      return;
+    }
   }
   const plan = prepareSpeech(text, {
     ...(opts.role ? { role: opts.role } : {}),
@@ -264,14 +293,16 @@ export async function speak(text: string, opts: SpeakOptions = {}): Promise<void
     } else {
       await speakWith(engine, chunks, ctrl.signal, rate, progress, onDevice);
     }
-    if (!ctrl.signal.aborted && engine === store.engine) {
-      useVoiceStore.getState().setLastError(null);
+    if (current()) {
+      const skippedReason =
+        session.skipped?.engine === store.engine ? session.skipped.reason : null;
+      useVoiceStore.getState().setLastError(skippedReason);
     }
   } catch (e) {
-    if (ctrl.signal.aborted) return;
+    if (!current()) return;
     const message = errorText(e);
     console.warn('[teacher-voice]', message);
-    useVoiceStore.getState().setLastError(message);
+    if (current()) useVoiceStore.getState().setLastError(message);
     if (engine !== 'system' && lastingFailure(e)) session.skipped = { engine, reason: message };
     // The learner still hears the answer: the operating-system voice takes over from the first
     // phrase not yet heard, so nothing is read twice (audit VOI-01). Text that must stay here is
@@ -284,7 +315,10 @@ export async function speak(text: string, opts: SpeakOptions = {}): Promise<void
         { played: 0 },
         onDevice,
       ).catch((fallback: unknown) => {
-        console.warn('[teacher-voice] fallback', errorText(fallback));
+        const text = errorText(fallback);
+        console.warn('[teacher-voice] fallback', text);
+        // Nothing was read: Settings must not say the Windows voice took over.
+        if (current()) useVoiceStore.getState().setLastError(text);
       });
     }
   } finally {
@@ -336,6 +370,11 @@ export function stopSpeaking(): void {
 
 // ------------------------------------------------------------ operating-system voice
 
+/** Why the system voice read nothing: none listed, or only voices that read online. */
+function noVoiceError(voices: readonly SpeechSynthesisVoice[], onDevice: boolean): string {
+  return onDevice && voices.length > 0 ? 'no-system-voice-here' : 'no-system-voice';
+}
+
 async function speakSystem(
   chunks: SpeechChunk[],
   signal: AbortSignal,
@@ -348,17 +387,19 @@ async function speakSystem(
   if (!s) throw new Error('no-speech-engine');
   const store = useVoiceStore.getState();
   const preset = stylePreset(store.style);
+  // The list often loads late: without a voice the engine would choose one itself, which may read
+  // online without the data-flow box naming it. Nothing is read then.
+  const voices = await voicesWhenLoaded();
   const voice = onDevice
-    ? onDeviceSystemVoice(listVoices(), store.voiceURI)
-    : pickVoice(listVoices(), store.voiceURI);
-  // Without a voice the engine would choose one itself, which may read online.
-  if (onDevice && !voice) return;
+    ? onDeviceSystemVoice(voices, store.voiceURI)
+    : systemVoice(voices, store.voiceURI);
+  if (!voice) throw new Error(noVoiceError(voices, onDevice));
   for (const chunk of chunks) {
     if (signal.aborted) return;
     await new Promise<void>((resolve, reject) => {
       const utterance = new SpeechSynthesisUtterance(chunk.text);
-      utterance.lang = voice?.lang ?? 'vi-VN';
-      if (voice) utterance.voice = voice;
+      utterance.lang = voice.lang;
+      utterance.voice = voice;
       utterance.rate = preset.rate * store.speed * rate;
       utterance.pitch = preset.pitch;
       // Some engines never fire "end": a phrase may not hold the teacher for ever.

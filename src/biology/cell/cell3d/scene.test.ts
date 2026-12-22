@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { drawStats } from '@/ui/three/drawStats';
+import { SceneKit } from '../../view3d/kit';
 import { expectAllFreed, testKit } from '../../view3d/testing';
 import { CELL_KINDS, partsFor, type CellKind, type PartId } from '../parts';
-import { CONTAINERS, buildCellScene } from './scene';
+import { CONTAINERS, buildCellScene, pieceColor } from './scene';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -59,6 +60,40 @@ const BUDGET: Record<'low' | 'medium' | 'high', Record<CellKind, [number, number
   medium: { bacterium: [13, 41024], animal: [13, 40000], plant: [15, 44288] },
   high: { bacterium: [13, 77056], animal: [13, 87120], plant: [15, 97008] },
 };
+
+describe('colours', () => {
+  it('organelles keep the 2D picture’s colour; walls, membranes and cytoplasm are muted', () => {
+    // Distinct token values (the test kit answers one grey for every token).
+    const TOKENS: Record<string, string> = {
+      '--chart-2': '#e69f00',
+      '--chart-3': '#009e73',
+      '--chart-4': '#d55e00',
+      '--chart-6': '#56b4e9',
+      '--bg-stage': '#f4f6f9',
+    };
+    const kit = new SceneKit({
+      tier: 'medium',
+      segments: 16,
+      maxParticles: 4000,
+      token: (n) => TOKENS[n] ?? '#808080',
+    });
+    const hex = (c: string) => new THREE.Color(c).getHexString();
+    expect(pieceColor(kit, 'mitochondrion')).toBe(kit.color('--chart-4'));
+    expect(pieceColor(kit, 'chloroplast')).toBe(kit.color('--chart-3'));
+    // Shells: the token mixed towards the stage background, never the token itself.
+    expect(pieceColor(kit, 'plantWall')).not.toBe(kit.color('--chart-2'));
+    expect(pieceColor(kit, 'cytoplasm')).not.toBe(kit.color('--chart-6'));
+    // The plant cell's chloroplasts are drawn in that colour.
+    buildCellScene(kit, { kind: 'plant', names: null });
+    const colors = new Set<string>();
+    kit.scene.traverse((o) => {
+      if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial)
+        colors.add(o.material.color.getHexString());
+    });
+    expect(colors.has(hex(kit.color('--chart-3')))).toBe(true);
+    kit.dispose();
+  });
+});
 
 describe('draw budget (one instanced draw per kind of organelle)', () => {
   it.each(

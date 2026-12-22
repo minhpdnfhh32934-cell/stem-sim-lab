@@ -19,6 +19,8 @@ export interface FrameStats {
 
 export interface Frame {
   t: number;
+  /** Time represented by the interpolated `prev`/`curr` state shown to the learner. */
+  renderTime: number;
   alpha: number;
   prev: Float64Array;
   curr: Float64Array;
@@ -38,6 +40,8 @@ export class EngineRunner {
   readonly clock: FixedStepClock;
   private prev: Float64Array;
   private curr: Float64Array;
+  /** Engine time of `prev` (equal to the current time after a reset, seek or recovery). */
+  private prevT = 0;
   private lastGood: Float64Array;
   private lastGoodT = 0;
   private reference: Record<string, number> | undefined;
@@ -59,6 +63,7 @@ export class EngineRunner {
   private captureInitial() {
     this.engine.readState(this.curr);
     this.prev.set(this.curr);
+    this.prevT = this.engine.time();
     this.lastGood.set(this.curr);
     this.lastGoodT = this.engine.time();
     this.reference = this.engine.diagnostics?.().invariants;
@@ -78,6 +83,7 @@ export class EngineRunner {
     this.engine.writeState(state, t);
     this.engine.readState(this.curr);
     this.prev.set(this.curr);
+    this.prevT = this.engine.time();
     this.lastGood.set(this.curr);
     this.lastGoodT = t;
     this.clock.reset();
@@ -91,8 +97,11 @@ export class EngineRunner {
     }
   }
 
-  /** Advances by one rendered frame. Throws a RunnerError-like object on NaN. */
-  frame(frameSeconds: number, speed: number, paused = false): Frame | RunnerError {
+  /**
+   * Advances by one rendered frame, and by `extraSteps` engine steps (the Step button). Throws a
+   * RunnerError-like object on NaN.
+   */
+  frame(frameSeconds: number, speed: number, paused = false, extraSteps = 0): Frame | RunnerError {
     const start = now();
     let steps = 0;
     let throttled = false;
@@ -102,10 +111,12 @@ export class EngineRunner {
 
     if (!paused && !finishedBefore) {
       const adv = this.clock.advance(frameSeconds, speed);
+      const wanted = adv.steps + extraSteps;
       throttled = adv.dropped > 0;
       alpha = adv.alpha;
-      for (let i = 0; i < adv.steps; i++) {
+      for (let i = 0; i < wanted; i++) {
         this.prev.set(this.curr);
+        this.prevT = this.engine.time();
         try {
           this.engine.step();
         } catch (e) {
@@ -118,11 +129,12 @@ export class EngineRunner {
           this.engine.writeState(this.lastGood, this.lastGoodT);
           this.engine.readState(this.curr);
           this.prev.set(this.curr);
+          this.prevT = this.engine.time();
           this.clock.reset();
           return { code: 'nonFinite', t: this.lastGoodT };
         }
         if (this.engine.finished?.()) break;
-        if (now() - start > this.budgetMs && i < adv.steps - 1) {
+        if (i >= extraSteps && now() - start > this.budgetMs && i < wanted - 1) {
           throttled = true;
           this.clock.reset();
           alpha = 1;
@@ -137,9 +149,17 @@ export class EngineRunner {
     }
 
     const finished = this.engine.finished?.() ?? false;
+    const t = this.engine.time();
+    const renderAlpha = finished || paused ? 1 : alpha;
+    if (renderAlpha === 1) {
+      // `curr` is what the learner sees now: the next frame must not draw an older state.
+      this.prev.set(this.curr);
+      this.prevT = t;
+    }
     return {
-      t: this.engine.time(),
-      alpha: finished || paused ? 1 : alpha,
+      t,
+      alpha: renderAlpha,
+      renderTime: this.prevT + renderAlpha * (t - this.prevT),
       prev: Float64Array.from(this.prev),
       curr: Float64Array.from(this.curr),
       stats: {

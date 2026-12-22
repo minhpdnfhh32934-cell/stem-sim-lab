@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { translate } from '@/app/i18n';
 import { useLayoutStore } from '@/app/layout/layoutStore';
 import { useNavigationStore } from '@/app/navigationStore';
 import { FileMenu } from '@/app/project/FileMenu';
@@ -389,6 +390,12 @@ describe('Settings → Lịch sử phiên bản', () => {
     useWorkspaceStore.setState({ settingsSection: 'versions' });
     render(<SettingsDialog open onClose={() => undefined} />);
     expect(await screen.findByText(/Chưa đọc được lịch sử phiên bản/)).toBeInTheDocument();
+  });
+
+  it('names no site on its releases button: the APK opens APKPure, the PC GitHub (#402)', () => {
+    for (const locale of ['vi', 'en'] as const) {
+      expect(translate(locale, 'whatsnew.history.releasesPage')).not.toMatch(/github|apkpure/i);
+    }
   });
 });
 

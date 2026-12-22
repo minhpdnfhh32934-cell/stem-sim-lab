@@ -20,7 +20,8 @@ import { openGame } from '@/app/game/gameStore';
 import { useT, type TFunction } from '@/app/i18n';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { SUBJECT_ICON } from '@/app/subjectIcons';
-import { openStudio, openTopic, useActiveTopic, useIsStudio } from '@/app/topics';
+import { openStudio, openTopic, useActiveTopic, useIsStudio, useOpenTopic } from '@/app/topics';
+import { topicView } from '@/app/topicView';
 import { SUBJECTS, useWorkspaceStore } from '@/app/workspaceStore';
 import { HistoryList } from '@/app/project/HistoryList';
 import { useProfileStore } from '@/app/learner/profileStore';
@@ -257,7 +258,7 @@ function statusText(s: TopicStatus, t: TFunction): string {
 }
 
 /**
- * A topic of the library. Opened → tick "Đã học" (every subject); a topic with steps left adds
+ * A topic of the library. Opened → tick "Đã mở" (every subject); a topic with steps left adds
  * "1/3"; every step done → a different "Hoàn thành" mark. The mark is the button's description,
  * so the button keeps the topic's name.
  */
@@ -279,12 +280,15 @@ function TopicButton({
 }) {
   const text = status.state === 'new' ? null : statusText(status, t);
   const descId = `tree-status-${id}`;
+  // "2D" / "3D" on every row; said first in the description, then the learned mark.
+  const view = topicView(id);
+  const viewId = `tree-view-${id}`;
   return (
     <button
       type="button"
       className="tree__topic tree__topic--button"
       aria-current={current ? 'true' : undefined}
-      aria-describedby={text ? descId : undefined}
+      aria-describedby={text ? `${viewId} ${descId}` : viewId}
       data-tip={text ?? undefined}
       data-tip-side={text ? 'right' : undefined}
       onClick={() => {
@@ -298,6 +302,12 @@ function TopicButton({
           <span className="tree__lessons">{lessons}</span>
         </>
       )}
+      <span className="tree__view" data-view={view} aria-hidden="true">
+        {t(view === '3d' ? 'sidebar.badge3d' : 'sidebar.badge2d')}
+      </span>
+      <span id={viewId} hidden>
+        {t(view === '3d' ? 'sidebar.view3d' : 'sidebar.view2d')}
+      </span>
       {text && (
         <>
           <span className="tree__mark" data-state={status.state} aria-hidden="true">
@@ -331,6 +341,7 @@ function ChapterNode({
   forceOpen: boolean;
 }) {
   const activeTopic = useActiveTopic();
+  const openTopicId = useOpenTopic();
   const progress = useProgressStore(
     useShallow((s) => ({
       visited: s.visited,
@@ -382,7 +393,8 @@ function ChapterNode({
                       : undefined
                   }
                   status={topicStatus(topic.id, progress)}
-                  current={activeTopic === topic.id}
+                  // A search also lists the simulations of a lesson's row: only the open one is marked.
+                  current={(forceOpen ? openTopicId : activeTopic) === topic.id}
                   t={t}
                 />
               </li>

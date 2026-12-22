@@ -279,7 +279,7 @@ describe("AI Teacher's page in the app's look (18/11/2026; #234's station before
     for (const sheet of TEACHER_CSS) {
       const used = [...sheet.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1] ?? '');
       expect(used.filter((v) => !defined.has(v))).toEqual([]);
-      // The rings' warm/cool pair (fallback picture) is the B4 face's, shared with the home page.
+      // The B4 rings' warm/cool pair (fallback picture), shared with the home page.
       expect(used.filter((v) => /^--teacher-(?!warm$|cool$)/.test(v))).toEqual([]);
       expect(sheet.match(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/gi)).toBeNull();
     }

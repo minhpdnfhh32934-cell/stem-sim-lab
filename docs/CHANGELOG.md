@@ -2,6 +2,163 @@
 
 Mọi thay đổi đáng chú ý của SimLab (tên cũ: STEM Sim Lab), bản mới nhất ở trên. Định dạng theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), số phiên bản dạng `x.y.z`. Tệp này được tạo từ `release-notes/versions.json` bằng `npm run release-notes`. Đừng sửa tay. Lịch sử đầy đủ kèm bằng chứng: [VERSION\_HISTORY.md](VERSION_HISTORY.md).
 
+## [Unreleased] - 0.12.5 (Đang xét duyệt)
+
+_Bản Android: APK arm64 0.12.5 (versionCode 12005) dựng từ nhánh release/0.12.5, ký bằng khóa của người dùng, để tải lên APKPure theo yêu cầu của người dùng ngày 10/12/2026 ("cố gắng đóng gói nhanh nhất có thể rồi up lên apkpure"); sau khi tải lên, APKPure duyệt bằng tay. Chưa có GitHub Release hay bản Microsoft Store cho 0.12.5 khi viết dòng này. Phần lõi đổi (tauri-plugin-fs chỉ cho Android, serde 1.0.230), nên phần web và phần lõi cùng lên 0.12.5. Đợt 2 của #402 (SimLab 3D trên điện thoại, thao tác chạm) không có trong bản này._
+
+Bản 0.12.5: trên điện thoại Android, menu Tệp lưu và mở được tệp, các nút AI nói rõ là chưa có trên điện thoại, bài học đang dừng đỡ tốn pin và APK nhẹ hơn; hộp "Tôi hiểu đề như sau" cho thấy từng bước SimLab xử lý một đề bài.
+
+### Added
+
+- Hộp "Tôi hiểu đề như sau" có thêm phần "Cách SimLab xử lý đề này": các bước từ đọc đề đến chạy mô phỏng, mỗi bước ghi ai làm (AI, SimLab hay bạn) và đang ở trạng thái nào. AI chỉ đọc đề; mọi con số do SimLab tính. Ở chế độ Cơ bản phần này gập lại.
+
+### Improved
+
+- Tệp → Thông tin máy (chế độ Nâng cao) cho biết thêm về màn hình và trình duyệt của máy, để đo SimLab trên điện thoại; các bài 3D cũng báo số khung hình mỗi giây khi hình đang chuyển động.
+
+### Fixed
+
+- Trên điện thoại Android, menu Tệp chạy được: lưu và mở tệp .stemsim, xuất ảnh PNG và CSV, lưu báo cáo của Science Studio, xuất và nhập bài soạn, thêm tệp vào thư viện kiến thức. Thông báo ghi tên tệp.
+
+### Performance
+
+- Bài học đang dừng không vẽ lại liên tục nữa: hình chỉ vẽ lại khi có gì thay đổi (đổi thông số, bấm Bước, đổi giao diện…), nên máy đỡ tốn pin. Mở SimLab 3D thì bài đang chạy tự dừng.
+- APK cho điện thoại nhẹ hơn: không còn video giới thiệu SimLab 3D (nút xem video ẩn trên điện thoại) và không còn phần chạy AI trên máy. Bộ cài máy tính bỏ một tệp trùng.
+
+### Changed
+
+- Trên điện thoại Android, AI Teacher, Kết nối AI, Gemma và giọng đọc trên máy hiện rõ "chưa có trên điện thoại" thay vì báo lỗi; "Tự dựng cảnh" là nút chính của ô đề bài. Các mô phỏng vẫn dùng đầy đủ.
+- Trên điện thoại Android, "Cập nhật" và "Lịch sử phiên bản" mở trang SimLab trên APKPure.
+
+## [0.12.4] - 2026-12-08
+
+_Phát hành 08/12/2026 lúc 19:51 giờ Việt Nam (12:51 UTC) từ main @ b245036d (lượt Release 48059996339, chạy với publish = true theo yêu cầu của người dùng ngày 08/12/2026: "Tiếp tục cho đến khi hoàn thành toàn bộ không có lỗi và phát hành chính thức"). PR nâng số #400 gộp nhánh release/0.12.4 (nâng số, ghi chú, và phần cuối của #394, #395, #397), nên cả ba PR được GitHub ghi đã gộp. Phần lõi đổi (serde\_json 1.0.154 → 1.0.157 trong Cargo.lock, #396), nên phần web và phần lõi cùng lên 0.12.4; web-update.json ghi minNative 0.12.4, nên ứng dụng 0.12.3 cài từ GitHub được báo cần tải bộ cài mới. Bản Android: APK arm64 0.12.4 (versionCode 12004) đã dựng từ b245036d và ký bằng khóa của người dùng, chờ người dùng tải lên APKPure; chưa phát hành ở đâu khi viết dòng này. Microsoft Store không thuộc bản này._
+
+Bản 0.12.4: SimLab và trò chơi SimLab 3D gọn hơn trên màn hình thấp (như điện thoại xoay ngang) và trong cửa sổ hẹp, SimLab 3D mặc định giới hạn 60 khung hình mỗi giây, chữ tiếng Việt trong trò chơi đặt dấu giống ứng dụng, kèm một bản vá bảo mật.
+
+### Improved
+
+- Màn hình thấp (cao không quá 520 px, rộng dưới 1100 px, như điện thoại xoay ngang): ngăn Thư viện rộng hơn, phần đầu xếp gọn để danh sách bài hiện ra ngay; thanh thời gian gọn lại; nút chuyển 3D / 2D chuyển xuống góc dưới sân khấu nên không bị chữ che; ở các bài Sinh học 3D, các nút giai đoạn không còn tràn lên thanh phát; ở bài chuẩn độ, phần số đo (pH, thanh trượt thể tích) nằm cạnh bình thay vì bị đẩy xuống khuất.
+- Cửa sổ hẹp (dưới 800 px, hoặc dưới 960 px trên máy có màn hình cảm ứng): Tìm nhanh, Hoàn tác, Làm lại, Đổi giao diện sáng / tối và Chế độ trình chiếu chuyển từ thanh trên cùng vào menu "Tệp", nên nút "Tệp" và "Cài đặt" không còn bị đẩy ra ngoài màn hình khi đang mở một bài học.
+- Màn hình thấp như điện thoại xoay ngang (rộng dưới 1100 px): khung trò chuyện mở cạnh bài học hẹp lại để mô phỏng vẫn có chỗ, ô nhập câu hỏi và các nút nằm trên một hàng khi đủ chỗ; trang AI Teacher đặt quả cầu bên cạnh khung trò chuyện (và bảng, khi mở bảng), cả trang cuộn được và các nút yêu cầu nhanh ("Giải thích lại", "Chậm hơn"…) nằm trên một hàng cuộn ngang.
+- Khi điều khiển bằng ngón tay (điện thoại, máy tính bảng), lời hướng dẫn của bảy mô hình 3D (sáu bài Sinh học và bài Alkane, alkene, alkyne, arene) nói "chụm hai ngón để phóng to" thay cho "cuộn để phóng to". Trên màn hình cảm ứng, các ô nhập số cao ít nhất 40 px để dễ chạm.
+- SimLab 3D trên màn hình thấp (cao không quá 520 px, như điện thoại xoay ngang): menu chính đặt tên trò chơi ở góc trên bên trái và xếp các nút thành hai cột, nút "Về SimLab" không còn bị đẩy ra ngoài màn hình; các trang của menu gọn hơn; khi chơi, bảng nhiệm vụ hẹp hơn, trên điện thoại và máy tính bảng thì nằm gọn phía trên thanh vật phẩm; trên điện thoại, chữ trên các nút chạm hiện đủ, không còn bị cắt.
+
+### Fixed
+
+- SimLab 3D trên màn hình thấp (như điện thoại xoay ngang): các hộp hỏi trước khi bật đồ họa Cao hoặc Ultra cuộn được bên trong và luôn giữ các nút chọn ở đáy hộp, nên người chơi bằng cảm ứng (không có phím Esc) không còn bị kẹt ở hộp này.
+
+### Security
+
+- Cập nhật một thư viện của phần lõi để vá hai lỗi bảo mật mới được công bố.
+
+### Changed
+
+- SimLab 3D mặc định giới hạn 60 khung hình mỗi giây (trước đây mặc định không giới hạn, chạy theo tần số quét của màn hình), để máy đỡ nóng trên màn hình 90–120 Hz. Mức đã tự chọn trước đó được giữ nguyên; đổi trong Cài đặt → Đồ họa → Giới hạn FPS của trò chơi. Thí nghiệm và kết quả không phụ thuộc vào mức này.
+- Chữ tiếng Việt trong SimLab 3D đặt dấu như phần còn lại của ứng dụng: "đồ họa", "xóa", "hủy", "oxi hóa"… Chỉ đổi vị trí dấu, nội dung giữ nguyên.
+
+## [0.12.3] - 2026-12-03
+
+_Phát hành 03/12/2026 lúc 15:41 giờ Việt Nam (08:41 UTC) từ main @ 37e62396 (lượt Release 47066080695, người dùng chạy với publish = true). Người dùng yêu cầu ngày 03/12/2026: "kiểm tra lại toàn bộ rồi up bản mới lên ms store". Gói Microsoft Store 0.12.3.0 dựng từ lượt Release 47045189988 trên main @ ea4574a0 (bản nộp 9, docs/STORE.md), đang chờ Store duyệt khi viết dòng này. Phần lõi đổi (rusqlite 0.41.1 → 0.43.0 trong #374; pin-project-lite 0.2.17 → 0.2.19 trong #378 vì bản cũ bị rút khỏi crates.io; kênh android trong channel.rs và ai/mod.rs của #367), nên phần web và phần lõi cùng lên 0.12.3; web-update.json sẽ ghi minNative 0.12.3. Phần Android (#367) mới chỉ được dựng thử trong CI, chưa phát hành._
+
+Bản 0.12.3: giao diện gọn cho cửa sổ nhỏ, nhãn 2D và 3D trong Thư viện, ma sát trong hai bài cơ học, mô hình 3D rõ hơn ở cả ba môn và nút "Về SimLab" trong SimLab 3D.
+
+### Added
+
+- Cửa sổ hẹp dưới 1100 px: sân khấu rộng hết màn hình; "Thư viện chủ đề" và "Thuộc tính và Thẻ Khoa học" mở thành ngăn kéo từ hai nút trên thanh trên cùng (Esc hoặc bấm ra ngoài để đóng).
+- Thư viện ghi nhãn 2D hoặc 3D cho từng bài ở cả ba môn.
+- Định luật III Newton: sau khi lò xo đẩy, hai xe chậm dần rồi dừng trên hai đoạn ray nhám (thông số mới "Hệ số ma sát lăn ở đoạn nhám"; đặt 0 thì ray nhẵn như trước). Lời giải có thêm quãng đường và thời gian mỗi xe đi tới khi dừng.
+- Va chạm: hai vật trượt trên mặt bàn có ma sát, chậm dần rồi dừng (thông số mới "Hệ số ma sát trượt với mặt bàn"; đặt 0 thì mặt bàn nhẵn như trước). v₁, v₂ nay là vận tốc ngay trước va chạm.
+- SimLab 3D: nút "Về SimLab" nằm trong menu chính của trò chơi; thanh phía trên trò chơi được bỏ để trò chơi có thêm chỗ.
+
+### Improved
+
+- Mô hình 3D rõ hơn ở cả ba môn: nhiều hình được căn khung chặt hơn, nhãn ít đè lên nhau hơn, dây, lò xo và đường sức dày và rõ hơn, ô tinh thể vừa khung, bào quan tô màu rõ hơn.
+- Bài Cảm ứng điện từ 3D: cực N tô đỏ, cực S tô xanh, và chú thích dưới hình nói rõ đây là quy ước thường gặp ở nam châm thí nghiệm, không phải màu của điện tích.
+- AI Teacher có biểu tượng mới: quả cầu chấm giống trang AI Teacher, thay cho mặt cười.
+
+## [0.12.2] - 2026-11-30
+
+_Phát hành 30/11/2026 lúc 14:13 giờ Việt Nam (07:13 UTC) từ main @ 65d16a80 (lượt Release 46368833525). AI Teacher hiểu trò chơi SimLab 3D và chính ứng dụng (#360, có phần do Antigravity viết, Máy A rà và sửa), bản vá bảo mật cho ba thư viện của phần lõi (#361 và curve25519-dalek trong PR nâng số #365) và việc kiểm tra trên máy (#362). Phần lõi đổi Cargo.lock (cookie 0.18.3, url 2.5.9), nên phần web và phần lõi cùng lên 0.12.2; web-update.json ghi minNative 0.12.2, nên ứng dụng 0.12.1 cài từ GitHub được báo cần tải bộ cài mới. Không bắt buộc cập nhật: minRequired giữ 0.12.0. Gói Microsoft Store SimLab\_0.12.2.0\_x64.msix: bản nộp 8 trong docs/STORE.md, gửi duyệt 01/12/2026, đã lên Store. Số 0.12.2 thuộc kế hoạch #364 (người dùng chọn "Phát hành bản mới", 30/11/2026)._
+
+Bản 0.12.2: AI Teacher hiểu trò chơi SimLab 3D và chính ứng dụng SimLab, kèm một bản vá bảo mật.
+
+### Added
+
+- AI Teacher trả lời câu hỏi về trò chơi SimLab 3D (các phòng, thí nghiệm, phím điều khiển, nhiệm vụ hướng dẫn, thầy Quang, chơi qua LAN) theo hướng dẫn lấy từ chính trò chơi.
+- AI Teacher trả lời câu hỏi về chính SimLab: các màn hình, phím tắt, cài đặt và các chế độ AI.
+
+### Security
+
+- Cập nhật ba thư viện của phần lõi để vá các lỗi bảo mật mới được công bố.
+
+## [0.12.1] - 2026-11-21
+
+_Phát hành 21/11/2026 lúc 05:58 giờ Việt Nam (22:58 UTC ngày 20/11) từ main @ 392681b1 (lượt Release 44830235120, người dùng chạy; Claude thử chạy hộ khi người dùng nhờ "publish bản cập nhật mới lên ms store và github" nhưng lệnh bị chặn). Sửa lỗi giao diện người dùng báo sau khi cài 0.12.0. Số 0.12.1 do người dùng yêu cầu ("Chuẩn bị bản 0.12.1"). Phần web và phần lõi cùng lên 0.12.1. Không có thay đổi Rust sau v0.12.0: lõi được nâng số chỉ để có gói Microsoft Store 0.12.1.0 (Store chỉ nhận gói có số lớn hơn 0.12.0.0 của bản nộp 6; người dùng yêu cầu "Làm gói 0.12.1.0 và nộp lại lên Store", docs/STORE.md). Vì vậy web-update.json ghi minNative 0.12.1, nên ứng dụng 0.12.0 cài từ GitHub được báo cần tải bộ cài mới; bộ cài trong bản phát hành mang số 0.12.1. Không bắt buộc cập nhật: minRequired giữ 0.12.0 của bản trước. Gói Microsoft Store SimLab\_0.12.1.0\_x64.msix lấy từ lượt dựng thử 44773060452 (publish=false, main 1ad03e90; từ 1ad03e90 tới 392681b1 chỉ thêm tài liệu, #354): bản nộp 7 trong docs/STORE.md, gửi duyệt 21/11/2026._
+
+Bản 0.12.1 sửa các lỗi giao diện sau bản 0.12.0: menu SimLab 3D hiện đủ nút trên màn hình máy xách tay, và vài chỗ hiển thị trong SimLab gọn gàng hơn.
+
+### Fixed
+
+- SimLab 3D: trên màn hình máy xách tay, nút Cài đặt của menu không còn bị cắt ở mép dưới.
+- SimLab 3D: bấm chuột trong đoạn phim mở đầu không còn vô tình vào game.
+- SimLab 3D: thẻ Điều khiển trong Cài đặt có lại tên.
+- Lần đầu mở app: dòng ghi chú dưới các lớp không còn dính vào thẻ đang chọn.
+- Ô Tìm chủ đề không còn lấn xuống danh sách; trang Hôm nay học gì? không còn dải tối ở cuối trang.
+
+## [0.12.0] - 2026-11-20
+
+_Phát hành 20/11/2026 từ main @ 0a662998 (lượt Release 44700384834, người dùng chạy). Có thay đổi Rust (#280, #328, #341) nên phần web và phần lõi cùng lên 0.12.0: bộ cài trong bản phát hành mang số 0.12.0, web-update.json ghi minNative 0.12.0, nên ứng dụng 0.8.2 cài từ GitHub được báo cần tải bộ cài mới. Bắt buộc cập nhật: minRequired 0.12.0 (người dùng chọn khi chạy lượt Release). Số 0.12.0 do Claude chọn theo quy tắc của docs/RELEASE.md khi người dùng giao quyền tự quyết (thêm tính năng → tăng số giữa; lõi và web cùng một số). Gói Microsoft Store (SimLab\_0.12.0.0\_x64.msix) nộp riêng: bản nộp 6 trong docs/STORE.md._
+
+Bản 0.12.0 thêm Qwen 3.5 9B chạy ngay trên máy em, chơi chung SimLab 3D với bạn trong cùng mạng LAN, công cụ mới cho phòng thí nghiệm (Sổ ghi, Quét tham số, Theo dõi một hạt) và nhiều sửa lỗi cho AI Teacher.
+
+### Added
+
+- AI Teacher: Qwen 3.5 9B chạy ngay trong SimLab trên máy em, tải về khi em chọn; cần card đồ họa rời có từ 8 GB bộ nhớ.
+- SimLab 3D: chơi chung với bạn trong cùng mạng LAN, thấy nhau di chuyển, thấy tên và trò chuyện bằng chữ (không có giọng nói).
+- SimLab 3D: bản cập nhật mới của trò chơi.
+- Phòng thí nghiệm: tab "Sổ ghi" lưu mỗi lần chạy bài Vật lí cùng đáp số.
+- Chế độ Nâng cao: "Quét tham số" vẽ một đáp số theo một tham số.
+- Hộp khí: "Theo dõi một hạt" (hình minh họa).
+- Nguyên phân và giảm phân 3D: "Làm mờ phần còn lại" để nhìn rõ phần đang chọn.
+- Ctrl+/ mở danh sách phím tắt.
+- Cài đặt → Chuyển động: Theo hệ thống, Giảm hoặc Đầy đủ.
+- Xóa cuộc trò chuyện với AI Teacher có nút hoàn tác.
+
+### Improved
+
+- Trong phòng thí nghiệm, khung AI Teacher là một cột riêng, không còn che mô phỏng.
+- AI Teacher có giao diện đồng đều với phần còn lại của SimLab; câu trả lời hiện dần đúng định dạng trong lúc viết.
+- Cài đặt: trang "AI trong SimLab" gồm cả Gemma và Qwen.
+- Gemma: "Viết tiếp" nối liền mạch hơn, không mở lại bằng câu dẫn, không lặp hay chép lại phần đã viết.
+- Gemma: câu trả lời không còn đọc lại ghi chú của thư viện hay nói về ghi chú đó.
+- Gemma: thanh tải và nạp mô hình không còn nhảy lùi.
+- Trang mở đầu có màn mở đầu và nền chuyển động nhẹ.
+- Nút logo có tên rõ ràng và huy hiệu dễ đọc hơn, ở cả nền sáng và tối.
+
+### Fixed
+
+- AI Teacher: danh sách đánh số hiện đúng số; dấu chọn Deepthink hiện đúng; báo lỗi có nút mở đúng trang Cài đặt.
+- AI Teacher: câu hỏi đã dừng không còn được gửi lại; công thức trong chữ đậm hiện đúng; tiêu đề không còn dấu "#" thừa.
+- Nhãn "Số do AI tự đưa ra" đọc đúng phân số như ½, ¼ và (a)/(b).
+- Khung mô phỏng không còn kéo con trỏ ra khỏi ô đề bài.
+- Hộp khí vẫn chạy khi em chọn giảm chuyển động.
+
+### Security
+
+- Phòng chơi chung chỉ mở trong mạng nội bộ khi em tạo phòng, chỉ nhận kết nối từ SimLab và giới hạn số kết nối.
+
+### Changed
+
+- Bỏ vòng tròn chuyển màn khi bấm.
+- Cập nhật các thư viện dùng chung.
+
+### Known Issues
+
+- Với Gemma 1B và E2B, câu trả lời đôi khi lạc đề, thiếu công thức, đánh số lại hoặc bỏ dở một mục khi "Viết tiếp".
+- Chơi chung qua LAN mới được thử trên một máy. Lần đầu tạo phòng, Windows có thể hỏi về tường lửa: chọn mạng riêng tư.
+- Một số nội dung mới (Theo dõi một hạt, trò chơi) đang chờ giáo viên duyệt.
+
 ## [0.11.0] - 2026-11-18
 
 _Phát hành 18/11/2026 từ main @ e3a839dc (lượt Release 44203229726, người dùng chạy). Gói lớp 12 (#255): mọi bài lí thuyết của Vật lí 12 (21/21), Hóa học 12 (22/22) và Sinh học 12 (28/28) có chủ đề, qua 14 đợt (#293–#307); và hình 3D cho mọi bài làm được 3D (#302, chín đợt 6a–6i, PR #309–#316), cùng sửa bước npm audit (#317). Mỗi PR CI 8/8 xanh trước khi gộp. Chỉ phần web lên 0.11.0; lõi vẫn 0.8.2 (không có thay đổi Rust), nên web-update.json ghi minNative 0.8.2 và ứng dụng 0.8.2 cài từ GitHub nhận qua cập nhật trong app; bộ cài trong bản phát hành vẫn mang số 0.8.2. Bắt buộc cập nhật: minRequired 0.11.0 (người dùng chọn khi chạy lượt Release). Hộp “Có gì mới” đóng gói trong bản này được viết trước khi ghi chú nhắc tới hình 3D (thêm 18/11 sau khi phát hành)._
@@ -769,6 +926,12 @@ Bản đầu tiên của STEM Sim Lab (tên cũ của SimLab): mô phỏng Vật
 
 - Bản này không có bộ cài phát hành công khai; chỉ có bản dựng thử trên GitHub Actions.
 
+[Unreleased]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/401
+[0.12.4]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.4
+[0.12.3]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.3
+[0.12.2]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.2
+[0.12.1]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.1
+[0.12.0]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.0
 [0.11.0]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.11.0
 [0.10.0]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.10.0
 [0.9.1]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.9.1

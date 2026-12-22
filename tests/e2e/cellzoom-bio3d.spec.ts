@@ -53,6 +53,12 @@ async function openZoom(page: Page, errors: string[], fontScale = 1): Promise<vo
   await openLab(page);
   await page.getByRole('radio', { name: 'Sinh học' }).click();
   await page.getByRole('button', { name: 'Từ tế bào đến DNA', exact: true }).click();
+  // The first open of the 3D view: on a busy machine the dev server was still sending Zoom3DView,
+  // Bio3DView and three.js 39 s after the click (trace, 01/12/2026), past the tests' 30 s wait.
+  // Only this wait for the dev server grows; nothing the tests check changes.
+  await expect(page.locator('.bio3d[data-lesson="cellToDna"] canvas')).toBeVisible({
+    timeout: 60_000,
+  });
 }
 
 test('cell → DNA 3D: six levels, scale bars and the not-to-scale glide', async ({ page }) => {
@@ -161,16 +167,41 @@ for (const fontScale of [1, 1.4])
         .toBe(n === 3 ? 'chromosome' : 'fibre');
       const top = view.locator('.bio3d__top');
       const before = (await top.boundingBox())?.height ?? 0;
+      // The page notes every frame while the not-to-scale chip shows: on a busy machine a round
+      // trip after the click came after the 700 ms glide, when the camera's move had not yet seen
+      // its end but the chip was gone (01/12/2026).
+      await page.evaluate(() => {
+        const w = window as unknown as {
+          __simlabBio3d?: Hook;
+          __glide?: { moving: number; still: number; tops: number[] };
+        };
+        const glide = { moving: 0, still: 0, tops: [] as number[] };
+        w.__glide = glide;
+        const until = performance.now() + 20_000;
+        const tick = () => {
+          const v = document.querySelector('.bio3d[data-lesson="cellToDna"]');
+          if (v?.textContent.includes('Chuyển cảnh giữa hai cấp — không theo tỉ lệ')) {
+            if (w.__simlabBio3d?.moving()) glide.moving++;
+            else glide.still++;
+            glide.tops.push(v.querySelector('.bio3d__top')?.getBoundingClientRect().height ?? 0);
+          }
+          if (performance.now() < until) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
       await view.getByRole('button', { name: 'Phóng to' }).click();
-      // The camera is gliding (a resize would have ended the glide at once).
-      expect(
-        await page.evaluate(
-          () => (window as unknown as { __simlabBio3d?: Hook }).__simlabBio3d?.moving() ?? false,
-        ),
-      ).toBe(true);
-      await expect(view.getByText('Chuyển cảnh giữa hai cấp — không theo tỉ lệ')).toBeVisible();
-      expect((await top.boundingBox())?.height ?? 0).toBeCloseTo(before, 0);
       await expect(view.getByText(new RegExp(`^Cấp ${String(n + 1)}/6`))).toBeVisible();
+      const glide = await page.evaluate(
+        () =>
+          (window as unknown as { __glide: { moving: number; still: number; tops: number[] } })
+            .__glide,
+      );
+      // While the chip showed the camera glided (a resize would have ended the glide at once and
+      // left the chip over a still camera; one edge frame is allowed), and the top bar kept its
+      // height.
+      expect(glide.moving).toBeGreaterThan(0);
+      expect(glide.still).toBeLessThanOrEqual(1);
+      for (const h of glide.tops) expect(h).toBeCloseTo(before, 0);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       1366,

@@ -2,11 +2,11 @@ import { Lock, X } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/ui/EmptyState';
 import { openTeacher, useTeacherStore } from '@/teacher/teacherStore';
-import { TeacherFace } from '@/teacher/face/TeacherFace';
+import { OrbMark } from '@/teacher/orb/OrbMark';
 import { ScreenScan } from './ScreenScan';
 import { useChatStore } from './chatStore';
 import { useT } from '@/app/i18n';
-import { teacherLocked, useSafetyStore } from '@/safety/safetyStore';
+import { TEACHER_BLOCK_TEXT, useTeacherBlock } from '@/safety/safetyStore';
 import { ChatPanel } from './ChatPanel';
 import './chat.css';
 
@@ -14,8 +14,9 @@ export function ChatBubble() {
   const t = useT();
   const setIncludeScreen = useChatStore((s) => s.setIncludeScreen);
   const [open, setOpen] = useState(false);
-  // Under 18 AI Teacher stays closed (#246): the bubble says so instead of opening the chat.
-  const locked = useSafetyStore(teacherLocked);
+  // Under 18 or on a phone AI Teacher stays closed (#246, plan #402): the bubble says why instead
+  // of opening the chat.
+  const locked = useTeacherBlock();
   // A question another screen wrote (askInBubble) opens the bubble; the panel takes the text.
   const asked = useTeacherStore((s) => s.bubbleDraft !== null);
   const [wasAsked, setWasAsked] = useState(false);
@@ -31,7 +32,7 @@ export function ChatBubble() {
   return (
     <div className="chat-bubble-root">
       <ScreenScan />
-      {open && locked && (
+      {open && locked !== null && (
         <section className="chat-panel chat-panel--compact" aria-label={t('chat.label')}>
           <header className="chat-panel__header">
             <strong>{t('chat.title')}</strong>
@@ -42,16 +43,17 @@ export function ChatBubble() {
                 setOpen(false);
               }}
               aria-label={t('chat.close')}
+              data-back-close
             >
               <X size={18} />
             </button>
           </header>
-          <EmptyState icon={Lock} title={t('teacher.ageLocked')} compact>
-            <p>{t('safety.gate.minorNote')}</p>
+          <EmptyState icon={Lock} title={t(TEACHER_BLOCK_TEXT[locked])} compact>
+            <p>{t(locked === 'phone' ? 'ai.notOnPhoneHint' : 'safety.gate.minorNote')}</p>
           </EmptyState>
         </section>
       )}
-      {open && !locked && (
+      {open && locked === null && (
         <ChatPanel
           compact
           onClose={() => {
@@ -77,7 +79,7 @@ export function ChatBubble() {
           data-tip={t('chat.title')}
           data-tip-side="left"
         >
-          <TeacherFace className="chat-bubble__face" trackCursor={false} />
+          <OrbMark className="chat-bubble__orb" />
         </button>
       )}
     </div>

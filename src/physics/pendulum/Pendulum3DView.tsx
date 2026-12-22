@@ -8,6 +8,7 @@ import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
+import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { L } from '../common/scene-helpers';
 import { plain, sym } from '../common/symbols';
@@ -25,6 +26,7 @@ export default function Pendulum3DView() {
   const locale = useSettingsStore((s) => s.locale);
   const params = useSimStore((s) => s.params);
   const scrub = useSimStore((s) => s.scrubTime);
+  const frame = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   const q = pendulumInput(params);
@@ -51,16 +53,18 @@ export default function Pendulum3DView() {
         buildKey: JSON.stringify([q, showSmall, locale]),
         label: Lz(L(`Con lắc đơn trong 3D: ${header}`, `Simple pendulum in 3D: ${header}`)),
         time: scrub ?? simTime,
+        frame,
         running: playing,
         viewDir: [0.35, 0.15, 1],
       }}
       top={
         <>
-          <span className="chem-chip mono">{header}</span>
+          <span className="chem-chip chem-chip--inputs mono">{header}</span>
           <span className="chem-chip mono">α = {fmtQty(locale, th, 'deg', 3)}</span>
         </>
       }
       caption={Lz(CAPTION)}
+      captionSummary={<PhysicsCaptionSummary />}
     />
   );
 }

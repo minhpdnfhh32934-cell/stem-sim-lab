@@ -37,6 +37,8 @@ pub const MANIFEST_URL: &str =
     "https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/latest/download/web-update.json";
 pub const RELEASES_PAGE: &str =
     "https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/latest";
+/// SimLab's page on APKPure, where the Android copy's new APKs come from (#402, decision Q9).
+pub const APKPURE_PAGE: &str = "https://apkpure.com/p/vn.stemsimlab.desktop";
 /// Ed25519 public key of the release signing key (private key: GitHub secret
 /// `WEB_UPDATE_SIGNING_KEY`, used by `scripts/release/web-bundle.mjs`).
 const PUBLIC_KEY_B64: &str = "vjX/dG4Nz3ksc+5a7980uLhoZ4OfZ1F7F3lQu5XKJgg=";
@@ -46,7 +48,7 @@ const VERSION_FILE: &str = "web-version.txt";
 const EDITION_FILE: &str = "web-edition.txt";
 const ACTIVE_FILE: &str = "active.json";
 /// Answer of the update commands in a Microsoft Store copy.
-const STORE_ONLY: &str = "bản cài từ Microsoft Store được Store tự cập nhật";
+const STORE_ONLY: &str = "bản cài từ Microsoft Store hoặc trên Android được cập nhật cả gói";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -376,8 +378,8 @@ pub fn install<R: Runtime>(context: &mut tauri::Context<R>) -> Arc<Shared> {
     let shared = Arc::new(Shared::default());
     let embedded = context.set_assets(Box::new(NoAssets));
     context.set_assets(Box::new(OverrideAssets::new(embedded, shared.clone())));
-    // A Store copy is updated by the Store only: it never serves or downloads a web part.
-    if crate::channel::is_store() {
+    // A Store or Android copy is replaced whole: it never serves or downloads a web part.
+    if !crate::channel::updates_itself() {
         return shared;
     }
     // Same folder as `app.path().app_data_dir()`, resolved before any window loads a page.
@@ -517,7 +519,7 @@ pub fn web_update_status(state: State<'_, WebUpdateState>) -> Status {
 
 #[tauri::command]
 pub async fn web_update_check(state: State<'_, WebUpdateState>) -> Result<CheckResult, String> {
-    if crate::channel::is_store() {
+    if !crate::channel::updates_itself() {
         return Err(STORE_ONLY.into());
     }
     let manifest = fetch_manifest().await?;
@@ -562,7 +564,7 @@ fn stage_bundle(root: &Path, version: &str, zip_bytes: &[u8]) -> Result<(), Stri
 /// Downloads, verifies and stages the newest web part. Takes effect after a restart.
 #[tauri::command]
 pub async fn web_update_apply(state: State<'_, WebUpdateState>) -> Result<String, String> {
-    if crate::channel::is_store() {
+    if !crate::channel::updates_itself() {
         return Err(STORE_ONLY.into());
     }
     let shared = state.0.clone();
@@ -609,11 +611,20 @@ pub fn app_restart(app: AppHandle) {
     app.restart();
 }
 
+/// The page "Cập nhật" and "Lịch sử phiên bản" open: APKPure on Android, else GitHub.
+fn releases_page(android: bool) -> &'static str {
+    if android {
+        APKPURE_PAGE
+    } else {
+        RELEASES_PAGE
+    }
+}
+
 #[tauri::command]
 pub fn open_releases_page(app: AppHandle) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
     app.opener()
-        .open_url(RELEASES_PAGE, None::<&str>)
+        .open_url(releases_page(cfg!(target_os = "android")), None::<&str>)
         .map_err(|e| e.to_string())
 }
 
@@ -626,6 +637,17 @@ mod tests {
     use super::*;
     use ed25519_dalek::{Signer, SigningKey};
     use std::io::Write;
+
+    #[test]
+    fn android_opens_simlab_on_apkpure() {
+        // The APKPure page is named by the package id, which is the app identifier.
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let id = conf["identifier"].as_str().unwrap();
+        assert_eq!(APKPURE_PAGE, format!("https://apkpure.com/p/{id}"));
+        assert_eq!(releases_page(true), APKPURE_PAGE);
+        assert_eq!(releases_page(false), RELEASES_PAGE);
+    }
 
     fn signed(key: &SigningKey, version: &str, url: &str) -> Manifest {
         let mut m = Manifest {

@@ -2,7 +2,7 @@ import { AlertTriangle, Info, NotebookPen } from 'lucide-react';
 import { formatNumber, useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
-import { fmtQty } from '@/physics/common/tex';
+import { fmtAnswer, fmtQty } from '@/physics/common/tex';
 import type { ParamDef } from '@/physics/types';
 import { EmptyState } from '@/ui/EmptyState';
 import { Subscripted } from '@/ui/Subscripted';
@@ -111,7 +111,7 @@ export function RunLogPanel() {
                       {row.answers.map((a) => (
                         <li key={a.id}>
                           <Subscripted text={L(a.label)} />:{' '}
-                          <span className="mono">{fmtQty(locale, a.value, a.unit, 4)}</span>
+                          <span className="mono">{fmtAnswer(locale, a)}</span>
                         </li>
                       ))}
                     </ul>

@@ -12,7 +12,9 @@
     Arial, sans-serif;
   --font-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, 'SF Mono', monospace;
   --font-scale: 1;
-  --text-xs: 0.75rem;
+  /* The smallest step is the 12px floor of #205 A1 (it was 0.75rem = 10.5px: status bar, chips,
+     legends, the library's notes). */
+  --text-xs: var(--text-caption);
   --text-sm: 0.857rem;
   --text-md: 1rem;
   --text-lg: 1.143rem;
@@ -142,7 +144,6 @@
   /* AI teacher (PROMPT_PHAN_2 B4): warm = speaking, cool = listening; whiteboard. */
   --teacher-warm: #e0793a;
   --teacher-cool: #2f8fd8;
-  --teacher-ring-bg: #ffffff;
   --board-bg: #fdfdfb;
   --board-ink: #1d2a44;
   --board-mark: #c93a3a;
@@ -213,6 +214,24 @@
   --bio3d-foliage: #56614f;
   --bio3d-foliage-2: #4f5b4b;
   --bio3d-bark: #74665b;
+  /* Things drawn into the physics lessons' real places (#454): painted steel, print on a ruler,
+     a timer's digits, a magnet's copper coil, a hand without its picture. The same in both
+     themes, since the photo behind them is. */
+  --place-paint: #b5301f;
+  --place-paint-yellow: #f2c94c;
+  --place-paint-white: #fffdf3;
+  --place-steel: #e4e6e6;
+  --place-ink: #1c1e21;
+  --place-ruler: #f3ead0;
+  --place-digits: #ff3b2f;
+  --place-coil: #b4622e;
+  --place-skin: #d9a487;
+  --place-deck: #8b5b31;
+  --place-ball: #a85b27;
+  --place-carton: #b9864f;
+  --place-tape: #dfc98d;
+  --place-label: #f5f2e9;
+  --place-brass: #b08a45;
   /* Spindle fibres (light steel) and the dark theme's rim-light tint of the 3D stage. */
   --m3d-spindle: #8d99ab;
   --m3d-rim-tint: var(--subject-biology);
@@ -277,7 +296,6 @@
 
   --teacher-warm: #f0a060;
   --teacher-cool: #6cb6f0;
-  --teacher-ring-bg: #1b2330;
   --board-bg: #1f2a24;
   --board-ink: #eef2ea;
   --board-mark: #ff8a7a;

@@ -1,8 +1,9 @@
 /// <reference types="vitest/config" />
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
-import { defineConfig } from 'vite';
+import { defaultClientConditions, defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { gestureRecorderPlugin } from './scripts/gestures/recorderPlugin';
 
 // Tauri sets TAURI_ENV_* variables while running `tauri dev` / `tauri build`.
 const host = process.env.TAURI_DEV_HOST;
@@ -29,6 +30,7 @@ export default defineConfig({
         });
       },
     },
+    gestureRecorderPlugin(),
     {
       // Version of the web part; the desktop app compares it with downloaded updates.
       name: 'stemsim-web-version',
@@ -42,6 +44,10 @@ export default defineConfig({
   ],
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   resolve: {
+    // ONNX Runtime's own switch: the build without its loader inlined. The app always points
+    // ONNX Runtime at public/ort/ (ortPaths()), so the inlined loader was never used, and it made
+    // Vite copy a second 27 MB .wasm into assets/ for every installer and web update.
+    conditions: ['onnxruntime-web-use-extern-wasm', ...defaultClientConditions],
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
       '@data': fileURLToPath(new URL('./data', import.meta.url)),
@@ -54,8 +60,23 @@ export default defineConfig({
     port: 1420,
     strictPort: true,
     host: host ?? false,
-    ...(host ? { hmr: { protocol: 'ws', host, port: 1421 } } : {}),
-    watch: { ignored: ['**/src-tauri/**'] },
+    ...(host ? { ws: { protocol: 'ws', host, port: 1421 } } : {}),
+    fs: {
+      // Vite's own list (setting it replaces the defaults), the Android signing files .gitignore
+      // keeps out, and people's hand recordings: they are in the project folder, so the dev server
+      // would hand them out like any source file (to the LAN when TAURI_DEV_HOST is set).
+      deny: [
+        '.env',
+        '.env.*',
+        '*.{crt,pem,key,p12,pfx,cer,der,jks,keystore}',
+        'keystore.properties',
+        '.npmrc',
+        '.yarnrc.yml',
+        '**/.git/**',
+        '**/scripts/data/gesture_training/**',
+      ],
+    },
+    watch: { ignored: ['**/src-tauri/**', '**/scripts/data/gesture_training/**'] },
   },
   envPrefix: ['VITE_', 'TAURI_ENV_'],
 
@@ -70,8 +91,9 @@ export default defineConfig({
 
   worker: { format: 'es' },
   // Pre-bundled at dev start: otherwise the Gemma worker's first import makes Vite re-optimize
-  // and reload the page in the middle of a model download (dev server only).
-  optimizeDeps: { include: ['@huggingface/transformers'] },
+  // and reload the page in the middle of a model download (dev server only). The hand test room's
+  // physics engine too: its page stayed empty the first time.
+  optimizeDeps: { include: ['@huggingface/transformers', '@dimforge/rapier3d-compat'] },
 
   test: {
     environment: 'jsdom',

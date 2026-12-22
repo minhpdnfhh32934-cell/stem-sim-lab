@@ -5,6 +5,11 @@
   /* Fixed height: switching pages does not make the dialog jump. */
   height: min(44rem, calc(100vh - 4rem));
 }
+@media (max-height: 520px) {
+  .dialog.settings-dialog {
+    height: calc(100vh - 1rem);
+  }
+}
 
 .settings-layout {
   display: grid;

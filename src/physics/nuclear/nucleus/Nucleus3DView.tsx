@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
+import { PhysicsCaptionSummary } from '../../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { sci } from '@/ui/sciNumber';
 import { TABLE_21_1 } from '../data';
@@ -47,6 +48,7 @@ export function Nucleus3DView({ top }: { top: ReactNode }) {
   return (
     <Bio3DView
       lesson="nucleus"
+      className="phys3d"
       scene={{
         build: (kit: SceneKit) =>
           buildNucleusScene(kit, {
@@ -59,6 +61,7 @@ export function Nucleus3DView({ top }: { top: ReactNode }) {
       }}
       top={top}
       caption={Lz(CAPTION)}
+      captionSummary={<PhysicsCaptionSummary />}
     />
   );
 }

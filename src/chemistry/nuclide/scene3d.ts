@@ -11,6 +11,30 @@ export interface AtomScene extends Bio3DScene {
   state(): { protons: number; neutrons: number; electrons: number };
 }
 
+/** Drawn radius of an electron (a nucleon's is ½): an illustration. */
+const ELECTRON_R = 0.3;
+
+/**
+ * What the camera keeps in view: the nucleus and every electron drawn (not the empty shell they
+ * were spread in), so a light atom with a few electrons fills the stage.
+ */
+export function outline(atom: Atom3D): Vec3[] {
+  const r = atom.R + 0.5;
+  const pts: Vec3[] = [
+    [r, 0, 0],
+    [-r, 0, 0],
+    [0, r, 0],
+    [0, -r, 0],
+    [0, 0, r],
+    [0, 0, -r],
+  ];
+  for (const p of atom.electrons) {
+    const k = 1 + ELECTRON_R / (Math.hypot(...p) || 1);
+    pts.push([p[0] * k, p[1] * k, p[2] * k]);
+  }
+  return pts;
+}
+
 export function buildAtomScene(kit: SceneKit, o: { atom: Atom3D }): AtomScene {
   const { atom } = o;
   const m4 = new THREE.Matrix4();
@@ -42,10 +66,10 @@ export function buildAtomScene(kit: SceneKit, o: { atom: Atom3D }): AtomScene {
     0.5,
     'atom-neutrons',
   );
-  place(atom.electrons, '--chart-1', 0.3, 'atom-electrons');
+  place(atom.electrons, '--chart-1', ELECTRON_R, 'atom-electrons');
   return {
     kit,
-    bounds: { center: [0, 0, 0], radius: atom.reach + 0.5 },
+    bounds: { center: [0, 0, 0], radius: atom.reach + 0.5, points: outline(atom) },
     state: () => ({ ...counts }),
   };
 }

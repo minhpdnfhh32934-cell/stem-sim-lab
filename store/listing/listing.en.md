@@ -42,16 +42,15 @@ on a whiteboard.
 
 physics, chemistry, biology, simulation, learning
 
-## What's new — 0.8.2
+## What's new — 0.12.3
 
-Version 0.8.2:
+Version 0.12.3:
 
-- Cover pictures on every chemistry and biology lesson card and on Harmonics and Fourier series, taken from the lesson's own simulation.
-- The Science Cards of Horizontal projectile, Free fall and Newton's laws show their own equations; the cross-check deviation is written the usual way.
-- AI Teacher: "Think" is now called "Deepthink"; the "An AI" chip is gone from the header (every answer still carries the "AI-assisted" label).
-- AI model sizes and molar masses use the language's decimal mark.
-- Metal crystals and NaCl shows its full 3D picture again; number boxes show the whole value (the Coulomb constant); no Vietnamese left in the English interface.
-- Updated two networking libraries with known vulnerabilities.
+- Small windows: below 1100 px the stage takes the whole width, and the Topic library and the Properties panel open as drawers from two buttons in the top bar.
+- The Library tags each lesson 2D or 3D in all three subjects.
+- Newton's third law and Collisions have friction: objects slow down and stop, and the solution gives the distance and time until they stop (in Collisions, unless the two objects touch a second time). With a friction coefficient of 0 the lessons run as before.
+- Clearer 3D models in all three subjects: many pictures are framed more tightly, labels overlap less, lines are clearer; Electromagnetic induction in 3D explains the colours of the magnet's poles.
+- SimLab 3D has a "Back to SimLab" button in its main menu; AI Teacher has a new orb icon.
 
 ## System requirements (suggested)
 

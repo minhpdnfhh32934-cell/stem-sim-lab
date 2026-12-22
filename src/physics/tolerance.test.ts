@@ -34,6 +34,9 @@ describe('compareCheck: one rule for "khớp" (#119)', () => {
  * Every other answer that is checked somewhere is checked on every swept input.
  */
 const CONDITIONAL_CHECK: Record<string, string> = {
+  'coastingCart.speed_end': 'only when v₀ > 0; at rest DOPRI5 has no finish-line event',
+  'cargoTow.kinetic_end': 'only when F > 0; at rest DOPRI5 has no finish-line event',
+  'cargoTow.speed_end': 'only when F > 0; at rest DOPRI5 has no finish-line event',
   'simplePendulum.period': 'only without damping and when the pendulum swings back',
   'energyConservation.v_low': 'not from the lowest point, nor when the body never gets there',
   'interference.beat_frequency': 'only close frequencies and a short enough beat (solution note)',
@@ -42,6 +45,16 @@ const CONDITIONAL_CHECK: Record<string, string> = {
 };
 
 describe('every physics scene: its checks agree over a slider sweep and the slider ends', () => {
+  it('keeps the no-drag ring x check and leaves the derived offset unchecked', async () => {
+    const basket = await loadScene('basketShot');
+    const answers = basket.solve(
+      { ...basket.defaults, v0: 8.85, angle: Math.PI / 6, h0: 2.1, g: 9.8 },
+      'en',
+    ).answers;
+    expect(answers.find((item) => item.id === 'ring_x')?.check).toBeDefined();
+    expect(answers.find((item) => item.id === 'ring_offset')?.check).toBeUndefined();
+  });
+
   it('no answer reads "chưa khớp", and no check goes missing', async () => {
     const misses: string[] = [];
     const seen = new Map<string, { checked: number; missing: string[] }>();

@@ -6,7 +6,7 @@
     "siren": "wail",
     "title": "Firefighter",
     "vi": {
-      "title": "Lính cứu hoả"
+      "title": "Lính cứu hỏa"
     },
     "livery": {
       "body": "#c8241c",
@@ -30,8 +30,8 @@
         "role": "Firefighter",
         "trait": "Quick, calm and very serious about false alarms.",
         "vi": {
-          "displayName": "Lính cứu hoả 1",
-          "role": "Lính cứu hoả",
+          "displayName": "Lính cứu hỏa 1",
+          "role": "Lính cứu hỏa",
           "trait": "Nhanh, bình tĩnh và rất nghiêm với những cuộc gọi đùa."
         },
         "gender": "male",
@@ -78,8 +78,8 @@
         "role": "Firefighter",
         "trait": "Quick, calm and very serious about false alarms.",
         "vi": {
-          "displayName": "Lính cứu hoả 2",
-          "role": "Lính cứu hoả",
+          "displayName": "Lính cứu hỏa 2",
+          "role": "Lính cứu hỏa",
           "trait": "Nhanh, bình tĩnh và rất nghiêm với những cuộc gọi đùa."
         },
         "gender": "male",
@@ -126,8 +126,8 @@
         "role": "Firefighter",
         "trait": "Quick, calm and very serious about false alarms.",
         "vi": {
-          "displayName": "Lính cứu hoả 3",
-          "role": "Lính cứu hoả",
+          "displayName": "Lính cứu hỏa 3",
+          "role": "Lính cứu hỏa",
           "trait": "Nhanh, bình tĩnh và rất nghiêm với những cuộc gọi đùa."
         },
         "gender": "male",
@@ -174,8 +174,8 @@
         "role": "Firefighter",
         "trait": "Quick, calm and very serious about false alarms.",
         "vi": {
-          "displayName": "Lính cứu hoả 4",
-          "role": "Lính cứu hoả",
+          "displayName": "Lính cứu hỏa 4",
+          "role": "Lính cứu hỏa",
           "trait": "Nhanh, bình tĩnh và rất nghiêm với những cuộc gọi đùa."
         },
         "gender": "male",
@@ -222,7 +222,7 @@
         {
           "text": "Fire and rescue! Where is the fire? Stay back, everyone!",
           "vi": {
-            "text": "Cứu hoả đây! Đám cháy ở đâu? Mọi người lùi lại!"
+            "text": "Cứu hỏa đây! Đám cháy ở đâu? Mọi người lùi lại!"
           }
         },
         {

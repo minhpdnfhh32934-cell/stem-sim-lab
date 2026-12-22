@@ -13,6 +13,19 @@
 **Máy tối thiểu:** CPU 4 nhân (i3 / Ryzen 3, ~2018), RAM 8 GB, GPU tích hợp Intel UHD 620,
 màn hình 1366×768, Windows 10.
 
+## Bộ nhớ ảnh nền 360° (#454)
+
+Ảnh nền được tải từ WebP rồi giải mã thành RGBA trên GPU, không mipmap. Một mặt phẳng phủ toàn màn hình (full-screen quad) vẽ trực tiếp ảnh equirectangular; đường nền dùng cùng texture. Nhờ vậy, sky không tạo render target khối lập phương sáu mặt. Chỉ mức Cao, GPU rời được nhận diện theo model và WebGL2 có `MAX_TEXTURE_SIZE` ít nhất 8192 mới chọn ảnh 8K; các trường hợp khác dùng ảnh 4K.
+
+| Trường hợp                    | Ảnh nền mỗi nơi              |                 Bộ nhớ GPU cho texture sky | Kích thước WebP trên đĩa        |
+| ----------------------------- | ---------------------------- | -----------------------------------------: | ------------------------------- |
+| Cao + GPU rời + WebGL2 ≥ 8192 | 8192×4096 RGBA, không mipmap | 128 MiB (texture nguồn; không có cube sky) | bãi cỏ 3 352 kB, xưởng 1 849 kB |
+| Các mức/GPU khác              | 4096×2048 RGBA, không mipmap |  32 MiB (texture nguồn; không có cube sky) | bãi cỏ 1 060 kB, xưởng 636 kB   |
+
+Hai nơi là `field` và `workshop`; số bộ nhớ là cho texture ảnh nền của mỗi nơi, không cộng bản đồ vật liệu. `light.hdr` vẫn được dùng riêng cho ánh sáng môi trường và giữ nguyên đường chuyển đổi của nó; texture HDR và các bề mặt không nằm trong hai con số trên.
+
+Mở bài trên RTX 5060 (dev server, 1366×768, tổng thời gian đứng hình trên 50 ms trong 5 s sau khi mở, 20/12/2026, máy đang chạy việc khác nên số dao động): `main` (ảnh 4K đổi sang hộp sáu mặt) so với nhánh này (ảnh 8K vẽ thẳng): Rơi tự do lần đầu 1 806 → 1 806 ms, mở lại 467 → 424 ms; Ném ngang lần đầu 1 170 → 485 ms, mở lại 400 → 369 ms. Lần đo trước khi bỏ hộp sáu mặt, ảnh 8K thêm khoảng 10–100 ms mỗi lần mở.
+
 ## Kết quả đo
 
 | Ngày       | Giai đoạn  | Máy                                                                   | Chỉ số                                                                                                                                                     | Kết quả                                                                                                                                                     |
@@ -29,6 +42,60 @@ màn hình 1366×768, Windows 10.
 | 2026-11-12 | 0.8.1 #234 | SwiftShader (vẽ bằng CPU), như trên                                   | như trên                                                                                                                                                   | Medium 16,7 / 16,8 ms, 17,0 khung/s; High 16,7 / 16,7 ms, 16,8 khung/s; heap 51 / 51 / 51 MB                                                                |
 | 2026-11-13 | 0.8.1 #234 | RTX 4080 (ANGLE D3D11), như trên                                      | Quả cầu lúc "đang suy nghĩ" (vẽ mọi khung): khung trang p50 / p95, khung quả cầu mỗi giây, heap JS                                                         | Medium 16,7 / 16,7 ms, 60,2 khung/s, 51 MB; High 16,7 / 16,7 ms, 60,2 khung/s, 48 MB                                                                        |
 | —          | 0.8.1 #234 | Card đồ hoạ tích hợp                                                  | Quả cầu                                                                                                                                                    | **Chưa đo.** Lúc "đang nói" với giọng thật cũng chưa đo. Không chạy Gemma trên card tích hợp (AUDIT 2026-10-13); các số đo quả cầu ở trên không dùng Gemma. |
+
+### Điện thoại (Android, #402)
+
+Đo theo giao thức "Testing on a real phone" trong `docs/ANDROID.md`: chỉ lấy số từ **APK phát
+hành đã ký**, không lấy từ máy ảo (vẽ bằng CPU), không chạy Gemma. Mỗi số FPS hoặc thời gian khung
+ghi kèm **renderer WebGL** (dòng "GPU" của Tệp → Thông tin máy, chế độ Nâng cao). Ô nào chưa đo
+thì ghi "Chưa đo"; không ước đoán.
+
+**Máy đã đo**
+
+| Mục                                                    | Máy 1   |
+| ------------------------------------------------------ | ------- |
+| Model, chip                                            | Chưa đo |
+| Bản Android                                            | Chưa đo |
+| RAM                                                    | Chưa đo |
+| Bản Android System WebView                             | Chưa đo |
+| Tần số màn hình (Hz)                                   | Chưa đo |
+| Cỡ chữ / cỡ hiển thị                                   | Chưa đo |
+| Tiết kiệm pin                                          | Chưa đo |
+| APK (phiên bản; phát hành hay debug)                   | Chưa đo |
+| renderer WebGL                                         | Chưa đo |
+| Điểm đo lúc mở lần đầu (CPU, vẽ 2D, luồng) và mức chọn | Chưa đo |
+| Tỉ lệ điểm ảnh (DPR) và giới hạn của mức               | Chưa đo |
+| Tần số khung hình đếm được (Thông tin máy)             | Chưa đo |
+
+**Kết quả** (mỗi kịch bản 5 phút; sau Nhóm 4 của #402 thêm một dòng mới cho cùng kịch bản, giữ
+dòng cũ để so sánh trước/sau)
+
+| Kịch bản                              | Lần đo (ngày, bản APK) | renderer WebGL | FPS (thanh trạng thái) | Khung giật (`gfxinfo`) | CPU / bộ nhớ (`top`, `meminfo`) | Nhiệt (`thermalservice`) | Thông báo quá tải | Ghi chú |
+| ------------------------------------- | ---------------------- | -------------- | ---------------------- | ---------------------- | ------------------------------- | ------------------------ | ----------------- | ------- |
+| Trang mở đầu, nền tối, để yên         | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| Ném xiên, đang dừng                   | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| Ném xiên, đang chạy                   | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| Con lắc đơn 3D, đang chạy             | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| Sóng điện từ 3D                       | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| Nguyên phân 3D, đang chạy             | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| Phân tử 3D, xoay và chạm 20 nguyên tử | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| Bài 3D, ra nền 2 phút rồi quay lại    | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| SimLab 3D: thời gian mở menu          | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| SimLab 3D: phòng chuẩn bị             | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| SimLab 3D: sảnh                       | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| SimLab 3D: phòng Vật lý               | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+
+Cột "FPS (thanh trạng thái)" chỉ có số ở các bài tự báo FPS (khung 2D của bài vật lí khi đang
+chạy, hình 3D của bộ 3D dùng chung khi đang chuyển động). Trang mở đầu, Ném xiên đang dừng và Phân
+tử 3D (chỉ vẽ khi có thay đổi) luôn hiện "—": ghi "—" và lấy số khung từ `dumpsys gfxinfo`. Nếu
+mức chất lượng là Thấp, các bài 3D hiện hình 2D kèm thông báo: ghi vào "Ghi chú" (hoặc đặt Cài
+đặt → Chất lượng hiển thị = Trung bình và ghi rõ).
+
+SimLab 3D: FPS đọc ở bảng F3 của game (FPS, thời gian khung, tần số màn hình, giới hạn khung, mức
+đồ họa, GPU), bấm F3 bằng bàn phím cắm USB hoặc Bluetooth; không có bàn phím thì đọc từ `dumpsys
+gfxinfo`. Cột "Ghi chú" nói rõ số đọc theo cách nào.
+
+**Mở bài 3D (19/12/2026).** Lần vẽ đầu của một cảnh chờ `compileAsync` (cảnh và hậu kỳ) thay vì dịch chương trình ngay trong khung vẽ (`useThreeHost.ts`). Đo trên bản build thật (RTX 5060, 1600×900, mức Cao, bốn bài 3D mở lần lượt trong một trang): tổng thời gian đứng hình trong 5 s sau khi mở một bài đã mở trước đó giảm từ 236–3479 ms xuống 127–285 ms; lần mở đầu của Nguyên phân từ 2091–3236 ms xuống 1067–1183 ms; bài 3D đầu tiên của trang vẫn đứng khoảng 2 s. Chi tiết: `docs/work-log/2026-12-19-perf-3d-open-freeze.md`.
 
 ## Chọn mức chất lượng tự động (Giai đoạn 1)
 
@@ -61,6 +128,152 @@ Nguyên tắc: hy sinh độ mượt trước, **không bao giờ âm thầm gi�
 | 4   | Nhiều hạt                                                                    | Va chạm hạt dùng lưới không gian (spatial hashing)                                                                                          | —                                                                  |
 | 5   | Mô phỏng hạt                                                                 | Hạt chỉ minh họa; kết quả định lượng lấy từ phương trình (Fick, ODE cân bằng, Maxwell–Boltzmann)                                            | Thẻ Khoa học ghi rõ                                                |
 | 6   | Giới hạn cứng                                                                | Thanh trượt giới hạn số hạt (khí ≤ 800, khuếch tán ≤ 400) theo mức chất lượng                                                               | —                                                                  |
+
+**Điều khiển bằng tay qua camera (`src/input/hand/rate.ts`, 14/12/2026; sửa độ trễ 16/12/2026; delegate GPU 19/12/2026).**
+Nhận dạng tay chạy trong worker riêng, mỗi lần chỉ một khung hình. Worker chọn delegate một lần lúc khởi tạo:
+GPU chỉ khi tên model của renderer WebGL2 trên từng canvas của task mà MediaPipe dùng xác nhận một card rời đã biết;
+nếu thiếu canvas hoặc có renderer không rõ, worker dùng CPU và không truyền canvas cho task. Card tích hợp, phần mềm
+và renderer bị che tên luôn dùng CPU. Nếu khởi tạo task bằng GPU lỗi, worker báo lỗi để trang tạo một worker mới
+chỉ dùng CPU; nó không thử lại trong worker cũ. MediaPipe vẫn đưa mỗi khung hình qua một ngữ cảnh WebGL nhỏ để đổi
+định dạng (thư viện bản 1.2.3 không có cách khác). Tần số tối đa theo mức chất lượng: Cao 30, Vừa 30, Thấp 20 khung hình/giây (trang ghi dữ liệu giữ Thấp 10 như trước); tính xong một khung
+thì gửi ngay ảnh mới nhất của camera, không chờ hết nhịp và không gửi một ảnh hai lần. Khi 8 khung liên
+tiếp chậm hơn 1,5 lần nhịp của nó, tracker tự hạ một bậc (30 → 20 → 10); khi số khung vừa với
+bậc trên nhiều hơn số khung trễ 30 khung thì lên lại (trang ghi dữ liệu vẫn cần 30 khung liên tiếp). Nó **không** hạ mức chất lượng của sân khấu và không đụng tới mô phỏng; thanh trạng
+thái (và `PerfNotes` khi trình chiếu) nói "Nhận dạng tay chậm lại để máy chạy kịp". Trong bài học, vai và cánh
+tay được đọc sau mỗi 4 khung, sau khi đã trả lời vị trí tay; trang ghi dữ liệu vẫn đọc ở mọi khung.
+
+Các phép đo dưới đây đều lấy từ một máy.
+
+Đo ngày 19/12/2026 trên máy RTX 5060 + Radeon 780M iGPU, dùng video IPN giữ lại làm camera và controller của ứng dụng (`start(2)`): CPU delegate đạt 20 lần đọc/giây, trung vị 29 ms và p90 78 ms mỗi khung; GPU delegate đạt 30 lần đọc/giây, trung vị 8 ms và p90 13 ms. Đổi lại, lần đọc đầu tiên đến chậm hơn: sau khi bật camera 5,7 giây trên GPU (khung đầu mất khoảng 4,6 giây; có lẽ card đang biên dịch các chương trình của nó, chưa được profile), so với 1,2 giây trên CPU. Số này đo với hồ sơ trình duyệt mới mỗi lần (Playwright), nên chưa có bộ nhớ đệm chương trình của card; một bộ dò dùng lần đầu giữa chừng (ví dụ khi số tay thấy được thay đổi) còn có thể đứng một lần 4–11 giây. Đo lại với một hồ sơ trình duyệt được giữ giữa các lần (như WebView2 của app giữ hồ sơ của nó): lần 1 như trên (5,9 s, một lần đứng 4,2 s), lần 2 và 3 có lần đọc đầu sau 1,4 và 1,2 s, 30 lần đọc/giây, trung vị 8 ms, chậm nhất 23–24 ms. Vậy chỉ lần đầu dùng trên một máy là chậm; trong cửa sổ app thật (WebView2) chưa đo. Chọn card tích hợp (`GPU=igpu`) thì worker giữ CPU: 18 lần đọc/giây, trung vị 33 ms.
+
+Dò hai tay mà chỉ thấy một, MediaPipe tìm lại trong cả khung hình ở mọi khung, tốn gần gấp đôi. Vì vậy khi có
+một tay, worker theo tay đó bằng bộ dò một tay và chỉ tìm tay thứ hai sau mỗi 6 khung (`handReader.ts`).
+Con trỏ còn nhìn trước đúng bằng tuổi của ảnh (tối đa 60 ms, `pointer.ts`).
+
+**Chỉ người gần camera nhất (18/12/2026, `nearest.ts`; người dùng yêu cầu "chỉ 1 người thôi để tránh nhận diện
+nhầm tay người khác").** Bộ dò đã theo đủ số tay nó tìm thì thôi tìm tay mới, nên tay người khác có thể chiếm chỗ
+tay người chơi. Bài học và SimLab 3D: bộ dò hai tay; khi nó đủ hai tay mà một tay không phải của người chơi, một bộ
+dò bốn tay đọc khung đó và 12 khung sau (rồi thử lại bộ hai tay). Trang ghi dữ liệu: bộ dò một tay theo tay người
+chơi; khi nó mất tay hay bám vào tay người khác, bộ dò ba tay đọc. Vai và cánh tay: tìm tối đa 3 người.
+
+Người gần nhất là người có hai vai rộng nhất trong hình (tính cả vai hơi ra ngoài mép dưới, như khi ngồi trước
+laptop); người khác phải rộng hơn rõ (từ 1,3 lần) suốt 1 giây mới thay, hoặc người đang được chọn vắng quá 1
+giây. Một lần đọc vai không khớp người đang chọn (bước sang một bước, cúi người, vai ngoài hình bị MediaPipe đặt
+chỗ khác) thì người gần chỗ cũ nhất, nếu không hẹp hơn rõ, vẫn được coi như có thể là người chơi: tay của họ không
+bị bỏ; vai của họ chưa dùng cho tới khi khớp lại, hoặc sau 1 giây thì chọn lại người rộng nhất (khung tầm với
+đứng yên trong lúc đó).
+
+Một bàn tay bị bỏ khi có bằng chứng là của người khác: nó nằm ở cổ tay của người khác (lần đọc vai và cánh tay
+gần nhất, cũ không quá 1 giây), gần cổ tay đó hơn cổ tay người chơi, và không quá to so với người đó (không quá
+nửa bề rộng vai của họ: lòng bàn tay cỡ một phần tư bề rộng vai, nên phải gần camera gấp đôi vai mới to tới vậy;
+tay người chơi lướt qua cổ tay người ngồi sau vẫn là của người chơi); hoặc nó nhỏ chưa tới một nửa bàn tay lớn
+nhất đang thấy (người ngồi xa gấp đôi trở lên; người chơi ở 0,6 m đưa một tay tới 0,4 m thì hai tay vẫn bằng 2/3
+nhau). Tay mới vào hình còn được so với tay vừa dùng trong 0,35 giây trước (lúc tay người chơi chỉ bị mất dấu
+chốc lát). Ở xa cổ tay người chơi **không bao giờ tự nó** là lý do bỏ tay: cổ tay được đọc trước bàn tay tới 4
+khung và đọc sai khi tay giơ lên, nên tay đi nhanh hay cú vung của người chơi sẽ bị mất; khoảng cách đó chỉ dùng để
+giữ một tay gần cổ tay người chơi hơn cổ tay người khác. Mỗi tay đang dùng từ khung trước đi tiếp vào tay **lớn
+nhất** theo sau nó, rồi tới các tay lớn nhất khác. Bộ dò một tay mà bám vào tay người khác thì 12 khung sau dùng
+bộ dò nhiều tay rồi mới thử lại.
+
+Còn hở: tay của người mà MediaPipe không thấy thân vẫn được dùng khi nó to gần bằng tay người chơi và người chơi
+đưa ít tay hơn số tay bài cần. Nếu nó được lấy đúng lúc tay người chơi bị mất dấu ngay cạnh nó, nó nhường chỗ khi
+tay người chơi trở lại gần nó (trong tầm một khung, 0,15 bề ngang hình); trở lại xa hơn thì nó ở lại chừng nào còn
+được theo, kể cả trên trang ghi dữ liệu. Người đứng cách camera gần bằng người chơi có thể lấy tay người chơi khi
+tay đó đi qua gần cổ tay họ và gần cổ tay họ hơn cổ tay người chơi (đọc trước tới 4 khung). Thẻ mô hình BlazePose
+xếp ảnh nhiều người ra ngoài phạm vi của nó (`docs/LEGAL_COMPLIANCE.md` mục 2l): chưa thử với nhiều người thật
+trước camera.
+
+Thử luật về cỡ tay trên tọa độ tay mà app đã đọc từ 200 video IPN Hand (mỗi video quay một người làm cử chỉ, nên
+coi mọi tay bị bỏ là bỏ nhầm; tệp không có vai, nên chỉ luật cỡ tay chạy; 336.391 bàn tay trong 400.294 lần đọc,
+15 lần mỗi giây): bị bỏ 1.404 bàn tay (0,42 %); 200 lần đọc
+(0,05 %) bỏ mọi tay đang thấy; 40 lần việc bỏ kéo dài từ 0,4 giây. Ở 7,5 lần mỗi giây: bỏ 0,47 % số tay. Với ngưỡng
+0,6 thay cho 0,5, số tay bị bỏ gấp đôi: số đọc cỡ một bàn tay có lúc tụt còn 0,45–0,6 từ khung này sang khung
+sau, nên tay đang dùng chỉ so với tay đang thấy cùng lúc.
+
+Chi phí: **ước tính, chưa đo** (chưa có công cụ đo; tính từ số đo ngày 16/12 ở dưới: tìm trong cả hình khi theo
+một tay tốn 38 − 22 ≈ 16 ms; giả định bộ tìm người tốn cỡ bộ tìm bàn tay):
+
+| Trường hợp                                                  | Thêm mỗi khung (ước tính)                                                                |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Tay người chơi, không có tay người khác chen vào bộ dò      | không (như trước)                                                                        |
+| Bài học: tay người khác chen vào bộ dò hai tay              | ~16 ms ở những khung bộ dò bốn tay đọc (tìm lại cả hình)                                 |
+| Trang ghi dữ liệu: bộ dò một tay mất tay hoặc bám tay khác  | ~16 ms ở những khung bộ dò ba tay đọc                                                    |
+| Mỗi bàn tay người khác lúc bộ dò nhiều tay chạy             | một lần đọc khớp tay (chưa đo riêng)                                                     |
+| Vai và cánh tay, bài học (đọc mỗi 4 khung, sau câu trả lời) | ~15 ms ở khung đó (~4 ms trung bình): tìm người cả hình                                  |
+| Vai và cánh tay, trang ghi dữ liệu (mọi khung)              | ~15 ms mỗi khung, cộng một lần đọc khớp cho mỗi người khác                               |
+| Bộ nhớ                                                      | bài học: thêm một bộ dò tay (4 bộ MediaPipe thay cho 3); trang ghi dữ liệu: 3 thay cho 2 |
+
+Tracker hạ nấc khi 8 khung liền quá 50 ms (nấc 30). Theo các ước tính này: bài học và SimLab 3D với hai tay (trước
+~42 ms) giữ nấc 30 khi không có tay người khác chen vào; trong lúc có, ~58 ms mỗi khung nên xuống nấc 20, rồi lên
+lại khi tay đó đi (khung ≤ 43 ms được đếm, khung trễ trừ một). **Trang ghi dữ liệu** (trước ~22 + 17 = 39 ms) thành
+~54 ms mỗi khung vì tìm người ở mọi khung: nó **xuống nấc 20 và ở đó** (nó chỉ lên lại sau 30 khung liền ≤ 33 ms),
+nên các lượt ghi sẽ thưa hơn trước. Giữ nhịp ghi cũ thì phải bỏ bớt việc tìm người trên trang ghi (thêm một bộ đọc
+vai chỉ theo người chơi, tìm cả hình vài khung một lần): việc này để người dùng quyết.
+
+Đo ngày 16/12/2026 trên máy phát triển (16 luồng CPU, Chromium không giao diện, WebGL phần mềm, video **vẽ**
+một người giơ một tay; chưa đo bằng camera thật), bài học dò hai tay:
+
+|                                              | Ban đầu | Sau lần 1 | Sau lần 2 |
+| -------------------------------------------- | ------- | --------- | --------- |
+| Từ lúc lấy ảnh tới lúc có kết quả (trung vị) | 58 ms   | 42 ms     | 29 ms     |
+| Khoảng cách giữa hai lần đọc (trung vị)      | 110 ms  | 46 ms     | 33 ms     |
+
+Tính bằng mô phỏng (chuyển động với tay trơn, nhiễu ngẫu nhiên): bộ lọc chống rung từng làm con trỏ trễ
+~150 ms, nay ~10 ms. Với tay qua nửa sân khấu trong 0,5 giây, sai lệch trung bình so với tay giảm từ 8,8%
+(sau lần 1) xuống 3,6% bề ngang (sau lần 2), vượt đích nhiều nhất 1,2%. Có **hai** tay trong hình thì mỗi khung vẫn
+tốn như sau lần 1.
+
+Riêng từng mô hình: tìm hai tay 38 ms, một tay 22 ms, vai và cánh tay 17 ms mỗi khung.
+
+**Cầm vật, trước và sau ngày 16/12/2026** (báo lỗi "khó cầm đồ vật"). Một người **vẽ** bằng máy đưa tay tới vật
+theo sai lệch thấy trên màn hình, khép tay (chụm, khum như cầm cốc hoặc nắm; tay xoay ngẫu
+nhiên), tối đa 9–10 giây mỗi lượt; MediaPipe thật đọc hình vẽ đó. Chưa đo bằng tay người thật.
+
+|                                                 | Trước        | Sau     |
+| ----------------------------------------------- | ------------ | ------- |
+| Phòng thử 3D (`?dev=room`): cầm đúng vật        | 1 / 25       | 79 / 90 |
+| … rồi nhấc và mang đi 4 giây không rơi          | 1 / 25       | 52 / 90 |
+| Con lắc đơn: kéo được quả nặng                  | 0 / 12       | 22 / 24 |
+| Giao thoa sóng: kéo được điểm M                 | chưa đo được | 20 / 24 |
+| Thời gian tới lúc cầm được (trung vị, phòng 3D) | 6,6 s        | 1,3 s   |
+| Phòng 3D, hai tay hai vật: cả hai tay cầm được  | chưa đo      | 23 / 24 |
+| … và cả hai còn giữ vật tới cuối                | chưa đo      | 11 / 24 |
+
+Cột "Sau" gộp các lượt đo ngày 17/12/2026. Theo cách cầm (phòng 3D, một tay, mỗi cách 30 lượt): nắm tay cầm
+được 30 và giữ được 28; chụm 26 và 13; khum tay 23 và 11.
+Với hình vẽ này, MediaPipe đọc tay đang chụm hoặc khum thành tay mở trong khoảng 3 trên 10 khung hình, còn nắm
+tay thì không lần nào. Vì vậy chữ trong app mời nắm tay trước. Hai tay (chỉ đo nắm và khum): cả
+hai đều nắm thì giữ được 6 / 6 lượt.
+
+**Chơi SimLab 3D bằng tay (17/12/2026).** Cùng người vẽ và MediaPipe thật, trong bản game đóng gói đang chạy ở
+mức đồ họa Thấp (129–132 khung hình/giây trên AMD Radeon 780M, ANGLE D3D11; đọc tay 16–18 lần/giây). Hai loạt 12
+lượt, mỗi lượt đổi chỗ đứng, góc xoay và khoảng cách của tay. Giữa hai loạt có sửa luật; phát lại cả hai loạt qua
+luật mới thì số lượt đúng không đổi. Hướng nhìn và chỗ đứng đọc từ bản lưu của game trước và sau mỗi việc (rẽ: hướng nhìn
+phải xoay quá 0,5 rad); phím E đếm ở chỗ game hỏi phím. Đi và chạy thì nhiều lượt nhân vật đã chạm tường, nên cột
+"Đúng" của hai dòng đó là lệnh game nhận được:
+
+| Việc                                         | Đúng    | Từ lúc bắt đầu đổi tay (trung vị) |
+| -------------------------------------------- | ------- | --------------------------------- |
+| Giơ ngón trỏ: đi                             | 24 / 24 | 0,36 s                            |
+| Giơ tay từ dưới lên: đi, không chạy          | 22 / 24 | 0,60 s                            |
+| Đưa tay sang phải / sang trái: hướng nhìn rẽ | 45 / 48 | 0,24 s / 0,44 s                   |
+| Về giữa: đi thẳng                            | 23 / 24 | 0,28 s                            |
+| Đưa cánh tay lên: chạy                       | 24 / 24 | 0,29 s                            |
+| Hạ cánh tay rồi giữ yên: lùi                 | 24 / 24 | 0,90 s                            |
+| Hạ hẳn tay xuống nghỉ: đứng lại, không lùi   | 24 / 24 | 0,26 s                            |
+| Xòe tay: đứng lại, rồi hướng nhìn theo tay   | 48 / 48 | 0,02 s / 0,28 s                   |
+| Nắm tay: đúng một lần phím E (hai lần nắm)   | 48 / 48 | 0,37 s / 0,40 s                   |
+
+Các lượt hỏng đều do số đọc tay, không do luật. Rẽ phải (hai lượt) và đi thẳng (một lượt): tay ở sát mép hình, ngón
+trỏ bị đọc thành bàn tay xòe nên nhân vật đứng lại. Rẽ trái (một lượt): máy ngừng đọc gần một giây nên rẽ muộn. Giơ
+tay (hai lượt): tay vừa vào hình thì MediaPipe mất dấu và không thấy lại trong cả lượt. Có ba lần bấm nhầm phím E:
+hai lần lúc tay giơ cao sát mép trên, một lần lúc tay đang nắm để cầm đồ. Đưa tay cao đến mức cả bàn tay ra khỏi
+hình thì nhân vật đứng lại.
+
+**Máy đọc tay chậm thì kém hơn.** Cùng ngày, khi máy chỉ đọc được 10–14 lần/giây, mỗi loạt
+12 lượt có 1–2 lượt hỏng ở việc rẽ và việc lùi, và có loạt bấm nhầm phím E tới 5 lần. Một phần là do tần số đọc kẹt ở nấc 10: một giây máy bận là
+xuống nấc, mà 30 khung liên tiếp đều nhanh thì hiếm (có lần kẹt 200 giây). Cách đếm mới ở trên sửa chỗ đó.
+**Chưa đo bằng tay người thật.**
 
 Ổn định số học: runner phát hiện NaN/Infinity → dừng, khôi phục trạng thái hợp lệ gần nhất và báo
 lỗi; hệ bảo toàn theo dõi sai lệch năng lượng (Giai đoạn 1–2); Lotka–Volterra hiển thị sai lệch của
@@ -227,6 +440,21 @@ Mức Thấp hiện hình 2D.
 SwiftShader 1366×768 (Trung bình / Cao): operon lac 11 lệnh vẽ, 9 986 / 26 466 tam giác; di truyền
 liên kết giới tính 36 lệnh vẽ, 9 218 / 14 402 tam giác; liên kết gene 29 lệnh vẽ, 5 422 / 8 014 tam
 giác; đột biến cấu trúc NST 13 lệnh vẽ, 4 578 / 6 866 tam giác. Mức Thấp hiện hình 2D.
+
+**Bối cảnh thật trong bài Vật lí (2026-12-17, #454).** Bốn mô phỏng của bài "Rơi tự do", cửa sổ 1600×900, xoay hình
+liên tục 3 s, bỏ giới hạn khung hình; ms giữa hai khung, trung vị / 95 %, số lệnh vẽ và tam giác kể cả lượt vẽ bóng:
+
+| Mô phỏng (cảnh)         | RTX 5060, Cao (hậu kỳ) | Radeon 780M, Cao   | Radeon 780M, Trung bình   |
+| ----------------------- | ---------------------- | ------------------ | ------------------------- |
+| Thả rơi (bãi cỏ)        | 2,8 / 3,8; 26 lệnh     | 3,4 / 4,3; 15 lệnh | 3,5 / 5,1; 5 548 tam giác |
+| Không khí và chân không | 3,7 / 4,6; 37 lệnh     | 3,8 / 5,5; 23 lệnh | 4,4 / 6,2; 5 492 tam giác |
+| Đo g bằng cổng quang    | 3,1 / 4,0; 55 lệnh     | 4,0 / 5,9; 34 lệnh | 3,9 / 5,8; 3 544 tam giác |
+| Thước rơi (bàn tay)     | 3,4 / 4,9; 19 lệnh     | 4,4 / 6,1; 13 lệnh | 4,2 / 6,0; 4 782 tam giác |
+
+Ngân sách `PLACE_BUDGET` (40 lệnh vẽ, 30 000 tam giác, không tính lượt vẽ bóng) có test. Bóng đổ chỉ có trên card đồ họa thật.
+Tải thêm khi mở lần đầu: bãi cỏ 1,5 MB, xưởng 0,95 MB. Mức Thấp hiện hình 2D. Chưa đo trên điện thoại.
+
+**Thước rơi với hai người:** `timing3d.test.ts` đọc số index của hai GLB Rocketbox nguồn và đo cả cảnh ở từng mức; mỗi người gộp thành ba mẻ vật liệu. Thấp (bàn tay dự phòng): **14 lệnh vẽ, 2 372 tam giác**. Trung bình và Cao: **18 lệnh vẽ, 17 160 tam giác** (người chiếm 6 lệnh, 16 960 tam giác; năm đường nối nhãn chiếm 5 lệnh, 30 tam giác). Cả năm đường nối đều được tính trong kiểm tra ngân sách; mỗi mức nằm dưới `PLACE_BUDGET` (40 lệnh vẽ, 30 000 tam giác), không tính lượt vẽ bóng. Các kiểm tra dùng geometry có đúng số tam giác lấy từ hai GLB nguồn; GLB người đã sinh chưa được kiểm tra do trình thông dịch Python không khởi chạy được.
 
 **Watchdog bộ nhớ** (`src/perf/memory.ts`): 10 giây đọc heap JS một lần (WebView2/Chromium). Khi vượt
 80 % ngân sách 300 MB (hoặc 80 % giới hạn heap), app giải phóng bộ nhớ đệm đã đăng ký (ví dụ: bản

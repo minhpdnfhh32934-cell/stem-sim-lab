@@ -326,9 +326,11 @@ async function prepare(page: Page, stand: Vec3, look: Vec3, entityStates?: objec
       quality,
     );
   }
-  // Unset: no cap stored as '0' (the game's own default is 60 FPS), so frame times stay unhidden.
-  const cap = process.env.BENCH_FRAME_CAP ?? '0';
-  await page.addInitScript((value) => localStorage.setItem('simlab.settings.frameCap', value), cap);
+  // Always written: the game's own default is 60 FPS (08/12/2026), so unset must store 0 (none).
+  await page.addInitScript(
+    (value) => localStorage.setItem('simlab.settings.frameCap', value),
+    process.env.BENCH_FRAME_CAP || '0',
+  );
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: 'simlab.save.slot-1',
     value: JSON.stringify(save(stand, look, entityStates)),

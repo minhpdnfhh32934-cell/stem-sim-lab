@@ -91,6 +91,23 @@
   gap: 3px;
   min-height: 0;
 }
+/* A phone in landscape: the 18 groups fit the stage's width (about 22 px a column) instead of
+   running past its edge; the number above the symbol goes, the symbol stays. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .shell[data-compact] .pt__grid {
+    /* A symbol needs ~1.15rem: below that (a 640 px phone) the table scrolls sideways instead of
+       running the symbols together. */
+    grid-template-columns: repeat(18, minmax(1.15rem, 1fr));
+    grid-template-rows: auto repeat(7, minmax(1.9rem, 1fr)) 6px repeat(2, minmax(1.9rem, 1fr));
+    gap: 2px;
+  }
+  .shell[data-compact] .pt-cell__z {
+    display: none;
+  }
+  .shell[data-compact] .pt-cell__symbol {
+    font-size: var(--text-sm);
+  }
+}
 .pt__group {
   align-self: end;
   color: var(--text-muted);
@@ -392,6 +409,33 @@
 }
 .chem-overlay > * {
   pointer-events: auto;
+}
+/* A phone in landscape: about 340 px of stage height, where the controls and chips wrapped onto
+   three or four rows over the picture. They stay on one line that scrolls sideways. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .shell[data-compact] .chem-overlay {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    pointer-events: auto;
+    scrollbar-width: thin;
+  }
+  .shell[data-compact] .chem-overlay > * {
+    flex: none;
+    white-space: nowrap;
+  }
+  /* A scrolling row clips the molecule search's list: let it out (08/12/2026). */
+  .shell[data-compact] .chem-overlay:has(.mol-search__list) {
+    overflow: visible;
+  }
+  .shell[data-compact] .mol-search__list {
+    width: 100%;
+    max-height: 50vh;
+  }
+  /* The label and lone-pair toggles before the molecule chips, so they are in view; the search
+     stays first (opening its list scrolls the row back to the start). */
+  .shell[data-compact] .chem-overlay > .mol-chips {
+    order: 1;
+  }
 }
 .chem-chip {
   display: inline-flex;
@@ -1114,6 +1158,14 @@
 }
 .tit-readout p {
   margin: 0 0 var(--space-2);
+}
+/* A phone in landscape: the readout (pH, volume slider) stays beside the flask instead of
+   wrapping under it, below the stage's fold (08/12/2026). */
+@media (orientation: landscape) and (max-height: 520px) {
+  .shell[data-compact] .tit-stage {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
 }
 .tit-ph {
   font-size: var(--text-xl);

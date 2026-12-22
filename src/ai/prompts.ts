@@ -37,7 +37,7 @@ export const TOPIC_HINTS: Record<string, string> = {
   stringTension:
     'Vật (đèn) đứng yên treo bằng một dây thẳng đứng hoặc hai dây buộc vào trần; góc của mỗi dây so với phương THẲNG ĐỨNG (a1 dây trái, a2 dây phải); trọng lực, lực căng mỗi dây. Đề cho góc so với phương ngang hoặc với trần: ghi vào clarifications, không tự đổi.',
   newtonThirdLaw:
-    'Định luật III Newton: hai xe (vật) đứng yên, giữa có lò xo nhẹ bị nén, thả cho lò xo đẩy hai xe ra; lực mỗi xe nhận, gia tốc, vận tốc mỗi xe sau khi tách. Hai vật đang chuyển động va vào nhau: chọn collisions.',
+    'Định luật III Newton: hai xe (vật) đứng yên, giữa có lò xo nhẹ bị nén, thả cho lò xo đẩy hai xe ra; lực mỗi xe nhận, gia tốc, vận tốc mỗi xe sau khi tách; quãng đường, thời gian mỗi xe lăn đến khi dừng khi đề cho hệ số ma sát lăn của đoạn đường sau khi tách (mu). Hai vật đang chuyển động va vào nhau: chọn collisions.',
   inclinedPlane:
     'Vật trên mặt phẳng nghiêng góc θ, có/không ma sát, trượt xuống hoặc được đẩy lên.',
   pulley: 'Hai vật nối dây qua ròng rọc: máy Atwood, một vật trên bàn/trên dốc và một vật treo.',
@@ -54,7 +54,8 @@ export const TOPIC_HINTS: Record<string, string> = {
     'Khối lượng riêng, áp suất chất lỏng: áp suất tại một điểm ở độ sâu h trong chất lỏng đứng yên đựng trong bình hở (p = pa + ρgh), áp suất do chất lỏng gây ra; rho là khối lượng riêng (đề nói nước mà không cho số: để mặc định; đề nói chất lỏng khác như nước biển, dầu, thủy ngân mà không cho số: ghi vào clarifications, không tự đặt rho), pa là áp suất khí quyển. Độ chênh áp suất giữa hai điểm, bình thông nhau, máy nén thủy lực, lực đẩy Archimedes: ghi vào unsupported_parts.',
   energyConservation:
     'Bảo toàn cơ năng: vật trượt không ma sát trên máng/dốc cong, tốc độ ở độ cao khác.',
-  collisions: 'Va chạm hai vật: đàn hồi, mềm (dính nhau), bảo toàn động lượng.',
+  collisions:
+    'Va chạm hai vật: đàn hồi, mềm (dính nhau), bảo toàn động lượng; v1, v2 là vận tốc ngay trước va chạm. Hệ số ma sát trượt với mặt bàn (mu) chỉ khi đề cho; quãng đường, thời gian mỗi vật trượt đến khi dừng.',
   springPendulum: 'Con lắc lò xo dao động điều hòa: chu kì, biên độ, vận tốc cực đại, cơ năng.',
   simplePendulum: 'Con lắc đơn: chu kì, biên độ góc, vận tốc, lực căng dây.',
   uniformCircularMotion:

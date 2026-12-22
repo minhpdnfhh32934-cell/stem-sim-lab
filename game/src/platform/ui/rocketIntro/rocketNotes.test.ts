@@ -56,6 +56,6 @@ describe('the rocket opening’s notes', () => {
     const notes = notesIn(VI);
     expect(notes.phys.rows[1]!.value).toMatch(/^\d,\d\d MN$/);
     expect(notes.clock(0.03)).toBe('0,03×');
-    expect(notes.bio.note).toMatch(/minh hoạ/);
+    expect(notes.bio.note).toMatch(/minh họa/);
   });
 });

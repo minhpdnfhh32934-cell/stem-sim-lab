@@ -25,6 +25,7 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { LAYER } from './layers';
+import type { RendererLike } from './renderer';
 
 /** Style-guide values of the chain. */
 export const POSTFX = {
@@ -39,15 +40,14 @@ export const POSTFX = {
 
 /** Layers each camera of the chain draws (bit masks). */
 export const POSTFX_LAYERS = {
-  /** HDR half: opaque parts and refracting glass (refraction needs the opaque scene). */
-  hdr: (1 << LAYER.OPAQUE) | (1 << LAYER.GLASS),
+  /** HDR half: the backdrop, opaque parts and refracting glass (refraction needs both). */
+  hdr: (1 << LAYER.BACKDROP) | (1 << LAYER.OPAQUE) | (1 << LAYER.GLASS),
   /** Ambient occlusion: opaque parts only. */
   ao: 1 << LAYER.OPAQUE,
   /** Screen half, forward: see-through shells and haze. */
   forward: (1 << LAYER.SHELL) | (1 << LAYER.FX),
   /**
-   * Screen half, backdrop: a layer no object uses, so the renderer draws only the background
-   * (three.js draws it on every layer; a camera that sees no layer would skip it too).
+   * Screen half, backdrop: only the scene-owned sky mesh is on this layer.
    */
   backdrop: 1 << 31,
 } as const;
@@ -78,6 +78,8 @@ export interface PostFx {
   setTheme(theme: 'light' | 'dark'): void;
   setHighlight(on: boolean): void;
   setSize(width: number, height: number, pixelRatio: number): void;
+  /** Compiles the pass materials before their first use, when supported by the renderer. */
+  compileAsync(): Promise<void>;
   render(): void;
   /** Turns off the next costly part (AO, then bloom, then refraction); null when none is left. */
   degrade(): keyof PostFxState | null;
@@ -157,6 +159,46 @@ function compositeMaterial(depth: THREE.DepthTexture): THREE.ShaderMaterial {
 }
 
 const devicePx = (css: number, pixelRatio: number) => Math.max(1, Math.round(css * pixelRatio));
+
+function isMaterial(value: unknown): value is THREE.Material {
+  return value instanceof THREE.Material;
+}
+
+function materialsOf(pass: object): THREE.Material[] {
+  return Object.values(pass).flatMap((value) => {
+    if (isMaterial(value)) return [value];
+    if (Array.isArray(value)) {
+      const values: unknown[] = value;
+      return values.filter(isMaterial);
+    }
+    return [];
+  });
+}
+
+function compilePassMaterials(
+  renderer: THREE.WebGLRenderer,
+  materials: readonly THREE.Material[],
+): Promise<void> {
+  const compileAsync = (renderer as RendererLike).compileAsync;
+  if (!compileAsync || materials.length === 0) return Promise.resolve();
+  const geometry = new THREE.PlaneGeometry(2, 2);
+  const scene = new THREE.Scene();
+  for (const material of materials) scene.add(new THREE.Mesh(geometry, material));
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+  camera.position.z = 1;
+  let compilation: Promise<unknown>;
+  try {
+    compilation = compileAsync.call(renderer, scene, camera);
+  } catch {
+    geometry.dispose();
+    return Promise.resolve();
+  }
+  return Promise.resolve(compilation)
+    .then(() => undefined)
+    .finally(() => {
+      geometry.dispose();
+    });
+}
 
 export function createPostFx(
   renderer: THREE.WebGLRenderer,
@@ -324,6 +366,15 @@ export function createPostFx(
       sync();
     },
     setSize,
+    compileAsync() {
+      const materials = [
+        ...materialsOf(gtao),
+        ...materialsOf(bloom),
+        ...(smaa ? materialsOf(smaa) : []),
+        composite,
+      ];
+      return compilePassMaterials(renderer, materials);
+    },
     render,
     degrade() {
       const next = DEGRADE_ORDER.find((k) => state[k]) ?? null;

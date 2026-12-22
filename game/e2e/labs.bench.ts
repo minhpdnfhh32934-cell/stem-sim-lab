@@ -546,7 +546,7 @@ async function prepare(page: Page) {
       quality,
     );
   }
-  // No frame cap (the game's default is 60 FPS): frame times stay comparable with earlier benches.
+  // No frame-rate cap of the game's own (its default is 60 FPS since 08/12/2026): the report says none.
   await page.addInitScript(() => localStorage.setItem('simlab.settings.frameCap', '0'));
 }
 

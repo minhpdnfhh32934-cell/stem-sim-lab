@@ -402,7 +402,9 @@
   position: relative;
   flex: 1 0 auto;
   min-height: var(--target);
-  padding: 2px 8px;
+  /* Narrow sides: the buttons grow to fill their row anyway, and at 140 % with a wide font
+     (Linux CI) meiosis I's seven names only fit one row of a 1366 × 768 window this way. */
+  padding: 2px 4px;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -495,6 +497,35 @@
     justify-self: end;
   }
 }
+/* A phone in landscape (08/12/2026): the scrolling top row (.chem-overlay) got no height, so the
+   stage buttons spilled over the play bar. Both top rows keep their height; the bottom bar
+   scrolls and its stage buttons stay on one line that scrolls sideways; a picked part's card
+   becomes a sheet over the bottom bar (the info row has no height left). */
+@media (orientation: landscape) and (max-height: 520px) {
+  .shell[data-compact] .m3d__hud {
+    grid-template-rows: max-content max-content minmax(0, 1fr) auto;
+  }
+  .shell[data-compact] .m3d__bottom {
+    overflow-y: auto;
+  }
+  .shell[data-compact] .m3d__bottom > * {
+    flex: none;
+  }
+  .shell[data-compact] .m3d__bottom > .m3d__stages {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .shell[data-compact] .m3d__stages-break {
+    display: none;
+  }
+  .shell[data-compact] .m3d__hud .m3d__info-slot {
+    grid-row: info-start / bottom-end;
+    z-index: 1;
+  }
+  .shell[data-compact] .m3d__info {
+    width: min(22rem, 100%);
+  }
+}
 /* Touch screens and pens: the biology controls grow to >= 40px too (shared ones: layout.css,
    ui.css). A table row's button fills its cell so the whole row height can be tapped. */
 @media (any-pointer: coarse) {
@@ -579,6 +610,57 @@
   font-size: var(--text-sm);
   text-align: center;
   text-wrap: balance;
+}
+.bio3d__caption--compact {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  pointer-events: auto;
+}
+.bio3d__caption-text {
+  min-width: 0;
+}
+.bio3d__caption-toggle {
+  flex: none;
+  width: var(--target);
+  height: var(--target);
+}
+.phys3d--place .bio3d__bottom {
+  align-items: flex-start;
+  justify-self: start;
+  width: min(42rem, 100%);
+  max-width: 100%;
+}
+.phys3d--place .bio3d__caption--compact {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+  min-height: var(--target);
+  height: auto;
+  max-height: none;
+  padding-block: 0;
+  text-align: left;
+}
+.phys3d--place .bio3d__caption-text {
+  overflow: visible;
+  text-align: left;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.phys3d--place .bio3d__caption--expanded {
+  align-items: flex-start;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  padding-block: 2px;
+  text-wrap: pretty;
+}
+.phys3d--place .bio3d__caption--expanded .bio3d__caption-text {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
 }
 /* 3D DNA → mRNA → protein (src/biology/central/dogma3d). */
 /* The two phases and the time slider share one row under the picture. */

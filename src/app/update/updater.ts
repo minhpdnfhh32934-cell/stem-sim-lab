@@ -6,7 +6,8 @@ import { create } from 'zustand';
  * is replaced by a signed download — no new executable, so Windows Smart App Control has
  * nothing to block. Changes to the native part still need the installer.
  * A copy installed from the Microsoft Store (`channel: 'store'`) is updated by the Store only:
- * no check, no download — the dialog points to the Store instead.
+ * no check, no download — the dialog points to the Store instead. The Android copy
+ * (`channel: 'android'`) is updated by installing a new APK, so it never checks either.
  */
 
 export interface UpdateStatus {
@@ -15,7 +16,7 @@ export interface UpdateStatus {
   downloaded: string | null;
   running: string;
   /** 'store': installed from the Microsoft Store, which updates it. Missing before 0.5.1. */
-  channel?: 'store' | 'github';
+  channel?: 'store' | 'github' | 'android';
 }
 
 export interface UpdateManifest {
@@ -47,7 +48,9 @@ export type UpdatePhase =
   | 'ready'
   | 'error'
   /** A Microsoft Store copy: updates come from the Store. */
-  | 'store';
+  | 'store'
+  /** The Android copy: updates come as a new APK. */
+  | 'apk';
 
 export interface UpdateState {
   phase: UpdatePhase;
@@ -103,9 +106,10 @@ export async function checkForUpdate(quiet = false): Promise<void> {
   const mine = ++checkSeq;
   if (!quiet) useUpdateStore.setState({ dialogOpen: true });
   const known = useUpdateStore.getState().status ?? (await refreshStatus());
-  if (fromStore(known)) {
-    // The Store installs updates; a quiet start-up check has nothing to say.
-    if (!quiet) useUpdateStore.setState({ phase: 'store', error: null });
+  if (fromStore(known) || known?.channel === 'android') {
+    // The Store or a new APK installs updates; a quiet start-up check has nothing to say.
+    const phase = fromStore(known) ? 'store' : 'apk';
+    if (!quiet) useUpdateStore.setState({ phase, error: null });
     return;
   }
   // A development copy: no start-up check, and "Kiểm tra cập nhật" never locks the window.

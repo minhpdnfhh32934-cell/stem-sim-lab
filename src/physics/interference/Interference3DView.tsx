@@ -8,6 +8,7 @@ import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
+import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { effectiveTier, usePerfStore } from '@/perf/perfStore';
 import { L } from '../common/scene-helpers';
@@ -33,6 +34,7 @@ export default function Interference3DView() {
   const locale = useSettingsStore((s) => s.locale);
   const params = useSimStore((s) => s.params);
   const scrub = useSimStore((s) => s.scrubTime);
+  const frame = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   const q = interferenceInput(params);
@@ -58,6 +60,7 @@ export default function Interference3DView() {
         buildKey: JSON.stringify([q, locale]),
         label: Lz(L(`Mặt nước giao thoa: ${header}`, `Interfering water surface: ${header}`)),
         time: scrub ?? simTime,
+        frame,
         running: playing,
         viewDir: [0.3, 0.75, 1],
       }}
@@ -70,6 +73,7 @@ export default function Interference3DView() {
         </>
       }
       caption={Lz(CAPTION)}
+      captionSummary={<PhysicsCaptionSummary />}
       bottom={<Notice q={q} params={params} />}
     />
   );

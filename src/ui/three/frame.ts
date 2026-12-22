@@ -15,6 +15,16 @@ export interface Insets {
 
 export const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
+/** Add screen-space room for scene labels to the insets measured from the view controls. */
+export function addInsets(insets: Insets, extra: Partial<Insets> = {}): Insets {
+  return {
+    top: insets.top + Math.max(0, extra.top ?? 0),
+    right: insets.right + Math.max(0, extra.right ?? 0),
+    bottom: insets.bottom + Math.max(0, extra.bottom ?? 0),
+    left: insets.left + Math.max(0, extra.left ?? 0),
+  };
+}
+
 /** Default viewing direction of a 3D view: slightly from the side and above. */
 export const DEFAULT_VIEW: [number, number, number] = [0.45, 0.5, 1];
 
@@ -165,4 +175,117 @@ export function fitPointsDistance(
     dist = Math.max(dist, need);
   }
   return dist * margin;
+}
+
+/**
+ * True when every point is inside the safe area of a camera at `position` looking at `target`
+ * (as `fitPoints` and `fitPointsDistance` place it). `slack` is a relative tolerance, so a point
+ * a fit put right on the edge still counts as inside.
+ */
+export function pointsInView(
+  points: readonly V3[],
+  target: V3,
+  position: V3,
+  fovDeg: number,
+  width: number,
+  height: number,
+  insets: Insets,
+  slack = 1.001,
+): boolean {
+  const t = safeTangents(fovDeg, width, height, insets);
+  const dir: V3 = [position[0] - target[0], position[1] - target[1], position[2] - target[2]];
+  const dist = Math.hypot(...dir);
+  const { z, right, up } = basis(dir);
+  return points.every((p) => {
+    const q: V3 = [p[0] - target[0], p[1] - target[1], p[2] - target[2]];
+    const depth = dist - dot3(q, z);
+    return (
+      depth > 0 &&
+      Math.abs(dot3(q, right)) <= t.h * depth * slack &&
+      Math.abs(dot3(q, up)) <= t.v * depth * slack
+    );
+  });
+}
+
+/**
+ * The tightest framing of `points` from `dir`: the orbit target slides in the screen plane so
+ * the subject's outline sits in the middle of the safe area, then the camera backs off until every
+ * point fits (exact for a perspective camera, `margin` on the distance). `fitPointsDistance`
+ * keeps `center` on the safe area's centre, which leaves empty space beside a lopsided subject.
+ */
+export function fitPoints(
+  points: readonly V3[],
+  center: V3,
+  dir: V3,
+  fovDeg: number,
+  width: number,
+  height: number,
+  insets: Insets,
+  margin = 1.06,
+): { target: V3; distance: number } {
+  if (!points.length) return { target: [...center], distance: 1e-3 };
+  const t = safeTangents(fovDeg, width, height, insets);
+  const { z, right, up } = basis(dir);
+  // A point (r, u) across the screen and z towards the camera fits a camera at distance d from a
+  // target shifted by (a, b) when |r − a| ≤ t.h·(d − z) and |u − b| ≤ t.v·(d − z): both sides of
+  // each axis give d ≥ max(z ± r/t.h) ∓ a/t.h, balanced by a = t.h·(P − Q)/2.
+  let pH = -Infinity;
+  let qH = -Infinity;
+  let pV = -Infinity;
+  let qV = -Infinity;
+  for (const p of points) {
+    const q: V3 = [p[0] - center[0], p[1] - center[1], p[2] - center[2]];
+    const zq = dot3(q, z);
+    const r = dot3(q, right) / t.h;
+    const u = dot3(q, up) / t.v;
+    pH = Math.max(pH, zq + r);
+    qH = Math.max(qH, zq - r);
+    pV = Math.max(pV, zq + u);
+    qV = Math.max(qV, zq - u);
+  }
+  const a = (t.h * (pH - qH)) / 2;
+  const b = (t.v * (pV - qV)) / 2;
+  const distance = Math.max(1e-3, (pH + qH) / 2, (pV + qV) / 2) * margin;
+  return {
+    target: [
+      center[0] + a * right[0] + b * up[0],
+      center[1] + a * right[1] + b * up[1],
+      center[2] + a * right[2] + b * up[2],
+    ],
+    distance,
+  };
+}
+
+/** How steeply a standing person looks down at a low subject: the sine of the angle (37°). */
+const LOOK_DOWN = 0.6;
+
+/**
+ * `fitPoints` for a person standing in front of the subject: the camera's height is `eye` (world
+ * units) and only its distance changes, so a tall subject is looked up at, as in a real place.
+ * `dir` gives the side to stand on (its height is ignored); `back` turns it into a unit vector
+ * from the target to the camera.
+ */
+export function fitStanding(
+  points: readonly V3[],
+  center: V3,
+  dir: V3,
+  eye: number,
+  fovDeg: number,
+  width: number,
+  height: number,
+  insets: Insets,
+): { target: V3; distance: number; back: V3 } {
+  const flat = Math.hypot(dir[0], dir[2]) || 1;
+  let back: V3 = [dir[0] / flat, 0, dir[2] / flat];
+  let fit = fitPoints(points, center, back, fovDeg, width, height, insets);
+  // Where the camera ends depends on how it tilts, and the other way round: a few rounds settle it.
+  for (let k = 0; k < 12; k++) {
+    const sin = Math.min(LOOK_DOWN, (eye - fit.target[1]) / fit.distance);
+    const cos = Math.sqrt(1 - sin * sin);
+    back = [(cos * dir[0]) / flat, sin, (cos * dir[2]) / flat];
+    fit = fitPoints(points, center, back, fovDeg, width, height, insets);
+  }
+  // A low subject: a step back, instead of bending over it.
+  const distance = Math.max(fit.distance, (eye - fit.target[1]) / LOOK_DOWN);
+  return { target: fit.target, distance, back };
 }

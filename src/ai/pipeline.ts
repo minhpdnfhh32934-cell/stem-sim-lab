@@ -1,4 +1,4 @@
-import { loadScene, sceneIds } from '@/physics/registry';
+import { lessonOf, loadScene, sceneIds } from '@/physics/registry';
 import type { PhysicsScene } from '@/physics/types';
 import type { z } from 'zod';
 import type { Reading } from './cache';
@@ -104,7 +104,8 @@ export async function analyzeProblem(text: string, cfg: PipelineConfig): Promise
   const problem = text.trim();
   if (!problem) throw new AiError('badResponse', 'empty');
   if (problem.length > MAX_PROBLEM_CHARS) throw new AiError('badResponse', 'tooLong');
-  const ids = sceneIds();
+  // A simulation of a lesson's row (#454) is no topic a problem can be read as.
+  const ids = sceneIds().filter((id) => lessonOf(id) === id);
 
   const hit = cfg.cachedReading?.(problem);
   if (hit && ids.includes(hit.topic)) {

@@ -104,9 +104,6 @@ for (const fontScale of [1, 1.4] as const) {
     test(`Science Studio test tube labels at least 12px (${at})`, async ({ page }) => {
       await page.goto('/');
       await enterStudio(page);
-      await expect(page.getByRole('heading', { level: 1, name: 'Science Studio' })).toBeVisible({
-        timeout: 20_000,
-      });
       await page.getByRole('tab', { name: 'Hóa học' }).click();
       await page.getByRole('radio', { name: 'Xuất hiện kết tủa' }).click();
       await page.getByRole('button', { name: /^Tiếp:/ }).click();

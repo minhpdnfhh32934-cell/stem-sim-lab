@@ -68,7 +68,7 @@ export const SoundSchema = z
     synth: SynthSchema.optional(),
   })
   .refine((s) => (s.files === undefined) !== (s.synth === undefined), {
-    message: 'a sound is recorded (files) or made in code (synth), one of the two',
+    error: 'a sound is recorded (files) or made in code (synth), one of the two',
   });
 
 /** The moments the code plays a sound at; the bank names each one's sound. */

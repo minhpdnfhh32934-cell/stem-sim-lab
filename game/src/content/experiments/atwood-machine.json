@@ -1097,7 +1097,7 @@
         "instruction": "Optional: fit the rotary sensor on the pulley's axle to log x(t) and v(t) for the graphs.",
         "refusal": "Fit the rotary sensor on the pulley's axle first.",
         "vi": {
-          "instruction": "Tuỳ chọn: lắp cảm biến chuyển động quay lên trục ròng rọc để ghi x(t) và v(t) cho đồ thị.",
+          "instruction": "Tùy chọn: lắp cảm biến chuyển động quay lên trục ròng rọc để ghi x(t) và v(t) cho đồ thị.",
           "refusal": "Hãy lắp cảm biến chuyển động quay lên trục ròng rọc trước."
         },
         "place": "rotary-sensor",

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 /**
  * The app starts on the launch page (two entries: "Virtual Lab" and "AI Teacher").
@@ -22,6 +22,19 @@ export async function openStudioFromLab(page: Page): Promise<void> {
     .getByRole('complementary', { name: 'Thư viện chủ đề' })
     .getByRole('button', { name: /^Science Studio/ })
     .click();
+  await expectStudioShown(page);
+}
+
+/**
+ * Science Studio is a lazy module: its first open in a page fetches about a hundred files from the
+ * dev server, one import level after another (trace 03/12/2026: "Đang tải mô phỏng…" still on
+ * screen 15 s after "Học theo bài", files still pending). Every way into the Studio, the inspector's
+ * "Học theo bài" included, gives that first open the 20 s of any lazy module's first open.
+ */
+export async function expectStudioShown(page: Page): Promise<void> {
+  await expect(page.getByRole('heading', { level: 1, name: 'Science Studio' })).toBeVisible({
+    timeout: 20_000,
+  });
 }
 
 /** From the launch page: into the lab, then into Science Studio. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import raw from '@data/curriculum_kntt.json';
-import { loadScene, sceneIds } from '../registry';
+import { lessonSims, loadScene, sceneIds } from '../registry';
 import { SRC, VL10_LESSONS, VL11_LESSONS, VL12_LESSONS, sgk10, sgkVl11, sgkVl12 } from './sources';
 
 interface Lesson {
@@ -29,12 +29,19 @@ describe('Vật lí 10 KNTT lessons cited by the Science Cards (user rule 15/11/
 
   it('every VL10 placement cites each of its lessons, with pages', async () => {
     const cited = new Set<number>();
-    for (const item of placements) {
-      const scene = await loadScene(item.topic);
+    const sourcesOf = async (id: string) => {
+      const scene = await loadScene(id);
       const p = scene.usesGravity ? { ...scene.defaults, g: 9.81 } : scene.defaults;
-      const ids = scene.scienceCard(p).sources.map((s) => s.id);
-      for (const n of item.lessons) {
-        expect(ids, `${item.topic} → Bài ${String(n)}`).toContain(sgk10(n).id);
+      return scene.scienceCard(p).sources.map((s) => s.id);
+    };
+    for (const item of placements) {
+      const ids = await sourcesOf(item.topic);
+      // The topic's own card cites its first lesson; the others may be taught by another simulation
+      // of the same lesson (#454: "Đo gia tốc rơi tự do" → Bài 11), whose card then cites them.
+      const row = (await Promise.all(lessonSims(item.topic).map((s) => sourcesOf(s.id)))).flat();
+      for (const [i, n] of item.lessons.entries()) {
+        const where = i === 0 ? ids : [...ids, ...row];
+        expect(where, `${item.topic} → Bài ${String(n)}`).toContain(sgk10(n).id);
         cited.add(n);
       }
     }

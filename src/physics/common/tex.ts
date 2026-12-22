@@ -85,3 +85,13 @@ export function fmtQty(locale: Locale, valueSI: number, unit: string, sig = 4): 
   const u = unitLabel(unit, locale);
   return u ? (unit === 'deg' ? `${s}°` : `${s} ${u}`) : s;
 }
+
+/** An answer as the lesson shows it: an instrument's reading keeps its digits ("0,40 s"). */
+export function fmtAnswer(
+  locale: Locale,
+  a: { value: number; unit: string; decimals?: number },
+): string {
+  if (a.decimals === undefined) return fmtQty(locale, a.value, a.unit, 4);
+  const shown = { minimumFractionDigits: a.decimals, maximumFractionDigits: a.decimals };
+  return `${formatNumber(locale, fromSI(a.value, a.unit), shown)} ${unitLabel(a.unit, locale)}`;
+}

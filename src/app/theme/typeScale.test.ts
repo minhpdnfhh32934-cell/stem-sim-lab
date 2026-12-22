@@ -45,6 +45,8 @@ describe('type scale (#205 A1)', () => {
     const tokens = readFileSync(resolve(__dirname, 'tokens.css'), 'utf8');
     expect(tokens).toContain('--text-caption: calc(12rem / 14);');
     expect(tokens).toContain('--text-note: calc(13rem / 14);');
+    // The smallest named step is the floor itself: `var(--text-xs)` is used ~90 times.
+    expect(tokens).toContain('--text-xs: var(--text-caption);');
   });
 
   it('no stylesheet writes its own calc(N rem / 14) size: it uses a --text-* token', () => {

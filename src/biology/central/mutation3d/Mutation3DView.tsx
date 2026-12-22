@@ -53,6 +53,7 @@ import {
   type MutationCameraMode,
 } from './store';
 import '../../bio.css';
+import { pointerHint } from '@/ui/pointer';
 
 export type { RendererFactory };
 
@@ -536,9 +537,11 @@ function Mutation3DScene({
             <span className="muted">
               {Lz(MUTATION_ILLUSTRATION)}{' '}
               {Lz(
-                L(
-                  'Bấm vào một cặp nuclêôtit của ADN bình thường để đặt vị trí đột biến; bấm bộ ba hay axit amin để so sánh. Kéo để xoay, cuộn để phóng to.',
-                  'Click a base pair of the normal DNA to put the mutation there; click a codon or an amino acid to compare. Drag to rotate, scroll to zoom.',
+                pointerHint(
+                  L(
+                    'Bấm vào một cặp nuclêôtit của ADN bình thường để đặt vị trí đột biến; bấm bộ ba hay axit amin để so sánh. Kéo để xoay, cuộn để phóng to.',
+                    'Click a base pair of the normal DNA to put the mutation there; click a codon or an amino acid to compare. Drag to rotate, scroll to zoom.',
+                  ),
                 ),
               )}
             </span>

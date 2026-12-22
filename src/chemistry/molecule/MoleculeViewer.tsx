@@ -395,6 +395,8 @@ export function MoleculeViewer(props: Props) {
         d.dispose();
       });
       renderer.dispose();
+      // Hand the WebGL context back now (browsers cap live contexts; a phone has few to spare).
+      renderer.forceContextLoss();
       renderer.domElement.remove();
       labelHost.replaceChildren();
     };

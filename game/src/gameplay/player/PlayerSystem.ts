@@ -48,7 +48,7 @@ import {
   yawOf,
 } from './stumble';
 
-const MAX_PITCH = 1.45; // rad, just short of straight up/down to avoid gimbal flip
+export const MAX_PITCH = 1.45; // rad, just short of straight up/down to avoid gimbal flip
 /** Window (s) after Space press during which holding forward next to a bench starts a climb. */
 const CLIMB_INTENT_S = 0.28;
 /** A bench run into is braced on when its edge is this far (m) past the capsule's side at most. */

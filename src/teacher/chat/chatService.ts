@@ -18,6 +18,8 @@ import { selectionContext, selectionText, type BoardSelection } from '@/teacher/
 import { pictureReaderNow } from './pictureReader';
 import { screenContext } from './context';
 import { bestSentences, fetchWebKnowledge, searchKnowledge, unambiguousNote } from './knowledge';
+import { continuesApp, isAppQuestion, searchAppGuide } from './appGuide';
+import { continuesGame, isGameQuestion, searchGameGuide } from './gameGuide';
 import { missingNumericData, type MissingData } from './missingData';
 import { givenNumbers, unverifiedNumbers } from './provenance';
 import { toolBlock, toolFacts } from './tools';
@@ -30,7 +32,15 @@ import {
 } from './promptLabels';
 import { questionBefore } from './topicLink';
 import { referenceBlocks } from './references';
-import { cloudChat, localGemma, localRuntimeChat, reachRuntime, toBase64 } from './engines';
+import {
+  cloudChat,
+  localGemma,
+  localRuntimeChat,
+  needCloudKey,
+  needGemma,
+  reachRuntime,
+  toBase64,
+} from './engines';
 import { SUMMARY_TOKENS, localSummaryFatal, updateSummary } from './summary';
 import { checkBoardText, checkSharedScreen, questionBlock } from './inputGuards';
 import { TeacherError, stopIfAsked } from './teacherErrors';
@@ -45,6 +55,7 @@ import {
   localContextWindow,
   sentText,
   withoutBlockedQuestions,
+  withoutUnanswered,
   summaryBlock,
   withoutPictureAsks,
 } from './memory';
@@ -245,6 +256,18 @@ const MISSING_DATA: Record<Locale, (quantity: string) => string> = {
  */
 const NOTE_CHARS: Record<Exclude<PromptSize, 'full'>, number> = { compact: 400, tight: 250 };
 
+/** A question about the SimLab app itself: its screens, features, shortcuts and settings come from its guide only. */
+const APP_RULE: Record<Locale, string> = {
+  vi: '\n\nCâu hỏi này nói về ứng dụng SimLab. Tên màn hình, tính năng, phím tắt, cài đặt và chế độ AI chỉ lấy từ "Hướng dẫn SimLab" dưới đây; điều hướng dẫn không ghi thì nói thật là mình chưa biết, không đoán. Kiến thức khoa học thì giảng như thường.',
+  en: '\n\nThis question is about the SimLab application. Screen names, features, shortcuts, settings and AI modes come only from the "SimLab guide" below; say plainly that you do not know what it does not say, never guess. Explain the science as usual.',
+};
+
+/** A question about the SimLab 3D game: its rooms, keys and steps come from its guide only. */
+const GAME_RULE: Record<Locale, string> = {
+  vi: '\n\nCâu hỏi này nói về SimLab 3D, trò chơi phòng thí nghiệm có trong SimLab. Tên phòng, phím, nhân vật, thí nghiệm và các bước trong game chỉ lấy từ "Hướng dẫn SimLab 3D" dưới đây; điều hướng dẫn không ghi thì nói thật là mình chưa biết, không đoán. Kiến thức khoa học của thí nghiệm thì giảng như thường.',
+  en: '\n\nThis question is about SimLab 3D, the laboratory game inside SimLab. Rooms, keys, characters, experiments and steps in the game come only from the "SimLab 3D guide" below; say plainly that you do not know what it does not say, never guess. Explain the science of an experiment as usual.',
+};
+
 /**
  * How much context an on-device answer gets. `tight` = Gemma runs on an integrated card, where a
  * long prompt is one long GPU job that can make the driver time out (audit GPU-01).
@@ -332,11 +355,30 @@ export async function contextPrompt(
   // characters took 10–30 s on an iGPU). That one note is whole here (its best sentences are cut
   // from all of it below) and left out when two notes match alike. The cloud prompt keeps whole
   // notes with their source.
+  // A question about the SimLab 3D game reads the game's own guide first (gameGuide.ts): the cloud
+  // prompt gets its overview and best matches, then two science notes; an on-device prompt one
+  // guide section. Every other question builds the same prompt as before.
+  const game =
+    query !== '' &&
+    (isGameQuestion(query) || (!instruction && continuesGame(asked, lastOwnQuestion(history))));
+  // A question about the SimLab app itself reads the app guide the same way (appGuide.ts).
+  const app =
+    !game &&
+    query !== '' &&
+    (isAppQuestion(query) || (!instruction && continuesApp(asked, lastOwnQuestion(history))));
+  const guide = game
+    ? await searchGameGuide(query, locale, full ? 4 : 1)
+    : app
+      ? await searchAppGuide(query, locale, full ? 4 : 1)
+      : [];
+  const guided = game || app;
   const local = !query
     ? []
     : full
-      ? searchKnowledge(query, locale, 5)
-      : unambiguousNote(query, locale);
+      ? [...guide, ...searchKnowledge(query, locale, guided ? 2 : 5)]
+      : guided
+        ? guide
+        : unambiguousNote(query, locale);
   // Wikipedia is opt-in (Settings → AI Teacher): it receives the question text, so it never
   // runs silently. Web excerpts come last and are always labelled: checked library first (an
   // on-device prompt that already has its one library note does not ask Wikipedia at all, nor
@@ -344,7 +386,7 @@ export async function contextPrompt(
   // question about the circled board is not looked up there either: its words alone ("g ở đây?",
   // often the default question) name no topic, and the board's text never goes to Wikipedia.
   const web =
-    webLookup && asked && !selection && (full || (local.length === 0 && !missing))
+    webLookup && asked && !selection && !guided && (full || (local.length === 0 && !missing))
       ? await fetchWebKnowledge(asked, locale, options.signal)
       : [];
   const notes = [...local, ...web]
@@ -391,6 +433,7 @@ export async function contextPrompt(
     missing ? `\n\n${MISSING_DATA[locale](missing.quantity)}` : '',
     block && full ? `\n\n${BOARD_ASK[locale]}\n${block}` : '',
     board ? BOARD_STYLE[locale](size === 'compact') : '',
+    game ? GAME_RULE[locale] : app ? APP_RULE[locale] : '',
     noteBlock,
   ].join('');
   return {
@@ -455,8 +498,9 @@ export async function askTeacher(
   if (!safety.aiAllowed) throw new Error(translate(locale, 'chat.errors.notAllowed'));
   const blocked = questionBlock(question, locale);
   if (blocked) throw blocked;
-  // Second layer: a blocked question saved by an older version never travels as history.
-  const sendable = withoutBlockedQuestions(records);
+  // A question with no answer (stopped, failed) and, second layer, a blocked question saved by
+  // an older version never travel as history.
+  const sendable = withoutBlockedQuestions(withoutUnanswered(records));
   const circled = options.boardSelection?.selection ?? null;
   if (circled) checkBoardText(circled, locale);
   const chat = useChatStore.getState();
@@ -524,10 +568,28 @@ export async function askTeacher(
   const onGemma = engine === 'gemma';
   const gpuStatus = onGemma && !gpu.status ? await loadGpuStatus().catch(() => null) : gpu.status;
   const integrated = onGemma && gemmaOnIntegrated(gpuStatus, gpu.gemmaInfo) === true;
-  // With "Tra thêm Wikipedia" on, building the prompt may send the question to Wikipedia: the
-  // chosen runtime is reached first, so a runtime that is not running gets nothing sent anywhere.
-  if (engine === 'local' && selection && chat.webLookup)
-    await reachRuntime(selection, locale, signal);
+  // Each carries the Settings page that fixes it (the "Cài đặt" button under the message).
+  const cloudOff = () => new TeacherError(translate(locale, 'chat.errors.cloudOff'), 'ai', false);
+  if (think) {
+    const checker = chat.verifierProvider;
+    if (engine === 'cloud' && provider === 'off') throw cloudOff();
+    if (!(await getTransport().hasKey(checker)))
+      throw new TeacherError(translate(locale, 'chat.errors.noVerifierKey'), 'teacher', false);
+    if (engine === 'cloud' && provider === checker)
+      throw new TeacherError(translate(locale, 'chat.errors.sameProvider'), 'teacher', false);
+    // The draft below is sent with `noFallback`, so a quota fallback can never make the
+    // reviewer check its own answer (e.g. Gemini → Groq fallback with Groq as reviewer).
+  }
+  if (engine === 'cloud' && provider === 'off') throw cloudOff();
+  // With "Tra thêm Wikipedia" on, building the prompt may send the question to Wikipedia: what
+  // would stop the answer is checked first (no AI connected, Think without its reviewer, the
+  // answering API without its key, Gemma without WebGPU or files, a runtime that is not
+  // running), so a question nobody can answer is sent nowhere.
+  if (chat.webLookup) {
+    if (engine === 'gemma') await needGemma(chat.gemmaModel, locale);
+    else if (engine === 'local' && selection) await reachRuntime(selection, locale, signal);
+    else await needCloudKey(provider as Provider, locale);
+  }
   const prompt = await contextPrompt(
     question,
     locale,
@@ -556,20 +618,6 @@ export async function askTeacher(
   // src/teacher/board/fromMarkdown.ts lays out on the board by itself.
   const teachScript = board && !compact;
   const baseSystem = teachScript ? [core, BOARD_SYSTEM[locale]].join('\n\n') : core;
-
-  // Each carries the Settings page that fixes it (the "Cài đặt" button under the message).
-  const cloudOff = () => new TeacherError(translate(locale, 'chat.errors.cloudOff'), 'ai', false);
-  if (think) {
-    const checker = chat.verifierProvider;
-    if (engine === 'cloud' && provider === 'off') throw cloudOff();
-    if (!(await getTransport().hasKey(checker)))
-      throw new TeacherError(translate(locale, 'chat.errors.noVerifierKey'), 'teacher', false);
-    if (engine === 'cloud' && provider === checker)
-      throw new TeacherError(translate(locale, 'chat.errors.sameProvider'), 'teacher', false);
-    // The draft below is sent with `noFallback`, so a quota fallback can never make the
-    // reviewer check its own answer (e.g. Gemini → Groq fallback with Groq as reviewer).
-  }
-  if (engine === 'cloud' && provider === 'off') throw cloudOff();
 
   const fullBudget = contextBudget(engine, chat.gemmaModel, chat.memoryLength, localContext);
   // Gemma's answer length is the learner's choice (Settings → GPU cho Gemma); a cut answer can
@@ -717,6 +765,7 @@ export async function askTeacher(
   const drafted = cleanAnswer(draft.content, {
     note: prompt.note,
     ...(compact ? { instructions: baseSystem } : {}),
+    ...(options.continues ? { continues: true } : {}),
   });
   let raw = draft.content;
   let cleaned = drafted;

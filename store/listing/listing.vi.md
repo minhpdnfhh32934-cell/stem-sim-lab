@@ -42,16 +42,15 @@ trên bảng trắng.
 
 vật lý, hóa học, sinh học, mô phỏng, học tập
 
-## Có gì mới (What's new) — bản 0.8.2
+## Có gì mới (What's new) — bản 0.12.3
 
-Bản 0.8.2:
+Bản 0.12.3:
 
-- Ảnh bìa cho mọi thẻ bài Hóa học, Sinh học và bài Hoạ âm và chuỗi Fourier, chụp từ chính mô phỏng của bài.
-- Thẻ Khoa học của Ném ngang, Rơi tự do và Các định luật Newton hiện đúng phương trình của bài; sai lệch kiểm chứng ghi theo cách viết số thông thường.
-- AI Teacher: "Suy nghĩ kĩ (Think)" nay tên là "Deepthink"; bỏ nhãn "Là một AI" ở đầu trang (mỗi câu trả lời vẫn có nhãn "AI hỗ trợ").
-- Dung lượng mô hình AI và khối lượng mol dùng dấu phẩy thập phân.
-- Bài Tinh thể kim loại và NaCl hiện lại hình 3D đầy khung; ô nhập số hiện đủ giá trị (hằng số Coulomb); giao diện tiếng Anh không còn chữ tiếng Việt.
-- Cập nhật hai thư viện mạng có lỗ hổng đã biết.
+- Cửa sổ nhỏ: khi cửa sổ hẹp dưới 1100 px, sân khấu rộng hết màn hình; Thư viện chủ đề và phần Thuộc tính mở thành ngăn kéo từ hai nút trên thanh trên cùng.
+- Thư viện ghi nhãn 2D hoặc 3D cho từng bài ở cả ba môn.
+- Định luật III Newton và Va chạm có ma sát: vật chậm dần rồi dừng, lời giải cho biết quãng đường và thời gian tới khi dừng (ở bài Va chạm, trừ khi hai vật chạm nhau lần nữa). Đặt hệ số ma sát bằng 0 thì bài chạy như trước.
+- Mô hình 3D rõ hơn ở cả ba môn: nhiều hình được căn khung chặt hơn, nhãn ít đè nhau hơn, đường nét rõ hơn; bài Cảm ứng điện từ 3D giải thích màu hai cực nam châm.
+- SimLab 3D có nút "Về SimLab" trong menu chính; AI Teacher có biểu tượng quả cầu mới.
 
 ## Yêu cầu hệ thống (gợi ý)
 

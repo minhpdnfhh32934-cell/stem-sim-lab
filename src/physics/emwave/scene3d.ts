@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
-import { addArrow, addLine, type Vec3 } from '../view3d/arrow';
+import { addArrow, addDynamicLine, addLine, type Vec3 } from '../view3d/arrow';
 import { AMP, SPAN, WAVES, fieldsAt, phaseAt, xAt } from './emwave3d';
 
 const POINTS = 241;
@@ -36,7 +36,7 @@ export function buildEmScene(kit: SceneKit, o: { texts: EmTexts }): EmScene {
   kit.label(o.texts.c, [SPAN / 2 + 1.0, 0.3, 0], 'strong');
 
   const curve = (color: string, name: string) => {
-    const line = addLine(
+    const line = addDynamicLine(
       kit,
       Array.from({ length: POINTS }, (): Vec3 => [0, 0, 0]),
       color,

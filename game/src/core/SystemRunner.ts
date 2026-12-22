@@ -7,11 +7,10 @@ import type { Logger } from './Logger';
 export interface GameSystem {
   readonly id: string;
   /**
-   * Input-polling platform systems (`true`) run before the game systems each frame so what they
-   * write to `InputState` (look deltas, button presses, sticks) is read in that same frame before
-   * `InputState.endFrame()` clears it (N11, 2026-12-14).
+   * Reads an input device each frame: updated before every other system, whenever it is added. What it
+   * writes (`InputState`) is for this frame and forgotten at its end.
    */
-  readonly runBeforeGameplay?: boolean;
+  readonly readsInput?: boolean;
   /** Called once, in registration order, during boot. A throw aborts the boot. */
   init?(): void | Promise<void>;
   /** Called every frame with the frame time in seconds, in registration order. */
@@ -28,6 +27,8 @@ export type SystemStatus = 'registered' | 'active' | 'failed' | 'disposed';
  */
 export class SystemRunner {
   private readonly systems: GameSystem[] = [];
+  /** As `systems`, the input devices first. */
+  private readonly updates: GameSystem[] = [];
   private readonly status = new Map<string, SystemStatus>();
 
   constructor(private readonly log: Logger) {}
@@ -35,20 +36,9 @@ export class SystemRunner {
   add(system: GameSystem): void {
     if (this.status.has(system.id)) throw new Error(`System "${system.id}" is already registered`);
     this.systems.push(system);
+    const at = system.readsInput ? this.updates.findIndex((s) => !s.readsInput) : -1;
+    this.updates.splice(at < 0 ? this.updates.length : at, 0, system);
     this.status.set(system.id, 'registered');
-  }
-
-  /**
-   * Registers systems ahead of those already added, keeping their given order (e.g. input-polling
-   * platform systems before gameplay; N11, 2026-12-14).
-   */
-  prepend(systems: readonly GameSystem[]): void {
-    for (const system of systems) {
-      if (this.status.has(system.id))
-        throw new Error(`System "${system.id}" is already registered`);
-      this.status.set(system.id, 'registered');
-    }
-    this.systems.unshift(...systems);
   }
 
   async initAll(): Promise<void> {
@@ -68,7 +58,7 @@ export class SystemRunner {
   }
 
   update(dt: number): void {
-    for (const system of this.systems) {
+    for (const system of this.updates) {
       if (!system.update || this.status.get(system.id) !== 'active') continue;
       try {
         system.update(dt);

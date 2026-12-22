@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
+import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { sci } from '@/ui/sciNumber';
 import { L } from './card';
@@ -14,8 +15,8 @@ import { buildInductionScene } from './scene3d';
 import { useInductionStore } from './store';
 
 const INDUCTION_3D_CAPTION = L(
-  'Nam châm, đường sức và kích thước khung dây chỉ để minh họa. Góc giữa n và B, từ thông Φ = BS cosα và suất điện động do app tính.',
-  'The magnets, field lines and coil size are illustrations. The angle between n and B, the flux Φ = BS cosα and the e.m.f. are computed by the app.',
+  'Nam châm, đường sức và kích thước khung dây chỉ để minh họa. Cực N tô đỏ, cực S tô xanh theo quy ước thường gặp ở nam châm thí nghiệm, không phải màu của điện tích dương, âm. Góc giữa n và B, từ thông Φ = BS cosα và suất điện động do app tính.',
+  'The magnets, field lines and coil size are illustrations. The north pole is painted red and the south pole blue, as lab magnets usually are; these colours do not mean positive or negative charge. The angle between n and B, the flux Φ = BS cosα and the e.m.f. are computed by the app.',
 );
 
 export function Induction3DView({ top }: { top: ReactNode }) {
@@ -49,6 +50,7 @@ export function Induction3DView({ top }: { top: ReactNode }) {
   return (
     <Bio3DView
       lesson="induction"
+      className="phys3d"
       scene={{
         build: (kit: SceneKit) => buildInductionScene(kit, { model, texts }),
         buildKey: [...key, locale].join('|'),
@@ -56,6 +58,7 @@ export function Induction3DView({ top }: { top: ReactNode }) {
       }}
       top={top}
       caption={Lz(INDUCTION_3D_CAPTION)}
+      captionSummary={<PhysicsCaptionSummary />}
     />
   );
 }

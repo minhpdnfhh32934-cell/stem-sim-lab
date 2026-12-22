@@ -16,7 +16,7 @@ import { formatNumber, useT } from '@/app/i18n';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
 import { effectiveTier, usePerfStore, useTierConfig } from '@/perf/perfStore';
-import { teacherLocked, useSafetyStore } from '@/safety/safetyStore';
+import { useTeacherBlock } from '@/safety/safetyStore';
 import { openTeacherWithQuestion } from '@/teacher/teacherStore';
 import { prefersReducedMotion } from '@/ui/three/availability';
 import { measureInsets } from '@/ui/three/insets';
@@ -69,6 +69,7 @@ import {
 } from './timeline';
 import '../../bio.css';
 import { useDimRest } from '../../view3d/dimRest';
+import { pointerHint } from '@/ui/pointer';
 
 export type { RendererFactory, RendererLike };
 
@@ -197,8 +198,8 @@ function PartInfo({
   const cardRef = useRef<HTMLElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
   useCardHeadFit(slotRef, cardRef, headRef);
-  // Under 18 AI Teacher's door is locked: no "Hỏi thầy" button that leads nowhere.
-  const teacherOff = useSafetyStore(teacherLocked);
+  // Under 18 or on a phone AI Teacher's door is locked: no "Hỏi thầy" button that leads nowhere.
+  const teacherOff = useTeacherBlock() !== null;
   const askTeacher = () => {
     openTeacherWithQuestion(
       t(visible ? 'teacher.askMeiosisPartQuestion' : 'teacher.askMeiosisPartHiddenQuestion', {
@@ -268,7 +269,8 @@ function PartInfo({
   );
 }
 
-function CountsChip({ tl, stage }: { tl: MeiosisTimeline; stage: MeiosisStage3D }) {
+/** The stage's counts, shown after its name in the top bar's stage chip. */
+function CountsText({ tl, stage }: { tl: MeiosisTimeline; stage: MeiosisStage3D }) {
   const Lz = useLocalized();
   // Telophase nuclei count once their envelope has formed (≥ 0.5, as in the counts table).
   const formed = useMeiosis3D((s) => {
@@ -276,7 +278,7 @@ function CountsChip({ tl, stage }: { tl: MeiosisTimeline; stage: MeiosisStage3D 
     const st = meiosisStateFor(tl, s.t);
     return st.nuclei.filter((n) => n.envelope >= 0.5).length / Math.max(1, st.cells.length);
   });
-  return <span className="chem-chip">{Lz(countsChipText(tl, stage, formed))}</span>;
+  return <span>{Lz(countsChipText(tl, stage, formed))}</span>;
 }
 
 export function Meiosis3DView({
@@ -650,10 +652,12 @@ export function Meiosis3DView({
             {speedControl}
           </>
 
+          {/* One chip (name and counts), as in mitosis: it keeps the top bar a row shorter. */}
           <span className="chem-chip">
             <strong>{Lz(MEIOSIS_STAGE_NAME[stage])}</strong>
+            <span aria-hidden="true">·</span>
+            <CountsText tl={tl} stage={stage} />
           </span>
-          <CountsChip tl={tl} stage={stage} />
           <span className="chem-chip bio-legend">
             {Lz(L('NST nguồn gốc', 'Chromosomes from'))}
             <span className="rx-swatch bio-swatch--m" /> {Lz(L('từ mẹ', 'the mother'))}
@@ -709,9 +713,11 @@ export function Meiosis3DView({
               {atEnd
                 ? Lz(L('Hết — bấm Phát để xem lại.', 'Done — press Play to watch again.'))
                 : Lz(
-                    L(
-                      'Kéo để xoay, cuộn để phóng to; bấm vào một bộ phận để xem tên và chức năng (bấm lần nữa vào NST để xem từng crômatit).',
-                      'Drag to rotate, scroll to zoom; click a part to see its name and function (click a chromosome again to see one chromatid).',
+                    pointerHint(
+                      L(
+                        'Kéo để xoay, cuộn để phóng to; bấm vào một bộ phận để xem tên và chức năng (bấm lần nữa vào NST để xem từng crômatit).',
+                        'Drag to rotate, scroll to zoom; click a part to see its name and function (click a chromosome again to see one chromatid).',
+                      ),
                     ),
                   )}
             </span>

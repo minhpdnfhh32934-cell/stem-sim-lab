@@ -299,8 +299,10 @@ draft request and then asks a second, different provider to review and rewrite t
 Gemma runs inside the app with **Transformers.js + ONNX Runtime Web on WebGPU** in a Web Worker
 (`src/ai/webGemma.ts`, `src/ai/webGemmaWorker.ts`). No Ollama, no server, no API key. The
 onnxruntime "asyncify" build (WebGPU-capable) — **both** its `.mjs` loader and `.wasm` binary — is
-copied into `public/ort/` by `npm install` (postinstall), so the engine itself needs no CDN. The
-worker asks for `device: 'webgpu'` explicitly (Transformers.js would otherwise use the CPU).
+copied into `public/ort/` by `npm install` (postinstall), so the engine itself needs no CDN. Vite
+bundles ONNX Runtime's `onnxruntime-web-use-extern-wasm` build (`vite.config.ts`, #402): the default
+build inlines a loader the app never uses and made Vite copy the 27 MB `.wasm` a second time into
+`assets/` (`tests/ort-files.test.ts`). The worker asks for `device: 'webgpu'` explicitly (Transformers.js would otherwise use the CPU).
 
 **Where the model is stored: OPFS** (`src/ai/modelStore.ts`, plugged in as Transformers.js
 `env.customCache`). Chromium — and so WebView2 — refuses a single Cache Storage entry of ~300 MB
@@ -473,6 +475,58 @@ the question text is sent to `vi`/`en.wikipedia.org` to fetch one labelled excer
 versions queried Wikipedia on every question without telling the learner; v4 of the chat settings
 turns it off for everyone. With Gemma, Wikipedia is asked only when the library has no note for the
 question (the on-device prompt takes one note).
+
+### The SimLab 3D guide (27/11/2026)
+
+AI Teacher knows the SimLab 3D game (`docs/GAME.md`) through a guide generated from the game's own
+content: `npm run game-guide` (`scripts/game/gen-game-guide.mjs`) reads `game/src/content/` (rooms,
+laboratories, topics, the 79 experiments with their settings, steps, parts and theory notes, the
+guided tasks, the cleanroom procedure, Mr. Quang, the emergency numbers), the default key bindings
+(`game/src/core/config.ts`) and the controls texts of the copy inside SimLab (no "hold to talk"),
+and writes `data/game_guide.json` (145 sections, vi + en, `reviewStatus: "pending"`, DATA_REVIEW
+`GAME-3`). Besides rooms, experiments, topics and tasks it has sections on the characters and the
+character creator, Mr. Quang's tests and marking, the hub laptop's books, the hub boards, how
+experiments are run (control desk, workbench, uncertainty, line fits), emergencies, the menu and
+saves, and LAN rooms; names of tabs, poses and buttons are read from the game's own texts, never
+retyped. An experiment longer than 5200 characters drops its least useful lines first (so a
+whole section fits the cloud prompt's 6000-character excerpt with its source and status). The few
+lines on how SimLab embeds the game (where to open it, no voice, no Ultra, LAN rooms) follow
+`docs/GAME.md`. `tests/game-guide.test.ts` fails while the file is stale.
+
+- `src/teacher/chat/gameGuide.ts`: `isGameQuestion` (the game's name, "game" — not "game of…" or
+  "game theory" —, Mr. Quang, places, people and things no textbook names; a follow-up after a
+  game question too, `continuesGame`: "Còn … thì sao?" or a short question naming a thing only the
+  game has), `searchGameGuide`: a section the question's words point to (`SECTION_HINTS`) or names
+  ("Thầy Quang", "Rơi tự do") first, then the library's own ranking (`rankDocuments`) over the
+  guide alone, with the words that only say "the game" left out. The guide is loaded on the first
+  game question (its own chunk) and never mixed into the science library's term weights.
+- Words are matched by `phrases()`: written with their accents and compared with them when the
+  question has accents, so "bảng tuần hoàn" is not the character Tuấn, "chạy" (run) not "cháy"
+  (fire), "thấy quang phổ" not "thầy Quang"; only a question typed without any accent is compared
+  with accents removed; the older tone placement (mark on the a of "hoa", the y of "thuy") reads
+  as the app writes it ("hóa", "thủy"). Words a science question also uses are left out on purpose ("projectile
+  range", "phong lan", "trong trò chơi", "ra đề kiểm tra", "gọi 114"; tests in `gameGuide.test.ts`).
+
+**The SimLab guide** (27/11/2026, written with Antigravity, reviewed on Máy A) does the same for the
+app itself: `npm run app-guide` (`scripts/data/gen-app-guide.mjs`) writes `data/app_guide.json` (12
+sections: screens, problem reading, AI Teacher, the board, AI engines, Science Studio, the Science
+Card, Physics / Chemistry / Biology topics and tools, KNTT, files, shortcuts, settings, safety,
+updates; DATA_REVIEW `APPG-1`). Topic lists, shortcuts, Settings pages and KNTT counts come from the
+code; the descriptions follow `docs/USER_GUIDE.md` and `docs/AI_TUTOR.md` and must be corrected when
+the interface changes. `src/teacher/chat/appGuide.ts`: `isAppQuestion` (a feature only the app has,
+or "SimLab" / "ứng dụng này" with what one asks of an app — a bare "ứng dụng" is also "an
+application of" a law, and "phân tích đề", "suy nghĩ kĩ", "soạn bài" are asked of AI Teacher, so
+they never count), `continuesApp`, `searchAppGuide`; a game question is never an app question.
+`tests/app-guide.test.ts` fails while the file is stale.
+
+- A game (or app) question: the cloud prompt gets the guide's overview plus its three best
+  sections, then two science notes, and a rule ("names of rooms, keys and steps — or screens,
+  features and settings — only from the guide; say you do not know what it does not say"); an
+  on-device prompt gets one guide section and the same rule. Wikipedia is not asked. **Every other
+  question builds the same prompt as before**: no question of `teaching-eval.json`,
+  `teaching-heldout.json`, `teaching-heldout-2.json` or `retrieval-heldout.json` is a game or app
+  question (`gameGuide.test.ts`, `appGuide.test.ts`), and the golden prompts are unchanged, so the
+  on-device benchmark results stand.
 
 ## Teaching quality (2026-10-14)
 
@@ -812,12 +866,17 @@ The engine stays MMS-TTS (`Xenova/mms-tts-vie`, VITS). Text editing is separate 
    per recording, and `blind/`); `by-mode/`, `key/ab-key.json` and `results.json` name the modes
    and stay outside it.
 
-## Teacher face
+## The mini-orb mark
 
-The teacher appears as an original vector face on the bubble button and in the bubble's chat
-header. On the tutor page the orb below replaced it (#234, user answer 12/11/2026); the face stays
-there only as the orb's fallback. The eyes follow the mouse while the chat is open (off with
-`prefers-reduced-motion`).
+The small AI Teacher icon is the orb itself, at rest (user request 02/12/2026; the cartoon face
+it replaced, `src/teacher/face/`, was removed). `OrbMark` (`src/teacher/orb/OrbMark.tsx`) is drawn
+on the lab's round AI Teacher button, in the bubble's chat header and inside the SVG rings of the
+page's fallback (below). `orbMarkShape.ts` computes it once at load: `orbPoints(24, 1)` and
+`orbPairs` with the 3D orb's neighbour rule, tilted and projected with the scene's own camera
+(`ORB_VIEW` in `points.ts`, turn 0 = the reduced-motion pose), fitted into a 0–100 viewBox;
+nearer dots are bigger. One path for the lines, one circle per point, all in `currentColor` (the
+button's ink on the accent, the avatar's accent). No moods, no animation, no three.js (the button
+loads with the app shell).
 
 ## AI Teacher's page (#234, 0.8.1; the app's look since 18/11/2026)
 
@@ -842,7 +901,7 @@ token of their own (the fallback rings keep the B4 `--teacher-warm` / `--teacher
   second), `orbScene.ts` + `OrbView.tsx` (Points and LineSegments sharing one buffer, in the app's
   `--stage-accent`; additive light in the dark theme, ink in the light one;
   nothing allocated per frame; the loop runs outside React; everything disposed on leave). Fallbacks:
-  the Low tier, no WebGL 2 or a lost context draw the SVG rings and the face; reduced motion draws
+  the Low tier, no WebGL 2 or a lost context draw the SVG rings around the mini orb; reduced motion draws
   the orb once and keeps it still.
 - **State** (`useOrbState(typing)`): booting → idle; `listening` while the question box has the
   focus and some text (`ChatPanel` reports it through `onComposingChange`); `thinking` =
@@ -866,11 +925,13 @@ token of their own (the fallback rings keep the B4 `--teacher-warm` / `--teacher
   dropped with the station look (18/11/2026); the room never repeats "Chưa kết nối AI" (#205 B5).
 - **Answers** are the app's chat cards (`chat.css`, as in the lab's bubble), opaque on every tier,
   never a `backdrop-filter`.
-- **Age lock:** `teacherLocked` (`src/safety/safetyStore.ts`: the learner answered "under 18")
-  hides the Ctrl+K commands and the "Hỏi thầy" button of the 3D mitosis and meiosis lessons, and
+- **Age and phone lock:** `teacherBlock` (`src/safety/safetyStore.ts`) gives `'age'` when the
+  learner answered "under 18" and `'phone'` on the Android copy (plan #402). Either hides the
+  Ctrl+K commands and the "Hỏi thầy" button of the 3D mitosis and meiosis lessons, and
   `openTeacher` refuses. The classic launch card and the home screen's "Mở AI Teacher" are then
-  disabled and say "AI Teacher cần bạn đủ 18 tuổi" (`bench.teacherLocked`), and the chat bubble
-  has no "open the page" button. The AI itself is refused by `chatService.ts` and Rust.
+  disabled and say why ("AI Teacher cần bạn đủ 18 tuổi" / "AI Teacher chưa có trên điện
+  thoại", `TEACHER_BLOCK_TEXT`), and the chat bubble opens a lock card instead of the chat. The
+  AI itself is refused by `chatService.ts` and Rust.
 - **Tests:** `src/teacher/orb/*.test.ts(x)`, `voiceLevel.test.ts`, `glide.test.ts`,
   `MemoryView.test.tsx`, `UsageView.test.tsx`, `teacherGate.test.ts`; E2E
   `tests/e2e/teacher.spec.ts` (the page) and `tests/e2e/post198-teacher.spec.ts` (the age rule,
@@ -884,6 +945,8 @@ validates it with the same code checks as the cloud path (numbers must appear in
 failures fall back to manual scene building. The camera button reads a photographed problem with a
 vision-capable cloud API (browser key for Gemini/Groq) or the `gemma4-e2b` model, and puts the text
 in the problem box for the learner to review first.
+Hand control by camera (`src/input/hand/`, CLAUDE.md "Hand control by camera") is a separate
+input, not AI: it never uses this camera path, reaches no model provider and sends nothing.
 
 **A picture for a local runtime** (Ollama, LM Studio, llama.cpp server, other OpenAI-compatible
 servers; `check_vision` in `src-tauri/src/ai/local/mod.rs`, `visionOf` in

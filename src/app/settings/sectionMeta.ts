@@ -3,6 +3,7 @@ import {
   Cpu,
   GraduationCap,
   Gpu,
+  HandGrab,
   History,
   Keyboard,
   Orbit,
@@ -95,6 +96,12 @@ export const SECTIONS: Record<SettingsSection, SectionMeta> = {
     title: 'safety.settings.title',
     hint: 'settings.nav.safetyHint',
     group: 'privacy',
+  },
+  camera: {
+    icon: HandGrab,
+    title: 'settings.nav.camera',
+    hint: 'settings.nav.cameraHint',
+    group: 'general',
   },
   shortcuts: {
     icon: Keyboard,

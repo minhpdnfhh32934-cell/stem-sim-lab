@@ -26,6 +26,10 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+# Signing keys (the Android release key lives outside the repo: docs/ANDROID.md)
+*.p12
+*.jks
+*.keystore
 /release/
 
 # onnxruntime binaries copied by scripts/copy-ort-wasm.mjs (postinstall)
@@ -43,3 +47,13 @@ graphify-out/
 # the llama.cpp licence that ships beside it stays in git
 src-tauri/binaries/llama-server/*
 !src-tauri/binaries/llama-server/LICENSE-llama.cpp.txt
+
+# MediaPipe models for hand and arm control by webcam, fetched by `npm run fetch-models`; the
+# Apache-2.0 licence that ships beside them stays in git
+public/mediapipe/*
+!public/mediapipe/LICENSE-MediaPipe.txt
+
+# Gesture recordings: people's hand coordinates, never committed (CLAUDE.md "Gesture training")
+/scripts/data/gesture_training/*
+!/scripts/data/gesture_training/README.md
+__pycache__/

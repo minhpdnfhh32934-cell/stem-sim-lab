@@ -4,10 +4,9 @@ import { useLoaded, type Loaded } from '@/app/layout/useLoaded';
 import { useT, type MessageKey } from '@/app/i18n';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useChatStore } from '@/teacher/chat/chatStore';
-import { useVoiceStore } from '@/teacher/voice/voiceStore';
 import { voiceLevel } from '@/teacher/voice/voiceLevel';
 import { ChatPanel } from '@/teacher/chat/ChatPanel';
-import { TeacherFace } from '@/teacher/face/TeacherFace';
+import { OrbMark } from '@/teacher/orb/OrbMark';
 import { OrbView } from '@/teacher/orb/OrbView';
 import { useOrbState } from '@/teacher/orb/useOrbState';
 import { closeTeacher, useTeacherStore, type TeacherLayout } from '@/teacher/teacherStore';
@@ -54,9 +53,6 @@ export default function TeacherScreen() {
   const factsPage = ADVANCED_PAGES.includes(layout);
   const setLayout = useTeacherStore((s) => s.setLayout);
   const messages = useChatStore((s) => s.messages);
-  const speaking = useVoiceStore((s) => s.speaking);
-  // The face shows what the teacher is doing: speaking, waiting for the AI, or listening.
-  const answering = useChatStore((s) => s.answering);
   const layoutId = useId();
   const [typing, setTyping] = useState(false);
   const orbState = useOrbState(typing);
@@ -141,7 +137,7 @@ export default function TeacherScreen() {
 
       <div className="teacher__stage">
         <aside className="teacher__presence">
-          {/* The orb (#234); the SVG rings and the face when it cannot be drawn. */}
+          {/* The orb (#234); the SVG rings around the still mark when it cannot be drawn. */}
           <div ref={orbSlot} className="teacher__orb-slot">
             <OrbView
               level={voiceLevel}
@@ -168,10 +164,7 @@ export default function TeacherScreen() {
                       className="teacher-ring__wave teacher-ring__wave--3"
                     />
                   </svg>
-                  <TeacherFace
-                    mood={speaking ? 'speaking' : answering ? 'thinking' : 'idle'}
-                    trackCursor
-                  />
+                  <OrbMark className="teacher-ring__orb" />
                 </div>
               }
             />

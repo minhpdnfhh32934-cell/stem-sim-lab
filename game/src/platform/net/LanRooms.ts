@@ -27,6 +27,7 @@ import { SAVE_VERSION } from '../../persistence/saveData';
 
 import { doingOf } from './doing';
 import { encodeStumble } from '../../multiplayer/stumbleWire';
+import { EMBEDDED, SIMLAB_ROOMS_ORIGIN } from './simlabHost';
 
 const SHARED = new Set<string>(SHARED_STATE_KEYS);
 
@@ -57,6 +58,12 @@ const LanAnswerSchema = z.object({
     )
     .max(64),
 });
+
+/**
+ * The room server: the page's own server, or inside SimLab, SimLab's (the page is not served by
+ * it; simlabHost.ts).
+ */
+const ROOMS = EMBEDDED ? `${SIMLAB_ROOMS_ORIGIN}${ROOM_PATH}` : ROOM_PATH;
 
 /** A station no command touched for this long (s), with no run on it, is free again. */
 const IDLE_RELEASE_S = 60;
@@ -402,7 +409,7 @@ export class LanRooms implements GameSystem {
   }
 
   private base(): string {
-    return this.at === null ? ROOM_PATH : `${ROOM_PATH}/via/${encodeURIComponent(this.at)}`;
+    return this.at === null ? ROOMS : `${ROOMS}/via/${encodeURIComponent(this.at)}`;
   }
 
   /** The other computers' rooms, from this page's server (it hears their servers on the LAN). */
@@ -410,7 +417,7 @@ export class LanRooms implements GameSystem {
     if (this.lanAsking) return;
     this.lanAsking = true;
     try {
-      const answer = await fetch(`${ROOM_PATH}/lan`);
+      const answer = await fetch(`${ROOMS}/lan`);
       const parsed = LanAnswerSchema.safeParse(answer.ok ? await answer.json() : null);
       const lan = parsed.success
         ? parsed.data.servers.flatMap((server) =>
@@ -591,7 +598,11 @@ export class LanRooms implements GameSystem {
               answer: b.answer,
             };
       this.boardSent = b.version;
-      const say = npcs.talkingWith?.id === id ? (npcs.say?.text.slice(0, 600) ?? null) : null;
+      // A personal line (a test's score) stays with the player it is said to.
+      const say =
+        npcs.talkingWith?.id === id && !npcs.script?.personal
+          ? (npcs.say?.text.slice(0, 600) ?? null)
+          : null;
       const shared = RoomEventSchema.safeParse({ k: 'npc', npc: id, view: snapshot, say, board });
       if (shared.success) this.event(shared.data);
     }

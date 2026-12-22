@@ -13,7 +13,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from 
 import * as THREE from 'three';
 import { useLocalized } from '@/app/i18n/localized';
 import { formatNumber, useT } from '@/app/i18n';
-import { teacherLocked, useSafetyStore } from '@/safety/safetyStore';
+import { useTeacherBlock } from '@/safety/safetyStore';
 import { openTeacherWithQuestion } from '@/teacher/teacherStore';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
@@ -50,6 +50,7 @@ import { STAGES_3D, type CellType, type Stage3D, type Timeline, type Vec3 } from
 import { Mitosis3DSwitch } from './Mitosis3DSwitch';
 import '../../bio.css';
 import { useDimRest } from '../../view3d/dimRest';
+import { pointerHint } from '@/ui/pointer';
 
 export type { RendererFactory, RendererLike };
 
@@ -184,8 +185,8 @@ function PartInfo({
   const cardRef = useRef<HTMLElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
   useCardHeadFit(slotRef, cardRef, headRef);
-  // Under 18 AI Teacher's door is locked: no "Hỏi thầy" button that leads nowhere.
-  const teacherOff = useSafetyStore(teacherLocked);
+  // Under 18 or on a phone AI Teacher's door is locked: no "Hỏi thầy" button that leads nowhere.
+  const teacherOff = useTeacherBlock() !== null;
   const askTeacher = () => {
     // A part the card says cannot be seen now gets a question that does not assume it is there
     // (e.g. the spindle in G1, the nucleus at metaphase).
@@ -290,7 +291,8 @@ function ChromosomeFacts({ tl, selected }: { tl: Timeline; selected: Selection }
   );
 }
 
-function CountsChip({ tl, stage }: { tl: Timeline; stage: Stage3D }) {
+/** The stage's counts, shown after its name in the top bar's stage chip. */
+function CountsText({ tl, stage }: { tl: Timeline; stage: Stage3D }) {
   const Lz = useLocalized();
   const c = tl.counts(stage);
   // Telophase nuclei count once their envelope has formed (≥ 0.5, as in the counts table).
@@ -329,7 +331,7 @@ function CountsChip({ tl, stage }: { tl: Timeline; stage: Stage3D }) {
   } else {
     text = Lz(L(`1 tế bào · ${kind(c.chromosomes)}`, `1 cell · ${kind(c.chromosomes)}`));
   }
-  return <span className="chem-chip">{text}</span>;
+  return <span>{text}</span>;
 }
 
 export function Mitosis3DView({
@@ -721,10 +723,13 @@ export function Mitosis3DView({
             {speedControl}
           </>
 
+          {/* One chip (name and counts): two no longer shared a row at 12 px, and the taller bar
+              left too little room for the whole cell at 1366 × 768. */}
           <span className="chem-chip">
             <strong>{Lz(STAGE3D_NAME[stage])}</strong>
+            <span aria-hidden="true">·</span>
+            <CountsText tl={tl} stage={stage} />
           </span>
-          <CountsChip tl={tl} stage={stage} />
           <span className="chem-chip bio-legend">
             {Lz(L('NST nguồn gốc', 'Chromosomes from'))}
             <span className="rx-swatch bio-swatch--m" /> {Lz(L('từ mẹ', 'the mother'))}
@@ -792,9 +797,11 @@ export function Mitosis3DView({
               {atEnd
                 ? Lz(L('Hết — bấm Phát để xem lại.', 'Done — press Play to watch again.'))
                 : Lz(
-                    L(
-                      'Kéo để xoay, cuộn để phóng to; bấm vào một bộ phận để xem tên và chức năng.',
-                      'Drag to rotate, scroll to zoom; click a part to see its name and function.',
+                    pointerHint(
+                      L(
+                        'Kéo để xoay, cuộn để phóng to; bấm vào một bộ phận để xem tên và chức năng.',
+                        'Drag to rotate, scroll to zoom; click a part to see its name and function.',
+                      ),
                     ),
                   )}
             </span>

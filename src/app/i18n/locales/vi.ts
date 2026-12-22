@@ -9,6 +9,68 @@ const vi = {
     name: 'SimLab',
     loadFailed: 'Mình chưa mở được phần này. Em thử mở lại nhé.',
   },
+  sim3d: {
+    captionSummary: {
+      general: 'Hình minh họa · mở rộng để xem chi tiết',
+      place: 'Hình minh họa · Nền: ảnh chụp thật',
+    },
+    placeCaption: {
+      shotPut: 'Minh họa: tạ, vòng ném, khu vực ném và vạch đất · Nền: ảnh chụp thật',
+      result: {
+        made: 'Vào rổ',
+        short: 'Trượt: ngắn {distance} cm',
+        long: 'Trượt: dài {distance} cm',
+      },
+      drone:
+        'Drone và kiện hàng là hình minh họa; drone bay ngang đều sau khi thả và được vẽ phía trên kiện hàng để hai hình không chồng lấn.',
+      parcel:
+        'Kiện hàng theo nghiệm chất điểm; kích thước hộp là giả định. Tọa độ y của kiện hàng là tâm đáy hộp.',
+      landingMat:
+        'Tấm đích 1 m × 1 m là hình minh họa tại tầm xa giải từ giá trị ban đầu; viền trên đất là dải tính điểm rộng đúng 1 m (±0,5 m).',
+      parcelMotion:
+        'Tâm đáy kiện hàng ở vị trí mô phỏng tại thời điểm t; y = 0 nghĩa là đáy hộp chạm đất.',
+      marbleMotion: 'Vị trí viên bi do mô phỏng tính tại thời điểm t.',
+      shotMotion:
+        'Tâm vật ở vị trí mô phỏng tính theo mô hình chất điểm tại thời điểm t; L là tầm xa từ điểm buông tay.',
+      basketball:
+        'Đường kính bóng cỡ 7 được tính từ chu vi giả định; tâm bóng ở vị trí do mô phỏng tính tại thời điểm t.',
+      backboard:
+        'Bảng rổ minh họa {width} m × {height} m; mép dưới cao {bottom} m (giả định theo luật FIBA, chưa đối chiếu văn bản).',
+      hoop: 'Vành rổ minh họa có đường kính trong {diameter} m, cao {height} m (giả định theo luật FIBA, chưa đối chiếu văn bản).',
+      pole: 'Trụ và tay đỡ bảng là hình minh họa, không dùng để tính chuyển động.',
+      net: 'Lưới là hình minh họa, không mô phỏng va chạm với bóng.',
+      freeThrowLine:
+        'Vạch ném phạt được vẽ tại điểm buông; vị trí trong ảnh nền không phải vạch kẻ sân bóng rổ.',
+      distanceMarks:
+        'Các mốc cách vạch ném phạt theo mét; tâm rổ cách vạch này {distance} m, tính bằng {releaseToEnd} m trừ {basketToEnd} m tới đường biên cuối.',
+      comparisonPath:
+        'Đường chấm mờ là quỹ đạo không cản của cùng cú ném để so sánh với quỹ đạo có cản.',
+      throwingCircle:
+        'Vòng ném có đường kính trong 2,135 m theo thông số World Athletics; đang chờ rà soát.',
+      sector:
+        'Hai đường biên khu vực ném minh họa góc 34,92° theo thông số World Athletics; đang chờ rà soát.',
+      groundRuler:
+        'Các vạch cách nhau {spacing} m, tính từ mép trước trong của vòng; tầm xa từ điểm buông tay khác cách đo thi đấu từ mép trong ván chặn tới vết rơi gần nhất.',
+      enlargement: {
+        fluid: 'Quả cầu minh họa được vẽ lớn khoảng ×{factor} so với kích thước giả định.',
+        ball: 'Bóng được vẽ lớn gấp {factor}× kích thước giả định để dễ thấy.',
+        marble: 'Viên bi được vẽ lớn gấp {factor}× kích thước giả định để dễ thấy.',
+        shot: 'Tạ được vẽ lớn gấp {factor}× đường kính giả định để dễ thấy.',
+        deliverySet:
+          'Drone, kiện hàng và tấm đích minh họa được vẽ lớn gấp {factor}× kích thước giả định; dải tính điểm vẫn vẽ đúng tỉ lệ.',
+      },
+      table: 'Bàn gỗ cao 0,76 m là hình minh họa.',
+      floorRuler: 'Thước đặt trên sàn, vạch 0 ở hình chiếu chân bàn.',
+      comparedTube: 'Tháp, ống thủy tinh và máy bơm chỉ để minh họa.',
+      comparedTubes: 'Tháp, hai ống thủy tinh và máy bơm chỉ để minh họa.',
+      showFull: 'Xem chú thích đầy đủ',
+      showShort: 'Thu gọn chú thích',
+    },
+    camera: {
+      overview: 'Toàn cảnh',
+      follow: 'Theo dõi vật',
+    },
+  },
   subjects: {
     label: 'Môn học',
     physics: 'Vật lý',
@@ -20,18 +82,23 @@ const vi = {
     toggleTheme: 'Đổi giao diện sáng / tối',
     problemLabel: 'Đề bài',
     problemPlaceholder: 'Nhập hoặc dán đề bài… (Ctrl+Enter để phân tích)',
+    problemPlaceholderTouch: 'Nhập hoặc dán đề bài…',
     analyze: 'Phân tích đề',
     analyzeNeedsText: 'Nhập đề bài để phân tích',
     analyzeAiOff: 'AI đang tắt — bật trong Cài đặt, hoặc dùng Tự dựng cảnh',
     analyzeNeedsKey: 'Kết nối AI để dùng tính năng này (bấm để mở Kết nối AI)',
     cancelAnalyze: 'Hủy phân tích',
     manual: 'Tự dựng cảnh (không dùng AI)',
+    analyzeNotOnPhone: 'Phân tích đề bằng AI chưa có trên điện thoại',
     undo: 'Hoàn tác (Ctrl+Z)',
     redo: 'Làm lại (Ctrl+Y)',
     settings: 'Cài đặt',
   },
   ai: {
     notAllowed: 'AI: chưa mở',
+    notOnPhone: 'AI: chưa có trên điện thoại',
+    notOnPhoneHint:
+      'Bản Android chưa có AI, cả AI trực tuyến lẫn AI chạy trên máy. Mô phỏng, bài mẫu và Tự dựng cảnh vẫn dùng bình thường.',
     notAllowedHint:
       'AI chưa được mở cho máy này (chưa xác nhận đủ 18 tuổi). Mô phỏng vẫn dùng bình thường.',
     offline: 'AI: ngoại tuyến',
@@ -73,6 +140,10 @@ const vi = {
     foundIn: 'Có {count} chủ đề ở {subject}',
     clearSearch: 'Xóa tìm kiếm',
     comingSoon: 'Sắp có',
+    badge3d: '3D',
+    badge2d: '2D',
+    view3d: 'Có hình 3D.',
+    view2d: 'Hình 2D.',
     historyEmpty: 'Chưa có mô phỏng nào. Các mô phỏng bạn chạy sẽ xuất hiện ở đây.',
   },
   chapters: {
@@ -131,7 +202,17 @@ const vi = {
     uniformMotion: 'Chuyển động thẳng đều',
     uniformAcceleration: 'Chuyển động thẳng biến đổi đều',
     freeFall: 'Rơi tự do',
+    fallMarker: 'Quả tạ qua vạch màu',
+    twinDrop: 'Hai quả tạ rơi',
     horizontalProjectile: 'Ném ngang',
+    droneDrop: 'Drone thả hàng',
+    tableEdge: 'Bi lăn khỏi mép bàn',
+    shotPut: 'Ném tạ',
+    basketShot: 'Ném bóng rổ',
+    basketShotDrag: 'Ném bóng rổ có sức cản',
+    coastingCart: 'Xe đẩy sau khi buông tay',
+    cargoTow: 'Tời kéo xe chở hàng',
+    springLauncher: 'Bệ phóng xe đồ chơi',
     obliqueProjectile: 'Ném xiên',
     forceComposition: 'Tổng hợp và phân tích lực',
     newtonLaws: 'Các định luật Newton',
@@ -291,6 +372,46 @@ const vi = {
     conservation: 'Sinh thái học phục hồi và bảo tồn đa dạng sinh vật',
     sustainability: 'Phát triển bền vững',
     fourierSeries: 'Họa âm và chuỗi Fourier',
+    // Simulations of a lesson's row (#454): not library topics.
+    gravityTiming: 'Đo gia tốc rơi tự do',
+    reactionRuler: 'Thước rơi và thời gian phản xạ',
+  },
+  lessonSims: {
+    label: 'Các mô phỏng của bài',
+    done: 'Đã làm xong dự đoán và thử thách',
+    newtonLaws: 'Các định luật Newton',
+    newtonThirdLaw: 'Định luật III Newton',
+    freeFall: 'Thả rơi',
+    horizontalProjectile: 'Ném từ tháp',
+    obliqueProjectile: 'Ném xiên',
+    shotPut: 'Ném tạ',
+    basketShot: 'Ném bóng rổ',
+    basketShotDrag: 'Ném bóng rổ có sức cản',
+    droneDrop: 'Drone thả hàng',
+    tableEdge: 'Bi lăn khỏi mép bàn',
+    gravityTiming: 'Đo g bằng cổng quang',
+    fluidFall: 'Không khí và chân không',
+    reactionRuler: 'Thước rơi',
+    coastingCart: 'Xe đẩy sau khi buông tay',
+    cargoTow: 'Tời kéo xe chở hàng',
+    springLauncher: 'Bệ phóng xe đồ chơi',
+    fallMarker: 'Quả tạ qua vạch màu',
+    twinDrop: 'Hai quả tạ rơi',
+    // Other names a search knows them by, separated by ", ".
+    words: {
+      droneDrop: 'drone, máy bay không người lái, thả hàng, giao hàng, kiện hàng',
+      tableEdge: 'viên bi, bi lăn, mép bàn, bàn thí nghiệm, ném ngang từ bàn',
+      shotPut: 'ném tạ, tạ ném, ném xiên, góc ném, điền kinh',
+      basketShot: 'bóng rổ, ném bóng vào rổ, ném phạt, vành rổ, đường ném phạt',
+      basketShotDrag: 'bóng rổ, ném bóng vào rổ, sức cản không khí, lực cản, vành rổ',
+      gravityTiming: 'đo g, cổng quang, đo g bằng cổng quang, cổng quang điện',
+      reactionRuler: 'thước rơi, thời gian phản xạ',
+      coastingCart: 'xe đẩy, quán tính, buông tay, định luật I Newton',
+      cargoTow: 'tời, kéo xe hàng, định luật II Newton, lực kéo',
+      springLauncher: 'bệ phóng, xe đồ chơi, lò xo, giật lùi, định luật III Newton',
+      fallMarker: 'quả tạ thép, vạch sơn, hai quãng đường rơi, thời gian qua vạch',
+      twinDrop: 'hai quả tạ thép, độ cao thả, khối lượng, thời gian chạm đất',
+    },
   },
   stage: {
     regionLabel: 'Khung mô phỏng',
@@ -418,6 +539,10 @@ const vi = {
     resizeRight: 'Kéo để đổi độ rộng bảng Thuộc tính',
     resizeLeft: 'Kéo để đổi độ rộng Thư viện',
     exitPresentation: 'Thoát trình chiếu (Esc)',
+    toggleLibrary: 'Thư viện chủ đề',
+    toggleInspector: 'Thuộc tính và Thẻ Khoa học',
+    rotateTitle: 'Xoay ngang máy',
+    rotateBody: 'SimLab dùng ở màn hình ngang. Hãy xoay ngang máy để tiếp tục.',
   },
   settings: {
     nav: {
@@ -429,6 +554,9 @@ const vi = {
       appearanceHint: 'Chế độ Cơ bản/Nâng cao, màu nền, cỡ chữ, ngôn ngữ, chuyển động và bố cục.',
       simulation: 'Mô phỏng & hiệu năng',
       simulationHint: 'Chất lượng hiển thị theo sức máy và gia tốc trọng trường mặc định.',
+      camera: 'Camera và cử chỉ',
+      cameraHint:
+        'Dùng tay trước camera để cầm và kéo vật trong bài vật lý, hoặc để chơi SimLab 3D.',
       aiHint:
         'Chọn nhà cung cấp AI trực tuyến, nhập khóa API, đặt giới hạn và dự phòng khi hết lượt.',
       teacher: 'AI Teacher',
@@ -515,6 +643,8 @@ const vi = {
     aiDailyCap: 'Số lượt AI tối đa mỗi ngày',
     aiDailyCapHint:
       'Mỗi lần đọc đề dùng khoảng 2–4 lượt. Đặt 0 để không giới hạn. Giới hạn giúp không dùng hết lượt miễn phí hoặc tốn tiền ngoài ý muốn. AI chạy trên máy (Gemma, Ollama, LM Studio, llama.cpp) không tính vào giới hạn này.',
+    keyNotOnAndroid:
+      'Bản Android chưa lưu được khóa API, nên phần AI chưa dùng được trên điện thoại. Các mô phỏng vẫn dùng bình thường.',
     aiUsageToday: 'Hôm nay đã dùng {count}/{cap} lượt.',
     aiUsageTodayNoCap: 'Hôm nay đã dùng {count} lượt.',
     aiClearCache: 'Xóa các đề đã lưu ({count})',
@@ -677,6 +807,15 @@ const vi = {
     explainUnsafe:
       'Đoạn diễn giải đã bị ẩn vì có nội dung không phù hợp. Các kết quả do chương trình tính vẫn đúng.',
     answers: 'Đáp số',
+    resultTitle: 'Vì sao có kết quả này?',
+    paramsUsed: 'Thông số đã dùng',
+    result: 'Kết quả',
+    why: 'Vì sao',
+    defaultsSummary: 'Giá trị mặc định',
+    viewFull: 'Xem lời giải đầy đủ',
+    closeResult: 'Đóng phần giải thích',
+    enabled: 'Bật',
+    disabled: 'Tắt',
     steps: 'Lời giải từng bước',
     check: 'Kiểm chứng số',
     agree: 'khớp, sai lệch {value}',
@@ -834,19 +973,59 @@ const vi = {
     cached:
       'Đề này đã được đọc và xác nhận trước đây nên không cần gọi AI lại. Hãy kiểm tra bảng số liệu như thường lệ.',
     readAgain: 'Đọc lại bằng AI',
+    pipeline: {
+      title: 'Cách SimLab xử lý đề này ({n} bước)',
+      note: 'AI chỉ đọc đề, lấy số liệu và (nếu bạn mở) giải thích kết quả bằng lời. Mọi con số khác do SimLab tính bằng công thức, và chỉ chạy sau khi bạn xác nhận.',
+      step: {
+        problem: 'Đề bài',
+        safety: 'Kiểm tra an toàn nội dung',
+        read: 'Nhận ra chủ đề',
+        extract: 'Lấy số liệu và câu hỏi',
+        check: 'Kiểm số liệu: số phải có trong đề, giá trị mặc định do máy điền',
+        confirm: 'Xác nhận bảng số liệu',
+        compute: 'Tính bằng công thức và bộ giải số',
+        crossCheck: 'Kiểm tra chéo bằng cách tính thứ hai (khi chủ đề có)',
+        card: 'Thẻ Khoa học: mô hình, giả định, nguồn',
+      },
+      actor: { ai: 'AI', simlab: 'SimLab', learner: 'Bạn' },
+      status: {
+        done: 'Xong',
+        cached: 'Lấy lại bài đã xác nhận',
+        fix: 'Cần sửa',
+        review: 'Cần bạn duyệt',
+        pending: 'Đang chờ',
+      },
+    },
     signHint: 'Kiểm tra dấu (+ hoặc −) của điện tích này so với đề.',
   },
   project: {
     privacy: 'Quyền riêng tư & dùng AI an toàn',
     file: 'Tệp',
     save: 'Lưu mô phỏng (.stemsim) — Ctrl+S',
+    saveTouch: 'Lưu mô phỏng (.stemsim)',
     open: 'Mở tệp .stemsim — Ctrl+O',
+    openTouch: 'Mở tệp .stemsim',
     exportPng: 'Xuất ảnh PNG',
     sources: 'Nguồn & Giả định',
     tour: 'Hướng dẫn nhanh',
     machineInfo: 'Thông tin máy',
     machineInfoMeasured: 'đo lúc {when}',
     machineInfoClose: 'Đóng',
+    machineInfoBenchmark: 'Điểm đo hiệu năng',
+    machineInfoGpu: 'GPU',
+    machineInfoGpuKind: {
+      software: 'vẽ bằng CPU',
+      integrated: 'GPU tích hợp',
+      discrete: 'card đồ họa rời',
+      unknown: 'chưa rõ loại',
+    },
+    machineInfoPixelRatio: 'Tỉ lệ điểm ảnh',
+    machineInfoPixelRatioCap: 'mức này vẽ tối đa {cap}',
+    machineInfoRefresh: 'Tần số vẽ màn hình',
+    machineInfoRefreshValue: '{hz} Hz',
+    machineInfoBrowser: 'Chrome / WebView',
+    machineInfoWindow: 'Cửa sổ',
+    machineInfoWindowValue: '{width} × {height} px',
     dismiss: 'Đóng thông báo',
     nothingToSave: 'Chưa mở chủ đề nào để lưu.',
     saved: 'Đã lưu: {name}',
@@ -901,15 +1080,21 @@ const vi = {
     problemTitle: 'Nhập đề bài',
     problemBody:
       'Dán đề Vật lý rồi bấm Phân tích đề: AI đọc đề, bạn kiểm tra bảng "Tôi hiểu đề như sau" trước khi chạy. Không có AI vẫn dùng được nút Tự dựng cảnh.',
+    problemBodyAndroid:
+      'Dán đề Vật lý rồi bấm Tự dựng cảnh: bạn chọn chủ đề và tự nhập số liệu của đề. Phân tích đề bằng AI chưa có trên điện thoại.',
     stageTitle: 'Khung mô phỏng',
     stageBody:
       'Space để chạy/dừng, R để đặt lại. Kéo vật bằng chuột để can thiệp (Thẻ Khoa học sẽ chuyển sang "gần đúng").',
+    stageBodyTouch:
+      'Nút ▶ ở thanh thời gian để chạy/dừng, nút ↺ để đặt lại. Kéo vật trên khung để can thiệp (Thẻ Khoa học sẽ chuyển sang "gần đúng").',
     inspectorTitle: 'Thuộc tính & Thẻ Khoa học',
     inspectorBody:
       'Chỉnh thông số ở đây. Thẻ Khoa học cho biết mô hình, phương trình, giả định, độ tin cậy và nguồn.',
     fileTitle: 'Lưu, mở, xuất',
     fileBody:
       'Lưu mô phỏng thành tệp .stemsim, xuất ảnh PNG, và xem trang Nguồn & Giả định để trình bày với giám khảo. F5: chế độ trình chiếu.',
+    fileBodyTouch:
+      'Lưu mô phỏng thành tệp .stemsim, xuất ảnh PNG, và xem trang Nguồn & Giả định để trình bày với giám khảo.',
   },
   sourcesPage: {
     title: 'Nguồn & Giả định',
@@ -938,6 +1123,8 @@ const vi = {
     fromStore:
       'Bản này được cài từ Microsoft Store, nên Store tự cập nhật khi có bản mới. Bạn cũng có thể mở Store để cập nhật ngay.',
     openStore: 'Mở Microsoft Store',
+    fromApk:
+      'Bản Android cập nhật bằng cách cài tệp APK mới. Mở trang phát hành để tải bản mới nhất.',
     newVersion: 'Có phiên bản mới {version}',
     needsInstaller:
       'Bản này thay đổi phần lõi của ứng dụng (cần lõi {native}), nên phải tải bộ cài mới một lần.',
@@ -1006,7 +1193,7 @@ const vi = {
       unavailable:
         'Chưa đọc được lịch sử phiên bản. Mô phỏng và các tính năng khác vẫn dùng bình thường.',
       listLabel: 'Các phiên bản, mới nhất ở trên',
-      releasesPage: 'Mở trang phát hành trên GitHub',
+      releasesPage: 'Mở trang phát hành',
       showWhatsNew: 'Xem lại hộp "Có gì mới"',
     },
   },
@@ -1109,6 +1296,8 @@ const vi = {
     subjectsTitle: 'Môn học',
     problemPlaceholder:
       'Ví dụ: Một vật được ném xiên với vận tốc 20 m/s, góc 45°. Tính tầm xa.\n(Dán được cả đề nhiều dòng. Ctrl+Enter để phân tích.)',
+    problemPlaceholderTouch:
+      'Ví dụ: Một vật được ném xiên với vận tốc 20 m/s, góc 45°. Tính tầm xa.\n(Dán được cả đề nhiều dòng.)',
     problemLabel: 'Nhập đề bài hoặc câu hỏi…',
     noSuggestions: 'Lớp này chưa có chủ đề. Chọn "Tất cả" ở Thư viện để xem mọi chủ đề.',
     noAiNote: 'Không có AI hay mất mạng vẫn học được: mở chủ đề trong Thư viện hoặc Tự dựng cảnh.',
@@ -1130,6 +1319,170 @@ const vi = {
     teacherOpen: 'Mở AI Teacher',
     cameraButton: 'Chụp đề bài',
   },
+  hand: {
+    start: 'Dùng tay (camera)',
+    stop: 'Tắt camera',
+    slowed: 'Nhận dạng tay chậm lại để máy chạy kịp',
+    panel: 'Điều khiển bằng tay',
+    previewLabel: 'Hình camera lật như gương, có vẽ khung xương tay mà máy nhận ra',
+    on: 'Camera đang bật',
+    starting: 'Đang bật camera…',
+    noHand: 'Đưa một hoặc hai bàn tay vào khung hình.',
+    retry: 'Thử lại',
+    openSettings: 'Mở cài đặt camera',
+    dismiss: 'Đóng',
+    showPreview: 'Hình camera nhỏ',
+    pose: {
+      pinch: 'Thấy tay đang chụm. Nếu đã cầm vật thì di chuyển tay để kéo.',
+      grab: 'Thấy tay đang nắm. Nếu đã cầm vật thì di chuyển tay để kéo.',
+      point: 'Đang chỉ tay. Nắm tay lại trên vật để cầm.',
+      open: 'Tay đang xòe. Nắm tay lại trên vật để cầm.',
+      none: 'Nắm tay lại trên vật để cầm.',
+    },
+    error: {
+      denied: 'Mình chưa được phép dùng camera. Hãy cho phép camera trong Windows rồi thử lại.',
+      noCamera: 'Mình chưa tìm thấy camera. Hãy cắm camera hoặc chọn camera khác trong cài đặt.',
+      unsupported: 'Trình duyệt này chưa cho dùng camera.',
+      lost: 'Camera vừa bị ngắt hoặc bị ứng dụng khác dùng. Hãy kiểm tra camera rồi thử lại.',
+      failed: 'Mình chưa bật được nhận dạng tay. Hãy thử lại.',
+    },
+    settings: {
+      android: 'Điều khiển bằng tay qua camera chưa có trên điện thoại.',
+      howTitle: 'Cách dùng',
+      howIntro:
+        'Trong bài vật lý có vật kéo được, bấm nút "Dùng tay" trên thanh công cụ của khung mô phỏng. Trong SimLab 3D, bấm Esc rồi bấm "Chơi bằng tay (camera)": bảng điều khiển của game có ghi các dáng tay. Đứng hoặc ngồi sao cho camera thấy vai và bàn tay.',
+      howPinch:
+        'Đưa tay tới vật đến khi có vòng quanh vật, rồi nắm tay lại (hoặc chụm ngón cái và ngón trỏ): vật được cầm lên.',
+      howMove: 'Giữ tay nắm rồi di chuyển: vật đi theo.',
+      howRelease: 'Xòe tay ra: vật được thả.',
+      howTwo:
+        'Hai tay cầm được hai vật cùng lúc ở những bài cho phép: hai vật va chạm, một nguồn sóng và điểm M, hai điểm M và N trong điện trường đều.',
+      howIntervened:
+        'Kéo vật bằng tay cũng như kéo bằng chuột: Thẻ Khoa học ghi "Đã có can thiệp" vì kết quả là mô phỏng số. Nguồn sóng và các điểm M, N thì khác: kéo chúng là đổi thông số, bài chạy lại từ đầu. Chuột và cảm ứng vẫn dùng được như cũ.',
+      cameraTitle: 'Camera',
+      camera: 'Camera dùng',
+      cameraDefault: 'Camera mặc định của máy',
+      cameraMissing: 'Camera đã chọn (chưa thấy)',
+      findCameras: 'Tìm lại camera',
+      cameraHint:
+        'Tên camera chỉ hiện sau khi bạn cho phép camera một lần. Có thể chọn một camera rời cắm thêm vào máy.',
+      preview: 'Hiện hình camera nhỏ',
+      previewHint: 'Hình lật như gương, có vẽ xương các ngón tay và cánh tay mà máy nhận ra.',
+      sensitivity: 'Độ nhạy',
+      sensitivityHint: 'Càng cao thì tay di chuyển ít hơn mà vật đi xa hơn.',
+      privacyTitle: 'Quyền riêng tư',
+      privacy:
+        'Camera chỉ bật khi bạn bấm nút và tắt khi bạn bấm "Tắt camera", rời bài học, đóng SimLab 3D, hoặc khi cửa sổ bị thu nhỏ hay ẩn đi. Hình ảnh chỉ được đổi thành tọa độ các khớp tay ngay trên máy này rồi bỏ đi: SimLab không lưu và không gửi hình, video hay tọa độ đi đâu cả, và chặn cả số liệu thống kê mà thư viện MediaPipe định gửi về Google.',
+    },
+  },
+  handRoom: {
+    title: 'Phòng thử tay 3D',
+    view: 'Bàn thí nghiệm 3D có ba khối, một quả bóng, một cốc và một cái hộp',
+    loading: 'Đang dựng phòng…',
+    failed: 'Mình chưa dựng được phòng 3D trên máy này. Bạn tải lại trang thử nhé.',
+    devOnly: 'Trang dành cho nhóm phát triển, không có trong bản phát hành. Không ghi lại gì.',
+    reading: 'Đọc tay {rate} lần/giây · xử lý {ms} ms',
+    howHand:
+      'Giữ tay trong khung nét đứt (dùng hai tay thì mỗi tay có một khung). Chỉ tay vào một vật, vật sáng lên thì nắm tay lại để cầm, xòe tay để thả. Đang cầm mà đưa tay tới gần camera thì vật đi ra xa.',
+    howMouse:
+      'Chưa bật camera thì dùng chuột: giữ nút trái để cầm, lăn bánh xe để đưa ra xa hoặc lại gần.',
+    goal: {
+      lift: 'Nhấc một vật lên cao',
+      stack: 'Xếp hai khối chồng lên nhau',
+      box: 'Thả bóng vào hộp',
+      both: 'Cầm hai vật bằng hai tay',
+    },
+    done: 'đã xong',
+    reset: 'Đặt lại',
+    counts: 'Cầm được {taken} lần · nắm hụt {missed} · mất dấu tay khi đang cầm {lost}',
+    thing: { cube: 'khối', ball: 'quả bóng', beaker: 'cái cốc' },
+    hint: {
+      gone: 'Chưa thấy tay. Đưa tay vào khung nét đứt trong hình camera.',
+      edge: 'Tay đang ở rìa khung. Đưa tay vào giữa.',
+      unsure: 'Chưa rõ là tay nào. Xòe tay và tách hai tay ra một chút.',
+      free: 'Đưa tay tới một vật',
+      near: 'Nắm tay lại để cầm {thing}',
+      closing: 'Nắm chặt thêm chút nữa',
+      empty: 'Nắm hụt. Xòe tay ra rồi nắm lại trên một vật.',
+      taken: 'Tay kia đang cầm {thing}',
+      holds: 'Đang cầm {thing}. Xòe tay để thả.',
+    },
+  },
+  gestureRec: {
+    title: 'Ghi dữ liệu cử chỉ',
+    devOnly: 'Trang dành cho nhóm phát triển, không có trong bản phát hành.',
+    noImages: 'Chỉ lưu tọa độ khớp, không lưu hình, không ghi tên.',
+    consent: {
+      label: 'Người ghi đã ký phiếu đồng ý (dưới 18 tuổi: cả học sinh và phụ huynh).',
+      required: 'Đánh dấu ô này thì mới bắt đầu được.',
+    },
+    choose: 'Chọn…',
+    place: { label: 'Loại buổi', raw: 'Buổi thật (dùng để train)', pilot: 'Buổi thử (sẽ xóa)' },
+    open: '{place} · Mã {participant} · Buổi ghi {session}',
+    resumed:
+      'Tệp của mã và buổi này đã có lượt ghi từ trước. Đúng người này thì bấm "Ghi tiếp"; nếu không, tải lại trang và chọn đúng mã.',
+    participant: 'Mã người ghi',
+    session: 'Buổi ghi',
+    lighting: { label: 'Ánh sáng', bright: 'Sáng', normal: 'Bình thường', dim: 'Hơi tối' },
+    mainHand: { label: 'Tay thuận', left: 'Tay trái', right: 'Tay phải' },
+    start: 'Bắt đầu (bật camera)',
+    cameraOn: 'Bật camera',
+    cameraHint:
+      'Đứng hoặc ngồi sao cho camera thấy hai vai và một bàn tay. Giữ yên khoảng 2 giây thì nút "Tiếp" sáng lên.',
+    status: {
+      hand: 'Thấy bàn tay',
+      noHand: 'Chưa thấy bàn tay',
+      arm: 'Thấy hai vai',
+      noArm: 'Chưa thấy hai vai',
+      hz: '{hz} lần đọc mỗi giây',
+    },
+    next: 'Tiếp',
+    back: 'Quay lại',
+    countdown: 'Chuẩn bị… {count}',
+    go: 'Làm!',
+    still: 'Giữ yên…',
+    take: 'Lượt {n}/{total}',
+    progress: 'Thời gian của lượt ghi',
+    otherHand: 'Dùng tay KHÔNG thuận.',
+    redo: 'Ghi lại lượt trước',
+    skip: 'Bỏ qua lượt này',
+    pause: 'Tạm dừng',
+    paused: 'Đang tạm dừng',
+    resume: 'Ghi tiếp',
+    saving: 'Đang lưu…',
+    saved: 'Lượt trước đã lưu.',
+    saveFailed: 'Lượt này chưa lưu được. Kiểm tra máy chủ dev còn chạy không rồi thử lại.',
+    conflict:
+      'Tệp của buổi này không nhận lượt ghi. Kiểm tra lại mã, buổi, ánh sáng và tay thuận, và nhớ chỉ ghi ở thư mục dự án chính.',
+    changed:
+      'Tệp của buổi này vừa thay đổi ở ngoài trang này (một cửa sổ khác đang ghi, hoặc tệp đã bị xóa). Lượt vừa rồi chưa được lưu. Đóng cửa sổ kia, tải lại trang rồi chọn lại mã.',
+    retry: 'Lưu lại',
+    abandoned: 'Lượt vừa rồi bị ngắt nên không được lưu. Ta sẽ ghi lại lượt đó.',
+    done: 'Đã ghi xong buổi này',
+    summary: 'Đã lưu {saved} lượt, ghi lại {redone} lượt, bỏ qua {skipped} lượt.',
+    prompt: {
+      pose: {
+        pinch: 'Chụm ngón cái và ngón trỏ, di chuyển chậm và xoay nhẹ cổ tay',
+        grab: 'Nắm tay lại, di chuyển chậm và xoay nhẹ cổ tay',
+        point: 'Chỉ bằng ngón trỏ, di chuyển chậm và xoay nhẹ cổ tay',
+        open: 'Xòe cả bàn tay, di chuyển chậm và xoay nhẹ cổ tay',
+        none: 'Để tay tự nhiên, thả lỏng: không chụm, nắm, chỉ hay xòe',
+      },
+      motion: {
+        push: 'Đẩy tay về phía camera một lần rồi giữ yên',
+        pull: 'Kéo tay về phía mình một lần rồi giữ yên',
+        swipeLeft: 'Vuốt tay sang bên trái của bạn một lần rồi giữ yên',
+        swipeRight: 'Vuốt tay sang bên phải của bạn một lần rồi giữ yên',
+        raise: 'Giơ tay lên cao một lần rồi giữ yên',
+      },
+      idle: {
+        talk: 'Nói chuyện với camera như bình thường',
+        desk: 'Gõ phím, dùng chuột, với lấy đồ vật',
+        free: 'Làm việc lặt vặt: gãi đầu, uống nước, chỉnh kính',
+        use: 'Dùng tay như khi điều khiển SimLab: di chuyển, chụm và kéo',
+      },
+    },
+  },
   camera: {
     title: 'Chụp ảnh đề bài',
     close: 'Đóng camera',
@@ -1147,7 +1500,7 @@ const vi = {
     blockedHint:
       'Nếu trình duyệt đã chặn hẳn, hãy bấm biểu tượng ổ khóa/cài đặt trang bên cạnh thanh địa chỉ, chuyển Camera thành “Cho phép”, rồi bấm Thử lại.',
     unsupported: 'Thiết bị này không hỗ trợ camera.',
-    needGemma: 'Chưa có model Gemma. Hãy tải model trong Cài đặt → AI Teacher.',
+    needGemma: 'Chưa có model Gemma. Hãy tải model trong Cài đặt → AI trong SimLab.',
     needVision:
       'Chưa đọc được ảnh: cần AI trực tuyến (Gemini/Groq, đã nhập khóa) hoặc model Gemma đã sẵn sàng.',
     readFailed: 'Chưa đọc được đề trong ảnh. Hãy chụp lại rõ hơn.',
@@ -1838,7 +2191,7 @@ const vi = {
     localRuntimeHere: 'SimLab gửi câu hỏi tới {name} trên máy này ({address}).',
     voiceOnline: 'Giọng Gemini đang bật: chữ của câu trả lời được gửi tới Google để đọc to.',
     gemmaMissingNotice:
-      'Gemma chưa sẵn sàng: chưa tải mô hình này. Tải trong Cài đặt → AI Teacher, hoặc chọn “AI trực tuyến”.',
+      'Gemma chưa sẵn sàng: chưa tải mô hình này. Tải trong Cài đặt → AI trong SimLab, hoặc chọn “AI trực tuyến”.',
     settings: 'Cài đặt',
     localOnly: 'Câu hỏi được xử lý cục bộ trên máy này.',
     noWebgpuNotice:
@@ -1921,7 +2274,7 @@ const vi = {
         'AI chưa được bật cho hồ sơ này. Hoàn tất bước an toàn trong Cài đặt để tiếp tục.',
       noCloudKey: 'Chưa có khóa API cho mô hình trả lời. Hãy nhập khóa trong Cài đặt.',
       gemmaMissing:
-        'Gemma chưa được tải hoặc trình duyệt chưa hỗ trợ WebGPU. Vào Cài đặt → AI Teacher để kiểm tra.',
+        'Gemma chưa được tải hoặc trình duyệt chưa hỗ trợ WebGPU. Vào Cài đặt → AI trong SimLab để kiểm tra.',
       webgpu:
         'Trình duyệt hoặc máy này không hỗ trợ WebGPU nên chưa chạy được Gemma ngay trên máy.',
       gemmaStalled:
@@ -1929,9 +2282,9 @@ const vi = {
       gemmaGpu:
         'Card đồ họa vừa ngắt Gemma (hết bộ nhớ hoặc driver khởi động lại). Em có thể hỏi lại; nếu lặp lại, hãy đóng bớt ứng dụng hoặc chọn mô hình nhỏ hơn.',
       gemmaGpuBlocked:
-        'Card đồ họa đã bị treo khi chạy Gemma. Để máy không bị khởi động lại, Gemma tạm dừng tới khi em mở lại app. Hãy chọn card rời trong Cài đặt → GPU cho Gemma, dùng mô hình nhỏ hơn, hoặc hỏi bằng API.',
+        'Card đồ họa báo lỗi khi chạy Gemma (hết bộ nhớ của card, hoặc card bị treo). Để máy an toàn, Gemma tạm dừng tới khi em mở lại app hoặc bật lại trong Cài đặt → GPU cho Gemma. Em có thể chọn câu trả lời “Ngắn”, mô hình nhỏ hơn, hoặc hỏi bằng API.',
       gemmaFailed:
-        'Gemma gặp lỗi khi trả lời. Em hỏi lại nhé; nếu lặp lại, mở Cài đặt → AI Teacher.',
+        'Gemma gặp lỗi khi trả lời. Em hỏi lại nhé; nếu lặp lại, mở Cài đặt → AI trong SimLab.',
       crisis:
         'Mình rất tiếc em đang gặp khó khăn. Hãy nói ngay với người lớn em tin tưởng. Nếu em đang nguy hiểm, gọi 111 hoặc 115. Tin nhắn này không được gửi tới AI.',
       personal:
@@ -2096,6 +2449,10 @@ const vi = {
       'Khi dùng Gemma: chỉ khi bật Deepthink thì câu hỏi, bản nháp của Gemma, trích đoạn tài liệu liên quan, tóm tắt phần trò chuyện cũ (nếu có) và ngữ cảnh màn hình (nếu em bật) mới được gửi → {name} để rà soát. Không gửi tới nhà cung cấp dự phòng.',
     flowWiki: 'Tra Wikipedia đang bật: câu hỏi → Wikipedia.',
     flowVoice: 'Đọc to bằng giọng Gemini đang bật: chữ của câu trả lời → Google.',
+    flowVoiceWindows:
+      'Đọc to bằng giọng “{voice}” của máy, giọng này đọc qua mạng: chữ của câu trả lời → máy chủ của hãng làm giọng đó.',
+    flowVoiceWindowsFallback:
+      'Khi giọng đã chọn không đọc được, giọng “{voice}” của máy đọc thay, qua mạng: chữ của câu trả lời → máy chủ của hãng làm giọng đó.',
     flowPhoto: 'Khi chụp đề bằng camera (trên trình duyệt): ảnh đã thu nhỏ → {name} để đọc chữ.',
     flowModelDownload: 'Khi bấm “Tải mô hình”: máy tải tệp từ HuggingFace (không gửi câu hỏi).',
     flowLocalRuntime:
@@ -2114,6 +2471,7 @@ const vi = {
     downloading: 'Đang tải mô hình. Tệp có thể khá lớn; giữ ứng dụng mở đến khi hoàn tất.',
     webgpuRequired:
       'Trình duyệt hoặc máy này không hỗ trợ WebGPU nên chưa chạy được Gemma ngay trên máy.',
+    gemmaNotOnPhone: 'Gemma chưa có trên điện thoại.',
     openRepo: 'Mở trang model',
     recommended: 'Khuyên dùng',
     progressPreparing: 'Đang chuẩn bị tải mô hình…',
@@ -2589,7 +2947,7 @@ const vi = {
     engines: {
       system: {
         title: 'Giọng của Windows',
-        hint: 'Miễn phí, không cần mạng. Đọc đúng tiếng Việt khi Windows đã có giọng tiếng Việt.',
+        hint: 'Miễn phí. Đọc đúng tiếng Việt khi Windows đã có giọng tiếng Việt. “Tự động” chọn giọng đọc ngay trên máy trước; giọng có chữ “Online” đọc qua máy chủ của Microsoft.',
       },
       gemini: {
         title: 'Giọng Gemini (trực tuyến)',
@@ -2637,6 +2995,7 @@ const vi = {
     localLicence:
       'Mô hình MMS-TTS tiếng Việt của Meta ({size}), giấy phép {licence}: chỉ dùng cho mục đích phi thương mại và phải ghi nguồn.',
     localReady: 'Đã tải, sẵn sàng đọc.',
+    localNotOnPhone: 'Giọng đọc chạy trên máy chưa có trên điện thoại.',
     localDelete: 'Xóa giọng',
     localDownload: 'Tải giọng ({size})',
     localDownloading: 'Đang tải…',
@@ -2673,6 +3032,10 @@ const vi = {
         'Giọng đã chọn trả lời quá lâu: phần còn lại của bài đã đọc bằng giọng Windows thay thế.',
       systemVoice:
         'Giọng Windows chưa đọc được câu vừa rồi (bộ đọc của máy báo lỗi). Em thử chọn một giọng khác nhé.',
+      noSystemVoice:
+        'Máy chưa báo giọng đọc nào, nên câu vừa rồi chưa được đọc to. Em thử mở lại app, hoặc cài thêm giọng đọc trong Cài đặt của Windows nhé.',
+      noSystemVoiceHere:
+        'Câu vừa rồi không được đọc to: nội dung này phải ở lại trên máy, mà giọng Windows đã chọn đọc qua mạng, hoặc máy không có giọng tiếng Việt đọc ngay trên máy.',
       offline: 'Không có mạng: lần vừa rồi đã đọc bằng giọng Windows thay thế.',
       notAllowed:
         'Cần xác nhận đủ 18 tuổi để dùng giọng Gemini: lần vừa rồi đã đọc bằng giọng Windows thay thế.',
@@ -2736,9 +3099,9 @@ const vi = {
   },
   learn: {
     topicDone: 'Đã hoàn thành chủ đề',
-    topicLearnedLeft: 'Đã học — xong {done}/{total} bước, còn: {left}',
-    topicLearned: 'Đã học',
-    chapterLearned: '{done}/{total} chủ đề đã học',
+    topicLearnedLeft: 'Đã mở — xong {done}/{total} bước, còn: {left}',
+    topicLearned: 'Đã mở',
+    chapterLearned: '{done}/{total} chủ đề đã mở',
     leftPredict: 'Dự đoán trước',
     leftChallenges: '{count} thử thách',
     empty: 'Mở một chủ đề Vật lý để có câu hỏi dự đoán và thử thách.',
@@ -2750,12 +3113,16 @@ const vi = {
     predictRight: 'Bạn dự đoán đúng!',
     predictOther: 'Kết quả khác với dự đoán — rất đáng để suy nghĩ tiếp.',
     observed: 'Khi đổi {param}: {quantity} từ {before} thành {after}.',
+    comparedObserved: 'Tốc độ để vào tâm: không cản {before}; có cản {after}.',
+    basketObserved: 'Sau khi ném mạnh hơn, kết quả tính được là: {outcome}.',
     explainYours: 'Bạn giải thích thế nào?',
     explainPlaceholder:
       'Viết vài dòng bằng lời của bạn (chỉ để bạn tự ghi, không lưu và không gửi đi).',
     explainHint: 'Gợi ý: so sánh với công thức trong thẻ Lời giải hoặc Thẻ Khoa học.',
     predictAgain: 'Dự đoán lại',
     dir: { up: 'Tăng', down: 'Giảm', same: 'Không đổi' },
+    basketOutcome: { short: 'Ngắn', score: 'Vào rổ', long: 'Dài' },
+    angleOrder: { less: 'Nhỏ hơn 45°', equal: 'Bằng 45°', greater: 'Lớn hơn 45°' },
     ratio: {
       same: 'Không đổi',
       half: 'Giảm còn một nửa',
@@ -2776,16 +3143,11 @@ const vi = {
     goalMin: 'nhỏ nhất có thể',
     successTarget: 'Chính xác! {quantity} = {value}, đúng mục tiêu {goal} (chỉ lệch {diff}).',
     successBest: 'Tuyệt! {quantity} = {value} — giá trị lớn nhất có thể là {best}.',
+    successBestMin: 'Tuyệt! {quantity} = {value} — giá trị nhỏ nhất có thể là {best}.',
     showHint: 'Xem gợi ý',
     badgesTitle: 'Huy hiệu của bạn',
-    noBadges: 'Mở một chủ đề, thử dự đoán hoặc làm thử thách để nhận huy hiệu đầu tiên.',
+    noBadges: 'Chưa có huy hiệu nào. Huy hiệu hiện ở đây trong lúc bạn học.',
     badges: {
-      firstSteps: 'Bước đầu tiên',
-      firstStepsDesc: 'Đã mở chủ đề đầu tiên.',
-      explorer: 'Nhà thám hiểm',
-      explorerDesc: 'Đã mở {count} chủ đề khác nhau.',
-      allSubjects: 'Đủ ba môn',
-      allSubjectsDesc: 'Đã học cả Vật lý, Hóa học và Sinh học.',
       predictor: 'Nhà dự đoán',
       predictorDesc: 'Đã thử dự đoán ở {count} chủ đề — đúng hay sai đều đáng giá.',
       challenger: 'Vượt thử thách',
@@ -2870,6 +3232,7 @@ const vi = {
     askMeiosisPartHiddenQuestion:
       'Thầy ơi, ở giai đoạn “{stage}” (mô phỏng giảm phân, tế bào động vật) em không thấy rõ bộ phận “{part}”. Lúc đó nó có không, và nó xuất hiện hay biến mất khi nào ạ?',
     ageLocked: 'AI Teacher cần bạn đủ 18 tuổi',
+    phoneLocked: 'AI Teacher chưa có trên điện thoại',
   },
   // AI Teacher's Advanced tabs (#234 step 5): plain words, real numbers only.
   teacherViews: {
@@ -2932,8 +3295,42 @@ const vi = {
     open: 'SimLab 3D',
     openHint: 'Phòng thí nghiệm 3D góc nhìn thứ nhất',
     title: 'SimLab 3D',
-    back: 'Về SimLab',
     frameTitle: 'Trò chơi SimLab 3D',
+    hand: {
+      none: 'Giơ ngón trỏ để đi tới, giơ ngón trỏ và ngón giữa thành chữ V để lùi, xòe tay để nhìn quanh, nắm tay để cầm hoặc dùng.',
+      walk: 'Ngón trỏ: đi tới. Từ chỗ giơ ngón, đưa tay chéo lên trái hoặc phải: vừa đi vừa rẽ. Sang hẳn một bên: xoay tại chỗ. Lên thẳng: chạy. Hạ tay ra khỏi khung hình để dừng.',
+      back: 'Chữ V: lùi từ chỗ vừa giơ. Giữ tay ở giữa để lùi thẳng; đưa tay sang hẳn một bên để xoay tại chỗ; đưa tay chéo lên để vừa lùi vừa rẽ. Chữ V không làm nhân vật chạy. Hạ tay ra khỏi khung hình để dừng.',
+      run: 'Tay đưa cao: chạy. Hạ tay xuống để đi bộ.',
+      turn: 'Tay sang một bên: xoay tại chỗ. Đưa tay về giữa để đi tiếp.',
+      low: 'Tay đang hạ: đứng yên. Giơ ngón trỏ để đi tiếp, hoặc chữ V để lùi.',
+      unclear:
+        'Mình chưa nhìn rõ tay: đưa cả bàn tay vào khung hình, gần camera hơn, lòng bàn tay hướng về camera.',
+      look: 'Xòe tay: nhìn quanh. Đưa tay về phía muốn nhìn.',
+      use: 'Nắm tay: cầm hoặc dùng. Đang cầm đồ thì nắm rồi mở tay để đặt xuống. Thử nghiệm, khi tay vẫn nắm: đẩy mạnh tới trước để ném, vung sang bên để đổi ô đồ, vung lên để nhảy.',
+      noCamera:
+        'Mình chưa tìm thấy camera. Hãy cắm camera, hoặc về SimLab, mở Cài đặt → Camera và cử chỉ để chọn camera khác.',
+      panel:
+        'Bàn tay đang là con trỏ trên bảng: nắm tay để bấm, xòe tay để thả, nắm rồi kéo lên xuống để cuộn.',
+      practice: {
+        title: 'Làm quen trước khi chơi · bước {n}/{total}',
+        walk: 'Giơ thẳng ngón trỏ lên, gập các ngón còn lại. Đây là dấu để đi.',
+        back: 'Giơ ngón trỏ và ngón giữa lên thành chữ V. Đây là dấu để lùi.',
+        look: 'Xòe cả bàn tay. Đây là dấu để nhìn quanh.',
+        use: 'Nắm chặt bàn tay. Đây là dấu để cầm hoặc dùng đồ.',
+        rest: 'Hạ tay xuống, ra khỏi khung hình. Như vậy là đứng yên, nghỉ tay.',
+        hold: 'Camera thấy rồi, giữ yên nhé…',
+        tip: {
+          walk: 'Mẹo: lại gần camera hơn, quay lòng bàn tay về phía camera và giơ thẳng cả ngón trỏ.',
+          back: 'Mẹo: lại gần camera hơn, quay lòng bàn tay về phía camera và giơ thẳng ngón trỏ cùng ngón giữa thành chữ V.',
+          look: 'Mẹo: lại gần camera hơn, quay lòng bàn tay về phía camera và mở hết các ngón.',
+          use: 'Mẹo: lại gần camera hơn, gập hết các ngón và để cả bàn tay trong khung hình.',
+          rest: 'Mẹo: hạ hẳn tay xuống dưới, đến khi camera không còn thấy tay.',
+        },
+        done: 'Xong phần làm quen! Giờ tay của bạn điều khiển trò chơi.',
+        skip: 'Bỏ qua',
+        again: 'Làm quen lại',
+      },
+    },
   },
 };
 

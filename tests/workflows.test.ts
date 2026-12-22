@@ -17,7 +17,7 @@ import { resolve } from 'node:path';
 import process from 'node:process';
 import { afterAll, describe, expect, it } from 'vitest';
 import { signedMessageV2 } from '../scripts/release/manifest-message.mjs';
-import { check, type AllowEntry } from '../scripts/ci/npm-audit.mjs';
+import { check, vulnerabilitiesOf, type AllowEntry } from '../scripts/ci/npm-audit.mjs';
 
 /**
  * Supply-chain and release-integrity rules for the GitHub workflows (audit SEC-01 / SEC-05,
@@ -502,8 +502,9 @@ describe('dependency checks', () => {
     const allow = JSON.parse(
       readFileSync(resolve(root, '.github/npm-audit-allow.json'), 'utf8'),
     ) as AllowEntry[];
-    // Only reviewed dev-tool advisories with no fixed version (user decision 2026-11-18).
-    expect(allow.map((a) => a.id)).toEqual(['GHSA-fc5q-39xc-vjpf']);
+    // Empty since 2026-12-01: the one reviewed entry (picomatch GHSA-fc5q-39xc-vjpf, user decision
+    // 2026-11-18) was withdrawn by GitHub. A new entry needs the user's decision.
+    expect(allow.map((a) => a.id)).toEqual([]);
     for (const a of allow) {
       expect(a.reason.length, a.id).toBeGreaterThan(40);
       expect(a.reviewed, a.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -535,9 +536,14 @@ describe('dependency checks', () => {
         },
       },
     };
+    const sample: AllowEntry[] = [
+      { id: 'GHSA-fc5q-39xc-vjpf', package: 'picomatch', reviewed: '2026-11-18', reason: 'test' },
+    ];
     // The allowed one passes; a package that only depends on it adds nothing; moderate passes.
-    expect(check(report, allow).blocking).toEqual([]);
-    expect(check(report, allow).allowed.map((a) => a.id)).toEqual(['GHSA-fc5q-39xc-vjpf']);
+    expect(check(report, sample).blocking).toEqual([]);
+    expect(check(report, sample).allowed.map((a) => a.id)).toEqual(['GHSA-fc5q-39xc-vjpf']);
+    // With the real (empty) list the same report fails.
+    expect(check(report, allow).blocking.map((a) => a.id)).toEqual(['GHSA-fc5q-39xc-vjpf']);
     // Any other high advisory still fails, and an allowed id npm stops reporting is flagged.
     const other = {
       vulnerabilities: {
@@ -554,8 +560,17 @@ describe('dependency checks', () => {
         },
       },
     };
-    expect(check(other, allow).blocking.map((a) => a.id)).toEqual(['GHSA-aaaa-bbbb-cccc']);
-    expect(check(other, allow).stale).toEqual(['GHSA-fc5q-39xc-vjpf']);
+    expect(check(other, sample).blocking.map((a) => a.id)).toEqual(['GHSA-aaaa-bbbb-cccc']);
+    expect(check(other, sample).stale).toEqual(['GHSA-fc5q-39xc-vjpf']);
+  });
+
+  it('npm audit: a folder whose audit gave no report fails, never counts as clean', () => {
+    expect(vulnerabilitiesOf({ vulnerabilities: {} })).toEqual({});
+    expect(vulnerabilitiesOf({ error: { code: 'ENOLOCK' } })).toBeNull();
+    expect(vulnerabilitiesOf({ error: { code: 'E503' }, vulnerabilities: {} })).toBeNull();
+    expect(vulnerabilitiesOf({})).toBeNull();
+    expect(vulnerabilitiesOf(null)).toBeNull();
+    expect(vulnerabilitiesOf({ vulnerabilities: [] })).toBeNull();
   });
 
   it('fail cargo audit on any unsound or yanked crate except the reviewed Linux-only notices', () => {
@@ -633,5 +648,38 @@ describe('Qwen in the app (#190)', () => {
     expect(ci.slice(ci.lastIndexOf('- name: Fetch llama-server', at), at)).toContain(
       "if: runner.os == 'Windows'",
     );
+  });
+});
+
+describe('Android emulator smoke test (plan #402)', () => {
+  it('runs by hand only, after the APK is built (until plan question 6 says otherwise)', () => {
+    const smoke = job(read('android.yml'), 'smoke');
+    expect(smoke).toMatch(/^ {4}needs: apk$/m);
+    expect(smoke).toMatch(/^ {4}if: github\.event_name == 'workflow_dispatch'$/m);
+    expect(smoke).toContain('npm run android:smoke');
+  });
+
+  it('keeps the crash buffer whole for crash.log: only the start clears it', () => {
+    const script = readFileSync(resolve(root, 'scripts/android/smoke.mjs'), 'utf8');
+    // logcat's default set is main, system and crash: a bare `logcat -c` would empty crash.log.
+    const clears = [...script.matchAll(/'logcat ([^']*)-c'/g)].map((m) => m[1]?.trim());
+    expect(clears).toEqual(['-b main -b system', '-b all']);
+  });
+
+  it('refuses a --topics count that is not a whole number', () => {
+    for (const bad of ['--topics=two', '--topics=1x', '--topics=', '--topics=-1']) {
+      const run = spawnSync(process.execPath, ['scripts/android/smoke.mjs', '--no-install', bad], {
+        cwd: root,
+        encoding: 'utf8',
+      });
+      expect(run.status).toBe(1);
+      expect(run.stderr).toContain('--topics=<n> needs a whole number');
+    }
+  });
+
+  it("runs the game's own checks when game/ changes", () => {
+    const game = job(read('ci.yml'), 'game');
+    expect(game).toContain('git diff --quiet "$BASE" HEAD -- game/');
+    expect(game).toMatch(/run: npm run check\n {8}working-directory: game$/m);
   });
 });

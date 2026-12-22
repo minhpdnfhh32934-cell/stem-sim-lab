@@ -89,7 +89,7 @@ const ContainerSchema = z.object({
       rateMlPerS: z.number().positive(),
     })
     .refine((p) => p.fullTiltDeg > p.minTiltDeg, {
-      message: 'fullTiltDeg must be above minTiltDeg',
+      error: 'fullTiltDeg must be above minTiltDeg',
       path: ['fullTiltDeg'],
     })
     .optional(),
@@ -140,7 +140,7 @@ const ColliderSchema = z
     topDiameter: z.number().positive().optional(),
   })
   .refine(({ shape, size: [w, , d] }) => shape === 'box' || Math.abs(w - d) < 1e-6, {
-    message: 'cylinder and hollow colliders need equal x and z',
+    error: 'cylinder and hollow colliders need equal x and z',
     path: ['size'],
   });
 
@@ -463,10 +463,10 @@ export const ItemDefinitionSchema = z
                 ...localized('name'),
               })
               .refine((h) => (h.parameter === undefined) !== (h.variable === undefined), {
-                message: 'a handle moves a parameter or a model variable, one of them',
+                error: 'a handle moves a parameter or a model variable, one of them',
               })
               .refine((h) => h.range[0] < h.range[1] && Math.hypot(...h.axis) > 0.999, {
-                message: 'a handle runs along a unit axis over a range low to high',
+                error: 'a handle runs along a unit axis over a range low to high',
               }),
           )
           .optional(),
@@ -891,12 +891,12 @@ export const ItemDefinitionSchema = z
         ({ shape, size: [w, h, d] }) =>
           shape === 'box' || (shape === 'sphere' ? w === h && w === d : w === d),
         {
-          message: 'sphere needs equal size on every axis; cylinder needs equal x and z',
+          error: 'sphere needs equal size on every axis; cylinder needs equal x and z',
           path: ['size'],
         },
       )
       .refine(({ prop, model }) => !(prop && model), {
-        message: 'a prop or a control model, not both',
+        error: 'a prop or a control model, not both',
         path: ['prop'],
       }),
   })

@@ -7,6 +7,69 @@ const en: Messages = {
     name: 'SimLab',
     loadFailed: 'I could not open this yet. Please try again.',
   },
+  sim3d: {
+    captionSummary: {
+      general: 'Illustration · expand for details',
+      place: 'Illustration · Background: real photo',
+    },
+    placeCaption: {
+      shotPut:
+        'Illustration: shot, throwing circle, sector and ground marks · Background: real photo',
+      result: {
+        made: 'Made basket',
+        short: 'Missed: short by {distance} cm',
+        long: 'Missed: long by {distance} cm',
+      },
+      drone:
+        'The drone and parcel are illustrations; the drone flies level after release and is drawn above the parcel to keep them visually separate.',
+      parcel:
+        'The parcel follows the point-mass solution; its box dimensions are assumptions. Its y coordinate is the box’s bottom-centre.',
+      landingMat:
+        'The 1 m × 1 m target mat is an illustration at the default solved range; the ground outline is the true-size 1 m scoring band (±0.5 m).',
+      parcelMotion:
+        'The parcel’s bottom-centre follows the simulation at time t; y = 0 means the box bottom touches the ground.',
+      marbleMotion: 'The simulation computes the marble position at time t.',
+      shotMotion:
+        'The object’s centre follows the point-mass model at time t; L is the horizontal range from the release point.',
+      basketball:
+        'The size 7 ball diameter is computed from its assumed circumference; its centre follows the simulated position at time t.',
+      backboard:
+        'Illustrated backboard: {width} m × {height} m, lower edge {bottom} m high (assumed per FIBA rules; text not checked).',
+      hoop: 'Illustrated rim: {diameter} m inner diameter, {height} m high (assumed per FIBA rules; text not checked).',
+      pole: 'The pole and board support are illustrations; they do not affect the motion calculation.',
+      net: 'The net is an illustration; ball collisions with it are not simulated.',
+      freeThrowLine:
+        'The free-throw line is drawn at the release point; lines in the background photo are not basketball court markings.',
+      distanceMarks:
+        'Metre marks start at the free-throw line; the basket is {distance} m away, computed as {releaseToEnd} m minus {basketToEnd} m from the end line.',
+      comparisonPath:
+        'The faint dotted path is the same throw without drag, shown for comparison with the drag path.',
+      throwingCircle:
+        'The throwing circle uses a 2.135 m inside diameter per World Athletics specifications, review pending.',
+      sector:
+        'The two landing-sector boundaries use 34.92° per World Athletics specifications, review pending.',
+      groundRuler:
+        'Ground marks are {spacing} m apart from the circle’s inside front edge; range from the release point differs from competition measurement from the stop board’s inside edge to the nearest landing mark.',
+      enlargement: {
+        fluid: 'The sphere illustration is drawn about ×{factor} its assumed size.',
+        ball: 'The ball is drawn {factor}× its assumed size so that you can see it.',
+        marble: 'The marble is drawn {factor}× its assumed size so that you can see it.',
+        shot: 'The shot is drawn {factor}× its assumed diameter so that you can see it.',
+        deliverySet:
+          'The drone, parcel and illustrative mat are drawn {factor}× their assumed sizes; the scoring band stays true-size.',
+      },
+      table: 'The 0.76 m wooden bench is an illustration.',
+      floorRuler: 'The floor ruler starts at the bench foot.',
+      comparedTube: 'The tower, the glass tube and the pump are illustrations.',
+      comparedTubes: 'The tower, the glass tubes and the pump are illustrations.',
+      showFull: 'Show full caption',
+      showShort: 'Show short caption',
+    },
+    camera: {
+      overview: 'Overview',
+      follow: 'Follow the object',
+    },
+  },
   subjects: {
     label: 'Subject',
     physics: 'Physics',
@@ -18,18 +81,23 @@ const en: Messages = {
     toggleTheme: 'Toggle light / dark theme',
     problemLabel: 'Problem',
     problemPlaceholder: 'Type or paste a problem… (Ctrl+Enter to analyze)',
+    problemPlaceholderTouch: 'Type or paste a problem…',
     analyze: 'Analyze',
     analyzeNeedsText: 'Enter a problem to analyze',
     analyzeAiOff: 'AI is off — enable it in Settings, or build the scene manually',
     analyzeNeedsKey: 'Connect AI to use this feature (click to open Connect AI)',
     cancelAnalyze: 'Cancel analysis',
     manual: 'Build a scene (no AI)',
+    analyzeNotOnPhone: 'AI problem analysis is not available on the phone yet',
     undo: 'Undo (Ctrl+Z)',
     redo: 'Redo (Ctrl+Y)',
     settings: 'Settings',
   },
   ai: {
     notAllowed: 'AI: not enabled',
+    notOnPhone: 'AI: not on the phone yet',
+    notOnPhoneHint:
+      'The Android copy has no AI yet, neither online nor on the phone. Simulations, samples and Build a scene work as usual.',
     notAllowedHint:
       'AI is not enabled on this computer yet (18+ not confirmed). Simulations work as usual.',
     offline: 'AI: offline',
@@ -70,6 +138,10 @@ const en: Messages = {
     foundIn: '{count} in {subject}',
     clearSearch: 'Clear search',
     comingSoon: 'Coming soon',
+    badge3d: '3D',
+    badge2d: '2D',
+    view3d: 'Has a 3D view.',
+    view2d: '2D view.',
     historyEmpty: 'No simulations yet. Simulations you run will appear here.',
   },
   chapters: {
@@ -128,7 +200,17 @@ const en: Messages = {
     uniformMotion: 'Uniform linear motion',
     uniformAcceleration: 'Uniformly accelerated motion',
     freeFall: 'Free fall',
+    fallMarker: 'A shot past a marker',
+    twinDrop: 'Two shots dropped',
     horizontalProjectile: 'Horizontal projectile',
+    droneDrop: 'Drone delivery drop',
+    tableEdge: 'Marble off the table edge',
+    shotPut: 'Shot put',
+    basketShot: 'Basketball shot',
+    basketShotDrag: 'Basketball shot with drag',
+    coastingCart: 'Cart after release',
+    cargoTow: 'Winch and loaded cart',
+    springLauncher: 'Toy launcher',
     obliqueProjectile: 'Oblique projectile',
     forceComposition: 'Adding and resolving forces',
     newtonLaws: "Newton's laws",
@@ -288,6 +370,44 @@ const en: Messages = {
     conservation: 'Restoration ecology and conservation',
     sustainability: 'Sustainable development',
     fourierSeries: 'Harmonics and Fourier series',
+    gravityTiming: 'Measuring the acceleration of free fall',
+    reactionRuler: 'Falling ruler and reaction time',
+  },
+  lessonSims: {
+    label: 'Simulations of this lesson',
+    done: 'Prediction and challenges done',
+    newtonLaws: "Newton's laws",
+    newtonThirdLaw: "Newton's third law",
+    freeFall: 'Drop',
+    horizontalProjectile: 'From a tower',
+    obliqueProjectile: 'Oblique throw',
+    shotPut: 'Shot put',
+    basketShot: 'Basketball shot',
+    basketShotDrag: 'Basketball shot with drag',
+    droneDrop: 'Drone delivery',
+    tableEdge: 'Marble from a table',
+    gravityTiming: 'Measure g',
+    fluidFall: 'Air and vacuum',
+    reactionRuler: 'Falling ruler',
+    coastingCart: 'Cart after release',
+    cargoTow: 'Winch and loaded cart',
+    springLauncher: 'Toy launcher',
+    fallMarker: 'A shot past a marker',
+    twinDrop: 'Two shots dropped',
+    words: {
+      droneDrop: 'drone, delivery, parcel, package drop',
+      tableEdge: 'marble, table edge, workbench, horizontal launch',
+      shotPut: 'shot put, athletics, release angle, throwing circle',
+      basketShot: 'basketball, shoot a basket, free throw, rim, free-throw line',
+      basketShotDrag: 'basketball, shoot a basket, air resistance, drag force, rim',
+      gravityTiming: 'measure g, light gate, photogate',
+      reactionRuler: 'falling ruler, ruler drop, human reaction time',
+      coastingCart: 'cart, inertia, release, Newton first law',
+      cargoTow: 'winch, loaded cart, Newton second law, pulling force',
+      springLauncher: 'launcher, toy cart, spring, recoil, Newton third law',
+      fallMarker: 'steel shot, painted marker, fall intervals, marker time',
+      twinDrop: 'two steel shots, release heights, mass, landing time',
+    },
   },
   stage: {
     regionLabel: 'Simulation stage',
@@ -416,6 +536,10 @@ const en: Messages = {
     resizeRight: 'Drag to resize the Properties panel',
     resizeLeft: 'Drag to resize the Library',
     exitPresentation: 'Exit presentation (Esc)',
+    toggleLibrary: 'Topic library',
+    toggleInspector: 'Properties and Science Card',
+    rotateTitle: 'Turn your device sideways',
+    rotateBody: 'SimLab works in landscape. Turn your device sideways to continue.',
   },
   settings: {
     nav: {
@@ -427,6 +551,9 @@ const en: Messages = {
       appearanceHint: 'Basic/Advanced mode, colours, text size, language, motion and layout.',
       simulation: 'Simulation & performance',
       simulationHint: 'Display quality for this computer and the default gravity.',
+      camera: 'Camera and gestures',
+      cameraHint:
+        'Use your hand in front of the camera to pick up and drag bodies in physics lessons, or to play SimLab 3D.',
       aiHint: 'Choose the online AI provider, enter the API key, set limits and the fallback.',
       teacher: 'AI Teacher',
       teacherHint: 'Deepthink (a second AI reviews the answer) and what data is sent.',
@@ -511,6 +638,8 @@ const en: Messages = {
     aiDailyCap: 'Maximum AI calls per day',
     aiDailyCapHint:
       'Reading one problem uses about 2–4 calls. Set 0 for no limit. The limit avoids using up the free quota or spending money by accident. AI that runs on this computer (Gemma, Ollama, LM Studio, llama.cpp) does not count.',
+    keyNotOnAndroid:
+      'The Android copy cannot store an API key yet, so AI is not available on the phone. The simulations work as usual.',
     aiUsageToday: 'Used today: {count}/{cap} calls.',
     aiUsageTodayNoCap: 'Used today: {count} calls.',
     aiClearCache: 'Clear saved problems ({count})',
@@ -674,6 +803,15 @@ const en: Messages = {
     explainUnsafe:
       'The explanation was hidden because it contained unsuitable content. The program’s results are still correct.',
     answers: 'Answers',
+    resultTitle: 'Why did this happen?',
+    paramsUsed: 'Parameters used',
+    result: 'Result',
+    why: 'Why',
+    defaultsSummary: 'Default values',
+    viewFull: 'View the full solution',
+    closeResult: 'Close explanation',
+    enabled: 'On',
+    disabled: 'Off',
     steps: 'Step-by-step solution',
     check: 'Numerical check',
     agree: 'agrees, deviation {value}',
@@ -833,19 +971,60 @@ const en: Messages = {
     cached:
       'This problem was read and confirmed before, so the AI is not called again. Check the table as usual.',
     readAgain: 'Read again with AI',
+    pipeline: {
+      title: 'How SimLab handles this problem ({n} steps)',
+      note: 'The AI only reads the problem, picks out the data and (if you open it) explains the results in words. Every other number is computed by SimLab with formulas, and only after you confirm.',
+      step: {
+        problem: 'Problem',
+        safety: 'Content safety check',
+        read: 'Recognise the topic',
+        extract: 'Pick out the data and the questions',
+        check:
+          'Check the data: every number must be in the problem, defaults are filled in by code',
+        confirm: 'Confirm the data table',
+        compute: 'Compute with formulas and a numerical solver',
+        crossCheck: 'Cross-check with a second method (where the topic has one)',
+        card: 'Science Card: model, assumptions, sources',
+      },
+      actor: { ai: 'AI', simlab: 'SimLab', learner: 'You' },
+      status: {
+        done: 'Done',
+        cached: 'Reused a confirmed reading',
+        fix: 'Needs fixing',
+        review: 'Needs your review',
+        pending: 'Waiting',
+      },
+    },
     signHint: 'Check the sign (+ or −) of this charge against the problem.',
   },
   project: {
     privacy: 'Privacy & safe AI use',
     file: 'File',
     save: 'Save simulation (.stemsim) — Ctrl+S',
+    saveTouch: 'Save simulation (.stemsim)',
     open: 'Open .stemsim file — Ctrl+O',
+    openTouch: 'Open .stemsim file',
     exportPng: 'Export PNG image',
     sources: 'Sources & assumptions',
     tour: 'Quick tour',
     machineInfo: 'Machine info',
     machineInfoMeasured: 'measured {when}',
     machineInfoClose: 'Close',
+    machineInfoBenchmark: 'Start-up benchmark',
+    machineInfoGpu: 'GPU',
+    machineInfoGpuKind: {
+      software: 'drawn by the CPU',
+      integrated: 'integrated GPU',
+      discrete: 'discrete graphics card',
+      unknown: 'kind not known',
+    },
+    machineInfoPixelRatio: 'Pixel ratio',
+    machineInfoPixelRatioCap: 'this quality draws at most {cap}',
+    machineInfoRefresh: 'Screen frame rate',
+    machineInfoRefreshValue: '{hz} Hz',
+    machineInfoBrowser: 'Chrome / WebView',
+    machineInfoWindow: 'Window',
+    machineInfoWindowValue: '{width} × {height} px',
     dismiss: 'Dismiss',
     nothingToSave: 'No topic is open.',
     saved: 'Saved: {name}',
@@ -901,15 +1080,21 @@ const en: Messages = {
     problemTitle: 'Type a problem',
     problemBody:
       'Paste a physics problem and click Analyze: the AI reads it and you check the "I understood the problem as" table before running. Without AI, use Build manually.',
+    problemBodyAndroid:
+      "Paste a physics problem and tap Build a scene: you pick the topic and enter the problem's values yourself. AI problem analysis is not available on the phone yet.",
     stageTitle: 'Simulation stage',
     stageBody:
       'Space to run/pause, R to reset. Drag objects to intervene (the Science Card then switches to "approximate").',
+    stageBodyTouch:
+      'The ▶ button on the timeline runs and pauses, ↺ resets. Drag objects on the stage to intervene (the Science Card then switches to "approximate").',
     inspectorTitle: 'Properties & Science Card',
     inspectorBody:
       'Adjust parameters here. The Science Card shows the model, equations, assumptions, confidence and sources.',
     fileTitle: 'Save, open, export',
     fileBody:
       'Save a simulation as a .stemsim file, export PNG images, and open Sources & assumptions for the judges. F5: presentation mode.',
+    fileBodyTouch:
+      'Save a simulation as a .stemsim file, export PNG images, and open Sources & assumptions for the judges.',
   },
   sourcesPage: {
     title: 'Sources & assumptions',
@@ -938,6 +1123,8 @@ const en: Messages = {
     fromStore:
       'This copy was installed from the Microsoft Store, which updates it when a new version is out. You can also open the Store to update now.',
     openStore: 'Open Microsoft Store',
+    fromApk:
+      'The Android copy is updated by installing a new APK. Open the releases page to get the latest one.',
     newVersion: 'Version {version} is available',
     needsInstaller:
       'This version changes the core of the app (needs core {native}), so the new installer is needed once.',
@@ -1006,7 +1193,7 @@ const en: Messages = {
       unavailable:
         'The version history could not be read. Simulations and everything else still work.',
       listLabel: 'Versions, newest first',
-      releasesPage: 'Open the releases page on GitHub',
+      releasesPage: 'Open the releases page',
       showWhatsNew: 'Show the "What\'s new" box again',
     },
   },
@@ -1110,6 +1297,8 @@ const en: Messages = {
     subjectsTitle: 'Subjects',
     problemPlaceholder:
       'Example: A ball is thrown at 20 m/s at 45°. Find the range.\n(Multi-line problems are fine. Ctrl+Enter to analyze.)',
+    problemPlaceholderTouch:
+      'Example: A ball is thrown at 20 m/s at 45°. Find the range.\n(Multi-line problems are fine.)',
     problemLabel: 'Type a problem or a question…',
     noSuggestions: 'This grade has no topics yet. Choose "All" in the Library to see every topic.',
     noAiNote: 'No AI or no internet? You can still learn: open a topic or build a scene.',
@@ -1131,6 +1320,175 @@ const en: Messages = {
     teacherOpen: 'Open AI Teacher',
     cameraButton: 'Photograph the problem',
   },
+  hand: {
+    start: 'Use your hand (camera)',
+    stop: 'Turn the camera off',
+    slowed: 'Hand tracking slowed down so this computer keeps up',
+    panel: 'Hand control',
+    previewLabel: 'The mirrored camera picture with the hand and arm bones it found',
+    on: 'Camera on',
+    starting: 'Turning the camera on…',
+    noHand: 'Hold one or both hands up in view.',
+    retry: 'Try again',
+    openSettings: 'Open camera settings',
+    dismiss: 'Close',
+    showPreview: 'Small camera picture',
+    pose: {
+      pinch: 'Pinching. If you hold a body, move your hand to drag it.',
+      grab: 'Fist. If you hold a body, move your hand to drag it.',
+      point: 'Pointing. Make a fist on a body to pick it up.',
+      open: 'Open hand. Make a fist on a body to pick it up.',
+      none: 'Make a fist on a body to pick it up.',
+    },
+    error: {
+      denied:
+        'I am not allowed to use the camera yet. Allow the camera in Windows, then try again.',
+      noCamera: 'I could not find a camera. Plug one in or choose another camera in Settings.',
+      unsupported: 'This browser does not let the app use a camera.',
+      lost: 'The camera was disconnected or taken by another app. Check the camera, then try again.',
+      failed: 'I could not start hand tracking. Please try again.',
+    },
+    settings: {
+      android: 'Hand control by camera is not available on phones yet.',
+      howTitle: 'How to use it',
+      howIntro:
+        'In a physics lesson with a body you can drag, press "Use your hand" on the simulation toolbar. In SimLab 3D, press Esc, then "Play with my hands (camera)": the game\'s controls list shows the signs. Sit or stand so the camera sees your shoulders and your hand.',
+      howPinch:
+        'Move your hand to a body until it has a ring around it, then make a fist (or pinch your thumb and index finger): you pick it up.',
+      howMove: 'Keep your hand closed and move it: the body follows.',
+      howRelease: 'Open your hand: you let go.',
+      howTwo:
+        'Your two hands can hold two bodies at once where the lesson allows it: the two colliding disks, one wave source and point M, points M and N in the uniform electric field.',
+      howIntervened:
+        'Dragging by hand is like dragging with the mouse: the Science Card says "Intervened" because the result is a numerical simulation. The wave sources and points M and N are different: dragging them changes a parameter and the run starts again. The mouse and touch keep working as before.',
+      cameraTitle: 'Camera',
+      camera: 'Camera to use',
+      cameraDefault: "The computer's default camera",
+      cameraMissing: 'The chosen camera (not found)',
+      findCameras: 'Look for cameras again',
+      cameraHint:
+        'Camera names appear only after you have allowed the camera once. You can choose an external camera plugged into the computer.',
+      preview: 'Show a small camera picture',
+      previewHint: 'Mirrored, with the finger and arm bones the camera found.',
+      sensitivity: 'Sensitivity',
+      sensitivityHint: 'Higher means a smaller hand movement moves the body further.',
+      privacyTitle: 'Privacy',
+      privacy:
+        'The camera turns on only when you press the button, and turns off when you press "Turn the camera off", leave the lesson, close SimLab 3D, or when the window is minimised or hidden. Pictures are turned into hand-joint coordinates on this computer and then dropped: SimLab stores and sends no picture, video or coordinates anywhere, and it also blocks the usage statistics the MediaPipe library would send to Google.',
+    },
+  },
+  handRoom: {
+    title: '3D hand test room',
+    view: 'A 3D lab bench with three cubes, a ball, a beaker and a box',
+    loading: 'Setting up the room…',
+    failed: 'We could not set up the 3D room on this computer. Please reload the page.',
+    devOnly: 'A page for the development team; it is not in any release. Nothing is recorded.',
+    reading: 'Hand read {rate} times/s · {ms} ms each',
+    howHand:
+      'Keep your hand in the dashed frame (with two hands, each has its own). Point at a thing until it glows, make a fist to take it, open your hand to let go. While you hold it, move your hand towards the camera to push it away.',
+    howMouse:
+      'Without the camera, use the mouse: hold the left button to take, turn the wheel to move further or nearer.',
+    goal: {
+      lift: 'Lift a thing up high',
+      stack: 'Put one cube on another',
+      box: 'Drop the ball into the box',
+      both: 'Hold two things with two hands',
+    },
+    done: 'done',
+    reset: 'Reset',
+    counts: 'Taken {taken} · closed on nothing {missed} · hand lost while holding {lost}',
+    thing: { cube: 'cube', ball: 'ball', beaker: 'beaker' },
+    hint: {
+      gone: 'No hand seen yet. Hold one in the dashed frame of the camera picture.',
+      edge: 'Your hand is at the edge. Move it to the middle.',
+      unsure: 'Not sure which hand this is. Open it and hold your hands further apart.',
+      free: 'Move your hand to a thing',
+      near: 'Make a fist to take the {thing}',
+      closing: 'Close a little tighter',
+      empty: 'Closed on nothing. Open your hand, then close it on a thing.',
+      taken: 'Your other hand has the {thing}',
+      holds: 'Holding the {thing}. Open your hand to let go.',
+    },
+  },
+  gestureRec: {
+    title: 'Record gesture data',
+    devOnly: 'A page for the development team; it is not in any release.',
+    noImages: 'Only joint coordinates are saved: no picture, no name.',
+    consent: {
+      label: 'The person has signed the consent form (under 18: both the student and a parent).',
+      required: 'Tick this box to be able to start.',
+    },
+    choose: 'Choose…',
+    place: {
+      label: 'Kind of session',
+      raw: 'Real session (used for training)',
+      pilot: 'Trial (will be deleted)',
+    },
+    open: '{place} · Code {participant} · Session {session}',
+    resumed:
+      'The file of this code and session already has takes. If this is the same person, press "Go on"; if not, reload the page and choose the right code.',
+    participant: 'Participant code',
+    session: 'Session',
+    lighting: { label: 'Lighting', bright: 'Bright', normal: 'Normal', dim: 'Rather dark' },
+    mainHand: { label: 'Main hand', left: 'Left hand', right: 'Right hand' },
+    start: 'Start (turns the camera on)',
+    cameraOn: 'Turn the camera on',
+    cameraHint:
+      'Stand or sit so that the camera sees both shoulders and one hand. Hold still for about 2 seconds and "Next" lights up.',
+    status: {
+      hand: 'Hand seen',
+      noHand: 'No hand yet',
+      arm: 'Both shoulders seen',
+      noArm: 'Shoulders not seen yet',
+      hz: '{hz} readings per second',
+    },
+    next: 'Next',
+    back: 'Back',
+    countdown: 'Get ready… {count}',
+    go: 'Now!',
+    still: 'Hold still…',
+    take: 'Take {n}/{total}',
+    progress: 'Time of this take',
+    otherHand: 'Use your OTHER hand.',
+    redo: 'Record the last take again',
+    skip: 'Skip this take',
+    pause: 'Pause',
+    paused: 'Paused',
+    resume: 'Go on',
+    saving: 'Saving…',
+    saved: 'The last take is saved.',
+    saveFailed: 'This take is not saved yet. Check that the dev server is running, then try again.',
+    conflict:
+      "This session's file does not accept the take. Check the code, session, lighting and main hand, and record only in the main project folder.",
+    changed:
+      "This session's file was changed outside this page (another window is recording, or it was deleted). The last take is not saved. Close the other window, reload the page and choose the codes again.",
+    retry: 'Save again',
+    abandoned: 'The last take was interrupted, so it was not saved. It will be recorded again.',
+    done: 'This session is finished',
+    summary: '{saved} takes saved, {redone} recorded again, {skipped} skipped.',
+    prompt: {
+      pose: {
+        pinch: 'Pinch thumb and index finger; move slowly and turn your wrist a little',
+        grab: 'Make a fist; move slowly and turn your wrist a little',
+        point: 'Point with your index finger; move slowly and turn your wrist a little',
+        open: 'Open your whole hand; move slowly and turn your wrist a little',
+        none: 'Let your hand relax naturally: no pinch, fist, pointing or open hand',
+      },
+      motion: {
+        push: 'Push your hand towards the camera once, then hold still',
+        pull: 'Pull your hand towards yourself once, then hold still',
+        swipeLeft: 'Swipe your hand to your left once, then hold still',
+        swipeRight: 'Swipe your hand to your right once, then hold still',
+        raise: 'Raise your hand once, then hold still',
+      },
+      idle: {
+        talk: 'Talk to the camera as usual',
+        desk: 'Type, use the mouse, reach for things',
+        free: 'Small everyday things: scratch your head, drink, adjust your glasses',
+        use: 'Use your hand as when controlling SimLab: move, pinch and drag',
+      },
+    },
+  },
   camera: {
     title: 'Photograph the problem',
     close: 'Close the camera',
@@ -1148,7 +1506,7 @@ const en: Messages = {
     blockedHint:
       'If the browser blocked it permanently, click the lock/site-settings icon next to the address bar, set Camera to “Allow”, then press Try again.',
     unsupported: 'This device has no supported camera.',
-    needGemma: 'No Gemma model yet. Download one in Settings → AI Teacher.',
+    needGemma: 'No Gemma model yet. Download one in Settings → AI in SimLab.',
     needVision:
       'Could not read the photo: need online AI (Gemini/Groq with a key) or a ready Gemma model.',
     readFailed: 'Could not read the problem in the photo. Please retake it more clearly.',
@@ -1854,7 +2212,7 @@ const en: Messages = {
     voiceOnline:
       'The Gemini voice is on: the text of each answer is sent to Google to be read aloud.',
     gemmaMissingNotice:
-      'Gemma is not ready: this model is not downloaded. Download it in Settings → AI Teacher, or choose “Online AI”.',
+      'Gemma is not ready: this model is not downloaded. Download it in Settings → AI in SimLab, or choose “Online AI”.',
     settings: 'Settings',
     localOnly: 'Questions are processed locally on this computer.',
     noWebgpuNotice:
@@ -1937,16 +2295,16 @@ const en: Messages = {
         'AI is not enabled for this profile. Complete the safety setup in Settings to continue.',
       noCloudKey: 'No API key is set for the answering model. Add one in Settings.',
       gemmaMissing:
-        'Gemma is not downloaded, or this browser has no WebGPU. Check Settings → AI Teacher.',
+        'Gemma is not downloaded, or this browser has no WebGPU. Check Settings → AI in SimLab.',
       webgpu: 'This browser or device has no WebGPU support, so Gemma cannot run on it.',
       gemmaStalled:
         'Gemma wrote nothing for a long time, so it was stopped and restarted. Please ask again; if it stays slow, pick "Short" answers or a smaller model in Settings.',
       gemmaGpu:
         'The graphics card stopped Gemma (out of memory or a driver reset). You can ask again; if it happens again, close other apps or pick a smaller model.',
       gemmaGpuBlocked:
-        'The graphics card hung while running Gemma. So the computer does not restart, Gemma stays off until you reopen the app. Pick the discrete card in Settings → GPU for Gemma, use a smaller model, or ask through an API.',
+        'The graphics card reported an error while running Gemma (out of graphics memory, or the card hung). To keep the computer safe, Gemma is paused until you reopen the app or turn it back on in Settings → GPU for Gemma. You can choose “Short” answers, a smaller model, or ask through an API.',
       gemmaFailed:
-        'Gemma hit an error while answering. Please ask again; if it repeats, open Settings → AI Teacher.',
+        'Gemma hit an error while answering. Please ask again; if it repeats, open Settings → AI in SimLab.',
       crisis:
         'I’m sorry you are having a hard time. Please tell a trusted adult now. If you are in immediate danger in Vietnam, call 111 or 115. This message was not sent to AI.',
       personal:
@@ -2108,6 +2466,10 @@ const en: Messages = {
       'With Gemma: only when Deepthink is on, the question, Gemma’s draft, related library excerpts, the summary of the older conversation (if any) and the screen context (if you turned it on) go → {name} for review. Nothing goes to the fallback provider.',
     flowWiki: 'Wikipedia lookup is on: question → Wikipedia.',
     flowVoice: 'Reading aloud with the Gemini voice is on: answer text → Google.',
+    flowVoiceWindows:
+      'Reading aloud with the system voice “{voice}”, which reads online: answer text → that voice maker’s servers.',
+    flowVoiceWindowsFallback:
+      'If the chosen voice cannot read, the system voice “{voice}” reads instead, online: answer text → that voice maker’s servers.',
     flowPhoto:
       'When you photograph a problem (browser): the downscaled photo → {name} to read the text.',
     flowModelDownload:
@@ -2127,6 +2489,7 @@ const en: Messages = {
     deleteModel: 'Delete Gemma',
     downloading: 'Downloading the model. It can be large; keep the app open until it completes.',
     webgpuRequired: 'This browser or device has no WebGPU support, so Gemma cannot run on it.',
+    gemmaNotOnPhone: 'Gemma is not available on the phone yet.',
     openRepo: 'Open the model page',
     recommended: 'Recommended',
     progressPreparing: 'Preparing model download…',
@@ -2605,7 +2968,7 @@ const en: Messages = {
     engines: {
       system: {
         title: 'Windows voice',
-        hint: 'Free and offline. Sounds right once Windows has a Vietnamese voice installed.',
+        hint: 'Free. Sounds right once Windows has a Vietnamese voice installed. “Automatic” picks a voice that reads on this computer first; voices named “Online” read through Microsoft’s servers.',
       },
       gemini: {
         title: 'Gemini voice (online)',
@@ -2653,6 +3016,7 @@ const en: Messages = {
     localLicence:
       "Meta's MMS-TTS Vietnamese model ({size}), licence {licence}: non-commercial use only, with attribution.",
     localReady: 'Downloaded and ready.',
+    localNotOnPhone: 'The on-device voice is not available on the phone yet.',
     localDelete: 'Delete voice',
     localDownload: 'Download voice ({size})',
     localDownloading: 'Downloading…',
@@ -2690,6 +3054,10 @@ const en: Messages = {
         'The chosen voice took too long to answer: the Windows voice read the rest of the lesson instead.',
       systemVoice:
         "The Windows voice could not read the last sentence (the computer's speech engine reported an error). Try another voice.",
+      noSystemVoice:
+        'The computer lists no voice yet, so the last sentence was not read aloud. Try restarting the app, or add a voice in Windows Settings.',
+      noSystemVoiceHere:
+        'The last sentence was not read aloud: it must stay on this computer, and the chosen Windows voice reads online, or the computer has no Vietnamese voice that reads on it.',
       offline: 'No network: the Windows voice read the last answer instead.',
       notAllowed:
         'The Gemini voice needs the 18+ confirmation: the Windows voice read the last answer instead.',
@@ -2752,9 +3120,9 @@ const en: Messages = {
   },
   learn: {
     topicDone: 'Topic completed',
-    topicLearnedLeft: 'Studied — {done}/{total} steps done, still to do: {left}',
-    topicLearned: 'Studied',
-    chapterLearned: '{done}/{total} topics studied',
+    topicLearnedLeft: 'Opened — {done}/{total} steps done, still to do: {left}',
+    topicLearned: 'Opened',
+    chapterLearned: '{done}/{total} topics opened',
     leftPredict: 'Predict first',
     leftChallenges: '{count} challenge(s)',
     empty: 'Open a Physics topic for a prediction question and challenges.',
@@ -2766,11 +3134,15 @@ const en: Messages = {
     predictRight: 'Your prediction was right!',
     predictOther: 'The result differs from your prediction — well worth thinking about.',
     observed: 'Changing {param}: {quantity} went from {before} to {after}.',
+    comparedObserved: 'Centre-shot speed without drag: {before}; with drag: {after}.',
+    basketObserved: 'After increasing the speed, the computed result is: {outcome}.',
     explainYours: 'How would you explain it?',
     explainPlaceholder: 'Write a few lines in your own words (for you only: not saved, not sent).',
     explainHint: 'Tip: compare with the formulas in the Solution tab or the Science Card.',
     predictAgain: 'Predict again',
     dir: { up: 'Increases', down: 'Decreases', same: 'Stays the same' },
+    basketOutcome: { short: 'Short', score: 'Scores', long: 'Long' },
+    angleOrder: { less: 'Less than 45°', equal: 'Equal to 45°', greater: 'Greater than 45°' },
     ratio: {
       same: 'Stays the same',
       half: 'Halves',
@@ -2791,16 +3163,11 @@ const en: Messages = {
     goalMin: 'as small as possible',
     successTarget: 'Exactly! {quantity} = {value}, on target {goal} (only {diff} off).',
     successBest: 'Great! {quantity} = {value} — the largest possible is {best}.',
+    successBestMin: 'Great! {quantity} = {value} — the smallest possible is {best}.',
     showHint: 'Show a hint',
     badgesTitle: 'Your badges',
-    noBadges: 'Open a topic, try a prediction or a challenge to earn your first badge.',
+    noBadges: 'No badges yet. Badges show up here as you learn.',
     badges: {
-      firstSteps: 'First steps',
-      firstStepsDesc: 'Opened your first topic.',
-      explorer: 'Explorer',
-      explorerDesc: 'Opened {count} different topics.',
-      allSubjects: 'All three subjects',
-      allSubjectsDesc: 'Studied Physics, Chemistry and Biology.',
       predictor: 'Predictor',
       predictorDesc: 'Made predictions in {count} topics — right or wrong, both count.',
       challenger: 'Challenger',
@@ -2880,6 +3247,7 @@ const en: Messages = {
     askMeiosisPartHiddenQuestion:
       'At the “{stage}” stage (meiosis model, animal cell) I can’t clearly see the “{part}”. Is it there at that point, and when does it appear or disappear?',
     ageLocked: 'AI Teacher needs you to be 18 or older',
+    phoneLocked: 'AI Teacher is not available on the phone yet',
   },
   // AI Teacher's Advanced tabs (#234 step 5): plain words, real numbers only.
   teacherViews: {
@@ -2943,8 +3311,42 @@ const en: Messages = {
     open: 'SimLab 3D',
     openHint: 'A first-person 3D laboratory',
     title: 'SimLab 3D',
-    back: 'Back to SimLab',
     frameTitle: 'SimLab 3D game',
+    hand: {
+      none: 'Raise your index finger to walk forward, raise your index and middle fingers in a V to step back, open your hand to look round, or make a fist to grab or use.',
+      walk: 'Index finger: walk forward. From where you raised it, move your hand up and to the left or right: walk and turn. Right out to one side: turn on the spot. Straight up: run. Let your hand down out of the picture to stop.',
+      back: 'V sign: step back from where you raised it. Keep your hand in the middle to back up straight; move it out to one side to turn on the spot; move it up and aside to back up and turn. The V never runs. Let your hand down out of the picture to stop.',
+      run: 'Hand held high: run. Lower it to walk.',
+      turn: 'Hand out to one side: turning on the spot. Bring it back to the middle to walk on.',
+      low: 'Hand let down: standing still. Raise your index finger to walk on, or make a V to step back.',
+      unclear:
+        'I cannot see your hand clearly: bring the whole hand into the picture, closer to the camera, palm towards it.',
+      look: 'Open hand: look round. Move it to where you want to look.',
+      use: 'Fist: grab or use. Holding something, close and open your hand to put it down. Trial, with the hand still closed: push it forward to throw, swing it sideways to change the item slot, swing it up to jump.',
+      noCamera:
+        'I could not find a camera. Plug one in, or go back to SimLab and choose another one in Settings → Camera and gestures.',
+      panel:
+        'Your hand is now a pointer on the panel: make a fist to press, open your hand to let go, keep it closed and move it up or down to scroll.',
+      practice: {
+        title: 'Practice before playing · step {n} of {total}',
+        walk: 'Raise your index finger straight up and fold the others. This sign walks.',
+        back: 'Raise your index and middle fingers in a V. This sign steps back.',
+        look: 'Open your whole hand. This sign looks round.',
+        use: 'Make a tight fist. This sign grabs or uses things.',
+        rest: 'Lower your arm out of the picture. That stands still and rests your arm.',
+        hold: 'The camera sees it, hold still…',
+        tip: {
+          walk: 'Tip: come closer to the camera, turn your palm towards it and raise the whole index finger.',
+          back: 'Tip: come closer to the camera, turn your palm towards it and raise your index and middle fingers in a V.',
+          look: 'Tip: come closer to the camera, turn your palm towards it and spread all your fingers.',
+          use: 'Tip: come closer to the camera, fold all your fingers and keep your whole hand in the picture.',
+          rest: 'Tip: lower your hand all the way, until the camera no longer sees it.',
+        },
+        done: 'Practice done! Your hands now control the game.',
+        skip: 'Skip',
+        again: 'Practise again',
+      },
+    },
   },
 };
 

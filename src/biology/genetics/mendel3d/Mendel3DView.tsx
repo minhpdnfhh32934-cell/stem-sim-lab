@@ -84,6 +84,7 @@ import { Mendel3DSwitch } from './Mendel3DSwitch';
 import { buildMendelScene, type MendelScene } from './scene';
 import { currentMendel, useMendel3D, type MendelCameraMode } from './store';
 import '../../bio.css';
+import { pointerHint } from '@/ui/pointer';
 
 export type { RendererFactory };
 
@@ -738,9 +739,11 @@ function Mendel3DScene({
             <span className="muted">
               {Lz(COLOUR_NOTE)} {Lz(MENDEL_ILLUSTRATION)}{' '}
               {Lz(
-                L(
-                  'Bấm vào bố mẹ, một giao tử, một ô hay một ống để xem chi tiết; phóng to để đọc kiểu gen trong ô. Kéo để xoay, cuộn để phóng to.',
-                  'Click a parent, a gamete, a cell or a cylinder for details; zoom in to read the genotypes in the cells. Drag to rotate, scroll to zoom.',
+                pointerHint(
+                  L(
+                    'Bấm vào bố mẹ, một giao tử, một ô hay một ống để xem chi tiết; phóng to để đọc kiểu gen trong ô. Kéo để xoay, cuộn để phóng to.',
+                    'Click a parent, a gamete, a cell or a cylinder for details; zoom in to read the genotypes in the cells. Drag to rotate, scroll to zoom.',
+                  ),
                 ),
               )}
             </span>

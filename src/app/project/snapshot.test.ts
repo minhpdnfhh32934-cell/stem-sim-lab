@@ -3,6 +3,8 @@ import { useNavigationStore, type AppScreen } from '@/app/navigationStore';
 import { useLogistic } from '@/biology/ecology/store';
 import { openModule, useModuleStore } from '@/modules/moduleStore';
 import { openTeacher, useTeacherStore } from '@/teacher/teacherStore';
+import { useSimStore } from '@/app/sim/simStore';
+import { goHome, openTopic } from '@/app/topics';
 import { openProjectText } from './actions';
 import { parseSnapshot, restoreSnapshot, serializeSnapshot, takeSnapshot } from './snapshot';
 
@@ -51,6 +53,56 @@ describe('.stemsim snapshots', () => {
     expect(useLogistic.getState().K).toBe(500);
     expect(typeof useLogistic.getState().N0).toBe('number');
     expect(useLogistic.getState()).not.toHaveProperty('evil');
+  });
+
+  it('remembers the lesson whose row a simulation was opened from (#454)', async () => {
+    const reopen = async (text: string) => {
+      goHome();
+      const parsed = parseSnapshot(text);
+      expect(parsed.ok).toBe(true);
+      if (parsed.ok) await restoreSnapshot(parsed.snapshot);
+      return useSimStore.getState();
+    };
+    await openTopic('fluidFall', { lesson: 'freeFall', params: { H: 8 } });
+    const snap = takeSnapshot()!;
+    expect(snap.lesson).toBe('freeFall');
+    expect(await reopen(serializeSnapshot(snap))).toMatchObject({
+      lesson: 'freeFall',
+      params: { H: 8 },
+    });
+
+    // A file without it (older, or the simulation's own lesson), and a lesson that has no such row.
+    const { lesson, ...old } = snap;
+    expect(lesson).toBeDefined();
+    for (const file of [old, { ...snap, lesson: 'warpDrive' }])
+      expect(await reopen(JSON.stringify(file))).toMatchObject({
+        lesson: 'fluidFall',
+        params: { H: 8 },
+      });
+    expect(takeSnapshot()).not.toHaveProperty('lesson');
+    await openTopic('gravityTiming');
+    expect(takeSnapshot()).not.toHaveProperty('lesson');
+    goHome();
+  });
+
+  it('opens a version-1 horizontalProjectile file with the original topic id and inputs', async () => {
+    const oldFile = {
+      format: 'stemsim',
+      version: 1,
+      app: 'SimLab',
+      savedAt: '2026-12-01T00:00:00.000Z',
+      topicId: 'horizontalProjectile',
+      physics: {
+        params: { v0: 7.5, h0: 12, m: 0.73, g: 10 },
+        sources: { v0: 'user', h0: 'user', m: 'user', g: 'user' },
+        problem: null,
+      },
+    };
+    const parsed = parseSnapshot(JSON.stringify(oldFile));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) await restoreSnapshot(parsed.snapshot);
+    expect(useSimStore.getState().scene?.id).toBe('horizontalProjectile');
+    expect(useSimStore.getState().params).toMatchObject({ v0: 7.5, h0: 12, m: 0.73, g: 10 });
   });
 
   it.each<AppScreen>(['home', 'studio', 'teacher'])(

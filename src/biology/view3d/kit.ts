@@ -8,7 +8,9 @@
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import type { QualityTier } from '@/perf/tiers';
+import type { Insets } from '@/ui/three/frame';
 import type { LabelObstacles } from '@/ui/three/labelLayer';
+import type { RendererLike } from '@/ui/three/renderer';
 import { enableKeyShadow, type LookPreset } from '@/ui/three/lighting';
 import { contactShadow, disposeLightRig, lightRig } from './look';
 import { glass, roundedBox, solid, type GlassOptions, type SolidOptions } from './materials';
@@ -51,6 +53,8 @@ export interface Bounds {
   center: Vec3;
   radius: number;
   points?: Vec3[];
+  /** Extra screen space reserved around projected labels, added to the measured HUD insets. */
+  labelInsets?: Partial<Insets>;
 }
 
 /** A named framing of a scene besides the whole subject (a close-up). */
@@ -68,6 +72,8 @@ export interface Callout {
   color?: string;
 }
 
+export type Bio3DCameraMode = 'overview' | 'follow';
+
 export interface Bio3DScene {
   kit: SceneKit;
   bounds: Bounds;
@@ -84,6 +90,8 @@ export interface Bio3DScene {
   setTime?: (t: number) => void;
   /** Illustrative motion (Brownian particles): advances by dt seconds of animation. */
   tick?: (dt: number) => void;
+  /** Resizes only view-dependent illustration when the camera switches framing. */
+  setCameraMode?: (mode: Bio3DCameraMode, followWindowHeight?: number) => void;
   /** The motion stopped: show the resting picture (transitions finished). */
   rest?: () => void;
   /** What a tap's ray hits: an id the lesson defines, or null (nothing pickable). */
@@ -99,6 +107,11 @@ const LABEL_CLASS = {
   plain: 'three-label',
   strong: 'three-label three-label--title',
   muted: 'three-tag three-tag--tick',
+  // A number the app computed or the name of a part, drawn like a muted tag: the label declutter
+  // never hides it.
+  value: 'three-tag three-tag--tick three-tag--value',
+  // A mark on an upright scale: never moved off its height.
+  scale: 'three-tag three-tag--tick three-tag--scale',
 } as const;
 
 export class SceneKit {
@@ -115,6 +128,8 @@ export class SceneKit {
   readonly rig: THREE.Group;
   private readonly token: (name: string) => string;
   private readonly owned: { dispose: () => void }[] = [];
+  private readonly preparations: ((renderer: RendererLike) => void | Promise<void>)[] = [];
+  private disposed = false;
   private readonly materials = new Map<string, THREE.Material>();
   private readonly geometries = new Map<string, THREE.BufferGeometry>();
 
@@ -151,8 +166,33 @@ export class SceneKit {
   }
 
   keep<T extends { dispose: () => void }>(x: T): T {
+    if (this.disposed) {
+      x.dispose();
+      return x;
+    }
     this.owned.push(x);
     return x;
+  }
+
+  /** Work that must finish before a scene is exposed to its renderer. */
+  prepareWith(work: (renderer: RendererLike) => void | Promise<void>): void {
+    if (this.disposed) return;
+    this.preparations.push(work);
+  }
+
+  prepare(renderer: RendererLike): Promise<void> | null {
+    if (this.disposed || this.preparations.length === 0) return null;
+    return this.preparations.reduce<Promise<void>>(
+      (pending, work) =>
+        pending.then(() => {
+          if (!this.disposed) return work(renderer);
+        }),
+      Promise.resolve(),
+    );
+  }
+
+  get isDisposed(): boolean {
+    return this.disposed;
   }
 
   /**
@@ -288,11 +328,17 @@ export class SceneKit {
    * A text label drawn by the page (sharp at any zoom) at a point of the scene. The text comes
    * from the lesson (its model's names and values), never invented here.
    */
-  label(text: string, at: Vec3, variant: 'plain' | 'strong' | 'muted' = 'plain'): CSS2DObject {
+  label(
+    text: string,
+    at: Vec3,
+    variant: keyof typeof LABEL_CLASS = 'plain',
+    priority?: number,
+  ): CSS2DObject {
     const el = document.createElement('div');
     // The shared 3D tag look (ui.css): a glass pill, a heading pill, or a muted tick.
     el.className = LABEL_CLASS[variant];
     el.textContent = text;
+    if (priority !== undefined) el.dataset.labelPriority = String(priority);
     const o = new CSS2DObject(el);
     o.position.set(...at);
     this.scene.add(o);
@@ -301,6 +347,8 @@ export class SceneKit {
 
   /** Frees everything made through the kit and empties the scene. */
   dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
     for (const m of this.materials.values()) m.dispose();
     for (const g of this.geometries.values()) g.dispose();
     for (const x of this.sharedStore.values()) x.dispose();

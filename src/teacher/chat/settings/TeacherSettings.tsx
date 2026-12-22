@@ -11,6 +11,8 @@ import { runtimeName } from '@/app/ai/localRuntime';
 import { useLocalAiStore } from '@/ai/local/localAiStore';
 import { useChatStore } from '../chatStore';
 import { builtinKnowledge } from '../knowledge';
+import { onlineSystemVoice } from '@/teacher/voice/speak';
+import { useOsVoices } from '@/teacher/voice/useOsVoices';
 import { useVoiceStore } from '@/teacher/voice/voiceStore';
 import '../chat.css';
 
@@ -225,6 +227,19 @@ function DataFlow({ desktop }: { desktop: boolean }) {
   const selection = useLocalAiStore((s) => s.selected);
   const voiceEnabled = useVoiceStore((s) => s.enabled);
   const voiceEngine = useVoiceStore((s) => s.engine);
+  const voiceURI = useVoiceStore((s) => s.voiceURI);
+  const voices = useOsVoices();
+  // The system voice reads the answers, or takes over when the chosen voice cannot read (speak.ts):
+  // one that reads online sends the text to its maker, named by the voice's own name.
+  const online = voiceEnabled ? onlineSystemVoice(voices, voiceURI) : null;
+  const voiceOnline = online
+    ? t(
+        voiceEngine === 'system'
+          ? 'chatSettings.flowVoiceWindows'
+          : 'chatSettings.flowVoiceWindowsFallback',
+        { voice: online.name },
+      )
+    : null;
   const name = (p: string) => t(`settings.aiProviders.${p}` as MessageKey);
   const sent: string[] = [];
   if (engine === 'local') {
@@ -234,6 +249,7 @@ function DataFlow({ desktop }: { desktop: boolean }) {
       sent.push(t('chatSettings.flowThinkLocal', { name: name(chat.verifierProvider) }));
     if (chat.webLookup) sent.push(t('chatSettings.flowWiki'));
     if (voiceEnabled && voiceEngine === 'gemini') sent.push(t('chatSettings.flowVoice'));
+    if (voiceOnline) sent.push(voiceOnline);
     if (sent.length === 0) sent.push(t('chatSettings.flowNothingOnline'));
   } else {
     if (engine === 'cloud' && provider !== 'off') {
@@ -250,6 +266,7 @@ function DataFlow({ desktop }: { desktop: boolean }) {
     else sent.push(t('chatSettings.flowThink', { name: name(chat.verifierProvider) }));
     if (chat.webLookup) sent.push(t('chatSettings.flowWiki'));
     if (voiceEnabled && voiceEngine === 'gemini') sent.push(t('chatSettings.flowVoice'));
+    if (voiceOnline) sent.push(voiceOnline);
     // The camera reads photos with the cloud API only in the browser (see photoVision.ts).
     if (!desktop && provider !== 'off')
       sent.push(t('chatSettings.flowPhoto', { name: name(provider) }));

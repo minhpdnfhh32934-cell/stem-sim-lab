@@ -142,10 +142,7 @@ export interface GameOptions {
   models?: readonly SimulationModel[];
   /** Loads the lab pack in place of its own chunk and the fixtures above (tests). */
   labPack?: () => Promise<LabPack>;
-  /**
-   * Platform systems (input, renderer): input-polling systems (`runBeforeGameplay: true`) run
-   * before the game systems each frame; the rest run after them.
-   */
+  /** Platform systems (renderer, panels) run after the game systems each frame, input devices before. */
   platformSystems?: (game: Game) => GameSystem[];
   /**
    * Lets a frame go through (the browser: the next animation frame): a neighbour scene's placements are then
@@ -1076,15 +1073,7 @@ export class Game {
           ? {}
           : { prepareDoorsAhead: options.prepareDoorsAhead }),
       });
-      const early: GameSystem[] = [];
-      for (const system of options.platformSystems?.(game) ?? []) {
-        if (system.runBeforeGameplay) early.push(system);
-        else game.systems.add(system);
-      }
-      // Input-polling platform systems (GamepadInput) run before gameplay so look deltas and button
-      // presses written during update() are consumed by PlayerSystem et al. before input.endFrame()
-      // clears them at the end of the frame (N11, 2026-12-14).
-      if (early.length > 0) game.systems.prepend(early);
+      for (const system of options.platformSystems?.(game) ?? []) game.systems.add(system);
       await game.systems.initAll();
       game.subscriptions.add(
         events.subscribe('SceneLoaded', ({ kind }) => {

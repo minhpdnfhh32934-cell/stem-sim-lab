@@ -9,6 +9,7 @@ import {
   challengesFor,
   evaluate,
   optimum,
+  OPTIMUM_TOL,
   startParams,
   type Challenge,
 } from './challenges';
@@ -136,6 +137,40 @@ describe('challenges (answers checked by the engine)', () => {
     }
   });
 
+  it('places the drone challenge mat at the default range returned by solve()', async () => {
+    const challenge = CHALLENGES.find((x) => x.id === 'droneDrop.landingMat');
+    if (!challenge || challenge.goal.kind !== 'target')
+      throw new Error('missing drone landing mat');
+    const s = await scene(challenge.topic);
+    const range = s.solve(s.defaults, 'vi').answers.find((answer) => answer.id === 'range')?.value;
+    expect(range).toBeDefined();
+    expect(challenge.goal.value).toBe(range);
+  });
+
+  it('states the table-edge tolerance and keeps 1 m reachable on actual slider steps', async () => {
+    const challenge = CHALLENGES.find((x) => x.id === 'tableEdge.mat1');
+    if (!challenge || challenge.goal.kind !== 'target')
+      throw new Error('missing table-edge 1 m challenge');
+    expect(challenge.title.vi).toContain('khoảng 1 m');
+    expect(challenge.title.en).toContain('about 1 m');
+    expect(challenge.task.vi).toContain('sai lệch tối đa 5 cm');
+    expect(challenge.task.en).toContain('within 5 cm');
+
+    const s = await scene(challenge.topic);
+    for (const g of [9.8, 9.81, 10]) {
+      const start = startParams(s, challenge, g);
+      expect(onSliderStep(s, challenge, start), `g = ${g}`).toBe(true);
+    }
+  });
+
+  it('targets an exact scoring zero for both basket challenges', () => {
+    const basket = CHALLENGES.filter((challenge) => challenge.topic.startsWith('basketShot'));
+    expect(basket).toHaveLength(2);
+    for (const challenge of basket) {
+      expect(challenge.goal).toEqual({ answer: 'basket_miss', kind: 'target', value: 0, tol: 0 });
+    }
+  });
+
   for (const g of [9.81, 9.8, 10]) {
     it(`each challenge starts unsolved and can be solved inside the sliders (g = ${g})`, async () => {
       for (const c of CHALLENGES) {
@@ -162,6 +197,47 @@ describe('challenges (answers checked by the engine)', () => {
     const at44 = { ...start, angle: (44 * Math.PI) / 180 };
     expect(evaluate(s, c, at44, { angle: 'user' }, best.value).state).toBe('done');
   }, 60_000);
+
+  it('finds the shot-put optimum below 45° and on the actual angle slider steps', async () => {
+    const challenge = CHALLENGES.find((x) => x.id === 'shotPut.maxRange');
+    if (!challenge) throw new Error('missing shot-put optimum challenge');
+    const s = await scene('shotPut');
+    const angle = s.params.find((param) => param.key === 'angle');
+    if (!angle || angle.unit !== 'deg' || angle.step === undefined)
+      throw new Error('shot-put angle slider missing');
+    for (const g of [9.8, 9.81, 10]) {
+      const start = startParams(s, challenge, g);
+      const best = optimum(s, challenge, start);
+      const bestAngleDegrees = ((best.params.angle ?? 0) * 180) / Math.PI;
+      const v0 = start.v0 ?? 0;
+      const h0 = start.h0 ?? 0;
+      const closedFormAngle = Math.atan(v0 / Math.sqrt(v0 ** 2 + 2 * g * h0));
+      expect(best.params.angle, `closed form, g = ${g}`).toBeCloseTo(closedFormAngle, 4);
+      expect(bestAngleDegrees, `g = ${g}`).toBeGreaterThan(41);
+      expect(bestAngleDegrees, `g = ${g}`).toBeLessThan(43);
+      expect(bestAngleDegrees, `g = ${g}`).toBeLessThan(45);
+
+      const minimum = angle.min ?? 0;
+      const steps = Math.floor(((angle.max ?? minimum) - minimum) / angle.step + 1e-9);
+      let sliderBest = -Infinity;
+      let sliderBestParams = start;
+      for (let i = 0; i <= steps; i++) {
+        const candidate = { ...start, angle: toSI(minimum + i * angle.step, angle.unit) };
+        const value = answerValue(s, candidate, 'range') ?? -Infinity;
+        if (value > sliderBest) {
+          sliderBest = value;
+          sliderBestParams = candidate;
+        }
+      }
+      expect((best.value - sliderBest) / Math.abs(best.value), `g = ${g}`).toBeLessThanOrEqual(
+        OPTIMUM_TOL,
+      );
+      expect(
+        evaluate(s, challenge, sliderBestParams, { angle: 'user' }, best.value).state,
+        `slider candidate accepted, g = ${g}`,
+      ).toBe('done');
+    }
+  });
 
   it('changing a parameter that is not a control asks for a restart', async () => {
     const c = CHALLENGES.find((x) => x.id === 'freeFall.t2');

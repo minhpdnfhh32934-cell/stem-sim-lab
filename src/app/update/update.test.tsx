@@ -190,4 +190,17 @@ describe('update window at start-up (in-app updates)', () => {
     expect(invoke).toHaveBeenCalledWith('open_known_page', { id: 'store-updates' });
     expect(invoke).not.toHaveBeenCalledWith('web_update_check');
   });
+
+  it('the Android copy never checks for a web update: a new APK updates it', async () => {
+    channel.current = 'android';
+    await startUpCheck({});
+    expect(useUpdateStore.getState().dialogOpen).toBe(false);
+    await act(async () => {
+      await checkForUpdate();
+    });
+    expect(screen.getByText(/cài tệp APK mới/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mở trang tải bộ cài' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cập nhật ngay' })).toBeNull();
+    expect(invoke).not.toHaveBeenCalledWith('web_update_check');
+  });
 });

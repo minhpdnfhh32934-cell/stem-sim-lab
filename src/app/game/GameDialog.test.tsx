@@ -1,7 +1,10 @@
-import { act, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useHandStore } from '@/input/hand/handStore';
+import { FRAME_ACTIVITY } from '@/learn/useBreakReminder';
+import { toast, useToastStore } from '@/ui/toast';
 import { GameDialog } from './GameDialog';
+import type { SimlabGame } from './gameBridge';
 import { closeGame, openGame, useGameStore } from './gameStore';
 
 afterEach(() => {
@@ -20,22 +23,69 @@ describe('SimLab 3D window (docs/GAME.md)', () => {
     });
     const frame = screen.getByTitle('Trò chơi SimLab 3D');
     expect(frame.getAttribute('src')).toMatch(/game\/index\.html$/);
-    // The released game (user decision 13/11/2026): the bar is the way back and the title only.
+    // No bar above the game (user decision 02/12/2026): the way back is in the game's own menu.
+    expect(screen.getByRole('dialog', { name: 'SimLab 3D', hidden: true })).toBeInTheDocument();
+    expect(screen.queryAllByRole('button', { hidden: true })).toHaveLength(0);
     expect(screen.queryByText('Bản thử nghiệm')).toBeNull();
     expect(screen.queryByText(/đang chờ giáo viên duyệt/)).toBeNull();
-    const bar = document.querySelector('.game-dialog__bar');
-    expect(bar?.children).toHaveLength(2);
-    expect(screen.getByRole('heading', { name: 'SimLab 3D' })).toBeInTheDocument();
   });
 
-  it('"Về SimLab" closes it and drops the frame (its GPU context goes with it)', async () => {
+  it("the game's \"Về SimLab\" closes it and drops the frame (its GPU context goes with it)", () => {
     render(<GameDialog />);
     act(() => {
       openGame('vi');
     });
-    await userEvent.click(screen.getByRole('button', { name: 'Về SimLab' }));
+    const w = window as unknown as { simlabGame?: SimlabGame };
+    expect(w.simlabGame).toBeDefined();
+    act(() => {
+      w.simlabGame?.back();
+    });
     expect(useGameStore.getState().open).toBe(false);
     expect(document.querySelector('iframe')).toBeNull();
+    expect(w.simlabGame).toBeUndefined();
+  });
+
+  it('playing counts for the break reminder, and toasts show over the game (A4.1)', () => {
+    render(<GameDialog />);
+    act(() => {
+      openGame('vi');
+    });
+    const frame = screen.getByTitle<HTMLIFrameElement>('Trò chơi SimLab 3D');
+    fireEvent.load(frame);
+    const seen = vi.fn();
+    window.addEventListener(FRAME_ACTIVITY, seen);
+    frame.contentWindow?.dispatchEvent(new Event('pointerdown'));
+    window.removeEventListener(FRAME_ACTIVITY, seen);
+    expect(seen).toHaveBeenCalledOnce();
+    // The modal is in the top layer: a toast must be inside it to be seen.
+    act(() => {
+      toast('Nghỉ mắt vài phút nhé');
+    });
+    const dialog = screen.getByRole('dialog', { name: 'SimLab 3D', hidden: true });
+    expect(within(dialog).getByText('Nghỉ mắt vài phút nhé')).toBeInTheDocument();
+    // Closing it gives the keyboard back to the game.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng thông báo', hidden: true }));
+    expect(useToastStore.getState().toasts).toHaveLength(0);
+    expect(document.activeElement).toBe(frame);
+  });
+
+  it('a camera left on ends when the game opens and when it closes; on, it shows over the game', () => {
+    render(<GameDialog />);
+    useHandStore.setState({ status: 'on' });
+    act(() => {
+      openGame('vi');
+    });
+    expect(useHandStore.getState().status).toBe('off');
+    act(() => {
+      useHandStore.setState({ status: 'on', poses: ['none'] });
+    });
+    const dialog = screen.getByRole('dialog', { name: 'SimLab 3D', hidden: true });
+    expect(within(dialog).getByText('Camera đang bật')).toBeInTheDocument();
+    expect(within(dialog).getByText(/^Giơ ngón trỏ để đi/)).toBeInTheDocument();
+    act(() => {
+      closeGame();
+    });
+    expect(useHandStore.getState().status).toBe('off');
   });
 
   it('the game starts in the app language once; a choice made in the game stays', () => {

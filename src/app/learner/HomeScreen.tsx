@@ -18,15 +18,17 @@ import { useT, type MessageKey } from '@/app/i18n';
 import { useLayoutStore } from '@/app/layout/layoutStore';
 import { availableCount, suggestions } from '@/app/levels';
 import { SUBJECT_ICON } from '@/app/subjectIcons';
-import { openTopic, subjectOf } from '@/app/topics';
+import { openLessonSim, openTopic, subjectOf } from '@/app/topics';
 import { SUBJECTS, useWorkspaceStore, type Subject } from '@/app/workspaceStore';
 import { useAiStore } from '@/ai/aiStore';
 import { cx } from '@/ui/cx';
 import { openTeacher } from '@/teacher/teacherStore';
-import { teacherLocked, useSafetyStore } from '@/safety/safetyStore';
+import { TEACHER_BLOCK_TEXT, useTeacherBlock } from '@/safety/safetyStore';
 import { useAnalysisEngine } from '@/app/ai/engineChoice';
+import { useIsAndroid } from '@/app/android/platform';
 import { useProfileStore, type GradeChoice } from './profileStore';
 import './learner.css';
+import { touchFirst } from '@/ui/pointer';
 
 /**
  * Home screen "Hôm nay học gì?" (PROMPT_PHAN_2 A4.2), shown while no topic is open:
@@ -35,9 +37,14 @@ import './learner.css';
  */
 export function HomeScreen() {
   const t = useT();
-  const teacherOff = useSafetyStore(teacherLocked);
+  const teacherOff = useTeacherBlock();
   const profile = useProfileStore(
-    useShallow((s) => ({ grade: s.grade, interests: s.interests, lastTopic: s.lastTopic })),
+    useShallow((s) => ({
+      grade: s.grade,
+      interests: s.interests,
+      lastTopic: s.lastTopic,
+      lastLesson: s.lastLesson,
+    })),
   );
   const lastSubject = profile.lastTopic ? subjectOf(profile.lastTopic) : undefined;
   const picks = suggestions(profile.grade, profile.interests);
@@ -59,7 +66,7 @@ export function HomeScreen() {
             type="button"
             className={cx('btn btn--accent home__continue', `subject--${lastSubject}`)}
             onClick={() => {
-              void openTopic(profile.lastTopic ?? '');
+              void openLessonSim(profile.lastLesson ?? '', profile.lastTopic ?? '');
             }}
           >
             <Play size={18} strokeWidth={2} aria-hidden="true" />
@@ -124,12 +131,14 @@ export function HomeScreen() {
           <GraduationCap size={22} strokeWidth={1.5} aria-hidden="true" />
           <div>
             <p className="home__teacher-title">{t('home.teacherTitle')}</p>
-            <p className="home__note">{t(teacherOff ? 'teacher.ageLocked' : 'home.teacherBody')}</p>
+            <p className="home__note">
+              {t(teacherOff ? TEACHER_BLOCK_TEXT[teacherOff] : 'home.teacherBody')}
+            </p>
           </div>
           <button
             type="button"
             className="btn home__teacher-open"
-            disabled={teacherOff}
+            disabled={teacherOff !== null}
             onClick={openTeacher}
           >
             {t('home.teacherOpen')}
@@ -193,6 +202,8 @@ function ProblemBox() {
   const needsKey = ai.provider !== 'off' && ai.status === 'noKey' && !onDevice;
   const canAnalyze =
     (ai.provider !== 'off' || onDevice) && !running && problemText.trim().length > 0;
+  // No AI reads a problem on the Android copy (plan #402): "Tự dựng cảnh" is the main button.
+  const android = useIsAndroid();
   const {
     cameraAllowed,
     cameraOpen,
@@ -221,7 +232,7 @@ function ProblemBox() {
         id={id}
         className="home__problem-field"
         rows={3}
-        placeholder={t('home.problemPlaceholder')}
+        placeholder={t(touchFirst() ? 'home.problemPlaceholderTouch' : 'home.problemPlaceholder')}
         value={problemText}
         spellCheck={false}
         onChange={(e) => {
@@ -230,20 +241,22 @@ function ProblemBox() {
         onKeyDown={onKeyDown}
       />
       <div className="home__problem-actions">
+        {!android && (
+          <button
+            type="button"
+            className="btn btn--accent"
+            disabled={!canAnalyze && !needsKey}
+            onClick={() => {
+              void submitProblem(problemText);
+            }}
+          >
+            <Sparkles size={16} strokeWidth={1.75} aria-hidden="true" />
+            {needsKey ? t('home.connectFirst') : t('home.analyze')}
+          </button>
+        )}
         <button
           type="button"
-          className="btn btn--accent"
-          disabled={!canAnalyze && !needsKey}
-          onClick={() => {
-            void submitProblem(problemText);
-          }}
-        >
-          <Sparkles size={16} strokeWidth={1.75} aria-hidden="true" />
-          {needsKey ? t('home.connectFirst') : t('home.analyze')}
-        </button>
-        <button
-          type="button"
-          className="btn"
+          className={android ? 'btn btn--accent' : 'btn'}
           aria-label={t('topbar.manual')}
           onClick={() => {
             void openManual();
@@ -267,6 +280,7 @@ function ProblemBox() {
           </button>
         )}
       </div>
+      {android && <p className="home__note">{t('topbar.analyzeNotOnPhone')}</p>}
       {cameraOpen && (
         <CameraDialog
           open={cameraOpen}

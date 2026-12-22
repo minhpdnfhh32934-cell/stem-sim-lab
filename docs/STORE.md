@@ -39,6 +39,15 @@ Quyết định của người dùng (13/10/2026):
   Claude điền bản nộp trong Chrome của người dùng: chữ "Có gì mới" 0.8.2 (vi, en) lấy từ hai tệp
   listing, lý do `runFullTrust` giữ từ lần trước; người dùng tự kéo tệp gói vào (tiện ích Chrome chỉ
   gửi được tệp dưới 10 MB). Ảnh giữ như bản nộp 4.
+- Ảnh chụp 0.12.1 (21/11/2026; người dùng: "thay đổi ảnh screenshot mới trong ms store"): 8 ảnh PNG
+  1366×768 của giao diện hiện tại (giao diện Bàn thí nghiệm của bộ ảnh 0.8.1 đã bỏ từ 15/11/2026),
+  thứ tự = tên tệp: 1 sinh thái 3D (Con mồi – vật ăn thịt), 2 SimLab 3D (menu của game), 3 giao thoa
+  sóng hai nguồn, 4 ADN → mARN → Protein 3D, 5 chuẩn độ acid – base, 6 nguyên phân 3D, 7 Science
+  Studio, 8 trang mở đầu. Không có ảnh AI Teacher: không có câu trả lời thật thì ảnh chỉ là trang lúc
+  chưa kết nối AI (người dùng đã bỏ ảnh đó ngày 13/11/2026). Chụp bằng
+  `node scripts/store/screenshots.mjs` (dev server trên localhost:1420, mọi máy chủ AI bị chặn; máy
+  chụp dùng WebGL trên card AMD Radeon 780M). Claude tải 8 ảnh lên bản nộp 7 cho cả trang tiếng
+  Việt và tiếng Anh, thay 7 ảnh của bản nộp 4.
 - Ảnh chụp 0.8.1 (8 ảnh PNG 1366×768, giao diện Bàn thí nghiệm, thứ tự = tên tệp): 1 sinh thái 3D
   (Con mồi – vật ăn thịt), 2 AI Teacher, 3 giao thoa sóng hai nguồn, 4 ADN → mARN → Protein 3D,
   5 chuẩn độ acid – base, 6 nguyên phân 3D, 7 Science Studio, 8 trang mở đầu. Chụp bằng
@@ -51,6 +60,57 @@ Quyết định của người dùng (13/10/2026):
 - Bản nộp 5 (gói `SimLab_0.8.2.0_x64.msix`): **gửi duyệt ngày 15/11/2026** (chi tiết ở mục bản
   nộp 5 phía trên). Chữ "Có gì mới": mục "— bản 0.8.2" trong hai tệp listing. Ảnh chụp giữ 7 ảnh
   của bản nộp 4.
+- Bản nộp 6 (gói `SimLab_0.12.0.0_x64.msix`, gồm cả 0.9.0, 0.9.1, 0.10.0 và 0.11.0): **đã lên
+  Store** (người dùng nộp và bấm **Publish now** ngày 20/11/2026; tối 20/11 khi Claude mở trang Overview,
+  trang ghi "In Microsoft Store", "Congrats! Your product is now updated" và "Store presence (Submission 6)"). Gói lấy từ artifact **simlab-store** của lượt Release 44681373015 (dựng thử
+  `publish=false`, main 0a662998; tệp .msix 110 MB vì có kèm `llama-server` cho Qwen; danh tính
+  `FPTTECH.SimLab`, `Version="0.12.0.0"`). Claude dùng bản nháp Submission 6 có sẵn trong Partner
+  Center (tạo 15/11/2026, chưa đổi gì): gỡ gói 0.8.2.0, điền chữ "Có gì mới" (mục "— bản 0.12.0"
+  trong hai tệp listing, vi và en); tùy chọn phát hành giữ "Don't publish this submission until I
+  select Publish now". Người dùng kéo tệp gói vào mục **Packages** (tiện ích Chrome chỉ gửi được tệp
+  dưới 10 MB) rồi nộp. Còn lại cho người dùng: duyệt xong (thường vài giờ, có khi tới 3 ngày làm việc)
+  thì bấm **Publish now** trên trang Overview. Ảnh chụp giữ 7 ảnh của bản nộp 4.
+- Bản nộp 7 (gói `SimLab_0.12.1.0_x64.msix`): **đã lên Store** (gửi duyệt và tự phát hành ngày 21/11/2026)
+  (20/11/2026; người dùng: "Làm gói 0.12.1.0 và nộp lại lên Store", rồi "publish bản cập nhật mới lên
+  ms store và github giùm tôi"). Gói 0.12.0.0 còn lỗi menu SimLab 3D (nút Cài đặt bị cắt trên màn
+  hình máy xách tay, PR #353). Bản nộp 6 đã duyệt xong, nên người dùng chọn phát hành nó trước rồi
+  nộp 0.12.1.0 ở bản nộp 7, thay vì hủy lượt duyệt đã đạt. Lõi lên 0.12.1 chỉ để Store nhận gói
+  (không có thay đổi mã Rust). Gói lấy từ artifact **simlab-store** của lượt dựng thử Release
+  44773060452 (`publish=false`, main 1ad03e90; 115 MB; `FPTTECH.SimLab`, `Version="0.12.1.0"`).
+  Claude tạo bản nháp Submission 7 (Start update), điền chữ "Có gì mới" (mục "— bản 0.12.1" trong
+  hai tệp listing, vi 1173 và en 1231 ký tự), gỡ gói 0.12.0.0 khỏi mục Packages và đổi tùy chọn phát
+  hành thành "Publish this submission as soon as it passes certification" (người dùng muốn bản mới
+  tự lên Store). Người dùng kéo tệp gói vào mục **Packages** (tiện ích Chrome chỉ gửi được tệp dưới
+  10 MB; Partner Center báo "Validated"). Gói mới làm mục **Submission options** thành "Incomplete":
+  ô lý do `runFullTrust` trống (người dùng: "hiện đang thiếu submission option trong ms store kìa").
+  Claude dán lý do ở bước 5, bấm Save, rồi **Submit for certification** (trang báo "Update in
+  certification"). Ngày 21/11/2026 người dùng báo "Store đã duyệt xong"; Claude mở trang Overview:
+  "In Microsoft Store", "Congrats! Your product is now updated" và "Store presence (Submission 7)".
+- Bản nộp 8 (gói `SimLab_0.12.2.0_x64.msix`): **đã lên Store** (gửi duyệt ngày 01/12/2026; ngày
+  03/12/2026 trang Overview ghi "In Microsoft Store" và "Store presence (Submission 8)"). Chuẩn bị ngày 30/11/2026 (kế hoạch #364, người dùng chọn "Phát hành
+  bản mới"). Lõi lên 0.12.2 vì `Cargo.lock` đổi (bản vá bảo mật #361). Chữ "Có gì mới" là mục
+  "— bản 0.12.2" trong hai tệp listing (trên Partner Center: vi 374, en 377 ký tự). Ngày 01/12/2026
+  người dùng: "em up lên ms store giúp anh". Gói nặng 115 MB, tiện ích Chrome chỉ gửi tệp dưới
+  10 MB, nên Claude chạy một máy chủ nhỏ chỉ trên `127.0.0.1` (chỉ trả đúng tệp gói, chỉ cho
+  `https://partner.microsoft.com`); người dùng tự bấm "Cho phép" khi Chrome hỏi quyền truy cập
+  mạng cục bộ cho trang đó; trang đọc tệp rồi thả vào ô **Packages**. Lần thả đầu bị 401 vì phiên
+  đăng nhập của tab (mở từ tối hôm trước) đã hết hạn: tải lại trang rồi thả lại thì tải lên được.
+  Partner Center báo "Validated" (chỉ cảnh báo `runFullTrust` như mọi lần); Save gỡ gói 0.12.1.0.
+  Mục **Submission options** không đổi (lý do `runFullTrust` còn nguyên, "Publish this submission
+  as soon as it passes certification"), rồi Claude bấm **Submit for certification**.
+- Bản nộp 9 (gói `SimLab_0.12.3.0_x64.msix`): **gửi duyệt ngày 03/12/2026** (Partner Center báo
+  "Update in certification"; tự phát hành khi duyệt xong). Người dùng: "kiểm tra lại toàn bộ rồi up bản
+  mới lên ms store". Lõi lên 0.12.3 vì phần lõi đổi sau 0.12.2 (rusqlite, pin-project-lite, kênh
+  Android; PR nâng số #386). Gói lấy từ artifact **simlab-store** của lượt dựng thử Release
+  47045189988 (`publish=false`, main ea4574a0; 115 861 972 byte; `FPTTECH.SimLab`, `Version="0.12.3.0"`,
+  x64, đọc AppxManifest.xml). Claude tạo bản nháp Submission 9 (Start update). Gói được đưa vào ô
+  **Packages** như bản nộp 8: máy chủ nhỏ chỉ trên `127.0.0.1`, chỉ trả tệp gói, chỉ cho
+  `https://partner.microsoft.com`; lần này Chrome không hỏi lại quyền mạng cục bộ. Partner Center báo
+  "Validated" (chỉ cảnh báo `runFullTrust` như mọi lần); Save gỡ gói 0.12.2.0. Chữ "Có gì mới" là mục
+  "— bản 0.12.3" trong hai tệp listing (vi 701, en 789 ký tự). **Submission options** không đổi (lý do
+  `runFullTrust` còn nguyên, "Publish this submission as soon as it passes certification"), rồi Claude
+  bấm **Submit for certification**. Ảnh chụp giữ 8 ảnh của bản 0.12.1. GitHub Release v0.12.3 chưa có
+  (cần người dùng chạy Release với `publish = true` và duyệt).
 - Tự nộp từ GitHub Actions: **không dùng** (quyết định 13/10/2026, xem bước 7).
 
 ### Chụp lại ảnh AI Teacher (ảnh 2) trước bản nộp 4

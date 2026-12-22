@@ -39,8 +39,21 @@ export type Bio3DLesson =
   | 'orbitals'
   | 'atomComposition'
   | 'freeFall'
+  | 'fallMarker'
+  | 'twinDrop'
+  | 'gravityTiming'
+  | 'reactionRuler'
+  | 'fluidFall'
   | 'horizontalProjectile'
+  | 'droneDrop'
+  | 'tableEdge'
   | 'obliqueProjectile'
+  | 'shotPut'
+  | 'basketShot'
+  | 'basketShotDrag'
+  | 'coastingCart'
+  | 'cargoTow'
+  | 'springLauncher'
   | 'uniformCircularMotion'
   | 'keplerOrbit'
   | 'simplePendulum'
@@ -70,8 +83,21 @@ export const OPT_IN_3D: readonly Bio3DLesson[] = [
   'orbitals',
   'atomComposition',
   'freeFall',
+  'fallMarker',
+  'twinDrop',
+  'gravityTiming',
+  'reactionRuler',
+  'fluidFall',
   'horizontalProjectile',
+  'droneDrop',
+  'tableEdge',
   'obliqueProjectile',
+  'shotPut',
+  'basketShot',
+  'basketShotDrag',
+  'coastingCart',
+  'cargoTow',
+  'springLauncher',
   'uniformCircularMotion',
   'keplerOrbit',
   'simplePendulum',

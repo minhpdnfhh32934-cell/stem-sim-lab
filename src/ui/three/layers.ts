@@ -17,6 +17,8 @@ export const LAYER = {
   FX: 2,
   /** Refracting glass (transmission): drawn with the opaque scene it refracts, no occlusion. */
   GLASS: 3,
+  /** A scene-owned backdrop mesh, included only in the background and HDR passes. */
+  BACKDROP: 31,
 } as const;
 
 export type LayerId = (typeof LAYER)[keyof typeof LAYER];

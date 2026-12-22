@@ -151,7 +151,7 @@ test('FPS limit: 60 FPS by default, kept on reload apart from the language, the 
   const limit = page.getByRole('group', { name: 'FPS limit' });
   const cap = (name: string) => limit.getByRole('radio', { name });
   await openSettings(page, 'graphics');
-  await expect(cap('60 FPS')).toBeChecked(); // 60 FPS at first (2026-12-10)
+  await expect(cap('60 FPS')).toBeChecked(); // 60 FPS at first (08/12/2026)
   await expect(limit.locator('label')).toHaveText([
     '30 FPS',
     '60 FPS',
@@ -383,7 +383,7 @@ test('graphics quality: Low by default on a software renderer (Medium on a GPU),
   await page.getByLabel('Tiếng Việt').check();
   await settingsSection(page, 'graphics');
   await expect(
-    page.getByRole('group', { name: 'Chất lượng đồ hoạ' }).getByLabel('Trung bình'),
+    page.getByRole('group', { name: 'Chất lượng đồ họa' }).getByLabel('Trung bình'),
   ).toBeChecked();
   await settingsSection(page, 'general');
   await page.getByLabel('English').check();
@@ -474,7 +474,7 @@ test('High asks first, with the minimum against this computer; below it, a secon
   await page.getByLabel('Tiếng Việt').check();
   await settingsSection(page, 'graphics');
   await page
-    .getByRole('group', { name: 'Chất lượng đồ hoạ' })
+    .getByRole('group', { name: 'Chất lượng đồ họa' })
     .getByRole('radio', { name: /^Cao/ })
     .click();
   const vi = page.getByRole('dialog', { name: 'Bật đồ họa Cao?' });

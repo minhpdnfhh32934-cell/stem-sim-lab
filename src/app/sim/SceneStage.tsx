@@ -4,27 +4,40 @@
  * engine state as the canvas; while it is shown this keeps the engine running (the canvas, which
  * normally drives it, is not mounted).
  */
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import type { Bio3DLesson } from '@/biology/view3d/prefs';
 import { useShow3d } from '@/biology/view3d/support';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
 import type { PhysicsScene } from '@/physics/types';
+import { SceneExplanation } from './SceneExplanation';
 import { sim } from './runtime';
 import { StageCanvas } from './StageCanvas';
+import { StageSkeleton } from './StageSkeleton';
 
-/** Advances the engine every animation frame (what `StageCanvas`'s loop does, minus drawing). */
+/**
+ * Advances the engine every animation frame (what `StageCanvas`'s loop does, minus drawing) while
+ * the run plays or a frame is owed; paused, it sleeps until the runtime wakes it (#402).
+ */
 function useEngineClock(on: boolean): void {
   useEffect(() => {
     if (!on) return;
-    let last = performance.now();
+    // -1: just (re)started, the first frame only reads the clock (as in `StageCanvas`).
+    let last = -1;
     let raf = 0;
     const loop = (now: number) => {
-      sim.tick((now - last) / 1000);
+      sim.tick(last < 0 ? 0 : (now - last) / 1000);
       last = now;
+      raf = sim.awake ? requestAnimationFrame(loop) : 0;
+    };
+    const wake = () => {
+      if (raf) return;
+      last = -1;
       raf = requestAnimationFrame(loop);
     };
-    raf = requestAnimationFrame(loop);
+    wake();
+    const off = sim.onWake(wake);
     return () => {
+      off();
       cancelAnimationFrame(raf);
     };
   }, [on]);
@@ -37,17 +50,24 @@ export function SceneStage({ scene }: { scene: PhysicsScene }) {
   const View3D = scene.view3d;
   const on = View3D !== undefined && show3d;
   useEngineClock(on);
-  if (!View3D) return <StageCanvas scene={scene} />;
-  return on ? (
-    <Suspense fallback={null}>
-      <View3D />
-    </Suspense>
-  ) : (
+  const [covered, setCovered] = useState({ right: 0, bottom: 0 });
+  return (
     <>
-      <StageCanvas scene={scene} />
-      <div className="stage__view-switch">
-        <Bio3DToolbar lesson={lesson} />
-      </div>
+      {!View3D ? (
+        <StageCanvas scene={scene} insetRight={covered.right} insetBottom={covered.bottom} />
+      ) : on ? (
+        <Suspense fallback={<StageSkeleton />}>
+          <View3D />
+        </Suspense>
+      ) : (
+        <>
+          <StageCanvas scene={scene} insetRight={covered.right} insetBottom={covered.bottom} />
+          <div className="stage__view-switch">
+            <Bio3DToolbar lesson={lesson} />
+          </div>
+        </>
+      )}
+      <SceneExplanation scene={scene} onCover={setCovered} />
     </>
   );
 }

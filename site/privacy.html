@@ -15,8 +15,9 @@
       <p class="brand"><a href="./">SimLab</a></p>
       <h1>Chính sách quyền riêng tư</h1>
       <p class="muted">
-        Cập nhật ngày 19/10/2026 · áp dụng cho SimLab 0.5.1 trở lên trên Windows (mục ghi “từ 0.6.0”
-        chỉ có từ bản 0.6.0).
+        Cập nhật ngày 19/12/2026 · áp dụng cho SimLab 0.5.1 trở lên trên Windows và cho bản Android
+        (tệp APK) (mục ghi “từ 0.6.0” chỉ có từ bản 0.6.0; điểm riêng của bản Android ở mục “Trên
+        Android”).
       </p>
       <p class="lang"><a href="#en">English version below</a></p>
 
@@ -38,13 +39,17 @@
           Phần AI dành cho người từ 18 tuổi; app hỏi xác nhận trước khi cho lưu khóa AI. Người chưa
           đủ 18 tuổi vẫn dùng được toàn bộ mô phỏng, phần AI tắt.
         </li>
+        <li>
+          Bản Android: SimLab không tự gửi gì khi mở app; AI trực tuyến và giọng Gemini không dùng
+          được trên điện thoại (xem mục “Trên Android”).
+        </li>
       </ul>
 
       <h2>Lưu trên máy của bạn</h2>
       <ul>
         <li>
-          Khóa API của dịch vụ AI: trong kho khóa của Windows (Credential Manager); màn hình chỉ
-          hiện 4 ký tự cuối.
+          Khóa API của dịch vụ AI (chỉ trên Windows): trong kho khóa của Windows (Credential
+          Manager); màn hình chỉ hiện 4 ký tự cuối. Bản Android không lưu khóa API.
         </li>
         <li>Cài đặt, đề bài đã xác nhận, lịch sử mô phỏng, tiến độ học, huy hiệu.</li>
         <li>
@@ -52,15 +57,24 @@
           xóa bằng nút thùng rác).
         </li>
         <li>Tài liệu bạn tự thêm vào thư viện kiến thức.</li>
-        <li>Mô hình AI chạy trên máy (Gemma) và giọng đọc trên máy, nếu bạn tải về.</li>
+        <li>
+          Mô hình AI chạy trên máy (Gemma; trên Windows từ 0.12.0 có thêm Qwen 3.5 9B) và giọng đọc
+          trên máy, nếu bạn tải về.
+        </li>
+        <li>Tên người chơi, nhân vật, bản lưu và lịch sử thí nghiệm của SimLab 3D.</li>
         <li>
           Nhật ký sự cố an toàn: chỉ loại sự cố và thời gian, không lưu nội dung câu hỏi hay câu trả
           lời.
         </li>
       </ul>
       <p>
-        Gỡ ứng dụng sẽ xóa các dữ liệu này (khóa API xóa được trong Cài đặt → Kết nối AI, hoặc trong
-        Credential Manager của Windows).
+        Gỡ bản cài từ GitHub (tệp .exe) chỉ xóa các dữ liệu này khi bạn đánh dấu ô “Delete the
+        application data” trong trình gỡ cài đặt (ô này mặc định không được đánh dấu); gỡ bản .msi
+        không xóa chúng. Gỡ bản từ Microsoft Store thì xóa chúng, vì gói Store lưu chúng trong thư
+        mục riêng của gói. Khóa API vẫn nằm trong Credential Manager của Windows cho tới khi bạn xóa
+        (trong Cài đặt → Kết nối AI, hoặc trong Credential Manager). Trên Android, gỡ app xóa vùng
+        lưu trữ riêng của app, nhưng bản sao lưu trong tài khoản Google có thể còn (xem mục “Trên
+        Android”).
       </p>
 
       <h2>Gửi ra ngoài — chỉ khi bạn dùng</h2>
@@ -74,21 +88,38 @@
         </thead>
         <tbody>
           <tr>
-            <td>Bấm “Phân tích đề”, “AI diễn giải”, hoặc hỏi AI Teacher bằng API trực tuyến</td>
             <td>
-              Đề bài / câu hỏi, các kết quả do app tính, đoạn trích liên quan từ thư viện kiến thức;
-              nếu bạn bật “Lấy thông tin từ màn hình”: trạng thái mô phỏng đang mở (dữ liệu của app,
-              không phải ảnh chụp màn hình)
+              Bấm “Phân tích đề” hoặc “AI diễn giải” khi dùng AI trực tuyến, hoặc hỏi AI Teacher
+              bằng API trực tuyến
             </td>
-            <td>Nhà cung cấp AI bạn chọn: Google (Gemini), Anthropic (Claude) hoặc Groq</td>
+            <td>
+              “Phân tích đề”: đề bài; “AI diễn giải”: đề bài, tên bài học và kết quả app tính. Riêng
+              AI Teacher: câu hỏi, trình độ học, kết quả app tính, trích đoạn thư viện được dùng và
+              tên tệp nguồn nếu có; các lượt trò chuyện gần đây và, khi cần, lượt cũ dùng để tạo bản
+              tóm tắt (có thể gồm lượt do AI trên máy trả lời). Lượt cũ được gửi trước; bản tóm tắt
+              đi cùng yêu cầu trả lời. Nếu hỏi về bảng, tiêu đề và các bước lân cận cũng có thể được
+              gửi (tùy độ dài); trạng thái mô phỏng đang mở chỉ khi bật “Lấy thông tin từ màn hình”
+              (dữ liệu app, không phải ảnh chụp màn hình).
+            </td>
+            <td>
+              Nhà cung cấp bạn chọn: Google (Gemini), Anthropic (Claude) hoặc Groq. Khi tắt Think,
+              nếu nhà cung cấp hết hạn mức, yêu cầu trả lời và yêu cầu tạo tóm tắt có thể chuyển
+              sang dịch vụ dự phòng đã cấu hình (mặc định Groq, chỉ khi có khóa). Khi bật Think, cả
+              câu trả lời lẫn phần rà soát không dùng dự phòng.
+            </td>
           </tr>
           <tr>
             <td>Bật “Think”</td>
             <td>
-              Câu hỏi và bản nháp câu trả lời (cả bản nháp của Gemma hoặc của AI trên máy khác, từ
-              0.6.0)
+              Câu hỏi, bản nháp (kể cả từ Gemma hoặc AI trên máy khác), trình độ học, kết quả app
+              tính, bản tóm tắt trò chuyện AI Teacher nếu có, trích đoạn thư viện và tên tệp nguồn
+              nếu có. Nếu hỏi về bảng, tiêu đề và các bước lân cận cũng có thể được gửi (tùy độ dài)
+              dù không bật “Lấy thông tin từ màn hình”; trạng thái mô phỏng đang mở chỉ khi bật mục
+              đó (dữ liệu app, không phải ảnh chụp màn hình).
             </td>
-            <td>Nhà cung cấp AI thứ hai bạn chọn để rà soát</td>
+            <td>
+              Nhà cung cấp thứ hai bạn chọn để rà soát; không dùng dịch vụ dự phòng theo hạn mức
+            </td>
           </tr>
           <tr>
             <td>“Khoanh để hỏi” trên bảng (từ 0.6.0)</td>
@@ -100,30 +131,74 @@
           </tr>
           <tr>
             <td>Bật đọc to bằng giọng Gemini</td>
-            <td>Chữ của câu trả lời (không kèm câu hỏi)</td>
-            <td>Google</td>
+            <td>Chữ câu trả lời thông thường đang được đọc</td>
+            <td>
+              Google. Nếu giọng Gemini lỗi khi đọc câu trả lời thông thường, Windows có thể đọc tiếp
+            </td>
           </tr>
           <tr>
-            <td>Bật “Tra thêm Wikipedia”</td>
-            <td>Câu hỏi</td>
+            <td>
+              Đọc bằng giọng Windows. “Tự động” ưu tiên giọng trên máy; nếu giọng đã chọn không có,
+              app tự chọn giọng khác, có thể là giọng mặc định trên máy hoặc giọng trực tuyến. Giọng
+              Gemini hoặc giọng trên máy bị lỗi cũng có thể chuyển sang giọng Windows.
+            </td>
+            <td>
+              Chữ của câu trả lời thông thường, kể cả câu trả lời do AI trên máy viết. Riêng câu trả
+              lời về hình đã khoanh chỉ được đọc bằng giọng trên máy; nếu không có giọng phù hợp thì
+              không đọc.
+            </td>
+            <td>Microsoft, nếu Windows đang dùng giọng trực tuyến</td>
+          </tr>
+          <tr>
+            <td>
+              Bật “Tra thêm Wikipedia”; khi SimLab chạy tìm kiếm, truy vấn được gửi trước khi AI tạo
+              câu trả lời
+            </td>
+            <td>
+              Truy vấn tìm kiếm; với một yêu cầu nhanh (như “Giải thích lại”) hoặc “Viết tiếp”, truy
+              vấn có thể gửi lại câu hỏi cũ kèm trích đoạn chữ đã khoanh. Hủy sau khi truy vấn được
+              gửi không thu hồi được nó.
+            </td>
             <td>Wikipedia (vi / en)</td>
           </tr>
           <tr>
-            <td>Bấm tải mô hình Gemma hoặc giọng đọc trên máy</td>
-            <td>Không gửi nội dung học tập; chỉ tải tệp về</td>
+            <td>
+              Bấm tải mô hình Gemma hoặc giọng đọc trên máy; trên Windows (từ 0.12.0), bấm tải Qwen
+              3.5 9B chạy trong app (khoảng 5,6 GB)
+            </td>
+            <td>
+              Không gửi nội dung học tập; chỉ tải tệp về. Như mọi lần tải tệp, HuggingFace thấy địa
+              chỉ IP và User-Agent: của WebView khi tải Gemma và giọng đọc, “STEM-Sim-Lab/&lt;phiên
+              bản&gt;” khi tải Qwen
+            </td>
             <td>HuggingFace</td>
           </tr>
           <tr>
             <td>Kiểm tra cập nhật (bản cài từ GitHub)</td>
             <td>Không gửi nội dung học tập; chỉ hỏi có bản mới không</td>
-            <td>GitHub. Bản cài từ Microsoft Store được Store cập nhật.</td>
+            <td>
+              GitHub. Bản cài từ Microsoft Store được Store cập nhật. Bản Android không kiểm tra:
+              bản mới là một tệp APK mới.
+            </td>
+          </tr>
+          <tr>
+            <td>Tạo hoặc vào một phòng chơi chung trong SimLab 3D (mạng LAN)</td>
+            <td>
+              Tên người chơi, tên phòng, dữ liệu nhân vật, vị trí và thao tác trong game, tin nhắn
+              chữ đã qua bộ lọc của SimLab
+            </td>
+            <td>
+              Các máy SimLab khác trong cùng mạng nội bộ (Wi-Fi, phòng máy), không qua máy chủ nào
+              trên Internet. Khi bạn tạo phòng, tên phòng và tên người tạo được phát cho mọi máy
+              trong mạng đó.
+            </td>
           </tr>
         </tbody>
       </table>
       <p>
-        Dùng Gemma chạy trên máy (không bật Think) thì câu hỏi không rời máy. Ảnh chụp đề bài trong
-        ứng dụng desktop được đọc ngay trên máy (bằng Gemma, hoặc từ 0.6.0 bằng mô hình đọc ảnh của
-        AI trên máy khác nếu bạn chọn) và không được lưu lại.
+        Dùng Gemma hoặc Qwen chạy trên máy (không bật Think) thì câu hỏi không rời máy. Ảnh chụp đề
+        bài trong ứng dụng desktop được đọc ngay trên máy (bằng Gemma, hoặc từ 0.6.0 bằng mô hình
+        đọc ảnh của AI trên máy khác nếu bạn chọn) và không được lưu lại.
       </p>
       <p>
         <strong>AI trên máy khác (từ 0.6.0):</strong> nếu bạn tự cài Ollama, LM Studio hoặc
@@ -151,10 +226,78 @@
         tắt các điểm này trong Cài đặt → An toàn &amp; quyền riêng tư.
       </p>
 
+      <h2>Trên Android</h2>
+      <ul>
+        <li>
+          SimLab không tự gửi gì khi mở app: bản Android không kiểm tra cập nhật. Bản mới là một tệp
+          APK mới, lấy từ nơi bạn đã tải app.
+        </li>
+        <li>
+          AI trực tuyến (Gemini, Claude, Groq: “Phân tích đề”, “AI diễn giải”, AI Teacher, Think) và
+          giọng đọc Gemini không dùng được: app không lưu được khóa API trên điện thoại, nên không
+          gửi gì tới các nhà cung cấp này.
+        </li>
+        <li>
+          Tải mô hình. Bản APK 0.12.4 trở về trước: chỉ khi bạn bấm tải, app tải tệp từ HuggingFace
+          (giọng đọc tiếng Việt; Gemma chỉ khi WebView của điện thoại hỗ trợ WebGPU). Không gửi nội
+          dung của bạn, nhưng HuggingFace thấy địa chỉ IP và User-Agent của WebView. Các bản APK sau
+          0.12.4: Gemma và giọng đọc tiếng Việt chạy trên máy không có trong bản Android, nên app
+          không tải các mô hình này trên điện thoại.
+        </li>
+        <li>
+          Tra Wikipedia. Bản APK 0.12.4 trở về trước: chỉ khi bạn đã xác nhận 18+ và bật “Tra thêm
+          Wikipedia” (mặc định tắt); khi đó câu hỏi gửi cho AI Teacher được gửi tới Wikipedia, kể cả
+          khi điện thoại không có AI nào trả lời được. Các bản APK sau 0.12.4: AI Teacher chưa mở
+          được trên điện thoại, nên không có câu hỏi nào được gửi tới Wikipedia.
+        </li>
+        <li>
+          Phòng chơi chung SimLab 3D: chỉ khi bạn tạo hoặc vào phòng. Tên người chơi, tên phòng, dữ
+          liệu nhân vật, vị trí và tin nhắn chữ đã qua bộ lọc của SimLab đi tới các máy trong cùng
+          mạng nội bộ, không qua máy chủ nào trên Internet. Trên dữ liệu di động, “mạng nội bộ” có
+          thể là mạng của nhà mạng; hãy tạo phòng khi dùng Wi-Fi.
+        </li>
+        <li>
+          AI trên máy khác: nếu bạn tự cài và chọn một chương trình AI chạy ngay trên điện thoại,
+          câu hỏi chỉ được gửi tới địa chỉ trên chính điện thoại (127.0.0.1, [::1], localhost).
+        </li>
+        <li>
+          Liên kết bạn bấm (giấy phép, trang mô hình, trang phát hành): mở trong trình duyệt của
+          điện thoại; app không gửi gì kèm theo.
+        </li>
+        <li>
+          Lưu trong vùng lưu trữ riêng của app trên điện thoại: câu trả lời về tuổi (không có ngày
+          sinh), nhật ký sự cố (chỉ loại và thời gian), lịch sử mô phỏng, lịch sử trò chuyện với AI
+          Teacher (khi bật lưu, mặc định bật), tài liệu bạn thêm vào thư viện kiến thức, cài đặt và
+          tiến độ học, mô hình đã tải, tên người chơi và nhân vật, bản lưu và lịch sử thí nghiệm của
+          SimLab 3D. Tệp bạn tự lưu (dự án .stemsim, ảnh PNG, bảng CSV) nằm ở nơi bạn chọn.
+        </li>
+        <li>
+          Ngoài tầm kiểm soát của SimLab: app không đặt quy tắc sao lưu riêng, nên Android dùng cách
+          mặc định của nó; nếu bạn bật sao lưu, Android có thể sao lưu dữ liệu của app vào tài khoản
+          Google, bản sao này có thể còn sau khi gỡ app và được khôi phục khi cài lại. Android
+          System WebView và các dịch vụ Google trên điện thoại có cài đặt riêng. Nơi bạn tải tệp APK
+          có chính sách riêng, ví dụ
+          <a href="https://apkpure.net/privacy-policy.html">chính sách của APKPure</a>.
+        </li>
+      </ul>
+
       <h2>Camera</h2>
       <p>
-        Camera chỉ bật khi bạn bấm “Chụp đề bài”, và Windows hỏi quyền trước. Ứng dụng không dùng
-        micro.
+        Trên Windows, SimLab chỉ dùng camera để chụp đề bài hoặc điều khiển bằng tay (đoạn dưới),
+        chỉ bật nó khi bạn bấm nút và khi camera được cấp quyền. Ứng dụng không dùng micro. Bản
+        Android không xin quyền dùng camera hay micro.
+      </p>
+      <p>
+        Điều khiển bằng tay (chỉ trên Windows, có từ bản cập nhật sau 0.12.5): bạn cũng có thể bật
+        camera để kéo vật trong bài, hoặc chơi trò chơi SimLab 3D, bằng tay và cánh tay. Camera chỉ
+        bật khi bạn bấm nút, có dấu “camera đang bật” và nút tắt. Hình từ camera chỉ được xử lý ngay
+        trên máy: SimLab đọc vị trí bàn tay và tư thế thân người, chỉ dùng bàn tay và hai vai để
+        điều khiển con trỏ hoặc nhân vật, không gửi hình hay vị trí đó đi đâu và không lưu ảnh,
+        video hay vị trí đó. Chỉ có một trang ghi dữ liệu luyện mô hình, ở bản dành cho nhóm phát
+        triển, lưu vị trí bàn tay, vai, khuỷu tay và cổ tay trên chính máy đó; nhóm chỉ dùng nó khi
+        người được ghi đã đồng ý. Camera dừng khi bạn tắt nó, khi rời bài hay đóng trò chơi, hoặc
+        khi cửa sổ hay thẻ bị ẩn. Thư viện nhận dạng (MediaPipe của Google) tự gửi số đo hiệu năng
+        về Google; SimLab chặn việc gửi này. Chuột và cảm ứng vẫn dùng được như cũ.
       </p>
 
       <h2>Liên hệ</h2>
@@ -171,8 +314,9 @@
       <section id="en" lang="en">
         <h1>Privacy policy</h1>
         <p class="muted">
-          Updated 19 October 2026 · SimLab 0.5.1 and later on Windows (items marked “from 0.6.0”
-          only from version 0.6.0).
+          Updated 19 December 2026 · SimLab 0.5.1 and later on Windows, and the Android app (APK)
+          (items marked “from 0.6.0” only from version 0.6.0; what differs on Android is under “On
+          Android”).
         </p>
         <h2>Summary</h2>
         <ul>
@@ -192,22 +336,48 @@
             The AI features are for people aged 18 or over; the app asks before an AI key can be
             saved. Under-18 users keep every simulation, with AI off.
           </li>
+          <li>
+            Android app: SimLab itself sends nothing when it starts; online AI and the Gemini voice
+            cannot be used on a phone (see “On Android”).
+          </li>
         </ul>
         <h2>Stored on your computer</h2>
         <p>
-          AI keys (Windows Credential Manager), settings, confirmed problems, simulation history,
-          progress, the AI Teacher chat history and its summary (can be switched off or cleared),
-          documents you add, downloaded on-device models and voices, and a safety log with only the
-          kind and time of each incident. Uninstalling removes them.
+          AI keys (Windows Credential Manager; the Android app stores none), settings, confirmed
+          problems, simulation history, progress, the AI Teacher chat history and its summary (can
+          be switched off or cleared), documents you add, downloaded on-device models (Gemma; on
+          Windows from 0.12.0 also Qwen 3.5 9B) and voices, your SimLab 3D player name, character,
+          saves and experiment runs, and a safety log with only the kind and time of each incident.
+          Uninstalling the installer from GitHub (.exe) removes this data only if you tick “Delete
+          the application data” in the uninstaller (it starts unticked); uninstalling the .msi
+          removes none of it. Uninstalling the Microsoft Store copy removes it, since the Store
+          package keeps it in the package's own folder. API keys stay in Windows Credential Manager
+          until you delete them (Settings → Kết nối AI, or Credential Manager). On Android,
+          uninstalling clears the app's private storage, but a backup copy in your Google account
+          may remain (see “On Android”).
         </p>
         <h2>Sent only when you use it</h2>
         <ul>
           <li>
-            Online AI (problem analysis, explanations, AI Teacher): your question or problem, the
-            results the app computed, related library excerpts and, if you switch it on, the state
-            of the open simulation → the provider you chose (Google Gemini, Anthropic Claude or
-            Groq). “Think” also sends the draft answer to a second provider (also the draft of Gemma
-            or of an AI on this computer, from 0.6.0).
+            Online AI: “Problem analysis” sends the problem text; “AI explains” sends the problem,
+            lesson title and app-computed solution. AI Teacher only: the question, learning level,
+            computed results, used library excerpts and source file names, and recent chat turns
+            plus older turns when a summary is needed (which may include answers from an AI on this
+            computer). Older turns may be sent first to make a summary; that summary then
+            accompanies the answer request. A question about the board may also send its title and
+            nearby steps (as space allows). Simulation state from the app (not a screenshot) is sent
+            only when screen context is on → your chosen provider (Google Gemini, Anthropic Claude
+            or Groq). If Think is off and the chosen provider is out of quota, an ordinary request
+            or summary request may go to the configured fallback (default Groq, only if it has a
+            key). With Think on, neither the answer nor review uses fallback.
+          </li>
+          <li>
+            “Think”: the question, draft answer (including one from Gemma or another AI on this
+            computer), learning level, app-computed results, any AI Teacher chat summary, used
+            library excerpts and source file names. A board question may also send the board title
+            and nearby steps (as space allows) even when screen context is off; current simulation
+            state is sent only when enabled (app data, not a screenshot) → the second provider you
+            chose. Think does not use the quota fallback.
           </li>
           <li>
             “Khoanh để hỏi” (Circle to ask) on the board, from 0.6.0: the words and formulas inside
@@ -215,26 +385,68 @@
             runs on it, unless Think is on: then also the reviewer).
           </li>
           <li>
-            Gemini voice: the answer text → Google. Wikipedia lookup: the question → Wikipedia.
+            Gemini voice: ordinary answer speech text → Google. It is not used for answers about a
+            circled picture. If it fails on an ordinary answer, Windows may read the remaining text
+            (see below).
           </li>
           <li>
-            Downloading Gemma or the on-device voice: files from HuggingFace (nothing of yours is
-            sent). Update check (GitHub copy): GitHub; Store copies are updated by the Microsoft
-            Store.
+            Windows voice: “Automatic” prefers a voice that reads on this computer; if the selected
+            voice is unavailable, it chooses another listed voice, which may be a local default or
+            online. A failed Gemini or on-device voice may also fall back to Windows. For ordinary
+            answers, including those written by an AI on this computer, online Windows speech sends
+            the text being read → Microsoft. An answer about a circled picture can use only a voice
+            on this computer; if none is available, it is not spoken aloud.
+          </li>
+          <li>
+            Wikipedia lookup: when “Tra thêm Wikipedia” is on and a search runs, the query goes to
+            Wikipedia before the AI generates its answer; cancelling afterward cannot recall it. A
+            quick action or “Continue” may resend an earlier question, including text from a
+            previous board circle → Wikipedia.
+          </li>
+          <li>
+            Downloading Gemma, the on-device voice or, on Windows from 0.12.0, the built-in Qwen 3.5
+            9B (about 5.6 GB): files from HuggingFace (nothing of yours is sent; as with any
+            download, HuggingFace sees the IP address and a User-Agent: the WebView's for Gemma and
+            the voice, “STEM-Sim-Lab/&lt;version&gt;” for Qwen). Update check (GitHub copy): GitHub;
+            Store copies are updated by the Microsoft Store; the Android app does not check (a new
+            version is a new APK).
+          </li>
+          <li>
+            Creating or joining a SimLab 3D room (LAN): player name, room name, character data,
+            position and actions in the game, and text messages that pass SimLab's checks → other
+            SimLab devices on the same local network (Wi-Fi, computer room), through no server on
+            the internet. When you create a room, its name and the creator's name are broadcast to
+            every device on that network.
           </li>
         </ul>
         <p>
-          With on-device Gemma (without Think) questions stay on the computer. Photos of a problem
-          are read on the computer (by Gemma or, from 0.6.0, by a picture-reading model of an AI on
-          this computer you chose) and not kept. From 0.6.0, if you install Ollama, LM Studio or
-          llama.cpp and choose it in Settings, SimLab sends questions only to an address on this
-          computer (127.0.0.1, [::1], localhost) and never switches to an online AI by itself; only
-          Think sends the draft for review. That program has its own policy, and its cloud features
-          can take data off the computer (SimLab refuses Ollama cloud models). A picture of a
-          circled board area is made only when it holds no text and goes only to a picture-reading
-          model on this computer, never online. Personal data patterns (phone, email, address, ID
-          numbers) are blocked before sending. The camera turns on only when you press “Chụp đề bài”
-          (Take a photo); the microphone is not used.
+          With on-device Gemma or Qwen (without Think) questions stay on the computer. Photos of a
+          problem are read on the computer (by Gemma or, from 0.6.0, by a picture-reading model of
+          an AI on this computer you chose) and not kept. From 0.6.0, if you install Ollama, LM
+          Studio or llama.cpp and choose it in Settings, SimLab sends questions only to an address
+          on this computer (127.0.0.1, [::1], localhost) and never switches to an online AI by
+          itself; only Think sends the draft for review. That program has its own policy, and its
+          cloud features can take data off the computer (SimLab refuses Ollama cloud models). A
+          picture of a circled board area is made only when it holds no text and goes only to a
+          picture-reading model on this computer, never online. Personal data patterns (phone,
+          email, address, ID numbers) are blocked before sending. On Windows, SimLab uses the camera
+          only to photograph a problem or for hand control (next paragraph), and turns it on only
+          when you press a button and permission is given; the microphone is not used. The Android
+          app asks for neither camera nor microphone permission.
+        </p>
+        <p>
+          Hand control (Windows only, from the update after 0.12.5): you can also turn the camera on
+          to drag objects in a lesson, or to play the SimLab 3D game, with your hand and arm. The
+          camera turns on only when you press the button, with a “camera on” mark and an off button.
+          Camera images are processed on the computer only: SimLab reads the position of your hands
+          and the pose of your body, uses only the hands and shoulders to move the pointer or the
+          player, sends neither the images nor those positions anywhere, and stores no picture,
+          video or positions. Only a training recorder in the developers' build, used by the team
+          with the recorded person's consent, saves hand, shoulder, elbow and wrist positions on
+          that computer. The camera stops when you turn it off, leave the lesson or close the game,
+          or the window or tab is hidden. The recognition library (Google's MediaPipe) sends
+          performance metrics to Google on its own; SimLab blocks this. The mouse and touch keep
+          working as before.
         </p>
         <p>
           Providers' policies apply to what you send them with your own key:
@@ -243,6 +455,60 @@
           <a href="https://groq.com/privacy-policy">Groq</a>,
           <a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">Wikimedia</a>.
         </p>
+        <h2>On Android</h2>
+        <ul>
+          <li>
+            SimLab itself sends nothing when the app starts: the Android app does not check for
+            updates. A new version is a new APK, from where you got the app.
+          </li>
+          <li>
+            Online AI (Gemini, Claude, Groq: problem analysis, explanations, AI Teacher, Think) and
+            the Gemini voice cannot be used: no API key can be stored on the phone, so nothing is
+            sent to these providers.
+          </li>
+          <li>
+            Model downloads. APK 0.12.4 and earlier: only when you tap download, files from
+            HuggingFace (the Vietnamese voice; Gemma only if the phone's WebView supports WebGPU).
+            Nothing of yours is sent, but HuggingFace sees the IP address and the WebView's
+            User-Agent. APKs after 0.12.4: Gemma and the on-device Vietnamese voice are not part of
+            the Android app, so it does not download these models on the phone.
+          </li>
+          <li>
+            Wikipedia lookup. APK 0.12.4 and earlier: only after you confirmed 18+ and turned on
+            “Tra thêm Wikipedia” (off by default); your AI Teacher question then goes to Wikipedia,
+            even when no AI on the phone can answer it. APKs after 0.12.4: AI Teacher cannot be
+            opened on the phone yet, so no question is sent to Wikipedia.
+          </li>
+          <li>
+            SimLab 3D rooms: only when you create or join a room. Player name, room name, character
+            data, position and text messages that pass SimLab's checks go to devices on the same
+            local network, through no server on the internet. On mobile data the “local network” may
+            be your carrier's; create rooms on Wi-Fi.
+          </li>
+          <li>
+            A local AI program: if you install and choose an AI program running on the phone itself,
+            questions go only to an address on the phone (127.0.0.1, [::1], localhost).
+          </li>
+          <li>
+            Links you tap (licences, model pages, the releases page) open in the phone's browser;
+            the app sends nothing with them.
+          </li>
+          <li>
+            Stored in the app's private storage on the phone: the age answer (no birth date), the
+            safety log (kind and time only), simulation history, the AI Teacher chat if saving is on
+            (on by default), documents you add to the knowledge library, settings and progress,
+            downloaded models, your SimLab 3D player name, character, saves and experiment runs.
+            Files you save (.stemsim projects, PNG, CSV) go where you choose.
+          </li>
+          <li>
+            Outside SimLab's control: the app sets no backup rules of its own, so Android's default
+            applies; if backup is on, Android may back up the app's data to your Google account, and
+            that copy may remain after you uninstall and come back when you reinstall. Android
+            System WebView and Google services on the phone have their own settings. The place you
+            got the APK from has its own policy, for example
+            <a href="https://apkpure.net/privacy-policy.html">APKPure's privacy policy</a>.
+          </li>
+        </ul>
         <p>
           Contact:
           <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/issues"

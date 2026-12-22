@@ -5,40 +5,10 @@
  * quality tier, the benchmark or anything a learner reads — only how much the picture is polished.
  */
 
-export type GpuClass = 'software' | 'integrated' | 'discrete' | 'unknown';
+import { gpuClass, rendererString, type GpuClass } from './gpuInfo.shared';
 
-const SOFTWARE = /swiftshader|llvmpipe|softpipe|lavapipe|basic render|microsoft basic|software/i;
-/** Intel Arc discrete cards carry a model number (A770, B580); the Arc iGPU does not. */
-const INTEL_DISCRETE = /\barc\b(\(tm\))?\s*(pro\s*)?[ab]\d{3}/i;
-/** AMD APUs: "Radeon(TM) Graphics", "Radeon 780M", "Radeon Vega 8 Graphics". */
-const AMD_INTEGRATED = /radeon(\(tm\))?\s*(graphics|\d{3}m\b|vega\s*\d+\s*graphics)/i;
-const MOBILE_OR_APPLE = /apple|mali|adreno|powervr|videocore/i;
-const DISCRETE = /nvidia|geforce|quadro|rtx|gtx|radeon\s*(\(tm\)\s*)?(rx|pro|r9|r7|vii)|firepro/i;
-
-/**
- * Class of a WebGL renderer string (`UNMASKED_RENDERER_WEBGL`, or `RENDERER` when that is
- * hidden), e.g. "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU …)". Unknown strings are
- * 'unknown' (treated like an integrated GPU).
- */
-export function gpuClass(renderer: string | null | undefined): GpuClass {
-  const s = (renderer ?? '').trim();
-  if (!s) return 'unknown';
-  if (SOFTWARE.test(s)) return 'software';
-  if (/intel/i.test(s)) return INTEL_DISCRETE.test(s) ? 'discrete' : 'integrated';
-  if (AMD_INTEGRATED.test(s)) return 'integrated';
-  if (MOBILE_OR_APPLE.test(s)) return 'integrated';
-  if (DISCRETE.test(s)) return 'discrete';
-  return 'unknown';
-}
-
-/** Renderer string of a WebGL context (unmasked when the browser allows it). */
-export function rendererString(gl: WebGLRenderingContext | WebGL2RenderingContext): string {
-  const ext = gl.getExtension('WEBGL_debug_renderer_info');
-  const unmasked = ext ? (gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) as unknown) : null;
-  if (typeof unmasked === 'string' && unmasked) return unmasked;
-  const plain = gl.getParameter(gl.RENDERER) as unknown;
-  return typeof plain === 'string' ? plain : '';
-}
+export { gpuClass, rendererString } from './gpuInfo.shared';
+export type { GpuClass } from './gpuInfo.shared';
 
 /** Development builds only: `stemsim.debug.postfx` = on | off forces the post-processing. */
 export const POSTFX_OVERRIDE_KEY = 'stemsim.debug.postfx';
@@ -61,26 +31,43 @@ function devOverride(): GpuClass | null {
   return v === 'on' ? 'discrete' : v === 'off' ? 'integrated' : null;
 }
 
-let cached: GpuClass | null = null;
+interface Probe {
+  cls: GpuClass;
+  /** The renderer string the class came from ('' when there is none). */
+  renderer: string;
+  /** WebGL2 texture limit from the same one-time context probe (0 when unavailable). */
+  maxTextureSize: number;
+}
+
+let cached: Probe | null = null;
 
 /**
  * The GPU the 3D views will use, probed once with the views' own context settings (low-power
  * preference, so a laptop reports the GPU it really draws on). jsdom and browsers without WebGL 2
  * give 'unknown'.
  */
-function probe(): GpuClass {
-  if (typeof document === 'undefined' || typeof navigator === 'undefined') return 'unknown';
+function probe(): Probe {
+  const none: Probe = { cls: 'unknown', renderer: '', maxTextureSize: 0 };
+  if (typeof document === 'undefined' || typeof navigator === 'undefined') return none;
   // jsdom has no WebGL (and reports every canvas context as "not implemented").
-  if (/jsdom/i.test(navigator.userAgent)) return 'unknown';
+  if (/jsdom/i.test(navigator.userAgent)) return none;
+  let gl: WebGL2RenderingContext | null = null;
   try {
     const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2', { powerPreference: 'low-power' });
-    if (!gl) return 'unknown';
-    const cls = gpuClass(rendererString(gl));
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return cls;
+    gl = canvas.getContext('webgl2', { powerPreference: 'low-power' });
+    if (!gl) return none;
+    const renderer = rendererString(gl);
+    const rawMaxTextureSize: unknown = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    const maxTextureSize = typeof rawMaxTextureSize === 'number' ? rawMaxTextureSize : 0;
+    return { cls: gpuClass(renderer), renderer, maxTextureSize };
   } catch {
-    return 'unknown';
+    return none;
+  } finally {
+    try {
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    } catch {
+      // A failed probe still attempts cleanup, but cleanup failure does not change the result.
+    }
   }
 }
 
@@ -89,7 +76,19 @@ export function detectGpuClass(): GpuClass {
   const forced = devOverride();
   if (forced) return forced;
   cached ??= probe();
-  return cached;
+  return cached.cls;
+}
+
+/** The renderer string of the same cached probe ('' when there is none), for "Thông tin máy". */
+export function detectGpuRenderer(): string {
+  cached ??= probe();
+  return cached.renderer;
+}
+
+/** Maximum WebGL2 texture dimension from the cached GPU probe (0 when WebGL2 is unavailable). */
+export function detectMaxTextureSize(): number {
+  cached ??= probe();
+  return cached.maxTextureSize;
 }
 
 /** For tests: forget the cached probe. */

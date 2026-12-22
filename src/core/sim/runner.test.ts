@@ -42,6 +42,47 @@ describe('EngineRunner', () => {
     expect(frame.stats.intervened).toBe(false);
   });
 
+  it('reports the time represented by its interpolated state', () => {
+    const engine = new OscillatorEngine(params);
+    const runner = new EngineRunner(engine, 1000);
+    const frame = runner.frame(1 / 96, 1);
+    if (isRunnerError(frame)) throw new Error('unexpected');
+    expect(frame.alpha).toBeCloseTo(0.5, 9);
+    expect(frame.renderTime).toBeCloseTo(frame.t - (1 - frame.alpha) * engine.dt, 12);
+  });
+
+  it('never draws a time before the start or before a seek (prev is curr there)', () => {
+    const engine = new OscillatorEngine(params);
+    const runner = new EngineRunner(engine, 1000);
+    // Less than one step: no step taken, prev and curr are both the t = 0 state.
+    const start = runner.frame(engine.dt / 2, 1);
+    if (isRunnerError(start)) throw new Error('unexpected');
+    expect(start.stats.steps).toBe(0);
+    expect(start.renderTime).toBe(0);
+    const state = Float64Array.from(start.curr);
+    runner.seek(state, 0.5);
+    const after = runner.frame(engine.dt / 2, 1);
+    if (isRunnerError(after)) throw new Error('unexpected');
+    expect(after.stats.steps).toBe(0);
+    expect(after.renderTime).toBeCloseTo(0.5, 12);
+  });
+
+  it('playing on from a pause never draws a state older than the paused one', () => {
+    const engine = new OscillatorEngine(params);
+    const runner = new EngineRunner(engine, 1000);
+    runner.frame(engine.dt * 3.5, 1);
+    const paused = runner.frame(0, 1, true);
+    if (isRunnerError(paused)) throw new Error('unexpected');
+    expect(paused.renderTime).toBe(paused.t);
+    for (const seconds of [0, engine.dt / 4]) {
+      const next = runner.frame(seconds, 1);
+      if (isRunnerError(next)) throw new Error('unexpected');
+      expect(next.stats.steps).toBe(0);
+      expect(next.renderTime).toBe(paused.t);
+      expect(next.prev).toEqual(paused.curr);
+    }
+  });
+
   it('recovers from NaN by restoring the last valid state', () => {
     const engine = new OscillatorEngine(params);
     const runner = new EngineRunner(engine, 1000);
@@ -102,7 +143,7 @@ describe('EngineRunner', () => {
     const engine: SimulationEngine = new OscillatorEngine(params);
     engine.input = () => true;
     const runner = new EngineRunner(engine);
-    runner.input({ kind: 'dragEnd' });
+    runner.input({ kind: 'dragEnd', body: 0 });
     const f = runner.frame(0.05, 1);
     expect(!isRunnerError(f) && f.stats.intervened).toBe(true);
   });

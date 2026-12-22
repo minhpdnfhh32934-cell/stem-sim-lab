@@ -121,6 +121,15 @@ export function withoutBlockedQuestions(
   return records.filter((r) => r.role !== 'user' || checkInput(sentText(r)).ok);
 }
 
+/**
+ * The conversation without the learner's questions that got no answer (stopped with "Dừng", or
+ * failed): sent again, a small on-device model answered that question instead of the new one
+ * (machine B's sweep 19/11/2026, N2). They stay in the chat; they are only not sent.
+ */
+export function withoutUnanswered(records: readonly ChatMessageRecord[]): ChatMessageRecord[] {
+  return records.filter((r, i) => r.role !== 'user' || records[i + 1]?.role === 'assistant');
+}
+
 export function sentText(record: ChatMessageRecord, question?: string): string {
   if (record.role !== 'assistant') {
     const asked = record.prompt ?? record.content;
@@ -298,13 +307,278 @@ export const CONTINUE_PROMPT: Record<Locale, string> = {
 };
 
 /**
+ * Words about the continuing itself ("chỗ bị dừng", "viết tiếp", "where I left off"), or a
+ * sentence that only says it goes on: "Tôi xin tiếp tục:", "Chúng ta cần tiếp tục phần giải
+ * thích về…", "Để tiếp tục, …", "Chuyển động ngang tiếp tục:" (Gemma 1B, machine B, #342).
+ * "Ta tiếp tục thay số:" goes on with the solution, not with the writing: it stays. A label
+ * that only says what comes next ("**Nội dung tiếp theo:**", E2B, retest of #346) is one too,
+ * and so is "Dựa trên thông tin đã cung cấp, chúng ta có thể mở rộng…" (1B, retest of #347).
+ * "Tiếp tục" alone may be bold ("**Tiếp tục:**", 1B, retest of #349).
+ */
+const RESUME_REMARK =
+  /(?:viết tiếp|tiếp tục viết|chỗ bị dừng|bị dừng|dừng lại|phần còn lại|continu\w* (?:where|from)|left off|pick(?:ing)? up where|^[*_\s]*(?:nội dung|phần|ý) tiếp theo\s*:?[*_]*$|^dựa (?:trên|vào) (?:các |những )?thông tin (?:đã|được) (?:cung cấp|đưa ra)|^[\s(*_]*(?:(?:chúng ta|mình|ta) )?(?:sẽ |hãy )?(?:tiếp tục|continuing|continued)[\s.…:!)*_]*$|^(?:chúng ta|chúng tôi|mình|ta|tôi|em) (?:(?:sẽ|hãy|xin|cần|cùng) )*tiếp tục(?:[\s.…:!)]*$| (?:với )?(?:phần|bài|nội dung|câu trả lời|giải thích|trình bày|phân tích|mở rộng|tìm hiểu|thảo luận)(?![\p{L}\p{M}]))|^để tiếp tục,|^[\p{L}\p{M} ]{1,40} tiếp tục\s*:$|^(?:let's|let us|i'll|i will|we'll|we will) continue\b)/iu;
+/**
+ * A word of praise, assent or apology before such a remark ("Tuyệt vời!", "Đúng vậy,", "Sure,",
+ * "Tôi xin lỗi vì sự chậm trễ."): dropped only with the remark after it.
+ */
+const ASSENT =
+  /^(?:(?:tuyệt vời|đúng vậy|vâng|dạ|được rồi|được|ok(?:ay)?|sure|great|alright)(?=[\s,.!…:]|$)[\s,.!…:]*|(?:(?:tôi|mình|em) )?xin lỗi[^.!?\n]{0,60}[.!?]\s*|sorry[^.!?\n]{0,60}[.!?]\s*)/iu;
+
+/**
+ * After a praise ("Tuyệt vời!"), "Chúng ta cần tiếp tục <anything>" is that remark too: "Tuyệt
+ * vời! Chúng ta cần tiếp tục phân tích về Định luật II Newton, …" (1B, machine B's retest of #344).
+ */
+const GOES_ON =
+  /^(?:chúng ta|chúng tôi|mình|ta|tôi|em) (?:(?:sẽ|hãy|xin|cần|cùng) )*tiếp tục(?![\p{L}\p{M}])/iu;
+
+/**
+ * Gemma 1B sometimes opens the rest with a remark on the continuing itself ("Đúng vậy, tôi đã dừng
+ * lại ở chỗ bị dừng.", "Tuyệt vời! Tiếp tục viết tiếp…": machine B's sweep 19/11/2026); that
+ * opening goes. Only positive evidence: its first sentence names the continuing and has no digit
+ * or formula of its own. A praise alone stays, and a rest that is nothing but the remark stays whole.
+ */
+function withoutResumeRemark(rest: string): string {
+  const text = rest.trimStart();
+  const assent = ASSENT.exec(text)?.[0] ?? '';
+  const after = text.slice(assent.length);
+  // A sentence, or a remark in brackets ("(Tiếp tục...)").
+  const sentence = /^\([^)\n]{0,30}\)|^[^.!?…:\n]*[.!?…:]+\)?/u.exec(after)?.[0];
+  if (!sentence || /[\d=$\\]/u.test(sentence)) return rest;
+  if (!RESUME_REMARK.test(sentence) && !(assent && GOES_ON.test(sentence))) return rest;
+  // What follows, without the mark that closes a bold label and the dots that open it ("...Phản ứng").
+  const remainder = after
+    .slice(sentence.length)
+    .replace(/^[*_]+(?=\s|$)/u, '')
+    .trimStart()
+    .replace(/^(?:\.{2,}|…)\s*/u, '');
+  return remainder ? remainder : rest;
+}
+
+/** A line that only says the text goes on ("**Tiếp tục:**", "Continued:"). */
+const RESUME_LABEL = /^[ \t>*_#-]*(?:tiếp tục|continued|continuing)[ \t.…:!*_]*$/iu;
+
+/**
+ * Gemma 1B also writes such a line inside the rest, after its first paragraph (retest of #349):
+ * it goes wherever it is. A rest that is nothing but the label stays whole.
+ */
+function withoutResumeLabels(rest: string): string {
+  const lines = rest.split('\n');
+  const kept = lines.filter((line) => !RESUME_LABEL.test(line));
+  if (kept.length === lines.length || !kept.join('').trim()) return rest;
+  return kept.join('\n').replace(/\n{3,}/gu, '\n\n');
+}
+
+/** At least this much of the cut text, repeated at the start of the rest, is a repeat. */
+const MIN_REPEAT = 12;
+
+/**
+ * E2B sometimes starts the rest again with the end of the cut text ("…cơ thể bạn" + "Khi bạn bơi,
+ * cơ thể bạn đẩy nước…": machine B's sweep, #342): the repeated part goes, once.
+ */
+function withoutRepeat(previous: string, rest: string): string {
+  const next = rest.trimStart();
+  const end = previous.trimEnd();
+  for (let n = Math.min(200, end.length, next.length); n >= MIN_REPEAT; n -= 1) {
+    const after = next.slice(n).trimStart();
+    if (end.endsWith(next.slice(0, n))) return after ? ` ${after}` : rest;
+  }
+  return rest;
+}
+
+/** A line as compared for a rewrite: no markdown dressing, case or spaces. */
+const lineKey = (line: string) =>
+  line
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/[\s*_#>`]/gu, '');
+
+/** How alike two keys are, 0–1 (Dice coefficient of their pairs of letters). */
+function likeness(a: string, b: string): number {
+  if (a === b) return 1;
+  if (a.length < 2 || b.length < 2) return 0;
+  const pairs = new Map<string, number>();
+  for (let i = 1; i < a.length; i += 1) {
+    const pair = a.slice(i - 1, i + 1);
+    pairs.set(pair, (pairs.get(pair) ?? 0) + 1);
+  }
+  let shared = 0;
+  for (let i = 1; i < b.length; i += 1) {
+    const pair = b.slice(i - 1, i + 1);
+    const left = pairs.get(pair) ?? 0;
+    if (left > 0) {
+      shared += 1;
+      pairs.set(pair, left - 1);
+    }
+  }
+  return (2 * shared) / (a.length + b.length - 2);
+}
+
+/** Two lines are one line written again: this alike, with the same numbers in the same order. */
+const REWRITE_LIKENESS = 0.85;
+/** At least this much text must be written again ("1. Ý A" alone could match by chance). */
+const MIN_REWRITE = 40;
+/** How far back from the cut a rewrite may start. */
+const REWRITE_LINES = 15;
+
+const sameLine = (a: string, b: string) =>
+  a.replace(/\D/gu, '') === b.replace(/\D/gu, '') && likeness(a, b) >= REWRITE_LIKENESS;
+
+/** A list item's number ("20." → "20"), or ''. */
+const itemNumber = (key: string) => /^(\d+)[.)]/u.exec(key)?.[1] ?? '';
+/** How much of an item's start must be alike when the item is started again. */
+const ITEM_START = 30;
+/** A cut line this short ending in ":" is a bare label ("* **Ví dụ:**"). */
+const LABEL = 20;
+
+/**
+ * The cut line comes back as the start of a new line: the same words, or the same numbered item
+ * started again in other words ("20. **Khi bạn cố gắng kéo một vật nặng:** Để kéo vật đó…" →
+ * "20. Khi bạn cố gắng kéo một vật nặng, để đạt được…": E2B, machine B's retest of #344), or a
+ * bare label again with its number ("**Ví dụ:**" → "**Ví dụ 11:** …": retest of #345).
+ */
+function sameStart(cut: string, line: string): boolean {
+  if (sameLine(cut, line.slice(0, cut.length))) return true;
+  const label = cut.replace(/\d/gu, '');
+  if (cut.length <= LABEL && cut.endsWith(':') && line.replace(/\d/gu, '').startsWith(label)) {
+    return true;
+  }
+  const n = itemNumber(cut);
+  return (
+    n !== '' &&
+    itemNumber(line) === n &&
+    likeness(cut.slice(0, ITEM_START), line.slice(0, ITEM_START)) >= REWRITE_LIKENESS
+  );
+}
+
+/** A cut line this long, back word for word at the start of a line, marks a rewrite. */
+const MIN_CUT_AGAIN = 12;
+
+/**
+ * A heading written again under another number, perhaps with more words after it ("**Ví dụ 8:
+ * Lực do các vật thể lớn gây ra**" → "**Ví dụ 9: Lực do các vật thể lớn gây ra (Động lực
+ * học)**": Gemma 1B, machine B's retest of #347).
+ */
+function renumbered(key: string, line: string): boolean {
+  const plain = key.replace(/\d/gu, '');
+  return likeness(plain, line.replace(/\d/gu, '').slice(0, plain.length)) >= REWRITE_LIKENESS;
+}
+
+/**
+ * Where the rest starts writing the cut text's last lines again, with its own typos corrected
+ * ("Quá tính" → "Quán tính", "Ví ví dụ" → "Ví dụ": machine B's E2B, #342): the index in
+ * `previous` of the first line written again, or -1. Every line from there to the cut must come
+ * back in order (the cut line as the start of its new line), with the same numbers.
+ */
+function rewriteStart(previous: string, rest: string): number {
+  const lines = previous.trimEnd().split('\n');
+  const next = rest
+    .trimStart()
+    .split('\n')
+    .filter((l) => l.trim())
+    .map(lineKey);
+  let offset = 0;
+  const starts = lines.map((line) => {
+    const at = offset;
+    offset += line.length + 1;
+    return at;
+  });
+  for (let j = Math.max(0, lines.length - REWRITE_LINES); j < lines.length; j += 1) {
+    if (!lines[j]?.trim()) continue;
+    const keys = lines
+      .slice(j)
+      .filter((l) => l.trim())
+      .map(lineKey);
+    if (keys.length > next.length) continue;
+    // Shorter than MIN_REWRITE: only two lines or more, all but the cut one word for word (a
+    // heading and the label under it: "2. **Định luật II Newton …:**" + "* **Ví dụ:**", #345).
+    const short = keys.join('').length < MIN_REWRITE;
+    if (short && keys.length < 2) continue;
+    const last = keys.length - 1;
+    // The cut line back word for word lets the lines above it come back renumbered.
+    const cut = keys[last] ?? '';
+    const cutAgain = cut.length >= MIN_CUT_AGAIN && (next[last] ?? '').startsWith(cut);
+    const again = keys.every((key, k) => {
+      const line = next[k] ?? '';
+      if (k === last) return sameStart(key, line);
+      if (short) return key === line;
+      return sameLine(key, line) || (cutAgain && renumbered(key, line));
+    });
+    if (again) return starts[j] ?? -1;
+  }
+  return -1;
+}
+
+/** A block this long, copied word for word from earlier in the answer, is a copy. */
+const MIN_COPY = 80;
+
+/** A line as compared for a copy: its key without the item number ("10." copies "3."). */
+const copyKey = (line: string) => lineKey(line).replace(/^\d+[.)]/u, '');
+
+/**
+ * The model sometimes starts the rest with lines copied word for word from the cut text: a
+ * lesson's "Định nghĩa" part again (1B, ~370 characters: machine B's retest of #344), or items 3,
+ * 4, 6, 7 and 8 again as items 10–14 (E2B, ~885 characters: retest of #346). Those lines go when
+ * they come in the same order there (item numbers aside), over at least MIN_COPY characters;
+ * nothing is lost, even when the rest was nothing but the copy. A line that long copied alone,
+ * anywhere in the rest, goes too (item 3 again as item 5 after a new sentence: E2B, retest of #347).
+ */
+function withoutCopiedBlock(previous: string, rest: string): string {
+  const before = previous.split('\n').map(copyKey);
+  const lines = rest.trimStart().split('\n');
+  let k = 0;
+  let copied = 0;
+  let at = -1;
+  for (; k < lines.length; k += 1) {
+    const key = copyKey(lines[k] ?? '');
+    if (!key) continue;
+    const found = before.indexOf(key, at + 1);
+    if (found < 0) break;
+    at = found;
+    copied += key.length;
+  }
+  return withoutLongCopies(previous, copied >= MIN_COPY ? lines.slice(k).join('\n') : rest);
+}
+
+/**
+ * A line of at least MIN_COPY characters copied word for word (item number aside) from
+ * `previous` goes wherever it is in `rest`; a rest that is nothing but such lines stays whole.
+ */
+function withoutLongCopies(previous: string, rest: string): string {
+  const long = new Set(
+    previous
+      .split('\n')
+      .map(copyKey)
+      .filter((key) => key.length >= MIN_COPY),
+  );
+  const lines = rest.split('\n');
+  const kept = lines.filter((line) => !long.has(copyKey(line)));
+  return kept.length === lines.length || !kept.join('').trim() ? rest : kept.join('\n');
+}
+
+/** A line that is all bold ("**Ví dụ 9: …**", "**Định luật II Newton (Tiếp tục):**"): a title. */
+const BOLD_TITLE = /^\*\*[^*\n]+\*\*[ \t]*(?:\n|$)/u;
+
+/**
  * Appends the rest of a cut answer. A part that starts a list item, heading or formula goes on
  * a new line (so the board keeps it as its own step); text cut mid-sentence goes on the same line.
  * A cut inside a number is joined without a space: "x = 1" + "4 m" is "x = 14 m", "9," + "81" is
  * "9,81" (numbers never change), unless the rest itself starts with a space ("1," + " 2, 3").
+ * A rest that writes the last lines again replaces them (its version is the one that goes on).
+ * A rest that opens with a bold title on its own line starts a new paragraph (it was glued to the
+ * cut sentence: "…có thể xảy ra **Định luật II Newton (Tiếp tục):**", retest of #347).
+ * A rewrite loses its lines copied from the text before it too (E2B, retest of #349).
  */
-export function joinContinuation(previous: string, rest: string): string {
+export function joinContinuation(previous: string, cut: string): string {
+  const remarkless = withoutResumeLabels(withoutResumeRemark(cut));
+  const rewrite = rewriteStart(previous, remarkless);
+  if (rewrite >= 0) {
+    const kept = previous.slice(0, rewrite);
+    return `${kept}${withoutLongCopies(kept, remarkless.trimStart())}`;
+  }
+  const rest = withoutRepeat(previous, withoutCopiedBlock(previous, remarkless));
   const next = rest.trimStart();
+  if (!next) return previous;
+  if (BOLD_TITLE.test(next)) return `${previous.trimEnd()}\n\n${next}`;
   if (/^(#{1,4}\s|\d+[.)]\s|[-*]\s|\$\$)/.test(next)) return `${previous.trimEnd()}\n${next}`;
   if (/\s$/.test(previous)) return `${previous}${next}`;
   const insideNumber =

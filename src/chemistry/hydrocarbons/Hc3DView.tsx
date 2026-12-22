@@ -13,6 +13,7 @@ import { memberAt, moleculeFor } from './molecule3d';
 import { useHcStore } from './store';
 // The molecule viewer's layout (.mol-viewer) lives with the molecule lessons' styles.
 import '../chem.css';
+import { pointerHint } from '@/ui/pointer';
 
 export function Hc3DView({ top }: { top: ReactNode }) {
   const Lz = useLocalized();
@@ -53,9 +54,11 @@ export function Hc3DView({ top }: { top: ReactNode }) {
       {mol && (
         <p className="hc-3d__caption">
           {Lz(
-            L(
-              'Mô hình 3D lấy từ dữ liệu phân tử của app (tọa độ tính bằng RDKit, trường lực MMFF94, như bài Phân tử 3D). Kéo để xoay, cuộn để phóng to.',
-              'The 3D model comes from the app’s molecule data (coordinates from RDKit, MMFF94 force field, as in the Molecules in 3D lesson). Drag to turn, scroll to zoom.',
+            pointerHint(
+              L(
+                'Mô hình 3D lấy từ dữ liệu phân tử của app (tọa độ tính bằng RDKit, trường lực MMFF94, như bài Phân tử 3D). Kéo để xoay, cuộn để phóng to.',
+                'The 3D model comes from the app’s molecule data (coordinates from RDKit, MMFF94 force field, as in the Molecules in 3D lesson). Drag to turn, scroll to zoom.',
+              ),
             ),
           )}
         </p>

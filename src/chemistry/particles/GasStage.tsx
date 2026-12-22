@@ -222,11 +222,12 @@ export function GasStage({ mode }: { mode: GasMode }) {
         ctx.stroke();
       }
     },
-    true,
+    // Paused, the model does not move: no frame loop (#402: battery).
+    st.running,
     // `follow`: a paused or still (reduced motion) picture redraws when it is turned on or off.
-    // With reduced motion the canvas does not animate, so a running model redraws on each UI
-    // tick (`version`, ~4×/s) instead of freezing on its first picture.
-    [mode, st.follow, still ? st.version : 0],
+    // A canvas that does not animate (paused, or reduced motion) redraws on each UI tick and reset
+    // (`version`, ~4×/s while running) instead of freezing on its first picture.
+    [mode, st.follow, st.running && !still ? 0 : st.version],
   );
 
   const g = gasRuntime.gas;

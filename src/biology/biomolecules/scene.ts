@@ -47,6 +47,22 @@ export function sticks(
   return out;
 }
 
+/** Each atom's extremes along x, y and z (its drawn radius included). */
+export function moleculeOutline(m: Biomolecule): [number, number, number][] {
+  return m.atoms.flatMap((a) => {
+    const r = atomRadius(a.el);
+    const [x, y, z] = a.xyz;
+    return [
+      [x - r, y, z],
+      [x + r, y, z],
+      [x, y - r, z],
+      [x, y + r, z],
+      [x, y, z - r],
+      [x, y, z + r],
+    ] as [number, number, number][];
+  });
+}
+
 export function buildMoleculeScene(kit: SceneKit, o: MoleculeSceneOptions): Bio3DScene {
   const m = o.molecule;
   const m4 = new THREE.Matrix4();
@@ -117,7 +133,8 @@ export function buildMoleculeScene(kit: SceneKit, o: MoleculeSceneOptions): Bio3
   const radius = Math.max(...m.atoms.map((a) => Math.hypot(...a.xyz))) + 1;
   return {
     kit,
-    bounds: { center: [0, 0, 0], radius },
+    // The atoms' outline: the camera frames the molecule, not the sphere around the origin.
+    bounds: { center: [0, 0, 0], radius, points: moleculeOutline(m) },
     pick: (ray) => {
       const hit = ray.intersectObjects(
         atomMeshes.map((x) => x.mesh),

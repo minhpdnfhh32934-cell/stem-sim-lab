@@ -61,8 +61,8 @@ export const saveLanguage = (storage: SaveStorage, language: Language, log: Logg
 export const FRAME_CAPS = [30, 60, 90, 120, 0] as const;
 export type FrameCap = (typeof FRAME_CAPS)[number];
 /**
- * 60 FPS (owner, 2026-12-10): an even pace on most displays, locked to their vsync (FrameClock),
- * and less heat and power than a 120/144 Hz display's own pace. 0 (no cap) stays an option.
+ * 60 FPS (user decision 08/12/2026: phones ran hot at the display's own 90-120 Hz): an even pace on
+ * most displays, locked to their vsync (FrameClock). 0 (no cap) stays an option.
  */
 export const DEFAULT_FRAME_CAP: FrameCap = 60;
 const FRAME_CAP: Setting<FrameCap> = {
