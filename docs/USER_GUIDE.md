@@ -131,7 +131,7 @@ Nút thùng rác **Xóa cuộc trò chuyện** xóa ngay, rồi hiện thông b�
   Mô hình được lưu trên máy, mở lại app không phải tải lại. Khi Gemma đang trả lời, hãy để cửa sổ
   app hiện trên màn hình (thu nhỏ cửa sổ có thể làm máy tạm dừng GPU).
 - **Chọn card đồ họa (GPU) cho Gemma** (bản desktop trên Windows): máy có cả card tích hợp và card
-  rời (ví dụ laptop chơi game) thì vào Cài đặt → GPU cho Gemma → **Card đồ họa (GPU) chạy Gemma** để
+  rời (ví dụ laptop chơi game) thì vào Cài đặt → GPU cho Gemma → **Card đồ họa (GPU) của SimLab** để
   chọn.
   Card rời (thường có nhãn "Nên dùng cho Gemma") chạy nhanh hơn nhiều nhưng tốn pin hơn; card được
   chọn chạy cả phần hiển thị của app. Đổi card xong phải **mở lại app** (có nút **Mở lại ngay**);
@@ -889,7 +889,8 @@ tên lên/xuống để chuyển trang). Mỗi trang gồm vài ô nhỏ.
   Windows để thế nào, chỉ còn mờ dần khi đổi màn hình và ở màn mở đầu; "Đầy đủ" giữ chúng dù Windows
   đặt giảm); khôi phục bố cục.
 - **Mô phỏng & hiệu năng:** chất lượng hiển thị (Tự động / Thấp / Trung bình / Cao, nút Đo lại — chỉ
-  ảnh hưởng hình ảnh, không ảnh hưởng số liệu); g mặc định (9,80665 / 9,81 / 9,8 / 10 m/s², chỉ dùng
+  ảnh hưởng hình ảnh, không ảnh hưởng số liệu), tên card đồ họa đang vẽ (bản Windows có nút **Chọn card
+  đồ họa**); g mặc định (9,80665 / 9,81 / 9,8 / 10 m/s², chỉ dùng
   khi đề không cho g).
 - **Camera và cử chỉ:** cách dùng tay; chọn camera (camera mặc định hoặc camera rời cắm thêm, nút
   Tìm lại camera); hiện hay ẩn hình camera nhỏ; độ nhạy (càng cao thì tay đi ít mà vật đi xa).
