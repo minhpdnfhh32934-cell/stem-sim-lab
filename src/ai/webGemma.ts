@@ -9,7 +9,7 @@ import { useGemmaPrefs } from './gemmaPrefs';
 import { useGpuStore, type WebGpuInfo } from './gpu';
 import { gemmaBlockedByGpuFault, isGpuFailure, noteGpuFault } from './gpuSafety';
 import { deleteRepo, opfsAvailable, repoStored } from './modelStore';
-import { answeringHere, whileAnswering } from './onDevice';
+import { whileAnswering } from './onDevice';
 import { GEMMA_FIRST_PIECE_MS, GEMMA_PIECE_GAP_MS, watchStall } from './stallWatch';
 import { webGemmaModel } from './webGemmaModels';
 
@@ -186,6 +186,13 @@ let idleTimer: ReturnType<typeof setTimeout> | null = null;
 let nextId = 1;
 /** The worker runs one generation at a time: serialize every request. */
 let queue: Promise<unknown> = Promise.resolve();
+
+/** Downloads and answers one at a time: a load's reply has no id, a second one would take it. */
+function inTurn<T>(task: () => Promise<T>): Promise<T> {
+  const run = queue.then(task, task);
+  queue = run.catch(() => undefined);
+  return run;
+}
 const pending = new Map<number, (out: WorkerOut) => void>();
 let progressListener: ((p: { loaded: number; total: number | null }) => void) | null = null;
 
@@ -380,16 +387,20 @@ export async function downloadWebGemma(
 ): Promise<void> {
   const meta = webGemmaModel(modelId);
   if (meta) await checkFreeSpace(meta.bytes);
-  await loadIntoWorker(modelId, onProgress, opts.signal);
-  // Never report "ready" for a model that would have to be downloaded again next time.
-  if (meta && opfsAvailable() && !(await repoStored(meta.repo))) {
-    throw new Error('storage: the model files could not be saved on this computer');
-  }
-  await donePut(modelId);
-  // Older versions kept (part of) the files in Cache Storage: free that duplicate space.
-  if (meta && opfsAvailable()) await deleteCachedRepo(meta.repo);
-  // Free the card memory: chatting reloads from the warm cache on demand.
-  unloadWebGemma();
+  const task = async () => {
+    if (opts.signal?.aborted) throw new Error('cancelled');
+    await loadIntoWorker(modelId, onProgress, opts.signal);
+    // Never report "ready" for a model that would have to be downloaded again next time.
+    if (meta && opfsAvailable() && !(await repoStored(meta.repo))) {
+      throw new Error('storage: the model files could not be saved on this computer');
+    }
+    await donePut(modelId);
+    // Older versions kept (part of) the files in Cache Storage: free that duplicate space.
+    if (meta && opfsAvailable()) await deleteCachedRepo(meta.repo);
+    // Free the card memory: chatting reloads from the warm cache on demand.
+    unloadWebGemma();
+  };
+  await abortable(inTurn(task), opts.signal);
 }
 
 function unloadWebGemma(): void {
@@ -429,7 +440,7 @@ function scheduleIdleUnload(): void {
 // Another idle time chosen while the model waits: it counts from now.
 useGemmaPrefs.subscribe((s, before) => {
   if (s.unloadAfterMin === before.unloadAfterMin) return;
-  if (loadedId !== null && !answeringHere()) scheduleIdleUnload();
+  if (loadedId !== null && pending.size === 0) scheduleIdleUnload();
 });
 
 /** The model now held in GPU memory, if any. */
@@ -606,9 +617,10 @@ export function webGemmaChat(args: {
     if (!text) throw new Error('empty reply');
     return { content: text, model: id, truncated: out.kind === 'reply' && out.truncated };
   };
-  const run = whileAnswering(() => queue.then(task, task));
-  queue = run.catch(() => undefined);
-  return abortable(run, signal);
+  return abortable(
+    whileAnswering(() => inTurn(task)),
+    signal,
+  );
 }
 
 /** Rejects with "cancelled" as soon as `signal` aborts (the work itself may still finish). */
