@@ -208,10 +208,15 @@ describe('bean bag slide scene', () => {
     for (const g of [9.8, 9.81, 10])
       for (const mu of [0.2, 0.4, 0.5, 1])
         for (let k = 1; k <= 20; k++) cases.push({ v0: k * 0.25, mu, m: 1, L: 3, g });
+    // A typed μ (six decimals) that puts the stop within rounding of a step: v₀ 3.9, μ 0.508033.
+    for (let k = 40; k <= 380; k += 4)
+      cases.push({ v0: 3.9, mu: Number(((3.9 * 240) / (9.8 * k)).toFixed(6)), m: 2, L: 3, g: 9.8 });
     const engine = new InclineEngine();
     const state = new Float64Array(engine.stateSize);
+    let compared = 0;
     for (const p of cases) {
       if ((bagSlide.validate?.(p) ?? []).length > 0) continue;
+      compared += 1;
       engine.reset(bagEngineParams(p));
       while (!engine.finished()) {
         engine.step();
@@ -221,6 +226,7 @@ describe('bean bag slide scene', () => {
         if (!(gap < 1e-9)) throw new Error(`${JSON.stringify(p)} t=${engine.time()} gap=${gap}`);
       }
     }
+    expect(compared).toBeGreaterThan(250);
   });
 
   it('keeps exact replay continuous at release and the stop, and ends the engine at the stop', () => {

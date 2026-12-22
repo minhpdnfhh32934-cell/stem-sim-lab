@@ -59,9 +59,13 @@ export function bagStopTime(p: Params): number {
   return q.v0 / (q.muK * q.g);
 }
 
-/** Whether the bag has stopped at time t: one rule for the replay, the 3D picture and its timer. */
+/**
+ * Whether the bag has stopped at time t: one rule for the replay, the 3D picture and its timer. The
+ * tolerance is the engine's own (1e-9 of its 1/240 s step), so its recorded samples say the same.
+ */
 export function bagStopped(p: Params, t: number): boolean {
-  return t >= bagStopTime(p) * (1 - 1e-9);
+  const stop = bagStopTime(p);
+  return t >= stop - 1e-9 * Math.min(stop, 1 / 240);
 }
 
 /** Whether the bag stays on the court; a stop exactly at its end does, whatever the last digit. */
