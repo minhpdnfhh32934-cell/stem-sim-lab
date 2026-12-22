@@ -194,6 +194,7 @@ Game không tải gì từ Internet. Phần phòng LAN chỉ hỏi máy chủ ph
   - âm thanh Kenney (`public/game/audio/CREDITS.md`);
   - mô hình thành phố Quaternius "Downtown City MegaKit" (`public/game/hub-city/README.md`).
 - Video giới thiệu: do người dùng làm (xác nhận 19/11/2026).
+- **Cần người dùng xác nhận:** từ bản 22/12/2026, nhân vật Minh trong cảnh nền của menu mặc áo đồng phục có phù hiệu FPT rất nhỏ trên ngực (`fptMark` trong `game/src/platform/wallpaper/props.ts`, tác giả game tự vẽ lại, không phải tệp gốc). Khung hình menu nhìn từ sau lưng nên không thấy phù hiệu. Tác giả game ghi trong `game/docs/phase-w-report.md`: đưa game ra công chúng thì cần trường cho phép dùng phù hiệu.
 - Chỉ trong mã nguồn, không đóng gói cùng game: hai người Microsoft Rocketbox (MIT, `game/public/max/people/LICENSE-Rocketbox.md`), SimLab dùng cho các bài vật lý.
 
 Xem `docs/THIRD_PARTY.md`.
