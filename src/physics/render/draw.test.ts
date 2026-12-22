@@ -230,20 +230,41 @@ describe('forceArrow', () => {
     expect(names(0)).toEqual([]);
   });
 
-  it('zoomed far out, the names of the forces on the kite do not cover each other', () => {
-    const p = { m: 1, T: 1, theta: (80 * Math.PI) / 180, g: 25 };
+  it('the names of the forces on the kite never cover each other, whatever the values and the zoom', () => {
     const cam = new Camera();
     cam.resize(808, 385);
-    cam.fit(kiteBalance.view(p));
-    for (const factor of [1, 0.6, 0.3, 0.1]) {
-      cam.zoomAt(404, 192, factor);
-      const r = recorder();
-      kiteBalance.draw({ ctx: r.ctx, cam, state: new Float64Array(4), p, opts: opts() });
-      const names = r.fills().filter((c) => ['F', 'P', 'T'].includes(c.text));
-      expect(names).toHaveLength(4);
-      for (const [i, one] of names.entries())
-        for (const other of names.slice(i + 1))
-          expect(Math.hypot(one.x - other.x, one.y - other.y), `×${factor}`).toBeGreaterThan(11);
-    }
+    for (const m of [0.1, 0.5, 1])
+      for (const T of [1, 5, 9.81, 20])
+        for (const degrees of [20, 45, 80])
+          for (const g of [1.62, 9.81, 25]) {
+            const p = { m, T, theta: (degrees * Math.PI) / 180, g };
+            cam.fit(kiteBalance.view(p));
+            for (const factor of [1, 0.6, 0.3, 0.1]) {
+              cam.zoomAt(404, 192, factor);
+              for (const locale of ['vi', 'en'] as const) {
+                const r = recorder();
+                kiteBalance.draw({
+                  ctx: r.ctx,
+                  cam,
+                  state: new Float64Array(4),
+                  p,
+                  opts: { ...opts(), locale },
+                });
+                // Boxes at 140 % text: 17 px high, 10 px a letter ("F" has its subscript).
+                const names = r
+                  .fills()
+                  .filter((c) => ['F', 'P', 'W', 'T', 'R'].includes(c.text))
+                  .sort((one, other) => one.x - other.x);
+                expect(names).toHaveLength(5);
+                for (const [i, one] of names.entries())
+                  for (const other of names.slice(i + 1))
+                    expect(
+                      other.x - one.x >= (one.text === 'F' ? 18 : 10) ||
+                        Math.abs(one.y - other.y) >= 17,
+                      JSON.stringify({ p, factor, locale, one, other }),
+                    ).toBe(true);
+              }
+            }
+          }
   });
 });

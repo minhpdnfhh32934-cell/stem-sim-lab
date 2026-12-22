@@ -44,7 +44,7 @@ export function resultant(s: ForceSet): {
     y += F * Math.sin(a);
   });
   const size = Math.hypot(x, y);
-  const balanced = size <= 1e-12 * s.F.reduce((sum, F) => sum + Math.abs(F), 0);
+  const balanced = size <= 16 * Number.EPSILON * s.F.reduce((sum, F) => sum + Math.abs(F), 0);
   if (balanced) return { x: 0, y: 0, size: 0, angle: 0, balanced };
   return { x, y, size, angle: Math.atan2(y, x), balanced };
 }

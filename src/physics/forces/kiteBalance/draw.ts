@@ -1,4 +1,4 @@
-import { forceArrow, ground, line, text, vectorScale } from '@/physics/render/draw';
+import { arrow, ground, line, text, vectorScale } from '@/physics/render/draw';
 import type { DrawContext } from '@/physics/types';
 import { plain, sym } from '@/physics/common/symbols';
 import { fmtQty } from '@/physics/common/tex';
@@ -102,12 +102,17 @@ export function drawKiteBalance({ ctx, cam, p, opts }: DrawContext): void {
   if (opts.vectors) {
     const k = vectorScale(Math.max(f.weight, q.T, f.airForce), 9, 0.2);
     dashedArrow(ctx, cam, kx, ky, f.drag * k, f.lift * k, c.accent);
-    text(ctx, cam, kx + f.drag * k, ky + f.lift * k, 'R', c.accent, 'left', { x: 8, y: -4 });
-    const weight = plain(sym(opts.locale).weight);
-    // Zoomed far out several are too short for an arrow: each name has its own place then.
-    forceArrow(ctx, cam, kx, ky, 0, f.lift * k, c.acceleration, 'F_L', { x: 8, y: -12 });
-    forceArrow(ctx, cam, kx, ky, f.drag * k, 0, c.acceleration, 'F_D');
-    forceArrow(ctx, cam, kx, ky, 0, -f.weight * k, c.force, weight, { x: -4, y: 34 });
-    forceArrow(ctx, cam, kx, ky, -q.T * ux * k, -q.T * uy * k, c.force, 'T', { x: -20, y: 16 });
+    // Each name keeps its own side of its tip: they stay apart where the tips are close together.
+    const names = [
+      [f.drag * k, f.lift * k, 'R', c.accent, 'left', 8, -8],
+      [0, f.lift * k, 'F_L', c.acceleration, 'right', -8, -8],
+      [f.drag * k, 0, 'F_D', c.acceleration, 'left', 14, 10],
+      [0, -f.weight * k, plain(sym(opts.locale).weight), c.force, 'center', 0, 30],
+      [-q.T * ux * k, -q.T * uy * k, 'T', c.force, 'right', -14, 10],
+    ] as const;
+    for (const [dx, dy, name, color, side, x, y] of names) {
+      if (name !== 'R') arrow(ctx, cam, kx, ky, dx, dy, color); // R is the dashed one
+      text(ctx, cam, kx + dx, ky + dy, name, color, side, { x, y });
+    }
   }
 }
