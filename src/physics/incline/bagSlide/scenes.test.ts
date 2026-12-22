@@ -241,9 +241,18 @@ describe('bean bag slide scene', () => {
     const stop = bagStopTime(p);
     for (const t of [stop * (1 - 1e-15), stop, (2 / 3) * (4 / 240), stop * (1 + 1e-15)])
       expect(bagStopped(p, t), `t=${t}`).toBe(bagSlide.exactState?.(p, t)[IS.v] === 0);
-    // From a hand-edited project file: nothing slows the bag, or nothing can be computed.
-    for (const odd of [{ g: -10 }, { mu: 0 }, { m: NaN }, { v0: NaN }, { v0: -1 }])
+    // From a hand-edited project file: refused before a run, and never a loop without end.
+    for (const odd of [{ g: -10 }, { g: 0.01 }, { mu: 0 }, { mu: 1e-10 }, { m: NaN }, { v0: -1 }]) {
+      expect(bagSlide.validate?.({ ...p, ...odd }), JSON.stringify(odd)).toHaveLength(1);
       for (const t of [0, 0.01, 1]) expect(typeof bagStopped({ ...p, ...odd }, t)).toBe('boolean');
+    }
+    expect(bagSlide.validate?.({ ...p, g: 0.01 })[0]?.vi).toBe(
+      'Gia tốc trọng trường phải nằm trong khoảng 1 m/s² – 25 m/s².',
+    );
+    for (const d of bagSlide.params)
+      for (const value of [d.min ?? 0, d.max ?? 0])
+        if (d.key !== 'v0' || value === 0)
+          expect(bagSlide.validate?.({ ...p, [d.key]: value }), `${d.key} ${value}`).toEqual([]);
   });
 
   it('keeps exact replay continuous at release and the stop, and ends the engine at the stop', () => {

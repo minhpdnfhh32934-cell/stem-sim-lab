@@ -1,9 +1,10 @@
 import { lazy } from 'react';
+import type { Locale } from '@/app/i18n';
 import { DIM } from '@/core/units';
 import { L, gravityParam } from '../../common/scene-helpers';
 import { SRC, sgk10 } from '../../common/sources';
 import { SYM, both, sym } from '../../common/symbols';
-import { texQty } from '../../common/tex';
+import { fmtQty, texQty } from '../../common/tex';
 import { drawBagSlide, bagSlideView } from './draw';
 import type {
   Answer,
@@ -77,6 +78,8 @@ const line: ParamDef = {
   max: 6,
   step: 0.1,
 };
+
+const PARAMS = [initialSpeed, friction, mass, line, gravityParam];
 
 const body: BodyDef = {
   id: 'beanBag',
@@ -253,7 +256,7 @@ export const bagSlide: PhysicsScene = {
   engineId: 'phys.incline',
   required: ['v0', 'mu', 'm', 'L'],
   usesGravity: true,
-  params: [initialSpeed, friction, mass, line, gravityParam],
+  params: PARAMS,
   defaults: BAG_SLIDE_DEFAULTS,
   engineParams: bagEngineParams,
   exactState: (p, t) => {
@@ -272,13 +275,21 @@ export const bagSlide: PhysicsScene = {
     return out;
   },
   validate: (p) => {
-    if (!((p.mu ?? 0) > 0 && (p.m ?? 0) > 0 && (p.L ?? 0) > 0))
+    // The sliders keep to these ranges (SI units here); a hand-edited project file may not.
+    const wrong = PARAMS.find(({ key, min = -Infinity, max = Infinity }) => {
+      const value = p[key] ?? NaN;
+      return !(value >= min && value <= max);
+    });
+    if (wrong) {
+      const { min = 0, max = 0, unit = '1' } = wrong;
+      const range = (l: Locale) => `${fmtQty(l, min, unit)} – ${fmtQty(l, max, unit)}`;
       return [
         L(
-          'Hệ số ma sát, khối lượng và khoảng cách phải dương.',
-          'Friction, mass and distance must be positive.',
+          `${wrong.label.vi} phải nằm trong khoảng ${range('vi')}.`,
+          `${wrong.label.en} must be within ${range('en')}.`,
         ),
       ];
+    }
     return bagStaysOnCourt(p)
       ? []
       : [
