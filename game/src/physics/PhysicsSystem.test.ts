@@ -1,3 +1,4 @@
+import type { RigidBody } from '@dimforge/rapier3d-compat';
 import { describe, expect, it } from 'vitest';
 import { resolveConfig } from '../core/config';
 import { EventBus } from '../core/EventBus';
@@ -12,6 +13,7 @@ import { EntityStates } from '../world/EntityStates';
 import { entityFromPlacement, World } from '../world/World';
 import { headingOf, tiltOf } from '../gameplay/interaction/hold';
 import { PhysicsSystem } from './PhysicsSystem';
+import { oldPhysicsHall } from '../game/parkedPhysics';
 
 // Rapier stores state as 32-bit floats: positions are compared to ~1e-4 m, not exactly.
 const H = 1 / 60;
@@ -566,14 +568,15 @@ describe('drawing between steps (P3.12)', () => {
 
 describe('physics in the game', () => {
   it('blocks the player at the Physics Lab bench and settles the steel ball on it', async () => {
-    const { game } = await bootTestGame();
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
     await game.newGame('researcher-male');
     await game.scenes.load('physics-lab');
-    // The teacher's demonstration bench (Phase U-2): its front face at z = −4.074.
-    placePlayer(game, [-1.667, 0, -2.474]); // facing −Z
+    // The teacher's demonstration bench (Phase U-2; Phase N1: the hall's west wall): its front
+    // face at z = 9.4.
+    placePlayer(game, [-1.667, 0, 11]); // facing −Z
     game.input.press('moveForward');
     for (let i = 0; i < 180; i++) game.update(H);
-    expect(game.state.player.position[2]).toBeCloseTo(-4.074 + 0.31, 3);
+    expect(game.state.player.position[2]).toBeCloseTo(9.4 + 0.31, 3);
 
     const steelBall = game.physics.body('physics-lab/steel-ball');
     expect(steelBall?.position[1]).toBeCloseTo(BENCH_TOP + BALL_R, 2);
@@ -581,7 +584,7 @@ describe('physics in the game', () => {
   });
 
   it('keeps physics counts and listeners stable across scene changes', async () => {
-    const { game } = await bootTestGame();
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
     await game.newGame('researcher-male');
     await game.scenes.load('physics-lab');
     game.update(H);
@@ -601,7 +604,9 @@ describe('physics in the game', () => {
     // desk, the incline's bench, ramp and desk, the seven later benches' apparatus and desks and
     // the four benches under them; pendulum bay: room (8 slabs) + pendulum stand, desk; + player
     // capsule. Phase T-1a: the wing rebuilt (layoutSweep.test.ts counts it the same).
-    expect(lab).toMatchObject({ bodies: 177, colliders: 232 }); // Phase E: the circuit bench
+    // Phase N1: one hall — the range's room gone, the walls re-cut for the corner's and the booth's
+    // openings, two of the three doors between the rooms gone (their four leaves).
+    expect(lab).toMatchObject({ bodies: 141, colliders: 293 }); // 2026-12-12: the O-desk's west way in closed by a sixth joint (+1); N8 ring desk: five joints under the O-desk (+5; the desk has no body); Phase N8-solid: compound colliders for pendulum-stand (+4), drop-tower (+3), spring-stand (+6), atwood-machine (+2); Phase N7b: the air track and the energy track kept on the long rack; the incline ramp, the optical bench and the double-slit bench kept on a second long rack (3 bodies out, the rack in); the whirling apparatus, the generator, the pressure tank, the launcher and the photogate rail kept on the deep shelves, two more deep units (T, U) beside them; the buoyancy rig, the oscilloscope bench, the string vibrator, the electric field display, the ripple tank, the resonance tube rig and the resonance rig kept on the deep shelves; the force board, current balance, induction coil, decay counter, calorimeter, ice funnels and Boyle syringe kept in the new cabinet I (+1 cabinet, its sign and 4 labels); the three work mats and their baseboards (cabinet I, E2), the ray-optics board, mirror board and gas column (cabinet G) kept in stores (−27 bodies, −3 colliders); Phase N7a: the air track, the lever pivot, Ohm's law's mat and baseboard in stores (−4 bodies, −4 colliders), the long rack (6 colliders) and the deep shelves (7) (+2 bodies, +13 colliders); Phase N5-C: five more desks gone (string, tube, sound, field, decay); Phase N5-B: the booth's five optics and waves desks gone (−5; their pieces in stock); Phase N5-A: the heat, gas and liquid pressure desks gone (−5; their pieces in stock); Phase N4-B: the magnetic force's, induction's and the AC generator's desks gone (−3; their pieces in stock); Phase N3 (A–D merged): the thirteen mechanics desks gone (−13; their pieces in stock); Phase N2: the air track's and Ohm's law's desks gone (their pieces in stock), Ohm's baseboard on its bench; 8 cabinets, the wall screen; the pendulum's desk gone (its pieces in stock); Phase E: the circuit bench
   });
 });
 
@@ -619,7 +624,7 @@ describe('doorways: Preparation Room ⇄ cleanroom corridor', () => {
   };
 
   it('lets the player walk through the doorway into the corridor and back', async () => {
-    const { game } = await bootTestGame();
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
     const entered: GameEvents['PlayerEnteredRoom'][] = [];
     game.events.subscribe('PlayerEnteredRoom', (e) => entered.push(e));
     await game.newGame('researcher-male'); // spawn (0, 0, 1) facing north, at the doorway
@@ -641,7 +646,7 @@ describe('doorways: Preparation Room ⇄ cleanroom corridor', () => {
   });
 
   it('stops the player at the wall beside the doorway, from both sides', async () => {
-    const { game } = await bootTestGame();
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
     await game.newGame('researcher-male');
     placePlayer(game, [-1.5, 0, 0]); // facing north, west of the doorway (x −0.6 … 0.6)
     walk(game, 'moveForward', 3);
@@ -654,7 +659,7 @@ describe('doorways: Preparation Room ⇄ cleanroom corridor', () => {
   });
 
   it('leaves the doorway open to line of sight and closed beside and above it', async () => {
-    const { game } = await bootTestGame();
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
     await game.newGame('researcher-male');
     game.update(H);
     const north: Vec3 = [0, 0, -1];
@@ -677,7 +682,7 @@ describe('doorways: Preparation Room ⇄ cleanroom corridor', () => {
   const west: Vec3 = [-1, 0, 0];
 
   it('is solid closed (its leaves), open at its mouth (its back), and never moves', async () => {
-    const { game } = await bootTestGame();
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
     await game.newGame('researcher-male');
     game.update(H);
     const look = (z: number) => game.physics.castRay([-1, 1, z], west, 5);
@@ -708,7 +713,7 @@ describe('doorways: Preparation Room ⇄ cleanroom corridor', () => {
   });
 
   it('turns its leaf bodies where the swing is, a step behind like door leaves', async () => {
-    const { game } = await bootTestGame();
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
     await game.newGame('researcher-male');
     game.update(H);
     game.entityStates.set(CABINET, 'open', true);
@@ -730,7 +735,7 @@ describe('doorways: Preparation Room ⇄ cleanroom corridor', () => {
   });
 
   it('builds an already-open PPE cabinet open', async () => {
-    const { game } = await bootTestGame();
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
     await game.newGame('researcher-male');
     game.entityStates.set(CABINET, 'open', true);
     await game.scenes.load('simlab-hub');
@@ -743,7 +748,7 @@ describe('doorways: Preparation Room ⇄ cleanroom corridor', () => {
   });
 
   it('keeps body and collider counts stable across scene changes', async () => {
-    const { game } = await bootTestGame();
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
     await game.newGame('researcher-male');
     game.update(H);
     const prep = game.physics.stats();
@@ -929,7 +934,12 @@ describe('glassware: set-down', () => {
     const h = await holding();
     const spot: Vec3 = [0.1, BENCH_TOP, -0.9];
     aimAt(h, spot);
-    expect(h.physics.planSetDown()).toEqual({ ok: true, surfaceId: 'lab/bench', seat: null });
+    expect(h.physics.planSetDown()).toEqual({
+      ok: true,
+      surfaceId: 'lab/bench',
+      seat: null,
+      place: null,
+    });
     expect(h.physics.setDown()).toBe(true);
     expect(h.physics.stats().heldId).toBeNull();
     expect(h.physics.setDown()).toBe(false); // a plan is used once
@@ -939,6 +949,32 @@ describe('glassware: set-down', () => {
     expect(Math.abs(position[1] - FLASK_HALF - BENCH_TOP)).toBeLessThan(0.002);
     expect(tilt(h, FLASK)).toBeLessThan(0.5 * DEG);
     expect(h.physics.body(FLASK)?.sleeping).toBe(true);
+  });
+
+  it('previews where a set-down would put it, the pose it then rests at, keeping no plan', async () => {
+    const h = await holding();
+    const spot: Vec3 = [0.1, BENCH_TOP, -0.9];
+    aimAt(h, spot);
+    const ghost = { position: [0, 0, 0] as Vec3, rotation: [0, 0, 0, 1] as Quat };
+    expect(h.physics.previewSetDown(ghost)).toBe(true);
+    expect(h.physics.setDown()).toBe(false); // a preview is no plan
+    expect(h.physics.stats().heldId).toBe(FLASK);
+    expect(Math.hypot(ghost.position[0] - spot[0], ghost.position[2] - spot[2])).toBeLessThan(
+      0.005,
+    );
+    expect(Math.abs(ghost.position[1] - FLASK_HALF - BENCH_TOP)).toBeLessThan(0.002);
+    expect(h.physics.planSetDown().ok).toBe(true);
+    expect(h.physics.setDown()).toBe(true);
+    h.run(3);
+    const { position } = poseOf(h, FLASK);
+    expect(
+      Math.hypot(...([0, 1, 2] as const).map((i) => position[i] - ghost.position[i])),
+    ).toBeLessThan(0.003);
+    // Nowhere to set it down (the wall west, beyond reach): no preview.
+    const again = await holding();
+    again.state.player.yaw = Math.PI / 2;
+    again.state.player.pitch = 0;
+    expect(again.physics.previewSetDown(ghost)).toBe(false);
   });
 
   it('refuses with a reason and keeps holding: no surface, too far, not level, no room', async () => {
@@ -977,7 +1013,12 @@ describe('glassware: set-down', () => {
     h.state.player.position = [-0.7, 0, 0];
     h.run(0.3);
     aimAt(h, [TILE_CENTRE[0] - 0.03, TILE_CENTRE[1], TILE_CENTRE[2]]);
-    expect(h.physics.planSetDown()).toEqual({ ok: true, surfaceId: 'lab/stand', seat: 'tile' });
+    expect(h.physics.planSetDown()).toEqual({
+      ok: true,
+      surfaceId: 'lab/stand',
+      seat: 'tile',
+      place: null,
+    });
     expect(h.physics.setDown()).toBe(true);
     h.run(3);
     const { position } = poseOf(h, FLASK);
@@ -1044,5 +1085,236 @@ describe('glassware: upright at rest', () => {
     for (let i = 0; i < 4; i++) expect(now[i]).toBeCloseTo(start[i]!, 4);
     h.physics.release([0, 0, 0]);
     expect(h.physics.setDown()).toBe(false); // nothing held, no plan
+  });
+});
+
+describe('a ramp whose board turns with its setting (tilting)', () => {
+  // The inclined plane's board as a static item. A pebble dropped on the raised board is stopped
+  // by it and runs down it; with the board flat (no setting read) it would fall to the base.
+  const ramp = item({
+    id: 'ramp',
+    displayName: 'Ramp',
+    category: 'equipment',
+    physical: { massKg: 9, body: 'static', friction: 0.5, restitution: 0 },
+    visual: { shape: 'box', size: [1.95, 0.03, 0.2], color: '#59636e' },
+    tilting: {
+      at: [0.9, 0.011, 0],
+      axis: [0, 0, -1],
+      parameter: 'angle',
+      boxes: [{ center: [0, 0.02, 0], size: [1.8, 0.018, 0.15] }],
+    },
+  });
+  const pebble = item({
+    id: 'pebble',
+    displayName: 'Pebble',
+    category: 'equipment',
+    physical: { massKg: 0.1, body: 'dynamic', friction: 0.4, restitution: 0 },
+    visual: { shape: 'sphere', size: [0.04, 0.04, 0.04], color: '#bbbbbb' },
+  });
+  /** The pebble's [x, y] after `seconds`, dropped 0.9 m up a board raised `degrees` (null: unread). */
+  const dropped = async (degrees: number | null, seconds: number) => {
+    const x = 0.9 - 0.9 * Math.cos(((degrees ?? 30) * Math.PI) / 180);
+    const h = await harness({
+      extra: {
+        items: [ramp, pebble],
+        placements: [
+          { id: 'ramp', item: 'ramp', position: [0, 0, 2] },
+          { id: 'pebble', item: 'pebble', position: [x, 1, 2] },
+        ],
+      },
+    });
+    if (degrees !== null) h.physics.setTiltRule(() => degrees);
+    h.load([0, 0, 0]);
+    h.run(seconds);
+    const at = h.physics.body('lab/pebble')!.position;
+    return { x: at[0], y: at[1], start: x };
+  };
+
+  it('rests an object on the board and lets it run down, instead of passing through', async () => {
+    const raised = await dropped(30, 0.45);
+    expect(raised.y).toBeGreaterThan(0.3); // on the slope (the base is at 0.05)
+    expect(raised.x).toBeGreaterThan(raised.start + 0.02); // downhill, towards the hinge (+x)
+    const flat = await dropped(null, 0.45);
+    expect(flat.y).toBeLessThan(0.1); // no board where it is: it fell to the base
+  });
+
+  it('follows the angle: the same drop meets the board at the height of the setting', async () => {
+    const steep = await dropped(45, 0.35);
+    const shallow = await dropped(10, 0.35);
+    expect(steep.y).toBeGreaterThan(shallow.y);
+    expect(shallow.y).toBeGreaterThan(0.1);
+  });
+});
+
+describe('boxes of a tilting board that stand for fitted pieces', () => {
+  // A flat board with a 0.1 m tall box for a release stop: solid only while the piece is fitted, and
+  // carried along the board by the stop's slide (the rule says where it is, NaN: not fitted).
+  const board = item({
+    id: 'board',
+    displayName: 'Board',
+    category: 'equipment',
+    physical: { massKg: 9, body: 'static', friction: 0.5, restitution: 0 },
+    visual: { shape: 'box', size: [1.95, 0.03, 0.2], color: '#59636e' },
+    tilting: {
+      at: [0.9, 0.011, 0],
+      axis: [0, 0, -1],
+      parameter: 'angle',
+      boxes: [
+        { center: [0, 0.02, 0], size: [1.8, 0.018, 0.15] },
+        {
+          center: [0, 0.07, 0],
+          size: [0.2, 0.1, 0.1],
+          piece: 'stop',
+          slides: [{ piece: 'stop', axis: [-1, 0, 0] }],
+        },
+      ],
+    },
+  });
+  const pebble = item({
+    id: 'pebble',
+    displayName: 'Pebble',
+    category: 'equipment',
+    physical: { massKg: 0.1, body: 'dynamic', friction: 0.4, restitution: 0 },
+    visual: { shape: 'sphere', size: [0.04, 0.04, 0.04], color: '#bbbbbb' },
+  });
+  /** The height a pebble dropped at x comes to rest at, the stop `fitted` m along (NaN: none). */
+  const restedAt = async (x: number, fitted: number) => {
+    const h = await harness({
+      extra: {
+        items: [board, pebble],
+        placements: [
+          { id: 'board', item: 'board', position: [0, 0, 2] },
+          { id: 'pebble', item: 'pebble', position: [x, 1, 2] },
+        ],
+      },
+    });
+    h.physics.setTiltRule(
+      () => 0,
+      (_id, piece) => (piece === 'stop' ? fitted : Number.NaN),
+    );
+    h.load([0, 0, 0]);
+    h.run(0.8);
+    return h.physics.body('lab/pebble')!.position[1];
+  };
+
+  it('is solid only once its piece is fitted, where the piece is', async () => {
+    expect(await restedAt(0, Number.NaN)).toBeLessThan(0.09); // no stop: on the board
+    expect(await restedAt(0, 0)).toBeGreaterThan(0.12); // fitted at 0: on top of it
+    expect(await restedAt(-0.3, 0.3)).toBeGreaterThan(0.12); // slid 0.3 m along −x
+    expect(await restedAt(0, 0.3)).toBeLessThan(0.09); // slid away from x = 0
+  });
+});
+
+describe('set-down over a ramp whose board is raised (tilting)', () => {
+  // The ramp is carried, so a dynamic body: the aim ray goes through it to the bench, and the held
+  // piece's pose must still be refused where it would stand inside the raised board, and be
+  // given where the board is clear above it.
+  const ramp = item({
+    id: 'ramp',
+    displayName: 'Ramp',
+    category: 'equipment',
+    physical: { massKg: 9, body: 'dynamic', friction: 0.8, restitution: 0.05 },
+    // A short base, so the raised board reaches out over bench the base does not cover.
+    visual: { shape: 'box', size: [0.3, 0.03, 0.2], color: '#59636e' },
+    tilting: {
+      at: [0.9, 0.011, 0],
+      axis: [0, 0, -1],
+      parameter: 'angle',
+      boxes: [{ center: [0, 0.02, 0], size: [1.8, 0.018, 0.15] }],
+    },
+  });
+  const held = async (degrees: number) => {
+    const h = await harness({
+      extra: {
+        items: [flaskItem('flask', ['flask']), ramp],
+        placements: [
+          { id: 'flask', item: 'flask', position: [0.5, 0.9, -0.7] },
+          { id: 'ramp', item: 'ramp', position: [0, 0.9, -1] },
+        ],
+      },
+    });
+    h.physics.setTiltRule(() => degrees);
+    h.load([0.3, 0, 0]);
+    h.run(0.5);
+    aimAt(h, poseOf(h, FLASK).position);
+    expect(h.physics.grab(FLASK)).toBe(true);
+    h.state.player.pitch = -0.3;
+    h.run(1);
+    return h;
+  };
+  const preview = (h: Lab, x: number) => {
+    aimAt(h, [x, BENCH_TOP, -1]);
+    const out = { position: [0, 0, 0] as Vec3, rotation: [0, 0, 0, 1] as Quat };
+    return h.physics.previewSetDown(out) ? out : null;
+  };
+
+  it('refuses a pose inside the raised board and gives one where it is clear above', async () => {
+    const raised = await held(30);
+    expect(preview(raised, 0.8)).toBeNull(); // 0.1 m from the hinge: the board is 0.06 m up there
+    const clear = preview(raised, -0.5); // the board is 0.8 m over the bench here
+    expect(clear).not.toBeNull();
+    expect(clear!.position[1]).toBeCloseTo(BENCH_TOP + FLASK_HALF, 2); // on the bench, not on the board
+    const flat = await held(0);
+    expect(preview(flat, -0.5)).toBeNull(); // lying flat, the board is under it: no room
+  });
+});
+
+describe('resting bodies (reads reused while asleep and untouched)', () => {
+  interface Internals {
+    reuseRest: boolean;
+    bodies: Map<string, { body: RigidBody; previousPosition: Vec3; previousRotation: Quat }>;
+  }
+  const internals = (physics: PhysicsSystem) => physics as unknown as Internals;
+  const rigid = (physics: PhysicsSystem, id: string) => internals(physics).bodies.get(id)!.body;
+  const F = 1 / 300;
+  const extra = {
+    items: [ball()],
+    placements: [{ id: 'ball2', item: 'ball', position: [1.5, 0, 2] }],
+  };
+
+  it('draws every frame bit-identically to reading every body, through rest, a teleport kept asleep and a knock', async () => {
+    const reused = await harness({ extra });
+    const read = await harness({ extra });
+    internals(read.physics).reuseRest = false;
+    for (const h of [reused, read]) h.load([-2, 0, 1]);
+    const a = { position: [0, 0, 0] as Vec3, rotation: [0, 0, 0, 1] as Quat };
+    const b = { position: [0, 0, 0] as Vec3, rotation: [0, 0, 0, 1] as Quat };
+    const frames = (n: number) => {
+      for (let i = 0; i < n; i++) {
+        reused.physics.update(F);
+        read.physics.update(F);
+        for (const id of ['lab/ball', 'lab/ball2']) {
+          expect(reused.physics.renderPose(id, a.position, a.rotation)).toBe(
+            read.physics.renderPose(id, b.position, b.rotation),
+          );
+          expect(a).toEqual(b); // exactly: same numbers, not close ones
+        }
+      }
+    };
+    frames(5 * 60 * 3); // falls, bounces, comes to rest
+    expect(reused.ballBody().sleeping).toBe(true);
+    frames(5 * 30); // asleep: its reads reused
+
+    // Moved without waking (a call on the body): its next read is fresh, at the new pose.
+    for (const h of [reused, read]) {
+      rigid(h.physics, 'lab/ball').setTranslation(
+        { x: 0.3, y: BENCH_TOP + BALL_R, z: -1.1 },
+        false,
+      );
+    }
+    expect(reused.ballBody().sleeping).toBe(true);
+    frames(5); // one step: it is read before it (Rapier may then wake it, the pair having moved)
+    const previous = internals(reused.physics).bodies.get('lab/ball')!.previousPosition;
+    expect(previous[0]).toBeCloseTo(0.3, 4);
+    expect(previous[2]).toBeCloseTo(-1.1, 4);
+    expect(reused.ballBody().position[0]).toBeCloseTo(0.3, 4);
+    frames(5 * 60 * 2);
+
+    // Woken only by contact (no call on it): the other ball dropped onto it.
+    for (const h of [reused, read]) {
+      rigid(h.physics, 'lab/ball2').setTranslation({ x: 0.31, y: 1.3, z: -1.1 }, true);
+    }
+    frames(5 * 60 * 3);
+    expect(reused.ballBody().position).toEqual(read.ballBody().position);
   });
 });

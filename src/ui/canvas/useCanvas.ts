@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
 import { FrameMonitor } from '@/perf/frameMonitor';
-import { frameDue } from '@/perf/frameDue';
+import { cancelFrame, frameClock, requestFrame } from '@/perf/frames';
 import { reportOverload, useTierConfig } from '@/perf/perfStore';
 import { prefersReducedMotion } from '@/ui/three/availability';
 
@@ -39,7 +39,7 @@ export function useCanvas(draw: (d: DrawContext) => void, animate: boolean, deps
     const reduce = prefersReducedMotion();
     const cs = getComputedStyle(document.documentElement);
     const css = (name: string) => cs.getPropertyValue(name).trim();
-    const start = performance.now();
+    const start = frameClock();
     let raf = 0;
     const render = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, tier.pixelRatioCap);
@@ -55,17 +55,13 @@ export function useCanvas(draw: (d: DrawContext) => void, animate: boolean, deps
         ctx,
         width: w,
         height: h,
-        time: animate && !reduce ? (performance.now() - start) / 1000 : 0,
+        time: animate && !reduce ? (frameClock() - start) / 1000 : 0,
         css,
       });
     };
     const monitor = new FrameMonitor(1 / 60);
-    let last = performance.now();
+    let last = frameClock();
     const loop = (now: number) => {
-      if (!frameDue(now)) {
-        raf = requestAnimationFrame(loop);
-        return;
-      }
       if (document.visibilityState === 'visible') {
         monitor.record((now - last) / 1000);
         if (monitor.overloaded) {
@@ -75,14 +71,14 @@ export function useCanvas(draw: (d: DrawContext) => void, animate: boolean, deps
         render();
       }
       last = now;
-      raf = requestAnimationFrame(loop);
+      raf = requestFrame(loop);
     };
-    if (animate && !reduce) raf = requestAnimationFrame(loop);
+    if (animate && !reduce) raf = requestFrame(loop);
     else render();
     const ro = new ResizeObserver(render);
     ro.observe(canvas);
     return () => {
-      cancelAnimationFrame(raf);
+      cancelFrame(raf);
       ro.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

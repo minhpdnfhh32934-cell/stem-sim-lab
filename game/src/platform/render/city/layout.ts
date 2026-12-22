@@ -5,7 +5,7 @@
 // Streets run on a grid, one every PERIOD m each way: a 4-lane street (18 m) with a 3 m sidewalk
 // each side, then a block. A block has four buildings, two facing the street on its north side and
 // two on its south side. Blocks come in rings round the origin: the inner `full` rings' buildings
-// keep every part (Ultra), the rest up to `rings` keep their walls, windows and roofs (`simple`).
+// keep every part (High), the rest up to `rings` keep their walls, windows and roofs (`simple`).
 
 /** A block's side (m): two building slots of 21 m along each street. */
 export const BLOCK = 42;
@@ -29,7 +29,7 @@ export interface Placed {
   readonly x: number;
   readonly z: number;
   readonly turn: number;
-  /** Every part (Ultra's inner rings), or only its walls, windows and roof. */
+  /** Every part (High's inner rings), or only its walls, windows and roof. */
   readonly full: boolean;
 }
 

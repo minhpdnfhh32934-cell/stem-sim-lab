@@ -25,15 +25,37 @@ const DOMAIN: readonly (readonly [string, (value: number) => boolean, string])[]
   ['duration', (t) => t > 0 && t <= 60, 'above 0 and at most 60 s'],
 ];
 
+/**
+ * Phase N8d, the meters as the hand left them (each absent: 0, as it should be): the needle's
+ * offset from 0 left by its zero screw, `ammeterZero` in A and `voltmeterZero` in V.
+ */
+const SETUP: readonly (readonly [string, (value: number) => boolean, string])[] = [
+  ['ammeterZero', Number.isFinite, 'a finite current in A'],
+  ['voltmeterZero', Number.isFinite, 'a finite voltage in V'],
+];
+
 function cell(inputs: Readonly<Record<string, number>>) {
   for (const [id, accepts, rule] of DOMAIN) {
     const value = inputs[id];
     if (value === undefined) throw new Error(`EMF input "${id}" is missing`);
     if (!accepts(value)) throw new Error(`EMF input "${id}" must be ${rule}, got ${value}`);
   }
+  for (const [id, accepts, rule] of SETUP) {
+    const value = inputs[id] ?? 0;
+    if (!accepts(value)) throw new Error(`EMF input "${id}" must be ${rule}, got ${value}`);
+  }
   const [E, r] = CELLS[inputs.cell ?? NaN] ?? [NaN, NaN];
   const R = inputs.rheostat ?? NaN;
-  return { E, r, R, on: inputs.switchTime ?? NaN, end: inputs.duration ?? NaN, I: E / (R + r) };
+  return {
+    E,
+    r,
+    R,
+    on: inputs.switchTime ?? NaN,
+    end: inputs.duration ?? NaN,
+    I: E / (R + r),
+    zeroA: inputs.ammeterZero ?? 0,
+    zeroV: inputs.voltmeterZero ?? 0,
+  };
 }
 
 type Cell = ReturnType<typeof cell>;
@@ -44,9 +66,11 @@ function derive(state: Float64Array, c: Cell, t: number): void {
   const U = c.E - I * c.r; // open: the voltmeter reads E itself
   state[CLOCK] = t;
   state[SWITCH] = closed ? 1 : 0;
-  state[VOLTAGE] = U;
-  state[CURRENT] = I;
-  state[POWER] = U * I;
+  // What the meters show: each needle's offset from 0 on top (also with the switch open); the
+  // power is the product of the two readings.
+  state[VOLTAGE] = U + c.zeroV;
+  state[CURRENT] = I + c.zeroA;
+  state[POWER] = (U + c.zeroV) * (I + c.zeroA);
 }
 
 /**
@@ -57,6 +81,12 @@ function derive(state: Float64Array, c: Cell, t: number): void {
  * falls in proportion to the current. Runs at several R lie on U = E − r·I, a straight line of
  * slope −r crossing the U axis at E. The run ends at `duration`. Ideal meters, leads without
  * resistance, the cell's E and r constant over the run.
+ *
+ * Phase N8d, the meters as the hand left them (each absent: as it should be): a meter not zeroed
+ * (`ammeterZero` A, `voltmeterZero` V) reads its needle's offset on top of the value, also with the
+ * switch open, and the power is the product of the readings. The theory is the cell's own: runs
+ * read on such meters still lie on a straight line of slope −r, but it crosses the U axis at
+ * E + zeroV + r·zeroA instead of E.
  *
  * Variables: `clock` t (s), `switch` (0 or 1), `voltage` U (V), `current` I (A), `power` U·I (W).
  */

@@ -21,9 +21,15 @@ import {
 const LAB = 'chemistry-lab';
 const at = (id: string) => `${LAB}/${id}`;
 const DOOR: Vec3 = [0, 0, 3.2];
-const CABINET: Vec3 = [3.286, 1, -10.5]; // the doors' face
-const STAND: Vec3 = [3.286, 0, -9.5]; // in front of the cabinet, clear of its doors
-const FLASK: Vec3 = [3.146, 1.039, -10.71];
+const CABINET: Vec3 = [3.286, 1, -15.5]; // the doors' face
+const STAND: Vec3 = [3.286, 0, -14.5]; // in front of the cabinet, clear of its doors
+const FLASK: Vec3 = [3.146, 1.039, -15.71];
+// Phase N1: the way round the O-bench's east side, between it and the heating-curve bench.
+const ROUND: readonly (readonly [number, number])[] = [
+  [1, 1],
+  [8.3, -0.5],
+  [8.3, -11.5],
+];
 const FLASK_HALF = 0.0563; // half the 50 mL flask's height: its base is on the shelf
 const SWITCH: Vec3 = [-1.1, 1.143, 3.99];
 
@@ -63,11 +69,11 @@ test('guided tasks: choose, follow the path, the world moves it on, outlines, st
     .poll(() => line(page, 'Guide'))
     .toMatch(/^[2-9]\d* points, .* chemistry-lab\/reagent-cabinet$/);
   const length = Number(/points, ([\d.]+) m/.exec(await line(page, 'Guide'))?.[1]);
-  expect(length).toBeGreaterThan(3); // the cabinet is about 10 m away, past the island
+  expect(length).toBeGreaterThan(3); // the cabinet is about 20 m away, round the O-bench
   await shot(page, 'guided-task-1-path');
 
   // Walk it and open the cabinet: the world's own action moves the task on.
-  await approach(page, aim, 2.486, -3.953); // between the east island and the dilution bench
+  for (const [x, z] of ROUND) await approach(page, aim, x, z);
   await approach(page, aim, STAND[0], STAND[2]);
   await use(page, aim, CABINET, at('reagent-cabinet'), 'Open');
   await expectDebug(page, 'Task', 'dilution-by-hand step 2/13 take-stock');
@@ -96,7 +102,7 @@ test('guided tasks: choose, follow the path, the world moves it on, outlines, st
   await press(page, 't');
   await panel.getByRole('button', { name: /The light switch/ }).click();
   await expectDebug(page, 'Task', 'chemistry-lights step 1/2 off');
-  await approach(page, aim, 2.486, -3.953); // between the east island and the dilution bench
+  for (const [x, z] of [...ROUND].reverse()) await approach(page, aim, x, z);
   await approach(page, aim, -1.1, 3.25);
   await use(page, aim, SWITCH, at('light-switch'), 'Switch the lights off');
   await expectDebug(page, 'Task', 'chemistry-lights step 2/2 on');

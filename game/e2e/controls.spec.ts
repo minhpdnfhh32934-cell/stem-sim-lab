@@ -21,7 +21,21 @@ test('controls dialog: the real bindings, Esc closes it, the menu stays; the pro
   await expect(dialog).toBeVisible();
   const keys = await dialog.locator('kbd').allInnerTexts();
   expect(keys).toEqual(
-    expect.arrayContaining(['W', 'A', 'S', 'D', 'Shift', 'E', 'F', 'LMB', 'Q', '1–9', 'I', 'Esc']),
+    expect.arrayContaining([
+      'W',
+      'A',
+      'S',
+      'D',
+      'Shift',
+      'E',
+      'G',
+      'F',
+      'LMB',
+      'Q',
+      '1–9',
+      'I',
+      'Esc',
+    ]),
   );
   expect(keys).toContain('Space'); // jump (Phú 2026-11-13)
   await expect(dialog).toContainText('Put away what you hold');

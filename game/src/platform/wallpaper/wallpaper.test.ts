@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  CYCLE,
-  type Hour,
-  hourAt,
-  LOOP,
-  raidAllowed,
-  SCAN_DUSK,
-  TOGETHER,
-  togetherAt,
-} from './cycle';
+import { CYCLE, type Hour, hourAt, LOOP, SCAN_DUSK } from './cycle';
 import { Director } from './director';
 import {
   FRAMING,
@@ -22,7 +13,7 @@ import {
   SWAY,
 } from './framing';
 import { FLAT_RADIUS, landHeight, woodsAt } from './land';
-import { KHOA_CLIPS, LINH_CLIPS, weightOf } from './poses';
+import { KHOA_CLIPS, MINH_CLIPS, weightOf } from './poses';
 import { at, footAt } from './keys';
 import { spring, stepSpring } from './spring';
 import { blownAt, heliAt, type HeliPose, RAID, ropesAt, slideAt } from './raidPlan';
@@ -112,20 +103,8 @@ describe('wallpaper (Phase W)', () => {
     expect(a.outfit).toBe(b.outfit);
   });
 
-  it('sits Khoa by Linh at sunset and keeps raids away from them then', () => {
-    expect(togetherAt(TOGETHER.from - 1)).toBe(-1);
-    expect(togetherAt(TOGETHER.from + 10)).toBeCloseTo(10, 6);
-    expect(togetherAt(LOOP + TOGETHER.from + 1)).toBeCloseTo(1, 6);
-    for (let s = 0; s < LOOP; s += 1) {
-      if (!raidAllowed(s)) continue;
-      // A raid starting now ends (mended) before they sit, or starts after he is up.
-      const overlaps = [0, RAID.mended].some((d) => togetherAt(s + d) >= 0);
-      expect(overlaps).toBe(false);
-    }
-  });
-
   it('weighs clips in and out, eases keys and springs', () => {
-    for (const clip of [...Object.values(LINH_CLIPS), ...Object.values(KHOA_CLIPS)]) {
+    for (const clip of [...Object.values(MINH_CLIPS), ...Object.values(KHOA_CLIPS)]) {
       expect(weightOf(clip, 0)).toBe(0);
       expect(weightOf(clip, 0.5)).toBe(1);
       expect(weightOf(clip, 1)).toBeCloseTo(0, 6);
@@ -157,11 +136,11 @@ describe('wallpaper (Phase W)', () => {
   });
 
   it('directs actions from the menu, never the same twice running, an event cutting in', () => {
-    const d = new Director(LINH_CLIPS, 3, [2, 4], 1);
+    const d = new Director(MINH_CLIPS, 3, [2, 4], 1);
     const seen: string[] = [];
     let last: string | null = null;
     for (let t = 0; t < 400; t += 0.1) {
-      const p = d.update(t, ['lean', 'forward', 'karambit']);
+      const p = d.update(t, ['lean', 'forward', 'rubik']);
       const name = p?.clip.name ?? null;
       if (name && name !== last) seen.push(name);
       if (name !== null) last = name;

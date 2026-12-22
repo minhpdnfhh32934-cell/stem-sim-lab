@@ -124,7 +124,8 @@ describe('air track bench model', () => {
       });
       return found.sort();
     };
-    expect(names(frame.parts)).toEqual(['metal', 'panels', 'plastic', 'ruler', 'timer']);
+    expect(names(frame.parts)).toEqual(['metal', 'plastic', 'ruler']);
+    // The timer is a piece (Phase N3): its case and windows are the rig's.
     expect(names(rig.group)).toEqual([
       'bumper-a',
       'bumper-b',
@@ -132,6 +133,8 @@ describe('air track bench model', () => {
       'gates',
       'gliders',
       'leds',
+      'panels',
+      'timer',
       'timer-digits',
     ]);
     let paintedUsed = false;
@@ -158,6 +161,47 @@ describe('air track bench model', () => {
     expect(rig.group.position.toArray()).toEqual([-0.75, -H / 2, 0]);
     expect(frame.parts.position.toArray()).toEqual([-0.75, -H / 2, 0]);
     expect(frame.body.boundingBox!.max.y).toBeCloseTo(0.12 - H / 2, 6);
+  });
+
+  it('assembled by hand: each glider, the bumper, each gate and the timer drawn only once fitted', () => {
+    const { rig, named, instanced } = build();
+    const fittedNow = new Set<string>();
+    const byHand: BenchPose = {
+      ...pose('configured', inputs()),
+      piece: (id) => ({ fitted: fittedNow.has(id), slide: 0, turn: 0 }),
+    };
+    const m = new THREE.Matrix4();
+    const shown = (name: string, i: number) => (
+      instanced(name).getMatrixAt(i, m),
+      m.determinant() !== 0 || m.elements[0] !== 0
+    );
+    rig.pose(byHand, 1 / 60);
+    for (const [name, i] of [
+      ['gliders', 0],
+      ['gliders', 1],
+      ['gates', 0],
+      ['gates', 1],
+      ['leds', 0],
+    ] as const) {
+      expect(shown(name, i), `${name} ${i}`).toBe(false);
+    }
+    expect(named('bumper-a').visible).toBe(false);
+    expect(named('timer-unit').visible).toBe(false);
+    for (const id of ['glider-a', 'glider-b', 'bumper', 'gate-1', 'gate-2', 'timer'])
+      fittedNow.add(id);
+    rig.pose(byHand, 1 / 60);
+    for (const [name, i] of [
+      ['gliders', 0],
+      ['gliders', 1],
+      ['gates', 0],
+      ['gates', 1],
+      ['leds', 1],
+    ] as const) {
+      expect(shown(name, i), `${name} ${i}`).toBe(true);
+    }
+    expect(named('bumper-a').visible).toBe(true);
+    expect(named('bumper-b').visible).toBe(true);
+    expect(named('timer-unit').visible).toBe(true);
   });
 
   it('without a run: the gliders at their starts, discs by mass, bumpers by e, 0.000 twice', () => {

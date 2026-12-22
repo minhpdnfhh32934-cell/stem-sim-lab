@@ -2,7 +2,7 @@ import type * as THREE from 'three';
 
 /**
  * What a material's own shader code does (its `onBeforeCompile`, which only WebGL reads), said
- * again for Ultra's WebGPU device, which builds it from nodes (gpu/looks.ts, its own chunk; Phase
+ * again for the (removed) WebGPU device, which builds it from nodes (gpu/looks.ts, its own chunk; Phase
  * G2-1). The module that patches a material for WebGL names its look here too, with the same
  * values (uniform objects and colours are shared, so a change reaches both).
  */

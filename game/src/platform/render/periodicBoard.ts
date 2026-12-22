@@ -21,7 +21,7 @@ import {
 /** The screen inside the display's frame (props/hub.ts `board`: 3 cm of frame a side). */
 const FRAME_M = 0.03;
 /** Canvas pixels per metre of the printed table, by graphics quality (Low-end memory first). */
-const PX_PER_M = { low: 400, medium: 600, high: 600, ultra: 800 } as const;
+const PX_PER_M = { low: 400, medium: 600, high: 600 } as const;
 /** How often (s) the display is looked for while it is not there. */
 const LOOK_S = 1;
 /** The card's pixels per metre (its size and place: gameplay/periodic/layout.ts `CARD`). */
@@ -242,6 +242,23 @@ export class PeriodicBoard {
     canvas.height = Math.round((h - 2 * FRAME_M) * px);
     this.printCanvas = canvas;
     this.drawing = { next: 0, language };
+    // The first print's texture made now, uploaded blank in an idle period and shown (it draws
+    // nothing until printed): the display's program, buffers and texture come with the scene. Made
+    // only once printed, they came ~15-25 s after a hub load on SwiftShader, its program compiled
+    // in a frame of its own (e2e draw-calls "simlab-hub/spawn": still changing). A language
+    // change keeps the old print shown until the new one is done.
+    const early = this.printTexture === null ? this.texture(canvas) : null;
+    if (early) {
+      this.printTexture = early;
+      this.printMaterial.map = early;
+      this.printMaterial.emissiveMap = early;
+      this.printMaterial.needsUpdate = true;
+      idle(() => {
+        if (this.printCanvas !== canvas) return;
+        this.upload(early);
+        this.print.visible = true;
+      });
+    }
     const step = (deadline: IdleDeadline) => {
       const drawing = this.drawing;
       if (!drawing || drawing.language !== language || this.printCanvas !== canvas) return;
@@ -262,9 +279,13 @@ export class PeriodicBoard {
       // Uploaded in an idle period of its own, then shown.
       idle(() => {
         if (this.printCanvas !== canvas) return;
-        const texture = new THREE.CanvasTexture(canvas);
-        texture.colorSpace = THREE.SRGBColorSpace;
-        texture.anisotropy = 8;
+        if (early) {
+          early.needsUpdate = true; // filled again: no new GPU object
+          this.upload(early);
+          this.print.visible = true;
+          return;
+        }
+        const texture = this.texture(canvas);
         this.upload(texture);
         this.printTexture?.dispose();
         this.printTexture = texture;
@@ -275,6 +296,14 @@ export class PeriodicBoard {
       });
     };
     idle(step);
+  }
+
+  /** The print's texture on `canvas`. */
+  private texture(canvas: HTMLCanvasElement): THREE.CanvasTexture {
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 8;
+    return texture;
   }
 
   /** The tile looked up lit, its card beside it, both fading as they come and go. */

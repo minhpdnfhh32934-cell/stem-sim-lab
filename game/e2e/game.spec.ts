@@ -3,6 +3,7 @@ import {
   Aim,
   approach,
   captureAt,
+  expectOneGameCanvas,
   doorsClosed,
   newGame,
   shot,
@@ -14,6 +15,7 @@ import {
   openSolo,
   closePlay,
 } from './support';
+import { K_DOOR, K_TEACHER } from './station';
 
 // End-to-end smoke test of the real app in a real browser (WebGL renderer, DOM input,
 // localStorage saves). The debug panel (dev build) exposes the state being asserted.
@@ -36,26 +38,29 @@ test('boot → new game → walk → interact with a door → save → continue'
 
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'SIMLAB' })).toBeVisible();
-  await expect(page.locator('canvas')).toHaveCount(1);
+  await expectOneGameCanvas(page);
+  await expectDebug(page, 'Phase', 'menu');
+  // The menu runs without the physics engine until the player uses it: Rapier is fetched for the
+  // first world scene, or ahead from the menu after the first pointer or key (platform/worldAhead.ts,
+  // 2026-12-13, N11 loading), never by a page nobody touches.
+  await expectDebug(page, 'Physics', String.raw`idle \(Rapier not loaded\)`);
   await openSolo(page);
   await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeDisabled();
   await closePlay(page);
-  await expectDebug(page, 'Phase', 'menu');
-  // The menu runs without the physics engine: Rapier is only fetched for the first world scene.
-  await expectDebug(page, 'Physics', String.raw`idle \(Rapier not loaded\)`);
 
-  // The character page: the menu's row opens it, '›' calls the next of the cast (Lan), Choose.
+  // The character page: the menu's row opens it, '›' calls the next of the cast by seat (Tuấn:
+  // Khoa sits 6th and Tuấn 7th since the character select of 7d0fdfa), Choose.
   await page.getByRole('button', { name: /Choose your character/ }).click();
   await expect(page.locator('.char-page[data-ready="true"]')).toBeVisible();
   await page.getByRole('button', { name: 'Next character' }).click();
-  await expect(page.locator('.char-name')).toHaveText('Lan');
+  await expect(page.locator('.char-name')).toHaveText('Tuấn');
   await page.getByRole('button', { name: 'Choose', exact: true }).click();
-  await expect(page.locator('.menu-character-name')).toHaveText('Lan');
-  await expect(page.locator('canvas')).toHaveCount(1); // the page's own canvas freed
+  await expect(page.locator('.menu-character-name')).toHaveText('Tuấn');
+  await expectOneGameCanvas(page); // the page's own canvas freed
   await menuNewGame(page);
   await expectDebug(page, 'Scene', 'preparation-room');
   await expectDebug(page, 'Phase', 'playing');
-  await expectDebug(page, 'Character', 'researcher-female');
+  await expectDebug(page, 'Character', 'scientist-tuan');
   await expectDebug(page, 'Physics', 'ready · bodies ');
   await expect(page.locator('.hud-toast').first()).toHaveText('Preparation Room');
   await page.screenshot({ path: 'test-results/preparation-room.png' });
@@ -79,7 +84,7 @@ test('boot → new game → walk → interact with a door → save → continue'
   const to = { label: 'Go to Teacher Room', to: 'teacher-room', done: (p: Vec3) => p[0] > -0.3 };
   await walkThrough(page, to);
   await doorsClosed(page, 'teacher-room');
-  await expectDebug(page, 'Entities', '35');
+  await expectDebug(page, 'Entities', '36'); // the board lamp joined its whiteboard in f8586e5
   await page.screenshot({ path: 'test-results/teacher-room.png' });
 
   // Developer scene jump tool. The game holds pointer lock while playing; release it like a
@@ -98,11 +103,16 @@ test('boot → new game → walk → interact with a door → save → continue'
   await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expectDebug(page, 'Scene', 'physics-lab');
-  await expectDebug(page, 'Character', 'researcher-female');
+  await expectDebug(page, 'Character', 'scientist-tuan');
 
   await expect(debugLine(page, 'Systems')).not.toContainText('[failed]');
   expect(errors).toEqual([]);
 });
+
+/** The Physics scene's bodies and colliders as the debug panel counts them after load. */
+// With Dynamics (N11 Phase 2a, 2026-12-14), Energy & Momentum, Optics, Matter, Magnetism & Nuclear
+// (2b) and Waves (3).
+const WING_PHYSICS = 'bodies 217 · colliders 813';
 
 test('physics: bench blocks the player, the steel ball rests on it, scene changes do not leak', async ({
   page,
@@ -123,26 +133,39 @@ test('physics: bench blocks the player, the steel ball rests on it, scene change
   };
   await jump('physics-lab');
 
-  // The steel ball is placed 0.5 m above the teacher's bench top (centre 1.44 m). It must fall,
-  // land on the bench (centre at 0.90 + 0.04 = 0.94 m, not the floor at 0.04 m) and go to sleep.
-  await expect(page.locator('.debug-text')).toContainText(
-    /physics-lab\/steel-ball\s+-2\.(06|07)\d, 0\.9(3[89]|4[0-2]), -4\.(47|48)\d m\s+0\.00 m\/s\s+asleep/,
-    { timeout: 10_000 },
-  );
-
-  // Spawn (x = −4, z = 0) faces +X; the teacher's bench (Phase U-2) stands at x −2.667 … −0.667,
-  // z −4.874 … −4.074. Walk east past x −2.6 (closed loop: a timed hold fell short of the bench's
-  // end at the lab's software frame rate), then strafe left (−Z) into the bench, whose front face
-  // is at z = −4.074: the capsule (r = 0.3 m + 0.01 m skin) must stop at z ≈ −3.76.
-  await walkUntil(page, 'w', ([x]) => x >= -2.6);
-  const atBench = String.raw`-[123]\.\d\d, -?0\.00, -3\.(75|76|77) m`; // y may print as −0.00
+  // Spawn (x = −4, z = 0, in the gallery) faces +X; Kinematics' demonstration bench (Phase N11,
+  // a free-standing lab-bench 2 × 0.8 m in its teacher's area) is reached through Kinematics' door:
+  // east along the gallery, strafe left (−Z) through the door, back west along the teacher's side of
+  // the bench past the steel ball, then strafe left (−Z) into the bench (closed loops: a timed hold
+  // falls short at a software frame rate), whose back face is 0.4 m from its centre line: the
+  // capsule (r = 0.3 m + 0.01 m skin) must stop 0.71 m from it.
+  const bench = K_TEACHER.demoBench;
+  const inside = bench.floor(-0.4, -1.6);
+  const against = bench.floor(-0.4, -0.71);
+  await walkUntil(page, 'w', ([x]) => x >= K_DOOR.centre.x - 0.1);
+  await walkUntil(page, 'a', ([, , z]) => z <= inside.z);
+  await walkUntil(page, 's', ([x]) => x <= against.x);
+  const stopped = async () => {
+    const p = /Position:\s+(-?[\d.]+), (-?[\d.]+), (-?[\d.]+) m/.exec(
+      await page.locator('.debug-text').innerText(),
+    );
+    return Math.abs(Number(p?.[3]) - against.z);
+  };
   await page.keyboard.down('a');
   await page.waitForTimeout(3000);
-  await expectDebug(page, 'Position', atBench);
+  await expect.poll(stopped).toBeLessThan(0.025);
   await page.waitForTimeout(1500); // still holding: no creeping through
   await page.keyboard.up('a');
-  await expectDebug(page, 'Position', atBench);
-  await expectDebug(page, 'Room', 'physics-lab  grounded');
+  expect(await stopped()).toBeLessThan(0.025);
+  await expectDebug(page, 'Room', 'phys-kinematics  grounded');
+  // The steel ball is placed 0.5 m above the bench top (centre 1.4 m). It must fall, land on the
+  // bench (centre at 0.90 + 0.04 = 0.94 m, not the floor at 0.04 m) and go to sleep where it was
+  // placed. Read from beside the bench: the debug panel lists the four nearest dynamic bodies, its
+  // line carrying the body's heading (N7a).
+  await expect(page.locator('.debug-text')).toContainText(
+    /phys-kinematics\/steel-ball\s+-(2\.99|3\.00)\d, 0\.9(3[89]|4[0-2]), -4\.(59|60)\d m\s+0\.00 m\/s\s+yaw -?\d+°\s+asleep/,
+    { timeout: 10_000 },
+  );
   // Turn to face the bench (−Z) and look down a little, for a visual record of ball and bench.
   await captureAt(page, { x: 640, y: 360 });
   await page.mouse.move(640, 360);
@@ -151,15 +174,15 @@ test('physics: bench blocks the player, the steel ball rests on it, scene change
   await page.screenshot({ path: 'test-results/physics-bench.png' });
   await page.evaluate(() => document.exitPointerLock());
 
-  // The Physics wing of Phase T-1a (layoutSweep.test.ts counts it the same): its four rooms, the
-  // stations on their benches, the planned benches, the teacher's furniture; + player.
-  await expectDebug(page, 'Physics', 'ready · bodies 126 · colliders 160');
+  // The Physics wing (Phase N11: the gallery, Kinematics, Electricity, the field booth) as the debug
+  // panel counts it after load (the old hall's: 141 bodies, 293 colliders).
+  await expectDebug(page, 'Physics', `ready · ${WING_PHYSICS}`);
   for (let i = 0; i < 2; i++) {
     await jump('simlab-hub'); // room (14 slabs: its 4 doorways) + 4 doors + 34 fittings + player
     // + the teacher's capsule (Phase Y: a body and a collider for each person living in the hub).
     await expectDebug(page, 'Physics', 'ready · bodies 41 · colliders 54');
     await jump('physics-lab');
-    await expectDebug(page, 'Physics', 'ready · bodies 126 · colliders 160');
+    await expectDebug(page, 'Physics', `ready · ${WING_PHYSICS}`);
   }
   await expect(debugLine(page, 'Systems')).not.toContainText('[failed]');
   expect(errors).toEqual([]);
@@ -188,7 +211,9 @@ test('teacher room: through the doorway to the bathroom, its fixtures, and back'
     done: (p) => p[0] > -0.3,
   });
   await doorsClosed(page, 'teacher-room');
-  await expectDebug(page, 'Entities', String.raw`35\s+interactables: 9`);
+  // 36 placed objects, 18 in each room of the scene: the board lamp joined the Teacher Room's
+  // whiteboard in f8586e5 (35 before it).
+  await expectDebug(page, 'Entities', String.raw`36\s+interactables: 9`);
   await expectDebug(page, 'Room', 'teacher-room  grounded');
 
   // UX3.1: the washroom has a door, hinged on the west jamb, opening out into the Teacher Room.
@@ -213,9 +238,11 @@ test('teacher room: through the doorway to the bathroom, its fixtures, and back'
 
   await use(page, aim, wc, 'teacher-bathroom/wc', 'Inspect');
   await expect(toast.last()).toHaveText("Toilet: The teacher's toilet. It cannot be used yet.");
-  await use(page, aim, sink, 'teacher-bathroom/sink', 'Inspect');
-  await expect(toast.last()).toHaveText(
-    "Sink: The teacher's hand-wash sink. It cannot be used yet.",
+  // The sink is used since Phase F (934e493): its tap and washing the hands, no Inspect.
+  await aim.at(sink);
+  await expectDebug(page, 'Focus', 'teacher-bathroom/sink');
+  await expect(page.locator('.hud-prompt')).toContainText(
+    /E\s*Turn on water\s*G\s*Wash your hands/,
   );
 
   // Back through the doorway; the Teacher Room's furniture still answers Inspect.

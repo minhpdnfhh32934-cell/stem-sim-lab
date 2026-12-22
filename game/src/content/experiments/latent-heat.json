@@ -6,10 +6,11 @@
   "vi": {
     "name": "Đo nhiệt nóng chảy riêng của nước đá",
     "description": "Hai phễu chứa nước đá vụn ở 0 °C đặt trên hai cốc. Một dây đốt nhúng trong một phễu được bật trong một khoảng thời gian đo được, trong khi joulemeter đếm năng lượng E của nó; phễu kia, không có dây đốt, là phễu đối chứng. Nước đá tan ở cả hai phễu vì cả hai đều nhận nhiệt từ phòng. Lượng nước tan dôi ra ở cốc dưới phễu có dây đốt, m₁ − m₂, là do riêng dây đốt làm tan: λ = E/(m₁ − m₂). Nếu không có phễu đối chứng, E/m₁ cho kết quả quá nhỏ.",
-    "note": "Nước đá ở 0 °C nhận nhiệt mà không tăng nhiệt độ: mỗi kilôgam cần một nhiệt lượng λ để tan hết. Trong thời gian t, phễu có dây đốt công suất P nhận P·t từ dây đốt và P_phòng·t từ phòng, nên lượng nước tan là m₁ = (P + P_phòng)·t/λ; phễu đối chứng chỉ nhận từ phòng, m₂ = P_phòng·t/λ. Hiệu m₁ − m₂ = P·t/λ = E/λ. Ở đây P_phòng = 1,5 W cho mỗi phễu (giá trị minh họa). Nhiệt nóng chảy riêng của nước đá ở 0 °C là λ = 3,336 × 10⁵ J/kg (CRC Handbook of Chemistry and Physics, 333,6 J/g). Đây là mô hình dạy học đơn giản hóa: hai phễu giống hệt nhau và nhận nhiệt từ phòng như nhau, toàn bộ nhiệt của dây đốt đi vào nước đá xung quanh nó, mọi nước tan đều chảy xuống cốc ngay. Cân đọc khối lượng nước trong mỗi cốc và joulemeter đọc năng lượng theo độ phân giải d của chúng (bội số gần nhất của d, độ bất định d/√12 chỉ do độ phân giải); không có sai số ngẫu nhiên nào được thêm vào. Thời gian được tua nhanh: 24 giây trong phòng thí nghiệm trong mỗi giây chạy. Trong phòng thí nghiệm thật, nước tan còn bám lại trên nước đá, nước đá có thể lạnh hơn 0 °C lúc đầu, và một phần nhiệt của dây đốt thoát ra không khí."
+    "note": "Nước đá ở 0 °C nhận nhiệt mà không tăng nhiệt độ: mỗi kilôgam cần một nhiệt lượng λ để tan hết. Trong thời gian t, phễu có dây đốt công suất P nhận P·t từ dây đốt và P_phòng·t từ phòng, nên lượng nước tan là m₁ = (P + P_phòng)·t/λ; phễu đối chứng chỉ nhận từ phòng, m₂ = P_phòng·t/λ. Hiệu m₁ − m₂ = P·t/λ = E/λ. Ở đây P_phòng = 1,5 W cho mỗi phễu (giá trị minh họa). Nhiệt nóng chảy riêng của nước đá ở 0 °C là λ = 3,336 × 10⁵ J/kg (CRC Handbook of Chemistry and Physics, 333,6 J/g). Đây là mô hình dạy học đơn giản hóa: hai phễu giống hệt nhau và nhận nhiệt từ phòng như nhau, toàn bộ nhiệt của dây đốt đi vào nước đá xung quanh nó, mọi nước tan đều chảy xuống cốc ngay. Cân đọc khối lượng nước trong mỗi cốc và joulemeter đọc năng lượng theo độ phân giải d của chúng (bội số gần nhất của d, độ bất định d/√12 chỉ do độ phân giải); không có sai số ngẫu nhiên nào được thêm vào. Thời gian được tua nhanh: 24 giây trong phòng thí nghiệm trong mỗi giây chạy. Trong phòng thí nghiệm thật, nước tan còn bám lại trên nước đá, nước đá có thể lạnh hơn 0 °C lúc đầu, và một phần nhiệt của dây đốt thoát ra không khí. Dây đốt chưa cắm ngập trong đá thì 15 % nhiệt lượng thoát ra không khí (giá trị minh họa)."
   },
   "requiredEquipment": ["ice-funnels"],
   "model": "thermal.latent-heat",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "power",
@@ -141,7 +142,12 @@
   "initialConditions": {
     "roomHeatGain": 1.5,
     "iceMass": 0.3,
-    "timeLapse": 24
+    "timeLapse": 24,
+    "joulemeterZero": 0,
+    "joulemeterReversed": 0,
+    "heaterLead": 1,
+    "supplyLead": 1,
+    "heaterBuried": 1
   },
   "inputs": {
     "roomHeatGain": {
@@ -173,7 +179,8 @@
       },
       "symbol": "m₁",
       "unit": "kg",
-      "variable": "meltHeated"
+      "variable": "meltHeated",
+      "instrument": "balance-heated"
     },
     {
       "id": "meltControl",
@@ -183,7 +190,8 @@
       },
       "symbol": "m₂",
       "unit": "kg",
-      "variable": "meltControl"
+      "variable": "meltControl",
+      "instrument": "balance-control"
     },
     {
       "id": "energy",
@@ -193,7 +201,8 @@
       },
       "symbol": "E",
       "unit": "J",
-      "variable": "energy"
+      "variable": "energy",
+      "instrument": "joulemeter"
     },
     {
       "id": "labTime",
@@ -217,7 +226,8 @@
       "unit": "kg",
       "variable": "meltHeated",
       "reduce": "final",
-      "theory": "meltHeated"
+      "theory": "meltHeated",
+      "instrument": "balance-heated"
     },
     {
       "id": "meltControl",
@@ -229,7 +239,8 @@
       "unit": "kg",
       "variable": "meltControl",
       "reduce": "final",
-      "theory": "meltControl"
+      "theory": "meltControl",
+      "instrument": "balance-control"
     },
     {
       "id": "meltByHeater",
@@ -241,7 +252,8 @@
       "unit": "kg",
       "variable": "meltByHeater",
       "reduce": "final",
-      "theory": "meltByHeater"
+      "theory": "meltByHeater",
+      "instrument": "balance-control"
     },
     {
       "id": "energy",
@@ -253,7 +265,8 @@
       "unit": "J",
       "variable": "energy",
       "reduce": "final",
-      "theory": "energy"
+      "theory": "energy",
+      "instrument": "joulemeter"
     },
     {
       "id": "latentHeatSeen",
@@ -265,7 +278,8 @@
       "unit": "J/kg",
       "variable": "latentHeatSeen",
       "reduce": "final",
-      "theory": "latentHeat"
+      "theory": "latentHeat",
+      "instrument": "balance-control"
     },
     {
       "id": "latentHeatUncorrected",
@@ -277,7 +291,8 @@
       "unit": "J/kg",
       "variable": "latentHeatUncorrected",
       "reduce": "final",
-      "theory": "uncorrected"
+      "theory": "uncorrected",
+      "instrument": "balance-heated"
     }
   ],
   "instruments": [
@@ -361,13 +376,13 @@
       }
     }
   ],
-  "note": "Ice at 0 °C takes heat without warming: each kilogram needs λ to melt. In a time t the heated funnel takes P·t from its heater of power P and P_room·t from the room, so m₁ = (P + P_room)·t/λ melts; the control takes heat from the room only, m₂ = P_room·t/λ. The difference m₁ − m₂ = P·t/λ = E/λ. Here P_room = 1.5 W for each funnel (illustrative). The specific latent heat of fusion of ice at 0 °C is λ = 3.336 × 10⁵ J/kg (CRC Handbook of Chemistry and Physics, 333.6 J/g). A simplified teaching model: the two funnels are alike and take the same heat from the room, all the heater's heat goes into the ice around it, all meltwater drains at once. The balance reads the water in each beaker and the joulemeter the energy to their resolutions d (the nearest multiple of d, with the uncertainty d/√12 from the resolution alone); no random error is added. Time is compressed: 24 lab seconds each run second. In a real lab meltwater clings to the ice, the ice may start below 0 °C, and some of the heater's heat escapes to the air.",
+  "note": "Ice at 0 °C takes heat without warming: each kilogram needs λ to melt. In a time t the heated funnel takes P·t from its heater of power P and P_room·t from the room, so m₁ = (P + P_room)·t/λ melts; the control takes heat from the room only, m₂ = P_room·t/λ. The difference m₁ − m₂ = P·t/λ = E/λ. Here P_room = 1.5 W for each funnel (illustrative). The specific latent heat of fusion of ice at 0 °C is λ = 3.336 × 10⁵ J/kg (CRC Handbook of Chemistry and Physics, 333.6 J/g). A simplified teaching model: the two funnels are alike and take the same heat from the room, all the heater's heat goes into the ice around it, all meltwater drains at once. The balance reads the water in each beaker and the joulemeter the energy to their resolutions d (the nearest multiple of d, with the uncertainty d/√12 from the resolution alone); no random error is added. Time is compressed: 24 lab seconds each run second. In a real lab meltwater clings to the ice, the ice may start below 0 °C, and some of the heater's heat escapes to the air. A heater not pushed right down into the ice gives 15 % of its heat to the air (an illustrative value).",
   "procedure": [
     {
       "id": "read",
       "instruction": "Read the latent heat instructions on the board.",
       "vi": {
-        "instruction": "Đọc hướng dẫn thí nghiệm nhiệt nóng chảy riêng trên bảng."
+        "instruction": "Đọc hướng dẫn nhiệt nóng chảy riêng trên bảng."
       },
       "done": {
         "kind": "inspected",
@@ -375,10 +390,32 @@
       }
     },
     {
-      "id": "power",
-      "instruction": "Choose the heater's power with its dial on the control desk.",
+      "id": "assemble",
+      "instruction": "Assemble from the cabinets: the immersion heater in the left funnel's ice (E1), a balance under each beaker (E1), the joulemeter and the heater supply wired to the heater (E1), the digital timer (A1) on the funnels' other side, the supply plugged into it.",
       "vi": {
-        "instruction": "Chọn công suất của dây đốt bằng núm xoay trên bàn điều khiển."
+        "instruction": "Lắp bằng các bộ phận trong tủ: dây đốt nhúng vào nước đá của phễu bên trái (E1), một cân dưới mỗi cốc (E1), joulemeter và nguồn cấp cho dây đốt nối với dây đốt (E1), đồng hồ hẹn giờ hiện số (A1) đặt ở phía bên kia các phễu, nguồn cắm vào nó."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "timer"
+      }
+    },
+    {
+      "id": "zero",
+      "instruction": "Aim at the joulemeter's zero knob and press G 3 times: it reads 0 J.",
+      "vi": {
+        "instruction": "Nhắm vào núm chỉnh 0 của joulemeter, nhấn G 3 lần: nó chỉ 0 J."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "zero"
+      }
+    },
+    {
+      "id": "power",
+      "instruction": "Aim at the heater supply's knob: E raises P, G lowers it (24, 36 or 48 W).",
+      "vi": {
+        "instruction": "Nhắm vào núm của nguồn cấp cho dây đốt: E tăng P, G giảm P (24, 36 hoặc 48 W)."
       },
       "done": {
         "kind": "adjusted",
@@ -387,9 +424,9 @@
     },
     {
       "id": "time",
-      "instruction": "Choose the heating time.",
+      "instruction": "Aim at the digital timer, press G to step t: 2, 4, 6 min, then round.",
       "vi": {
-        "instruction": "Chọn thời gian đun."
+        "instruction": "Nhắm vào đồng hồ hẹn giờ hiện số, nhấn G để đổi t: 2, 4, 6 phút rồi quay vòng."
       },
       "done": {
         "kind": "adjusted",
@@ -398,9 +435,9 @@
     },
     {
       "id": "run",
-      "instruction": "Press RUN: the heater melts the ice in one funnel; watch both beakers fill.",
+      "instruction": "Aim at the heater supply's switch, press E: ice melts until the timer stops it. Watch both beakers.",
       "vi": {
-        "instruction": "Nhấn CHẠY: dây đốt làm tan nước đá trong một phễu; quan sát nước trong cả hai cốc."
+        "instruction": "Nhắm vào công tắc của nguồn cấp cho dây đốt, nhấn E: đá tan cho tới khi đồng hồ ngắt. Quan sát cả hai cốc."
       },
       "done": {
         "kind": "completed"
@@ -408,9 +445,9 @@
     },
     {
       "id": "results",
-      "instruction": "Read m₁, m₂, E and λ on the results monitor, and compare λ with E/m₁.",
+      "instruction": "Aim at a balance and press E: read m₁, m₂, E and λ = E/(m₁ − m₂). Compare λ with 3.336×10⁵ J/kg.",
       "vi": {
-        "instruction": "Đọc m₁, m₂, E và λ trên màn hình kết quả, rồi so sánh λ với E/m₁."
+        "instruction": "Nhắm vào một cân, nhấn E: đọc m₁, m₂, E và λ = E/(m₁ − m₂). So sánh λ với 3,336×10⁵ J/kg."
       },
       "done": {
         "kind": "viewed"
@@ -418,12 +455,67 @@
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change the power or the time and run again.",
+      "instruction": "G on the timer for another time (or E/G on the supply's knob), then E on the supply's switch.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, đổi công suất hoặc thời gian đun rồi chạy lại."
+        "instruction": "Nhấn G vào đồng hồ để đổi thời gian (hoặc E/G vào núm nguồn), rồi nhấn E vào công tắc nguồn."
       },
       "done": {
         "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "power",
+      "phase": "setup",
+      "milestone": "adjusted:power",
+      "text": "Set the power: aim at the heater supply's knob. E steps P up, G steps it down: 24, 36 or 48 W.",
+      "vi": {
+        "text": "Đặt công suất: nhắm vào núm của nguồn cấp cho dây đốt. E tăng P một nấc, G giảm một nấc: 24, 36 hoặc 48 W."
+      }
+    },
+    {
+      "id": "time",
+      "phase": "setup",
+      "milestone": "adjusted:heatingTime",
+      "text": "Set the heating time: aim at the digital timer and press G. t steps 2, 4, 6 min, then round.",
+      "vi": {
+        "text": "Đặt thời gian đun: nhắm vào đồng hồ hẹn giờ hiện số, nhấn G. t đổi 2, 4, 6 phút rồi quay vòng."
+      }
+    },
+    {
+      "id": "melt",
+      "phase": "run",
+      "milestone": "completed",
+      "text": "Start: aim at the heater supply's switch and press E. Each lab minute takes 2.5 s (4 min: 10 s). Water drips into both beakers; the left one fills faster.",
+      "vi": {
+        "text": "Bắt đầu: nhắm vào công tắc của nguồn cấp cho dây đốt, nhấn E. Mỗi phút trong phòng thí nghiệm chạy 2,5 s (4 phút: 10 s). Nước nhỏ vào cả hai cốc; cốc bên trái đầy nhanh hơn."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "results",
+      "milestone": "viewed",
+      "text": "See the result: aim at either balance and press E. Read m₁ (left), m₂ (control), E, and λ = E/(m₁ − m₂) beside its theory value.",
+      "vi": {
+        "text": "Xem kết quả: nhắm vào một trong hai cân, nhấn E. Đọc m₁ (bên trái), m₂ (đối chứng), E, và λ = E/(m₁ − m₂) cạnh giá trị lý thuyết."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Another time: G on the digital timer, then E on the supply's switch. Do 2, 4 and 6 min.",
+      "vi": {
+        "text": "Thời gian khác: nhấn G vào đồng hồ hẹn giờ, rồi E vào công tắc nguồn. Đo với 2, 4 và 6 phút."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "λ should be near 3.336×10⁵ J/kg. E/m₁, without the control, comes out too small: the room melted some ice too.",
+      "vi": {
+        "text": "λ phải gần 3,336×10⁵ J/kg. E/m₁, khi không có phễu đối chứng, ra quá nhỏ: phòng cũng làm tan một ít đá."
       }
     }
   ],
@@ -434,14 +526,30 @@
       "vi": {
         "question": "Một dây đun {power} W đặt trong phễu nước đá ở 0 °C hoạt động trong {heatingTime} s. Nó cung cấp bao nhiêu năng lượng, và lượng đó làm tan bao nhiêu nước đá? (λ = 3,336 × 10⁵ J/kg)"
       },
-      "set": { "power": 48, "heatingTime": 360 },
-      "find": [{ "theory": "energy", "figures": 5 }, { "theory": "meltByHeater" }],
+      "set": {
+        "power": 48,
+        "heatingTime": 360
+      },
+      "find": [
+        {
+          "theory": "energy",
+          "figures": 5
+        },
+        {
+          "theory": "meltByHeater"
+        }
+      ],
       "steps": [
         {
           "say": "The joulemeter reads the energy: power times time.",
-          "vi": { "say": "Joulemeter chỉ năng lượng: công suất nhân thời gian." },
+          "vi": {
+            "say": "Joulemeter chỉ năng lượng: công suất nhân thời gian."
+          },
           "write": "E = P·t = {power}·{heatingTime} = {@energy|5} J",
-          "check": { "expr": "power*heatingTime", "equals": "energy" }
+          "check": {
+            "expr": "power*heatingTime",
+            "equals": "energy"
+          }
         },
         {
           "say": "Ice at 0 °C takes heat without warming: each kilogram needs λ to melt, the handbook value for ice.",
@@ -449,7 +557,10 @@
             "say": "Nước đá ở 0 °C nhận nhiệt mà không nóng lên: mỗi kilôgam cần λ để nóng chảy, giá trị tra theo sổ tay."
           },
           "write": "m = E/λ = {@energy|5}/333600 ≈ {@meltByHeater} kg",
-          "check": { "expr": "@energy/333600", "equals": "meltByHeater" }
+          "check": {
+            "expr": "@energy/333600",
+            "equals": "meltByHeater"
+          }
         }
       ]
     },
@@ -459,14 +570,29 @@
       "vi": {
         "question": "Dây đun {power} W hoạt động trong {heatingTime} s; phòng cũng truyền cho mỗi phễu {roomHeatGain} W (giá trị minh họa). Phễu có dây đun tan bao nhiêu nước đá, và nếu không dùng phễu đối chứng thì λ tính ra bằng bao nhiêu?"
       },
-      "set": { "power": 24, "heatingTime": 120 },
-      "find": [{ "theory": "meltHeated" }, { "theory": "uncorrected" }],
+      "set": {
+        "power": 24,
+        "heatingTime": 120
+      },
+      "find": [
+        {
+          "theory": "meltHeated"
+        },
+        {
+          "theory": "uncorrected"
+        }
+      ],
       "steps": [
         {
           "say": "The heated funnel takes heat from both the heater and the room.",
-          "vi": { "say": "Phễu có dây đun nhận nhiệt từ cả dây đun và không khí trong phòng." },
+          "vi": {
+            "say": "Phễu có dây đun nhận nhiệt từ cả dây đun và không khí trong phòng."
+          },
           "write": "m₁ = ({power} + {roomHeatGain})·{heatingTime}/333600 ≈ {@meltHeated} kg",
-          "check": { "expr": "(power+roomHeatGain)*heatingTime/333600", "equals": "meltHeated" }
+          "check": {
+            "expr": "(power+roomHeatGain)*heatingTime/333600",
+            "equals": "meltHeated"
+          }
         },
         {
           "say": "Dividing the joulemeter’s energy by all that melt gives a λ that is too small: the room’s share must be taken off, which is what the control funnel measures.",
@@ -474,7 +600,10 @@
             "say": "Lấy năng lượng của joulemeter chia cho toàn bộ lượng tan thì được λ quá nhỏ: phải trừ phần do phòng làm tan, chính là phần phễu đối chứng đo được."
           },
           "write": "λ′ = P·t/m₁ = {=power*heatingTime}/{@meltHeated} ≈ {@uncorrected} J/kg",
-          "check": { "expr": "power*heatingTime/@meltHeated", "equals": "uncorrected" }
+          "check": {
+            "expr": "power*heatingTime/@meltHeated",
+            "equals": "uncorrected"
+          }
         }
       ]
     }
@@ -554,7 +683,7 @@
           "role": "Đếm năng lượng E = P·t cung cấp cho dây đun."
         },
         "anchor": {
-          "at": [-0.02, -0.135, 0.141]
+          "at": [0, -0.135, 0.151]
         }
       }
     ],
@@ -602,5 +731,322 @@
         "parts": ["heated", "control"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "funnels",
+        "kind": "ice-funnels",
+        "slot": "bench",
+        "label": "Ice funnels",
+        "vi": {
+          "label": "Phễu nước đá"
+        },
+        "owns": []
+      },
+      {
+        "id": "heater",
+        "kind": "immersion-heater",
+        "slot": "LH2",
+        "label": "Immersion heater",
+        "vi": {
+          "label": "Dây đốt nhúng"
+        },
+        "owns": []
+      },
+      {
+        "id": "balance-heated",
+        "kind": "electronic-balance",
+        "slot": "LH3",
+        "label": "Balance under the heated funnel",
+        "vi": {
+          "label": "Cân dưới phễu có dây đốt"
+        },
+        "owns": ["balanceResolution"]
+      },
+      {
+        "id": "balance-control",
+        "kind": "electronic-balance",
+        "slot": "LH3",
+        "label": "Balance under the control funnel",
+        "vi": {
+          "label": "Cân dưới phễu đối chứng"
+        },
+        "owns": []
+      },
+      {
+        "id": "joulemeter",
+        "kind": "joulemeter",
+        "slot": "LH1",
+        "label": "Joulemeter",
+        "vi": {
+          "label": "Joulemeter"
+        },
+        "owns": ["joulemeterResolution"]
+      },
+      {
+        "id": "supply",
+        "kind": "heater-supply",
+        "slot": "LH2",
+        "label": "Heater supply",
+        "vi": {
+          "label": "Nguồn cấp cho dây đốt"
+        },
+        "owns": ["power"]
+      },
+      {
+        "id": "timer",
+        "kind": "digital-timer",
+        "slot": "LH1",
+        "label": "Digital timer",
+        "vi": {
+          "label": "Đồng hồ hiện số"
+        },
+        "owns": ["heatingTime"]
+      }
+    ],
+    "materials": [
+      {
+        "id": "joulemeter-1j",
+        "kind": "joulemeter",
+        "label": "Joulemeter, 1 J display",
+        "vi": {
+          "label": "Joulemeter hiển thị 1 J"
+        },
+        "sets": {
+          "parameter": "joulemeterResolution",
+          "value": 1
+        }
+      },
+      {
+        "id": "joulemeter-100j",
+        "kind": "joulemeter",
+        "label": "Joulemeter, 0.1 kJ display",
+        "vi": {
+          "label": "Joulemeter hiển thị 0,1 kJ"
+        },
+        "sets": {
+          "parameter": "joulemeterResolution",
+          "value": 100
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "heater",
+        "instruction": "Push the immersion heater down into the left funnel's ice.",
+        "refusal": "Put the heater into the left funnel's ice first.",
+        "vi": {
+          "instruction": "Cắm dây đốt nhúng xuống nước đá của phễu bên trái.",
+          "refusal": "Hãy cắm dây đốt vào nước đá của phễu bên trái trước."
+        },
+        "place": "heater",
+        "onto": "funnels",
+        "by": "attach",
+        "mount": "heater",
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "bury",
+              "kind": "clamp",
+              "label": "Lower the heater's clamp until its element is buried in the ice",
+              "input": "heaterBuried",
+              "vi": {
+                "label": "Hạ kẹp của dây đốt cho tới khi phần dây nung chôn hẳn trong nước đá"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "balance",
+        "instruction": "Stand an electronic balance under the heated funnel, its beaker on the balance's pan.",
+        "refusal": "Stand a balance under the heated funnel's beaker first.",
+        "vi": {
+          "instruction": "Đặt một cân điện tử dưới phễu có dây đốt, cốc của phễu đặt trên đĩa cân.",
+          "refusal": "Hãy đặt một cân dưới cốc của phễu có dây đốt trước."
+        },
+        "place": "balance-heated",
+        "onto": "funnels",
+        "by": "attach",
+        "mount": "balance-heated"
+      },
+      {
+        "id": "control",
+        "instruction": "Stand a second balance under the control funnel, its beaker on the pan: it weighs the ice the room alone melts, which λ needs.",
+        "refusal": "Stand a balance under the control funnel's beaker first.",
+        "vi": {
+          "instruction": "Đặt cân thứ hai dưới phễu đối chứng, cốc đặt trên đĩa cân: nó cân lượng nước đá tan chỉ do nhiệt của phòng, cần để tính λ.",
+          "refusal": "Hãy đặt một cân dưới cốc của phễu đối chứng trước."
+        },
+        "place": "balance-control",
+        "onto": "funnels",
+        "by": "attach",
+        "mount": "balance-control",
+        "optional": true
+      },
+      {
+        "id": "joulemeter",
+        "instruction": "Stand a joulemeter by the funnels (1 J or 0.1 kJ display, its resolution) and plug the heater's leads into its output.",
+        "refusal": "Stand the joulemeter by the funnels and plug the heater in first.",
+        "vi": {
+          "instruction": "Đặt một joulemeter cạnh các phễu (hiển thị 1 J hoặc 0,1 kJ, là độ phân giải của nó) và cắm dây của dây đốt vào đầu ra của nó.",
+          "refusal": "Hãy đặt joulemeter cạnh các phễu và cắm dây đốt vào trước."
+        },
+        "place": "joulemeter",
+        "onto": "funnels",
+        "by": "attach",
+        "mount": "joulemeter",
+        "after": ["heater"],
+        "fit": {
+          "orient": "reversible",
+          "mistake": {
+            "input": "joulemeterReversed",
+            "value": 1
+          },
+          "finish": [
+            {
+              "id": "heater-lead",
+              "kind": "plug",
+              "label": "Plug the heater's leads into the joulemeter's output",
+              "input": "heaterLead",
+              "vi": {
+                "label": "Cắm dây của dây đốt vào đầu ra của joulemeter"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "zero",
+        "instruction": "Aim at the joulemeter's zero knob and press G 3 times: it reads 0 J.",
+        "refusal": "Zero the joulemeter first.",
+        "vi": {
+          "instruction": "Nhắm vào núm chỉnh 0 của joulemeter, nhấn G 3 lần: nó chỉ 0 J.",
+          "refusal": "Hãy chỉnh 0 cho joulemeter trước."
+        },
+        "place": "joulemeter",
+        "onto": "funnels",
+        "by": "adjust",
+        "after": ["joulemeter"],
+        "adjust": {
+          "kind": "zero",
+          "of": "turn",
+          "tolerance": 0.25,
+          "notice": "The joulemeter was not zeroed: its count started off 0, so every energy E it read, and λ worked out from it, carries that offset.",
+          "vi": {
+            "notice": "Joulemeter chưa được chỉnh 0: số đếm của nó bắt đầu lệch khỏi 0, nên mọi năng lượng E nó đọc, và λ tính từ đó, đều mang độ lệch này.",
+            "standard": "Chỉ 0 J, lệch không quá một phần tư vòng núm (±25 J)"
+          },
+          "shifts": {
+            "input": "joulemeterZero",
+            "per": 100
+          },
+          "standard": "Reads 0 J, within a quarter turn of the knob (±25 J)"
+        }
+      },
+      {
+        "id": "supply",
+        "instruction": "Stand the heater supply beside the funnels and wire it to the joulemeter's input.",
+        "refusal": "Stand the heater supply by the funnels and wire it in first.",
+        "vi": {
+          "instruction": "Đặt nguồn cấp cho dây đốt cạnh các phễu và nối nó vào đầu vào của joulemeter.",
+          "refusal": "Hãy đặt nguồn cạnh các phễu và nối nó vào trước."
+        },
+        "place": "supply",
+        "onto": "funnels",
+        "by": "attach",
+        "mount": "supply",
+        "after": ["joulemeter"],
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "supply-lead",
+              "kind": "plug",
+              "label": "Plug the supply's lead into the joulemeter's input",
+              "input": "supplyLead",
+              "vi": {
+                "label": "Cắm dây của nguồn vào đầu vào của joulemeter"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "timer",
+        "instruction": "Stand the digital timer on the other side and plug the supply into it: it switches the heater off when the heating time is up.",
+        "refusal": "Plug the supply into the digital timer first.",
+        "vi": {
+          "instruction": "Đặt đồng hồ hiện số ở phía bên kia và cắm nguồn vào nó: nó ngắt dây đốt khi hết thời gian đun.",
+          "refusal": "Hãy cắm nguồn vào đồng hồ hiện số trước."
+        },
+        "place": "timer",
+        "onto": "funnels",
+        "by": "attach",
+        "mount": "timer",
+        "after": ["supply"]
+      }
+    ],
+    "power": {
+      "place": "supply"
+    },
+    "assembly": {
+      "purpose": "To melt ice with an electric heater, weigh the extra meltwater in the heated funnel's beaker against the control funnel's, and find the specific latent heat of fusion of ice, λ = E/(m₁ − m₂).",
+      "specs": [
+        {
+          "label": "Heater power",
+          "value": "24, 36 or 48 W",
+          "vi": {
+            "label": "Công suất dây đốt",
+            "value": "24, 36 hoặc 48 W"
+          }
+        },
+        {
+          "label": "Heating time",
+          "value": "2, 4 or 6 minutes, set on the timer",
+          "vi": {
+            "label": "Thời gian đun",
+            "value": "2, 4 hoặc 6 phút, đặt trên đồng hồ"
+          }
+        },
+        {
+          "label": "Ice",
+          "value": "crushed, at 0 °C, up to 0.3 kg in the funnel",
+          "vi": {
+            "label": "Nước đá",
+            "value": "vụn, ở 0 °C, tối đa 0,3 kg trong phễu"
+          }
+        },
+        {
+          "label": "Heat from the room",
+          "value": "1.5 W into each funnel (illustrative)",
+          "vi": {
+            "label": "Nhiệt từ phòng",
+            "value": "1,5 W vào mỗi phễu (giá trị minh họa)"
+          }
+        },
+        {
+          "label": "Balances",
+          "value": "read to 0.1 g or 1 g",
+          "vi": {
+            "label": "Cân",
+            "value": "đọc tới 0,1 g hoặc 1 g"
+          }
+        },
+        {
+          "label": "Joulemeter",
+          "value": "reads to 1 J or 0.1 kJ",
+          "vi": {
+            "label": "Joulemeter",
+            "value": "đọc tới 1 J hoặc 0,1 kJ"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Làm tan nước đá bằng dây đốt điện, cân lượng nước tan dôi ra ở cốc dưới phễu có dây đốt so với phễu đối chứng, rồi tìm nhiệt nóng chảy riêng của nước đá λ = E/(m₁ − m₂)."
+      }
+    }
   }
 }

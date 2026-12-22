@@ -1140,6 +1140,10 @@ Progress log: `docs/PROGRESS.md`.
   dialogs in `files.rs`), `FileMenu`, `SourcesDialog` (lazy), `Tour` (first run, `stemsim.tourDone`).
   **Every new module must set `ModuleView.state = bindStore(store, inputKeys)`** so files, history
   and undo work. E2E runs with `tests/e2e/storage-state.json` (tour already done).
+- **Animation loops (#481)** use `requestFrame` / `cancelFrame` / `frameClock` (`src/perf/frames.ts`),
+  never `requestAnimationFrame`: one beat of at most 60 a second for all, stopped while the game
+  covers the page. A simulation never ties its own step to the frame rate (`GAS_STEP`, the engines'
+  fixed `dt`). `setInterval` lessons ask `pageCovered()`. Measured with `scripts/perf/measure-app.ps1`.
 - Overload: render loops call `reportOverload()` from a `FrameMonitor`; memory watchdog in
   `src/perf/memory.ts` (`registerCacheRelease`). Advanced shows the render quality, FPS and RAM in
   the status bar and, with the quality's measurement, in Tệp → "Thông tin máy"

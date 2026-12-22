@@ -242,7 +242,15 @@ export class PaperSystem implements GameSystem {
     return typeof paper === 'string' ? 0 : paper.length;
   }
 
-  /** A paper's mark worked out again from its answers (its sheet), or null before it is marked. */
+  /** Asks about an experiment the game no longer has (a closed room's): it is never marked. */
+  private gone(paper: PaperRecord): boolean {
+    return paper.items.some((item) => !this.deps.experiments.tryGet(item.experiment));
+  }
+
+  /**
+   * A paper's mark worked out again from its answers (its sheet), or null before it is marked. A
+   * question of an experiment the game no longer has counts for nothing (`max` 0).
+   */
   grade(id: string): PaperGrade | null {
     const paper = this.paper(id);
     return paper?.marked ? gradePaper(this.deps.banks, paper.items, paper.answers) : null;
@@ -550,6 +558,7 @@ export class PaperSystem implements GameSystem {
     for (const paper of this.deps.state.progression.papers) {
       if (this.deps.inventory.holds(paper.id) || [...this.pending.values()].includes(paper))
         continue;
+      if (!paper.marked && this.gone(paper)) continue; // he keeps it, unmarked
       const lines = this.linesOf(paper.teacher);
       if (!lines || this.pending.has(paper.teacher)) continue;
       const t = this.deps.texts;
@@ -571,7 +580,8 @@ export class PaperSystem implements GameSystem {
   private offer(targetId: string): InteractionAction | null {
     const paper = this.chosen;
     if (!paper || this.deps.npcs.conversation) return null;
-    if (targetId === this.deps.npcs.targetOf(paper.teacher)) return this.handInAction;
+    if (targetId === this.deps.npcs.targetOf(paper.teacher))
+      return this.gone(paper) ? null : this.handInAction;
     const entity = this.deps.world.entity(targetId);
     return entity?.item.interactions.includes('waste-bin') ? this.throwAction : null;
   }

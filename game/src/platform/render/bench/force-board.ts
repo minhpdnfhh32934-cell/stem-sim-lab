@@ -1,8 +1,20 @@
 import * as THREE from 'three';
-import type { BenchPose } from '../../../gameplay/experiment/StationSystem';
+import { balanceDirections, FORCE_BOARD } from '../../../gameplay/experiment/benchPiecePoses';
+import type { BenchPose, PieceState } from '../../../gameplay/experiment/StationSystem';
 import type { ItemDefinition } from '../../../gameplay/item';
 import { Assembly, slab } from '../assembly';
 import { LOOKS } from '../looks';
+import { FINISHES, type Finish } from '../palette';
+import {
+  BALANCE_BOX,
+  BALANCE_DIVISIONS,
+  BALANCE_SCALE,
+  forceRingPieces,
+  ringClampPieces,
+  springBalancePieces,
+} from '../props/force-composition';
+import { part } from '../props/parts';
+import type { Pieces } from '../props/pilot';
 import type { BenchFrame, BenchModel, BenchRig } from './registry';
 
 // Composition of concurrent forces: an upright white board on its foot, a protractor ring printed
@@ -10,16 +22,32 @@ import type { BenchFrame, BenchModel, BenchRig } from './registry';
 // by a string. The rig is what the station sets: balance 1 along the board's +x, balance 2 at the
 // dialled angle α from it, balance 3 opposite the resultant (its direction worked out from the
 // dialled forces, as the student turns it until the ring rests on the mark); each balance's
-// indicator stands at its reading; the ring at its offset during the run.
+// indicator stands at its reading; the ring at its offset during the run. Assembled by hand (Phase
+// N3, `pose.piece`), the ring, the ring clamp (on the protractor at α, holding balance 2) and each
+// balance are drawn only once fitted; at a desk (no `piece`) all of them.
 
 const FOOT = 0.03;
 const BOARD = { size: 0.6, thick: 0.018 };
 /** The centre mark's height above the base, and how far in front of the board the ring hangs. */
 const CENTRE = FOOT + BOARD.size / 2;
 const FRONT = BOARD.thick / 2 + 0.012;
-/** Along a balance from the ring: the string, the balance's barrel, its peg (m). */
-const BALANCE = { from: 0.1, length: 0.15, radius: 0.011, peg: 0.27, range: 10 };
+/**
+ * Along a balance from the ring: where its hook is (the string ends there) and its peg (m); the
+ * balance's own model (props/force-composition.ts) lies along +x, its hook at `from`, its centre
+ * `BALANCE_BOX[1] / 2` on.
+ */
+const BALANCE = { from: FORCE_BOARD.balanceFrom, peg: 0.27, range: BALANCE_SCALE.range };
+const BALANCE_X = BALANCE.from + BALANCE_BOX[1] / 2;
 const DEG = Math.PI / 180;
+/** The ring clamp on the protractor ring: its radius (the printed ring's). */
+const CLAMP_R = 0.2;
+
+/** Every piece fitted: a desk station's rig, where every part is the apparatus's own. */
+const FITTED: Readonly<PieceState> = { fitted: true, slide: 0, turn: 0 };
+
+/** Piece `id` as assembled now (`BenchPose.piece`), every piece at a desk. */
+const pieceOf = (p: BenchPose, id: string) => p.piece?.(id) ?? FITTED;
+const BALANCES = ['balance-1', 'balance-2', 'balance-3'] as const;
 
 function topOf(item: ItemDefinition): THREE.Vector3 {
   const [x, y, z] = item.bench?.top ?? [0, 0, 0];
@@ -71,6 +99,31 @@ function frame(item: ItemDefinition, painted: THREE.MeshStandardMaterial): Bench
   return { body, parts: kit.group, dispose: () => kit.dispose() };
 }
 
+/**
+ * A prop's pieces as a group of one mesh per finish (the body in `body`), under `parent`, each
+ * piece first turned/placed by `place`; geometries kept (freed with the rig), none casting.
+ */
+function drawProp(
+  kit: Assembly,
+  pieces: Pieces,
+  body: THREE.Material,
+  parent: THREE.Object3D,
+  place: (geometry: THREE.BufferGeometry) => THREE.BufferGeometry = (g) => g,
+): THREE.Group {
+  const group = new THREE.Group();
+  parent.add(group);
+  for (const [finish, list] of Object.entries(pieces)) {
+    const merged = part(finish as Finish | 'body', false, list.map(place)).geometry;
+    const spec: { color: string; look: keyof typeof LOOKS } = FINISHES[finish as Finish];
+    const material =
+      finish === 'body'
+        ? body
+        : kit.own(new THREE.MeshStandardMaterial({ color: spec.color, ...LOOKS[spec.look] }));
+    kit.mesh(kit.keep(merged), material, group).castShadow = false;
+  }
+  return group;
+}
+
 /** The ring, three balances with their strings and indicators, posed from the station. */
 function rig(item: ItemDefinition): BenchRig {
   const kit = new Assembly();
@@ -78,15 +131,19 @@ function rig(item: ItemDefinition): BenchRig {
   kit.group.position.copy(topOf(item));
   const steel = own(new THREE.MeshStandardMaterial({ color: '#c9ced3', ...LOOKS.metal }));
   const barrel = own(new THREE.MeshStandardMaterial({ color: '#d9c25a', ...LOOKS.plastic }));
+  const clampBody = own(new THREE.MeshStandardMaterial({ color: '#59636e', ...LOOKS.metal }));
   const red = own(new THREE.MeshStandardMaterial({ color: '#c8402f', ...LOOKS.painted }));
   const thread = own(new THREE.MeshStandardMaterial({ color: '#f2efe6', ...LOOKS.matte }));
   const centre = new THREE.Vector3(0, CENTRE, FRONT);
-  const ring = mesh(keep(new THREE.TorusGeometry(0.01, 0.0025, 8, 20)), steel);
+  // The ring: the piece's own model, turned to face the board's front (its strings are the rig's).
+  const ring = drawProp(kit, forceRingPieces(false), steel, kit.group, (g) =>
+    g.rotateX(Math.PI / 2),
+  );
   ring.name = 'ring';
-  ring.castShadow = false;
   // A balance in its own frame: the string from the ring along +x, then the barrel, its peg.
   const strings: THREE.Mesh[] = [];
   const indicators: THREE.Mesh[] = [];
+  const divisions: THREE.Group[][] = [];
   const turns = [0, 1, 2].map((i) => {
     const turn = new THREE.Group();
     turn.name = `balance-${i + 1}`;
@@ -101,34 +158,56 @@ function rig(item: ItemDefinition): BenchRig {
     );
     string.castShadow = false;
     strings.push(string);
-    const body = mesh(
-      keep(
-        new THREE.CylinderGeometry(BALANCE.radius, BALANCE.radius, BALANCE.length, 14)
-          .rotateZ(Math.PI / 2)
-          .translate(BALANCE.from + BALANCE.length / 2, 0, 0),
-      ),
-      barrel,
-      turn,
+    // The balance lies along +x (its pin eye away from the ring), its scale facing +z. Balance 3
+    // is the one of the divisions chosen: the three versions, the one taken shown.
+    const alongX = (g: THREE.BufferGeometry) => g.rotateZ(-Math.PI / 2).translate(BALANCE_X, 0, 0);
+    const versions = (i === 2 ? Object.values(BALANCE_DIVISIONS) : [BALANCE_DIVISIONS.medium]).map(
+      (d) => {
+        const model = drawProp(kit, springBalancePieces(d, false), barrel, turn, alongX);
+        model.userData.divisions = d;
+        return model;
+      },
     );
-    body.castShadow = false;
+    divisions.push(versions);
     const peg = mesh(
       keep(new THREE.CylinderGeometry(0.006, 0.006, 0.03, 10).rotateX(Math.PI / 2)),
       steel,
       turn,
     );
     peg.position.set(BALANCE.peg, 0, -0.012);
-    const indicator = mesh(keep(new THREE.BoxGeometry(0.004, 0.026, 0.026)), red, turn);
+    // The red indicator ring round the barrel, moved along it by the reading.
+    const indicator = mesh(
+      keep(new THREE.CylinderGeometry(0.0113, 0.0113, 0.003, 18).rotateZ(Math.PI / 2)),
+      red,
+      turn,
+    );
     indicator.name = `indicator-${i + 1}`;
     indicator.castShadow = false;
     indicators.push(indicator);
     return turn;
   });
 
+  // The ring clamp on the protractor ring at α, balance 2's peg on it.
+  const clamp = drawProp(kit, ringClampPieces(), clampBody, kit.group);
+  clamp.name = 'clamp';
+
   const drawn = { f1: NaN, f2: NaN, angle: NaN };
-  const directions = [0, 0, 0];
+  const directions: [number, number, number] = [0, 0, 0];
   let offset = NaN;
   const readings = [NaN, NaN, NaN];
-  const pose = ({ parameters, sample }: BenchPose) => {
+  const pose = (p: BenchPose) => {
+    const { parameters, sample } = p;
+    // Assembled by hand: each part drawn once its piece is fitted.
+    ring.visible = pieceOf(p, 'ring').fitted;
+    clamp.visible = pieceOf(p, 'clamp').fitted;
+    for (let i = 0; i < turns.length; i++) {
+      const turn = turns[i];
+      if (turn) turn.visible = pieceOf(p, BALANCES[i] ?? '').fitted;
+    }
+    const resolution = parameters.balanceResolution ?? BALANCE_DIVISIONS.medium;
+    for (const model of divisions[2] ?? []) {
+      model.visible = Math.abs((model.userData.divisions as number) - resolution) < 1e-9;
+    }
     const f1 = parameters.force1 ?? 3;
     const f2 = parameters.force2 ?? 4;
     const angle = parameters.angle ?? 90;
@@ -137,8 +216,15 @@ function rig(item: ItemDefinition): BenchRig {
       drawn.f2 = f2;
       drawn.angle = angle;
       const a = angle * DEG;
-      directions[1] = a;
-      directions[2] = Math.atan2(f2 * Math.sin(a), f1 + f2 * Math.cos(a)) + Math.PI;
+      // The station poses the balances' aim boxes from the same directions (benchPiecePoses).
+      balanceDirections(f1, f2, angle, directions);
+      // Its back plate on the board's front face, round the protractor ring.
+      clamp.position.set(
+        centre.x + CLAMP_R * Math.cos(a),
+        centre.y + CLAMP_R * Math.sin(a),
+        BOARD.thick / 2 + 0.015,
+      );
+      clamp.rotation.z = a;
       for (let i = 0; i < turns.length; i++) {
         const turn = turns[i];
         if (turn) turn.rotation.z = directions[i] ?? 0;
@@ -149,7 +235,7 @@ function rig(item: ItemDefinition): BenchRig {
     const u = Number.isFinite(sample.offset) ? (sample.offset ?? 0) : 0;
     if (u !== offset) {
       offset = u;
-      const towards = directions[2] ?? 0;
+      const towards = directions[2];
       ring.position.set(
         centre.x + u * Math.cos(towards),
         centre.y + u * Math.sin(towards),
@@ -172,8 +258,9 @@ function rig(item: ItemDefinition): BenchRig {
       const reading = Number.isFinite(sample[key]) ? (sample[key] ?? 0) : rest;
       if (!indicator || reading === readings[i]) continue;
       readings[i] = reading;
-      const share = Math.min(Math.max(reading / BALANCE.range, 0), 1);
-      indicator.position.x = BALANCE.from + BALANCE.length * (1 - share);
+      // 0 N at the scale's top (the pin end), 1 cm a newton towards the hook; pinned at its ends.
+      const along = Math.min(Math.max(reading, 0), BALANCE.range);
+      indicator.position.x = BALANCE_X + BALANCE_SCALE.zeroY - BALANCE_SCALE.perN * along;
     }
   };
   return { group: kit.group, pose, dispose: () => kit.dispose() };

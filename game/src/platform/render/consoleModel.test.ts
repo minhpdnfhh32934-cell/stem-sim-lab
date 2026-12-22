@@ -125,7 +125,9 @@ describe('station control models', () => {
     // buttons, 7 displays), and the dilution and titration benches' dial, RESET and Clear the
     // bench on their lab benches; T-6b's Biology desks, 8 each (4 knobs, 3 buttons, a display:
     // respiration, pea cross) and 7 at mark and recapture and at the food tests (3 knobs); T-4's
-    // seven Physics desks, 53. Phase X: the practice room's desks, 8 each.
-    expect(checked).toBe(520);
+    // seven Physics desks, 53. Phase X: the practice room's desks, 8 each. Phases N2–N5: every
+    // Physics station is worked by hand, its desk and controls gone (the Physics hall, the pendulum
+    // bay and the optics booth: 281 controls on 37 desks); 239 stay in Chemistry and Biology.
+    expect(checked).toBe(239);
   });
 });

@@ -77,6 +77,50 @@ describe('resonance', () => {
     expect(peak(0.2).peakFrequency).toBeCloseTo(2 * Math.sqrt(1 - 0.08), 12);
   });
 
+  it('a scale whose 0 is 3 mm off reads A + 3 mm: 0.103 m at resonance (the motion is not changed)', () => {
+    // At f0, ζ = 0.05: A = a/(2ζ) = 0.01/0.1 = 0.1 m. The scale's 0 is z = 0.003 m above the rest
+    // position; the largest |x − z| over a period is A + |z| = 0.103 m (x reaches −A, |−A − z|),
+    // and the ratio the student works out is 0.103/0.01 = 10.3 instead of 10. The theory stays 0.1.
+    const right = run(INPUTS, 0.02);
+    const off = run({ ...INPUTS, scaleZero: 0.003 }, 0.02);
+    expect(off.amplitude).toBeCloseTo(0.103, 4);
+    expect(off.amplitudeRatio).toBeCloseTo(10.3, 2);
+    expect(off.steadyAmplitude).toBeCloseTo(0.1, 12);
+    expect(off.displacement).toBeCloseTo(right.displacement ?? NaN, 12);
+    // Below it, the sign does not matter: |−z| is read the same.
+    expect(run({ ...INPUTS, scaleZero: -0.003 }, 0.02).amplitude).toBeCloseTo(0.103, 4);
+    // Far from resonance too (f = 1 Hz, r = 0.5, ζ = 0.2: A/a = 1/√(0.75² + 0.2²) = 1.288, A = 12.9 mm):
+    // the reading is A + 4 mm.
+    const far = { ...INPUTS, driveFrequency: 1, dampingRatio: 0.2 };
+    const A = model.predict?.(far).steadyAmplitude ?? NaN;
+    expect(run({ ...far, scaleZero: 0.004 }, 0.02).amplitude).toBeCloseTo(A + 0.004, 4);
+  });
+
+  it('a lead not in the output (0) or in the SYNC socket (−1) gives the motor nothing: the mass stays at rest', () => {
+    // No drive: a_eff = 0, so x(t) = 0 for ever, the spring's top does not move, A = 0 and A/a = 0.
+    // The theory is the fed apparatus's: A = 0.1 m, A/a = 10, so the run reads 0 against 0.1.
+    for (const lead of [0, -1]) {
+      const r = run({ ...INPUTS, driveLead: lead }, 0.02);
+      expect(r.displacement).toBe(0);
+      expect(r.driver).toBe(0);
+      expect(r.amplitude).toBe(0);
+      expect(r.amplitudeRatio).toBe(0);
+      expect(r.steadyAmplitude).toBeCloseTo(0.1, 12);
+    }
+    expect(model.predict?.({ ...INPUTS, driveLead: 0 }).steadyAmplitude).toBeCloseTo(0.1, 12);
+    // In (1) is as absent.
+    expect(run({ ...INPUTS, driveLead: 1 }, 0.02).amplitude).toBeCloseTo(
+      run(INPUTS, 0.02).amplitude ?? NaN,
+      12,
+    );
+  });
+
+  it('refuses a lead value or a scale zero it cannot run', () => {
+    const state = new Float64Array(model.variables.length);
+    expect(() => model.init({ ...INPUTS, driveLead: 2 }, state)).toThrow(/driveLead/);
+    expect(() => model.init({ ...INPUTS, scaleZero: 0.5 }, state)).toThrow(/scaleZero/);
+  });
+
   it('refuses what it cannot run', () => {
     const state = new Float64Array(model.variables.length);
     expect(() => model.init({ ...INPUTS, dampingRatio: 1 }, state)).toThrow(/dampingRatio/);

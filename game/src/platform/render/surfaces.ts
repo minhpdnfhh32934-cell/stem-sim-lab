@@ -8,10 +8,10 @@ import { setNodeLook } from './nodeLooks';
 type Material = (typeof MATERIALS)[number];
 
 /**
- * Ultra's real surfaces (Phase G-2, docs/phase-g-ultra-contract.md §4.2): photographed CC0
- * materials from ambientCG (public/ultra/textures, their sources in its README) laid on the labs'
- * floors, walls, ceilings, furniture and props — under Ultra only, loaded when it is chosen and
- * freed when it is left.
+ * High's real surfaces (Phase G-2, docs/phase-g-ultra-contract.md §4.2; "Ultra" there): photographed
+ * CC0 materials from ambientCG (public/ultra/textures, their sources in its README) laid on the
+ * labs' floors, walls, ceilings, furniture and props — under High only, loaded when it is chosen
+ * and freed when it is left. (Cache keys and the texture folder keep the name "ultra".)
  *
  * Mapped in world space from three sides (triplanar), not by the geometry's UVs: the models are
  * procedural boxes and lathes whose UVs stretch one image over a whole bench, while a world-space
@@ -37,11 +37,6 @@ export interface SurfaceSet {
   readonly normal: number;
   /** Whether it has an ambient occlusion map. */
   readonly ao: boolean;
-  /**
-   * How worn it shows under Max (0 none … 1 fully; wear.png): smudges, fingerprints and fine
-   * scratches, only where the surface is glossy enough to show them.
-   */
-  readonly wear: number;
 }
 
 export const SURFACE_SETS = {
@@ -53,7 +48,6 @@ export const SURFACE_SETS = {
     rough: 0.35,
     normal: 0.8,
     ao: false,
-    wear: 0.7,
   },
   'floor-concrete': {
     folder: 'Concrete048',
@@ -63,7 +57,6 @@ export const SURFACE_SETS = {
     rough: 0.7,
     normal: 1,
     ao: true,
-    wear: 0.4,
   },
   // The room's own tiles stay (their map): only a fine stone grain over them. A tiled set laid its
   // own smaller grid over the Biology Lab's (G-4 bench look).
@@ -75,7 +68,6 @@ export const SURFACE_SETS = {
     rough: 0.3,
     normal: 0.4,
     ao: false,
-    wear: 0.6,
   },
   'floor-wood': {
     folder: 'WoodFloor051',
@@ -85,7 +77,6 @@ export const SURFACE_SETS = {
     rough: 0.6,
     normal: 0.8,
     ao: false,
-    wear: 0.6,
   },
   plaster: {
     folder: 'PaintedPlaster017',
@@ -95,7 +86,6 @@ export const SURFACE_SETS = {
     rough: 0.5,
     normal: 0.6,
     ao: false,
-    wear: 0.15,
   },
   steel: {
     folder: 'Metal012',
@@ -106,7 +96,6 @@ export const SURFACE_SETS = {
     rough: 0.12, // patches of roughness on a mirror-like metal read as galvanised spangle
     normal: 0.25,
     ao: false,
-    wear: 1,
   },
   aluminium: {
     folder: 'Metal051A',
@@ -116,7 +105,6 @@ export const SURFACE_SETS = {
     rough: 0.12,
     normal: 0.2,
     ao: false,
-    wear: 1,
   },
   'painted-metal': {
     folder: 'Metal027',
@@ -126,7 +114,6 @@ export const SURFACE_SETS = {
     rough: 0.6,
     normal: 0.6,
     ao: false,
-    wear: 0.8,
   },
   'plastic-white': {
     folder: 'Plastic010',
@@ -136,7 +123,6 @@ export const SURFACE_SETS = {
     rough: 0.25,
     normal: 0.5,
     ao: false,
-    wear: 0.9,
   },
   'plastic-glossy': {
     folder: 'Plastic006',
@@ -146,7 +132,6 @@ export const SURFACE_SETS = {
     rough: 0.25,
     normal: 0.4,
     ao: false,
-    wear: 1,
   },
   rubber: {
     folder: 'Rubber004',
@@ -156,7 +141,6 @@ export const SURFACE_SETS = {
     rough: 0.4,
     normal: 0.8,
     ao: false,
-    wear: 0.3,
   },
   wood: {
     folder: 'Wood092',
@@ -166,7 +150,6 @@ export const SURFACE_SETS = {
     rough: 0.6,
     normal: 0.6,
     ao: false,
-    wear: 0.6,
   },
 } as const satisfies Record<string, SurfaceSet>;
 
@@ -200,6 +183,7 @@ export const FINISH_SURFACES: Partial<Record<Finish, SurfaceId>> = {
   rubber: 'rubber',
   seal: 'rubber',
   linen: 'plastic-white',
+  acoustic: 'plaster', // the optics darkroom's fabric panels: a fine matte grain
 };
 
 /** Entities' own materials (an item's `visual.material`). */
@@ -265,10 +249,6 @@ uniform float uTriRough;
 uniform float uTriNormal;
 uniform float uTriColorMean;
 uniform float uTriRoughMean;
-#ifdef WEAR
-  uniform sampler2D tWear;
-  uniform float uWear;
-#endif
 vec4 triSample( sampler2D t, vec3 p, vec3 w ) {
   return texture2D( t, p.zy ) * w.x + texture2D( t, p.xz ) * w.y + texture2D( t, p.xy ) * w.z;
 }
@@ -282,30 +262,6 @@ vec3 triP = vTriPos / uTriScale;
   float triL = dot( triSample( tTriColor, triP, triWt ).rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
   diffuseColor.rgb *= mix( 1.0, triL / uTriColorMean, uTriDetail );
 }
-`;
-/**
- * Max's wear (wear.png: R smudges, G fingerprints, B fine scratches), in world space: smudges at a
- * broad scale; fingerprints at a fine one, gathered where the smudges are (prints come in clusters,
- * where hands go, not evenly over everything); scratches fine. They dull a glossy surface where
- * they are (its roughness up) — a matt one shows none — and a scratch lightens it a little.
- */
-const FRAGMENT_WEAR = /* glsl */ `
-#ifdef WEAR
-{
-  vec3 wearBig = triSample( tWear, vTriPos / 1.6, triWt ).rgb;
-  vec3 wearFine = triSample( tWear, vTriPos / 0.45 + 0.37, triWt ).rgb;
-  float smudge = smoothstep( 0.1, 0.35, wearBig.r );
-  float prints = wearFine.g * smoothstep( 0.12, 0.3, wearBig.r );
-  float scratch = wearFine.b;
-  float glossy = 1.0 - smoothstep( 0.3, 0.7, roughnessFactor );
-  roughnessFactor = clamp(
-    roughnessFactor + uWear * glossy * ( 0.16 * smudge + 0.22 * prints + 0.18 * scratch ),
-    0.04,
-    1.0
-  );
-  diffuseColor.rgb *= 1.0 + uWear * 0.06 * scratch;
-}
-#endif
 `;
 const FRAGMENT_ROUGH = /* glsl */ `
 {
@@ -363,7 +319,7 @@ async function meanOf(
 }
 
 /**
- * The surfaces under Ultra: `load` fetches every set (once), `adopt` lays them on what a root holds,
+ * The surfaces under High: `load` fetches every set (once), `adopt` lays them on what a root holds,
  * `drop` takes them off every material and frees the textures. A material is patched once (its
  * program keyed by its surface, so three compiles one program per surface and kind), and patched
  * materials are remembered so they can be restored.
@@ -372,10 +328,6 @@ export class Surfaces {
   private loaded: Map<SurfaceId, Loaded> | null = null;
   private loading: Promise<void> | null = null;
   private readonly patched = new Set<THREE.MeshStandardMaterial>();
-  /** Max's wear (wear.png), loaded the first time Max is chosen; on while Max is. */
-  private wearTexture: THREE.Texture | null = null;
-  private wearLoading: Promise<void> | null = null;
-  private wearOn = false;
 
   constructor(
     /** The base URL the textures are served under (Vite's BASE_URL). */
@@ -398,7 +350,7 @@ export class Surfaces {
           try {
             sets.set(id, await this.loadSet(set));
           } catch (error) {
-            warn(`Ultra surface "${id}" did not load`, error);
+            warn(`High surface "${id}" did not load`, error);
           }
         }),
       );
@@ -441,50 +393,7 @@ export class Surfaces {
     return this.patched.size - before;
   }
 
-  /**
-   * Max's wear on or off (quality.ts `wear`): loaded the first time; every surface compiled again
-   * when it changes (its program keyed by it). Resolves once it shows (or failed, warned).
-   */
-  setWear(on: boolean, warn: (message: string, error: unknown) => void): Promise<void> {
-    if (!on) {
-      if (this.wearOn) {
-        this.wearOn = false;
-        for (const material of this.patched) material.needsUpdate = true;
-      }
-      return Promise.resolve();
-    }
-    this.wearLoading ??= this.loadWear().catch((error: unknown) => {
-      this.wearLoading = null;
-      warn('Max wear did not load', error);
-    });
-    return this.wearLoading.then(() => {
-      if (!this.wearTexture || this.wearOn) return;
-      this.wearOn = true;
-      for (const material of this.patched) material.needsUpdate = true;
-    });
-  }
-
-  /** Max's wear texture, for the load's uploads (null until it is here). */
-  get wear(): THREE.Texture | null {
-    return this.wearTexture;
-  }
-
-  private async loadWear(): Promise<void> {
-    const url = `${this.base}max/textures/wear.png`;
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-    const image = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none' });
-    const t = new THREE.Texture(image);
-    t.wrapS = THREE.RepeatWrapping;
-    t.wrapT = THREE.RepeatWrapping;
-    t.colorSpace = THREE.NoColorSpace;
-    t.anisotropy = this.anisotropy();
-    t.flipY = false;
-    t.needsUpdate = true;
-    this.wearTexture = t;
-  }
-
-  /** Every surface off (Ultra left): materials as they were, textures freed. */
+  /** Every surface off (High left): materials as they were, textures freed. */
   drop(): void {
     for (const material of this.patched) {
       // The patch is the instance's own: removed, the class's defaults show through again.
@@ -499,10 +408,6 @@ export class Surfaces {
     }
     this.loaded = null;
     this.loading = null;
-    this.wearTexture?.dispose();
-    this.wearTexture = null;
-    this.wearLoading = null;
-    this.wearOn = false;
   }
 
   private patch(material: THREE.MeshStandardMaterial, id: SurfaceId, s: Loaded): void {
@@ -519,11 +424,8 @@ export class Surfaces {
         uTriNormal: { value: set.normal },
         uTriColorMean: { value: s.colorMean },
         uTriRoughMean: { value: s.roughMean },
-        tWear: { value: this.wearTexture },
-        uWear: { value: set.wear },
       });
       if (s.ao) shader.defines = { ...shader.defines, TRI_AO: '' };
-      if (this.wearOn && this.wearTexture) shader.defines = { ...shader.defines, WEAR: '' };
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>\n${VERTEX_HEAD}`)
         .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>\n${VERTEX_BODY}`);
@@ -532,7 +434,7 @@ export class Surfaces {
         .replace('#include <map_fragment>', `#include <map_fragment>\n${FRAGMENT_COLOR}`)
         .replace(
           '#include <roughnessmap_fragment>',
-          `#include <roughnessmap_fragment>\n${FRAGMENT_ROUGH}\n${FRAGMENT_WEAR}`,
+          `#include <roughnessmap_fragment>\n${FRAGMENT_ROUGH}`,
         )
         .replace(
           '#include <normal_fragment_maps>',
@@ -540,7 +442,7 @@ export class Surfaces {
         )
         .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${FRAGMENT_AO}`);
     };
-    material.customProgramCacheKey = () => `ultra-surface:${id}${this.wearOn ? '|wear' : ''}`;
+    material.customProgramCacheKey = () => `ultra-surface:${id}`;
     setNodeLook(material, {
       kind: 'surface',
       color: s.color,

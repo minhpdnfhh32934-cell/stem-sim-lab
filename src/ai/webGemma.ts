@@ -9,6 +9,7 @@ import { useGemmaPrefs } from './gemmaPrefs';
 import { useGpuStore, type WebGpuInfo } from './gpu';
 import { gemmaBlockedByGpuFault, isGpuFailure, noteGpuFault } from './gpuSafety';
 import { deleteRepo, opfsAvailable, repoStored } from './modelStore';
+import { whileAnswering } from './onDevice';
 import { GEMMA_FIRST_PIECE_MS, GEMMA_PIECE_GAP_MS, watchStall } from './stallWatch';
 import { webGemmaModel } from './webGemmaModels';
 
@@ -185,6 +186,13 @@ let idleTimer: ReturnType<typeof setTimeout> | null = null;
 let nextId = 1;
 /** The worker runs one generation at a time: serialize every request. */
 let queue: Promise<unknown> = Promise.resolve();
+
+/** Downloads and answers one at a time: a load's reply has no id, a second one would take it. */
+function inTurn<T>(task: () => Promise<T>): Promise<T> {
+  const run = queue.then(task, task);
+  queue = run.catch(() => undefined);
+  return run;
+}
 const pending = new Map<number, (out: WorkerOut) => void>();
 let progressListener: ((p: { loaded: number; total: number | null }) => void) | null = null;
 
@@ -316,6 +324,8 @@ async function loadIntoWorker(
   if (loadedId === modelId) return;
   // Qwen in the app leaves the card first: the two never run on it together (#190).
   await import('./builtin/client').then((m) => m.stopBuiltin()).catch(() => undefined);
+  // Cancelled meanwhile: the listener below would never hear of it.
+  if (signal?.aborted) throw new Error('cancelled');
   const w = ensureWorker();
   const waiting = waitFor(-3);
   progressListener = (p) => {
@@ -379,16 +389,23 @@ export async function downloadWebGemma(
 ): Promise<void> {
   const meta = webGemmaModel(modelId);
   if (meta) await checkFreeSpace(meta.bytes);
-  await loadIntoWorker(modelId, onProgress, opts.signal);
-  // Never report "ready" for a model that would have to be downloaded again next time.
-  if (meta && opfsAvailable() && !(await repoStored(meta.repo))) {
-    throw new Error('storage: the model files could not be saved on this computer');
-  }
-  await donePut(modelId);
-  // Older versions kept (part of) the files in Cache Storage: free that duplicate space.
-  if (meta && opfsAvailable()) await deleteCachedRepo(meta.repo);
-  // Free the card memory: chatting reloads from the warm cache on demand.
-  unloadWebGemma();
+  const task = async () => {
+    if (opts.signal?.aborted) throw new Error('cancelled');
+    await loadIntoWorker(modelId, onProgress, opts.signal);
+    // Never report "ready" for a model that would have to be downloaded again next time.
+    if (meta && opfsAvailable() && !(await repoStored(meta.repo))) {
+      throw new Error('storage: the model files could not be saved on this computer');
+    }
+    await donePut(modelId);
+    // Older versions kept (part of) the files in Cache Storage: free that duplicate space.
+    if (meta && opfsAvailable()) await deleteCachedRepo(meta.repo);
+    // Free the card memory: chatting reloads from the warm cache on demand.
+    unloadWebGemma();
+  };
+  // Waiting for an answer to end can be cancelled at once; from then on the task sees to it, so a
+  // model already stored is never reported as cancelled.
+  await abortable(queue, opts.signal);
+  await inTurn(task);
 }
 
 function unloadWebGemma(): void {
@@ -421,8 +438,15 @@ function clearIdleTimer(): void {
 function scheduleIdleUnload(): void {
   clearIdleTimer();
   const minutes = useGemmaPrefs.getState().unloadAfterMin;
-  if (minutes > 0) idleTimer = setTimeout(unloadWebGemma, minutes * 60_000);
+  if (minutes === 0) return;
+  idleTimer = setTimeout(unloadWebGemma, minutes * 60_000);
 }
+
+// Another idle time chosen while the model waits: it counts from now.
+useGemmaPrefs.subscribe((s, before) => {
+  if (s.unloadAfterMin === before.unloadAfterMin) return;
+  if (loadedId !== null && pending.size === 0) scheduleIdleUnload();
+});
 
 /** The model now held in GPU memory, if any. */
 export function loadedGemma(): string | null {
@@ -598,9 +622,10 @@ export function webGemmaChat(args: {
     if (!text) throw new Error('empty reply');
     return { content: text, model: id, truncated: out.kind === 'reply' && out.truncated };
   };
-  const run = queue.then(task, task);
-  queue = run.catch(() => undefined);
-  return abortable(run, signal);
+  return abortable(
+    whileAnswering(() => inTurn(task)),
+    signal,
+  );
 }
 
 /** Rejects with "cancelled" as soon as `signal` aborts (the work itself may still finish). */

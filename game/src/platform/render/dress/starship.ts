@@ -3,7 +3,6 @@ import type { RoomDefinition } from '../../../world/definitions';
 import { rod, sphere } from '../props/parts';
 import {
   type DressPart,
-  footprint,
   MODULE,
   moduleEdges,
   onWall,
@@ -18,7 +17,7 @@ import {
 // Physics (Phase U-3, contract §4): the engineering deck of a starship. White hull panels with dark
 // seams over a dark kick band, a cyan light strip at waist height and under the ceiling, a steel
 // ledge, ribs every 2.4 m, vents and two conduits near the ceiling; motifs on panels (orbits, a
-// wave, field lines); on the floor a guide line round the room and a few hatches. Accent: cyan and
+// wave, field lines); on the floor a guide line round the room. Accent: cyan and
 // steel. Flat cladding lies behind everything; what stands out keeps clear of what stands at the
 // wall. No light of its own: the strips glow, lighting nothing.
 
@@ -186,9 +185,13 @@ const MOTIFS: (() => THREE.BufferGeometry[])[] = [
   },
 ];
 
-/** Floor marks 6 mm high: a guide line 0.75 m in from the walls, and hatches where the floor is free. */
+/**
+ * Floor marks 6 mm high: a guide line 0.75 m in from the walls. (Phase N11: the 1 m deck hatches
+ * on a 3.6 m grid where the floor was free are gone: in the wing's open rooms they read as white
+ * plates laid on the floor, like markers of a station's floor place, which they are not.)
+ */
 function floorMarks(room: RoomDefinition, sizeOf: SizeOf, out: Pieces): void {
-  const { min, max } = room.bounds;
+  const { min } = room.bounds;
   const y = min[1];
   const inset = 0.75;
   const t = 0.05;
@@ -197,7 +200,7 @@ function floorMarks(room: RoomDefinition, sizeOf: SizeOf, out: Pieces): void {
     x1: number,
     z0: number,
     z1: number,
-    finish: 'inlay-cyan' | 'aluminium' | 'frame-dark',
+    finish: 'inlay-cyan',
     top = 0.006,
   ) =>
     out.add(
@@ -225,29 +228,6 @@ function floorMarks(room: RoomDefinition, sizeOf: SizeOf, out: Pieces): void {
       if (a1 - a0 < 0.1) continue;
       if (frame.alongX) mark(a0, a1, lineAt - t / 2, lineAt + t / 2, 'inlay-cyan');
       else mark(lineAt - t / 2, lineAt + t / 2, a0, a1, 'inlay-cyan');
-    }
-  }
-  // Hatches (1 m square, a dark frame round an aluminium plate) on a 3.6 m grid, where nothing stands.
-  const boxes = room.placements.flatMap((p) => {
-    const box = footprint(p, sizeOf);
-    return box ? [box] : [];
-  });
-  const free = (x: number, z: number) =>
-    boxes.every(
-      ([x0, y0, z0, x1, , z1]) =>
-        y0 > y + 0.3 || x1 < x - 1.1 || x0 > x + 1.1 || z1 < z - 1.1 || z0 > z + 1.1,
-    );
-  let hatches = 0;
-  for (let x = min[0] + 2.4; x < max[0] - 2; x += 3.6) {
-    for (let z = min[2] + 2.4; z < max[2] - 2; z += 3.6) {
-      if (hatches >= 6 || !free(x, z)) continue;
-      hatches++;
-      const [a, b] = [0.5, 0.46];
-      mark(x - a, x + a, z - a, z - b, 'frame-dark');
-      mark(x - a, x + a, z + b, z + a, 'frame-dark');
-      mark(x - a, x - b, z - b, z + b, 'frame-dark');
-      mark(x + b, x + a, z - b, z + b, 'frame-dark');
-      mark(x - b, x + b, z - b, z + b, 'aluminium', 0.004);
     }
   }
 }

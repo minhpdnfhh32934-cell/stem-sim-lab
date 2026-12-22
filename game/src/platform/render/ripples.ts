@@ -1,5 +1,5 @@
 /**
- * Ultra's ripples on a liquid's surface (quality.ts `liquids`), one GLSL function for the two places
+ * High's ripples on a liquid's surface (quality.ts `liquids`), one GLSL function for the two places
  * that draw them: the surface's reflection (ContainerView.ts) and what is seen through it
  * (effectsPass.ts), so the rings they show are the same rings. `p` and `impact` are in the
  * surface's own unit circle; two trains of rings (not one regular target) travel out from where a

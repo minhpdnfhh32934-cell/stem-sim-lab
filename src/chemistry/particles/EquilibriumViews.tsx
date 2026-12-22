@@ -18,7 +18,7 @@ import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { LocalizedText } from '@/core/data/dataset';
-import { frameDue } from '@/perf/frameDue';
+import { cancelFrame, frameClock, requestFrame } from '@/perf/frames';
 import type { ScienceCardData } from '@/science-card/types';
 import { XYChart } from '@/ui/charts/XYChart';
 import { IconButton } from '@/ui/IconButton';
@@ -127,13 +127,9 @@ export function EquilibriumStage() {
   useEffect(() => {
     if (!st.running) return;
     let raf = 0;
-    let prev = performance.now();
+    let prev = frameClock();
     let acc = 0;
     const tick = (now: number) => {
-      if (!frameDue(now)) {
-        raf = requestAnimationFrame(tick);
-        return;
-      }
       acc += Math.min(0.1, (now - prev) / 1000);
       prev = now;
       // 1 simulated second per 0.5 real second, updated at ~15 Hz.
@@ -147,11 +143,11 @@ export function EquilibriumStage() {
         }
         acc = 0;
       }
-      raf = requestAnimationFrame(tick);
+      raf = requestFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
+    raf = requestFrame(tick);
     return () => {
-      cancelAnimationFrame(raf);
+      cancelFrame(raf);
     };
   }, [st.running]);
 

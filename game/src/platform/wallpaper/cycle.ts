@@ -1,10 +1,9 @@
 /*
  * The wallpaper's day (Phase W-6), a loop of seven minutes: three of afternoon running into a
- * golden evening, forty seconds of sunset, the rest of night, half a minute of dawn. At sunset Khoa
- * sits down by Linh on the ledge and she leans her head on his shoulder and hugs him (Phú
- * 2026-11-17); they change into their night clothes there (the scan), and some time into the night
- * he gets up and goes back to his place. Raids come every few minutes, never while the two sit
- * together. Pure (tested): `Wallpaper.ts` turns it into sky, light and the city's clock.
+ * golden evening, forty seconds of sunset, the rest of night, half a minute of dawn; the two change
+ * into their night clothes at dusk (the scan) and back at dawn. (The sunset scene, Khoa sitting by
+ * Linh and holding her, went with her: Phú 2026-11-30.) Pure (tested): `Wallpaper.ts` turns it
+ * into sky, light and the city's clock.
  */
 
 import { DAY_S } from '../../world/clock';
@@ -12,14 +11,6 @@ import { DAY_S } from '../../world/clock';
 export const CYCLE = { day: 180, dusk: 40, night: 170, dawn: 30 } as const;
 export const LOOP = CYCLE.day + CYCLE.dusk + CYCLE.night + CYCLE.dawn;
 
-/** How long Khoa takes to step up onto the ledge and sit down by Linh (s), and to settle into their hug. */
-export const SIT_IN = 7.2;
-export const HUG_EASE = 1.6;
-/**
- * When Khoa goes to sit by Linh, and when he lets go to get up (s into the loop); `settle` is how
- * long letting go and getting up take, after `until`.
- */
-export const TOGETHER = { from: 140, settle: HUG_EASE + SIT_IN, until: 252 } as const;
 /** When the clothes change (the scan's middle) and how long the scan takes (s into the loop). */
 export const SCAN_DUSK = 212;
 export const SCAN_DAWN = 402;
@@ -89,16 +80,4 @@ export function hourAt(t: number, out: Hour): Hour {
   else if (s < SCAN_DAWN + SCAN_S / 2) out.outfit = 1 - (s - SCAN_DAWN + SCAN_S / 2) / SCAN_S;
   else out.outfit = 0;
   return out;
-}
-
-/** Seconds into the together scene at `t` (−1 when they are apart): 0…SIT_IN he comes to sit. */
-export function togetherAt(t: number): number {
-  const s = ((t % LOOP) + LOOP) % LOOP;
-  return s >= TOGETHER.from && s < TOGETHER.until + TOGETHER.settle ? s - TOGETHER.from : -1;
-}
-
-/** Whether a raid may start at `t`: its 90 s never overlap the two sitting together. */
-export function raidAllowed(t: number): boolean {
-  const s = ((t % LOOP) + LOOP) % LOOP;
-  return s + 95 < TOGETHER.from || s > TOGETHER.until + TOGETHER.settle;
 }

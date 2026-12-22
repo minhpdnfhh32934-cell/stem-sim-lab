@@ -6,100 +6,555 @@
   "vi": {
     "name": "Đo suất điện động và điện trở trong của pin",
     "description": "Một pin cấp điện cho biến trở qua khóa K và ampe kế; vôn kế đo hiệu điện thế giữa hai cực của pin. Khi khóa K mở, vôn kế chỉ suất điện động E của pin. Khi đóng khóa, có dòng điện chạy qua và hiệu điện thế giảm xuống: một phần suất điện động bị mất ngay trong pin, trên điện trở trong r của nó. Chạy với nhiều giá trị của biến trở rồi vẽ đồ thị U theo I: một đường thẳng U = E − r·I cắt trục tung tại E và có hệ số góc −r.",
-    "note": "Định luật Ôm cho toàn mạch: cường độ dòng điện I = E/(R + r), và hiệu điện thế giữa hai cực của pin U = E − I·r = I·R. Khi mạch hở (I = 0), U = E: vôn kế lý tưởng đọc được suất điện động. Khi dòng điện càng lớn, hiệu điện thế giữa hai cực càng giảm vì độ giảm thế I·r trên điện trở trong. Đồ thị U theo I của nhiều lần đo với cùng một pin là đường thẳng: giao điểm với trục tung là E, hệ số góc là −r. Các pin trên bảng: một pin 1,5 V mới, một pin 1,5 V đã dùng và một bộ hai pin mới mắc nối tiếp (3 V); điện trở trong của chúng là các giá trị minh họa trong khoảng đo được của pin kiềm AA (pin mới cỡ 0,1–0,3 Ω, tăng dần khi pin cũ đi) và là ẩn số cần tìm. Khóa K đóng 0,5 s sau khi nhấn CHẠY. Đây là mô hình dạy học đơn giản hóa: vôn kế và ampe kế lý tưởng, dây nối không có điện trở, E và r của pin không đổi trong lúc đo. Các đồng hồ đọc giá trị mô phỏng theo độ phân giải d của chúng (bội số gần nhất của d, độ bất định d/√12 chỉ do độ phân giải); không có sai số ngẫu nhiên nào được thêm vào. Trong phòng thí nghiệm thật, E và r của pin thay đổi khi pin đang cung cấp dòng điện và khi pin nóng lên, ampe kế có điện trở riêng, nên nên đo nhanh và ngắt khóa giữa các lần đo."
+    "note": "Định luật Ôm cho toàn mạch: cường độ dòng điện I = E/(R + r), và hiệu điện thế giữa hai cực của pin U = E − I·r = I·R. Khi mạch hở (I = 0), U = E: vôn kế lý tưởng đọc được suất điện động. Khi dòng điện càng lớn, hiệu điện thế giữa hai cực càng giảm vì độ giảm thế I·r trên điện trở trong. Đồ thị U theo I của nhiều lần đo với cùng một pin là đường thẳng: giao điểm với trục tung là E, hệ số góc là −r. Các pin trên bảng: một pin 1,5 V mới, một pin 1,5 V đã dùng và một bộ hai pin mới mắc nối tiếp (3 V); điện trở trong của chúng là các giá trị minh họa trong khoảng đo được của pin kiềm AA (pin mới cỡ 0,1–0,3 Ω, tăng dần khi pin cũ đi) và là ẩn số cần tìm. Lần chạy bắt đầu khi khóa K được đóng bằng tay; khóa của mô hình đóng sau 0,5 s kể từ đầu lần chạy (t_K của nó, giữ nguyên), nên lúc đầu vôn kế chỉ E. Bảng mạch không có bộ nguồn: pin được cắm vào là nguồn. Đây là mô hình dạy học đơn giản hóa: vôn kế và ampe kế lý tưởng, dây nối không có điện trở, E và r của pin không đổi trong lúc đo. Các đồng hồ đọc giá trị mô phỏng theo độ phân giải d của chúng (bội số gần nhất của d, độ bất định d/√12 chỉ do độ phân giải); không có sai số ngẫu nhiên nào được thêm vào. Trong phòng thí nghiệm thật, E và r của pin thay đổi khi pin đang cung cấp dòng điện và khi pin nóng lên, ampe kế có điện trở riêng, nên nên đo nhanh và ngắt khóa giữa các lần đo."
   },
-  "requiredEquipment": ["cell-board"],
+  "requiredEquipment": ["circuit-work-mat", "circuit-baseboard"],
+  "presentation": "physical-lab",
   "model": "electric.cell-emf",
   "parameters": [
     {
       "id": "cell",
       "label": "Cell",
-      "vi": { "label": "Pin" },
+      "vi": {
+        "label": "Pin"
+      },
       "unit": "",
       "default": 0,
       "min": 0,
       "max": 2,
       "presets": [
-        { "label": "New 1.5 V cell", "vi": { "label": "Pin 1,5 V mới" }, "value": 0 },
-        { "label": "Used 1.5 V cell", "vi": { "label": "Pin 1,5 V đã dùng" }, "value": 1 },
-        { "label": "Two new cells (3 V)", "vi": { "label": "Hai pin mới (3 V)" }, "value": 2 }
+        {
+          "label": "New 1.5 V cell",
+          "vi": {
+            "label": "Pin 1,5 V mới"
+          },
+          "value": 0
+        },
+        {
+          "label": "Used 1.5 V cell",
+          "vi": {
+            "label": "Pin 1,5 V đã dùng"
+          },
+          "value": 1
+        },
+        {
+          "label": "Two new cells (3 V)",
+          "vi": {
+            "label": "Hai pin mới (3 V)"
+          },
+          "value": 2
+        }
       ]
     },
     {
       "id": "rheostat",
       "label": "Rheostat",
-      "vi": { "label": "Biến trở" },
+      "vi": {
+        "label": "Biến trở"
+      },
       "symbol": "R",
       "unit": "Ω",
       "default": 4,
       "min": 1,
       "max": 10,
       "presets": [
-        { "label": "1 Ω", "vi": { "label": "1 Ω" }, "value": 1 },
-        { "label": "2 Ω", "vi": { "label": "2 Ω" }, "value": 2 },
-        { "label": "4 Ω", "vi": { "label": "4 Ω" }, "value": 4 },
-        { "label": "6 Ω", "vi": { "label": "6 Ω" }, "value": 6 },
-        { "label": "10 Ω", "vi": { "label": "10 Ω" }, "value": 10 }
+        {
+          "label": "1 Ω",
+          "vi": {
+            "label": "1 Ω"
+          },
+          "value": 1
+        },
+        {
+          "label": "2 Ω",
+          "vi": {
+            "label": "2 Ω"
+          },
+          "value": 2
+        },
+        {
+          "label": "4 Ω",
+          "vi": {
+            "label": "4 Ω"
+          },
+          "value": 4
+        },
+        {
+          "label": "6 Ω",
+          "vi": {
+            "label": "6 Ω"
+          },
+          "value": 6
+        },
+        {
+          "label": "10 Ω",
+          "vi": {
+            "label": "10 Ω"
+          },
+          "value": 10
+        }
       ]
     },
     {
       "id": "voltmeterResolution",
       "label": "Voltmeter resolution",
-      "vi": { "label": "Độ phân giải của vôn kế" },
+      "vi": {
+        "label": "Độ phân giải của vôn kế"
+      },
       "symbol": "d_U",
       "unit": "V",
       "default": 0.01,
       "min": 0.001,
       "max": 0.1,
       "presets": [
-        { "label": "0.001 V", "vi": { "label": "0,001 V" }, "value": 0.001 },
-        { "label": "0.01 V", "vi": { "label": "0,01 V" }, "value": 0.01 },
-        { "label": "0.1 V", "vi": { "label": "0,1 V" }, "value": 0.1 }
+        {
+          "label": "0.001 V",
+          "vi": {
+            "label": "0,001 V"
+          },
+          "value": 0.001
+        },
+        {
+          "label": "0.01 V",
+          "vi": {
+            "label": "0,01 V"
+          },
+          "value": 0.01
+        },
+        {
+          "label": "0.1 V",
+          "vi": {
+            "label": "0,1 V"
+          },
+          "value": 0.1
+        }
       ]
     },
     {
       "id": "ammeterResolution",
       "label": "Ammeter resolution",
-      "vi": { "label": "Độ phân giải của ampe kế" },
+      "vi": {
+        "label": "Độ phân giải của ampe kế"
+      },
       "symbol": "d_I",
       "unit": "A",
       "default": 0.01,
       "min": 0.001,
       "max": 0.1,
       "presets": [
-        { "label": "0.001 A", "vi": { "label": "0,001 A" }, "value": 0.001 },
-        { "label": "0.01 A", "vi": { "label": "0,01 A" }, "value": 0.01 },
-        { "label": "0.1 A", "vi": { "label": "0,1 A" }, "value": 0.1 }
+        {
+          "label": "0.001 A",
+          "vi": {
+            "label": "0,001 A"
+          },
+          "value": 0.001
+        },
+        {
+          "label": "0.01 A",
+          "vi": {
+            "label": "0,01 A"
+          },
+          "value": 0.01
+        },
+        {
+          "label": "0.1 A",
+          "vi": {
+            "label": "0,1 A"
+          },
+          "value": 0.1
+        }
       ]
     }
   ],
-  "initialConditions": { "switchTime": 0.5, "duration": 3 },
-  "inputs": {
-    "switchTime": { "symbol": "t_K", "unit": "s", "desk": false },
-    "duration": { "symbol": "t_end", "unit": "s", "desk": false }
+  "initialConditions": {
+    "switchTime": 0.5,
+    "duration": 3,
+    "ammeterZero": 0,
+    "voltmeterZero": 0
   },
-  "simulation": { "timeStep": 0.01, "maxDuration": 5, "sampleInterval": 0.02 },
+  "inputs": {
+    "switchTime": {
+      "symbol": "t_K",
+      "unit": "s",
+      "desk": false
+    },
+    "duration": {
+      "symbol": "t_end",
+      "unit": "s",
+      "desk": false
+    }
+  },
+  "simulation": {
+    "timeStep": 0.01,
+    "maxDuration": 5,
+    "sampleInterval": 0.02
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "position",
+        "kind": "work-mat",
+        "slot": "bench",
+        "label": "Work position",
+        "vi": {
+          "label": "Vị trí làm việc"
+        },
+        "owns": []
+      },
+      {
+        "id": "board",
+        "kind": "circuit-baseboard",
+        "slot": "CE2",
+        "label": "Circuit baseboard",
+        "vi": {
+          "label": "Bảng mạch điện"
+        },
+        "owns": []
+      },
+      {
+        "id": "leads",
+        "kind": "lead-set",
+        "slot": "CE1",
+        "label": "Leads",
+        "vi": {
+          "label": "Dây nối"
+        },
+        "owns": []
+      },
+      {
+        "id": "cell",
+        "kind": "cell",
+        "slot": "CE3",
+        "label": "Cell",
+        "vi": {
+          "label": "Pin"
+        },
+        "owns": ["cell"]
+      },
+      {
+        "id": "rheostat",
+        "kind": "rheostat",
+        "slot": "CE3",
+        "label": "Rheostat",
+        "vi": {
+          "label": "Biến trở"
+        },
+        "owns": ["rheostat"]
+      },
+      {
+        "id": "switch",
+        "kind": "plug-switch",
+        "slot": "CE1",
+        "label": "Switch K",
+        "vi": {
+          "label": "Khóa K"
+        },
+        "owns": []
+      },
+      {
+        "id": "ammeter",
+        "kind": "ammeter",
+        "slot": "CE1",
+        "label": "Ammeter",
+        "vi": {
+          "label": "Ampe kế"
+        },
+        "owns": ["ammeterResolution"]
+      },
+      {
+        "id": "voltmeter",
+        "kind": "voltmeter",
+        "slot": "CE1",
+        "label": "Voltmeter",
+        "vi": {
+          "label": "Vôn kế"
+        },
+        "owns": ["voltmeterResolution"]
+      }
+    ],
+    "materials": [
+      {
+        "id": "cell-new",
+        "kind": "cell-new",
+        "label": "New 1.5 V cell",
+        "vi": {
+          "label": "Pin 1,5 V mới"
+        },
+        "sets": {
+          "parameter": "cell",
+          "value": 0
+        }
+      },
+      {
+        "id": "cell-used",
+        "kind": "cell-used",
+        "label": "Used 1.5 V cell",
+        "vi": {
+          "label": "Pin 1,5 V đã dùng"
+        },
+        "sets": {
+          "parameter": "cell",
+          "value": 1
+        }
+      },
+      {
+        "id": "cell-pack",
+        "kind": "cell-pack",
+        "label": "Two new cells (3 V)",
+        "vi": {
+          "label": "Hai pin mới (3 V)"
+        },
+        "sets": {
+          "parameter": "cell",
+          "value": 2
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "board",
+        "instruction": "Lay the circuit baseboard on the work position.",
+        "refusal": "First lay the baseboard on the work position.",
+        "vi": {
+          "instruction": "Đặt bảng mạch điện lên vị trí làm việc.",
+          "refusal": "Trước hết hãy đặt bảng mạch lên vị trí làm việc."
+        },
+        "place": "board",
+        "onto": "position",
+        "by": "attach",
+        "mount": "board",
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "leads",
+        "instruction": "Lay the leads by the board.",
+        "refusal": "Bring the leads to the board first.",
+        "vi": {
+          "instruction": "Đặt dây nối cạnh bảng.",
+          "refusal": "Hãy mang dây nối tới cạnh bảng trước."
+        },
+        "place": "leads",
+        "onto": "position",
+        "by": "attach",
+        "mount": "leads",
+        "fit": {
+          "orient": "any"
+        }
+      },
+      {
+        "id": "cell",
+        "instruction": "Plug a cell into the board — a new 1.5 V cell, a used one, or the two new cells in their holder — and lead it round the loop: it is the source.",
+        "refusal": "Plug the cell in as the loop's source first.",
+        "vi": {
+          "instruction": "Cắm một pin vào bảng mạch — pin 1,5 V mới, pin đã dùng, hoặc hai pin mới trong hộp — rồi nối nó thành mạch kín: nó là nguồn.",
+          "refusal": "Trước hết hãy cắm pin làm nguồn của mạch."
+        },
+        "place": "cell",
+        "onto": "board",
+        "by": "connect",
+        "after": ["board", "leads"],
+        "connect": {
+          "as": "source"
+        }
+      },
+      {
+        "id": "rheostat",
+        "instruction": "Plug the rheostat into the cell's loop: it goes in at 10 Ω. On the board, aim at it: E adds 1 Ω, G takes 1 Ω off. Stop on a mark: 1, 2, 4, 6 or 10 Ω.",
+        "refusal": "Wire the rheostat into the cell's loop first, its slider on a mark: 1, 2, 4, 6 or 10 Ω.",
+        "vi": {
+          "instruction": "Cắm biến trở vào mạch của pin: lúc cắm vào nó ở 10 Ω. Trên bảng mạch, nhắm vào biến trở: E tăng 1 Ω, G giảm 1 Ω. Dừng ở một vạch: 1, 2, 4, 6 hoặc 10 Ω.",
+          "refusal": "Trước hết hãy nối biến trở vào mạch của pin, con chạy ở một vạch: 1, 2, 4, 6 hoặc 10 Ω."
+        },
+        "place": "rheostat",
+        "onto": "board",
+        "by": "connect",
+        "after": ["board", "leads"],
+        "connect": {
+          "as": "load",
+          "resistances": ["rheostat"]
+        }
+      },
+      {
+        "id": "switch",
+        "instruction": "Put the switch K in the cell's loop, open.",
+        "refusal": "Put the switch K in the cell's loop first.",
+        "vi": {
+          "instruction": "Mắc khóa K vào mạch của pin, để mở.",
+          "refusal": "Trước hết hãy mắc khóa K vào mạch của pin."
+        },
+        "place": "switch",
+        "onto": "board",
+        "by": "switch",
+        "after": ["board", "leads"]
+      },
+      {
+        "id": "ammeter",
+        "instruction": "First zero the ammeter on the bench: aim at its zero screw, left-click 3 times, needle on 0. Then plug it in series, its red + towards the cell's +. On the board, G turns its range switch (0.001, 0.01 or 0.1 A).",
+        "refusal": "Put the ammeter in series in the loop first, its + towards the cell's +.",
+        "vi": {
+          "instruction": "Trước hết chỉnh 0 ampe kế khi nó còn trên bàn: nhắm vào vít chỉnh 0, nhấp chuột trái 3 lần, kim về 0. Rồi cắm nối tiếp trong mạch, cực + (đỏ) hướng về cực + của pin. Trên bảng mạch, G xoay núm thang đo (0,001; 0,01 hoặc 0,1 A).",
+          "refusal": "Trước hết hãy mắc ampe kế nối tiếp trong mạch, cực + hướng về cực + của pin."
+        },
+        "place": "ammeter",
+        "onto": "board",
+        "by": "connect",
+        "after": ["board", "leads"],
+        "connect": {
+          "as": "series",
+          "polarity": true,
+          "range": "ammeterResolution"
+        }
+      },
+      {
+        "id": "voltmeter",
+        "instruction": "First zero the voltmeter on the bench: aim at its zero screw, press G twice, needle on 0. Then plug it across the cell's terminals, its red + to the cell's +: it reads U (E while no current flows). On the board, G turns its range switch (0.001, 0.01 or 0.1 V).",
+        "refusal": "Put the voltmeter across the cell's terminals first, its + to the cell's +.",
+        "vi": {
+          "instruction": "Trước hết chỉnh 0 vôn kế khi nó còn trên bàn: nhắm vào vít chỉnh 0, nhấn G hai lần, kim về 0. Rồi mắc vào hai cực của pin, cực + (đỏ) nối với cực + của pin: nó đo U (bằng E khi không có dòng điện). Trên bảng mạch, G xoay núm thang đo (0,001; 0,01 hoặc 0,1 V).",
+          "refusal": "Trước hết hãy mắc vôn kế vào hai cực của pin, cực + nối với cực + của pin."
+        },
+        "place": "voltmeter",
+        "onto": "board",
+        "by": "connect",
+        "after": ["board", "leads"],
+        "connect": {
+          "as": "across",
+          "of": "source",
+          "polarity": true,
+          "range": "voltmeterResolution"
+        }
+      },
+      {
+        "id": "zero-ammeter",
+        "instruction": "Check the ammeter's needle is on 0. If not: left-click it on the board to take it off, set it down, left-click its zero screw until 0, plug it back.",
+        "refusal": "Zero the ammeter with its screw.",
+        "vi": {
+          "instruction": "Kiểm tra kim ampe kế ở vạch 0. Nếu chưa: nhấp chuột trái vào nó trên bảng để tháo ra, đặt xuống, nhấp chuột trái vào vít chỉnh 0 tới khi kim về 0, rồi cắm lại.",
+          "refusal": "Hãy chỉnh 0 ampe kế bằng vít của nó."
+        },
+        "place": "ammeter",
+        "onto": "board",
+        "by": "adjust",
+        "adjust": {
+          "kind": "zero",
+          "of": "turn",
+          "tolerance": 0.25,
+          "standard": "Needle on 0, within ±0.25 of a division",
+          "notice": "The ammeter was not zeroed: its needle started off 0, so every I read on it carries that offset.",
+          "vi": {
+            "notice": "Ampe kế chưa được chỉnh 0: kim của nó lệch khỏi 0 từ đầu, nên mọi giá trị I đọc trên nó đều mang độ lệch đó.",
+            "standard": "Kim ở vạch 0, lệch không quá ±0,25 vạch chia"
+          },
+          "shifts": {
+            "input": "ammeterZero",
+            "per": 0.1
+          }
+        }
+      },
+      {
+        "id": "zero-voltmeter",
+        "instruction": "Check the voltmeter's needle is on 0. If not: left-click it on the board to take it off, set it down, press G on its zero screw until 0, plug it back.",
+        "refusal": "Zero the voltmeter with its screw.",
+        "vi": {
+          "instruction": "Kiểm tra kim vôn kế ở vạch 0. Nếu chưa: nhấp chuột trái vào nó trên bảng để tháo ra, đặt xuống, nhấn G vào vít chỉnh 0 tới khi kim về 0, rồi cắm lại.",
+          "refusal": "Hãy chỉnh 0 vôn kế bằng vít của nó."
+        },
+        "place": "voltmeter",
+        "onto": "board",
+        "by": "adjust",
+        "adjust": {
+          "kind": "zero",
+          "of": "turn",
+          "tolerance": 0.25,
+          "standard": "Needle on 0, within ±0.25 of a division",
+          "notice": "The voltmeter was not zeroed: its needle started off 0, so every U read on it — E included — carries that offset.",
+          "vi": {
+            "notice": "Vôn kế chưa được chỉnh 0: kim của nó lệch khỏi 0 từ đầu, nên mọi giá trị U đọc trên nó — kể cả E — đều mang độ lệch đó.",
+            "standard": "Kim ở vạch 0, lệch không quá ±0,25 vạch chia"
+          },
+          "shifts": {
+            "input": "voltmeterZero",
+            "per": 0.5
+          }
+        }
+      }
+    ],
+    "assembly": {
+      "purpose": "To measure the terminal voltage U of a cell and the current I through a rheostat at several settings, and find from the straight line U = E − r·I the cell's EMF E and internal resistance r.",
+      "specs": [
+        {
+          "label": "Cells",
+          "value": "new 1.5 V, used 1.5 V, two new cells in a holder (3 V)",
+          "vi": {
+            "label": "Pin",
+            "value": "pin 1,5 V mới, pin 1,5 V đã dùng, hai pin mới trong hộp (3 V)"
+          }
+        },
+        {
+          "label": "Rheostat",
+          "value": "10 Ω, 3 A, marks at 1, 2, 4, 6 and 10 Ω",
+          "vi": {
+            "label": "Biến trở",
+            "value": "10 Ω, 3 A, các vạch ở 1, 2, 4, 6 và 10 Ω"
+          }
+        },
+        {
+          "label": "Ammeter",
+          "value": "3 A full scale, resolution 0.001, 0.01 or 0.1 A",
+          "vi": {
+            "label": "Ampe kế",
+            "value": "giới hạn đo 3 A, độ phân giải 0,001; 0,01 hoặc 0,1 A"
+          }
+        },
+        {
+          "label": "Voltmeter",
+          "value": "15 V full scale, resolution 0.001, 0.01 or 0.1 V",
+          "vi": {
+            "label": "Vôn kế",
+            "value": "giới hạn đo 15 V, độ phân giải 0,001; 0,01 hoặc 0,1 V"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Đo hiệu điện thế U giữa hai cực của pin và cường độ dòng điện I qua biến trở ở nhiều vị trí, rồi từ đường thẳng U = E − r·I tìm suất điện động E và điện trở trong r của pin."
+      }
+    },
+    "circuit": {
+      "board": "board",
+      "leads": "leads"
+    }
+  },
   "measurements": [
     {
       "id": "voltage",
       "label": "Terminal voltage",
-      "vi": { "label": "Hiệu điện thế giữa hai cực" },
+      "vi": {
+        "label": "Hiệu điện thế giữa hai cực"
+      },
       "symbol": "U",
       "unit": "V",
-      "variable": "voltage"
+      "variable": "voltage",
+      "instrument": "voltmeter"
     },
     {
       "id": "current",
       "label": "Current",
-      "vi": { "label": "Cường độ dòng điện" },
+      "vi": {
+        "label": "Cường độ dòng điện"
+      },
       "symbol": "I",
       "unit": "A",
-      "variable": "current"
+      "variable": "current",
+      "instrument": "ammeter"
     },
     {
       "id": "labTime",
       "label": "Time",
-      "vi": { "label": "Thời gian" },
+      "vi": {
+        "label": "Thời gian"
+      },
       "symbol": "t",
       "unit": "s",
       "variable": "clock"
@@ -109,32 +564,41 @@
     {
       "id": "voltage",
       "label": "Terminal voltage U with the switch closed",
-      "vi": { "label": "Hiệu điện thế U giữa hai cực khi đóng khóa" },
+      "vi": {
+        "label": "Hiệu điện thế U giữa hai cực khi đóng khóa"
+      },
       "symbol": "U",
       "unit": "V",
       "variable": "voltage",
       "reduce": "final",
-      "theory": "voltage"
+      "theory": "voltage",
+      "instrument": "voltmeter"
     },
     {
       "id": "current",
       "label": "Current I",
-      "vi": { "label": "Cường độ dòng điện I" },
+      "vi": {
+        "label": "Cường độ dòng điện I"
+      },
       "symbol": "I",
       "unit": "A",
       "variable": "current",
       "reduce": "final",
-      "theory": "current"
+      "theory": "current",
+      "instrument": "ammeter"
     },
     {
       "id": "power",
       "label": "Power into the rheostat U·I",
-      "vi": { "label": "Công suất trên biến trở U·I" },
+      "vi": {
+        "label": "Công suất trên biến trở U·I"
+      },
       "symbol": "P",
       "unit": "W",
       "variable": "power",
       "reduce": "final",
-      "theory": "power"
+      "theory": "power",
+      "instrument": "voltmeter"
     }
   ],
   "instruments": [
@@ -167,14 +631,21 @@
     {
       "id": "readings-time",
       "title": "Terminal voltage and current against time",
-      "vi": { "title": "Hiệu điện thế và cường độ dòng điện theo thời gian" },
+      "vi": {
+        "title": "Hiệu điện thế và cường độ dòng điện theo thời gian"
+      },
       "x": "labTime",
       "y": ["voltage", "current"],
       "yLabel": "U, I"
     }
   ],
   "monitor": "readings-time",
-  "compare": [{ "graph": "readings-time", "series": "voltage" }],
+  "compare": [
+    {
+      "graph": "readings-time",
+      "series": "voltage"
+    }
+  ],
   "analyses": [
     {
       "id": "voltage-current",
@@ -190,7 +661,9 @@
       "columns": ["cell", "rheostat", "current", "voltage", "power"],
       "slope": {
         "label": "Slope of U against I (−r)",
-        "vi": { "label": "Hệ số góc của U theo I (−r)" },
+        "vi": {
+          "label": "Hệ số góc của U theo I (−r)"
+        },
         "symbol": "−r",
         "unit": "Ω",
         "theory": "negativeInternalResistance",
@@ -198,7 +671,7 @@
       }
     }
   ],
-  "note": "Ohm's law for the whole circuit: I = E/(R + r), and the voltage across the cell's terminals is U = E − I·r = I·R. With the circuit open (I = 0), U = E: an ideal voltmeter reads the EMF. The more current flows, the more the terminal voltage drops, by I·r across the internal resistance. Runs with one cell plot U against I as a straight line: its intercept on the U axis is E, its slope −r. The cells on the board: a new 1.5 V cell, a used 1.5 V cell and a pack of two new cells in series (3 V); their internal resistances are illustrative values in the range measured for AA alkaline cells (a new one some 0.1–0.3 Ω, rising as it is used) and are what you find. The switch K closes 0.5 s after RUN. A simplified teaching model: ideal meters, leads without resistance, the cell's E and r constant while it is measured. The meters read the simulated values to their resolution d (the nearest multiple of d, with the uncertainty d/√12 from the resolution alone); no random error is added. In a real lab a cell's E and r change as it delivers current and warms, and the ammeter has its own resistance, so measure quickly and open the switch between readings.",
+  "note": "Ohm's law for the whole circuit: I = E/(R + r), and the voltage across the cell's terminals is U = E − I·r = I·R. With the circuit open (I = 0), U = E: an ideal voltmeter reads the EMF. The more current flows, the more the terminal voltage drops, by I·r across the internal resistance. Runs with one cell plot U against I as a straight line: its intercept on the U axis is E, its slope −r. The cells on the board: a new 1.5 V cell, a used 1.5 V cell and a pack of two new cells in series (3 V); their internal resistances are illustrative values in the range measured for AA alkaline cells (a new one some 0.1–0.3 Ω, rising as it is used) and are what you find. The run starts when the switch K is closed by hand; the model's own switch closes 0.5 s into the run (its t_K, kept as it was), so the voltmeter first reads E. The board holds no supply: the cell plugged in is the source. A simplified teaching model: ideal meters, leads without resistance, the cell's E and r constant while it is measured. The meters read the simulated values to their resolution d (the nearest multiple of d, with the uncertainty d/√12 from the resolution alone); no random error is added. In a real lab a cell's E and r change as it delivers current and warms, and the ammeter has its own resistance, so measure quickly and open the switch between readings.",
   "procedure": [
     {
       "id": "read",
@@ -206,39 +679,119 @@
       "vi": {
         "instruction": "Đọc hướng dẫn thí nghiệm suất điện động và điện trở trong trên bảng."
       },
-      "done": { "kind": "inspected", "item": "cell-emf-instructions" }
+      "done": {
+        "kind": "inspected",
+        "item": "cell-emf-instructions"
+      }
+    },
+    {
+      "id": "circuit",
+      "instruction": "Build the loop on the baseboard: the cell, the switch K, the ammeter and the rheostat, the voltmeter across the cell.",
+      "vi": {
+        "instruction": "Lắp mạch kín trên bảng mạch: pin, khóa K, ampe kế và biến trở, vôn kế mắc vào hai cực của pin."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "rheostat"
+      }
     },
     {
       "id": "cell",
-      "instruction": "Choose the cell with its dial on the control desk.",
-      "vi": { "instruction": "Chọn pin bằng núm xoay trên bàn điều khiển." },
-      "done": { "kind": "adjusted", "parameter": "cell" }
+      "instruction": "Choose the cell: plug in a new one, a used one or the two new cells as the source.",
+      "vi": {
+        "instruction": "Chọn pin: cắm pin mới, pin đã dùng hoặc hai pin mới làm nguồn."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "cell"
+      }
     },
     {
       "id": "rheostat",
-      "instruction": "Set the rheostat R.",
-      "vi": { "instruction": "Đặt giá trị biến trở R." },
-      "done": { "kind": "adjusted", "parameter": "rheostat" }
+      "instruction": "Aim at the rheostat on the board, press G: R drops 1 Ω a press. Stop on 6, 4, 2 or 1 Ω.",
+      "vi": {
+        "instruction": "Nhắm vào biến trở trên bảng mạch, nhấn G: mỗi lần R giảm 1 Ω. Dừng ở 6, 4, 2 hoặc 1 Ω."
+      },
+      "done": {
+        "kind": "adjusted",
+        "parameter": "rheostat"
+      }
     },
     {
       "id": "run",
-      "instruction": "Press RUN: the voltmeter reads E with the switch open, then K closes after 0.5 s.",
-      "vi": { "instruction": "Nhấn CHẠY: vôn kế chỉ E khi khóa K mở, rồi K đóng sau 0,5 s." },
-      "done": { "kind": "completed" }
+      "instruction": "Aim at switch K on the board, press E to close it: the run starts. For 0.5 s the voltmeter reads E, then U drops.",
+      "vi": {
+        "instruction": "Nhắm vào khóa K trên bảng mạch, nhấn E để đóng: lần chạy bắt đầu. Trong 0,5 s đầu vôn kế chỉ E, rồi U giảm."
+      },
+      "done": {
+        "kind": "completed"
+      }
     },
     {
       "id": "results",
-      "instruction": "Read U, I and U·I on the results monitor.",
-      "vi": { "instruction": "Đọc U, I và U·I trên màn hình kết quả." },
-      "done": { "kind": "viewed" }
+      "instruction": "Aim at the baseboard's edge (not at a part) and press E: read U, I and U·I.",
+      "vi": {
+        "instruction": "Nhắm vào mép bảng mạch (không nhắm vào linh kiện) rồi nhấn E: đọc U, I và U·I."
+      },
+      "done": {
+        "kind": "viewed"
+      }
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change only the rheostat and run again to add a point to the U–I line.",
+      "instruction": "E on switch K to open it, G on the rheostat to the next mark, E on K again: one more U–I point.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, chỉ thay đổi biến trở rồi chạy lại để thêm một điểm vào đường U–I."
+        "instruction": "Nhấn E vào khóa K để mở, G vào biến trở tới vạch kế tiếp, rồi E vào K lần nữa: thêm một điểm U–I."
       },
-      "done": { "kind": "reset" }
+      "done": {
+        "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "rheostat",
+      "phase": "setup",
+      "milestone": "adjusted:rheostat",
+      "text": "Set R: aim at the rheostat on the board and press G. Each press takes 1 Ω off: 4 presses go from 10 Ω to 6 Ω.",
+      "vi": {
+        "text": "Đặt R: nhắm vào biến trở trên bảng mạch rồi nhấn G. Mỗi lần nhấn giảm 1 Ω: 4 lần là từ 10 Ω xuống 6 Ω."
+      }
+    },
+    {
+      "id": "watch",
+      "phase": "run",
+      "milestone": "completed",
+      "text": "Watch both meters for 3 s. For 0.5 s no current flows and the voltmeter shows E. Then I flows and U drops below E.",
+      "vi": {
+        "text": "Quan sát hai đồng hồ trong 3 s. Trong 0,5 s đầu chưa có dòng điện, vôn kế chỉ E. Sau đó có dòng I và U giảm xuống dưới E."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "results",
+      "milestone": "viewed",
+      "text": "See the result: aim at the edge of the circuit baseboard, not at a part, and press E. Read U, I and U·I, each beside its theory value.",
+      "vi": {
+        "text": "Xem kết quả: nhắm vào mép bảng mạch điện, không nhắm vào linh kiện, rồi nhấn E. Đọc U, I và U·I, mỗi số đứng cạnh giá trị lý thuyết."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Add points with the same cell: E on switch K to open it, G on the rheostat to the next mark, E on K to close it. Do 4 marks: 6, 4, 2 and 1 Ω.",
+      "vi": {
+        "text": "Thêm điểm với cùng một pin: nhấn E vào khóa K để mở, G vào biến trở tới vạch kế tiếp, E vào K để đóng lại. Đo 4 vạch: 6, 4, 2 và 1 Ω."
+      }
+    },
+    {
+      "id": "line",
+      "phase": "results",
+      "text": "In the results panel, press “Analyse the runs: table and fitted line”. U against I is a straight line: where it meets the U axis is E, its slope is −r. The model's −r is printed beside your fit.",
+      "vi": {
+        "text": "Trong bảng kết quả, nhấn “Phân tích các lần chạy: bảng và đường khớp”. U theo I là một đường thẳng: chỗ nó cắt trục U là E, hệ số góc là −r. Giá trị −r của mô hình được in cạnh kết quả khớp của em."
+      }
     }
   ],
   "examples": [
@@ -248,8 +801,18 @@
       "vi": {
         "question": "Một pin mới 1,5 V cho dòng điện chạy qua biến trở đặt ở {rheostat} Ω. Vôn kế mắc vào hai cực pin chỉ U = {@voltage|4} V. Tìm cường độ dòng điện và công suất tiêu thụ trên biến trở."
       },
-      "set": { "cell": 0, "rheostat": 2 },
-      "find": [{ "theory": "current" }, { "theory": "power" }],
+      "set": {
+        "cell": 0,
+        "rheostat": 2
+      },
+      "find": [
+        {
+          "theory": "current"
+        },
+        {
+          "theory": "power"
+        }
+      ],
       "steps": [
         {
           "say": "The voltage across the cell’s terminals is the voltage across the rheostat, so Ohm’s law for the rheostat gives the current.",
@@ -257,13 +820,21 @@
             "say": "Hiệu điện thế giữa hai cực pin chính là hiệu điện thế trên biến trở, nên định luật Ôm cho biến trở cho ta cường độ dòng điện."
           },
           "write": "I = U/R = {@voltage|4}/{rheostat} ≈ {@current} A",
-          "check": { "expr": "@voltage/rheostat", "equals": "current" }
+          "check": {
+            "expr": "@voltage/rheostat",
+            "equals": "current"
+          }
         },
         {
           "say": "The power is the voltage times the current.",
-          "vi": { "say": "Công suất bằng hiệu điện thế nhân cường độ dòng điện." },
+          "vi": {
+            "say": "Công suất bằng hiệu điện thế nhân cường độ dòng điện."
+          },
           "write": "P = U·I ≈ {@voltage|4}·{@current} ≈ {@power} W",
-          "check": { "expr": "@voltage*@current", "equals": "power" }
+          "check": {
+            "expr": "@voltage*@current",
+            "equals": "power"
+          }
         }
       ]
     },
@@ -273,12 +844,24 @@
       "vi": {
         "question": "Bộ hai pin mới mắc nối tiếp: khi khóa K mở, vôn kế chỉ {@emf} V. Đóng K với biến trở {rheostat} Ω, ampe kế chỉ I = {@current|3} A. Tìm hiệu điện thế giữa hai cực của bộ pin và giải thích vì sao nó nhỏ hơn {@emf} V."
       },
-      "set": { "cell": 2, "rheostat": 6 },
-      "find": [{ "theory": "voltage" }, { "theory": "power" }],
+      "set": {
+        "cell": 2,
+        "rheostat": 6
+      },
+      "find": [
+        {
+          "theory": "voltage"
+        },
+        {
+          "theory": "power"
+        }
+      ],
       "steps": [
         {
           "say": "With the switch open no current flows, so the voltmeter reads the EMF itself.",
-          "vi": { "say": "Khi K mở, không có dòng điện, nên vôn kế chỉ đúng suất điện động." },
+          "vi": {
+            "say": "Khi K mở, không có dòng điện, nên vôn kế chỉ đúng suất điện động."
+          },
           "write": "I = 0  →  U = E"
         },
         {
@@ -287,13 +870,21 @@
             "say": "Khi đóng K, hiệu điện thế giữa hai cực bằng hiệu điện thế mạch ngoài, I nhân R. Một phần E bị tiêu hao bên trong pin, trên điện trở trong, nên U nhỏ hơn E."
           },
           "write": "U = I·R = {@current|3}·{rheostat} ≈ {@voltage} V < E",
-          "check": { "expr": "@current*rheostat", "equals": "voltage" }
+          "check": {
+            "expr": "@current*rheostat",
+            "equals": "voltage"
+          }
         },
         {
           "say": "The power given to the rheostat is U times I.",
-          "vi": { "say": "Công suất cung cấp cho biến trở bằng U nhân I." },
+          "vi": {
+            "say": "Công suất cung cấp cho biến trở bằng U nhân I."
+          },
           "write": "P = U·I ≈ {@power} W",
-          "check": { "expr": "@voltage*@current", "equals": "power" }
+          "check": {
+            "expr": "@voltage*@current",
+            "equals": "power"
+          }
         }
       ]
     }
@@ -313,7 +904,7 @@
           "role": "Nguồn điện: suất điện động E của nó đẩy dòng điện chạy, qua điện trở trong r."
         },
         "anchor": {
-          "at": [-0.17, -0.053, 0.08]
+          "at": [0.005, 0.07, 0.02]
         }
       },
       {
@@ -325,7 +916,7 @@
           "role": "Điện trở có thể điều chỉnh: R nhỏ hơn thì dòng điện lớn hơn."
         },
         "anchor": {
-          "at": [-0.01, -0.05, 0.08]
+          "at": [0.185, 0.08, -0.07]
         }
       },
       {
@@ -337,7 +928,7 @@
           "role": "Lúc đầu mở, đóng lại 0.5 s sau khi nhấn CHẠY."
         },
         "anchor": {
-          "part": "lever"
+          "at": [0.005, 0.07, -0.07]
         }
       },
       {
@@ -349,7 +940,7 @@
           "role": "Mắc vào hai cực của pin: đọc hiệu điện thế mạch ngoài U."
         },
         "anchor": {
-          "part": "voltmeter"
+          "at": [0.095, 0.08, 0.11]
         }
       },
       {
@@ -361,7 +952,7 @@
           "role": "Mắc trong mạch: đọc cường độ dòng điện I."
         },
         "anchor": {
-          "part": "ammeter"
+          "at": [0.095, 0.08, -0.07]
         }
       }
     ],

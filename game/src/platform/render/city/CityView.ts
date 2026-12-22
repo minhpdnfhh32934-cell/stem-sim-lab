@@ -1,20 +1,25 @@
 import * as THREE from 'three';
 import { setNodeLook } from '../nodeLooks';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {
+  GLTFLoader,
+  type GLTFLoaderPlugin,
+  type GLTFParser,
+} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { daylight, sunDirection, twilight } from '../../../world/clock';
 import { cityPlan, type Kind, lampPlan, type Lane, lanePlan, PERIOD, type Placed } from './layout';
+import { withSharedFetches } from './sharedFetches';
 import { carBody, carLights, glowTexture, lampHead, lampPool, lampPost } from './street';
 
 // The city seen through the hub's glass floor (Phase V-2), drawn in a pass of its own before the
 // world: its own sun, sky and haze follow the time of day, and none of it lights the rooms (which
 // stay evenly lit). By night (V-3) its windows light up, building by building, its street lights
-// glow and pool on the roads, and under Ultra its traffic drives with its lights on. Its models are the CC0 Downtown City MegaKit by Quaternius
-// (public/hub-city/README.md), loaded with the hub under High and Ultra only, and freed with it.
+// glow and pool on the roads, and its traffic drives with its lights on. Its models are the CC0 Downtown City MegaKit by Quaternius
+// (public/hub-city/README.md), loaded with the hub under High only, and freed with it.
 
 /** How far below the hub's floor the street is (m): a tower's top. */
 export const CITY_DEPTH = 120;
 /**
- * Parts a building leaves out outside Ultra's inner rings (and under High): it keeps its walls,
+ * Parts a building leaves out outside High's inner rings (and under Medium): it keeps its walls,
  * windows and roof. The window trims are most of a building's triangles (the medium building's
  * `MI_Trim` 17 k of its 26 k, the large one's metal trim 39 k of 45 k) and too fine to see from
  * 120 m up.
@@ -28,9 +33,9 @@ const SIMPLE_DROPS = new Set([
 ]);
 /** The city per preset: rings of blocks, and how many inner ones in full detail. */
 export const CITY_RINGS = { simple: { rings: 3, full: 0 }, full: { rings: 5, full: 1 } } as const;
-/** Street lights to a block's side, each sidewalk: a few (High) or every 14 m (Ultra). */
+/** Street lights to a block's side, each sidewalk: a few (Medium) or every 14 m (High). */
 const LAMPS = { simple: 1, full: 3 } as const;
-/** Ultra's traffic: cars per lane, and their speed (m/s, about 40 km/h). */
+/** High's traffic: cars per lane, and their speed (m/s, about 40 km/h). */
 const CARS_PER_LANE = 4;
 const CAR_SPEED = 11;
 const WINDOW_GLOW = new THREE.Color('#ffd9a3');
@@ -39,6 +44,45 @@ const PAINTS = ['#c8ccd0', '#1d2228', '#8a1f1f', '#2a4a7a', '#e8e6df', '#5b5f63'
   (c) => new THREE.Color(c),
 );
 export type CityDetail = keyof typeof CITY_RINGS;
+
+/**
+ * Makes our own abort a quiet outcome (N11, 2026-12-14). GLTFLoader logs `console.error` for every
+ * texture whose download fails, whatever the reason, so when the live menu closed (Continue) and its
+ * downloads were aborted, the console filled with 71 "Couldn't load texture" errors, which the
+ * production e2e counts as failures. While `signal` is aborted, a picture's failure is answered with
+ * an empty texture instead of an error: the load ends normally, `CityView.load` sees the abort and
+ * throws away what it got. A failure with the signal still live goes on as before (logged, thrown).
+ */
+export function quietAbort(parser: GLTFParser, signal: AbortSignal): GLTFLoaderPlugin {
+  // The loader is a TextureLoader or an ImageBitmapLoader (whose callbacks are typed apart): both
+  // hand `onLoad` the texture here, so one shape covers them.
+  const textures = parser.textureLoader as unknown as {
+    load(
+      url: string,
+      onLoad: (t: THREE.Texture) => void,
+      onProgress?: unknown,
+      onError?: (e: unknown) => void,
+    ): void;
+  };
+  const load = textures.load.bind(textures);
+  textures.load = (url, onLoad, onProgress, onError) =>
+    load(url, onLoad, onProgress, (e) =>
+      signal.aborted ? onLoad(new THREE.Texture()) : onError?.(e),
+    );
+  return { name: 'SIMLAB_quiet_abort' };
+}
+
+/** Frees a loaded model's parts (a load that was aborted: nothing was drawn, but it was made). */
+function freeNode(node: THREE.Object3D): void {
+  if (!(node instanceof THREE.Mesh)) return;
+  const mesh = node as unknown as THREE.Mesh;
+  mesh.geometry.dispose();
+  for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+    for (const v of Object.values(m as unknown as Record<string, unknown>))
+      if (v instanceof THREE.Texture) v.dispose();
+    m.dispose();
+  }
+}
 
 const KINDS: readonly Kind[] = [
   'Building_Small_1',
@@ -88,7 +132,7 @@ export class CityView {
     blending: THREE.AdditiveBlending,
   });
   private readonly carLamps = new THREE.MeshBasicMaterial({ vertexColors: true });
-  /** Ultra's traffic: each car's lane and distance along it; the body and the lights it moves. */
+  /** High's traffic: each car's lane and distance along it; the body and the lights it moves. */
   private readonly traffic: { lane: Lane; s: number }[] = [];
   private cars: THREE.InstancedMesh | null = null;
   private carGlow: THREE.InstancedMesh | null = null;
@@ -120,12 +164,21 @@ export class CityView {
     detail: CityDetail,
     manager?: THREE.LoadingManager,
     fullAt?: (x: number, z: number) => boolean,
+    signal?: AbortSignal,
   ): Promise<CityView> {
     const view = new CityView(detail);
     const loader = new GLTFLoader(manager);
-    const models = await Promise.all(
-      KINDS.map((kind) => loader.loadAsync(`${base}hub-city/${kind}.gltf`)),
+    if (signal) loader.register((parser) => quietAbort(parser, signal));
+    // A picture several models name fetched once (2026-12-13, N11), not once per model.
+    const models = await withSharedFetches(() =>
+      Promise.all(KINDS.map((kind) => loader.loadAsync(`${base}hub-city/${kind}.gltf`))),
     );
+    if (signal?.aborted) {
+      // Stopped while loading (the live menu closed): nothing of it is kept, drawn or uploaded.
+      for (const model of models) model.scene.traverse(freeNode);
+      view.dispose();
+      throw new DOMException('The city load was aborted', 'AbortError');
+    }
     shareTextures(models);
     KINDS.forEach((kind, i) => {
       const scene = models[i]?.scene;
@@ -190,7 +243,7 @@ export class CityView {
     this.sun.color.lerpColors(SUN_LOW, SUN_DAY, Math.min(1, up * 2.5));
     this.sun.intensity = 3.2 * Math.min(1, up * 4);
     this.sun.visible = up > 0;
-    // The city's shadows (Ultra: every building into a 4096² map) are drawn again only once the
+    // The city's shadows (High: every building into a 4096² map) are drawn again only once the
     // sun has moved SHADOW_TURN (every ~2 s of play): drawn every repaint, they cost a long frame
     // twice a second.
     const sunNow = SUN_NOW.set(scratch[0], scratch[1], scratch[2]).normalize();
@@ -234,7 +287,7 @@ export class CityView {
     this.windows.push(material);
   }
 
-  /** The street lights (High: a few; Ultra: every 14 m) and, under Ultra, the traffic. */
+  /** The street lights (Medium: a few; High: every 14 m) and, under High, the traffic. */
   private street(rings: number, detail: CityDetail): void {
     const matrix = new THREE.Matrix4();
     const lamps = lampPlan(rings, LAMPS[detail]);
@@ -256,7 +309,7 @@ export class CityView {
         mesh.setMatrixAt(i, matrix.makeRotationY(lamp.turn).setPosition(lamp.x, 0, lamp.z));
       });
       mesh.computeBoundingSphere();
-      this.owned.push(geometry);
+      this.owned.push(geometry, mesh);
       this.scene.add(mesh);
     }
     this.owned.push(post, this.lampHeads, this.pools, this.carLamps);
@@ -278,7 +331,7 @@ export class CityView {
     });
     for (const mesh of [cars, glowing]) {
       mesh.frustumCulled = false; // they move: their bounds would go stale
-      this.owned.push(mesh.geometry);
+      this.owned.push(mesh.geometry, mesh);
       this.scene.add(mesh);
     }
     this.owned.push(paint);
@@ -344,7 +397,7 @@ export class CityView {
       // The trim and glass cast none: the walls' shadow is the building's, at a sixth of the triangles.
       mesh.castShadow = this.detail === 'full' && !SIMPLE_DROPS.has(material.name);
       mesh.receiveShadow = this.detail === 'full';
-      this.owned.push(object.geometry as THREE.BufferGeometry, material);
+      this.owned.push(object.geometry as THREE.BufferGeometry, material, mesh);
       for (const map of MAPS) {
         const texture = material[map];
         if (texture && !this.owned.includes(texture)) this.owned.push(texture);

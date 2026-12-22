@@ -16,10 +16,10 @@ const RACK = `${LAB}/osmosis`;
 // Interaction targets (centres of the faces the player looks at) and where the player stands. The
 // station faces east: its board hangs on the west wall north of its bench, the desk is gone.
 const T = {
-  instructions: [-14.95, 1.375, -1.211],
-  rack: [-14.6, 0.98, 0.389],
+  instructions: [-19.95, 1.375, -6.211],
+  rack: [-19.6, 0.98, -4.611],
 } satisfies Record<string, Vec3>;
-const AT_RACK = { x: -13.2, z: 0.389 };
+const AT_RACK = { x: -18.2, z: -4.611 };
 
 // Δm/m₀ = R·T·(C_iso − C)/E·(1 − e^(−t/τ)), written out here: 20 °C, C_iso 0.25 mol/L,
 // E 5000 kPa, τ 2700 s, a 4 h soak in 0.5 mol/L; a 3 g cylinder on a balance reading 0.01 g.
@@ -29,7 +29,7 @@ const MASS = 3 * (1 + U); // 2.636 g
 const minus = (text: string) => text.replace('-', '−');
 
 /** A player in the lab in front of the osmosis board, looking at it. */
-const SAVE = sceneSave(LAB, [-14, 0, -1.211], T.instructions);
+const SAVE = sceneSave(LAB, [-19, 0, -6.211], T.instructions);
 
 async function expectStation(page: Page, pattern: string, timeout = 15_000) {
   await expect(page.locator('.debug-text')).toContainText(

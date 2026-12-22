@@ -244,8 +244,8 @@ describe('osmosis station (Biology Lab)', () => {
       'Stop the run before changing its parameters.',
     );
     for (const at of [
-      [-14, 0, 0.389], // its rack
-      [-14, 0, -1.211], // its board
+      [-19, 0, -4.611], // its rack (Phase N1: 5 m west and 5 m north, with its bench)
+      [-19, 0, -6.211], // its board
     ] as const) {
       placePlayer(game, [...at]);
       expect(game.stations.activeStation()?.id).toBe(RACK);

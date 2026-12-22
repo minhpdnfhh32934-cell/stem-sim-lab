@@ -147,7 +147,7 @@ describe('biology 3D canvas', () => {
     await act(async () => {
       resolvePreparation();
       await preparation;
-      await new Promise((resolve) => setTimeout(resolve, 5));
+      await new Promise((resolve) => setTimeout(resolve, 25));
     });
 
     expect(probe.calls.times.at(-1)).toBe(2);
@@ -168,14 +168,14 @@ describe('biology 3D canvas', () => {
         createRenderer={r.factory}
       />,
     );
-    await act(() => new Promise((res) => setTimeout(res, 5)));
+    await act(() => new Promise((res) => setTimeout(res, 25)));
     expect(probe.calls.builds).toBe(1);
     const renderer = r.made[0];
     if (!renderer) throw new Error('no renderer');
     expect(renderer.render).toHaveBeenCalled();
     const drawn = vi.mocked(renderer.render).mock.calls.length;
     // Nothing changes: no new frame.
-    await act(() => new Promise((res) => setTimeout(res, 20)));
+    await act(() => new Promise((res) => setTimeout(res, 40)));
     expect(vi.mocked(renderer.render).mock.calls.length).toBe(drawn);
     // A new moment: the same scene moves (no rebuild) and one frame is drawn.
     view.rerender(
@@ -188,7 +188,7 @@ describe('biology 3D canvas', () => {
         createRenderer={r.factory}
       />,
     );
-    await act(() => new Promise((res) => setTimeout(res, 5)));
+    await act(() => new Promise((res) => setTimeout(res, 25)));
     expect(probe.calls.builds).toBe(1);
     expect(probe.calls.times.at(-1)).toBe(2);
     expect(vi.mocked(renderer.render).mock.calls.length).toBe(drawn + 1);
@@ -244,7 +244,7 @@ describe('biology 3D canvas', () => {
         createRenderer={r.factory}
       />,
     );
-    const settle = () => act(() => new Promise((res) => setTimeout(res, 10)));
+    const settle = () => act(() => new Promise((res) => setTimeout(res, 25)));
     await settle();
     const renderer = r.made[0];
     if (!renderer) throw new Error('no renderer');
@@ -296,7 +296,7 @@ describe('biology 3D canvas', () => {
         createRenderer={r.factory}
       />,
     );
-    await act(() => new Promise((res) => setTimeout(res, 5)));
+    await act(() => new Promise((res) => setTimeout(res, 25)));
     act(() => {
       r.made[0]?.domElement.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
     });
@@ -336,7 +336,7 @@ describe('framing a rebuilt subject', () => {
       const q = hook(lesson)?.project(p);
       return !!q && q[0] > -1 && q[0] < W + 1 && q[1] > -1 && q[1] < H + 1;
     });
-  const settle = () => act(() => new Promise((res) => setTimeout(res, 5)));
+  const settle = () => act(() => new Promise((res) => setTimeout(res, 25)));
 
   it('glides clear of the card that explains a run and back, never over a view the learner chose', async () => {
     const r = fakeRenderer();

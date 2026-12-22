@@ -250,3 +250,86 @@ describe('spring run: m·y″ + c·y′ + k·y = 0 about rest, then rest at k·�
     expect(springModel.isComplete!(state, inputs(0.5, 20))).toBe(false); // held, not at rest
   });
 });
+
+// Phase N8d: the rule as the hand set it up. The spring is the spring's whatever the rule reads
+// (the motion sensor's variables are its own); the rule's results carry the offset or the sense.
+describe('spring setup inputs: the rule zeroed off its mark, or clipped on end for end', () => {
+  // Held at rest (y₀ = 0): m = 0.2 kg on k = 50 N/m. Hand calculation, g = 9.81:
+  //   Δl = m·g/k = 0.2 · 9.81 / 50 = 0.03924 m, m·g = 1.962 N, L = 0.2 + 0.03924 = 0.23924 m.
+  const atRest = (extra: Record<string, number>) => {
+    const r = new ExperimentRuntime('test', definition, springModel, {
+      mass: 0.2,
+      stiffness: 50,
+      offset: 0,
+      damping: 0.1,
+      naturalLength: L0,
+      ...extra,
+    });
+    r.runToCompletion();
+    return r;
+  };
+  const DL = 0.03924;
+  const LOAD = 1.962;
+
+  it('absent, or as they should be: the rule reads the spring’s own values, exactly as before', () => {
+    const plain = atRest({});
+    expect(plain.results?.extension).toBeCloseTo(DL, 12);
+    expect(plain.results?.length).toBeCloseTo(L0 + DL, 12);
+    expect(plain.results?.stiffness).toBeCloseTo(50, 10);
+    expect(atRest({ ruleZero: 0, ruleSense: 1 }).results).toEqual(plain.results);
+    // The rule's variables are the spring's own when it is right.
+    for (const [rule, own] of [
+      ['ruleExtension', 'extension'],
+      ['ruleLength', 'length'],
+      ['ruleRatio', 'ratio'],
+    ] as const) {
+      expect(plain.value(rule)).toBe(plain.value(own));
+    }
+  });
+
+  it('a rule whose 0 stands 3 cm off the mark: every reading carries it, k = m·g/Δl is wrong', () => {
+    // The pointer reads 0.03 with nothing hanging, so at rest Δl_read = 0.03924 + 0.03 = 0.06924 m,
+    // L_read = 0.2 + 0.06924 = 0.26924 m, k_read = 1.962 / 0.06924 = 28.336 N/m (not 50).
+    const r = atRest({ ruleZero: 0.03 });
+    expect(r.results?.extension).toBeCloseTo(0.06924, 12);
+    expect(r.results?.length).toBeCloseTo(0.26924, 12);
+    expect(r.results?.stiffness).toBeCloseTo(1.962 / 0.06924, 9);
+    expect(r.results?.load).toBeCloseTo(LOAD, 12); // the weight is the weight
+    // The spring and the theory are the spring's own: the sensor logs 0.03924.
+    expect(r.value('extension')).toBeCloseTo(DL, 12);
+    expect(r.theory()?.extension).toBeCloseTo(DL, 12);
+    expect(r.theory()?.stiffness).toBe(50);
+  });
+
+  it('a rule clipped on end for end reads the extension with the wrong sign: k comes out −50', () => {
+    // Its numbers rise upwards: Δl_read = −0.03924 m, L_read = 0.2 − 0.03924 = 0.16076 m,
+    // k_read = 1.962 / (−0.03924) = −50 N/m.
+    const r = atRest({ ruleSense: -1 });
+    expect(r.results?.extension).toBeCloseTo(-DL, 12);
+    expect(r.results?.length).toBeCloseTo(0.16076, 12);
+    expect(r.results?.stiffness).toBeCloseTo(-50, 9);
+    // Both mistakes: Δl_read = −(0.03924 + 0.01) = −0.04924, k_read = −1.962 / 0.04924 = −39.846.
+    const both = atRest({ ruleSense: -1, ruleZero: 0.01 });
+    expect(both.results?.extension).toBeCloseTo(-0.04924, 12);
+    expect(both.results?.stiffness).toBeCloseTo(-1.962 / 0.04924, 9);
+  });
+
+  it('the swing and the graphs are the spring’s: only the rule’s results change', () => {
+    const good = run(0.3, 20, 0.05);
+    const bad = new ExperimentRuntime('test', definition, springModel, {
+      mass: 0.3,
+      stiffness: 20,
+      offset: 0.05,
+      damping: 0.1,
+      naturalLength: L0,
+      ruleZero: 0.02,
+      ruleSense: -1,
+    });
+    bad.runToCompletion();
+    expect(bad.sampleCount).toBe(good.sampleCount);
+    expect(samples(bad, 'extension')).toEqual(samples(good, 'extension'));
+    expect(samples(bad, 'force')).toEqual(samples(good, 'force'));
+    expect(bad.results?.load).toBe(good.results?.load);
+    expect(bad.results?.extension).not.toBeCloseTo(good.results?.extension ?? 0, 3);
+  });
+});

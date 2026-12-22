@@ -23,12 +23,12 @@ const view = (speed: number) =>
     look: null,
   }) as unknown as Parameters<Actor['update']>[0];
 
-describe('Max: hair and clothes follow the body (motion.ts)', () => {
+describe('Motion: hair and clothes follow the body (motion.ts)', () => {
   it('marks hair and cloth, gives its materials their own program, and is only made when on', () => {
     const actor = new Actor(character(), new THREE.MeshBasicMaterial(), 0);
     const hair = actor.model.meshes.find((m) => m.userData.surface === 'hair');
     actor.setMotion(false);
-    expect(hair?.geometry.hasAttribute('aWind')).toBe(false); // never made below Max
+    expect(hair?.geometry.hasAttribute('aWind')).toBe(false); // never made below High
     actor.setMotion(true);
     expect(hair?.geometry.hasAttribute('aWind')).toBe(true);
     const material = hair?.material as THREE.Material;

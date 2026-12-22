@@ -172,4 +172,74 @@ describe('world preparation', () => {
     expect(step).not.toHaveBeenCalled();
     expect(game.state.session.sceneId).toBe('preparation-room');
   });
+
+  // 2026-12-13 (N11 loading): the preparations start as the entering transition opens, not once
+  // it has covered the screen; the load that follows shares them.
+  it('starts the preparations when a world entry opens, and the load shares them', async () => {
+    const { game } = await bootTestGame();
+    const { held, step } = heldStep();
+    game.addWorldPreparation(step);
+    loader.mode = 'hold';
+
+    game.events.publish('WorldEntry', { step: 'opening' });
+    await flush();
+    expect(held.calls).toBe(1);
+    expect(loader.calls).toBe(1);
+    expect(game.state.session.phase).toBe('menu'); // nothing loaded, nothing torn down
+
+    const started = game.newGame('researcher-male');
+    await flush();
+    held.release();
+    loader.release();
+    await started;
+    expect(loader.calls).toBe(1); // physics loaded once
+    expect(held.calls).toBe(2); // the step's own memo is the step's business
+    expect(game.state.session.sceneId).toBe('preparation-room');
+  });
+
+  it('leaves a preparation that failed at the opening to the load, which tries again', async () => {
+    const { game, logs } = await bootTestGame();
+    let calls = 0;
+    game.addWorldPreparation(() => {
+      calls++;
+      return calls === 1 ? Promise.reject(new Error('offline')) : Promise.resolve();
+    });
+    game.events.publish('WorldEntry', { step: 'opening' });
+    await flush();
+    expect(calls).toBe(1);
+    expect(game.state.session.phase).toBe('menu');
+    await game.newGame('researcher-male');
+    expect(calls).toBe(2);
+    expect(game.state.session.sceneId).toBe('preparation-room');
+    expect(logs.some((l) => l.level === 'error' && l.message.includes('offline'))).toBe(false);
+  });
+
+  // 2026-12-13 (N11 loading): a loaded world is ready to be shown once the load settles have run.
+  it('is ready to be shown once every load settle has resolved', async () => {
+    const { game } = await bootTestGame();
+    const { held, step } = heldStep();
+    game.addLoadSettle(step);
+    await game.newGame('researcher-male');
+    expect(game.state.session.phase).toBe('playing');
+    let ready = false;
+    const shown = game.worldReady().then(() => (ready = true));
+    await flush();
+    expect(held.calls).toBe(1);
+    expect(ready).toBe(false);
+    held.release();
+    await shown;
+    expect(ready).toBe(true);
+  });
+
+  it('is ready anyway when a load settle fails, and logs it', async () => {
+    const { game, logs } = await bootTestGame();
+    const remove = game.addLoadSettle(() => Promise.reject(new Error('context lost')));
+    await game.newGame('researcher-male');
+    await expect(game.worldReady()).resolves.toBeUndefined();
+    expect(logs.some((l) => l.level === 'warn' && l.message.includes('before it was ready'))).toBe(
+      true,
+    );
+    remove();
+    await game.worldReady(); // no step left: at once
+  });
 });

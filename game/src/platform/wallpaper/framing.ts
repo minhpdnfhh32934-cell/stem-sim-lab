@@ -16,7 +16,7 @@ export interface Framing {
 }
 
 /**
- * Phú's framing (2026-11-17): Linh and Khoa on the right of the picture, looking deep into its
+ * Phú's framing (2026-11-17): the two on the ledge on the right of the picture, looking deep into its
  * left where the lab floats; the eye a little above them, so they sit low in the picture and the
  * city below, the lab and the hills are all seen over the ledge.
  */
@@ -64,8 +64,9 @@ export function stepSway(s: Sway, mx: number, my: number, dt: number): void {
 
 /*
  * The mouse wheel turns the view round the two (Phú: scrolled down, the camera goes round to the
- * left round Linh and Khoa little by little — past her left, before them — and stops side-on to
- * her right, over 180° round ("0 độ so với Linh … thấy phía bên phải của Linh"); scrolled up, it
+ * left round the two little by little — past the left of the one on the ledge (Linh then, Minh
+ * now), before them — and stops side-on to his right, over 180° round ("0 độ so với Linh … thấy
+ * phía bên phải của Linh"); scrolled up, it
  * comes back to the framing it starts at). The whole framing — eye and target — is turned about a point between
  * them, so they stay where they are in the picture and the world turns behind them. Eased (no jerk
  * however the wheel jumps).
@@ -81,13 +82,13 @@ export interface Orbit {
   yaw: number;
   /** The turn scrolled to. */
   yawTo: number;
-  /** As far as it turns: side-on to Linh's right (`rightSide`). */
+  /** As far as it turns: side-on to Minh's right (`rightSide`). */
   readonly stop: number;
 }
 
 /**
- * The turn that brings `framing` side-on to Linh's right: its line of sight square to the way she
- * faces (−z, out over the drop), gone round to the left past her left and her front (rad, negative,
+ * The turn that brings `framing` side-on to Minh's right: its line of sight square to the way he
+ * faces (−z, out over the drop), gone round to the left past his left and his front (rad, negative,
  * past −π).
  */
 export function rightSide(framing: Framing): number {

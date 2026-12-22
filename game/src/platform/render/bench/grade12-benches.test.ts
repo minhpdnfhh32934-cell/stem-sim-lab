@@ -58,14 +58,14 @@ describe('grade 12 benches', () => {
     expect(part(rig, 'index').position.y - y).toBeCloseTo(0.02, 12);
   });
 
-  it('turns the magnet to the dialled angle and the ammeter with the current', () => {
+  // Phase N4-B: the ammeter is a piece of its own (Ohm's board ammeter), no needle in the rig.
+  it('turns the magnet to the dialled angle', () => {
     const rig = currentBalance.rig!(itemOf('current-balance'));
     rig.pose(pose({ current: 0 }, { angle: 90 }), 0);
     expect(part(rig, 'magnet').rotation.y).toBeCloseTo(0, 12);
-    const a0 = part(rig, 'needle').rotation.z;
     rig.pose(pose({ current: 2 }, { angle: 30 }), 0);
     expect(part(rig, 'magnet').rotation.y).toBeCloseTo(Math.PI / 3, 12);
-    expect(part(rig, 'needle').rotation.z).toBeLessThan(a0);
+    expect(part(rig, 'needle')).toBeUndefined();
   });
 
   it('carries the magnet along the coil’s axis, turned by the pole first, the needle about zero', () => {

@@ -52,6 +52,24 @@ const DOMAIN: readonly (readonly [string, (value: number) => boolean, string])[]
   ['airDensity', (r) => r >= 0 && r <= 10, 'from 0 to 10 kg/m³'],
 ];
 
+const isLead = (x: number) => x === 1 || x === 0 || x === -1;
+
+/**
+ * Phase N8d, what the apparatus as set up does (each input optional, absent: as it should be), as
+ * [input, accepts, rule]. `gateAOffset`: how far gate A's beam stands past its mark, the middle of
+ * the flat (m, + towards the far ramp); `gateBRise`: how much higher than its mark (where the ramp
+ * is `gateHeight` up) gate B's beam really stands (m); `gateALead`, `gateBLead`: each gate's lead,
+ * 1 in its own timer socket, 0 not plugged in, −1 in the other gate's socket. The timer is read as
+ * if the gates stood on their marks, so a gate off its mark is timed where it stands but worked
+ * out from where it should be.
+ */
+const SETUP: readonly (readonly [string, (value: number) => boolean, string])[] = [
+  ['gateAOffset', (x) => Number.isFinite(x), 'a finite distance in m'],
+  ['gateBRise', (x) => Number.isFinite(x), 'a finite height in m'],
+  ['gateALead', isLead, '1 (in socket A), 0 (not plugged in) or −1 (in socket B)'],
+  ['gateBLead', isLead, '1 (in socket B), 0 (not plugged in) or −1 (in socket A)'],
+];
+
 /**
  * The track and the cart, from validated inputs: filled in place (the model is stepped from one
  * thread), so stepping allocates nothing. Arc length s is measured along the track from gate A's
@@ -75,8 +93,13 @@ const track = {
   /** Height of the arcs' upper ends above the flat, R·(1 − cos α). */
   yb: 0,
   w: 0,
-  /** Arc length of gate B's beam. */
+  /** Arc length of gate B's beam (where it really stands). */
   gateB: 0,
+  /** Arc length of gate A's beam (0 on its mark). */
+  sA: 0,
+  /** Which gate each timer socket shows, see `socketOf`: the leads' states. */
+  leadA: 1,
+  leadB: 1,
 };
 
 function load(inputs: Inputs): typeof track {
@@ -98,8 +121,25 @@ function load(inputs: Inputs): typeof track {
   track.end = track.b + (inputs.rampLength ?? NaN);
   track.yb = 2 * radius * Math.sin(alpha / 2) ** 2; // R(1 − cos α) without cancellation
   track.w = inputs.flagWidth ?? NaN;
-  track.gateB = track.b + ((inputs.gateHeight ?? NaN) - track.yb) / track.sin;
+  track.sA = inputs.gateAOffset ?? 0;
+  track.leadA = inputs.gateALead ?? 1;
+  track.leadB = inputs.gateBLead ?? 1;
+  // Gate B's beam where the ramp is gateHeight + gateBRise up: the ramp rises sin α per metre.
+  track.gateB =
+    track.b + ((inputs.gateHeight ?? NaN) + (inputs.gateBRise ?? 0) - track.yb) / track.sin;
   return track;
+}
+
+/**
+ * The timer socket ('A' or 'B') gate `gate` is read from, or null when it reaches none: a lead in
+ * its own socket (1) or the other's (−1); with both leads in one socket the first plugged in,
+ * gate A's, holds it and gate B's finds no room; 0 is not plugged in at all.
+ */
+function socketOf(gate: 'A' | 'B'): 'A' | 'B' | null {
+  const { leadA, leadB } = track;
+  if (gate === 'A') return leadA === 1 ? 'A' : leadA === -1 ? 'B' : null;
+  if (leadB === 1) return leadA === -1 ? null : 'B';
+  return leadB === -1 ? (leadA === 1 ? null : 'A') : null;
 }
 
 /** Where the cart is released from rest: on the near (left) straight ramp, at height h. */
@@ -166,9 +206,9 @@ function theoryOf(inputs: Inputs) {
   const gDown = -g * sin + mu * g * cos;
   const gUp = g * sin + mu * g * cos;
   const bottom = arcU(t, straightU(0, gDown, drag, (h - t.yb) / sin), -t.alpha, b - a);
-  const enterA = straightU(bottom, gFlat, drag, a - w / 2);
+  const enterA = straightU(bottom, gFlat, drag, a + t.sA - w / 2);
   const leaveA = straightU(enterA, gFlat, drag, w);
-  const flatEnd = straightU(leaveA, gFlat, drag, a - w / 2);
+  const flatEnd = straightU(leaveA, gFlat, drag, a - t.sA - w / 2);
   const rampFoot = arcU(t, flatEnd, 0, b - a);
   const enterB = straightU(rampFoot, gUp, drag, t.gateB - w / 2 - b);
   const climb = (rampFoot / (2 * gUp)) * l1((drag * rampFoot) / gUp); // to v = 0
@@ -194,11 +234,22 @@ function refuseInvalid(inputs: Inputs): void {
     if (!accepts(value))
       throw new Error(`Energy track input "${id}" must be ${rule}, got ${value}`);
   }
+  for (const [id, accepts, rule] of SETUP) {
+    const value = inputs[id];
+    if (value !== undefined && !accepts(value))
+      throw new Error(`Energy track input "${id}" must be ${rule}, got ${value}`);
+  }
   const t = load(inputs);
   const top = t.yb + (t.end - t.b) * t.sin;
   const h = inputs.releaseHeight ?? NaN;
   if (!(t.w < 2 * t.a)) {
     throw new Error(`Energy track: the flag (${t.w} m) must be shorter than the flat section`);
+  }
+  if (!(Math.abs(t.sA) + t.w / 2 < t.a)) {
+    throw new Error(
+      `Energy track: light gate A stands ${t.sA} m from the middle of the level section: ` +
+        `its flag must pass the beam on the level section`,
+    );
   }
   if (!(t.sin > t.mu * t.cos)) {
     throw new Error(`Energy track: the cart would not start rolling: tan α must exceed μ_r`);
@@ -265,8 +316,8 @@ function nextBreak(t: typeof track, s: number): number {
   const half = t.w / 2;
   if (s < -t.b) return -t.b;
   if (s < -t.a) return -t.a;
-  if (s < -half) return -half;
-  if (s < half) return half;
+  if (s < t.sA - half) return t.sA - half;
+  if (s < t.sA + half) return t.sA + half;
   if (s < t.a) return t.a;
   if (s < t.b) return t.b;
   if (s < t.gateB - half) return t.gateB - half;
@@ -362,24 +413,38 @@ function derive(state: Float64Array, inputs: Inputs): void {
 function passFlagEdge(state: Float64Array, s: number, inputs: Inputs): void {
   const half = track.w / 2;
   const clock = state[CLOCK] ?? 0;
-  if (s === -half) {
+  if (s === track.sA - half) {
     state[BLOCK_START_A] = clock;
     state[BEAM_A] = 1;
-  } else if (s === half) {
-    const dt = clock - (state[BLOCK_START_A] ?? 0);
-    state[GATE_TIME_A] = dt;
-    state[SPEED_A] = track.w / dt;
-    state[KINETIC_A] = 0.5 * track.m * (track.w / dt) ** 2;
+  } else if (s === track.sA + half) {
+    reading(state, 'A', clock - (state[BLOCK_START_A] ?? 0), inputs);
     state[BEAM_A] = 0;
   } else if (s === track.gateB - half) {
     state[BLOCK_START_B] = clock;
     state[BEAM_B] = 1;
   } else if (s === track.gateB + half) {
-    const dt = clock - (state[BLOCK_START_B] ?? 0);
-    state[GATE_TIME_B] = dt;
-    state[SPEED_B] = track.w / dt;
-    state[ENERGY_B] = track.m * (track.g * (inputs.gateHeight ?? NaN) + 0.5 * (track.w / dt) ** 2);
+    reading(state, 'B', clock - (state[BLOCK_START_B] ?? 0), inputs);
     state[BEAM_B] = 0;
+  }
+}
+
+/**
+ * What the timer shows once gate `gate`'s flag has passed, in the socket its lead is plugged into
+ * (`socketOf`; nothing when it is in none): the blocking time Δt, w/Δt with the flag's width w, and
+ * ½m(w/Δt)² for socket A; for socket B also the energy m·g·h_B + ½m(w/Δt)² — with h_B the height
+ * of gate B's mark, where it should stand (the timer cannot know where it really does).
+ */
+function reading(state: Float64Array, gate: 'A' | 'B', dt: number, inputs: Inputs): void {
+  const socket = socketOf(gate);
+  const speed = track.w / dt;
+  if (socket === 'A') {
+    state[GATE_TIME_A] = dt;
+    state[SPEED_A] = speed;
+    state[KINETIC_A] = 0.5 * track.m * speed * speed;
+  } else if (socket === 'B') {
+    state[GATE_TIME_B] = dt;
+    state[SPEED_B] = speed;
+    state[ENERGY_B] = track.m * (track.g * (inputs.gateHeight ?? NaN) + 0.5 * speed * speed);
   }
 }
 
@@ -416,7 +481,14 @@ function passFlagEdge(state: Float64Array, s: number, inputs: Inputs): void {
  * horizontal from gate A), `height` y (m above the flat), `trackAngle` φ (rad, + rising towards
  * +s), `speed` v (m/s), `kineticEnergy` ½m·v², `potentialEnergy` m·g·y, `mechanicalEnergy` their
  * sum, `energyLost` = `dragLoss` + `rollingLoss` (J, work done against each), `retained` the
- * mechanical energy as a percentage of m·g·h; per gate (A, B): `beamA` 1 while the flag blocks it,
+ * mechanical energy as a percentage of m·g·h. Phase N8d, setup inputs (each optional, absent: as
+ * it should be; see `SETUP`): gate A off its mark (`gateAOffset`, m along the flat) is timed where
+ * it stands, gate B higher than its mark (`gateBRise`, m) is timed there too but its energy is
+ * worked out with the mark's height `gateHeight` (so it reads m·g·`gateBRise` too little), a
+ * gate's lead not plugged in (`gateALead`/`gateBLead` 0) leaves its timer socket showing nothing
+ * and one plugged into the other's socket (−1) shows that gate as the other. The theory (`predict`)
+ * is of the track as it stands: the gates where they are, never of the timer's reading. Per gate
+ * (timer socket) (A, B): `beamA` 1 while the flag blocks it,
  * `gateTimeA` Δt (s), `speedA` w/Δt (m/s), `kineticA` ½m(w/Δt)² (J), and `beamB`, `gateTimeB`,
  * `speedB`, `energyB` m·g·h_B + ½m(w/Δt_B)² (J) — each 0 until the flag has passed;
  * `idealSpeedA` √(2gh), the speed at gate A without losses (m/s, constant: what conservation of
@@ -553,7 +625,9 @@ export const energyTrackModel: SimulationModel = {
       kineticA: 0.5 * m * speedA * speedA,
       gateTimeB,
       speedB,
-      energyB: m * (g * (inputs.gateHeight ?? NaN) + 0.5 * speedB * speedB),
+      // The energy at the beam as it really stands (gateBRise above its mark, 0 when on it).
+      energyB:
+        m * (g * ((inputs.gateHeight ?? NaN) + (inputs.gateBRise ?? 0)) + 0.5 * speedB * speedB),
       turnHeight,
       energyLost: m * g * (h - turnHeight),
       retained: (100 * turnHeight) / h,

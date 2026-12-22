@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { expectDebug, labSave, menuContinue } from './support';
+import { expectDebug, expectOneGameCanvas, labSave, menuContinue } from './support';
 
 // The page owns its one canvas (main.ts creates it in the viewport) and the renderer draws on it:
 // it neither makes another nor removes this one. The renderer, and the canvas's WebGL context,
@@ -44,13 +44,18 @@ test('canvas: the page owns its one canvas, the renderer draws on it, from the m
   });
   page.on('pageerror', (e) => errors.push(e.message));
   await recordWebGLContexts(page);
+  // The menu's live background (liveMenu.ts) builds its wallpaper, with a renderer and canvas of
+  // its own, 1.5 s after the menu shows: whether it came before Continue was the machine's speed,
+  // and it made a third context ("webgl2 on none"). The game's own background here, as in
+  // menu.spec and intro.spec: this spec is about the page's canvas and the world renderer.
+  await page.addInitScript(() => localStorage.setItem('simlab.settings.menuBackground', 'default'));
   await page.addInitScript(
     ({ key, value }) => {
       if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
     },
     {
       key: 'simlab.save.slot-1',
-      value: JSON.stringify(labSave([3.967, 0, 0], [1.933, 1.6, 7.5])),
+      value: JSON.stringify(labSave([3.5, 0, 0], [1.933, 1.6, 7.5])),
     },
   );
 
@@ -58,7 +63,7 @@ test('canvas: the page owns its one canvas, the renderer draws on it, from the m
   await expect(page.getByRole('heading', { name: 'SIMLAB', exact: true })).toBeVisible();
   // One canvas, in the viewport, with no WebGL context yet: the only one made so far was the boot's
   // check, on a canvas outside the page; nobody has drawn on this one (a bare canvas is 300 × 150).
-  await expect(page.locator('canvas')).toHaveCount(1);
+  await expectOneGameCanvas(page);
   const canvas = page.locator('.viewport > canvas');
   await expect(canvas).toHaveCount(1);
   expect(await webglContexts(page)).toEqual(['webgl2 on none']);
@@ -70,7 +75,7 @@ test('canvas: the page owns its one canvas, the renderer draws on it, from the m
   await menuContinue(page);
   await expectDebug(page, 'Scene', 'physics-lab');
   await expectDebug(page, 'Phase', 'playing');
-  await expect(page.locator('canvas')).toHaveCount(1);
+  await expectOneGameCanvas(page);
   await expect(page.locator('.viewport > canvas[data-seen="menu"]')).toHaveCount(1);
   expect(await webglContexts(page)).toEqual(['webgl2 on none', 'webgl2 on viewport']);
   expect(await canvas.evaluate((c: HTMLCanvasElement) => [c.width, c.height])).toEqual([1280, 720]);

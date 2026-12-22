@@ -10,7 +10,7 @@ import { mergePieces } from './props/parts';
  * Merged only: plain meshes (not skinned, instanced, a line, a sprite), unnamed (a named part is
  * found by name: a reading, a part the teacher points at), with no children, shown, one material
  * and no clipping, under groups as plain (a named group's parts stay in it). Each piece keeps its
- * kind and turn (props/parts.ts MergedPiece), so Ultra's detail still bevels and rounds it.
+ * kind and turn (props/parts.ts MergedPiece), so High's detail still bevels and rounds it.
  * Returns what it made, for the frame's owner to free with the frame.
  */
 export function mergeStill(root: THREE.Object3D): THREE.BufferGeometry[] {
@@ -64,7 +64,7 @@ function stillMesh(object: THREE.Object3D): object is THREE.Mesh {
   const { geometry, material } = object as THREE.Mesh;
   if (Array.isArray(material) || material.clippingPlanes) return false;
   if ((material as Partial<THREE.ShaderMaterial>).isShaderMaterial) return false;
-  // A picture laid by its texture coordinates (a printed face): Ultra would bevel a box of it and
+  // A picture laid by its texture coordinates (a printed face): High would bevel a box of it and
   // move the picture; alone, it is left square (detail.ts boxMaterialAllows).
   if ((material as Partial<THREE.MeshStandardMaterial>).map) return false;
   return (

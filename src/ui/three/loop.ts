@@ -9,7 +9,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import { FrameMonitor } from '@/perf/frameMonitor';
-import { frameDue } from '@/perf/frameDue';
+import { cancelFrame, frameClock, requestFrame } from '@/perf/frames';
 import { reportOverload, usePerfStore } from '@/perf/perfStore';
 
 export { prefersReducedMotion } from './availability';
@@ -34,17 +34,13 @@ export function useFrameLoop(running: boolean, onFrame: (dt: number) => unknown)
   useEffect(() => {
     if (!running) return;
     let raf = 0;
-    let prev = performance.now();
+    let prev = frameClock();
     let lastFpsPush = prev;
     const monitor = new FrameMonitor(1 / 30);
     const stopFps = () => {
       usePerfStore.getState().setFps(null);
     };
     const step = (now: number) => {
-      if (!frameDue(now)) {
-        raf = requestAnimationFrame(step);
-        return;
-      }
       const elapsed = Math.max(0, (now - prev) / 1000);
       prev = now;
       // The monitor gets the raw frame time (it skips pauses itself); hidden tabs are not frames.
@@ -63,11 +59,11 @@ export function useFrameLoop(running: boolean, onFrame: (dt: number) => unknown)
         stopFps();
         return;
       }
-      raf = requestAnimationFrame(step);
+      raf = requestFrame(step);
     };
-    raf = requestAnimationFrame(step);
+    raf = requestFrame(step);
     return () => {
-      cancelAnimationFrame(raf);
+      cancelFrame(raf);
       stopFps();
     };
   }, [running]);

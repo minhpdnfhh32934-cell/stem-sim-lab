@@ -307,3 +307,131 @@ describe('thin lens in the experiment runtime', () => {
     }
   });
 });
+
+// Phase N8d — the lens off the axis (`lensHeight` δ, its height screw), the object slide back to
+// front (`objectShift`: its arrow that much farther than the scale says) and the screen back to
+// front (`screenIndex`: v read at the index is the card's v plus this). Reference: paraxial ray
+// transfer with a lens whose centre is at δ — a ray at height y leaves it at slope θ − (y − δ)/f.
+describe('a lens off the axis, an object slide or a screen back to front', () => {
+  const traceOff = (u: number, f: number, s: number, y0: number, yLens: number, delta: number) => {
+    const slope = (yLens - y0) / u;
+    return yLens + s * (slope - (yLens - delta) / f);
+  };
+  const scale = (change: Record<string, number>) => {
+    const inputs = inputsOf({ focalLength: 0.15, objectDistance: 0.3, ...change });
+    return search(inputs, 0.01).state;
+  };
+
+  it('absent, or 0, is the apparatus as it should be: nothing changes', () => {
+    const plain = search(inputsOf(), 0.01).state;
+    const zero = search(inputsOf({ lensHeight: 0, objectShift: 0, screenIndex: 0 }), 0.01).state;
+    expect([...zero]).toEqual([...plain]);
+    // What the scale says is what the lens formula says.
+    expect(at(plain, 'focalLengthRead')).toBe(at(plain, 'focalLength'));
+    expect(at(plain, 'imageDistanceRead')).toBe(at(plain, 'imageDistance'));
+    expect(at(plain, 'distanceSumRead')).toBe(at(plain, 'distanceSum'));
+    expect(at(plain, 'distanceProductRead')).toBe(at(plain, 'distanceProduct'));
+    expect(at(plain, 'inverseImageDistanceRead')).toBe(at(plain, 'inverseImageDistance'));
+    expect(at(plain, 'inverseObjectDistanceRead')).toBe(at(plain, 'inverseObjectDistance'));
+    expect(at(plain, 'imageFootHeight')).toBe(0);
+  });
+
+  it('the object slide back to front (arrow 3 mm farther): the image forms for u + 3 mm, f read 0.1493 not 0.15', () => {
+    // f = 0.15 m, the scale says u = 0.300 m, the arrow is at 0.303 m: v = 0.303·0.15/0.153 =
+    // 0.29706 m (u = 2f would give 0.30000). The student's u is 0.300 and v 0.29706:
+    // f = 0.3·0.29706/0.59706 = 0.14926 m, 0.5 % low.
+    const state = scale({ objectShift: 0.003 });
+    const vTrue = 1 / (1 / 0.15 - 1 / 0.303);
+    expect(at(state, 'imageDistance')).toBeCloseTo(vTrue, 12);
+    expect(at(state, 'imageDistance')).toBeCloseTo(0.29706, 5);
+    expect(at(state, 'screenDistance')).toBeCloseTo(vTrue, 12); // the screen stopped where the real image is
+    expect(at(state, 'sharp')).toBe(1);
+    expect(at(state, 'focalLengthRead')).toBeCloseTo((0.3 * vTrue) / (0.3 + vTrue), 12);
+    expect(at(state, 'focalLengthRead')).toBeCloseTo(0.14926, 5);
+    expect(at(state, 'inverseObjectDistanceRead')).toBeCloseTo(1 / 0.3, 12); // read at the lens's index
+    expect(at(state, 'focalLength')).toBeCloseTo(0.15, 12); // the real u and v still give the real f
+    expect(at(state, 'magnification')).toBeCloseTo(-vTrue / 0.303, 12);
+    // The theory is the law for an object at the scale's u: 0.300 m.
+    expect(thinLensModel.predict!(inputsOf({ focalLength: 0.15, objectShift: 0.003 }))).toEqual(
+      thinLensModel.predict!(inputsOf({ focalLength: 0.15 })),
+    );
+  });
+
+  it('the screen back to front (its index 3 mm short of the card): v read 3 mm low, f read 0.14925', () => {
+    // u = 2f = 0.30 m, v = 0.30 m on the card; the index reads 0.297 m: f = 0.3·0.297/0.597 =
+    // 0.149246 m; u + v = 0.597, u·v = 0.0891, 1/v = 3.367 m⁻¹ (3.333 for 0.300).
+    const state = scale({ screenIndex: -0.003 });
+    expect(at(state, 'imageDistance')).toBeCloseTo(0.3, 12); // the card's, the real image
+    expect(at(state, 'imageDistanceRead')).toBeCloseTo(0.297, 12);
+    expect(at(state, 'focalLengthRead')).toBeCloseTo((0.3 * 0.297) / 0.597, 12);
+    expect(at(state, 'focalLengthRead')).toBeCloseTo(0.149246, 5);
+    expect(at(state, 'distanceSumRead')).toBeCloseTo(0.597, 12);
+    expect(at(state, 'distanceProductRead')).toBeCloseTo(0.0891, 12);
+    expect(at(state, 'inverseImageDistanceRead')).toBeCloseTo(1 / 0.297, 12);
+    expect(at(state, 'screenDistance')).toBeCloseTo(0.3, 12); // the screen itself stops where it did
+    expect(at(state, 'magnification')).toBeCloseTo(-1, 12);
+  });
+
+  it('both back to front: the errors add, f read 1 % low', () => {
+    // u_real = 0.303, v = 0.29706 on the card, read 0.29406: f = 0.3·0.29406/0.59406 = 0.14850.
+    const state = scale({ objectShift: 0.003, screenIndex: -0.003 });
+    const vTrue = 1 / (1 / 0.15 - 1 / 0.303);
+    expect(at(state, 'focalLengthRead')).toBeCloseTo(
+      (0.3 * (vTrue - 0.003)) / (0.3 + vTrue - 0.003),
+      12,
+    );
+    expect(at(state, 'focalLengthRead')).toBeCloseTo(0.1485, 4);
+    expect(at(state, 'focalLengthRead')).toBeLessThan(0.15 * 0.992);
+  });
+
+  it('a virtual image has no screen to read: the index adds nothing, v stays the formula’s', () => {
+    const state = search(inputsOf({ objectDistance: 0.08, screenIndex: -0.003 }), 0.01).state;
+    expect(at(state, 'imageDistance')).toBeLessThan(0);
+    expect(at(state, 'imageDistanceRead')).toBe(at(state, 'imageDistance'));
+  });
+
+  it('the lens 2 mm above the axis: the image keeps its size and place and lands δ(1 + s/u) higher', () => {
+    // u = 2f = 0.30 m, so s = v = 0.30 m and k = −1: the arrow's foot (on the axis) falls at
+    // δ(1 + s/u) = 0.002·2 = 4 mm above the axis and its top at 4 − 30 = −26 mm; the image is
+    // still 30 mm tall (inverted) and sharp where the screen stopped.
+    const delta = 0.002;
+    const state = scale({ lensHeight: delta });
+    const s = at(state, 'screenDistance');
+    expect(s).toBeCloseTo(0.3, 12);
+    expect(at(state, 'sharp')).toBe(1);
+    expect(at(state, 'imageFootHeight')).toBeCloseTo(0.004, 12);
+    expect(
+      thinLensModel.predict!(inputsOf({ focalLength: 0.15, lensHeight: delta })).imageFootHeight,
+    ).toBe(0);
+    expect(at(state, 'screenImageHeight')).toBeCloseTo(-0.026, 12);
+    expect(at(state, 'imageHeight')).toBeCloseTo(-H, 12);
+    // Ray transfer: the rays from the foot through the lens's centre and both edges meet there.
+    for (const yLens of [delta, delta + A / 2, delta - A / 2]) {
+      expect(traceOff(0.3, 0.15, s, 0, yLens, delta)).toBeCloseTo(0.004, 12);
+    }
+    expect(traceOff(0.3, 0.15, s, H, delta, delta)).toBeCloseTo(-0.026, 12);
+    // Below the axis it lands lower; on the axis the foot is on the axis.
+    expect(at(scale({ lensHeight: -delta }), 'imageFootHeight')).toBeCloseTo(-0.004, 12);
+    expect(at(scale({}), 'imageFootHeight')).toBe(0);
+    // Before the image is sharp the blurred foot is already moving along that line: at s = 0.1.
+    let seen = false;
+    search(inputsOf({ focalLength: 0.15, lensHeight: delta }), 0.01, (st) => {
+      if (Math.abs(at(st, 'screenDistance') - 0.1) < 1e-6) {
+        seen = true;
+        expect(at(st, 'imageFootHeight')).toBeCloseTo(delta * (1 + 0.1 / 0.3), 6);
+      }
+    });
+    expect(seen).toBe(true);
+  });
+
+  it('refuses what it cannot run: a setup beyond 2 cm, and an object that really stands at the focal point', () => {
+    for (const id of ['lensHeight', 'objectShift', 'screenIndex']) {
+      expect(() => thinLensModel.predict!(inputsOf({ [id]: 0.03 }))).toThrow(new RegExp(`"${id}"`));
+      expect(() => thinLensModel.predict!(inputsOf({ [id]: NaN }))).toThrow(new RegExp(`"${id}"`));
+    }
+    // The scale says 0.484375 m, 1/64 m short of f = 0.5 m, and the arrow is 1/64 m farther: at f.
+    const atFocus = inputsOf({ focalLength: 0.5, objectDistance: 0.484375, objectShift: 0.015625 });
+    expect(() => thinLensModel.predict!(atFocus)).toThrow(/focal point/);
+    expect(() => search(atFocus, 0.01)).toThrow(/focal point/);
+  });
+});

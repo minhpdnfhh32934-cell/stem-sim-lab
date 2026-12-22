@@ -283,3 +283,174 @@ describe('reflection in the experiment runtime', () => {
       }
   });
 });
+
+// Phase N8d — the mirror's face off the disc's 90°–90° line (`mirrorOffset` d, slid along its
+// normal, + towards the ray box) and the mirror turned back to front (`mirrorGlass` t, its silver
+// behind a plate of crown glass). The disc's radius is 0.13 m: the protractor reads where the
+// reflected ray meets the rim, seen from the centre. The closed forms below are written in the
+// mirror's own axes (n along its normal, τ along its face), not with the model's vectors.
+describe('a mirror off the line, or back to front', () => {
+  const RD = 0.13;
+  const GLASS = 1.52;
+  const definition = ExperimentDefinitionSchema.parse({
+    id: 'reflection-setup-test',
+    name: 'Reflection',
+    category: 'physics',
+    model: 'optics.reflection',
+    parameters: [
+      { id: 'rayAngle', label: 'θ', unit: '°', default: 30, min: 0, max: 60 },
+      { id: 'mirrorTurn', label: 'α', unit: '°', default: 0, min: 0, max: 15 },
+    ],
+    initialConditions: { sweepRate: 10, mirrorOffset: 0, mirrorGlass: 0, rayAway: 0 },
+    simulation: { timeStep: 0.01, maxDuration: 10, sampleInterval: 0.05 },
+    measurements: [{ id: 'i', label: 'i', unit: '°', variable: 'incidenceDeg' }],
+    results: ['incidenceDeg', 'reflectionDeg', 'reflectedDeg', 'betweenDeg'].map((id) => ({
+      id,
+      label: id,
+      unit: '°',
+      variable: id,
+      reduce: 'final',
+      theory: id,
+    })),
+  });
+  const setup = (rayAngle: number, mirrorTurn: number, extra: Record<string, number>) => ({
+    ...inputsOf(rayAngle, mirrorTurn),
+    ...extra,
+  });
+  const run = (rayAngle: number, mirrorTurn: number, extra: Record<string, number>) => {
+    const r = new ExperimentRuntime('t', definition, reflectionModel, {
+      rayAngle,
+      mirrorTurn,
+      ...extra,
+    });
+    r.runToCompletion();
+    return r;
+  };
+  /**
+   * The reflected ray of a mirror whose face stands d off the centre is the law's, translated by 2d
+   * along the normal: the points 2d·n + s·r̂ (r̂ at i from n), s from |P| = R_D; read at atan2.
+   */
+  const offsetReading = (iDeg: number, d: number) => {
+    const i = iDeg * DEG;
+    const s = -2 * d * Math.cos(i) + Math.sqrt(RD * RD - 4 * d * d * Math.sin(i) ** 2);
+    return Math.atan2(s * Math.sin(i), 2 * d + s * Math.cos(i)) / DEG;
+  };
+  /** Through a glass plate: the law's ray, moved q = 2t·tan r along the face (sin r = sin i/n). */
+  const glassReading = (iDeg: number, t: number) => {
+    const i = iDeg * DEG;
+    const sinR = Math.sin(i) / GLASS;
+    const q = (2 * t * sinR) / Math.sqrt(1 - sinR * sinR);
+    const s = -q * Math.sin(i) + Math.sqrt(RD * RD - q * q * Math.cos(i) ** 2);
+    return Math.atan2(q + s * Math.sin(i), s * Math.cos(i)) / DEG;
+  };
+
+  it('absent, or 0, is a mirror on the line: nothing changes', () => {
+    const plain = run(30, 5, {}).results!;
+    expect(run(30, 5, { mirrorOffset: 0, mirrorGlass: 0, rayAway: 0 }).results).toEqual(plain);
+    const state = sweep(inputsOf(30, 5), 0.01).state;
+    expect(state[slot('exitX')]).toBe(0);
+    expect(state[slot('reflectedDir')]).toBeCloseTo(state[PHI_RAD]!, 15);
+  });
+
+  it('1 cm in front of the line at i = 30°: the ray leaves 2d·sin i = 1 cm aside and reads 25.59°, not 30°', () => {
+    // Reflected line: the law's, moved 2d = 0.02 m along n. With s = −2d·cos i + √(R² − 4d²sin²i)
+    // = −0.01732 + 0.12962 = 0.11229 m, the rim point is (n, τ) = (0.02 + 0.09725, 0.05615):
+    // atan(0.05615/0.11725) = 25.59°.
+    const r = run(30, 0, { mirrorOffset: 0.01 });
+    expect(r.results!.incidenceDeg).toBeCloseTo(30, 9); // the ray still meets the mirror at 30°
+    expect(r.results!.reflectionDeg).toBeCloseTo(offsetReading(30, 0.01), 9);
+    expect(r.results!.reflectionDeg).toBeCloseTo(25.59, 2);
+    expect(r.results!.reflectedDeg).toBeCloseTo(25.59, 2); // α = 0: φ = i′
+    expect(r.results!.betweenDeg).toBeCloseTo(30 + 25.59, 2); // incident ray to the read one
+    const law = r.theory()!;
+    expect(law.reflectionDeg).toBeCloseTo(30, 12); // the theory is the law for a mirror on the line
+    expect(law.reflectedDeg).toBeCloseTo(30, 12);
+    expect(r.results!.reflectionDeg).toBeLessThan(law.reflectionDeg!);
+  });
+
+  it('behind the line the other way: 1 cm behind reads 34.4°; at 0° a ray on the normal reads right', () => {
+    expect(run(30, 0, { mirrorOffset: -0.01 }).results!.reflectionDeg).toBeCloseTo(
+      offsetReading(30, -0.01),
+      9,
+    );
+    expect(offsetReading(30, -0.01)).toBeCloseTo(34.4, 1);
+    // On the normal the reflected ray goes back along the incident one, through the centre.
+    expect(run(0, 0, { mirrorOffset: 0.01 }).results!.reflectionDeg).toBeCloseTo(0, 12);
+    expect(run(0, 0, { mirrorOffset: 0.01 }).results!.reflectedDeg).toBeCloseTo(0, 12);
+  });
+
+  it('with the mirror turned α, the offset is along its normal: i′ is read from the normal, φ = α + i′', () => {
+    // θ = 20°, α = 10°: i = 30°, the same i′ = 25.59° from the normal as above; the normal is α
+    // from the 0° line on the far side, so the rim point is at φ = 10° + 25.59° = 35.59°.
+    const r = run(20, 10, { mirrorOffset: 0.01 }).results!;
+    expect(r.incidenceDeg).toBeCloseTo(30, 9);
+    expect(r.reflectionDeg).toBeCloseTo(offsetReading(30, 0.01), 9);
+    expect(r.reflectedDeg).toBeCloseTo(10 + offsetReading(30, 0.01), 9);
+  });
+
+  it('a tolerance residual (0.6 mm) misreads by about a quarter of a degree, and a 4 mm start by 1.4°', () => {
+    // 2d·sin 30° = d: a 0.6 mm offset moves the line 0.6 mm; at 0.13 m that is atan(0.6/117) ≈ 0.3°.
+    const small = 30 - run(30, 0, { mirrorOffset: 0.0006 }).results!.reflectionDeg!;
+    expect(small).toBeGreaterThan(0.2);
+    expect(small).toBeLessThan(0.3);
+    const start = 30 - run(30, 0, { mirrorOffset: 0.004 }).results!.reflectionDeg!;
+    expect(start).toBeCloseTo(30 - offsetReading(30, 0.004), 9);
+    expect(start).toBeGreaterThan(1.5);
+    expect(start).toBeLessThan(2);
+  });
+
+  it('turned back to front, the ray goes through 2 mm of glass: it leaves 2t·tan r = 1.39 mm along the face', () => {
+    // sin r = sin 30°/1.52 = 0.32895, tan r = 0.34833, q = 2·0.002·0.34833 = 1.393 mm; the ray is
+    // read at the rim at atan((q + s·sin i)/(s·cos i)) with s = 0.1293: 30.53°.
+    const t = 0.002;
+    const r = run(30, 0, { mirrorGlass: t }).results!;
+    expect(r.incidenceDeg).toBeCloseTo(30, 9);
+    expect(r.reflectionDeg).toBeCloseTo(glassReading(30, t), 9);
+    expect(r.reflectionDeg).toBeCloseTo(30.53, 2);
+    expect(r.reflectionDeg).toBeGreaterThan(30);
+    // On the normal there is no sideways shift: tan r = 0.
+    expect(run(0, 0, { mirrorGlass: t }).results!.reflectionDeg).toBeCloseTo(0, 12);
+    // A thicker plate shifts more.
+    expect(run(45, 0, { mirrorGlass: 0.004 }).results!.reflectionDeg! - 45).toBeCloseTo(
+      2 * (glassReading(45, 0.002) - 45),
+      1,
+    );
+  });
+
+  it('both together: the offset and the glass add along the face (q = 2t·tan r − d·tan i)', () => {
+    // The ray meets the front face at τ = −d·tan i and leaves 2t·tan r further along it.
+    const both = run(30, 0, { mirrorOffset: 0.004, mirrorGlass: 0.002 }).results!.reflectionDeg!;
+    const i = 30 * DEG;
+    const sinR = Math.sin(i) / GLASS;
+    const q = -0.004 * Math.tan(i) + (2 * 0.002 * sinR) / Math.sqrt(1 - sinR * sinR);
+    // Q = d·n + q·τ; the reflected ray r̂ = cos i·n + sin i·τ; |Q + s·r̂| = R_D.
+    const [qn, qt] = [0.004, q];
+    const b = qn * Math.cos(i) + qt * Math.sin(i);
+    const s = -b + Math.sqrt(b * b - (qn * qn + qt * qt) + RD * RD);
+    expect(both).toBeCloseTo(Math.atan2(qt + s * Math.sin(i), qn + s * Math.cos(i)) / DEG, 9);
+  });
+
+  it('refuses what it cannot run, with the reason: facing away, too far off, beyond the mirror', () => {
+    const state = new Float64Array(reflectionModel.variables.length);
+    expect(() => reflectionModel.init(setup(30, 0, { rayAway: 1 }), state)).toThrow(
+      /faces away from the disc/,
+    );
+    expect(() => reflectionModel.predict!(setup(30, 0, { rayAway: 1 }))).toThrow(
+      /faces away from the disc/,
+    );
+    expect(() => reflectionModel.init(setup(30, 0, { mirrorOffset: 0.03 }), state)).toThrow(
+      /"mirrorOffset"/,
+    );
+    expect(() => reflectionModel.init(setup(30, 0, { mirrorOffset: NaN }), state)).toThrow(
+      /"mirrorOffset"/,
+    );
+    expect(() => reflectionModel.init(setup(30, 0, { mirrorGlass: -0.001 }), state)).toThrow(
+      /"mirrorGlass"/,
+    );
+    // At 75° the ray meets a face 2 cm out 0.02·tan 75° = 75 mm from the mirror's centre.
+    expect(() => reflectionModel.init(setup(60, 15, { mirrorOffset: 0.02 }), state)).toThrow(
+      /past its 50 mm half-width/,
+    );
+    expect(() => reflectionModel.init(setup(60, 0, { mirrorOffset: 0.02 }), state)).not.toThrow();
+  });
+});

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Registry } from '../core/Registry';
 import { routeBetween, type RouteStep, subjectCatalog, topicCatalog } from './catalog';
 import { bootTestGame } from './testing';
+import { oldPhysicsHall } from './parkedPhysics';
 
 const ids = (catalog: ReturnType<typeof topicCatalog>) =>
   catalog.map(({ topic, experiments }) => [
@@ -14,14 +15,14 @@ const ids = (catalog: ReturnType<typeof topicCatalog>) =>
 
 describe('topic catalog', () => {
   it('lists each topic with its experiments and the rooms their stations stand in', async () => {
-    const { game } = await bootTestGame();
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
     await game.loadLab(); // the experiments and topics are the lab pack's
     expect(ids(topicCatalog(game.content))).toEqual([
       [
         'kinematics',
         [
-          ['free-fall', ['physics-lab/physics-lab']],
-          ['projectile-motion', ['physics-lab/projectile-range']],
+          ['free-fall', ['physics-lab/pendulum-bay']],
+          ['projectile-motion', ['physics-lab/physics-lab']],
           ['measuring-speed', ['physics-lab/physics-lab']],
           ['newtons-second-law', ['physics-lab/physics-lab']],
         ],
@@ -30,10 +31,10 @@ describe('topic catalog', () => {
         'dynamics',
         [
           ['newtons-second-law', ['physics-lab/physics-lab']],
-          ['atwood-machine', ['physics-lab/physics-lab']],
-          ['hookes-law', ['physics-lab/physics-lab']],
-          ['inclined-plane', ['physics-lab/physics-lab']],
-          ['circular-motion', ['physics-lab/pendulum-bay']],
+          ['atwood-machine', ['physics-lab/pendulum-bay']],
+          ['hookes-law', ['physics-lab/pendulum-bay']],
+          ['inclined-plane', ['physics-lab/pendulum-bay']],
+          ['circular-motion', ['physics-lab/physics-lab']],
           ['force-composition', ['physics-lab/physics-lab']],
           ['moment-of-force', ['physics-lab/physics-lab']],
         ],
@@ -93,7 +94,7 @@ describe('topic catalog', () => {
         'ideal-gases',
         [
           ['boyle', ['physics-lab/physics-lab']],
-          ['charles', ['physics-lab/physics-lab']],
+          ['charles', ['physics-lab/waves-optics']],
         ],
       ],
       [
@@ -101,15 +102,15 @@ describe('topic catalog', () => {
         [
           ['magnetic-force', ['physics-lab/physics-lab']],
           ['induction', ['physics-lab/physics-lab']],
-          ['ac-generator', ['physics-lab/pendulum-bay']],
+          ['ac-generator', ['physics-lab/physics-lab']],
         ],
       ],
-      ['nuclear-physics', [['radioactive-decay', ['physics-lab/pendulum-bay']]]],
+      ['nuclear-physics', [['radioactive-decay', ['physics-lab/physics-lab']]]],
       [
         'acids-and-bases',
         [
           ['acid-base-titration', ['chemistry-lab/chemistry-lab']],
-          ['ph-measurement', ['chemistry-lab/chemistry-annex']],
+          ['ph-measurement', ['chemistry-lab/chemistry-lab']],
         ],
       ],
       [
@@ -123,39 +124,39 @@ describe('topic catalog', () => {
         'reaction-kinetics',
         [
           ['reaction-rate', ['chemistry-lab/chemistry-lab']],
-          ['collision-theory', ['chemistry-lab/chemistry-annex']],
+          ['collision-theory', ['chemistry-lab/chemistry-lab']],
         ],
       ],
       ['states-of-matter', [['heating-curve', ['chemistry-lab/chemistry-lab']]]],
-      ['ions-and-precipitation', [['precipitation', ['chemistry-lab/chemistry-annex']]]],
-      ['separating-mixtures', [['separation', ['chemistry-lab/chemistry-annex']]]],
-      ['energy-in-reactions', [['neutralisation', ['chemistry-lab/chemistry-annex']]]],
-      ['chemical-equilibrium', [['le-chatelier', ['chemistry-lab/chemistry-annex']]]],
+      ['ions-and-precipitation', [['precipitation', ['chemistry-lab/chemistry-lab']]]],
+      ['separating-mixtures', [['separation', ['chemistry-lab/chemistry-lab']]]],
+      ['energy-in-reactions', [['neutralisation', ['chemistry-lab/chemistry-lab']]]],
+      ['chemical-equilibrium', [['le-chatelier', ['chemistry-lab/chemistry-lab']]]],
       [
         'electrochemistry',
         [
-          ['galvanic-cell', ['chemistry-lab/chemistry-annex']],
-          ['electrolysis', ['chemistry-lab/chemistry-annex']],
-          ['halogens', ['chemistry-lab/chemistry-annex']],
-          ['corrosion', ['chemistry-lab/chemistry-annex']],
+          ['galvanic-cell', ['chemistry-lab/chemistry-lab']],
+          ['electrolysis', ['chemistry-lab/chemistry-lab']],
+          ['halogens', ['chemistry-lab/chemistry-lab']],
+          ['corrosion', ['chemistry-lab/chemistry-lab']],
         ],
       ],
-      ['organic-chemistry', [['saponification', ['chemistry-lab/chemistry-annex']]]],
+      ['organic-chemistry', [['saponification', ['chemistry-lab/chemistry-lab']]]],
       [
         'particle-models',
         [
-          ['gas-speeds', ['chemistry-lab/chemistry-annex']],
-          ['atomic-structure', ['chemistry-lab/chemistry-annex']],
-          ['orbitals', ['chemistry-lab/chemistry-annex']],
-          ['molecule-shapes', ['chemistry-lab/chemistry-annex']],
-          ['balancing', ['chemistry-lab/chemistry-annex']],
+          ['gas-speeds', ['chemistry-lab/chemistry-lab']],
+          ['atomic-structure', ['chemistry-lab/chemistry-lab']],
+          ['orbitals', ['chemistry-lab/chemistry-lab']],
+          ['molecule-shapes', ['chemistry-lab/chemistry-lab']],
+          ['balancing', ['chemistry-lab/chemistry-lab']],
         ],
       ],
       [
         'cells',
         [
           ['microscope', ['biology-lab/biology-lab']],
-          ['cell-division', ['biology-lab/biology-annex']],
+          ['cell-division', ['biology-lab/biology-lab']],
         ],
       ],
       ['biological-molecules', [['food-tests', ['biology-lab/biology-lab']]]],
@@ -163,8 +164,8 @@ describe('topic catalog', () => {
         'membrane-transport',
         [
           ['osmosis', ['biology-lab/biology-lab']],
-          ['agar-diffusion', ['biology-lab/biology-annex']],
-          ['plasmolysis', ['biology-lab/biology-annex']],
+          ['agar-diffusion', ['biology-lab/biology-lab']],
+          ['plasmolysis', ['biology-lab/biology-lab']],
         ],
       ],
       ['enzymes', [['enzyme-activity', ['biology-lab/biology-lab']]]],
@@ -174,7 +175,7 @@ describe('topic catalog', () => {
         'respiration',
         [
           ['seed-respiration', ['biology-lab/biology-lab']],
-          ['fermentation', ['biology-lab/biology-annex']],
+          ['fermentation', ['biology-lab/biology-lab']],
         ],
       ],
       ['inheritance', [['mendelian-cross', ['biology-lab/biology-lab']]]],
@@ -182,34 +183,34 @@ describe('topic catalog', () => {
         'ecology',
         [
           ['mark-recapture', ['biology-lab/biology-lab']],
-          ['logistic-growth', ['biology-lab/biology-annex']],
-          ['predator-prey', ['biology-lab/biology-annex']],
+          ['logistic-growth', ['biology-lab/biology-lab']],
+          ['predator-prey', ['biology-lab/biology-lab']],
         ],
       ],
       [
         'genes-and-proteins',
         [
-          ['protein-synthesis', ['biology-lab/biology-annex']],
-          ['dna-extraction', ['biology-lab/biology-annex']],
-          ['karyotype', ['biology-lab/biology-annex']],
+          ['protein-synthesis', ['biology-lab/biology-lab']],
+          ['dna-extraction', ['biology-lab/biology-lab']],
+          ['karyotype', ['biology-lab/biology-lab']],
         ],
       ],
-      ['evolution', [['population-genetics', ['biology-lab/biology-annex']]]],
-      ['human-physiology', [['heart-rate', ['biology-lab/biology-annex']]]],
+      ['evolution', [['population-genetics', ['biology-lab/biology-lab']]]],
+      ['human-physiology', [['heart-rate', ['biology-lab/biology-lab']]]],
       ['plant-responses', [['tropism', ['biology-lab/biology-annex']]]],
     ]);
   });
 
   it('gives an experiment without a station no place: it is not playable', async () => {
-    const { game } = await bootTestGame();
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
     await game.loadLab(); // the experiments and topics are the lab pack's
-    const rooms = game.content.rooms.all().filter((r) => r.id !== 'projectile-range');
+    const rooms = game.content.rooms.all().filter((r) => r.id !== 'pendulum-bay'); // the tower's corner
     const content = { ...game.content, rooms: new Registry('room', rooms) };
     expect(ids(topicCatalog(content))[0]).toEqual([
       'kinematics',
       [
-        ['free-fall', ['physics-lab/physics-lab']],
-        ['projectile-motion', []],
+        ['free-fall', []],
+        ['projectile-motion', ['physics-lab/physics-lab']],
         ['measuring-speed', ['physics-lab/physics-lab']],
         ['newtons-second-law', ['physics-lab/physics-lab']],
       ],
@@ -219,7 +220,7 @@ describe('topic catalog', () => {
 
 describe('subject catalog', () => {
   it('groups the topics by subject, named by its laboratory; a planned laboratory has none', async () => {
-    const { game } = await bootTestGame();
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
     await game.loadLab(); // the experiments and topics are the lab pack's
     const subjects = subjectCatalog(game.content);
     expect(subjects.map((s) => [s.laboratory.id, s.topics.map((t) => t.topic.id)])).toEqual([
@@ -277,7 +278,7 @@ describe('subject catalog', () => {
   });
 
   it('lists every topic of the content exactly once, with its experiments unchanged', async () => {
-    const { game } = await bootTestGame();
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
     await game.loadLab(); // the experiments and topics are the lab pack's
     const listed = subjectCatalog(game.content).flatMap((s) => s.topics);
     expect(ids(listed)).toEqual(ids(topicCatalog(game.content)));
@@ -289,7 +290,7 @@ describe('route between scenes', () => {
     route?.map((s) => (s.kind === 'scene' ? s.scene.id : `[${s.procedure.id}]`)) ?? null;
 
   it('goes through the fewest doors, naming the procedure that gates one', async () => {
-    const { game } = await bootTestGame();
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
     const way = (from: string, to: string) => steps(routeBetween(game.content, from, to));
     expect(way('preparation-room', 'physics-lab')).toEqual([
       'preparation-room',
@@ -314,7 +315,7 @@ describe('route between scenes', () => {
   });
 
   it('finds no way when no door leads there', async () => {
-    const { game } = await bootTestGame();
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
     const rooms = game.content.rooms
       .all()
       .map((r) =>
@@ -327,7 +328,7 @@ describe('route between scenes', () => {
   });
 
   it("reaches every station's scene from where a new game starts", async () => {
-    const { game } = await bootTestGame();
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
     await game.loadLab(); // the experiments and topics are the lab pack's
     const start = game.config.game.newGameScene;
     const scenes = topicCatalog(game.content).flatMap(({ experiments }) =>
@@ -349,7 +350,7 @@ describe('planned laboratories', () => {
     vietnamese.toLowerCase().includes('chưa có thí nghiệm');
 
   it('are labelled on their doors and inside; laboratories with experiments are not', async () => {
-    const { content } = (await bootTestGame()).game;
+    const { content } = (await bootTestGame({ content: oldPhysicsHall() })).game;
     const placements = content.rooms.all().flatMap((room) => room.placements);
     for (const lab of content.laboratories.all()) {
       const planned = lab.experiments.length === 0;

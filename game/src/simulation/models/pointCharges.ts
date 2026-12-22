@@ -23,6 +23,28 @@ const DOMAIN: readonly (readonly [string, (value: number) => boolean, string])[]
   ['scanTime', (t) => t > 0 && t <= 60, 'above 0 and at most 60 s'],
 ];
 
+/**
+ * Phase N8d, what the probe as set up does (each absent: as it should be), as [input, default,
+ * accepts, rule]: `zeroError` the meter's reading with the charges off (V/m: a zero screw left off
+ * 0, added to every reading of the field E); `probeSense` +1 the probe's sensing axis points away
+ * from Q1 along the line, −1 the probe clipped on the wrong way round (it reads the field along
+ * its own axis, so every reading changes sign). They are faults of the meter, not of the field:
+ * the theory (`predict`) stays the real field.
+ */
+const SETUP: readonly (readonly [string, number, (value: number) => boolean, string])[] = [
+  ['zeroError', 0, (x) => Number.isFinite(x) && Math.abs(x) <= 1e6, 'a finite error up to 1e6 V/m'],
+  ['probeSense', 1, (x) => x === 1 || x === -1, '1 (right way round) or −1 (reversed)'],
+];
+
+function setup(inputs: Readonly<Record<string, number>>, id: string): number {
+  const entry = SETUP.find((e) => e[0] === id);
+  if (!entry) throw new Error(`Point charges setup input "${id}" is unknown`);
+  const [, fallback, accepts, rule] = entry;
+  const value = inputs[id] ?? fallback;
+  if (!accepts(value)) throw new Error(`Point charges input "${id}" must be ${rule}, got ${value}`);
+  return value;
+}
+
 function charges(inputs: Readonly<Record<string, number>>) {
   for (const [id, accepts, rule] of DOMAIN) {
     const value = inputs[id];
@@ -42,6 +64,8 @@ function charges(inputs: Readonly<Record<string, number>>) {
     from,
     to,
     time: inputs.scanTime ?? NaN,
+    zero: setup(inputs, 'zeroError'),
+    sense: setup(inputs, 'probeSense'),
   };
 }
 
@@ -83,11 +107,13 @@ function derive(state: Float64Array, s: Charges, t: number): void {
   const [f1, f2] = fieldsAt(s, s.r0);
   state[CLOCK] = t;
   state[PROBE] = r;
-  state[FIELD] = e1 + e2;
-  state[FIELD_ONE] = f1;
-  state[FIELD_TWO] = f2;
-  state[FIELD_SUM] = f1 + f2;
-  state[FORCE] = s.q * (f1 + f2);
+  // What the meter reads: the sign of its sense, plus its zero error on the total; the field's own
+  // parts (E1, E2) are the computer's split of that reading, so they carry the sense only.
+  state[FIELD] = s.sense * (e1 + e2) + s.zero;
+  state[FIELD_ONE] = s.sense * f1;
+  state[FIELD_TWO] = s.sense * f2;
+  state[FIELD_SUM] = s.sense * (f1 + f2) + s.zero;
+  state[FORCE] = s.q * state[FIELD_SUM];
 }
 
 /**
@@ -103,6 +129,7 @@ function derive(state: Float64Array, s: Charges, t: number): void {
  */
 export const pointChargesModel: SimulationModel = {
   id: 'electric.point-charges',
+  // Phase N8d setup inputs, each optional (absent: as it should be): `zeroError`, `probeSense`.
   inputs: [
     'charge',
     'secondCharge',

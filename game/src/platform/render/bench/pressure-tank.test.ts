@@ -49,3 +49,33 @@ describe('pressure tank', () => {
     expect(named('liquid').material).not.toBe(water);
   });
 });
+
+describe('pressure tank by hand (Phase N5-A)', () => {
+  /** The pieces named fitted, slid as given; no run. */
+  const handPose = (fitted: Record<string, number>): BenchPose => ({
+    status: 'configured',
+    parameters: { liquid: 1, depth: 0.15, rulerResolution: 0.001 },
+    sample: {},
+    piece: (id) =>
+      id in fitted
+        ? { fitted: true, slide: fitted[id] ?? 0, turn: 0 }
+        : { fitted: false, slide: 0, turn: 0 },
+  });
+
+  it('draws the liquid, the probe with its stop and the manometer only once fitted', () => {
+    const { rig, named } = build();
+    rig.pose(handPose({}), 0);
+    for (const name of ['liquid', 'probe', 'depth-stop', 'manometer']) {
+      expect(named(name).visible, name).toBe(false);
+    }
+    rig.pose(handPose({ liquid: 0, probe: 0.15, manometer: 0.01 }), 0);
+    for (const name of ['liquid', 'probe', 'depth-stop', 'manometer']) {
+      expect(named(name).visible, name).toBe(true);
+    }
+    // The stop's marker 15 cm under the surface, where the probe (still at the surface) will stop.
+    expect(named('probe').position.y - named('depth-stop').position.y).toBeCloseTo(0.15, 12);
+    // The manometer's scale where the hand slid it, 1 cm off its zero.
+    expect(named('manometer-scale').position.y).toBeCloseTo(0.01, 12);
+    rig.dispose();
+  });
+});

@@ -15,7 +15,7 @@ import { RIPPLE_GLSL } from './ripples';
  * sides and hardly through its middle, so a liquid's level and the scale stay where they are. Its
  * filter tint and darker edge stay.
  *
- * Ripples (Ultra's liquids, ContainerView.ts `stirred`): a stirred liquid's surface drawn again
+ * Ripples (High's liquids, ContainerView.ts `stirred`): a stirred liquid's surface drawn again
  * first, from the picture looked up a little off by the ripples' slope — what is under it (the
  * bottom, its print, the tile) wobbles in rings from where a stream or a drop falls in, as through
  * real water — and lighter and darker where the rings gather and spread the light (the bright rings
@@ -193,6 +193,18 @@ void main() { gl_FragColor = texture2D( tParticles, vUv ); }`,
 
 const NO_CHILDREN: THREE.Object3D[] = [];
 
+/** A full-screen quad's attributes (FullScreenQuad's: position and uv), empty: never drawn. */
+const QUAD_STAND_IN = new THREE.BufferGeometry();
+QUAD_STAND_IN.setAttribute('position', new THREE.Float32BufferAttribute([], 3));
+QUAD_STAND_IN.setAttribute('uv', new THREE.Float32BufferAttribute([], 2));
+
+/** A scene that only shows the glass in view (its children set for one render), its matrices left. */
+function glassStandIn(): THREE.Scene {
+  const scene = new THREE.Scene();
+  scene.matrixWorldAutoUpdate = false; // each mesh updated its own, as before
+  return scene;
+}
+
 /** Whether an object and every parent of it are shown (drawn on its own, its parents are not asked). */
 function shown(object: THREE.Object3D): boolean {
   for (let o: THREE.Object3D | null = object; o; o = o.parent) if (!o.visible) return false;
@@ -245,11 +257,21 @@ export class EffectsPass extends Pass {
     depthTest: false,
     depthWrite: false,
   });
+  /** The see-through material for the sides it is not set to now (glassFor; stand-ins only). */
+  private readonly glassSides = new Map<THREE.Side, THREE.ShaderMaterial>();
   private readonly quad = new FullScreenQuad();
   private readonly particles: THREE.WebGLRenderTarget;
   private readonly clearColor = new THREE.Color();
   private readonly frustum = new THREE.Frustum();
   private readonly viewProjection = new THREE.Matrix4();
+  /**
+   * The glass in view drawn in one render, a stand-in scene shown them as its children (their
+   * parents unchanged), not one render each (perf audit 2026-12-16): each render does three's
+   * whole set-up again (its state, lists, lights, shadows), 30-50 times a frame in a lab.
+   */
+  private readonly glassScene = glassStandIn();
+  private readonly glassInView: THREE.Mesh[] = [];
+  private readonly glassOwn: (THREE.Material | THREE.Material[])[] = [];
 
   constructor(
     private readonly camera: THREE.PerspectiveCamera,
@@ -269,6 +291,54 @@ export class EffectsPass extends Pass {
     // Soft from the start: the shader warm-up then compiles the programs drawn (no hitch at a fire).
     const p = this.particles;
     softParticles(depth, camera.near, camera.far, 1 / p.width, 1 / p.height, 0.5);
+  }
+
+  /**
+   * What this pass would draw of `objects`, to compile ahead (N11 wing entry, 2026-12-14). It
+   * draws each glass mesh as a scene of its own — in the see-through material, with its children
+   * (the sheen pass's twin) as they are — so with no light at all, and three keys a program on the
+   * lights it is drawn with: none of those programs is the world pass's. Compiled with the scene
+   * only, they linked in the first frame a lab's glass came into view (3 programs, 0.09 s on the
+   * RTX 5070 laptop at High, a few metres into the Physics gallery). Stand-ins: a copy of each glass
+   * mesh in the see-through material on its side, a copy of each mesh under it, the depth copy and
+   * the particles' overlay (full-screen quads) and the particle pools. To be compiled in an empty
+   * scene into the composer's target; nothing here is drawn.
+   */
+  standIns(objects: readonly THREE.Object3D[]): THREE.Object3D[] {
+    const glass = this.through.glass();
+    const out: THREE.Object3D[] = [];
+    for (const object of objects) {
+      const mesh = object as THREE.Mesh;
+      if (!glass.has(mesh)) continue;
+      const own = mesh.material;
+      const copy = mesh.clone(false); // an instanced mesh stays instanced
+      copy.material = this.glassFor(Array.isArray(own) ? THREE.FrontSide : own.side);
+      out.push(copy);
+      mesh.traverse((part) => {
+        if (part !== mesh && (part as Partial<THREE.Mesh>).material) out.push(part.clone(false));
+      });
+    }
+    if (out.length === 0) return out;
+    out.push(new THREE.Mesh(QUAD_STAND_IN, DEPTH_COPY), new THREE.Mesh(QUAD_STAND_IN, OVER));
+    for (const points of particlePools()) out.push(points.clone(false));
+    return out;
+  }
+
+  /**
+   * The see-through material as it is drawn on a mesh of `side` (render sets its side per mesh, so
+   * the material itself may be on another side by the time a stand-in is compiled): a copy per
+   * side, kept as long as the pass. Same shaders (three shares their cache ids), so the same
+   * programs, which a copy holds on to (a program goes with its last material).
+   */
+  private glassFor(side: THREE.Side): THREE.ShaderMaterial {
+    let copy = this.glassSides.get(side);
+    if (!copy) {
+      copy = this.glassMaterial.clone();
+      copy.uniforms = this.glassIn; // the same uniforms (nothing reads them while compiling)
+      copy.side = side;
+      this.glassSides.set(side, copy);
+    }
+    return copy;
   }
 
   /** Hides the glass and particles for the world pass (they are drawn here instead). */
@@ -303,8 +373,11 @@ export class EffectsPass extends Pass {
       renderer.setRenderTarget(readBuffer);
       const glass = this.through.glass();
       let first = true;
+      const inView = this.glassInView;
+      const own = this.glassOwn;
       for (const mesh of glass) {
-        if (!shown(mesh) || !mesh.layers.test(camera.layers)) continue;
+        // (The layer first: a room asleep or behind a shut door has its meshes on another one.)
+        if (!mesh.layers.test(camera.layers) || !shown(mesh)) continue;
         if (mesh.frustumCulled && !this.frustum.intersectsObject(mesh)) continue;
         if (first) {
           // The opaque depth, so glass is hidden behind what stands in front of it.
@@ -319,11 +392,32 @@ export class EffectsPass extends Pass {
           u.uNear.value = camera.near;
           u.uFar.value = camera.far;
         }
-        const own = mesh.material;
-        this.glassMaterial.side = Array.isArray(own) ? THREE.FrontSide : own.side;
-        mesh.material = this.glassMaterial;
-        renderer.render(mesh, camera);
-        mesh.material = own;
+        const material = mesh.material;
+        own.push(material);
+        // The see-through material on its side (the same programs: glassFor).
+        mesh.material = this.glassFor(Array.isArray(material) ? THREE.FrontSide : material.side);
+        mesh.updateMatrixWorld(); // as rendering it on its own did
+        inView.push(mesh);
+      }
+      if (inView.length > 0) {
+        // Drawn in the order they were met, each followed by its children (the sheen pass), as
+        // each render drew them; not sorted (three would sort what one render each never was).
+        const sort = renderer.sortObjects;
+        renderer.sortObjects = false;
+        this.glassScene.children = inView;
+        try {
+          renderer.render(this.glassScene, camera);
+        } finally {
+          this.glassScene.children = NO_CHILDREN;
+          renderer.sortObjects = sort;
+          for (let i = 0; i < inView.length; i++) {
+            const material = own[i];
+            const mesh = inView[i];
+            if (mesh && material) mesh.material = material;
+          }
+          inView.length = 0;
+          own.length = 0;
+        }
       }
       // The particles: soft against the opaque scene, at half resolution, then laid over.
       const p = this.particles;
@@ -415,6 +509,7 @@ export class EffectsPass extends Pass {
     this.through.showGlass(true);
     this.particles.dispose();
     this.glassMaterial.dispose();
+    for (const copy of this.glassSides.values()) copy.dispose();
     this.rippleMaterial.dispose();
     this.copyMaterial.dispose();
     this.quad.dispose();

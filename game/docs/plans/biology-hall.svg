@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 911.25 760" font-family="Segoe UI, Arial, sans-serif">
+<rect width="100%" height="100%" fill="#f7f8fa"/>
+<line x1="40" y1="50" x2="40" y2="500" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="90" y1="50" x2="90" y2="500" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="140" y1="50" x2="140" y2="500" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="190" y1="50" x2="190" y2="500" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="240" y1="50" x2="240" y2="500" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="290" y1="50" x2="290" y2="500" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="340" y1="50" x2="340" y2="500" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="390" y1="50" x2="390" y2="500" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="440" y1="50" x2="440" y2="500" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="490" y1="50" x2="490" y2="500" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="540" y1="50" x2="540" y2="500" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="590" y1="50" x2="590" y2="500" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="640" y1="50" x2="640" y2="500" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="690" y1="50" x2="690" y2="500" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="740" y1="50" x2="740" y2="500" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="790" y1="50" x2="790" y2="500" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="840" y1="50" x2="840" y2="500" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="40" y1="50" x2="871.3" y2="50" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="40" y1="100" x2="871.3" y2="100" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="40" y1="150" x2="871.3" y2="150" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="40" y1="200" x2="871.3" y2="200" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="40" y1="250" x2="871.3" y2="250" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="40" y1="300" x2="871.3" y2="300" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="40" y1="350" x2="871.3" y2="350" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="40" y1="400" x2="871.3" y2="400" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="40" y1="450" x2="871.3" y2="450" stroke="#e6e9ee" stroke-width="1"/>
+<line x1="40" y1="500" x2="871.3" y2="500" stroke="#e6e9ee" stroke-width="1"/>
+<text x="455.625" y="20" font-size="14" fill="#0d1b26" text-anchor="middle" font-weight="700"><tspan x="455.625" dy="4.9">Phòng thí nghiệm Sinh học — một phòng 25 × 18 m, cao 5,5 m, và nhà kính 8 × 10 m (Phase N, bản vẽ N0; 1 ô = 2 m)</tspan></text>
+<rect x="246.3" y="50" width="625.0" height="450.0" rx="0" fill="none" fill-opacity="1" stroke="#2c3e50" stroke-width="5"/>
+<rect x="40" y="200" width="200.0" height="250.0" rx="0" fill="#e3f2e1" fill-opacity="0.9" stroke="#2e7d32" stroke-width="4"/>
+<text x="131.2" y="392.5" font-size="10" fill="#1b5e20" text-anchor="middle" font-weight="700"><tspan x="131.2" dy="3.5">Nhà kính (kính, ẩm, ánh sáng trời)</tspan></text>
+<text x="131.2" y="406.3" font-size="9" fill="#1b5e20" text-anchor="middle"><tspan x="131.2" dy="3.1">8 × 10 m, cao 4,5 m</tspan></text>
+<line x1="871.3" y1="222.5" x2="871.3" y2="252.5" stroke="#f7f8fa" stroke-width="9"/>
+<text x="885.3" y="237.5" font-size="10" fill="#0d1b26" text-anchor="middle" transform="rotate(90 885.3 237.5)"><tspan x="885.3" dy="3.5">cửa ra sảnh (giữ nguyên)</tspan></text>
+<line x1="246.3" y1="300" x2="246.3" y2="350" stroke="#ffffff" stroke-width="9"/>
+<line x1="240" y1="300" x2="240" y2="350" stroke="#ffffff" stroke-width="9"/>
+<rect x="240" y="300" width="6.3" height="50.0" rx="2" fill="#a5d6a7" fill-opacity="1" stroke="#1f2d3a" stroke-width="1"/>
+<text x="243.1" y="372.5" font-size="8" fill="#1b5e20" text-anchor="middle" font-weight="700"><tspan x="243.1" dy="-1.8">cửa kính</tspan><tspan x="243.1" dy="9.2">nhà kính</tspan></text>
+<line x1="871.3" y1="429.3" x2="800.5" y2="500" stroke="#1565c0" stroke-width="7"/>
+<text x="811.3" y="458.8" font-size="9.5" fill="#1565c0" text-anchor="end" font-weight="700"><tspan x="811.3" dy="-2.1">Bảng điện tử lớn</tspan><tspan x="811.3" dy="10.9">(4 m, góc đông nam)</tspan></text>
+<rect x="801.3" y="410" width="55.0" height="27.5" rx="2" fill="#d6e6fb" fill-opacity="0.5" stroke="#1f2d3a" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="828.8" y="423.8" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="828.8" dy="2.8">chỗ đứng xem</tspan></text>
+<rect x="867.5" y="317.5" width="3.8" height="40.0" rx="2" fill="#9aa7b4" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="853.7" y="337.5" font-size="9" fill="#0d1b26" text-anchor="middle" transform="rotate(-90 853.7 337.5)"><tspan x="853.7" dy="3.1">bảng GV</tspan></text>
+<rect x="867.3" y="143.5" width="4.0" height="4.0" rx="2" fill="#e57373" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="861.3" y="145.5" font-size="8" fill="#0d1b26" text-anchor="end"><tspan x="861.3" dy="2.8">bình chữa cháy</tspan></text>
+<rect x="261.3" y="50" width="50.0" height="15.0" rx="2" fill="#f2c879" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="286.3" y="57.5" font-size="9" fill="#0d1b26" text-anchor="middle" font-weight="700"><tspan x="286.3" dy="3.1">A</tspan></text>
+<text x="286.3" y="77.5" font-size="7.5" fill="#0d1b26" text-anchor="middle"><tspan x="286.3" dy="2.6">Kính hiển vi</tspan></text>
+<rect x="313.8" y="50" width="50.0" height="15.0" rx="2" fill="#f2c879" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="338.8" y="57.5" font-size="9" fill="#0d1b26" text-anchor="middle" font-weight="700"><tspan x="338.8" dy="3.1">B</tspan></text>
+<text x="338.8" y="77.5" font-size="7.5" fill="#0d1b26" text-anchor="middle"><tspan x="338.8" dy="-1.7">Tiêu bản,</tspan><tspan x="338.8" dy="8.6">thuốc nhuộm</tspan></text>
+<rect x="366.3" y="50" width="50.0" height="15.0" rx="2" fill="#f2c879" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="391.3" y="57.5" font-size="9" fill="#0d1b26" text-anchor="middle" font-weight="700"><tspan x="391.3" dy="3.1">C</tspan></text>
+<text x="391.3" y="77.5" font-size="7.5" fill="#0d1b26" text-anchor="middle"><tspan x="391.3" dy="-1.7">Dụng cụ</tspan><tspan x="391.3" dy="8.6">thủy tinh (kệ)</tspan></text>
+<rect x="418.8" y="50" width="50.0" height="15.0" rx="2" fill="#f2c879" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="443.7" y="57.5" font-size="9" fill="#0d1b26" text-anchor="middle" font-weight="700"><tspan x="443.7" dy="3.1">D</tspan></text>
+<text x="443.7" y="77.5" font-size="7.5" fill="#0d1b26" text-anchor="middle"><tspan x="443.7" dy="-1.7">Dụng cụ đo,</tspan><tspan x="443.7" dy="8.6">máy tính bảng</tspan></text>
+<rect x="471.3" y="50" width="50.0" height="15.0" rx="2" fill="#9fb8d6" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="496.3" y="57.5" font-size="9" fill="#0d1b26" text-anchor="middle" font-weight="700"><tspan x="496.3" dy="3.1">E</tspan></text>
+<text x="496.3" y="77.5" font-size="7.5" fill="#0d1b26" text-anchor="middle"><tspan x="496.3" dy="2.6">Thuốc thử</tspan></text>
+<rect x="523.8" y="50" width="50.0" height="15.0" rx="2" fill="#f2c879" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="548.8" y="57.5" font-size="9" fill="#0d1b26" text-anchor="middle" font-weight="700"><tspan x="548.8" dy="3.1">F</tspan></text>
+<text x="548.8" y="77.5" font-size="7.5" fill="#0d1b26" text-anchor="middle"><tspan x="548.8" dy="-1.7">Mô hình,</tspan><tspan x="548.8" dy="8.6">di truyền</tspan></text>
+<rect x="390" y="482.5" width="17.5" height="17.5" rx="2" fill="#cfe8f3" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="398.8" y="473.8" font-size="9" fill="#0d1b26" text-anchor="middle" font-weight="700"><tspan x="398.8" dy="3.1">G</tspan></text>
+<rect x="413.8" y="482.5" width="22.5" height="17.5" rx="2" fill="#f8d0b0" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="425" y="473.8" font-size="9" fill="#0d1b26" text-anchor="middle" font-weight="700"><tspan x="425" dy="3.1">H</tspan></text>
+<text x="381.3" y="491.2" font-size="7.5" fill="#0d1b26" text-anchor="end"><tspan x="381.3" dy="-1.7">G tủ lạnh 4 °C</tspan><tspan x="381.3" dy="8.6">H tủ ấm 25–37 °C</tspan></text>
+<rect x="492" y="488.8" width="30.0" height="11.2" rx="2" fill="#e9e4d8" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="507" y="473.8" font-size="8" fill="#0d1b26" text-anchor="middle" font-weight="700"><tspan x="507" dy="2.8">I  Mẫu vật</tspan></text>
+<rect x="546.3" y="485" width="50.0" height="15.0" rx="2" fill="#9fd3e6" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="571.3" y="475" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="571.3" dy="2.8">bồn rửa</tspan></text>
+<rect x="671.3" y="480" width="50.0" height="20.0" rx="2" fill="#c8e6c9" fill-opacity="0.85" stroke="#1f2d3a" stroke-width="1"/>
+<text x="696.3" y="470" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="696.3" dy="2.8">kính hiển vi số</tspan></text>
+<rect x="632.5" y="498.5" width="27.5" height="1.5" rx="2" fill="#6a1b9a" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="0.5"/>
+<rect x="246.3" y="107.3" width="20.0" height="50.0" rx="2" fill="#c8e6c9" fill-opacity="0.85" stroke="#1f2d3a" stroke-width="1"/>
+<text x="273.8" y="132.5" font-size="8" fill="#0d1b26" text-anchor="start"><tspan x="273.8" dy="-1.8">thẩm thấu</tspan><tspan x="273.8" dy="9.2">(bàn sát tường)</tspan></text>
+<rect x="698.8" y="142" width="50.0" height="20.0" rx="2" fill="#c8e6c9" fill-opacity="0.85" stroke="#1f2d3a" stroke-width="1"/>
+<text x="723.8" y="172.5" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="723.8" dy="2.8">quang hợp</tspan></text>
+<rect x="746.3" y="50" width="50.0" height="20.0" rx="2" fill="#c8e6c9" fill-opacity="0.85" stroke="#1f2d3a" stroke-width="1"/>
+<text x="771.3" y="82.5" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="771.3" dy="2.8">enzim</tspan></text>
+<rect x="590.9" y="50" width="75.0" height="17.5" rx="2" fill="#b9c7d6" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="628.4" y="80" font-size="7.5" fill="#0d1b26" text-anchor="middle"><tspan x="628.4" dy="2.6">bàn kính hiển vi (trưng bày)</tspan></text>
+<rect x="728.8" y="372.5" width="60.0" height="30.0" rx="2" fill="#b9c7d6" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="758.8" y="387.5" font-size="7.5" fill="#0d1b26" text-anchor="middle"><tspan x="758.8" dy="2.6">đảo kính hiển vi</tspan></text>
+<rect x="371.3" y="200" width="300.0" height="20.0" rx="0" fill="#b9c7d6" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<rect x="371.3" y="380" width="300.0" height="20.0" rx="0" fill="#b9c7d6" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<rect x="651.3" y="247.5" width="20.0" height="50.0" rx="0" fill="#b9c7d6" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<rect x="651.3" y="302.5" width="20.0" height="50.0" rx="0" fill="#b9c7d6" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<rect x="371.3" y="227.5" width="20.0" height="50.0" rx="0" fill="#b9c7d6" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<rect x="371.3" y="322.5" width="20.0" height="50.0" rx="0" fill="#b9c7d6" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<rect x="371.3" y="277.5" width="20.0" height="45.0" rx="0" fill="#ffd54f" fill-opacity="0.85" stroke="#1f2d3a" stroke-width="1.5"/>
+<text x="361.3" y="300" font-size="9" fill="#8d6e00" text-anchor="end" font-weight="700"><tspan x="361.3" dy="-2.0">tấm lật</tspan><tspan x="361.3" dy="10.3">(lối vào)</tspan></text>
+<text x="521.3" y="305" font-size="9.5" fill="#2c3e50" text-anchor="middle" font-weight="700"><tspan x="521.3" dy="-7.6">Bàn chữ O — ngoài 12 × 8 m, mặt bàn sâu 0,8 m, cao 0,9 m</tspan><tspan x="521.3" dy="10.9">lòng trong 10,4 × 6,4 m: làm được cả hai phía</tspan><tspan x="521.3" dy="10.9">30 chỗ làm việc (2 m: tấm lót, ổ điện, lỗ cắm giá)</tspan></text>
+<text x="396.3" y="188.8" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="396.3" dy="2.8">1</tspan></text>
+<text x="396.3" y="411.3" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="396.3" dy="2.8">7</tspan></text>
+<line x1="421.3" y1="200" x2="421.3" y2="220" stroke="#1f2d3a" stroke-width="1"/>
+<line x1="421.3" y1="380" x2="421.3" y2="400" stroke="#1f2d3a" stroke-width="1"/>
+<text x="446.3" y="188.8" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="446.3" dy="2.8">2</tspan></text>
+<text x="446.3" y="411.3" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="446.3" dy="2.8">8</tspan></text>
+<line x1="471.3" y1="200" x2="471.3" y2="220" stroke="#1f2d3a" stroke-width="1"/>
+<line x1="471.3" y1="380" x2="471.3" y2="400" stroke="#1f2d3a" stroke-width="1"/>
+<text x="496.3" y="188.8" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="496.3" dy="2.8">3</tspan></text>
+<text x="496.3" y="411.3" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="496.3" dy="2.8">9</tspan></text>
+<line x1="521.3" y1="200" x2="521.3" y2="220" stroke="#1f2d3a" stroke-width="1"/>
+<line x1="521.3" y1="380" x2="521.3" y2="400" stroke="#1f2d3a" stroke-width="1"/>
+<text x="546.3" y="188.8" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="546.3" dy="2.8">4</tspan></text>
+<text x="546.3" y="411.3" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="546.3" dy="2.8">10</tspan></text>
+<line x1="571.3" y1="200" x2="571.3" y2="220" stroke="#1f2d3a" stroke-width="1"/>
+<line x1="571.3" y1="380" x2="571.3" y2="400" stroke="#1f2d3a" stroke-width="1"/>
+<text x="596.3" y="188.8" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="596.3" dy="2.8">5</tspan></text>
+<text x="596.3" y="411.3" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="596.3" dy="2.8">11</tspan></text>
+<line x1="621.3" y1="200" x2="621.3" y2="220" stroke="#1f2d3a" stroke-width="1"/>
+<line x1="621.3" y1="380" x2="621.3" y2="400" stroke="#1f2d3a" stroke-width="1"/>
+<text x="646.3" y="188.8" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="646.3" dy="2.8">6</tspan></text>
+<text x="646.3" y="411.3" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="646.3" dy="2.8">12</tspan></text>
+<text x="682.5" y="272.5" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="682.5" dy="2.8">13</tspan></text>
+<text x="682.5" y="327.5" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="682.5" dy="2.8">14</tspan></text>
+<text x="360" y="252.5" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="360" dy="2.8">15</tspan></text>
+<text x="360" y="347.5" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="360" dy="2.8">16</tspan></text>
+<text x="521.3" y="242.5" font-size="8" fill="#455a64" text-anchor="middle"><tspan x="521.3" dy="2.8">chỗ làm phía ngoài 1–16; phía trong T1–T6 (bắc), T7–T12 (nam), T13–T14 (đông)</tspan></text>
+<rect x="40" y="245" width="11.2" height="35.0" rx="2" fill="#a5d6a7" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<rect x="40" y="295" width="11.2" height="35.0" rx="2" fill="#a5d6a7" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<rect x="40" y="345" width="11.2" height="35.0" rx="2" fill="#a5d6a7" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="58.8" y="312.5" font-size="8" fill="#0d1b26" text-anchor="middle" transform="rotate(-90 58.8 312.5)"><tspan x="58.8" dy="2.8">kệ cây 1–3</tspan></text>
+<rect x="63.7" y="438.8" width="35.0" height="11.2" rx="2" fill="#a5d6a7" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="81.2" y="431.3" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="81.2" dy="2.8">kệ cây 4</tspan></text>
+<rect x="133.8" y="435" width="50.0" height="15.0" rx="2" fill="#9fd3e6" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="158.8" y="427.5" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="158.8" dy="2.8">bồn ươm cây</tspan></text>
+<rect x="115" y="202.5" width="50.0" height="20.0" rx="0" fill="#b9c7d6" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="140" y="245" font-size="8" fill="#0d1b26" text-anchor="middle"><tspan x="140" dy="2.8">hộp mầm (hướng động)</tspan></text>
+<text x="136.3" y="317.5" font-size="8" fill="#1b5e20" text-anchor="middle"><tspan x="136.3" dy="-11.0">cây sống: rong (quang hợp),</tspan><tspan x="136.3" dy="9.2">cành lá (thoát hơi nước),</tspan><tspan x="136.3" dy="9.2">đậu Hà Lan (Mendel),</tspan><tspan x="136.3" dy="9.2">cây mầm (hướng động), hành</tspan></text>
+<text x="521.3" y="445" font-size="9" fill="#37474f" text-anchor="middle"><tspan x="521.3" dy="3.1">Sàn trống: đi lại giữa tủ và bàn chữ O (lối đi ≥ 1,2 m)</tspan></text>
+<text x="40" y="530" font-size="11" fill="#0d1b26" text-anchor="start" font-weight="700"><tspan x="40" dy="3.8">Chú thích:</tspan></text>
+<rect x="40" y="548" width="25" height="17.5" rx="2" fill="#f2c879" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="72" y="556.75" font-size="10" fill="#0d1b26" text-anchor="start"><tspan x="72" dy="3.5">tủ có nhãn, đóng (sâu 0,6 m, cao 2,1 m)</tspan></text>
+<rect x="330" y="548" width="25" height="17.5" rx="2" fill="#b9c7d6" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="362" y="556.75" font-size="10" fill="#0d1b26" text-anchor="start"><tspan x="362" dy="3.5">mặt bàn</tspan></text>
+<rect x="620" y="548" width="25" height="17.5" rx="2" fill="#ffd54f" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="652" y="556.75" font-size="10" fill="#0d1b26" text-anchor="start"><tspan x="652" dy="3.5">tấm lật</tspan></text>
+<rect x="40" y="576" width="25" height="17.5" rx="2" fill="#c8e6c9" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="72" y="584.75" font-size="10" fill="#0d1b26" text-anchor="start"><tspan x="72" dy="3.5">chỗ làm sát tường (thí nghiệm mở bảng làm việc)</tspan></text>
+<rect x="330" y="576" width="25" height="17.5" rx="2" fill="#e3f2e1" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="362" y="584.75" font-size="10" fill="#0d1b26" text-anchor="start"><tspan x="362" dy="3.5">nhà kính</tspan></text>
+<rect x="620" y="576" width="25" height="17.5" rx="2" fill="#9fb8d6" fill-opacity="0.8" stroke="#1f2d3a" stroke-width="1"/>
+<text x="652" y="584.75" font-size="10" fill="#0d1b26" text-anchor="start"><tspan x="652" dy="3.5">tủ thuốc thử (kính bảo hộ khi dùng)</tspan></text>
+<text x="40" y="622" font-size="10" fill="#455a64" text-anchor="start"><tspan x="40" dy="3.5">Toạ độ thế giới: x −28,25…5 (tây → đông), z −7,5…10,5 (bắc → nam); phòng chính x −20…5, nhà kính x −28,25…−20,25, z −1,5…8,5.</tspan></text>
+<text x="40" y="638" font-size="10" fill="#455a64" text-anchor="start"><tspan x="40" dy="3.5">Tường đông và cửa ra sảnh giữ nguyên chỗ; tường bắc giữ nguyên (z −7,5), phòng nới 3 m về phía nam và 5 m về phía tây.</tspan></text>
+</svg>

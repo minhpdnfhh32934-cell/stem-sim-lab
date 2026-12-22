@@ -230,3 +230,52 @@ describe('pendulum model against independent references', () => {
     }
   });
 });
+
+// Phase N8b: the light gate as the hand set it up — the period worked out from its beam, never
+// relabelled; the swing itself (and the theory) is unchanged.
+describe('pendulum timed by a gate set up wrong (Phase N8b)', () => {
+  const swing = (extra: Record<string, number>) => {
+    const inputs = { length: 1, angle: 10, gravity: 9.81, mass: 0.5, omega0: 0, ...extra };
+    const state = new Float64Array(pendulumModel.variables.length);
+    pendulumModel.init(inputs, state);
+    for (let i = 0; i < 1e6 && !pendulumModel.isComplete?.(state, inputs); i++) {
+      pendulumModel.step(state, 0.001, inputs);
+    }
+    return Object.fromEntries(pendulumModel.variables.map((v, i) => [v, state[i] ?? NaN]));
+  };
+
+  it('under the pivot, with its lead in, it times as before', () => {
+    expect(swing({ gateOffset: 0, gateLead: 1 })).toEqual(swing({}));
+  });
+
+  it('a gate aside of the lowest point times unequal half swings: the period comes out off', () => {
+    const right = swing({});
+    const aside = swing({ gateOffset: 0.05 }); // 5 cm towards the release side
+    const exact = pendulumModel.predict?.({ length: 1, angle: 10, gravity: 9.81, mass: 0.5 });
+    expect(right.period).toBeCloseTo(exact?.period ?? 0, 4);
+    // 6 cuts, 5 half swings alternating long, short: off by a fifth of their difference.
+    expect(Math.abs((aside.period ?? 0) - (right.period ?? 0))).toBeGreaterThan(0.01);
+    expect(aside.crossings).toBe(right.crossings);
+    // The swing is the same: its last turning point, its angle there.
+    expect(aside.theta).toBeCloseTo(right.theta ?? 0, 12);
+  });
+
+  it('times nothing with its lead out, or aside beyond the swing', () => {
+    expect(swing({ gateLead: 0 }).period).toBe(0);
+    expect(swing({ gateLead: 0 }).crossings).toBe(0);
+    // 10° on 1 m reaches 0.17 m aside: a gate 0.25 m aside is never cut.
+    expect(swing({ gateOffset: 0.25 }).period).toBe(0);
+  });
+});
+
+describe('pendulum let go off a protractor not zeroed (Phase N8b)', () => {
+  it('starts from the angle read plus the offset: the swing and its theory are the real ones', () => {
+    const inputs = { length: 1, angle: 10, gravity: 9.81, mass: 0.5, omega0: 0 };
+    const state = new Float64Array(pendulumModel.variables.length);
+    pendulumModel.init({ ...inputs, angleOffset: 4 }, state);
+    expect(state[pendulumModel.variables.indexOf('theta')]).toBeCloseTo(14 * DEG, 12);
+    const off = pendulumModel.predict?.({ ...inputs, angleOffset: 4 });
+    const real = pendulumModel.predict?.({ ...inputs, angle: 14 });
+    expect(off).toEqual(real);
+  });
+});

@@ -41,16 +41,42 @@ export function rippleWavenumber(omega: number, depth: number): number {
   return (lo + hi) / 2;
 }
 
+/**
+ * How far (m) the line of the dippers stands behind the tank's centre, where the depth is the
+ * nominal `depth`: the vibrator's bridge is 0.10 m behind it (the item's mount at z = −0.10).
+ */
+export const DIPPER_LINE_M = 0.1;
+
+/**
+ * Phase N8d, what the apparatus as set up does (each absent: as it should be), as [input, default,
+ * accepts, rule]: `tilt` the slope of the tank's floor, front to back (m of height per m, + the
+ * floor lower at the back, where the dippers are; a levelling foot off level): the water, whose
+ * surface is level, is deeper there by tilt·0.10 m.
+ */
+const SETUP: readonly (readonly [string, number, (value: number) => boolean, string])[] = [
+  ['tilt', 0, (x) => Number.isFinite(x) && Math.abs(x) < 0.5, 'a slope between −0.5 and 0.5'],
+];
+
+function setup(inputs: Readonly<Record<string, number>>, id: string): number {
+  const entry = SETUP.find((e) => e[0] === id);
+  if (!entry) throw new Error(`Ripple tank setup input "${id}" is unknown`);
+  const [, fallback, accepts, rule] = entry;
+  const value = inputs[id] ?? fallback;
+  if (!accepts(value)) throw new Error(`Ripple tank input "${id}" must be ${rule}, got ${value}`);
+  return value;
+}
+
 function tank(inputs: Readonly<Record<string, number>>) {
+  const depth = (inputs.depth ?? NaN) + setup(inputs, 'tilt') * DIPPER_LINE_M;
   for (const [id, accepts, rule] of DOMAIN) {
-    const value = inputs[id];
+    const value = id === 'depth' ? depth : inputs[id];
     if (value === undefined) throw new Error(`Ripple tank input "${id}" is missing`);
     if (!accepts(value)) throw new Error(`Ripple tank input "${id}" must be ${rule}, got ${value}`);
   }
   const f = inputs.frequency ?? NaN;
   const d = inputs.sourceSeparation ?? NaN;
   const omega = 2 * Math.PI * f;
-  const k = rippleWavenumber(omega, inputs.depth ?? NaN);
+  const k = rippleWavenumber(omega, depth);
   const lambda = (2 * Math.PI) / k;
   if (!(d > lambda)) {
     throw new Error(
@@ -99,6 +125,7 @@ function derive(state: Float64Array, s: Tank, t: number): void {
  */
 export const rippleTankModel: SimulationModel = {
   id: 'waves.ripple-tank',
+  // Phase N8d setup inputs, each optional (absent: as it should be): tilt (SETUP).
   inputs: ['frequency', 'sourceSeparation', 'depth', 'scanTime'],
   variables: [
     'clock',

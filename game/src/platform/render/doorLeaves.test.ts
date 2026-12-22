@@ -5,6 +5,7 @@ import type { Game } from '../../game/Game';
 import { bootTestGame, flush, placePlayer, untilIdle } from '../../game/testing';
 import type { WorldEntity } from '../../world/World';
 import { WorldRenderer } from './WorldRenderer';
+import { oldPhysicsHall } from '../../game/parkedPhysics';
 
 // Walk-through doors as drawn, without WebGL (init() is never called; private members are read
 // on purpose, as in WorldRenderer.test.ts): a leaf slides with its pair's fraction, and walking
@@ -16,7 +17,7 @@ const PHYSICS = [18.25, 0, -3] as const; // the Physics Lab's start in the hub's
 interface Drawn {
   followScenes(s: Disposables): void;
   addEntity(entity: WorldEntity): void;
-  slideLeaves(): void;
+  slideLeaves(dt: number): void;
   readonly views: ReadonlyMap<string, { mesh: THREE.Mesh; group: THREE.Group }>;
   readonly roomLights: { readonly slots: readonly THREE.SpotLight[] };
 }
@@ -27,7 +28,7 @@ afterEach(() => {
 });
 
 async function hub(): Promise<{ game: Game; view: Drawn }> {
-  const { game } = await bootTestGame();
+  const { game } = await bootTestGame({ content: oldPhysicsHall() });
   await game.newGame('researcher-male');
   const renderer = new WorldRenderer({} as HTMLElement, game, {} as HTMLCanvasElement);
   const subscriptions = new Disposables();
@@ -56,7 +57,7 @@ describe('walk-through doors, drawn', () => {
     view.addEntity(game.world.entity(id)!);
     const { mesh } = view.views.get(id)!;
     const at = () => {
-      view.slideLeaves();
+      view.slideLeaves(H);
       mesh.updateWorldMatrix(true, false);
       return mesh.getWorldPosition(new THREE.Vector3());
     };
@@ -72,6 +73,35 @@ describe('walk-through doors, drawn', () => {
     expect(at().z).toBeCloseTo(-4, 4); // fully open: 1 m along the wall
   });
 
+  it('a pair kicked in is drawn down on the Physics Lab floor beyond the doorway, and stands up again mended', async () => {
+    const { game, view } = await hub();
+    await game.scenes.attach('physics-lab');
+    game.update(H);
+    const ids = ['simlab-hub/door-physics', 'physics-lab/door-hub'];
+    for (const id of ids) view.addEntity(game.world.entity(id)!);
+    const drawn = (id: string) => {
+      const { mesh } = view.views.get(id)!;
+      mesh.updateWorldMatrix(true, false);
+      return mesh.getWorldPosition(new THREE.Vector3());
+    };
+    game.events.publish('DoorKicked', { entityId: ids[0]! });
+    expect(game.doors.broken(ids[0]!)).not.toBeNull();
+    for (let i = 0; i < 40; i++) view.slideLeaves(H); // FALL_S 0.55 s: down
+    const [hubLeaf, labLeaf] = ids.map(drawn);
+    // Both flat on the lab's floor east of the wall (x 12.95 and 13.30 in the hub's frame), the
+    // hub's leaf, the one kicked, on the lab's.
+    expect(labLeaf!.x).toBeGreaterThan(14);
+    expect(hubLeaf!.x).toBeGreaterThan(13.5);
+    expect(labLeaf!.y).toBeLessThan(0.1);
+    expect(hubLeaf!.y).toBeGreaterThan(labLeaf!.y);
+    game.events.publish('DoorMended', { entityId: ids[0]! });
+    for (let i = 0; i < 100; i++) view.slideLeaves(H); // MEND_S 1.4 s: up, into its open slot
+    const { mesh } = view.views.get(ids[1]!)!;
+    expect(mesh.rotation.x).toBe(0);
+    expect(mesh.position.y).toBe(0);
+    expect(mesh.position.x).toBe(game.doors.fraction(ids[1]!)); // travel 1
+  });
+
   it('lights the hub and the lab walked into as one while both are there', async () => {
     const { game, view } = await hub();
     placePlayer(game, [11.5, 0, -3], -Math.PI / 2); // 1.5 m before the hub's east door
@@ -82,9 +112,10 @@ describe('walk-through doors, drawn', () => {
     for (let i = 0; i < 120 && game.state.session.sceneId !== 'physics-lab'; i++) game.update(H);
     expect(game.state.session.sceneId).toBe('physics-lab');
     // Both scenes' room lights stay lit (residencyRooms.test.ts): the hub's key and the lab's
-    // three, each in the slot it had; nothing changed at the threshold.
+    // two (the hall's and the tall-rig corner's), each in the slot it had; nothing changed at the
+    // threshold.
     expect(PHYSICS).toEqual([18.25, 0, -3]);
     const keys = view.roomLights.slots.filter((s) => s.intensity > 0 && s.castShadow);
-    expect(keys.map((s) => +s.position.x.toFixed(3))).toEqual([0, 25.25, 24.25, 18.25]);
+    expect(keys.map((s) => +s.position.x.toFixed(3))).toEqual([0, 27.25, 45.25]);
   });
 });

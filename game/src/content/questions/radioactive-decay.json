@@ -592,10 +592,10 @@
         "draw": 1
       },
       "stem": "A weak simulated source (T½ = {halfLife} s, {initialRate} counts per second at the start) is counted in {countInterval} s intervals; the background is {background} counts/s. Decide whether each statement is true or false.",
-      "explain": "The first interval’s mean is about {@firstCount} counts; later intervals fall towards B·Δt = {@backgroundCount}, and those with N ≤ B·Δt are left out of the fit. With so few counts the fitted half-life scatters widely: a strong source and a long count steady it. The background cannot be ignored here.",
+      "explain": "The first interval’s mean is about {@firstCount} counts; later intervals fall towards B·Δt = {@backgroundCount}, and from the first one no longer clearly above it (N − B·Δt ≤ 2√N) they are left out of the fit. With so few counts the fitted half-life scatters widely: a strong source and a long count steady it. The background cannot be ignored here.",
       "vi": {
         "stem": "Một nguồn mô phỏng yếu (T½ = {halfLife} s, tốc độ đếm ban đầu {initialRate} xung/s) được đếm theo từng khoảng {countInterval} s; phông nền {background} xung/s. Mỗi nhận định sau đúng hay sai?",
-        "explain": "Số đếm trung bình của khoảng đầu tiên khoảng {@firstCount} xung; các khoảng sau giảm dần về B·Δt = {@backgroundCount}, và những khoảng có N ≤ B·Δt bị loại khỏi phép khớp. Với số đếm ít như vậy, chu kì bán rã khớp được dao động nhiều: nguồn mạnh và đếm lâu sẽ cho kết quả ổn định hơn. Ở đây không thể bỏ qua phông nền."
+        "explain": "Số đếm trung bình của khoảng đầu tiên khoảng {@firstCount} xung; các khoảng sau giảm dần về B·Δt = {@backgroundCount}, và từ khoảng đầu tiên không còn vượt rõ phông nền (N − B·Δt ≤ 2√N) trở đi, các khoảng bị loại khỏi phép khớp. Với số đếm ít như vậy, chu kì bán rã khớp được dao động nhiều: nguồn mạnh và đếm lâu sẽ cho kết quả ổn định hơn. Ở đây không thể bỏ qua phông nền."
       },
       "statements": [
         {

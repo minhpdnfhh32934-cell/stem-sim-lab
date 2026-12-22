@@ -1,6 +1,6 @@
 import type { GameConfig } from '../../core/config';
 import type { Texts } from '../../core/i18n';
-import type { Game } from '../../game/Game';
+import type { ControlSettings, Game } from '../../game/Game';
 import { EMBEDDED, simlabGame } from '../net/simlabHost';
 import { el, keyLabel } from './dom';
 
@@ -9,7 +9,7 @@ type Bindings = GameConfig['input']['bindings'];
 /** One row: what to press (keys, each a list of alternatives) and what it does. */
 interface Row {
   readonly keys: (b: Bindings, t: Texts) => readonly string[];
-  readonly does: (t: Texts) => string;
+  readonly does: (t: Texts, controls: Readonly<ControlSettings>) => string;
 }
 
 const first = (codes: readonly string[], t: Texts) => keyLabel(codes[0], t);
@@ -25,9 +25,16 @@ const GROUPS: readonly { title: (t: Texts) => string; rows: readonly Row[] }[] =
       {
         keys: (b, t) =>
           [b.moveForward, b.moveLeft, b.moveBack, b.moveRight].map((c) => first(c, t)),
-        does: (t) => t.ui('controls.move', 'Walk (or the arrow keys)'),
+        does: (t) => t.ui('controls.move', 'Move (or the arrow keys)'),
       },
-      { keys: (b, t) => [first(b.run, t)], does: (t) => t.ui('controls.run', 'Run, held') },
+      {
+        keys: (b, t) => [first(b.run, t)],
+        // With auto-run (the default) moving runs, and the key held walks.
+        does: (t, c) =>
+          c.runMode === 'auto'
+            ? t.ui('controls.walk', 'Walk, held (moving runs by itself)')
+            : t.ui('controls.run', 'Run, held'),
+      },
       { keys: (b, t) => [first(b.jump, t)], does: (t) => t.ui('controls.jump', 'Jump') },
       {
         keys: (_, t) => [t.ui('key.mouse', 'Mouse')],
@@ -45,7 +52,19 @@ const GROUPS: readonly { title: (t: Texts) => string; rows: readonly Row[] }[] =
       },
       {
         keys: (b, t) => [first(b.secondary, t)],
-        does: (t) => t.ui('controls.secondary', 'The other action shown, such as Inspect'),
+        does: (t) =>
+          t.ui(
+            'controls.secondary',
+            'Aimed at equipment: view its 3D model and info; else the other action shown',
+          ),
+      },
+      {
+        keys: (b, t) => [first(b.examine, t)],
+        does: (t) =>
+          t.ui(
+            'controls.examine',
+            'Holding a piece: view its 3D model, what it is, what it does and how it is used (G/F or Esc closes)',
+          ),
       },
       {
         keys: (b, t) => [first(b.throw, t)],
@@ -83,7 +102,11 @@ const GROUPS: readonly { title: (t: Texts) => string; rows: readonly Row[] }[] =
       },
       {
         keys: (_, t) => [t.ui('key.wheel', 'Wheel')],
-        does: (t) => t.ui('controls.wheel', 'Next or previous hotbar slot'),
+        does: (t) =>
+          t.ui(
+            'controls.wheel',
+            'Turn what you hold, or the apparatus you aim at, 15°; else the next or previous hotbar slot',
+          ),
       },
       {
         keys: (b, t) => [first(b.inventory, t)],
@@ -91,7 +114,7 @@ const GROUPS: readonly { title: (t: Texts) => string; rows: readonly Row[] }[] =
       },
       {
         keys: (b, t) => [first(b.tasks, t)],
-        does: (t) => t.ui('controls.tasks', 'The guided tasks of the lab: choose one or stop it'),
+        does: (t) => t.ui('controls.tasks', 'The guide you follow: see it, or stop it'),
       },
       {
         keys: (b, t) => [first(b.explain, t)],
@@ -165,7 +188,7 @@ const HANDS = {
       does: (t: Texts) =>
         t.ui(
           'controls.handUse',
-          'Like E: grab, use, a door (open the hand first); holding something, close and open the hand to put it down',
+          'Like E: grab, use, a door (open the hand first); holding something, close and open the hand to put it down; drag parts of the apparatus with the mouse',
         ),
     },
     {
@@ -218,7 +241,7 @@ export function controlGroups(game: Game): HTMLElement[] {
     for (const row of group.rows) {
       const keys = el('dt', 'controls-keys');
       keys.append(...row.keys(config.input.bindings, t).map((k) => el('kbd', undefined, k)));
-      list.append(keys, el('dd', 'controls-does', row.does(t)));
+      list.append(keys, el('dd', 'controls-does', row.does(t, game.controls)));
     }
     const section = el('section', 'controls-group');
     section.append(el('h3', 'controls-group-title', group.title(t)), list);
@@ -269,7 +292,9 @@ export class ControlsPanel {
   }
 
   show(): void {
-    if (!this.root.open) this.root.showModal();
+    if (this.root.open) return;
+    this.render(); // the run key's row follows the run mode
+    this.root.showModal();
   }
 }
 
@@ -306,7 +331,14 @@ function touchGroups(t: Texts): HTMLElement[] {
           'E',
           t.ui('touch.guideUse', 'Use what the dot in the middle points at: open, take, sit, talk'),
         ],
-        ['F', t.ui('touch.guideMore', 'Its other action, e.g. Inspect')],
+        [
+          'G',
+          t.ui(
+            'touch.guideMore',
+            'Aimed at equipment: view 3D model and info; else its other action',
+          ),
+        ],
+        ['F', t.ui('touch.guideExamine', 'Holding a piece: view its 3D model and use')],
         ['⤴', t.ui('touch.guideThrow', 'Throw what you hold')],
         ['R', t.ui('touch.guidePour', 'Hold: pour the glassware you hold')],
         ['C', t.ui('touch.guideCloser', 'Hold: look closer')],

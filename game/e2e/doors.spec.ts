@@ -10,6 +10,7 @@ import {
   walkToDoor,
   menuContinue,
 } from './support';
+import { SOON_FRONTS } from './station';
 
 // Walk-through doors in the real app (Z1 §8, e2e): from the hub into each laboratory and back,
 // and through the clean-area entrance and back, walking — no teleport: the campus position goes
@@ -17,7 +18,9 @@ import {
 // sample, never back), the view untouched, the scene switching on the way. Each door closes
 // behind the player and the scene left goes. The player is put in place by Continue from a save
 // (the game's own load path, no developer jump).
-// The Preparation Room ⇄ Teacher Room pair: transitions.spec.ts.
+// The Preparation Room ⇄ Teacher Room pair: transitions.spec.ts. Since Phase N11 the Physics
+// scene's hub door opens into its gallery; the gallery's coming-soon fronts (rooms not built yet)
+// are no doors: E on one only says the room is being prepared.
 
 interface Save {
   scene: string;
@@ -156,4 +159,11 @@ test('the clean-area entrance: prepared, through into the hub and back into the 
   await doorsClosed(page, 'preparation-room');
   await expectDebug(page, 'Procedure', 'cleanroom-entry entered 15/15');
   expect(errors).toEqual([]);
+});
+
+// N11 phase 4 (2026-12-15): every topic has its room, so no coming-soon front is left in the
+// Physics gallery (the front's own behaviour — no door, E says the room is being prepared — is held
+// on a fixture in src/gameplay/storage/comingSoon.test.ts and src/platform/render/props/comingSoon.test.ts).
+test('no coming-soon front is left in the Physics gallery: every topic has its room', () => {
+  expect(SOON_FRONTS).toEqual([]);
 });

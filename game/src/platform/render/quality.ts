@@ -1,4 +1,6 @@
 import type { GraphicsQuality } from '../../persistence/settings';
+import { LIGHT_SLOTS } from '../../world/lighting';
+import { INTEGRATED_GPU } from './qualityWatch';
 
 /**
  * What each graphics quality preset turns on — the one place that says so; WorldRenderer applies
@@ -71,8 +73,8 @@ export interface QualityConfig {
   shadowRateHz: number;
   /**
    * How far the key lights' shadow edges are blurred (three's `shadow.radius` on the PCF map: 1 is
-   * three's default, a hard edge). Ultra's larger maps take a wider blur, a penumbra like a real
-   * lamp's.
+   * three's default, a hard edge). High's larger maps take a wider blur, a penumbra like a real
+   * lamp's (4: three's five taps).
    */
   shadowRadius: number;
   /**
@@ -97,19 +99,12 @@ export interface QualityConfig {
    */
   modelDetail: boolean;
   /**
-   * The city under a glass floor (Phase V-2, render/city): none (the floor as it was, Low and
-   * Medium), a simple city of plain buildings (High), or Ultra's, in full detail near the tower.
+   * The city under a glass floor (Phase V-2, render/city): none (the floor as it was, Low),
+   * a simple city of plain buildings (Medium), or the full one (High), in detail near the tower.
    */
   city: 'none' | 'simple' | 'full';
   /**
-   * Drawn with WebGPU (Phase G2, `render/gpu/`, its own chunk): Ultra's next level. Until its
-   * parity with the WebGL Ultra is accepted (G2-1), only where the browser preference
-   * `simlab.dev.ultraRenderer` is `webgpu` (WorldRenderer.wantsGpu).
-   */
-  webgpu: boolean;
-  /**
-   * The room's colour grade on the WebGL picture (Phase Max; postLook.ts `grade`, as Ultra on
-   * WebGPU has it): white balance, saturation and contrast by room and daylight, eased across a
+   * The room's colour grade on the WebGL picture (Phase Max; postLook.ts `grade`): white balance, saturation and contrast by room and daylight, eased across a
    * door. A pass only while it differs from neutral: none in a neutral lab.
    */
   grade: boolean;
@@ -124,25 +119,22 @@ export interface QualityConfig {
    */
   motion: boolean;
   /**
-   * Wear on the real surfaces (Phase Max; surfaces.ts, public/max/textures/wear.png): smudges,
-   * fingerprints and fine scratches where a surface is glossy enough to show them. Needs `surfaces`.
-   */
-  wear: boolean;
-  /**
    * Glass that bends what is behind it and particles soft where they meet a surface (Phase Max;
    * effectsPass.ts): one pass after the ambient occlusion, reading its depth. Needs `post`.
    */
   effects: boolean;
   /**
-   * Real people (Phase Max; body/realBody.ts): a character naming a `realBody` is drawn as that real
-   * person, moved by the drawn body's skeleton. Its files load the first time one is seen.
-   */
-  realPeople: boolean;
-  /**
-   * Liquid surfaces in detail (Ultra; ContainerView.ts liquidSurface): the meniscus's bright rim
+   * Liquid surfaces in detail (High; ContainerView.ts liquidSurface): the meniscus's bright rim
    * at the glass, ripples from a stream or a drop. A define on each surface's reflection pass.
    */
   liquids: boolean;
+  /**
+   * The lights-on show as a lab's door opens onto its dark room (owner, 2026-12-10; lightShow.ts),
+   * under WebGL. It needs `roomLights` (it dims and relights the room's own lights) and `post`:
+   * its LED lines carry their halo in their own shader, and the chain's bloom spreads their
+   * brightest parts (over its threshold), at no extra pass (owner, 2026-12-13: High, uncut).
+   */
+  lightShow: boolean;
 }
 
 /**
@@ -166,8 +158,9 @@ const SCREEN_PX_PER_M = 1600;
 
 /**
  * The levels were renamed on 2026-11-18 (Phú): Medium is the former High, High the former Ultra
- * (Phase G), Ultra the former Max (Phase Max); the former Medium is gone. Comments and documents
- * written before then name the levels as they were.
+ * (Phase G); the former Medium is gone. On 2026-12-14 (owner) the level above High (the former
+ * Max, then Ultra) was removed: High is the top. Comments and documents written before then name
+ * the levels as they were.
  */
 export const QUALITY: Record<GraphicsQuality, QualityConfig> = {
   low: {
@@ -189,14 +182,12 @@ export const QUALITY: Record<GraphicsQuality, QualityConfig> = {
     surfaces: false,
     modelDetail: false,
     city: 'none',
-    webgpu: false,
     grade: false,
     aoSamples: 16,
     motion: false,
-    wear: false,
     effects: false,
-    realPeople: false,
     liquids: false,
+    lightShow: false,
   },
   // The former High (renamed 2026-11-18, Phú).
   medium: {
@@ -204,8 +195,11 @@ export const QUALITY: Record<GraphicsQuality, QualityConfig> = {
     shadows: true,
     // environment was 0.25: it veiled distant contrast
     environment: 0.08,
-    maxPixelRatio: Infinity,
-    shadowRateHz: Infinity,
+    // 2026-12-13 (N11): Phase V's caps for the default preset (docs/phase-v-report.md §9.1),
+    // lost when the levels were renamed on 2026-11-18: on a 2× screen 56 % of the pixels, and a
+    // moving dial or ball redraws the room's shadows at most 30 times a second.
+    maxPixelRatio: 1.5,
+    shadowRateHz: 30,
     anisotropy: 16,
     shadowMapSize: 2048,
     screenPxPerM: SCREEN_PX_PER_M,
@@ -219,18 +213,16 @@ export const QUALITY: Record<GraphicsQuality, QualityConfig> = {
     surfaces: false,
     modelDetail: false,
     city: 'simple',
-    webgpu: false,
     grade: false,
     aoSamples: 16,
     motion: false,
-    wear: false,
     effects: false,
-    realPeople: false,
     liquids: false,
+    lightShow: false, // no bloom pass (post): its lines would not bloom as at High
   },
   // Phase G (docs/phase-g-ultra-contract.md, "Ultra" there): Medium's look and more, for the
   // reference GPU (RTX 5070 Laptop, 60 fps or more). Chosen only by the player, after its dialog;
-  // never by default. Ultra until 2026-11-18, when Phú renamed it High.
+  // never by default. Ultra until 2026-11-18, when Phú renamed it High; the top level since 2026-12-14.
   high: {
     roomLights: true,
     shadows: true,
@@ -247,48 +239,62 @@ export const QUALITY: Record<GraphicsQuality, QualityConfig> = {
     shadowRadius: 4,
     post: true,
     roomReflections: true,
-    surfaces: true,
+    // SimLab does not ship their 107 MB (public/ultra, scripts/game/build.mjs).
+    surfaces: import.meta.env.VITE_SIMLAB_EMBED !== '1',
     modelDetail: true,
     city: 'full',
-    webgpu: true,
-    grade: false,
-    aoSamples: 16,
-    motion: false,
-    wear: false,
-    effects: false,
-    realPeople: false,
-    liquids: false,
-  },
-  // Ultra (Phú 2026-11-18; "Max" in docs/phase-max-report.md until renamed the same day): above
-  // High, the most detail the game can draw, as real as it can be — characters, objects,
-  // phenomena. High's everything, and its own upgrades. Chosen only by the player, after its
-  // dialog; never by default.
-  ultra: {
-    roomLights: true,
-    shadows: true,
-    environment: 0.08,
-    maxPixelRatio: Infinity,
-    shadowRateHz: Infinity,
-    anisotropy: 16,
-    shadowMapSize: 4096,
-    screenPxPerM: SCREEN_PX_PER_M,
-    sheen: true,
-    reflections: 1,
-    contactShadows: true,
-    mirrorScale: 1,
-    shadowRadius: 6, // 12 taps from 6 (shadowTaps.ts): a wider, smooth penumbra
-    post: true,
-    roomReflections: true,
-    surfaces: true,
-    modelDetail: true,
-    city: 'full',
-    webgpu: true,
+    // 2026-12-14 (owner, N11): the room's colour grade, hair and clothes that move, glass that
+    // bends light, soft particles, liquids in detail and 24 AO samples; Ultra, which had the wear
+    // textures on top, was removed the same day (docs/phase-n11-perf.md, "Ultra removed").
     grade: true,
     aoSamples: 24,
     motion: true,
-    wear: true,
     effects: true,
-    realPeople: true,
     liquids: true,
+    lightShow: true, // the show, uncut: the same bloom (owner, 2026-12-13)
   },
 };
+
+/**
+ * How many of the room light pool's slots draw (roomLights.ts): key spots, how many of those cast
+ * shadows, and the other spots. Every lit material loops over the drawn spots for every pixel and
+ * samples every shadowed one's map, dark slots too.
+ */
+export interface LightBudget {
+  readonly key: number;
+  readonly shadowed: number;
+  readonly other: number;
+}
+
+/** The whole pool (world/lighting.ts LIGHT_SLOTS): 4 shadowed keys and 8 other spots. */
+export const FULL_LIGHTS: LightBudget = {
+  key: LIGHT_SLOTS.key,
+  shadowed: LIGHT_SLOTS.key,
+  other: LIGHT_SLOTS.other,
+};
+
+/**
+ * Medium on processor graphics (N11 Tier 2, 2026-12-13; docs/phase-n11-perf.md): the lights were
+ * two thirds of the Radeon 610M's GPU frame there (12 spots and 4 shadow lookups a pixel: 17.9 ms,
+ * against 5.8 ms with Low's three lights). Two keys, the first (the player's room's) alone casting,
+ * and six other spots: every lab's own lights still fit (Chemistry 1 + 6, Biology with its annex
+ * and the Physics wing 2 + 6), so a lab looks as lit as before but for the shadows of a second
+ * room's key; a neighbour seen through an open door may lose some of its fills.
+ */
+export const LITE_LIGHTS: LightBudget = { key: 2, shadowed: 1, other: 6 };
+
+/**
+ * The room lights' budget for `quality` on the GPU named `gpuName`: lite at Medium on processor
+ * graphics (qualityWatch.ts INTEGRATED_GPU; not a software renderer, whose tests keep Medium's
+ * look), else the whole pool. `prefer` (the developer preference `simlab.dev.lightBudget`) forces
+ * either.
+ */
+export function lightBudget(
+  quality: GraphicsQuality,
+  gpuName: string,
+  prefer: string | null = null,
+): LightBudget {
+  if (prefer === 'lite') return LITE_LIGHTS;
+  if (prefer === 'full') return FULL_LIGHTS;
+  return quality === 'medium' && INTEGRATED_GPU.test(gpuName) ? LITE_LIGHTS : FULL_LIGHTS;
+}

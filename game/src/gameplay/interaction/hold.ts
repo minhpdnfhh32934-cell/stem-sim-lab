@@ -2,6 +2,7 @@ import { clamp, directionFromYawPitch, type Quat, type Vec3 } from '../../core/m
 import type { PlayerState } from '../../game/GameState';
 import type { WorldEntity } from '../../world/World';
 import type { ItemDefinition } from '../item';
+import { applyCarry } from '../player/carry';
 
 /**
  * Pitch range (rad, ≈ ±50°) used for the hold point. Looking further down would put a held
@@ -81,6 +82,49 @@ export function holdPoint(
 }
 
 /**
+ * AFFORDANCE: how high (m above the feet) a `long` item is carried (Phase N7): level, at the
+ * waist in both hands, below the view, whatever the view's pitch.
+ */
+export const LONG_CARRY_HEIGHT = 1;
+
+/**
+ * Where a held `item` should be (`holdPoint`): a `long` one level at LONG_CARRY_HEIGHT, straight
+ * ahead of the player by its clearance (`clear`), the view's pitch left out.
+ */
+export function holdPointOf(
+  item: Pick<ItemDefinition, 'physical' | 'heldAside'>,
+  player: Readonly<PlayerState>,
+  distance: number,
+  out: Vec3,
+  clear: number,
+): Vec3 {
+  // The hand's swing with the gait (and the arms lowered by a load): `player.carry`, zero when
+  // standing still; the object is held at the hand, so it moves with it.
+  if (item.physical.handling !== 'long') {
+    holdPoint(player, distance, out, clear, item.heldAside);
+    return applyCarry(player.carry, player.yaw, out);
+  }
+  directionFromYawPitch(player.yaw, 0, out);
+  const reach = Math.max(distance, clear);
+  out[0] = player.position[0] + out[0] * reach;
+  out[1] = player.position[1] + LONG_CARRY_HEIGHT;
+  out[2] = player.position[2] + out[2] * reach;
+  return applyCarry(player.carry, player.yaw, out, false);
+}
+
+/**
+ * The heading (rad, relative to the view) a `long` item is first held at (Phase N7): its length
+ * (+x) along the view, whichever end ahead is nearer the heading `relative` it had.
+ */
+export function longHeading(relative: number): number {
+  const d = Math.atan2(Math.sin(relative - Math.PI / 2), Math.cos(relative - Math.PI / 2));
+  return Math.abs(d) <= Math.PI / 2 ? Math.PI / 2 : -Math.PI / 2;
+}
+
+/** One turn of the mouse wheel (Phase N7, Phú 2026-12-03): 15° about the vertical. */
+export const TURN_STEP = Math.PI / 12;
+
+/**
  * Pour assist (AFFORDANCE, Phú 2026-11-04: "the person reaches out to pour, no aiming to the
  * centimetre"): pouring (R held) with a vessel's mouth near the aim — within POUR_REACH of the eye
  * and POUR_AIM of the view — the hand takes the spout to POUR_GAP over that mouth. Only where the
@@ -116,8 +160,13 @@ export function heldClearance(
  * while it keeps colliding with the world.
  */
 export interface ObjectHolder {
-  /** Starts holding a dynamic body; false when the entity has none (or something is held). */
-  grab(entityId: string): boolean;
+  /**
+   * Starts holding a dynamic body; false when the entity has none (or something is held). `level`
+   * (owner's feedback 2026-12-04: a piece picked up sits flat in the hands): one held as grabbed
+   * (`handling` "free") turns level as it is picked up — its heading kept (`levelled`), its tip
+   * and roll let go — and stays so; the wheel turns it about the vertical from there.
+   */
+  grab(entityId: string, level?: boolean): boolean;
   /** Ends the hold: the body is an ordinary dynamic body again, moving at `velocity` (m/s). */
   release(velocity: Readonly<Vec3>): void;
   /**
@@ -135,25 +184,96 @@ export interface ObjectHolder {
    */
   setSpoutAt(point: Readonly<Vec3> | null): void;
   /**
+   * Holds the held object's centre at `point` (world), moving at `velocity` (m/s: the path's own,
+   * so it keeps up), instead of at the hold point — carried along the hands' path of a two-handed
+   * action (ActionSystem: the piece passed across, then fitted into a socket); null: back to the
+   * hold point. Physics drives it there as it drives the hold (swept against static surfaces,
+   * never teleported). The value stays until the next call, grab or release.
+   */
+  setHeldAt(point: Readonly<Vec3> | null, velocity?: Readonly<Vec3>): void;
+  /**
+   * Whether the held object touches nothing (true) or collides as held (false): a piece being
+   * fitted with both hands touches nothing from the press on — carried as the player steps up to
+   * the apparatus, it would shove the very apparatus it goes into (a bath on its hot plate moved
+   * 6 cm). Carried along a path (`setHeldAt`) it touches nothing anyway. Stays until the next
+   * call or grab.
+   */
+  setHeldGhost(ghost: boolean): void;
+  /**
    * Where the held object would be set down at the aim, checked (a surface within reach that
    * faces up, room for it there, a seat that takes it); moves nothing. Asked on the key press
    * only, never per frame.
    */
   planSetDown(): SetDownPlan;
   /**
+   * Where a set-down at the aim would put the held object (its rest pose, checked as
+   * `planSetDown` checks it), copied into `out`; false where it would be refused. Keeps no plan
+   * and moves nothing: for a see-through copy, asked a few times a second.
+   */
+  previewSetDown(out: SetDownPose): boolean;
+  /**
    * Sets the held object down where the last `planSetDown` (same frame) found: the hold ends at
    * once, and physics drives the body to its rest pose over a few steps and lets it go there at
    * rest — it never teleports. False (nothing changes) without an accepted plan.
    */
   setDown(): boolean;
+  /**
+   * Sets the held object down at `pose` (world), unchecked: where it lay a moment ago (the assembly
+   * view's drag let go off any place, owner's feedback 2026-12-04). As `setDown`, the hold ends at
+   * once and physics drives the body there over a few steps — it never teleports. False when
+   * nothing is held.
+   */
+  setDownAt?(pose: Readonly<SetDownPose>): boolean;
+  /**
+   * Turns the held object `rad` about the vertical (the mouse wheel, Phase N7): its heading kept
+   * relative to the view grows by it; one held as grabbed turns that much. Physics turns it at a
+   * capped rate on its steps.
+   */
+  turnHeld(rad: number): void;
+  /**
+   * Turns an object at rest `rad` about the vertical where it stands (Phase N7: an apparatus set
+   * down, the mouse wheel): refused (false, nothing moves) unless it is a free dynamic body and,
+   * turned, overlaps nothing but what it stands on. Physics drives it there over a few steps and
+   * reports `ObjectSettled` when it rests.
+   */
+  turnBody(entityId: string, rad: number): boolean;
 }
 
 /**
  * Why a set-down is refused: nothing solid along the aim · the surface does not face up (more
  * than 10° off) · it does not fit there (a wall, another object, the player) · the surface is
- * beyond reach · the aim is on a seat that does not take this item (its `accepts` tags).
+ * beyond reach · the aim is on a seat that does not take this item (its `accepts` tags) · the work
+ * position it would snap to has another apparatus on it (Phase N7, `PlaceTaken`).
  */
-export type SetDownRefusal = 'no-surface' | 'not-level' | 'no-room' | 'too-far' | 'wrong-seat';
+export type SetDownRefusal =
+  'no-surface' | 'not-level' | 'no-room' | 'too-far' | 'wrong-seat' | 'taken';
+
+/** How far (m) a portable apparatus set down on a bench snaps to its nearest work position. */
+export const WORK_SNAP_M = 0.4;
+
+/**
+ * Whether work position `place` of bench `surfaceId` has another apparatus on it than `held`
+ * (Phase N7: StationSystem's rule, asked by physics as it plans a set-down there).
+ */
+export type PlaceTaken = (held: WorldEntity, surfaceId: string, place: string) => boolean;
+
+/**
+ * Where a held workspace piece snaps when set down near its station's fixed staging layout slot:
+ * writes the snapped world `(x, z)` and canonical heading `yaw` (rad) into `out` and returns the
+ * slot's piece id, or null when the aim is not near a matching free slot.
+ */
+export type SlotSnap = (
+  held: WorldEntity,
+  surfaceId: string | null,
+  spot: Readonly<Vec3>,
+  out: { x: number; z: number; yaw: number },
+) => string | null;
+
+/** A set-down's rest pose (world). */
+export interface SetDownPose {
+  readonly position: Vec3;
+  readonly rotation: Quat;
+}
 
 export type SetDownPlan =
   | {
@@ -162,6 +282,8 @@ export type SetDownPlan =
       surfaceId: string | null;
       /** The id of the surface entity's seat it goes into, or null for a free spot. */
       seat: string | null;
+      /** The surface's work position a portable apparatus snapped to (Phase N7), or null. */
+      place: string | null;
     }
   | { ok: false; reason: SetDownRefusal };
 
@@ -174,6 +296,7 @@ export type SetDownRule = (
   held: WorldEntity,
   surfaceId: string | null,
   seat: string | null,
+  place?: string | null,
 ) => string | null;
 
 /**
@@ -186,6 +309,13 @@ export interface PoseDriver {
   drive(entityId: string): boolean;
   /** Puts it back where its pose now is, at rest, as an ordinary dynamic body. */
   stopDriving(entityId: string): void;
+  /**
+   * Attaches solid collider(s) for a driven (mounted) piece onto `holderId`'s body at `pieceId`'s
+   * current entity pose, or updates their relative pose if already attached.
+   */
+  syncMountCollider?(pieceId: string, holderId: string): void;
+  /** Detaches any mounted collider previously attached for `pieceId`. */
+  detachMountCollider?(pieceId: string): void;
 }
 
 /** First solid surface along a ray, used so targets behind walls or furniture are not picked. */
@@ -235,6 +365,20 @@ export function tiltOf(q: Readonly<Quat>): number {
 /** Its heading (rad): the rotation's turn about world +y, its tip left out (swing–twist). */
 export function headingOf(q: Readonly<Quat>): number {
   return 2 * Math.atan2(q[1], q[3]);
+}
+
+/**
+ * The rotation `q` levelled (owner's feedback 2026-12-04: a piece picked up sits flat in the hands,
+ * not pointing up or down): its own +y up, its heading (`headingOf`) kept — so a heading read for a
+ * fit, or turned to with the wheel, is the same before and after. `out` may be q.
+ */
+export function levelled(q: Readonly<Quat>, out: Quat): Quat {
+  const half = headingOf(q) / 2;
+  out[0] = 0;
+  out[1] = Math.sin(half);
+  out[2] = 0;
+  out[3] = Math.cos(half);
+  return out;
 }
 
 /**

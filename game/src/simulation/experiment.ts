@@ -24,11 +24,23 @@ const ParameterSchema = z
     step: z.number().positive().optional(),
     /** Named values a dial steps through instead of `step` (e.g. gravity on the Moon). */
     presets: z.array(PresetSchema).default([]),
+    /**
+     * What no real lab sets (D6: g on the Moon, Mars, Jupiter): set only on the tablet's Simulation
+     * tab (`StationSystem.simulate`), which offers its presets marked as simulated; its default is
+     * the real lab's value. In a physical lab no hand on the apparatus sets it and no piece owns it.
+     */
+    simulated: z.boolean().optional(),
+    /** A hand-turned knob stops at its ends instead of going round to the other end. */
+    clamp: z.boolean().optional(),
   })
   .refine((p) => p.min <= p.default && p.default <= p.max, 'must satisfy min ≤ default ≤ max')
   .refine((p) => p.presets.every((s) => s.value >= p.min && s.value <= p.max), {
     error: 'every preset must lie within min … max',
     path: ['presets'],
+  })
+  .refine((p) => !p.simulated || p.presets.some((s) => s.value === p.default), {
+    error: 'a simulated setting offers its default (the real lab’s value) among its presets',
+    path: ['simulated'],
   });
 
 const MeasurementSchema = z.object({
@@ -40,6 +52,11 @@ const MeasurementSchema = z.object({
   unit: z.string(),
   /** A model variable, or `time` for the simulation clock. */
   variable: z.string().min(1),
+  /**
+   * `physical-lab` only: the piece that reads it (a timer, a sensor). A reading needs its
+   * instrument (Phase N, Q1): it is offered only while that piece is assembled (`assembly.ts`).
+   */
+  instrument: IdSchema.optional(),
 });
 
 /** A name for the values above the class before, up to `max`; the last may take all the rest. */
@@ -92,6 +109,8 @@ const GraphSchema = z.object({
   yLabel: z.string().min(1).optional(),
   /** A model prediction marked on the horizontal axis on live screens (e.g. the landing range). */
   mark: z.string().min(1).optional(),
+  /** `physical-lab` only: a piece that must be assembled too (its series' own instruments are). */
+  instrument: IdSchema.optional(),
 });
 
 /**
@@ -281,7 +300,190 @@ const MaterialSchema = z.object({
   /** Shown by the library, never parsed into chemistry. */
   formula: z.string().min(1).optional(),
   sets: z.object({ parameter: z.string().min(1), value: z.number() }).optional(),
+  /**
+   * `physical-lab` only (Phase N3): what else fitting it sets, each to one of its parameter's
+   * presets — a solid cube is both its material's density and its edge.
+   */
+  alsoSets: z
+    .array(z.object({ parameter: z.string().min(1), value: z.number() }))
+    .min(1)
+    .optional(),
 });
+
+/**
+ * An adjustment (Phase N, D5): how near its true position a piece stands, read from what the hand
+ * did to it on its mount — its `slide` (m along the mount's slide, 0 the true position) or its
+ * `turn` (° about the mount's turn axis, 0 the true zero). Within `tolerance` it is adjusted; out
+ * of it RUN still goes, `notice` says which adjustment is off, and the run's record keeps the step
+ * id as a flag (`RunRecord.flags`, the CSV). Phase N8b: with `shifts` the run goes as the apparatus
+ * really stands — the model input `shifts.input` gets the piece's value × `shifts.per` added (a
+ * track tilted by its foot, a gate off its mark, a meter's needle off 0, a protractor's 0 off the
+ * string), and `notice` says so; without it the values are those of an adjusted apparatus (the
+ * model has no such input). Phase N4: `discharge` of the `charge` a part on the board holds (a
+ * capacitor: 1 once a run was stopped while charging it, until a lead shorts its two terminals; 0
+ * new and after a full run, which ends discharged).
+ */
+const AdjustSchema = z.object({
+  kind: z.enum(['level', 'zero', 'align', 'discharge']),
+  of: z.enum(['slide', 'turn', 'charge']),
+  tolerance: z.number().positive(),
+  notice: z.string().min(1),
+  /**
+   * Phase N8b: what the piece off its standard does to the run — the model input `input` (a
+   * parameter or an initial condition the model takes) is its value plus the piece's slide or turn
+   * × `per` (in the input's unit per m or per °): sin θ of a tilt per ° of a levelling screw, A per
+   * division of a meter's zero screw. Read whenever the run's inputs are made (RUN, the theory).
+   */
+  shifts: z.strictObject({ input: z.string().min(1), per: z.number() }).optional(),
+  /**
+   * The standard it is adjusted to, as the assembly view's column states it (Phase N8a): "Needle on
+   * 0, within a quarter division". Absent: the column names the adjustment only.
+   */
+  standard: z.string().min(1).optional(),
+  ...localized('notice', 'standard'),
+});
+
+/**
+ * A finishing action a fitted piece needs before it is done (Phase N8a, `FitSchema.finish`): a
+ * screw tightened by a turn, a lead's end plugged into its terminal, a clamp closed. Done one at a
+ * time, in order, by hand (E at the piece, or a click on it in the assembly view).
+ */
+const FinishSchema = z.strictObject({
+  id: IdSchema,
+  kind: z.enum(['screw', 'plug', 'clamp']),
+  /** What the hand does, as its prompt says it: "Plug the red lead into the + post". */
+  label: z.string().min(1),
+  /**
+   * Phase N8b: the same action done the wrong way, as its prompt says it ("Plug the red lead into
+   * the − post"), offered beside it (G): a real hand can plug a lead into the wrong post. Done so,
+   * it counts as done (it is in) and is kept as done wrong (entity state `finish.wrong`).
+   */
+  wrong: z.string().min(1).optional(),
+  /**
+   * Phase N8b: the model input this action feeds — 1 done, 0 not done, −1 done the wrong way (a
+   * lead into the other socket) — read when the run's inputs are made; the model says what each
+   * means (a gate whose lead is not plugged times nothing). Absent: the action changes no input.
+   */
+  input: z.string().min(1).optional(),
+  ...localized('label', 'wrong'),
+});
+
+/**
+ * How a piece is fitted in detail (Phase N8a, the one fit API: `gameplay/experiment/fitting.ts`),
+ * on an `attach`/`hang` step with a `mount`: the socket is the one aimed at (the step's own when
+ * none is), the piece's heading the one the hand turned it to (the wheel). `orient`: how its heading
+ * on the mount counts, by the nearest quarter turn from `yaw` (° from the holder's heading): `any`
+ * every way is right (a bundle of leads); `free` it stands any way, right only at `yaw`, else
+ * fitted the wrong way round; `reversible` right at `yaw`, half a turn off it goes in wrongly, a
+ * quarter off it does not go in (a pulley's clamp on the bench's end); `symmetric` (Phase N8b) right
+ * at `yaw` or half a turn off it — the same either way — a quarter off it does not go in (a board in
+ * its outline, a gate astride a rail); `keyed` only at `yaw` (a keyed plug). `alsoFits`: other
+ * mounts of `onto` it physically goes on though they are not its place — fitted there it is fitted
+ * wrong; any other mount refuses it with the reason. `finish`: what the hand does once it is on. A
+ * wrong fit is stored (entity state `fit`) and said in the station's notices; the run goes as
+ * assembled: Phase N8b, `mistake` sets the model input that makes it run so. A wrong way round
+ * with no consequence is not a wrong way: give such a piece `any` or `symmetric`.
+ */
+const FitSchema = z.strictObject({
+  orient: z.enum(['any', 'free', 'reversible', 'symmetric', 'keyed']).default('any'),
+  yaw: z.number().default(0),
+  alsoFits: z.array(IdSchema).default([]),
+  finish: z.array(FinishSchema).default([]),
+  /**
+   * Phase N8b: fitted wrong (the wrong way round, or in a socket it is not for), the model input
+   * `input` is `value` in the run (a pulley turned back over the bench: its hanger rests on the
+   * bench, `hangerFree` 0). Absent: the wrong fit changes no input (it has none to change).
+   */
+  mistake: z.strictObject({ input: z.string().min(1), value: z.number() }).optional(),
+});
+
+/**
+ * The assembly view's column for this experiment's apparatus (Phase N8a): what it is for and its
+ * specifications. With it, E on the apparatus set down offers Assemble. Short and factual.
+ */
+const AssemblySchema = z.strictObject({
+  purpose: z.string().min(1),
+  specs: z
+    .array(
+      z.strictObject({
+        label: z.string().min(1),
+        value: z.string().min(1),
+        ...localized('label', 'value'),
+      }),
+    )
+    .default([]),
+  ...localized('purpose'),
+});
+
+/** The physical actions that do a setup step (`SetupStep.by`). */
+export const STEP_ACTIONS = [
+  'set-down',
+  'transfer',
+  'invert',
+  'clamp',
+  'raise',
+  'attach',
+  'hang',
+  'slide',
+  'turn',
+  'adjust',
+  'connect',
+  'switch',
+] as const;
+
+/** Actions that put a held piece onto a mount (Phase N). */
+export const MOUNTING: readonly string[] = ['attach', 'hang'];
+
+/**
+ * The key or gesture a beginner's "what to do now" card shows beside a step (docs/guide-style.md):
+ * `interact` the interact key (E), `secondary` the second key (G), `click` a mouse click, `drag`
+ * the left button held and dragged, `wheel` the mouse wheel, `look` nothing to press — read or
+ * watch. Absent on a step: inferred from how the step is done (`guideCard.ts`).
+ */
+export const GUIDE_KEYS = ['interact', 'secondary', 'click', 'drag', 'wheel', 'look'] as const;
+export type GuideKey = (typeof GUIDE_KEYS)[number];
+export const GuideKeySchema = z.enum(GUIDE_KEYS);
+
+/** How a piece is fitted by hand (assembly hand animation, data-driven per step). */
+export const ATTACH_KINDS = ['insert', 'screw', 'clip', 'hang', 'place'] as const;
+export type AttachKind = (typeof ATTACH_KINDS)[number];
+
+/**
+ * A `connect` step (Phase N, ohms-law): what the piece `place` is in the circuit of the workspace's
+ * board (`WorkspaceSchema.circuit`), wired with the circuit system's own leads and read from its
+ * state, never from a command. `load`: the resistors (pieces `place`) in the supply's loop as one
+ * resistor, two in series or two in parallel — `configuration` names the parameter and the value
+ * each of the three is, `resistances` the parameters the first and the second plugged in set (each
+ * to its resistor's ohms, one of its settings). `series`: the piece in that loop (an ammeter).
+ * `across`: the piece across the load (a voltmeter). `polarity`: its + terminal towards the
+ * supply's +.
+ *
+ * Phase N4 (additive): a load without `configuration` is one resistor alone; a resistance may be
+ * an initial condition instead of a parameter — the resistor plugged in must then be of that value
+ * (R1 = 10 Ω, R2 = 20 Ω: in a pair, in either order); a rheostat in the load gives the ohms its
+ * slider puts in the circuit. `source`: the piece (a cell) is the loop's source, the circuit having
+ * no supply. `across` with `of: "source"`: across the source's terminals. `range`: the parameter
+ * (an instrument's resolution) the meter's range switch sets, to the resolution of its position.
+ * A wired piece whose placement names a material sets that material's parameter (which cell).
+ */
+const ConnectSchema = z.strictObject({
+  as: z.enum(['load', 'series', 'across', 'source']),
+  of: z.enum(['load', 'source']).optional(),
+  range: z.string().min(1).optional(),
+  polarity: z.boolean().optional(),
+  configuration: z
+    .strictObject({
+      parameter: z.string().min(1),
+      single: z.number(),
+      series: z.number(),
+      parallel: z.number(),
+    })
+    .optional(),
+  resistances: z.array(z.string().min(1)).min(1).max(2).optional(),
+});
+
+/** Actions read from the circuit of the workspace's board (Phase N): never a mounting. */
+export const WIRING: readonly string[] = ['connect', 'switch'];
 
 /**
  * A setup step: put `place` (a material or piece) onto the piece `onto`, once the steps `after`
@@ -290,9 +492,15 @@ const MaterialSchema = z.object({
  */
 const SetupStepSchema = z.object({
   id: IdSchema,
+  /** What to do, as the guide card says it (docs/guide-style.md: one action, ≤ 15 words). */
   instruction: z.string().min(1),
   refusal: z.string().min(1),
-  ...localized('instruction', 'refusal'),
+  /** The guide card's key chip (absent: from `by`), its "Why?" line (≤ 20 words). */
+  key: GuideKeySchema.optional(),
+  why: z.string().min(1).optional(),
+  /** The piece the card highlights (a workspace piece id; absent: `place`). */
+  target: IdSchema.optional(),
+  ...localized('instruction', 'refusal', 'why'),
   place: IdSchema,
   onto: IdSchema,
   after: z.array(IdSchema).default([]),
@@ -310,8 +518,58 @@ const SetupStepSchema = z.object({
    * vessel off any surface (`clamp`: a burette into a stand's clamp, `raise`: that clamp slid up
    * its rod to its working height); without it, a step onto a
    * piece that is a container is a `transfer`, onto any other piece (a seat) a `set-down`.
+   * Phase N (assembly by hand, `docs/phase-n2-design.md` §2.1): `attach` (the held piece onto a
+   * mount of the piece `onto`: the item's `mounts`), `hang` (as attach, onto a hook), `slide` (the
+   * piece `place` slid by hand on its sliding mount of `onto`: its position is the parameter
+   * `slides` names, snapped to its settings), `turn` (the piece `place` turned by hand, `place` =
+   * `onto`: the parameter it owns stepped through its settings) and `adjust` (`adjust`).
    */
-  by: z.enum(['set-down', 'transfer', 'invert', 'clamp', 'raise']).optional(),
+  by: z.enum(STEP_ACTIONS).optional(),
+  /** `attach`/`hang`: the mount of `onto` it goes on (default: the first that accepts it). */
+  mount: IdSchema.optional(),
+  /**
+   * `slide`: the parameter the slid position is (in the parameter's unit along the mount: m, or
+   * its mount's `slide.per` m a unit — a spring balance's hook pulled out 0.02 m a newton).
+   */
+  slides: z.strictObject({ parameter: z.string().min(1) }).optional(),
+  /**
+   * `attach`/`hang`: masses add up (Phase N) — the parameter (kg) is the sum of the masses (their
+   * items' `physical.massKg`) of every piece the steps that sum it have fitted now: riders hung on
+   * a hanger, slotted masses on a glider. Fitting a piece whose sum is no setting is refused; one
+   * taken off leaves a sum that is none (no glider at all) with the setting as it was.
+   */
+  sums: z
+    .strictObject({
+      parameter: z.string().min(1),
+      /**
+       * Phase N3: the pieces may be hung in any order — a sum on the way that is no setting (but
+       * within the parameter's range) is allowed, and RUN waits, with why, until what hangs adds up
+       * to a setting (slotted masses on a hanger).
+       */
+      anyOrder: z.boolean().optional(),
+    })
+    .optional(),
+  /** `adjust`: the adjustment and its tolerance. */
+  adjust: AdjustSchema.optional(),
+  /** `attach`/`hang` with a `mount` (Phase N8a): how it is fitted in detail (`FitSchema`). */
+  fit: FitSchema.optional(),
+  /**
+   * `connect`: the piece's place in the board's circuit (`ConnectSchema`). A `switch` step (no
+   * field) is the piece as the switch in the supply's loop: closing it is RUN, opening it STOP.
+   */
+  connect: ConnectSchema.optional(),
+  /**
+   * An extra instrument (a rotary sensor, a voltmeter): never needed for RUN; done once fitted or
+   * connected. An adjustment never gates RUN either (D5).
+   */
+  optional: z.boolean().optional(),
+  /**
+   * Small sub-part assembled first on large apparatus (levelling foot, clamp, chuck, pulley,
+   * holder, magnet, ring): guided ahead of big-part joins in the assembly view ("Next" and steps).
+   */
+  subAssembly: z.boolean().optional(),
+  /** How the hand fits this piece in the assembly view (data-driven animation kind). */
+  attachKind: z.enum(ATTACH_KINDS).optional(),
 });
 
 /**
@@ -332,11 +590,75 @@ const DriveSchema = z.strictObject({
   rate: z.string().min(1).optional(),
 });
 
+/**
+ * `physical-lab` only (Phase N): RUN is letting go of the piece `place` (a pendulum's bob) once
+ * the hand has drawn it to a value of `parameter` (its release angle, snapped to its settings);
+ * catching it stops the run, steadying it after a run resets it. Or, with `variable` instead, a
+ * piece drawn back along its mount's slide (a glider against the launcher): let go at the slide's
+ * start it is RUN; during and after a run it stands where the model's `variable` (m) puts it along
+ * that slide, and steadied it stays there. With neither (Phase N3), the piece is held where the
+ * model starts it — a lever's bar held level, a force board's ring held off its mark — and letting
+ * go of it (its `release` action, E on it while nothing runs and no run is kept) is RUN; caught and
+ * steadied as above.
+ */
+const ReleaseSchema = z
+  .strictObject({
+    place: IdSchema,
+    parameter: z.string().min(1).optional(),
+    variable: z.string().min(1).optional(),
+    /**
+     * Phase N8b, with `parameter`: the initial condition the model adds to it (a protractor's zero
+     * offset, shifted by its adjustment): the piece is drawn at the parameter plus it, where the
+     * run lets it go.
+     */
+    offset: z.string().min(1).optional(),
+  })
+  .refine(
+    (r) => r.parameter === undefined || r.variable === undefined,
+    'a release names a "parameter" (drawn to it), a "variable" (drawn back along a slide) or neither (let go where it is held)',
+  );
+
+/**
+ * `physical-lab` only (Phase N3): RUN is switching on the piece `place` (a signal generator, a
+ * motor) once it is fitted and connected; switching it off while the run goes stops it; switched on
+ * again after a run, that run is reset first. Its switch is its own (no circuit).
+ */
+const PowerSchema = z.strictObject({ place: IdSchema });
+
+/**
+ * `physical-lab` only (Phase N, ohms-law): the station's circuit is the circuit system's board that
+ * is the piece `board` (that system keeps it, solves it and checks it: shorts, fuses, heat). Its
+ * supply gives the parameter `volts` (owned by the piece `supply`: its knob) while `supply` is
+ * fitted, else nothing; a lead is drawn only while the piece `leads` (if named) is fitted. Phase
+ * N4: without `supply` and `volts` (both or neither) the posts give nothing: a cell plugged into
+ * the board is the source (a `connect` step `as: "source"`).
+ */
+const CircuitSchema = z.strictObject({
+  board: IdSchema,
+  supply: IdSchema.optional(),
+  volts: z.string().min(1).optional(),
+  leads: IdSchema.optional(),
+});
+
+/**
+ * `physical-lab` only (Phase N3): RUN is a trigger worked on the piece `place` — an electromagnet
+ * switched off, a launcher's cord pulled; the piece's item names the action (its `trigger`). After
+ * a run the same piece puts the apparatus back to its start (RESET: the ball back on the magnet).
+ * A piece a step fits, or the apparatus's own piece.
+ */
+const TriggerSchema = z.strictObject({ place: IdSchema });
+
 const WorkspaceSchema = z.object({
   pieces: z.array(WorkspacePieceSchema).min(1),
   materials: z.array(MaterialSchema).default([]),
   setup: z.array(SetupStepSchema).default([]),
   drive: DriveSchema.optional(),
+  release: ReleaseSchema.optional(),
+  trigger: TriggerSchema.optional(),
+  power: PowerSchema.optional(),
+  circuit: CircuitSchema.optional(),
+  /** Phase N8a: the assembly view's column; with it, Assemble is offered (`AssemblySchema`). */
+  assembly: AssemblySchema.optional(),
   /** The run button's verb; RUN otherwise. */
   runLabel: z.string().min(1).optional(),
   ...localized('runLabel'),
@@ -387,8 +709,14 @@ function workspaceProblems(
   e: Secrets & {
     presentation: (typeof PRESENTATIONS)[number];
     workspace?: WorkspaceData | undefined;
-    parameters: readonly { id: string; presets: readonly { value: number }[] }[];
+    parameters: readonly {
+      id: string;
+      presets: readonly { value: number }[];
+      simulated?: boolean | undefined;
+    }[];
     instruments: readonly { result: string }[];
+    measurements: readonly { variable: string }[];
+    initialConditions: Readonly<Record<string, number>>;
   },
 ): [(string | number)[], string][] {
   const w = e.workspace;
@@ -439,7 +767,12 @@ function workspaceProblems(
     });
   });
   for (const p of e.parameters) {
-    if (!owner.has(p.id)) problems.push([['pieces'], `parameter "${p.id}" is owned by no piece`]);
+    // A simulated setting (D6) is the room's, set on the tablet: no piece's control sets it.
+    if (p.simulated && owner.has(p.id)) {
+      problems.push([['pieces'], `simulated parameter "${p.id}" is owned by "${owner.get(p.id)}"`]);
+    } else if (!p.simulated && !owner.has(p.id)) {
+      problems.push([['pieces'], `parameter "${p.id}" is owned by no piece`]);
+    }
   }
   // A physical lab binds pieces and materials to objects in the room (placement params, labels):
   // none may name an answer or a hidden input (placement params: checked with the content).
@@ -452,13 +785,29 @@ function workspaceProblems(
       if (hidden) problems.push([[kind, i, 'id'], hidden]);
     });
   }
-  w.materials.forEach(({ sets }, i) => {
-    if (!sets) return;
-    const p = parameter(sets.parameter);
-    if (!p) problems.push([['materials', i, 'sets'], `no parameter "${sets.parameter}"`]);
-    else if (!p.presets.some((s) => s.value === sets.value)) {
-      problems.push([['materials', i, 'sets'], `${sets.value} is not a preset of "${p.id}"`]);
+  w.materials.forEach(({ sets, alsoSets }, i) => {
+    const check = (set: { parameter: string; value: number }, path: (string | number)[]) => {
+      const p = parameter(set.parameter);
+      if (!p) problems.push([path, `no parameter "${set.parameter}"`]);
+      else if (!p.presets.some((s) => s.value === set.value)) {
+        problems.push([path, `${set.value} is not a preset of "${p.id}"`]);
+      }
+    };
+    if (sets) check(sets, ['materials', i, 'sets']);
+    if (alsoSets && e.presentation !== 'physical-lab') {
+      problems.push([
+        ['materials', i, 'alsoSets'],
+        '"alsoSets" is for a "physical-lab" experiment',
+      ]);
     }
+    alsoSets?.forEach((set, j) => {
+      check(set, ['materials', i, 'alsoSets', j]);
+      if (!sets) problems.push([['materials', i, 'alsoSets'], '"alsoSets" needs "sets"']);
+      const first = [sets?.parameter, ...alsoSets.slice(0, j).map((o) => o.parameter)];
+      if (first.includes(set.parameter)) {
+        problems.push([['materials', i, 'alsoSets', j], `"${set.parameter}" is set twice`]);
+      }
+    });
   });
   const steps = w.setup.map((s) => s.id);
   w.setup.forEach((s, i) => {
@@ -474,6 +823,21 @@ function workspaceProblems(
     } else if (s.by === 'invert' && s.place !== s.onto) {
       problems.push([['setup', i, 'by'], 'an inversion turns one vessel: "place" = "onto"']);
     }
+    if (s.subAssembly && e.presentation !== 'physical-lab') {
+      problems.push([
+        ['setup', i, 'subAssembly'],
+        '"subAssembly" is for a "physical-lab" experiment',
+      ]);
+    }
+    if (
+      s.attachKind &&
+      (e.presentation !== 'physical-lab' || s.by === undefined || !MOUNTING.includes(s.by))
+    ) {
+      problems.push([
+        ['setup', i, 'attachKind'],
+        '"attachKind" is for a "physical-lab" mounting step ("attach" or "hang")',
+      ]);
+    }
     if (s.when) {
       const p = parameter(s.when.parameter);
       if (!p) problems.push([['setup', i, 'when'], `no parameter "${s.when.parameter}"`]);
@@ -488,6 +852,23 @@ function workspaceProblems(
     s.locks?.forEach((id, j) => {
       if (!parameter(id)) problems.push([['setup', i, 'locks', j], `no parameter "${id}"`]);
     });
+    if (s.fit && (!(s.by === 'attach' || s.by === 'hang') || s.mount === undefined)) {
+      problems.push([
+        ['setup', i, 'fit'],
+        '"fit" is for an "attach" or "hang" step naming its mount',
+      ]);
+    }
+    if (s.fit) {
+      const finishes = s.fit.finish.map((f) => f.id);
+      finishes.forEach((id, j) => {
+        if (finishes.indexOf(id) !== j) {
+          problems.push([['setup', i, 'fit', 'finish', j], `duplicate finishing action "${id}"`]);
+        }
+      });
+      if (s.fit.alsoFits.includes(s.mount ?? '')) {
+        problems.push([['setup', i, 'fit', 'alsoFits'], 'its own mount is not another place']);
+      }
+    }
     s.after.forEach((id, j) => {
       // Only earlier steps: the order can never be circular.
       const before = w.setup.slice(0, i).find((other) => other.id === id);
@@ -507,6 +888,191 @@ function workspaceProblems(
     if (!w.pieces.some((p) => p.id === onto))
       problems.push([['drive', 'onto'], `no piece "${onto}"`]);
   }
+  problems.push(...assemblyProblems(e, w));
+  return problems;
+}
+
+/** Whether a setup step gates RUN: not an adjustment (D5), not an optional extra. */
+export const gatesRun = (step: Pick<SetupStep, 'by' | 'optional'>) =>
+  step.by !== 'adjust' && step.optional !== true;
+
+/**
+ * The Phase N assembly data of a workspace: mounting steps' `mount`, slides, turns, adjustments,
+ * optional steps (nothing waits for one that does not gate RUN) and the release that is RUN.
+ */
+function assemblyProblems(
+  e: {
+    presentation: (typeof PRESENTATIONS)[number];
+    parameters: readonly { id: string; simulated?: boolean | undefined }[];
+    measurements: readonly { variable: string }[];
+    initialConditions: Readonly<Record<string, number>>;
+  },
+  w: WorkspaceData,
+): [(string | number)[], string][] {
+  const problems: [(string | number)[], string][] = [];
+  const handSet = (id: string, path: (string | number)[]) => {
+    const p = e.parameters.find((q) => q.id === id);
+    if (!p) problems.push([path, `no parameter "${id}"`]);
+    else if (p.simulated) problems.push([path, `"${id}" is simulated: no hand sets it`]);
+  };
+  w.setup.forEach((s, i) => {
+    const at = (key: string): (string | number)[] => ['setup', i, key];
+    const mounting = s.by !== undefined && MOUNTING.includes(s.by);
+    if (s.mount !== undefined && !mounting)
+      problems.push([at('mount'), '"mount" needs "attach" or "hang"']);
+    if ((s.by === 'slide') !== (s.slides !== undefined)) {
+      problems.push([at('slides'), 'a "slide" step names what it "slides", and only it']);
+    }
+    if (s.slides) handSet(s.slides.parameter, at('slides'));
+    if (s.sums) {
+      if (!mounting) problems.push([at('sums'), 'only fitting a piece ("attach", "hang") sums']);
+      handSet(s.sums.parameter, at('sums'));
+    }
+    if ((s.by === 'adjust') !== (s.adjust !== undefined)) {
+      problems.push([at('adjust'), 'an "adjust" step has an "adjust", and only it']);
+    }
+    if (s.by === 'turn') {
+      const owns = w.pieces.find((p) => p.id === s.place)?.owns ?? [];
+      if (s.place !== s.onto) problems.push([at('by'), 'a turn turns one piece: "place" = "onto"']);
+      if (owns.length === 0) problems.push([at('by'), `"${s.place}" owns no parameter to turn`]);
+    }
+    const wiring = s.by !== undefined && WIRING.includes(s.by);
+    if (s.optional && !mounting && !wiring) {
+      problems.push([
+        at('optional'),
+        'only fitting or wiring a piece ("attach", "hang", "connect", "switch") is optional',
+      ]);
+    }
+    s.after.forEach((id, j) => {
+      const before = w.setup.find((other) => other.id === id);
+      if (before && !gatesRun(before) && gatesRun(s)) {
+        problems.push([['setup', i, 'after', j], `"${id}" never gates RUN: nothing waits for it`]);
+      }
+    });
+  });
+  const release = w.release;
+  if (release) {
+    if (e.presentation !== 'physical-lab') {
+      problems.push([['release'], '"release" is for a "physical-lab" experiment']);
+    }
+    if (!w.pieces.some((p) => p.id === release.place)) {
+      problems.push([['release', 'place'], `no piece "${release.place}"`]);
+    } else if (
+      !w.setup.some(
+        (s) => s.place === release.place && s.by !== undefined && MOUNTING.includes(s.by),
+      )
+    ) {
+      problems.push([['release', 'place'], `no step hangs or attaches "${release.place}"`]);
+    }
+    if (release.parameter !== undefined) handSet(release.parameter, ['release', 'parameter']);
+    const variable = release.variable;
+    if (variable !== undefined && !e.measurements.some((m) => m.variable === variable)) {
+      problems.push([['release', 'variable'], `no measurement reads "${variable}"`]);
+    }
+    if (w.drive) problems.push([['release'], 'a run is a release or a drive, not both']);
+  }
+  const trigger = w.trigger;
+  if (trigger) {
+    if (e.presentation !== 'physical-lab') {
+      problems.push([['trigger'], '"trigger" is for a "physical-lab" experiment']);
+    }
+    if (!w.pieces.some((p) => p.id === trigger.place)) {
+      problems.push([['trigger', 'place'], `no piece "${trigger.place}"`]);
+    }
+    if (w.release || w.drive) {
+      problems.push([['trigger'], 'a run is a trigger, a release or a drive: only one']);
+    }
+  }
+  const power = w.power;
+  if (power) {
+    if (e.presentation !== 'physical-lab') {
+      problems.push([['power'], '"power" is for a "physical-lab" experiment']);
+    }
+    if (
+      !w.setup.some((s) => s.place === power.place && s.by !== undefined && MOUNTING.includes(s.by))
+    ) {
+      problems.push([['power', 'place'], `no step attaches "${power.place}"`]);
+    }
+    if (w.release || w.drive || w.trigger) {
+      problems.push([
+        ['power'],
+        'a run is a power switch, a trigger, a release or a drive: only one',
+      ]);
+    }
+  }
+  problems.push(...circuitProblems(e, w, handSet));
+  return problems;
+}
+
+/**
+ * The Phase N circuit of a workspace (ohms-law): its board, supply and leads pieces, the supply's
+ * parameter (its knob), `connect` and `switch` steps onto the board, at most one switch (RUN).
+ */
+function circuitProblems(
+  e: {
+    presentation: (typeof PRESENTATIONS)[number];
+    initialConditions: Readonly<Record<string, number>>;
+  },
+  w: WorkspaceData,
+  handSet: (id: string, path: (string | number)[]) => void,
+): [(string | number)[], string][] {
+  const problems: [(string | number)[], string][] = [];
+  const circuit = w.circuit;
+  const piece = (id: string) => w.pieces.find((p) => p.id === id);
+  if (circuit) {
+    if (e.presentation !== 'physical-lab') {
+      problems.push([['circuit'], '"circuit" is for a "physical-lab" experiment']);
+    }
+    for (const key of ['board', 'supply', 'leads'] as const) {
+      const id = circuit[key];
+      if (id !== undefined && !piece(id)) problems.push([['circuit', key], `no piece "${id}"`]);
+    }
+    if ((circuit.supply === undefined) !== (circuit.volts === undefined)) {
+      problems.push([['circuit'], 'a circuit names its "supply" and its "volts", or neither']);
+    } else if (circuit.supply !== undefined && circuit.volts !== undefined) {
+      handSet(circuit.volts, ['circuit', 'volts']);
+      if (!piece(circuit.supply)?.owns.includes(circuit.volts)) {
+        problems.push([['circuit', 'volts'], `"${circuit.volts}" is not owned by the supply`]);
+      }
+    }
+  }
+  const switches = w.setup.filter((s) => s.by === 'switch');
+  if (switches.length > 1) problems.push([['setup'], 'one switch is RUN: not two']);
+  if (switches.length > 0 && (w.release || w.drive || w.trigger || w.power)) {
+    problems.push([['setup'], 'a run is a switch, a release, a trigger or a drive: only one']);
+  }
+  w.setup.forEach((s, i) => {
+    const at = (key: string): (string | number)[] => ['setup', i, key];
+    if ((s.by === 'connect') !== (s.connect !== undefined)) {
+      problems.push([at('connect'), 'a "connect" step has a "connect", and only it']);
+    }
+    if (s.by === undefined || !WIRING.includes(s.by)) return;
+    if (!circuit) problems.push([at('by'), `"${s.by}" needs the workspace's "circuit"`]);
+    else if (s.onto !== circuit.board) {
+      problems.push([at('onto'), `a wired piece goes onto the board "${circuit.board}"`]);
+    }
+    const c = s.connect;
+    if (!c) return;
+    const load = c.resistances !== undefined;
+    if ((c.as === 'load') !== load || (c.configuration !== undefined && !load)) {
+      problems.push([at('connect'), 'a "load" names its resistances (and configuration), only it']);
+    }
+    if (c.configuration) handSet(c.configuration.parameter, at('connect'));
+    else if ((c.resistances?.length ?? 0) > 1) {
+      problems.push([at('connect'), 'two resistances need a "configuration"']);
+    }
+    // A resistance set by the resistor plugged in, or fixed: the resistor must be of that value.
+    for (const id of c.resistances ?? []) {
+      if (!Object.hasOwn(e.initialConditions, id)) handSet(id, at('connect'));
+    }
+    if (c.of !== undefined && c.as !== 'across') {
+      problems.push([at('connect'), '"of" says what an "across" piece is across']);
+    }
+    if (c.as === 'source' && circuit?.supply !== undefined) {
+      problems.push([at('connect'), 'a "source" is for a circuit without a "supply"']);
+    }
+    if (c.range !== undefined) handSet(c.range, at('connect'));
+  });
   return problems;
 }
 
@@ -596,8 +1162,33 @@ export type WorkedExampleDefinition = z.infer<typeof ExampleSchema>;
 const ProcedureStepSchema = z.object({
   id: IdSchema,
   instruction: z.string().min(1),
-  ...localized('instruction'),
+  /** The guide card's key chip (absent: from `done`) and "Why?" line (docs/guide-style.md). */
+  key: GuideKeySchema.optional(),
+  why: z.string().min(1).optional(),
+  ...localized('instruction', 'why'),
   done: MilestoneSchema,
+});
+
+/**
+ * Phase N8e: a line the experiment's step-by-step guide adds to the generic ones (set the angle on
+ * its knob, read the timer, compare with theory): shown before the run (`setup`), after it
+ * (`run`) or after the results are read (`results`), in the order written. Never ticked.
+ */
+const GuideNoteSchema = z.strictObject({
+  id: IdSchema,
+  phase: z.enum(['setup', 'run', 'results']),
+  /**
+   * What ticks it (neither: never ticked): the station's setup step `setup` done, or its checklist
+   * `milestone` reached (`adjusted:<parameter>`, `completed`, `viewed`, `reset`, `recorded`: a run
+   * frozen into its history, `repeated`: a later run made with other inputs than an earlier one).
+   */
+  setup: IdSchema.optional(),
+  milestone: z.string().min(1).optional(),
+  text: z.string().min(1),
+  /** The guide card's key chip and "Why?" line (docs/guide-style.md). */
+  key: GuideKeySchema.optional(),
+  why: z.string().min(1).optional(),
+  ...localized('text', 'why'),
 });
 
 /**
@@ -654,6 +1245,8 @@ export const ExperimentDefinitionSchema = z
     explain: ExplainSchema.optional(),
     /** Worked examples the hub's teacher works on the lab's board (Phase Y-3). */
     examples: z.array(ExampleSchema).default([]),
+    /** Lines the step-by-step guide adds (Phase N8e). */
+    guideNotes: z.array(GuideNoteSchema).default([]),
   })
   .superRefine((e, ctx) => {
     const unique = (ids: string[], path: string) => {
@@ -837,6 +1430,24 @@ export const ExperimentDefinitionSchema = z
     for (const [path, message] of workspaceProblems(e)) {
       ctx.addIssue({ code: 'custom', path: ['workspace', ...path], message });
     }
+    // A reading needs its instrument (Q1): a piece of a physical lab's workspace.
+    for (const [list, key] of [
+      [e.measurements, 'measurements'],
+      [e.results, 'results'],
+      [e.graphs, 'graphs'],
+    ] as const) {
+      list.forEach(({ instrument }, i) => {
+        if (instrument === undefined) return;
+        const problem =
+          e.presentation !== 'physical-lab'
+            ? 'an instrument piece is for a "physical-lab" experiment'
+            : !e.workspace?.pieces.some((p) => p.id === instrument)
+              ? `no piece "${instrument}"`
+              : null;
+        if (problem)
+          ctx.addIssue({ code: 'custom', path: [key, i, 'instrument'], message: problem });
+      });
+    }
     e.procedure.forEach((s, i) => {
       const { done } = s;
       const step =
@@ -886,10 +1497,15 @@ export function resultClass(
   return named ? texts.of(named, 'label') : null;
 }
 
+/** Whether a topic's room is open for play or planned (coming soon). */
+export const TOPIC_STATUSES = ['open', 'planned'] as const;
+export type TopicStatus = (typeof TOPIC_STATUSES)[number];
+
 /**
  * A topic of a subject (kinematics in physics): how experiments are grouped for learning, apart
  * from the rooms and stations where they are played. Every experiment is in at least one, of its
- * own subject (`category`); a topic lists only experiments that exist.
+ * own subject (`category`); a topic lists only experiments that exist. Topics without `status`
+ * count as `open` (chemistry and biology unchanged); open physics topics may name their `room`.
  */
 export const TopicDefinitionSchema = z.object({
   id: IdSchema,
@@ -897,9 +1513,35 @@ export const TopicDefinitionSchema = z.object({
   name: z.string().min(1),
   ...localized('name'),
   experiments: z.array(IdSchema).min(1),
+  status: z.enum(TOPIC_STATUSES).optional(),
+  room: IdSchema.optional(),
 });
 
 export type TopicDefinition = z.infer<typeof TopicDefinitionSchema>;
+
+/** A topic's status: `open` when omitted (default). */
+export const topicStatus = (topic: Pick<TopicDefinition, 'status'>): TopicStatus =>
+  topic.status ?? 'open';
+
+/** Minimal topic shape accepted by `experimentStatusIn` (accepts readonly experiment lists). */
+export interface TopicLike {
+  readonly experiments: readonly string[];
+  readonly status?: TopicStatus | undefined;
+}
+
+/**
+ * Whether an experiment is playable (`open`) or parked (`planned`) from `topics`: playable when
+ * ANY topic listing it is open (topics without `status` count as open). Experiments listed by no
+ * topic count as `open` (standalone fixtures).
+ */
+export function experimentStatusIn(
+  topics: readonly TopicLike[],
+  experimentId: string,
+): TopicStatus {
+  const matching = topics.filter((t) => t.experiments.includes(experimentId));
+  if (matching.length === 0) return 'open';
+  return matching.some((t) => topicStatus(t) === 'open') ? 'open' : 'planned';
+}
 
 /** The results a student is shown: every one but the answers they work out (`answer`). */
 export const shownResults = (definition: ExperimentDefinition) =>

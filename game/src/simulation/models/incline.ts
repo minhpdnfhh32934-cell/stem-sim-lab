@@ -5,6 +5,13 @@ type Inputs = Readonly<Record<string, number>>;
 const DEG = Math.PI / 180;
 
 /**
+ * The angle (degrees) the ramp really stands at: `angle` as set and read on the protractor plus
+ * the tilt of its base (Phase N8d, `baseTilt` °, + towards a steeper ramp; absent 0): a base not
+ * level by its foot tilts the whole ramp along its length, so the block slides on that slope.
+ */
+export const rampAngle = (inputs: Inputs) => (inputs.angle ?? 0) + (inputs.baseTilt ?? 0);
+
+/**
  * The surface pairs `surface` 1…4 selects, block on ramp strip: 1 Teflon on Teflon, 2 metal on
  * metal (lubricated), 3 wood on wood, 4 steel on steel (dry), with the coefficients of static
  * friction μs and kinetic friction μk from Serway & Jewett, Physics for Scientists and Engineers,
@@ -40,7 +47,8 @@ const DOMAIN: readonly (readonly [string, (value: number) => boolean, string])[]
 
 function refuseInvalid(inputs: Inputs): void {
   for (const [id, accepts, rule] of DOMAIN) {
-    const value = inputs[id];
+    // The angle is the one the ramp really stands at: with the base's tilt (Phase N8d), if any.
+    const value = id === 'angle' && inputs[id] !== undefined ? rampAngle(inputs) : inputs[id];
     if (value === undefined) throw new Error(`Incline input "${id}" is missing`);
     if (!accepts(value)) throw new Error(`Incline input "${id}" must be ${rule}, got ${value}`);
   }
@@ -55,7 +63,7 @@ function surfaceOf(inputs: Inputs) {
 
 /** Static friction holds the block while the pull down the ramp is at most μs·N: tanθ ≤ μs. */
 function slides(inputs: Inputs): boolean {
-  const theta = (inputs.angle ?? 0) * DEG;
+  const theta = rampAngle(inputs) * DEG;
   return Math.sin(theta) > surfaceOf(inputs).staticFriction * Math.cos(theta);
 }
 
@@ -77,7 +85,7 @@ const KINETIC_COEFFICIENT = 14;
 
 /** Values that follow from the distance s and the speed v. */
 function derive(state: Float64Array, inputs: Inputs): void {
-  const theta = (inputs.angle ?? 0) * DEG;
+  const theta = rampAngle(inputs) * DEG;
   const sin = Math.sin(theta);
   const weight = (inputs.mass ?? 0) * (inputs.gravity ?? 0);
   const normal = weight * Math.cos(theta);
@@ -122,6 +130,12 @@ function derive(state: Float64Array, inputs: Inputs): void {
  * sinθ − (f/N)·cosθ, which is sinθ − μk·cosθ while sliding and 0 while held, so a = g·netForceRatio
  * always; `sliding`, 1 when the block slides, else 0; and the chosen surface pair's coefficients
  * `staticFriction` μs and `kineticFriction` μk (from `SURFACES`, constant during a run).
+ *
+ * Phase N8d, the ramp as the hand set it up (setup input `baseTilt` °, optional: absent, a level
+ * base): the ramp stands at `rampAngle` = `angle` + `baseTilt`, and every formula above is that
+ * angle's — the block really slides on that slope, so the theory is the slope's too; what shows
+ * the mistake is the comparison with the angle read on the protractor. An angle outside 0 to 90°
+ * is refused with its reason.
  */
 export const inclineModel: SimulationModel = {
   id: 'mechanics.incline',
@@ -176,7 +190,7 @@ export const inclineModel: SimulationModel = {
     state[STATIC_COEFFICIENT] = staticFriction;
     state[KINETIC_COEFFICIENT] = muK;
     if (sliding) {
-      const theta = (inputs.angle ?? 0) * DEG;
+      const theta = rampAngle(inputs) * DEG;
       state[ACCELERATION] = (inputs.gravity ?? 0) * (Math.sin(theta) - muK * Math.cos(theta));
     }
     derive(state, inputs);
@@ -222,7 +236,7 @@ export const inclineModel: SimulationModel = {
    */
   predict(inputs) {
     refuseInvalid(inputs);
-    const theta = (inputs.angle ?? 0) * DEG;
+    const theta = rampAngle(inputs) * DEG;
     const sin = Math.sin(theta);
     const cos = Math.cos(theta);
     const { staticFriction, kineticFriction } = surfaceOf(inputs);

@@ -17,14 +17,14 @@ const PLANT = `${LAB}/photosynthesis`;
 // Interaction targets (centres of the faces the player looks at) and where the player stands. The
 // board hangs on the north wall behind the bench; the desk and the wall monitor are gone.
 const T = {
-  instructions: [-9.286, 1.375, -7.45],
-  plant: [-8.726, 1.13, -3.421],
+  instructions: [-0.9, 1.375, -7.45],
+  plant: [-0.34, 1.13, -3.421],
 } satisfies Record<string, Vec3>;
-const AT_BOARD = { x: -9.386, z: -5.521 };
+const AT_BOARD = { x: -1, z: -5.521 };
 // Round the bench's west end to the front of the apparatus (the bench is between the two).
-const NORTH_WEST_OF_BENCH = { x: -10.786, z: -5.521 };
-const WEST_OF_BENCH = { x: -10.786, z: -2.321 };
-const AT_PLANT = { x: -8.786, z: -2.321 };
+const NORTH_WEST_OF_BENCH = { x: -2.4, z: -5.521 };
+const WEST_OF_BENCH = { x: -2.4, z: -2.321 };
+const AT_PLANT = { x: -0.4, z: -2.321 };
 
 // I = 10 000 lux·(0.1 m/d)², P = 1/(1/(α·I) + 1/P_c), P_c = P_max·C/(C + K_C)·f(T), written out
 // here with the model's teaching constants: α 2·10⁻⁶ mL/(s·lux), P_max 0.01 mL/s, K_C 0.005 mol/L,

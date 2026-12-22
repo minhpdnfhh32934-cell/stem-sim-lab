@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { BenchPose } from '../../../gameplay/experiment/StationSystem';
+import type { BenchPose, PieceState } from '../../../gameplay/experiment/StationSystem';
 import type { ItemDefinition } from '../../../gameplay/item';
 import { chargeField } from '../../../simulation/models/pointCharges';
 import { Assembly, slab } from '../assembly';
@@ -9,7 +9,9 @@ import type { BenchFrame, BenchModel, BenchRig } from './registry';
 // The electric field simulation: a dark screen tilted towards the desk on a case. On it, at full
 // size, Q1 and Q2 (0.2 m to its left, hidden when none) — red positive, blue negative — their
 // field lines traced from the model's own field (`chargeField`) when a charge changes, an arrow on
-// each, and the probe on the axis at the run's `probe` distance from Q1.
+// each, and the probe on the axis at the run's `probe` distance from Q1. Worked by hand (Phase
+// N5-C, `pose.piece`): the probe's point drawn once the field probe is on the display's rail, at
+// the r it was slid to until a scan moves it.
 
 const BASE = 0.02;
 const CASE = { width: 0.96, depth: 0.2, height: 0.08 };
@@ -22,6 +24,11 @@ const STEP = 0.003; // along a field line (m)
 const MAX_STEPS = 300;
 const START = 0.014; // lines start this far from their charge
 const ARROW_AT = 24; // steps along each line
+
+/** Every piece fitted: a desk station's rig, where every part is the apparatus's own. */
+const FITTED: Readonly<PieceState> = { fitted: true, slide: 0, turn: 0 };
+/** Piece `id` as assembled now (`BenchPose.piece`), every piece at a desk. */
+const pieceOf = (p: BenchPose, id: string) => p.piece?.(id) ?? FITTED;
 
 function topOf(item: ItemDefinition): THREE.Vector3 {
   const [x, y, z] = item.bench?.top ?? [0, 0, 0];
@@ -188,7 +195,8 @@ function rig(item: ItemDefinition): BenchRig {
 
   const drawn = { c1: NaN, c2: NaN };
   let r = NaN;
-  const pose = ({ parameters, sample }: BenchPose) => {
+  const pose = (p: BenchPose) => {
+    const { parameters, sample } = p;
     const c1 = parameters.charge ?? 5e-9;
     const c2 = parameters.secondCharge ?? 0;
     if (c1 !== drawn.c1 || c2 !== drawn.c2) {
@@ -199,7 +207,11 @@ function rig(item: ItemDefinition): BenchRig {
       q2.visible = c2 !== 0;
       trace(c1, c2);
     }
-    const next = Number.isFinite(sample.probe) ? (sample.probe ?? 0) : 0.03;
+    const held = pieceOf(p, 'probe');
+    probe.visible = held.fitted;
+    // Before a scan, where the hand slid it (a desk's: the scan's start).
+    const rest = held.slide > 0 ? held.slide : 0.03;
+    const next = Number.isFinite(sample.probe) ? (sample.probe ?? 0) : rest;
     if (next !== r) {
       r = next;
       probe.position.set(SHIFT + r, 0, 0.006);

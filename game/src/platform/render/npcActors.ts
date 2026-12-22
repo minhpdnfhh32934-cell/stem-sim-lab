@@ -1,7 +1,20 @@
 import * as THREE from 'three';
-import type { PrepareReal } from './body/realBody';
 import type { Game } from '../../game/Game';
+import {
+  createTwoHandSample,
+  sampleTwoHandAt,
+  type TwoHandSample,
+} from '../../gameplay/action/twoHand';
 import type { NpcView } from '../../gameplay/npc/NpcSystem';
+import { ATTACH_KINDS } from '../../simulation/experiment';
+import { AssemblyHandRig } from './assemblyHandRig';
+import {
+  createHandTimelineSample,
+  type HandTimelineSample,
+  prefersReducedMotion,
+  sampleAssemblyHand,
+  timelineDuration,
+} from './assemblyHandTimeline';
 import { Actor } from './body/actor';
 import type { ContactShadows } from './contactShadows';
 import { QUALITY } from './quality';
@@ -28,10 +41,6 @@ type Writable<T> = { -readonly [K in keyof T]: T[K] };
  * resident; freed with the renderer. Built in a door's frame, the teacher took ~80 ms of it (RTX 5070, 2026-11-13).
  */
 export class NpcActors {
-  /** Where a real person that did not load is reported (Max). */
-  private readonly warn = (message: string) => this.game.log.warn(message);
-  /** Makes a real person ready before it is shown (WorldRenderer), or none. */
-  prepareReal: PrepareReal | null = null;
   private readonly actors = new Map<string, Entry>();
   private readonly shadow = new THREE.MeshBasicMaterial({ colorWrite: false });
   private readonly barBack = barMaterial(0x1d2433, 0.75);
@@ -46,7 +55,10 @@ export class NpcActors {
   private readonly look = { x: 0, z: 0 };
   /** Where the part a person points at is (world, m), this frame. */
   private readonly target = new THREE.Vector3();
+  /** Where their other hand steadies the apparatus in a two-handed job (world, m), this frame. */
+  private readonly steady = new THREE.Vector3();
   private time = 0;
+  private readonly reduced = prefersReducedMotion();
 
   constructor(
     private readonly parent: THREE.Object3D,
@@ -55,6 +67,11 @@ export class NpcActors {
     private readonly contact: ContactShadows,
     /** The open Explain view's part `partId` in the world, into `out`; false if not shown. */
     private readonly partAt: (partId: string, out: THREE.Vector3) => boolean = () => false,
+    /**
+     * Whether floor point (x, z) (session frame) is in a room drawn now (roomSleep.ts: neither
+     * asleep nor hidden behind a shut door). A person elsewhere is neither posed nor drawn.
+     */
+    private readonly drawnAt: (x: number, z: number) => boolean = () => true,
   ) {}
 
   update(dt: number): void {
@@ -71,11 +88,21 @@ export class NpcActors {
    * programs compile with the scene's hidden parts and a door never builds one.
    */
   prepare(sceneIds: ReadonlySet<string>): void {
+    while (this.prepareOne(sceneIds));
+  }
+
+  /**
+   * `prepare` one person at a time (a world entry builds them over several frames, 2026-12-13):
+   * builds, hidden, the first of `sceneIds`' people not built yet; false when none was left.
+   */
+  prepareOne(sceneIds: ReadonlySet<string>): boolean {
     for (const view of this.game.npcs.views) {
       if (sceneIds.has(view.sceneId) && !this.actors.has(view.npc.id)) {
         this.entryOf(view).actor.group.visible = false;
+        return true;
       }
     }
+    return false;
   }
 
   dispose(): void {
@@ -94,10 +121,21 @@ export class NpcActors {
       return;
     }
     const entry = this.entryOf(view);
-    entry.actor.group.visible = true;
+    const x = view.x + offset[0];
+    const z = view.z + offset[2];
+    // In a room not drawn (asleep, or behind a shut door; perf audit 2026-12-15): still posed, so
+    // they are as they should be the frame their room is drawn again (left unposed, they eased
+    // from a stale pose — sat down, stood up, turned — in front of whoever walked in), but not
+    // drawn, its buffers kept. Before, a person's ~15-20 skinned draws (never frustum culled) and
+    // bone uploads ran every frame wherever they stood: the hub's teacher seen from the wing.
+    const drawn = this.drawnAt(x, z);
+    if (drawn) {
+      entry.actor.group.visible = true;
+      entry.shown = true;
+    }
     const person = entry.person;
-    person.x = view.x + offset[0];
-    person.z = view.z + offset[2];
+    person.x = x;
+    person.z = z;
     person.heading = view.heading;
     person.speed = view.speed;
     person.sit = view.sit > 0.5;
@@ -116,12 +154,67 @@ export class NpcActors {
     this.look.x = pointing ? this.target.x : view.lookX + offset[0];
     this.look.z = pointing ? this.target.z : view.lookZ + offset[2];
     const look = pointing || view.looking ? this.look : null;
-    entry.actor.setMotion(QUALITY[this.game.graphicsQuality].motion);
-    entry.actor.setReal(QUALITY[this.game.graphicsQuality].realPeople, this.warn, this.prepareReal);
-    entry.actor.update(person, dt, this.time, look, pointing ? this.target : null);
+    // A two-handed job (fitting, loading, plugging): its timeline says when the other hand is out
+    // on the apparatus, steadying it (the player's own, `twoHand.ts`).
+    const kind = attachKind(view.work);
+    const two = kind !== undefined && view.steadying;
+    if (two) sampleTwoHandAt(kind, view.workPhase, entry.two);
+    const steadying = two && pointing && entry.two.steady.weight > 0.5;
+    if (steadying)
+      this.steady.set(view.steadyX + offset[0], view.steadyY, view.steadyZ + offset[2]);
+    const quality = QUALITY[this.game.graphicsQuality];
+    entry.actor.setMotion(quality.motion);
+    entry.actor.update(
+      person,
+      dt,
+      this.time,
+      look,
+      pointing ? this.target : null,
+      steadying ? this.steady : null,
+    );
+    this.fingers(entry, view, two);
+    if (!drawn) {
+      this.unseen(entry);
+      return;
+    }
     this.contact.place(entry.key, person.x, 0, person.z, CONTACT_RADIUS);
     this.progress(entry, view, person);
     this.deskPaper(entry, view, offset);
+  }
+
+  /**
+   * The working hand's fingers at a job (the teacher's demonstration): the assembly view's own
+   * procedural hand, at the phase of the grip, turn, insert or screw they are at, on the wrist
+   * (fingers down the hand's −y; mirrored on the left hand); hidden when they do none. A
+   * two-handed job (`two`) runs the two-handed timeline's working-hand phases (`handT`).
+   */
+  private fingers(entry: Entry, view: NpcView, two: boolean): void {
+    const kind = attachKind(view.work);
+    if (!kind) {
+      if (entry.rig) entry.rig.root.visible = false;
+      return;
+    }
+    if (!entry.rig) {
+      const rig = new AssemblyHandRig();
+      rig.root.rotation.x = -Math.PI / 2; // the rig's fingers run along −z, the body hand's along −y
+      entry.rig = rig;
+    }
+    // On the hand that does the job (the one reaching for the socket).
+    const side = entry.actor.working;
+    const wrist = side === 1 ? entry.actor.model.bones.handR : entry.actor.model.bones.handL;
+    if (entry.rig.root.parent !== wrist) {
+      wrist.add(entry.rig.root);
+      entry.rig.root.scale.x = side;
+    }
+    if (two) sampleAssemblyHand(kind, entry.two.handT, false, entry.sample);
+    else
+      sampleAssemblyHand(
+        kind,
+        view.workPhase * timelineDuration(kind, this.reduced),
+        this.reduced,
+        entry.sample,
+      );
+    entry.rig.applySample(entry.sample);
   }
 
   /** Their actor, built the first time. */
@@ -143,6 +236,10 @@ export class NpcActors {
         key: `npc-${id}`,
         bar: null,
         desk: null,
+        shown: false,
+        rig: null,
+        sample: createHandTimelineSample(),
+        two: createTwoHandSample(),
         person: {
           id,
           x: 0,
@@ -169,12 +266,22 @@ export class NpcActors {
    */
   private hide(id: string): void {
     const entry = this.actors.get(id);
-    if (!entry?.actor.group.visible) return;
+    if (!entry?.shown) return; // never drawn since built or freed: nothing on the GPU to free
+    entry.shown = false;
     entry.actor.group.visible = false;
     entry.actor.group.traverse((o) => (o as Partial<THREE.Mesh>).geometry?.dispose());
     if (entry.bar) entry.bar.back.visible = false;
     if (entry.desk) entry.desk.visible = false;
     this.contact.remove(entry.key);
+  }
+
+  /** In a room not drawn now: hidden with their bar, paper and floor disc; its buffers kept. */
+  private unseen(entry: Entry): void {
+    if (!entry.actor.group.visible) return;
+    entry.actor.group.visible = false;
+    if (entry.bar) entry.bar.back.visible = false;
+    if (entry.desk) entry.desk.visible = false;
+    this.contact.place(entry.key, 0, 0, 0, 0); // radius 0: no disc
   }
 
   /**
@@ -247,6 +354,7 @@ export class NpcActors {
     entry.actor.group.removeFromParent();
     entry.bar?.back.removeFromParent();
     entry.desk?.removeFromParent();
+    entry.rig?.dispose();
     entry.actor.dispose();
     this.contact.remove(entry.key);
     this.actors.delete(id);
@@ -256,6 +364,15 @@ export class NpcActors {
 interface Bar {
   readonly back: THREE.Sprite;
   readonly fill: THREE.Sprite;
+}
+
+/** `work` as an attach kind, or undefined (no closure: called per person per frame). */
+function attachKind(work: string): (typeof ATTACH_KINDS)[number] | undefined {
+  for (let i = 0; i < ATTACH_KINDS.length; i++) {
+    const kind = ATTACH_KINDS[i];
+    if (kind === work) return kind;
+  }
+  return undefined;
 }
 
 /** A flat bar colour: not lit, not tone mapped, drawn over what is at its depth. */
@@ -277,4 +394,11 @@ interface Entry {
   key: string;
   bar: Bar | null;
   desk: THREE.Mesh | null;
+  /** Drawn since built or last freed (`hide`): its buffers are on the GPU. */
+  shown: boolean;
+  /** The assembly hand's fingers on the right wrist, built when first needed. */
+  rig: AssemblyHandRig | null;
+  readonly sample: HandTimelineSample;
+  /** A two-handed job's timeline (both hands), sampled at its phase. */
+  readonly two: TwoHandSample;
 }

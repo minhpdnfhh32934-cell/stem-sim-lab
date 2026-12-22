@@ -10,7 +10,7 @@ import { type ScreenPoint, projectToScreen } from './anchor';
 import { Callout } from './Callout';
 import { WorkspaceController } from './controller';
 import { type WorkspaceLabels, workspaceLabels } from './labels';
-import { LiveGraph } from './LiveGraph';
+import { LiveGraph } from '../LiveGraph';
 import { WORKSPACE_LAYOUTS, readableInk, regionOf } from './layouts';
 import { PieceResolver, WORKSPACE_PIECES } from './registry';
 import './workspace.css';

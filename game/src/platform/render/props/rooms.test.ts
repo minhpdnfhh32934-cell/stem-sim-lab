@@ -63,6 +63,10 @@ describe('room props', () => {
     const board = finish(parts, 'body');
     expect((board.getIndex()?.count ?? 0) / 3).toBe(12); // one plain panel: nothing written
     expect(bounds(board).min.z).toBeCloseTo(-d / 2, 6);
+    // Its face lit, in front of the backing, where the teacher writes (board.ts: 1 mm over it).
+    const face = bounds(finish(parts, 'board-face'));
+    expect(face.max.z).toBeCloseTo(-d / 2 + 0.016, 6);
+    expect(face.min.z).toBeCloseTo(bounds(board).max.z, 6);
     const steel = bounds(finish(parts, 'steel'));
     expect([steel.min.y, steel.max.y, steel.max.z]).toEqual([
       expect.closeTo(-h / 2, 6),

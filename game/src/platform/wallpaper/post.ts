@@ -7,7 +7,7 @@ import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 
 /*
- * The wallpaper's picture (Phase W), as the game's Ultra under WebGL (`render/post.ts`): drawn into
+ * The wallpaper's picture (Phase W), as the game's High (`render/post.ts`): drawn into
  * a half-float target — the far pass, then the near pass over it with the depth cleared — bloom on
  * what glows past the threshold, tone mapping and sRGB, a grade (warmth, saturation, contrast and
  * a light vignette, on the picture as shown), SMAA last. No grain: Phú dislikes noise.

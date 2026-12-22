@@ -62,7 +62,7 @@ describe('mirrors (Phase H-1)', () => {
     game.dispose();
   });
 
-  it('give another device’s glass the crop and what to hide (Ultra on WebGPU)', async () => {
+  it('give another device’s glass the crop and what to hide (the removed WebGPU path)', async () => {
     const { game, mirror } = await preparationRoom();
     const hands = new THREE.Group();
     const mirrors = new Mirrors(hands);
@@ -185,5 +185,79 @@ describe('mirrors (Phase H-1)', () => {
     virtual.setViewOffset(width, height, rect.x, rect.y, rect.w, rect.h);
     const outside = glass.some((p) => Math.abs(p.clone().project(virtual).x) > 1.5);
     expect(outside).toBe(true);
+  });
+});
+
+describe('mirrors in a pass drawn in one material (perf audit 2026-12-15)', () => {
+  it('draw no reflection for High’s normals pass, one for the world pass', async () => {
+    const { game, mirror } = await preparationRoom();
+    const hands = new THREE.Group();
+    const mirrors = new Mirrors(hands);
+    mirrors.add(mirror);
+    mirrors.setScale(1, 1600, 900);
+    const [reflector] = reflectors(mirrors);
+    if (!reflector) throw new Error('no reflection');
+    // A renderer that notes every use (the reflection's render) and stops it there.
+    let used = 0;
+    const renderer = new Proxy({} as THREE.WebGLRenderer, {
+      get() {
+        used++;
+        throw new Error('rendered');
+      },
+    });
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(70, 16 / 9, 0.05, 50);
+    camera.position.set(0, 1.6, 0.5);
+    camera.lookAt(-3, 1.2, 0.3);
+    camera.updateMatrixWorld();
+    mirrors.group.updateMatrixWorld(true);
+    const draw = () =>
+      reflector.onBeforeRender(
+        renderer,
+        scene,
+        camera,
+        (reflector as THREE.Mesh).geometry,
+        (reflector as THREE.Mesh).material as THREE.Material,
+        new THREE.Group(),
+      );
+    // The ambient occlusion's normals pass (GTAOPass sets the scene's override): nothing drawn.
+    scene.overrideMaterial = new THREE.MeshNormalMaterial();
+    draw();
+    expect(used).toBe(0);
+    expect(hands.visible).toBe(true);
+    // The world pass: its reflection drawn, what it must not show hidden for it and shown after.
+    scene.overrideMaterial = null;
+    expect(draw).toThrow('rendered');
+    expect(used).toBeGreaterThan(0);
+    expect([hands.visible, mirrors.group.visible]).toEqual([true, true]);
+    mirrors.dispose();
+    game.dispose();
+  });
+});
+
+describe('mirrors in rooms not drawn (perf audit 2026-12-16)', () => {
+  it('draw no reflection for a mirror whose room is asleep or behind a shut door', async () => {
+    const { game, mirror } = await preparationRoom();
+    const mirrors = new Mirrors(new THREE.Group());
+    mirrors.add(mirror);
+    mirrors.setScale(1, 1600, 900);
+    const [reflector] = reflectors(mirrors);
+    if (!reflector) throw new Error('no reflection');
+    const near = new THREE.Vector3(2.5, 1.6, 0);
+    const asked: string[] = [];
+    mirrors.update(near, (roomId) => {
+      asked.push(roomId);
+      return false;
+    });
+    expect(asked).toEqual([mirror.roomId]);
+    expect(reflector.visible).toBe(false);
+    mirrors.update(near, () => true);
+    expect(reflector.visible).toBe(true);
+    mirrors.update(near); // no room sleep: in range, drawn as before
+    expect(reflector.visible).toBe(true);
+    mirrors.update(new THREE.Vector3(10, 1.6, 0), () => true); // out of range, whatever its room
+    expect(reflector.visible).toBe(false);
+    mirrors.dispose();
+    game.dispose();
   });
 });

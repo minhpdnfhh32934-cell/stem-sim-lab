@@ -2,14 +2,15 @@
   "id": "resonance",
   "name": "Forced oscillation and resonance",
   "category": "physics",
-  "description": "A brass mass hangs on a spring whose top a small motor moves up and down 1 cm, at the frequency set at the desk; a card vane under the mass damps its motion. The mass is driven at the motor's frequency: far from the spring's own frequency (2 Hz) it hardly moves, near it the swing grows many times the motor's own — resonance. Run at several frequencies and plot the amplitude against the frequency: the lighter the damping, the higher and sharper the peak.",
+  "description": "A brass mass hangs on a spring whose top a small motor moves up and down 1 cm, at the frequency you set; a card vane under the mass damps its motion. The mass is driven at the motor's frequency: far from the spring's own frequency (2 Hz) it hardly moves, near it the swing grows many times the motor's own — resonance. Run at several frequencies and plot the amplitude against the frequency: the lighter the damping, the higher and sharper the peak.",
   "vi": {
     "name": "Dao động cưỡng bức và hiện tượng cộng hưởng",
-    "description": "Một quả nặng bằng đồng thau treo vào lò xo, đầu trên của lò xo được một động cơ nhỏ kéo lên xuống 1 cm với tần số đặt tại bàn; một tấm bìa cản bên dưới quả nặng làm dao động tắt dần. Quả nặng dao động cưỡng bức với tần số của động cơ: khi tần số này khác xa tần số riêng của con lắc lò xo (2 Hz), quả nặng gần như đứng yên; khi gần tần số riêng, biên độ tăng lên gấp nhiều lần biên độ của động cơ — hiện tượng cộng hưởng. Chạy với nhiều tần số và vẽ biên độ theo tần số: lực cản càng nhỏ, đỉnh cộng hưởng càng cao và càng nhọn.",
+    "description": "Một quả nặng bằng đồng thau treo vào lò xo, đầu trên của lò xo được một động cơ nhỏ kéo lên xuống 1 cm với tần số do em đặt; một tấm bìa cản bên dưới quả nặng làm dao động tắt dần. Quả nặng dao động cưỡng bức với tần số của động cơ: khi tần số này khác xa tần số riêng của con lắc lò xo (2 Hz), quả nặng gần như đứng yên; khi gần tần số riêng, biên độ tăng lên gấp nhiều lần biên độ của động cơ — hiện tượng cộng hưởng. Chạy với nhiều tần số và vẽ biên độ theo tần số: lực cản càng nhỏ, đỉnh cộng hưởng càng cao và càng nhọn.",
     "note": "Đầu trên của lò xo dao động a·cos(2π·f·t) với a = 1 cm. Với x là độ dời của quả nặng khỏi vị trí cân bằng, x'' + 2ζω0·x' + ω0²·x = ω0²·a·cos ωt, trong đó ω0 = √(k/m) ứng với tần số riêng f0 = 2 Hz (m = 0,25 kg, k ≈ 39,5 N/m) và ζ là hệ số tắt dần do tấm cản (giá trị minh họa). Thả từ trạng thái nghỉ, chuyển động là tổng của dao động cưỡng bức A·cos(ωt − φ) với A = ω0²·a/√((ω0² − ω²)² + (2ζω0ω)²) và dao động riêng tắt dần theo e^(−ζω0·t); mô hình tính chuyển động này theo công thức chính xác. Biên độ đo được là độ dời lớn nhất trong chu kỳ dao động cưỡng bức cuối cùng trước khi kết thúc lần chạy (20 s), khi dao động riêng đã tắt. Ở tần số riêng A = a/(2ζ): với ζ = 0,05, biên độ là 10 cm, gấp 10 lần biên độ của động cơ. Đây là mô hình dạy học đơn giản hóa: lò xo nhẹ và tuân theo định luật Húc, lực cản tỉ lệ với vận tốc, động cơ không bị quả nặng làm chậm lại; trọng lực chỉ làm dời vị trí cân bằng. Thước đọc biên độ mô phỏng theo độ phân giải d của nó (bội số gần nhất của d, độ bất định d/√12 chỉ do độ phân giải); không có sai số ngẫu nhiên nào được thêm vào. Trong phòng thí nghiệm thật, lực cản của không khí lên tấm bìa không hoàn toàn tỉ lệ với vận tốc, lò xo có khối lượng, và động cơ có thể dao động theo khi biên độ lớn, nên đỉnh cộng hưởng đo được lệch đôi chút."
   },
   "requiredEquipment": ["resonance-rig"],
   "model": "oscillations.resonance",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "driveFrequency",
@@ -67,7 +68,9 @@
     "mass": 0.25,
     "stiffness": 39.4784176,
     "driveAmplitude": 0.01,
-    "duration": 20
+    "duration": 20,
+    "driveLead": 1,
+    "scaleZero": 0
   },
   "inputs": {
     "mass": { "symbol": "m", "unit": "kg" },
@@ -83,7 +86,8 @@
       "vi": { "label": "Độ dời của quả nặng" },
       "symbol": "x",
       "unit": "m",
-      "variable": "displacement"
+      "variable": "displacement",
+      "instrument": "motion-sensor"
     },
     {
       "id": "driver",
@@ -111,7 +115,8 @@
       "unit": "m",
       "variable": "amplitude",
       "reduce": "final",
-      "theory": "steadyAmplitude"
+      "theory": "steadyAmplitude",
+      "instrument": "scale"
     },
     {
       "id": "steadyAmplitude",
@@ -131,19 +136,20 @@
       "unit": "",
       "variable": "amplitudeRatio",
       "reduce": "final",
-      "theory": "amplitudeRatio"
+      "theory": "amplitudeRatio",
+      "instrument": "scale"
     }
   ],
   "instruments": [
     {
       "result": "amplitude",
       "quantity": "Amplitude A of the mass",
-      "name": "Scale beside the mass",
+      "name": "Scale, 0.3 m",
       "resolution": "rulerResolution",
       "excludes": "judging the turning points of a moving mass by eye, parallax against the scale, and the vane's drag not being quite proportional to speed, which changes the amplitude itself",
       "vi": {
         "quantity": "Biên độ A của quả nặng",
-        "name": "Thước bên cạnh quả nặng",
+        "name": "Thước 0,3 m",
         "excludes": "việc ước lượng bằng mắt vị trí biên của quả nặng đang chuyển động, sai số thị sai khi nhìn vào thước, và lực cản của tấm bìa không hoàn toàn tỉ lệ với vận tốc, yếu tố làm thay đổi chính biên độ"
       }
     }
@@ -174,42 +180,113 @@
     {
       "id": "read",
       "instruction": "Read the resonance instructions on the board.",
-      "vi": { "instruction": "Đọc hướng dẫn thí nghiệm cộng hưởng trên bảng." },
-      "done": { "kind": "inspected", "item": "resonance-instructions" }
+      "vi": {
+        "instruction": "Đọc hướng dẫn cộng hưởng trên bảng."
+      },
+      "done": {
+        "kind": "inspected",
+        "item": "resonance-instructions"
+      }
+    },
+    {
+      "id": "assemble",
+      "instruction": "Assemble from shelf RS beside the bench: the vibration generator on the stand's arm, the spring and mass on its rod, a damping card under the mass, the signal generator plugged in, the scale beside the mass.",
+      "vi": {
+        "instruction": "Lắp bằng các bộ phận ở kệ RS cạnh bàn: máy rung lên tay đỡ của giá, lò xo và quả nặng vào thanh của nó, một tấm bìa cản dưới quả nặng, cắm máy phát tín hiệu, thước bên cạnh quả nặng."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "scale"
+      }
+    },
+    {
+      "id": "zero",
+      "instruction": "Slide the scale until its 0 is level with the mass at rest.",
+      "vi": {
+        "instruction": "Trượt thước cho tới khi vạch 0 ngang với quả nặng đang đứng yên."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "zero"
+      }
     },
     {
       "id": "frequency",
-      "instruction": "Set the motor's frequency with its dial on the control desk.",
-      "vi": { "instruction": "Đặt tần số của động cơ bằng núm xoay trên bàn điều khiển." },
-      "done": { "kind": "adjusted", "parameter": "driveFrequency" }
-    },
-    {
-      "id": "damping",
-      "instruction": "Choose the damping vane.",
-      "vi": { "instruction": "Chọn tấm cản." },
-      "done": { "kind": "adjusted", "parameter": "dampingRatio" }
+      "instruction": "Aim at the signal generator's knob: E raises the motor frequency f, G lowers it.",
+      "vi": {
+        "instruction": "Nhắm vào núm của máy phát tín hiệu: E tăng, G giảm tần số f của động cơ."
+      },
+      "done": {
+        "kind": "adjusted",
+        "parameter": "driveFrequency"
+      }
     },
     {
       "id": "run",
-      "instruction": "Press RUN: the motor starts; watch the mass's swing grow and settle.",
+      "instruction": "Aim at the switch right of the signal generator's knob, press E: the motor runs 20 s; watch the swing grow and settle.",
       "vi": {
-        "instruction": "Nhấn CHẠY: động cơ chạy; quan sát biên độ của quả nặng tăng dần rồi ổn định."
+        "instruction": "Nhắm vào công tắc bên phải núm máy phát tín hiệu, nhấn E: động cơ chạy 20 s; quan sát biên độ quả nặng tăng dần rồi ổn định."
       },
-      "done": { "kind": "completed" }
+      "done": {
+        "kind": "completed"
+      }
     },
     {
       "id": "results",
-      "instruction": "Read the amplitude A and A/a on the results monitor.",
-      "vi": { "instruction": "Đọc biên độ A và tỉ số A/a trên màn hình kết quả." },
-      "done": { "kind": "viewed" }
+      "instruction": "Aim at the 0.3 m scale beside the mass, press E: read the amplitude A and A/a.",
+      "vi": {
+        "instruction": "Nhắm vào thước 0,3 m cạnh quả nặng, nhấn E: đọc biên độ A và tỉ số A/a."
+      },
+      "done": {
+        "kind": "viewed"
+      }
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change only the frequency and run again to add a point to the resonance curve.",
+      "instruction": "Turn only the knob to another frequency and switch on again (E on the switch) to add a point to the resonance curve.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, chỉ thay đổi tần số rồi chạy lại để thêm một điểm vào đường cộng hưởng."
+        "instruction": "Chỉ vặn núm sang tần số khác rồi bật lại (E vào công tắc) để thêm một điểm vào đường cộng hưởng."
       },
-      "done": { "kind": "reset" }
+      "done": {
+        "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "frequency",
+      "phase": "setup",
+      "milestone": "adjusted:driveFrequency",
+      "text": "Set f: aim at the signal generator's knob and press E three times, to f = 2.0 Hz. E raises f, G lowers it.",
+      "vi": {
+        "text": "Đặt f: nhắm vào núm của máy phát tín hiệu, nhấn E 3 lần, tới f = 2,0 Hz. E tăng f, G giảm f."
+      }
+    },
+    {
+      "id": "switch-on",
+      "phase": "setup",
+      "milestone": "completed",
+      "text": "Start: aim at the small switch right of the knob and press E (Switch on). The motor runs 20 s: watch the swing grow, then settle. Read only after it stops.",
+      "vi": {
+        "text": "Bắt đầu: nhắm vào công tắc nhỏ bên phải núm, nhấn E (Bật). Động cơ chạy 20 s: biên độ tăng dần rồi ổn định. Chỉ đọc khi máy đã dừng."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Near 2 Hz, A is many times the motor's 1 cm: resonance. Now turn the knob to another f and switch on again.",
+      "vi": {
+        "text": "Gần 2 Hz, A lớn gấp nhiều lần 1 cm của động cơ: cộng hưởng. Giờ vặn núm sang f khác rồi bật lại."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "Compare with theory: the resonance curve peaks near f0 = 2 Hz, where A = a/(2ζ). A smaller damping card gives a higher, sharper peak.",
+      "vi": {
+        "text": "So với lý thuyết: đường cộng hưởng có đỉnh gần f0 = 2 Hz, tại đó A = a/(2ζ). Tấm bìa cản nhỏ hơn cho đỉnh cao và nhọn hơn."
+      }
     }
   ],
   "examples": [
@@ -279,10 +356,10 @@
       {
         "id": "motor",
         "name": "Motor",
-        "role": "Moves the top of the spring up and down by a = 1 cm at the frequency f set at the desk.",
+        "role": "Moves the top of the spring up and down by a = 1 cm at the frequency f you set.",
         "vi": {
           "name": "Động cơ",
-          "role": "Làm đầu trên lò xo dao động lên xuống với biên độ a = 1 cm, ở tần số f đặt tại bàn điều khiển."
+          "role": "Làm đầu trên lò xo dao động lên xuống với biên độ a = 1 cm, ở tần số f do em đặt."
         },
         "anchor": {
           "at": [0, 0.39, 0]
@@ -393,5 +470,298 @@
         "parts": ["vane", "spring"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "frame",
+        "kind": "resonance-rig",
+        "slot": "bench",
+        "label": "Resonance stand",
+        "vi": {
+          "label": "Giá cộng hưởng"
+        },
+        "owns": []
+      },
+      {
+        "id": "vibrator",
+        "kind": "vibration-generator",
+        "slot": "RS2",
+        "label": "Vibration generator",
+        "vi": {
+          "label": "Máy rung"
+        },
+        "owns": []
+      },
+      {
+        "id": "spring",
+        "kind": "driven-spring",
+        "slot": "RS2",
+        "label": "Spring and mass",
+        "vi": {
+          "label": "Lò xo và quả nặng"
+        },
+        "owns": []
+      },
+      {
+        "id": "card",
+        "kind": "damping-card",
+        "slot": "RS3",
+        "label": "Damping card",
+        "vi": {
+          "label": "Tấm bìa cản"
+        },
+        "owns": ["dampingRatio"]
+      },
+      {
+        "id": "generator",
+        "kind": "signal-generator",
+        "slot": "RS1",
+        "label": "Signal generator",
+        "vi": {
+          "label": "Máy phát tín hiệu"
+        },
+        "owns": ["driveFrequency"]
+      },
+      {
+        "id": "scale",
+        "kind": "vertical-scale",
+        "slot": "RS1",
+        "label": "Scale",
+        "vi": {
+          "label": "Thước"
+        },
+        "owns": ["rulerResolution"]
+      },
+      {
+        "id": "motion-sensor",
+        "kind": "motion-sensor",
+        "slot": "RS1",
+        "label": "Motion sensor",
+        "vi": {
+          "label": "Cảm biến chuyển động"
+        },
+        "owns": []
+      }
+    ],
+    "materials": [
+      {
+        "id": "card-small",
+        "kind": "damping-card",
+        "label": "Small damping card (ζ = 0.05)",
+        "vi": {
+          "label": "Tấm bìa cản nhỏ (ζ = 0,05)"
+        },
+        "sets": {
+          "parameter": "dampingRatio",
+          "value": 0.05
+        }
+      },
+      {
+        "id": "card-medium",
+        "kind": "damping-card",
+        "label": "Medium damping card (ζ = 0.1)",
+        "vi": {
+          "label": "Tấm bìa cản vừa (ζ = 0,1)"
+        },
+        "sets": {
+          "parameter": "dampingRatio",
+          "value": 0.1
+        }
+      },
+      {
+        "id": "card-large",
+        "kind": "damping-card",
+        "label": "Large damping card (ζ = 0.2)",
+        "vi": {
+          "label": "Tấm bìa cản lớn (ζ = 0,2)"
+        },
+        "sets": {
+          "parameter": "dampingRatio",
+          "value": 0.2
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "vibrator",
+        "instruction": "Fit the vibration generator on the stand's arm.",
+        "refusal": "First fit the vibration generator on the stand's arm.",
+        "vi": {
+          "instruction": "Lắp máy rung lên tay đỡ của giá.",
+          "refusal": "Trước hết hãy lắp máy rung lên tay đỡ của giá."
+        },
+        "place": "vibrator",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "arm",
+        "subAssembly": true,
+        "attachKind": "clip",
+        "fit": { "orient": "any" }
+      },
+      {
+        "id": "spring",
+        "instruction": "Hang the spring with its 250 g mass from the vibration generator's rod.",
+        "refusal": "Hang the spring and mass from the vibration generator's rod first.",
+        "vi": {
+          "instruction": "Treo lò xo cùng quả nặng 250 g vào thanh của máy rung.",
+          "refusal": "Hãy treo lò xo và quả nặng vào thanh của máy rung trước."
+        },
+        "place": "spring",
+        "onto": "vibrator",
+        "by": "hang",
+        "after": ["vibrator"]
+      },
+      {
+        "id": "card",
+        "instruction": "Clip a damping card under the mass: its damping ratio ζ is on its label.",
+        "refusal": "Clip a damping card under the mass first.",
+        "vi": {
+          "instruction": "Kẹp một tấm bìa cản dưới quả nặng: tỉ số cản ζ ghi trên nhãn của nó.",
+          "refusal": "Hãy kẹp một tấm bìa cản dưới quả nặng trước."
+        },
+        "place": "card",
+        "onto": "spring",
+        "by": "attach",
+        "after": ["spring"]
+      },
+      {
+        "id": "generator",
+        "instruction": "Stand the signal generator on the bench and plug the vibration generator's lead into it.",
+        "refusal": "Stand the signal generator by the stand and plug the vibration generator in first.",
+        "vi": {
+          "instruction": "Đặt máy phát tín hiệu trên bàn và cắm dây của máy rung vào nó.",
+          "refusal": "Hãy đặt máy phát tín hiệu cạnh giá và cắm máy rung vào trước."
+        },
+        "place": "generator",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "generator",
+        "after": ["vibrator"],
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "drive-lead",
+              "kind": "plug",
+              "label": "Plug the vibration generator's lead into the OUT socket",
+              "wrong": "Plug the vibration generator's lead into the SYNC socket",
+              "input": "driveLead",
+              "vi": {
+                "label": "Cắm dây của máy rung vào ổ OUT",
+                "wrong": "Cắm dây của máy rung vào ổ SYNC"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "scale",
+        "instruction": "Clip the scale upright beside the mass.",
+        "refusal": "Clip the scale beside the mass first.",
+        "vi": {
+          "instruction": "Kẹp thước thẳng đứng bên cạnh quả nặng.",
+          "refusal": "Hãy kẹp thước bên cạnh quả nặng trước."
+        },
+        "place": "scale",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "scale",
+        "fit": { "orient": "any" }
+      },
+      {
+        "id": "zero",
+        "instruction": "Slide the scale until its 0 is level with the mass at rest.",
+        "refusal": "Zero the scale at the mass at rest.",
+        "vi": {
+          "instruction": "Trượt thước cho tới khi vạch 0 ngang với quả nặng đang đứng yên.",
+          "refusal": "Hãy chỉnh vạch 0 của thước ngang với quả nặng đứng yên."
+        },
+        "place": "scale",
+        "onto": "frame",
+        "by": "adjust",
+        "after": ["scale"],
+        "adjust": {
+          "kind": "zero",
+          "of": "slide",
+          "tolerance": 0.001,
+          "notice": "The scale is not zeroed at the mass at rest: its 0 stood off the rest position by the distance it was slid, so the amplitude read from it is the swing’s A plus that distance (the largest |x − zero| over the period). The motion itself is unchanged.",
+          "vi": {
+            "notice": "Thước chưa được chỉnh vạch 0 ngang với quả nặng đứng yên: vạch 0 lệch khỏi vị trí cân bằng đúng bằng đoạn đã trượt, nên biên độ đọc trên thước bằng A của dao động cộng với đoạn lệch đó (độ dời lớn nhất |x − vạch 0| trong chu kỳ). Chuyển động của quả nặng không đổi.",
+            "standard": "Vạch 0 ngang với quả nặng đứng yên, lệch không quá ±1 mm"
+          },
+          "shifts": {
+            "input": "scaleZero",
+            "per": 1
+          },
+          "standard": "Its 0 level with the mass at rest, within ±1 mm"
+        }
+      },
+      {
+        "id": "sensor",
+        "instruction": "Optional: stand the motion sensor on the base under the mass to log x(t) for the graph.",
+        "refusal": "Stand the motion sensor under the mass first.",
+        "vi": {
+          "instruction": "Tùy chọn: đặt cảm biến chuyển động trên đế, dưới quả nặng, để ghi x(t) cho đồ thị.",
+          "refusal": "Hãy đặt cảm biến chuyển động dưới quả nặng trước."
+        },
+        "place": "motion-sensor",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "sensor",
+        "optional": true
+      }
+    ],
+    "power": {
+      "place": "generator"
+    },
+    "assembly": {
+      "purpose": "To drive a mass on a spring at different frequencies, read its amplitude A and plot the resonance curve: the peak lies near the spring’s own frequency f₀ = 2 Hz, higher and sharper the lighter the damping.",
+      "specs": [
+        {
+          "label": "Spring and mass",
+          "value": "k = 39.5 N/m, 250 g brass, f₀ = 2 Hz",
+          "vi": {
+            "label": "Lò xo và quả nặng",
+            "value": "k = 39,5 N/m, đồng thau 250 g, f₀ = 2 Hz"
+          }
+        },
+        {
+          "label": "Motor",
+          "value": "moves the spring’s top 1 cm (amplitude a), frequency 1–3 Hz",
+          "vi": {
+            "label": "Động cơ",
+            "value": "kéo đầu trên lò xo với biên độ a = 1 cm, tần số 1–3 Hz"
+          }
+        },
+        {
+          "label": "Damping card",
+          "value": "small, medium or large: ζ = 0.05, 0.1, 0.2",
+          "vi": {
+            "label": "Tấm bìa cản",
+            "value": "nhỏ, vừa hoặc lớn: ζ = 0,05; 0,1; 0,2"
+          }
+        },
+        {
+          "label": "Scale",
+          "value": "0.3 m, edges of 0.5, 1 and 2 mm",
+          "vi": {
+            "label": "Thước",
+            "value": "dài 0,3 m, các mép chia 0,5; 1 và 2 mm"
+          }
+        },
+        {
+          "label": "Run",
+          "value": "20 s, the amplitude read over the last period",
+          "vi": {
+            "label": "Lần chạy",
+            "value": "20 s, biên độ đo trong chu kỳ cuối"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Kích thích một quả nặng trên lò xo ở nhiều tần số, đọc biên độ A và vẽ đường cộng hưởng: đỉnh nằm gần tần số riêng f₀ = 2 Hz của lò xo, càng cao và nhọn khi lực cản càng nhỏ."
+      }
+    }
   }
 }

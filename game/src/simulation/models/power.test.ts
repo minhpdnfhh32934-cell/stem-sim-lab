@@ -230,3 +230,63 @@ describe('power in the experiment runtime', () => {
     }
   });
 });
+
+// Phase N8d: the power circuit as the hand set it up — the circuit model's own setup inputs, which
+// this model reuses: the supply's leads and the meters' zero screws.
+describe('power set up wrong (Phase N8d)', () => {
+  const series = (change: Record<string, number> = {}) => inputsOf({ configuration: 1, ...change });
+
+  it('the supply’s leads crossed: U and I come out negative, and so P = U·I is still positive', () => {
+    // Series 12 V, R = 30 Ω: I = −0.4 A, U = −12 V; P = (−12)(−0.4) = 4.8 W, P1 = (−4)(−0.4) = 1.6 W,
+    // P2 = (−8)(−0.4) = 3.2 W — the powers do not change sign, the meters do.
+    const { state } = run(series({ plusLead: -1, minusLead: -1 }));
+    expect(state[U]).toBeCloseTo(-12, 12);
+    expect(state[I]).toBeCloseTo(-0.4, 12);
+    expect(state[P]).toBeCloseTo(4.8, 12);
+    expect(state[P1]).toBeCloseTo(1.6, 12);
+    expect(state[P2]).toBeCloseTo(3.2, 12);
+    expect(state[U2]).toBeCloseTo(144, 10);
+    expect(state[LARGER]).toBe(-1); // R2 still takes more in series
+  });
+
+  it('one lead out, or both in one post: the board is unfed, every reading 0', () => {
+    for (const leads of [
+      { plusLead: 0, minusLead: 1 },
+      { plusLead: -1, minusLead: 1 },
+      { plusLead: 1, minusLead: -1 },
+    ]) {
+      const { state } = run(series(leads));
+      expect(state[U], JSON.stringify(leads)).toBe(0);
+      expect(state[I]).toBe(0);
+      expect(state[P]).toBe(0);
+      expect(state[P1]).toBe(0);
+      expect(state[LARGER]).toBe(0);
+    }
+  });
+
+  it('meters not zeroed: U and I carry their needles’ offsets, and so does P = U·I', () => {
+    // Series 12 V, R = 30 Ω: I = 0.4 A, U = 12 V. Ammeter 0.15 A up, voltmeter 0.5 V down: it reads
+    // 0.55 A and 11.5 V, so P = 11.5 × 0.55 = 6.325 W instead of 4.8 W; the resistors' own powers
+    // (each from its own U and I) stay 1.6 W and 3.2 W.
+    const { state } = run(series({ ammeterZero: 0.15, voltmeterZero: -0.5 }));
+    expect(state[I]).toBeCloseTo(0.55, 12);
+    expect(state[U]).toBeCloseTo(11.5, 12);
+    expect(state[P]).toBeCloseTo(6.325, 12);
+    expect(state[P1]).toBeCloseTo(1.6, 12);
+    expect(state[P2]).toBeCloseTo(3.2, 12);
+    // With the switch open (t = 0) the needles still stand off 0: P = (0 − 0.5)(0 + 0.15) = −0.075 W.
+    const open = new Float64Array(powerModel.variables.length);
+    powerModel.init(series({ ammeterZero: 0.15, voltmeterZero: -0.5 }), open);
+    expect(open[P]).toBeCloseTo(-0.075, 12);
+    // The theory is the circuit's own.
+    expect(powerModel.predict!(series({ ammeterZero: 0.15 })).power).toBeCloseTo(4.8, 12);
+  });
+
+  it('refuses a lead in a place that does not exist', () => {
+    const state = new Float64Array(powerModel.variables.length);
+    expect(() => powerModel.init(series({ plusLead: 2 }), state)).toThrow(/plusLead/);
+    expect(() => powerModel.init(series({ ammeterZero: Number.NaN }), state)).toThrow(
+      /ammeterZero/,
+    );
+  });
+});

@@ -6,7 +6,7 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { ScienceCardData } from '@/science-card/types';
 import { useCanvas } from '@/ui/canvas/useCanvas';
-import { frameDue } from '@/perf/frameDue';
+import { cancelFrame, frameClock, requestFrame } from '@/perf/frames';
 import { prefersReducedMotion } from '@/ui/three/availability';
 import { IconButton } from '@/ui/IconButton';
 import { CSRC, L, usePublishCard } from '../common';
@@ -108,6 +108,14 @@ function cardFor(mode: GasMode): ScienceCardData {
   };
 }
 
+/**
+ * The gas always advances by the same step (reduced time), however often the screen draws: the
+ * disks' collisions are found step by step, so a step tied to the frame rate gave another count of
+ * collisions on every screen.
+ */
+const GAS_STEP = 1 / 30;
+const STEPS_PER_SAMPLE = 6;
+
 /** Particle view shared by the Maxwell–Boltzmann and collision-theory modules. */
 export function GasStage({ mode }: { mode: GasMode }) {
   const Lz = useLocalized();
@@ -136,35 +144,31 @@ export function GasStage({ mode }: { mode: GasMode }) {
   useEffect(() => {
     if (!st.running) return;
     let raf = 0;
-    let prev = performance.now();
+    let prev = frameClock();
     let acc = 0;
     let lastUi = 0;
     const tick = (now: number) => {
-      if (!frameDue(now)) {
-        raf = requestAnimationFrame(tick);
-        return;
-      }
       const dt = Math.min(0.05, (now - prev) / 1000);
       prev = now;
       const g = gasRuntime.gas;
       if (g && document.visibilityState === 'visible') {
-        g.advance(dt * 6);
-        if (useGasStore.getState().follow) recordTrail();
         acc += dt * 6;
-        if (acc >= 0.2) {
-          acc = 0;
-          sample();
+        for (; acc >= GAS_STEP; acc -= GAS_STEP) {
+          g.advance(GAS_STEP);
+          // Counted from the gas's own time: a pause or a restart does not move the samples.
+          if (Math.round(g.time / GAS_STEP) % STEPS_PER_SAMPLE === 0) sample();
         }
+        if (useGasStore.getState().follow) recordTrail();
         if (now - lastUi > 250) {
           lastUi = now;
           useGasStore.setState((s) => ({ version: s.version + 1 }));
         }
       }
-      raf = requestAnimationFrame(tick);
+      raf = requestFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
+    raf = requestFrame(tick);
     return () => {
-      cancelAnimationFrame(raf);
+      cancelFrame(raf);
     };
   }, [st.running]);
 

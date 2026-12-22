@@ -8,6 +8,7 @@ import {
   EYE_HEIGHT,
   expectDebug,
   handsFree,
+  keyFor,
   lookAngles,
   shot,
   use,
@@ -23,11 +24,11 @@ import {
 
 const LAB = 'chemistry-lab';
 const at = (id: string) => `${LAB}/${id}`;
-const START: Vec3 = [-5.714, 0, -1.003]; // between the island's front stools
-const STAND: Vec3 = [-5.714, 1.2, -1.903]; // the retort stand, at the clamped burette
-const TILE: Vec3 = [-5.714, 0.918, -1.903];
+const START: Vec3 = [-8.714, 0, -1.003]; // between the island's front stools
+const STAND: Vec3 = [-8.714, 1.2, -1.903]; // the retort stand, at the clamped burette
+const TILE: Vec3 = [-8.714, 0.918, -1.903];
 /** Where the burette stands on the floor to be filled: behind the player at START, in the open. */
-const FLOOR: Vec3 = [-5.714, 0, 0.147];
+const FLOOR: Vec3 = [-8.714, 0, 0.147];
 const MOUTH: Vec3 = [FLOOR[0], 0.6, FLOOR[2]]; // the 0.6 m burette's mouth, standing there
 /**
  * How far (m, across the floor) the feet may be from the mouth: the pour assist reaches only a
@@ -36,17 +37,17 @@ const MOUTH: Vec3 = [FLOOR[0], 0.6, FLOOR[2]]; // the 0.6 m burette's mouth, sta
  */
 const POUR_ACROSS = Math.sqrt((POUR_REACH - 0.03) ** 2 - (EYE_HEIGHT - MOUTH[1]) ** 2);
 const T = {
-  burette: [-5.014, 1.2, -1.703],
-  naoh: [-6.564, 0.97, -2.373],
-  pipette: [-6.274, 1.095, -1.703],
-  hcl: [-6.714, 0.97, -1.853],
-  flask: [-5.264, 0.97, -1.703],
-  phenolphthalein: [-6.064, 0.937, -2.333],
+  burette: [-8.014, 1.2, -1.703],
+  naoh: [-9.564, 0.97, -2.373],
+  pipette: [-9.274, 1.095, -1.703],
+  hcl: [-9.714, 0.97, -1.853],
+  flask: [-8.264, 0.97, -1.703],
+  phenolphthalein: [-9.064, 0.937, -2.333],
 } as const satisfies Record<string, Vec3>;
 const SPOT = {
-  naoh: [-5.464, 0.9, -2.153], // to the right: a bottle set down to the left sweeps the pipette rack
-  pipette: [-5.264, 0.9, -2.203],
-  dropper: [-6.214, 0.9, -2.103],
+  naoh: [-8.464, 0.9, -2.153], // to the right: a bottle set down to the left sweeps the pipette rack
+  pipette: [-8.264, 0.9, -2.203],
+  dropper: [-9.214, 0.9, -2.103],
 } as const satisfies Record<string, Vec3>;
 
 /** The endpoint (mL) for 25 mL of the HCl, 0.1 mol/L NaOH and phenolphthalein: the model's formula. */
@@ -200,7 +201,8 @@ test('titration by hand: fill on the floor, clamp, pipette, indicator, tile, tap
   await press(page, 'e'); // close the tap
   await expect(page.locator('.hud-prompt')).toContainText('Record the reading');
   await shot(page, 'titration-3-endpoint');
-  await press(page, 'f');
+  await handsFree(page); // closing the tap is acted out first: a press during it is not read
+  await press(page, await keyFor(page, 'Record the reading')); // the key the prompt shows (E or G)
   await expectDebug(page, 'Station', `${at('titration')} completed`);
   const text = await page.locator('.debug-text').innerText();
   const vEnd = Number(/endpoint-volume=([\d.]+)/.exec(text)?.[1]);

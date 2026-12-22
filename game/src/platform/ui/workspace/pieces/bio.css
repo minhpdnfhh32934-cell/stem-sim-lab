@@ -243,12 +243,7 @@
 .bio-chip:has(input:checked),
 .bio-card:has(input:checked) {
   border-color: var(--bio-accent);
-  background:
-    linear-gradient(
-      rgb(var(--lab-accent-rgb, 108 199 154) / 22%),
-      rgb(var(--lab-accent-rgb, 108 199 154) / 22%)
-    ),
-    var(--surface-raised, rgb(18 30 46 / 92%));
+  background: rgb(var(--lab-accent-rgb, 108 199 154) / 22%);
 }
 .bio-chip:has(input:focus-visible),
 .bio-card:has(input:focus-visible) {
@@ -294,12 +289,7 @@
 .bio-step[aria-pressed='true'],
 .bio-toggle[aria-pressed='true'] {
   border-color: var(--bio-accent);
-  background:
-    linear-gradient(
-      rgb(var(--lab-accent-rgb, 108 199 154) / 22%),
-      rgb(var(--lab-accent-rgb, 108 199 154) / 22%)
-    ),
-    var(--surface-raised, rgb(18 30 46 / 92%));
+  background: rgb(var(--lab-accent-rgb, 108 199 154) / 22%);
 }
 .bio-step:focus-visible,
 .bio-toggle:focus-visible {

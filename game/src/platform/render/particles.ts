@@ -9,7 +9,7 @@ export interface ParticleSource {
   readonly capacity: number;
 }
 /**
- * Under WebGPU (Ultra, Phase G2) a pool is drawn as instanced sprites the device makes
+ * Under WebGPU (removed; Phase G2) a pool is drawn as instanced sprites the device makes
  * (gpu/particles.ts): points there are one pixel. Set by the device while it draws, null else.
  */
 export type ParticleSprites = (pool: ParticleSource) => THREE.Object3D;
@@ -69,7 +69,7 @@ export interface ParticleLook {
   /** Its colour over its life (young → old); one colour without. */
   readonly ramp?: readonly [string, string, string];
   /**
-   * How much it hazes the air it fills (dust, smoke, steam: Ultra's light in the air, G2-2;
+   * How much it hazes the air it fills (dust, smoke, steam: light in the air, G2-2, WebGPU only and removed;
    * `airClouds`), 0 or none: not at all (flames, sparks, water).
    */
   readonly air?: number;
@@ -310,6 +310,7 @@ export class Particles {
     // No layer: the camera passes the points by (their children are still drawn).
     this.points.layers.mask = make ? 0 : this.pointLayers;
     if (!make) return;
+    this.geometry.setDrawRange(0, Infinity);
     this.sprite = make({
       geometry: this.geometry,
       material: this.material,
@@ -372,6 +373,10 @@ export class Particles {
     let wz = 0;
     let wr = 0;
     let bulk = 0;
+    // The first and last slot alive this frame (a particle dying in it included: its alpha 0 is
+    // uploaded then). Every slot outside holds alpha 0 on the GPU already.
+    let lo = this.capacity;
+    let hi = -1;
     for (let i = 0; i < this.capacity; i++) {
       const life = this.life[i] ?? 0;
       let age = this.age[i] ?? 0;
@@ -393,6 +398,8 @@ export class Particles {
       const alpha = opacity * Math.min(1, t * 10) * (1 - t);
       this.alpha[i] = alpha;
       live++;
+      if (i < lo) lo = i;
+      hi = i;
       if (this.cloud) {
         const s = this.size[i] ?? 0;
         const x = this.position[i * 3] ?? 0;
@@ -421,7 +428,18 @@ export class Particles {
         cloud.thickness = ((this.look.air ?? 0) * bulk) / Math.max(0.05, cloud.radius ** 3);
       } else cloud.thickness = 0;
     }
-    for (const name of ATTRIBUTES) this.geometry.getAttribute(name).needsUpdate = true;
+    // Only the slots between the first and last alive are uploaded and drawn (perf audit
+    // 2026-12-16): the whole pool was, every frame anything lived — High's flames 2600 slots, the
+    // smoke, soot and blobs 1200 each, for a fire's whole smoke — and every dead point was still
+    // rasterised to be discarded (alpha 0). The slots between, and the order drawn, are as before.
+    if (hi >= lo) {
+      for (const name of ATTRIBUTES) {
+        const attribute = this.geometry.getAttribute(name) as THREE.BufferAttribute;
+        uploadRange(attribute, lo * attribute.itemSize, (hi - lo + 1) * attribute.itemSize);
+      }
+      // (Sprites draw every slot as instances: their range is left whole, as it was.)
+      if (!this.sprite) this.geometry.setDrawRange(lo, hi - lo + 1);
+    }
     this.points.visible = live > 0;
   }
 
@@ -476,4 +494,20 @@ export class Particles {
     this.geometry.dispose();
     this.material.dispose();
   }
+}
+
+/**
+ * Marks `count` items of `attribute` from `start` for upload: one range, widened over any still
+ * waiting for its upload (three uploads the ranges and clears them when it next draws it; a frame
+ * updated but not drawn keeps its own waiting).
+ */
+export function uploadRange(attribute: THREE.BufferAttribute, start: number, count: number): void {
+  const waiting = attribute.updateRanges[0];
+  if (waiting) {
+    const end = Math.max(waiting.start + waiting.count, start + count);
+    waiting.start = Math.min(waiting.start, start);
+    waiting.count = end - waiting.start;
+    attribute.updateRanges.length = 1;
+  } else attribute.addUpdateRange(start, count);
+  attribute.needsUpdate = true;
 }

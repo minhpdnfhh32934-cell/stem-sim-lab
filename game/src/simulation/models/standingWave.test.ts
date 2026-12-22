@@ -52,6 +52,68 @@ describe('standing wave on a string', () => {
     expect(heavy / f(2)).toBeCloseTo(2, 12);
   });
 
+  describe('wrong setups (Phase N8d)', () => {
+    const v1 = Math.sqrt(981); // 0.1 kg: √(0.981 N / 1 g/m) = 31.3209 m/s
+
+    it('a pulley 0.2 m above the spindle: the string is √(1 + 0.04) = 1.0198 m long, f2 = v/L′', () => {
+      // L′ = √(1² + 0.2²) = √1.04 = 1.019804 m; f2 = 2·v/(2L′) = 31.3209/1.019804 = 30.7127 Hz;
+      // λ = 2L′/2 = 1.019804 m.
+      const p = model.predict?.({ ...INPUTS, pulleyHeight: 0.2 }) ?? {};
+      expect(p.resonantFrequency).toBeCloseTo(30.7127, 3);
+      expect(p.wavelength).toBeCloseTo(1.019804, 6);
+      expect(p.waveSpeed).toBeCloseTo(v1, 9); // the tension is the same
+      const end = run({ ...INPUTS, pulleyHeight: 0.2 }, 0.01);
+      expect(end.resonantFrequency).toBeCloseTo(30.7127, 3);
+      expect(end.waveSpeed).toBeCloseTo(v1, 9);
+      // 15 mm high (the clip's start): √1.000225 = 1.0001125, a change of 0.011 % only.
+      expect(model.predict?.({ ...INPUTS, pulleyHeight: 0.015 }).wavelength).toBeCloseTo(
+        1.0001125,
+        6,
+      );
+    });
+
+    it('the hanger resting on the bench (pulley turned back): T = 0, v = 0, no resonance to find', () => {
+      // T = 0 → v = √(0/μ) = 0 and f_n = n·0/(2L) = 0; the slack string only follows the
+      // spindle's 0.4 mm; λ = 2L/n = 1 m is still the string's length.
+      const end = run({ ...INPUTS, hangerFree: 0 }, 0.01);
+      expect(end.resonantFrequency).toBe(0);
+      expect(end.waveSpeed).toBe(0);
+      expect(end.frequency).toBe(0);
+      expect(end.amplitude).toBeCloseTo(0.0004, 12);
+      expect(end.wavelength).toBe(1);
+    });
+
+    it('a loose generator clamp: the end is a spring (500 N/m), the string 7.848 mm longer at 400 g', () => {
+      // T = 0.4 kg × 9.81 = 3.924 N; end correction T/k = 3.924/500 = 0.007848 m, so
+      // L′ = 1.007848 m; v = √(3.924/0.001) = 62.6418 m/s; f2 = v/L′ = 62.1540 Hz (62.6418 for
+      // the tight clamp); λ = 2L′/2 = 1.007848 m.
+      const loose = { ...INPUTS, hangingMass: 0.4, vibratorClamp: 0 };
+      const p = model.predict?.(loose) ?? {};
+      expect(p.resonantFrequency).toBeCloseTo(62.154, 3);
+      expect(p.wavelength).toBeCloseTo(1.007848, 6);
+      const tight = model.predict?.({ ...INPUTS, hangingMass: 0.4, vibratorClamp: 1 }) ?? {};
+      expect(tight.resonantFrequency).toBeCloseTo(62.6418, 3);
+      expect(run(loose, 0.01).waveSpeed).toBeCloseTo(62.6418, 3);
+    });
+
+    it('the generator not plugged in: the string never moves; the sweep still goes round', () => {
+      const end = run({ ...INPUTS, driveLead: 0 }, 0.01);
+      expect(end.amplitude).toBe(0);
+      expect(end.frequency).toBeCloseTo(v1, 9); // f2 = v/L at n = 2
+      const state = new Float64Array(model.variables.length);
+      model.init({ ...INPUTS, driveLead: 0 }, state);
+      expect(state[2]).toBe(0);
+    });
+
+    it('refuses setups out of its domain, with the input named', () => {
+      const state = new Float64Array(model.variables.length);
+      expect(() => model.init({ ...INPUTS, pulleyHeight: 0.6 }, state)).toThrow(/pulleyHeight/);
+      expect(() => model.init({ ...INPUTS, hangerFree: 2 }, state)).toThrow(/hangerFree/);
+      expect(() => model.init({ ...INPUTS, vibratorClamp: -1 }, state)).toThrow(/vibratorClamp/);
+      expect(() => model.init({ ...INPUTS, driveLead: 0.5 }, state)).toThrow(/driveLead/);
+    });
+  });
+
   it('refuses what it cannot run', () => {
     const state = new Float64Array(model.variables.length);
     expect(() => model.init({ ...INPUTS, loops: 2.5 }, state)).toThrow(/loops/);

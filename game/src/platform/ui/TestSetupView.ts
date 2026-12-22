@@ -12,13 +12,23 @@ import {
 import { el } from './dom';
 
 const COUNTS = [5, 10, 15, 20, 30, 40];
+/** The tab of the options (how many, which kinds, which levels), beside the subjects' tabs. */
+const OPTIONS = 'options';
+/** A subject's colour where its lab names none (the interface's cyan). */
+const SUBJECT_COLOUR = '#4fb3d9';
+
+/** "#rrggbb" as "r g b", for `rgb(var(--section-rgb) / a)`. */
+const rgbOf = (hex: string) =>
+  [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)).join(' ');
 
 /**
  * The teacher's question "what should the test cover?" answered (Phase Y-5): a form over his line
- * while the conversation's script asks for it (`form: 'test-setup'`) — the simulations with a
- * question bank, by subject and topic (any subjects together), how many questions, which kinds
- * (choice, true/false) and which levels (THPT's four). It says how many questions the choice can
- * have before he is asked; "write it" hands the choice to `papers.request`, "not now" ends the
+ * while the conversation's script asks for it (`form: 'test-setup'`). Laid out as a game's settings
+ * (Phú 2026-11-30, as the Settings page): the subjects on the left, each in its lab's own colour
+ * with how many of its simulations are chosen; the chosen subject's topics on the right, a row
+ * per simulation with a question bank, turned on or off by a click. Under them, rows for how many
+ * questions (‹ n ›), which kinds and which levels (THPT's four), and how many questions the choice
+ * can have before he is asked. "Write it" hands the choice to `papers.request`, "not now" ends the
  * conversation. The choice is kept for the next test. It only asks the PaperSystem.
  */
 export class TestSetupView implements GameSystem {
@@ -28,11 +38,15 @@ export class TestSetupView implements GameSystem {
   private open = false;
   private npcId = '';
   private readonly experiments = new Set<string>();
+  /** The subject shown on the right (a lab type), kept for the next test. */
+  private subject = '';
   private count = 10;
   private readonly types = new Set<QuestionType>(QUESTION_TYPES);
   private readonly levels = new Set<QuestionLevel>(QUESTION_LEVELS);
   private readonly available = el('p', 'test-setup-available');
   private readonly write = el('button', 'test-setup-write');
+  /** Each subject's tab count ("2/37") and its simulations, redrawn as the choice changes. */
+  private readonly tallies: { label: HTMLElement; ids: readonly string[] }[] = [];
 
   constructor(
     private readonly parent: HTMLElement,
@@ -97,34 +111,53 @@ export class TestSetupView implements GameSystem {
       );
       return;
     }
-    const subjects = el('div', 'test-setup-subjects');
+    const tabs = el('nav', 'test-setup-tabs');
+    const main = el('div', 'test-setup-main');
+    const panes: HTMLElement[] = [];
+    this.tallies.length = 0;
     const listed = new Set<string>();
     for (const { laboratory, topics } of subjectCatalog(this.game.content)) {
+      const subject = laboratory.type;
+      const colour = rgbOf(laboratory.accent ?? SUBJECT_COLOUR);
+      const pane = el('div', 'test-setup-pane');
+      pane.dataset.subject = subject;
+      pane.style.setProperty('--section-rgb', colour);
       const ids: string[] = [];
-      const block = el('fieldset', 'test-setup-subject');
-      const legend = el('legend');
-      legend.append(el('span', undefined, t.of(laboratory, 'displayName')));
-      const boxes: HTMLInputElement[] = [];
+      const rows: HTMLButtonElement[] = [];
+      const comingSoon = t.ui('status.comingSoon', 'Coming soon');
       for (const { topic, experiments } of topics) {
-        const rows = experiments
-          .map(({ experiment }) => experiment)
-          .filter((e) => papers.bank(e.id) !== null && !listed.has(e.id));
-        if (rows.length === 0) continue;
-        const group = el('div', 'test-setup-topic');
-        group.append(el('h4', undefined, t.of(topic, 'name')));
-        for (const experiment of rows) {
+        const shown = experiments.filter(
+          ({ experiment }) => papers.bank(experiment.id) !== null && !listed.has(experiment.id),
+        );
+        if (shown.length === 0) continue;
+        pane.append(el('h4', 'test-setup-topic', t.of(topic, 'name')));
+        for (const { experiment, status } of shown) {
           listed.add(experiment.id);
+          if (status === 'planned') {
+            this.experiments.delete(experiment.id);
+            const row = el('button', 'test-setup-row planned');
+            row.type = 'button';
+            row.disabled = true;
+            row.setAttribute('aria-disabled', 'true');
+            row.dataset.experiment = experiment.id;
+            row.dataset.status = 'planned';
+            const badge = el('span', 'test-setup-soon', `🔒 ${comingSoon}`);
+            row.append(badge, el('span', 'test-setup-label', t.of(experiment, 'name')));
+            pane.append(row);
+            continue;
+          }
           ids.push(experiment.id);
-          const box = this.checkbox(
-            t.of(experiment, 'name'),
+          const row = this.toggleButton('test-setup-row', t.of(experiment, 'name'), () =>
             this.experiments.has(experiment.id),
-            (on) => this.toggle(this.experiments, experiment.id, on),
           );
-          box.input.dataset.experiment = experiment.id;
-          boxes.push(box.input);
-          group.append(box.label);
+          row.dataset.experiment = experiment.id;
+          row.addEventListener('click', () => {
+            this.toggle(this.experiments, experiment.id, !this.experiments.has(experiment.id));
+            this.mark(row, this.experiments.has(experiment.id));
+          });
+          rows.push(row);
+          pane.append(row);
         }
-        block.append(group);
       }
       if (ids.length === 0) continue;
       const all = el('button', 'test-setup-mini', t.ui('testSetup.all', 'All'));
@@ -136,58 +169,62 @@ export class TestSetupView implements GameSystem {
         button.type = 'button';
         button.addEventListener('click', () => {
           for (const id of ids) this.toggle(this.experiments, id, on);
-          for (const box of boxes) box.checked = on;
+          for (const row of rows) this.mark(row, on);
         });
       }
-      legend.append(all, none);
-      block.prepend(legend);
-      subjects.append(block);
-    }
+      const head = el('div', 'test-setup-pane-head');
+      head.append(el('h3', undefined, t.of(laboratory, 'displayName')), all, none);
+      pane.prepend(head);
+      panes.push(pane);
+      main.append(pane);
 
-    const count = el('select', 'test-setup-count');
-    for (const n of COUNTS) {
-      const option = el('option', undefined, String(n));
-      option.value = String(n);
-      option.selected = n === this.count;
-      count.append(option);
+      const tab = el('button', 'test-setup-tab');
+      tab.type = 'button';
+      tab.dataset.subject = subject;
+      tab.style.setProperty('--section-rgb', colour);
+      const tally = el('span', 'test-setup-tab-count');
+      tab.append(el('span', 'test-setup-tab-name', t.of(laboratory, 'displayName')), tally);
+      tab.addEventListener('click', () => this.show(subject, tabs, panes));
+      this.tallies.push({ label: tally, ids });
+      tabs.append(tab);
     }
-    count.addEventListener('change', () => {
-      this.count = Number(count.value);
-      this.refresh();
-    });
-    const countLabel = el('label', 'test-setup-field');
-    countLabel.append(el('span', undefined, t.ui('testSetup.count', 'Questions')), count);
+    // On a phone held sideways the options are a section of their own (CSS shows this tab only
+    // on a short screen); a computer has them under the list.
+    const optionsTab = el('button', 'test-setup-tab test-setup-options-tab');
+    optionsTab.type = 'button';
+    optionsTab.dataset.subject = OPTIONS;
+    optionsTab.append(el('span', 'test-setup-tab-name', t.ui('testSetup.options', 'Test options')));
+    optionsTab.addEventListener('click', () => this.show(OPTIONS, tabs, panes));
+    tabs.append(optionsTab);
+    if (!panes.some((p) => p.dataset.subject === this.subject)) {
+      this.subject = panes[0]?.dataset.subject ?? '';
+    }
+    const shell = el('div', 'test-setup-shell');
+    shell.append(tabs, main);
+    this.show(this.subject, tabs, panes);
 
-    const kinds = el('fieldset', 'test-setup-field');
-    kinds.append(el('legend', undefined, t.ui('testSetup.types', 'Kinds')));
-    const typeNames: Record<QuestionType, string> = {
-      choice: t.ui('testSetup.choice', 'Multiple choice'),
-      'true-false': t.ui('testSetup.trueFalse', 'True or false'),
-    };
-    for (const type of QUESTION_TYPES) {
-      kinds.append(
-        this.checkbox(typeNames[type], this.types.has(type), (on) =>
-          this.toggle(this.types, type, on),
-        ).label,
-      );
-    }
-    const levels = el('fieldset', 'test-setup-field');
-    levels.append(el('legend', undefined, t.ui('testSetup.levels', 'Levels')));
     const levelNames: Record<QuestionLevel, string> = {
       recognise: t.ui('testSetup.recognise', 'Recognise'),
       understand: t.ui('testSetup.understand', 'Understand'),
       apply: t.ui('testSetup.apply', 'Apply'),
       analyse: t.ui('testSetup.analyse', 'Analyse (hardest)'),
     };
-    for (const level of QUESTION_LEVELS) {
-      levels.append(
-        this.checkbox(levelNames[level], this.levels.has(level), (on) =>
-          this.toggle(this.levels, level, on),
-        ).label,
-      );
-    }
+    const typeNames: Record<QuestionType, string> = {
+      choice: t.ui('testSetup.choice', 'Multiple choice'),
+      'true-false': t.ui('testSetup.trueFalse', 'True or false'),
+    };
     const options = el('div', 'test-setup-options');
-    options.append(countLabel, kinds, levels);
+    options.append(
+      this.optionRow(t.ui('testSetup.count', 'Questions'), this.counter()),
+      this.optionRow(
+        t.ui('testSetup.types', 'Kinds'),
+        ...QUESTION_TYPES.map((type) => this.chip(typeNames[type], this.types, type)),
+      ),
+      this.optionRow(
+        t.ui('testSetup.levels', 'Levels'),
+        ...QUESTION_LEVELS.map((level) => this.chip(levelNames[level], this.levels, level)),
+      ),
+    );
 
     const lines = this.game.content.npcs.tryGet(this.npcId)?.test;
     this.write.type = 'button';
@@ -204,14 +241,96 @@ export class TestSetupView implements GameSystem {
     cancel.addEventListener('click', () => this.game.papers.cancel());
     const actions = el('div', 'test-setup-actions');
     actions.append(this.write, cancel);
+    const footer = el('div', 'test-setup-footer');
+    footer.append(this.available, actions);
 
-    this.root.replaceChildren(title, subjects, options, this.available, actions);
+    this.root.replaceChildren(title, shell, options, footer);
     this.refresh();
+  }
+
+  /** The subject `subject` on the right: its tab marked, its pane shown. */
+  private show(subject: string, tabs: HTMLElement, panes: readonly HTMLElement[]): void {
+    this.subject = subject;
+    for (const tab of tabs.querySelectorAll<HTMLButtonElement>('.test-setup-tab')) {
+      const on = tab.dataset.subject === subject;
+      tab.classList.toggle('active', on);
+      tab.setAttribute('aria-pressed', String(on));
+    }
+    for (const pane of panes) pane.hidden = pane.dataset.subject !== subject;
+    this.root.classList.toggle('options-on', subject === OPTIONS);
+  }
+
+  /** A row of the options: its name on the left, its controls on the right. */
+  private optionRow(name: string, ...controls: HTMLElement[]): HTMLElement {
+    const row = el('div', 'test-setup-option');
+    const right = el('div', 'test-setup-option-controls');
+    right.append(...controls);
+    row.append(el('span', 'test-setup-option-name', name), right);
+    return row;
+  }
+
+  /** How many questions, as ‹ n ›: the steps of COUNTS. */
+  private counter(): HTMLElement {
+    const box = el('div', 'test-setup-count');
+    const less = el('button', 'test-setup-step', '‹');
+    const more = el('button', 'test-setup-step', '›');
+    const value = el('span', 'test-setup-count-value');
+    less.setAttribute('aria-label', '−');
+    more.setAttribute('aria-label', '+');
+    const draw = () => {
+      const i = COUNTS.indexOf(this.count);
+      value.textContent = String(this.count);
+      box.dataset.value = String(this.count);
+      less.disabled = i <= 0;
+      more.disabled = i >= COUNTS.length - 1;
+    };
+    for (const [button, step] of [
+      [less, -1],
+      [more, 1],
+    ] as const) {
+      button.type = 'button';
+      button.addEventListener('click', () => {
+        const next = COUNTS[COUNTS.indexOf(this.count) + step];
+        if (next === undefined) return;
+        this.count = next;
+        draw();
+        this.refresh();
+      });
+    }
+    draw();
+    box.append(less, value, more);
+    return box;
+  }
+
+  /** A choice that is on or off (a kind, a level), kept in `set`. */
+  private chip<T>(text: string, set: Set<T>, value: T): HTMLButtonElement {
+    const chip = this.toggleButton('test-setup-chip', text, () => set.has(value));
+    chip.addEventListener('click', () => {
+      this.toggle(set, value, !set.has(value));
+      this.mark(chip, set.has(value));
+    });
+    return chip;
+  }
+
+  private toggleButton(className: string, text: string, on: () => boolean): HTMLButtonElement {
+    const button = el('button', className);
+    button.type = 'button';
+    button.append(el('span', 'test-setup-mark'), el('span', 'test-setup-label', text));
+    this.mark(button, on());
+    return button;
+  }
+
+  private mark(button: HTMLButtonElement, on: boolean): void {
+    button.setAttribute('aria-pressed', String(on));
+    button.classList.toggle('on', on);
   }
 
   /** The count of questions the choice can have, and whether it can be asked for. */
   private refresh(): void {
     const t = this.game.texts;
+    for (const { label, ids } of this.tallies) {
+      label.textContent = `${ids.filter((id) => this.experiments.has(id)).length}/${ids.length}`;
+    }
     const request = this.request();
     const n = request.experiments.length === 0 ? 0 : this.game.papers.available(request);
     this.available.textContent =
@@ -233,10 +352,10 @@ export class TestSetupView implements GameSystem {
 
   private request(): TestRequest {
     return {
-      // In the order of the catalog (the boxes), not of the clicks.
-      experiments: [...this.root.querySelectorAll<HTMLInputElement>('input[data-experiment]')]
-        .filter((box) => box.checked)
-        .map((box) => box.dataset.experiment ?? ''),
+      // In the order of the catalog (the rows), not of the clicks.
+      experiments: [...this.root.querySelectorAll<HTMLElement>('[data-experiment]')]
+        .map((row) => row.dataset.experiment ?? '')
+        .filter((id) => this.experiments.has(id)),
       count: this.count,
       types: QUESTION_TYPES.filter((type) => this.types.has(type)),
       levels: QUESTION_LEVELS.filter((level) => this.levels.has(level)),
@@ -247,19 +366,5 @@ export class TestSetupView implements GameSystem {
     if (on) set.add(value);
     else set.delete(value);
     this.refresh();
-  }
-
-  private checkbox(
-    text: string,
-    checked: boolean,
-    change: (on: boolean) => void,
-  ): { label: HTMLLabelElement; input: HTMLInputElement } {
-    const label = el('label', 'test-setup-check');
-    const input = el('input');
-    input.type = 'checkbox';
-    input.checked = checked;
-    input.addEventListener('change', () => change(input.checked));
-    label.append(input, el('span', undefined, text));
-    return { label, input };
   }
 }

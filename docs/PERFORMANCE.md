@@ -83,7 +83,7 @@ dòng cũ để so sánh trước/sau)
 | SimLab 3D: thời gian mở menu          | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
 | SimLab 3D: phòng chuẩn bị             | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
 | SimLab 3D: sảnh                       | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
-| SimLab 3D: phòng Vật lý               | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
+| SimLab 3D: hành lang Vật lý, Động học | Chưa đo                | Chưa đo        | Chưa đo                | Chưa đo                | Chưa đo                         | Chưa đo                  | Chưa đo           | Chưa đo |
 
 Cột "FPS (thanh trạng thái)" chỉ có số ở các bài tự báo FPS (khung 2D của bài vật lí khi đang
 chạy, hình 3D của bộ 3D dùng chung khi đang chuyển động). Trang mở đầu, Ném xiên đang dừng và Phân
@@ -102,19 +102,23 @@ gfxinfo`. Cột "Ghi chú" nói rõ số đọc theo cách nào.
 Đo trong cửa sổ ứng dụng thật trên laptop của người dùng (màn hình 2560×1440, 165 Hz). "% CPU" tính
 theo một nhân, cộng mọi tiến trình của SimLab. Mỗi số "trước" đo một lượt.
 
-| Lúc                             | Trước | Sau     | Việc đã làm                                                                      |
-| ------------------------------- | ----- | ------- | -------------------------------------------------------------------------------- |
-| Trang mở đầu, không ai chạm vào | 106 % | 0 %     | Hình trang trí chuyển động lúc mở rồi đứng yên (`fx.css`, `learner.css`)         |
-| Cửa sổ đã thu nhỏ               | 86 %  | 2 %     | Trang được ẩn nên ngủ như một thẻ nền (`sleep_while_minimised`, `src-tauri`)     |
-| Con lắc đơn đang chạy, 2D       | 182 % | 64–72 % | Mọi vòng lặp vẽ tối đa 60 hình/giây, trên cùng một nhịp (`src/perf/frameDue.ts`) |
-| Con lắc đơn đang chạy, 3D       | 172 % | 61–69 % | Như trên                                                                         |
+| Lúc                             | Trước | Sau  | Việc đã làm                                                                    |
+| ------------------------------- | ----- | ---- | ------------------------------------------------------------------------------ |
+| Trang mở đầu, không ai chạm vào | 106 % | 0 %  | Hình trang trí chuyển động lúc mở rồi đứng yên (`fx.css`, `learner.css`)       |
+| Cửa sổ đã thu nhỏ               | 86 %  | 2 %  | Trang được ẩn nên ngủ như một thẻ nền (`sleep_while_minimised`, `src-tauri`)   |
+| Con lắc đơn đang chạy, 2D       | 182 % | 54 % | Mọi vòng lặp vẽ tối đa 60 hình/giây, trên cùng một nhịp (`src/perf/frames.ts`) |
+| Con lắc đơn đang chạy, 3D       | 172 % | 49 % | Như trên                                                                       |
 
 - Hai dòng đầu so bản 0.12.5 đã cài với bản sửa; hai dòng sau so cùng một bản có và không có giới
   hạn 60 hình/giây. Giới hạn chỉ bỏ bớt **hình vẽ**: mỗi bước vẫn dài bằng thời gian thật đã trôi
-  qua, nên số liệu mô phỏng không đổi.
-- Đích dưới 50 % cho bài đang chạy **chưa đạt** ở cửa sổ này. Mã của SimLab chiếm khoảng 12 %; phần
+  qua. Hai chỗ từng phụ thuộc màn hình đã sửa cùng lúc: khí trong hộp luôn đi từng bước cố định (trước
+  đây số va chạm đếm được khác nhau giữa màn hình 60 và 165 Hz), và bộ máy
+  không còn giới hạn 512 bước mỗi hình (nên ×1000 từng chậm hơn ×1000 trên màn hình 60 Hz): chỉ còn hạn
+  8 ms mỗi hình; quá hạn đó thì chạy chậm lại và báo trên thanh trạng thái.
+- Đích dưới 50 % cho bài đang chạy mới đạt ở 3D. Mã của SimLab chiếm khoảng 12 %; phần
   còn lại là WebView2 ghép hình lên màn hình lớn.
-- Khi SimLab 3D mở, các bài phía sau không vẽ (`coverPage`), Gemma và Qwen trả lại bộ nhớ.
+- Khi SimLab 3D mở, các bài phía sau đứng yên, đồng hồ của chúng cũng dừng (`coverPage`); Gemma và
+  Qwen trả lại bộ nhớ, trừ khi đang trả lời hoặc đang đọc đề.
 - Đo lại hai dòng đầu: `powershell -ExecutionPolicy Bypass -File scripts/perf/measure-app.ps1 -Exe <tệp exe>`.
   Kịch bản tự mở ứng dụng, đo, rồi chỉ đóng đúng bản nó đã mở.
 

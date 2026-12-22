@@ -18,6 +18,7 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { cancelFrame, requestFrame } from '@/perf/frames';
 import { effectiveTier, usePerfStore } from '@/perf/perfStore';
 import type { QualityTier } from '@/perf/tiers';
 import { prefersReducedMotion } from './availability';
@@ -262,7 +263,7 @@ export class ThreeHost {
 
   /** Draws a frame soon (once, however often it is asked before then). */
   request = (): void => {
-    if (!this.raf && !this.disposed) this.raf = requestAnimationFrame(this.render);
+    if (!this.raf && !this.disposed) this.raf = requestFrame(this.render);
   };
 
   /**
@@ -460,7 +461,7 @@ export class ThreeHost {
   dispose(): void {
     this.disposed = true;
     this.cancelCompilation();
-    if (this.raf) cancelAnimationFrame(this.raf);
+    if (this.raf) cancelFrame(this.raf);
     this.raf = 0;
     for (const c of this.cleanups.splice(0)) c();
     this.freeReplaced();

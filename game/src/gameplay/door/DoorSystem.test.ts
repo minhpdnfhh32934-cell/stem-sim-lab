@@ -1258,6 +1258,22 @@ describe('DoorSystem', () => {
       expect(t.doors.state(HUB_LEAF)).toBe('opening');
     });
 
+    it('a request once the scene behind is resident but its attach not done waits for it (Phú 2026-11-30: a lab dark through its door)', async () => {
+      const t = setup([LAB], [0, 0, PREPARE_M + 3], true);
+      walkUp(t);
+      // The scene manager: resident (SceneAttached), then the renderer's compile awaited before
+      // the attach resolves — its rooms undrawn until then.
+      t.scenes.resident.add('lab');
+      t.request(HUB_LEAF);
+      expect(t.doors.state(HUB_LEAF)).toBe('preparing');
+      t.run(60);
+      expect(t.driver.calls).toEqual([]);
+      expect(t.scenes.pending).toHaveLength(1); // that same attach, not another
+      t.scenes.answer(null);
+      await settle();
+      expect(t.doors.state(HUB_LEAF)).toBe('opening');
+    });
+
     it('stays while the player is near, goes beyond RELEASE_M; a failed attach is tried again later', async () => {
       const t = setup([LAB], [0, 0, PREPARE_M + 3], true);
       walkUp(t);
@@ -1294,5 +1310,135 @@ describe('DoorSystem', () => {
       t.player.position = [0, 0, PREPARE_M + 1];
       walkUp(t);
     });
+  });
+});
+
+describe('DoorSystem kicked in (Phú 2026-12-01: the fire brigade into the Physics Lab)', () => {
+  const kick = (t: ReturnType<typeof setup>, entityId = HUB_LEAF) =>
+    t.events.publish('DoorKicked', { entityId });
+
+  it('with both scenes resident, one kick breaks the pair: both leaves out of the way at once, down away from the kick, open', () => {
+    const t = setup();
+    t.scenes.resident.add('lab');
+    const broke: GameEvents['DoorBroken'][] = [];
+    t.events.subscribe('DoorBroken', (e) => broke.push(e));
+    kick(t);
+    expect(t.doors.state(HUB_LEAF)).toBe('open');
+    expect(t.states()).toEqual(['open']); // never preparing or opening (no card's beep, no slide)
+    expect(t.driver.calls).toEqual([
+      [HUB_LEAF, 1],
+      [LAB_LEAF, 1],
+    ]);
+    // The lab's leaf is at −z of the hub's: both go down that way, the struck one on the other.
+    expect(t.doors.broken(HUB_LEAF)).toEqual({ side: -1, struck: true });
+    expect(t.doors.broken(LAB_LEAF)).toEqual({ side: -1, struck: false });
+    expect(broke).toEqual([{ doorIds: [HUB_LEAF, LAB_LEAF], entityId: HUB_LEAF }]);
+    kick(t); // already down: nothing more
+    expect(broke).toHaveLength(1);
+  });
+
+  it('a broken pair stays open with nobody near and refuses to close; mended, it closes as any door', () => {
+    const t = setup();
+    t.scenes.resident.add('lab');
+    kick(t);
+    t.run(HOLD_FRAMES * 3);
+    expect(t.doors.state(HUB_LEAF)).toBe('open');
+    t.request(LAB_LEAF);
+    expect(t.doors.state(HUB_LEAF)).toBe('open');
+    expect(t.blocked).toEqual([
+      { entityId: LAB_LEAF, actionId: CLOSE_DOOR_ACTION, reason: 'The door has been kicked in.' },
+    ]);
+    t.events.publish('DoorMended', { entityId: LAB_LEAF });
+    expect(t.doors.broken(HUB_LEAF)).toBeNull();
+    t.run(HOLD_FRAMES + CLOSE_FRAMES + 5);
+    expect(t.doors.state(HUB_LEAF)).toBe('closed');
+    expect(t.scenes.released).toEqual(['lab']);
+  });
+
+  it('a kick with the other scene not resident brings it in, the pair shut; the next kick breaks it', async () => {
+    const t = setup([LAB], [0, 0, RELEASE_M + 2], true);
+    kick(t);
+    expect(t.scenes.pending.map((p) => p.sceneId)).toEqual(['lab']);
+    expect(t.doors.state(HUB_LEAF)).toBe('closed');
+    expect(t.doors.broken(HUB_LEAF)).toBeNull();
+    kick(t); // still coming: one attach, shared
+    expect(t.scenes.pending).toHaveLength(1);
+    t.scenes.answer(null);
+    await settle();
+    // Kept while the kick waits, though the player is far beyond RELEASE_M (attached ahead it is not).
+    t.run(30);
+    expect(t.scenes.released).toEqual([]);
+    expect(t.doors.state(HUB_LEAF)).toBe('closed');
+    kick(t);
+    expect(t.doors.broken(HUB_LEAF)).not.toBeNull();
+    expect(t.states()).toEqual(['open']);
+  });
+
+  it('a scene unload makes every pair whole and shut', () => {
+    const t = setup();
+    t.scenes.resident.add('lab');
+    kick(t);
+    t.events.publish('SceneUnloaded', { sceneId: 'hub' });
+    expect(t.doors.broken(HUB_LEAF)).toBeNull();
+    expect(t.doors.state(HUB_LEAF)).toBe('closed');
+    expect(t.doors.fraction(HUB_LEAF)).toBe(0);
+  });
+});
+
+describe('DoorSystem held open for the lights-on show (owner, N11 2026-12-14)', () => {
+  it('keeps a held pair open while the player stays within PREPARE_M, and closes it once released', () => {
+    // 3 m from the hub leaf: farther than AWAY_M (2 m), well within PREPARE_M (5 m).
+    const t = openLab([0, 0, 3]);
+    t.doors.holdOpen([HUB_LEAF, LAB_LEAF], true);
+    t.run(HOLD_FRAMES * 6);
+    expect(t.doors.state(HUB_LEAF)).toBe('open');
+    // Unknown ids (e.g. a slider's leaf) are ignored without disturbing the hold.
+    t.doors.holdOpen(['not-a-walk-through-leaf'], false);
+    t.run(HOLD_FRAMES * 2);
+    expect(t.doors.state(HUB_LEAF)).toBe('open');
+    // Released: now AWAY_M rules again, closing after HOLD_S.
+    t.doors.holdOpen([HUB_LEAF, LAB_LEAF], false);
+    t.run(HOLD_FRAMES - 1);
+    expect(t.doors.state(HUB_LEAF)).toBe('open');
+    t.run(1);
+    expect(t.doors.state(HUB_LEAF)).toBe('closing');
+  });
+
+  it('closes a held pair once the player truly walks away beyond PREPARE_M', () => {
+    const t = openLab([0, 0, 3]);
+    t.doors.holdOpen([HUB_LEAF, LAB_LEAF], true);
+    t.run(HOLD_FRAMES * 2);
+    expect(t.doors.state(HUB_LEAF)).toBe('open');
+    t.player.position = [0, 0, PREPARE_M + 0.5];
+    t.run(HOLD_FRAMES - 1);
+    expect(t.doors.state(HUB_LEAF)).toBe('open');
+    t.run(1);
+    expect(t.doors.state(HUB_LEAF)).toBe('closing');
+  });
+
+  it('holds a procedure pair open too while the player watches from within PREPARE_M', () => {
+    const t = setup([{ ...LAB, procedure: true }], [0, 0, 1]);
+    t.scenes.resident.add('lab');
+    t.request(HUB_LEAF);
+    t.run(OPEN_FRAMES);
+    t.doors.holdOpen([HUB_LEAF, LAB_LEAF], true);
+    // Step back past AWAY_M (2 m) to watch: without the hold, a procedure door shuts at once.
+    t.player.position = [0, 0, 3];
+    t.run(HOLD_FRAMES * 3);
+    expect(t.doors.state(HUB_LEAF)).toBe('open');
+    // Released: closes immediately since the player was near and is now away.
+    t.doors.holdOpen([HUB_LEAF, LAB_LEAF], false);
+    t.run(1);
+    expect(t.doors.state(HUB_LEAF)).toBe('closing');
+  });
+
+  it('drops every hold on reset', () => {
+    const t = openLab([0, 0, 3]);
+    t.doors.holdOpen([HUB_LEAF, LAB_LEAF], true);
+    t.doors.reset();
+    t.scenes.resident.add('lab');
+    t.request(HUB_LEAF);
+    t.run(OPEN_FRAMES + HOLD_FRAMES);
+    expect(t.doors.state(HUB_LEAF)).toBe('closing');
   });
 });

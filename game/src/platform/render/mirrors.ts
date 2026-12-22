@@ -37,7 +37,7 @@ export interface GlassSpec {
 /** A mirror's glass, freed by `dispose`. */
 export type Glass = THREE.Mesh & { dispose(): void };
 
-/** Makes a mirror's glass for a device other than WebGL (Ultra's WebGPU: gpu/mirror.ts). */
+/** Makes a mirror's glass for a device other than WebGL (the removed WebGPU path: gpu/mirror.ts). */
 export type MirrorGlass = (geometry: THREE.PlaneGeometry, spec: GlassSpec) => Glass;
 
 const clip = new THREE.Vector4();
@@ -117,8 +117,14 @@ export class Mirrors {
     part: [0, 0, 1, 1],
   };
 
-  /** `hidden`: what the reflection must not show (the first-person hands). */
-  constructor(private readonly hidden: THREE.Object3D) {}
+  /**
+   * `hidden`: what the reflection must not show (the first-person hands); `reflecting`: told as a
+   * reflection starts (true) and ends (false), e.g. to lift the body's first-person cut.
+   */
+  constructor(
+    private readonly hidden: THREE.Object3D,
+    private readonly reflecting?: (on: boolean) => void,
+  ) {}
 
   /** The device's glass (null: WebGL's Reflector): every mirror made again with it. */
   useGlass(make: MirrorGlass | null): void {
@@ -160,10 +166,17 @@ export class Mirrors {
     }
   }
 
-  /** Each frame: a mirror out of range is not drawn (its reflection not rendered). */
-  update(eye: THREE.Vector3): void {
-    for (const reflector of this.reflectors.values()) {
-      reflector.visible = reflector.getWorldPosition(this.at).distanceTo(eye) < RANGE;
+  /**
+   * Each frame: a mirror out of range, or in a room not drawn now (`drawn`: asleep, or behind a
+   * shut door; roomSleep.ts), is not drawn — its reflection, a whole render of the scene, not
+   * rendered (perf audit 2026-12-16: the glass hangs at the scene's root, out of the rooms' sleep).
+   */
+  update(eye: THREE.Vector3, drawn: (roomId: string) => boolean = () => true): void {
+    for (const [id, reflector] of this.reflectors) {
+      const roomId = this.entities.get(id)?.roomId;
+      reflector.visible =
+        reflector.getWorldPosition(this.at).distanceTo(eye) < RANGE &&
+        (roomId === undefined || drawn(roomId));
     }
   }
 
@@ -191,11 +204,12 @@ export class Mirrors {
     // A camera with a view offset (WebGPU's TRAA jitter) is cropped too, its jitter dropped: given
     // back as it was, its reflection lost the body's head (SELF_LAYER), Phú 2026-11-17.
     if (!(camera instanceof THREE.PerspectiveCamera)) return seen;
-    this.corners.forEach((p, i) =>
-      p
-        .set(i % 2 === 0 ? -half[0] : half[0], i < 2 ? -half[1] : half[1], 0)
-        .applyMatrix4(glass.matrixWorld),
-    );
+    // (A loop, not forEach: no closure made per mirror per frame.)
+    for (let i = 0; i < 4; i++) {
+      this.corners[i]
+        ?.set(i % 2 === 0 ? -half[0] : half[0], i < 2 ? -half[1] : half[1], 0)
+        .applyMatrix4(glass.matrixWorld);
+    }
     this.viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     const rect = screenRect(this.corners, this.viewProjection, this.width, this.height);
     this.crop.copy(camera, false); // never its children (the first-person hands)
@@ -220,6 +234,7 @@ export class Mirrors {
   private hide(hidden: boolean): void {
     this.hidden.visible = !hidden;
     this.group.visible = !hidden;
+    this.reflecting?.(hidden);
   }
 
   private build(entity: WorldEntity): void {
@@ -266,6 +281,11 @@ export class Mirrors {
     };
     const render = reflector.onBeforeRender.bind(reflector);
     reflector.onBeforeRender = (renderer, scene, camera, ...rest) => {
+      // A pass drawing the scene in one material (High's ambient occlusion: its normals) draws the
+      // glass in it, never its reflection: drawn there, the reflection was the whole scene again,
+      // every frame, into a picture no one read (the next world pass draws its own first). Perf
+      // audit 2026-12-15.
+      if (scene.overrideMaterial) return;
       this.hide(true);
       try {
         render(renderer, scene, this.cropped(reflector, camera, half).camera, ...rest);

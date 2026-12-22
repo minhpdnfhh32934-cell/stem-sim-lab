@@ -2,14 +2,17 @@ import { describe, expect, it } from 'vitest';
 import type { Vec3 } from '../../core/math';
 import type { Game } from '../../game/Game';
 import type { GameEvents } from '../../game/GameEvents';
-import { bundledContent } from '../../content';
 import { onBench, physicalLabFixture } from '../../game/physicalLabFixture';
 import { bootTestGame, lookAt, placePlayer } from '../../game/testing';
+import { basesAsBefore } from '../../game/stockTesting';
+import { PHASE_N7_BASES, PHASE_N7B_BASES } from '../../persistence/phaseN7';
+import { SAVE_VERSION } from '../../persistence/saveData';
 import { MemorySaveStorage } from '../../persistence/SaveSystem';
 import { totalUl } from '../../simulation/liquid';
 import type { BenchView } from '../experiment/StationSystem';
 import { holdPitch, holdReach } from '../interaction/hold';
 import { pointOf } from './pour';
+import { oldPhysicsHall } from '../../game/parkedPhysics';
 
 // The physical lab end to end with the real game and real Rapier, on a fixture (no dilution
 // content exists yet: game/physicalLabFixture.ts puts a `physical-lab` dilution station on the
@@ -25,6 +28,8 @@ const FLASK = at('dl-flask');
 const PIPETTE = at('dl-pipette');
 const STOCK = at('dl-stock');
 const WASH = at('dl-wash');
+/** The hall's projectile launcher: carried anywhere, so its pose is kept too (Phase N D2). */
+const LAUNCHER = at('launcher');
 const TILE: Vec3 = onBench([2, 0.91, 0.22]);
 /** Where the player stands in front of the bench (z). */
 const FRONT_Z = onBench([0, 0, 1.0])[2];
@@ -55,8 +60,9 @@ const view = (game: Game): BenchView => {
 const done = (game: Game, step: string) => game.entityStates.get(COLORIMETER, `setup.${step}`);
 
 async function lab(storage = new MemorySaveStorage()) {
-  const booted = await bootTestGame({ storage, content: physicalLabFixture(bundledContent) });
+  const booted = await bootTestGame({ storage, content: physicalLabFixture(oldPhysicsHall()) });
   await booted.game.newGame('researcher-male');
+  basesAsBefore(booted.game); // its base where it stood before Phase N7
   await booted.game.scenes.load(LAB);
   frames(booted.game, 1.5); // everything settles on the bench
   return watch(booted);
@@ -394,27 +400,40 @@ describe('physical lab (fixture): saves (v4)', () => {
     expect(first.game.interaction.perform(FLASK, 'grab')).toBe(false); // the run's vessel stays
     expect(first.blocked.at(-1)).toBe('Wait until the run has finished.');
     const contents = structuredClone(first.game.state.world.containers);
-    const poses = [FLASK, PIPETTE, WASH, STOCK].map((id) => [
+    const poses = [FLASK, PIPETTE, WASH, STOCK, LAUNCHER].map((id) => [
       ...first.game.world.entity(id)!.pose.position,
     ]);
     const states = structuredClone(first.game.state.world.entityStates[COLORIMETER]);
     expect(first.game.save()?.ok).toBe(true);
     const saved = JSON.parse(storage.read('simlab.save.slot-1') ?? '{}') as SavedJson;
-    expect(saved.version).toBe(12); // v12 keeps v4's containers and poses (and v7's tasks)
+    expect(saved.version).toBe(SAVE_VERSION); // the current save keeps v4's containers and poses (and v7's tasks)
     expect(saved.world.containers[FLASK]?.contents['stock-20']).toBe(5000);
-    expect(Object.keys(saved.world.objects).sort()).toEqual([FLASK, PIPETTE, STOCK, WASH].sort());
+    // The carried containers, and every portable apparatus (a carried dynamic body whose pose is
+    // kept, wherever it was set down; the launcher since Phase N D2): the bases as they stood before
+    // N7, which `basesAsBefore` gives this game. Nothing else.
+    // (The power and EMF work mats are portable since N7a, so their poses are kept too.)
+    const kept = new Set([
+      FLASK,
+      PIPETTE,
+      STOCK,
+      WASH,
+      at('power'),
+      at('emf'),
+      ...Object.keys({ ...PHASE_N7_BASES, ...PHASE_N7B_BASES }),
+    ]);
+    expect(Object.keys(saved.world.objects).sort()).toEqual([...kept].sort());
     expect(JSON.stringify(saved.world.containers)).not.toMatch(/concentration/i);
     first.game.dispose();
 
     const second = watch(
-      await bootTestGame({ storage, content: physicalLabFixture(bundledContent) }),
+      await bootTestGame({ storage, content: physicalLabFixture(oldPhysicsHall()) }),
     );
     expect((await second.game.continueGame()).ok).toBe(true);
     frames(second.game, 0.5);
     const { game, blocked } = second;
     expect(game.state.world.containers).toEqual(contents);
     expect(ul(game, FLASK)).toBeGreaterThan(5000);
-    [FLASK, PIPETTE, WASH, STOCK].forEach((id, i) => {
+    [FLASK, PIPETTE, WASH, STOCK, LAUNCHER].forEach((id, i) => {
       const p = game.world.entity(id)!.pose.position;
       const q = poses[i]!;
       expect(Math.hypot(p[0] - q[0]!, p[1] - q[1]!, p[2] - q[2]!)).toBeLessThan(0.001);
@@ -454,7 +473,7 @@ describe('physical lab (fixture): saves (v4)', () => {
     first.game.dispose();
 
     const { game } = watch(
-      await bootTestGame({ storage, content: physicalLabFixture(bundledContent) }),
+      await bootTestGame({ storage, content: physicalLabFixture(oldPhysicsHall()) }),
     );
     expect((await game.continueGame()).ok).toBe(true);
     frames(game, 0.5);
@@ -501,7 +520,7 @@ describe('physical lab (fixture): saves (v4)', () => {
     storage.write(key, JSON.stringify(data));
     const { game, logs } = await bootTestGame({
       storage,
-      content: physicalLabFixture(bundledContent),
+      content: physicalLabFixture(oldPhysicsHall()),
     });
     expect((await game.continueGame()).ok).toBe(true);
     frames(game, 0.2);

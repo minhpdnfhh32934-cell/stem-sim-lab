@@ -3,6 +3,14 @@ import type { Registry } from '../core/Registry';
 import { fail, formatIssues, ok, type Result } from '../core/schema';
 import type { ExperimentDefinition } from '../simulation/experiment';
 import type { RunRecord } from '../simulation/RunRecord';
+import { PHASE_N1_STATIONS } from './phaseN1';
+import { PHASE_N11_STATION_IDS } from './phaseN11';
+import { PHASE_N11_DYNAMICS_STATION_IDS } from './phaseN11Dynamics';
+import { PHASE_N11_ENERGY_STATION_IDS } from './phaseN11Energy';
+import { PHASE_N11_OPTICS_STATION_IDS } from './phaseN11Optics';
+import { PHASE_N11_MATTER_STATION_IDS } from './phaseN11Matter';
+import { PHASE_N11_WAVES_STATION_IDS } from './phaseN11Waves';
+import { PHASE_N11_MAGNETISM_STATION_IDS } from './phaseN11Magnetism';
 
 /**
  * Run history store version, its own: the IndexedDB database version, unrelated to SAVE_VERSION.
@@ -37,6 +45,11 @@ const StoredRunSchema = z
     sampleTimes: SamplesSchema,
     sampleValues: z.array(SamplesSchema),
     sampleCount: z.number().int().nonnegative(),
+    /**
+     * Adjustments off when it ran (Phase N, D5). Optional: runs stored before it had none, so the
+     * store's version does not change.
+     */
+    flags: z.array(z.string().min(1)).optional(),
   })
   .refine(
     (run) =>
@@ -96,6 +109,7 @@ export function toStoredRun(record: RunRecord): StoredRun {
     sampleTimes: record.sampleTimes,
     sampleValues: [...record.sampleValues],
     sampleCount: record.sampleCount,
+    ...(record.flags.length > 0 && { flags: [...record.flags] }),
   };
 }
 
@@ -117,6 +131,72 @@ export const MOVED_STATIONS: Readonly<Record<string, string>> = {
 };
 
 /**
+ * A stored station id as the station is named now: through Phase T-1a, then Phase N1 (the Physics
+ * hall's moves, the Chemistry and Biology halls' practice rooms), then Phase N11 (the Physics wing
+ * by topic room: the nine open stations' new rooms; a parked station keeps its id), then phase 2a
+ * (Dynamics' six), then phase 2b (Energy & Momentum's two, Optics' four, Matter's six), then
+ * phase 3 (Waves' six), then Magnetism & Nuclear's four.
+ */
+export function stationNow(id: string): string {
+  const t1 = MOVED_STATIONS[id] ?? id;
+  const n1 =
+    PHASE_N1_STATIONS[t1] ?? CHEMISTRY_HALL_STATIONS[t1] ?? BIOLOGY_HALL_STATIONS[t1] ?? t1;
+  const n11 = PHASE_N11_STATION_IDS[n1] ?? n1;
+  // Phase 2a (2026-12-14): the six stations Dynamics opened.
+  const n2a = PHASE_N11_DYNAMICS_STATION_IDS[n11] ?? n11;
+  // Phase 2b (2026-12-15): the two Energy & Momentum opened, Optics' four, then Matter's six.
+  const n2bA = PHASE_N11_ENERGY_STATION_IDS[n2a] ?? n2a;
+  const n2bO = PHASE_N11_OPTICS_STATION_IDS[n2bA] ?? n2bA;
+  const n2bM = PHASE_N11_MATTER_STATION_IDS[n2bO] ?? n2bO;
+  // Phase 3 (2026-12-15): Waves' six, then Magnetism & Nuclear's four.
+  const n3 = PHASE_N11_WAVES_STATION_IDS[n2bM] ?? n2bM;
+  return PHASE_N11_MAGNETISM_STATION_IDS[n3] ?? n3;
+}
+
+/**
+ * Stations of the Chemistry Lab's practice room, in the Chemistry hall since Phase N1: the same
+ * station under the hall's room, its placement id unchanged. A snapshot of that change.
+ */
+export const CHEMISTRY_HALL_STATIONS: Readonly<Record<string, string>> = Object.fromEntries(
+  [
+    'ph',
+    'ions',
+    'separation',
+    'neutralisation',
+    'equilibrium',
+    'galvanic',
+    'electrolysis',
+    'halogens',
+    'corrosion',
+    'soap',
+    'gas-speeds',
+    'collisions-table',
+    'atom-table',
+    'orbital-table',
+    'shapes-table',
+    'balance-table',
+  ].map((station) => [`chemistry-annex/${station}`, `chemistry-lab/${station}`]),
+);
+
+/**
+ * Stations that moved room in Phase N1 (the Biology hall): the practice room's tables but the
+ * seedlings' went into the hall, under the same placement ids. A snapshot of that change.
+ */
+export const BIOLOGY_HALL_STATIONS: Readonly<Record<string, string>> = {
+  'biology-annex/division-table': 'biology-lab/division-table',
+  'biology-annex/gene-table': 'biology-lab/gene-table',
+  'biology-annex/drift-table': 'biology-lab/drift-table',
+  'biology-annex/growth-table': 'biology-lab/growth-table',
+  'biology-annex/meadow-table': 'biology-lab/meadow-table',
+  'biology-annex/agar-table': 'biology-lab/agar-table',
+  'biology-annex/cell-table': 'biology-lab/cell-table',
+  'biology-annex/yeast-table': 'biology-lab/yeast-table',
+  'biology-annex/heart-table': 'biology-lab/heart-table',
+  'biology-annex/dna-table': 'biology-lab/dna-table',
+  'biology-annex/karyotype-table': 'biology-lab/karyotype-table',
+};
+
+/**
  * A stored run back as a frozen RunRecord, if it is valid and its experiment still exists. The
  * record owns the stored buffers (the store hands out copies).
  */
@@ -133,8 +213,9 @@ export function fromStoredRun(
   const theory = run.theory ? frozen(run.theory) : null;
   const base = {
     runId: run.runId,
-    sessionId: MOVED_STATIONS[run.sessionId] ?? run.sessionId,
+    sessionId: stationNow(run.sessionId),
     sequence: run.sequence,
+    flags: Object.freeze([...(run.flags ?? [])]),
     definition,
     time: run.time,
     inputs: frozen(run.inputs),

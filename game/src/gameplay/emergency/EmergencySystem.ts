@@ -12,7 +12,7 @@ import { buildNavGrid, type NavGrid } from '../../world/navGrid';
 import type { WorldEntity } from '../../world/World';
 import type { DoorState } from '../door/DoorSystem';
 import type { NpcDefinition } from '../npc/npc';
-import { Walker, type WalkView } from '../npc/walker';
+import { type BreakIn, Walker, type WalkView } from '../npc/walker';
 import { stepLength } from '../player/gait';
 import type { ResponderSquad, SquadLine } from './squad';
 
@@ -32,7 +32,7 @@ import type { ResponderSquad, SquadLine } from './squad';
 
 /** What a responder is doing (the renderer poses them by it). */
 export type ResponderAction =
-  'none' | 'rappel' | 'land' | 'walk' | 'look' | 'spray' | 'talk' | 'hit' | 'climb';
+  'none' | 'rappel' | 'land' | 'walk' | 'look' | 'spray' | 'talk' | 'hit' | 'climb' | 'kick';
 
 /** A responder as drawn: walked as a person of the world is, and up and down a rope. */
 export interface ResponderView extends WalkView {
@@ -315,6 +315,20 @@ export class EmergencySystem implements GameSystem {
     position: [0, 0, 0],
   };
   private readonly grids = new Map<string, NavGrid | null>();
+  /**
+   * Doors kicked in on the way to a fire (Phú 2026-12-01: the Physics Lab's, `fireEntry`): who
+   * kicks each, and the leaves kicked (mended when the call is over, as the ceiling is).
+   */
+  private readonly breakIn: BreakIn = {
+    into: (sceneId) => this.breaksInto(sceneId),
+    by: new Map<string, string>(),
+    landed: (entityId) => {
+      if (this.kicked.size === 0) this.sayLine(0, 'breakIn'); // the first kick of the call
+      this.kicked.add(entityId);
+      this.deps.events.publish('DoorKicked', { entityId });
+    },
+  };
+  private readonly kicked = new Set<string>();
   /** The mission: the leader's progress through it (the others follow the leader). */
   private stage = 0;
   private stageT = 0;
@@ -575,6 +589,7 @@ export class EmergencySystem implements GameSystem {
       doors: this.deps.doors,
       world: this.deps.world,
       barred: this.deps.barred ?? new Set<string>(),
+      breakIn: this.breakIn,
     };
     for (let i = 0; i < 4; i++) {
       const [x, z] = this.ropeAt[i] ?? [0, 0];
@@ -605,6 +620,12 @@ export class EmergencySystem implements GameSystem {
         paperY: 0,
         paperZ: 0,
         pen: 'none',
+        work: '',
+        workPhase: 0,
+        steadying: false,
+        steadyX: 0,
+        steadyY: 0,
+        steadyZ: 0,
         action: 'none',
         visible: false,
         aimX: 0,
@@ -626,6 +647,10 @@ export class EmergencySystem implements GameSystem {
 
   /** Over: everyone gone, the ceiling whole again (also when the player leaves the world). */
   private stop(): void {
+    // The doors kicked in are whole again, as the ceiling is.
+    for (const entityId of this.kicked) this.deps.events.publish('DoorMended', { entityId });
+    this.kicked.clear();
+    this.breakIn.by.clear();
     this.squad = null;
     this.drivenBy = null;
     this.phase = 'idle';
@@ -843,7 +868,7 @@ export class EmergencySystem implements GameSystem {
             this.said.add('work');
             this.sayLine(i, 'work');
           }
-        } else v.action = 'walk';
+        } else v.action = this.walkers[i]?.kicking ? 'kick' : 'walk';
       });
       if (busy === 0 && fires.length === 0) {
         this.views.forEach((v) => (v.action = 'none'));
@@ -1316,6 +1341,18 @@ export class EmergencySystem implements GameSystem {
     const offset = sceneId ? this.deps.offsetOf(sceneId) : null;
     if (!sceneId || !offset) return null;
     return { sceneId, x: player.position[0] - offset[0], z: player.position[2] - offset[2] };
+  }
+
+  /**
+   * Whether a shut door into `sceneId` is kicked in (Phú 2026-12-01): by the fire brigade on its way
+   * to the fires, into a scene whose `fireEntry` says so (the Physics Lab); every other walk opens it.
+   */
+  private breaksInto(sceneId: string): boolean {
+    if (this.squad?.behavior !== 'fire-rescue' || this.phase !== 'mission' || this.stage !== 1) {
+      return false;
+    }
+    const scene = this.deps.scenes.tryGet(sceneId);
+    return scene?.kind === 'world' && scene.fireEntry === 'kick';
   }
 
   /** The scene a fire's entity is in (its room's). */
