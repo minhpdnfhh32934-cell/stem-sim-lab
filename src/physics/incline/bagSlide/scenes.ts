@@ -31,7 +31,7 @@ import {
   numericBagWork,
 } from './variants';
 import { numericStop } from '../../common/stop';
-import { segments, stateAt } from '../model';
+import { accelFor } from '../model';
 
 const initialSpeed: ParamDef = {
   key: 'v0',
@@ -264,11 +264,11 @@ export const bagSlide: PhysicsScene = {
       out[IS.s] = bagStopDistance(p);
       return out;
     }
-    const value = stateAt(segments(q), Math.max(0, t));
-    out[IS.s] = value.s;
-    out[IS.v] = value.v;
-    out[IS.a] = value.a;
-    out[IS.friction] = value.friction;
+    const r = accelFor(q, q.v0);
+    out[IS.s] = q.v0 * t + 0.5 * r.a * t * t;
+    out[IS.v] = q.v0 + r.a * t;
+    out[IS.a] = r.a;
+    out[IS.friction] = r.friction;
     return out;
   },
   validate: (p) => {
