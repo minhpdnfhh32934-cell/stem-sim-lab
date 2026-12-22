@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { usePlatformStore } from '@/app/android/platform';
 import { useNavigationStore } from '@/app/navigationStore';
 import { useSafetyStore } from '@/safety/safetyStore';
-import { askInBubble, openTeacher } from '@/teacher/teacherStore';
+import { askInBubble, openTeacher, useTeacherStore } from '@/teacher/teacherStore';
 import { ChatBubble } from './ChatBubble';
 
 const minor = { termsVersion: 1, answered: true, aiAllowed: false, minor: true };
@@ -13,6 +13,22 @@ const before = useSafetyStore.getState().status;
 afterEach(() => {
   useSafetyStore.setState({ status: before });
   usePlatformStore.setState({ android: false });
+  // The question a locked bubble never took.
+  useTeacherStore.setState({ bubbleDraft: null });
+});
+
+describe('ChatBubble', () => {
+  it('loads the chat on the first click and gives it the question another screen wrote (#481)', async () => {
+    render(<ChatBubble />);
+    expect(screen.queryByRole('textbox')).toBeNull();
+    act(() => {
+      askInBubble('Vì sao vật rơi nhanh dần?');
+    });
+    expect(await screen.findByRole('textbox', {}, { timeout: 20000 })).toHaveValue(
+      'Vì sao vật rơi nhanh dần?',
+    );
+    expect(screen.queryByRole('button', { name: 'AI Teacher' })).toBeNull();
+  }, 30000);
 });
 
 describe('ChatBubble under 18 (#246, classic window since #263)', () => {
