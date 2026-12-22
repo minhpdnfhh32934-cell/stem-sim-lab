@@ -167,7 +167,9 @@ every scene load. It concerns enhanced scenes (every world scene since UX1). Sin
   and the player's shadow caster is not drawn), no image-based light, and at most one device pixel
   per CSS pixel (`maxPixelRatio` in `quality.ts`; Medium and High keep the config's cap, 2) — on a
   1.5–2× laptop screen a half to a quarter of the pixels. The labs stay lit through that fallback:
-  the sun, the fill and a stronger hemisphere (1.25 against 0.55 under room lights).
+  the sun, the fill and a stronger hemisphere (1.25 against 0.55 under room lights). Corners, wall feet
+  and furniture get their soft shade from one small map (`roomShade.ts`, #481), and what stands
+  still its contact shadow (`contactShadows.ts`).
   `src/platform/render/quality.test.ts` proves it in every world scene, on the scene `init()`
   assembles (`WorldRenderer.assemble`), with a stand-in for the room light so that its absence at
   Low and Medium is checked, not assumed. Under every preset (today's materials do not depend on
