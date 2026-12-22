@@ -268,7 +268,8 @@ export class PaperView implements GameSystem {
     if (marked) {
       const right = this.game.papers.grade(paper.id)?.items[index];
       block.classList.toggle('paper-right', right !== undefined && right.points === right.max);
-      block.prepend(el('span', 'paper-verdict', right && right.points === right.max ? '✓' : '✗'));
+      // No verdict on a paper that can no longer be marked again (a closed room's questions).
+      if (right) block.prepend(el('span', 'paper-verdict', right.points === right.max ? '✓' : '✗'));
     }
     return block;
   }

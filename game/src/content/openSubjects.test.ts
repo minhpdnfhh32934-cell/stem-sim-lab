@@ -167,7 +167,10 @@ describe('the subjects a player finds (user decision 2026-12-22: Physics only)',
   it('keeps the mark of a test about a closed room, and never works it out again', async () => {
     const save = old('simlab-hub');
     const marked = { points: 0.25, max: 0.25, score: 10 };
-    save.progression.papers = [{ ...handedIn, marked }];
+    // Its Physics question alone would give another mark than the one he wrote.
+    const physics = { experiment: 'free-fall', question: 'what-acts', order: [0, 1, 2, 3] };
+    const items = [...handedIn.items, physics];
+    save.progression.papers = [{ ...handedIn, items, answers: [0, 0], crossed: [[], []], marked }];
     const game = await shipped(stored(save));
     expect((await game.continueGame()).ok).toBe(true);
     expect(game.papers.grade('paper-1')).toBeNull();

@@ -39,6 +39,8 @@ const NOT_GAME = [
   'Mô phỏng động học của vật rơi tự do',
   'Mo phong dong hoc cua vat roi tu do',
   'mo phong quang hoc voi thau kinh hoi tu',
+  'mo-phong quang hoc voi thau kinh hoi tu',
+  'Mô-phỏng quang học với thấu kính hội tụ',
 ];
 
 describe('isGameQuestion', () => {

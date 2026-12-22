@@ -542,10 +542,10 @@
       {
         "id": "screen",
         "name": "Screen at distance D",
-        "role": "A white screen D from the slits, set at the desk.",
+        "role": "A white screen a distance D from the slits.",
         "vi": {
           "name": "Màn cách khe D",
-          "role": "Màn trắng cách hai khe một khoảng D, đặt ở bàn điều khiển."
+          "role": "Màn trắng cách hai khe một khoảng D."
         },
         "anchor": {
           "part": "screen"

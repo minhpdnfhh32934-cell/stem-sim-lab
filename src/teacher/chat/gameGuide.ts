@@ -32,12 +32,9 @@ function fold(text: string): string {
  * Động học"; "mở phòng" (open a room), with its accents, stays two.
  */
 function words(text: string): string {
-  const joined = text
-    .normalize('NFC')
-    .replace(/(?<![\p{L}\p{N}])(?:mô\s+phỏng|mo\s+phong)(?![\p{L}\p{N}])/giu, 'mophong');
-  return fold(joined)
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
+  return fold(
+    plain(text).replace(/(?<![\p{L}\p{N}])(?:mô phỏng|mo phong)(?![\p{L}\p{N}])/gu, 'mophong'),
+  );
 }
 
 /** Lower case, accents kept, words separated by single spaces ("Bảng tuần hoàn?" → "bảng tuần hoàn"). */

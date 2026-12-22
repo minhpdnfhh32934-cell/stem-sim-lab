@@ -2,10 +2,10 @@
   "id": "resonance",
   "name": "Forced oscillation and resonance",
   "category": "physics",
-  "description": "A brass mass hangs on a spring whose top a small motor moves up and down 1 cm, at the frequency set at the desk; a card vane under the mass damps its motion. The mass is driven at the motor's frequency: far from the spring's own frequency (2 Hz) it hardly moves, near it the swing grows many times the motor's own — resonance. Run at several frequencies and plot the amplitude against the frequency: the lighter the damping, the higher and sharper the peak.",
+  "description": "A brass mass hangs on a spring whose top a small motor moves up and down 1 cm, at the frequency you set; a card vane under the mass damps its motion. The mass is driven at the motor's frequency: far from the spring's own frequency (2 Hz) it hardly moves, near it the swing grows many times the motor's own — resonance. Run at several frequencies and plot the amplitude against the frequency: the lighter the damping, the higher and sharper the peak.",
   "vi": {
     "name": "Dao động cưỡng bức và hiện tượng cộng hưởng",
-    "description": "Một quả nặng bằng đồng thau treo vào lò xo, đầu trên của lò xo được một động cơ nhỏ kéo lên xuống 1 cm với tần số đặt tại bàn; một tấm bìa cản bên dưới quả nặng làm dao động tắt dần. Quả nặng dao động cưỡng bức với tần số của động cơ: khi tần số này khác xa tần số riêng của con lắc lò xo (2 Hz), quả nặng gần như đứng yên; khi gần tần số riêng, biên độ tăng lên gấp nhiều lần biên độ của động cơ — hiện tượng cộng hưởng. Chạy với nhiều tần số và vẽ biên độ theo tần số: lực cản càng nhỏ, đỉnh cộng hưởng càng cao và càng nhọn.",
+    "description": "Một quả nặng bằng đồng thau treo vào lò xo, đầu trên của lò xo được một động cơ nhỏ kéo lên xuống 1 cm với tần số do em đặt; một tấm bìa cản bên dưới quả nặng làm dao động tắt dần. Quả nặng dao động cưỡng bức với tần số của động cơ: khi tần số này khác xa tần số riêng của con lắc lò xo (2 Hz), quả nặng gần như đứng yên; khi gần tần số riêng, biên độ tăng lên gấp nhiều lần biên độ của động cơ — hiện tượng cộng hưởng. Chạy với nhiều tần số và vẽ biên độ theo tần số: lực cản càng nhỏ, đỉnh cộng hưởng càng cao và càng nhọn.",
     "note": "Đầu trên của lò xo dao động a·cos(2π·f·t) với a = 1 cm. Với x là độ dời của quả nặng khỏi vị trí cân bằng, x'' + 2ζω0·x' + ω0²·x = ω0²·a·cos ωt, trong đó ω0 = √(k/m) ứng với tần số riêng f0 = 2 Hz (m = 0,25 kg, k ≈ 39,5 N/m) và ζ là hệ số tắt dần do tấm cản (giá trị minh họa). Thả từ trạng thái nghỉ, chuyển động là tổng của dao động cưỡng bức A·cos(ωt − φ) với A = ω0²·a/√((ω0² − ω²)² + (2ζω0ω)²) và dao động riêng tắt dần theo e^(−ζω0·t); mô hình tính chuyển động này theo công thức chính xác. Biên độ đo được là độ dời lớn nhất trong chu kỳ dao động cưỡng bức cuối cùng trước khi kết thúc lần chạy (20 s), khi dao động riêng đã tắt. Ở tần số riêng A = a/(2ζ): với ζ = 0,05, biên độ là 10 cm, gấp 10 lần biên độ của động cơ. Đây là mô hình dạy học đơn giản hóa: lò xo nhẹ và tuân theo định luật Húc, lực cản tỉ lệ với vận tốc, động cơ không bị quả nặng làm chậm lại; trọng lực chỉ làm dời vị trí cân bằng. Thước đọc biên độ mô phỏng theo độ phân giải d của nó (bội số gần nhất của d, độ bất định d/√12 chỉ do độ phân giải); không có sai số ngẫu nhiên nào được thêm vào. Trong phòng thí nghiệm thật, lực cản của không khí lên tấm bìa không hoàn toàn tỉ lệ với vận tốc, lò xo có khối lượng, và động cơ có thể dao động theo khi biên độ lớn, nên đỉnh cộng hưởng đo được lệch đôi chút."
   },
   "requiredEquipment": ["resonance-rig"],
@@ -356,10 +356,10 @@
       {
         "id": "motor",
         "name": "Motor",
-        "role": "Moves the top of the spring up and down by a = 1 cm at the frequency f set at the desk.",
+        "role": "Moves the top of the spring up and down by a = 1 cm at the frequency f you set.",
         "vi": {
           "name": "Động cơ",
-          "role": "Làm đầu trên lò xo dao động lên xuống với biên độ a = 1 cm, ở tần số f đặt tại bàn điều khiển."
+          "role": "Làm đầu trên lò xo dao động lên xuống với biên độ a = 1 cm, ở tần số f do em đặt."
         },
         "anchor": {
           "at": [0, 0.39, 0]
