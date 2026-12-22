@@ -5,13 +5,6 @@ import type { SimulationEngine } from './engine';
 import { EngineRunner, isRunnerError } from './runner';
 
 describe('FixedStepClock', () => {
-  it('keeps up with ×1000 at 60 frames a second (#481)', () => {
-    const c = new FixedStepClock(1 / 120);
-    const { steps, dropped } = c.advance(1 / 60, 1000);
-    expect(steps).toBe(2000);
-    expect(dropped).toBe(0);
-  });
-
   it('produces whole steps and an interpolation factor', () => {
     const c = new FixedStepClock(0.01);
     const a = c.advance(0.025);
@@ -24,13 +17,6 @@ describe('FixedStepClock', () => {
     const c = new FixedStepClock(0.01);
     expect(c.advance(0.1, 0.1).steps).toBe(1);
     expect(c.advance(0.1, 4).steps).toBe(40);
-  });
-
-  it('caps substeps and reports dropped time (no spiral of death)', () => {
-    const c = new FixedStepClock(0.001, 10);
-    const a = c.advance(0.1);
-    expect(a.steps).toBe(10);
-    expect(a.dropped).toBeCloseTo(0.09, 9);
   });
 });
 
@@ -132,7 +118,7 @@ describe('EngineRunner', () => {
   });
 
   it('reports real-time speed on high-refresh screens (no false slow motion)', () => {
-    // Wide budget: this checks the substep cap, not wall-clock time (a slow CI frame went over 8 ms).
+    // Wide budget: this checks the clock, not wall-clock time (a slow CI frame went over 8 ms).
     const runner = new EngineRunner(new OscillatorEngine(params), 1000);
     let steps = 0;
     for (let i = 0; i < 144; i++) {
@@ -144,6 +130,17 @@ describe('EngineRunner', () => {
     }
     // One second of frames still simulates one second (240 steps of 1/240 s), give or take one.
     expect(Math.abs(steps - 240)).toBeLessThanOrEqual(1);
+  });
+
+  it('reaches ×1000 on every screen while the budget allows (#481)', () => {
+    for (const hz of [60, 165]) {
+      const runner = new EngineRunner(new OscillatorEngine(params), 10_000);
+      let last;
+      for (let i = 0; i < hz / 5; i++) last = runner.frame(1 / hz, 1000);
+      if (!last || isRunnerError(last)) throw new Error('unexpected');
+      expect(last.stats.throttled).toBe(false);
+      expect(last.t).toBeCloseTo(200, 1);
+    }
   });
 
   it('marks user intervention and drops the energy reference', () => {

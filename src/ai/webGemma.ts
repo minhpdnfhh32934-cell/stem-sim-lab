@@ -423,8 +423,9 @@ function scheduleIdleUnload(): void {
   const minutes = useGemmaPrefs.getState().unloadAfterMin;
   if (minutes === 0) return;
   idleTimer = setTimeout(() => {
-    // "Giữ sẵn" may have been chosen since.
-    if (useGemmaPrefs.getState().unloadAfterMin > 0) unloadWebGemma();
+    // Another time (or "Giữ sẵn") chosen since: wait that long from now.
+    if (useGemmaPrefs.getState().unloadAfterMin === minutes) unloadWebGemma();
+    else scheduleIdleUnload();
   }, minutes * 60_000);
 }
 

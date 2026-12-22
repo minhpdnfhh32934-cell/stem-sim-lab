@@ -146,7 +146,6 @@ export function GasStage({ mode }: { mode: GasMode }) {
     let raf = 0;
     let prev = frameClock();
     let acc = 0;
-    let steps = 0;
     let lastUi = 0;
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - prev) / 1000);
@@ -156,7 +155,8 @@ export function GasStage({ mode }: { mode: GasMode }) {
         acc += dt * 6;
         for (; acc >= GAS_STEP; acc -= GAS_STEP) {
           g.advance(GAS_STEP);
-          if (++steps % STEPS_PER_SAMPLE === 0) sample();
+          // Counted from the gas's own time: a pause or a restart does not move the samples.
+          if (Math.round(g.time / GAS_STEP) % STEPS_PER_SAMPLE === 0) sample();
         }
         if (useGasStore.getState().follow) recordTrail();
         if (now - lastUi > 250) {

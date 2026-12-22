@@ -112,8 +112,9 @@ theo một nhân, cộng mọi tiến trình của SimLab. Mỗi số "trước"
 - Hai dòng đầu so bản 0.12.5 đã cài với bản sửa; hai dòng sau so cùng một bản có và không có giới
   hạn 60 hình/giây. Giới hạn chỉ bỏ bớt **hình vẽ**: mỗi bước vẫn dài bằng thời gian thật đã trôi
   qua. Hai chỗ từng phụ thuộc màn hình đã sửa cùng lúc: khí trong hộp luôn đi từng bước cố định (trước
-  đây số va chạm đếm được khác nhau giữa màn hình 60 và 165 Hz), và bộ máy chạy được tối đa 2.048 bước
-  mỗi hình (trước là 512, nên ×1000 không tới được ×1000 trên màn hình 60 Hz).
+  đây số va chạm đếm được khác nhau giữa màn hình 60 và 165 Hz), và bộ máy
+  không còn giới hạn 512 bước mỗi hình (nên ×1000 từng chậm hơn ×1000 trên màn hình 60 Hz): chỉ còn hạn
+  8 ms mỗi hình; quá hạn đó thì chạy chậm lại và báo trên thanh trạng thái.
 - Đích dưới 50 % cho bài đang chạy mới đạt ở 3D. Mã của SimLab chiếm khoảng 12 %; phần
   còn lại là WebView2 ghép hình lên màn hình lớn.
 - Khi SimLab 3D mở, các bài phía sau đứng yên, đồng hồ của chúng cũng dừng (`coverPage`); Gemma và

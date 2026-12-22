@@ -134,7 +134,7 @@ export function DogmaStage({
   useEffect(() => {
     if (!st.playing) return;
     const id = window.setInterval(() => {
-      if (pageCovered()) return;
+      if (pageCovered() || document.hidden) return;
       const s = useDogmaStore.getState();
       if (s.step >= steps - 1) useDogmaStore.setState({ playing: false });
       else useDogmaStore.setState({ step: s.step + 1 });

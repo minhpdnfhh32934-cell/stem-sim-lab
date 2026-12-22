@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { withReducedMotion } from '@/ui/three/testing';
 import { GasStage } from './GasStage';
 import { Gas2D } from './gas';
-import { resetGas, useGasStore } from './gasStore';
+import { gasRuntime, resetGas, useGasStore } from './gasStore';
 
 describe('GasStage on open (#205 C3)', () => {
   it('runs, as before', () => {
@@ -109,6 +109,55 @@ describe('GasStage on any screen (#481)', () => {
       // 6 reduced units a second, in steps of 1/30: 360 steps in 2 s.
       expect(new Set(steps)).toEqual(new Set([1 / 30]));
       expect(Math.abs(steps.length - 360)).toBeLessThanOrEqual(6);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+});
+
+describe('GasStage samples (#481)', () => {
+  it('fall on the same times after a restart and a pause', () => {
+    let queue = new Map<number, FrameRequestCallback>();
+    let id = 0;
+    let now = performance.now() + 1e8;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      queue.set(++id, cb);
+      return id;
+    });
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((n) => {
+      queue.delete(n);
+    });
+    const frames = (n: number) => {
+      act(() => {
+        for (let i = 0; i < n; i++) {
+          now += 1000 / 60;
+          const due = [...queue.values()];
+          queue = new Map();
+          for (const cb of due) cb(now);
+        }
+      });
+    };
+    try {
+      const view = render(<GasStage mode="collision" />);
+      frames(7);
+      act(() => {
+        resetGas();
+      });
+      frames(7);
+      act(() => {
+        useGasStore.setState({ running: false });
+      });
+      act(() => {
+        useGasStore.setState({ running: true });
+      });
+      frames(30);
+      const t = gasRuntime.history.t;
+      expect(t.length).toBeGreaterThan(15);
+      t.forEach((x, i) => {
+        expect(x).toBeCloseTo(0.2 * i, 9);
+      });
+      view.unmount();
     } finally {
       vi.restoreAllMocks();
     }

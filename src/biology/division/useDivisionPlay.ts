@@ -18,7 +18,7 @@ export function useDivisionPlay(kind: Division, stageCount: number): void {
   useEffect(() => {
     if (!playing) return;
     const id = window.setInterval(() => {
-      if (pageCovered()) return;
+      if (pageCovered() || document.hidden) return;
       const st = useDivisionStore.getState();
       if (st.index >= stageCount - 1) useDivisionStore.setState({ playing: false });
       else setDivisionState(kind, { index: st.index + 1 });

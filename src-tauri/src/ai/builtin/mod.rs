@@ -20,7 +20,7 @@ pub mod model;
 pub mod server;
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -84,6 +84,8 @@ pub struct BuiltinState {
     /// Held while a server starts: only one at a time.
     start_lock: tokio::sync::Mutex<()>,
     starting: AtomicBool,
+    /// How often the server was stopped: a start asked for before the last stop is let go.
+    stops: AtomicU64,
     downloading: AtomicBool,
     cancel: Arc<AtomicBool>,
     watching: AtomicBool,
@@ -97,9 +99,18 @@ impl BuiltinState {
     /// Stops the server (app exit, "Dừng", delete, the game opened); one still starting is let go
     /// as soon as it is up (`ensure_started`).
     pub fn stop_now(&self) {
-        self.starting.store(false, Ordering::SeqCst);
+        self.stops.fetch_add(1, Ordering::SeqCst);
         let server = self.lock().server.take();
         drop(server);
+    }
+
+    /// Refuses a start asked for when `stops` was the count, if a stop came since.
+    fn still_wanted(&self, stops: u64) -> Result<(), AiError> {
+        if self.stops.load(Ordering::SeqCst) == stops {
+            Ok(())
+        } else {
+            Err(AiError::Cancelled("builtin".into()))
+        }
     }
 }
 
@@ -243,9 +254,11 @@ async fn ensure_started(
     app: &tauri::AppHandle,
     state: &BuiltinState,
 ) -> Result<(String, String), AiError> {
+    let stops = state.stops.load(Ordering::SeqCst);
     let p = paths(app)?;
     let card = ready_to_run(state, &p).await?;
     let _one = state.start_lock.lock().await;
+    state.still_wanted(stops)?;
     {
         let mut inner = state.lock();
         if let Some(s) = inner.server.as_mut() {
@@ -282,13 +295,17 @@ async fn ensure_started(
         &loopback_client()?,
     )
     .await;
-    let wanted = state.starting.swap(false, Ordering::SeqCst);
+    state.starting.store(false, Ordering::SeqCst);
     match started {
-        // Stopped while it was starting: dropping it ends the program.
-        Ok(_) if !wanted => Err(AiError::Cancelled("builtin".into())),
         Ok(s) => {
             let out = (s.base_url(), s.key().to_string());
-            state.lock().server = Some(s);
+            {
+                // `stop_now` counts first and then takes this lock: either it finds the server
+                // here, or this start sees that it was stopped and drops it (ending the program).
+                let mut inner = state.lock();
+                state.still_wanted(stops)?;
+                inner.server = Some(s);
+            }
             watch(app, state);
             Ok(out)
         }
@@ -580,16 +597,13 @@ mod tests {
     }
 
     #[test]
-    fn a_stop_also_reaches_a_server_still_starting() {
+    fn a_stop_refuses_every_start_asked_for_before_it() {
         let state = super::BuiltinState::default();
-        state
-            .starting
-            .store(true, std::sync::atomic::Ordering::SeqCst);
+        assert!(state.still_wanted(0).is_ok());
         state.stop_now();
-        // What `ensure_started` asks once the program is up.
-        assert!(!state
-            .starting
-            .swap(false, std::sync::atomic::Ordering::SeqCst));
+        assert!(state.still_wanted(0).is_err());
+        // Asked for after the stop.
+        assert!(state.still_wanted(1).is_ok());
     }
 
     #[test]

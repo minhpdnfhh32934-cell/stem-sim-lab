@@ -86,7 +86,7 @@ describe('the shared beat of the animation loops', () => {
       log.push('step');
       requestFrame(draw);
       requestFrame(draw);
-      requestFrame(step);
+      if (log.length < 3) requestFrame(step);
     };
     requestFrame(step);
     run(165, 1 / 165);
