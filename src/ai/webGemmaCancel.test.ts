@@ -68,9 +68,15 @@ function fakeIndexedDb() {
 vi.stubGlobal('Worker', FakeWorker);
 vi.stubGlobal('indexedDB', fakeIndexedDb());
 Object.defineProperty(navigator, 'gpu', { value: {}, configurable: true });
+// The browser takes its time to say how much space is free.
+Object.defineProperty(navigator, 'storage', {
+  value: { estimate: () => new Promise((r) => setTimeout(r, 10, { quota: 1e12, usage: 0 })) },
+  configurable: true,
+});
 afterAll(() => {
   vi.unstubAllGlobals();
   Reflect.deleteProperty(navigator, 'gpu');
+  Reflect.deleteProperty(navigator, 'storage');
 });
 afterEach(() => {
   allowGemmaAgain();
@@ -167,10 +173,10 @@ describe('webGemmaChat after "Dừng"', () => {
     controller.abort();
     await expect(answer).rejects.toThrow('cancelled');
     const download = downloadWebGemma('gemma3-270m', () => undefined);
-    await new Promise((r) => setTimeout(r, 20));
-    expect(sent.filter((m) => m.kind === 'load')).toHaveLength(1);
     const later = new AbortController();
     const next = ask(later.signal);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(sent.filter((m) => m.kind === 'load')).toHaveLength(1);
     current()?.answer({ kind: 'loaded', modelId: 'gemma3-1b', gpu: null });
     await vi.waitFor(() => {
       expect(lastSent('load')).toMatchObject({ modelId: 'gemma3-270m' });
