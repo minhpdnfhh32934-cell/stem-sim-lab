@@ -96,12 +96,19 @@ describe('adding and resolving forces (VL10 Bài 13)', () => {
     const tiny = end(pull);
     expect(tiny.x / (0.5 * 5e-9 * tiny.t ** 2)).toBeCloseTo(1, 12);
     // The solution says the same as the picture, in formulas KaTeX can write.
-    const { answers, steps } = forceComposition.solve(pull, 'vi');
-    expect(answers.map((x) => x.id)).toContain('theta');
-    for (const step of steps)
-      katex.renderToString(step.tex ?? '', { throwOnError: true, strict: 'error' });
+    expect(forceComposition.solve(pull, 'vi').answers.map((x) => x.id)).toContain('theta');
+    // The last two have a direction, or the balancing force one, of about 1e-5°.
+    const side = { ...pull, count: 3, F3: 1e-16, a3: 90 * D };
+    for (const p of [pull, side, { ...side, a1: Math.PI, a2: Math.PI }, { ...pull, a2: 1e-7 * D }])
+      for (const locale of ['vi', 'en'] as const)
+        for (const step of forceComposition.solve(p, locale).steps)
+          katex.renderToString(step.tex ?? '', { throwOnError: true, strict: 'error' });
+    // It pulls for the whole 3 s, not the 2 s of a ring at rest.
+    expect(end({ ...pull, m: 1 }).t).toBeCloseTo(3, 2);
     const still = end({ ...base, count: 2, F1: 7, F2: 7, a1: 40 * D, a2: -140 * D, m: 0.1 });
     expect([still.x, still.y]).toEqual([0, 0]);
+    const opposed = { ...base, count: 2, F1: 5, F2: 5, a1: 0, a2: Math.PI };
+    expect(forceComposition.solve(opposed, 'vi').answers.map((x) => x.value)).toEqual([0, 0, 0, 0]);
   });
 
   it('the balance challenge is solvable at its preset direction (−127°)', () => {

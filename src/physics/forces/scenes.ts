@@ -24,7 +24,6 @@ import { forceSet, resultant, resultantByAngles, runLength } from './model';
 
 const SUB = ['₁', '₂', '₃'];
 const ORDINAL = [L('thứ nhất', 'first'), L('thứ hai', 'second'), L('thứ ba', 'third')];
-const deg = (rad: number) => (rad * 180) / Math.PI;
 
 /** Arrow length of the largest force (m on the stage). */
 const ARROW = 1;
@@ -123,7 +122,7 @@ function solve(p: Params, locale: Locale): Solution {
   const S = sym(locale);
   // "3\cos(0^\circ) + 4\cos(90^\circ) + …": each force's size and direction as given.
   const terms = (fn: 'cos' | 'sin') =>
-    q.F.map((F, i) => `${n(F)}\\${fn}(${n(deg(q.a[i] ?? 0))}^\\circ)`).join(' + ');
+    q.F.map((F, i) => `${n(F)}\\${fn}(${Q(q.a[i] ?? 0, 'deg')})`).join(' + ');
   const steps: SolutionStep[] = [
     {
       text: L(
@@ -146,7 +145,7 @@ function solve(p: Params, locale: Locale): Solution {
         'Kiểm lại bằng quy tắc hình bình hành (α là góc giữa hai lực):',
         'Check with the parallelogram rule (α is the angle between the forces):',
       ),
-      tex: `${S.resultant} = \\sqrt{F_1^2 + F_2^2 + 2F_1F_2\\cos\\alpha} = \\sqrt{${square(q.F[0] ?? 0)} + ${square(q.F[1] ?? 0)} + 2\\cdot ${n(q.F[0] ?? 0)}\\cdot ${n(q.F[1] ?? 0)}\\cos ${n(deg(alpha))}^\\circ} = ${Q(resultantByAngles(q), 'N')}`,
+      tex: `${S.resultant} = \\sqrt{F_1^2 + F_2^2 + 2F_1F_2\\cos\\alpha} = \\sqrt{${square(q.F[0] ?? 0)} + ${square(q.F[1] ?? 0)} + 2\\cdot ${n(q.F[0] ?? 0)}\\cdot ${n(q.F[1] ?? 0)}\\cos ${Q(alpha, 'deg')}} = ${Q(resultantByAngles(q), 'N')}`,
     });
   }
   const notes: LocalizedText[] = [];

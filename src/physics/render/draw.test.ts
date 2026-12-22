@@ -4,6 +4,7 @@ import { standingWave } from '../wave/scenes';
 import { freeFall, horizontalProjectile } from '../projectile/scenes';
 import { uniformMotion } from '../linear/scenes';
 import { energyConservation } from '../track/scenes';
+import { kiteBalance } from '../forces/kiteBalance/scenes';
 import type { DrawOptions, PhysicsScene, ThemeColors } from '../types';
 import { Camera } from './camera';
 import { labelRuns } from '@/ui/labelRuns';
@@ -227,5 +228,22 @@ describe('forceArrow', () => {
     expect(names(1).join('')).toContain('F');
     expect(names(1e-3).join('')).toContain('F');
     expect(names(0)).toEqual([]);
+  });
+
+  it('zoomed far out, the names of the forces on the kite do not cover each other', () => {
+    const p = { m: 1, T: 1, theta: (80 * Math.PI) / 180, g: 25 };
+    const cam = new Camera();
+    cam.resize(808, 385);
+    cam.fit(kiteBalance.view(p));
+    for (const factor of [1, 0.6, 0.3, 0.1]) {
+      cam.zoomAt(404, 192, factor);
+      const r = recorder();
+      kiteBalance.draw({ ctx: r.ctx, cam, state: new Float64Array(4), p, opts: opts() });
+      const names = r.fills().filter((c) => ['F', 'P', 'T'].includes(c.text));
+      expect(names).toHaveLength(4);
+      for (const [i, one] of names.entries())
+        for (const other of names.slice(i + 1))
+          expect(Math.hypot(one.x - other.x, one.y - other.y), `×${factor}`).toBeGreaterThan(11);
+    }
   });
 });

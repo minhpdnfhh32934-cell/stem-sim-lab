@@ -27,7 +27,7 @@ export function forceSet(p: Params): ForceSet {
 
 /**
  * Resultant by components: R = ΣF (N). `balanced`: the forces cancel, only the rounding of their
- * sum is left. Relative to the forces, so a tiny resultant of tiny forces is still one.
+ * sum is left, and the resultant is 0. Relative to the forces, so a tiny resultant of tiny forces is still one.
  */
 export function resultant(s: ForceSet): {
   x: number;
@@ -45,6 +45,7 @@ export function resultant(s: ForceSet): {
   });
   const size = Math.hypot(x, y);
   const balanced = size <= 1e-12 * s.F.reduce((sum, F) => sum + Math.abs(F), 0);
+  if (balanced) return { x: 0, y: 0, size: 0, angle: 0, balanced };
   return { x, y, size, angle: Math.atan2(y, x), balanced };
 }
 

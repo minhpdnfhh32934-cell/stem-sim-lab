@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
+import { GRAVITY_PRESETS } from '@/core/constants';
 import { createEngine } from '@/core/sim/engine';
 import '@/workers/engines';
 import { compareCheck } from '@/physics/tolerance';
@@ -96,7 +97,7 @@ describe('ballRise', () => {
         m === 0.5 || m === 0.51 ? 'done' : 'trying',
       );
     }
-    for (const g of [1.62, 9.8, 9.81, 10, 24.8]) {
+    for (const g of [1.62, ...GRAVITY_PRESETS, 24.8]) {
       const steps = Array.from({ length: 48 }, (_, k) => ({ m: 0.05 + 0.01 * k }));
       const won = steps.filter(
         (s) =>

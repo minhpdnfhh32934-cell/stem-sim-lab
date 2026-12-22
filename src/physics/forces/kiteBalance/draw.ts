@@ -103,9 +103,11 @@ export function drawKiteBalance({ ctx, cam, p, opts }: DrawContext): void {
     const k = vectorScale(Math.max(f.weight, q.T, f.airForce), 9, 0.2);
     dashedArrow(ctx, cam, kx, ky, f.drag * k, f.lift * k, c.accent);
     text(ctx, cam, kx + f.drag * k, ky + f.lift * k, 'R', c.accent, 'left', { x: 8, y: -4 });
-    forceArrow(ctx, cam, kx, ky, 0, f.lift * k, c.acceleration, 'F_L');
+    const weight = plain(sym(opts.locale).weight);
+    // Zoomed far out several are too short for an arrow: each name has its own place then.
+    forceArrow(ctx, cam, kx, ky, 0, f.lift * k, c.acceleration, 'F_L', { x: 8, y: -12 });
     forceArrow(ctx, cam, kx, ky, f.drag * k, 0, c.acceleration, 'F_D');
-    forceArrow(ctx, cam, kx, ky, 0, -f.weight * k, c.force, plain(sym(opts.locale).weight));
-    forceArrow(ctx, cam, kx, ky, -q.T * ux * k, -q.T * uy * k, c.force, 'T');
+    forceArrow(ctx, cam, kx, ky, 0, -f.weight * k, c.force, weight, { x: -4, y: 34 });
+    forceArrow(ctx, cam, kx, ky, -q.T * ux * k, -q.T * uy * k, c.force, 'T', { x: -20, y: 16 });
   }
 }
