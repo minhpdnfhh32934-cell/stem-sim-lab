@@ -379,3 +379,10 @@
   --dur-fast: 0ms;
   --dur-med: 0ms;
 }
+
+/* A slow computer: blurring what moves behind the floating panels cost a third of the frames of a
+   playing lesson without a graphics card (#481), so they are solid there. */
+:root[data-glass='solid'] {
+  --glass-bg: var(--bg-panel);
+  --glass-blur: none;
+}
