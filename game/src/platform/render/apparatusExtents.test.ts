@@ -7,6 +7,7 @@ import { ItemDefinitionSchema } from '../../gameplay/item';
 import { RoomDefinitionSchema } from '../../world/definitions';
 import { WALL_THICKNESS } from '../../world/roomGeometry';
 import { entityFromPlacement, type WorldEntity } from '../../world/World';
+import { PHASE_N7_BASES, PHASE_N7B_BASES } from '../../persistence/phaseN7';
 import { benchModel } from './bench/registry';
 import { buildSpringFrame } from './hookeModel';
 import { buildLauncher } from './launcherModel';
@@ -19,7 +20,7 @@ import { buildTowerFrame } from './towerModel';
 // box). A part may sink into the shell the renderer draws, half a wall thick (buildRooms), and no
 // deeper. Only the frames are drawn here, not what ExperimentView adds (bob, carriage, hanger),
 // except a bench's rig, at full scale; a bench by its registered model (bench/registry.test.ts:
-// every one has one). The range's benches ship; the fixture's board is also checked on its own.
+// every one has one). The wing's benches ship; the fixture's board is also checked on its own.
 
 const PANEL_EMBED = WALL_THICKNESS / 2;
 const DEG = Math.PI / 180;
@@ -40,7 +41,14 @@ function apparatusOf(content: RawContent) {
       const item = items.get(placement.item)!;
       const { launcher, pendulum, dropTower, springStand, bench } = item;
       if (!launcher && !pendulum && !dropTower && !springStand && !bench) return [];
-      const entity = entityFromPlacement(room.id, placement, item);
+      const placed = entityFromPlacement(room.id, placement, item);
+      // Phase N7a: a base kept in a store (N7a or N7b) is drawn there as its stowed box, its rig nowhere; it is
+      // measured where it stood on the O-bench (its old pose, as a v16 migration keeps it).
+      const stood = PHASE_N7_BASES[placed.id] ?? PHASE_N7B_BASES[placed.id];
+      if (typeof placement.params.shelf === 'string' && !stood) return [];
+      const entity: WorldEntity = stood
+        ? { ...placed, pose: { position: [...stood.position], rotation: [...stood.rotation] } }
+        : placed;
       return [{ id: entity.id, bounds: room.bounds, entity }];
     });
   });
@@ -110,84 +118,99 @@ function smallestMargins(content: RawContent): Record<string, string> {
 
 describe('drawn apparatus extents (characterization)', () => {
   it('keeps every apparatus in shipped content inside its room, sunk no deeper than PANEL_EMBED', () => {
-    // Measured at a1ca48c (the wing's at Phase T-1a): the smallest margin of each, to its room's faces.
+    // Measured at a1ca48c (the wing at Phase T-1a); the Physics wing re-measured at Phase N1 (one
+    // hall, the tall-rig corner, the dark booth) and at Phase N11 (its topic rooms): the smallest
+    // margin of each, to its room's faces.
     expect(smallestMargins(bundledContent)).toEqual({
-      'physics-lab/tower': '0.000 m (floor)',
-      'physics-lab/spring': '0.000 m (floor)',
-      'projectile-range/launcher': '0.000 m (floor)',
-      'pendulum-bay/pendulum': '0.000 m (floor)',
-      'pendulum-bay/resonance': '0.300 m (north)', // T-3: on the bay's north wall bench
-      'physics-lab/emf': '0.250 m (south)', // T-3: the south wall's planned benches
-      'physics-lab/rc': '0.250 m (south)',
-      'waves-optics/sound': '0.250 m (south)', // T-3: the optics room's planned benches
-      'waves-optics/string': '0.300 m (north)',
-      'waves-optics/tube': '0.250 m (south)',
-      'waves-optics/young': '0.250 m (north)',
-      'waves-optics/ripple': '0.125 m (north)',
-      'waves-optics/field': '0.900 m (floor)', // an island: on its bench
-      'physics-lab/calorimeter': '0.250 m (east)', // T-4: the east wall's planned benches
-      'physics-lab/ice': '0.250 m (east)',
-      'physics-lab/boyle': '0.250 m (east)',
-      'physics-lab/charles': '0.250 m (east)',
-      'physics-lab/balance': '0.250 m (south)', // T-4: on the south wall, west of its planned bench
-      'physics-lab/induction': '0.900 m (floor)', // T-4: on its island
-      'pendulum-bay/decay': '0.250 m (north)', // T-4: on the bay's north wall bench
-      // Phase T-1a: each bench station on its own bench in the rebuilt wing — the lab's wall
-      // benches to their wall, its islands' apparatus on their benches (the floor), the whirl's
-      // guard 0.05 m over its bench's back by the bay's west wall, the optics room's three.
-      'physics-lab/buoyancy': '0.340 m (north)',
-      'physics-lab/circuit': '0.200 m (south)',
-      'physics-lab/power': '0.190 m (south)',
-      'physics-lab/collision': '0.900 m (floor)',
-      'physics-lab/energy': '0.900 m (floor)',
-      'physics-lab/incline': '0.900 m (floor)',
-      'physics-lab/speed': '0.900 m (floor)', // T-2: the photogate rail on its island
-      'physics-lab/newton': '0.013 m (floor)', // the air track's hanging mass, its fall's end, just above the floor
-      'physics-lab/atwood': '0.900 m (floor)', // the Atwood machine on its island
-      'physics-lab/forces': '0.340 m (north)', // T-2: the force board on the north wall's bench
-      'physics-lab/lever': '0.340 m (north)', // T-2: the lever balance beside it
-      'physics-lab/pressure': '0.900 m (floor)', // T-2: the pressure tank on its island
-      'pendulum-bay/whirl': '0.053 m (west)',
-      'waves-optics/refraction': '0.210 m (east)',
-      'waves-optics/mirror': '0.210 m (east)',
-      'waves-optics/lens': '0.322 m (south)',
+      // Phase N11: the Physics wing by topic room — each apparatus at work on its own bench against
+      // a wall (its margin to that wall: the bench's depth less its work position's offset) or on
+      // its floor bay; the launcher on its pad, the tower on the floor, the air track's hanging
+      // mass at its fall's end just above the floor. The parked experiments: parkedPhysics.ts.
+      'phys-kinematics/launcher': '0.000 m (floor)',
+      'phys-kinematics/speed': '0.517 m (west)',
+      'phys-kinematics/tower': '0.000 m (floor)',
+      'phys-kinematics/newton': '0.016 m (floor)',
+      'phys-electricity/circuit': '0.367 m (east)',
+      'phys-electricity/emf': '0.367 m (east)',
+      'phys-electricity/power': '0.367 m (south)',
+      'phys-electricity/rc': '0.367 m (west)',
+      'phys-field-booth/field': '0.150 m (south)',
+      // Phase 2a (2026-12-14): Dynamics — five on their benches against its walls, Hooke's spring
+      // stand on its floor bay.
+      'phys-dynamics/atwood': '0.517 m (north)',
+      'phys-dynamics/forces': '0.607 m (east)',
+      'phys-dynamics/incline': '0.487 m (west)',
+      'phys-dynamics/lever': '0.577 m (east)',
+      'phys-dynamics/spring': '0.000 m (floor)',
+      'phys-dynamics/whirl': '0.220 m (east)',
+      // Phase 2b (2026-12-15): Energy & Momentum — both tracks on their benches against its north wall.
+      'phys-energy/collision': '0.567 m (north)',
+      'phys-energy/energy': '0.582 m (north)',
+      // Phase 2b (2026-12-15): Optics — four stations on matte-black optics benches.
+      'phys-optics/lens': '0.322 m (south)',
+      'phys-optics/mirror': '0.210 m (north)',
+      'phys-optics/refraction': '0.210 m (north)',
+      'phys-optics/young': '0.250 m (south)',
+      // Phase 2b (2026-12-15): Fluids, Heat & Gases — six on their wide benches against its walls.
+      'phys-matter/boyle': '0.517 m (east)',
+      'phys-matter/buoyancy': '0.607 m (west)',
+      'phys-matter/calorimeter': '0.517 m (north)',
+      'phys-matter/charles': '0.517 m (east)',
+      'phys-matter/ice': '0.517 m (north)',
+      'phys-matter/pressure': '0.517 m (west)',
+      // Phase 3 (2026-12-15): Waves — four on their wide benches against its walls, the pendulum's
+      // gantry on its floor bay, the ripple tank on its bench in the darkroom.
+      'phys-waves/pendulum': '0.000 m (floor)',
+      'phys-waves/resonance': '0.567 m (north)',
+      'phys-waves/sound': '0.517 m (south)',
+      'phys-waves/string': '0.567 m (south)',
+      'phys-waves/tube': '0.517 m (south)',
+      'phys-ripple-booth/ripple': '0.125 m (south)',
+      // Phase 2b (2026-12-15): Magnetism & Nuclear — two on the east wall's benches, two on the
+      // south wall's.
+      'phys-magnetism/balance': '0.517 m (east)',
+      'phys-magnetism/decay': '0.517 m (south)',
+      'phys-magnetism/generator': '0.507 m (south)',
+      'phys-magnetism/induction': '0.517 m (east)',
       // The Chemistry Lab's: titration on the west island, heating on its bench, the colorimeter
-      // on the north wall's bench, the dilution bench (physical lab) on the main bench.
+      // on the north wall's bench, the dilution bench (physical lab) on its bench.
       'chemistry-lab/titration': '0.900 m (floor)',
       'chemistry-lab/dilution': '0.900 m (floor)',
       'chemistry-lab/kinetics': '0.330 m (north)',
       'chemistry-lab/heating': '0.900 m (floor)',
       'chemistry-lab/solubility': '0.900 m (floor)', // T-5: on its island
-      // Phase X: the practice room's stations, on its north wall's benches.
-      'chemistry-annex/ph': '0.240 m (north)',
-      'chemistry-annex/ions': '0.250 m (north)',
-      'chemistry-annex/separation': '0.250 m (north)',
-      'chemistry-annex/neutralisation': '0.275 m (north)',
-      'chemistry-annex/equilibrium': '0.900 m (floor)',
-      'chemistry-annex/galvanic': '0.900 m (floor)',
-      'chemistry-annex/electrolysis': '0.900 m (floor)',
-      'chemistry-annex/halogens': '0.900 m (floor)',
-      'chemistry-annex/corrosion': '0.899 m (floor)',
-      'chemistry-annex/soap': '0.900 m (floor)',
-      'chemistry-annex/gas-speeds': '0.175 m (south)',
-      'chemistry-annex/collisions-table': '0.175 m (south)',
-      'chemistry-annex/atom-table': '0.250 m (south)',
-      'chemistry-annex/orbital-table': '0.230 m (south)',
-      'chemistry-annex/shapes-table': '0.240 m (west)',
-      'chemistry-annex/balance-table': '0.240 m (west)',
-      'biology-annex/division-table': '0.240 m (north)',
-      'biology-annex/gene-table': '0.240 m (north)',
-      'biology-annex/drift-table': '0.240 m (north)',
-      'biology-annex/growth-table': '0.240 m (north)',
-      'biology-annex/meadow-table': '0.240 m (south)',
-      'biology-annex/agar-table': '0.240 m (south)',
-      'biology-annex/cell-table': '0.240 m (south)',
-      'biology-annex/yeast-table': '0.240 m (south)',
-      'biology-annex/heart-table': '0.900 m (floor)',
-      'biology-annex/seedling-table': '0.900 m (floor)',
-      'biology-annex/dna-table': '0.900 m (floor)',
-      'biology-annex/karyotype-table': '0.240 m (west)',
-      'pendulum-bay/generator': '0.240 m (east)', // Phase X
+      // Phase X: the practice room's stations; Phase N1: in the hall — on the O-bench (floor), the
+      // halogens on the north wall's bench, the simulation tables along the south wall.
+      'chemistry-lab/ph': '0.900 m (floor)',
+      'chemistry-lab/ions': '0.900 m (floor)',
+      'chemistry-lab/separation': '0.900 m (floor)',
+      'chemistry-lab/neutralisation': '0.900 m (floor)',
+      'chemistry-lab/equilibrium': '0.900 m (floor)',
+      'chemistry-lab/galvanic': '0.900 m (floor)',
+      'chemistry-lab/electrolysis': '0.900 m (floor)',
+      'chemistry-lab/halogens': '0.250 m (north)',
+      'chemistry-lab/corrosion': '0.899 m (floor)',
+      'chemistry-lab/soap': '0.900 m (floor)',
+      'chemistry-lab/gas-speeds': '0.175 m (south)',
+      'chemistry-lab/collisions-table': '0.175 m (south)',
+      'chemistry-lab/atom-table': '0.250 m (south)',
+      'chemistry-lab/orbital-table': '0.230 m (south)',
+      'chemistry-lab/shapes-table': '0.240 m (south)',
+      'chemistry-lab/balance-table': '0.240 m (south)',
+      // Phase N1 (Biology): the practice room's stations on the hall's O-bench, the seedlings in
+      // the greenhouse against its north wall.
+      'biology-lab/division-table': '0.894 m (floor)',
+      'biology-lab/gene-table': '0.900 m (floor)',
+      'biology-lab/drift-table': '0.900 m (floor)',
+      'biology-lab/growth-table': '0.900 m (floor)',
+      'biology-lab/meadow-table': '0.900 m (floor)',
+      'biology-lab/agar-table': '0.900 m (floor)',
+      'biology-lab/cell-table': '0.900 m (floor)',
+      'biology-lab/yeast-table': '0.900 m (floor)',
+      'biology-lab/heart-table': '0.900 m (floor)',
+      'biology-annex/seedling-table': '0.340 m (north)',
+      'biology-lab/dna-table': '0.900 m (floor)',
+      'biology-lab/karyotype-table': '0.900 m (floor)',
       // The Biology Lab's: osmosis on the west wall's bench, enzyme on the north wall's bench,
       // photosynthesis on the lab bench, the microscope on its desk by the south wall.
       'biology-lab/osmosis': '0.255 m (west)',

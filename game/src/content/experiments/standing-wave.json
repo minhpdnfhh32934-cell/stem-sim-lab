@@ -10,51 +10,118 @@
   },
   "requiredEquipment": ["string-vibrator"],
   "model": "waves.standing-string",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "loops",
       "label": "Loops on the string",
-      "vi": { "label": "Số bó sóng trên dây" },
+      "vi": {
+        "label": "Số bó sóng trên dây"
+      },
       "symbol": "n",
       "unit": "",
       "default": 2,
       "min": 1,
       "max": 5,
       "presets": [
-        { "label": "1 loop", "vi": { "label": "1 bó" }, "value": 1 },
-        { "label": "2 loops", "vi": { "label": "2 bó" }, "value": 2 },
-        { "label": "3 loops", "vi": { "label": "3 bó" }, "value": 3 },
-        { "label": "4 loops", "vi": { "label": "4 bó" }, "value": 4 },
-        { "label": "5 loops", "vi": { "label": "5 bó" }, "value": 5 }
+        {
+          "label": "1 loop",
+          "vi": {
+            "label": "1 bó"
+          },
+          "value": 1
+        },
+        {
+          "label": "2 loops",
+          "vi": {
+            "label": "2 bó"
+          },
+          "value": 2
+        },
+        {
+          "label": "3 loops",
+          "vi": {
+            "label": "3 bó"
+          },
+          "value": 3
+        },
+        {
+          "label": "4 loops",
+          "vi": {
+            "label": "4 bó"
+          },
+          "value": 4
+        },
+        {
+          "label": "5 loops",
+          "vi": {
+            "label": "5 bó"
+          },
+          "value": 5
+        }
       ]
     },
     {
       "id": "hangingMass",
       "label": "Hanging mass",
-      "vi": { "label": "Khối lượng treo" },
+      "vi": {
+        "label": "Khối lượng treo"
+      },
       "symbol": "m",
       "unit": "kg",
       "default": 0.1,
       "min": 0.1,
       "max": 0.4,
       "presets": [
-        { "label": "100 g", "vi": { "label": "100 g" }, "value": 0.1 },
-        { "label": "200 g", "vi": { "label": "200 g" }, "value": 0.2 },
-        { "label": "400 g", "vi": { "label": "400 g" }, "value": 0.4 }
+        {
+          "label": "100 g",
+          "vi": {
+            "label": "100 g"
+          },
+          "value": 0.1
+        },
+        {
+          "label": "200 g",
+          "vi": {
+            "label": "200 g"
+          },
+          "value": 0.2
+        },
+        {
+          "label": "400 g",
+          "vi": {
+            "label": "400 g"
+          },
+          "value": 0.4
+        }
       ]
     },
     {
       "id": "rulerResolution",
       "label": "Ruler resolution",
-      "vi": { "label": "Độ phân giải của thước" },
+      "vi": {
+        "label": "Độ phân giải của thước"
+      },
       "symbol": "d",
       "unit": "m",
       "default": 0.001,
       "min": 0.001,
       "max": 0.005,
       "presets": [
-        { "label": "1 mm", "vi": { "label": "1 mm" }, "value": 0.001 },
-        { "label": "5 mm", "vi": { "label": "5 mm" }, "value": 0.005 }
+        {
+          "label": "1 mm",
+          "vi": {
+            "label": "1 mm"
+          },
+          "value": 0.001
+        },
+        {
+          "label": "5 mm",
+          "vi": {
+            "label": "5 mm"
+          },
+          "value": 0.005
+        }
       ]
     }
   ],
@@ -65,78 +132,127 @@
     "driveAmplitude": 0.0004,
     "dampingRatio": 0.02,
     "sweepTime": 4,
-    "holdTime": 1
+    "holdTime": 1,
+    "pulleyHeight": 0,
+    "hangerFree": 1,
+    "vibratorClamp": 1,
+    "driveLead": 1
   },
   "inputs": {
-    "stringLength": { "symbol": "L", "unit": "m" },
-    "linearDensity": { "symbol": "μ", "unit": "kg/m" },
-    "gravity": { "symbol": "g", "unit": "m/s²", "desk": false },
-    "driveAmplitude": { "symbol": "a", "unit": "m", "desk": false },
-    "dampingRatio": { "symbol": "ζ", "unit": "", "desk": false },
-    "sweepTime": { "symbol": "t_sweep", "unit": "s", "desk": false },
-    "holdTime": { "symbol": "t_hold", "unit": "s", "desk": false }
+    "stringLength": {
+      "symbol": "L",
+      "unit": "m"
+    },
+    "linearDensity": {
+      "symbol": "μ",
+      "unit": "kg/m"
+    },
+    "gravity": {
+      "symbol": "g",
+      "unit": "m/s²",
+      "desk": false
+    },
+    "driveAmplitude": {
+      "symbol": "a",
+      "unit": "m",
+      "desk": false
+    },
+    "dampingRatio": {
+      "symbol": "ζ",
+      "unit": "",
+      "desk": false
+    },
+    "sweepTime": {
+      "symbol": "t_sweep",
+      "unit": "s",
+      "desk": false
+    },
+    "holdTime": {
+      "symbol": "t_hold",
+      "unit": "s",
+      "desk": false
+    }
   },
-  "simulation": { "timeStep": 0.01, "maxDuration": 7, "sampleInterval": 0.02 },
+  "simulation": {
+    "timeStep": 0.01,
+    "maxDuration": 7,
+    "sampleInterval": 0.02
+  },
   "measurements": [
     {
       "id": "frequency",
       "label": "Generator frequency",
-      "vi": { "label": "Tần số của máy phát" },
+      "vi": {
+        "label": "Tần số của máy phát"
+      },
       "symbol": "f",
       "unit": "Hz",
-      "variable": "frequency"
+      "variable": "frequency",
+      "instrument": "generator"
     },
     {
       "id": "amplitude",
       "label": "Swing at an antinode",
-      "vi": { "label": "Biên độ tại bụng sóng" },
+      "vi": {
+        "label": "Biên độ tại bụng sóng"
+      },
       "symbol": "A",
       "unit": "m",
-      "variable": "amplitude"
+      "variable": "amplitude",
+      "instrument": "rule"
     }
   ],
   "results": [
     {
       "id": "resonantFrequency",
       "label": "Frequency for n loops f_n",
-      "vi": { "label": "Tần số ứng với n bó sóng f_n" },
+      "vi": {
+        "label": "Tần số ứng với n bó sóng f_n"
+      },
       "symbol": "f_n",
       "unit": "Hz",
       "variable": "resonantFrequency",
       "reduce": "final",
-      "theory": "resonantFrequency"
+      "theory": "resonantFrequency",
+      "instrument": "generator"
     },
     {
       "id": "wavelength",
       "label": "Wavelength λ = 2L/n",
-      "vi": { "label": "Bước sóng λ = 2L/n" },
+      "vi": {
+        "label": "Bước sóng λ = 2L/n"
+      },
       "symbol": "λ",
       "unit": "m",
       "variable": "wavelength",
       "reduce": "final",
-      "theory": "wavelength"
+      "theory": "wavelength",
+      "instrument": "rule"
     },
     {
       "id": "waveSpeed",
       "label": "Wave speed v = λ·f_n",
-      "vi": { "label": "Tốc độ truyền sóng v = λ·f_n" },
+      "vi": {
+        "label": "Tốc độ truyền sóng v = λ·f_n"
+      },
       "symbol": "v",
       "unit": "m/s",
       "variable": "waveSpeed",
       "reduce": "final",
-      "theory": "waveSpeed"
+      "theory": "waveSpeed",
+      "instrument": "rule"
     }
   ],
   "instruments": [
     {
       "result": "wavelength",
       "quantity": "Wavelength λ, twice the distance between nodes",
-      "name": "Metre rule along the string",
+      "name": "Rule, 0.7 m",
       "resolution": "rulerResolution",
       "excludes": "judging where a node is on a blurred moving string, the generator's end not quite a node, and the string's stiffness and the pulley's friction, which change the wave itself",
       "vi": {
         "quantity": "Bước sóng λ, bằng hai lần khoảng cách giữa hai nút",
-        "name": "Thước mét dọc theo dây",
+        "name": "Thước 0,7 m",
         "excludes": "việc xác định vị trí nút trên sợi dây đang rung mờ, đầu dây nối với máy phát không hẳn là nút, cùng độ cứng của dây và ma sát ở ròng rọc, những yếu tố làm thay đổi chính sóng trên dây"
       }
     }
@@ -145,14 +261,20 @@
     {
       "id": "amplitude-frequency",
       "title": "Swing at an antinode as the frequency is raised",
-      "vi": { "title": "Biên độ tại bụng sóng khi tần số tăng dần" },
+      "vi": {
+        "title": "Biên độ tại bụng sóng khi tần số tăng dần"
+      },
       "x": "frequency",
       "y": ["amplitude"],
       "yLabel": "A"
     }
   ],
   "monitor": "amplitude-frequency",
-  "compare": [{ "graph": "amplitude-frequency" }],
+  "compare": [
+    {
+      "graph": "amplitude-frequency"
+    }
+  ],
   "analyses": [
     {
       "id": "frequency-loops",
@@ -168,7 +290,9 @@
       "columns": ["hangingMass", "loops", "resonantFrequency", "wavelength", "waveSpeed"],
       "slope": {
         "label": "Slope of f_n against n",
-        "vi": { "label": "Hệ số góc của f_n theo n" },
+        "vi": {
+          "label": "Hệ số góc của f_n theo n"
+        },
         "symbol": "v/(2L)",
         "unit": "Hz",
         "theory": "frequencyPerLoop"
@@ -180,42 +304,124 @@
     {
       "id": "read",
       "instruction": "Read the standing waves instructions on the board.",
-      "vi": { "instruction": "Đọc hướng dẫn thí nghiệm sóng dừng trên bảng." },
-      "done": { "kind": "inspected", "item": "standing-wave-instructions" }
+      "vi": {
+        "instruction": "Đọc hướng dẫn sóng dừng trên bảng."
+      },
+      "done": {
+        "kind": "inspected",
+        "item": "standing-wave-instructions"
+      }
     },
     {
-      "id": "loops",
-      "instruction": "Choose how many loops to find with its dial on the control desk.",
-      "vi": { "instruction": "Chọn số bó sóng cần tìm bằng núm xoay trên bàn điều khiển." },
-      "done": { "kind": "adjusted", "parameter": "loops" }
+      "id": "assemble",
+      "instruction": "Assemble from shelf SW beside the bench: the vibration generator at the bench’s left end, the pulley at its right, the string from the spindle over the pulley, the 100 g hanger on its end, the signal generator plugged in, the rule along the string.",
+      "vi": {
+        "instruction": "Lắp bằng các bộ phận ở kệ SW cạnh bàn: máy rung ở đầu trái của bàn, ròng rọc ở đầu phải, sợi dây từ trục máy rung vắt qua ròng rọc, móc treo 100 g ở đầu dây, cắm máy phát tín hiệu, thước dọc theo dây."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "rule"
+      }
+    },
+    {
+      "id": "level",
+      "instruction": "Slide the pulley up or down its post until the string runs level from the spindle.",
+      "vi": {
+        "instruction": "Trượt ròng rọc lên hoặc xuống trên trụ cho tới khi sợi dây nằm ngang từ trục máy rung."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "level"
+      }
     },
     {
       "id": "mass",
-      "instruction": "Set the hanging mass that keeps the string taut.",
-      "vi": { "instruction": "Đặt khối lượng treo để kéo căng dây." },
-      "done": { "kind": "adjusted", "parameter": "hangingMass" }
+      "instruction": "Hang the 100 g hanger; add 100 g masses for 200 or 400 g.",
+      "vi": {
+        "instruction": "Treo móc treo 100 g; thêm quả nặng 100 g nếu muốn 200 hoặc 400 g."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "hanger"
+      }
+    },
+    {
+      "id": "loops",
+      "instruction": "Aim at the signal generator’s knob: E raises the loops n, G lowers them.",
+      "vi": {
+        "instruction": "Nhắm vào núm của máy phát tín hiệu: E tăng số bó n, G giảm."
+      },
+      "done": {
+        "kind": "adjusted",
+        "parameter": "loops"
+      }
     },
     {
       "id": "run",
-      "instruction": "Press RUN: the generator's frequency rises until the loops stand still; watch the string.",
+      "instruction": "Aim at the switch right of the generator’s knob, press E: the frequency rises by itself for 5 s.",
       "vi": {
-        "instruction": "Nhấn CHẠY: tần số của máy phát tăng dần đến khi các bó sóng đứng yên; quan sát sợi dây."
+        "instruction": "Nhắm vào công tắc bên phải núm máy phát tín hiệu, nhấn E: tần số tự tăng trong 5 s."
       },
-      "done": { "kind": "completed" }
+      "done": {
+        "kind": "completed"
+      }
     },
     {
       "id": "results",
-      "instruction": "Read f_n, λ and v = λ·f_n on the results monitor.",
-      "vi": { "instruction": "Đọc f_n, λ và v = λ·f_n trên màn hình kết quả." },
-      "done": { "kind": "viewed" }
+      "instruction": "Aim at the 0.7 m rule along the string, press E: read f_n, λ = 2L/n and v = λ·f_n.",
+      "vi": {
+        "instruction": "Nhắm vào thước 0,7 m dọc theo dây, nhấn E: đọc f_n, λ = 2L/n và v = λ·f_n."
+      },
+      "done": {
+        "kind": "viewed"
+      }
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change only the number of loops and run again to add a point to the analysis.",
+      "instruction": "Turn only the knob to another n (E or G), then switch on again.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, chỉ thay đổi số bó sóng rồi chạy lại để thêm một điểm vào đồ thị phân tích."
+        "instruction": "Chỉ vặn núm sang số bó n khác (E hoặc G), rồi bật lại."
       },
-      "done": { "kind": "reset" }
+      "done": {
+        "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "loops",
+      "phase": "setup",
+      "milestone": "adjusted:loops",
+      "text": "Choose the loops: aim at the signal generator's knob and press E once, to n = 3. E raises n, G lowers it.",
+      "vi": {
+        "text": "Chọn số bó: nhắm vào núm của máy phát tín hiệu, nhấn E 1 lần, tới n = 3. E tăng n, G giảm n."
+      }
+    },
+    {
+      "id": "switch-on",
+      "phase": "setup",
+      "milestone": "completed",
+      "text": "Start: aim at the small switch right of the generator's knob and press E. For 4 s the frequency rises by itself, then holds 1 s: watch n loops grow and stand still.",
+      "vi": {
+        "text": "Bắt đầu: nhắm vào công tắc nhỏ bên phải núm máy phát, nhấn E. Trong 4 s tần số tự tăng, rồi giữ 1 s: xem n bó sóng lớn dần và đứng yên."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Now turn only the knob to another n (E or G) and switch on again: each run adds a point to the analysis.",
+      "vi": {
+        "text": "Giờ chỉ vặn núm sang số bó n khác (E hoặc G) rồi bật lại: mỗi lần chạy thêm một điểm vào đồ thị phân tích."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "Compare with theory: f_n = n·v/(2L), v = √(T/μ). Twice the loops needs twice the frequency; v stays the same.",
+      "vi": {
+        "text": "So với lý thuyết: f_n = n·v/(2L), v = √(T/μ). Gấp đôi số bó cần gấp đôi tần số; v không đổi."
+      }
     }
   ],
   "examples": [
@@ -225,8 +431,18 @@
       "vi": {
         "question": "Một sợi dây dài {stringLength} m, khối lượng {=linearDensity*1000} g/m, được kéo căng bởi vật {hangingMass} kg (g = {gravity} m/s²). Tìm tốc độ truyền sóng trên dây và tần số để trên dây có {loops} bó sóng."
       },
-      "set": { "loops": 3, "hangingMass": 0.4 },
-      "find": [{ "theory": "waveSpeed" }, { "theory": "resonantFrequency" }],
+      "set": {
+        "loops": 3,
+        "hangingMass": 0.4
+      },
+      "find": [
+        {
+          "theory": "waveSpeed"
+        },
+        {
+          "theory": "resonantFrequency"
+        }
+      ],
       "steps": [
         {
           "say": "The tension is the hanging weight, and the speed on a string is √(T/μ), μ in kilograms per metre.",
@@ -234,7 +450,10 @@
             "say": "Lực căng dây bằng trọng lượng vật treo, và tốc độ sóng trên dây bằng √(T/μ), với μ tính bằng kg/m."
           },
           "write": "v = √(m·g/μ) = √({hangingMass}·{gravity}/{linearDensity}) ≈ {@waveSpeed} m/s",
-          "check": { "expr": "sqrt(hangingMass*gravity/linearDensity)", "equals": "waveSpeed" }
+          "check": {
+            "expr": "sqrt(hangingMass*gravity/linearDensity)",
+            "equals": "waveSpeed"
+          }
         },
         {
           "say": "Both ends are nodes, so n loops fit n half-wavelengths: L = n·λ/2, and f = n·v/(2L).",
@@ -242,7 +461,10 @@
             "say": "Hai đầu dây là nút, nên n bó sóng ứng với n nửa bước sóng: L = n·λ/2, và f = n·v/(2L)."
           },
           "write": "f = n·v/(2L) = {loops}·{@waveSpeed}/(2·{stringLength}) ≈ {@resonantFrequency} Hz",
-          "check": { "expr": "loops*@waveSpeed/(2*stringLength)", "equals": "resonantFrequency" }
+          "check": {
+            "expr": "loops*@waveSpeed/(2*stringLength)",
+            "equals": "resonantFrequency"
+          }
         }
       ]
     },
@@ -252,26 +474,51 @@
       "vi": {
         "question": "Cùng sợi dây dài {stringLength} m treo vật {hangingMass} kg và có {loops} bó sóng. Tìm bước sóng, tốc độ truyền sóng và tần số."
       },
-      "set": { "loops": 4, "hangingMass": 0.2 },
-      "find": [{ "theory": "wavelength" }, { "theory": "resonantFrequency" }],
+      "set": {
+        "loops": 4,
+        "hangingMass": 0.2
+      },
+      "find": [
+        {
+          "theory": "wavelength"
+        },
+        {
+          "theory": "resonantFrequency"
+        }
+      ],
       "steps": [
         {
           "say": "Each loop is half a wavelength.",
-          "vi": { "say": "Mỗi bó sóng dài nửa bước sóng." },
+          "vi": {
+            "say": "Mỗi bó sóng dài nửa bước sóng."
+          },
           "write": "λ = 2L/n = 2·{stringLength}/{loops} = {@wavelength} m",
-          "check": { "expr": "2*stringLength/loops", "equals": "wavelength" }
+          "check": {
+            "expr": "2*stringLength/loops",
+            "equals": "wavelength"
+          }
         },
         {
           "say": "The speed comes from the tension and the string’s mass per metre.",
-          "vi": { "say": "Tốc độ sóng xác định bởi lực căng và khối lượng trên một mét dây." },
+          "vi": {
+            "say": "Tốc độ sóng xác định bởi lực căng và khối lượng trên một mét dây."
+          },
           "write": "v = √(m·g/μ) = √({hangingMass}·{gravity}/{linearDensity}) ≈ {@waveSpeed} m/s",
-          "check": { "expr": "sqrt(hangingMass*gravity/linearDensity)", "equals": "waveSpeed" }
+          "check": {
+            "expr": "sqrt(hangingMass*gravity/linearDensity)",
+            "equals": "waveSpeed"
+          }
         },
         {
           "say": "Then f = v/λ.",
-          "vi": { "say": "Từ đó f = v/λ." },
+          "vi": {
+            "say": "Từ đó f = v/λ."
+          },
           "write": "f = v/λ = {@waveSpeed}/{@wavelength} ≈ {@resonantFrequency} Hz",
-          "check": { "expr": "@waveSpeed/@wavelength", "equals": "resonantFrequency" }
+          "check": {
+            "expr": "@waveSpeed/@wavelength",
+            "equals": "resonantFrequency"
+          }
         }
       ]
     }
@@ -375,5 +622,314 @@
         "parts": ["generator", "pulley"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "frame",
+        "kind": "string-bench",
+        "slot": "bench",
+        "label": "String bench",
+        "vi": {
+          "label": "Giá dây"
+        },
+        "owns": []
+      },
+      {
+        "id": "vibrator",
+        "kind": "vibration-generator",
+        "slot": "SW2",
+        "label": "Vibration generator",
+        "vi": {
+          "label": "Máy rung"
+        },
+        "owns": []
+      },
+      {
+        "id": "pulley",
+        "kind": "bench-pulley",
+        "slot": "SW2",
+        "label": "Bench pulley",
+        "vi": {
+          "label": "Ròng rọc kẹp bàn"
+        },
+        "owns": []
+      },
+      {
+        "id": "string",
+        "kind": "track-string",
+        "slot": "SW2",
+        "label": "String",
+        "vi": {
+          "label": "Dây"
+        },
+        "owns": []
+      },
+      {
+        "id": "hanger",
+        "kind": "whirl-hanger",
+        "slot": "SW3",
+        "label": "Mass hanger, 100 g",
+        "vi": {
+          "label": "Móc treo 100 g"
+        },
+        "owns": ["hangingMass"]
+      },
+      {
+        "id": "mass",
+        "kind": "slotted-mass",
+        "slot": "SW3",
+        "label": "Slotted mass, 100 g",
+        "vi": {
+          "label": "Quả nặng có rãnh 100 g"
+        },
+        "owns": []
+      },
+      {
+        "id": "generator",
+        "kind": "signal-generator",
+        "slot": "SW1",
+        "label": "Signal generator",
+        "vi": {
+          "label": "Máy phát tín hiệu"
+        },
+        "owns": ["loops"]
+      },
+      {
+        "id": "rule",
+        "kind": "metre-rule",
+        "slot": "SW1",
+        "label": "Rule",
+        "vi": {
+          "label": "Thước"
+        },
+        "owns": ["rulerResolution"]
+      }
+    ],
+    "materials": [],
+    "setup": [
+      {
+        "id": "vibrator",
+        "instruction": "Clamp the vibration generator at the bench’s left end.",
+        "refusal": "First clamp the vibration generator at the bench’s left end.",
+        "vi": {
+          "instruction": "Kẹp máy rung ở đầu trái của bàn.",
+          "refusal": "Trước hết hãy kẹp máy rung ở đầu trái của bàn."
+        },
+        "place": "vibrator",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "vibrator",
+        "subAssembly": true,
+        "attachKind": "clip",
+        "fit": {
+          "orient": "keyed",
+          "finish": [
+            {
+              "id": "clamp-screw",
+              "kind": "screw",
+              "label": "Tighten the generator's clamp screw",
+              "input": "vibratorClamp",
+              "vi": {
+                "label": "Vặn chặt vít kẹp của máy rung"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "pulley",
+        "instruction": "Clamp the pulley on the post at the bench’s right end, 1 m from the spindle.",
+        "refusal": "Clamp the pulley at the bench’s right end first.",
+        "vi": {
+          "instruction": "Kẹp ròng rọc lên trụ ở đầu phải của bàn, cách trục máy rung 1 m.",
+          "refusal": "Hãy kẹp ròng rọc ở đầu phải của bàn trước."
+        },
+        "place": "pulley",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "pulley",
+        "subAssembly": true,
+        "attachKind": "clip",
+        "fit": {
+          "orient": "reversible",
+          "mistake": {
+            "input": "hangerFree",
+            "value": 0
+          }
+        }
+      },
+      {
+        "id": "string",
+        "instruction": "Tie the string to the generator’s spindle and lay it over the pulley.",
+        "refusal": "Tie the string to the spindle and lay it over the pulley first.",
+        "vi": {
+          "instruction": "Buộc sợi dây vào trục của máy rung rồi vắt qua ròng rọc.",
+          "refusal": "Hãy buộc dây vào trục máy rung và vắt qua ròng rọc trước."
+        },
+        "place": "string",
+        "onto": "pulley",
+        "by": "attach",
+        "after": ["vibrator", "pulley"]
+      },
+      {
+        "id": "hanger",
+        "instruction": "Hang the 100 g hanger on the string’s loop below the pulley: the tension is m·g, m everything hung.",
+        "refusal": "Hang the hanger on the string’s end first.",
+        "vi": {
+          "instruction": "Treo móc treo 100 g vào vòng ở đầu dây dưới ròng rọc: lực căng là m·g, với m là tổng những gì được treo.",
+          "refusal": "Hãy treo móc treo vào đầu dây trước."
+        },
+        "place": "hanger",
+        "onto": "string",
+        "by": "hang",
+        "after": ["string"],
+        "sums": {
+          "parameter": "hangingMass",
+          "anyOrder": true
+        }
+      },
+      {
+        "id": "masses",
+        "instruction": "Optional: slip 100 g slotted masses on the hanger, for m = 200 or 400 g in all.",
+        "refusal": "Hang the hanger on the string first.",
+        "vi": {
+          "instruction": "Tùy chọn: lồng các quả nặng có rãnh 100 g vào móc treo, để m = 200 hoặc 400 g tổng cộng.",
+          "refusal": "Hãy treo móc treo vào dây trước."
+        },
+        "place": "mass",
+        "onto": "hanger",
+        "by": "hang",
+        "after": ["hanger"],
+        "optional": true,
+        "sums": {
+          "parameter": "hangingMass",
+          "anyOrder": true
+        }
+      },
+      {
+        "id": "generator",
+        "instruction": "Stand the signal generator on the bench and plug the vibration generator into it.",
+        "refusal": "Stand the signal generator on the bench and plug the vibration generator in first.",
+        "vi": {
+          "instruction": "Đặt máy phát tín hiệu trên bàn và cắm máy rung vào nó.",
+          "refusal": "Hãy đặt máy phát tín hiệu trên bàn và cắm máy rung vào trước."
+        },
+        "place": "generator",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "generator",
+        "after": ["vibrator"],
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "drive-lead",
+              "kind": "plug",
+              "label": "Plug the vibration generator's lead into the signal generator",
+              "input": "driveLead",
+              "vi": {
+                "label": "Cắm dây của máy rung vào máy phát tín hiệu"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "rule",
+        "instruction": "Lay the rule along the string, to read where the nodes are.",
+        "refusal": "Lay the rule along the string first.",
+        "vi": {
+          "instruction": "Đặt thước dọc theo sợi dây để đọc vị trí các nút.",
+          "refusal": "Hãy đặt thước dọc theo sợi dây trước."
+        },
+        "place": "rule",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "rule",
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "level",
+        "instruction": "Slide the pulley up or down its post until the string runs level from the spindle.",
+        "refusal": "Level the string first.",
+        "vi": {
+          "instruction": "Trượt ròng rọc lên hoặc xuống trên trụ cho tới khi sợi dây nằm ngang từ trục máy rung.",
+          "refusal": "Hãy chỉnh cho sợi dây nằm ngang trước."
+        },
+        "place": "pulley",
+        "onto": "frame",
+        "by": "adjust",
+        "after": ["string"],
+        "adjust": {
+          "kind": "level",
+          "of": "slide",
+          "tolerance": 0.002,
+          "notice": "The pulley is not level with the spindle: the string slopes up or down to it, so it is longer than 1 m (√(1 + h²)) and every f_n came out a little lower.",
+          "vi": {
+            "notice": "Ròng rọc chưa ngang với trục máy rung: dây dốc lên hoặc xuống tới ròng rọc nên dài hơn 1 m (√(1 + h²)) và mọi f_n đo được thấp hơn một chút.",
+            "standard": "Dây nằm ngang từ trục máy rung, lệch không quá ±2 mm"
+          },
+          "shifts": {
+            "input": "pulleyHeight",
+            "per": 1
+          },
+          "standard": "String level from the spindle, within ±2 mm"
+        }
+      }
+    ],
+    "power": {
+      "place": "generator"
+    },
+    "assembly": {
+      "purpose": "To make standing waves on a taut string, count their loops and find how the frequency f_n depends on the number of loops n and the tension, against f_n = n·√(T/μ)/(2L).",
+      "vi": {
+        "purpose": "Tạo sóng dừng trên sợi dây căng, đếm số bó sóng và tìm xem tần số f_n phụ thuộc thế nào vào số bó sóng n và lực căng, so với f_n = n·√(T/μ)/(2L)."
+      },
+      "specs": [
+        {
+          "label": "String",
+          "value": "L = 1 m between the spindle and the pulley, 1.0 g/m",
+          "vi": {
+            "label": "Dây",
+            "value": "L = 1 m từ trục máy rung tới ròng rọc, 1,0 g/m"
+          }
+        },
+        {
+          "label": "Tension",
+          "value": "T = m·g, m = 100, 200 or 400 g hung (hanger included)",
+          "vi": {
+            "label": "Lực căng",
+            "value": "T = m·g, m = 100, 200 hoặc 400 g treo (kể cả móc treo)"
+          }
+        },
+        {
+          "label": "Loops",
+          "value": "n = 1 to 5, set on the signal generator's knob",
+          "vi": {
+            "label": "Số bó sóng",
+            "value": "n = 1 đến 5, đặt bằng núm của máy phát tín hiệu"
+          }
+        },
+        {
+          "label": "Generator's swing",
+          "value": "0.4 mm at the spindle",
+          "vi": {
+            "label": "Biên độ của máy rung",
+            "value": "0,4 mm tại trục"
+          }
+        },
+        {
+          "label": "Rule",
+          "value": "resolution 1 mm or 5 mm",
+          "vi": {
+            "label": "Thước",
+            "value": "độ phân giải 1 mm hoặc 5 mm"
+          }
+        }
+      ]
+    }
   }
 }

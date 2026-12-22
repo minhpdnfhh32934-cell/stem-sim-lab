@@ -1,7 +1,7 @@
 import type * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { bundledContent } from '../../../content';
-import type { BenchPose } from '../../../gameplay/experiment/StationSystem';
+import type { BenchPose, PieceState } from '../../../gameplay/experiment/StationSystem';
 import { ItemDefinitionSchema } from '../../../gameplay/item';
 import { resonanceRig } from './resonance-rig';
 
@@ -42,5 +42,31 @@ describe('resonance rig', () => {
     const narrow = named('vane').scale.x;
     rig.pose(pose(0, 0, 0.2), 0);
     expect(named('vane').scale.x).toBeGreaterThan(narrow);
+  });
+
+  it('assembled by hand: each part drawn once its piece is fitted, the scale where it is slid', () => {
+    const { rig, named } = build();
+    const fitted = new Map<string, PieceState>();
+    const byHand = (): BenchPose => ({
+      ...pose(0, 0),
+      piece: (id) => fitted.get(id) ?? { fitted: false, slide: 0, turn: 0 },
+    });
+    rig.pose(byHand(), 0);
+    for (const name of ['motor', 'rod', 'spring', 'mass', 'vane', 'scale']) {
+      expect(named(name).visible, name).toBe(false);
+    }
+    for (const id of ['vibrator', 'spring', 'card'])
+      fitted.set(id, { fitted: true, slide: 0, turn: 0 });
+    fitted.set('scale', { fitted: true, slide: 0, turn: 0 });
+    rig.pose(byHand(), 0);
+    const zero = named('scale').position.y;
+    for (const name of ['motor', 'rod', 'spring', 'mass', 'vane', 'scale']) {
+      expect(named(name).visible, name).toBe(true);
+    }
+    // At rest the mass's centre is level with the zeroed scale's 0 (its middle).
+    expect(named('mass').position.y).toBeCloseTo(zero, 12);
+    fitted.set('scale', { fitted: true, slide: 0.02, turn: 0 });
+    rig.pose(byHand(), 0);
+    expect(named('scale').position.y - zero).toBeCloseTo(0.02, 12);
   });
 });

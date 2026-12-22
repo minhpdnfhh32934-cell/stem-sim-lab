@@ -44,7 +44,7 @@ function derive(state: Float64Array): void {
  */
 export const powerModel: SimulationModel = {
   id: 'electric.power',
-  inputs: circuitModel.inputs,
+  inputs: ['voltage', 'resistance1', 'resistance2', 'configuration', 'switchTime', 'duration'],
   variables: [...circuitModel.variables, 'power1', 'power2', 'voltageSquared', 'largerPower'],
   predictions: [
     ...(circuitModel.predictions ?? []),

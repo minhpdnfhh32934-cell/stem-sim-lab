@@ -1,6 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import { networkInterfaces } from 'node:os';
 import type { Connect, Plugin } from 'vite';
+import { SAVE_VERSION } from '../persistence/saveData.ts';
 import { LanDiscovery } from './lanDiscovery.ts';
 import { roomRoutes } from './roomHttp.ts';
 import { RoomHub } from './RoomHub.ts';
@@ -26,7 +27,7 @@ interface Served {
  */
 export function roomsPlugin(): Plugin {
   const mount = (server: Served, host: string | boolean | undefined) => {
-    const hub = new RoomHub();
+    const hub = new RoomHub(Math.random, Date.now, SAVE_VERSION);
     let lan: LanDiscovery | null = null;
     const routes = roomRoutes(hub, () => lan?.servers() ?? []);
     server.middlewares.use((req, res, next) => {

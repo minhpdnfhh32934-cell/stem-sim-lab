@@ -15,7 +15,7 @@ import {
 
 // The city under the hub's glass after a walk in (Phú, 2026-11-11: not drawn in his desktop app):
 // from the Physics Lab through its door into the hub under High (in a 640 × 360 window: at full size SwiftShader runs it at ~2 FPS and the doors outlast the waits), looking down — the city's files
-// asked for, and seen (test-results/hub-city-walked.png). Ultra on a real GPU was looked at in
+// asked for, and seen (test-results/hub-city-walked.png). High on a real GPU was looked at in
 // the dev and production builds (docs/phase-e-report.md).
 const STAND: Vec3 = [-3.95, 0, 0];
 test.use({ viewport: { width: 640, height: 360 } });

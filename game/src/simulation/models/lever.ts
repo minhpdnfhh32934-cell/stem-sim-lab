@@ -23,7 +23,19 @@ interface Lever {
   readonly damping: number;
   readonly stop: number;
   readonly duration: number;
+  /** Phase N8d: where the bar's middle hangs from the pivot (m, + right); 0 as it should be. */
+  readonly offset: number;
+  /** The bar's own weight's moment about the pivot (N·m, + turns the right end down). */
+  readonly own: number;
+  /** The hung masses' distances from the pivot (m): the marks' distances corrected for `offset`. */
+  readonly x1: number;
+  readonly x2: number;
+  /** I about the pivot: the bar's own, plus its mass × offset² (parallel axes). */
+  readonly bar: number;
 }
+
+/** The bar's mass (kg) — the item's (`lever-bar`) — when its own weight matters (a bar hung off centre). */
+const BAR_MASS = 0.25;
 
 const DOMAIN: readonly (readonly [string, (value: number) => boolean, string])[] = [
   ['mass1', (m) => m > 0 && m <= 1, 'above 0 and at most 1 kg'],
@@ -37,30 +49,53 @@ const DOMAIN: readonly (readonly [string, (value: number) => boolean, string])[]
   ['duration', (t) => t > 0 && t <= 60, 'above 0 and at most 60 s'],
 ];
 
+/** The optional setup inputs (Phase N8d), absent: as it should be (0). */
+const OPTIONAL: readonly (readonly [string, (value: number) => boolean, string])[] = [
+  ['pivotOffset', (e) => Math.abs(e) <= 0.3, 'at most 0.3 m either side (within the bar)'],
+  ['barMoment', (m) => Math.abs(m) <= 1, 'at most 1 N·m either way'],
+];
+
 function lever(inputs: Readonly<Record<string, number>>): Lever {
   for (const [id, accepts, rule] of DOMAIN) {
     const value = inputs[id];
     if (value === undefined) throw new Error(`Lever input "${id}" is missing`);
     if (!accepts(value)) throw new Error(`Lever input "${id}" must be ${rule}, got ${value}`);
   }
+  for (const [id, accepts, rule] of OPTIONAL) {
+    const value = inputs[id] ?? 0;
+    if (!Number.isFinite(value) || !accepts(value)) {
+      throw new Error(`Lever input "${id}" must be ${rule}, got ${value}`);
+    }
+  }
+  const offset = inputs.pivotOffset ?? 0;
+  const g = inputs.gravity ?? NaN;
   return {
     m1: inputs.mass1 ?? NaN,
     d1: inputs.distance1 ?? NaN,
     m2: inputs.mass2 ?? NaN,
     d2: inputs.distance2 ?? NaN,
-    g: inputs.gravity ?? NaN,
+    g,
     inertia: inputs.barInertia ?? NaN,
     damping: inputs.damping ?? NaN,
     stop: (inputs.stopAngle ?? NaN) * DEG,
     duration: inputs.duration ?? NaN,
+    offset,
+    own: BAR_MASS * g * offset + (inputs.barMoment ?? 0),
+    x1: (inputs.distance1 ?? NaN) - offset,
+    x2: (inputs.distance2 ?? NaN) + offset,
+    bar: (inputs.barInertia ?? NaN) + BAR_MASS * offset * offset,
   };
 }
 
-/** The masses' moments about the pivot when the bar is level, and their difference. */
+/**
+ * The masses' moments about the pivot when the bar is level (each at its distance from the
+ * pivot, the marks' distance corrected for a bar hung off centre), their difference M2 − M1, and
+ * `net`, the whole moment turning the bar: M2 − M1 plus the bar's own weight's (0 balanced).
+ */
 function moments(l: Lever) {
-  const m1 = l.m1 * l.g * l.d1;
-  const m2 = l.m2 * l.g * l.d2;
-  return { m1, m2, net: m2 - m1 };
+  const m1 = l.m1 * l.g * l.x1;
+  const m2 = l.m2 * l.g * l.x2;
+  return { m1, m2, net: m2 - m1 + l.own };
 }
 
 /**
@@ -78,6 +113,14 @@ function moments(l: Lever) {
  * the bar there while the net moment presses it in (an inelastic stop). Balanced moments leave it
  * level: θ'' = 0 exactly. The run ends after `duration` s. The bar's own weight is balanced on the
  * pivot; hangers and strings weightless.
+ *
+ * Phase N8d setup inputs, each optional (absent 0: as it should be). `pivotOffset` e (m, + when the
+ * bar's middle hangs right of the pivot: the bar hung by a hole other than its middle one): the
+ * hangers' marks are read from the bar's middle, so the masses are at d1 − e and d2 + e from the
+ * pivot, and the bar's own weight (`BAR_MASS`) turns it with m_bar·g·e (I gains m_bar·e²).
+ * `barMoment` (N·m, + right end down): the empty bar's own weight's moment left by a balancing nut
+ * not turned to its place. `netMoment` is the whole moment turning the bar at level (M2 − M1 plus
+ * these two); `moment1` and `moment2` are the masses' moments about the pivot as they hang.
  *
  * Variables: `clock` t (s), `tilt` θ (°, + right end down), `spin` θ' (°/s), `moment1` M1 and
  * `moment2` M2 (N·m, level), `netMoment` M2 − M1 (N·m), `atStop` (−1, 0, +1).
@@ -111,7 +154,7 @@ export const leverModel: SimulationModel = {
     const l = lever(inputs);
     const t0 = state[CLOCK] ?? 0;
     const t1 = Math.min(t0 + dt, l.duration);
-    const total = l.inertia + l.m1 * l.d1 * l.d1 + l.m2 * l.d2 * l.d2;
+    const total = l.bar + l.m1 * l.x1 * l.x1 + l.m2 * l.x2 * l.x2;
     const net = state[NET] ?? 0;
     let theta = (state[TILT] ?? 0) * DEG;
     let omega = (state[SPIN] ?? 0) * DEG;
@@ -153,7 +196,9 @@ export const leverModel: SimulationModel = {
       netMoment: m.net,
       restingSide: Math.abs(m.net) < 1e-12 ? 0 : Math.sign(m.net),
       weightRight: l.m2 * l.g,
-      momentLeft: -m.m1,
+      // The line's value at d2 = 0 (−M1 as it should be; the bar's own moment and a hung-off-centre
+      // bar's shifts are in it).
+      momentLeft: m.net - l.m2 * l.g * l.d2,
     };
   },
 };

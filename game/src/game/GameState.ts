@@ -1,5 +1,6 @@
 import type { Quat, Vec3 } from '../core/math';
 import type { CharacterDefinition } from '../gameplay/character';
+import { type CarryPose, createCarryPose } from '../gameplay/player/carry';
 import type { ContainerState } from '../simulation/liquid';
 import type { EntityStateValue } from '../world/EntityStates';
 import { NEW_GAME_S } from '../world/clock';
@@ -28,6 +29,23 @@ export interface SessionState {
    */
   paper?: string | null;
   /**
+   * The assembly view open at a station (Phase N8a, `AssemblySystem` its only writer): the station,
+   * and whether its completed model is shown instead of the close-up; null or absent when none is.
+   * The player then stands still; the world goes on (a run started from the view runs).
+   */
+  assembly?: { stationId: string; completed: boolean } | null;
+  /**
+   * The piece whose inspect window is open (Phase N8a, `InspectSystem` its only writer): its
+   * entity or stock-slot id; null or absent when none is. The player then stands still.
+   */
+  examine?: string | null;
+  /**
+   * The ray the hands aim along while a view gives that job to the mouse (Phase N8a: the assembly
+   * view, `AssemblySystem` its only writer): from `origin` along the unit `dir`; `off` while the
+   * pointer is on no 3D view (nothing is aimed at). Null or absent: the eye's own view.
+   */
+  aim?: { origin: Vec3; dir: Vec3; off: boolean } | null;
+  /**
    * A conversation with a person of the world (`NpcSystem` its only writer, Phase Y): who, what
    * is shown — their greeting, their choices, their farewell — and which of their lines; null or
    * absent when none is: the player then stands still, as at a workspace.
@@ -38,6 +56,8 @@ export interface SessionState {
     line: number;
     /** The station being explained (Phase Y-2), when there is one. */
     stationId?: string;
+    /** Opened because the player pressed a room's call button (owner, N11 2026-12-14). */
+    called?: boolean;
   } | null;
 }
 
@@ -100,6 +120,67 @@ export interface PlayerState {
   rest: RestState | null;
   /** Getting up: the view eases from `from` back to the eye as `t` runs 0 → 1. Not saved. */
   rising: { from: Vec3; t: number } | null;
+  /** Climbing onto or down from a bench/table (PlayerSystem + PhysicsSystem), or null. Not saved. */
+  climb: ClimbState | null;
+  /** The hand's swing and the load's effect on the body (CarrySystem). Not saved. */
+  carry: CarryPose;
+  /**
+   * Braced on a bench run into, or fallen after slipping on a small round object, both at a run
+   * (PlayerSystem; `gameplay/player/stumble.ts`), or null. Not saved. Optional: states made before
+   * it (tests' fixtures) have none.
+   */
+  stumble?: StumbleState | null;
+}
+
+/**
+ * A stumble (owner, 2026-12-08): run into a bench, the body pitches forward onto both hands on its
+ * top and stands up again (`brace`); or a foot slips on a small round object and the player falls
+ * backwards, stays down a moment, props up on the hands and stands (`fall`). Drawn only (the
+ * capsule stays standing where physics has it; the view and the body are drawn from the pose).
+ */
+export interface StumbleState {
+  kind: 'brace' | 'fall';
+  /** Seconds since it began, and how long it lasts. */
+  t: number;
+  duration: number;
+  /** The way the body faces (yaw): into the bench, or the way it ran when it slipped. */
+  facing: number;
+  /** How fast (m/s) it ran into the bench or onto the object. */
+  speed: number;
+  /** The bench, or the object slipped on. */
+  entityId: string | null;
+  /** Brace: the bench top's edge before the player (world) and its outward normal. */
+  edge: Vec3;
+  normal: Vec3;
+  /** Fall: the free floor (m) behind, from the feet: a wall leaves the body sitting against it. */
+  room: number;
+}
+
+/**
+ * Climbing onto or down from a bench/table: kinematic path from `from` to `to` over `edge`,
+ * stepped continuously by PhysicsSystem (no teleport) and animated in first and third person.
+ */
+export interface ClimbState {
+  kind: 'up' | 'down';
+  entityId: string;
+  /** Start feet position (world, m). */
+  from: Vec3;
+  /** Target feet position (world, m). */
+  to: Vec3;
+  /** Point on the bench's top edge in front of the player (world, m). */
+  edge: Vec3;
+  /** Outward unit horizontal normal of the bench edge (from bench toward the floor side). */
+  normal: Vec3;
+  /** Yaw (rad) facing into the bench edge (or along descent direction). */
+  facing: number;
+  /** Progress 0 → 1. */
+  t: number;
+  /** Total climb duration (s). */
+  duration: number;
+  /** Started by ActionSystem (e.g. high knob): cancelled via ActionSystem/Esc, not walk keys. */
+  byAction: boolean;
+  /** Leading leg (-1 left, 1 right). */
+  lead: -1 | 1;
 }
 
 /** Sitting or lying (Phase F-1): on what, where the view is drawn from, asleep. */
@@ -108,6 +189,11 @@ export interface RestState {
   kind: 'sit' | 'lie';
   /** The seat (or the middle of the mattress at the pillow) in the world. */
   at: Vec3;
+  /**
+   * Where the player stood (feet, world) as they sat or lay down. Physics holds the capsule at the
+   * seat meanwhile and puts it back here as they get up; a save made meanwhile stands them here.
+   */
+  from: Vec3;
   /** Where the view is drawn from while resting. */
   eye: Vec3;
   /** The way the body faces (yaw). */
@@ -149,7 +235,8 @@ export interface WorldState {
   containers: Record<string, ContainerState>;
   /**
    * Where containers moved off their placements stand (their scene's coordinates), applied when
-   * they spawn; written when a save is captured or their scene goes. Saved (v4). Containers only.
+   * they spawn; written when a save is captured or their scene goes. Saved (v4). Containers,
+   * launchers, portable apparatus and pieces out of their store set down loose (ContainerSave).
    */
   objects: Record<string, ObjectPose>;
   /** The time of day, seconds into the game's 15-minute day (world/clock.ts). Saved (v9). */
@@ -216,6 +303,11 @@ export interface ProgressionState {
   scores: ScoreRecord[];
   /** Calls made to each emergency squad (v12), by squad id. Saved. */
   calls: Record<string, number>;
+  /**
+   * The one-time hints the player has seen (owner's feedback 2026-12-04: the assembly view's coach,
+   * once per save), by id. Saved (an optional field: older saves have seen none).
+   */
+  seen: string[];
 }
 
 /**
@@ -248,6 +340,9 @@ export function createGameState(): GameState {
       glance: 0,
       rest: null,
       rising: null,
+      climb: null,
+      carry: createCarryPose(),
+      stumble: null,
       height: DEFAULT_HEIGHT,
       roomId: null,
       moveIntent: [0, 0, 0],
@@ -264,6 +359,7 @@ export function createGameState(): GameState {
       papers: [],
       scores: [],
       calls: {},
+      seen: [],
     },
   };
 }
@@ -280,6 +376,7 @@ export function resetPlaythrough(state: GameState): void {
   state.progression.papers = [];
   state.progression.scores = [];
   state.progression.calls = {};
+  state.progression.seen = [];
   state.player.equipment = [];
   state.player.inventory = { stacks: [], selected: 0 };
   state.player.roomId = null;

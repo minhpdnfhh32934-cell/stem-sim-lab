@@ -1,6 +1,8 @@
 import type { RoomDefinition, RoomStyle } from '../../../world/definitions';
+import { opticsDarkroom } from './darkroom';
 import type { DressPart, SizeOf } from './frame';
 import { greenhouse } from './greenhouse';
+import { futureGallery } from './futureGallery';
 import { orbitalModule } from './orbital';
 import { starshipDeck } from './starship';
 
@@ -9,8 +11,10 @@ export type { DressPart, SizeOf } from './frame';
 /** Each room style's dresser (Phase U); `plain` has none. Styles still to come draw nothing. */
 const STYLES: Partial<Record<RoomStyle, (room: RoomDefinition, sizeOf: SizeOf) => DressPart[]>> = {
   'starship-deck': starshipDeck,
+  'future-gallery': futureGallery,
   'orbital-module': orbitalModule,
   greenhouse,
+  'optics-darkroom': opticsDarkroom,
 };
 
 /**

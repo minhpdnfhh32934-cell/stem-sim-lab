@@ -3,6 +3,7 @@ import type { GameSystem } from '../../core/SystemRunner';
 import type * as BooksModule from '../../content/books';
 import type { Book, BookSubject, Lesson } from '../../content/books';
 import type { Game } from '../../game/Game';
+import { experimentStatusIn } from '../../simulation/experiment';
 import { clockText } from '../../world/clock';
 import { listen } from '../BrowserInput';
 import { el, svg } from './dom';
@@ -359,9 +360,16 @@ export class LaptopView implements GameSystem {
     if (lesson.lab) {
       const experiment = this.game.content.experiments.tryGet(lesson.lab);
       const name = experiment ? this.game.texts.of(experiment, 'name') : lesson.lab;
-      page.append(
-        el('div', 'laptop-lab', t.ui('laptop.lab', 'Try it in SimLab: {name}', { name })),
+      const planned = experimentStatusIn(this.game.content.topics.all(), lesson.lab) === 'planned';
+      const box = el(
+        'div',
+        `laptop-lab${planned ? ' planned' : ''}`,
+        planned
+          ? `${t.ui('laptop.lab', 'Try it in SimLab: {name}', { name })} — 🔒 ${t.ui('status.comingSoon', 'Coming soon')}`
+          : t.ui('laptop.lab', 'Try it in SimLab: {name}', { name }),
       );
+      if (planned) box.setAttribute('aria-disabled', 'true');
+      page.append(box);
     }
     const nav = el('div', 'laptop-page-nav');
     const previous = el('button', undefined, `← ${t.ui('laptop.previous', 'Previous lesson')}`);

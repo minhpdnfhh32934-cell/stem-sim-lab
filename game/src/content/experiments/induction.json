@@ -10,6 +10,7 @@
   },
   "requiredEquipment": ["induction-coil"],
   "model": "magnetism.induction",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "speed",
@@ -143,9 +144,18 @@
     "magnetMoment": 1,
     "startDistance": 0.25,
     "circuitResistance": 50,
-    "timeLapse": 0.2
+    "timeLapse": 0.2,
+    "gravity": 9.81,
+    "tilt": 0,
+    "sensorLead": 1,
+    "loggerLead": 1
   },
   "inputs": {
+    "gravity": {
+      "symbol": "g",
+      "unit": "m/s²",
+      "desk": false
+    },
     "coilRadius": {
       "symbol": "a",
       "unit": "m"
@@ -185,7 +195,8 @@
       },
       "symbol": "e",
       "unit": "V",
-      "variable": "emf"
+      "variable": "emf",
+      "instrument": "logger"
     },
     {
       "id": "current",
@@ -195,7 +206,8 @@
       },
       "symbol": "i",
       "unit": "A",
-      "variable": "current"
+      "variable": "current",
+      "instrument": "track"
     },
     {
       "id": "magnetPosition",
@@ -205,7 +217,8 @@
       },
       "symbol": "z",
       "unit": "m",
-      "variable": "magnetPosition"
+      "variable": "magnetPosition",
+      "instrument": "track"
     },
     {
       "id": "labTime",
@@ -229,7 +242,8 @@
       "unit": "V",
       "variable": "firstPeak",
       "reduce": "final",
-      "theory": "firstPeak"
+      "theory": "firstPeak",
+      "instrument": "logger"
     },
     {
       "id": "secondPeak",
@@ -241,7 +255,8 @@
       "unit": "V",
       "variable": "secondPeak",
       "reduce": "final",
-      "theory": "secondPeak"
+      "theory": "secondPeak",
+      "instrument": "logger"
     },
     {
       "id": "peakEmf",
@@ -253,7 +268,8 @@
       "unit": "V",
       "variable": "peakEmf",
       "reduce": "final",
-      "theory": "peakEmf"
+      "theory": "peakEmf",
+      "instrument": "logger"
     }
   ],
   "instruments": [
@@ -336,10 +352,32 @@
       }
     },
     {
-      "id": "speed",
-      "instruction": "Choose the magnet's speed with its dial on the control desk.",
+      "id": "assemble",
+      "instruction": "Assemble from the shelf beside the bench: the levelling foot, a coil on the track's saddle, the launcher, the magnet carriage against it with the bar magnet in its cradle, the voltage sensor on the coil and the data logger.",
       "vi": {
-        "instruction": "Chọn tốc độ của nam châm bằng núm xoay trên bàn điều khiển."
+        "instruction": "Lắp bằng các bộ phận ở kệ bên cạnh bàn: chân vít cân bằng, một cuộn dây trên giá đỡ của ray, bộ phóng, xe chở nam châm sát bộ phóng với thanh nam châm trong giá, cảm biến điện áp trên cuộn dây và bộ ghi dữ liệu."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "logger"
+      }
+    },
+    {
+      "id": "level",
+      "instruction": "Turn the levelling foot until the track is level: a carriage at rest stays put.",
+      "vi": {
+        "instruction": "Vặn chân vít cân bằng cho tới khi ray nằm ngang: xe đứng yên không trôi."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "level"
+      }
+    },
+    {
+      "id": "speed",
+      "instruction": "Aim at the launcher's notch: E or G picks v (0.2, 0.5 or 1 m/s).",
+      "vi": {
+        "instruction": "Nhắm vào nấc của bộ phóng: E hoặc G chọn v (0,2; 0,5 hoặc 1 m/s)."
       },
       "done": {
         "kind": "adjusted",
@@ -347,21 +385,10 @@
       }
     },
     {
-      "id": "coil",
-      "instruction": "Choose the coil: its number of turns.",
-      "vi": {
-        "instruction": "Chọn cuộn dây: số vòng dây của nó."
-      },
-      "done": {
-        "kind": "adjusted",
-        "parameter": "turns"
-      }
-    },
-    {
       "id": "run",
-      "instruction": "Press RUN: the magnet passes through the coil; watch the galvanometer kick one way, then the other.",
+      "instruction": "Aim at the carriage, hold left mouse to draw it back to the launcher, let go. Watch the galvanometer.",
       "vi": {
-        "instruction": "Nhấn CHẠY: nam châm đi qua cuộn dây; quan sát kim điện kế lệch về một phía rồi về phía kia."
+        "instruction": "Nhắm vào xe, giữ chuột trái kéo xe về sát bộ phóng rồi thả. Quan sát kim điện kế lệch hai phía."
       },
       "done": {
         "kind": "completed"
@@ -369,9 +396,9 @@
     },
     {
       "id": "results",
-      "instruction": "Read both peaks on the results monitor: their signs and their size.",
+      "instruction": "Aim at the data logger and press E: read both peaks, their signs and size.",
       "vi": {
-        "instruction": "Đọc hai giá trị đỉnh trên màn hình kết quả: dấu và độ lớn của chúng."
+        "instruction": "Nhắm vào bộ ghi dữ liệu, nhấn E: đọc hai giá trị đỉnh, dấu và độ lớn."
       },
       "done": {
         "kind": "viewed"
@@ -379,12 +406,58 @@
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change the speed, the coil or the pole first, and run again.",
+      "instruction": "Steady the carriage, change the speed, the coil or the pole that goes in first, and let go again.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, đổi tốc độ, cuộn dây hoặc cực đi vào trước, rồi chạy lại."
+        "instruction": "Giữ xe lại, đổi tốc độ, cuộn dây hoặc cực đi vào trước, rồi buông lại."
       },
       "done": {
         "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "speed",
+      "phase": "setup",
+      "milestone": "adjusted:speed",
+      "text": "Set the speed: aim at the launcher's notch. E or G steps v: 0.2, 0.5 or 1 m/s.",
+      "vi": {
+        "text": "Đặt tốc độ: nhắm vào nấc của bộ phóng. E hoặc G đổi v: 0,2; 0,5 hoặc 1 m/s."
+      }
+    },
+    {
+      "id": "launch",
+      "phase": "run",
+      "milestone": "completed",
+      "text": "Start: aim at the carriage, hold the left mouse button and draw it back against the launcher, then let go. The magnet passes through the coil (time is shown 5 times slower). Watch the galvanometer needle kick one way, then the other.",
+      "vi": {
+        "text": "Bắt đầu: nhắm vào xe, giữ chuột trái kéo xe về sát bộ phóng rồi thả. Nam châm đi qua cuộn dây (thời gian chiếu chậm 5 lần). Quan sát kim điện kế lệch một phía rồi phía kia."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "results",
+      "milestone": "viewed",
+      "text": "See the result: aim at the data logger and press E. Read the two peak emfs: they have opposite signs and nearly the same size.",
+      "vi": {
+        "text": "Xem kết quả: nhắm vào bộ ghi dữ liệu, nhấn E. Đọc hai đỉnh suất điện động: dấu ngược nhau, độ lớn gần bằng nhau."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Repeat: steady the carriage (E on it), change v on the launcher's notch, then draw back and let go again. Do v = 0.2, 0.5 and 1 m/s with the same coil.",
+      "vi": {
+        "text": "Lặp lại: giữ yên xe (E vào xe), đổi v ở nấc bộ phóng rồi kéo xe lại và thả. Đo ở v = 0,2; 0,5 và 1 m/s với cùng một cuộn dây."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "Compare with theory: the peak emf is proportional to v and to N, so its graph against v is a straight line through the origin. Turn the magnet round (E or G): both peaks change sign.",
+      "vi": {
+        "text": "So với lý thuyết: đỉnh suất điện động tỉ lệ với v và N, nên đồ thị theo v là đường thẳng qua gốc. Quay ngược nam châm (E hoặc G): cả hai đỉnh đổi dấu."
       }
     }
   ],
@@ -395,8 +468,15 @@
       "vi": {
         "question": "Một nam châm thẳng (coi là lưỡng cực có mômen {magnetMoment} A·m², giá trị minh họa) chuyển động với tốc độ {speed} m/s dọc trục một cuộn dây {turns} vòng, bán kính {coilRadius} m. Tìm suất điện động cảm ứng cực đại."
       },
-      "set": { "speed": 1, "turns": 800 },
-      "find": [{ "theory": "peakEmf" }],
+      "set": {
+        "speed": 1,
+        "turns": 800
+      },
+      "find": [
+        {
+          "theory": "peakEmf"
+        }
+      ],
       "steps": [
         {
           "say": "Faraday’s law: e = −N·dΦ/dt. For a dipole on the axis the emf is greatest with the magnet a/2 from the coil’s centre, which gives this peak, μ₀ = 1.257 × 10⁻⁶ T·m/A.",
@@ -407,7 +487,9 @@
         },
         {
           "say": "Put in the numbers: the peak is proportional to N and to v.",
-          "vi": { "say": "Thay số: giá trị cực đại tỉ lệ thuận với N và với v." },
+          "vi": {
+            "say": "Thay số: giá trị cực đại tỉ lệ thuận với N và với v."
+          },
           "write": "|e|max = 3·μ₀·{magnetMoment}·{turns}·{speed}/(4·{coilRadius}²·1.747) ≈ {@peakEmf} V",
           "check": {
             "expr": "3*1.25663706212e-6*magnetMoment*turns*speed/(4*coilRadius^2*(5/4)^(5/2))",
@@ -422,8 +504,19 @@
       "vi": {
         "question": "Nam châm đi qua cuộn dây {turns} vòng với tốc độ {speed} m/s, cực nam đi trước. Tìm suất điện động cực đại và dấu của xung thứ nhất (cực bắc đi trước thì xung đầu âm)."
       },
-      "set": { "speed": 0.2, "turns": 200, "polarity": -1 },
-      "find": [{ "theory": "peakEmf" }, { "theory": "firstPeak" }],
+      "set": {
+        "speed": 0.2,
+        "turns": 200,
+        "polarity": -1
+      },
+      "find": [
+        {
+          "theory": "peakEmf"
+        },
+        {
+          "theory": "firstPeak"
+        }
+      ],
       "steps": [
         {
           "say": "The same formula: a slower magnet and fewer turns give a smaller peak.",
@@ -442,7 +535,10 @@
             "say": "Định luật Lenz: dòng điện cảm ứng chống lại sự biến thiên của từ thông. Quay ngược nam châm thì từ thông và mọi xung đều đổi chiều, nên xung đầu tiên giờ mang dấu dương."
           },
           "write": "e₁ = +|e|max ≈ {@firstPeak} V",
-          "check": { "expr": "-polarity*@peakEmf", "equals": "firstPeak" }
+          "check": {
+            "expr": "-polarity*@peakEmf",
+            "equals": "firstPeak"
+          }
         }
       ]
     }
@@ -553,5 +649,356 @@
         "parts": ["magnet", "coil"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "track",
+        "kind": "induction-coil",
+        "slot": "bench",
+        "label": "Induction track",
+        "vi": {
+          "label": "Ray cảm ứng"
+        },
+        "owns": []
+      },
+      {
+        "id": "foot",
+        "kind": "air-track-foot",
+        "slot": "EI2",
+        "label": "Levelling foot",
+        "vi": {
+          "label": "Chân vít cân bằng"
+        },
+        "owns": []
+      },
+      {
+        "id": "coil",
+        "kind": "search-coil",
+        "slot": "EI2",
+        "label": "Coil",
+        "vi": {
+          "label": "Cuộn dây"
+        },
+        "owns": ["turns"]
+      },
+      {
+        "id": "launcher",
+        "kind": "magnet-launcher",
+        "slot": "EI3",
+        "label": "Magnet launcher",
+        "vi": {
+          "label": "Bộ phóng nam châm"
+        },
+        "owns": ["speed"]
+      },
+      {
+        "id": "carriage",
+        "kind": "magnet-carriage",
+        "slot": "EI3",
+        "label": "Magnet carriage",
+        "vi": {
+          "label": "Xe chở nam châm"
+        },
+        "owns": []
+      },
+      {
+        "id": "magnet",
+        "kind": "bar-magnet",
+        "slot": "EI3",
+        "label": "Bar magnet",
+        "vi": {
+          "label": "Thanh nam châm"
+        },
+        "owns": ["polarity"]
+      },
+      {
+        "id": "sensor",
+        "kind": "voltage-sensor",
+        "slot": "EI1",
+        "label": "Voltage sensor",
+        "vi": {
+          "label": "Cảm biến điện áp"
+        },
+        "owns": []
+      },
+      {
+        "id": "logger",
+        "kind": "data-logger",
+        "slot": "EI1",
+        "label": "Data logger",
+        "vi": {
+          "label": "Bộ ghi dữ liệu"
+        },
+        "owns": ["voltageResolution"]
+      }
+    ],
+    "materials": [
+      {
+        "id": "coil-200",
+        "kind": "search-coil",
+        "label": "Coil, 200 turns",
+        "vi": {
+          "label": "Cuộn dây, 200 vòng"
+        },
+        "sets": {
+          "parameter": "turns",
+          "value": 200
+        }
+      },
+      {
+        "id": "coil-400",
+        "kind": "search-coil",
+        "label": "Coil, 400 turns",
+        "vi": {
+          "label": "Cuộn dây, 400 vòng"
+        },
+        "sets": {
+          "parameter": "turns",
+          "value": 400
+        }
+      },
+      {
+        "id": "coil-800",
+        "kind": "search-coil",
+        "label": "Coil, 800 turns",
+        "vi": {
+          "label": "Cuộn dây, 800 vòng"
+        },
+        "sets": {
+          "parameter": "turns",
+          "value": 800
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "foot",
+        "instruction": "Screw the levelling foot in under the track’s near end.",
+        "refusal": "First screw the levelling foot in under the track’s near end.",
+        "vi": {
+          "instruction": "Vặn chân vít cân bằng vào dưới đầu gần của ray.",
+          "refusal": "Trước hết hãy vặn chân vít cân bằng vào dưới đầu gần của ray."
+        },
+        "place": "foot",
+        "onto": "track",
+        "by": "attach",
+        "subAssembly": true,
+        "attachKind": "screw"
+      },
+      {
+        "id": "level",
+        "instruction": "Turn the levelling foot until the track is level: a carriage at rest stays put.",
+        "refusal": "Level the track with its foot.",
+        "vi": {
+          "instruction": "Vặn chân vít cân bằng cho tới khi ray nằm ngang: xe đứng yên không trôi.",
+          "refusal": "Hãy cân bằng ray bằng chân vít của nó."
+        },
+        "place": "foot",
+        "onto": "track",
+        "by": "adjust",
+        "after": ["foot"],
+        "subAssembly": true,
+        "adjust": {
+          "kind": "level",
+          "of": "turn",
+          "tolerance": 90,
+          "notice": "The track is not level: the carriage ran on its slope, which sped the magnet up or slowed it with g·sin θ as it passed the coil, so the pulses are not those of the launcher's speed.",
+          "vi": {
+            "notice": "Ray chưa nằm ngang: xe chạy trên mặt nghiêng, thành phần g·sin θ làm nam châm nhanh dần hoặc chậm dần khi đi qua cuộn dây, nên các xung không ứng với tốc độ đặt ở bộ phóng.",
+            "standard": "Xe đứng yên không trôi: chân vít lệch không quá một phần tư vòng (±0,25 mm)"
+          },
+          "shifts": {
+            "input": "tilt",
+            "per": 0.0000046296296
+          },
+          "standard": "A carriage at rest stays put: the foot within a quarter turn of level (±0.25 mm)"
+        }
+      },
+      {
+        "id": "coil",
+        "instruction": "Fit a coil on the saddle at the track's middle: its turns N are on its label.",
+        "refusal": "Fit a coil on the track's saddle first.",
+        "vi": {
+          "instruction": "Lắp một cuộn dây lên giá đỡ ở giữa ray: số vòng N ghi trên nhãn của nó.",
+          "refusal": "Hãy lắp một cuộn dây lên giá đỡ của ray trước."
+        },
+        "place": "coil",
+        "onto": "track",
+        "by": "attach",
+        "mount": "coil",
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "launcher",
+        "instruction": "Fit the magnet launcher at the track’s near end.",
+        "refusal": "First fit the magnet launcher at the track’s near end.",
+        "vi": {
+          "instruction": "Lắp bộ phóng nam châm ở đầu gần của ray.",
+          "refusal": "Trước hết hãy lắp bộ phóng nam châm ở đầu gần của ray."
+        },
+        "place": "launcher",
+        "onto": "track",
+        "by": "attach",
+        "mount": "launcher",
+        "subAssembly": true,
+        "attachKind": "insert",
+        "fit": {
+          "orient": "keyed"
+        }
+      },
+      {
+        "id": "carriage",
+        "instruction": "Set the magnet carriage on the track, against the launcher.",
+        "refusal": "First set the magnet carriage on the track against the launcher.",
+        "vi": {
+          "instruction": "Đặt xe chở nam châm lên ray, sát bộ phóng.",
+          "refusal": "Trước hết hãy đặt xe chở nam châm lên ray, sát bộ phóng."
+        },
+        "place": "carriage",
+        "onto": "track",
+        "by": "attach",
+        "mount": "carriage",
+        "after": ["launcher"],
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "magnet",
+        "instruction": "Lay the bar magnet in the carriage's cradle: the end towards the coil goes in first (E and G turn it round).",
+        "refusal": "Lay the bar magnet in the carriage's cradle first.",
+        "vi": {
+          "instruction": "Đặt thanh nam châm vào giá của xe: đầu hướng về cuộn dây sẽ đi vào trước (E và G để quay ngược nó).",
+          "refusal": "Hãy đặt thanh nam châm vào giá của xe trước."
+        },
+        "place": "magnet",
+        "onto": "carriage",
+        "by": "attach",
+        "after": ["carriage"]
+      },
+      {
+        "id": "sensor",
+        "instruction": "Clip the voltage sensor's leads to the coil's terminals.",
+        "refusal": "Clip the voltage sensor to the coil's terminals first.",
+        "vi": {
+          "instruction": "Kẹp hai dây của cảm biến điện áp vào các cực của cuộn dây.",
+          "refusal": "Hãy kẹp cảm biến điện áp vào các cực của cuộn dây trước."
+        },
+        "place": "sensor",
+        "onto": "track",
+        "by": "attach",
+        "mount": "sensor",
+        "after": ["coil"],
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "clip-leads",
+              "kind": "clamp",
+              "label": "Clip the sensor's red lead to the coil's red terminal and its black lead to the black one",
+              "wrong": "Clip the sensor's leads crossed: red to the black terminal, black to the red one",
+              "input": "sensorLead",
+              "vi": {
+                "label": "Kẹp dây đỏ của cảm biến vào cực đỏ của cuộn dây và dây đen vào cực đen",
+                "wrong": "Kẹp hai dây của cảm biến bị chéo: dây đỏ vào cực đen, dây đen vào cực đỏ"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "logger",
+        "instruction": "Stand the data logger in front of the track and plug the voltage sensor into it.",
+        "refusal": "Stand the data logger in front of the track and plug the sensor in first.",
+        "vi": {
+          "instruction": "Đặt bộ ghi dữ liệu trước ray và cắm cảm biến điện áp vào nó.",
+          "refusal": "Hãy đặt bộ ghi dữ liệu trước ray và cắm cảm biến vào trước."
+        },
+        "place": "logger",
+        "onto": "track",
+        "by": "attach",
+        "mount": "logger",
+        "after": ["sensor"],
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "sensor-lead",
+              "kind": "plug",
+              "label": "Plug the voltage sensor's lead into the logger's input 1",
+              "wrong": "Plug the voltage sensor's lead into the logger's input 2 (not recording here)",
+              "input": "loggerLead",
+              "vi": {
+                "label": "Cắm dây của cảm biến hiệu điện thế vào cổng 1 của bộ ghi dữ liệu",
+                "wrong": "Cắm dây của cảm biến hiệu điện thế vào cổng 2 của bộ ghi dữ liệu (ở đây cổng này không ghi)"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "release": {
+      "place": "carriage",
+      "variable": "magnetPosition"
+    },
+    "assembly": {
+      "purpose": "To pass a bar magnet through a coil and find how the induced emf e = −N·ΔΦ/Δt depends on the magnet's speed v, the turns N and the pole that goes in first (Faraday's and Lenz's laws).",
+      "specs": [
+        {
+          "label": "Track",
+          "value": "0.6 m, low friction, levelled by the foot",
+          "vi": {
+            "label": "Ray",
+            "value": "dài 0,6 m, ma sát rất nhỏ, cân bằng bằng chân vít"
+          }
+        },
+        {
+          "label": "Coil",
+          "value": "200, 400 or 800 turns, radius 2 cm",
+          "vi": {
+            "label": "Cuộn dây",
+            "value": "200, 400 hoặc 800 vòng, bán kính 2 cm"
+          }
+        },
+        {
+          "label": "Magnet",
+          "value": "4 cm bar, north half red, south half blue",
+          "vi": {
+            "label": "Nam châm",
+            "value": "thanh dài 4 cm, nửa cực bắc màu đỏ, nửa cực nam màu xanh"
+          }
+        },
+        {
+          "label": "Launcher",
+          "value": "0.2, 0.5 or 1 m/s",
+          "vi": {
+            "label": "Bộ phóng",
+            "value": "0,2; 0,5 hoặc 1 m/s"
+          }
+        },
+        {
+          "label": "Galvanometer",
+          "value": "centre-zero, on the coil's terminals",
+          "vi": {
+            "label": "Điện kế",
+            "value": "số 0 ở giữa, nối với các cực của cuộn dây"
+          }
+        },
+        {
+          "label": "Data logger",
+          "value": "resolution 1 mV to 10 mV",
+          "vi": {
+            "label": "Bộ ghi dữ liệu",
+            "value": "độ phân giải 1 mV đến 10 mV"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Cho thanh nam châm đi qua cuộn dây và tìm xem suất điện động cảm ứng e = −N·ΔΦ/Δt phụ thuộc thế nào vào tốc độ v của nam châm, số vòng dây N và cực đi vào trước (định luật Fa-ra-đây và định luật Len-xơ)."
+      }
+    }
   }
 }

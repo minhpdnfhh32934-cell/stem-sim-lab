@@ -8,6 +8,7 @@ import { roomSlabs, WALL_THICKNESS } from '../../world/roomGeometry';
 import { dressRoom } from './dress';
 import { QUALITY } from './quality';
 import { WorldRenderer } from './WorldRenderer';
+import { oldPhysicsHall } from '../../game/parkedPhysics';
 
 // The renderer's side of residency, without WebGL (init() is never called): the room shells of
 // each resident scene, in its own lighting, built when it comes and freed when it goes, and the
@@ -27,15 +28,14 @@ const HUB = [
 ];
 /** The Physics Lab's, moved by PHYSICS (WorldRenderer.test.ts's literals). */
 const LAB = [
-  [25.25, 4.92, -3, true], // Phase U-2: the lab 24 × 15 × 5 m, its key at x 7
-  [24.25, 5.92, 8.75, true], // the range: z 11.75 − 3
-  [18.25, 4.42, -14.75, true], // the bay's key over its middle
-  [18.583, 4.92, -3, false],
-  [31.917, 4.92, -3, false],
-  [15.917, 4.92, -7.474, false], // the teacher's bench and its cabinets
-  [15.917, 4.92, 1.211, false],
-  [36.25, 5.92, 8.75, false],
-  [42.5, 3.42, -5.2, false], // the dark optics room's fill
+  [27.25, 5.92, -3, true], // Phase N1: the hall 27.75 × 24 × 6 m, its key at x 9
+  [45.25, 4.92, -8, true], // the tall-rig corner's: x 27, z −5 − 3
+  [19.25, 5.92, -10, false], // a fill in each quarter of the hall
+  [35.25, 5.92, -10, false],
+  [19.25, 5.92, 4, false],
+  [35.25, 5.92, 4, false],
+  [15.917, 5.92, 6, false], // the teacher's bench
+  [45.25, 4.92, 4.6, false], // the dark optics booth's fill (Phú 2026-12-11: over its benches' middle)
 ];
 const keys = (lights: (number | boolean)[][]) => lights.filter((l) => l[3] === true);
 const others = (lights: (number | boolean)[][]) => lights.filter((l) => l[3] === false);
@@ -54,7 +54,7 @@ afterEach(() => {
 
 /** A game in the hub with a renderer following its scenes from the start. */
 async function hubWithRenderer(): Promise<{ game: Game; view: Rooms }> {
-  const { game } = await bootTestGame();
+  const { game } = await bootTestGame({ content: oldPhysicsHall() });
   await game.newGame('researcher-male');
   const renderer = new WorldRenderer({} as HTMLElement, game, {} as HTMLCanvasElement);
   const subscriptions = new Disposables();
@@ -78,6 +78,8 @@ const slabs = (game: Game, sceneId: string) =>
       roomSlabs(room, WALL_THICKNESS / 2).length +
       1 +
       dressRoom(room, (id) => game.content.items.tryGet(id)?.visual.size).length +
+      // The optics darkroom's spark on its laser (Phú 2026-12-11, darkroomGlow.ts): one more.
+      (room.style === 'optics-darkroom' ? 1 : 0) +
       // A glass floor over the city (a level that draws one): its slab in four pieces round the
       // hole, the pane and its grid — five more.
       (room.glassFloor && QUALITY[game.graphicsQuality].city !== 'none' ? 5 : 0),
@@ -110,13 +112,14 @@ describe('room shells of resident scenes', () => {
     const lab = view.sceneRooms.get('physics-lab')!;
     expect(lab.group.parent).toBe(view.rooms);
     expect(lab.group.children).toHaveLength(slabs(game, 'physics-lab'));
-    expect(lab.materials).toHaveLength(16); // wall, floor, ceiling, skirting for each of its 4 rooms
+    // Wall, floor, ceiling, skirting for each of its 3 rooms; the darkroom's spark (Phú 2026-12-11).
+    expect(lab.materials).toHaveLength(13);
     // Enhanced, as the lab is: matte walls, floors that receive shadows.
     expect((lab.materials[0] as THREE.MeshStandardMaterial).roughness).toBe(0.92);
     expect((lab.group.children[0] as THREE.Mesh).receiveShadow).toBe(true); // its floor
-    // Its floor where the lab lies in the hub’s frame (the lab’s own centre is x 7, z 0).
+    // Its floor where the lab lies in the hub’s frame (the hall’s own centre is x 8.875, z 0).
     const floor = lab.group.children[0]!.position.toArray();
-    [PHYSICS[0] + 7, -WALL_THICKNESS / 4, PHYSICS[2]].forEach((v, i) =>
+    [PHYSICS[0] + 8.875, -WALL_THICKNESS / 4, PHYSICS[2]].forEach((v, i) =>
       expect(floor[i]).toBeCloseTo(v, 9),
     );
     // The lights now cover both (what is seen through the door is shadowed like the rest); the
@@ -165,14 +168,15 @@ describe('room shells of resident scenes', () => {
     const { game, view } = await hubWithRenderer();
     const slots = [...view.roomLights.slots];
     expect(await game.scenes.attach('physics-lab')).toBeNull();
-    // A third scene (a second door left open): five keys for four slots, ten others for six; the
-    // latest goes without (its key and four fills).
+    // A third scene (a second door left open): five keys for four slots, more others than eight;
+    // the latest gets what is left (Phase N1: the Physics hall and its corner have two keys, so the
+    // Chemistry hall's one key gets the last slot), its six fills go without.
     expect(await game.scenes.attach('chemistry-lab')).toBeNull();
-    expect(view.roomLights.dropped).toBe(8); // Phase X: and the practice room's key and two fills
-    expect(keys(lit(view))).toEqual([...keys(HUB), ...keys(LAB)]);
+    expect(view.roomLights.dropped).toBe(6);
+    expect(keys(lit(view))).toEqual([...keys(HUB), ...keys(LAB), [0, 5.42, -22.25, true]]);
     expect(game.scenes.release('physics-lab')).toBe(true);
     expect(view.roomLights.dropped).toBe(0);
-    expect(keys(lit(view))).toHaveLength(3); // the hub's, the chemistry lab's and its practice room's
+    expect(keys(lit(view))).toHaveLength(2); // the hub's and the Chemistry hall's (Phase N1)
     // The same lights throughout: rooms fill and empty slots, none is made or lost.
     expect(view.roomLights.slots).toEqual(slots);
   });

@@ -90,6 +90,9 @@ export const CUES = [
   'ui-refused',
   // Phase E-2: the circuit bench and fire
   'spark',
+  // An electrolytic capacitor driven wrong (owner, 2026-12-11): its vent hissing, its can bursting
+  'cap-hiss',
+  'cap-burst',
   'fire',
   'spray',
   'alarm',
@@ -106,12 +109,19 @@ export const CUES = [
   'rope',
   'radio',
   'slap',
+  // A hard fall (owner, 2026-12-10): the body on the floor, the breath knocked out
+  'fall-thud',
+  'hurt-exhale',
   // Going into a world (Phú 2026-11-14): the portal opening, the world shown
   'enter-portal',
   'enter-arrive',
   // A call ringing in the ear (Phú 2026-11-14)
   'phone-ring',
   'tinnitus',
+  // The lights-on show (owner, 2026-12-10): its hum, a loop closing, a ceiling row striking
+  'show-hum',
+  'show-tick',
+  'show-clunk',
 ] as const;
 export type Cue = (typeof CUES)[number];
 

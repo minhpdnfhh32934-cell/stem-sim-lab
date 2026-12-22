@@ -6,7 +6,7 @@ import { FireView } from './fireView';
 afterEach(() => vi.unstubAllGlobals());
 
 /** A fire burning for a few seconds under `level`: how much smoke each pool holds then. */
-function smokeAt(level: 'high' | 'ultra') {
+function smokeAt(level: 'medium' | 'high') {
   // The ember bed's glow is drawn on a canvas: none here (no DOM in a unit test).
   vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) });
   const burning = {
@@ -30,12 +30,12 @@ function smokeAt(level: 'high' | 'ultra') {
 }
 
 describe('the fire drawn (fireView.ts)', () => {
-  it('Max: its smoke billows, lit by the flames (its own pool); Ultra keeps the plain smoke', () => {
-    const ultra = smokeAt('high');
-    expect(ultra.plain).toBeGreaterThan(0);
-    expect(ultra.soot).toBe(0);
-    const max = smokeAt('ultra');
-    expect(max.soot).toBeGreaterThan(0);
-    expect(max.plain).toBe(0);
+  it('High: its smoke billows, lit by the flames (its own pool); Medium keeps the plain smoke', () => {
+    const medium = smokeAt('medium');
+    expect(medium.plain).toBeGreaterThan(0);
+    expect(medium.soot).toBe(0);
+    const billows = smokeAt('high');
+    expect(billows.soot).toBeGreaterThan(0);
+    expect(billows.plain).toBe(0);
   });
 });

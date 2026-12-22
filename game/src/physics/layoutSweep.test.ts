@@ -7,6 +7,7 @@ import { buildContent, type RawContent } from '../game/content';
 import type { Game } from '../game/Game';
 import { bootTestGame, placePlayer } from '../game/testing';
 import { BUILT_IN_BEHAVIORS } from '../gameplay/interaction/behaviors';
+import { colliderCountOf } from '../gameplay/item';
 import { BUILT_IN_MODELS } from '../simulation/models';
 import { blockingPlacement, STAND_CLEARANCE, standsInside } from '../world/arrival';
 import type { Opening, RoomDefinition } from '../world/definitions';
@@ -193,22 +194,54 @@ describe('the wall beside each doorway', () => {
       'preparation-room north wall, east of the doorway',
       'cleanroom-corridor south wall, east of the doorway',
       'teacher-room south wall, east of the doorway',
-      'physics-lab south wall, west of the doorway',
-      // Phase E-1: the circuit parts cabinet stands against the range doorway's east wall.
+      // Phase N11: the gallery's walls beside the doors to Kinematics and Electricity, both sides of
+      // each from inside the rooms but Kinematics' east side (the projectile cart against it), and
+      // both sides of the booth's door from Electricity and from the booth.
       'physics-lab north wall, west of the doorway',
       'physics-lab north wall, east of the doorway',
+      'physics-lab north wall, west of the doorway',
+      'physics-lab north wall, east of the doorway',
+      // Phase 2b: the gallery's wall beside Energy & Momentum's and Matter's doors, and those rooms' own.
+      'physics-lab north wall, west of the doorway',
+      'physics-lab north wall, east of the doorway',
+      'physics-lab north wall, west of the doorway',
+      'physics-lab north wall, east of the doorway',
+      'physics-lab south wall, west of the doorway',
+      'physics-lab south wall, east of the doorway',
       'physics-lab east wall, north of the doorway',
       'physics-lab east wall, south of the doorway',
-      'projectile-range north wall, west of the doorway',
-      'projectile-range north wall, east of the doorway',
-      'pendulum-bay south wall, west of the doorway',
-      'pendulum-bay south wall, east of the doorway',
-      'waves-optics west wall, north of the doorway',
-      'waves-optics west wall, south of the doorway',
-      // Phase X: the Chemistry Lab's practice room (a sink bench north of its doorway).
-      'chemistry-lab west wall, south of the doorway',
-      'chemistry-annex east wall, north of the doorway',
-      'chemistry-annex east wall, south of the doorway',
+      'physics-lab south wall, west of the doorway',
+      'physics-lab south wall, east of the doorway',
+      // N11 phase 2b: both sides of Magnetism & Nuclear's door, from the gallery and from the room.
+      'physics-lab south wall, west of the doorway',
+      'physics-lab south wall, east of the doorway',
+      'phys-kinematics south wall, west of the doorway',
+      'phys-electricity north wall, west of the doorway',
+      'phys-electricity north wall, east of the doorway',
+      'phys-electricity south wall, west of the doorway',
+      'phys-electricity south wall, east of the doorway',
+      'phys-field-booth north wall, west of the doorway',
+      'phys-field-booth north wall, east of the doorway',
+      'phys-dynamics south wall, west of the doorway',
+      'phys-dynamics south wall, east of the doorway',
+      'phys-energy south wall, west of the doorway',
+      'phys-energy south wall, east of the doorway',
+      'phys-optics west wall, north of the doorway',
+      'phys-optics west wall, south of the doorway',
+      'phys-matter south wall, west of the doorway',
+      'phys-matter south wall, east of the doorway',
+      // Phase N11 phase 3 (2026-12-15): Waves' doors, from the gallery and from inside; the ripple
+      // darkroom's door from Waves and, inside, its east side only (its west piece is 0.75 m).
+      'phys-waves north wall, west of the doorway',
+      'phys-waves north wall, east of the doorway',
+      'phys-waves south wall, west of the doorway',
+      'phys-waves south wall, east of the doorway',
+      'phys-ripple-booth north wall, east of the doorway',
+      'phys-magnetism north wall, west of the doorway',
+      'phys-magnetism north wall, east of the doorway',
+      // Phase X: the Biology Lab's practice room (the Chemistry Lab's became one hall in Phase N1).
+      // Phase N1 (Biology): the osmosis bench left the greenhouse door's north side.
+      'biology-lab west wall, north of the doorway',
       'biology-lab west wall, south of the doorway',
       'biology-annex east wall, north of the doorway',
       'biology-annex east wall, south of the doorway',
@@ -241,34 +274,35 @@ describe('physics bodies and colliders of each world scene', () => {
     // 7 desks and 4 benches under them. Phase T-1a: the wing rebuilt — every bench station on a
     // lab bench (5 more), 19 benches kept for the planned experiments, the teacher's cabinets and
     // sink.
-    ['physics-lab', 177, 232], // Phase U: six sliding door leaves; T-2: speed, forces, lever, pressure; T-3: seven more; T-4: six more; the ripple tank, the electric field; the air track, the Atwood machine; Phase X: the AC generator; Phase E-1: the circuit bench, board, parts cabinet (carcass and two leaves) and its 37 parts (+42 bodies, +49 colliders); E-2: the 12 V battery and the CO₂ extinguisher (+2); F-1: its two cabinets open (+4 bodies, +18 colliders)
+    ['physics-lab', 217, 813], // Merged 4: + Magnetism & Nuclear (+17 bodies, +64 colliders); Merged 3: + Waves and its ripple darkroom (+25 bodies, +106 colliders on top of the 2b rooms); Merged 2b: + Fluids, Heat & Gases (+24 bodies, +152 colliders on top of Energy & Momentum and Optics); Merged 2b: + Optics (+18 bodies, +58 colliders on top of Energy & Momentum); Phase N11 phase 2b: + Energy & Momentum (a body for the room, its two benches and apparatus — the energy track, the air track —, two parts shelves, the demonstration bench, the dock, the wall screen; its door's two leaves in the gallery in place of the coming-soon front: +11 bodies, +73 colliders); Phase N11 phase 2a: + Dynamics (a body per room, its six benches and apparatus, six parts shelves, the demonstration bench, the dock, the wall screen; its door's two leaves in the gallery in place of the coming-soon front); Phase N11: the wing by topic room — the O-desk, its benches and joints, the shared cabinets, racks and deep shelves gone; a bench and a parts shelf per station, three doors (six leaves), the teacher's areas, the circuit bench moved whole (its cabinet's two leaves open as before); before it the hall: 2026-12-12: the O-desk's west way in closed by a sixth joint (+1 body, +1 collider); N8 ring desk: five joints under the O-desk where its benches left holes (+5 bodies, +5 colliders; the desk itself has no body); Phase N8-solid: compound colliders for pendulum-stand (+4), drop-tower (+3), spring-stand (+6), atwood-machine (+2); Phase N7b: the air track and the energy track kept on the long rack; the incline ramp, the optical bench and the double-slit bench kept on a second long rack (3 bodies out, the rack in); the whirling apparatus, the generator, the pressure tank, the launcher and the photogate rail kept on the deep shelves, two more deep units (T, U) beside them; the buoyancy rig, the oscilloscope bench, the string vibrator, the electric field display, the ripple tank, the resonance tube rig and the resonance rig kept on the deep shelves; the force board, current balance, induction coil, decay counter, calorimeter, ice funnels and Boyle syringe kept in the new cabinet I (+1 cabinet, its sign and 4 labels); the three work mats and their baseboards (cabinet I, E2), the ray-optics board, mirror board and gas column (cabinet G) kept in stores (−27 bodies, −3 colliders); Phase N7a: the air track, the lever pivot, Ohm's law's mat and baseboard in stores (−4 bodies, −4 colliders), the long rack and the deep shelves (+2 bodies, +13 colliders); Phase N5-C: five desks gone (string, tube, sound, field, decay: −5 bodies, −5 colliders; their pieces in the cabinets' stock); Phase N5-B: the booth's five optics and waves desks gone (−5 bodies, −5 colliders; their pieces in the cabinets' stock; two of its benches 1.2 m short, as many bodies); Phase N5-A: specific heat, latent heat, Boyle, Charles and liquid pressure by hand, their desks gone (−5 bodies, −5 colliders; their pieces in the cabinets' stock); Phase N4-B: the magnetic force, induction and the AC generator by hand, their desks gone (−3 bodies, −3 colliders; their pieces in the cabinets' stock); Phase N3 (A–D merged): thirteen mechanics experiments by hand, their desks gone (−13 bodies, −13 colliders; their pieces in the cabinets' stock); Phase N2: the air track and Ohm's law by hand, their desks gone (−2; their pieces in the cabinets' stock), Ohm's baseboard on its bench (+1); the pendulum by hand, its desk gone (−1; its 8 pieces and the six tablets in the cabinets' stock); N2 (room): eight glass-fronted cabinets (a carcass of 8 and two leaves each) and the wall screen (+25 bodies, +81 colliders; the stock's pieces have none until taken); Phase N1: the range's room and two doors' four leaves gone, the walls cut anew (−5 bodies, −14 colliders); Phase U: six sliding door leaves; T-2: speed, forces, lever, pressure; T-3: seven more; T-4: six more; the ripple tank, the electric field; the air track, the Atwood machine; Phase X: the AC generator; Phase E-1: the circuit bench, board, parts cabinet (carcass and two leaves) and its 37 parts (+42 bodies, +49 colliders); E-2: the 12 V battery and the CO₂ extinguisher (+2); F-1: its two cabinets open (+4 bodies, +18 colliders)
     // The titration, reaction-rate and heating stations: no desks (the heating plate stands on a
     // bench). The dilution slice adds 19 bodies and 26 colliders: the reagent cabinet (8 carcass
     // boxes, 2 leaves), its 13 dynamic glass items, the colorimeter, the white tile and the pipette
     // rack (a collider each).
     // Phase B's titration bench: the retort stand (3 colliders: foot, tile, rod) in place of the 2D
     // rig, 11 dynamic glass items and a pipette rack: +12 bodies, +14 colliders.
-    ['chemistry-lab', 111, 136], // the annex door's two leaves (2026-11-14); + the light switch; T-5: the solubility station's bench, desk and apparatus; Phase X: the practice room's stations (3 each)
-    ['biology-lab', 74, 90], // the annex door's two leaves (2026-11-14); four stations: their apparatus and the benches under them (the enzyme rig's own since Phase L), no desks (they work in workspaces); T-6: the transpiration station's bench, desk and potometer; T-6b: each new station's bench, desk and apparatus (respiration, pea cross, mark and recapture, food tests); Phase X: the practice room (its walls, door and twelve stations)
+    // Phase N1: one hall — one room body, the annex door's leaves gone; + the O-bench's 14 pieces,
+    // a fume hood and 7 cabinets; − the east island and its stools; fewer wall slabs.
+    ['chemistry-lab', 125, 192], // Phase N8-solid: hollow colliders for tit-flask-250 (+22), electrolysis-cell (+14), soap-pot (+15); the annex door's two leaves (2026-11-14); + the light switch; T-5: the solubility station's bench, desk and apparatus; Phase X: the practice room's stations (3 each)
+    ['biology-lab', 85, 101], // Phase N1 (Biology): the cabinets A–F and the incubator, three more plant shelves and the greenhouse's potting sink (+11 each); the annex door's two leaves (2026-11-14); four stations: their apparatus and the benches under them (the enzyme rig's own since Phase L), no desks (they work in workspaces); T-6: the transpiration station's bench, desk and potometer; T-6b: each new station's bench, desk and apparatus (respiration, pea cross, mark and recapture, food tests); Phase X: the practice room (its walls, door and twelve stations)
   ];
 
   it.each(counts)('%s: %i bodies, %i colliders', async (sceneId, bodies, colliders) => {
     // A fixed body per room holding its shell slabs, a body per solid (a hinged one: its carcass,
     // a collider per box, and a kinematic body per leaf), and the player's capsule.
     const rooms = roomsOf(sceneId);
+    // A piece in its cabinet's stock (`params.shelf`, Phase N2) has no body until it is taken.
     const solids = rooms
       .flatMap((r) => r.placements)
+      .filter((p) => typeof p.params.shelf !== 'string')
       .map((p) => itemOf(p.item))
       .filter((item) => item && item.physical.body !== 'none');
     const own = solids.reduce((sum, i) => sum + 1 + (i?.hinged?.leaves.length ?? 0), 0);
-    const shapes = solids.reduce(
-      (sum, i) =>
-        sum +
-        (i?.hinged
-          ? i.hinged.carcass.length + i.hinged.leaves.length
-          : (i?.colliders?.length ?? 1)),
-      0,
-    );
+    // A tilting board's boxes (and the stand's rod that stays) are colliders of its body too (the
+    // inclined plane at work on its bench, Dynamics: N11 phase 2a).
+    const tilts = (i: (typeof solids)[number]) =>
+      (i?.tilting?.boxes.length ?? 0) + (i?.tilting?.still?.length ?? 0);
+    const shapes = solids.reduce((sum, i) => sum + (i ? colliderCountOf(i) : 1) + tilts(i), 0);
     const slabs = rooms.reduce((sum, r) => sum + roomSlabs(r).length, 0);
     // Phase Y: a capsule (a body, a collider) for each person who lives in the scene.
     const people = ((bundledContent.npcs ?? []) as { scene: string }[]).filter(

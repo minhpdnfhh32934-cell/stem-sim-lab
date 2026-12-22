@@ -45,6 +45,7 @@ import { countWebGL, webglCounts } from './webgl';
 
 const STAND: Vec3 = [-3.95, 0, 0]; // the lab's arrival point, 1 m in front of its hub door
 const TRIPS = 4; // round trips: 0 and 1 warm up, 2 is the baseline
+const QUIET_FRAMES = 6; // frames read for the draws (read)
 
 type Counts = Record<string, number>;
 interface Reading {
@@ -57,9 +58,18 @@ async function tenFrames(page: Page) {
   for (let i = 0; i < 5; i++) await afterFrame(page);
 }
 
-/** GL objects and one frame's draws of the page canvas's context; bodies, colliders, listeners. */
+/**
+ * GL objects and the draws of a frame of the page canvas's context; bodies, colliders, listeners.
+ * The draws are the least of QUIET_FRAMES frames (2026-12-14, N11 round 4): on a GPU lane, at
+ * Medium, a frame also draws a shadow map again whenever a person in a lit room moves (the hub's
+ * teacher reaching for a cup: 136 or 225 draws a frame in the same still view, RTX 5070 laptop), so
+ * one frame's draws said when the last map was drawn, not whether the scene had settled; maps are
+ * drawn 30 times a second at most there, so the least of a few frames is the view's own.
+ */
 async function read(page: Page): Promise<Reading> {
-  const { live, draws, elsewhere, renderer } = await webglCounts(page);
+  const { live, draws: first, elsewhere, renderer } = await webglCounts(page);
+  let draws = first;
+  for (let i = 1; i < QUIET_FRAMES; i++) draws = Math.min(draws, (await webglCounts(page)).draws);
   const text = await page.locator('.debug-text').innerText();
   const physics = /bodies (\d+) · colliders (\d+)/.exec(text);
   const events = /(\d+) listeners/.exec(text);
@@ -101,8 +111,8 @@ test('resources: GL buffers and textures, bodies and listeners repeat exactly ov
 }) => {
   test.setTimeout(480_000);
   await page.addInitScript(countWebGL);
-  // Rooms out of sight off: with it on, what is drawn depends on where each walk stops (the lab's
-  // arrival is near the 7 m at which the range wakes); its own cycles are room-sleep.spec.ts's.
+  // Rooms out of sight off: with it on, what is drawn may depend on where each walk stops; its own
+  // cycles are room-sleep.spec.ts's.
   await page.addInitScript(() => localStorage.setItem('simlab.settings.roomSleep', 'false'));
   const errors = await continueFrom(page, labSave(STAND, T.labDoor));
   const aim = new Aim(page);

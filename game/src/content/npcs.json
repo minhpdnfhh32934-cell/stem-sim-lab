@@ -5,7 +5,6 @@
     "vi": { "title": "Thầy Quang" },
     "character": {
       "id": "teacher-quang",
-      "realBody": "rocketbox-male-adult-07",
       "displayName": "Quang",
       "role": "Teacher",
       "trait": "An engineer who would rather build it than talk about it — then explains it with a grin.",
@@ -84,6 +83,10 @@
         "vi": { "text": "À, nhà khoa học đây rồi! Em cần thầy giúp gì không?" }
       }
     ],
+    "callGreeting": {
+      "text": "You called? What can I help you with?",
+      "vi": { "text": "Em gọi thầy à? Thầy giúp gì được nào?" }
+    },
     "farewells": [
       {
         "text": "Good luck in the labs — and keep asking why!",

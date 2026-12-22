@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Game } from '../../game/Game';
 import { PHONE_ITEM } from '../../gameplay/phone/PhoneSystem';
-import { type GraphicsQuality, highOrMore } from '../../persistence/settings';
+import type { GraphicsQuality } from '../../persistence/settings';
 import { clockText } from '../../world/clock';
 import type { HeldView } from './body/BodyView';
 
@@ -24,7 +24,7 @@ const FONT = "'Segoe UI', system-ui, sans-serif";
  * The player's phone in the hand (Phase E-2b): taken out of the bag (`game.phone.out`), held low
  * on the right, tipped up to the eye, its screen drawn live — the time, the number dialled, the
  * keypad, the call (ringing, the answer of 114, the brigade's minutes). Built for the graphics
- * preset: Low a plain slab and screen; Medium and High a rounded body with its camera; Ultra a
+ * preset: Low a plain slab and screen; Medium a rounded body with its camera; High a
  * glass front over a sharp screen, a metal band with its buttons, the camera's lenses and flash,
  * the speaker and port slots. The body's right hand closes on it (`held`).
  */
@@ -123,14 +123,14 @@ export class PhoneView {
   private build(quality: GraphicsQuality): void {
     this.clear();
     this.built = quality;
-    const ultra = highOrMore(quality);
+    const high = quality === 'high';
     const low = quality === 'low';
     // A sharper screen the higher the preset.
-    const px = ultra ? 1024 : low ? 384 : 640;
+    const px = high ? 1024 : low ? 384 : 640;
     this.canvas.width = Math.round((px * W) / H);
     this.canvas.height = px;
     this.shown = '';
-    const body = ultra
+    const body = high
       ? new THREE.MeshPhysicalMaterial({
           color: '#1b2027',
           metalness: 0.55,
@@ -139,13 +139,13 @@ export class PhoneView {
           clearcoatRoughness: 0.12,
         })
       : new THREE.MeshStandardMaterial({ color: '#1d232b', metalness: 0.3, roughness: 0.5 });
-    const radius = low ? 0 : ultra ? 0.0085 : 0.006;
+    const radius = low ? 0 : high ? 0.0085 : 0.006;
     const shell = low
       ? new THREE.BoxGeometry(W, H, D)
-      : new RoundedBoxGeometry(W, H, D, ultra ? 6 : 3, radius);
+      : new RoundedBoxGeometry(W, H, D, high ? 6 : 3, radius);
     this.mesh(shell, body);
-    const sw = W - (ultra ? 0.0045 : 0.006);
-    const sh = H - (ultra ? 0.006 : 0.012);
+    const sw = W - (high ? 0.0045 : 0.006);
+    const sh = H - (high ? 0.006 : 0.012);
     this.mesh(new THREE.PlaneGeometry(sw, sh), this.screenMaterial, 0, 0, D / 2 + 0.0004);
     if (low) return;
     // The camera module on the back.
@@ -161,8 +161,8 @@ export class PhoneView {
       H / 2 - 0.021,
       -D / 2 - 0.001,
     );
-    if (!ultra) return;
-    // Ultra: glass over the screen, the metal band's buttons, the lenses and flash, the slots.
+    if (!high) return;
+    // High: glass over the screen, the metal band's buttons, the lenses and flash, the slots.
     const glass = new THREE.MeshPhysicalMaterial({
       color: '#ffffff',
       transparent: true,

@@ -97,4 +97,39 @@ describe('gamepad', () => {
     expect(game.input.isHeld('pour')).toBe(false);
     expect([game.input.stickX, game.input.stickY]).toEqual([0, 0]);
   });
+
+  // N11, 2026-12-14: registered via Game.boot platformSystems (the real app path), gamepad-input
+  // must run before player so right-stick look and button edges are consumed before input.endFrame()
+  // clears them at the end of the frame — without disturbing mouse look.
+  it('turns the view when registered in platformSystems and driven only by game.update()', async () => {
+    let now: PadState | null = null;
+    const { game } = await bootTestGame({
+      platformSystems: (g) => [new GamepadInput(g, () => [now])],
+    });
+    const ids = game.systems.statuses().map((s) => s.id);
+    expect(ids.indexOf('gamepad-input')).toBeGreaterThanOrEqual(0);
+    expect(ids.indexOf('gamepad-input')).toBeLessThan(ids.indexOf('player'));
+
+    await game.newGame('researcher-male');
+    await game.scenes.load('physics-lab');
+    for (let i = 0; i < 10; i++) game.update(H);
+
+    // Hold right stick full right for 0.5 s (30 frames): yaw turns ~1.3 rad (was 0.000 rad).
+    const beforePad = game.state.player.yaw;
+    now = pad([0, 0, 1, 0]);
+    for (let i = 0; i < 30; i++) game.update(H);
+    const padTurn = beforePad - game.state.player.yaw;
+    expect(padTurn).toBeCloseTo(2.6 * 0.5, 1);
+
+    // Release stick and verify mouse look (addLook between frames) still turns yaw as before.
+    now = pad([0, 0, 0, 0]);
+    game.update(H);
+    const beforeMouse = game.state.player.yaw;
+    game.input.addLook(100, 0);
+    game.update(H);
+    const expectedMouse = 100 * game.config.input.mouseSensitivity;
+    expect(beforeMouse - game.state.player.yaw).toBeCloseTo(expectedMouse, 6);
+
+    game.dispose();
+  });
 });

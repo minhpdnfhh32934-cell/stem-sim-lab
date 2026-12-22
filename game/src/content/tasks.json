@@ -130,9 +130,9 @@
       },
       {
         "id": "mix",
-        "instruction": "Set the wash bottle down, put the stopper in (F), take the flask and turn it over (hold R).",
+        "instruction": "Set the wash bottle down, put the stopper in (G), take the flask and turn it over (hold R).",
         "vi": {
-          "instruction": "Đặt bình tia xuống, đậy nút (F), cầm bình lên và lật ngược (giữ R)."
+          "instruction": "Đặt bình tia xuống, đậy nút (G), cầm bình lên và lật ngược (giữ R)."
         },
         "objects": ["flask-25", "flask-50", "flask-100", "flask-250"],
         "done": {
@@ -143,9 +143,9 @@
       },
       {
         "id": "sample",
-        "instruction": "Take the stopper out (F) and tilt a sample into the colorimeter's cuvette (hold R).",
+        "instruction": "Take the stopper out (G) and tilt a sample into the colorimeter's cuvette (hold R).",
         "vi": {
-          "instruction": "Mở nút (F) và nghiêng bình rót một ít mẫu vào cuvet của máy so màu (giữ R)."
+          "instruction": "Mở nút (G) và nghiêng bình rót một ít mẫu vào cuvet của máy so màu (giữ R)."
         },
         "objects": ["dilution"],
         "done": {

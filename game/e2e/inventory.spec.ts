@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import {
   afterFrame,
   Aim,
+  approach,
   captureAt,
   continueFrom,
   doorsClosed,
@@ -17,15 +18,21 @@ import {
   walkToDoor,
   menuContinue,
 } from './support';
+import { GALLERY, HUB_DOOR, K_TEACHER, KINEMATICS, walkTo } from './station';
 
 // The hotbar and the inventory panel in the real app (Z2 §2.7–2.9), no developer jump: saves
 // Continued through the menu, real doors. State is read from the dev panel's `Inventory:` line
 // (item ids by slot, #1 = hotbar key 1), `Holding:` and the entity count; the views by their roles
-// and names. SwiftShader: nothing here is a timing.
+// and names. SwiftShader: nothing here is a timing. Since Phase N11 the steel ball lies on
+// Kinematics' demonstration bench, the cart's balls by the launch lane (e2e/station.ts).
 
-const BENCH_STAND: Vec3 = [-2.067, 0, -3.574]; // in front of the teacher's bench (Phase T-1a)
-const BALL: Vec3 = [-2.067, 0.94, -4.474]; // the steel ball at rest on the bench (top 0.9 m, r 0.04 m)
-const DOOR_STAND: Vec3 = [-3.95, 0, 0]; // the lab's arrival point, 1 m in front of its hub door
+/** In front of Kinematics' demonstration bench (its students' side), level with its steel ball. */
+const BENCH_STAND: Vec3 = K_TEACHER.demoBench.at(-0.4, 0, 0.85);
+/** The steel ball at rest on the bench (top 0.9 m, r 0.04 m). */
+const BALL: Vec3 = K_TEACHER.demoBench.at(-0.4, 0.94, 0);
+const STEEL_BALL = `${KINEMATICS}/steel-ball`;
+/** The lab's arrival point, 1 m in front of its hub door (in the gallery). */
+const DOOR_STAND: Vec3 = [HUB_DOOR.at[0] + 1, 0, 0];
 const CENTER = { x: 640, y: 360 };
 
 /** The value of one developer-panel line (`Label:   value`), as shown now. */
@@ -71,8 +78,8 @@ test('hotbar: Q puts away and takes out, 1–9 and the wheel select; carried thr
   expect(bar!.y + bar!.height).toBeLessThanOrEqual(720 - 15);
 
   // Grab the steel ball (E); the prompt offers Q to put it away; Q does, and it leaves the world.
-  await use(page, aim, BALL, 'physics-lab/steel-ball', 'Grab');
-  await expectDebug(page, 'Holding', 'physics-lab/steel-ball');
+  await use(page, aim, BALL, STEEL_BALL, 'Grab');
+  await expectDebug(page, 'Holding', STEEL_BALL);
   await expect(page.locator('.hud-prompt')).toContainText(/Q\s*Put away/);
   const all = await entities(page);
   await page.keyboard.press('q');
@@ -100,14 +107,20 @@ test('hotbar: Q puts away and takes out, 1–9 and the wheel select; carried thr
 
   // Q with free hands takes the selected item out into the hands; Q again puts it back.
   await page.keyboard.press('q');
-  await expectDebug(page, 'Holding', 'physics-lab/steel-ball');
+  await expectDebug(page, 'Holding', STEEL_BALL);
   await expectLine(page, 'Inventory', '— · selected #1');
   await expect.poll(() => entities(page)).toBe(all);
   await page.keyboard.press('q');
   await expectLine(page, 'Inventory', '#1 steel-ball×1 · selected #1');
   await expect.poll(() => entities(page)).toBe(all - 1);
 
-  // Through the hub door and back: still carried, and not put back on the bench.
+  // Through the hub door and back: still carried, and not put back on the bench. Out of Kinematics
+  // through its sliding door, along the gallery, then square in front of the hub door (walked at
+  // from the side, the player met its jamb).
+  const pastBench = K_TEACHER.demoBench.floor(-1.9, 0.85); // east of the bench's end first
+  await approach(page, aim, pastBench.x, pastBench.z);
+  await walkTo(page, aim, GALLERY, { x: DOOR_STAND[0] + 0.6, z: DOOR_STAND[2] });
+  await approach(page, aim, DOOR_STAND[0], DOOR_STAND[2]);
   await aim.at(T.labDoor);
   await page.keyboard.down('w');
   await expectDebug(page, 'Focus', 'physics-lab/door-hub');
@@ -139,7 +152,7 @@ test('hotbar: Q puts away and takes out, 1–9 and the wheel select; carried thr
   await expect(slot('Slot 1: Steel ball')).toHaveAttribute('aria-current', 'true');
   await expect.poll(() => entities(page)).toBe(all - 1);
   await page.keyboard.press('q');
-  await expectDebug(page, 'Holding', 'physics-lab/steel-ball');
+  await expectDebug(page, 'Holding', STEEL_BALL);
   await expect.poll(() => entities(page)).toBe(all);
   expect(errors).toEqual([]);
 });
@@ -157,13 +170,9 @@ function carryingSave() {
           {
             slot: 0,
             item: 'projectile-ball',
-            placements: [
-              'projectile-range/ball-1',
-              'projectile-range/ball-2',
-              'projectile-range/ball-3',
-            ],
+            placements: [1, 2, 3].map((n) => `${KINEMATICS}/ball-${n}`),
           },
-          { slot: 4, item: 'steel-ball', placements: ['physics-lab/steel-ball'] },
+          { slot: 4, item: 'steel-ball', placements: [STEEL_BALL] },
           { slot: 26, item: 'microscope', placements: ['biology-lab/microscope'] },
         ],
         selected: 0,
@@ -324,7 +333,7 @@ test('inventory panel: I opens it without pausing, keys and mouse move stacks, E
   await cell('Slot 5: Projectile ball').focus();
   await panel.getByRole('button', { name: 'Take out' }).click();
   await expect(panel).toBeHidden();
-  await expectDebug(page, 'Holding', 'projectile-range/ball-1');
+  await expectDebug(page, 'Holding', `${KINEMATICS}/ball-1`);
   await expectLine(
     page,
     'Inventory',

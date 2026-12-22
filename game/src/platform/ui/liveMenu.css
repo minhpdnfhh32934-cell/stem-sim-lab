@@ -839,3 +839,83 @@ body.live-ui.live-night {
     transition-property: background-color, color, border-color !important;
   }
 }
+
+/* ---- A phone held sideways (height ≤ 520 px, 2026-11-30): all in view ------------------------ */
+/* The name small at the top left (its line and the trailer under it); then the character, Play
+   wide and the other three in a row; no cascade. The wheel's hint is a mouse's: gone on touch. */
+@media (height <= 520px) {
+  .menu.live .menu-panel {
+    --brand-x: max(16px, env(safe-area-inset-left));
+    --brand-y: 10px;
+    --controls-x: max(16px, env(safe-area-inset-left));
+    --controls-y: 88px;
+  }
+
+  .menu.live .menu-panel .menu-title {
+    font-size: 40px;
+    -webkit-text-stroke-width: 3px;
+  }
+
+  .menu.live .menu-panel :is(.menu-subtitle, .menu-promo-open) {
+    margin: 6px 10px 0 0;
+  }
+
+  .menu.live .menu-panel .menu-subtitle {
+    padding: 3px 10px;
+    font-size: 10px;
+  }
+
+  .menu.live .menu-panel .menu-controls {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 10px 12px;
+    width: min(560px, calc(100vw - 32px));
+    min-width: 0;
+  }
+
+  .menu.live .menu-panel .menu-controls > * {
+    margin-left: 0;
+  }
+
+  .menu.live .menu-panel :is(.menu-character, .menu-play, .menu-room, .menu-message) {
+    grid-column: 1 / -1;
+  }
+
+  .menu.live .menu-panel :is(.menu-room, .menu-message) {
+    order: 1;
+  }
+
+  .menu.live .menu-panel .menu-character-portrait {
+    width: 46px;
+    height: 46px;
+  }
+
+  .menu.live .menu-panel .menu-character-name {
+    font-size: 17px;
+  }
+
+  /* :not(.menu-play) to outweigh the front view's own sizes (.live-front … :not(.menu-play)). */
+  .menu.live .menu-panel .menu-controls .menu-button:not(.menu-play) {
+    min-width: 0;
+    min-height: 46px;
+    padding: 0 12px;
+    gap: 8px;
+    font-size: 14px;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+
+  .menu.live .menu-panel .menu-controls .menu-button::before {
+    width: 20px;
+    height: 20px;
+  }
+
+  .menu.live .menu-panel .menu-controls .menu-play {
+    min-height: 56px;
+    font-size: 24px;
+  }
+}
+
+html:not([data-device='computer']) .menu-live-hint {
+  display: none;
+}

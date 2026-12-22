@@ -14,6 +14,18 @@ const IMAGE_HEIGHT = 8;
 const FOCAL = 9;
 const SUM = 10;
 const PRODUCT = 11;
+// What the student reads off the bench's scale (Phase N8d): equal to the above unless a setup input
+// (`objectShift`, `screenIndex`) puts the red index marks off the planes they stand for.
+const IMAGE_READ = 12;
+const INVERSE_IMAGE_READ = 13;
+const FOCAL_READ = 14;
+const SUM_READ = 15;
+const PRODUCT_READ = 16;
+const INVERSE_OBJECT_READ = 17;
+const IMAGE_FOOT = 18;
+
+/** How far a setup input may be off (m): a plate's thickness, a screw's reach, the lens's radius. */
+const MAX_SETUP = 0.02;
 
 const finite = (x: number) => x < Infinity;
 
@@ -41,8 +53,16 @@ function refuseInvalid(inputs: Inputs): void {
   const f = inputs.focalLength ?? NaN;
   const u = inputs.objectDistance ?? NaN;
   const a = inputs.apertureDiameter ?? NaN;
-  // u − f is 0 in floating point only when u === f, so every other u gives a finite image.
-  if (u === f) {
+  // Phase N8d setup inputs (absent: as it should be).
+  for (const id of ['lensHeight', 'objectShift', 'screenIndex']) {
+    const value = inputs[id] ?? 0;
+    if (!(Math.abs(value) <= MAX_SETUP)) {
+      throw new Error(`Thin lens input "${id}" must be within ±${MAX_SETUP} m, got ${value}`);
+    }
+  }
+  // u − f is 0 in floating point only when u === f, so every other u gives a finite image. The
+  // object stands `objectShift` farther than the scale says (its slide put in back to front).
+  if (u === f || objectOf(inputs) === f) {
     throw new Error(
       `Thin lens: the object is at the focal point (u = f = ${f} m): the light leaves the lens ` +
         `parallel and the image is at infinity; move the object`,
@@ -61,16 +81,21 @@ function refuseInvalid(inputs: Inputs): void {
   }
 }
 
+/**
+ * The distance from the lens to the object (m) as it really is: the scale's u, and `objectShift`
+ * more when the object slide stands back to front (its arrow behind the glass of its slide).
+ */
+const objectOf = (inputs: Inputs) => (inputs.objectDistance ?? NaN) + (inputs.objectShift ?? 0);
+
 /** Image distance v = u·f/(u − f) (m): positive real, negative virtual (lens formula). */
 const imageDistanceOf = (inputs: Inputs) => {
-  const u = inputs.objectDistance ?? NaN;
+  const u = objectOf(inputs);
   const f = inputs.focalLength ?? NaN;
   return (u * f) / (u - f);
 };
 
 /** 1/v = 1/f − 1/u (m⁻¹): finite even where v is huge. */
-const inverseImageOf = (inputs: Inputs) =>
-  1 / (inputs.focalLength ?? NaN) - 1 / (inputs.objectDistance ?? NaN);
+const inverseImageOf = (inputs: Inputs) => 1 / (inputs.focalLength ?? NaN) - 1 / objectOf(inputs);
 
 /** The farthest the screen goes from the lens: the end of the bench. */
 const screenEndOf = (inputs: Inputs) =>
@@ -89,7 +114,13 @@ function placeScreen(state: Float64Array, s: number, sharp: boolean, inputs: Inp
   state[SCREEN] = s;
   state[SHARP] = sharp ? 1 : 0;
   state[BLUR] = blurAt(s, sharp, inputs);
-  state[SCREEN_IMAGE_HEIGHT] = (-(inputs.objectHeight ?? NaN) * s) / (inputs.objectDistance ?? NaN);
+  // The undeviated ray through the lens's centre, at height δ above the axis (Phase N8d,
+  // `lensHeight`): an object point at height y_o lands at δ + (δ − y_o)·s/u. The arrow's foot
+  // (y_o = 0) is at δ·(1 + s/u), its top (y_o = h) at that less h·s/u.
+  const delta = inputs.lensHeight ?? 0;
+  const u = objectOf(inputs);
+  state[IMAGE_FOOT] = delta * (1 + s / u);
+  state[SCREEN_IMAGE_HEIGHT] = delta * (1 + s / u) + (-(inputs.objectHeight ?? NaN) * s) / u;
 }
 
 /**
@@ -113,6 +144,16 @@ function placeScreen(state: Float64Array, s: number, sharp: boolean, inputs: Inp
  * height −h·s/u for the object's top. No aberrations, no diffraction (≈ 2.44·λ·v/A ≈ 10 µm here),
  * one wavelength, the lens's thickness neglected; the eye's depth of focus is not modelled: the
  * image is sharp at s = v exactly.
+ *
+ * Setup inputs (Phase N8d, each optional — absent: as it should be): `lensHeight` δ (m), the
+ * lens's centre that far above the bench's axis (its height screw): the image keeps its size and
+ * place along the axis but lands δ·(1 + s/u) higher on the screen (`imageFootHeight`, and in
+ * `screenImageHeight`); `objectShift` (m), the object slide put in back to front, its arrow that
+ * much farther than the scale says: the real u is u + objectShift and the image forms for that;
+ * `screenIndex` (m), the screen turned back to front, its red index that far from the card the
+ * image falls on: the v read on the scale is v + screenIndex. What the student reads (u at the
+ * lens's index, v at the screen's) is in the `…Read` variables; the others are the real apparatus's.
+ * The theory is the law for an apparatus as it should be.
  *
  * Variables: `screenDistance` s (m), `blur` (m), `sharp` 1 once the screen holds a sharp image,
  * `screenImageHeight` (m, signed) — and, fixed by u and f for the run: `imageDistance` v (m),
@@ -144,6 +185,13 @@ export const thinLensModel: SimulationModel = {
     'focalLength',
     'distanceSum',
     'distanceProduct',
+    'imageDistanceRead',
+    'inverseImageDistanceRead',
+    'focalLengthRead',
+    'distanceSumRead',
+    'distanceProductRead',
+    'inverseObjectDistanceRead',
+    'imageFootHeight',
   ],
   predictions: [
     'imageDistance',
@@ -160,12 +208,13 @@ export const thinLensModel: SimulationModel = {
     'screenDistance',
     'blur',
     'screenImageHeight',
+    'imageFootHeight',
   ],
 
   init(inputs, state) {
     refuseInvalid(inputs);
     state.fill(0);
-    const u = inputs.objectDistance ?? NaN;
+    const u = objectOf(inputs);
     const v = imageDistanceOf(inputs);
     const k = -v / u;
     state[IMAGE] = v;
@@ -176,6 +225,17 @@ export const thinLensModel: SimulationModel = {
     state[FOCAL] = (u * v) / (u + v);
     state[SUM] = u + v;
     state[PRODUCT] = u * v;
+    // What the scale says: u at the lens's index, v at the screen's (a real image's only; a
+    // virtual one has no screen to read).
+    const us = inputs.objectDistance ?? NaN;
+    const index = inputs.screenIndex ?? 0;
+    const vr = v > 0 ? v + index : v;
+    state[IMAGE_READ] = vr;
+    state[INVERSE_OBJECT_READ] = 1 / us;
+    state[INVERSE_IMAGE_READ] = index === 0 ? inverseImageOf(inputs) : 1 / vr;
+    state[FOCAL_READ] = (us * vr) / (us + vr);
+    state[SUM_READ] = us + vr;
+    state[PRODUCT_READ] = us * vr;
     const s0 = inputs.screenStart ?? NaN;
     placeScreen(state, s0, s0 === v, inputs);
   },
@@ -204,8 +264,11 @@ export const thinLensModel: SimulationModel = {
    * where the screen stops — at v when s₀ ≤ v ≤ L − u (a sharp image), else at the end of the
    * bench, with the blur and the image's height there.
    */
-  predict(inputs) {
-    refuseInvalid(inputs);
+  predict(setUp) {
+    refuseInvalid(setUp);
+    // The law for an apparatus as it should be, whatever the setup (Phase N8d): the comparison
+    // shows how far a misplaced slide, screen or lens put the run off.
+    const inputs: Inputs = { ...setUp, objectShift: 0, screenIndex: 0, lensHeight: 0 };
     const u = inputs.objectDistance ?? NaN;
     const f = inputs.focalLength ?? NaN;
     const h = inputs.objectHeight ?? NaN;
@@ -228,6 +291,8 @@ export const thinLensModel: SimulationModel = {
       screenDistance: screen,
       blur: blurAt(screen, sharp, inputs),
       screenImageHeight: (-h * screen) / u,
+      // The arrow's foot is on the axis, and so is its image (a lens centred on the axis).
+      imageFootHeight: 0,
     };
   },
 };

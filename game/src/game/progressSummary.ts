@@ -1,4 +1,8 @@
-import type { ExperimentDefinition, TopicDefinition } from '../simulation/experiment';
+import {
+  type ExperimentDefinition,
+  experimentStatusIn,
+  type TopicDefinition,
+} from '../simulation/experiment';
 import type { Content } from './content';
 import type { ProgressionState } from './GameState';
 
@@ -47,7 +51,9 @@ export function progressSummary(content: ContentPart, progress: ProgressionState
   const topicsStarted = topics.filter((t) => t.experiments.some((id) => done.has(id))).length;
   let next: ProgressSummary['next'] = null;
   for (const topic of topics) {
-    const id = topic.experiments.find((e) => !done.has(e));
+    const id = topic.experiments.find(
+      (e) => !done.has(e) && experimentStatusIn(topics, e) === 'open',
+    );
     const experiment = id === undefined ? undefined : content.experiments.tryGet(id);
     if (experiment) {
       next = { experiment, topic };

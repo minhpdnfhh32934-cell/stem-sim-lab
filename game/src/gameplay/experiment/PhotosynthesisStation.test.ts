@@ -232,8 +232,8 @@ describe('photosynthesis station (Biology Lab)', () => {
     // Where the e2e specs stand at the apparatus and its board (stationZones.test.ts): the old
     // points were stale, and T-6b's mark and recapture now stands nearer one of them.
     for (const at of [
-      [-8.786, 0, -2.321], // its pondweed and lamp
-      [-9.386, 0, -5.521], // its board
+      [-0.4, 0, -2.321], // its pondweed and lamp (Phase N1: 8.386 m east, with its bench)
+      [-1, 0, -5.521], // its board
     ] as const) {
       placePlayer(game, [...at]);
       expect(game.stations.activeStation()?.id).toBe(PLANT);

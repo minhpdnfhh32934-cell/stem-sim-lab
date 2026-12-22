@@ -1,0 +1,458 @@
+/*
+ * The lab tablet's panel (TabletPanel, Phase N2): a tablet's screen over the game, framed by its
+ * bezel; the tab row on top, the page under it scrolling on its own. Every control is at least
+ * 44 px for a finger; held sideways on a phone (height ≤ 520 px) it fills the screen.
+ */
+.lab-tablet {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(2 6 12 / 60%);
+  pointer-events: auto;
+  z-index: 30;
+}
+
+.lab-tablet.hidden {
+  display: none;
+}
+
+.lab-tablet-frame {
+  display: flex;
+  flex-direction: column;
+  width: min(1100px, calc(100% - 32px));
+  height: min(760px, calc(100% - 48px));
+  overflow: hidden;
+  border: 12px solid #14181d;
+  border-radius: 26px;
+  box-shadow:
+    0 0 0 1px #2f353d,
+    0 30px 90px rgb(0 0 0 / 65%);
+  background: rgb(var(--surface-top-rgb));
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  line-height: var(--leading);
+}
+
+.lab-tablet-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line-frame);
+  background: rgb(var(--surface-bottom-rgb));
+}
+
+.lab-tablet-heading {
+  display: flex;
+  flex: 1 1 220px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.lab-tablet-title {
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink-strong);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lab-tablet-chip,
+.lab-tablet-badge {
+  padding: 2px var(--space-2);
+  border: 1px solid rgb(var(--caution-rgb) / 60%);
+  border-radius: 999px;
+  color: var(--caution-ink);
+  background: rgb(var(--caution-rgb) / 14%);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.lab-tablet-chip.hidden {
+  display: none;
+}
+
+.lab-tablet-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.lab-tablet-tab,
+.lab-tablet-close,
+.lab-tablet-action,
+.lab-tablet-station,
+.lab-tablet-choice {
+  min-height: 44px;
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-lg);
+  color: var(--ink);
+  background: var(--surface-raised);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.lab-tablet-tab,
+.lab-tablet-close,
+.lab-tablet-action {
+  min-width: 44px;
+  padding: 0 var(--space-3);
+}
+
+.lab-tablet-tab[aria-selected='true'] {
+  border-color: var(--primary-border);
+  color: var(--primary-ink);
+  background: var(--primary-top);
+  font-weight: 600;
+}
+
+.lab-tablet-tab:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+:is(
+    .lab-tablet-tab,
+    .lab-tablet-close,
+    .lab-tablet-action,
+    .lab-tablet-station,
+    .lab-tablet-choice
+  ):not(:disabled):hover {
+  background: var(--surface-hover);
+}
+
+.lab-tablet-tab[aria-selected='true']:hover {
+  background: var(--primary-top);
+}
+
+.lab-tablet :focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.lab-tablet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-3) var(--space-4);
+  overscroll-behavior: contain;
+}
+
+.lab-tablet-status {
+  min-height: 1.45em;
+  margin: 0;
+  padding: var(--space-1) var(--space-4);
+  border-top: 1px solid var(--line);
+  color: var(--caution-ink);
+  font-size: var(--text-sm);
+}
+
+.lab-tablet-status:empty {
+  display: none;
+}
+
+.lab-tablet-lead,
+.lab-tablet-empty {
+  margin: 0 0 var(--space-3);
+  color: var(--ink-dim);
+  font-size: var(--text-sm);
+}
+
+/* Connect: the stations within reach. */
+.lab-tablet-stations {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.lab-tablet-station {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+}
+
+.lab-tablet-station[aria-pressed='true'] {
+  border-color: var(--line-strong);
+  background: var(--surface-hover);
+}
+
+.lab-tablet-station-name {
+  flex: 1 1 100%;
+  color: var(--ink-strong);
+  font-weight: 600;
+}
+
+.lab-tablet-station-state {
+  color: var(--ink-dim);
+  font-size: var(--text-sm);
+}
+
+.lab-tablet-station .lab-tablet-badge {
+  border-color: rgb(var(--accent-rgb) / 60%);
+  color: var(--accent-bright);
+  background: rgb(var(--accent-rgb) / 14%);
+}
+
+.lab-tablet-planned {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.lab-tablet-planned-title {
+  margin: 0 0 var(--space-2);
+  color: var(--ink-dim);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.lab-tablet-station.planned,
+.lab-tablet-station:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.lab-tablet-station.planned .lab-tablet-badge.planned {
+  border-color: var(--line-control);
+  color: var(--ink-dim);
+  background: transparent;
+}
+
+.lab-tablet-lock {
+  font-size: var(--text-xs);
+}
+
+/* Graph and Runs: the results panel's own pieces, laid out in the page. */
+.lab-tablet .ws-graph {
+  max-width: 640px;
+  margin: 0 0 var(--space-4);
+}
+
+.lab-tablet .results-panel {
+  position: static;
+  flex-direction: column;
+  width: 100%;
+  max-height: none;
+  transform: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.lab-tablet .results-panel[data-part='results'] .results-runs {
+  display: none;
+}
+
+.lab-tablet .results-runs {
+  flex: 0 0 auto;
+  max-height: none;
+  border-right: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.lab-tablet .results-main {
+  overflow: visible;
+  padding: var(--space-3) 0;
+}
+
+.lab-tablet :is(.results-run-box, .results-csv) {
+  min-width: 32px;
+  min-height: 32px;
+}
+
+/* Guide: the steps, ticked. */
+.lab-tablet-steps {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab-tablet-step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.lab-tablet-step[aria-current='step'] {
+  border-color: var(--line-strong);
+  background: var(--surface-raised);
+}
+
+.lab-tablet-step[data-done='true'] .lab-tablet-step-text {
+  color: var(--ink-dim);
+}
+
+.lab-tablet-tick {
+  flex: 0 0 28px;
+  height: 28px;
+  border: 1px solid var(--line-control);
+  border-radius: 50%;
+  font-size: var(--text-sm);
+  line-height: 26px;
+  text-align: center;
+}
+
+.lab-tablet-step[data-done='true'] .lab-tablet-tick {
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.lab-tablet-done {
+  margin: var(--space-3) 0 0;
+  color: var(--success);
+}
+
+/* Simulation (D6): marked as simulated, Earth (the real lab's value) first. */
+.lab-tablet-sim-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed rgb(var(--caution-rgb) / 70%);
+  border-radius: var(--radius-lg);
+  color: var(--caution-ink);
+  background: rgb(var(--caution-rgb) / 10%);
+  font-size: var(--text-sm);
+}
+
+.lab-tablet-sim-banner strong {
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+}
+
+.lab-tablet-sim {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border: 1px solid var(--line-frame);
+  border-radius: var(--radius-lg);
+}
+
+.lab-tablet-sim legend {
+  padding: 0 var(--space-1);
+  color: var(--ink-strong);
+  font-weight: 600;
+}
+
+.lab-tablet-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-2);
+}
+
+.lab-tablet-choice {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+}
+
+.lab-tablet-choice[aria-pressed='true'] {
+  border-color: var(--primary-border);
+  background: rgb(var(--accent-rgb) / 22%);
+}
+
+.lab-tablet-choice:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lab-tablet-choice[data-real='true'] .lab-tablet-badge {
+  border-color: rgb(79 191 122 / 60%);
+  color: #bfe8cc;
+  background: rgb(79 191 122 / 14%);
+}
+
+.lab-tablet-choice-name {
+  color: var(--ink-strong);
+  font-weight: 600;
+}
+
+.lab-tablet-choice-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-tablet-refusal {
+  margin: var(--space-2) 0 0;
+  color: var(--caution-ink);
+  font-size: var(--text-sm);
+}
+
+/* A phone held sideways (844 × 390): the whole screen, the tabs in one row. */
+@media (height <= 520px) {
+  .lab-tablet-frame {
+    width: 100%;
+    height: 100%;
+    border-width: 0;
+    border-radius: 0;
+  }
+
+  .lab-tablet-bar {
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .lab-tablet-heading {
+    flex: 0 1 auto;
+  }
+
+  .lab-tablet-title {
+    max-width: 22vw;
+    font-size: var(--text-sm);
+  }
+
+  .lab-tablet-chip {
+    max-width: 18vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .lab-tablet-tabs {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .lab-tablet-tab,
+  .lab-tablet-close {
+    flex: 0 0 auto;
+    padding: 0 var(--space-2);
+    font-size: var(--text-sm);
+  }
+
+  .lab-tablet-body {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .lab-tablet .ws-graph svg {
+    max-height: 46vh;
+  }
+}

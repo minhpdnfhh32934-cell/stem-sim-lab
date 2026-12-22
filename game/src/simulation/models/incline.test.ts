@@ -30,7 +30,7 @@ const definition: ExperimentDefinition = ExperimentDefinitionSchema.parse({
     { id: 'mass', label: 'm', unit: 'kg', default: 0.5, min: 0.1, max: 2 },
     { id: 'length', label: 'L', unit: 'm', default: 1, min: 0.3, max: 1.5 },
   ],
-  initialConditions: { gravity: G },
+  initialConditions: { gravity: G, baseTilt: 0 },
   simulation: { timeStep: 0.001, maxDuration: 60, sampleInterval: 0.01 },
   measurements: [{ id: 'distance', label: 's', unit: 'm', variable: 'distance' }],
   results: [
@@ -264,5 +264,61 @@ describe('incline run', () => {
     if (fit.status !== 'fitted') return;
     expect(fit.slope).toBeCloseTo(0.57 * 0.8 * G * Math.cos(rad), 9);
     expect(fit.intercept).toBeCloseTo(0, 9);
+  });
+});
+
+// Phase N8d: the ramp as the hand set it up — a base not level tilts the whole ramp, which stands at
+// the angle read plus the tilt. Every formula is the real slope's.
+describe('incline setup input: the base’s tilt', () => {
+  const DEG = Math.PI / 180;
+
+  it('absent, or a level base: exactly the angle read, as before', () => {
+    const plain = run({ angle: 30, surface: WOOD });
+    const level = run({ angle: 30, surface: WOOD, baseTilt: 0 });
+    expect(level.results).toEqual(plain.results);
+    expect(plain.results?.acceleration).toBeCloseTo(
+      G * (Math.sin(30 * DEG) - 0.2 * Math.cos(30 * DEG)),
+      12,
+    );
+  });
+
+  it('the foot’s four turns of a screw 0.25 mm a quarter turn: 1 mm over 1.8 m, 0.0318° less steep', () => {
+    // Hand calculation: the base's hinge end rises 4 · 0.25 mm = 1 mm over the 1.8 m to the far end:
+    // 1e-3/1.8 = 5.556e-4 rad = 0.031831°; the ramp stands at 30 − 0.031831 = 29.968169°.
+    // a = g(sinθ − μk·cosθ), wood μk = 0.2: a(30°) = 9.81·(0.5 − 0.2·0.866025) = 3.205858 m/s²;
+    // da/dθ = g(cosθ + μk·sinθ) = 9.81·(0.866025 + 0.1) = 9.4767 m/s² per rad, so
+    // a ≈ 3.205858 − 9.4767·5.5556e-4 = 3.205858 − 0.005265 = 3.200593 m/s².
+    const tilt = -((4 * 0.25e-3) / 1.8) / DEG;
+    expect(tilt).toBeCloseTo(-0.031831, 6);
+    const r = run({ angle: 30, surface: WOOD, baseTilt: tilt });
+    expect(r.results?.acceleration).toBeCloseTo(3.200593, 5);
+    expect(r.results?.acceleration).toBeLessThan(3.205858);
+    // The theory is the real slope's: the block slid on it, so the run matches it exactly.
+    expect(r.theory()?.acceleration).toBeCloseTo(r.results!.acceleration!, 12);
+    expect(r.results?.speed).toBeCloseTo(Math.sqrt(2 * 3.200593 * 1), 5);
+  });
+
+  it('a base tilted far enough decides whether the block slides: wood at 20° (tan 20° = 0.364 > μs 0.35)', () => {
+    // Read 20° the block slides: a = 9.81·(sin20° − 0.2·cos20°) = 9.81·(0.342020 − 0.187939) = 1.51154.
+    expect(run({ angle: 20, surface: WOOD }).results?.acceleration).toBeCloseTo(1.51154, 4);
+    // 5° steeper: 25°, a = 9.81·(0.422618 − 0.2·0.906308) = 9.81·0.241357 = 2.36774 m/s².
+    expect(run({ angle: 20, surface: WOOD, baseTilt: 5 }).results?.acceleration).toBeCloseTo(
+      2.36774,
+      4,
+    );
+    // 1° less steep: 19° < arctan 0.35 = 19.29°: static friction holds it, f = m·g·sin19° =
+    // 0.5·9.81·0.325568 = 1.59696 N, nothing moves.
+    const held = run({ angle: 20, surface: WOOD, baseTilt: -1 });
+    expect(held.theory()?.slides).toBe(0);
+    expect(held.results?.distance).toBe(0);
+    expect(held.time).toBe(0);
+    expect(held.theory()?.frictionForce).toBeCloseTo(1.59696, 4);
+    expect(held.theory()?.criticalAngle).toBeCloseTo(19.29005, 4);
+  });
+
+  it('a tilt that would put the ramp outside 0 to 90° is refused with its reason, never clamped', () => {
+    expect(() => run({ angle: 0, baseTilt: -0.03 })).toThrow(/angle.*from 0 to 90/);
+    expect(() => run({ angle: 60, baseTilt: 31 })).toThrow(/angle.*from 0 to 90/);
+    expect(() => inclineModel.predict!({ ...inputs(0), baseTilt: -1 })).toThrow(/angle/);
   });
 });

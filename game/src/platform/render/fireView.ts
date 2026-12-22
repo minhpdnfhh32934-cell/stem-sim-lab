@@ -6,8 +6,8 @@ import { AIR_LAYER } from './roomLights';
 
 /**
  * How fire is drawn under each preset (Phú, Phase E-2b): Low a few soft blobs and a little smoke;
- * Medium more; High tongues of flame running yellow to red, sparks; Ultra many more tongues,
- * swaying, a glowing ember bed under each fire, its own flickering light and heavy smoke.
+ * Medium more; High tongues of flame running yellow to red, sparks, a glowing ember bed under
+ * each fire, its own flickering light and heavy smoke.
  */
 interface Tier {
   /** Flames a second at a full-size fire (more over a wider one). */
@@ -18,7 +18,7 @@ interface Tier {
   readonly tongues: boolean;
   readonly bed: boolean;
   readonly light: boolean;
-  /** Max: the fire's smoke billows and is lit by its flames as it leaves them (`soot`). */
+  /** Max: the fire's smoke billows, lit by its flames as it leaves them (High too, 2026-12-14). */
   readonly soot: boolean;
 }
 const TIERS: Readonly<Record<GraphicsQuality, Tier>> = {
@@ -32,8 +32,7 @@ const TIERS: Readonly<Record<GraphicsQuality, Tier>> = {
     light: false,
     soot: false,
   },
-  high: { flames: 260, smoke: 40, sparks: 22, tongues: true, bed: true, light: true, soot: false },
-  ultra: { flames: 360, smoke: 60, sparks: 34, tongues: true, bed: true, light: true, soot: true },
+  high: { flames: 260, smoke: 40, sparks: 22, tongues: true, bed: true, light: true, soot: true },
 };
 const JET_PER_S = 70;
 /** At most this many ember beds drawn (the fires' own cap is 16). */
@@ -80,7 +79,7 @@ export class FireView {
     shape: 'puff',
     ramp: ['#5c3a26', '#3a3633', '#5a5754'],
   });
-  /** Tongues running white-yellow → orange → deep red as they rise (High, Ultra). */
+  /** Tongues running white-yellow → orange → deep red as they rise (Medium, High). */
   private readonly tongues = new Particles(2600, '#ff6a14', true, {
     opacity: 0.85,
     grow: -0.35,
@@ -105,7 +104,7 @@ export class FireView {
   private readonly pools: readonly Particles[];
   private readonly owed = new Map<string, number>();
   private jetOwed = 0;
-  /** Ultra: a glowing bed under each fire, and one light at the largest. */
+  /** High: a glowing bed under each fire, and one light at the largest. */
   private readonly beds: THREE.Mesh[] = [];
   private readonly bedGeometry = new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2);
   private bedTexture: THREE.CanvasTexture | null = null;
@@ -142,7 +141,7 @@ export class FireView {
     }
     this.light.visible = false;
     this.light.castShadow = false;
-    this.light.layers.enable(AIR_LAYER); // it lights its smoke at Ultra (gpu/air.ts)
+    this.light.layers.enable(AIR_LAYER); // it lights its smoke (the air layer)
     parent.add(this.light);
   }
 
@@ -219,7 +218,7 @@ export class FireView {
     this.owed.set(id, owed);
   }
 
-  /** Ultra: the ember beds pulsing under the fires, and the light flickering over the largest. */
+  /** High: the ember beds pulsing under the fires, and the light flickering over the largest. */
   private glow(tier: Tier): void {
     const fires = this.game.fires.list;
     let largest = -1;
@@ -251,7 +250,7 @@ export class FireView {
       }
     }
     const fire = largest >= 0 ? fires[largest] : undefined;
-    // Kept in the scene all through Ultra (dark without a fire): a light coming and going would
+    // Kept in the scene all through High (dark without a fire): a light coming and going would
     // have every material compiled again as the fire starts.
     this.light.visible = tier.light;
     this.light.intensity = 0;

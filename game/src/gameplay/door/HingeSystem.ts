@@ -5,6 +5,7 @@ import type { GameEvents } from '../../game/GameEvents';
 import type { EntityStates } from '../../world/EntityStates';
 import { type BodyQuery, bodyInSwing, capsuleInSwing } from '../../world/hinge';
 import type { WorldEntity } from '../../world/World';
+import { boundingRadius } from '../item';
 import { MARGIN_M, type PlayerCapsule } from './DoorSystem';
 
 const EPS = 1e-9;
@@ -37,6 +38,8 @@ export interface HingeSystemDeps {
   entities: () => Iterable<WorldEntity>;
   /** Dynamic bodies where a closing leaf would sweep (physics); none: never asked. */
   bodies?: BodyQuery;
+  /** What the player holds (its pose kept by physics), or null; none: never asked. */
+  held?: () => WorldEntity | null;
 }
 
 interface Swing {
@@ -48,10 +51,12 @@ interface Swing {
 /**
  * Hinged leaves (items with `hinged`: the PPE cabinet's doors, the washroom door): the only
  * authority on how far they are open, runtime only. An item's `open` state is the goal; its leaves
- * turn towards it at 1/swingS per second and hold where they are while the player stands in what
- * they still sweep (+ MARGIN_M), going on once clear — never into the player, never pushing them.
- * Physics turns each leaf's body (HingeDriver), the renderer draws them from `fraction`. A request
- * to open or close is refused beforehand when the whole swing would meet the player (`clear`).
+ * turn towards it at 1/swingS per second and hold where they are while the player, or what they
+ * hold (a sphere round it), stands in what they still sweep (+ MARGIN_M), going on once clear —
+ * never into the player, never pushing them or knocking a piece out of their hands. Physics turns
+ * each leaf's body (HingeDriver), the renderer draws them from `fraction`. A request to open or
+ * close is refused beforehand when the whole swing would meet the player (`clear`); what they hold
+ * only makes the leaves wait (it moves with the view, out of the way at a glance).
  * Spawned (a load, a save), they stand at their state at once. Paused (dt 0), nothing moves.
  */
 export class HingeSystem implements GameSystem, HingeState {
@@ -60,6 +65,8 @@ export class HingeSystem implements GameSystem, HingeState {
   /** The swings not at their goal: only these are looked at each frame. */
   private readonly moving = new Set<Swing>();
   private readonly subscriptions = new Disposables();
+  /** The foot of the cylinder round what the player holds (scratch for `meetsHeld`). */
+  private readonly heldFeet: Vec3 = [0, 0, 0];
 
   constructor(private readonly deps: HingeSystemDeps) {}
 
@@ -93,7 +100,8 @@ export class HingeSystem implements GameSystem, HingeState {
       const step = dt / hinged.swingS;
       const raw = goal > swing.f ? Math.min(goal, swing.f + step) : Math.max(goal, swing.f - step);
       const next = Math.abs(raw - goal) < EPS ? goal : raw; // sums of 1/60 s steps drift by ~1e-16
-      if (this.meets(swing, next)) continue; // the player is in its way: it waits, held
+      // The player, or what they hold, is in its way: it waits where it is.
+      if (this.meets(swing, next) || this.meetsHeld(swing, next)) continue;
       swing.f = next;
       this.deps.driver.setSwing(entity.id, next);
       if (next === goal) this.moving.delete(swing);
@@ -140,11 +148,38 @@ export class HingeSystem implements GameSystem, HingeState {
 
   /** Whether any of its leaves meets the player on the way from where it is to fraction `to`. */
   private meets(swing: Swing, to: number): boolean {
+    const { position, radius, halfHeight } = this.deps.player;
+    return this.sweeps(swing, to, position, radius, halfHeight);
+  }
+
+  /**
+   * Whether any of its leaves meets what the player holds on the way to fraction `to`: the upright
+   * cylinder round its bounding sphere, as the player's capsule is tested. Allocates nothing.
+   */
+  private meetsHeld(swing: Swing, to: number): boolean {
+    const held = this.deps.held?.();
+    if (!held) return false;
+    const r = boundingRadius(held.item);
+    const at = held.pose.position;
+    const feet = this.heldFeet;
+    feet[0] = at[0];
+    feet[1] = at[1] - r;
+    feet[2] = at[2];
+    return this.sweeps(swing, to, feet, r, r);
+  }
+
+  /** Whether any of its leaves meets a standing capsule on the way from where it is to `to`. */
+  private sweeps(
+    swing: Swing,
+    to: number,
+    position: Readonly<Vec3>,
+    radius: number,
+    halfHeight: number,
+  ): boolean {
     const { entity, f } = swing;
     const hinged = entity.item.hinged;
     if (!hinged || f === to) return false;
     const widest = (hinged.angleDeg * Math.PI) / 180;
-    const { position, radius, halfHeight } = this.deps.player;
     const q = entity.pose.rotation;
     const yaw = 2 * Math.atan2(q[1], q[3]); // a placement turns about +y only
     for (const leaf of hinged.leaves) {

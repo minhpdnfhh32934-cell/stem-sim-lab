@@ -10,6 +10,7 @@
   },
   "requiredEquipment": ["joulemeter-calorimeter"],
   "model": "thermal.specific-heat",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "power",
@@ -143,7 +144,12 @@
     "roomTemperature": 20,
     "calorimeterCapacity": 45,
     "lossCoefficient": 0.1,
-    "timeLapse": 30
+    "timeLapse": 30,
+    "joulemeterZero": 0,
+    "joulemeterReversed": 0,
+    "heaterLead": 1,
+    "supplyLead": 1,
+    "lidOn": 1
   },
   "inputs": {
     "heatingTime": {
@@ -184,7 +190,8 @@
       },
       "symbol": "T",
       "unit": "°C",
-      "variable": "temperature"
+      "variable": "temperature",
+      "instrument": "thermometer"
     },
     {
       "id": "energy",
@@ -194,7 +201,8 @@
       },
       "symbol": "E",
       "unit": "J",
-      "variable": "energy"
+      "variable": "energy",
+      "instrument": "joulemeter"
     },
     {
       "id": "labTime",
@@ -218,7 +226,8 @@
       "unit": "°C",
       "variable": "temperature",
       "reduce": "final",
-      "theory": "finalTemperature"
+      "theory": "finalTemperature",
+      "instrument": "thermometer"
     },
     {
       "id": "temperatureRise",
@@ -230,7 +239,8 @@
       "unit": "K",
       "variable": "temperatureRise",
       "reduce": "final",
-      "theory": "temperatureRise"
+      "theory": "temperatureRise",
+      "instrument": "thermometer"
     },
     {
       "id": "energy",
@@ -242,7 +252,8 @@
       "unit": "J",
       "variable": "energy",
       "reduce": "final",
-      "theory": "energy"
+      "theory": "energy",
+      "instrument": "joulemeter"
     },
     {
       "id": "specificHeatSeen",
@@ -254,7 +265,8 @@
       "unit": "J/(kg·K)",
       "variable": "specificHeatSeen",
       "reduce": "final",
-      "theory": "specificHeat"
+      "theory": "specificHeat",
+      "instrument": "thermometer"
     }
   ],
   "instruments": [
@@ -341,7 +353,7 @@
       "id": "read",
       "instruction": "Read the specific heat instructions on the board.",
       "vi": {
-        "instruction": "Đọc hướng dẫn thí nghiệm nhiệt dung riêng trên bảng."
+        "instruction": "Đọc hướng dẫn nhiệt dung riêng trên bảng."
       },
       "done": {
         "kind": "inspected",
@@ -349,21 +361,32 @@
       }
     },
     {
-      "id": "mass",
-      "instruction": "Choose the mass of water with its dial on the control desk.",
+      "id": "assemble",
+      "instruction": "Assemble from cabinet E (E1): a beaker of water poured into the calorimeter, the immersion heater and the thermometer in the water under the lid (press it down), the joulemeter (the right way round) wired to the heater, the heater supply wired to the joulemeter.",
       "vi": {
-        "instruction": "Chọn khối lượng nước bằng núm xoay trên bàn điều khiển."
+        "instruction": "Lắp bằng các bộ phận trong tủ E (E1): đổ một cốc nước vào nhiệt lượng kế, cắm dây đốt nhúng và nhiệt kế vào nước qua nắp (ấn nắp xuống), nối joulemeter (đặt đúng chiều) với dây đốt, nối nguồn cấp cho dây đốt với joulemeter."
       },
       "done": {
-        "kind": "adjusted",
-        "parameter": "waterMass"
+        "kind": "setup",
+        "step": "supply"
+      }
+    },
+    {
+      "id": "zero",
+      "instruction": "Aim at the joulemeter's zero knob and press G 3 times: it reads 0 J.",
+      "vi": {
+        "instruction": "Nhắm vào núm chỉnh 0 của joulemeter, nhấn G 3 lần: nó chỉ 0 J."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "zero"
       }
     },
     {
       "id": "power",
-      "instruction": "Choose the heater's power.",
+      "instruction": "Aim at the heater supply's knob: E raises P, G lowers it (20, 40 or 60 W).",
       "vi": {
-        "instruction": "Chọn công suất của dây đốt."
+        "instruction": "Nhắm vào núm của nguồn cấp cho dây đốt: E tăng P, G giảm P (20, 40 hoặc 60 W)."
       },
       "done": {
         "kind": "adjusted",
@@ -372,9 +395,9 @@
     },
     {
       "id": "run",
-      "instruction": "Press RUN: the heater warms the water while the joulemeter counts; watch the thermometer.",
+      "instruction": "Aim at the heater supply's switch and press E: the water heats for 5 minutes (10 s here). Watch the thermometer.",
       "vi": {
-        "instruction": "Nhấn CHẠY: dây đốt làm nóng nước trong khi joulemeter đếm năng lượng; quan sát nhiệt kế."
+        "instruction": "Nhắm vào công tắc của nguồn cấp cho dây đốt, nhấn E: nước được đun 5 phút (ở đây 10 s). Quan sát nhiệt kế."
       },
       "done": {
         "kind": "completed"
@@ -382,9 +405,9 @@
     },
     {
       "id": "results",
-      "instruction": "Read E, ΔT and c on the results monitor, and compare c with 4181 J/(kg·K).",
+      "instruction": "Aim at the thermometer and press E: read T, ΔT, E and c. Compare c with 4181 J/(kg·K).",
       "vi": {
-        "instruction": "Đọc E, ΔT và c trên màn hình kết quả, rồi so sánh c với 4181 J/(kg·K)."
+        "instruction": "Nhắm vào nhiệt kế, nhấn E: đọc T, ΔT, E và c. So sánh c với 4181 J/(kg·K)."
       },
       "done": {
         "kind": "viewed"
@@ -392,12 +415,58 @@
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change the power or the mass of water and run again.",
+      "instruction": "E or G on the supply's knob to another power, then E on its switch again.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, đổi công suất hoặc khối lượng nước rồi chạy lại."
+        "instruction": "Nhấn E hoặc G vào núm nguồn để đổi công suất, rồi nhấn E vào công tắc của nó lần nữa."
       },
       "done": {
         "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "power",
+      "phase": "setup",
+      "milestone": "adjusted:power",
+      "text": "Set the power: aim at the heater supply's knob. E steps P up, G steps it down: 20, 40 or 60 W.",
+      "vi": {
+        "text": "Đặt công suất: nhắm vào núm của nguồn cấp cho dây đốt. E tăng P một nấc, G giảm một nấc: 20, 40 hoặc 60 W."
+      }
+    },
+    {
+      "id": "heat",
+      "phase": "run",
+      "milestone": "completed",
+      "text": "Start: aim at the heater supply's switch and press E. The water heats for 5 lab minutes (about 10 s). Watch the thermometer rise and the joulemeter count.",
+      "vi": {
+        "text": "Bắt đầu: nhắm vào công tắc của nguồn cấp cho dây đốt, nhấn E. Nước được đun 5 phút (khoảng 10 s). Quan sát nhiệt kế tăng và joulemeter đếm."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "results",
+      "milestone": "viewed",
+      "text": "See the result: aim at the thermometer in the lid and press E. Read T, ΔT, the energy E and c = (E/ΔT − C)/m, each beside its theory value.",
+      "vi": {
+        "text": "Xem kết quả: nhắm vào nhiệt kế cắm trên nắp, nhấn E. Đọc T, ΔT, năng lượng E và c = (E/ΔT − C)/m, mỗi số cạnh giá trị lý thuyết."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Same water, another power: E or G on the supply's knob, then E on its switch. Do 20, 40 and 60 W.",
+      "vi": {
+        "text": "Giữ nguyên nước, đổi công suất: nhấn E hoặc G vào núm nguồn, rồi E vào công tắc. Đo ở 20, 40 và 60 W."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "c comes out a little above 4181 J/(kg·K): the calorimeter loses some heat to the room. In “Analyse the runs”, ΔT against E is a straight line.",
+      "vi": {
+        "text": "c ra hơi lớn hơn 4181 J/(kg·K): nhiệt lượng kế mất một ít nhiệt ra phòng. Trong “Phân tích các lần chạy”, ΔT theo E là một đường thẳng."
       }
     }
   ],
@@ -408,14 +477,31 @@
       "vi": {
         "question": "Một dây đun {power} W đun {waterMass} kg nước trong nhiệt lượng kế có nhiệt dung {calorimeterCapacity} J/K (giá trị minh họa) trong {heatingTime} s. Tìm năng lượng cung cấp, và độ tăng nhiệt độ nếu không mất nhiệt (c = 4181 J/(kg·K))."
       },
-      "set": { "power": 60, "waterMass": 0.3 },
-      "find": [{ "theory": "energy" }, { "theory": "lossFreeRise", "symbol": "ΔT₀", "unit": "K" }],
+      "set": {
+        "power": 60,
+        "waterMass": 0.3
+      },
+      "find": [
+        {
+          "theory": "energy"
+        },
+        {
+          "theory": "lossFreeRise",
+          "symbol": "ΔT₀",
+          "unit": "K"
+        }
+      ],
       "steps": [
         {
           "say": "The joulemeter reads the energy: power times time.",
-          "vi": { "say": "Joulemeter chỉ năng lượng: công suất nhân thời gian." },
+          "vi": {
+            "say": "Joulemeter chỉ năng lượng: công suất nhân thời gian."
+          },
           "write": "E = P·t = {power}·{heatingTime} = {@energy} J",
-          "check": { "expr": "power*heatingTime", "equals": "energy" }
+          "check": {
+            "expr": "power*heatingTime",
+            "equals": "energy"
+          }
         },
         {
           "say": "If nothing were lost, it would warm both the water and the calorimeter: E = (m·c + C)·ΔT. c = 4181 J/(kg·K) is the handbook value for water.",
@@ -436,14 +522,29 @@
       "vi": {
         "question": "Dây đun {power} W đun {waterMass} kg nước (nhiệt lượng kế {calorimeterCapacity} J/K) trong {heatingTime} s, bắt đầu ở nhiệt độ phòng {roomTemperature} °C. Nhiệt lượng kế mất {lossCoefficient} W cho mỗi kelvin cao hơn nhiệt độ phòng (giá trị minh họa). Tìm độ tăng nhiệt độ và nhiệt độ cuối."
       },
-      "set": { "power": 20, "waterMass": 0.1 },
-      "find": [{ "theory": "temperatureRise" }, { "theory": "finalTemperature" }],
+      "set": {
+        "power": 20,
+        "waterMass": 0.1
+      },
+      "find": [
+        {
+          "theory": "temperatureRise"
+        },
+        {
+          "theory": "finalTemperature"
+        }
+      ],
       "steps": [
         {
           "say": "The heat capacity of water and calorimeter together.",
-          "vi": { "say": "Nhiệt dung của nước và nhiệt lượng kế cộng lại." },
+          "vi": {
+            "say": "Nhiệt dung của nước và nhiệt lượng kế cộng lại."
+          },
           "write": "m·c + C = {waterMass}·4181 + {calorimeterCapacity} = {@heatCapacity} J/K",
-          "check": { "expr": "waterMass*4181+calorimeterCapacity", "equals": "heatCapacity" }
+          "check": {
+            "expr": "waterMass*4181+calorimeterCapacity",
+            "equals": "heatCapacity"
+          }
         },
         {
           "say": "With Newton’s cooling, (m·c + C)·dT/dt = P − k·(T − T₀): the temperature rises towards P/k ever more slowly.",
@@ -458,9 +559,14 @@
         },
         {
           "say": "Add the rise to the starting temperature.",
-          "vi": { "say": "Cộng độ tăng vào nhiệt độ ban đầu." },
+          "vi": {
+            "say": "Cộng độ tăng vào nhiệt độ ban đầu."
+          },
           "write": "T = T₀ + ΔT = {roomTemperature} + {@temperatureRise} ≈ {@finalTemperature} °C",
-          "check": { "expr": "roomTemperature+@temperatureRise", "equals": "finalTemperature" }
+          "check": {
+            "expr": "roomTemperature+@temperatureRise",
+            "equals": "finalTemperature"
+          }
         }
       ]
     }
@@ -492,7 +598,7 @@
           "role": "Dây đốt điện đặt trong nước, cung cấp năng lượng cho nước với công suất P."
         },
         "anchor": {
-          "at": [0.03, 0.065, 0.012]
+          "at": [-0.06, 0.09, 0.02]
         }
       },
       {
@@ -504,7 +610,7 @@
           "role": "Đếm năng lượng E cung cấp cho dây đốt."
         },
         "anchor": {
-          "at": [0.15, -0.06, 0.051]
+          "at": [0.15, -0.06, -0.014]
         }
       },
       {
@@ -576,5 +682,335 @@
         "parts": ["thermometer", "joulemeter"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "calorimeter",
+        "kind": "joulemeter-calorimeter",
+        "slot": "bench",
+        "label": "Calorimeter",
+        "vi": {
+          "label": "Nhiệt lượng kế"
+        },
+        "owns": []
+      },
+      {
+        "id": "water",
+        "kind": "water-beaker",
+        "slot": "SH3",
+        "label": "Beaker of water",
+        "vi": {
+          "label": "Cốc nước"
+        },
+        "owns": ["waterMass"]
+      },
+      {
+        "id": "heater",
+        "kind": "immersion-heater",
+        "slot": "SH2",
+        "label": "Immersion heater",
+        "vi": {
+          "label": "Dây đốt nhúng"
+        },
+        "owns": []
+      },
+      {
+        "id": "thermometer",
+        "kind": "thermometer",
+        "slot": "SH1",
+        "label": "Thermometer",
+        "vi": {
+          "label": "Nhiệt kế"
+        },
+        "owns": ["thermometerResolution"]
+      },
+      {
+        "id": "joulemeter",
+        "kind": "joulemeter",
+        "slot": "SH1",
+        "label": "Joulemeter",
+        "vi": {
+          "label": "Joulemeter"
+        },
+        "owns": ["joulemeterResolution"]
+      },
+      {
+        "id": "supply",
+        "kind": "heater-supply",
+        "slot": "SH2",
+        "label": "Heater supply",
+        "vi": {
+          "label": "Nguồn cấp cho dây đốt"
+        },
+        "owns": ["power"]
+      }
+    ],
+    "materials": [
+      {
+        "id": "water-100",
+        "kind": "water-beaker",
+        "label": "Beaker of water, 100 g",
+        "vi": {
+          "label": "Cốc nước 100 g"
+        },
+        "sets": {
+          "parameter": "waterMass",
+          "value": 0.1
+        }
+      },
+      {
+        "id": "water-200",
+        "kind": "water-beaker",
+        "label": "Beaker of water, 200 g",
+        "vi": {
+          "label": "Cốc nước 200 g"
+        },
+        "sets": {
+          "parameter": "waterMass",
+          "value": 0.2
+        }
+      },
+      {
+        "id": "water-300",
+        "kind": "water-beaker",
+        "label": "Beaker of water, 300 g",
+        "vi": {
+          "label": "Cốc nước 300 g"
+        },
+        "sets": {
+          "parameter": "waterMass",
+          "value": 0.3
+        }
+      },
+      {
+        "id": "joulemeter-1j",
+        "kind": "joulemeter",
+        "label": "Joulemeter, 1 J display",
+        "vi": {
+          "label": "Joulemeter hiển thị 1 J"
+        },
+        "sets": {
+          "parameter": "joulemeterResolution",
+          "value": 1
+        }
+      },
+      {
+        "id": "joulemeter-100j",
+        "kind": "joulemeter",
+        "label": "Joulemeter, 0.1 kJ display",
+        "vi": {
+          "label": "Joulemeter hiển thị 0,1 kJ"
+        },
+        "sets": {
+          "parameter": "joulemeterResolution",
+          "value": 100
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "water",
+        "instruction": "Hold a beaker of water (100, 200 or 300 g on its label) and press E on the calorimeter: it is poured in, the empty beaker stands beside it.",
+        "refusal": "Pour a beaker of water into the calorimeter first.",
+        "vi": {
+          "instruction": "Cầm một cốc nước (100, 200 hoặc 300 g ghi trên nhãn) và nhấn E vào nhiệt lượng kế: nước được đổ vào, cốc rỗng đặt bên cạnh.",
+          "refusal": "Hãy đổ một cốc nước vào nhiệt lượng kế trước."
+        },
+        "place": "water",
+        "onto": "calorimeter",
+        "by": "attach",
+        "mount": "water"
+      },
+      {
+        "id": "heater",
+        "instruction": "Put the immersion heater through the lid into the water (a heater is only ever switched on in water).",
+        "refusal": "Put the heater into the calorimeter's water first.",
+        "vi": {
+          "instruction": "Cắm dây đốt nhúng qua nắp vào nước (chỉ bật dây đốt khi nó ở trong nước).",
+          "refusal": "Hãy cắm dây đốt vào nước trong nhiệt lượng kế trước."
+        },
+        "place": "heater",
+        "onto": "calorimeter",
+        "by": "attach",
+        "mount": "heater",
+        "after": ["water"]
+      },
+      {
+        "id": "thermometer",
+        "instruction": "Put the thermometer through the lid into the water.",
+        "refusal": "Put the thermometer into the water first.",
+        "vi": {
+          "instruction": "Cắm nhiệt kế qua nắp vào nước.",
+          "refusal": "Hãy cắm nhiệt kế vào nước trước."
+        },
+        "place": "thermometer",
+        "onto": "calorimeter",
+        "by": "attach",
+        "mount": "thermometer",
+        "after": ["water"],
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "lid",
+              "kind": "clamp",
+              "label": "Press the calorimeter's lid down over the heater's lead and the thermometer",
+              "input": "lidOn",
+              "vi": {
+                "label": "Ấn nắp nhiệt lượng kế xuống, ôm lấy dây của dây đốt và nhiệt kế"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "joulemeter",
+        "instruction": "Stand a joulemeter by the calorimeter (1 J or 0.1 kJ display, its resolution) and plug the heater's leads into its output.",
+        "refusal": "Stand the joulemeter by the calorimeter and plug the heater in first.",
+        "vi": {
+          "instruction": "Đặt một joulemeter cạnh nhiệt lượng kế (hiển thị 1 J hoặc 0,1 kJ, là độ phân giải của nó) và cắm dây của dây đốt vào đầu ra của nó.",
+          "refusal": "Hãy đặt joulemeter cạnh nhiệt lượng kế và cắm dây đốt vào trước."
+        },
+        "place": "joulemeter",
+        "onto": "calorimeter",
+        "by": "attach",
+        "mount": "joulemeter",
+        "after": ["heater"],
+        "fit": {
+          "orient": "reversible",
+          "mistake": {
+            "input": "joulemeterReversed",
+            "value": 1
+          },
+          "finish": [
+            {
+              "id": "heater-lead",
+              "kind": "plug",
+              "label": "Plug the heater's leads into the joulemeter's output",
+              "input": "heaterLead",
+              "vi": {
+                "label": "Cắm dây của dây đốt vào đầu ra của joulemeter"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "zero",
+        "instruction": "Aim at the joulemeter's zero knob and press G 3 times: it reads 0 J.",
+        "refusal": "Zero the joulemeter first.",
+        "vi": {
+          "instruction": "Nhắm vào núm chỉnh 0 của joulemeter, nhấn G 3 lần: nó chỉ 0 J.",
+          "refusal": "Hãy chỉnh 0 cho joulemeter trước."
+        },
+        "place": "joulemeter",
+        "onto": "calorimeter",
+        "by": "adjust",
+        "after": ["joulemeter"],
+        "adjust": {
+          "kind": "zero",
+          "of": "turn",
+          "tolerance": 0.25,
+          "notice": "The joulemeter was not zeroed: its count started off 0, so every energy E it read, and c worked out from it, carries that offset.",
+          "vi": {
+            "notice": "Joulemeter chưa được chỉnh 0: số đếm của nó bắt đầu lệch khỏi 0, nên mọi năng lượng E nó đọc, và c tính từ đó, đều mang độ lệch này.",
+            "standard": "Chỉ 0 J, lệch không quá một phần tư vòng núm (±25 J)"
+          },
+          "shifts": {
+            "input": "joulemeterZero",
+            "per": 100
+          },
+          "standard": "Reads 0 J, within a quarter turn of the knob (±25 J)"
+        }
+      },
+      {
+        "id": "supply",
+        "instruction": "Stand the heater supply by the joulemeter and wire it to the joulemeter's input.",
+        "refusal": "Stand the heater supply by the joulemeter and wire it in first.",
+        "vi": {
+          "instruction": "Đặt nguồn cấp cho dây đốt cạnh joulemeter và nối nó vào đầu vào của joulemeter.",
+          "refusal": "Hãy đặt nguồn cạnh joulemeter và nối nó vào trước."
+        },
+        "place": "supply",
+        "onto": "calorimeter",
+        "by": "attach",
+        "mount": "supply",
+        "after": ["joulemeter"],
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "supply-lead",
+              "kind": "plug",
+              "label": "Plug the supply's lead into the joulemeter's input",
+              "input": "supplyLead",
+              "vi": {
+                "label": "Cắm dây của nguồn vào đầu vào của joulemeter"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "power": {
+      "place": "supply"
+    },
+    "assembly": {
+      "purpose": "To heat a known mass of water with an electric heater, measure the energy E on a joulemeter and the rise ΔT on a thermometer, and find the specific heat capacity of water, c = (E/ΔT − C)/m.",
+      "specs": [
+        {
+          "label": "Heater power",
+          "value": "20, 40 or 60 W",
+          "vi": {
+            "label": "Công suất dây đốt",
+            "value": "20, 40 hoặc 60 W"
+          }
+        },
+        {
+          "label": "Water",
+          "value": "100, 200 or 300 g, in the calorimeter",
+          "vi": {
+            "label": "Nước",
+            "value": "100, 200 hoặc 300 g, trong nhiệt lượng kế"
+          }
+        },
+        {
+          "label": "Calorimeter",
+          "value": "C = 45 J/K (illustrative), with a lid",
+          "vi": {
+            "label": "Nhiệt lượng kế",
+            "value": "C = 45 J/K (giá trị minh họa), có nắp"
+          }
+        },
+        {
+          "label": "Heating time",
+          "value": "5 minutes, run at 30 times lab speed",
+          "vi": {
+            "label": "Thời gian đun",
+            "value": "5 phút, chạy nhanh gấp 30 lần"
+          }
+        },
+        {
+          "label": "Thermometer",
+          "value": "reads to 0.1 °C or 1 °C",
+          "vi": {
+            "label": "Nhiệt kế",
+            "value": "đọc tới 0,1 °C hoặc 1 °C"
+          }
+        },
+        {
+          "label": "Joulemeter",
+          "value": "reads to 1 J or 0.1 kJ",
+          "vi": {
+            "label": "Joulemeter",
+            "value": "đọc tới 1 J hoặc 0,1 kJ"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Đun nóng một khối lượng nước đã biết bằng dây đốt điện, đo năng lượng E trên joulemeter và độ tăng nhiệt độ ΔT trên nhiệt kế, rồi tìm nhiệt dung riêng của nước c = (E/ΔT − C)/m."
+      }
+    }
   }
 }

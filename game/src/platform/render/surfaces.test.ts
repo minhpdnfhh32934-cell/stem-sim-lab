@@ -6,12 +6,12 @@ import { QUALITY } from './quality';
 import { FINISHES } from './palette';
 import { FINISH_SURFACES, SURFACE_SETS, Surfaces, surfaceOf, type SurfaceId } from './surfaces';
 
-// Ultra's real surfaces: every set's files shipped, what takes which surface (and what never
+// High's real surfaces: every set's files shipped, what takes which surface (and what never
 // does), the shader patch and its removal. The textures themselves are the GPU's (e2e and bench).
 
 const ROOT = resolve(__dirname, '../../../public/ultra/textures');
 
-describe('Ultra surface sets', () => {
+describe('High surface sets', () => {
   it('ships every set it names, with its maps and its source in the README', () => {
     const readme = readFileSync(resolve(ROOT, 'README.md'), 'utf8');
     for (const [id, set] of Object.entries(SURFACE_SETS)) {
@@ -31,7 +31,7 @@ describe('Ultra surface sets', () => {
     }
   });
 
-  it('is Ultra only', () => {
+  it('is High only', () => {
     expect(QUALITY.high.surfaces).toBe(true);
     for (const q of ['low', 'medium'] as const) expect(QUALITY[q].surfaces).toBe(false);
   });
@@ -115,31 +115,7 @@ describe('the patch', () => {
     expect(shader.uniforms.uTriScale?.value).toBe(SURFACE_SETS['floor-concrete'].scale);
   });
 
-  it('wears glossy surfaces under Max only: its own program, smudges, prints and scratches', async () => {
-    const surfaces = loadedSurfaces();
-    const top = new THREE.MeshStandardMaterial();
-    top.userData.surface = 'plastic-glossy';
-    surfaces.adopt(new THREE.Mesh(new THREE.BoxGeometry(), top));
-    expect(compiled(top).defines.WEAR).toBeUndefined(); // Ultra: no wear
-    // Max: the wear texture "loaded" (no fetch in a unit test), its program keyed apart.
-    (surfaces as unknown as { loadWear: () => Promise<void> }).loadWear = () => {
-      (surfaces as unknown as { wearTexture: THREE.Texture }).wearTexture = new THREE.Texture();
-      return Promise.resolve();
-    };
-    const version = top.version;
-    await surfaces.setWear(true, () => undefined);
-    expect(top.version).toBeGreaterThan(version); // compiled again
-    expect(top.customProgramCacheKey()).toBe('ultra-surface:plastic-glossy|wear');
-    const shader = compiled(top);
-    expect(shader.defines.WEAR).toBe('');
-    expect(shader.fragmentShader).toContain('triSample( tWear, vTriPos / 0.45 + 0.37, triWt )');
-    expect(shader.uniforms.uWear?.value).toBe(SURFACE_SETS['plastic-glossy'].wear);
-    await surfaces.setWear(false, () => undefined);
-    expect(top.customProgramCacheKey()).toBe('ultra-surface:plastic-glossy');
-    expect(compiled(top).defines.WEAR).toBeUndefined();
-  });
-
-  it('takes every patch off when Ultra is left', () => {
+  it('takes every patch off when High is left', () => {
     const surfaces = loadedSurfaces();
     const wall = new THREE.MeshStandardMaterial();
     wall.userData.surface = 'plaster';

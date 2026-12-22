@@ -18,11 +18,11 @@ const SCOPE = `${LAB}/digital-microscope`;
 // Interaction targets (centres of the faces the player looks at) and where the player stands. The
 // microscope stands on its own bench against the south wall, facing north; the desk is gone.
 const T = {
-  instructions: [-1, 1.725, 7.45],
-  microscope: [0.45, 1.075, 7.15],
+  instructions: [-4, 1.725, 10.45],
+  microscope: [-2.55, 1.075, 10.15],
 } satisfies Record<string, Vec3>;
-const AT_BOARD = { x: -1, z: 6.4 };
-const AT_SCOPE = { x: 0.5, z: 6.1 };
+const AT_BOARD = { x: -4, z: 9.4 };
+const AT_SCOPE = { x: -2.5, z: 9.1 };
 
 // M = 10 × 10, FOV = 18 mm/10 = 1800 µm, depth of field λ/NA² = 0.55 µm/0.25², written out here;
 // onion cells are 250 µm long, so 7 whole ones fit across the field: 1800/7 = 257.143 µm each.

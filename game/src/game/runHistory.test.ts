@@ -1,18 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BIOLOGY_HALL_STATIONS,
+  CHEMISTRY_HALL_STATIONS,
   fromStoredRun,
   MemoryRunHistoryStore,
   MOVED_STATIONS,
+  stationNow,
   toStoredRun,
   type RunHistoryStore,
   type StoredRun,
 } from '../persistence/runHistory';
+import { PHASE_N1_STATIONS } from '../persistence/phaseN1';
 import { MemorySaveStorage } from '../persistence/SaveSystem';
 import { parseSave } from '../persistence/saveData';
 import { RUN_HISTORY_LIMIT } from '../simulation/ExperimentSession';
 import type { RunRecord } from '../simulation/RunRecord';
 import type { Game } from './Game';
 import { bootTestGame, flush } from './testing';
+import { oldPhysicsHall } from './parkedPhysics';
+import { PHASE_N11_STATION_IDS } from '../persistence/phaseN11';
+import { PHASE_N11_DYNAMICS_STATION_IDS } from '../persistence/phaseN11Dynamics';
+import { PHASE_N11_ENERGY_STATION_IDS } from '../persistence/phaseN11Energy';
+import { PHASE_N11_OPTICS_STATION_IDS } from '../persistence/phaseN11Optics';
+import { PHASE_N11_MATTER_STATION_IDS } from '../persistence/phaseN11Matter';
+import { PHASE_N11_WAVES_STATION_IDS } from '../persistence/phaseN11Waves';
+import { PHASE_N11_MAGNETISM_STATION_IDS } from '../persistence/phaseN11Magnetism';
 
 const H = 1 / 60;
 const LAB = 'physics-lab';
@@ -41,7 +53,7 @@ const savedCompletions = (storage: MemorySaveStorage) => {
 
 /** A new game in the lab with this history store (and a fresh save storage unless given). */
 async function play(history: RunHistoryStore, storage = new MemorySaveStorage()) {
-  const booted = await bootTestGame({ storage, history });
+  const booted = await bootTestGame({ content: oldPhysicsHall(), storage, history });
   const failures: string[] = [];
   booted.game.events.subscribe('RunHistoryFailed', ({ reason }) => failures.push(reason));
   await booted.game.newGame('researcher-male');
@@ -169,6 +181,46 @@ describe('the run history store keeps ended runs across visits', () => {
     expect(back.ok).toBe(true);
     if (back.ok) expectSameRun(record, back.value);
   });
+
+  it('keeps the flags of a run (Phase N2, D5): frozen, stored only when there are some, none if absent', async () => {
+    const { game } = await play(new MemoryRunHistoryStore());
+    const s = session(game);
+    expect(game.experiments.start(STATION, {}, undefined, ['zero', 'gate-align'])).toBeNull();
+    for (let i = 0; s.run?.status === 'running' && i < 10_000; i++) game.update(H);
+    const flagged = s.history.at(-1)!;
+    expect(flagged.flags).toEqual(['zero', 'gate-align']);
+    expect(Object.isFrozen(flagged.flags)).toBe(true);
+    const stored = toStoredRun(flagged);
+    expect(stored.flags).toEqual(['zero', 'gate-align']);
+    const back = fromStoredRun(structuredClone(stored), game.content.experiments);
+    expect(back.ok && back.value.flags).toEqual(['zero', 'gate-align']);
+    // A run stored before flags existed (or with none) has none, and stores none.
+    const plain = toStoredRun(runToEnd(game));
+    expect('flags' in plain).toBe(false);
+    const old = fromStoredRun(structuredClone(plain), game.content.experiments);
+    expect(old.ok && old.value.flags).toEqual([]);
+  });
+});
+
+describe('runs kept before the Physics wing became one hall (Phase N1)', () => {
+  it('come back under their station’s new id, each a station of the shipped hall', async () => {
+    const { game } = await play(new MemoryRunHistoryStore());
+    const good = toStoredRun(runToEnd(game));
+    const back = fromStoredRun(
+      { ...good, sessionId: 'projectile-range/launcher' },
+      game.content.experiments,
+    );
+    expect(back.ok && back.value.sessionId).toBe('phys-kinematics/launcher'); // N1, then N11
+    // T-1a, N1, then Dynamics (N11 phase 2a).
+    expect(stationNow('projectile-range/incline')).toBe('phys-dynamics/incline');
+    await game.loadLab();
+    await game.scenes.load('physics-lab');
+    for (const [from, to] of Object.entries(PHASE_N1_STATIONS)) {
+      expect(game.world.entity(from), from).toBeUndefined();
+      expect(game.stations.view(to), to).toBeDefined();
+    }
+    game.dispose();
+  });
 });
 
 describe('runs kept before the Physics wing was rebuilt (Phase T-1a)', () => {
@@ -180,15 +232,182 @@ describe('runs kept before the Physics wing was rebuilt (Phase T-1a)', () => {
       { ...good, sessionId: 'projectile-range/refraction' },
       game.content.experiments,
     );
-    expect(back.ok && back.value.sessionId).toBe('waves-optics/refraction');
+    expect(back.ok && back.value.sessionId).toBe('phys-optics/refraction');
     const kept = fromStoredRun(good, game.content.experiments);
     expect(kept.ok && kept.value.sessionId).toBe(good.sessionId); // not moved: as it was
     await game.loadLab();
     await game.scenes.load('physics-lab');
-    for (const [from, to] of Object.entries(MOVED_STATIONS)) {
+    // Each through Phase N1's moves too (the incline and the whirl changed room again); in the old
+    // hall (parkedPhysics.ts), under its id before Phase N11 moved the open stations on.
+    const beforeN11 = (id: string) =>
+      Object.entries({
+        ...PHASE_N11_STATION_IDS,
+        ...PHASE_N11_DYNAMICS_STATION_IDS,
+        ...PHASE_N11_ENERGY_STATION_IDS,
+        ...PHASE_N11_OPTICS_STATION_IDS,
+        ...PHASE_N11_MATTER_STATION_IDS,
+        ...PHASE_N11_WAVES_STATION_IDS,
+      }).find(([, to]) => to === id)?.[0] ?? id;
+    for (const from of Object.keys(MOVED_STATIONS)) {
+      expect(game.world.entity(from), from).toBeUndefined();
+      expect(game.stations.view(beforeN11(stationNow(from))), from).toBeDefined();
+    }
+    game.dispose();
+  });
+});
+
+describe('runs kept before the Physics wing by topic room (Phase N11)', () => {
+  it('come back under their station’s new id, each a station of the shipped wing; one no move named keeps its id', async () => {
+    const { game } = await bootTestGame({ history: new MemoryRunHistoryStore() });
+    await game.newGame('researcher-male');
+    await game.scenes.load('physics-lab');
+    expect(Object.keys(PHASE_N11_STATION_IDS)).toHaveLength(9);
+    for (const [from, to] of Object.entries(PHASE_N11_STATION_IDS)) {
+      expect(stationNow(from), from).toBe(to);
       expect(game.world.entity(from), from).toBeUndefined();
       expect(game.stations.view(to), to).toBeDefined();
     }
+    expect(stationNow('chemistry-lab/titration')).toBe('chemistry-lab/titration'); // no move named it
+    expect(stationNow('projectile-range/circuit')).toBe('phys-electricity/circuit'); // T-1a, N1, N11
+    game.dispose();
+  });
+
+  it('come back in Dynamics for its six stations (phase 2a, 2026-12-14)', async () => {
+    const { game } = await bootTestGame({ history: new MemoryRunHistoryStore() });
+    await game.newGame('researcher-male');
+    await game.scenes.load('physics-lab');
+    expect(Object.keys(PHASE_N11_DYNAMICS_STATION_IDS)).toHaveLength(6);
+    for (const [from, to] of Object.entries(PHASE_N11_DYNAMICS_STATION_IDS)) {
+      expect(to.startsWith('phys-dynamics/'), to).toBe(true);
+      expect(stationNow(from), from).toBe(to);
+      expect(game.world.entity(from), from).toBeUndefined();
+      expect(game.stations.view(to), to).toBeDefined();
+    }
+    expect(stationNow('projectile-range/whirl')).toBe('phys-dynamics/whirl'); // T-1a, N1, 2a
+    game.dispose();
+  });
+
+  it('come back in Energy & Momentum for its two stations (phase 2b, 2026-12-15)', async () => {
+    const { game } = await bootTestGame({ history: new MemoryRunHistoryStore() });
+    await game.newGame('researcher-male');
+    await game.scenes.load('physics-lab');
+    expect(Object.keys(PHASE_N11_ENERGY_STATION_IDS)).toHaveLength(2);
+    for (const [from, to] of Object.entries(PHASE_N11_ENERGY_STATION_IDS)) {
+      expect(to.startsWith('phys-energy/'), to).toBe(true);
+      expect(stationNow(from), from).toBe(to);
+      expect(game.world.entity(from), from).toBeUndefined();
+      expect(game.stations.view(to), to).toBeDefined();
+    }
+    expect(stationNow('projectile-range/energy')).toBe('phys-energy/energy'); // T-1a, then 2b
+    expect(stationNow('projectile-range/collision')).toBe('phys-energy/collision');
+    game.dispose();
+  });
+
+  it('come back in Optics for its four stations (phase 2b, 2026-12-15)', async () => {
+    const { game } = await bootTestGame({ history: new MemoryRunHistoryStore() });
+    await game.newGame('researcher-male');
+    await game.scenes.load('physics-lab');
+    expect(Object.keys(PHASE_N11_OPTICS_STATION_IDS)).toHaveLength(4);
+    for (const [from, to] of Object.entries(PHASE_N11_OPTICS_STATION_IDS)) {
+      expect(to.startsWith('phys-optics/'), to).toBe(true);
+      expect(stationNow(from), from).toBe(to);
+      expect(game.world.entity(from), from).toBeUndefined();
+      expect(game.stations.view(to), to).toBeDefined();
+    }
+    expect(stationNow('projectile-range/refraction')).toBe('phys-optics/refraction'); // T-1a, 2b
+    game.dispose();
+  });
+
+  it('come back in Matter for its six stations (phase 2b, 2026-12-15)', async () => {
+    const { game } = await bootTestGame({ history: new MemoryRunHistoryStore() });
+    await game.newGame('researcher-male');
+    await game.scenes.load('physics-lab');
+    expect(Object.keys(PHASE_N11_MATTER_STATION_IDS)).toHaveLength(6);
+    for (const [from, to] of Object.entries(PHASE_N11_MATTER_STATION_IDS)) {
+      expect(to.startsWith('phys-matter/'), to).toBe(true);
+      expect(stationNow(from), from).toBe(to);
+      expect(game.world.entity(from), from).toBeUndefined();
+      expect(game.stations.view(to), to).toBeDefined();
+    }
+    expect(stationNow('projectile-range/buoyancy')).toBe('phys-matter/buoyancy'); // T-1a, 2b
+    expect(stationNow('physics-lab/charles')).toBe('phys-matter/charles'); // N1, 2b
+    game.dispose();
+  });
+
+  it('come back in Waves and its darkroom for its six stations (phase 3, 2026-12-15)', async () => {
+    const { game } = await bootTestGame({ history: new MemoryRunHistoryStore() });
+    await game.newGame('researcher-male');
+    await game.scenes.load('physics-lab');
+    expect(Object.keys(PHASE_N11_WAVES_STATION_IDS)).toHaveLength(6);
+    for (const [from, to] of Object.entries(PHASE_N11_WAVES_STATION_IDS)) {
+      expect(/^phys-(waves|ripple-booth)\//.test(to), to).toBe(true);
+      expect(stationNow(from), from).toBe(to);
+      expect(game.world.entity(from), from).toBeUndefined();
+      expect(game.stations.view(to), to).toBeDefined();
+    }
+    expect(stationNow('pendulum-bay/pendulum')).toBe('phys-waves/pendulum');
+    expect(stationNow('waves-optics/ripple')).toBe('phys-ripple-booth/ripple');
+    game.dispose();
+  });
+
+  it('come back in Magnetism & Nuclear for its four stations (phase 2b, 2026-12-15)', async () => {
+    const { game } = await bootTestGame({ history: new MemoryRunHistoryStore() });
+    await game.newGame('researcher-male');
+    await game.scenes.load('physics-lab');
+    expect(Object.keys(PHASE_N11_MAGNETISM_STATION_IDS)).toHaveLength(4);
+    for (const [from, to] of Object.entries(PHASE_N11_MAGNETISM_STATION_IDS)) {
+      expect(to.startsWith('phys-magnetism/'), to).toBe(true);
+      expect(stationNow(from), from).toBe(to);
+      expect(game.world.entity(from), from).toBeUndefined();
+      expect(game.stations.view(to), to).toBeDefined();
+    }
+    game.dispose();
+  });
+});
+
+describe('runs kept before the Chemistry hall (Phase N1)', () => {
+  it('come back under their station’s id in the hall, each a station of the shipped hall', async () => {
+    const store = new MemoryRunHistoryStore();
+    const { game } = await play(store);
+    const good = toStoredRun(runToEnd(game));
+    const back = fromStoredRun(
+      { ...good, sessionId: 'chemistry-annex/galvanic' },
+      game.content.experiments,
+    );
+    expect(back.ok && back.value.sessionId).toBe('chemistry-lab/galvanic');
+    expect(Object.keys(CHEMISTRY_HALL_STATIONS)).toHaveLength(16); // every practice-room station
+    await game.loadLab();
+    await game.scenes.load('chemistry-lab');
+    for (const [from, to] of Object.entries(CHEMISTRY_HALL_STATIONS)) {
+      expect(game.world.entity(from), from).toBeUndefined();
+      expect(game.stations.view(to), to).toBeDefined();
+    }
+    game.dispose();
+  });
+});
+
+describe('runs kept before the Biology hall (Phase N1)', () => {
+  it('come back under their table’s new id, each a station of the shipped hall', async () => {
+    const { game } = await play(new MemoryRunHistoryStore());
+    const good = toStoredRun(runToEnd(game));
+    const back = fromStoredRun(
+      { ...good, sessionId: 'biology-annex/heart-table' },
+      game.content.experiments,
+    );
+    expect(back.ok && back.value.sessionId).toBe('biology-lab/heart-table');
+    // The seedlings stayed in the greenhouse, the practice room's id: as it was.
+    const seedlings = fromStoredRun(
+      { ...good, sessionId: 'biology-annex/seedling-table' },
+      game.content.experiments,
+    );
+    expect(seedlings.ok && seedlings.value.sessionId).toBe('biology-annex/seedling-table');
+    await game.loadLab();
+    await game.scenes.load('biology-lab');
+    for (const [from, to] of Object.entries(BIOLOGY_HALL_STATIONS)) {
+      expect(game.world.entity(from), from).toBeUndefined();
+      expect(game.stations.view(to), to).toBeDefined();
+    }
+    expect(game.stations.view('biology-annex/seedling-table')).toBeDefined();
     game.dispose();
   });
 });
@@ -221,7 +440,11 @@ describe('a run history failure never fails the progression save', () => {
     const first = await play(new MemoryRunHistoryStore(), storage);
     runToEnd(first.game);
     first.game.dispose();
-    const { game } = await bootTestGame({ storage, history: failing('load') });
+    const { game } = await bootTestGame({
+      content: oldPhysicsHall(),
+      storage,
+      history: failing('load'),
+    });
     expect((await game.continueGame()).ok).toBe(true);
     expect(game.state.progression.completedExperiments).toEqual(['free-fall']);
   });

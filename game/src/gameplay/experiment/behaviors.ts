@@ -3,6 +3,7 @@ import { localized } from '../../core/i18n';
 import { IdSchema } from '../../core/schema';
 import type { GameEvents } from '../../game/GameEvents';
 import type { BehaviorContext, BehaviorDefinition } from '../interaction/behaviors';
+import { SERVES_KEY } from './assembly';
 
 type Command = GameEvents['ExperimentCommand'];
 
@@ -16,6 +17,15 @@ const send =
 /** `<room>/<placement>` of the apparatus a control in the same room belongs to. */
 const stationOf = ({ entity }: BehaviorContext, placement: string) =>
   `${entity.roomId}/${placement}`;
+
+/**
+ * The station a piece works for now: the one it serves while fitted on another station's mount
+ * (Phase N3, interchangeable pieces: entity state `serves`), else its own.
+ */
+const servedBy = (context: BehaviorContext, placement: string) => {
+  const serves = context.entityStates.get(context.entity.id, SERVES_KEY);
+  return typeof serves === 'string' && serves !== '' ? serves : stationOf(context, placement);
+};
 
 const ApparatusParams = z.object({ experimentId: IdSchema });
 
@@ -115,7 +125,7 @@ const DialParams = z.object({
   ...localized('label'),
 });
 
-/** A control-panel dial: E raises the parameter by one step (or preset), F lowers it. */
+/** A control-panel dial: E raises the parameter by one step (or preset), G lowers it. */
 const parameterDial: BehaviorDefinition<z.infer<typeof DialParams>> = {
   id: 'parameter-dial',
   params: DialParams,
@@ -193,7 +203,12 @@ const resultsDisplay: BehaviorDefinition<z.infer<typeof InstrumentParams>> = {
         return context.texts.ui('action.viewResults', 'Read the results');
       },
       isAvailable: () => true,
-      perform: send(context, { stationId: stationOf(context, station), command: 'view' }),
+      // A data logger fitted for another station (Phase N3) reads that station's results.
+      perform: () =>
+        context.events.publish('ExperimentCommand', {
+          stationId: servedBy(context, station),
+          command: 'view',
+        }),
     },
   ],
 };
@@ -497,6 +512,180 @@ const clamp: BehaviorDefinition<z.infer<typeof ClampParams>> = {
   },
 };
 
+// ---- Phase N2 engine: assembly by hand ------------------------------------------------------
+
+const PieceParams = z.object({
+  /** Placement id of the apparatus (same room); none on the apparatus itself. */
+  station: IdSchema.optional(),
+  /** The workspace piece it is (the step vocabulary); the apparatus' own, on it. */
+  piece: IdSchema.optional(),
+  material: IdSchema.optional(),
+  /** Where it is kept (a cabinet shelf, "B2"): for the stock and the guide, no rule reads it. */
+  shelf: z.string().min(1).optional(),
+});
+
+/**
+ * A part of a physical station assembled by hand (Phase N, `docs/phase-n2-design.md` §2.1): its
+ * apparatus or one of its pieces. Holding a piece of the station, E fits it where its step puts it
+ * (aimed at any part of the station: the step decides the mount). A fitted piece is taken off, or
+ * turned (its zero, the setting it owns: a timer's range); the piece the swing draws is caught
+ * while it runs (STOP) and steadied after (RESET); a trigger on it (Phase N3: an electromagnet's
+ * switch, a launcher's cord) is worked: RUN, then RESET; one held where its run starts is let go
+ * (RUN, Phase N3: entity state `releasable`); a power piece is switched on (RUN) and off (STOP).
+ * Hand slides are HandleSystem's. Each only asks
+ * (`PieceRequested`): the StationSystem decides, says why not and commits.
+ */
+const piece: BehaviorDefinition<z.infer<typeof PieceParams>> = {
+  id: 'piece',
+  params: PieceParams,
+  actionIds: () => [
+    'catch',
+    'steady',
+    'release',
+    'switch-on',
+    'switch-off',
+    'attach',
+    'trigger',
+    'turn-up',
+    'turn-down',
+    'detach',
+  ],
+  references: ({ station }) => (station ? [{ kind: 'station', id: station }] : []),
+  createActions: (context, params) => {
+    const { entity, events, entityStates, hands, texts } = context;
+    const own = params.station;
+    // The station it works for now (Phase N3: the one it is fitted for, interchangeable pieces).
+    const state = () =>
+      entityStates.get(own === undefined ? entity.id : servedBy(context, own), 'state');
+    // The release piece the apparatus draws (a bob, a glider): caught while it runs, steadied after.
+    const drawn = () =>
+      entityStates.get(entity.id, 'drawn') === true &&
+      entityStates.get(entity.id, 'release') === true &&
+      !hands.heldId;
+    // Its trigger (Phase N3), where its station makes it RUN: entity state `trigger` is the action it
+    // offers now — "run", "reset" after a run, '' none (running, not fitted, nothing loaded).
+    const trigger = entity.item.trigger;
+    const phase = () => entityStates.get(entity.id, 'trigger');
+    const fitted = () => {
+      const at = entityStates.get(entity.id, 'mount');
+      return typeof at === 'string' && at !== '';
+    };
+    const turnable = () => !hands.heldId && entityStates.get(entity.id, 'turnable') === true;
+    /** Phase N3: a power switch's state ("on", "off"; "" or absent: none to work). */
+    const power = () => (hands.heldId ? '' : entityStates.get(entity.id, 'power'));
+    const name = () => ({ name: context.nameOf(entity.id) });
+    const ask = (action: GameEvents['PieceRequested']['action']) => () =>
+      events.publish('PieceRequested', { entityId: entity.id, action });
+    return [
+      {
+        id: 'catch',
+        get label() {
+          return texts.ui('action.catchPiece', 'Catch the {name}', name());
+        },
+        isAvailable: () => drawn() && state() === 'running',
+        perform: ask('catch'),
+      },
+      {
+        id: 'steady',
+        get label() {
+          return texts.ui('action.steadyPiece', 'Steady the {name}', name());
+        },
+        isAvailable: () => drawn() && (state() === 'stopped' || state() === 'completed'),
+        perform: ask('steady'),
+      },
+      {
+        id: 'switch-on',
+        get label() {
+          return texts.ui('action.switchOn', 'Switch on the {name}', name());
+        },
+        isAvailable: () => power() === 'off',
+        perform: ask('switch-on'),
+      },
+      {
+        id: 'switch-off',
+        get label() {
+          return texts.ui('action.switchOff', 'Switch off the {name}', name());
+        },
+        isAvailable: () => power() === 'on',
+        perform: ask('switch-off'),
+      },
+      {
+        // Phase N3: a piece held where its run starts (a lever's bar held level) is let go: RUN.
+        id: 'release',
+        get label() {
+          return texts.ui('action.releasePiece', 'Let go of the {name}', name());
+        },
+        isAvailable: () => {
+          const s = state();
+          return (
+            drawn() &&
+            entityStates.get(entity.id, 'releasable') === true &&
+            s !== 'running' &&
+            s !== 'stopped' &&
+            s !== 'completed'
+          );
+        },
+        perform: ask('release'),
+      },
+      {
+        id: 'attach',
+        get label() {
+          const held = hands.heldEntity;
+          return texts.ui('action.fitPiece', 'Fit the {name}', {
+            name: held ? context.nameOf(held.id) : '',
+          });
+        },
+        withHeld: true,
+        isAvailable: () => {
+          const held = hands.heldEntity;
+          return held !== null && held !== entity && typeof held.params.piece === 'string';
+        },
+        perform: ask('attach'),
+      },
+      {
+        id: 'trigger',
+        get label() {
+          return trigger ? texts.of(trigger, phase() === 'reset' ? 'reset' : 'run') : '';
+        },
+        isAvailable: () => {
+          const now = phase();
+          return trigger !== undefined && !hands.heldId && (now === 'run' || now === 'reset');
+        },
+        perform: ask('trigger'),
+      },
+      {
+        id: 'turn-up',
+        get label() {
+          return texts.ui('action.turnUp', 'Turn the {name} up', name());
+        },
+        isAvailable: turnable,
+        perform: ask('turn-up'),
+      },
+      {
+        id: 'turn-down',
+        get label() {
+          return texts.ui('action.turnDown', 'Turn the {name} down', name());
+        },
+        // A screw on the piece itself (a meter's zero, Phase N) sits beside Grab (E) and its turn
+        // up (G): a left click turns it down.
+        click: entity.item.screw !== undefined,
+        isAvailable: turnable,
+        perform: ask('turn-down'),
+      },
+      {
+        id: 'detach',
+        get label() {
+          return texts.ui('action.takeOffPiece', 'Take off the {name}', name());
+        },
+        isAvailable: () => fitted() && !hands.heldId,
+        perform: ask('detach'),
+      },
+    ];
+  },
+};
+
+// ---- end Phase N2 engine --------------------------------------------------------------------
+
 export const EXPERIMENT_BEHAVIORS = [
   launcher,
   apparatus('pendulum', 'pendulum'),
@@ -510,4 +699,5 @@ export const EXPERIMENT_BEHAVIORS = [
   instrument,
   container,
   clamp,
+  piece,
 ] as readonly BehaviorDefinition[];

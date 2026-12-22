@@ -6,7 +6,7 @@ import type { GameEvents } from '../../game/GameEvents';
 import type { GameState } from '../../game/GameState';
 import type { EntityStates } from '../../world/EntityStates';
 import type { World } from '../../world/World';
-import type { TaskDefinition, TaskStep } from './task';
+import { type TaskDefinition, type TaskStep, taskObjectEntity } from './task';
 
 export interface TaskSystemDeps {
   state: GameState;
@@ -27,7 +27,7 @@ export interface ActiveTask {
   readonly task: TaskDefinition;
   readonly index: number;
   readonly step: TaskStep;
-  /** The step's objects as entity ids (`<room>/<placement>`). */
+  /** The step's objects as entity ids (`<room>/<placement>`; another room's as it names it). */
   readonly objects: readonly string[];
 }
 
@@ -48,42 +48,60 @@ export class TaskSystem implements GameSystem {
   init(): void {
     const { events } = this.deps;
     const s = this.subscriptions;
-    const on = <K extends keyof GameEvents>(event: K, match: (payload: GameEvents[K]) => boolean) =>
-      s.add(events.subscribe(event, (payload) => this.check(() => match(payload))));
-    on('ObjectGrabbed', ({ entityId }) => this.is('grabbed') && this.objectsHave(entityId));
-    on('ObjectSetDown', ({ entityId }) => this.is('set-down') && this.objectsHave(entityId));
-    on('ItemInspected', ({ entityId }) => this.is('inspected') && this.objectsHave(entityId));
-    on('EntityStateChanged', ({ entityId, key, value }) => {
-      const done = this.active?.step.done;
-      if (done?.kind === 'state') {
-        return done.key === key && done.value === value && this.objectsHave(entityId);
+    /** A step done by the event: `match` it against the step and its objects as entity ids. */
+    type Match = (step: TaskStep, objects: readonly string[]) => boolean;
+    const on = <K extends keyof GameEvents>(event: K, match: (payload: GameEvents[K]) => Match) =>
+      s.add(events.subscribe(event, (payload) => this.check(match(payload))));
+    const object =
+      (kind: TaskStep['done']['kind'], entityId: string): Match =>
+      (step, objects) =>
+        step.done.kind === kind && objects.includes(entityId);
+    on('ObjectGrabbed', ({ entityId }) => object('grabbed', entityId));
+    on('ObjectSetDown', ({ entityId }) => object('set-down', entityId));
+    on('ItemInspected', ({ entityId }) => object('inspected', entityId));
+    on('InspectOpened', ({ entityId }) => object('inspected', entityId));
+    on('EntityStateChanged', ({ entityId, key, value }) => (step, objects) => {
+      const done = step.done;
+      if (done.kind === 'state') {
+        return done.key === key && done.value === value && objects.includes(entityId);
       }
-      if (done?.kind === 'setup') {
+      if (done.kind === 'setup') {
         return (
           entityId === this.entity(done.station) &&
           value === true &&
           (key === `setup.${done.step}` || (done.or?.some((s) => key === `setup.${s}`) ?? false))
         );
       }
+      if (done.kind === 'milestone') {
+        return (
+          entityId === this.entity(done.station) &&
+          value === true &&
+          key === `milestone.${done.milestone}`
+        );
+      }
       return false;
     });
-    on('ExperimentCompleted', ({ experimentId }) => {
-      const done = this.active?.step.done;
-      return done?.kind === 'completed' && this.experimentOf(done.station) === experimentId;
-    });
-    on('ExperimentResultsViewed', ({ stationId }) => {
-      const done = this.active?.step.done;
-      return done?.kind === 'viewed' && stationId === this.entity(done.station);
-    });
+    on(
+      'ExperimentCompleted',
+      ({ experimentId }) =>
+        ({ done }) =>
+          done.kind === 'completed' && this.experimentOf(done.station) === experimentId,
+    );
+    on(
+      'ExperimentResultsViewed',
+      ({ stationId }) =>
+        ({ done }) =>
+          done.kind === 'viewed' && stationId === this.entity(done.station),
+    );
   }
 
   dispose(): void {
     this.subscriptions.dispose();
   }
 
-  /** The tasks offered in a room (its panel), in content order. */
+  /** The tasks offered in a room (its panel), in content order; not the unlisted (`listed`). */
   offered(roomId: string): TaskDefinition[] {
-    return this.deps.tasks.all().filter((t) => t.room === roomId);
+    return this.deps.tasks.all().filter((t) => t.room === roomId && t.listed !== false);
   }
 
   isDone(taskId: string): boolean {
@@ -111,7 +129,7 @@ export class TaskSystem implements GameSystem {
       task,
       index: saved.step,
       step,
-      objects: step.objects.map((id) => `${task.room}/${id}`),
+      objects: step.objects.map((id) => taskObjectEntity(task.room, id)),
     };
   }
 
@@ -135,14 +153,6 @@ export class TaskSystem implements GameSystem {
     this.deps.events.publish('TaskCancelled', { taskId: current.task.id });
   }
 
-  private is(kind: TaskStep['done']['kind']): boolean {
-    return this.active?.step.done.kind === kind;
-  }
-
-  private objectsHave(entityId: string): boolean {
-    return this.active?.objects.includes(entityId) ?? false;
-  }
-
   private entity(placement: string): string | null {
     const task = this.active?.task;
     return task ? `${task.room}/${placement}` : null;
@@ -154,15 +164,37 @@ export class TaskSystem implements GameSystem {
     return typeof experiment === 'string' ? experiment : null;
   }
 
-  /** The current step is done if `matched` says so: on to the next one not already done. */
-  private check(matched: () => boolean): void {
+  /**
+   * The current step is done if `matched` says so: on to the next one not already done. An
+   * optional step (`optional`) never holds the task: what a later step asks done first — past the
+   * optional steps in between, up to the first required one — passes them all (skipped).
+   */
+  private check(matched: (step: TaskStep, objects: readonly string[]) => boolean): void {
     const current = this.active;
-    if (!current || !matched()) return;
-    this.advance(current);
+    if (!current) return;
+    const { task } = current;
+    for (let i = current.index; i < task.steps.length; i++) {
+      const step = task.steps[i];
+      if (!step) return;
+      if (matched(step, this.objectsOf(task, step))) {
+        // The optional steps before it, then it: each told done (false: the task is finished).
+        for (let at = current.index; at <= i; at++) if (!this.completeCurrent()) return;
+        this.settle();
+        return;
+      }
+      if (step.optional !== true) return;
+    }
   }
 
-  private advance(current: ActiveTask): void {
-    if (this.complete(current)) this.settle();
+  /** Completes the followed step; false when none is followed or that was the last. */
+  private completeCurrent(): boolean {
+    const now = this.active;
+    return now !== null && this.complete(now);
+  }
+
+  /** A step's objects as entity ids (`<room>/<placement>`). */
+  private objectsOf(task: TaskDefinition, step: TaskStep): string[] {
+    return step.objects.map((id) => taskObjectEntity(task.room, id));
   }
 
   /** Marks the step done and moves on; false when that was the last (the task is finished). */
@@ -183,13 +215,28 @@ export class TaskSystem implements GameSystem {
     return false;
   }
 
-  /** Passes steps whose state is already what they ask (an open cabinet, a setup step done). */
+  /**
+   * Passes steps whose state is already what they ask (an open cabinet, a setup step done), and
+   * optional steps once the first required step after them is already done.
+   */
   private settle(): number {
     for (let current = this.active; current; current = this.active) {
-      if (!this.already(current)) return current.index;
+      if (!this.already(current) && !this.passedBy(current)) return current.index;
       if (!this.complete(current)) break;
     }
     return 0;
+  }
+
+  /** An optional step whose first required step after it is already done (it was skipped). */
+  private passedBy({ task, index, step }: ActiveTask): boolean {
+    if (step.optional !== true) return false;
+    for (let i = index + 1; i < task.steps.length; i++) {
+      const later = task.steps[i];
+      if (!later) return false;
+      if (later.optional === true) continue;
+      return this.already({ task, index: i, step: later, objects: this.objectsOf(task, later) });
+    }
+    return false;
   }
 
   private already({ step, objects }: ActiveTask): boolean {
@@ -214,6 +261,12 @@ export class TaskSystem implements GameSystem {
       case 'completed': {
         const station = this.entity(done.station);
         return station !== null && stationCompleted(station);
+      }
+      case 'milestone': {
+        const station = this.entity(done.station);
+        return (
+          station !== null && entityStates.get(station, `milestone.${done.milestone}`) === true
+        );
       }
       default:
         return false; // set-down, inspected, viewed: only when the player does it

@@ -7,6 +7,9 @@ const LENGTH = 3;
 const FORCE = 4;
 const LOAD = 5;
 const RATIO = 6;
+const RULE_EXTENSION = 7;
+const RULE_LENGTH = 8;
+const RULE_RATIO = 9;
 
 /** A run ends once the swing left is smaller than this fraction of the rest extension. */
 export const SPRING_SETTLED = 1e-3;
@@ -40,7 +43,23 @@ function derive(state: Float64Array, inputs: Readonly<Record<string, number>>): 
   state[FORCE] = (inputs.stiffness ?? 0) * x;
   state[LOAD] = load;
   state[RATIO] = x > 0 ? load / x : 0;
+  // What the rule reads (Phase N8d): the extension off its own scale, not the spring's.
+  const read = ruleReading(x, inputs);
+  state[RULE_EXTENSION] = read;
+  state[RULE_LENGTH] = (inputs.naturalLength ?? 0) + read;
+  state[RULE_RATIO] = x > 0 && read !== 0 ? load / read : 0;
 }
+
+/**
+ * Phase N8d, the rule as the hand set it up (each setup input optional: absent, a rule zeroed at
+ * the natural length with its scale running down): what it reads for a spring stretched by `x` —
+ * `ruleSense` · (x + `ruleZero`). `ruleZero` (m): its 0 stands that far above the pointer's mark
+ * for the unloaded spring (the rule slid along its board past the zero), so the pointer reads
+ * `ruleZero` already with nothing hanging and every reading carries it. `ruleSense` −1: the rule
+ * clipped on end for end, its numbers rising upwards, so a pointer that goes down reads smaller.
+ */
+export const ruleReading = (x: number, inputs: Readonly<Record<string, number>>) =>
+  (inputs.ruleSense ?? 1) * (x + (inputs.ruleZero ?? 0));
 
 /**
  * A mass on a spring, hanging, in one dimension: m·x'' + c·x' + k·x = m·g. Coordinates, all
@@ -59,11 +78,28 @@ function derive(state: Float64Array, inputs: Readonly<Record<string, number>>): 
  * Semi-implicit Euler on the experiment's fixed step: the new velocity moves the mass. The run
  * ends by itself at rest: when the energy left in the oscillation is that of a swing smaller
  * than `SPRING_SETTLED` of Δl — at once when held at rest (y₀ = 0).
+ *
+ * Phase N8d: `ruleExtension`, `ruleLength` and `ruleRatio` are what the rule reads — its scale, as
+ * it was clipped and zeroed (`ruleReading`): the extension, L₀ plus it, and m·g over it (N/m) —
+ * the values the rule's results read, while `extension`, `length` and `ratio` are the spring's own
+ * (what the motion sensor logs). The same when the rule is as it should be.
  */
 export const springModel: SimulationModel = {
   id: 'mechanics.spring',
+  // Setup inputs, each optional (absent: as it should be): `ruleZero`, `ruleSense`.
   inputs: ['mass', 'stiffness', 'gravity', 'naturalLength', 'damping', 'offset'],
-  variables: ['extension', 'displacement', 'velocity', 'length', 'force', 'load', 'ratio'],
+  variables: [
+    'extension',
+    'displacement',
+    'velocity',
+    'length',
+    'force',
+    'load',
+    'ratio',
+    'ruleExtension',
+    'ruleLength',
+    'ruleRatio',
+  ],
   predictions: [
     'load',
     'extension',

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { IdSchema, Vec3Schema } from '../../core/schema';
+import { ATTACH_KINDS } from '../../simulation/experiment';
 import { WORN_ON } from '../item';
 
 /**
@@ -46,6 +47,8 @@ type Key = z.infer<typeof KeySchema>;
 const OnSchema = z
   .object({
     action: IdSchema.optional(),
+    /** Only for an entity of this item (a knob's own turn, not every piece's). */
+    item: IdSchema.optional(),
     released: z.enum(['set-down', 'throw', 'drop']).optional(),
     wornOn: z.enum(WORN_ON).optional(),
     below: z.number().positive().optional(),
@@ -65,6 +68,8 @@ export const ActionSequenceSchema = z
      * dial, a station's button): the hand moves, nothing waits, a new press plays it again.
      */
     waits: z.boolean().default(true),
+    /** Whether the player also waits after its `effect`, to its end (a long turn, pulled and tightened). */
+    holds: z.boolean().default(false),
     /**
      * Whether the player first steps up to its target when it is out of an arm's reach (the
      * sequence's clock waits meanwhile): for a hand that must really be there — under the tap, at
@@ -87,6 +92,23 @@ export const ActionSequenceSchema = z
      * touches its reader). Absent: at once, only its look waiting (`swap`, `place`).
      */
     effect: z.number().min(0).optional(),
+    /**
+     * Done with both hands (owner, 2026-12-08): one steadies the acted-on apparatus, the other fits
+     * the held piece into its socket (`twoHand.ts`, the assembly hand's phases for `kind`), passing
+     * it across first when it is in the hand on the wrong side. The apparatus gives the socket
+     * (ActionSystem's `socketOf`); its timeline then sets the seconds and the effect (the piece
+     * seated), its keys only the lean and the look, their times scaled to it; the apparatus may name
+     * its own kind (a step that hangs the piece). `seconds`: how long the eight hand phases last (a
+     * quick plug, a fit; a pass before them at the same pace), else the arms' own pace. Without a
+     * socket (held in both hands, the assembly close-up) the action takes effect at once and
+     * nothing plays.
+     */
+    twoHand: z
+      .object({
+        kind: z.enum(ATTACH_KINDS),
+        seconds: z.number().positive().max(6).optional(),
+      })
+      .optional(),
     keys: z.array(KeySchema).min(1),
   })
   .superRefine(({ seconds, swap, place, carry, keys, effect }, ctx) => {

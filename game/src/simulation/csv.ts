@@ -7,6 +7,7 @@ import {
   theoryValue,
 } from './analysis';
 import { type ExperimentDefinition, theoryShown } from './experiment';
+import { LANDING_FLAG_NOTES } from './landing';
 import { readings } from './measurement';
 import { oscillationOf } from './oscillation';
 import type { RunRecord } from './RunRecord';
@@ -109,6 +110,81 @@ function oscillationLines(run: RunRecord): string[] {
   ];
 }
 
+/**
+ * Whether an experiment has adjustments (Phase N, D5) or pieces fitted in detail (Phase N8c), so
+ * its runs may carry flags.
+ */
+const flaggable = (d: ExperimentDefinition) =>
+  d.workspace?.setup.some((s) => s.adjust !== undefined || s.fit !== undefined) ?? false;
+
+/**
+ * What a flag says (English) and whether the run went so — the model has an input for it: an
+ * adjustment off (its step's id: its notice, `shifts`), or, Phase N8c, a piece fitted in detail
+ * (`<step>:place`, `<step>:turned`, `<step>:<action>:wrong`, `<step>:<action>:undone`).
+ */
+function flagNote(d: ExperimentDefinition, id: string): { note: string; ran: boolean } {
+  const [stepId, what, how] = id.split(':');
+  const step = d.workspace?.setup.find((s) => s.id === stepId);
+  const gone = { note: 'no longer in this experiment', ran: false };
+  if (what === undefined) {
+    const adjust = step?.adjust;
+    return adjust ? { note: adjust.notice, ran: adjust.shifts !== undefined } : gone;
+  }
+  const fit = step?.fit;
+  if (!step || !fit) return gone;
+  const piece = step.place;
+  if (what === 'place' || what === 'turned') {
+    const where = what === 'place' ? 'in the wrong place' : 'the wrong way round';
+    return { note: `the ${piece} was fitted ${where}`, ran: fit.mistake !== undefined };
+  }
+  const action = fit.finish.find((f) => f.id === what);
+  if (!action) return gone;
+  const done =
+    how === 'wrong' ? `done the wrong way (${action.wrong ?? action.label})` : 'not done';
+  return { note: `on the ${piece}, "${action.label}": ${done}`, ran: action.input !== undefined };
+}
+
+/**
+ * The adjustments that were off in a run and, Phase N8c, its pieces fitted wrong or unfinished
+ * (its flags), each with what it says (English); a launcher's landing flags (Phase N D2,
+ * `landing.ts`), each with what it means, whatever the experiment.
+ */
+function flagLines(run: RunRecord): string[] {
+  const d = run.definition;
+  const landing = run.flags.filter((id) => LANDING_FLAG_NOTES[id] !== undefined);
+  if (landing.length > 0) {
+    const others = run.flags.filter((id) => !landing.includes(id));
+    return [
+      `# Flags: ${run.flags.join(';')} (noted when it ran; the model's values are unchanged)`,
+      ...landing.map((id) => `# Flag ${id}: ${LANDING_FLAG_NOTES[id] ?? ''}`),
+      ...others.map((id) => `# Flag ${id}: ${flagNote(d, id).note}`),
+    ];
+  }
+  if (!flaggable(d)) return [];
+  const fits = d.workspace?.setup.some((s) => s.fit !== undefined) ?? false;
+  if (run.flags.length === 0) {
+    return [
+      fits
+        ? '# Flags: none (every adjustment within its tolerance, every piece fitted right)'
+        : '# Flags: none (every adjustment within its tolerance)',
+    ];
+  }
+  // Phase N8b: a flag whose model input the setup feeds ran as the apparatus stood.
+  const ran = (id: string) => flagNote(d, id).ran;
+  const why = run.flags.every(ran)
+    ? 'the run went as the apparatus stood: each notice says how'
+    : run.flags.some(ran)
+      ? 'each notice says whether the run went as the apparatus stood'
+      : 'the model has no such input, so its values are those of an adjusted apparatus';
+  const what = run.flags.some((id) => id.includes(':'))
+    ? 'adjustments off or pieces not fitted right'
+    : 'adjustments off';
+  return [
+    `# Flags: ${run.flags.join(';')} (${what} when it ran; ${why})`,
+    ...run.flags.map((id) => `# Flag ${id}: ${flagNote(d, id).note}`),
+  ];
+}
+
 function status(run: RunRecord): string {
   switch (run.status) {
     case 'completed':
@@ -141,6 +217,7 @@ export function runCsv(run: RunRecord): string {
     `# Experiment: ${d.name} (${d.id}; model ${d.model})`,
     `# Run: ${run.sequence} at ${run.sessionId} (${run.runId})`,
     `# Status: ${status(run)}`,
+    ...flagLines(run),
     ...d.parameters.map(
       (p) => `# Parameter ${p.id} (${p.symbol ?? p.label}) = ${String(run.inputs[p.id])} ${p.unit}`,
     ),
@@ -215,6 +292,7 @@ export function analysisCsv(
     .join(', ');
   const derived = a.derived;
   const derivedTheory = derived ? theoryValue(rows, derived.theory) : null;
+  const flagged = flaggable(definition);
   const lines = [
     '# SimLab 3D data analysis',
     `# Experiment: ${definition.name} (${definition.id}; model ${definition.model})`,
@@ -258,9 +336,24 @@ export function analysisCsv(
         `# Column ${csvColumn(c.id, c.unit)}: ${c.symbol} (${c.unit}), ` +
         (c.source === 'oscillation' ? 'measured from the run’s samples' : `the run's ${c.source}`),
     ),
-    ['run', 'included', ...columns.map((c) => csvColumn(c.id, c.unit))].join(','),
+    ...(flagged
+      ? [
+          '# Column flags: adjustments off or pieces not fitted right when it ran (setup step ids, ";" between), empty if none',
+        ]
+      : []),
+    [
+      'run',
+      'included',
+      ...columns.map((c) => csvColumn(c.id, c.unit)),
+      ...(flagged ? ['flags'] : []),
+    ].join(','),
     ...rows.map((r) =>
-      [String(r.record.sequence), used.includes(r) ? '1' : '0', ...r.cells.map(cell)].join(','),
+      [
+        String(r.record.sequence),
+        used.includes(r) ? '1' : '0',
+        ...r.cells.map(cell),
+        ...(flagged ? [r.record.flags.join(';')] : []),
+      ].join(','),
     ),
   ];
   return lines.join(NEWLINE) + NEWLINE;

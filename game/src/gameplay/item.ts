@@ -117,6 +117,51 @@ const ContainerSchema = z.object({
 });
 
 /**
+ * One collider primitive in an item's own frame (centred on the item's centre):
+ * - `box` (default): cuboid of `size` `[w, h, d]`, optionally rotated by `rotationDeg` `[rx, ry, rz]`.
+ * - `cylinder`: upright cylinder of `size` `[diameter, height, diameter]`, optionally rotated.
+ * - `hollow`: open-top cylindrical (or frustum when `topDiameter` differs from `size[0]`) shell
+ *   built from a bottom disc (omitted when `bottom` is 0) and `segments` wall slabs of thickness
+ *   `wall` so small objects can enter and rest inside.
+ */
+export const DEFAULT_HOLLOW_SEGMENTS = 12;
+export const DEFAULT_HOLLOW_WALL = 0.004;
+export const DEFAULT_HOLLOW_BOTTOM = 0.004;
+
+const ColliderSchema = z
+  .object({
+    shape: z.enum(['box', 'cylinder', 'hollow']).default('box'),
+    center: Vec3Schema,
+    size: Size,
+    rotationDeg: Vec3Schema.optional(),
+    wall: z.number().positive().optional(),
+    bottom: z.number().nonnegative().optional(),
+    segments: z.number().int().min(6).max(24).optional(),
+    topDiameter: z.number().positive().optional(),
+  })
+  .refine(({ shape, size: [w, , d] }) => shape === 'box' || Math.abs(w - d) < 1e-6, {
+    message: 'cylinder and hollow colliders need equal x and z',
+    path: ['size'],
+  });
+
+export type ItemCollider = z.infer<typeof ColliderSchema>;
+
+/** Number of Rapier colliders created for an item's own body (excluding hinged leaves). */
+export function colliderCountOf(item: Pick<ItemDefinition, 'hinged' | 'colliders'>): number {
+  if (item.hinged) return item.hinged.carcass.length + item.hinged.leaves.length;
+  if (!item.colliders) return 1;
+  let count = 0;
+  for (const c of item.colliders) {
+    if (c.shape === 'hollow') {
+      count += (c.bottom === 0 ? 0 : 1) + (c.segments ?? DEFAULT_HOLLOW_SEGMENTS);
+    } else {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+/**
  * Data-only description of a kind of object. Behaviour comes from the interaction behaviours
  * listed in `interactions` (ids from the behaviour registry), never from code that checks ids.
  * Weight is not stored: it is derived as mass × gravity where a system needs it.
@@ -151,9 +196,11 @@ export const ItemDefinitionSchema = z
        * orientation it was grabbed in, dropped where it is held · set-down: held upright (it
        * keeps its heading as the view turns, tilted on demand), and only set down at an aimed,
        * checked spot, never dropped or thrown · upright: as set-down, and at rest it may turn
-       * about +y but never topples (a let-go that leaves it tipped is stood up first).
+       * about +y but never topples (a let-go that leaves it tipped is stood up first) · long
+       * (Phase N7, a 1.5–1.8 m apparatus): as upright, carried level in both hands at the waist,
+       * its length along the view (it goes through a doorway end first), below the view.
        */
-      handling: z.enum(['free', 'set-down', 'upright']).default('free'),
+      handling: z.enum(['free', 'set-down', 'upright', 'long']).default('free'),
     }),
     interactions: z.array(IdSchema).default([]),
     /**
@@ -167,7 +214,10 @@ export const ItemDefinitionSchema = z
      * Where a person holds it (Phase H-2; drawn only: no rule or model reads it). The right hand
      * closes at `at` (from the item's centre, in its frame), `radius` m from that point across the
      * view (default: the item's half width there); with `other`, the left hand closes there too —
-     * both hands, for long or heavy items. `pose`: the fingers wrap round it or pinch it.
+     * both hands, for long or heavy items. With `other` and no `radius`, it is held by its sides
+     * (a box): both palms on them, at the middle of the two points, as far out across the view as
+     * they lie apart there (else its half width), the fingers closed. `pose`: the fingers wrap
+     * round it or pinch it.
      */
     grip: z
       .object({
@@ -176,6 +226,29 @@ export const ItemDefinitionSchema = z
         radius: z.number().positive().optional(),
         pose: z.enum(['wrap', 'pinch']).default('wrap'),
       })
+      .optional(),
+    /**
+     * A station's apparatus that is carried (Phase N7, the free bench): a dynamic, carryable body
+     * kept in a store of the `store` kind (its placement's `shelf` names the shelf, as a piece's
+     * does) or standing where its placement puts it; taken out, set down at a free work position
+     * of a bench (or anywhere upright), assembled where it stands. Its station follows it.
+     */
+    portable: z.object({ store: z.enum(['cabinet', 'rack', 'deep']) }).optional(),
+    /**
+     * Open storage (Phase N7): a long-item rack's cradles or a deep shelf unit's shelves — its
+     * `colliders`' horizontal panels, stocked as a cabinet's shelves are (no doors to open).
+     */
+    storage: z.enum(['rack', 'deep']).optional(),
+    /** The box it takes in a store, where it lies stowed (a mat rolled, a board on its edge). */
+    stowed: Size.optional(),
+    /**
+     * Places on a bench's top where an apparatus is set to work (Phase N7): `at` (x, z in its
+     * frame, from its centre). A portable apparatus set down within 0.4 m of one snaps there, in
+     * the heading the player gives it; one where another apparatus stands is refused.
+     */
+    workPositions: z
+      .array(z.object({ id: IdSchema, at: z.tuple([z.number(), z.number()]) }))
+      .min(1)
       .optional(),
     /** PPE: where it is worn. Worn, it shows in its `visual.color` (e.g. blue gloves). */
     wornOn: z.enum(WORN_ON).optional(),
@@ -265,6 +338,36 @@ export const ItemDefinitionSchema = z
         muzzle: Vec3Schema,
         barrelLength: z.number().positive(),
         barrelDiameter: z.number().positive(),
+        /**
+         * Assembled by hand (Phase N3): its own settings made on it with the hand (HandleSystem's
+         * slides), each the experiment's `parameter` snapped to its settings. The barrel, dragged
+         * up or down about the pivot, is the launch angle (° above the horizontal); the speed knob
+         * slides `length` m along the unit `axis` from `at` (the item's frame, from its centre)
+         * across the parameter's range, low to high. Named as the prompt says them ("Drag the
+         * barrel").
+         */
+        controls: z
+          .object({
+            barrel: z.object({
+              parameter: z.string().min(1),
+              name: z.string().min(1),
+              ...localized('name'),
+            }),
+            knob: z
+              .object({
+                parameter: z.string().min(1),
+                at: Vec3Schema,
+                axis: Vec3Schema,
+                length: z.number().positive(),
+                name: z.string().min(1),
+                ...localized('name'),
+              })
+              .refine(
+                (k) => Math.abs(Math.hypot(...k.axis) - 1) < 1e-3,
+                'a knob slides along a unit axis',
+              ),
+          })
+          .optional(),
       })
       .optional(),
     /**
@@ -278,6 +381,12 @@ export const ItemDefinitionSchema = z
         pivot: Vec3Schema,
         bobRadius: z.number().positive(),
         bobMass: z.number().positive(),
+        /**
+         * Assembled by hand (Phase N): the mount of this item whose piece the frame draws as its
+         * protractor, turned as that piece is (its zero adjustment). Without it the protractor is
+         * part of the frame, always drawn.
+         */
+        protractor: IdSchema.optional(),
       })
       .optional(),
     /**
@@ -290,6 +399,12 @@ export const ItemDefinitionSchema = z
       .object({
         landing: Vec3Schema,
         ballRadius: z.number().positive(),
+        /**
+         * Assembled by hand (Phase N3): the mount of this item whose piece the tower draws as its
+         * release (the carriage), and the ball hung on that piece as its ball — each only once
+         * fitted. Without it both are part of the tower, always drawn.
+         */
+        release: IdSchema.optional(),
       })
       .optional(),
     /**
@@ -304,6 +419,12 @@ export const ItemDefinitionSchema = z
         naturalLength: z.number().positive(),
         elasticLimit: z.number().positive(),
         weight: z.number().positive(),
+        /**
+         * Assembled by hand (Phase N3): the mount of this item whose piece the stand draws as its
+         * ruler, slid as that piece is (its zero adjustment). Without it the ruler is part of the
+         * stand, always drawn; so are the spring and the hanger without mounts that follow them.
+         */
+        rule: IdSchema.optional(),
       })
       .optional(),
     /**
@@ -312,8 +433,45 @@ export const ItemDefinitionSchema = z
      * `platform/render/bench/registry.ts`), its moving parts posed from the experiment — no
      * physics body but the item's box. `top` is where the rig stands (from the item's base
      * centre in its own frame), e.g. the middle of a bench top.
+     *
+     * `handles` (Phú 2026-11-30): the parts the player slides along their track by hand (E held
+     * on the part, the view moves it, never off its track): each from `origin` (in the rig's
+     * frame: the item's base centre moved by `top`) along the unit `axis`, between `range` (m),
+     * aimed at within `radius` of where it is. One that is a `parameter` sets it as the desk does
+     * (its presets or step grid: experiment/HandleSystem.ts); one drawn from a model `variable`
+     * stands where the hand leaves it while no run goes — a run starts from the model's start, and
+     * no hand position is ever a model input. Neither is saved.
      */
-    bench: z.object({ model: IdSchema, top: Vec3Schema }).optional(),
+    bench: z
+      .object({
+        model: IdSchema,
+        top: Vec3Schema,
+        handles: z
+          .array(
+            z
+              .object({
+                id: IdSchema,
+                name: z.string().min(1),
+                origin: Vec3Schema,
+                axis: Vec3Schema,
+                range: z.tuple([z.number(), z.number()]),
+                radius: z.number().positive(),
+                parameter: z.string().min(1).optional(),
+                variable: z.string().min(1).optional(),
+                /** What it sounds like striking an end of its track; the apparatus's look without. */
+                material: z.enum(MATERIALS).optional(),
+                ...localized('name'),
+              })
+              .refine((h) => (h.parameter === undefined) !== (h.variable === undefined), {
+                message: 'a handle moves a parameter or a model variable, one of them',
+              })
+              .refine((h) => h.range[0] < h.range[1] && Math.hypot(...h.axis) > 0.999, {
+                message: 'a handle runs along a unit axis over a range low to high',
+              }),
+          )
+          .optional(),
+      })
+      .optional(),
     /**
      * A part for the free circuit bench (`gameplay/circuit`): plugged between two neighbouring
      * holes of a circuit board, its `kind` decides what it is in the circuit. `ohms`: a resistor's
@@ -322,7 +480,13 @@ export const ItemDefinitionSchema = z
      * range; `range` a voltmeter's (V); `ratedWatts`: what a resistor may dissipate.
      * `heat`: how it heats (Phase E-2, `simulation/circuitHeat`: heat capacity J/K, thermal
      * resistance K/W, the rises in K at which it smokes, fails open and catches fire); `life`: a
-     * lamp's rated life (s) at its rated voltage.
+     * lamp's rated life (s) at its rated voltage. Phase N4: a `capacitor` (electrolytic: turned
+     * round, its + and − swap) carries nothing in the board's steady state, as a charged one does;
+     * its `volts` its rated voltage, its `ohms` what its dielectric conducts as once broken down
+     * (owner's request 2026-12-11: driven the wrong way round or past its surge voltage it heats by
+     * `heat`, vents at its `smoke` rise and bursts at its `fail` rise, `simulation/capacitorFault`);
+     * `ranges`: a meter's range switch — the resolution (A or V) it reads to at each position, the
+     * first where it is plugged in — worked on the board.
      */
     circuit: z
       .object({
@@ -335,6 +499,7 @@ export const ItemDefinitionSchema = z
           'fuse',
           'ammeter',
           'voltmeter',
+          'capacitor',
         ]),
         ohms: z.number().positive().optional(),
         volts: z.number().positive().optional(),
@@ -351,6 +516,7 @@ export const ItemDefinitionSchema = z
           })
           .optional(),
         life: z.number().positive().optional(),
+        ranges: z.array(z.number().positive()).min(2).optional(),
       })
       .optional(),
     /**
@@ -360,8 +526,10 @@ export const ItemDefinitionSchema = z
     burns: z.object({ ignitionS: z.number().positive() }).optional(),
     /**
      * Furniture to rest on (Phase F-1): `sit` (a bench, a chair) or `lie` (a bed), its places
-     * (`at`, from its centre in its frame: a seat's top, a mattress's top at the pillow) and, for
-     * a bed, `yaw` the way the body lies (from the head, in its frame).
+     * (`at`, from its centre in its frame: a seat's top, a mattress's top at the pillow; a long
+     * bench has several) and `yaw`, in its frame, the way the body faces on a seat with a front (a
+     * chair; without it, out of the seat towards where the player stood: a bench has two sides) or
+     * lies on a bed (from the head). Any item with it is a seat: the `rest` behaviour offers it.
      */
     rest: z
       .object({
@@ -371,6 +539,11 @@ export const ItemDefinitionSchema = z
       .optional(),
     /** Held this far (m) to the right of the view and lower: [right, down] (an extinguisher). */
     heldAside: z.tuple([z.number(), z.number().nonnegative()]).optional(),
+    /**
+     * Shown while held as a see-through copy where a set-down at the aim would put it (Phú
+     * 2026-11-30: the extinguisher). Only for items set down at the aim (`handling` not "free").
+     */
+    setDownPreview: z.boolean().optional(),
     /**
      * A portable extinguisher (Phase E-2): held, the left mouse button sprays it for `seconds` in
      * all, reaching `range` m.
@@ -383,6 +556,9 @@ export const ItemDefinitionSchema = z
      * `pitch` m apart on its top face, the grid centred at `gridAt` (x, z in its frame); the
      * supply's + and − posts at `posts` (x, z each) and its panel (aimed at to set it) at
      * `panel` [x0, z0, x1, z1]. The supply gives 0 to `maxVolts` in `step`s, at most `limit` A.
+     * `externalSupply` (Phase N, a baseboard): the posts are a separate supply's terminals — no
+     * panel to set by hand (none drawn), the voltage set by that supply's station
+     * (`CircuitSystem.setSupply`).
      */
     circuitBoard: z
       .object({
@@ -395,17 +571,68 @@ export const ItemDefinitionSchema = z
         maxVolts: z.number().positive(),
         step: z.number().positive(),
         limit: z.number().positive(),
+        externalSupply: z.boolean().optional(),
       })
       .optional(),
     /**
-     * A static item's own colliders, boxes in its frame from its centre (none: its visual box),
-     * so a low part beside a tall one is a real surface (a tile beside an instrument). A hinged
-     * item's are its `carcass`.
+     * An item's own compound colliders in its frame from its centre (none: its visual primitive),
+     * so visible parts (beams, rails, walls, open-top vessels) are solid while gaps and interiors
+     * stay open. A hinged item's are its `carcass`.
      */
-    colliders: z
-      .array(z.object({ center: Vec3Schema, size: Size }))
+    colliders: z.array(ColliderSchema).min(1).optional(),
+    /**
+     * Phase N8e: the solid parts of an apparatus whose board turns about a hinge with one of its
+     * parameters (an inclined plane's ramp): `boxes` (its frame, from its centre, at 0°) are
+     * colliders of the item's own body, turned `parameter` degrees about the line through `at`
+     * along `axis` as the setting changes; `still` boxes (the stand's rod) never turn.
+     */
+    tilting: z
+      .object({
+        at: Vec3Schema,
+        axis: Vec3Schema,
+        parameter: z.string().min(1),
+        boxes: z
+          .array(
+            z.object({
+              center: Vec3Schema,
+              size: Size,
+              /**
+               * A piece fitted on the board (its workspace id): the box is solid only while it is,
+               * `slides` carrying it along the board by the slide of each piece named (m × `axis`,
+               * the board unturned) — the strip, the release stop and the block against it.
+               */
+              piece: z.string().min(1).optional(),
+              slides: z.array(z.object({ piece: z.string().min(1), axis: Vec3Schema })).optional(),
+            }),
+          )
+          .min(1),
+        still: z.array(z.object({ center: Vec3Schema, size: Size })).optional(),
+      })
+      .optional(),
+    /**
+     * Phase N8c: boxes in the item's frame (from its centre) for aiming. Boxes without `actions`
+     * replace the item's whole visual box as its target shape (a light gate's U leaves its gap
+     * free; a launcher includes its barrel and speed knob). Boxes with `actions` restrict those
+     * action ids (a zero screw's `turn-up`/`turn-down`, a power rocker's `switch-on`/`switch-off`,
+     * a switch lever's `work`) to that small mesh so aiming at the body still offers Grab / Inspect.
+     * Only the aim: its physics body keeps its collider.
+     */
+    aimBoxes: z
+      .array(
+        z.object({
+          center: Vec3Schema,
+          size: Size,
+          actions: z.array(IdSchema).min(1).optional(),
+        }),
+      )
       .min(1)
       .optional(),
+    /**
+     * Phase N8c: a light gate's beam, m above the item's centre. On a pendulum's frame (`follows:
+     * "swing"`) the gate stands with its beam through the bob a centimetre above its lowest point
+     * (none: its top at the bob's lowest point).
+     */
+    beamAt: z.number().optional(),
     /**
      * Places on a static item that a set-down snaps into (a tile, a slot): `center` (its frame,
      * from its centre) on the top face of one of its `colliders`; an object set down within
@@ -440,6 +667,150 @@ export const ItemDefinitionSchema = z
       )
       .min(1)
       .optional(),
+    /**
+     * Mounts (Phase N, `docs/phase-n2-design.md` §2.1): where a piece of an experiment goes on this
+     * item — a frame's beam, a clamp's jaw, a chuck, a string's hook, a base's slot. A held piece
+     * with one of the `accepts` tags put on it (its station's step: `attach`, `hang`) is held
+     * there, out of physics, its centre at `at` (this item's frame, from its centre) and turned as
+     * this item is. `slide`: the piece on it slides by hand along the unit `axis`, `range` m from
+     * `at` (starting at `start`): a length on a scale, a light gate along its rail. `turn`: it turns
+     * by hand about the unit `axis` in `step`s of degrees within ±`range` (starting at `start`): a
+     * protractor's zero. `drawn`: once on, the apparatus draws it (a pendulum's string and bob,
+     * from the run), not its own mesh. `follows: "swing"`: on a pendulum's frame, its height is the
+     * bob's lowest point whatever the length (a light gate on its telescopic stand). `follows:
+     * "drop"` (Phase N3): on a free-fall tower, it is the ball — straight over the landing point at
+     * the run's height (`dropHeight`), its own mesh. On a spring stand (Phase N3), `follows:
+     * "spring"`: the piece is the spring, posed along it from the hook to its lower end as the run
+     * or the hand stretches it; `follows: "spring-end"`: it hangs from the spring's lower end (the
+     * mass hanger). A piece fitted on a piece that moves (a hanger, a block, a glider drawn back,
+     * a carried launcher) goes with it. `tilt`: the piece stands turned `degrees` about the unit
+     * `axis`, fixed (a rule lying in its cabinet stands upright on its board). `slide.per` (Phase
+     * N3): metres moved along the axis per unit of the slide's value (default 1; the slide's range,
+     * start and value are in that unit) — a cart set by its height on a 30° ramp moves 2 m along it
+     * per metre up, a spring balance 0.02 m a newton. `hinge` (Phase N3): the mount is on a part of
+     * this item hinged about the unit `axis` through `at`, turned by its station's parameter
+     * `parameter` (°) — a ramp raised to its angle carries what is fitted on it. `stands` (Phase
+     * N8d): `at` is where the piece stands, the bottom of its box, whatever its height (an angle
+     * block cut for its angle under a rail's end). `slide.notch` (owner's decision 2026-12-05): the
+     * graduation of the scale the piece slides against, in the slide's unit (a ruler's millimetre);
+     * let go within a third of a graduation of one, it settles on it, else it stays where it was let
+     * go (a setup left off its mark still runs off it). The rule is its station's (StationSystem).
+     */
+    mounts: z
+      .array(
+        z.object({
+          id: IdSchema,
+          at: Vec3Schema,
+          accepts: z.array(z.string().min(1)).min(1),
+          slide: z
+            .object({
+              axis: Vec3Schema,
+              range: z.tuple([z.number(), z.number()]),
+              start: z.number(),
+              per: z.number().positive().optional(),
+              notch: z.number().positive().optional(),
+            })
+            .refine(
+              (s) =>
+                s.range[0] < s.range[1] &&
+                s.start >= s.range[0] &&
+                s.start <= s.range[1] &&
+                Math.abs(Math.hypot(...s.axis) - 1) < 1e-3,
+              'a slide runs along a unit axis over a range low to high, starting inside it',
+            )
+            .optional(),
+          turn: z
+            .object({
+              axis: Vec3Schema,
+              step: z.number().positive(),
+              range: z.number().positive(),
+              start: z.number(),
+            })
+            .refine(
+              (t) => Math.abs(t.start) <= t.range && Math.abs(Math.hypot(...t.axis) - 1) < 1e-3,
+              'a turn is about a unit axis, starting within ±range',
+            )
+            .optional(),
+          drawn: z.boolean().optional(),
+          follows: z.enum(['swing', 'drop', 'spring', 'spring-end']).optional(),
+          stands: z.literal(true).optional(),
+          tilt: z
+            .object({ axis: Vec3Schema, degrees: z.number() })
+            .refine(
+              (t) => Math.abs(Math.hypot(...t.axis) - 1) < 1e-3,
+              'a tilt is about a unit axis',
+            )
+            .optional(),
+          hinge: z
+            .object({
+              at: Vec3Schema,
+              axis: Vec3Schema,
+              parameter: z.string().min(1),
+              /**
+               * Phase N8e: the mount does not turn with the hinge but rides straight up the vertical
+               * through x = `rides` (an inclined plane's clamp on its stand's rod) to the height
+               * the turned hinge line has there, its pose never turned.
+               */
+              rides: z.number().optional(),
+            })
+            .refine(
+              (h) => Math.abs(Math.hypot(...h.axis) - 1) < 1e-3,
+              'a hinge turns about a unit axis',
+            )
+            .optional(),
+        }),
+      )
+      .min(1)
+      .refine(
+        (mounts) => mounts.every((m, i) => mounts.findIndex((o) => o.id === m.id) === i),
+        'duplicate mount id',
+      )
+      .optional(),
+    /**
+     * What the piece's inspect window says (Phase N8a, F while holding it): what it is, what it does,
+     * how it is used, and its specifications (each a label and a value). Short and factual; shown
+     * beside its 3D model. Absent: the window shows its name and description only.
+     */
+    info: z
+      .strictObject({
+        what: z.string().min(1),
+        does: z.string().min(1),
+        use: z.string().min(1),
+        specs: z
+          .array(
+            z.strictObject({
+              label: z.string().min(1),
+              value: z.string().min(1),
+              ...localized('label', 'value'),
+            }),
+          )
+          .default([]),
+        ...localized('what', 'does', 'use'),
+      })
+      .optional(),
+    /**
+     * A screw on the piece itself turned by hand (Phase N: a meter's zero), its entity state `turn`
+     * in `step`s within ±`range` (starting at `start`), whatever it stands on: what an adjustment
+     * `of: "turn"` of the piece reads when no turning mount holds it. The rule is its station's.
+     */
+    screw: z
+      .object({ step: z.number().positive(), range: z.number().positive(), start: z.number() })
+      .refine((s) => Math.abs(s.start) <= s.range, 'a screw starts within ±range')
+      .optional(),
+    /**
+     * A trigger on the piece (Phase N3: an electromagnet's switch, a launcher's cord): where its
+     * station's workspace makes this piece its `trigger`, working it is RUN — the action `run`
+     * ("Switch off the electromagnet"); after a run it is the action `reset` (RESET: "Put the ball
+     * back on the electromagnet"). The rule is its station's.
+     */
+    trigger: z
+      .object({
+        run: z.string().min(1),
+        /** None: nothing to put back by hand on it (a launcher: the next ball loaded resets it). */
+        reset: z.string().min(1).optional(),
+        ...localized('run', 'reset'),
+      })
+      .optional(),
     container: ContainerSchema.optional(),
     visual: z
       .object({
@@ -473,6 +844,8 @@ export const ItemDefinitionSchema = z
             text: z.string().min(1),
             color: ColorSchema.default('#1d2731'),
             background: ColorSchema.default('#f4f6f8'),
+            /** Lit from within (a lit sign, Phú 2026-12-11): read in a dark room. */
+            lit: z.boolean().default(false),
             ...localized('text'),
           })
           .optional(),
@@ -500,6 +873,13 @@ export const ItemDefinitionSchema = z
          * instead of the plain primitive; the box stays the collider and the aim box.
          */
         prop: z.enum(PROPS).optional(),
+        /**
+         * Part of a larger piece of furniture another item draws over it (a ring bench under the
+         * Physics Lab's O-desk, `ring-desk`; Phú 2026-12-11): its box is drawn only while it looks
+         * otherwise (focused, lit, charred) or is outlined, so the desk reads as one piece and what
+         * is aimed at still shows. Drawing only: it keeps its body, aim box and work surface.
+         */
+        joined: z.boolean().default(false),
         /**
          * Hung from the ceiling: when the ceiling over it is blown open (an emergency's breach),
          * it falls and breaks on the floor, and is back when the ceiling is mended. Drawing only:
@@ -535,6 +915,9 @@ export const ItemDefinitionSchema = z
         visual,
         grip,
         handAt,
+        portable,
+        storage,
+        workPositions,
       },
       ctx,
     ) => {
@@ -562,8 +945,31 @@ export const ItemDefinitionSchema = z
         issue(['physical', 'handling'], `"${physical.handling}" needs a dynamic, unthrowable body`);
       }
       if (container) containerProblems(container, physical, interactions, visual.size, issue);
-      if (colliders && (physical.body !== 'static' || hinged)) {
-        issue(['colliders'], '"colliders" needs physical.body "static" (a hinged item: "carcass")');
+      if (portable && (physical.body !== 'dynamic' || !interactions.includes('grab'))) {
+        issue(['portable'], 'a portable apparatus needs a dynamic body and "grab"');
+      }
+      if (portable && physical.handling === 'free') {
+        issue(['physical', 'handling'], 'a portable apparatus is carried upright or long');
+      }
+      if (storage && (!colliders || physical.body !== 'static')) {
+        issue(['storage'], 'open storage needs a static body and "colliders" (its shelves)');
+      }
+      if (workPositions && physical.body !== 'static') {
+        issue(['workPositions'], 'work positions are on a static bench');
+      }
+      workPositions?.forEach(({ id, at: [x, z] }, i) => {
+        if (workPositions.findIndex((w) => w.id === id) !== i) {
+          issue(['workPositions', i, 'id'], 'duplicate work position');
+        }
+        if (Math.abs(x) > visual.size[0] / 2 || Math.abs(z) > visual.size[2] / 2) {
+          issue(['workPositions', i, 'at'], 'outside the bench top');
+        }
+      });
+      if (colliders && (physical.body === 'none' || physical.body === 'kinematic' || hinged)) {
+        issue(
+          ['colliders'],
+          '"colliders" needs physical.body "static" or "dynamic" (a hinged item: "carcass")',
+        );
       }
       seats?.forEach(({ id, center: [x, y, z] }, i) => {
         if (seats.findIndex((s) => s.id === id) !== i) issue(['seats', i, 'id'], 'duplicate seat');
@@ -605,6 +1011,13 @@ export const ItemDefinitionSchema = z
 
 export type ItemDefinition = z.infer<typeof ItemDefinitionSchema>;
 export type ContainerDefinition = NonNullable<ItemDefinition['container']>;
+
+/** The radius (m) of a sphere around an item's box (its sphere, for a ball), from its centre. */
+export function boundingRadius({
+  visual: { shape, size },
+}: Pick<ItemDefinition, 'visual'>): number {
+  return shape === 'sphere' ? size[0] / 2 : Math.hypot(size[0], size[1], size[2]) / 2;
+}
 
 /**
  * A container's own rules: one that pours or measures is carried glassware (dynamic, held upright,

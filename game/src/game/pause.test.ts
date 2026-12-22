@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { MemorySaveStorage } from '../persistence/SaveSystem';
 import type { Game } from './Game';
 import type { GameEvents } from './GameEvents';
+import { BOYLE, boyleSave, pushPiston } from './handBenchTesting';
 import { bootTestGame } from './testing';
+import { oldPhysicsHall } from './parkedPhysics';
 
 const H = 1 / 60;
 const LAB = 'physics-lab';
-const STAND = `${LAB}/spring`;
+const STAND = BOYLE.station; // by hand since N5-A: continued from a save of it assembled
 
 const frames = (game: Game, seconds: number) => {
   for (let i = 0; i < Math.round(seconds / H); i++) game.update(H);
@@ -15,9 +17,19 @@ const run = (game: Game) => game.experiments.find(STAND)?.run ?? null;
 
 /** New game, then the developer jump to the Physics Lab (setup only). */
 async function lab(storage = new MemorySaveStorage()) {
-  const booted = await bootTestGame({ storage });
+  const booted = await bootTestGame({ storage, content: oldPhysicsHall() });
   await booted.game.newGame('researcher-male');
   await booted.game.scenes.load(LAB);
+  const completed: GameEvents['ExperimentCompleted'][] = [];
+  booted.game.events.subscribe('ExperimentCompleted', (e) => completed.push(e));
+  return { ...booted, completed };
+}
+
+/** Continued from a save standing at Boyle's law assembled by hand (its piston is RUN). */
+async function boyle(storage = new MemorySaveStorage()) {
+  for (const [key, value] of (await boyleSave()).data) storage.write(key, value);
+  const booted = await bootTestGame({ storage, content: oldPhysicsHall() });
+  expect((await booted.game.continueGame()).ok).toBe(true);
   const completed: GameEvents['ExperimentCompleted'][] = [];
   booted.game.events.subscribe('ExperimentCompleted', (e) => completed.push(e));
   return { ...booted, completed };
@@ -38,9 +50,9 @@ describe('pause: nothing advances, and play resumes where it stopped', () => {
   });
 
   it('freezes a running experiment: its clock, its state, and no completion however long', async () => {
-    const { game, completed } = await lab();
+    const { game, completed } = await boyle();
     frames(game, 0.5);
-    expect(game.interaction.perform(`${LAB}/spring-run`, 'run')).toBe(true);
+    expect(pushPiston(game)).toBe(true);
     frames(game, 0.5);
     const paused = run(game)!;
     const [time, state] = [paused.time, paused.status];
@@ -54,12 +66,13 @@ describe('pause: nothing advances, and play resumes where it stopped', () => {
     // Resumed: one frame advances it by that frame, not by the pause.
     game.resume();
     game.update(H);
-    // (fixed 1 ms model steps: a frame of H advances it by H to within one step)
-    expect(Math.abs(run(game)!.time - (time + H))).toBeLessThanOrEqual(0.001 + 1e-9);
+    // (fixed model steps: a frame of H advances it by H to within one step)
+    const step = game.experiments.find(STAND)!.definition.simulation.timeStep;
+    expect(Math.abs(run(game)!.time - (time + H))).toBeLessThanOrEqual(step + 1e-9);
     // It still ends by itself, and only then counts as completed.
     for (let i = 0; run(game)!.status === 'running' && i < 100_000; i++) game.update(H);
     expect(completed.map((c) => c.endReason)).toEqual(['model']);
-    expect(game.state.progression.completedExperiments).toEqual(['hookes-law']);
+    expect(game.state.progression.completedExperiments).toEqual(['boyle']);
   });
 
   it('drops held keys and moves no one while paused', async () => {
@@ -75,7 +88,7 @@ describe('pause: nothing advances, and play resumes where it stopped', () => {
   });
 
   it('pauses only while playing, and a scene change ends a pause', async () => {
-    const { game } = await bootTestGame();
+    const { game } = await bootTestGame({ content: oldPhysicsHall() });
     game.pause(); // on the main menu
     expect(game.state.session.paused).toBe(false);
     await game.newGame('researcher-male');
@@ -92,11 +105,11 @@ describe('pause: nothing advances, and play resumes where it stopped', () => {
 describe('back to the main menu', () => {
   it('saves first, ends the run still running, and Continue restores the save', async () => {
     const storage = new MemorySaveStorage();
-    const { game } = await lab(storage);
+    const { game } = await boyle(storage);
     frames(game, 0.5);
     game.state.progression.completedExperiments.push('free-fall');
-    game.state.player.position = [4.3, 0, -3.85];
-    game.interaction.perform(`${LAB}/spring-run`, 'run');
+    expect(pushPiston(game)).toBe(true);
+    game.state.player.position = [5.567, 0, -2.382];
     frames(game, 0.5);
     expect(game.experiments.activeCount).toBe(1);
     game.pause();
@@ -112,7 +125,7 @@ describe('back to the main menu', () => {
     const resumed = await game.continueGame();
     expect(resumed.ok).toBe(true);
     expect(game.state.session.phase).toBe('playing');
-    game.state.player.position.forEach((v, i) => expect(v).toBeCloseTo([4.3, 0, -3.85][i]!, 3));
+    game.state.player.position.forEach((v, i) => expect(v).toBeCloseTo([5.567, 0, -2.382][i]!, 3));
     expect(game.state.progression.completedExperiments).toEqual(['free-fall']);
   });
 

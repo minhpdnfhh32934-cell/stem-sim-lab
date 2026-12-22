@@ -105,6 +105,8 @@ export class PauseMenu implements GameSystem {
     };
     texts();
     this.subscriptions.add(events.subscribe('LanguageChanged', texts));
+    // The run key's row follows the run mode.
+    this.subscriptions.add(events.subscribe('ControlSettingsChanged', texts));
     this.subscriptions.add(
       events.subscribe('PauseChanged', ({ paused }) => {
         this.root.classList.toggle('hidden', !paused);

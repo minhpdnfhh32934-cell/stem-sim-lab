@@ -63,7 +63,9 @@ export function arrivalPose(room: RoomDefinition, door: Placement): StandPose | 
  * (default STAND_CLEARANCE) of (x, z), or null. Footprints are the item's box rotated by
  * rotationY — a hinged item's: its carcass and its leaves both closed and swung wide open (UX3.1:
  * what is solid of it whichever its saved state); height is ignored, so anything above the floor
- * area counts (conservative).
+ * area counts (conservative). A piece on a shelf with no `stowed` box is not where its placement
+ * says: its shelf's stock lays it out (`gameplay/storage/stock.ts`; the layout check skips it too),
+ * so its placement's own position — on the floor before the oscilloscope bench, say — blocks nothing.
  */
 export function blockingPlacement(
   room: RoomDefinition,
@@ -75,6 +77,7 @@ export function blockingPlacement(
   for (const p of room.placements) {
     const item = itemOf(p.item);
     if (!item || item.physical.body === 'none') continue;
+    if (typeof p.params.shelf === 'string' && item.stowed === undefined) continue;
     const dx = x - p.position[0];
     const dz = z - p.position[2];
     const cos = Math.cos(p.rotationY);

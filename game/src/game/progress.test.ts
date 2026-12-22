@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { MemorySaveStorage } from '../persistence/SaveSystem';
+import type { MemorySaveStorage } from '../persistence/SaveSystem';
 import { parseSave } from '../persistence/saveData';
 import type { Game } from './Game';
 import type { GameEvents } from './GameEvents';
+import { BOYLE, boyleSave, pushPiston } from './handBenchTesting';
 import { bootTestGame } from './testing';
+import { oldPhysicsHall } from './parkedPhysics';
 
 const H = 1 / 60;
 const LAB = 'physics-lab';
-const STAND = `${LAB}/spring`;
+const STAND = BOYLE.station; // by hand since N5-A: continued from a save of it assembled
 const SLOT = 'simlab.save.slot-1';
 
 const frames = (game: Game, seconds: number) => {
@@ -26,12 +28,14 @@ const stored = (storage: MemorySaveStorage): string[] => {
   return save.value.progression.completedExperiments;
 };
 
-/** New game, the developer jump to the Physics Lab (which saves, as any scene load does). */
+/**
+ * Continued from a save standing at Boyle's law assembled by hand (its piston pushed in is RUN;
+ * Continue saves, as any scene load does).
+ */
 async function lab() {
-  const storage = new MemorySaveStorage();
-  const booted = await bootTestGame({ storage });
-  await booted.game.newGame('researcher-male');
-  await booted.game.scenes.load(LAB);
+  const storage = await boyleSave();
+  const booted = await bootTestGame({ storage, content: oldPhysicsHall() });
+  expect((await booted.game.continueGame()).ok).toBe(true);
   frames(booted.game, 0.5);
   const recorded: string[] = [];
   const failed: GameEvents['SaveFailed'][] = [];
@@ -46,17 +50,18 @@ describe('completion is saved when it happens', () => {
   it('a run ending by itself counts once, and is in storage at once — no door needed', async () => {
     const { game, storage, recorded } = await lab();
     expect(stored(storage)).toEqual([]);
-    expect(game.interaction.perform(`${LAB}/spring-run`, 'run')).toBe(true);
+    expect(pushPiston(game)).toBe(true);
     runToEnd(game);
     expect(run(game)?.status).toBe('completed');
-    expect(recorded).toEqual(['hookes-law']);
-    expect(stored(storage)).toEqual(['hookes-law']);
-    // Another run to its end: already completed, nothing new is recorded.
-    game.interaction.perform(`${LAB}/spring-reset`, 'reset');
-    game.interaction.perform(`${LAB}/spring-run`, 'run');
+    expect(recorded).toEqual(['boyle']);
+    expect(stored(storage)).toEqual(['boyle']);
+    // Another run to its end: already completed, nothing new is recorded. (The piston drawn back
+    // is RESET, pushed in again RUN.)
+    expect(pushPiston(game)).toBe(true);
+    expect(pushPiston(game)).toBe(true);
     runToEnd(game);
-    expect(recorded).toEqual(['hookes-law']);
-    expect(stored(storage)).toEqual(['hookes-law']);
+    expect(recorded).toEqual(['boyle']);
+    expect(stored(storage)).toEqual(['boyle']);
   });
 
   it('a run cut off by the time limit is neither recorded nor saved as completed', async () => {
@@ -78,9 +83,11 @@ describe('completion is saved when it happens', () => {
 
   it('a stopped run is not completed, in memory or in storage', async () => {
     const { game, storage, recorded } = await lab();
-    game.interaction.perform(`${LAB}/spring-run`, 'run');
+    pushPiston(game);
     frames(game, 0.5);
-    game.interaction.perform(`${LAB}/spring-stop`, 'stop');
+    // A push has no STOP by hand (the piston goes to its stop): the station's STOP command, as
+    // leaving the scene or a LAN player gives it.
+    game.experiments.stop(STAND);
     expect(run(game)?.status).toBe('stopped');
     frames(game, 1);
     game.save(); // even saved afterwards
@@ -90,7 +97,7 @@ describe('completion is saved when it happens', () => {
 
   it('a paused run never completes, so nothing is saved for it', async () => {
     const { game, storage, recorded } = await lab();
-    game.interaction.perform(`${LAB}/spring-run`, 'run');
+    pushPiston(game);
     frames(game, 0.5);
     game.pause();
     frames(game, 60);
@@ -104,15 +111,15 @@ describe('completion is saved when it happens', () => {
     storage.write = () => {
       throw new Error('quota exceeded');
     };
-    game.interaction.perform(`${LAB}/spring-run`, 'run');
+    pushPiston(game);
     runToEnd(game);
-    expect(recorded).toEqual(['hookes-law']);
+    expect(recorded).toEqual(['boyle']);
     expect(failed).toEqual([{ slot: 'slot-1', reason: 'quota exceeded' }]);
-    expect(game.state.progression.completedExperiments).toEqual(['hookes-law']); // kept
+    expect(game.state.progression.completedExperiments).toEqual(['boyle']); // kept
     expect(stored(storage)).toEqual([]); // not claimed as saved
     storage.write = write; // storage works again: the next save point writes it
     expect(game.save()?.ok).toBe(true);
-    expect(stored(storage)).toEqual(['hookes-law']);
+    expect(stored(storage)).toEqual(['boyle']);
   });
 });
 
@@ -139,6 +146,7 @@ describe('old and incomplete saves still load', () => {
       papers: [], // v11: no test papers, no marks
       scores: [],
       calls: {}, // v12: no call made to a squad
+      notices: ['wing-rebuilt'], // v18: in the Physics wing when it was rebuilt by topic room
     });
   });
 

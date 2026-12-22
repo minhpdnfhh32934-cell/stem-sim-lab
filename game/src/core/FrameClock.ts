@@ -38,7 +38,14 @@ export class FrameClock {
     if (cap > 0) {
       const interval = 1000 / cap;
       if (now < this.next - TOLERANCE_MS) return null;
-      this.next = now - this.next >= interval ? now + interval : this.next + interval;
+      const late = now - this.next;
+      // A frame within the tolerance of the beat moves the beat onto it: the beat stays locked to
+      // the display's vsync, so a display a hair off the cap (60.05 Hz at 60, 119.9 Hz at 60)
+      // never drifts into a skipped or doubled frame. Further off, the beat keeps its own time.
+      this.next =
+        late >= interval
+          ? now + interval
+          : (Math.abs(late) <= TOLERANCE_MS ? now : this.next) + interval;
     }
     this.ran++;
     this.longest = Math.max(this.longest, now - this.last);

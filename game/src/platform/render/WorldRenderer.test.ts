@@ -1,10 +1,22 @@
 import * as THREE from 'three';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Game } from '../../game/Game';
+import labItems from '../../content/items.json';
 import { bootTestGame } from '../../game/testing';
+import { type ItemDefinition, ItemDefinitionSchema } from '../../gameplay/item';
 import type { SceneDefinition } from '../../world/definitions';
 import { LIGHT_SLOTS } from '../../world/lighting';
-import { warmBatch, warmEnd, WorldRenderer } from './WorldRenderer';
+import {
+  entryWarmBatch,
+  presetPixelRatioCap,
+  programReady,
+  shadowKind,
+  warmBatch,
+  warmEnd,
+  warmPace,
+  WorldRenderer,
+} from './WorldRenderer';
+import { oldPhysicsHall } from '../../game/parkedPhysics';
 
 // Characterization: the lights setLighting gives each world scene — since phase UX2 each room's own
 // lights under its fixtures (world/lighting.ts) in a fixed pool, no sun — and the graphics
@@ -16,6 +28,7 @@ type WorldScene = Extract<SceneDefinition, { kind: 'world' }>;
 /** The private parts of WorldRenderer read here. */
 interface Lights {
   setLighting(mode: WorldScene['lighting']): void;
+  applyAmbient(): void;
   readonly sun: THREE.DirectionalLight;
   readonly fill: THREE.DirectionalLight;
   readonly hemisphere: THREE.HemisphereLight;
@@ -26,7 +39,7 @@ let game: Game;
 const renderers: WorldRenderer[] = [];
 
 beforeEach(async () => {
-  ({ game } = await bootTestGame());
+  ({ game } = await bootTestGame({ content: oldPhysicsHall() }));
 });
 
 afterEach(() => {
@@ -73,27 +86,28 @@ describe('WorldRenderer lighting (characterization)', () => {
     load(view, scene('physics-lab'));
     expect(view.sun.visible).toBe(false);
     expect(view.fill.visible).toBe(false);
-    // Keys first (the lab, the range, the bay), then the fills; each 2 cm under its fixture,
-    // shining straight down to the floor. Phase T-1a: the lab 18 m long and 4 m high (24 × 5 since U-2), its key at
-    // its middle; the bay's fill gone (the budget), the dark optics room lit by its one fill; the
-    // teacher's corner lit (a fill over its bench, one over its cabinets).
+    // Keys first (the hall, the tall-rig corner), then the fills; each 2 cm under its fixture,
+    // shining straight down to the floor. Phase N1: the wing one hall (27.75 × 24 × 6 m), its key
+    // at its middle, a fill in each quarter and one over the teacher's bench; the corner lit by
+    // its key alone (the budget), the dark optics booth by its one fill.
     expect(lit(view)).toEqual([
-      { at: [7, 4.92, 0], to: [7, 0, 0], casts: true }, // Phase U-2: the lab 24 × 15 × 5 m
-      { at: [6, 5.92, 11.75], to: [6, 0, 11.75], casts: true },
-      { at: [0, 4.42, -11.75], to: [0, 0, -11.75], casts: true }, // the bay's key over its middle
-      { at: [0.333, 4.92, 0], to: [0.333, 0, 0], casts: false },
-      { at: [13.667, 4.92, 0], to: [13.667, 0, 0], casts: false },
-      { at: [-2.333, 4.92, -4.474], to: [-2.333, 0, -4.474], casts: false }, // the teacher's bench
-      { at: [-2.333, 4.92, 4.211], to: [-2.333, 0, 4.211], casts: false }, // its cabinets
-      { at: [18, 5.92, 11.75], to: [18, 0, 11.75], casts: false },
-      { at: [24.25, 3.42, -2.2], to: [24.25, 0, -2.2], casts: false },
+      { at: [9, 5.92, 0], to: [9, 0, 0], casts: true }, // the hall's key
+      { at: [27, 4.92, -5], to: [27, 0, -5], casts: true }, // the corner's key
+      { at: [1, 5.92, -7], to: [1, 0, -7], casts: false },
+      { at: [17, 5.92, -7], to: [17, 0, -7], casts: false },
+      { at: [1, 5.92, 7], to: [1, 0, 7], casts: false },
+      { at: [17, 5.92, 7], to: [17, 0, 7], casts: false },
+      { at: [-2.333, 5.92, 9], to: [-2.333, 0, 9], casts: false }, // the teacher's bench
+      // The optics booth's, over its benches' middle since Phú 2026-12-11 (z 5.6 before: its cone,
+      // kept inside the walls, reached only the front row).
+      { at: [27, 4.92, 7.6], to: [27, 0, 7.6], casts: false },
     ]);
     expect(view.roomLights.slots).toHaveLength(LIGHT_SLOTS.key + LIGHT_SLOTS.other);
     // Lighting polish: the labs' keys fade over 0.25 of their cone (the content's), the fills 0.6.
     const on = view.roomLights.slots.filter((s) => s.intensity > 0);
-    expect(on.map((s) => s.penumbra)).toEqual([0.25, 0.25, 0.25, ...Array<number>(6).fill(0.6)]);
-    // Shadow casters: the three keys only, as before.
-    expect(on.filter((s) => s.castShadow)).toHaveLength(3);
+    expect(on.map((s) => s.penumbra)).toEqual([0.25, 0.25, ...Array<number>(6).fill(0.6)]);
+    // Shadow casters: the keys only, as before (two since Phase N1: the hall and the corner).
+    expect(on.filter((s) => s.castShadow)).toHaveLength(2);
   });
 
   it('every world scene shares the lighting of the scenes its doors join: all enhanced', () => {
@@ -123,14 +137,37 @@ describe('WorldRenderer lighting (characterization)', () => {
   it.each([
     ['medium', 0.408], // 0.8 − 4.9 × 0.08: the hemisphere gives way to the room light
   ] as const)(
-    'physics-lab at %s quality: room lights, three key shadows, hemisphere %s',
+    'physics-lab at %s quality: room lights, two key shadows, hemisphere %s',
     (quality, sky) => {
       game.setGraphicsQuality(quality);
       const view = lights();
       load(view, scene('physics-lab'));
-      expect(lit(view).filter((l) => l.casts)).toHaveLength(3);
+      expect(lit(view).filter((l) => l.casts)).toHaveLength(2); // Phase N1: the hall's, the corner's
       expect(view.sun.visible).toBe(false);
       expect(view.hemisphere.intensity).toBeCloseTo(sky, 6);
+    },
+  );
+
+  it.each([
+    ['medium', 1.6, 0.408],
+    ['high', 1.6, 0.408],
+    ['low', 1.25, 1.25], // one light over the scene: no room light, no dark-room share
+  ] as const)(
+    'physics-lab at %s quality: the hemisphere %s in the dark optics booth, %s in the hall',
+    (quality, booth, hall) => {
+      // 2026-12-12: in the booth (rooms.json `dark`) the hemisphere keeps DARK_ROOM_AMBIENT and
+      // gives no way to the room light (at High its own, captured near black); it read as black
+      // walls with 0.408.
+      game.setGraphicsQuality(quality);
+      const view = lights();
+      load(view, scene('physics-lab'));
+      const at = (x: number, z: number) => {
+        game.state.player.position = [x, 0, z];
+        view.applyAmbient();
+        return view.hemisphere.intensity;
+      };
+      expect(at(27, 7.2)).toBeCloseTo(booth, 6); // between the booth's rows
+      expect(at(9, 0)).toBeCloseTo(hall, 6); // the hall, under its key
     },
   );
 
@@ -141,11 +178,12 @@ describe('WorldRenderer lighting (characterization)', () => {
     expect(lit(view)).toEqual([]);
     expect(view.sun.visible).toBe(true);
     expect(view.sun.castShadow).toBe(false);
-    // Fitted to the wing of Phase U-2 (x −5 … 29.25).
-    expect(view.sun.position.toArray()).toEqual([21.125, 22, 6]);
-    expect(view.sun.target.position.toArray()).toEqual([12.125, 0, 0]);
+    // Fitted to the wing of Phase N1 (x −5 … 31, z −12 … 12); since Phú 2026-12-11 x −5 … 33 (the
+    // optics booth 2 m wider east).
+    expect(view.sun.position.toArray()).toEqual([23, 22, 6]);
+    expect(view.sun.target.position.toArray()).toEqual([14, 0, 0]);
     expect(view.fill.visible).toBe(true);
-    expect(view.fill.position.toArray()).toEqual([2.125, 6, -8]);
+    expect(view.fill.position.toArray()).toEqual([4, 6, -8]);
     expect(view.hemisphere.intensity).toBe(1.25);
   });
 
@@ -322,6 +360,52 @@ describe('entity paints', () => {
   });
 });
 
+// 2026-12-13 (N11 loading): a world entry's warm-up, under the entering transition, follows the
+// time its own batches take to draw.
+describe('the warm-up of a world entry', () => {
+  it('draws as many a frame as its last batch would in the target time', () => {
+    expect(entryWarmBatch(64, 10, 40)).toBe(256); // 4 times as many, at most
+    expect(entryWarmBatch(64, 20, 40)).toBe(128);
+    expect(entryWarmBatch(64, 80, 40)).toBe(32); // a slow batch: half
+    expect(entryWarmBatch(64, 0, 40)).toBe(256); // nothing measured: the most growth
+    expect(entryWarmBatch(1, 500, 40)).toBe(1); // always one
+    expect(entryWarmBatch(0, 5, 40)).toBe(4); // an empty batch counts as one
+  });
+
+  it('draws a lab’s 1412 first draws in a handful of frames when they are quick', () => {
+    let batch = 64;
+    let drawn = 0;
+    let frames = 0;
+    for (; drawn < 1412; frames++) {
+      drawn += batch;
+      batch = entryWarmBatch(batch, batch * 0.1, 40); // 0.1 ms an object
+    }
+    expect(frames).toBeLessThanOrEqual(5); // 64, 256, then 400 a frame (40 ms at 0.1 ms each)
+  });
+});
+
+// 2026-12-13 (N11 loading): every kind of shadow caster's depth program is drawn once in a warm-up.
+describe('the kinds of shadow caster a warm-up draws in a shadow pass', () => {
+  const box = new THREE.BoxGeometry();
+  it('tells apart what picks three’s depth program, and nothing else', () => {
+    const plain = new THREE.MeshStandardMaterial();
+    const red = new THREE.MeshStandardMaterial({ color: 'red' });
+    const cutout = new THREE.MeshStandardMaterial({ map: new THREE.Texture(), alphaTest: 0.5 });
+    const mapped = new THREE.MeshStandardMaterial({ map: new THREE.Texture() });
+    const twoSided = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide });
+    const kind = (o: THREE.Object3D) => shadowKind(o);
+    expect(kind(new THREE.Mesh(box, plain))).toBe(kind(new THREE.Mesh(box, red))); // colour: same
+    expect(kind(new THREE.Mesh(box, plain))).toBe(kind(new THREE.Mesh(box, mapped))); // no alpha test
+    expect(kind(new THREE.Mesh(box, cutout))).not.toBe(kind(new THREE.Mesh(box, plain)));
+    expect(kind(new THREE.Mesh(box, twoSided))).not.toBe(kind(new THREE.Mesh(box, plain)));
+    const instanced = new THREE.InstancedMesh(box, plain, 2);
+    expect(kind(instanced)).not.toBe(kind(new THREE.Mesh(box, plain)));
+    const coloured = new THREE.InstancedMesh(box, plain, 2);
+    coloured.setColorAt(0, new THREE.Color('red'));
+    expect(kind(coloured)).not.toBe(kind(instanced));
+  });
+});
+
 describe('the warm-up before a door opens', () => {
   it('draws fewer a frame after slow frames, but only for a second: then more, whatever the frames', () => {
     const usual = 0.06; // ~17 FPS before the scene behind came
@@ -350,5 +434,269 @@ describe('the warm-up before a door opens', () => {
     expect(warmEnd(objects, 3, 40, bytes)).toBe(4); // 9 alone: still drawn
     expect(warmEnd(objects, 4, 2, bytes)).toBe(6); // the batch's count still holds
     expect(warmEnd(objects, 6, 40, bytes)).toBe(7);
+    expect(warmEnd(objects, 0, 40, bytes, 16e6)).toBe(3); // a slower frame's: 3 + 4 + 2, not 9 more
+  });
+
+  it('grows its budgets with the usual frame: a 60 Hz frame’s at 60 Hz and up, at most 8 times', () => {
+    expect(warmPace(1 / 144)).toBe(1);
+    expect(warmPace(1 / 60)).toBeCloseTo(1, 9);
+    expect(warmPace(1 / 30)).toBeCloseTo(2, 9);
+    expect(warmPace(0.125)).toBeCloseTo(7.5, 9); // SwiftShader in a hall's doorway, ~8 FPS
+    expect(warmPace(1)).toBe(8);
+    // At ~8 FPS the most a frame is 300 objects, not 40: a hall's ~1000 first draws in a few frames.
+    let batch = Math.round(8 * warmPace(0.125));
+    let drawn = 0;
+    let frames = 0;
+    for (let elapsed = 0; drawn < 1000; frames++) {
+      elapsed += 0.125;
+      batch = warmBatch(batch, 0.125, 0.125, elapsed, Math.round(40 * warmPace(0.125)));
+      drawn += batch;
+    }
+    expect(batch).toBe(300);
+    expect(frames).toBeLessThanOrEqual(6);
+  });
+});
+
+describe('the studio’s pieces still in their stores (Phase N8b)', () => {
+  /** The private parts read here. */
+  interface Studio {
+    storedPiece(item: ItemDefinition): THREE.Object3D;
+    readonly props: {
+      get(prop: string, size: readonly number[]): readonly { geometry: unknown }[];
+    };
+    readonly studio: { readonly ownedGeometry: readonly unknown[] };
+  }
+
+  it('draws one as its prop, sharing the cache’s geometry (the studio owns none); a box without one', () => {
+    const renderer = new WorldRenderer({} as HTMLElement, game, {} as HTMLCanvasElement);
+    renderers.push(renderer);
+    const view = renderer as unknown as Studio;
+    const gate = ItemDefinitionSchema.parse(
+      (labItems as { id: string }[]).find((item) => item.id === 'light-gate'),
+    );
+    const piece = view.storedPiece(gate) as THREE.Mesh;
+    const parts = view.props.get(gate.visual.prop ?? '', gate.visual.size);
+    expect(piece.geometry).toBe(
+      parts.find((p) => (p as { finish?: string }).finish === 'body')?.geometry,
+    );
+    expect(piece.children.length).toBe(parts.length - 1);
+    expect(view.studio.ownedGeometry).toHaveLength(0);
+    const plain = game.content.items
+      .all()
+      .find((item) => !item.visual.prop && item.visual.shape === 'box');
+    if (plain) {
+      view.storedPiece(plain);
+      expect(view.studio.ownedGeometry).toHaveLength(1);
+    }
+  });
+});
+
+// 2026-12-14 (N11 round 4): what is made for a scene being attached besides its views and decor (a
+// coming-soon sign, a launcher's trail) is held out of sight until its shaders are compiled: shown
+// at once, the wing's sign compiled its program inside a frame on the way to the hub's door (0.23 s
+// on an RTX 5070 laptop at Medium).
+describe('what is made for a scene being attached', () => {
+  interface AttachView {
+    readonly settling: Set<string>;
+    holdForAttach(roomId: string, objects: THREE.Object3D[]): void;
+    precompile(sceneId: string): Promise<void>;
+  }
+  const PENDING = 2 ** 31; // layer 31 (three keeps the mask unsigned)
+
+  it('is held off every layer drawn until its scene is compiled, then shown; elsewhere left as it is', async () => {
+    await game.newGame('researcher-male');
+    await game.scenes.load('physics-lab');
+    const renderer = new WorldRenderer({} as HTMLElement, game, {} as HTMLCanvasElement);
+    renderers.push(renderer);
+    const view = renderer as unknown as AttachView;
+    const [room, other] = game.world.roomsOf('physics-lab').map((r) => r.id);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshStandardMaterial());
+    const trail = new THREE.Group();
+    trail.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()));
+    const elsewhere = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    view.settling.add(room!);
+    view.holdForAttach(room!, [sign, trail]);
+    view.holdForAttach(other ?? 'no-room', [elsewhere]); // not settling: drawn as made
+    expect(sign.layers.mask).toBe(PENDING);
+    expect(trail.children[0]!.layers.mask).toBe(PENDING);
+    expect(elsewhere.layers.mask).toBe(1);
+    // Its precompile (here without WebGL: nothing to compile) shows them and ends the hold.
+    await view.precompile('physics-lab');
+    expect(sign.layers.mask).toBe(1);
+    expect(trail.children[0]!.layers.mask).toBe(1);
+    expect(view.settling.has(room!)).toBe(false);
+    const late = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    view.holdForAttach(room!, [late]);
+    expect(late.layers.mask).toBe(1);
+  });
+});
+
+// 2026-12-14 (N11 wing entry): a program another compile issued and the GPU process is still
+// linking is not kept (its first use would wait for the link inside the task: 0.19–0.49 s of one
+// frame on the walk up to the Physics door, RTX 5070 laptop, Medium); kept once it is ready.
+describe('programs kept from compiles', () => {
+  interface KeepView {
+    keepPrograms(renderer: THREE.WebGLRenderer): void;
+    readonly warmPrograms: Set<unknown>;
+  }
+  const program = (ready: boolean | null) => ({
+    usedTimes: 1,
+    ...(ready === null ? {} : { isReady: () => ready }),
+    getUniforms: vi.fn(),
+    getAttributes: vi.fn(),
+  });
+
+  it('keeps only those linked, asking without waiting; one still linking kept later', () => {
+    const renderer = new WorldRenderer({} as HTMLElement, game, {} as HTMLCanvasElement);
+    renderers.push(renderer);
+    const view = renderer as unknown as KeepView;
+    const linking = program(false);
+    const linked = program(true);
+    const plain = program(null); // no parallel compile: linked at once
+    const device = {
+      info: { programs: [linking, linked, plain] },
+    } as unknown as THREE.WebGLRenderer;
+    expect(programReady(linking as unknown as THREE.WebGLProgram)).toBe(false);
+    expect(programReady(plain as unknown as THREE.WebGLProgram)).toBe(true);
+    view.keepPrograms(device);
+    expect(view.warmPrograms.has(linking)).toBe(false);
+    expect(linking.getUniforms).not.toHaveBeenCalled();
+    expect(view.warmPrograms.has(linked)).toBe(true);
+    expect(linked.getUniforms).toHaveBeenCalledTimes(1);
+    expect(linked.usedTimes).toBe(2);
+    expect(view.warmPrograms.has(plain)).toBe(true);
+    linking.isReady = () => true;
+    view.keepPrograms(device);
+    expect(view.warmPrograms.has(linking)).toBe(true);
+    expect(linked.getUniforms).toHaveBeenCalledTimes(1); // kept once
+  });
+});
+
+describe('door-gated visibility in WorldRenderer (physics-lab)', () => {
+  interface SleepView {
+    setLighting(mode: WorldScene['lighting']): void;
+    addEntity(entity: unknown): void;
+    objectsOf(roomId: string): THREE.Object3D[];
+    readonly roomLights: { readonly slots: readonly THREE.SpotLight[] };
+    readonly sleep: {
+      judge(x: number, z: number): void;
+      update(dt: number, x: number, z: number): void;
+      isAsleep(id: string): boolean;
+      isHidden(id: string): boolean;
+      isVisible(id: string): boolean;
+    };
+    readonly roomVisible: (id: string) => boolean;
+  }
+
+  it('releases waves-optics lights while shut (> 2.7 m) and restores them the same frame a leaf opens', async () => {
+    await game.newGame('researcher-male');
+    await game.scenes.load('physics-lab');
+    const renderer = new WorldRenderer({} as HTMLElement, game, {} as HTMLCanvasElement);
+    renderers.push(renderer);
+    const view = renderer as unknown as SleepView;
+    view.setLighting('enhanced');
+    for (const id of ['physics-lab/door-optics-leaf-a', 'physics-lab/door-optics-leaf-b']) {
+      view.addEntity(game.world.entity(id));
+    }
+
+    const hasOpticsLight = () =>
+      view.roomLights.slots.some(
+        (s) =>
+          s.intensity > 0 &&
+          Math.abs(s.position.x - 27) < 0.1 &&
+          Math.abs(s.position.z - 7.6) < 0.1,
+      );
+    expect(hasOpticsLight()).toBe(true);
+
+    // Stand in physics-lab 5 m west of waves-optics sliding door (22.875, 4.6) -> awake, hidden.
+    view.sleep.judge(17.875, 4.6);
+    expect(view.sleep.isAsleep('waves-optics')).toBe(false);
+    expect(view.sleep.isHidden('waves-optics')).toBe(true);
+    expect(view.sleep.isVisible('waves-optics')).toBe(false);
+    expect(view.roomVisible('waves-optics')).toBe(false);
+    expect(view.sleep.isVisible('pendulum-bay')).toBe(true);
+    expect(hasOpticsLight()).toBe(false);
+
+    // Move player near the door so SlidingSystem starts sliding a leaf open (within near = 2.2 m).
+    game.state.player.position = [21.0, 0, 4.6];
+    game.sliders.update(1 / 60);
+    expect(game.sliders.fraction('physics-lab/door-optics-leaf-a')).toBeGreaterThan(0);
+
+    // Even standing back at 5 m, the opening leaf shows waves-optics on that very same 16 ms frame.
+    view.sleep.update(1 / 60, 17.875, 4.6);
+    expect(view.sleep.isVisible('waves-optics')).toBe(true);
+    expect(view.roomVisible('waves-optics')).toBe(true);
+    expect(hasOpticsLight()).toBe(true);
+
+    // Slider leaves are excluded from objectsOf('physics-lab') so they stay drawn from inside waves-optics.
+    const leafGroupNames = view.objectsOf('physics-lab').map((o) => o.name);
+    expect(leafGroupNames).not.toContain('physics-lab/door-optics-leaf-a');
+    expect(leafGroupNames).not.toContain('physics-lab/door-optics-leaf-b');
+  });
+});
+
+// N11, 2026-12-14: Medium on integrated GPUs caps pixel ratio at 1 (as Low does), while discrete
+// GPUs and software renderers keep Medium's 1.5 cap.
+describe('Medium pixel-ratio cap on integrated GPUs (N11, 2026-12-14)', () => {
+  const IGPU = 'ANGLE (AMD, AMD Radeon(TM) 610M (0x0000164E) Direct3D11 vs_5_0 ps_5_0, D3D11)';
+  const INTEL = 'ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)';
+  const SW = 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))';
+  const DGPU = 'ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Laptop GPU Direct3D11 vs_5_0 ps_5_0)';
+
+  it('caps Medium at 1 on integrated GPUs while keeping 1.5 on discrete and software renderers', () => {
+    expect(presetPixelRatioCap('medium', IGPU)).toBe(1);
+    expect(presetPixelRatioCap('medium', INTEL)).toBe(1);
+    expect(presetPixelRatioCap('medium', DGPU)).toBe(1.5);
+    expect(presetPixelRatioCap('medium', SW)).toBe(1.5);
+    expect(presetPixelRatioCap('medium', '')).toBe(1.5);
+    expect(presetPixelRatioCap('low', DGPU)).toBe(1);
+    expect(presetPixelRatioCap('high', IGPU)).toBe(Infinity);
+  });
+});
+
+describe('what follows the rooms drawn reads this frame’s (review of a458d2e, 2026-12-16)', () => {
+  type Followed = {
+    sleep: { update(dt: number, x: number, z: number): void; isVisible(id: string): boolean };
+    mirrors: { update(eye: THREE.Vector3, drawn: (roomId: string) => boolean): void };
+    npcActors: { drawnAt(x: number, z: number): boolean };
+    followSleep(dt: number, x: number, z: number): void;
+  };
+  const followed = () => {
+    const renderer = new WorldRenderer({} as HTMLElement, game, {} as HTMLCanvasElement);
+    renderers.push(renderer);
+    return renderer as unknown as Followed;
+  };
+
+  it('the mirrors judge their rooms after room sleep has, in the same frame', () => {
+    const r = followed();
+    let drawn = true;
+    const order: string[] = [];
+    vi.spyOn(r.sleep, 'update').mockImplementation(() => {
+      order.push('sleep');
+      drawn = false; // the room put to sleep (or shown) by this frame's judgement
+    });
+    vi.spyOn(r.sleep, 'isVisible').mockImplementation(() => drawn);
+    const seen: boolean[] = [];
+    vi.spyOn(r.mirrors, 'update').mockImplementation((_eye, isDrawn) => {
+      order.push('mirrors');
+      seen.push(isDrawn('preparation-room'));
+    });
+    r.followSleep(1 / 60, 0, 0);
+    expect(order).toEqual(['sleep', 'mirrors']);
+    expect(seen).toEqual([false]); // this frame's rooms, not the last frame's
+  });
+
+  it('a person’s room drawn is read from room sleep when asked, never kept from before', () => {
+    const r = followed();
+    game.world.setRooms([game.content.rooms.get('preparation-room')]);
+    let drawn = false;
+    vi.spyOn(r.sleep, 'isVisible').mockImplementation(() => drawn);
+    const room = game.content.rooms.get('preparation-room');
+    const x = (room.bounds.min[0] + room.bounds.max[0]) / 2;
+    const z = (room.bounds.min[2] + room.bounds.max[2]) / 2;
+    expect(r.npcActors.drawnAt(x, z)).toBe(false);
+    drawn = true;
+    expect(r.npcActors.drawnAt(x, z)).toBe(true);
+    expect(r.npcActors.drawnAt(1e4, 1e4)).toBe(true); // in no room: drawn, as before
   });
 });

@@ -189,6 +189,12 @@ export interface SpringHanger {
   readonly group: THREE.Group;
   /** The spring's length (m), from its top loop to its bottom loop — as the run gives it. */
   pose(length: number): void;
+  /**
+   * Assembled by hand (Phase N3): the spring drawn only once one hangs from the hook, the hanger
+   * (eye, stem, pointer, base) once it hangs from the spring, its own stack of discs only at a
+   * desk — slotted masses hung by hand are drawn as themselves. Allocates nothing.
+   */
+  show(spring: boolean, hanger: boolean, discs: boolean): void;
   dispose(): void;
 }
 
@@ -259,12 +265,13 @@ export function buildSpringHanger(stand: SpringStand, hook: THREE.Vector3): Spri
   pointer.castShadow = false;
   const discs = 5;
   const disc = (s - plate) / discs;
-  copies(
+  const stack = copies(
     keep(new THREE.CylinderGeometry(s / 2 - 0.002, s / 2 - 0.002, disc - 0.001, 24)),
     brass,
     Array.from({ length: discs }, (_, i) => at(0, stackTop - (i + 0.5) * disc, 0)),
     hanger,
-  ).name = 'masses';
+  );
+  stack.name = 'masses';
   const base = mesh(keep(new THREE.CylinderGeometry(s / 2, s / 2, plate, 24)), steel, hanger);
   base.name = 'hanger-base';
   base.position.y = stackTop - s + plate / 2;
@@ -277,7 +284,15 @@ export function buildSpringHanger(stand: SpringStand, hook: THREE.Vector3): Spri
     hanger.position.y = -length;
   };
   pose(stand.naturalLength); // until its session exists (the scene's stations attach after spawning)
-  return { group, pose, dispose: () => kit.dispose() };
+  const hangerParts = [eye, stem, collar, pointer, base];
+  const show = (spring: boolean, hung: boolean, stacked: boolean) => {
+    topLoop.visible = spring;
+    coil.visible = spring;
+    bottomLoop.visible = spring;
+    for (const part of hangerParts) part.visible = hung;
+    stack.visible = hung && stacked;
+  };
+  return { group, pose, show, dispose: () => kit.dispose() };
 }
 
 /** The coil's mesh: its rings of vertices and the faces between them; `stretchSpring` places them. */

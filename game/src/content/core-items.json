@@ -174,7 +174,8 @@
       "kind": "sit",
       "spots": [
         {
-          "at": [0, 0.01, 0]
+          "at": [0, 0.01, 0],
+          "yaw": 0
         }
       ]
     }
@@ -618,10 +619,10 @@
   {
     "id": "teacher-sink",
     "displayName": "Sink",
-    "description": "The teacher's hand-wash sink. It cannot be used yet.",
+    "description": "The teacher's hand-wash sink.",
     "vi": {
       "displayName": "Bồn rửa",
-      "description": "Bồn rửa tay của giáo viên. Hiện chưa sử dụng được."
+      "description": "Bồn rửa tay của giáo viên."
     },
     "category": "structure",
     "physical": {
@@ -1183,6 +1184,25 @@
       "color": "#f4f6f8",
       "material": "satin",
       "prop": "whiteboard"
+    }
+  },
+  {
+    "id": "board-lamp",
+    "displayName": "Board light",
+    "vi": {
+      "displayName": "Đèn rọi bảng"
+    },
+    "category": "structure",
+    "tags": ["decor"],
+    "physical": {
+      "massKg": 1,
+      "body": "none"
+    },
+    "visual": {
+      "shape": "box",
+      "size": [1.4, 0.04, 0.09],
+      "color": "#eaf2fb",
+      "material": "light"
     }
   },
   {
@@ -2365,10 +2385,10 @@
   {
     "id": "phone",
     "displayName": "Phone",
-    "description": "Your own phone. Choose it and press Q (or P at any time) to take it out; the number keys dial, E calls, F deletes, Q puts it away. In Vietnam: 114 fire and rescue, 113 police, 115 ambulance.",
+    "description": "Your own phone. Choose it and press Q (or P at any time) to take it out; the number keys dial, E calls, G deletes, Q puts it away. In Vietnam: 114 fire and rescue, 113 police, 115 ambulance.",
     "vi": {
       "displayName": "Điện thoại",
-      "description": "Điện thoại của em. Chọn nó rồi nhấn Q (hoặc P bất cứ lúc nào) để lấy ra; các phím số để bấm số, E để gọi, F để xóa, Q để cất. Ở Việt Nam: 114 cứu hỏa và cứu nạn, 113 công an, 115 cấp cứu."
+      "description": "Điện thoại của em. Chọn nó rồi nhấn Q (hoặc P bất cứ lúc nào) để lấy ra; các phím số để bấm số, E để gọi, G để xóa, Q để cất. Ở Việt Nam: 114 cứu hỏa và cứu nạn, 113 công an, 115 cấp cứu."
     },
     "category": "equipment",
     "tags": ["phone"],

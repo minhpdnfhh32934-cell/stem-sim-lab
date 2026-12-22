@@ -557,7 +557,7 @@
   animation: live-pop 0.5s var(--l-spring) 0.15s both;
 }
 
-/* ---- 11. Dialogs (Ultra's consent and its warning, on the page's body) --------------------- */
+/* ---- 11. Dialogs (High's consent and its warning, on the page's body) --------------------- */
 body.live-ui .menu-dialog-backdrop .menu-dialog {
   border: 3px solid var(--l-ink);
   border-radius: 0;

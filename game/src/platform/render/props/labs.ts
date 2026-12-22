@@ -450,7 +450,7 @@ const extinguisher: PropBuilder = ([w = 0, h = 0]) => {
   ];
   const [sx, sy] = [w / 0.16, h / (top - bottom)];
   const parts = scaled([part('body', true, body), part('trim', false, trim)], sx, sy, sx);
-  // Ultra only (render/detail.ts): what a close look at a real one shows — the shell's rolled
+  // High only (render/detail.ts): what a close look at a real one shows — the shell's rolled
   // seams and foot ring; the safety pin through the valve with its pull ring and tamper seal, the
   // valve's knurled collar, the hose's ribs and couplings, the horn's ribs.
   const ring = (radius: number, tube: number, y: number, x = 0, z = 0, turn = Math.PI / 2) =>
@@ -816,6 +816,117 @@ const tap: PropBuilder = ([w = 0, h = 0, d = 0]) => {
   );
 };
 
+/** How deep the O-desk's band is: a `lab-bench-wide`'s depth, the ring benches it is drawn over. */
+export const RING_BAND = 16 / 15;
+/** Its outer corners' radius: small, so a piece set down at a corner still stands on the top. */
+const RING_CORNER = 0.06;
+/** A 40 mm worktop on a 12 mm steel shadow line, over the carcass and its kick plinth. */
+const RING_TOP = 0.04;
+const RING_LINE = 0.012;
+
+/**
+ * The O's outline `inset` m inside its edges (its outer corners rounded), in the item's x and z:
+ * one closed outline round the whole band and its middle a hole, open nowhere (2026-12-12: the west
+ * way in closed, "one continuous O"), so what is extruded from it is one piece with no joint anywhere
+ * along the ring. Symmetric in z (the extrusion's turn flips it).
+ */
+export function ringOutline(w: number, d: number, inset: number): THREE.Shape {
+  const [x0, x1, z0, z1] = [-w / 2 + inset, w / 2 - inset, -d / 2 + inset, d / 2 - inset];
+  const band = RING_BAND - 2 * inset;
+  const [xi0, xi1, zi0, zi1] = [x0 + band, x1 - band, z0 + band, z1 - band];
+  const r = Math.max(0.004, RING_CORNER - inset);
+  const s = new THREE.Shape();
+  s.moveTo(x0, z1 - r);
+  s.absarc(x0 + r, z1 - r, r, Math.PI, Math.PI / 2, true);
+  s.lineTo(x1 - r, z1);
+  s.absarc(x1 - r, z1 - r, r, Math.PI / 2, 0, true);
+  s.lineTo(x1, z0 + r);
+  s.absarc(x1 - r, z0 + r, r, 0, -Math.PI / 2, true);
+  s.lineTo(x0 + r, z0);
+  s.absarc(x0 + r, z0 + r, r, -Math.PI / 2, -Math.PI, true);
+  s.closePath();
+  const middle = new THREE.Path();
+  middle.moveTo(xi0, zi0);
+  middle.lineTo(xi1, zi0);
+  middle.lineTo(xi1, zi1);
+  middle.lineTo(xi0, zi1);
+  middle.closePath();
+  s.holes.push(middle);
+  return s;
+}
+
+/** The O's outline `inset` m in, extruded from y0 to y1 (the item's frame). */
+const ringSlab = (w: number, d: number, inset: number, y0: number, y1: number) =>
+  new THREE.ExtrudeGeometry(ringOutline(w, d, inset), {
+    depth: y1 - y0,
+    bevelEnabled: false,
+    curveSegments: 4,
+  })
+    .rotateX(-Math.PI / 2)
+    .translate(0, y0, 0);
+
+/**
+ * The O's outline `inset` m in as walls alone, from y0 to y1: a layer under the worktop, whose caps
+ * nobody sees. Caps would be drawn anyway, three ring-sized layers hidden under the top: on the
+ * e2e's software renderer that cost ~30 ms a frame at a bench (7 fps instead of 9, energy-track
+ * spec's slides then outran by the 4 Hz debug text; 2026-12-11).
+ */
+function ringWalls(w: number, d: number, inset: number, y0: number, y1: number): G {
+  const { shape, holes } = ringOutline(w, d, inset).extractPoints(4);
+  const position: number[] = [];
+  const normal: number[] = [];
+  const index: number[] = [];
+  // The outer edge counter-clockwise in x–z (the shape's y is z here: it is symmetric in z), the
+  // middle's clockwise: each wall's out, (dz, −dx), then faces away from the band.
+  const loop = (outline: THREE.Vector2[], ccw: boolean) => {
+    let area = 0;
+    outline.forEach((a, i) => {
+      const b = outline[(i + 1) % outline.length] ?? a;
+      area += a.x * b.y - b.x * a.y;
+    });
+    if (area > 0 !== ccw) outline.reverse();
+    outline.forEach((a, i) => {
+      const b = outline[(i + 1) % outline.length] ?? a;
+      const [dx, dz] = [b.x - a.x, b.y - a.y];
+      const length = Math.hypot(dx, dz);
+      if (length < 1e-9) return; // an arc's start on the line before it
+      const k = position.length / 3;
+      position.push(a.x, y0, a.y, b.x, y0, b.y, b.x, y1, b.y, a.x, y1, a.y);
+      for (let v = 0; v < 4; v++) normal.push(dz / length, 0, -dx / length);
+      index.push(k, k + 2, k + 1, k, k + 3, k + 2);
+    });
+  };
+  loop(shape, true);
+  for (const hole of holes) loop(hole, false);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
+  geometry.setIndex(index);
+  return geometry;
+}
+
+/**
+ * The Physics Lab's O-shaped desk (Phú 2026-12-11: "one seamless piece"): a band RING_BAND deep
+ * round a w × d box, closed all round (2026-12-12: its west way in closed, every station works from
+ * outside the ring; climbing over the band still reaches its middle). Each layer follows the O's outline in one piece, so the worktop (an extrusion), the steel shadow
+ * line under it, the carcass and the kick plinth (walls alone: ringWalls) run round the ring without
+ * a joint (no boxes: High's bevel would draw each box's edges as seams). The worktop is the box's
+ * top: the benches under it are its colliders and work surfaces, flush with it. The carcass casts no
+ * shadow of its own: the worktop over it casts the desk's.
+ */
+const ringDesk: PropBuilder = ([w = 0, h = 0, d = 0]) => {
+  const [bottom, top] = [-h / 2, h / 2];
+  const line = top - RING_TOP;
+  const carcass = line - RING_LINE;
+  const plinth = bottom + PLINTH;
+  return [
+    part('body', true, [ringSlab(w, d, 0, line, top)]),
+    part('steel', false, [ringWalls(w, d, OVERHANG, carcass, line)]),
+    part('hull', false, [ringWalls(w, d, OVERHANG + 0.006, plinth, carcass)]),
+    part('trim', false, [ringWalls(w, d, OVERHANG + PLINTH_SET, bottom, plinth)]),
+  ];
+};
+
 /**
  * A wall light switch (front +z): an 86 mm square plate in the item's colour and a dark rocker
  * across its middle, so it reads from across the room. Drawn at 0.086 × 0.086 × 0.016 m.
@@ -828,6 +939,51 @@ const lightSwitch: PropBuilder = ([w = 0, h = 0, d = 0]) => {
     w / 0.086,
     h / 0.086,
     d / 0.016,
+  );
+};
+
+/**
+ * Wall panel for calling Mr. Quang beside each lab room's door (owner, N11 2026-12-14; front +z):
+ * a 140 × 180 × 24 mm wall plate with a blue teacher-icon badge at the top (head, shoulders and
+ * mortarboard cap in white) and a round push button in a steel collar below.
+ */
+const callTeacherButton: PropBuilder = ([w = 0, h = 0, d = 0]) => {
+  const housing = [box(0.14, 0.18, 0.014, 0, 0, -0.005)];
+  const bezel = [
+    box(0.112, 0.072, 0.003, 0, 0.042, 0.0035),
+    box(0.112, 0.004, 0.003, 0, -0.002, 0.0035),
+  ];
+  const badge = [
+    box(0.102, 0.062, 0.002, 0, 0.042, 0.0055),
+    // Round push button facing +z (cylinder's axis lies along y, so rotated π/2 about x).
+    new THREE.CylinderGeometry(0.022, 0.024, 0.009, 16)
+      .rotateX(Math.PI / 2)
+      .translate(0, -0.044, 0.0075),
+  ];
+  const collar = [
+    new THREE.CylinderGeometry(0.029, 0.031, 0.006, 16)
+      .rotateX(Math.PI / 2)
+      .translate(0, -0.044, 0.005),
+  ];
+  // Simple teacher pictogram on the badge: mortarboard cap, head, shoulders.
+  const icon = [
+    box(0.03, 0.005, 0.0015, 0, 0.062, 0.0072),
+    new THREE.CylinderGeometry(0.009, 0.009, 0.0015, 12)
+      .rotateX(Math.PI / 2)
+      .translate(0, 0.048, 0.0072),
+    box(0.034, 0.017, 0.0015, 0, 0.027, 0.0072),
+  ];
+  return scaled(
+    [
+      part('body', true, housing),
+      part('trim', false, bezel),
+      part('sign-blue', false, badge),
+      part('steel', false, collar),
+      part('linen', false, icon),
+    ],
+    w / 0.14,
+    h / 0.18,
+    d / 0.024,
   );
 };
 
@@ -846,5 +1002,7 @@ export const LAB_PROPS = {
   refrigerator,
   'plant-shelf': plantShelf,
   'fume-hood': fumeHood,
+  'ring-desk': ringDesk,
   'light-switch': lightSwitch,
+  'call-teacher-button': callTeacherButton,
 } satisfies Partial<Record<Prop, PropBuilder>>;

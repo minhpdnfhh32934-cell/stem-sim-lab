@@ -28,7 +28,7 @@ const PLINTH_INSET = 0.06;
  * - push-button: a round cap in the button's colour in a dark square bezel;
  * - knob: a round knob on a wider skirt, all in the knob's colour (it shows no setting: no mark);
  * - display: the screen's box as it was, on a dark foot plate across its bottom.
- * Under Ultra only (render/detail.ts), the desk's cabinet shows a vent grille and a blank maker's
+ * Under High only (render/detail.ts), the desk's cabinet shows a vent grille and a blank maker's
  * plate on each long side, and a knob's grip is knurled.
  */
 export function controlShapes(model: ControlModel, size: readonly number[]): ControlShapes {

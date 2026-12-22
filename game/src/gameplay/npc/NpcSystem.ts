@@ -17,6 +17,7 @@ import type { StationView } from '../experiment/StationSystem';
 import type { InteractionAction, Interactable } from '../interaction/InteractionSystem';
 import type { ItemDefinition } from '../item';
 import { type BoardArea, layoutBoard, penAt } from './board';
+import { inRoomBounds, roomEntryDoor } from './callButton';
 import type { NpcDefinition, NpcDesk, NpcGesture, NpcLine, NpcOption } from './npc';
 import { type DayPlan, type NpcPose, planDay, poseAt } from './schedule';
 import { ARRIVED_M, type WalkWorld, Walker } from './walker';
@@ -75,6 +76,8 @@ export interface NpcSystemDeps {
   models?: (modelId: string) => SimulationModel | undefined;
   /** Doors people never take: a procedure's entrance (the player's own way in, by its steps). */
   barred?: ReadonlySet<string>;
+  /** Whether an experiment is parked (`planned`): the teacher never offers lessons for it. */
+  isPlanned?: (experimentId: string) => boolean;
 }
 
 /** A person as drawn this frame (written in place each frame). */
@@ -116,6 +119,20 @@ export interface NpcView {
   paperZ: number;
   /** A pen in the right hand, and its ink. */
   pen: 'none' | 'blue' | 'red';
+  /**
+   * A hand job in the right hand (the teacher's demonstration): the assembly hand's attach kind it
+   * is (`insert`, `screw`, `place`, ...) and how far through it they are (0–1); '' for none.
+   */
+  work: string;
+  workPhase: number;
+  /**
+   * During a two-handed job (`work`: fitting, loading, plugging), the other hand holds the
+   * apparatus steady at (steadyX, steadyY, steadyZ), in their scene's coordinates (m).
+   */
+  steadying: boolean;
+  steadyX: number;
+  steadyY: number;
+  steadyZ: number;
 }
 
 /** One line of a conversation as shown: its text, and the apparatus parts it is about. */
@@ -226,6 +243,18 @@ const WRITE_OUT_M = 0.5;
 const BOARD_SIDE_M = 0.55;
 /** Beside the board he faces out, turned this far (rad) towards it. */
 const BOARD_TURN = 0.5;
+/**
+ * Calling Mr. Quang via a lab room's wall button (owner, N11 2026-12-14):
+ * - he stops CALL_STOP_M in front of the caller and opens a normal conversation;
+ * - remote peers in a LAN room see him sprint at CALL_RUN_MULT × walkSpeed (4–5×) from wherever
+ *   he currently stands in their view toward the caller;
+ * - REMOTE_RUSH_MAX_S bounds how long a remote sprint can run before syncing to the snapshot.
+ */
+const CALL_STOP_M = 1.2;
+/** Within this much past CALL_STOP_M he counts as arrived (a grid waypoint may stop him short). */
+const CALL_SLACK_M = 0.05;
+export const CALL_RUN_MULT = 4.5;
+const REMOTE_RUSH_MAX_S = 15;
 
 /** The lecture: its lines, and what each is about (parts lit, the principle's step shown). */
 interface LectureLine {
@@ -234,7 +263,21 @@ interface LectureLine {
   readonly step: number | null;
 }
 
-type Mode = 'day' | 'follow' | 'lecture' | 'board' | 'errand' | 'return';
+type Mode = 'day' | 'follow' | 'lecture' | 'board' | 'errand' | 'return' | 'demo' | 'called';
+
+/**
+ * Another system drives a person for a while (the teacher's demonstration): each frame it moves
+ * them only by walking (`walk` = the person's own walker: paths, doors, never a jump), and says
+ * what the person answers when talked to (`talk`, null: they cannot be talked to now).
+ */
+export interface NpcDriver {
+  /** `walk`'s `sceneId`: the scene the point is in (through the doors between), else their own. */
+  step(
+    walk: (x: number, z: number, speed: number, dt: number, sceneId?: string) => boolean,
+    dt: number,
+  ): void;
+  talk(): NpcScript | null;
+}
 
 /** A lesson at a board: the example worked, the board, what is said and written. */
 interface BoardLesson {
@@ -323,8 +366,42 @@ interface Person {
   watch: { sceneId: string; x: number; z: number; left: number } | null;
   /** Something to tell the player when they come where this person is (walking up to them). */
   remind: (() => string) | null;
+  /** The system driving them (mode `demo`). */
+  driver: NpcDriver | null;
+  walkFn: ((x: number, z: number, speed: number, dt: number, sceneId?: string) => boolean) | null;
   /** Where the other game last said they are: drawn easing there, not jumping 8 times a second. */
   readonly aim: { x: number; z: number; heading: number; set: boolean };
+  /**
+   * A lab room call button summon under way (owner, N11 2026-12-14): Mr. Quang walks in from just
+   * outside the room's door (or directly across if already inside) to CALL_STOP_M of the caller,
+   * then opens a conversation. Never saved; cancelled on scene load or save load.
+   */
+  call: {
+    readonly id: number;
+    readonly roomId: string;
+    readonly sceneId: string;
+    readonly doorId: string | null;
+    readonly entryX: number;
+    readonly entryZ: number;
+    targetX: number;
+    targetZ: number;
+    arrived: boolean;
+  } | null;
+  /**
+   * Another player in a LAN room summoned this person (owner, N11 2026-12-14): sprint locally at
+   * CALL_RUN_MULT × walkSpeed from wherever they currently are in this view toward the caller.
+   */
+  remoteRush: {
+    readonly id: number;
+    readonly sceneId: string;
+    x: number;
+    z: number;
+    elapsed: number;
+  } | null;
+  /** Last remote call id acted on, so later snapshots of the same call do not restart a sprint. */
+  lastRemoteCallId: number;
+  /** Latest mirrored snapshot buffered while a remote sprint runs, applied once it completes. */
+  deferredMirror: NpcMirror | null;
 }
 
 /** A person as another game draws them: the NpcView's fields that travel (Phase F-3). */
@@ -414,6 +491,8 @@ export class NpcSystem implements GameSystem {
   private readonly local: Vec3 = [0, 0, 0];
   private readonly pen: Vec3 = [0, 0, 0];
   private readonly free: [number, number] = [0, 0];
+  /** Monotonic id per local call-button summon so remote peers distinguish each new call. */
+  private callSeq = 0;
 
   constructor(private readonly deps: NpcSystemDeps) {
     const walk: WalkWorld = {
@@ -453,6 +532,12 @@ export class NpcSystem implements GameSystem {
         paperY: 0,
         paperZ: 0,
         pen: 'none',
+        work: '',
+        workPhase: 0,
+        steadying: false,
+        steadyX: 0,
+        steadyY: 0,
+        steadyZ: 0,
       };
       const base: Omit<Person, 'walker'> = {
         npc,
@@ -491,9 +576,15 @@ export class NpcSystem implements GameSystem {
         startle: null,
         watch: null,
         remind: null,
+        driver: null,
+        walkFn: null,
         meet: [0, 0, 0],
         offerCenter: [0, 0, 0],
         offerRelease: null,
+        call: null,
+        remoteRush: null,
+        lastRemoteCallId: 0,
+        deferredMirror: null,
       };
       this.people.push(Object.assign(base, { walker: new Walker(npc.id, view, base, walk) }));
       this.viewList.push(view);
@@ -503,7 +594,19 @@ export class NpcSystem implements GameSystem {
 
   init(): void {
     const s = this.subscriptions;
-    s.add(this.deps.events.subscribe('SceneLoading', () => this.close()));
+    s.add(
+      this.deps.events.subscribe('SceneLoading', () => {
+        this.close();
+        this.cancelCalls();
+      }),
+    );
+    // A call in progress is never saved (owner, N11 2026-12-14): loading puts him back on schedule.
+    s.add(this.deps.events.subscribe('GameLoaded', () => this.cancelCalls()));
+    s.add(
+      this.deps.events.subscribe('TeacherCalled', ({ npcId, roomId }) => {
+        this.call(npcId, roomId);
+      }),
+    );
     // A scene gone takes its people's bodies and targets with it at once (not a frame later).
     s.add(
       this.deps.events.subscribe('SceneDetached', () => {
@@ -554,6 +657,7 @@ export class NpcSystem implements GameSystem {
     if (!open || !npc) return null;
     if (open.stage === 'farewell') return npc.farewells[open.line] ?? npc.farewells[0] ?? null;
     if (open.stage === 'greeting' || open.stage === 'menu') {
+      if (open.called && npc.callGreeting) return npc.callGreeting;
       return npc.greetings[open.line] ?? npc.greetings[0] ?? null;
     }
     const lesson = npc.lesson;
@@ -683,6 +787,7 @@ export class NpcSystem implements GameSystem {
     if (!person || person.mode === 'errand') return false;
     person.lecture = null;
     person.board = null;
+    person.call = null;
     person.errand = errand;
     person.errandT = 0;
     person.mode = 'errand';
@@ -694,6 +799,36 @@ export class NpcSystem implements GameSystem {
       const heading = Math.atan2(-(player[0] - view.x), -(player[2] - view.z));
       this.handAt(person, heading, person.meet);
     }
+    return true;
+  }
+
+  /**
+   * `driver` drives `npcId` (the demonstration), or null: they walk back to their day. False if
+   * they are not there or busy with something else.
+   */
+  drive(npcId: string, driver: NpcDriver | null): boolean {
+    const person = this.person(npcId);
+    if (!person) return false;
+    if (!driver) {
+      if (person.mode === 'demo') person.mode = 'return';
+      person.driver = null;
+      return true;
+    }
+    if (person.mode === 'demo' || person.mirrored) return false;
+    // Busy with the player (a talk, a lecture, following, a job): that ends cleanly first.
+    if (this.conversation?.npcId === npcId) this.close();
+    if (person.errandStage === 'offer') this.endOffer(person);
+    person.errand = null;
+    person.remind = null;
+    person.view.progress = null;
+    person.view.point = null;
+    person.view.paper = 'none';
+    person.view.pen = 'none';
+    person.lecture = null;
+    person.board = null;
+    person.call = null;
+    person.driver = driver;
+    person.mode = 'demo';
     return true;
   }
 
@@ -767,9 +902,19 @@ export class NpcSystem implements GameSystem {
       return true;
     }
     if (person.mode === 'lecture' || person.mode === 'board') return false;
+    if (person.mode === 'demo') {
+      const script = person.driver?.talk();
+      return script ? this.speak(npcId, script) : false;
+    }
     if (person.mode === 'errand' && person.errand) {
       const offer = person.errandStage === 'offer' ? person.errand.offer : undefined;
       return this.speak(npcId, { text: offer?.waiting ?? person.errand.busy });
+    }
+    if (person.mode === 'called' && person.call && !person.call.arrived) {
+      person.call.arrived = true;
+      state.session.conversation = { npcId, stage: 'greeting', line: 0, called: true };
+      this.deps.events.publish('ConversationOpened', { npcId });
+      return true;
     }
     const greetings = person.npc.greetings.length;
     // The first time they introduce themselves; after that, the other greetings in turn.
@@ -795,6 +940,7 @@ export class NpcSystem implements GameSystem {
         return;
       case 'ask':
         // Lead the way: he follows.
+        person.call = null;
         person.mode = 'follow';
         this.close();
         return;
@@ -915,6 +1061,10 @@ export class NpcSystem implements GameSystem {
       person.mode = 'return';
     } else if (person && (open.stage === 'cancel' || open.stage === 'thanks')) {
       person.mode = 'return';
+    } else if (person && person.mode === 'called') {
+      // Goodbye (or Esc) after being summoned: walk back out of the door and resume his day plan.
+      person.call = null;
+      person.mode = 'return';
     }
     this.deps.events.publish('ConversationClosed', { npcId: open.npcId });
     return true;
@@ -932,6 +1082,7 @@ export class NpcSystem implements GameSystem {
           ?.id
       : undefined;
     if (!person || !station || !entity || !explain || !lesson || !sceneId) return false;
+    if (this.deps.isPlanned?.(station.definition.id)) return false;
     if (this.conversation) this.close();
     if (this.deps.explain?.open(stationId)) return false;
     const t = this.deps.texts;
@@ -969,9 +1120,111 @@ export class NpcSystem implements GameSystem {
       face: Math.atan2(-(ax - x), -(az - z)),
       lines,
     };
+    person.call = null;
     person.mode = 'lecture';
     this.deps.state.session.conversation = { npcId, stage: 'lecture', line: 0, stationId };
     this.deps.events.publish('ConversationOpened', { npcId });
+    return true;
+  }
+
+  /**
+   * Summons `npcId` into lab room `roomId` (owner, N11 2026-12-14):
+   * - if another player in a LAN room holds them, shows a busy toast and does nothing;
+   * - if already on their way to a call, shows an "on his way" toast and does nothing;
+   * - if already inside `roomId`, walks straight over from where they stand;
+   * - otherwise places them just outside `roomId`'s main door (opening a walk-through door if
+   *   closed) and walks calmly through the doorway to CALL_STOP_M of the caller, then opens a
+   *   conversation with their `callGreeting`.
+   */
+  call(npcId: string, roomId: string): boolean {
+    const person = this.person(npcId);
+    const room = this.deps.rooms.tryGet(roomId);
+    const scene = this.sceneOf(roomId);
+    if (!person || !room || !scene) return false;
+    const t = this.deps.texts;
+    // Another player in a LAN room already holds the teacher: show a toast and do not interrupt.
+    if (this.deps.drivenBy?.(npcId) !== undefined && this.deps.drivenBy(npcId) !== null) {
+      this.deps.events.publish('GameNotice', {
+        text: t.ui('npc.callBusy', 'Mr. Quang is helping someone else'),
+      });
+      return false;
+    }
+    // Pressing the button again while he is already walking over: calm toast, nothing more.
+    if (person.mode === 'called' && person.call && !person.call.arrived) {
+      this.deps.events.publish('GameNotice', {
+        text: t.ui('npc.onHisWay', 'Mr. Quang is on his way'),
+      });
+      return false;
+    }
+    if (this.conversation?.npcId === npcId && person.mode === 'called') return false;
+    if (this.conversation) this.close();
+    if (person.errandStage === 'offer') this.endOffer(person);
+    person.lecture = null;
+    person.board = null;
+    person.errand = null;
+    person.driver = null;
+    person.aside = null;
+    person.startle = null;
+    person.watch = null;
+    person.remind = null;
+    person.view.point = null;
+    person.view.progress = null;
+    person.view.paper = 'none';
+    person.view.pen = 'none';
+
+    const offset = this.deps.offsetOf(scene.id);
+    const targetX = this.deps.state.player.position[0] - (offset?.[0] ?? 0);
+    const targetZ = this.deps.state.player.position[2] - (offset?.[2] ?? 0);
+    const entry = roomEntryDoor(
+      roomId,
+      this.deps.scenes,
+      this.deps.rooms,
+      this.deps.doorPairs ?? [],
+    );
+    const alreadyInRoom =
+      person.view.sceneId === scene.id && inRoomBounds(room, person.view.x, person.view.z);
+
+    if (!alreadyInRoom && entry) {
+      let ox = entry.outsideX;
+      let oz = entry.outsideZ;
+      const outGrid = this.grid(entry.outsideSceneId);
+      if (outGrid && nearestFree(outGrid, ox, oz, 1.5, this.free)) [ox, oz] = this.free;
+      person.view.sceneId = entry.outsideSceneId;
+      person.view.x = ox;
+      person.view.z = oz;
+      person.view.heading = entry.outsideHeading;
+      person.view.speed = 0;
+      person.view.sit = 0;
+      person.view.gesture = 'idle';
+      person.walker.forget();
+      this.settle(person);
+      // Open a closed inter-scene door right away so he walks straight through once it clears.
+      if (entry.doorId) {
+        const doorState = this.deps.doors?.state(entry.doorId) ?? null;
+        if (doorState === 'closed' || doorState === 'closing') {
+          this.deps.events.publish('DoorRequested', { entityId: entry.doorId });
+        }
+      }
+    } else {
+      person.walker.forget();
+    }
+
+    person.mirrored = false;
+    person.aim.set = false;
+    person.remoteRush = null;
+    person.deferredMirror = null;
+    person.mode = 'called';
+    person.call = {
+      id: ++this.callSeq,
+      roomId,
+      sceneId: scene.id,
+      doorId: alreadyInRoom ? null : (entry?.doorId ?? null),
+      entryX: entry?.insideX ?? targetX,
+      entryZ: entry?.insideZ ?? targetZ,
+      targetX,
+      targetZ,
+      arrived: false,
+    };
     return true;
   }
 
@@ -1048,8 +1301,9 @@ export class NpcSystem implements GameSystem {
 
   /** The person as drawn here, for the others (`mirror` there). */
   snapshot(npcId: string): NpcMirror | null {
-    const view = this.person(npcId)?.view;
-    if (!view) return null;
+    const person = this.person(npcId);
+    const view = person?.view;
+    if (!person || !view) return null;
     const out: NpcMirror = {
       sceneId: view.sceneId,
       gesture: view.gesture,
@@ -1060,6 +1314,17 @@ export class NpcSystem implements GameSystem {
     };
     for (const key of MIRROR_NUMBERS) out[key] = Math.round(view[key] * 1000) / 1000;
     for (const key of MIRROR_FLAGS) out[key] = view[key];
+    // While walking in on a room call button (owner, N11 2026-12-14), include the call's target so
+    // remote peers sprint Mr. Quang there at 4–5× speed from wherever he stands in their view.
+    if (person.mode === 'called' && person.call && !person.call.arrived) {
+      out.callId = person.call.id;
+      out.callScene = person.call.sceneId;
+      out.callX = Math.round(person.call.targetX * 1000) / 1000;
+      out.callZ = Math.round(person.call.targetZ * 1000) / 1000;
+      out.callEntryX = Math.round(person.call.entryX * 1000) / 1000;
+      out.callEntryZ = Math.round(person.call.entryZ * 1000) / 1000;
+      if (person.call.doorId) out.callDoor = person.call.doorId;
+    }
     return out;
   }
 
@@ -1067,6 +1332,78 @@ export class NpcSystem implements GameSystem {
   mirror(npcId: string, fields: NpcMirror): void {
     const person = this.person(npcId);
     if (!person) return;
+    const callId = fields.callId;
+    const callScene = fields.callScene;
+    const callX = fields.callX;
+    const callZ = fields.callZ;
+    const activeCall =
+      isNumber(callId) &&
+      callId > 0 &&
+      typeof callScene === 'string' &&
+      this.deps.scenes.tryGet(callScene) !== undefined &&
+      isNumber(callX) &&
+      isNumber(callZ);
+
+    if (activeCall) {
+      person.deferredMirror = fields;
+      if (person.remoteRush && person.remoteRush.id === callId) {
+        // Ongoing call: keep sprinting toward the caller's latest position.
+        person.remoteRush.x = callX;
+        person.remoteRush.z = callZ;
+        person.mirrored = true;
+        return;
+      }
+      if (person.lastRemoteCallId === callId) {
+        // Our fast sprint already beat the caller's calm walk-in: wait right where he arrived
+        // facing the caller instead of rubber-banding back to the caller's walk-in coordinates.
+        person.view.speed = 0;
+        person.view.heading = Math.atan2(-(callX - person.view.x), -(callZ - person.view.z));
+        person.mirrored = true;
+        return;
+      }
+      // New remote call: start sprinting from wherever he currently is in this peer's view.
+      person.lastRemoteCallId = callId;
+      person.remoteRush = { id: callId, sceneId: callScene, x: callX, z: callZ, elapsed: 0 };
+      person.walker.forget();
+      // If he was in a scene not drawn here while the caller's scene IS drawn here, bring him in
+      // at the caller's room doorway so this peer immediately sees him burst in running.
+      if (!person.resident && this.deps.offsetOf(callScene) !== null) {
+        let ex = isNumber(fields.callEntryX) ? fields.callEntryX : callX;
+        let ez = isNumber(fields.callEntryZ) ? fields.callEntryZ : callZ;
+        const grid = this.grid(callScene);
+        if (grid && nearestFree(grid, ex, ez, 1.5, this.free)) [ex, ez] = this.free;
+        person.view.sceneId = callScene;
+        person.view.x = ex;
+        person.view.z = ez;
+        person.view.heading = Math.atan2(-(callX - ex), -(callZ - ez));
+        person.view.sit = 0;
+        this.settle(person);
+        if (typeof fields.callDoor === 'string') {
+          const doorState = this.deps.doors?.state(fields.callDoor) ?? null;
+          if (doorState === 'closed' || doorState === 'closing') {
+            this.deps.events.publish('DoorRequested', { entityId: fields.callDoor });
+          }
+        }
+      }
+      person.mirrored = true;
+      return;
+    }
+
+    if (person.remoteRush) {
+      // Caller already arrived while our local sprint across rooms is still finishing: buffer the
+      // arrived snapshot and apply it as soon as the sprint finishes so he never vanishes mid-run.
+      person.deferredMirror = fields;
+      person.mirrored = true;
+      return;
+    }
+
+    person.lastRemoteCallId = 0;
+    person.deferredMirror = null;
+    this.applyMirror(person, fields);
+  }
+
+  /** Applies a plain mirrored snapshot directly to `person.view` and `person.aim`. */
+  private applyMirror(person: Person, fields: NpcMirror): void {
     const view = person.view;
     const { aim } = person;
     const x = fields.x;
@@ -1128,26 +1465,36 @@ export class NpcSystem implements GameSystem {
     return this.deps.stations?.view(stationId)?.definition.examples.length ?? 0;
   }
 
-  /** The board (an item tagged `board`) in the station's scene nearest it, or null. */
+  /**
+   * The board (an item tagged `board`) in the station's own room nearest it, falling back to the
+   * nearest board anywhere in the station's scene only if the room has none (Phase N11, 2026-12-13).
+   */
   private boardNear(stationId: string): WorldEntity | null {
     const world = this.deps.world;
     const station = world?.entity(stationId);
     const scene = station ? this.sceneOf(station.roomId) : undefined;
     if (!world || !station || !scene) return null;
-    let best: WorldEntity | null = null;
-    let nearest = Infinity;
+    let roomBest: WorldEntity | null = null;
+    let roomNearest = Infinity;
+    let sceneBest: WorldEntity | null = null;
+    let sceneNearest = Infinity;
     for (const entity of world.allEntities()) {
       if (!entity.item.tags.includes('board') || !scene.rooms.includes(entity.roomId)) continue;
       const d = Math.hypot(
         entity.pose.position[0] - station.pose.position[0],
         entity.pose.position[2] - station.pose.position[2],
       );
-      if (d < nearest) {
-        nearest = d;
-        best = entity;
+      if (entity.roomId === station.roomId) {
+        if (d < roomNearest) {
+          roomNearest = d;
+          roomBest = entity;
+        }
+      } else if (d < sceneNearest) {
+        sceneNearest = d;
+        sceneBest = entity;
       }
     }
-    return best;
+    return roomBest ?? sceneBest;
   }
 
   /** The world scene room `roomId` is in. */
@@ -1173,7 +1520,18 @@ export class NpcSystem implements GameSystem {
     const scene = board ? this.sceneOf(board.roomId) : undefined;
     const offset = scene ? this.deps.offsetOf(scene.id) : null;
     const none = t.ui('npc.noBoard', 'There is no worked example for this one on the board yet.');
-    if (!definition || !model || !example || !lesson || !board || !scene || !offset) return none;
+    if (
+      !definition ||
+      this.deps.isPlanned?.(definition.id) ||
+      !model ||
+      !example ||
+      !lesson ||
+      !board ||
+      !scene ||
+      !offset
+    ) {
+      return none;
+    }
     let worked: ReturnType<typeof workExample>;
     try {
       worked = workExample(definition, model, example, index, t);
@@ -1389,7 +1747,8 @@ export class NpcSystem implements GameSystem {
       : typeof placement === 'string'
         ? `${entity.roomId}/${placement}`
         : entity.id;
-    const station = id && this.deps.stations?.view(id)?.definition.explain ? id : null;
+    const def = id ? this.deps.stations?.view(id)?.definition : undefined;
+    const station = id && def?.explain && !this.deps.isPlanned?.(def.id) ? id : null;
     if (entity) this.stationIds.set(targetId, station);
     return station;
   }
@@ -1402,6 +1761,7 @@ export class NpcSystem implements GameSystem {
       stage,
       line,
       ...(open?.stationId ? { stationId: open.stationId } : {}),
+      ...(open?.called && (stage === 'greeting' || stage === 'menu') ? { called: true } : {}),
     };
     if (open) this.deps.events.publish('ConversationChanged', { npcId, stage });
     else this.deps.events.publish('ConversationOpened', { npcId });
@@ -1487,12 +1847,23 @@ export class NpcSystem implements GameSystem {
     // Another player's game has them (Phase F-3), or drives their day for the room (unless this
     // player is with them): drawn as it says, eased; here they only stand.
     // This player's own business with them (a talk, a lecture, a job): theirs, never followed.
+    const drivenByOther = this.deps.drivenBy?.(id) ?? null;
+    if (drivenByOther !== null) {
+      // Lost a simultaneous LAN call race: yield cleanly to whoever won the lock on RoomHub.
+      if (this.conversation?.npcId === id) this.close();
+      if (person.call !== null) {
+        person.call = null;
+        person.mode = 'day';
+      }
+    }
     const mine =
       this.conversation?.npcId === id || (person.mode !== 'day' && person.mode !== 'return');
-    const followed = this.deps.drivenBy?.(id) || (!mine && (this.deps.dayFromRoom?.(id) ?? false));
+    const followed = drivenByOther !== null || (!mine && (this.deps.dayFromRoom?.(id) ?? false));
     if (followed) {
       person.mirrored = true;
-      if (person.aim.set) {
+      if (person.remoteRush) {
+        this.stepRemoteRush(person, dt);
+      } else if (person.aim.set) {
         const k = 1 - Math.exp(-EASE * dt);
         view.x += (person.aim.x - view.x) * k;
         view.z += (person.aim.z - view.z) * k;
@@ -1507,14 +1878,21 @@ export class NpcSystem implements GameSystem {
       // This player went to talk to them while another game drove their day: theirs now.
       person.mirrored = false;
       person.aim.set = false;
+      person.remoteRush = null;
+      person.lastRemoteCallId = 0;
+      person.deferredMirror = null;
     } else if (person.mirrored) {
       // Done with them there: they walk back to their day from where they are.
       person.mirrored = false;
       person.aim.set = false;
+      person.remoteRush = null;
+      person.lastRemoteCallId = 0;
+      person.deferredMirror = null;
       person.mode = 'return';
       person.lecture = null;
       person.board = null;
       person.errand = null;
+      person.call = null;
       view.talking = false;
       view.progress = null;
       view.paper = 'none';
@@ -1662,9 +2040,18 @@ export class NpcSystem implements GameSystem {
     } else if (person.mode === 'board' && person.board) {
       this.rise(person, dt);
       this.atBoard(person, person.board, dt);
+    } else if (person.mode === 'demo' && person.driver) {
+      this.rise(person, dt);
+      // One closure per person, made once (no allocation per frame).
+      person.walkFn ??= (x, z, speed, step, sceneId) =>
+        person.walker.to(sceneId ?? person.view.sceneId, x, z, speed, step, 0);
+      person.driver.step(person.walkFn, dt);
+      view.gesture = 'idle';
     } else if (person.mode === 'errand' && person.errand) {
       this.rise(person, dt);
       this.onErrand(person, person.errand, dt);
+    } else if (person.mode === 'called' && person.call) {
+      this.onCall(person, person.call, dt);
     } else if (person.mode === 'return') {
       this.rise(person, dt);
       const home = person.plan?.stops[0]?.stand ?? person.npc.schedule[0]?.at ?? [0, 0];
@@ -1878,7 +2265,109 @@ export class NpcSystem implements GameSystem {
     view.speed = 0;
     person.t = plan?.stops[0]?.stayS ?? 0;
     person.mode = 'day';
+    person.call = null;
     person.walker.forget();
+  }
+
+  /**
+   * Cancels any in-progress call-button summon on scene load or save load (owner, N11 2026-12-14):
+   * calls are never saved, so after loading Mr. Quang is back on his normal schedule.
+   */
+  private cancelCalls(): void {
+    for (const person of this.people) {
+      person.remoteRush = null;
+      person.lastRemoteCallId = 0;
+      person.deferredMirror = null;
+      if (person.mode === 'called' || person.call !== null) this.goHome(person);
+    }
+  }
+
+  /**
+   * Walking in calmly on a local call button press (owner, N11 2026-12-14): holds the room's
+   * walk-through door open while entering, walks at normal walk speed along the scene's navGrid to
+   * CALL_STOP_M of the caller, turns to face them, and opens the conversation.
+   */
+  private onCall(person: Person, call: NonNullable<Person['call']>, dt: number): void {
+    if (call.arrived) return;
+    const { view } = person;
+    const playerScene = this.deps.state.session.sceneId;
+    if (playerScene !== call.sceneId) {
+      person.call = null;
+      person.mode = 'return';
+      return;
+    }
+    const offset = this.deps.offsetOf(call.sceneId);
+    call.targetX = this.deps.state.player.position[0] - (offset?.[0] ?? 0);
+    call.targetZ = this.deps.state.player.position[2] - (offset?.[2] ?? 0);
+    // Keep an inter-scene door open while he steps through from outside.
+    if (call.doorId && view.sceneId !== call.sceneId) {
+      const doorState = this.deps.doors?.state(call.doorId) ?? null;
+      if (doorState === 'open' || doorState === 'opening' || doorState === 'closing') {
+        this.deps.events.publish('DoorPassing', { entityId: call.doorId });
+      }
+    }
+    this.rise(person, dt);
+    view.gesture = 'idle';
+    const arrived = person.walker.to(
+      call.sceneId,
+      call.targetX,
+      call.targetZ,
+      person.npc.walkSpeed,
+      dt,
+      CALL_STOP_M,
+    );
+    // A grid waypoint off the straight line can leave him a hair outside CALL_STOP_M: close enough.
+    const near =
+      view.sceneId === call.sceneId &&
+      Math.hypot(call.targetX - view.x, call.targetZ - view.z) <= CALL_STOP_M + CALL_SLACK_M;
+    if (!arrived && !near) return;
+    call.arrived = true;
+    view.speed = 0;
+    view.heading = Math.atan2(-(call.targetX - view.x), -(call.targetZ - view.z));
+    if (!this.conversation) {
+      this.deps.state.session.conversation = {
+        npcId: person.npc.id,
+        stage: 'greeting',
+        line: 0,
+        called: true,
+      };
+      this.deps.events.publish('ConversationOpened', { npcId: person.npc.id });
+    }
+  }
+
+  /**
+   * A remote peer in a LAN room watching Mr. Quang sprint to whoever called him (owner, N11
+   * 2026-12-14): runs at CALL_RUN_MULT × walkSpeed (4.5× = 4.95 m/s, full run animation via
+   * `runShare`) from wherever he stands in this view along the navGrid (and through doors when
+   * leaving another scene) until he arrives or exits this peer's view.
+   */
+  private stepRemoteRush(person: Person, dt: number): void {
+    const rush = person.remoteRush;
+    if (!rush) return;
+    const { view } = person;
+    this.rise(person, dt * 4);
+    view.gesture = 'idle';
+    view.talking = false;
+    const runSpeed = person.npc.walkSpeed * CALL_RUN_MULT;
+    const arrived = person.walker.to(rush.sceneId, rush.x, rush.z, runSpeed, dt, CALL_STOP_M, true);
+    person.walker.steps(dt);
+    rush.elapsed += dt;
+    const sceneChangedOutOfSight =
+      view.sceneId === rush.sceneId && this.deps.offsetOf(rush.sceneId) === null;
+    if (!arrived && !sceneChangedOutOfSight && rush.elapsed < REMOTE_RUSH_MAX_S) return;
+    person.remoteRush = null;
+    view.speed = 0;
+    person.walker.forget();
+    // Apply the latest non-call snapshot if the caller already finished walking in; otherwise stay
+    // facing the caller right where the sprint finished until the conversation snapshot arrives.
+    const deferred = person.deferredMirror;
+    person.deferredMirror = null;
+    if (deferred && !(isNumber(deferred.callId) && deferred.callId > 0)) {
+      person.lastRemoteCallId = 0;
+      this.applyMirror(person, deferred);
+    } else {
+      view.heading = Math.atan2(-(rush.x - view.x), -(rush.z - view.z));
+    }
   }
 
   /** Up from a seat before walking off on an errand. */

@@ -12,7 +12,7 @@ import './liveMenu.css';
 import './liveKit.css';
 
 /*
- * The main menu over the live background (Phú 2026-11-18): the wallpaper — Linh and Khoa on the
+ * The main menu over the live background (Phú 2026-11-18): the wallpaper — Minh and Khoa on the
  * roof, the city, the floating lab, the day into the night — drawn behind the menu, the menu laid
  * out round it. Its layout follows where the wheel has turned the view (the panel slides out and
  * slams back in where the picture leaves room), its style the scene's hour (day, evening, night:
@@ -63,6 +63,8 @@ export class LiveMenu {
   private entrances = 0;
   private timers: number[] = [];
   private disposed = false;
+  /** Aborted as the menu goes: the scene's downloads in flight stop (N11, 2026-12-13). */
+  private readonly stop = new AbortController();
   /**
    * The rocket opening (Phú 2026-11-18): played in the scene before the menu shows, its notes
    * over it (`RocketOverlay`), its roar; the menu comes in as it ends.
@@ -117,9 +119,20 @@ export class LiveMenu {
     this.root.classList.add('live', 'live-wait');
     this.paintRanges();
     if (this.prologue) {
+      // If the cover leaves before the scene draws (skipped by the player or the short fallback
+      // timer fired), reveal the menu over its still picture at once instead of holding it in
+      // `live-wait`, and skip the prologue when the wallpaper finishes building (N11, 2026-12-14).
+      void this.opening.leaving.then(() => {
+        if (this.disposed || this.faded || this.entered) return;
+        this.prologue = false;
+        this.root.prepend(this.still);
+        this.enterNow();
+      });
       await this.build();
       return;
     }
+    // No prologue will play here (e.g. already played once): release any cover that was put up.
+    this.opening.release();
     await this.opening.leaving;
     this.check();
     this.root.classList.remove('live-wait');
@@ -157,14 +170,14 @@ export class LiveMenu {
     }
     this.check();
     const wallpaper = await startWallpaper(this.scene, {
+      signal: this.stop.signal,
       framing: FRAMING,
       size: null,
       frozen: null,
       mouse: null,
       hide: new Set(),
       settings: this.settings,
-      lapAt: null,
-      chatAt: null,
+      act: null,
       orbit: null,
       wheel: this.wheel,
       prologue: this.prologue,
@@ -182,11 +195,15 @@ export class LiveMenu {
         new Promise<void>((resolve) => requestAnimationFrame(() => resolve())).then(() =>
           this.check(),
         ),
+    }).catch((error: unknown) => {
+      this.check(); // stopped as the menu went (its downloads aborted): no fault
+      throw error;
     });
     if (this.disposed) {
       wallpaper.dispose();
       return;
     }
+    if (!this.prologue) wallpaper.skip();
     this.wallpaper = wallpaper;
   }
 
@@ -303,6 +320,7 @@ export class LiveMenu {
 
   dispose(): void {
     this.disposed = true;
+    this.stop.abort();
     this.overlay?.dispose();
     this.overlay = null;
     this.sound?.fade();

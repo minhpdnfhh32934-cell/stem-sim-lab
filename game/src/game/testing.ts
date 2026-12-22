@@ -1,7 +1,9 @@
 // Test helpers (imported only by *.test.ts files).
+import { DEFAULT_LANGUAGE, type Language } from '../core/i18n';
+import type { RunMode } from '../core/config';
 import type { Vec3 } from '../core/math';
 import { Logger, type LogLevel } from '../core/Logger';
-import { MemorySaveStorage } from '../persistence/SaveSystem';
+import { MemorySaveStorage, type SaveStorage } from '../persistence/SaveSystem';
 import { Game, type GameOptions } from './Game';
 
 export interface CapturedLog {
@@ -18,16 +20,50 @@ export function captureLogger(level: LogLevel = 'debug'): { log: Logger; entries
   return { log, entries };
 }
 
+export interface TestGameOptions extends Partial<GameOptions> {
+  /**
+   * Language assumed when `storage` has none stored: English by default so the unit tests written
+   * before Vietnamese became the first-visit language keep checking their English texts; pass
+   * `null` to test the real first-visit default (Vietnamese).
+   */
+  defaultLanguage?: Language | null;
+  /**
+   * Run mode assumed when `storage` has none stored: 'hold' by default so the tests written before
+   * auto-run became the default (2026-12-18) keep walking when no key is held; pass `null` to test
+   * the real default (auto-run).
+   */
+  defaultRunMode?: RunMode | null;
+}
+
+/** Reads the given defaults for keys that have nothing stored, without writing to `storage`. */
+function withDefaults(
+  storage: SaveStorage,
+  defaults: Readonly<Record<string, string>>,
+): SaveStorage {
+  return {
+    read: (key) => {
+      const value = storage.read(key);
+      return value === null ? (defaults[key] ?? null) : value;
+    },
+    write: (key, value) => storage.write(key, value),
+    remove: (key) => storage.remove(key),
+  };
+}
+
 /** Boots the real game headless (no renderer, no DOM) with in-memory saves. */
-export async function bootTestGame(options: Partial<GameOptions> = {}) {
+export async function bootTestGame(options: TestGameOptions = {}) {
+  const { defaultLanguage = DEFAULT_LANGUAGE, defaultRunMode = 'hold', ...gameOptions } = options;
   const entries: CapturedLog[] = [];
-  const storage = options.storage ?? new MemorySaveStorage();
+  const storage = gameOptions.storage ?? new MemorySaveStorage();
   const game = await Game.boot({
     // The attach-on-request policy the older tests assume; a test of attaching ahead asks for it.
     prepareDoorsAhead: false,
-    storage,
     logSink: (level, channel, message) => entries.push({ level, channel, message }),
-    ...options,
+    ...gameOptions,
+    storage: withDefaults(storage, {
+      ...(defaultLanguage === null ? {} : { 'simlab.settings.language': defaultLanguage }),
+      ...(defaultRunMode === null ? {} : { 'simlab.settings.runMode': defaultRunMode }),
+    }),
   });
   return { game, storage, logs: entries };
 }
@@ -42,6 +78,18 @@ export const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0)
  */
 export function untilIdle(game: Game): void {
   for (let i = 0; i < 600 && game.actions.busy; i++) game.update(1 / 60);
+}
+
+/**
+ * Performs `actionId` on `targetId` as E does (`interaction.perform`) and, when it starts a
+ * two-handed action (a fit, a hang, a plug-in, a load: `ActionSequence.twoHand`), plays frames
+ * until it has finished — the step up, the hands, the piece seated, the hands back (at most 10 s).
+ * Any other action is only performed (no frame passes). True if it was performed.
+ */
+export function actToEnd(game: Game, targetId: string, actionId: string): boolean {
+  const done = game.interaction.perform(targetId, actionId);
+  for (let i = 0; i < 600 && game.actions.current?.sequence.twoHand; i++) game.update(1 / 60);
+  return done;
 }
 
 export function lookAt(game: Game, target: Readonly<Vec3>): void {

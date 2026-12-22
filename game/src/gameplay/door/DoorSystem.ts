@@ -158,6 +158,16 @@ function alone(pair: DoorPair, center: Vec3, size: Readonly<Vec3>): SlidingPair 
   return { leaves: [leaf, leaf], rotationY: pair.rotationY, travel: pair.travel };
 }
 
+/**
+ * A leaf of a pair kicked in (Phú 2026-12-01): which way it went down — along its own +z (1) or
+ * −z (−1), away from the kick, into the far scene — and whether it is the leaf the kick struck
+ * (it lies on the other).
+ */
+export interface DoorBreak {
+  readonly side: 1 | -1;
+  readonly struck: boolean;
+}
+
 /** What behaviours, procedures, the renderer and the debug panel read about doors. */
 export interface DoorState {
   /** Opening, open or blocked: the leaf offers to close the door. */
@@ -166,6 +176,8 @@ export interface DoorState {
   state(entityId: string): DoorPhase | null;
   /** The leaf's own opening fraction f (0 closed … 1 open); 0 for anything else. */
   fraction(entityId: string): number;
+  /** How the leaf went down if its pair is kicked in; null while it is whole. */
+  broken(entityId: string): DoorBreak | null;
 }
 
 export interface DoorSystemDeps {
@@ -215,6 +227,10 @@ interface Door {
   far: number;
   /** The player's farthest distance (m) from it since it was armed (0: not armed). */
   mark: number;
+  /** Kicked, waiting for a scene of it to come in (kept attached): the next kick breaks it. */
+  kicked: boolean;
+  /** Kicked in: each leaf as it went down (index as in ids); null while it is whole. */
+  broken: readonly [DoorBreak, DoorBreak] | null;
 }
 
 /**
@@ -242,6 +258,12 @@ interface Door {
  *
  * A request (DoorRequested) opens a closed pair, opens a closing one again and closes one that is
  * opening, open or blocked. SceneUnloaded closes every pair at once. Paused (dt 0), nothing moves.
+ *
+ * A kick (DoorKicked: the fire brigade, Phú 2026-12-01) breaks a pair in: with both of its scenes
+ * resident, both leaves come off their rails at once — out of the way as open leaves are (the
+ * renderer draws them down on the floor, `broken`) — and it stays open, refusing to close, until it
+ * is mended (DoorMended); then it is an open door and closes as any does. A kick on a pair whose
+ * other scene is not resident brings that scene in (without opening the pair) for the next kick.
  */
 export class DoorSystem implements GameSystem, DoorState {
   readonly id = 'doors';
@@ -250,6 +272,11 @@ export class DoorSystem implements GameSystem, DoorState {
   private readonly box = createYawBox();
   /** Scenes being attached (by a request or ahead of one): one attach each, shared. */
   private readonly attaching = new Map<string, Promise<string | null>>();
+  /**
+   * Pairs held open while a lights-on show runs through them (owner, N11 2026-12-14): they stay
+   * open while the player is within PREPARE_M, rather than shutting at AWAY_M.
+   */
+  private readonly held = new Set<Door>();
   private readonly spot: Vec3 = [0, 0, 0];
   private readonly subscriptions = new Disposables();
 
@@ -285,6 +312,8 @@ export class DoorSystem implements GameSystem, DoorState {
         armed: false,
         far: 0,
         mark: 0,
+        kicked: false,
+        broken: null,
       };
       for (const id of door.ids) {
         if (this.byLeaf.has(id)) throw new Error(`Door leaf "${id}" belongs to two pairs`);
@@ -299,6 +328,8 @@ export class DoorSystem implements GameSystem, DoorState {
     const s = this.subscriptions;
     s.add(events.subscribe('DoorRequested', ({ entityId }) => this.request(entityId)));
     s.add(events.subscribe('DoorPassing', ({ entityId }) => this.passing(entityId)));
+    s.add(events.subscribe('DoorKicked', ({ entityId }) => this.kick(entityId)));
+    s.add(events.subscribe('DoorMended', ({ entityId }) => this.mend(entityId)));
     // Not on SceneLoading: a load that fails keeps the scene, and a leaf must not snap shut onto
     // a player standing in a doorway.
     s.add(events.subscribe('SceneUnloaded', () => this.reset()));
@@ -325,18 +356,22 @@ export class DoorSystem implements GameSystem, DoorState {
 
   dispose(): void {
     this.subscriptions.dispose();
+    this.held.clear();
     for (const door of this.doors) door.attempt++;
   }
 
   /** Every pair closed at once and pending attaches dropped (the world is being torn down). */
   reset(): void {
     this.attaching.clear(); // an attach under way is stale: a request after this asks again
+    this.held.clear();
     for (const door of this.doors) {
       door.attempt++;
       door.armed = false;
       door.far = 0;
       door.mark = 0;
       door.away = 0;
+      door.kicked = false;
+      door.broken = null;
       this.moveLeaf(door, 0, 0);
       this.moveLeaf(door, 1, 0);
       door.gap = 0;
@@ -363,6 +398,25 @@ export class DoorSystem implements GameSystem, DoorState {
     return door ? door.f[door.ids[0] === entityId ? 0 : 1] : 0;
   }
 
+  broken(entityId: string): DoorBreak | null {
+    const door = this.byLeaf.get(entityId);
+    return door?.broken ? door.broken[door.ids[0] === entityId ? 0 : 1] : null;
+  }
+
+  /**
+   * Holds each pair named by `entityIds` open while the player stays within PREPARE_M of it (the
+   * same near-door reach that prepares it to open), or releases it to close by AWAY_M again
+   * (owner, N11 2026-12-14). Ids that are not walk-through door leaves (e.g. sliders) are ignored.
+   */
+  holdOpen(entityIds: readonly string[], held: boolean): void {
+    for (const id of entityIds) {
+      const door = this.byLeaf.get(id);
+      if (!door) continue;
+      if (held) this.held.add(door);
+      else this.held.delete(door);
+    }
+  }
+
   private request(entityId: string): void {
     const door = this.byLeaf.get(entityId);
     if (!door) {
@@ -370,6 +424,11 @@ export class DoorSystem implements GameSystem, DoorState {
       return;
     }
     door.requestedBy = entityId;
+    if (door.broken) {
+      const reason = this.deps.texts.ui('door.broken', 'The door has been kicked in.');
+      this.refuse(entityId, CLOSE_DOOR_ACTION, reason);
+      return;
+    }
     switch (door.state) {
       case 'closed':
         this.open(door, entityId);
@@ -398,11 +457,75 @@ export class DoorSystem implements GameSystem, DoorState {
     }
   }
 
+  /**
+   * A kick on leaf `entityId`: with both scenes of its pair resident (none still coming), the pair
+   * is broken in; else the one that is not is brought in, and the pair waits for the next kick.
+   */
+  private kick(entityId: string): void {
+    const door = this.byLeaf.get(entityId);
+    if (!door) {
+      this.deps.log.warn(`"${entityId}" is not a walk-through door`);
+      return;
+    }
+    if (door.broken) return;
+    const { scenes } = this.deps;
+    let ready = true;
+    for (const { sceneId } of door.pair.leaves) {
+      if (scenes.isResident(sceneId) && !this.attaching.has(sceneId)) continue;
+      ready = false;
+      if (door.state === 'preparing') continue; // its far scene is on its way already
+      door.kicked = true;
+      this.attachOnce(sceneId).then(
+        (reason) => {
+          if (reason !== null) this.deps.log.warn(`Door "${entityId}" kicked: ${reason}`);
+        },
+        (error: unknown) =>
+          this.deps.log.warn(`Door "${entityId}" kicked: ${describeError(error)}`),
+      );
+    }
+    if (ready && this.place(door)) this.breakIn(door, entityId);
+  }
+
+  /** Both leaves off their rails (out of the way, as open), the pair held open: kicked in. */
+  private breakIn(door: Door, entityId: string): void {
+    const struck = door.ids[0] === entityId ? 0 : 1;
+    // Away from the kick: from the struck leaf towards the other, along the leaves' own +z.
+    const r = door.pair.rotationY;
+    const a = door.centers[struck];
+    const b = door.centers[struck === 0 ? 1 : 0];
+    const along = (b[0] - a[0]) * Math.sin(r) + (b[2] - a[2]) * Math.cos(r);
+    const side = along >= 0 ? 1 : -1;
+    door.kicked = false;
+    door.broken = [
+      { side, struck: struck === 0 },
+      { side, struck: struck === 1 },
+    ];
+    this.moveLeaf(door, 0, 1);
+    this.moveLeaf(door, 1, 1);
+    door.gap = 0;
+    door.away = 0;
+    door.manual = false;
+    this.set(door, 'open');
+    this.deps.events.publish('DoorBroken', { doorIds: door.ids, entityId });
+  }
+
+  /** Whole again: an open pair (it closes once nobody is near), or a kick no longer waited for. */
+  private mend(entityId: string): void {
+    const door = this.byLeaf.get(entityId);
+    if (!door || (!door.broken && !door.kicked)) return;
+    door.broken = null;
+    door.kicked = false;
+    door.away = 0;
+    if (door.state === 'closed') this.releaseBehind(door);
+  }
+
   private open(door: Door, entityId: string): void {
     const [a, b] = door.pair.leaves;
     const far = entityId === a.entityId ? b.sceneId : a.sceneId;
     door.armed = false; // closed again, the scene behind goes (the player is through or turned back)
-    if (this.deps.scenes.isResident(far)) {
+    // Resident is not ready: an attach (ahead) still under way is awaited, its scene undrawn until
+    // the renderer has compiled it (Phú 2026-11-30: a lab dark through its open door for seconds).
+    if (this.deps.scenes.isResident(far) && !this.attaching.has(far)) {
       this.set(door, 'opening');
       return;
     }
@@ -461,7 +584,8 @@ export class DoorSystem implements GameSystem, DoorState {
         return;
       }
       case 'open': {
-        if (!this.playerAway(door)) {
+        if (door.broken) return; // kicked in: nothing to close it with until it is mended
+        if (!this.playerAway(door) || (this.held.has(door) && this.within(door, PREPARE_M))) {
           door.away = 0;
           return;
         }
@@ -616,7 +740,7 @@ export class DoorSystem implements GameSystem, DoorState {
       if (other === except) continue;
       const [a, b] = other.pair.leaves;
       if (a.sceneId !== sceneId && b.sceneId !== sceneId) continue;
-      if (other.state !== 'closed') return true;
+      if (other.state !== 'closed' || other.kicked) return true;
       if (this.deps.prepareAhead && other.armed && this.within(other, RELEASE_M)) return true;
     }
     return false;
@@ -692,7 +816,7 @@ export class DoorSystem implements GameSystem, DoorState {
     const inA = scenes.isResident(a.sceneId);
     const inB = scenes.isResident(b.sceneId);
     if (inA && inB) {
-      if (!this.within(door, RELEASE_M)) this.releaseBehind(door);
+      if (!this.within(door, RELEASE_M) && !door.kicked) this.releaseBehind(door);
       return;
     }
     if (inA === inB || !door.armed || !approached || door.cool > 0 || !near) return;

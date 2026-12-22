@@ -21,6 +21,11 @@ export interface SlidingSystemDeps {
   player: PlayerCapsule;
   /** Entities already in the world when it starts. */
   entities: () => Iterable<WorldEntity>;
+  /**
+   * Nearest horizontal distance (m) from (x, z) to any NPC in a resident scene, or Infinity
+   * (owner, N11 2026-12-14: Mr. Quang opens intra-scene sliding doors as he walks through them).
+   */
+  others?: (x: number, z: number) => number;
 }
 
 interface Slide {
@@ -130,7 +135,11 @@ export class SlidingSystem implements GameSystem, SlidingState {
 
   private distance(slide: Slide): number {
     const p = this.deps.player.position;
-    return Math.hypot(p[0] - slide.middle[0], p[2] - slide.middle[2]);
+    const mx = slide.middle[0];
+    const mz = slide.middle[2];
+    const playerD = Math.hypot(p[0] - mx, p[2] - mz);
+    const otherD = this.deps.others?.(mx, mz) ?? Infinity;
+    return Math.min(playerD, otherD);
   }
 
   /** Whether the player or an object stands in the whole doorway (both leaves' place, + margin). */

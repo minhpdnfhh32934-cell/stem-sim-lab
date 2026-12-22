@@ -4,6 +4,10 @@ import type { GameEvents } from '../game/GameEvents';
 import { bootTestGame, placePlayer } from '../game/testing';
 import { CIRCUIT_KEY } from '../gameplay/circuit/CircuitSystem';
 import { BURNING_AT_KEY, BURNING_KEY } from '../gameplay/fire/FireSystem';
+import { oldPhysicsHall } from '../game/parkedPhysics';
+import { CALL_RUN_MULT } from '../gameplay/npc/NpcSystem';
+import { runShare } from '../gameplay/player/gait';
+import { RoomEventSchema } from './protocol';
 
 // Phase F-3: one world for the room's players — another player stands in physics, is hit by what
 // this player throws, drives the teacher everyone sees, and lights or wires what everyone has.
@@ -15,7 +19,7 @@ const run = (game: Game, seconds: number) => {
 };
 
 async function inRoom(sceneId: string) {
-  const { game } = await bootTestGame();
+  const { game } = await bootTestGame({ content: oldPhysicsHall() });
   await game.newGame('researcher-male');
   await game.scenes.load(sceneId); // developer jump (setup only)
   run(game, 1);
@@ -58,10 +62,11 @@ describe('one world for the room (Phase F-3)', () => {
     game.events.subscribe('PeerHit', (e) => peerHits.push(e));
     game.events.subscribe('PlayerHit', (e) => hits.push(e));
     const ball = game.world.entity('physics-lab/steel-ball')!;
-    placePlayer(game, [-1, 0, 0], 0, 1.45); // looking up: it comes down ~2.5 m ahead
+    // Facing the teacher's bench, the ball 4.5 m ahead, looking up: it comes down ~2.5 m ahead.
+    placePlayer(game, [-3.134, 0, 4.526], Math.PI, 1.45);
     expect(game.interaction.grab(ball)).toBe(true);
     run(game, 0.4); // in the hand (they would stand in its way from the table)
-    standPeer(game, 'physics-lab', -1.26, -2.45); // where it comes down
+    standPeer(game, 'physics-lab', -2.874, 6.976); // where it comes down
     game.input.press('throw');
     game.update(H);
     game.input.release('throw');
@@ -78,10 +83,10 @@ describe('one world for the room (Phase F-3)', () => {
     const peerHits: GameEvents['PeerHit'][] = [];
     game.events.subscribe('PeerHit', (e) => peerHits.push(e));
     const ball = game.world.entity('physics-lab/steel-ball')!;
-    placePlayer(game, [-1, 0, 0], 0, -0.12); // level at their chest, 3 m ahead
+    placePlayer(game, [-3.134, 0, 4.526], Math.PI, -0.12); // level at their chest, 3 m ahead
     expect(game.interaction.grab(ball)).toBe(true);
     run(game, 0.4);
-    standPeer(game, 'physics-lab', -1, -3);
+    standPeer(game, 'physics-lab', -3.134, 7.526);
     game.update(H);
     game.input.press('throw');
     game.update(H);
@@ -198,5 +203,173 @@ describe('one world for the room (Phase F-3)', () => {
     game.circuits.adopt(board.entity.id);
     expect(game.world.entity(part.id)).toBeDefined();
     expect(board.state.parts).toEqual([]);
+  });
+
+  describe('Call Mr. Quang button in LAN multiplayer (owner, N11 2026-12-14)', () => {
+    async function inWingRoom(sceneId: string) {
+      const { game } = await bootTestGame();
+      await game.newGame('researcher-male');
+      await game.scenes.load(sceneId);
+      run(game, 0.5);
+      const character = game.content.characters.all()[1]!;
+      game.peers.joined(room, 'p1', [{ id: 'p2', name: 'An', character }]);
+      const notices: string[] = [];
+      game.events.subscribe('GameNotice', ({ text }) => notices.push(text));
+      return { game, notices };
+    }
+
+    it('engages the teacher with a valid call snapshot for RoomHub and releases on goodbye', async () => {
+      const { game } = await inWingRoom('physics-lab');
+      placePlayer(game, [-2, 0, -3.5], Math.PI, 0);
+      run(game, 0.1);
+
+      expect(game.npcs.engaged('teacher')).toBe(false);
+      expect(game.interaction.perform('phys-kinematics/call-teacher', 'call-teacher')).toBe(true);
+      expect(game.npcs.engaged('teacher')).toBe(true);
+
+      const snap = game.npcs.snapshot('teacher')!;
+      expect(snap.callScene).toBe('physics-lab');
+      expect(typeof snap.callId).toBe('number');
+      // Wire format stays inside the existing `npc` RoomEventSchema (no new top-level message).
+      const wire = RoomEventSchema.safeParse({
+        k: 'npc',
+        npc: 'teacher',
+        view: snap,
+        say: null,
+        board: null,
+      });
+      expect(wire.success).toBe(true);
+
+      // Let him walk in, open the conversation, then say goodbye: engaged drops to false so
+      // LanRooms emits `npcFree` and RoomHub releases `npc:teacher`.
+      for (let i = 0; i < 60 * 8 && !game.state.session.conversation; i++) game.update(H);
+      expect(game.npcs.engaged('teacher')).toBe(true);
+      game.npcs.advance();
+      game.npcs.pick('goodbye');
+      game.npcs.advance();
+      expect(game.npcs.engaged('teacher')).toBe(false);
+    });
+
+    it('shows a busy toast and does nothing when another player already holds the teacher', async () => {
+      const { game, notices } = await inWingRoom('physics-lab');
+      placePlayer(game, [-2, 0, -3.5], Math.PI, 0);
+      game.peers.setLocks({ 'npc:teacher': 'p2' });
+      run(game, 0.1);
+
+      expect(game.npcs.call('teacher', 'phys-kinematics')).toBe(false);
+      expect(notices.at(-1)).toBe('Mr. Quang is helping someone else');
+      game.setLanguage('vi');
+      expect(game.npcs.call('teacher', 'phys-kinematics')).toBe(false);
+      expect(notices.at(-1)).toBe('Thầy Quang đang giúp bạn khác');
+      expect(game.npcs.mode('teacher')).not.toBe('called');
+      expect(game.npcs.engaged('teacher')).toBe(false);
+    });
+
+    it('runs Mr. Quang at 4–5× walk speed toward the caller on a remote peer in the same scene', async () => {
+      const { game } = await inWingRoom('physics-lab');
+      const view = game.npcs.view('teacher')!;
+      // Start Mr. Quang further down the Physics Gallery in this peer's view.
+      view.sceneId = 'physics-lab';
+      view.x = 10;
+      view.z = 0;
+      game.update(H);
+
+      // Another player (p2) calls Mr. Quang inside Kinematics at (-2, -4).
+      game.peers.setLocks({ 'npc:teacher': 'p2' });
+      game.npcs.mirror('teacher', {
+        sceneId: 'physics-lab',
+        x: -0.5,
+        z: -1,
+        heading: 0,
+        speed: 1.1,
+        callId: 1,
+        callScene: 'physics-lab',
+        callX: -2,
+        callZ: -4,
+        callEntryX: -0.5,
+        callEntryZ: -1,
+      });
+
+      // Must NOT snap to the caller's walk-in point: starts running from x ≈ 10 at 4–5× walk speed.
+      expect(view.x).toBeGreaterThan(8);
+      let peakSpeed = 0;
+      for (let i = 0; i < 60 * 5; i++) {
+        game.update(H);
+        peakSpeed = Math.max(peakSpeed, view.speed);
+      }
+      const expectedRun = view.npc.walkSpeed * CALL_RUN_MULT;
+      expect(peakSpeed).toBeGreaterThanOrEqual(view.npc.walkSpeed * 4);
+      expect(peakSpeed).toBeLessThanOrEqual(view.npc.walkSpeed * 5 + 0.1);
+      expect(peakSpeed).toBeCloseTo(expectedRun, 2);
+      // Fast enough to trigger Actor's full run animation (`runShare === 1`).
+      expect(runShare(peakSpeed)).toBe(1);
+      // Reached the caller inside Kinematics.
+      expect(Math.hypot(view.x - -2, view.z - -4)).toBeLessThanOrEqual(1.4);
+    });
+
+    it('sprints Mr. Quang out of the hub toward the lab door when called from another scene', async () => {
+      const { game } = await inWingRoom('simlab-hub');
+      const view = game.npcs.view('teacher')!;
+      expect(view.sceneId).toBe('simlab-hub');
+      const startX = view.x;
+
+      // Another player (p2) in Physics Lab calls Mr. Quang.
+      game.peers.setLocks({ 'npc:teacher': 'p2' });
+      game.npcs.mirror('teacher', {
+        sceneId: 'physics-lab',
+        x: -0.5,
+        z: -1,
+        heading: 0,
+        speed: 1.1,
+        callId: 2,
+        callScene: 'physics-lab',
+        callX: -2,
+        callZ: -4,
+        callEntryX: -0.5,
+        callEntryZ: -1,
+      });
+
+      // He stays in simlab-hub and sprints east toward door-physics (x ≈ 12.95) at 4.5× speed.
+      expect(view.sceneId).toBe('simlab-hub');
+      let peakSpeed = 0;
+      for (let i = 0; i < 60 * 2; i++) {
+        game.update(H);
+        peakSpeed = Math.max(peakSpeed, view.speed);
+      }
+      expect(peakSpeed).toBeGreaterThanOrEqual(view.npc.walkSpeed * 4);
+      expect(view.x).toBeGreaterThan(startX + 4);
+    });
+
+    it('brings Mr. Quang running in through the caller’s room door when he was out of sight in another scene', async () => {
+      const { game } = await inWingRoom('chemistry-lab');
+      const view = game.npcs.view('teacher')!;
+      // Peer is in chemistry-lab while Mr. Quang is out of sight in simlab-hub.
+      expect(view.sceneId).toBe('simlab-hub');
+      game.peers.setLocks({ 'npc:teacher': 'p2' });
+      game.npcs.mirror('teacher', {
+        sceneId: 'simlab-hub',
+        x: 0,
+        z: -10.95,
+        heading: 0,
+        speed: 1.1,
+        callId: 3,
+        callScene: 'chemistry-lab',
+        callX: -3,
+        callZ: -1,
+        callEntryX: 0,
+        callEntryZ: 2.95,
+        callDoor: 'chemistry-lab/door-hub',
+      });
+
+      // Placed at Chemistry Lab's entrance running fast toward the caller inside the room.
+      expect(view.sceneId).toBe('chemistry-lab');
+      let peakSpeed = 0;
+      for (let i = 0; i < 60 * 3; i++) {
+        game.update(H);
+        peakSpeed = Math.max(peakSpeed, view.speed);
+      }
+      expect(peakSpeed).toBeGreaterThanOrEqual(view.npc.walkSpeed * 4);
+      expect(Math.hypot(view.x - -3, view.z - -1)).toBeLessThanOrEqual(1.4);
+    });
   });
 });

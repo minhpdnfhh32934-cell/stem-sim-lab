@@ -6,6 +6,12 @@ import type { Logger } from './Logger';
  */
 export interface GameSystem {
   readonly id: string;
+  /**
+   * Input-polling platform systems (`true`) run before the game systems each frame so what they
+   * write to `InputState` (look deltas, button presses, sticks) is read in that same frame before
+   * `InputState.endFrame()` clears it (N11, 2026-12-14).
+   */
+  readonly runBeforeGameplay?: boolean;
   /** Called once, in registration order, during boot. A throw aborts the boot. */
   init?(): void | Promise<void>;
   /** Called every frame with the frame time in seconds, in registration order. */
@@ -30,6 +36,19 @@ export class SystemRunner {
     if (this.status.has(system.id)) throw new Error(`System "${system.id}" is already registered`);
     this.systems.push(system);
     this.status.set(system.id, 'registered');
+  }
+
+  /**
+   * Registers systems ahead of those already added, keeping their given order (e.g. input-polling
+   * platform systems before gameplay; N11, 2026-12-14).
+   */
+  prepend(systems: readonly GameSystem[]): void {
+    for (const system of systems) {
+      if (this.status.has(system.id))
+        throw new Error(`System "${system.id}" is already registered`);
+      this.status.set(system.id, 'registered');
+    }
+    this.systems.unshift(...systems);
   }
 
   async initAll(): Promise<void> {

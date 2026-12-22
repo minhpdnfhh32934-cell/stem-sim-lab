@@ -62,7 +62,7 @@ export function part(
 
 /**
  * `pieces` (alike in their attributes) as one geometry, or null if they do not merge. Where each
- * piece lies in it, and what made it, is recorded (`userData.pieces`): Ultra's model detail
+ * piece lies in it, and what made it, is recorded (`userData.pieces`): High's model detail
  * (render/detail.ts) rebuilds the merge with its round pieces rounder and its boxes bevelled.
  * `linear[i]`: the turn piece i was placed with, if any (MergedPiece.linear).
  */

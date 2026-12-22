@@ -752,3 +752,77 @@ more detail where Phú points.
 Committed on Phú's word (2026-11-18), before the look on the 300 Hz display: 33e2f31 (the
 wallpaper, the prologue, the swoop model), a5a81b2 (the live menu, the hint, the opening), and
 this report.
+
+## Minh in Linh's place; no lap, no hug; a Rubik's cube and paper darts (2026-11-30 — not committed)
+
+Phú (2026-11-30): take the woman out of the menu's roof scene; in her place a young man in an
+orange top and beige trousers — an FPT school's uniform, its mark very small on the left chest;
+no lying on a lap, no hugs; he plays with a Rubik's cube, folds paper darts and throws them.
+
+### Built
+
+- **Minh** (`intern-minh`, the game's orange-hoodie physics intern) sits on the ledge where Linh
+  sat. The wallpaper dresses him in the uniform (`wallpaperMinh` in `cast.ts`; the game's Minh is
+  unchanged): an orange polo with short sleeves and a collar, tucked into beige trousers with a
+  belt, no gloves, and the school's mark, 30 × 10 mm, on his left chest (`fptMark` in `props.ts`
+  draws it; `wearMark` lays it on the shirt's front, carried by the chest's bone; day clothes
+  only). By night: black, with a dark zip jacket trimmed in orange neon (the neon is drawn on
+  jackets, `look.ts`), a stripe down each sleeve.
+- **Gone**: Khoa's lap scene (his "tired" action, lying along the ledge, his head on her lap, her
+  hand in his hair) and the sunset scene (he sat by her, her head on his shoulder, their arms
+  round each other) — the keyframes, the rest poses solved at start, `TOGETHER`/`togetherAt`,
+  `raidAllowed` (raids come every few minutes at any time now), `canLap`, her bust giving way
+  (`BustPress`) and her long hair's drape no longer used by the cast (`press.ts`/`drape.ts` stay:
+  `look.ts` takes their uniforms). After the rocket opening Khoa walks to his place by Minh and
+  stands there (the clock it hands over at, 140 s, is now `AT_PLACE_CLOCK`).
+- **Minh's actions**: lean back, lean on his knees, stretch, hug a knee (night), turn to talk to
+  Khoa (Khoa listens), and two new ones (`poses.ts`):
+  - **rubik** (13 s): a 3 × 3 cube (`rubikCube`: 26 cubies in one instanced mesh, 54 stickers in
+    another) between his hands before his chest, bent over it; it comes out mixed (8 quarter
+    turns) and he undoes them one layer at a time, ending solved. The turns are worked out from
+    the clip's progress each frame, every cubie kept on the grid.
+  - **plane** (14 s): an A4 sheet before him (`paperDart`: 8 triangles folded by rotations about
+    the creases): the front corners folded in, then in half, then the wings out — his hands at the
+    corners being folded; held up in his right hand and aimed; drawn back beside his head; thrown
+    ahead and up (the throw taken without the arm's springs, too quick for them), let go at 76 %;
+    his eyes follow it. The dart flies 12 s on its own (`flight` in `cast.ts`): a quick climb,
+    then a glide down at ~0.4 m/s out over the city, a gentle curve, the wind's drift, its nose
+    rising and falling, banked into the curve.
+  - Gone with Linh: the karambit and the hair tuck.
+- In the chat, Minh's right hand goes onto his knee as the knees come up (left on the ledge till
+  then, his longer forearm passed 1 cm through his rising thigh).
+- Text: the menu background's help (`menu.menuBackgroundHelp`, English and Vietnamese) says Minh
+  and Khoa. The menu's still (`public/menu/live-still.jpg`, `npm run live-still`) and the Lively
+  package's thumbnail (`scripts/wallpaper/thumbnail.jpg`, a sunset still of the new scene) drawn
+  again.
+- For stills: `wallpaper.html?act=plane&actAt=5` starts one of Minh's actions at a time (it
+  replaces `lapAt`/`chatAt`).
+
+### Tests
+
+- `npm run check`: **PASS** — 347 files, 4242 tests. New: `props.test.ts` (the cube mixed at the
+  start, solved at the end, every cubie on the grid and turned by quarter turns between; the sheet
+  flat A4 at the start, a dart at the end); `cast.test.ts` now runs a whole day of Minh and Khoa
+  with nothing through the ledge, the roof or each other, and forced runs of the cube (ends
+  solved), the dart (flies from before him out past the ledge, more than 30 m out over the drop,
+  1–10 m lower, never into the roof, ledge or tower) and the chat.
+- `npx playwright test e2e/menu.spec.ts e2e/intro.spec.ts e2e/character-page.spec.ts
+--project=dev --workers=1` (SwiftShader): **PASS** 7 (with the warm-up).
+- The rocket opening in the game's live menu (`?intro=1`, dev server, headless Edge, **ANGLE D3D11,
+  RTX 5070 Laptop GPU**): played to the menu, no page errors; at the end Minh turned to talk to
+  Khoa.
+- Stills on the same GPU: the menu's framing by day and night, the dart in the sky over the city,
+  Minh up close with the cube (mid-turn, stickers showing), folding (flat sheet, the dart taking
+  shape), aiming, the throw, the mark on his chest, his night jacket.
+
+### Not done, limitations
+
+- Not seen on Phú's 300 Hz display; not committed.
+- From the menu's framing (behind them) the cube and the folding are hidden by Minh's back; what
+  shows is his arms and the dart flying off, small (about 10 px at 1920 × 810 a few seconds out).
+- The folded corners lie on the wings, not tucked inside as a real dart's; the keel is shallow
+  (3 cm at the tail). The hands hold the cube from the sides, not turning a face with a finger.
+- The FPT mark is drawn after the school's (three slanted blocks, F P T), not the official
+  artwork: if the game is shown in public, FPT's permission for its mark is Phú's to ask.
+- `press.ts` and `drape.ts` keep their classes though nothing makes them now (their uniforms'
+  types are `look.ts`'s, edited in another session).

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { ItemDefinition } from '../../gameplay/item';
-import { arc, Assembly, at, loft, type Outline, slab } from './assembly';
+import { Assembly, at, loft, type Outline, slab } from './assembly';
 import { LOOKS } from './looks';
 
 type Pendulum = NonNullable<ItemDefinition['pendulum']>;
@@ -9,10 +9,17 @@ const FOOT = 0.01; // rubber pads under the base
 const POST = 0.07; // square steel posts
 const BEAM = 0.08; // the top beam, square
 const FOOT_PLATE = 0.012; // plates the posts stand on, bolted to the base
-const BRACKET = 0.008; // hanger plates holding the axle
-const BRACKET_R = 0.03; // their round lower ends, about the pivot
-const HUB = 0.025; // half the length of the swinging hub on the axle
-const HUB_GAP = 0.005; // between the hub and each hanger plate
+/**
+ * The beam's underside above the pivot (Phase N8b): the boss and clamp fits under it (its box 6 cm
+ * tall, its centre 7 cm above the pivot on the beam's mount), the chuck in its jaw at the pivot.
+ */
+const BEAM_ABOVE_PIVOT = 0.1;
+/**
+ * The string from the pivot up into the chuck's cheeks (Phase N8b: a chuck's string mount is 4 cm
+ * under its centre, its cheeks end 2.5 cm under it): drawn upright, the string bends at their edge.
+ */
+export const STRING_INTO_CHUCK = 0.015;
+const STRING_RADIUS = 0.0009;
 const PROTRACTOR = 0.42; // radius of the angle scale (ExperimentView draws it)
 const RULER_OFFSET = 0.5; // the length scale hangs this far from the pivot, towards −x
 
@@ -56,11 +63,11 @@ export interface PendulumFrame {
  * The pendulum stand as a gantry, in the item's frame (+x is where positive angles swing): a
  * chamfered base on four rubber pads; at each end a foot plate bolted to it, a steel post on it
  * and a diagonal brace from the base's edge; the beam resting on both posts with a knee gusset
- * at each joint; under the beam's middle two hanger plates bolted to it, round at the bottom about
- * the pivot, carrying the axle (a nut at each end); a clip holding the protractor under the beam
- * and an arm carrying the length scale. The swing plane (z = pivot) stays clear: the posts stand
- * at the base's ends, the hangers and the axle's nuts beside the hub. Only the look: the collider
- * is still the item's box, and the pivot, length and angle come from the item and the run.
+ * at each joint, its underside clear above the pivot for the boss and clamp, which holds the chuck
+ * the string hangs from (pieces, drawn as their own props: Phase N8b — the frame has no bearing of
+ * its own); a clip holding the protractor under the beam and an arm carrying the length scale. The
+ * swing plane (z = pivot) stays clear: the posts stand at the base's ends. Only the look: the
+ * collider is still the item's box, and the pivot, length and angle come from the item and the run.
  */
 export function buildPendulumFrame(
   item: ItemDefinition,
@@ -78,8 +85,7 @@ export function buildPendulumFrame(
   const floor = -h / 2;
   const baseTop = h / 2;
   const postZ = d / 2 - 0.06; // as the posts always stood
-  const beamBottom = pivot.y + 0.05;
-  const beamTop = beamBottom + BEAM;
+  const beamBottom = pivot.y + BEAM_ABOVE_PIVOT;
   const plateTop = baseTop + FOOT_PLATE;
 
   // 1. The base on its pads (the base is the entity's mesh), foot plates bolted to it.
@@ -96,7 +102,7 @@ export function buildPendulumFrame(
   ).castShadow = false;
   const footPlate = keep(slab(0.13, 0.13, FOOT_PLATE, 0.012, 0.002));
   const bolt = keep(new THREE.CylinderGeometry(0.007, 0.007, 0.006, 6));
-  const bolts: THREE.Matrix4[] = []; // the foot plates' and the hangers' (§3), one draw call
+  const bolts: THREE.Matrix4[] = []; // the foot plates', one draw call
   for (const sz of [-1, 1])
     for (const bx of [-1, 1])
       for (const bz of [-1, 1])
@@ -146,36 +152,9 @@ export function buildPendulumFrame(
     [-1, 1].map((sz) => at(pivot.x, beamBottom, sz * (postZ - POST / 2), 0, sz > 0 ? Math.PI : 0)),
   ).name = 'knees';
 
-  // 3. The bearing: hanger plates bolted under the beam, the axle through them, a nut each end.
-  const hangerZ = HUB + HUB_GAP + BRACKET / 2;
-  const hanger = keep(hangerGeometry(beamBottom - pivot.y, BRACKET));
-  copies(
-    hanger,
-    painted,
-    [-1, 1].map((s) => at(pivot.x, pivot.y, pivot.z + s * hangerZ)),
-  ).name = 'hangers';
-  for (const bx of [-1, 1])
-    for (const s of [-1, 1])
-      bolts.push(at(pivot.x + bx * 0.018, beamTop + 0.003, pivot.z + s * hangerZ));
   copies(bolt, steel, bolts).castShadow = false;
-  const axleHalf = hangerZ + BRACKET / 2 + 0.008;
-  const axle = keep(new THREE.CylinderGeometry(0.008, 0.008, 2 * axleHalf, 16));
-  const axleMesh = mesh(axle, steel);
-  axleMesh.name = 'axle';
-  axleMesh.rotation.x = Math.PI / 2;
-  axleMesh.position.copy(pivot);
-  const nut = keep(new THREE.CylinderGeometry(0.013, 0.013, 0.007, 6));
-  const nuts = copies(
-    nut,
-    steel,
-    [-1, 1].map((s) =>
-      at(pivot.x, pivot.y, pivot.z + s * (hangerZ + BRACKET / 2 + 0.0035), Math.PI / 2),
-    ),
-  );
-  nuts.name = 'nuts';
-  nuts.castShadow = false;
 
-  // 4. The scales' mounts, behind the swing plane: a clip from the beam to the protractor's top,
+  // 3. The scales' mounts, behind the swing plane: a clip from the beam to the protractor's top,
   //    an arm from the beam's side out to the length scale and a plate holding the scale's top.
   const layout = scaleLayout(item, pendulum);
   const mountZ = layout.z - 0.006;
@@ -213,78 +192,61 @@ export interface PendulumSwing {
 }
 
 /**
- * What swings: a hub on the axle with a clamp below it holding the rod; the rod, a thin steel bar
- * from the pivot to the bob's centre; the brass bob, with the rod's lock nut on top and the
- * through-bolt's nut underneath (the same, so the bob still reads as centred where the model has
- * it). The rod's length is a scale of a unit rod, the bob is placed at its end: no geometry is
- * made after this.
+ * What swings (Phase N8b: the pendulum's pieces as they hang): the string from the pivot down to
+ * the bob's centre (named `rod`: the model's light rod; it runs on through the bob to its eye),
+ * its short top up into the chuck's cheeks kept upright (it bends at their edge); the brass bob,
+ * its steel collar and eye on top where the string's hook takes it. The string's length is a scale
+ * of a unit string, the bob is placed at its end: no geometry is made after this.
  */
 export function buildPendulumSwing(pendulum: Pendulum, pivot: THREE.Vector3): PendulumSwing {
   const kit = new Assembly();
   const { keep, own, mesh } = kit;
   const steel = own(new THREE.MeshStandardMaterial({ color: '#b4bcc4', ...LOOKS.metal }));
-  const brass = own(new THREE.MeshStandardMaterial({ color: '#c9a24a', ...LOOKS.metal }));
-  const rodSteel = own(new THREE.MeshStandardMaterial({ color: '#6b737c', ...LOOKS.metal })); // P3.4
+  const brass = own(new THREE.MeshStandardMaterial({ color: '#b08d57', ...LOOKS.metal }));
+  const thread = own(new THREE.MeshStandardMaterial({ color: '#e8e2d0', ...LOOKS.matte }));
   const swing = kit.group;
   swing.position.copy(pivot);
 
-  const hub = keep(new THREE.CylinderGeometry(0.016, 0.016, 2 * HUB, 20));
-  const hubMesh = mesh(hub, steel, swing);
-  hubMesh.name = 'hub';
-  hubMesh.rotation.x = Math.PI / 2;
-  const clamp = keep(new THREE.BoxGeometry(0.026, 0.03, 0.03));
-  const clampMesh = mesh(clamp, steel, swing);
-  clampMesh.name = 'clamp';
-  clampMesh.position.y = -0.03;
-  const screw = keep(new THREE.CylinderGeometry(0.004, 0.004, 0.008, 8));
-  const screwMesh = mesh(screw, steel, swing);
-  screwMesh.rotation.z = Math.PI / 2;
-  screwMesh.castShadow = false;
-  screwMesh.position.set(0.017, -0.03, 0);
-  const rodGeometry = keep(new THREE.CylinderGeometry(0.006, 0.006, 1, 8));
-  rodGeometry.translate(0, -0.5, 0); // from the pivot down; scaled to the length
-  const rod = mesh(rodGeometry, rodSteel, swing);
-  rod.name = 'rod';
+  const stringGeometry = keep(new THREE.CylinderGeometry(STRING_RADIUS, STRING_RADIUS, 1, 6));
+  stringGeometry.translate(0, -0.5, 0); // from the pivot down; scaled to the length
+  const string = mesh(stringGeometry, thread, swing);
+  string.name = 'rod';
+  string.castShadow = false;
+  const top = mesh(
+    keep(
+      new THREE.CylinderGeometry(STRING_RADIUS, STRING_RADIUS, STRING_INTO_CHUCK, 6).translate(
+        0,
+        STRING_INTO_CHUCK / 2,
+        0,
+      ),
+    ),
+    thread,
+    swing,
+  );
+  top.name = 'string-top';
+  top.castShadow = false;
   const r = pendulum.bobRadius;
-  const bob = mesh(keep(new THREE.SphereGeometry(r, 24, 16)), brass, swing);
+  const bob = mesh(keep(new THREE.SphereGeometry(r, 32, 20)), brass, swing);
   bob.name = 'bob';
-  const boss = keep(new THREE.CylinderGeometry(0.012, 0.012, 0.016, 6));
-  for (const s of [1, -1]) {
-    const nutMesh = mesh(boss, steel, bob);
-    nutMesh.castShadow = false;
-    nutMesh.position.y = s * (r + 0.004);
-  }
+  const collar = mesh(keep(new THREE.CylinderGeometry(0.006, 0.0075, 0.007, 16)), steel, bob);
+  collar.position.y = r + 0.0025;
+  collar.castShadow = false;
+  const eye = mesh(keep(new THREE.TorusGeometry(0.0055, 0.0015, 6, 16)), steel, bob);
+  eye.position.y = r + 0.006 + 0.0055;
+  eye.castShadow = false;
 
   let drawn = NaN;
   const pose = (length: number, angle: number) => {
     if (length !== drawn) {
       drawn = length;
-      rod.scale.y = length;
+      string.scale.y = length;
       bob.position.y = -length;
     }
     swing.rotation.z = angle;
+    top.rotation.z = -angle; // upright in the chuck, whatever the swing
   };
   pose(1, 0); // until its session exists (the scene's stations attach after spawning)
   return { swing, pose, dispose: () => kit.dispose() };
-}
-
-/**
- * A hanger plate in the x–y plane about the pivot (origin), `thickness` thick and centred in z:
- * from the beam's underside (`top` above the pivot) down to a round end about the pivot.
- */
-function hangerGeometry(top: number, thickness: number) {
-  const outline: Outline = (inset) => [
-    new THREE.Vector2(-BRACKET_R + inset, top - inset),
-    ...arc(0, 0, BRACKET_R - inset, Math.PI, 2 * Math.PI, 12),
-    new THREE.Vector2(BRACKET_R - inset, top - inset),
-  ];
-  const bevel = 0.0012;
-  return loft(outline, [
-    [bevel, -thickness / 2],
-    [0, -thickness / 2 + bevel],
-    [0, thickness / 2 - bevel],
-    [bevel, thickness / 2],
-  ]);
 }
 
 /**

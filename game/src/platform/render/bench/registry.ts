@@ -3,7 +3,6 @@ import type { BenchPose } from '../../../gameplay/experiment/StationSystem';
 import type { ItemDefinition } from '../../../gameplay/item';
 import { airTrack } from './air-track';
 import { buoyancyRig } from './buoyancy-rig';
-import { circuitBoard } from './circuit-board';
 import { colorimeter } from './colorimeter';
 import { neutralisationCup } from './neutralisation-cup';
 import { no2Syringe } from './no2-syringe';
@@ -33,7 +32,6 @@ import { separationBench } from './separation-bench';
 import { dilutionColorimeter } from './dilution-colorimeter';
 import { digitalMicroscope } from './digital-microscope';
 import { energyTrack } from './energy-track';
-import { cellBoard, rcBoard } from './meter-boards';
 import { iceFunnels, joulemeterCalorimeter } from './thermal-benches';
 import { boyleSyringe, gasColumn } from './gas-benches';
 import { currentBalance, inductionCoil } from './magnet-benches';
@@ -62,12 +60,12 @@ import { respirometer } from './respirometer';
 import { seedTray } from './seed-tray';
 import { beanJar } from './bean-jar';
 import { foodTestRack } from './food-test-rack';
-import { powerBoard } from './power-board';
 import { pressureTank } from './pressure-tank';
 import { rayOpticsBoard } from './ray-optics-board';
 import { solubilityStation } from './solubility-station';
 import { retortStand, titrationStand } from './titration-stand';
 import { whirlingApparatus } from './whirling-apparatus';
+import { workMat } from './work-mat';
 
 /*
  * Bench apparatus models by render key (an item's `bench.model`): one file each beside this one,
@@ -146,7 +144,6 @@ export const BENCH_MODELS: Readonly<Record<string, BenchModel>> = {
   'ph-meter-station': phMeterStation,
   'precipitation-rack': precipitationRack,
   'separation-bench': separationBench,
-  'circuit-board': circuitBoard,
   'ray-optics-board': rayOpticsBoard,
   'incline-ramp': inclineRamp,
   'titration-stand': titrationStand,
@@ -162,7 +159,6 @@ export const BENCH_MODELS: Readonly<Record<string, BenchModel>> = {
   'air-track': airTrack,
   'whirling-apparatus': whirlingApparatus,
   'buoyancy-rig': buoyancyRig,
-  'power-board': powerBoard,
   'mirror-board': mirrorBoard,
   'optical-bench': opticalBench,
   'photogate-rail': photogateRail,
@@ -170,7 +166,6 @@ export const BENCH_MODELS: Readonly<Record<string, BenchModel>> = {
   'atwood-machine': atwoodMachine,
   potometer,
   'solubility-station': solubilityStation,
-  'cell-board': cellBoard,
   'joulemeter-calorimeter': joulemeterCalorimeter,
   'ice-funnels': iceFunnels,
   'boyle-syringe': boyleSyringe,
@@ -178,7 +173,6 @@ export const BENCH_MODELS: Readonly<Record<string, BenchModel>> = {
   'current-balance': currentBalance,
   'induction-coil': inductionCoil,
   'decay-counter': decayCounterBench,
-  'rc-board': rcBoard,
   'resonance-tube-rig': resonanceTubeRig,
   'string-vibrator': stringVibrator,
   'double-slit-bench': doubleSlitBench,
@@ -193,6 +187,7 @@ export const BENCH_MODELS: Readonly<Record<string, BenchModel>> = {
   'seed-tray': seedTray,
   'bean-jar': beanJar,
   'food-test-rack': foodTestRack,
+  'work-mat': workMat,
 };
 
 /** The model registered under `key`, or undefined: never an Object.prototype member. */

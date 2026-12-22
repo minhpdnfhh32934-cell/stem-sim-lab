@@ -72,13 +72,44 @@ export const PoseSchema = z.object({
   restAt: z.tuple([finite, finite, finite, finite]).optional(),
   act: id.nullable().optional(),
   /** What they are doing, drawn as such (`DOINGS`), or null. */
-  doing: z.enum(['paper', 'talk', 'work', 'call', 'dial', 'hands']).nullable().optional(),
+  doing: z.enum(['paper', 'talk', 'work', 'call', 'dial', 'hands', 'climb']).nullable().optional(),
+  /**
+   * A stumble going on (`stumbleWire.ts`): braced on a bench run into, or fallen. Absent from an
+   * older peer's poses: then the body just stands.
+   */
+  stumble: z
+    .object({
+      k: z.enum(['brace', 'fall']),
+      t: finite.min(0).max(10),
+      face: finite.min(-100).max(100),
+      speed: finite.min(0).max(20),
+      edge: z
+        .tuple([
+          finite.min(-1000).max(1000),
+          finite.min(-1000).max(1000),
+          finite.min(-1000).max(1000),
+        ])
+        .optional(),
+      nrm: z.tuple([finite.min(-1000).max(1000), finite.min(-1000).max(1000)]).optional(),
+      room: finite.min(0).max(10).optional(),
+    })
+    .nullable()
+    .optional(),
 });
 /** A test paper, a conversation, a station's work, a call, dialling, looking at one's hands. */
 export type Doing = NonNullable<z.infer<typeof PoseSchema>['doing']>;
 export type Pose = z.infer<typeof PoseSchema>;
 
-const COMMANDS = ['run', 'stop', 'reset', 'adjust', 'set', 'setup', 'clear'] as const;
+const COMMANDS = [
+  'run',
+  'stop',
+  'reset',
+  'adjust',
+  'set',
+  'setup',
+  'clear',
+  'reset-station',
+] as const;
 
 /**
  * A station command (`ExperimentCommand`) followed on the others' copies of the station, with the
@@ -112,6 +143,7 @@ export const SHARED_STATE_KEYS = [
   'burningAt',
   'charred',
   'broken',
+  'ruptured',
 ] as const;
 
 /**
@@ -183,7 +215,18 @@ export const RoomEventSchema = z.discriminatedUnion('k', [
           finite,
           finite,
           finite,
-          z.enum(['none', 'rappel', 'land', 'walk', 'look', 'spray', 'talk', 'hit', 'climb']),
+          z.enum([
+            'none',
+            'rappel',
+            'land',
+            'walk',
+            'look',
+            'spray',
+            'talk',
+            'hit',
+            'climb',
+            'kick',
+          ]),
           z.boolean(),
           finite,
           finite,
@@ -238,7 +281,12 @@ export type Signal = z.infer<typeof SignalSchema>;
 const CharacterData = z.record(z.string(), z.unknown());
 export type CharacterData = z.infer<typeof CharacterData>;
 
-const Join = { player: PlayerNameSchema, character: CharacterData };
+const Join = {
+  player: PlayerNameSchema,
+  character: CharacterData,
+  /** Content/save version (`SAVE_VERSION`): mixed builds never share locks or commands. */
+  content: z.number().int().positive().optional(),
+};
 
 export const ClientMessageSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('list') }),
@@ -278,7 +326,14 @@ export const PeerSchema = z.object({
 export type PeerInfo = z.infer<typeof PeerSchema>;
 
 /** Why the server refused: the browser shows its own text for each. */
-export const REFUSALS = ['full', 'unknown-room', 'too-many-rooms', 'not-in-room', 'taken'] as const;
+export const REFUSALS = [
+  'full',
+  'unknown-room',
+  'too-many-rooms',
+  'not-in-room',
+  'taken',
+  'version',
+] as const;
 export type Refusal = (typeof REFUSALS)[number];
 
 export const ServerMessageSchema = z.discriminatedUnion('t', [

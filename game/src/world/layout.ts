@@ -86,8 +86,26 @@ type Pose = [pose: string, base: Vec3, size: Readonly<Vec3>, yaw: number];
  * swung wide open (UX3.1), or its openBox while open.
  */
 function posesOf(p: Placement, item: ItemDefinition): Pose[] {
-  const placed: Pose = ['', p.position, item.visual.size, p.rotationY];
+  // Phase N7: a piece or apparatus on a shelf is the box it takes there (a mat rolled, a lever with
+  // its post unscrewed): the stock lays it out by that box, never by its own.
+  const stored = typeof p.params.shelf === 'string' && item.stowed !== undefined;
+  const placed: Pose = [
+    '',
+    p.position,
+    stored ? (item.stowed ?? item.visual.size) : item.visual.size,
+    p.rotationY,
+  ];
   const [, h] = item.visual.size;
+  // An open store (Phase N7: a long rack, deep shelves) is its posts, sides and shelf boards, hollow
+  // like a cabinet: what lies on its shelves is checked against those, not its whole box.
+  if (item.storage && item.colliders && item.colliders.length > 0) {
+    return item.colliders.map(({ center: [cx, cy, cz], size }): Pose => [
+      '',
+      onPlacement(p, [cx, h / 2 + cy - size[1] / 2, cz]),
+      size,
+      p.rotationY,
+    ]);
+  }
   const { hinged } = item;
   if (hinged) {
     const centre: Vec3 = [p.position[0], p.position[1] + h / 2, p.position[2]];
@@ -312,6 +330,11 @@ export function layoutProblems(
           if (!item.slider) {
             check('P3a', clear, CONTACT_TOLERANCE, where, `${m(-clear)} outside the room${pose}`);
           }
+          // An older piece on a shelf (no `stowed` box) stands where its shelf's stock puts it
+          // (`gameplay/storage/stock.ts` works that out, never from the placement's own position,
+          // which may be anywhere): it has no place of its own in the room to overlap until it is
+          // taken out and set down. Stowed items are laid out at their shelf in the content.
+          if (typeof p.params.shelf === 'string' && item.stowed === undefined) continue;
           solids.push({
             id: `${room.id}/${p.id}`,
             where,

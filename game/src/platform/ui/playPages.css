@@ -3,10 +3,12 @@
    as two cards with their art, the single-player games, and the rooms with the chosen one beside
    them. Warm for playing alone, cool for together, as the entering transition. */
 .play-stage {
-  --solo-rgb: 255 190 110;
-  --multi-rgb: 110 210 255;
-  --glass: linear-gradient(160deg, rgb(22 36 54 / 78%), rgb(9 15 26 / 82%));
-  --glass-line: rgb(var(--accent-rgb) / 20%);
+  /* Each mode one solid colour (Phú 2026-11-30: as the Settings' sections), on the Settings
+     shell's solid surface; no gradients, glows or sheens. */
+  --solo-rgb: 245 180 70;
+  --multi-rgb: 79 179 217;
+  --glass: rgb(var(--surface-top-rgb) / 94%);
+  --glass-line: rgb(var(--accent-rgb) / 18%);
 
   width: min(1180px, 100%);
   display: flex;
@@ -154,9 +156,8 @@
   overflow: hidden;
   border: 1px solid rgb(var(--mode-rgb) / 24%);
   border-radius: 22px;
-  background:
-    radial-gradient(120% 60% at 50% 0%, rgb(var(--mode-rgb) / 12%), transparent 70%), var(--glass);
-  box-shadow: 0 18px 50px -24px rgb(0 0 0 / 70%);
+  background: var(--glass);
+  box-shadow: var(--shadow-dialog);
   color: var(--ink);
   font: inherit;
   text-align: left;
@@ -171,29 +172,11 @@
   --mode-rgb: var(--multi-rgb);
 }
 
-/* A sheen that crosses the card when it is pointed at. */
-.play-choice::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 7%) 48%, transparent 60%);
-  transform: translateX(-100%);
-  transition: transform 0.8s ease;
-  pointer-events: none;
-}
-
 .play-choice:hover,
 .play-choice:focus-visible {
   transform: translateY(-6px);
   border-color: rgb(var(--mode-rgb) / 70%);
-  box-shadow:
-    0 28px 70px -26px rgb(var(--mode-rgb) / 55%),
-    0 0 0 1px rgb(var(--mode-rgb) / 25%);
-}
-
-.play-choice:hover::after,
-.play-choice:focus-visible::after {
-  transform: translateX(100%);
+  box-shadow: var(--shadow-dialog);
 }
 
 .play-choice:focus-visible {
@@ -206,9 +189,7 @@
   position: relative;
   overflow: hidden;
   border-bottom: 1px solid rgb(var(--mode-rgb) / 16%);
-  background:
-    radial-gradient(70% 90% at 50% 100%, rgb(var(--mode-rgb) / 16%), transparent 70%),
-    linear-gradient(180deg, rgb(4 8 16 / 55%), rgb(10 18 30 / 30%));
+  background: rgb(var(--mode-rgb) / 7%);
 }
 
 .play-choice-scene .play-art {
@@ -505,7 +486,7 @@
   border: 1px solid var(--glass-line);
   border-radius: 18px;
   background: var(--glass);
-  box-shadow: 0 16px 44px -26px rgb(0 0 0 / 75%);
+  box-shadow: var(--shadow-dialog);
 }
 
 .solo-hero {
@@ -514,8 +495,7 @@
   min-height: 250px;
   overflow: hidden;
   border-color: rgb(var(--solo-rgb) / 35%);
-  background:
-    radial-gradient(90% 120% at 100% 50%, rgb(var(--solo-rgb) / 16%), transparent 60%), var(--glass);
+  background: var(--glass);
 }
 
 .solo-hero-art {
@@ -590,13 +570,12 @@
 }
 
 .solo-continue-button:hover:not(:disabled) {
-  background: linear-gradient(140deg, #ffc27d, #d8814a);
+  background: #ffc96b;
 }
 
 .solo-continue-button {
   border-color: rgb(var(--solo-rgb) / 90%);
-  background: linear-gradient(140deg, #f2ae63, #c46f38);
-  box-shadow: 0 12px 30px -12px rgb(var(--solo-rgb) / 70%);
+  background: rgb(var(--solo-rgb));
   color: #1d0f03;
   font-weight: 700;
   margin-top: auto;
@@ -628,9 +607,8 @@
   width: 52px;
   height: 52px;
   border-radius: 16px;
-  background: linear-gradient(140deg, var(--primary-top), var(--primary-bottom));
-  box-shadow: 0 10px 26px -10px rgb(var(--accent-rgb) / 80%);
-  color: #fff;
+  background: var(--primary-top);
+  color: var(--primary-ink);
   font-size: 30px;
   font-weight: 300;
 }
@@ -696,7 +674,7 @@
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  background: linear-gradient(140deg, rgb(var(--solo-rgb) / 85%), rgb(214 120 70 / 85%));
+  background: rgb(var(--solo-rgb));
   color: #1a0f04;
   font-size: 18px;
   font-weight: 800;
@@ -800,7 +778,7 @@
   padding: 4px 12px;
   border-radius: 999px;
   border: 1px solid var(--glass-line);
-  background: rgb(9 15 26 / 60%);
+  background: var(--surface-raised);
   font-size: var(--text-sm);
   color: var(--ink);
 }
@@ -819,10 +797,7 @@
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: linear-gradient(140deg, rgb(var(--multi-rgb)), var(--primary-bottom));
-  box-shadow:
-    0 0 0 3px rgb(9 15 26),
-    0 0 0 5px rgb(var(--multi-rgb) / 45%);
+  background: rgb(var(--multi-rgb));
   color: #06121c;
   font-size: 22px;
   font-weight: 800;
@@ -907,7 +882,7 @@
   padding: 14px 18px;
   border: 1px solid rgb(95 211 138 / 55%);
   border-radius: 16px;
-  background: linear-gradient(100deg, rgb(95 211 138 / 16%), rgb(95 211 138 / 4%));
+  background: rgb(95 211 138 / 8%);
 }
 
 .multiplayer-current.hidden {
@@ -1139,8 +1114,28 @@
 }
 
 .mp-pips > span.on {
+  background: rgb(var(--multi-rgb));
+}
+
+/* The live menu keeps its look (Phú 2026-11-30): its gradient pips and the cards' sheen. */
+.menu.live .mp-pips > span.on {
   background: linear-gradient(90deg, rgb(var(--multi-rgb)), #8ee0a6);
   box-shadow: 0 0 8px rgb(var(--multi-rgb) / 55%);
+}
+
+.menu.live .play-choice::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 7%) 48%, transparent 60%);
+  transform: translateX(-100%);
+  transition: transform 0.8s ease;
+  pointer-events: none;
+}
+
+.menu.live .play-choice:hover::after,
+.menu.live .play-choice:focus-visible::after {
+  transform: translateX(100%);
 }
 
 .multiplayer-small {
@@ -1246,10 +1241,7 @@
   margin-left: -52px;
   border: 2px solid rgb(var(--multi-rgb) / 55%);
   border-radius: 50%;
-  background: radial-gradient(circle, rgb(var(--multi-rgb) / 35%), transparent 65%);
-  box-shadow:
-    0 0 0 14px rgb(var(--multi-rgb) / 8%),
-    0 0 0 30px rgb(var(--multi-rgb) / 4%);
+  background: rgb(var(--multi-rgb) / 14%);
   display: grid;
   place-items: center;
   color: rgb(var(--multi-rgb));

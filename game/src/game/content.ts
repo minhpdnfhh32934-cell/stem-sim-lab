@@ -21,6 +21,7 @@ import {
   leakIn,
   type TopicDefinition,
   TopicDefinitionSchema,
+  topicStatus,
 } from '../simulation/experiment';
 import { checkQuestionSet, type QuestionSet, QuestionSetSchema } from '../simulation/questions';
 import { checkExperimentAgainstModel } from '../simulation/ExperimentRuntime';
@@ -49,6 +50,7 @@ import {
   translateRoom,
   wallOf,
 } from '../world/campus';
+import { awakeRooms, type Closer, DORMANCY, passagesBetween } from '../world/dormancy';
 import { leadsInto, WALL_THICKNESS, wallSpan } from '../world/roomGeometry';
 
 /** Exact geometric equality in floating point (as in roomGeometry). */
@@ -307,8 +309,9 @@ function questionProblems(c: Content, code: CodeRegistries): string[] {
 }
 
 /**
- * A guided task's references: its room, every step object placed in it, a station step's station
- * an experiment's apparatus there and, for `setup`, a setup step of that experiment.
+ * A guided task's references: its room, every step object placed in it (or, named
+ * `<room>/<placement>`, in that room, a room of a world scene its own room is in), a station step's
+ * station an experiment's apparatus there and, for `setup`, a setup step of that experiment.
  */
 function taskProblems(c: Content): string[] {
   const problems: string[] = [];
@@ -320,10 +323,24 @@ function taskProblems(c: Content): string[] {
       continue;
     }
     const placed = (id: string) => room.placements.find((p) => p.id === id);
+    // The rooms of the labs (world scenes) the task's room is in: where its steps may lead.
+    const lab = new Set(
+      c.scenes
+        .all()
+        .flatMap((s) => (s.kind === 'world' && s.rooms.includes(room.id) ? s.rooms : [])),
+    );
     task.steps.forEach((step, i) => {
-      for (const id of step.objects) {
-        if (!placed(id))
-          problems.push(`${where}.steps.${i}.objects: "${id}" is not placed in ${room.id}`);
+      for (const object of step.objects) {
+        const slash = object.indexOf('/');
+        const other = slash < 0 ? room : c.rooms.tryGet(object.slice(0, slash));
+        const id = object.slice(slash + 1);
+        if (!other || (other.id !== room.id && !lab.has(other.id))) {
+          problems.push(
+            `${where}.steps.${i}.objects: "${object}" is in no room of ${room.id}'s lab`,
+          );
+        } else if (!other.placements.some((p) => p.id === id)) {
+          problems.push(`${where}.steps.${i}.objects: "${id}" is not placed in ${other.id}`);
+        }
       }
       const { done } = step;
       if (!('station' in done)) return;
@@ -354,6 +371,8 @@ function check(c: Content, code: CodeRegistries, withLab: boolean): string[] {
   if (problems.length === 0) problems.push(...checkRoomLights(c));
   // The campus only means something once every reference resolves.
   if (problems.length === 0) problems.push(...checkWalkThrough(c));
+  // The rooms drawn at once need the labs' door leaves (the lab pack's placements).
+  if (problems.length === 0 && withLab) problems.push(...checkLitAtOnce(c));
   return problems;
 }
 
@@ -463,6 +482,18 @@ function checkReferences(c: Content, code: CodeRegistries, withLab: boolean): st
         }
       }
     });
+    // Phase N: a mount takes some item; a pendulum's drawn protractor is one of its mounts.
+    item.mounts?.forEach(({ accepts }, i) => {
+      for (const tag of accepts) {
+        if (!c.items.all().some((other) => other.tags.includes(tag))) {
+          problems.push(`items.${item.id}.mounts.${i}.accepts: no item has the tag "${tag}"`);
+        }
+      }
+    });
+    const protractor = item.pendulum?.protractor;
+    if (protractor !== undefined && !item.mounts?.some((m) => m.id === protractor)) {
+      problems.push(`items.${item.id}.pendulum.protractor: no mount "${protractor}"`);
+    }
     // Decor is only looked at: nothing to do with it, never moved, nothing live on it.
     const { interactions, physical, visual } = item;
     const live = visual.screen ?? visual.stream ?? visual.openBox ?? item.hinged;
@@ -514,8 +545,18 @@ function checkReferences(c: Content, code: CodeRegistries, withLab: boolean): st
       if (bench && (n > 4 || n + onDesk > 6)) {
         problems.push(`${where}: "${bench.id}" overfills its desk: 4 dials, 6 rows`);
       }
+      // Phase N3: a hinged mount turns by a parameter of the apparatus's experiment (its angle).
+      for (const m of bench ? (item.mounts ?? []) : []) {
+        const hinge = m.hinge?.parameter;
+        if (hinge !== undefined && !bench?.parameters.some((p) => p.id === hinge)) {
+          problems.push(`${where}: mount "${m.id}" hinges on no parameter "${hinge}"`);
+        }
+      }
       if (withLab && item.container) {
         problems.push(...containerProblems(c, room, placement, item).map((p) => `${where}: ${p}`));
+      }
+      if (withLab && !item.container) {
+        problems.push(...pieceProblems(c, room, placement).map((p) => `${where}: ${p}`));
       }
       for (const behaviorId of item.interactions) {
         const behavior = code.behaviors.tryGet(behaviorId);
@@ -560,6 +601,9 @@ function checkReferences(c: Content, code: CodeRegistries, withLab: boolean): st
 
   const classified = new Set<string>();
   for (const topic of c.topics.all()) {
+    if (topic.room !== undefined && topicStatus(topic) === 'open') {
+      need(c.rooms, topic.room, `topics.${topic.id}.room`);
+    }
     const where = `topics.${topic.id}.experiments`;
     for (const id of topic.experiments) {
       need(c.experiments, id, where);
@@ -781,6 +825,54 @@ function containerProblems(
   return problems;
 }
 
+/**
+ * Phase N: a piece placed for a physical-lab station that is not a container (a clamp, a bob, a
+ * timer), or the apparatus naming its own piece: the station's experiment's piece and material;
+ * for each step fitting it on a mount, the piece it goes onto is placed at that station with a
+ * mount that takes it.
+ */
+function pieceProblems(
+  c: Content,
+  room: RoomDefinition,
+  placement: RoomDefinition['placements'][number],
+): string[] {
+  const { piece, material } = placement.params;
+  if (piece === undefined) return [];
+  const experiment = stationOf(c, room, placement);
+  const workspace = experiment?.workspace;
+  if (!experiment || !workspace || experiment.presentation !== 'physical-lab') {
+    return ['a "piece" belongs to a "physical-lab" station'];
+  }
+  if (!workspace.pieces.some((p) => p.id === piece)) {
+    return [`"${String(piece)}" is no piece of "${experiment.id}"`];
+  }
+  const problems: string[] = [];
+  if (material !== undefined && !workspace.materials.some((m) => m.id === material)) {
+    problems.push(`"${String(material)}" is no material of "${experiment.id}"`);
+  }
+  const tags = c.items.tryGet(placement.item)?.tags ?? [];
+  const station = typeof placement.params.station === 'string' ? placement.params.station : null;
+  for (const step of workspace.setup) {
+    if (step.place !== piece || (step.by !== 'attach' && step.by !== 'hang')) continue;
+    const onto = room.placements.filter(
+      (p) =>
+        p.params.piece === step.onto &&
+        (p.id === station || p.params.station === station || (station === null && p === placement)),
+    );
+    const fits = onto.some((p) =>
+      c.items
+        .tryGet(p.item)
+        ?.mounts?.some(
+          (m) =>
+            (step.mount === undefined || m.id === step.mount) &&
+            m.accepts.some((t) => tags.includes(t)),
+        ),
+    );
+    if (!fits) problems.push(`step "${step.id}": no "${step.onto}" here has a mount that takes it`);
+  }
+  return problems;
+}
+
 /** The translations, or none with the problems reported (the boot stops on any). */
 function parseStrings(data: unknown, problems: string[]): Strings {
   const parsed = StringsSchema.safeParse(data);
@@ -916,19 +1008,134 @@ function checkProcedure(p: ProcedureDefinition, c: Content, code: CodeRegistries
   return problems;
 }
 
-/** Room lights of a scene, by kind: what it takes of the renderer's pool (LIGHT_SLOTS). */
-function lightsOf(c: Content, sceneId: string): { key: number; other: number } {
-  const scene = c.scenes.tryGet(sceneId);
-  const lights = (scene?.kind === 'world' ? scene.rooms : []).flatMap(
-    (id) => c.rooms.tryGet(id)?.lights ?? [],
+/** Room lights of a room, by kind: what it takes of the renderer's pool (LIGHT_SLOTS). */
+function lightsOfRoom(room: RoomDefinition): { key: number; other: number } {
+  const key = room.lights.filter((l) => l.role === 'key').length;
+  return { key, other: room.lights.length - key };
+}
+
+/** Grid step (m) of the points the lit-at-once check stands a player at, in every room. */
+const LIT_GRID_M = 0.5;
+
+/**
+ * The room lights lit at once fit the renderer's pool (N11, 2026-12-14: docs/phase-n11-physics-wing.md
+ * §6 "Light slots", the check phase 2 waited for). The renderer fills its slots only with the lights
+ * of the rooms drawn now (roomSleep.ts), not with every room of a scene. So the check stands a
+ * player at points 0.5 m apart in every room of every world scene (the scenes joined by doors in one
+ * campus frame, so a hub's points by a lab's door count too), treats every door within
+ * DORMANCY.sleepM of the point as open (the farthest a room is kept awake from) and counts the
+ * lights of the rooms awake from there (`awakeRooms`): the player's scene's with those of any one
+ * other scene seen through a door. A third scene left open is the renderer's case for leaving
+ * lights out (RoomLightPool.dropped), as before. Only with the lab pack: the labs' door leaves are
+ * its placements, and without them every doorway would count as open.
+ */
+function checkLitAtOnce(c: Content): string[] {
+  const problems: string[] = [];
+  const itemOf = (id: string) => c.items.tryGet(id);
+  const worlds = c.scenes.all().flatMap((s) => (s.kind === 'world' ? [s] : []));
+  const pairs = doorPairs(worlds, (id) => c.rooms.tryGet(id), itemOf).filter(
+    ({ a, b }) => itemOf(a.door.item)?.door || itemOf(b.door.item)?.door,
   );
-  const key = lights.filter((l) => l.role === 'key').length;
-  return { key, other: lights.length - key };
+  const sceneIds = worlds.map((s) => s.id);
+  const offsets = campusOffsets(sceneIds, pairs);
+  const group = campusGroups(sceneIds, pairs);
+  const zero: Vec3 = [0, 0, 0];
+  for (const root of new Set(group.values())) {
+    const placed = worlds
+      .filter((s) => group.get(s.id) === root)
+      .flatMap((s) =>
+        s.rooms.flatMap((id) => {
+          const room = c.rooms.tryGet(id);
+          return room
+            ? [{ scene: s.id, room: translateRoom(room, offsets.get(s.id) ?? zero) }]
+            : [];
+        }),
+      );
+    const rooms = placed.map((p) => p.room);
+    const sceneOf = new Map(placed.map((p) => [p.room.id, p.scene] as const));
+    const counts = new Map(rooms.map((r) => [r.id, lightsOfRoom(r)] as const));
+    const closers: Closer[] = rooms.flatMap((room) =>
+      room.placements.flatMap((p) => {
+        const item = itemOf(p.item);
+        return item?.door || item?.slider
+          ? [{ id: `${room.id}/${p.id}`, x: p.position[0], z: p.position[2] }]
+          : [];
+      }),
+    );
+    const passages = passagesBetween(rooms, closers);
+    const ids = rooms.map((r) => r.id);
+    const judged = new Map<string, string | null>();
+    const flagged = new Set<string>();
+    for (const room of rooms) {
+      const scene = sceneOf.get(room.id) ?? '';
+      const { min, max } = room.bounds;
+      for (let x = min[0] + LIT_GRID_M / 2; x < max[0]; x += LIT_GRID_M) {
+        for (let z = min[2] + LIT_GRID_M / 2; z < max[2]; z += LIT_GRID_M) {
+          if (flagged.has(scene)) break;
+          const open = closers
+            .filter((d) => Math.hypot(d.x - x, d.z - z) <= DORMANCY.sleepM)
+            .map((d) => d.id);
+          const memo = `${room.id}|${open.join(',')}`;
+          let over = judged.get(memo);
+          if (over === undefined) {
+            const awake = awakeRooms(
+              ids,
+              passages,
+              { x, z, room: room.id },
+              (id) => (open.includes(id) ? 1 : 0),
+              new Set(),
+            );
+            over = litOver(scene, [...awake], sceneOf, counts);
+            judged.set(memo, over);
+          }
+          if (over === null) continue;
+          const [ox, , oz] = offsets.get(scene) ?? zero; // the point in its scene's own frame
+          problems.push(
+            `scenes.${scene}: ${over}, lit at once from (${+(x - ox).toFixed(2)}, ${+(z - oz).toFixed(2)}) in ` +
+              `room "${room.id}": more than the renderer keeps (${LIGHT_SLOTS.key} and ` +
+              `${LIGHT_SLOTS.other})`,
+          );
+          flagged.add(scene);
+        }
+      }
+    }
+  }
+  return problems;
 }
 
 /**
- * Room lights (world/lighting.ts): each hangs under a glowing fixture of its own room, a room has
- * one key at most (the light that casts its shadows), and every scene fits the renderer's pool.
+ * Whether the lights of the rooms `awake` overflow the pool: those of `scene`'s rooms alone, then
+ * with each other scene's in turn. The overflow as text ("4 key and 9 other room lights of rooms a,
+ * b"), or null when they fit.
+ */
+function litOver(
+  scene: string,
+  awake: readonly string[],
+  sceneOf: ReadonlyMap<string, string>,
+  counts: ReadonlyMap<string, { key: number; other: number }>,
+): string | null {
+  const own = awake.filter((id) => sceneOf.get(id) === scene);
+  const others = new Set(
+    awake.flatMap((id) => (sceneOf.get(id) === scene ? [] : [sceneOf.get(id)])),
+  );
+  for (const other of [null, ...others]) {
+    const lit = [...own, ...awake.filter((id) => other !== null && sceneOf.get(id) === other)];
+    let key = 0;
+    let rest = 0;
+    for (const id of lit) {
+      key += counts.get(id)?.key ?? 0;
+      rest += counts.get(id)?.other ?? 0;
+    }
+    if (key > LIGHT_SLOTS.key || rest > LIGHT_SLOTS.other) {
+      return `${key} key and ${rest} other room lights of rooms ${lit.join(', ')}`;
+    }
+  }
+  return null;
+}
+
+/**
+ * Room lights (world/lighting.ts): each hangs under a glowing fixture of its own room, and a room
+ * has one key at most (the light that casts its shadows). The renderer's pool: checkLitAtOnce.
  */
 function checkRoomLights(c: Content): string[] {
   const problems: string[] = [];
@@ -952,15 +1159,6 @@ function checkRoomLights(c: Content): string[] {
     });
     if (room.lights.filter((l) => l.role === 'key').length > 1) {
       problems.push(`rooms.${room.id}.lights: one key light at most (it casts the room's shadows)`);
-    }
-  }
-  for (const scene of c.scenes.all()) {
-    const { key, other } = lightsOf(c, scene.id);
-    if (key > LIGHT_SLOTS.key || other > LIGHT_SLOTS.other) {
-      problems.push(
-        `scenes.${scene.id}: ${key} key and ${other} other room lights, more than the ` +
-          `renderer keeps (${LIGHT_SLOTS.key} and ${LIGHT_SLOTS.other})`,
-      );
     }
   }
   return problems;
@@ -1006,15 +1204,8 @@ function checkWalkThrough(c: Content): string[] {
     // Lighting is one for the whole view, chosen by the scene the player is in: a scene seen
     // through an open door would be lit as the other one, and change at the threshold.
     const [la, lb] = [a, b].map(({ sceneId }) => worlds.find((s) => s.id === sceneId)?.lighting);
-    // Both scenes are lit at once while the door is open: their room lights share the pool.
-    const [na, nb] = [lightsOf(c, a.sceneId), lightsOf(c, b.sceneId)];
-    if (na.key + nb.key > LIGHT_SLOTS.key || na.other + nb.other > LIGHT_SLOTS.other) {
-      problems.push(
-        `${where}: scenes "${a.sceneId}" and "${b.sceneId}" together have ${na.key + nb.key} key ` +
-          `and ${na.other + nb.other} other room lights, more than the renderer keeps ` +
-          `(${LIGHT_SLOTS.key} and ${LIGHT_SLOTS.other})`,
-      );
-    }
+    // Both scenes are lit at once while the door is open: their room lights share the pool, as far
+    // as their rooms are drawn together (checkLitAtOnce, with the lab pack).
     if (la !== lb) {
       problems.push(
         `${where}: scenes "${a.sceneId}" (${la}) and "${b.sceneId}" (${lb}) need the same ` +

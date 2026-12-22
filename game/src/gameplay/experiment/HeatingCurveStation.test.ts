@@ -226,8 +226,8 @@ describe('heating-curve station (Chemistry Lab)', () => {
     // The slowest corner (0.1 kg from −20 °C at 200 W) ends by the model inside its 600 s.
     expect(stages(200, 0.1, -20).total).toBeLessThan(view(game).definition.simulation.maxDuration);
     for (const at of [
-      [5.743, 0, -7.353], // beside its bench
-      [8.55, 0, -7.303], // its board
+      [8.743, 0, -3.353], // beside its bench
+      [11.55, 0, -3.303], // its board
     ] as const) {
       placePlayer(game, [...at]);
       expect(game.stations.activeStation()?.id).toBe(PLATE);

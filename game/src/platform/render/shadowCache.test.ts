@@ -78,6 +78,31 @@ describe('ShadowCache', () => {
     expect(frame()).toBe(false);
   });
 
+  // 2026-12-13 (N11 Tier 2): decor's static batches (decorBatches.ts) hide, show, take out and
+  // add a copy by its instance's matrix: the maps that may show it are drawn again.
+  it('a static batch draws the map when an instance is hidden, freed or added, not when it stands still', () => {
+    const { scene, frame } = room();
+    const batch = new THREE.BatchedMesh(4, 24, 36, new THREE.MeshBasicMaterial());
+    batch.perObjectFrustumCulled = false;
+    batch.sortObjects = false;
+    const box = batch.addGeometry(new THREE.BoxGeometry(0.2, 0.2, 0.2));
+    const ids = [batch.addInstance(box), batch.addInstance(box)];
+    batch.setMatrixAt(ids[1]!, new THREE.Matrix4().makeTranslation(0.5, 0, 0));
+    batch.castShadow = true;
+    scene.add(batch);
+    expect(frame()).toBe(true);
+    expect(frame()).toBe(false);
+    batch.setMatrixAt(ids[0]!, new THREE.Matrix4().makeScale(0, 0, 0)); // hidden in place
+    expect(frame()).toBe(true);
+    expect(frame()).toBe(false);
+    batch.setMatrixAt(ids[1]!, new THREE.Matrix4().makeScale(0, 0, 0));
+    batch.deleteInstance(ids[1]!); // taken out
+    expect(frame()).toBe(true);
+    batch.addInstance(box); // a copy added
+    expect(frame()).toBe(true);
+    expect(frame()).toBe(false);
+  });
+
   it('a skinned mesh draws the map when its bones move, not when they stand still', () => {
     const { scene, frame } = room();
     const root = new THREE.Bone();
@@ -102,6 +127,46 @@ describe('ShadowCache', () => {
     expect(frame()).toBe(true);
     expect(frame()).toBe(false);
     arm.rotation.z = 0.4;
+    expect(frame()).toBe(true);
+    expect(frame()).toBe(false);
+  });
+
+  // 2026-12-14 (N11 round 4): a person standing breathes (actor.ts: the chest ±0.02 rad at
+  // 1.5 rad/s); at 0.1 mm the key light's map was drawn 30 times a second at Medium, every frame
+  // from High up. Within a bone's tolerance (5 mm, 0.6°) it is drawn a few times a breath; a nod
+  // or a wave still draws at once.
+  it('a person breathing draws the map a few times a breath, not every frame; a gesture at once', () => {
+    const { scene, frame } = room();
+    const chest = new THREE.Bone();
+    const head = new THREE.Bone();
+    head.position.y = 0.35;
+    chest.position.y = 1.2;
+    chest.add(head);
+    const geometry = new THREE.BoxGeometry(0.3, 0.5, 0.2);
+    const count = geometry.getAttribute('position').count;
+    geometry.setAttribute(
+      'skinIndex',
+      new THREE.Uint16BufferAttribute(new Uint16Array(count * 4), 4),
+    );
+    geometry.setAttribute(
+      'skinWeight',
+      new THREE.Float32BufferAttribute(new Float32Array(count * 4).fill(0.25), 4),
+    );
+    const body = new THREE.SkinnedMesh(geometry, new THREE.MeshBasicMaterial());
+    body.castShadow = true;
+    body.add(chest);
+    body.bind(new THREE.Skeleton([chest, head]));
+    scene.add(body);
+    expect(frame()).toBe(true);
+    let drawn = 0;
+    const frames = Math.round(((2 * Math.PI) / 1.5) * 60); // one breath at 60 frames a second
+    for (let f = 1; f <= frames; f++) {
+      chest.rotation.x = 0.02 * Math.sin((1.5 * f) / 60);
+      if (frame()) drawn++;
+    }
+    expect(drawn).toBeGreaterThan(0); // the shadow still follows it
+    expect(drawn).toBeLessThanOrEqual(8); // at 0.1 mm: nearly every frame of the breath
+    head.rotation.z = 0.4; // a nod, a wave
     expect(frame()).toBe(true);
     expect(frame()).toBe(false);
   });

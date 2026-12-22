@@ -323,7 +323,8 @@ describe('the body model (Phase H-1)', () => {
       'trim',
     ]);
     // Seen: torso, tie, belt and buckle, legs, shoes, the coat and its buttons, pen and badge, and
-    // the arms and hands (they are the first-person hands).
+    // the arms and hands (they are the first-person hands), and the neck's base in the collar (the
+    // collar's opening looked down through, the neck itself is the head's).
     expect([...seen].sort()).toEqual([
       'accent',
       'bottom',
@@ -332,6 +333,7 @@ describe('the body model (Phase H-1)', () => {
       'eyeWhite',
       'hands',
       'shoes',
+      'skin',
       'top',
       'trim',
     ]);

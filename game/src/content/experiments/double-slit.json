@@ -10,133 +10,239 @@
   },
   "requiredEquipment": ["double-slit-bench"],
   "model": "optics.double-slit",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "wavelength",
       "label": "Laser",
-      "vi": { "label": "Laser" },
+      "vi": {
+        "label": "Laser"
+      },
       "symbol": "λ",
       "unit": "m",
       "default": 6.5e-7,
       "min": 5.32e-7,
       "max": 6.5e-7,
       "presets": [
-        { "label": "Red (650 nm)", "vi": { "label": "Đỏ (650 nm)" }, "value": 6.5e-7 },
-        { "label": "Green (532 nm)", "vi": { "label": "Lục (532 nm)" }, "value": 5.32e-7 }
+        {
+          "label": "Red (650 nm)",
+          "vi": {
+            "label": "Đỏ (650 nm)"
+          },
+          "value": 6.5e-7
+        },
+        {
+          "label": "Green (532 nm)",
+          "vi": {
+            "label": "Lục (532 nm)"
+          },
+          "value": 5.32e-7
+        }
       ]
     },
     {
       "id": "slitSeparation",
       "label": "Slit separation",
-      "vi": { "label": "Khoảng cách giữa hai khe" },
+      "vi": {
+        "label": "Khoảng cách giữa hai khe"
+      },
       "symbol": "a",
       "unit": "m",
       "default": 0.0003,
       "min": 0.0002,
       "max": 0.0005,
       "presets": [
-        { "label": "0.2 mm", "vi": { "label": "0,2 mm" }, "value": 0.0002 },
-        { "label": "0.3 mm", "vi": { "label": "0,3 mm" }, "value": 0.0003 },
-        { "label": "0.5 mm", "vi": { "label": "0,5 mm" }, "value": 0.0005 }
+        {
+          "label": "0.2 mm",
+          "vi": {
+            "label": "0,2 mm"
+          },
+          "value": 0.0002
+        },
+        {
+          "label": "0.3 mm",
+          "vi": {
+            "label": "0,3 mm"
+          },
+          "value": 0.0003
+        },
+        {
+          "label": "0.5 mm",
+          "vi": {
+            "label": "0,5 mm"
+          },
+          "value": 0.0005
+        }
       ]
     },
     {
       "id": "screenDistance",
       "label": "Slits to screen",
-      "vi": { "label": "Khoảng cách từ hai khe đến màn" },
+      "vi": {
+        "label": "Khoảng cách từ hai khe đến màn"
+      },
       "symbol": "D",
       "unit": "m",
       "default": 1,
       "min": 0.5,
       "max": 1.5,
       "presets": [
-        { "label": "0.5 m", "vi": { "label": "0,5 m" }, "value": 0.5 },
-        { "label": "1.0 m", "vi": { "label": "1,0 m" }, "value": 1 },
-        { "label": "1.5 m", "vi": { "label": "1,5 m" }, "value": 1.5 }
+        {
+          "label": "0.5 m",
+          "vi": {
+            "label": "0,5 m"
+          },
+          "value": 0.5
+        },
+        {
+          "label": "1.0 m",
+          "vi": {
+            "label": "1,0 m"
+          },
+          "value": 1
+        },
+        {
+          "label": "1.5 m",
+          "vi": {
+            "label": "1,5 m"
+          },
+          "value": 1.5
+        }
       ]
     },
     {
       "id": "rulerResolution",
       "label": "Ruler resolution",
-      "vi": { "label": "Độ phân giải của thước" },
+      "vi": {
+        "label": "Độ phân giải của thước"
+      },
       "symbol": "d",
       "unit": "m",
       "default": 0.001,
       "min": 0.0005,
       "max": 0.001,
       "presets": [
-        { "label": "0.5 mm", "vi": { "label": "0,5 mm" }, "value": 0.0005 },
-        { "label": "1 mm", "vi": { "label": "1 mm" }, "value": 0.001 }
+        {
+          "label": "0.5 mm",
+          "vi": {
+            "label": "0,5 mm"
+          },
+          "value": 0.0005
+        },
+        {
+          "label": "1 mm",
+          "vi": {
+            "label": "1 mm"
+          },
+          "value": 0.001
+        }
       ]
     }
   ],
-  "initialConditions": { "slitWidth": 5e-5, "scanSpan": 0.03, "scanTime": 4 },
-  "inputs": {
-    "slitWidth": { "symbol": "b", "unit": "m" },
-    "scanSpan": { "symbol": "s", "unit": "m", "desk": false },
-    "scanTime": { "symbol": "t_scan", "unit": "s", "desk": false }
+  "initialConditions": {
+    "slitWidth": 0.00005,
+    "scanSpan": 0.03,
+    "scanTime": 4,
+    "beamOffset": 0,
+    "slitTilt": 0,
+    "laserForward": 1
   },
-  "simulation": { "timeStep": 0.005, "maxDuration": 5, "sampleInterval": 0.01 },
+  "inputs": {
+    "slitWidth": {
+      "symbol": "b",
+      "unit": "m"
+    },
+    "scanSpan": {
+      "symbol": "s",
+      "unit": "m",
+      "desk": false
+    },
+    "scanTime": {
+      "symbol": "t_scan",
+      "unit": "s",
+      "desk": false
+    }
+  },
+  "simulation": {
+    "timeStep": 0.005,
+    "maxDuration": 5,
+    "sampleInterval": 0.01
+  },
   "measurements": [
     {
       "id": "intensity",
       "label": "Light at the sensor",
-      "vi": { "label": "Cường độ sáng tại cảm biến" },
+      "vi": {
+        "label": "Cường độ sáng tại cảm biến"
+      },
       "symbol": "I/I0",
       "unit": "",
-      "variable": "intensity"
+      "variable": "intensity",
+      "instrument": "sensor"
     },
     {
       "id": "sensor",
       "label": "Sensor across the screen",
-      "vi": { "label": "Vị trí cảm biến trên màn" },
+      "vi": {
+        "label": "Vị trí cảm biến trên màn"
+      },
       "symbol": "y",
       "unit": "m",
-      "variable": "sensor"
+      "variable": "sensor",
+      "instrument": "sensor"
     }
   ],
   "results": [
     {
       "id": "tenFringes",
       "label": "Width of ten fringes L",
-      "vi": { "label": "Bề rộng mười khoảng vân L" },
+      "vi": {
+        "label": "Bề rộng mười khoảng vân L"
+      },
       "symbol": "L",
       "unit": "m",
       "variable": "tenFringes",
       "reduce": "final",
-      "theory": "tenFringes"
+      "theory": "tenFringes",
+      "instrument": "ruler"
     },
     {
       "id": "fringeSpacing",
       "label": "Fringe spacing i = L/10",
-      "vi": { "label": "Khoảng vân i = L/10" },
+      "vi": {
+        "label": "Khoảng vân i = L/10"
+      },
       "symbol": "i",
       "unit": "m",
       "variable": "fringeSpacing",
       "reduce": "final",
-      "theory": "fringeSpacing"
+      "theory": "fringeSpacing",
+      "instrument": "ruler"
     },
     {
       "id": "wavelengthFromFringes",
       "label": "Wavelength λ = i·a/D",
-      "vi": { "label": "Bước sóng λ = i·a/D" },
+      "vi": {
+        "label": "Bước sóng λ = i·a/D"
+      },
       "symbol": "λ",
       "unit": "m",
       "variable": "wavelengthFromFringes",
       "reduce": "final",
-      "theory": "wavelengthFromFringes"
+      "theory": "wavelengthFromFringes",
+      "instrument": "ruler"
     }
   ],
   "instruments": [
     {
       "result": "tenFringes",
       "quantity": "Width L of ten fringes",
-      "name": "Ruler on the screen",
+      "name": "Ruler for the screen (0.3 m)",
       "resolution": "rulerResolution",
       "excludes": "judging the fringes' blurred edges, the slit separation and the screen distance as measured, and the screen not quite square to the beam",
       "vi": {
         "quantity": "Bề rộng L của mười khoảng vân",
-        "name": "Thước trên màn",
+        "name": "Thước của màn (0,3 m)",
         "excludes": "việc xác định mép mờ của các vân, sai số khi đo khoảng cách giữa hai khe và khoảng cách đến màn, và màn không hoàn toàn vuông góc với chùm tia"
       }
     }
@@ -145,14 +251,20 @@
     {
       "id": "intensity-position",
       "title": "Light across the screen",
-      "vi": { "title": "Cường độ sáng trên màn" },
+      "vi": {
+        "title": "Cường độ sáng trên màn"
+      },
       "x": "sensor",
       "y": ["intensity"],
       "yLabel": "I/I0"
     }
   ],
   "monitor": "intensity-position",
-  "compare": [{ "graph": "intensity-position" }],
+  "compare": [
+    {
+      "graph": "intensity-position"
+    }
+  ],
   "analyses": [
     {
       "id": "spacing-distance",
@@ -168,7 +280,9 @@
       "columns": ["wavelength", "slitSeparation", "screenDistance", "tenFringes", "fringeSpacing"],
       "slope": {
         "label": "Slope of i against D",
-        "vi": { "label": "Hệ số góc của i theo D" },
+        "vi": {
+          "label": "Hệ số góc của i theo D"
+        },
         "symbol": "λ/a",
         "unit": "",
         "theory": "spacingSlope"
@@ -179,41 +293,116 @@
   "procedure": [
     {
       "id": "read",
-      "instruction": "Read the double slit instructions on the board.",
-      "vi": { "instruction": "Đọc hướng dẫn thí nghiệm Y-âng trên bảng." },
-      "done": { "kind": "inspected", "item": "double-slit-instructions" }
+      "instruction": "Read the instructions for Young's double slit on the board.",
+      "vi": {
+        "instruction": "Đọc hướng dẫn thí nghiệm Y-âng trên bảng."
+      },
+      "done": {
+        "kind": "inspected",
+        "item": "double-slit-instructions"
+      }
     },
     {
-      "id": "laser",
-      "instruction": "Choose the laser with its dial on the control desk.",
-      "vi": { "instruction": "Chọn laser bằng núm xoay trên bàn điều khiển." },
-      "done": { "kind": "adjusted", "parameter": "wavelength" }
+      "id": "assemble",
+      "instruction": "Assemble from shelf DS beside this bench (DS1: laser, λ on its label; DS2: double slit, a on its label; DS3: screen, ruler and light sensor): fit a laser at the rail's end, a double slit 10 cm on, the screen beyond them, the ruler across the screen.",
+      "vi": {
+        "instruction": "Lắp bằng các bộ phận trên kệ DS cạnh bàn này (ngăn DS1: laser, bước sóng λ ghi trên nhãn; ngăn DS2: khe Y-âng, a ghi trên nhãn; ngăn DS3: màn, thước và cảm biến ánh sáng): lắp một laser ở đầu băng, một khe Y-âng cách đó 10 cm, màn phía sau, thước ngang màn."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "ruler"
+      }
+    },
+    {
+      "id": "align",
+      "instruction": "Slide the laser sideways until its beam passes through both slits.",
+      "vi": {
+        "instruction": "Trượt laser sang ngang cho tới khi tia đi qua cả hai khe."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "align"
+      }
+    },
+    {
+      "id": "square",
+      "instruction": "Aim at the slit card and press G about 10 times, until it is square to the beam.",
+      "vi": {
+        "instruction": "Nhắm vào tấm khe, nhấn G khoảng 10 lần tới khi nó vuông góc với tia laser."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "square"
+      }
     },
     {
       "id": "distance",
-      "instruction": "Set the distance D from the slits to the screen.",
-      "vi": { "instruction": "Đặt khoảng cách D từ hai khe đến màn." },
-      "done": { "kind": "adjusted", "parameter": "screenDistance" }
+      "instruction": "Slide the screen to the distance D from the slits.",
+      "vi": {
+        "instruction": "Trượt màn tới khoảng cách D tính từ hai khe."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "distance"
+      }
     },
     {
       "id": "run",
-      "instruction": "Press RUN: the laser lights the slits and the sensor crosses the fringes.",
-      "vi": { "instruction": "Nhấn CHẠY: laser chiếu sáng hai khe và cảm biến quét qua các vân." },
-      "done": { "kind": "completed" }
+      "instruction": "Aim at the small switch at the laser's back end, press E: fringes light the screen for 4 s.",
+      "vi": {
+        "instruction": "Nhắm vào công tắc nhỏ ở đuôi laser, nhấn E: các vân hiện trên màn trong 4 s."
+      },
+      "done": {
+        "kind": "completed"
+      }
     },
     {
       "id": "results",
-      "instruction": "Read L, i and λ = i·a/D on the results monitor.",
-      "vi": { "instruction": "Đọc L, i và λ = i·a/D trên màn hình kết quả." },
-      "done": { "kind": "viewed" }
+      "instruction": "Aim at the screen's 0.3 m ruler, press E: read L of ten fringes, i = L/10, λ = i·a/D.",
+      "vi": {
+        "instruction": "Nhắm vào thước 0,3 m của màn, nhấn E: đọc bề rộng L của mười khoảng vân, i = L/10, λ = i·a/D."
+      },
+      "done": {
+        "kind": "viewed"
+      }
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change only D and run again to add a point to the analysis.",
+      "instruction": "Drag the screen to another D (hold the left mouse button), then switch on again.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, chỉ thay đổi D rồi chạy lại để thêm một điểm vào đồ thị phân tích."
+        "instruction": "Kéo màn tới khoảng cách D khác (giữ chuột trái), rồi bật laser lại."
       },
-      "done": { "kind": "reset" }
+      "done": {
+        "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "switch-on",
+      "phase": "setup",
+      "milestone": "completed",
+      "text": "Start: aim at the small switch at the laser's back end and press E (Switch on). Fringes light the screen for 4 s; a fitted light sensor crosses it. Never look into the beam.",
+      "vi": {
+        "text": "Bắt đầu: nhắm vào công tắc nhỏ ở đuôi laser, nhấn E (Bật). Các vân hiện trên màn trong 4 s; cảm biến ánh sáng, nếu lắp, quét ngang màn. Không bao giờ nhìn thẳng vào tia laser."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Now change only D: aim at the screen, hold the left mouse button and drag it to another distance. Switch the laser on again.",
+      "vi": {
+        "text": "Giờ chỉ đổi D: nhắm vào màn, giữ chuột trái và kéo nó tới khoảng cách khác. Bật laser lại."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "Compare with theory: i = λ·D/a. A farther screen gives wider fringes; λ = i·a/D should match the laser's label.",
+      "vi": {
+        "text": "So với lý thuyết: i = λ·D/a. Màn càng xa, vân càng rộng; λ = i·a/D phải khớp số ghi trên nhãn laser."
+      }
     }
   ],
   "examples": [
@@ -223,8 +412,19 @@
       "vi": {
         "question": "Ánh sáng laser đỏ bước sóng {=wavelength*1e9} nm chiếu vào hai khe cách nhau {=slitSeparation*1000} mm; màn đặt cách hai khe {screenDistance} m. Tìm khoảng vân và bề rộng của mười khoảng vân."
       },
-      "set": { "wavelength": 6.5e-7, "slitSeparation": 0.0003, "screenDistance": 1.5 },
-      "find": [{ "theory": "fringeSpacing" }, { "theory": "tenFringes" }],
+      "set": {
+        "wavelength": 6.5e-7,
+        "slitSeparation": 0.0003,
+        "screenDistance": 1.5
+      },
+      "find": [
+        {
+          "theory": "fringeSpacing"
+        },
+        {
+          "theory": "tenFringes"
+        }
+      ],
       "steps": [
         {
           "say": "Neighbouring bright fringes are one wavelength of path difference apart: i = λD/a, with every length in metres.",
@@ -232,7 +432,10 @@
             "say": "Hai vân sáng liền kề ứng với hiệu đường đi chênh nhau một bước sóng: i = λD/a, mọi độ dài tính bằng mét."
           },
           "write": "i = λ·D/a = {wavelength}·{screenDistance}/{slitSeparation} ≈ {@fringeSpacing} m",
-          "check": { "expr": "wavelength*screenDistance/slitSeparation", "equals": "fringeSpacing" }
+          "check": {
+            "expr": "wavelength*screenDistance/slitSeparation",
+            "equals": "fringeSpacing"
+          }
         },
         {
           "say": "Ten fringes span ten spacings — that is why we measure ten: the ruler’s error is shared out.",
@@ -240,7 +443,10 @@
             "say": "Mười khoảng vân dài gấp mười lần i — vì thế ta đo mười khoảng vân: sai số của thước được chia nhỏ."
           },
           "write": "L = 10·i ≈ {@tenFringes} m",
-          "check": { "expr": "10*@fringeSpacing", "equals": "tenFringes" }
+          "check": {
+            "expr": "10*@fringeSpacing",
+            "equals": "tenFringes"
+          }
         }
       ]
     },
@@ -250,10 +456,20 @@
       "vi": {
         "question": "Ánh sáng lục {=wavelength*1e9} nm qua hai khe cách nhau {=slitSeparation*1000} mm; vẽ đồ thị khoảng vân i theo khoảng cách màn D. Tìm hệ số góc của đường thẳng, và i khi D = {screenDistance} m."
       },
-      "set": { "wavelength": 5.32e-7, "slitSeparation": 0.0002, "screenDistance": 0.5 },
+      "set": {
+        "wavelength": 5.32e-7,
+        "slitSeparation": 0.0002,
+        "screenDistance": 0.5
+      },
       "find": [
-        { "theory": "spacingSlope", "symbol": "i/D", "unit": "" },
-        { "theory": "fringeSpacing" }
+        {
+          "theory": "spacingSlope",
+          "symbol": "i/D",
+          "unit": ""
+        },
+        {
+          "theory": "fringeSpacing"
+        }
       ],
       "steps": [
         {
@@ -262,13 +478,21 @@
             "say": "i = λD/a tỉ lệ thuận với D: đồ thị là đường thẳng qua gốc tọa độ, hệ số góc λ/a."
           },
           "write": "i/D = λ/a = {wavelength}/{slitSeparation} ≈ {@spacingSlope}",
-          "check": { "expr": "wavelength/slitSeparation", "equals": "spacingSlope" }
+          "check": {
+            "expr": "wavelength/slitSeparation",
+            "equals": "spacingSlope"
+          }
         },
         {
           "say": "At the given distance, multiply the slope by D.",
-          "vi": { "say": "Tại khoảng cách đã cho, nhân hệ số góc với D." },
+          "vi": {
+            "say": "Tại khoảng cách đã cho, nhân hệ số góc với D."
+          },
           "write": "i = (λ/a)·D = {@spacingSlope}·{screenDistance} ≈ {@fringeSpacing} m",
-          "check": { "expr": "@spacingSlope*screenDistance", "equals": "fringeSpacing" }
+          "check": {
+            "expr": "@spacingSlope*screenDistance",
+            "equals": "fringeSpacing"
+          }
         }
       ]
     }
@@ -396,5 +620,338 @@
         "parts": ["fringes", "screen"]
       }
     ]
+  },
+  "workspace": {
+    "assembly": {
+      "purpose": "To measure the wavelength of laser light from the fringes of Young's double slit: i = λ·D/a, so λ = i·a/D, and i against D is a line of slope λ/a.",
+      "specs": [
+        {
+          "label": "Laser",
+          "value": "red 650 nm or green 532 nm, low power",
+          "vi": {
+            "label": "Laser",
+            "value": "đỏ 650 nm hoặc lục 532 nm, công suất thấp"
+          }
+        },
+        {
+          "label": "Double slit",
+          "value": "slits 0.05 mm wide, a = 0.2, 0.3 or 0.5 mm apart",
+          "vi": {
+            "label": "Khe Y-âng",
+            "value": "hai khe rộng 0,05 mm, cách nhau a = 0,2; 0,3 hoặc 0,5 mm"
+          }
+        },
+        {
+          "label": "Screen distance",
+          "value": "D = 0.5–1.5 m from the slits",
+          "vi": {
+            "label": "Khoảng cách tới màn",
+            "value": "D = 0,5–1,5 m tính từ hai khe"
+          }
+        },
+        {
+          "label": "Ruler",
+          "value": "reads to 0.5 mm or 1 mm",
+          "vi": {
+            "label": "Thước",
+            "value": "đọc đến 0,5 mm hoặc 1 mm"
+          }
+        },
+        {
+          "label": "Light sensor",
+          "value": "sweeps 0.03 m across the screen in 4 s",
+          "vi": {
+            "label": "Cảm biến ánh sáng",
+            "value": "quét 0,03 m ngang màn trong 4 s"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Đo bước sóng ánh sáng laser từ các vân giao thoa của thí nghiệm Y-âng: i = λ·D/a nên λ = i·a/D, và đồ thị i theo D là đường thẳng có hệ số góc λ/a."
+      }
+    },
+    "pieces": [
+      {
+        "id": "rail",
+        "kind": "double-slit-bench",
+        "slot": "bench",
+        "label": "Optical rail",
+        "vi": {
+          "label": "Băng quang học"
+        },
+        "owns": []
+      },
+      {
+        "id": "laser",
+        "kind": "laser",
+        "slot": "DS1",
+        "label": "Laser",
+        "vi": {
+          "label": "Laser"
+        },
+        "owns": ["wavelength"]
+      },
+      {
+        "id": "slits",
+        "kind": "double-slit",
+        "slot": "DS2",
+        "label": "Double slit",
+        "vi": {
+          "label": "Khe Y-âng"
+        },
+        "owns": ["slitSeparation"]
+      },
+      {
+        "id": "screen",
+        "kind": "fringe-screen",
+        "slot": "DS3",
+        "label": "Screen",
+        "vi": {
+          "label": "Màn"
+        },
+        "owns": ["screenDistance"]
+      },
+      {
+        "id": "ruler",
+        "kind": "screen-ruler",
+        "slot": "DS3",
+        "label": "Ruler",
+        "vi": {
+          "label": "Thước"
+        },
+        "owns": ["rulerResolution"]
+      },
+      {
+        "id": "sensor",
+        "kind": "light-sensor",
+        "slot": "DS3",
+        "label": "Light sensor",
+        "vi": {
+          "label": "Cảm biến ánh sáng"
+        },
+        "owns": []
+      }
+    ],
+    "materials": [
+      {
+        "id": "laser-red",
+        "kind": "laser",
+        "label": "Laser, red (650 nm)",
+        "vi": {
+          "label": "Laser đỏ (650 nm)"
+        },
+        "sets": {
+          "parameter": "wavelength",
+          "value": 6.5e-7
+        }
+      },
+      {
+        "id": "laser-green",
+        "kind": "laser",
+        "label": "Laser, green (532 nm)",
+        "vi": {
+          "label": "Laser lục (532 nm)"
+        },
+        "sets": {
+          "parameter": "wavelength",
+          "value": 5.32e-7
+        }
+      },
+      {
+        "id": "slits-02",
+        "kind": "double-slit",
+        "label": "Double slit, a = 0.2 mm",
+        "vi": {
+          "label": "Khe Y-âng, a = 0,2 mm"
+        },
+        "sets": {
+          "parameter": "slitSeparation",
+          "value": 0.0002
+        }
+      },
+      {
+        "id": "slits-03",
+        "kind": "double-slit",
+        "label": "Double slit, a = 0.3 mm",
+        "vi": {
+          "label": "Khe Y-âng, a = 0,3 mm"
+        },
+        "sets": {
+          "parameter": "slitSeparation",
+          "value": 0.0003
+        }
+      },
+      {
+        "id": "slits-05",
+        "kind": "double-slit",
+        "label": "Double slit, a = 0.5 mm",
+        "vi": {
+          "label": "Khe Y-âng, a = 0,5 mm"
+        },
+        "sets": {
+          "parameter": "slitSeparation",
+          "value": 0.0005
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "laser",
+        "instruction": "Set a laser at the rail's end: its wavelength λ is on its label.",
+        "refusal": "First set a laser at the rail's end.",
+        "vi": {
+          "instruction": "Đặt một laser ở đầu băng: bước sóng λ ghi trên nhãn của nó.",
+          "refusal": "Trước hết hãy đặt một laser ở đầu băng."
+        },
+        "place": "laser",
+        "onto": "rail",
+        "by": "attach",
+        "mount": "laser",
+        "fit": {
+          "orient": "reversible",
+          "mistake": {
+            "input": "laserForward",
+            "value": 0
+          }
+        }
+      },
+      {
+        "id": "slits",
+        "instruction": "Set a double slit on the rail 10 cm from the laser: its separation a is on its label.",
+        "refusal": "Set a double slit on the rail first.",
+        "vi": {
+          "instruction": "Đặt một khe Y-âng trên băng cách laser 10 cm: khoảng cách a giữa hai khe ghi trên nhãn của nó.",
+          "refusal": "Hãy đặt một khe Y-âng trên băng trước."
+        },
+        "place": "slits",
+        "onto": "rail",
+        "by": "attach",
+        "mount": "slits",
+        "attachKind": "insert",
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "screen",
+        "instruction": "Set the white screen on the rail beyond the slits.",
+        "refusal": "Set the screen on the rail first.",
+        "vi": {
+          "instruction": "Đặt màn trắng lên băng, phía sau hai khe.",
+          "refusal": "Hãy đặt màn lên băng trước."
+        },
+        "place": "screen",
+        "onto": "rail",
+        "by": "attach",
+        "mount": "screen",
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "distance",
+        "instruction": "Slide the screen to the distance D from the slits: 0.5, 1.0 or 1.5 m.",
+        "refusal": "Slide the screen to the distance D first.",
+        "vi": {
+          "instruction": "Trượt màn tới khoảng cách D tính từ hai khe: 0,5; 1,0 hoặc 1,5 m.",
+          "refusal": "Hãy trượt màn tới khoảng cách D trước."
+        },
+        "place": "screen",
+        "onto": "rail",
+        "by": "slide",
+        "slides": {
+          "parameter": "screenDistance"
+        },
+        "after": ["screen"]
+      },
+      {
+        "id": "ruler",
+        "instruction": "Clip the ruler across the screen's face, above the fringes.",
+        "refusal": "Clip the ruler across the screen first.",
+        "vi": {
+          "instruction": "Kẹp thước ngang mặt màn, phía trên các vân.",
+          "refusal": "Hãy kẹp thước ngang mặt màn trước."
+        },
+        "place": "ruler",
+        "onto": "screen",
+        "by": "attach",
+        "mount": "ruler",
+        "after": ["screen"]
+      },
+      {
+        "id": "align",
+        "instruction": "Slide the laser sideways until its beam passes through both slits.",
+        "refusal": "Centre the beam on the slits.",
+        "vi": {
+          "instruction": "Trượt laser sang ngang cho tới khi tia đi qua cả hai khe.",
+          "refusal": "Hãy chỉnh tia laser vào giữa hai khe."
+        },
+        "place": "laser",
+        "onto": "rail",
+        "by": "adjust",
+        "after": ["laser", "slits"],
+        "adjust": {
+          "kind": "align",
+          "of": "slide",
+          "tolerance": 0.0005,
+          "notice": "The beam is not centred on the slits: it lit one slit more than the other, so the fringes lost contrast (the dark ones are not quite dark) and the light is dimmer; their spacing is unchanged. A beam off both slits gives no fringes at all.",
+          "vi": {
+            "notice": "Tia laser chưa nằm giữa hai khe: nó chiếu sáng một khe nhiều hơn khe kia, nên các vân kém tương phản (vân tối không còn tối hẳn) và ánh sáng yếu đi; khoảng vân không đổi. Tia lệch hẳn ra ngoài cả hai khe thì không có vân nào.",
+            "standard": "Tia đi qua chính giữa hai khe, lệch không quá ±0,5 mm"
+          },
+          "shifts": {
+            "input": "beamOffset",
+            "per": 1
+          },
+          "standard": "Beam through the middle between the slits, within ±0.5 mm"
+        }
+      },
+      {
+        "id": "square",
+        "instruction": "Aim at the slit card and press G about 10 times, until it is square to the beam within 2° (E turns it the other way).",
+        "refusal": "Square the slit card to the beam.",
+        "vi": {
+          "instruction": "Nhắm vào tấm khe, nhấn G khoảng 10 lần tới khi nó vuông góc với tia trong phạm vi 2° (E xoay theo chiều ngược lại).",
+          "refusal": "Hãy chỉnh tấm khe vuông góc với tia laser."
+        },
+        "place": "slits",
+        "onto": "rail",
+        "by": "adjust",
+        "after": ["slits"],
+        "adjust": {
+          "kind": "align",
+          "of": "turn",
+          "tolerance": 2,
+          "notice": "The slit card is not square to the beam: it showed the beam slits a·cos θ apart, so the fringes came out wider, i = λD/(a·cos θ), and the wavelength worked out with the label's a is too high by 1/cos θ.",
+          "vi": {
+            "notice": "Tấm khe chưa vuông góc với tia laser: tia thấy hai khe cách nhau a·cos θ, nên các vân rộng hơn, i = λD/(a·cos θ), và bước sóng tính với a ghi trên nhãn bị lớn hơn thật 1/cos θ lần.",
+            "standard": "Tấm khe vuông góc với tia, lệch không quá ±2° (cos 2° = 0,9994)"
+          },
+          "shifts": {
+            "input": "slitTilt",
+            "per": 0.017453292519943295
+          },
+          "standard": "Card square to the beam, within ±2° (cos 2° = 0.9994)"
+        }
+      },
+      {
+        "id": "sensor",
+        "instruction": "Optional: fit the light sensor on its slide across the screen to log the intensity for the graph.",
+        "refusal": "Fit the light sensor on the screen first.",
+        "vi": {
+          "instruction": "Tùy chọn: lắp cảm biến ánh sáng trên thanh trượt ngang màn để ghi cường độ sáng cho đồ thị.",
+          "refusal": "Hãy lắp cảm biến ánh sáng lên màn trước."
+        },
+        "place": "sensor",
+        "onto": "screen",
+        "by": "attach",
+        "mount": "sensor",
+        "after": ["screen"],
+        "optional": true
+      }
+    ],
+    "power": {
+      "place": "laser"
+    }
   }
 }

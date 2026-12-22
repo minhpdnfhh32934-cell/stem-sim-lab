@@ -14,7 +14,7 @@ const LOOK_RATE = 2.6;
  */
 export const PAD_BUTTONS: readonly (readonly [number, InputAction])[] = [
   [0, 'interact'], // A
-  [1, 'secondary'], // B
+  [1, 'secondary'], // B (view 3D model on aimed equipment, second action, or close inspect)
   [2, 'stow'], // X
   [3, 'inventory'], // Y
   [4, 'run'], // LB
@@ -23,6 +23,7 @@ export const PAD_BUTTONS: readonly (readonly [number, InputAction])[] = [
   [7, 'throw'], // RT
   [8, 'tasks'], // Back / View
   [10, 'run'], // left stick pressed
+  [11, 'examine'], // right stick pressed (held piece's 3D inspect window, or close)
   [12, 'phone'], // d-pad up
   [13, 'explain'], // d-pad down
 ];
@@ -53,6 +54,12 @@ export function stick(x: number, y: number): [number, number] {
  */
 export class GamepadInput implements GameSystem {
   readonly id = 'gamepad-input';
+  /**
+   * Runs ahead of gameplay systems each frame (N11, 2026-12-14): GamepadInput polls in update()
+   * and writes look deltas and button edges into InputState, which Game.update() clears in
+   * input.endFrame(). Running after PlayerSystem discarded every frame's right-stick look.
+   */
+  readonly runBeforeGameplay = true;
   /** The buttons down last frame (Start and the d-pad act once a press). */
   private readonly was = new Set<number>();
   /** The actions the pad holds now. */
@@ -86,7 +93,9 @@ export class GamepadInput implements GameSystem {
     if (pressed(RIGHT) && !this.was.has(RIGHT)) this.game.inventory.step(1);
     // An action is held while any of its buttons is (LB and the pressed stick both run).
     const now = new Set<InputAction>();
-    for (const [i, action] of PAD_BUTTONS) if (pressed(i)) now.add(action);
+    for (const [i, action] of PAD_BUTTONS) {
+      if (pressed(i)) now.add(action);
+    }
     for (const action of now) if (!this.held.has(action)) input.press(action);
     for (const action of this.held) if (!now.has(action)) input.release(action);
     this.held = now;

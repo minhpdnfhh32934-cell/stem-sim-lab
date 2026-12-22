@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import { roomsPlugin } from './src/multiplayer/roomsPlugin.ts';
+import { rapierWasmFile } from './src/physics/rapierWasmPlugin.ts';
 
 export default defineConfig({
   server: {
@@ -13,6 +14,10 @@ export default defineConfig({
   // Ultra's WebGPU chunk (render/gpu, Phase G2): found only when it is first imported, the dev
   // server's dependencies were bundled again then, and that import failed (504, Outdated Optimize Dep).
   optimizeDeps: {
+    // The game's page only: wallpaper.html imports virtual:wallpaper-city, which only
+    // vite.wallpaper.config.ts provides. Scanned, it failed the whole scan, nothing was pre-bundled
+    // and pages reloaded mid-run (504, Outdated Optimize Dep; 2026-11-30).
+    entries: ['index.html'],
     include: [
       'three/webgpu',
       'three/tsl',
@@ -25,6 +30,8 @@ export default defineConfig({
   plugins: [
     // LAN rooms (Phase M) on the dev server's own WebSocket: npm run dev:lan.
     roomsPlugin(),
+    // Production builds: Rapier's WebAssembly as its own file, streamed, not base64 (N11, 2026-12-13).
+    rapierWasmFile(),
     {
       name: 'simlab:no-cached-globs',
       // Vitest's fsModuleCache keys a module by its own source only, so a cached
@@ -39,8 +46,9 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
-    // One worker per logical CPU (31 on a 32-thread laptop) starves the tests that boot the whole
-    // game (Rapier WASM + content) past the 5 s timeout; 40 % ran the suite stably and faster.
-    maxWorkers: '40%',
+    // Measured on the 16-core / 32-thread laptop (2026-11-30): 12 workers (40 %) ran the suite in
+    // 83–97 s with heavy tests at 5–7 s (random timeouts); 8 (25 %) in 64–72 s, none past 3.7 s
+    // but those with their own timeout. More workers only fight over the cores and memory.
+    maxWorkers: '25%',
   },
 });

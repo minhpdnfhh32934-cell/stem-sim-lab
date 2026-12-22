@@ -8,7 +8,7 @@ import { DAY_S } from '../../world/clock';
  * - By the hour: day, the evening (the low golden sun and the sunset), night.
  * - By the view: behind the two (the framing: the lab over the city on the left, the panel under
  *   it), before them (turned past their left, the roof and sky behind them: the title up top, the
- *   buttons in a row along the bottom), at Linh's right side (the bare roof on the left: title and
+ *   buttons in a row along the bottom), at Minh's right side (the bare roof on the left: title and
  *   buttons down the left).
  */
 

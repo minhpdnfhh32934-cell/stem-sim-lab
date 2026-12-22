@@ -5,6 +5,7 @@
   "description": "A bob on a light rigid rod is released from rest at an angle θ₀ and swings under gravity, without friction or air resistance. Its angle and angular velocity are measured over three full oscillations, and the measured period is compared with the small-angle formula and with the exact theory.",
   "requiredEquipment": ["pendulum-stand"],
   "model": "mechanics.pendulum",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "length",
@@ -73,7 +74,8 @@
           },
           "value": 24.79
         }
-      ]
+      ],
+      "simulated": true
     },
     {
       "id": "resolution",
@@ -104,7 +106,10 @@
   ],
   "initialConditions": {
     "mass": 0.5,
-    "omega0": 0
+    "omega0": 0,
+    "angleOffset": 0,
+    "gateOffset": 0,
+    "gateLead": 1
   },
   "inputs": {
     "mass": {
@@ -130,7 +135,8 @@
       },
       "symbol": "θ",
       "unit": "rad",
-      "variable": "theta"
+      "variable": "theta",
+      "instrument": "rotary-sensor"
     },
     {
       "id": "omega",
@@ -140,7 +146,8 @@
       },
       "symbol": "ω",
       "unit": "rad/s",
-      "variable": "omega"
+      "variable": "omega",
+      "instrument": "rotary-sensor"
     },
     {
       "id": "alpha",
@@ -150,7 +157,8 @@
       },
       "symbol": "α",
       "unit": "rad/s²",
-      "variable": "alpha"
+      "variable": "alpha",
+      "instrument": "rotary-sensor"
     },
     {
       "id": "x",
@@ -160,7 +168,8 @@
       },
       "symbol": "x",
       "unit": "m",
-      "variable": "x"
+      "variable": "x",
+      "instrument": "rotary-sensor"
     },
     {
       "id": "y",
@@ -170,7 +179,8 @@
       },
       "symbol": "y",
       "unit": "m",
-      "variable": "y"
+      "variable": "y",
+      "instrument": "rotary-sensor"
     },
     {
       "id": "kinetic",
@@ -180,7 +190,8 @@
       },
       "symbol": "Eₖ",
       "unit": "J",
-      "variable": "kinetic"
+      "variable": "kinetic",
+      "instrument": "rotary-sensor"
     },
     {
       "id": "potential",
@@ -190,7 +201,8 @@
       },
       "symbol": "Eₚ",
       "unit": "J",
-      "variable": "potential"
+      "variable": "potential",
+      "instrument": "rotary-sensor"
     },
     {
       "id": "energy",
@@ -200,7 +212,8 @@
       },
       "symbol": "E",
       "unit": "J",
-      "variable": "energy"
+      "variable": "energy",
+      "instrument": "rotary-sensor"
     }
   ],
   "results": [
@@ -214,7 +227,8 @@
       "unit": "s",
       "variable": "period",
       "reduce": "final",
-      "theory": "smallAnglePeriod"
+      "theory": "smallAnglePeriod",
+      "instrument": "timer"
     },
     {
       "id": "period",
@@ -226,7 +240,8 @@
       "unit": "s",
       "variable": "period",
       "reduce": "final",
-      "theory": "period"
+      "theory": "period",
+      "instrument": "timer"
     },
     {
       "id": "amplitude",
@@ -238,7 +253,8 @@
       "unit": "rad",
       "variable": "theta",
       "reduce": "max",
-      "theory": "amplitude"
+      "theory": "amplitude",
+      "instrument": "rotary-sensor"
     },
     {
       "id": "max-speed",
@@ -250,7 +266,8 @@
       "unit": "m/s",
       "variable": "speed",
       "reduce": "max",
-      "theory": "maxSpeed"
+      "theory": "maxSpeed",
+      "instrument": "rotary-sensor"
     },
     {
       "id": "energy",
@@ -262,7 +279,8 @@
       "unit": "J",
       "variable": "energy",
       "reduce": "final",
-      "theory": "energy"
+      "theory": "energy",
+      "instrument": "rotary-sensor"
     }
   ],
   "graphs": [
@@ -325,12 +343,12 @@
     {
       "result": "period",
       "quantity": "Period T",
-      "name": "Timer (period mode)",
+      "name": "Digital timer",
       "resolution": "resolution",
       "excludes": "the timer's calibration, when its light gate triggers (or a person's reaction time with a stopwatch)",
       "vi": {
         "quantity": "Chu kỳ T",
-        "name": "Đồng hồ (chế độ đo chu kỳ)",
+        "name": "Đồng hồ đo thời gian hiện số",
         "excludes": "sai số hiệu chuẩn của đồng hồ, thời điểm cổng quang kích hoạt (hoặc thời gian phản xạ của người bấm đồng hồ bấm giây)"
       }
     }
@@ -354,10 +372,21 @@
       }
     },
     {
-      "id": "length",
-      "instruction": "Set the length L with its dial on the control desk.",
+      "id": "assemble",
+      "instruction": "Assemble the pendulum on the frame: clamp, chuck, string and bob.",
       "vi": {
-        "instruction": "Đặt chiều dài L bằng núm xoay của nó trên bàn điều khiển."
+        "instruction": "Lắp con lắc lên khung: kẹp, mâm kẹp, dây và quả nặng."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "bob"
+      }
+    },
+    {
+      "id": "length",
+      "instruction": "Drag the string to set the length L on the scale.",
+      "vi": {
+        "instruction": "Kéo dây để đặt chiều dài L trên thước."
       },
       "done": {
         "kind": "adjusted",
@@ -365,21 +394,10 @@
       }
     },
     {
-      "id": "angle",
-      "instruction": "Set the release angle θ₀ (and g, if you like) with the dials.",
-      "vi": {
-        "instruction": "Đặt góc thả θ₀ (và g nếu muốn) bằng các núm xoay."
-      },
-      "done": {
-        "kind": "adjusted",
-        "parameter": "angle"
-      }
-    },
-    {
       "id": "run",
-      "instruction": "Press RUN and watch three full swings.",
+      "instruction": "Hold the left mouse button on the bob, draw it to θ₀, let go; watch three swings.",
       "vi": {
-        "instruction": "Nhấn CHẠY và quan sát ba dao động toàn phần."
+        "instruction": "Giữ chuột trái vào quả nặng, kéo tới θ₀ rồi buông; quan sát ba dao động."
       },
       "done": {
         "kind": "completed"
@@ -387,9 +405,9 @@
     },
     {
       "id": "results",
-      "instruction": "Read the measured period against theory on the results monitor.",
+      "instruction": "Aim at the Digital timer, press E: read the period T and compare with theory.",
       "vi": {
-        "instruction": "Đọc chu kỳ đo được so với lý thuyết trên màn hình kết quả."
+        "instruction": "Nhắm vào Đồng hồ đo thời gian hiện số, nhấn E: đọc chu kỳ T và so với lý thuyết."
       },
       "done": {
         "kind": "viewed"
@@ -397,12 +415,50 @@
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change one setting and run again to compare.",
+      "instruction": "Steady the bob, change one setting and run again to compare.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, đổi một thiết lập rồi chạy lại để so sánh."
+        "instruction": "Giữ yên quả nặng, đổi một thiết lập rồi chạy lại để so sánh."
       },
       "done": {
         "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "release",
+      "phase": "setup",
+      "milestone": "adjusted:angle",
+      "text": "Set θ₀: hold the left mouse button on the Pendulum bob, draw it aside in the protractor's plane to 5° and let go. Read θ₀ on the Protractor at eye level.",
+      "vi": {
+        "text": "Đặt θ₀: giữ chuột trái vào Quả nặng con lắc, kéo lệch trong mặt phẳng thước đo góc tới 5° rồi buông. Đọc θ₀ trên Thước đo góc, ngang tầm mắt."
+      }
+    },
+    {
+      "id": "watch",
+      "phase": "run",
+      "milestone": "completed",
+      "text": "Watch three full swings. The run ends by itself after the third swing; do not touch the bob.",
+      "vi": {
+        "text": "Quan sát ba dao động toàn phần. Lần chạy tự kết thúc sau dao động thứ ba; đừng chạm vào quả nặng."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "results",
+      "milestone": "viewed",
+      "text": "Read T: aim at the Digital timer and press E. Compare it with T₀ = 2π√(L/g): for L = 1 m, T is about 2.0 s.",
+      "vi": {
+        "text": "Đọc T: nhắm vào Đồng hồ đo thời gian hiện số, nhấn E. So với T₀ = 2π√(L/g): với L = 1 m thì T khoảng 2,0 s."
+      }
+    },
+    {
+      "id": "vary",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Run again with another length L (drag the string) or another θ₀. T grows with L, but hardly changes with a small θ₀ or with the bob's mass.",
+      "vi": {
+        "text": "Chạy lại với chiều dài L khác (kéo dây) hoặc θ₀ khác. T tăng theo L, gần như không đổi theo θ₀ nhỏ hay khối lượng quả nặng."
       }
     }
   ],
@@ -413,8 +469,16 @@
       "vi": {
         "question": "Trên Mặt Trăng (g = {gravity} m/s²), một con lắc đơn dài {length} m dao động với góc lệch nhỏ. Tìm chu kì dao động của nó."
       },
-      "set": { "length": 2.5, "gravity": 1.62 },
-      "find": [{ "theory": "smallAnglePeriod", "symbol": "T₀" }],
+      "set": {
+        "length": 2.5,
+        "gravity": 1.62
+      },
+      "find": [
+        {
+          "theory": "smallAnglePeriod",
+          "symbol": "T₀"
+        }
+      ],
       "steps": [
         {
           "say": "For small swings the period depends only on the length and on g — not on the bob’s mass.",
@@ -425,9 +489,14 @@
         },
         {
           "say": "Put in the numbers: the weak gravity makes the swing slow.",
-          "vi": { "say": "Thay số: trọng trường yếu làm con lắc dao động chậm." },
+          "vi": {
+            "say": "Thay số: trọng trường yếu làm con lắc dao động chậm."
+          },
           "write": "T₀ = 2π√({length}/{gravity}) ≈ {@smallAnglePeriod} s",
-          "check": { "expr": "2*pi*sqrt(length/gravity)", "equals": "smallAnglePeriod" }
+          "check": {
+            "expr": "2*pi*sqrt(length/gravity)",
+            "equals": "smallAnglePeriod"
+          }
         }
       ]
     },
@@ -437,8 +506,18 @@
       "vi": {
         "question": "Quả nặng {mass} kg treo trên dây dài {length} m được kéo lệch {angle}° rồi thả nhẹ (g = {gravity} m/s²). Chọn mốc thế năng tại vị trí thấp nhất, tìm cơ năng và tốc độ lớn nhất của quả nặng."
       },
-      "set": { "length": 1.5, "angle": 30 },
-      "find": [{ "theory": "energy" }, { "theory": "maxSpeed" }],
+      "set": {
+        "length": 1.5,
+        "angle": 30
+      },
+      "find": [
+        {
+          "theory": "energy"
+        },
+        {
+          "theory": "maxSpeed"
+        }
+      ],
       "steps": [
         {
           "say": "Pulled aside by θ₀, the bob is raised L(1 − cos θ₀) above its lowest point; let go at rest, that potential energy is all its energy.",
@@ -446,7 +525,10 @@
             "say": "Khi lệch góc θ₀, quả nặng được nâng lên L(1 − cos θ₀) so với vị trí thấp nhất; thả không vận tốc đầu nên cơ năng bằng thế năng đó."
           },
           "write": "E = {mass}·{gravity}·{length}·(1 − cos {angle}°) ≈ {@energy} J",
-          "check": { "expr": "mass*gravity*length*(1-cos(rad(angle)))", "equals": "energy" }
+          "check": {
+            "expr": "mass*gravity*length*(1-cos(rad(angle)))",
+            "equals": "energy"
+          }
         },
         {
           "say": "At the lowest point it is all kinetic: ½m·v² = E, so the mass cancels.",
@@ -454,7 +536,10 @@
             "say": "Tại vị trí thấp nhất toàn bộ là động năng: ½m·v² = E, nên khối lượng triệt tiêu."
           },
           "write": "v = √(2gL(1 − cos θ₀)) ≈ {@maxSpeed} m/s",
-          "check": { "expr": "sqrt(2*gravity*length*(1-cos(rad(angle))))", "equals": "maxSpeed" }
+          "check": {
+            "expr": "sqrt(2*gravity*length*(1-cos(rad(angle))))",
+            "equals": "maxSpeed"
+          }
         }
       ]
     }
@@ -549,9 +634,9 @@
         "parts": ["rod", "scale", "pivot"]
       },
       {
-        "text": "A longer rod swings more slowly: four times the length gives twice the period. Set L at the desk and compare runs.",
+        "text": "A longer rod swings more slowly: four times the length gives twice the period. Set L on the scale and compare runs.",
         "vi": {
-          "text": "Thanh càng dài thì dao động càng chậm: chiều dài gấp bốn thì chu kỳ gấp đôi. Đặt L ở bàn điều khiển rồi so sánh các lần chạy."
+          "text": "Thanh càng dài thì dao động càng chậm: chiều dài gấp bốn thì chu kỳ gấp đôi. Đặt L trên thước rồi so sánh các lần chạy."
         },
         "parts": ["rod", "scale"]
       },
@@ -570,5 +655,360 @@
         "parts": ["bob"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "frame",
+        "kind": "pendulum-frame",
+        "slot": "floor",
+        "label": "Pendulum frame",
+        "vi": {
+          "label": "Khung con lắc"
+        },
+        "owns": []
+      },
+      {
+        "id": "boss-clamp",
+        "kind": "boss-clamp",
+        "slot": "PD2",
+        "label": "Boss and clamp",
+        "vi": {
+          "label": "Khớp nối và kẹp"
+        },
+        "owns": []
+      },
+      {
+        "id": "chuck",
+        "kind": "pendulum-chuck",
+        "slot": "PD2",
+        "label": "Pendulum chuck",
+        "vi": {
+          "label": "Mâm kẹp dây"
+        },
+        "owns": []
+      },
+      {
+        "id": "string",
+        "kind": "pendulum-string",
+        "slot": "PD2",
+        "label": "String",
+        "vi": {
+          "label": "Dây"
+        },
+        "owns": ["length"]
+      },
+      {
+        "id": "bob",
+        "kind": "pendulum-bob",
+        "slot": "PD3",
+        "label": "Bob",
+        "vi": {
+          "label": "Quả nặng"
+        },
+        "owns": ["angle"]
+      },
+      {
+        "id": "protractor",
+        "kind": "protractor",
+        "slot": "PD1",
+        "label": "Protractor",
+        "vi": {
+          "label": "Thước đo góc"
+        },
+        "owns": []
+      },
+      {
+        "id": "light-gate",
+        "kind": "light-gate",
+        "slot": "PD1",
+        "label": "Light gate",
+        "vi": {
+          "label": "Cổng quang"
+        },
+        "owns": []
+      },
+      {
+        "id": "timer",
+        "kind": "digital-timer",
+        "slot": "PD1",
+        "label": "Timer",
+        "vi": {
+          "label": "Đồng hồ"
+        },
+        "owns": ["resolution"]
+      },
+      {
+        "id": "rotary-sensor",
+        "kind": "rotary-sensor",
+        "slot": "PD1",
+        "label": "Rotary sensor",
+        "vi": {
+          "label": "Cảm biến quay"
+        },
+        "owns": []
+      }
+    ],
+    "setup": [
+      {
+        "id": "clamp",
+        "instruction": "Fit the boss and clamp under the frame's beam.",
+        "refusal": "First fit the boss and clamp under the frame's beam.",
+        "vi": {
+          "instruction": "Lắp khớp nối và kẹp dưới xà của khung.",
+          "refusal": "Trước hết hãy lắp khớp nối và kẹp dưới xà của khung."
+        },
+        "place": "boss-clamp",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "beam",
+        "subAssembly": true,
+        "attachKind": "clip",
+        "fit": {
+          "orient": "keyed"
+        }
+      },
+      {
+        "id": "chuck",
+        "instruction": "Put the pendulum chuck in the clamp.",
+        "refusal": "Put the pendulum chuck in the clamp first.",
+        "vi": {
+          "instruction": "Lắp mâm kẹp dây vào kẹp.",
+          "refusal": "Hãy lắp mâm kẹp dây vào kẹp trước."
+        },
+        "place": "chuck",
+        "onto": "boss-clamp",
+        "by": "attach",
+        "after": ["clamp"],
+        "subAssembly": true,
+        "attachKind": "insert"
+      },
+      {
+        "id": "string",
+        "instruction": "Thread the string through the chuck.",
+        "refusal": "Thread the string through the chuck first.",
+        "vi": {
+          "instruction": "Luồn dây qua mâm kẹp.",
+          "refusal": "Hãy luồn dây qua mâm kẹp trước."
+        },
+        "place": "string",
+        "onto": "chuck",
+        "by": "attach",
+        "after": ["chuck"]
+      },
+      {
+        "id": "bob",
+        "instruction": "Hang the bob on the string.",
+        "refusal": "Hang the bob on the string first.",
+        "vi": {
+          "instruction": "Treo quả nặng vào dây.",
+          "refusal": "Hãy treo quả nặng vào dây trước."
+        },
+        "place": "bob",
+        "onto": "string",
+        "by": "hang",
+        "after": ["string"]
+      },
+      {
+        "id": "length",
+        "instruction": "Drag the string through the chuck to set the length L on the scale (to the bob's centre).",
+        "refusal": "Set the length L on the scale first: drag the string.",
+        "vi": {
+          "instruction": "Kéo dây qua mâm kẹp để đặt chiều dài L trên thước (tới tâm quả nặng).",
+          "refusal": "Hãy đặt chiều dài L trên thước trước: kéo dây."
+        },
+        "place": "string",
+        "onto": "chuck",
+        "by": "slide",
+        "slides": {
+          "parameter": "length"
+        },
+        "after": ["bob"]
+      },
+      {
+        "id": "protractor",
+        "instruction": "Hang the protractor behind the pivot.",
+        "refusal": "Hang the protractor behind the pivot first.",
+        "vi": {
+          "instruction": "Treo thước đo góc sau trục treo.",
+          "refusal": "Hãy treo thước đo góc sau trục treo trước."
+        },
+        "place": "protractor",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "protractor",
+        "fit": {
+          "orient": "keyed"
+        }
+      },
+      {
+        "id": "zero",
+        "instruction": "Turn the protractor until its 0 lies on the hanging string.",
+        "refusal": "Zero the protractor on the hanging string.",
+        "vi": {
+          "instruction": "Vặn thước đo góc cho vạch 0 trùng với dây treo.",
+          "refusal": "Hãy chỉnh vạch 0 của thước đo góc trùng dây treo."
+        },
+        "place": "protractor",
+        "onto": "frame",
+        "by": "adjust",
+        "after": ["protractor", "bob"],
+        "adjust": {
+          "kind": "zero",
+          "of": "turn",
+          "tolerance": 0.5,
+          "notice": "The protractor is not zeroed on the hanging string: the bob drawn to θ₀ read on it was let go at θ₀ plus the protractor’s offset — the swing’s real release angle.",
+          "vi": {
+            "notice": "Thước đo góc chưa được chỉnh 0 theo dây treo: quả nặng kéo tới θ₀ đọc trên thước được thả ở θ₀ cộng độ lệch của thước — đó mới là góc thả thật.",
+            "standard": "Vạch 0 trùng dây treo, lệch không quá ±0,5°"
+          },
+          "shifts": {
+            "input": "angleOffset",
+            "per": 1
+          },
+          "standard": "0 on the hanging string, within ±0.5°"
+        }
+      },
+      {
+        "id": "gate",
+        "instruction": "Stand the light gate at the bob's lowest point.",
+        "refusal": "Stand the light gate at the bob's lowest point first.",
+        "vi": {
+          "instruction": "Đặt cổng quang ở điểm thấp nhất của quả nặng.",
+          "refusal": "Hãy đặt cổng quang ở điểm thấp nhất của quả nặng trước."
+        },
+        "place": "light-gate",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "gate",
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "gate-align",
+        "instruction": "Slide the light gate until it is straight under the pivot.",
+        "refusal": "Align the light gate under the pivot.",
+        "vi": {
+          "instruction": "Trượt cổng quang tới ngay dưới trục treo.",
+          "refusal": "Hãy căn cổng quang ngay dưới trục treo."
+        },
+        "place": "light-gate",
+        "onto": "frame",
+        "by": "adjust",
+        "after": ["gate"],
+        "adjust": {
+          "kind": "align",
+          "of": "slide",
+          "tolerance": 0.01,
+          "notice": "The light gate is not at the lowest point: the bob cut its beam aside of the bottom, so the half swings it timed are unequal and the period worked out from them is off.",
+          "vi": {
+            "notice": "Cổng quang không ở điểm thấp nhất: quả nặng cắt chùm sáng lệch khỏi đáy, nên các nửa dao động đo được không đều và chu kì tính ra bị sai.",
+            "standard": "Ngay dưới trục quay, lệch không quá ±1 cm"
+          },
+          "shifts": {
+            "input": "gateOffset",
+            "per": 1
+          },
+          "standard": "Straight under the pivot, within ±1 cm"
+        }
+      },
+      {
+        "id": "timer",
+        "instruction": "Stand the timer on the frame's base and plug the light gate's lead into it.",
+        "refusal": "Stand the timer on the base and plug the light gate in first.",
+        "vi": {
+          "instruction": "Đặt đồng hồ trên đế khung và cắm dây của cổng quang vào nó.",
+          "refusal": "Hãy đặt đồng hồ trên đế và cắm cổng quang vào trước."
+        },
+        "place": "timer",
+        "onto": "frame",
+        "by": "attach",
+        "after": ["gate"],
+        "mount": "timer",
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "gate-lead",
+              "kind": "plug",
+              "label": "Plug the light gate's lead into the timer",
+              "input": "gateLead",
+              "vi": {
+                "label": "Cắm dây của cổng quang vào đồng hồ"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "sensor",
+        "instruction": "Optional: fit the rotary sensor on the chuck to log θ(t) for the graphs.",
+        "refusal": "Fit the rotary sensor on the chuck first.",
+        "vi": {
+          "instruction": "Tùy chọn: lắp cảm biến quay trên mâm kẹp để ghi θ(t) cho các đồ thị.",
+          "refusal": "Hãy lắp cảm biến quay trên mâm kẹp trước."
+        },
+        "place": "rotary-sensor",
+        "onto": "chuck",
+        "by": "attach",
+        "after": ["chuck"],
+        "optional": true,
+        "mount": "sensor"
+      }
+    ],
+    "release": {
+      "place": "bob",
+      "parameter": "angle",
+      "offset": "angleOffset"
+    },
+    "assembly": {
+      "purpose": "To measure the period T of a simple pendulum and find how it depends on the length L, the release angle θ₀ and g, against T = 2π√(L/g).",
+      "specs": [
+        {
+          "label": "Pivot",
+          "value": "3.6 m above the floor",
+          "vi": {
+            "label": "Trục quay",
+            "value": "cao 3,6 m so với sàn"
+          }
+        },
+        {
+          "label": "String",
+          "value": "L = 0.25–3 m, to the bob’s centre",
+          "vi": {
+            "label": "Dây treo",
+            "value": "L = 0,25–3 m, tới tâm quả nặng"
+          }
+        },
+        {
+          "label": "Bob",
+          "value": "0.5 kg brass, 120 mm across",
+          "vi": {
+            "label": "Quả nặng",
+            "value": "0,5 kg, đồng thau, đường kính 120 mm"
+          }
+        },
+        {
+          "label": "Release angle",
+          "value": "up to 60° either side",
+          "vi": {
+            "label": "Góc thả",
+            "value": "tới 60° về mỗi phía"
+          }
+        },
+        {
+          "label": "Timer",
+          "value": "resolution 1 ms to 100 ms",
+          "vi": {
+            "label": "Đồng hồ đo thời gian",
+            "value": "độ phân giải 1 ms đến 100 ms"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Đo chu kì T của con lắc đơn và tìm sự phụ thuộc của nó vào chiều dài L, góc thả θ₀ và g, so với T = 2π√(L/g)."
+      }
+    }
   }
 }

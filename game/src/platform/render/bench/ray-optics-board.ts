@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { BenchPose } from '../../../gameplay/experiment/StationSystem';
+import type { BenchPose, PieceState } from '../../../gameplay/experiment/StationSystem';
 import type { ItemDefinition } from '../../../gameplay/item';
 import { Assembly, arc, loft, slab, swaps } from '../assembly';
 import { LOOKS } from '../looks';
@@ -8,12 +8,21 @@ import type { BenchFrame, BenchModel, BenchRig } from './registry';
 
 /*
  * The ray-optics board of the refraction experiment, in the item's frame (origin at the centre of
- * its box). The normal to the block's flat face is the x axis through the disc's centre; the flat
- * face lies along z at x = 0, the curved face towards +x. Entering (direction < 0.5) the ray box
- * stands on the −x side and the light meets the flat face from the air; leaving, it stands on the
- * +x side and the light crosses the curved face along a radius, undeviated (as the model has it).
- * The ray box turns to the run's `incidence`; the rays are drawn at the model's angles; the
- * refracted ray only while `tir` is 0 (never the held last value).
+ * its box). The ray box always stands on the board's −x side (its mount, Phase N5). The disc, the
+ * block, the ray box and the rays are one group, its "optics frame": there the normal to the
+ * block's flat face is the x axis through the disc's centre, the flat face lies along z at x = 0
+ * and the curved face towards +x. Entering (direction < 0.5) the ray box stands on the frame's −x
+ * side and the light meets the flat face from the air; leaving, the block is turned round on the
+ * disc (the group turned π: the frame's +x is the board's −x), so the ray box stands on the
+ * frame's +x side and the light crosses the curved face along a radius, undeviated (as the model
+ * has it). The ray box turns to the run's `incidence`; the rays are drawn at the model's angles;
+ * the refracted ray only while `tir` is 0 (never the held last value). Assembled by hand
+ * (`pose.piece`): the disc, the block and the ray box drawn once fitted; the ray box slid sideways
+ * by its alignment (its ray parallel to its true line, meeting the face off the centre). Phase
+ * N8d: the rays are drawn at their real directions (`refractedDir`, `reflectedDir`: for a ray off
+ * the centre they are not the angles read at the rims) from where the straight line meets the
+ * face; the bend a ray leaving the block makes at its curved face is not drawn. Fitted half a turn
+ * round (`PieceState.quarter` 2), the ray box faces away from the disc.
  */
 
 const FOOT = 0.004; // rubber feet under the board
@@ -23,6 +32,7 @@ const DISC_R = 0.13; // radius of the protractor disc
 const BLOCK_R = 0.05; // the semicircular block: radius and thickness
 const BLOCK_T = 0.02;
 const SLIT = 0.085; // the ray box's slit from the disc's centre
+const HOUSING_X = SLIT + 0.003 + 0.039; // the ray box's housing's centre, from the disc's
 const RAY = { width: 0.0025, lift: 0.0006, out: 0.12 }; // out: reflected and refracted ray length
 const DEG = Math.PI / 180;
 
@@ -104,8 +114,8 @@ function discTexture(): THREE.CanvasTexture | null {
 export const DISC_TOP = FOOT + BOARD + DISC;
 
 /**
- * The board (the entity's mesh) on four rubber feet, its corner screws, and the white protractor
- * disc on it: a chamfered rim and the printed face.
+ * The board (the entity's mesh) on four rubber feet and its corner screws. The protractor disc is
+ * a piece laid on it (the rig's).
  */
 function frame(item: ItemDefinition, _painted: THREE.MeshStandardMaterial): BenchFrame {
   const [w, h, d] = item.visual.size;
@@ -113,39 +123,11 @@ function frame(item: ItemDefinition, _painted: THREE.MeshStandardMaterial): Benc
   const { keep, own, mesh } = kit;
   const floor = -h / 2;
   const boardTop = floor + FOOT + BOARD;
-  const texture = discTexture();
-  const white = own(new THREE.MeshStandardMaterial({ color: '#f4f6f7', ...LOOKS.plastic }));
-  const printed = own(
-    new THREE.MeshStandardMaterial({ color: '#ffffff', ...LOOKS.matte, map: texture }),
-  );
   const steel = own(new THREE.MeshStandardMaterial({ color: '#b4bcc4', ...LOOKS.metal }));
   const rubber = own(new THREE.MeshStandardMaterial({ color: '#202428', ...LOOKS.rubber }));
 
   const body = keep(slab(w, d, BOARD, 0.02, 0.003));
   body.translate(0, floor + FOOT, 0);
-
-  // The disc: its rim turned with a chamfer on top, the printed face laid in it.
-  const rim = mesh(
-    keep(
-      new THREE.LatheGeometry(
-        [
-          new THREE.Vector2(DISC_R - 0.001, 0),
-          new THREE.Vector2(DISC_R, 0.0008),
-          new THREE.Vector2(DISC_R, DISC - 0.0008),
-          new THREE.Vector2(DISC_R - 0.0008, DISC),
-        ],
-        96,
-      ),
-    ),
-    white,
-  );
-  rim.name = 'disc-rim';
-  rim.position.y = boardTop;
-  const face = mesh(keep(new THREE.CircleGeometry(DISC_R - 0.0008, 96)), printed);
-  face.name = 'disc';
-  face.rotation.x = -Math.PI / 2; // u along x, v along −z: the canvas's rows run along +z
-  face.position.y = boardTop + DISC;
-  face.castShadow = false;
 
   // Parts smaller than a shadow-map texel (~2 cm over the lab) cast no shadow: they would not show.
   const corners = [-1, 1].flatMap((sx) =>
@@ -172,26 +154,61 @@ function frame(item: ItemDefinition, _painted: THREE.MeshStandardMaterial): Benc
     rubber,
   ).castShadow = false;
 
-  return {
-    body,
-    parts: kit.group,
-    dispose: () => {
-      kit.dispose();
-      texture?.dispose();
-    },
-  };
+  return { body, parts: kit.group, dispose: () => kit.dispose() };
 }
 
+/** Every piece fitted: a desk station's rig, where every part is the apparatus's own. */
+const FITTED: Readonly<PieceState> = { fitted: true, slide: 0, turn: 0 };
+/** Piece `id` as assembled now (`BenchPose.piece`), every piece at a desk. */
+const pieceOf = (p: BenchPose, id: string) => p.piece?.(id) ?? FITTED;
+/** The ray box's line meets the face at most this far from the centre (a ray at 85°). */
+const MIN_COS = Math.cos(85 * DEG);
+
 /**
- * Standing on the disc's face at `bench.top`: the semicircular block (clear, its opacity by its index), the
- * ray box turned to the incidence, and the incident, reflected and refracted rays. Each ray is a
- * unit strip along its local +x from the centre, turned and scaled; nothing is made in `pose`.
+ * Standing on the disc's face at `bench.top`, in the optics frame: the printed protractor disc, the
+ * semicircular block (clear, its opacity by its index), the ray box turned to the incidence, and the
+ * incident, reflected and refracted rays. Each ray is a unit strip along its local +x from where
+ * the ray meets the face (the centre, the ray box aligned), turned and scaled; nothing is made in
+ * `pose`.
  */
 function rig(item: ItemDefinition): BenchRig {
   const kit = new Assembly();
   const { keep, own, mesh } = kit;
   const [x, y, z] = item.bench?.top ?? [0, DISC_TOP, 0];
   kit.group.position.set(x, y - item.visual.size[1] / 2, z);
+  // The optics frame: turned π when the block is turned round (the light leaving it).
+  const optics = new THREE.Group();
+  optics.name = 'optics';
+  kit.group.add(optics);
+
+  // The protractor disc: its rim turned with a chamfer on top, the printed face laid in it.
+  const texture = discTexture();
+  const white = own(new THREE.MeshStandardMaterial({ color: '#f4f6f7', ...LOOKS.plastic }));
+  const printed = own(
+    new THREE.MeshStandardMaterial({ color: '#ffffff', ...LOOKS.matte, map: texture }),
+  );
+  const disc = new THREE.Group();
+  disc.name = 'protractor';
+  optics.add(disc);
+  mesh(
+    keep(
+      new THREE.LatheGeometry(
+        [
+          new THREE.Vector2(DISC_R - 0.001, -DISC),
+          new THREE.Vector2(DISC_R, 0.0008 - DISC),
+          new THREE.Vector2(DISC_R, -0.0008),
+          new THREE.Vector2(DISC_R - 0.0008, 0),
+        ],
+        96,
+      ),
+    ),
+    white,
+    disc,
+  ).name = 'disc-rim';
+  const face = mesh(keep(new THREE.CircleGeometry(DISC_R - 0.0008, 96)), printed, disc);
+  face.name = 'disc';
+  face.rotation.x = -Math.PI / 2; // u along x, v along −z: the canvas's rows run along +z
+  face.castShadow = false;
 
   // The block: colourless, as real water, acrylic and glass are; only its opacity follows n.
   const glass = kit.mine(
@@ -207,6 +224,7 @@ function rig(item: ItemDefinition): BenchRig {
       ]).rotateX(-Math.PI / 2),
     ),
     glass,
+    optics,
   );
   block.name = 'block';
   block.castShadow = false;
@@ -214,7 +232,12 @@ function rig(item: ItemDefinition): BenchRig {
   // The ray box, built pointing out along +x, its slit SLIT from the centre.
   const box = new THREE.Group();
   box.name = 'ray-box';
-  kit.group.add(box);
+  optics.add(box);
+  // Its housing and slit in a group of their own, turned half round about the housing's centre
+  // when the box is fitted facing away (Phase N8d, `PieceState.quarter` 2).
+  const body = new THREE.Group();
+  body.name = 'ray-box-body';
+  box.add(body);
   const plastic = own(new THREE.MeshStandardMaterial({ color: '#2b2f36', ...LOOKS.plastic }));
   const steel = own(new THREE.MeshStandardMaterial({ color: '#b4bcc4', ...LOOKS.metal }));
   const housing = slab(0.078, 0.036, 0.042, 0.006, 0.002).translate(SLIT + 0.003 + 0.039, 0, 0);
@@ -239,15 +262,15 @@ function rig(item: ItemDefinition): BenchRig {
       ]).geometry,
     ),
     plastic,
-    box,
+    body,
   ).name = 'housing';
   // The slit plate across the front, the turret's vented cap.
   const plate = new THREE.BoxGeometry(0.003, 0.04, 0.05).translate(SLIT + 0.0015, 0.02, 0);
   const cap = drum(0.0135, 0.0135, 0.05, 0.053, 20).translate(lampAt, 0, 0);
-  mesh(keep(part('body', false, [plate, cap]).geometry), steel, box).castShadow = false;
+  mesh(keep(part('body', false, [plate, cap]).geometry), steel, body).castShadow = false;
   const lit = own(new THREE.MeshBasicMaterial({ color: '#ff6a4d' })); // reads at any light
   const dark = own(new THREE.MeshStandardMaterial({ color: '#1a1d21', ...LOOKS.plastic }));
-  const slit = mesh(keep(new THREE.PlaneGeometry(0.0012, 0.03).rotateY(-Math.PI / 2)), dark, box);
+  const slit = mesh(keep(new THREE.PlaneGeometry(0.0012, 0.03).rotateY(-Math.PI / 2)), dark, body);
   slit.name = 'slit';
   swaps(slit, lit);
   slit.position.set(SLIT - 0.0002, 0.018, 0);
@@ -268,7 +291,7 @@ function rig(item: ItemDefinition): BenchRig {
         polygonOffsetUnits: -2,
       }),
     );
-    const m = mesh(strip, material);
+    const m = mesh(strip, material, optics);
     m.name = name;
     m.castShadow = false;
     m.receiveShadow = false;
@@ -291,7 +314,26 @@ function rig(item: ItemDefinition): BenchRig {
   let refraction = NaN;
   let tir = NaN;
   let reflectance = NaN;
-  const pose = ({ parameters, sample }: BenchPose) => {
+  let offset = NaN;
+  let refractedDir = NaN;
+  let reflectedDir = NaN;
+  let away = false;
+  const pose = (p: BenchPose) => {
+    const { parameters, sample } = p;
+    disc.visible = pieceOf(p, 'disc').fitted;
+    block.visible = pieceOf(p, 'block').fitted;
+    const rayBox = pieceOf(p, 'ray-box');
+    box.visible = rayBox.fitted;
+    // Fitted half a turn round: its slit faces away from the disc (the run is refused).
+    const facing = rayBox.fitted && rayBox.quarter === 2;
+    if (facing !== away) {
+      away = facing;
+      body.rotation.y = facing ? Math.PI : 0;
+      body.position.x = facing ? 2 * HOUSING_X : 0;
+    }
+    // Slid sideways by `slide` m along the board's z: in the optics frame, along the box's own
+    // local z by −slide on either side of the face (the frame is turned π when leaving).
+    const off = rayBox.fitted ? -rayBox.slide : 0;
     const n = parameters.index ?? NaN;
     if (!Object.is(n, index)) {
       index = n;
@@ -303,52 +345,83 @@ function rig(item: ItemDefinition): BenchRig {
     }
     const s = (parameters.direction ?? 0) >= 0.5 ? 1 : -1; // the ray box's side of the face
     const run = sample.incidence ?? NaN;
-    const lamp = Number.isFinite(run);
+    const lamp = Number.isFinite(run) && box.visible;
     // No run: the ray box rests on the normal, where a run's sweep starts, its lamp off.
     const i = lamp ? run : 0;
     const r = sample.refraction ?? NaN;
+    // The rays' real directions (a ray off the centre reads differently at the rims than it runs).
+    const rd = sample.refractedDir ?? NaN;
+    const fd = sample.reflectedDir ?? NaN;
     const total = sample.tir ?? NaN;
     const R = sample.reflectance ?? NaN;
     if (
       s === side &&
       i === angle &&
       lamp === on &&
+      Object.is(rd, refractedDir) &&
+      Object.is(fd, reflectedDir) &&
       Object.is(r, refraction) &&
       Object.is(total, tir) &&
-      Object.is(R, reflectance)
+      Object.is(R, reflectance) &&
+      Object.is(off, offset)
     )
       return;
     side = s;
     angle = i;
     on = lamp;
     refraction = r;
+    refractedDir = rd;
+    reflectedDir = fd;
     tir = total;
     reflectance = R;
+    offset = off;
+    optics.rotation.y = s > 0 ? Math.PI : 0;
     const cos = Math.cos(i);
     const sin = Math.sin(i);
     // rotation.y = φ turns local +x to (cos φ, 0, −sin φ).
-    box.rotation.y = Math.atan2(-sin, s * cos);
+    const phi = Math.atan2(-sin, s * cos);
+    const sp = Math.sin(phi);
+    const cp = Math.cos(phi);
+    box.rotation.y = phi;
+    box.position.set(off * sp, 0, off * cp);
+    // Its ray, through the box's offset along (cos φ, 0, −sin φ), meets the face (x = 0) at z = off/cos φ.
+    const c = Math.abs(cp) < MIN_COS ? (cp < 0 ? -MIN_COS : MIN_COS) : cp;
+    const t = (-off * sp) / c;
+    const hit = off / c;
     slit.material = lamp ? lit : dark;
-    incident.mesh.rotation.y = box.rotation.y;
+    incident.mesh.rotation.y = phi;
+    incident.mesh.position.z = hit;
+    incident.mesh.scale.x = SLIT - t;
+    reflected.mesh.position.z = hit;
+    refracted.mesh.position.z = hit;
     incident.mesh.visible = lamp;
     // Brightness on a perceptual scale: opacity ∝ √(fraction of the light), so a 4 % reflection
     // still shows, faintly, and a ray carrying none vanishes.
     reflected.mesh.visible = lamp && R >= 0;
     if (reflected.mesh.visible) {
-      reflected.mesh.rotation.y = Math.atan2(sin, s * cos);
+      const back = Number.isFinite(fd) ? fd : i;
+      reflected.mesh.rotation.y = Math.atan2(Math.sin(back), s * Math.cos(back));
       reflected.material.opacity = 0.9 * Math.sqrt(Math.min(R, 1));
     }
     refracted.mesh.visible = lamp && total === 0 && Number.isFinite(r) && R >= 0 && R <= 1;
     if (refracted.mesh.visible) {
-      refracted.mesh.rotation.y = Math.atan2(Math.sin(r), -s * Math.cos(r));
+      const through = Number.isFinite(rd) ? rd : r;
+      refracted.mesh.rotation.y = Math.atan2(Math.sin(through), -s * Math.cos(through));
       refracted.material.opacity = 0.9 * Math.sqrt(1 - R);
     }
   };
-  return { group: kit.group, pose, dispose: () => kit.dispose() };
+  return {
+    group: kit.group,
+    pose,
+    dispose: () => {
+      kit.dispose();
+      texture?.dispose();
+    },
+  };
 }
 
 export const rayOpticsBoard: BenchModel = {
   frame,
   rig,
-  reads: ['incidence', 'refraction', 'tir', 'reflectance'],
+  reads: ['incidence', 'refraction', 'tir', 'reflectance', 'refractedDir', 'reflectedDir'],
 };

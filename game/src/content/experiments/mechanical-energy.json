@@ -10,6 +10,7 @@
   },
   "requiredEquipment": ["energy-track"],
   "model": "mechanics.energy-track",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "releaseHeight",
@@ -191,7 +192,11 @@
     "rollingResistance": 0.003,
     "cartDragArea": 0.005,
     "sailDragCoefficient": 1.17,
-    "airDensity": 1.2
+    "airDensity": 1.2,
+    "gateAOffset": 0,
+    "gateBRise": 0,
+    "gateALead": 1,
+    "gateBLead": 1
   },
   "inputs": {
     "gravity": {
@@ -262,7 +267,8 @@
       },
       "symbol": "v",
       "unit": "m/s",
-      "variable": "speed"
+      "variable": "speed",
+      "instrument": "motion-sensor"
     },
     {
       "id": "height",
@@ -272,7 +278,8 @@
       },
       "symbol": "y",
       "unit": "m",
-      "variable": "height"
+      "variable": "height",
+      "instrument": "motion-sensor"
     },
     {
       "id": "kineticEnergy",
@@ -282,7 +289,8 @@
       },
       "symbol": "Eₖ",
       "unit": "J",
-      "variable": "kineticEnergy"
+      "variable": "kineticEnergy",
+      "instrument": "motion-sensor"
     },
     {
       "id": "potentialEnergy",
@@ -292,7 +300,8 @@
       },
       "symbol": "Eₚ",
       "unit": "J",
-      "variable": "potentialEnergy"
+      "variable": "potentialEnergy",
+      "instrument": "motion-sensor"
     },
     {
       "id": "mechanicalEnergy",
@@ -302,7 +311,8 @@
       },
       "symbol": "E",
       "unit": "J",
-      "variable": "mechanicalEnergy"
+      "variable": "mechanicalEnergy",
+      "instrument": "motion-sensor"
     },
     {
       "id": "energyLost",
@@ -312,7 +322,8 @@
       },
       "symbol": "ΔE",
       "unit": "J",
-      "variable": "energyLost"
+      "variable": "energyLost",
+      "instrument": "motion-sensor"
     },
     {
       "id": "dragLoss",
@@ -322,7 +333,8 @@
       },
       "symbol": "W_air",
       "unit": "J",
-      "variable": "dragLoss"
+      "variable": "dragLoss",
+      "instrument": "motion-sensor"
     },
     {
       "id": "rollingLoss",
@@ -332,7 +344,8 @@
       },
       "symbol": "W_roll",
       "unit": "J",
-      "variable": "rollingLoss"
+      "variable": "rollingLoss",
+      "instrument": "motion-sensor"
     },
     {
       "id": "x",
@@ -342,7 +355,8 @@
       },
       "symbol": "x",
       "unit": "m",
-      "variable": "x"
+      "variable": "x",
+      "instrument": "motion-sensor"
     }
   ],
   "results": [
@@ -368,7 +382,8 @@
       "unit": "J",
       "variable": "kineticA",
       "reduce": "final",
-      "theory": "kineticA"
+      "theory": "kineticA",
+      "instrument": "timer"
     },
     {
       "id": "turnHeight",
@@ -426,7 +441,8 @@
       "unit": "s",
       "variable": "gateTimeA",
       "reduce": "final",
-      "theory": "gateTimeA"
+      "theory": "gateTimeA",
+      "instrument": "timer"
     },
     {
       "id": "speedA",
@@ -438,7 +454,8 @@
       "unit": "m/s",
       "variable": "speedA",
       "reduce": "final",
-      "theory": "speedA"
+      "theory": "speedA",
+      "instrument": "timer"
     },
     {
       "id": "idealSpeedA",
@@ -474,7 +491,8 @@
       "unit": "s",
       "variable": "gateTimeB",
       "reduce": "final",
-      "theory": "gateTimeB"
+      "theory": "gateTimeB",
+      "instrument": "timer"
     },
     {
       "id": "speedB",
@@ -486,7 +504,8 @@
       "unit": "m/s",
       "variable": "speedB",
       "reduce": "final",
-      "theory": "speedB"
+      "theory": "speedB",
+      "instrument": "timer"
     },
     {
       "id": "energyB",
@@ -498,7 +517,8 @@
       "unit": "J",
       "variable": "energyB",
       "reduce": "final",
-      "theory": "energyB"
+      "theory": "energyB",
+      "instrument": "timer"
     }
   ],
   "graphs": [
@@ -556,24 +576,24 @@
     {
       "result": "gateTimeA",
       "quantity": "Blocking time Δt_A at gate A",
-      "name": "Light gate A and digital timer",
+      "name": "Digital timer",
       "resolution": "timerResolution",
       "excludes": "how square the flag stands to the beam and how sharp its edges are, the width of the beam itself, and the timer's start and stop delays",
       "vi": {
         "quantity": "Thời gian chắn sáng Δt_A ở cổng A",
-        "name": "Cổng quang điện A và đồng hồ đo thời gian hiện số",
+        "name": "Đồng hồ đo thời gian hiện số",
         "excludes": "độ vuông góc của tấm chắn sáng với tia sáng và độ sắc của mép tấm chắn, bề rộng của chính tia sáng, cùng độ trễ khi đồng hồ bắt đầu và dừng đếm"
       }
     },
     {
       "result": "gateTimeB",
       "quantity": "Blocking time Δt_B at gate B",
-      "name": "Light gate B and digital timer",
+      "name": "Digital timer",
       "resolution": "timerResolution",
       "excludes": "how square the flag stands to the beam and how sharp its edges are, the width of the beam itself, and the timer's start and stop delays",
       "vi": {
         "quantity": "Thời gian chắn sáng Δt_B ở cổng B",
-        "name": "Cổng quang điện B và đồng hồ đo thời gian hiện số",
+        "name": "Đồng hồ đo thời gian hiện số",
         "excludes": "độ vuông góc của tấm chắn sáng với tia sáng và độ sắc của mép tấm chắn, bề rộng của chính tia sáng, cùng độ trễ khi đồng hồ bắt đầu và dừng đếm"
       }
     }
@@ -624,10 +644,43 @@
       }
     },
     {
-      "id": "height",
-      "instruction": "Set the release height h with its dial on the control desk: the cart waits at that height on the near ramp.",
+      "id": "assemble",
+      "instruction": "Assemble the energy track: the cart on the near ramp, light gates A and B, and the timer with both gates plugged in.",
       "vi": {
-        "instruction": "Đặt độ cao thả h bằng núm xoay trên bàn điều khiển: xe chờ ở độ cao đó trên dốc bên này."
+        "instruction": "Lắp máng năng lượng: xe trên dốc gần, cổng quang A và B, và đồng hồ đo với cả hai cổng đã cắm vào."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "timer"
+      }
+    },
+    {
+      "id": "mark-a",
+      "instruction": "Slide light gate A onto its mark in the middle of the level section.",
+      "vi": {
+        "instruction": "Trượt cổng quang A tới vạch của nó ở giữa đoạn nằm ngang."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "gate-a-mark"
+      }
+    },
+    {
+      "id": "mark-b",
+      "instruction": "Slide light gate B onto its mark on the far ramp, 0.06 m up.",
+      "vi": {
+        "instruction": "Trượt cổng quang B tới vạch của nó trên dốc xa, cao 0,06 m."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "gate-b-mark"
+      }
+    },
+    {
+      "id": "height",
+      "instruction": "Draw the cart up the near ramp to h (0.10–0.30 m): hold the left mouse button on it.",
+      "vi": {
+        "instruction": "Kéo xe lên dốc gần tới độ cao thả h (0,10–0,30 m): giữ chuột trái vào xe."
       },
       "done": {
         "kind": "adjusted",
@@ -636,9 +689,9 @@
     },
     {
       "id": "run",
-      "instruction": "Press RUN to release the cart: watch it pass light gate A at the bottom and gate B on the far ramp, then stop and turn back.",
+      "instruction": "Release the mouse button to let go of the cart: watch it pass gate A, then gate B, and turn back.",
       "vi": {
-        "instruction": "Nhấn CHẠY để thả xe: quan sát xe đi qua cổng quang điện A ở đáy máng và cổng B trên dốc bên kia, rồi dừng lại và trôi ngược về."
+        "instruction": "Nhả chuột để buông xe: quan sát xe qua cổng quang A, rồi cổng B trên dốc xa, rồi quay về."
       },
       "done": {
         "kind": "completed"
@@ -646,9 +699,9 @@
     },
     {
       "id": "results",
-      "instruction": "On the results monitor, compare Eₚ at the release with Eₖ at gate A and E at gate B, and read the height h′ the cart reached.",
+      "instruction": "Aim at the Digital timer, press E: compare Eₚ at release with Eₖ at gate A and E at gate B.",
       "vi": {
-        "instruction": "Trên màn hình kết quả, so sánh Eₚ lúc thả với Eₖ tại cổng A và cơ năng E tại cổng B, rồi đọc độ cao h′ mà xe lên được."
+        "instruction": "Nhắm vào Đồng hồ đo thời gian hiện số, nhấn E: so Eₚ lúc thả với Eₖ ở cổng A và E ở cổng B."
       },
       "done": {
         "kind": "viewed"
@@ -656,9 +709,9 @@
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change only the release height and run again to add a point to Eₖ against Eₚ.",
+      "instruction": "Steady the cart, draw it to another height only and let go again to add a point to Eₖ against Eₚ.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, chỉ thay đổi độ cao thả rồi chạy lại để thêm một điểm vào đồ thị Eₖ theo Eₚ."
+        "instruction": "Giữ yên xe, chỉ kéo xe tới độ cao khác rồi buông lại để thêm một điểm vào đồ thị Eₖ theo Eₚ."
       },
       "done": {
         "kind": "reset"
@@ -666,13 +719,51 @@
     },
     {
       "id": "sail",
-      "instruction": "Fit a card sail with its dial and run again: how much more energy is lost?",
+      "instruction": "Fit a card sail on the cart after the first runs and run again: how much more is lost?",
       "vi": {
-        "instruction": "Gắn tấm bìa cản gió bằng núm xoay của nó rồi chạy lại: năng lượng hao hụt nhiều thêm bao nhiêu?"
+        "instruction": "Gắn tấm bìa cản gió lên xe sau các lần chạy đầu và chạy lại: mất thêm bao nhiêu năng lượng?"
       },
       "done": {
         "kind": "adjusted",
         "parameter": "sailArea"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "height",
+      "phase": "setup",
+      "milestone": "adjusted:releaseHeight",
+      "text": "Set h: hold the left mouse button on the Energy-track cart and draw it up the near ramp to h = 0.20 m on the ramp's ruler (read at eye level), then let go.",
+      "vi": {
+        "text": "Đặt h: giữ chuột trái vào Xe máng năng lượng và kéo lên dốc gần tới h = 0,20 m trên thước của dốc (đọc ngang tầm mắt), rồi nhả chuột."
+      }
+    },
+    {
+      "id": "watch",
+      "phase": "run",
+      "milestone": "completed",
+      "text": "Watch the cart speed through gate A, climb past gate B and stop on the far ramp. The run ends when it stops.",
+      "vi": {
+        "text": "Quan sát xe lao qua cổng A, leo qua cổng B rồi dừng trên dốc xa. Lần chạy kết thúc khi xe dừng."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "results",
+      "milestone": "viewed",
+      "text": "Read the result: aim at the Digital timer and press E. Eₖ at gate A is a little below Eₚ = m·g·h: a few percent went to friction and air drag.",
+      "vi": {
+        "text": "Đọc kết quả: nhắm vào Đồng hồ đo thời gian hiện số và nhấn E. Eₖ ở cổng A thấp hơn Eₚ = m·g·h một chút: vài phần trăm mất vì ma sát và lực cản không khí."
+      }
+    },
+    {
+      "id": "vary",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Draw the cart to another height and run again: each run adds a point on the Eₖ against Eₚ graph. Then try a card sail to see the loss grow.",
+      "vi": {
+        "text": "Kéo xe tới độ cao khác rồi chạy lại: mỗi lần chạy thêm một điểm trên đồ thị Eₖ theo Eₚ. Sau đó thử tấm bìa cản gió để thấy mất mát tăng."
       }
     }
   ],
@@ -683,14 +774,29 @@
       "vi": {
         "question": "Một xe {mass} kg được thả ở độ cao {releaseHeight} m so với đoạn đường ray nằm ngang. Tìm thế năng của xe ở đó, và tốc độ xe đạt được trên đoạn nằm ngang nếu không mất năng lượng (g = {gravity} m/s²)."
       },
-      "set": { "releaseHeight": 0.3, "mass": 0.75 },
-      "find": [{ "theory": "startEnergy" }, { "theory": "idealSpeedA" }],
+      "set": {
+        "releaseHeight": 0.3,
+        "mass": 0.75
+      },
+      "find": [
+        {
+          "theory": "startEnergy"
+        },
+        {
+          "theory": "idealSpeedA"
+        }
+      ],
       "steps": [
         {
           "say": "Potential energy measured from the level section: m·g·h.",
-          "vi": { "say": "Thế năng chọn mốc tại đoạn nằm ngang: m·g·h." },
+          "vi": {
+            "say": "Thế năng chọn mốc tại đoạn nằm ngang: m·g·h."
+          },
           "write": "Eₚ₀ = m·g·h = {mass}·{gravity}·{releaseHeight} ≈ {@startEnergy} J",
-          "check": { "expr": "mass*gravity*releaseHeight", "equals": "startEnergy" }
+          "check": {
+            "expr": "mass*gravity*releaseHeight",
+            "equals": "startEnergy"
+          }
         },
         {
           "say": "Without losses it all becomes kinetic energy: ½m·v² = m·g·h. The mass cancels, so every cart would reach the same speed.",
@@ -698,7 +804,10 @@
             "say": "Nếu không mất mát, toàn bộ thế năng chuyển thành động năng: ½m·v² = m·g·h. Khối lượng triệt tiêu, nên xe nào cũng đạt cùng tốc độ."
           },
           "write": "v = √(2gh) = √(2·{gravity}·{releaseHeight}) ≈ {@idealSpeedA} m/s",
-          "check": { "expr": "sqrt(2*gravity*releaseHeight)", "equals": "idealSpeedA" }
+          "check": {
+            "expr": "sqrt(2*gravity*releaseHeight)",
+            "equals": "idealSpeedA"
+          }
         }
       ]
     },
@@ -708,20 +817,41 @@
       "vi": {
         "question": "Một xe {mass} kg gắn cánh buồm bìa {sailArea} m² được thả ở độ cao {releaseHeight} m. Cờ chắn rộng {flagWidth} m qua cổng A trong Δt_A = {@gateTimeA|4} s, và xe dừng ở độ cao {@turnHeight|3} m trên dốc bên kia. Tìm động năng của xe tại A và phần trăm cơ năng còn lại."
       },
-      "set": { "releaseHeight": 0.2, "mass": 0.5, "sailArea": 0.04 },
-      "find": [{ "theory": "kineticA" }, { "theory": "retained" }],
+      "set": {
+        "releaseHeight": 0.2,
+        "mass": 0.5,
+        "sailArea": 0.04
+      },
+      "find": [
+        {
+          "theory": "kineticA"
+        },
+        {
+          "theory": "retained"
+        }
+      ],
       "steps": [
         {
           "say": "At the start all its mechanical energy is potential energy.",
-          "vi": { "say": "Lúc đầu toàn bộ cơ năng của xe là thế năng." },
+          "vi": {
+            "say": "Lúc đầu toàn bộ cơ năng của xe là thế năng."
+          },
           "write": "E₀ = m·g·h = {mass}·{gravity}·{releaseHeight} ≈ {@startEnergy} J",
-          "check": { "expr": "mass*gravity*releaseHeight", "equals": "startEnergy" }
+          "check": {
+            "expr": "mass*gravity*releaseHeight",
+            "equals": "startEnergy"
+          }
         },
         {
           "say": "At gate A the speed is the flag’s width over its time.",
-          "vi": { "say": "Tại cổng A, tốc độ bằng bề rộng cờ chắn chia cho thời gian che." },
+          "vi": {
+            "say": "Tại cổng A, tốc độ bằng bề rộng cờ chắn chia cho thời gian che."
+          },
           "write": "v_A = w/Δt_A = {flagWidth}/{@gateTimeA|4} ≈ {@speedA|4} m/s",
-          "check": { "expr": "flagWidth/@gateTimeA", "equals": "speedA" }
+          "check": {
+            "expr": "flagWidth/@gateTimeA",
+            "equals": "speedA"
+          }
         },
         {
           "say": "Its kinetic energy there is less than E₀: rolling resistance and the air’s drag on the sail took some.",
@@ -729,7 +859,10 @@
             "say": "Động năng tại đó nhỏ hơn E₀: lực cản lăn và lực cản không khí lên cánh buồm đã lấy đi một phần."
           },
           "write": "Eₖ = ½m·v_A² = ½·{mass}·{@speedA|4}² ≈ {@kineticA} J",
-          "check": { "expr": "0.5*mass*@speedA^2", "equals": "kineticA" }
+          "check": {
+            "expr": "0.5*mass*@speedA^2",
+            "equals": "kineticA"
+          }
         },
         {
           "say": "Where it stops it has only potential energy again, so the share kept is h′/h.",
@@ -737,7 +870,10 @@
             "say": "Tại chỗ dừng xe lại chỉ có thế năng, nên phần cơ năng còn lại bằng h′/h."
           },
           "write": "E′/E₀ = h′/h = {@turnHeight|3}/{releaseHeight} ≈ {@retained}%",
-          "check": { "expr": "100*@turnHeight/releaseHeight", "equals": "retained" }
+          "check": {
+            "expr": "100*@turnHeight/releaseHeight",
+            "equals": "retained"
+          }
         }
       ]
     }
@@ -884,5 +1020,383 @@
         "parts": ["cart"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "track",
+        "kind": "energy-track",
+        "slot": "bench",
+        "label": "Energy track",
+        "vi": {
+          "label": "Máng năng lượng"
+        },
+        "owns": []
+      },
+      {
+        "id": "cart",
+        "kind": "energy-cart",
+        "slot": "ME2",
+        "label": "Cart",
+        "vi": {
+          "label": "Xe"
+        },
+        "owns": ["releaseHeight", "mass"]
+      },
+      {
+        "id": "bar",
+        "kind": "mass-bar",
+        "slot": "ME3",
+        "label": "Mass bar",
+        "vi": {
+          "label": "Thanh khối lượng"
+        },
+        "owns": []
+      },
+      {
+        "id": "sail",
+        "kind": "card-sail",
+        "slot": "ME2",
+        "label": "Card sail",
+        "vi": {
+          "label": "Tấm bìa cản gió"
+        },
+        "owns": ["sailArea"]
+      },
+      {
+        "id": "gate-a",
+        "kind": "light-gate",
+        "slot": "ME1",
+        "label": "Light gate A",
+        "vi": {
+          "label": "Cổng quang A"
+        },
+        "owns": []
+      },
+      {
+        "id": "gate-b",
+        "kind": "light-gate",
+        "slot": "ME1",
+        "label": "Light gate B",
+        "vi": {
+          "label": "Cổng quang B"
+        },
+        "owns": []
+      },
+      {
+        "id": "timer",
+        "kind": "digital-timer",
+        "slot": "ME1",
+        "label": "Timer",
+        "vi": {
+          "label": "Đồng hồ đo"
+        },
+        "owns": ["timerResolution"]
+      },
+      {
+        "id": "motion-sensor",
+        "kind": "motion-sensor",
+        "slot": "ME1",
+        "label": "Motion sensor",
+        "vi": {
+          "label": "Cảm biến chuyển động"
+        },
+        "owns": []
+      }
+    ],
+    "materials": [
+      {
+        "id": "sail-10",
+        "kind": "card-sail",
+        "label": "10 × 10 cm card sail",
+        "vi": {
+          "label": "Tấm bìa 10 × 10 cm"
+        },
+        "sets": {
+          "parameter": "sailArea",
+          "value": 0.01
+        }
+      },
+      {
+        "id": "sail-15",
+        "kind": "card-sail",
+        "label": "15 × 15 cm card sail",
+        "vi": {
+          "label": "Tấm bìa 15 × 15 cm"
+        },
+        "sets": {
+          "parameter": "sailArea",
+          "value": 0.0225
+        }
+      },
+      {
+        "id": "sail-20",
+        "kind": "card-sail",
+        "label": "20 × 20 cm card sail",
+        "vi": {
+          "label": "Tấm bìa 20 × 20 cm"
+        },
+        "sets": {
+          "parameter": "sailArea",
+          "value": 0.04
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "cart",
+        "instruction": "Set the cart on the near ramp, its wheels in the channel.",
+        "refusal": "First set the cart on the near ramp.",
+        "vi": {
+          "instruction": "Đặt xe lên dốc gần, bánh xe nằm trong rãnh máng.",
+          "refusal": "Hãy đặt xe lên dốc gần trước."
+        },
+        "place": "cart",
+        "onto": "track",
+        "by": "attach",
+        "mount": "cart",
+        "subAssembly": true,
+        "attachKind": "place",
+        "fit": {
+          "orient": "symmetric"
+        },
+        "sums": {
+          "parameter": "mass"
+        }
+      },
+      {
+        "id": "bars",
+        "instruction": "Optional: lay 0.25 kg steel bars on the cart beside its flag: the cart’s mass is all of it added up.",
+        "refusal": "First set the cart on the near ramp.",
+        "vi": {
+          "instruction": "Tùy chọn: đặt các thanh thép 0,25 kg lên xe bên cạnh cờ chắn: khối lượng xe là tổng của tất cả.",
+          "refusal": "Hãy đặt xe lên dốc gần trước."
+        },
+        "place": "bar",
+        "onto": "cart",
+        "by": "attach",
+        "after": ["cart"],
+        "optional": true,
+        "sums": {
+          "parameter": "mass"
+        }
+      },
+      {
+        "id": "sail",
+        "instruction": "Optional, for a later run: stand a card sail on the cart’s flag; the first run has no sail.",
+        "refusal": "First set the cart on the near ramp.",
+        "vi": {
+          "instruction": "Tùy chọn, cho lần chạy sau: dựng tấm bìa cản gió trên cờ chắn của xe; lần chạy đầu không có bìa.",
+          "refusal": "Hãy đặt xe lên dốc gần trước."
+        },
+        "place": "sail",
+        "onto": "cart",
+        "by": "attach",
+        "after": ["cart"],
+        "optional": true
+      },
+      {
+        "id": "gate-a",
+        "instruction": "Stand light gate A astride the level section.",
+        "refusal": "First stand light gate A astride the level section.",
+        "vi": {
+          "instruction": "Đặt cổng quang A vắt ngang đoạn nằm ngang.",
+          "refusal": "Hãy đặt cổng quang A vắt ngang đoạn nằm ngang trước."
+        },
+        "place": "gate-a",
+        "onto": "track",
+        "by": "attach",
+        "mount": "gate-a",
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "gate-a-mark",
+        "instruction": "Slide gate A onto its mark, the middle of the level section.",
+        "refusal": "Slide gate A onto its mark.",
+        "vi": {
+          "instruction": "Trượt cổng A tới vạch của nó, giữa đoạn nằm ngang.",
+          "refusal": "Hãy trượt cổng A tới vạch của nó."
+        },
+        "place": "gate-a",
+        "onto": "track",
+        "by": "adjust",
+        "after": ["gate-a"],
+        "adjust": {
+          "kind": "align",
+          "of": "slide",
+          "tolerance": 0.003,
+          "notice": "Light gate A is off its mark: it timed the cart where it stands, a little off the middle of the level section, so the rolling resistance had changed its speed a little from the middle’s.",
+          "vi": {
+            "notice": "Cổng quang A lệch khỏi vạch: nó đo xe tại chỗ nó đứng, hơi lệch khỏi giữa đoạn nằm ngang, nên lực cản lăn đã làm tốc độ khác đôi chút so với ở giữa.",
+            "standard": "Đúng vạch ở giữa đoạn nằm ngang, lệch không quá ±3 mm"
+          },
+          "shifts": {
+            "input": "gateAOffset",
+            "per": 1
+          },
+          "standard": "On its mark, the middle of the level section, within ±3 mm"
+        }
+      },
+      {
+        "id": "gate-b",
+        "instruction": "Stand light gate B astride the far ramp.",
+        "refusal": "First stand light gate B astride the far ramp.",
+        "vi": {
+          "instruction": "Đặt cổng quang B vắt ngang dốc xa.",
+          "refusal": "Hãy đặt cổng quang B vắt ngang dốc xa trước."
+        },
+        "place": "gate-b",
+        "onto": "track",
+        "by": "attach",
+        "mount": "gate-b",
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "gate-b-mark",
+        "instruction": "Slide gate B onto its mark, where the far ramp is 0.06 m up.",
+        "refusal": "Slide gate B onto its mark.",
+        "vi": {
+          "instruction": "Trượt cổng B tới vạch của nó, nơi dốc xa cao 0,06 m.",
+          "refusal": "Hãy trượt cổng B tới vạch của nó."
+        },
+        "place": "gate-b",
+        "onto": "track",
+        "by": "adjust",
+        "after": ["gate-b"],
+        "adjust": {
+          "kind": "align",
+          "of": "slide",
+          "tolerance": 0.003,
+          "notice": "Light gate B is off its mark: it timed the cart where it stands, not where the far ramp is 0.06 m up, but its energy was worked out with h_B = 0.06 m, so E_B is off by m·g times the gate’s height error.",
+          "vi": {
+            "notice": "Cổng quang B lệch khỏi vạch: nó đo xe tại chỗ nó đứng chứ không phải nơi dốc xa cao 0,06 m, nhưng năng lượng lại tính với h_B = 0,06 m, nên E_B sai một lượng bằng m·g nhân với sai số độ cao của cổng.",
+            "standard": "Đúng vạch nơi dốc xa cao 0,06 m, lệch không quá ±3 mm"
+          },
+          "shifts": {
+            "input": "gateBRise",
+            "per": 0.57735
+          },
+          "standard": "On its mark, where the far ramp is 0.06 m up, within ±3 mm"
+        }
+      },
+      {
+        "id": "timer",
+        "instruction": "Stand the timer on the bench in front of the track and plug both gates’ leads into it.",
+        "refusal": "Stand the timer in front of the track and plug both gates into it first.",
+        "vi": {
+          "instruction": "Đặt đồng hồ đo trên bàn trước máng và cắm dây của cả hai cổng vào.",
+          "refusal": "Hãy đặt đồng hồ đo trước máng và cắm cả hai cổng vào trước."
+        },
+        "place": "timer",
+        "onto": "track",
+        "by": "attach",
+        "after": ["gate-a", "gate-b"],
+        "mount": "timer",
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "gate-a-lead",
+              "kind": "plug",
+              "label": "Plug gate A's lead into the timer's socket A",
+              "wrong": "Plug gate A's lead into socket B",
+              "input": "gateALead",
+              "vi": {
+                "label": "Cắm dây của cổng A vào ổ A của đồng hồ",
+                "wrong": "Cắm dây của cổng A vào ổ B"
+              }
+            },
+            {
+              "id": "gate-b-lead",
+              "kind": "plug",
+              "label": "Plug gate B's lead into the timer's socket B",
+              "wrong": "Plug gate B's lead into socket A",
+              "input": "gateBLead",
+              "vi": {
+                "label": "Cắm dây của cổng B vào ổ B của đồng hồ",
+                "wrong": "Cắm dây của cổng B vào ổ A"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "sensor",
+        "instruction": "Optional: fit the motion sensor over the far ramp’s top to log the cart’s speed, height and energies for the graphs.",
+        "refusal": "First fit the motion sensor over the far ramp’s top.",
+        "vi": {
+          "instruction": "Tùy chọn: lắp cảm biến chuyển động phía trên đỉnh dốc xa để ghi tốc độ, độ cao và năng lượng của xe cho các đồ thị.",
+          "refusal": "Hãy lắp cảm biến chuyển động phía trên đỉnh dốc xa trước."
+        },
+        "place": "motion-sensor",
+        "onto": "track",
+        "by": "attach",
+        "optional": true
+      }
+    ],
+    "release": {
+      "place": "cart",
+      "parameter": "releaseHeight"
+    },
+    "assembly": {
+      "purpose": "To test whether the mechanical energy of a cart is conserved as it rolls down a curved track and up the other side: the potential energy m·g·h it starts with, against the kinetic energy ½m·v² that light gate A gives at the bottom and the energy m·g·h_B + ½m·v² that gate B gives part way up.",
+      "specs": [
+        {
+          "label": "Track",
+          "value": "valley of two 30° ramps joined by 0.3 m curves to a 0.3 m level section, 1.85 m long",
+          "vi": {
+            "label": "Máng",
+            "value": "hình lòng chảo gồm hai dốc 30° nối bằng cung bán kính 0,3 m với đoạn nằm ngang 0,3 m, dài 1,85 m"
+          }
+        },
+        {
+          "label": "Cart",
+          "value": "0.25 kg; +0.25 kg for each steel bar",
+          "vi": {
+            "label": "Xe",
+            "value": "0,25 kg; thêm 0,25 kg cho mỗi thanh thép"
+          }
+        },
+        {
+          "label": "Flag",
+          "value": "card, 0.025 m wide",
+          "vi": {
+            "label": "Cờ chắn",
+            "value": "bằng bìa, rộng 0,025 m"
+          }
+        },
+        {
+          "label": "Light gates",
+          "value": "A in the middle of the level section; B where the far ramp is 0.06 m up",
+          "vi": {
+            "label": "Cổng quang",
+            "value": "A ở giữa đoạn nằm ngang; B nơi dốc xa cao 0,06 m"
+          }
+        },
+        {
+          "label": "Release height",
+          "value": "0.10–0.30 m on the ruler of the near ramp",
+          "vi": {
+            "label": "Độ cao thả",
+            "value": "0,10–0,30 m trên thước ở dốc gần"
+          }
+        },
+        {
+          "label": "Timer",
+          "value": "resolution 0.1 ms to 10 ms",
+          "vi": {
+            "label": "Đồng hồ đo thời gian",
+            "value": "độ phân giải 0,1 ms đến 10 ms"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Kiểm tra xem cơ năng của xe có được bảo toàn khi xe lăn xuống máng cong rồi lên phía bên kia không: so thế năng m·g·h lúc thả với động năng ½m·v² mà cổng quang A đo được ở đáy máng và cơ năng m·g·h_B + ½m·v² mà cổng B đo được ở lưng chừng dốc."
+      }
+    }
   }
 }

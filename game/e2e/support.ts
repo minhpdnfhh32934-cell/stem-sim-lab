@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
+import { SAVE_VERSION } from '../src/persistence/saveData';
+import { NEW_GAME_S } from '../src/world/clock';
 
 // Shared helpers for walking and aiming in the real app. State is read from the dev debug panel;
 // aiming uses the exact mouse deltas sent (0.0025 rad per pixel, config default) from the actual
@@ -29,11 +31,22 @@ export async function pixel(page: Page, x: number, y: number): Promise<number[]>
   );
 }
 
-export async function expectDebug(page: Page, label: string, value: string) {
+export async function expectDebug(page: Page, label: string, value: string, timeout = 15_000) {
   await expect(page.locator('.debug-text')).toContainText(new RegExp(`${label}:\\s+${value}`), {
-    timeout: 15_000,
+    timeout,
   });
 }
+
+/**
+ * How long to wait for a pendulum run's end (ms). A frame advances the game by at most 0.1 s
+ * (main.ts MAX_FRAME_S): below 10 frames a second the game's time runs slower than the clock's.
+ * In the tall-rig corner, open to the hall since Phase N1, SwiftShader draws 4–7 frames a second,
+ * and three swings of 1–1.5 m (6–7.5 s) took 15–19 s, past the usual 15 s.
+ */
+export const PENDULUM_RUN_MS = 60_000;
+
+/** How long a walk-through door may stay "preparing" before it stands open (ms; `walkThrough`). */
+export const DOOR_OPEN_MS = 60_000;
 
 /**
  * Waits until the game has run a frame since the last input. It reads at most one press of a key
@@ -72,7 +85,9 @@ export async function captureAt(page: Page, at: { x: number; y: number }) {
  */
 export async function gameFrame(page: Page) {
   await afterFrame(page);
-  const cap = Number(await page.evaluate(() => localStorage.getItem('simlab.settings.frameCap')));
+  // Nothing stored: the default cap, 60 FPS (src/persistence/settings.ts DEFAULT_FRAME_CAP).
+  const stored = await page.evaluate(() => localStorage.getItem('simlab.settings.frameCap'));
+  const cap = stored === null ? 60 : Number(stored);
   if (cap > 0) await page.waitForTimeout((2 * 1000) / cap);
 }
 
@@ -83,27 +98,16 @@ export async function afterFrame(page: Page) {
   );
 }
 
-// The projectile station in the Physics Lab's projectile range (rooms.json / items.json):
-// interaction targets (centres) and where the player stands to use them.
-export const RANGE = 'projectile-range';
+// The Physics scene's doors to the hub (inter-scene, unchanged by Phase N11: the gallery's hub door
+// and the hub's door to it), their centres. Every point of the Physics wing (Phase N11: the
+// gallery, Kinematics, Electricity, the field booth) is worked out in e2e/station.ts from its
+// placements and the stations' frames; the projectile launcher's own points are byHand's
+// LAUNCHER_HAND.
+export const RANGE = 'physics-lab';
 export const PROJECTILE_TARGETS = {
-  instructions: [0.3, 2.425, 8.24], // overhead since Phase T-1a
-  ball: [-3.6, 0.83, 9.5], // ball-2, the middle one on the cart
-  launcher: [-1, 0.2, 11.75],
-  muzzle: [-0.9, 0.62, 11.75],
-  dialVelocity: [-1.85, 0.875, 14],
-  dialAngle: [-1.6, 0.875, 14],
-  dialGravity: [-1.35, 0.875, 14],
-  dialResolution: [-1.15, 0.875, 14],
-  run: [-0.95, 0.875, 14],
-  stop: [-0.75, 0.875, 14],
-  reset: [-0.55, 0.875, 14],
-  monitor: [2.2, 1.475, 15.7],
   labDoor: [-4.95, 1.05, 0],
   hubDoorPhysics: [12.95, 1.05, -3],
 } satisfies Record<string, Vec3>;
-export const AT_DESK = { x: -1.2, z: 13.1 };
-export const AT_MONITOR = { x: 2.2, z: 14.1 };
 const LAUNCH_HEIGHT = 0.59; // ball's lowest point above the floor at launch (0.62 − 0.03)
 
 /** Closed-form flight from the launch height (what the results panel calls theory). */
@@ -114,28 +118,31 @@ export function projectileTheory(v: number, angleDeg: number, g: number) {
   return { time, range: v * Math.cos(a) * time };
 }
 
-// The pendulum station in the Physics Lab's pendulum bay: targets (centres of the faces the
-// player looks at) and where the player stands at the desk.
-export const BAY = 'pendulum-bay';
-export const PENDULUM_TARGETS = {
-  instructions: [-4.52, 2.425, -9.5], // overhead since Phase T-1a
-  rig: [0, 2.4, -12.1],
-  dialLength: [1.75, 0.875, -9.2],
-  dialAngle: [2, 0.875, -9.2],
-  dialGravity: [2.25, 0.875, -9.2],
-  dialResolution: [2.45, 0.875, -9.2],
-  run: [2.65, 0.875, -9.2],
-  stop: [2.85, 0.875, -9.2],
-  reset: [3.05, 0.875, -9.2],
-  monitor: [4.97, 1.475, -10],
-} satisfies Record<string, Vec3>;
-export const AT_PENDULUM_DESK = { x: 2.4, z: -8.4 };
+// The pendulum, by hand since Phase N2; on its gantry's floor bay in the Oscillations & Waves room
+// since N11 phase 3 (2026-12-15): its points are e2e/station.ts `PENDULUM`'s.
 /** T/T₀ for a release from rest at 30°: 2K(sin 15°)/π, from tables of K. */
 export const PERIOD_RATIO_30 = 1.0174087976;
 
 /** Period (s) of the ideal pendulum released from rest at 30° (written out independently). */
 export const pendulumPeriod30 = (length: number, g: number) =>
   2 * Math.PI * Math.sqrt(length / g) * PERIOD_RATIO_30;
+
+// The free-fall tower (by hand since Phase N3; Phase N11: on its floor bay in Kinematics): its
+// points, its assembly as a save and its by-hand actions are in e2e/byHand.ts (TOWER_HAND,
+// towerStates); its entity id here.
+export const TOWER = 'phys-kinematics/tower';
+/** Fall time (s) from rest through h at g, no air (written out independently of the game). */
+export const fallTime = (h: number, g: number) => Math.sqrt((2 * h) / g);
+
+// The spring stand (Hooke's law), by hand since Phase N3 (e2e/byHand.ts: its pieces, its walk); on
+// its floor bay in the Dynamics room since N11 phase 2a (2026-12-14).
+export const SPRING = 'phys-dynamics/spring';
+/**
+ * How long to wait for a spring run's end (ms): it ends at rest, its swing under 0.1 % of the rest
+ * extension (spring.ts SPRING_SETTLED), 8–12 s of game time from y₀ = 0.1 m at ζ = 0.1, slower
+ * than the clock below 10 frames a second (PENDULUM_RUN_MS).
+ */
+export const SPRING_RUN_MS = 120_000;
 
 /** Yaw and pitch (radians, the game's convention: yaw 0 faces −Z) from a standing point. */
 export function lookAngles(from: Vec3, point: Vec3): [number, number] {
@@ -146,14 +153,19 @@ export function lookAngles(from: Vec3, point: Vec3): [number, number] {
 }
 
 /**
- * A save (version 8, the current one: no migration moves it) of a player in the Physics Lab at
- * `stand` looking at `look`. (The v6 and v7 migrations put a player of an older save inside a lab at
- * its door.)
+ * A save of the current version (`SAVE_VERSION`, imported: no migration runs on it; v18 since Phase
+ * N11) in its full current shape, of a player in the Physics scene (the wing: the gallery,
+ * Kinematics, Electricity, the field booth) at `stand` looking at `look`, with `entityStates`
+ * named by the wing's ids (`phys-kinematics/tower`, …). Never an older version: migrations may move
+ * the player (v6 and v7 put a player inside a lab at its door, v13 and v18 one in the Physics scene
+ * at its hub door, every pose there having moved in Phases N1 and N11). What the v9–v12 migrations
+ * add is written here: the time of day 08:00 (a new game's hour), no test papers, no marks, no squad
+ * called; v18's one-time notices are none (`progression.notices` left out).
  */
 export function labSave(stand: Vec3, look: Vec3, entityStates: object = {}) {
   const [yaw, pitch] = lookAngles(stand, look);
   return {
-    version: 8,
+    version: SAVE_VERSION,
     savedAt: '2026-11-03T00:00:00.000Z',
     player: {
       characterId: 'researcher-male',
@@ -164,11 +176,14 @@ export function labSave(stand: Vec3, look: Vec3, entityStates: object = {}) {
       equipment: [] as string[],
       inventory: { stacks: [] as unknown[], selected: 0 },
     },
-    world: { entityStates, containers: {}, objects: {} },
+    world: { entityStates, containers: {}, objects: {}, clockS: NEW_GAME_S },
     progression: {
       completedExperiments: [] as string[],
       procedures: {},
       tasks: { active: null, done: [] as string[] },
+      papers: [] as unknown[],
+      calls: {},
+      scores: [] as unknown[],
     },
   };
 }
@@ -197,9 +212,16 @@ export async function continueFrom(page: Page, save: object): Promise<string[]> 
   return errors;
 }
 
+/**
+ * Where the player stands, to the millimetre (the panel's `Position mm:` line): aims are worked
+ * from it, and the centimetres of `Position:` put a view up to 5 mm aside at the target (enough
+ * to miss the resonance tube's rule, its 1 cm edge towards the player).
+ */
 export async function position(page: Page): Promise<Vec3> {
   const text = await page.locator('.debug-text').innerText();
-  const p = /Position:\s+(-?[\d.]+), (-?[\d.]+), (-?[\d.]+) m/.exec(text);
+  const p =
+    /Position mm:\s+(-?[\d.]+), (-?[\d.]+), (-?[\d.]+) m/.exec(text) ??
+    /Position:\s+(-?[\d.]+), (-?[\d.]+), (-?[\d.]+) m/.exec(text);
   if (!p) throw new Error(`debug panel not readable:\n${text}`);
   return [Number(p[1]), Number(p[2]), Number(p[3])];
 }
@@ -210,11 +232,16 @@ export class Aim {
   pitch = 0;
   constructor(private readonly page: Page) {}
 
-  /** Takes the direction from the debug panel (whole degrees), e.g. after a door set it. */
+  /**
+   * Takes the direction from the debug panel, e.g. after a door set it: its `Look exact:` line (a
+   * thousandth of a degree), or the whole degrees of `Look:` on a panel without it.
+   */
   async sync(): Promise<void> {
     await this.page.waitForTimeout(300); // 4 Hz debug text
     const text = await this.page.locator('.debug-text').innerText();
-    const look = /Look:\s+yaw (-?\d+)°\s+pitch (-?\d+)°/.exec(text);
+    const look =
+      /Look exact:\s+yaw (-?[\d.]+)°\s+pitch (-?[\d.]+)°/.exec(text) ??
+      /Look:\s+yaw (-?\d+)°\s+pitch (-?\d+)°/.exec(text);
     if (!look) throw new Error(`debug panel not readable:\n${text}`);
     this.yaw = (Number(look[1]) * Math.PI) / 180;
     this.pitch = (Number(look[2]) * Math.PI) / 180;
@@ -227,7 +254,7 @@ export class Aim {
     // 1257 px) goes in steps, re-capturing the mouse at the centre before each. In a visible
     // window the first delta is measured from the window's centre, so that is where moves start.
     // The deltas the page is handed are counted, not assumed: the first after a re-capture can
-    // carry more than was sent (−853 px for −759, the GPU bench at Ultra, G-2), so the turn
+    // carry more than was sent (−853 px for −759, the GPU bench at High, G-2), so the turn
     // goes on until what arrived adds up to it.
     const center = await this.page.evaluate(() => {
       const w = window as unknown as { aimMoved?: [number, number] };
@@ -298,6 +325,7 @@ export async function walkUntil(page: Page, key: string, done: (p: Vec3) => bool
  * key can overshoot by ~0.6 m (4 Hz debug text), a 120 ms tap by ~0.25 m at most.
  */
 export async function approach(page: Page, aim: Aim, x: number, z: number, within = 0.3) {
+  await actionOver(page); // a two-handed fit's hands still coming back hold the player
   // Metres a millisecond of W moved last time, coasting included: at SwiftShader's few frames a
   // second a 120 ms tap moved centimetres (pendulum.spec spent 56 s on 5 m). Walking speed first.
   let rate = 2.2 / 1000;
@@ -327,21 +355,46 @@ export async function approach(page: Page, aim: Aim, x: number, z: number, withi
  */
 export async function handsFree(page: Page) {
   await page.waitForTimeout(300);
+  await actionOver(page);
+}
+
+/**
+ * Waits until the action playing has ended, without `handsFree`'s pause for a refresh: for after a
+ * wait that has already seen it take effect. A two-handed fit, hang or plug-in takes its piece from
+ * the hand (Holding: —) as it is seated; the hands then come back, holding the player, and a press
+ * meanwhile is not read.
+ */
+export async function actionOver(page: Page) {
   await expectDebug(page, 'Action', '—');
 }
 
 /**
- * Aims at a target, checks it is the one in focus and what the prompt offers, presses E — and
- * waits for the game to read it: the next aim frees the mouse, which pauses the game, and a pause
- * drops a press no frame has read yet (at a few frames per second, RUN was lost that way).
+ * Aims at a target, checks it is the one in focus and what the prompt offers, presses the key the
+ * prompt shows for it (E, or G when it is the second action: on an assembled apparatus Assemble
+ * takes E and its own run, a display's SCAN key or a lamp, comes second) — and waits for the game to
+ * read it: the next aim frees the mouse, which pauses the game, and a pause drops a press no frame
+ * has read yet (at a few frames per second, RUN was lost that way).
  */
 export async function use(page: Page, aim: Aim, target: Vec3, entityId: string, label: string) {
   await handsFree(page);
   await aim.at(target);
   await expectDebug(page, 'Focus', entityId);
   await expect(page.locator('.hud-prompt')).toContainText(label);
-  await page.keyboard.press('e');
+  await page.keyboard.press(await keyFor(page, label));
   await afterFrame(page);
+}
+
+/** The key the HUD prompt shows before `label`: 'g' for the second key (G), else 'e'. */
+export async function keyFor(page: Page, label: string): Promise<'e' | 'g'> {
+  const key = await page.locator('.hud-prompt').evaluate((prompt, wanted) => {
+    let shown = '';
+    for (const child of Array.from(prompt.children)) {
+      if (child.tagName === 'KBD') shown = child.textContent;
+      else if (child.textContent.includes(wanted)) return shown;
+    }
+    return '';
+  }, label);
+  return key.trim().toUpperCase() === 'G' ? 'g' : 'e';
 }
 
 /** Starts a new game with the default character; returns the list console errors land in. */
@@ -360,8 +413,13 @@ export async function newGame(page: Page): Promise<string[]> {
 
 // ---- results panel (run history, comparison, CSV) ---------------------------------------------
 
-export async function expectStation(page: Page, station: string, pattern: string) {
-  await expectDebug(page, 'Station', `${station} ${pattern}`);
+export async function expectStation(
+  page: Page,
+  station: string,
+  pattern: string,
+  timeout?: number,
+) {
+  await expectDebug(page, 'Station', `${station} ${pattern}`, timeout);
 }
 
 /** A screenshot without the developer overlay (its own F3 toggle hides and shows it). */
@@ -380,7 +438,7 @@ export async function dial(
   aim: Aim,
   target: Vec3,
   id: string,
-  key: 'e' | 'f',
+  key: 'e' | 'g',
   times: number,
 ) {
   await aim.at(target);
@@ -463,7 +521,15 @@ export async function walkThrough(
   await handsFree(page);
   const from = /Scene:\s+(\S+)/.exec(await page.locator('.debug-text').innerText())?.[1];
   await page.keyboard.press('e');
-  await expectDebug(page, 'Doors', String.raw`\S+ open 1\.00 1\.00`); // both leaves, one by one
+  // Both leaves, one by one, once the scene behind is ready (a door waits, "preparing", while it is
+  // attached and its shaders compiled): the Physics hall (Phase N1) compiles ~1400 objects there,
+  // 6.7 s on SwiftShader alone (11 s from E to open) and past 15 s with three workers. The wait is
+  // written out, so a slower door stays visible.
+  const pressed = Date.now();
+  await expectDebug(page, 'Doors', String.raw`\S+ open 1\.00 1\.00`, DOOR_OPEN_MS);
+  const opened = `door to ${to} open ${((Date.now() - pressed) / 1000).toFixed(1)} s after E`;
+  test.info().annotations.push({ type: 'door-open', description: opened });
+  process.stdout.write(`${opened}\n`);
   await page.waitForTimeout(300); // the 4 Hz panel shows the view as it is now
   const look = /Look:\s+(.*)/.exec(await page.locator('.debug-text').innerText())?.[1];
   const samples: Vec3[] = [await campus(page)];
@@ -625,4 +691,19 @@ export async function roomIdOf(page: Page): Promise<string> {
   await expectDebug(page, 'Players', '[A-Z0-9]{6} ');
   const text = await page.locator('.debug-text').innerText();
   return /Players:\s+([A-Z0-9]{6}) /.exec(text)?.[1] ?? '';
+}
+
+/**
+ * The game's one canvas, in `.viewport`, and no other but the menu's live background's (its own
+ * canvas in `.menu-live-scene`, shown unless at Low: a real GPU gets Medium, SwiftShader Low) — as
+ * pause.spec counts them (d2cb017).
+ */
+export async function expectOneGameCanvas(page: Page) {
+  await expect(page.locator('.viewport canvas')).toHaveCount(1);
+  await expect
+    .poll(async () => {
+      const live = await page.locator('.menu-live-scene canvas').count();
+      return (await page.locator('canvas').count()) - live;
+    })
+    .toBe(1);
 }

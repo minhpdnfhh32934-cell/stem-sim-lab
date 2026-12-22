@@ -25,18 +25,18 @@ const HUB = 'simlab-hub';
 // Chemistry Lab (src/content/lab-placements.json): the main bench with the dilution colorimeter
 // (−0.3, 0.9, −4.66) and its tile (−0.6, 0.9, −4.68), the reagent cabinet behind it on the north
 // wall (x 2.3), doors facing south.
-const OVERVIEW: Vec3 = [1.586, 0, -2.553];
-const OVERVIEW_LOOK: Vec3 = [0.9, 1, -7.579]; // the dilution bench left of centre, the cabinet right
+const OVERVIEW: Vec3 = [1.586, 0, -7.553]; // Phase N1: the bench and cabinet 5 m further north
+const OVERVIEW_LOOK: Vec3 = [0.9, 1, -12.579]; // the dilution bench left of centre, the cabinet right
 const CABINET_OPEN = { [`${CHEM}/reagent-cabinet`]: { open: true } };
 // The pour: the 50 mL flask on the tile holding the 5 mL of 20 µmol/L stock the pipette delivered,
 // the wash bottle on the bench beside it, the player in front of the tile (as e2e/physical-lab.spec.ts).
-const TILE: Vec3 = [-0.6, 0.906, -7.459];
+const TILE: Vec3 = [-0.6, 0.906, -12.459];
 const FLASK_H = 0.11256; // dil-flask-50
 const WASH_H = 0.19; // dil-wash-bottle
 const FLASK_MOUTH: Vec3 = [TILE[0], TILE[1] + FLASK_H, TILE[2]];
 // On the bench left of the tile, clear of the colorimeter (it stood at the old bench front,
 // z −4.6, until the lab grew in U-2: the bench found nothing to grab).
-const WASH_AT: Vec3 = [-0.95, 0.9 + WASH_H / 2, -7.379];
+const WASH_AT: Vec3 = [-0.95, 0.9 + WASH_H / 2, -12.379];
 const HOLD = 0.45; // config player.holdDistance, m: the held item is holdReach along the view
 // The nozzle's tip is this far ahead of the held bottle's centre and above it (items.json
 // pour.spout, held ahead); it is held 0.25 m over the flask's mouth.
@@ -80,8 +80,8 @@ const POUR_SETUP = {
 // Titration by hand (Phase B, e2e/titration-physical.spec.ts): the retort stand on the west
 // island, the burette clamped and full of 0.1 mol/L NaOH, 25 mL of HCl and phenolphthalein in the
 // flask on the tile under the tip — every before-run step done; E at the stand opens the tap.
-const TITRATION_STAND: Vec3 = [-5.714, 1.2, -1.903];
-const AT_TITRATION: Vec3 = [-5.714, 0, -1.003];
+const TITRATION_STAND: Vec3 = [-8.714, 1.2, -1.903];
+const AT_TITRATION: Vec3 = [-8.714, 0, -1.003];
 const TITRATION_SETUP = {
   entityStates: {
     [`${CHEM}/titration`]: {
@@ -119,8 +119,8 @@ const TITRATION_SETUP = {
 };
 // Biology Lab (e2e/microscope.spec.ts): the digital microscope on the south bench, the onion slide
 // made and on the stage, 10×, the stage at the focal plane.
-const MICROSCOPE: Vec3 = [0.45, 1.075, 7.15];
-const AT_MICROSCOPE: Vec3 = [0.5, 0, 6.1];
+const MICROSCOPE: Vec3 = [-2.55, 1.075, 10.15];
+const AT_MICROSCOPE: Vec3 = [-2.5, 0, 9.1];
 const MICROSCOPE_SETUP = {
   entityStates: {
     [`${BIO}/digital-microscope`]: {
@@ -446,6 +446,7 @@ function installRecorder(): void {
 interface Stats {
   mean: number;
   p95: number;
+  p99: number;
   max: number;
 }
 interface Summary {
@@ -479,7 +480,7 @@ function stats(values: readonly number[]): Stats {
   const sorted = [...values].sort((a, b) => a - b);
   const mean = sorted.reduce((sum, v) => sum + v, 0) / Math.max(1, sorted.length);
   const at = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] ?? 0;
-  return { mean, p95: at(0.95), max: sorted.at(-1) ?? 0 };
+  return { mean, p95: at(0.95), p99: at(0.99), max: sorted.at(-1) ?? 0 };
 }
 
 /** The mean of the slowest `share` of intervals (at least one). */
@@ -537,7 +538,7 @@ async function prepare(page: Page) {
   await fullscreenWindow(page, test.info().project.name);
   await page.addInitScript(installRecorder);
   await page.addInitScript(countWebGL);
-  // BENCH_GRAPHICS=low|medium|high|ultra measures under that graphics quality (Settings); unset: default.
+  // BENCH_GRAPHICS=low|medium|high measures under that graphics quality (Settings); unset: default.
   const quality = process.env.BENCH_GRAPHICS;
   if (quality) {
     await page.addInitScript(
@@ -545,6 +546,8 @@ async function prepare(page: Page) {
       quality,
     );
   }
+  // No frame cap (the game's default is 60 FPS): frame times stay comparable with earlier benches.
+  await page.addInitScript(() => localStorage.setItem('simlab.settings.frameCap', '0'));
 }
 
 /**
@@ -593,7 +596,7 @@ const table = (rows: readonly Summary[]) =>
     .map(
       (r) =>
         `  ${r.scenario.padEnd(40)} ${r.fps.toFixed(1).padStart(6)} fps (1% low ${r.low1.toFixed(0)})  frame ${r.frameMs.mean.toFixed(2)} ms` +
-        ` (p95 ${r.frameMs.p95.toFixed(2)}, max ${r.frameMs.max.toFixed(1)}, >2× ${r.slow}/${r.frames})` +
+        ` (p95 ${r.frameMs.p95.toFixed(2)}, p99 ${r.frameMs.p99.toFixed(2)}, max ${r.frameMs.max.toFixed(1)}, >2× ${r.slow}/${r.frames})` +
         `  cpu ${r.cpuMs.mean.toFixed(2)} ms (p95 ${r.cpuMs.p95.toFixed(2)}, max ${r.cpuMs.max.toFixed(1)})` +
         `  gpu ${r.gpuMs ? `${r.gpuMs.mean.toFixed(2)} ms (p95 ${r.gpuMs.p95.toFixed(2)}, max ${r.gpuMs.max.toFixed(1)})` : 'n/a'}` +
         `  ${r.drawCalls.toFixed(0)} draws  ${(r.triangles / 1000).toFixed(1)}k tris` +

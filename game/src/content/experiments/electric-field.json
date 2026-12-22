@@ -10,50 +10,113 @@
   },
   "requiredEquipment": ["electric-field-display"],
   "model": "electric.point-charges",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "charge",
       "label": "Charge Q1",
-      "vi": { "label": "Điện tích Q1" },
+      "vi": {
+        "label": "Điện tích Q1"
+      },
       "symbol": "Q1",
       "unit": "C",
       "default": 5e-9,
       "min": -5e-9,
       "max": 5e-9,
       "presets": [
-        { "label": "+2 nC", "vi": { "label": "+2 nC" }, "value": 2e-9 },
-        { "label": "+5 nC", "vi": { "label": "+5 nC" }, "value": 5e-9 },
-        { "label": "−5 nC", "vi": { "label": "−5 nC" }, "value": -5e-9 }
-      ]
+        {
+          "label": "+2 nC",
+          "vi": {
+            "label": "+2 nC"
+          },
+          "value": 2e-9
+        },
+        {
+          "label": "+5 nC",
+          "vi": {
+            "label": "+5 nC"
+          },
+          "value": 5e-9
+        },
+        {
+          "label": "−5 nC",
+          "vi": {
+            "label": "−5 nC"
+          },
+          "value": -5e-9
+        }
+      ],
+      "simulated": true
     },
     {
       "id": "secondCharge",
       "label": "Charge Q2",
-      "vi": { "label": "Điện tích Q2" },
+      "vi": {
+        "label": "Điện tích Q2"
+      },
       "symbol": "Q2",
       "unit": "C",
       "default": 0,
       "min": -5e-9,
       "max": 5e-9,
       "presets": [
-        { "label": "None", "vi": { "label": "Không có" }, "value": 0 },
-        { "label": "+5 nC", "vi": { "label": "+5 nC" }, "value": 5e-9 },
-        { "label": "−5 nC", "vi": { "label": "−5 nC" }, "value": -5e-9 }
-      ]
+        {
+          "label": "None",
+          "vi": {
+            "label": "Không có"
+          },
+          "value": 0
+        },
+        {
+          "label": "+5 nC",
+          "vi": {
+            "label": "+5 nC"
+          },
+          "value": 5e-9
+        },
+        {
+          "label": "−5 nC",
+          "vi": {
+            "label": "−5 nC"
+          },
+          "value": -5e-9
+        }
+      ],
+      "simulated": true
     },
     {
       "id": "probeDistance",
       "label": "Distance from Q1",
-      "vi": { "label": "Khoảng cách đến Q1" },
+      "vi": {
+        "label": "Khoảng cách đến Q1"
+      },
       "symbol": "r",
       "unit": "m",
       "default": 0.1,
       "min": 0.05,
       "max": 0.2,
       "presets": [
-        { "label": "5 cm", "vi": { "label": "5 cm" }, "value": 0.05 },
-        { "label": "10 cm", "vi": { "label": "10 cm" }, "value": 0.1 },
-        { "label": "20 cm", "vi": { "label": "20 cm" }, "value": 0.2 }
+        {
+          "label": "5 cm",
+          "vi": {
+            "label": "5 cm"
+          },
+          "value": 0.05
+        },
+        {
+          "label": "10 cm",
+          "vi": {
+            "label": "10 cm"
+          },
+          "value": 0.1
+        },
+        {
+          "label": "20 cm",
+          "vi": {
+            "label": "20 cm"
+          },
+          "value": 0.2
+        }
       ]
     }
   ],
@@ -62,127 +125,268 @@
     "testCharge": 1e-9,
     "scanFrom": 0.03,
     "scanTo": 0.25,
-    "scanTime": 6
+    "scanTime": 6,
+    "zeroError": 0,
+    "probeSense": 1
   },
   "inputs": {
-    "separation": { "symbol": "d", "unit": "m" },
-    "testCharge": { "symbol": "q", "unit": "C" },
-    "scanFrom": { "symbol": "r_from", "unit": "m", "desk": false },
-    "scanTo": { "symbol": "r_to", "unit": "m", "desk": false },
-    "scanTime": { "symbol": "t_scan", "unit": "s", "desk": false }
+    "separation": {
+      "symbol": "d",
+      "unit": "m"
+    },
+    "testCharge": {
+      "symbol": "q",
+      "unit": "C"
+    },
+    "scanFrom": {
+      "symbol": "r_from",
+      "unit": "m",
+      "desk": false
+    },
+    "scanTo": {
+      "symbol": "r_to",
+      "unit": "m",
+      "desk": false
+    },
+    "scanTime": {
+      "symbol": "t_scan",
+      "unit": "s",
+      "desk": false
+    }
   },
-  "simulation": { "timeStep": 0.005, "maxDuration": 7, "sampleInterval": 0.01 },
+  "simulation": {
+    "timeStep": 0.005,
+    "maxDuration": 7,
+    "sampleInterval": 0.01
+  },
   "measurements": [
     {
       "id": "field",
       "label": "Field at the probe",
-      "vi": { "label": "Điện trường tại đầu dò" },
+      "vi": {
+        "label": "Điện trường tại đầu dò"
+      },
       "symbol": "E",
       "unit": "V/m",
-      "variable": "field"
+      "variable": "field",
+      "instrument": "probe"
     },
     {
       "id": "probe",
       "label": "Probe's distance from Q1",
-      "vi": { "label": "Khoảng cách từ đầu dò đến Q1" },
+      "vi": {
+        "label": "Khoảng cách từ đầu dò đến Q1"
+      },
       "symbol": "r",
       "unit": "m",
-      "variable": "probe"
+      "variable": "probe",
+      "instrument": "probe"
     }
   ],
   "results": [
     {
       "id": "fieldOne",
       "label": "Field of Q1 at r, k·Q1/r²",
-      "vi": { "label": "Điện trường của Q1 tại r, k·Q1/r²" },
+      "vi": {
+        "label": "Điện trường của Q1 tại r, k·Q1/r²"
+      },
       "symbol": "E1",
       "unit": "V/m",
       "variable": "fieldOne",
       "reduce": "final",
-      "theory": "fieldOne"
+      "theory": "fieldOne",
+      "instrument": "probe"
     },
     {
       "id": "fieldTwo",
       "label": "Field of Q2 there, k·Q2/(r + d)²",
-      "vi": { "label": "Điện trường của Q2 tại đó, k·Q2/(r + d)²" },
+      "vi": {
+        "label": "Điện trường của Q2 tại đó, k·Q2/(r + d)²"
+      },
       "symbol": "E2",
       "unit": "V/m",
       "variable": "fieldTwo",
       "reduce": "final",
-      "theory": "fieldTwo"
+      "theory": "fieldTwo",
+      "instrument": "probe"
     },
     {
       "id": "fieldSum",
       "label": "Total field E = E1 + E2",
-      "vi": { "label": "Điện trường tổng hợp E = E1 + E2" },
+      "vi": {
+        "label": "Điện trường tổng hợp E = E1 + E2"
+      },
       "symbol": "E",
       "unit": "V/m",
       "variable": "fieldSum",
       "reduce": "final",
-      "theory": "fieldSum"
+      "theory": "fieldSum",
+      "instrument": "probe"
     },
     {
       "id": "force",
       "label": "Force on the test charge F = q·E",
-      "vi": { "label": "Lực tác dụng lên điện tích thử F = q·E" },
+      "vi": {
+        "label": "Lực tác dụng lên điện tích thử F = q·E"
+      },
       "symbol": "F",
       "unit": "N",
       "variable": "force",
       "reduce": "final",
-      "theory": "force"
+      "theory": "force",
+      "instrument": "probe"
     }
   ],
   "graphs": [
     {
       "id": "field-distance",
       "title": "Field along the axis",
-      "vi": { "title": "Điện trường dọc theo trục" },
+      "vi": {
+        "title": "Điện trường dọc theo trục"
+      },
       "x": "probe",
       "y": ["field"],
       "yLabel": "E (V/m)"
     }
   ],
   "monitor": "field-distance",
-  "compare": [{ "graph": "field-distance" }],
+  "compare": [
+    {
+      "graph": "field-distance"
+    }
+  ],
   "note": "A point charge Q in vacuum (air: εr ≈ 1) makes, at a point r from it, a field of strength E = k·|Q|/r², with k = 1/(4π·ε0) ≈ 8.988 × 10⁹ N·m²/C² (ε0 from CODATA 2018), pointing away from Q if Q > 0 and towards it if Q < 0. With several charges the field at a point is the vector sum of each one's (superposition). Here Q1 and Q2 are 0.2 m apart; the points measured lie on the line through them, outside Q1 (away from Q2), r from Q1, so both fields lie along that line: E = k·Q1/r² + k·Q2/(r + 0.2 m)², positive pointing away from Q1. A test charge q there feels F = q·E (Coulomb's law). During the run the probe goes from 3 cm to 25 cm in 6 s. The field lines are drawn from these same formulas. A simulation: schools show field lines only qualitatively (semolina in oil) and cannot measure the field of charges this small; the charges are ideal point charges with nothing else near them.",
   "procedure": [
     {
       "id": "read",
       "instruction": "Read the electric field instructions on the board.",
-      "vi": { "instruction": "Đọc hướng dẫn mô phỏng điện trường trên bảng." },
-      "done": { "kind": "inspected", "item": "electric-field-instructions" }
+      "vi": {
+        "instruction": "Đọc hướng dẫn điện trường trên bảng."
+      },
+      "done": {
+        "kind": "inspected",
+        "item": "electric-field-instructions"
+      }
     },
     {
-      "id": "charges",
-      "instruction": "Set the charges Q1 and Q2 with their dials on the control desk.",
-      "vi": { "instruction": "Đặt các điện tích Q1 và Q2 bằng núm xoay trên bàn điều khiển." },
-      "done": { "kind": "adjusted", "parameter": "secondCharge" }
+      "id": "assemble",
+      "instruction": "Take the field probe from the cabinet and clip it on the rail along the display’s lower edge.",
+      "vi": {
+        "instruction": "Lấy đầu dò điện trường trong tủ và kẹp lên thanh ray dọc mép dưới của màn hiển thị."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "probe"
+      }
+    },
+    {
+      "id": "zero",
+      "instruction": "Aim at the zero screw on the probe’s top and left-click twice: its meter reads 0.",
+      "vi": {
+        "instruction": "Nhắm vào vít chỉnh 0 trên đỉnh đầu dò và nhấp chuột trái hai lần: đồng hồ chỉ 0."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "zero"
+      }
     },
     {
       "id": "distance",
-      "instruction": "Set the distance r from Q1 where the field is read.",
-      "vi": { "instruction": "Đặt khoảng cách r đến Q1 tại đó đo điện trường." },
-      "done": { "kind": "adjusted", "parameter": "probeDistance" }
+      "instruction": "Slide the probe along the rail to r from Q1.",
+      "vi": {
+        "instruction": "Trượt đầu dò dọc thanh ray tới cách Q1 một khoảng r."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "distance"
+      }
+    },
+    {
+      "id": "charges",
+      "instruction": "Open the Lab tablet (shelf A4, E to open), connect to the display. On its Simulation tab choose Q2: +5 or −5 nC (Q1 too, if you like).",
+      "vi": {
+        "instruction": "Mở máy tính bảng thí nghiệm (ngăn A4, nhấn E để mở), kết nối với màn hiển thị. Ở thẻ Mô phỏng, chọn Q2: +5 hoặc −5 nC (đổi cả Q1 nếu muốn)."
+      },
+      "done": {
+        "kind": "adjusted",
+        "parameter": "secondCharge"
+      }
     },
     {
       "id": "run",
-      "instruction": "Press RUN: the probe moves out along the axis, reading E.",
-      "vi": { "instruction": "Nhấn CHẠY: đầu dò đi ra xa dọc theo trục và đo E." },
-      "done": { "kind": "completed" }
+      "instruction": "Aim at the field display and press G (SCAN): for 6 s the probe’s yellow point moves out, reading E.",
+      "vi": {
+        "instruction": "Nhắm vào màn hiển thị điện trường, nhấn G (QUÉT): trong 6 s điểm vàng của đầu dò đi ra xa và đo E."
+      },
+      "done": {
+        "kind": "completed"
+      }
     },
     {
       "id": "results",
-      "instruction": "Read E1, E2, E and F = q·E on the results monitor.",
-      "vi": { "instruction": "Đọc E1, E2, E và F = q·E trên màn hình kết quả." },
-      "done": { "kind": "viewed" }
+      "instruction": "Aim at the field probe and press E: read E1, E2, E and F = q·E.",
+      "vi": {
+        "instruction": "Nhắm vào đầu dò điện trường và nhấn E: đọc E1, E2, E và F = q·E."
+      },
+      "done": {
+        "kind": "viewed"
+      }
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, double r and run again: the field of one charge falls to a quarter.",
+      "instruction": "G on the display brings the point back. Drag the probe to 2r, press G to scan again: E1 falls to a quarter.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, tăng r gấp đôi rồi chạy lại: điện trường của một điện tích giảm còn một phần tư."
+        "instruction": "Nhấn G vào màn hiển thị để đưa điểm về. Kéo đầu dò tới 2r, nhấn G quét lại: E1 giảm còn một phần tư."
       },
-      "done": { "kind": "reset" }
+      "done": {
+        "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "charges",
+      "phase": "setup",
+      "milestone": "adjusted:secondCharge",
+      "text": "Set the charges: take the Lab tablet from shelf A4, hold it, press E to open it and connect to the field display. On the Simulation tab choose Q2 = +5 or −5 nC.",
+      "vi": {
+        "text": "Đặt các điện tích: lấy máy tính bảng thí nghiệm ở ngăn A4, cầm lên, nhấn E để mở và kết nối với màn hiển thị điện trường. Ở thẻ Mô phỏng, chọn Q2 = +5 hoặc −5 nC."
+      }
+    },
+    {
+      "id": "scan",
+      "phase": "run",
+      "milestone": "completed",
+      "text": "Start: aim at the field display and press G (SCAN). Watch for 6 s: the yellow point moves from 3 cm to 25 cm along the line of the charges.",
+      "vi": {
+        "text": "Bắt đầu: nhắm vào màn hiển thị điện trường, nhấn G (QUÉT). Quan sát 6 s: điểm vàng đi từ 3 cm đến 25 cm dọc đường nối các điện tích."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "results",
+      "milestone": "viewed",
+      "text": "See the result: aim at the field probe on the rail and press E. Read E1, E2, E = E1 + E2 and F = q·E at your r, each beside its theory value.",
+      "vi": {
+        "text": "Xem kết quả: nhắm vào đầu dò điện trường trên thanh ray, nhấn E. Đọc E1, E2, E = E1 + E2 và F = q·E tại r đã chọn, mỗi số cạnh giá trị lý thuyết."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Double r: press G on the display to bring the point back. Drag the probe from 5 to 10 cm (or 10 to 20 cm). Press G to scan again.",
+      "vi": {
+        "text": "Tăng r gấp đôi: nhấn G vào màn hiển thị để đưa điểm về. Kéo đầu dò từ 5 lên 10 cm (hoặc 10 lên 20 cm). Nhấn G để quét lại."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "Compare the two runs: at 2r, E1 is a quarter of before, as E = k·Q/r² says. With Q2, E is the sum of both fields.",
+      "vi": {
+        "text": "So sánh hai lần chạy: ở 2r, E1 chỉ còn một phần tư, đúng như E = k·Q/r². Khi có Q2, E là tổng điện trường của cả hai."
+      }
     }
   ],
   "examples": [
@@ -192,8 +396,18 @@
       "vi": {
         "question": "Một điện tích điểm Q1 = +{=charge*1e9} nC đặt trong không khí. Tìm cường độ điện trường tại điểm cách nó {probeDistance} m, và lực tác dụng lên điện tích thử {=testCharge*1e9} nC đặt tại đó."
       },
-      "set": { "charge": 2e-9, "probeDistance": 0.05 },
-      "find": [{ "theory": "fieldOne" }, { "theory": "force" }],
+      "set": {
+        "charge": 2e-9,
+        "probeDistance": 0.05
+      },
+      "find": [
+        {
+          "theory": "fieldOne"
+        },
+        {
+          "theory": "force"
+        }
+      ],
       "steps": [
         {
           "say": "A point charge’s field: E = k·|Q|/r², with k = 1/(4πε₀) ≈ 8.99 × 10⁹ N·m²/C². Q1 is positive, so the field points away from it.",
@@ -208,9 +422,14 @@
         },
         {
           "say": "The force on the test charge is q times the field.",
-          "vi": { "say": "Lực tác dụng lên điện tích thử bằng q nhân cường độ điện trường." },
+          "vi": {
+            "say": "Lực tác dụng lên điện tích thử bằng q nhân cường độ điện trường."
+          },
           "write": "F = q·E = {testCharge}·{@fieldOne} ≈ {@force} N",
-          "check": { "expr": "testCharge*@fieldOne", "equals": "force" }
+          "check": {
+            "expr": "testCharge*@fieldOne",
+            "equals": "force"
+          }
         }
       ]
     },
@@ -220,8 +439,19 @@
       "vi": {
         "question": "Hai điện tích Q1 = +{=charge*1e9} nC và Q2 = {=secondCharge*1e9} nC đặt cách nhau {separation} m. Tìm cường độ điện trường tại một điểm trên đường thẳng nối chúng, cách Q1 {probeDistance} m, ở phía không có Q2."
       },
-      "set": { "charge": 5e-9, "secondCharge": -5e-9, "probeDistance": 0.1 },
-      "find": [{ "theory": "fieldTwo" }, { "theory": "fieldSum" }],
+      "set": {
+        "charge": 5e-9,
+        "secondCharge": -5e-9,
+        "probeDistance": 0.1
+      },
+      "find": [
+        {
+          "theory": "fieldTwo"
+        },
+        {
+          "theory": "fieldSum"
+        }
+      ],
       "steps": [
         {
           "say": "Take the direction away from Q1 as positive. Q1’s field there points away from Q1.",
@@ -251,7 +481,10 @@
             "say": "Các điện trường cộng theo quy tắc vectơ: trên đường thẳng này là cộng đại số kèm dấu."
           },
           "write": "E = E₁ + E₂ = {@fieldOne} + ({@fieldTwo}) ≈ {@fieldSum} V/m",
-          "check": { "expr": "@fieldOne+@fieldTwo", "equals": "fieldSum" }
+          "check": {
+            "expr": "@fieldOne+@fieldTwo",
+            "equals": "fieldSum"
+          }
         }
       ]
     }
@@ -367,5 +600,139 @@
         "parts": ["screen"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "frame",
+        "kind": "field-display",
+        "slot": "bench",
+        "label": "Field display",
+        "vi": {
+          "label": "Màn hiển thị điện trường"
+        },
+        "owns": []
+      },
+      {
+        "id": "probe",
+        "kind": "field-probe",
+        "slot": "EF1",
+        "label": "Field probe",
+        "vi": {
+          "label": "Đầu dò điện trường"
+        },
+        "owns": ["probeDistance"]
+      }
+    ],
+    "materials": [],
+    "setup": [
+      {
+        "id": "probe",
+        "instruction": "Clip the field probe on the rail along the display’s lower edge.",
+        "refusal": "First clip the field probe on the display’s rail.",
+        "vi": {
+          "instruction": "Kẹp đầu dò điện trường lên thanh ray dọc mép dưới của màn hiển thị.",
+          "refusal": "Trước hết hãy kẹp đầu dò điện trường lên thanh ray của màn hiển thị."
+        },
+        "place": "probe",
+        "onto": "frame",
+        "by": "attach",
+        "mount": "probe",
+        "fit": {
+          "orient": "reversible",
+          "mistake": {
+            "input": "probeSense",
+            "value": -1
+          }
+        }
+      },
+      {
+        "id": "distance",
+        "instruction": "Slide the probe along the rail to r from Q1 (5, 10 or 20 cm).",
+        "refusal": "Slide the probe to r first.",
+        "vi": {
+          "instruction": "Trượt đầu dò dọc thanh ray tới cách Q1 một khoảng r (5, 10 hoặc 20 cm).",
+          "refusal": "Hãy trượt đầu dò tới khoảng cách r trước."
+        },
+        "place": "probe",
+        "onto": "frame",
+        "by": "slide",
+        "slides": {
+          "parameter": "probeDistance"
+        },
+        "after": ["probe"]
+      },
+      {
+        "id": "zero",
+        "instruction": "Aim at the zero screw on the probe’s top and left-click twice: its meter reads 0.",
+        "refusal": "Zero the probe first.",
+        "vi": {
+          "instruction": "Nhắm vào vít chỉnh 0 trên đỉnh đầu dò và nhấp chuột trái hai lần: đồng hồ chỉ 0.",
+          "refusal": "Hãy chỉnh 0 cho đầu dò trước."
+        },
+        "place": "probe",
+        "onto": "frame",
+        "by": "adjust",
+        "after": ["probe"],
+        "adjust": {
+          "kind": "zero",
+          "of": "turn",
+          "tolerance": 0.5,
+          "notice": "The field probe was not zeroed: its meter was off 0 with the charges off, so the run's E and F read too much or too little by that same amount (100 V/m for each screw step off).",
+          "vi": {
+            "notice": "Đầu dò điện trường chưa được chỉnh 0: khi tắt các điện tích đồng hồ của nó đã lệch 0, nên E và F của lần chạy đọc dư hoặc thiếu đúng một lượng đó (100 V/m cho mỗi nấc vít lệch).",
+            "standard": "Đồng hồ chỉ 0 khi tắt các điện tích, lệch không quá ±0,5 nấc"
+          },
+          "shifts": {
+            "input": "zeroError",
+            "per": 100
+          },
+          "standard": "Meter at 0 with the charges off, within ±0.5 step"
+        }
+      }
+    ],
+    "trigger": {
+      "place": "frame"
+    },
+    "assembly": {
+      "purpose": "To read the electric field E of one or two point charges along the line through them, and check E = k·Q/r² and the addition of fields, with the force F = q·E on a test charge.",
+      "specs": [
+        {
+          "label": "Charges",
+          "value": "Q1 and Q2 up to ±5 nC (set on the tablet), 0.2 m apart",
+          "vi": {
+            "label": "Điện tích",
+            "value": "Q1 và Q2 tới ±5 nC (đặt trên máy tính bảng), cách nhau 0,2 m"
+          }
+        },
+        {
+          "label": "Probe position",
+          "value": "r = 5–20 cm from Q1 on the rail",
+          "vi": {
+            "label": "Vị trí đầu dò",
+            "value": "r = 5–20 cm tính từ Q1 trên thanh ray"
+          }
+        },
+        {
+          "label": "Scan",
+          "value": "3 cm to 25 cm from Q1 in 6 s",
+          "vi": {
+            "label": "Quét",
+            "value": "từ 3 cm đến 25 cm cách Q1 trong 6 s"
+          }
+        },
+        {
+          "label": "Test charge",
+          "value": "q = 1 nC",
+          "vi": {
+            "label": "Điện tích thử",
+            "value": "q = 1 nC"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Đọc cường độ điện trường E của một hoặc hai điện tích điểm dọc theo đường thẳng qua chúng, kiểm tra E = k·Q/r² và sự cộng các điện trường, cùng lực F = q·E tác dụng lên điện tích thử."
+      }
+    }
   }
 }

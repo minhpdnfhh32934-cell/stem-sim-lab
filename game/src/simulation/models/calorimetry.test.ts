@@ -68,6 +68,83 @@ describe('specific heat with a joulemeter', () => {
   });
 });
 
+// Phase N8d: the apparatus set up wrong runs wrong. 60 W into 0.1 kg of water (C = 45 J/K,
+// k = 0.1 W/K, T0 = 20 °C) for 300 s: m·c + C = 0.1·4181 + 45 = 463.1 J/K, E = 60·300 = 18 000 J.
+const WRONG = { ...HEAT, power: 60, waterMass: 0.1 };
+const CAPACITY = 463.1;
+
+describe('specific heat set up wrong', () => {
+  // Right: ΔT = (P/k)·(1 − e^(−k·t/(m·c + C))) = 600·(1 − e^(−30/463.1)) = 600·0.062727 = 37.636 K,
+  // c = (18 000/37.636 − 45)/0.1 = (478.26 − 45)/0.1 = 4332.6 J/(kg·K).
+  it('right: 37.64 K and c = 4333 J/(kg·K), the theory the same', () => {
+    const end = at(specificHeatModel, WRONG, 300);
+    expect(end.temperatureRise).toBeCloseTo(37.636, 2);
+    expect(end.specificHeatSeen).toBeCloseTo(4332.6, 0);
+    const p = specificHeatModel.predict?.(WRONG) ?? {};
+    expect(p.temperatureRise).toBeCloseTo(end.temperatureRise ?? NaN, 9);
+    expect(p.energy).toBe(18000);
+  });
+
+  // A knob left 1.5 turns under (100 J a turn): the count starts at −150 J, ends at 17 850 J;
+  // the water warmed as before, c = (17 850/37.636 − 45)/0.1 = (474.27 − 45)/0.1 = 4292.7.
+  it('the joulemeter not zeroed reads its zero on top, also before the run; the water is unchanged', () => {
+    const inputs = { ...WRONG, joulemeterZero: -150 };
+    const state = new Float64Array(specificHeatModel.variables.length);
+    specificHeatModel.init(inputs, state);
+    expect(state[specificHeatModel.variables.indexOf('energy')]).toBe(-150);
+    const end = at(specificHeatModel, inputs, 300);
+    expect(end.energy).toBeCloseTo(17850, 6);
+    expect(end.temperatureRise).toBeCloseTo(37.636, 2);
+    expect(end.specificHeatSeen).toBeCloseTo(4292.7, 0);
+    // The theory is the heater's: 18 000 J, so the reading differs from it by the zero.
+    expect(specificHeatModel.predict?.(inputs).energy).toBe(18000);
+  });
+
+  // Turned round: it counts −18 000 J; c = (−18 000/37.636 − 45)/0.1 = −5232.6.
+  it('the joulemeter turned round counts the energy negative; the water still warms', () => {
+    const end = at(specificHeatModel, { ...WRONG, joulemeterReversed: 1 }, 300);
+    expect(end.energy).toBeCloseTo(-18000, 6);
+    expect(end.temperatureRise).toBeCloseTo(37.636, 2);
+    expect(end.specificHeatSeen).toBeCloseTo(-5232.6, 0);
+  });
+
+  // Either lead out: nothing reaches the heater — E = 0, ΔT = 0, the water stays at 20 °C.
+  it.each(['heaterLead', 'supplyLead'])(
+    '%s out: the heater gets nothing, the joulemeter counts 0',
+    (lead) => {
+      const end = at(specificHeatModel, { ...WRONG, [lead]: 0 }, 300);
+      expect(end.energy).toBe(0);
+      expect(end.temperatureRise).toBe(0);
+      expect(end.temperature).toBe(20);
+      expect(end.specificHeatSeen).toBe(0);
+      const p = specificHeatModel.predict?.({ ...WRONG, [lead]: 0 }) ?? {};
+      expect([p.energy, p.temperatureRise, p.lossFreeRise]).toEqual([0, 0, 0]);
+    },
+  );
+
+  // Lid off: k = 4·0.1 = 0.4 W/K, ΔT = (60/0.4)·(1 − e^(−0.4·300/463.1)) = 150·(1 − e^(−0.25912))
+  // = 150·0.228271 = 34.241 K: 3.4 K under the right 37.636 K, so c comes out higher still:
+  // (18 000/34.241 − 45)/0.1 = (525.69 − 45)/0.1 = 4806.9.
+  it('the lid off loses heat four times as fast: 34.24 K instead of 37.64 K, c seen higher', () => {
+    const inputs = { ...WRONG, lidOn: 0 };
+    const end = at(specificHeatModel, inputs, 300);
+    expect(end.temperatureRise).toBeCloseTo(34.241, 2);
+    expect(end.energy).toBeCloseTo(18000, 6);
+    expect(end.specificHeatSeen).toBeCloseTo(4806.9, 0);
+    expect(specificHeatModel.predict?.(inputs).temperatureRise).toBeCloseTo(34.241, 2);
+    expect(CAPACITY).toBeCloseTo(0.1 * 4181 + 45, 9);
+  });
+
+  it('refuses a setup input it cannot take', () => {
+    const state = new Float64Array(specificHeatModel.variables.length);
+    expect(() => specificHeatModel.init({ ...WRONG, lidOn: 2 }, state)).toThrow(/lidOn/);
+    expect(() => specificHeatModel.init({ ...WRONG, heaterLead: -1 }, state)).toThrow(/heaterLead/);
+    expect(() => specificHeatModel.init({ ...WRONG, joulemeterZero: NaN }, state)).toThrow(
+      /joulemeterZero/,
+    );
+  });
+});
+
 const MELT = { power: 36, heatingTime: 240, roomHeatGain: 1.5, iceMass: 0.3, timeLapse: 24 };
 
 describe('latent heat of fusion with a control funnel', () => {
@@ -90,6 +167,65 @@ describe('latent heat of fusion with a control funnel', () => {
     const state = new Float64Array(latentHeatModel.variables.length);
     expect(() => latentHeatModel.init({ ...MELT, power: 200, heatingTime: 3600 }, state)).toThrow(
       /more than/,
+    );
+  });
+});
+
+describe('latent heat set up wrong', () => {
+  // 36 W for 240 s: E = 8640 J. Right: m₁ = 37.5·240/333 600 = 26.978 g, m₂ = 1.5·240/333 600 =
+  // 1.079 g, m₁ − m₂ = 8640/333 600 = 25.899 g, λ = 8640/0.025899 = 333 600 J/kg.
+  // A joulemeter that starts +200 J over reads 8840 J: λ = 333 600·8840/8640 = 341 322 J/kg.
+  it('the joulemeter not zeroed: λ = E_read/(m₁ − m₂) = 341 322 J/kg, the melt unchanged', () => {
+    const inputs = { ...MELT, joulemeterZero: 200 };
+    const end = at(latentHeatModel, inputs, 240);
+    expect(end.energy).toBeCloseTo(8840, 6);
+    expect(end.meltHeated).toBeCloseTo(0.026978, 6);
+    expect(end.meltByHeater).toBeCloseTo(0.025899, 6);
+    expect(end.latentHeatSeen).toBeCloseTo((333600 * 221) / 216, 3);
+    expect(latentHeatModel.predict?.(inputs).energy).toBe(8640);
+  });
+
+  // Turned round: E reads −8640 J, λ comes out −333 600 J/kg.
+  it('the joulemeter turned round counts negative: λ = −333 600 J/kg', () => {
+    const end = at(latentHeatModel, { ...MELT, joulemeterReversed: 1 }, 240);
+    expect(end.energy).toBeCloseTo(-8640, 6);
+    expect(end.meltByHeater).toBeCloseTo(8640 / 333600, 9);
+    expect(end.latentHeatSeen).toBeCloseTo(-333600, 3);
+  });
+
+  // A lead out: the heater gives the ice nothing, both funnels melt P_room·t/λ = 1.079 g, m₁ − m₂
+  // = 0, the joulemeter reads 0, and λ cannot be worked out (0, as before any melt).
+  it.each(['heaterLead', 'supplyLead'])(
+    '%s out: both funnels melt alike and λ cannot be found',
+    (lead) => {
+      const inputs = { ...MELT, [lead]: 0 };
+      const end = at(latentHeatModel, inputs, 240);
+      expect(end.energy).toBe(0);
+      expect(end.meltHeated).toBeCloseTo((1.5 * 240) / 333600, 12);
+      expect(end.meltHeated).toBe(end.meltControl);
+      expect(end.meltByHeater).toBe(0);
+      expect(end.latentHeatSeen).toBe(0);
+      expect(latentHeatModel.predict?.(inputs).energy).toBe(0);
+    },
+  );
+
+  // The heater standing out of the ice: 15 % of its 36 W warms the air; 30.6 W reach the ice.
+  // m₁ = (30.6 + 1.5)·240/333 600 = 23.094 g, m₁ − m₂ = 30.6·240/333 600 = 22.014 g, E still 8640 J:
+  // λ = 8640/0.022014 = 333 600/0.85 = 392 471 J/kg, 17.6 % too high.
+  it('the heater not pushed into the ice: λ comes out 1/0.85 too high, 392 471 J/kg', () => {
+    const inputs = { ...MELT, heaterBuried: 0 };
+    const end = at(latentHeatModel, inputs, 240);
+    expect(end.energy).toBeCloseTo(8640, 6);
+    expect(end.meltHeated).toBeCloseTo(0.023094, 6);
+    expect(end.meltByHeater).toBeCloseTo(0.022014, 6);
+    expect(end.latentHeatSeen).toBeCloseTo(333600 / 0.85, 3);
+    expect(latentHeatModel.predict?.(inputs).meltByHeater).toBeCloseTo(0.022014, 6);
+  });
+
+  it('refuses a setup input it cannot take', () => {
+    const state = new Float64Array(latentHeatModel.variables.length);
+    expect(() => latentHeatModel.init({ ...MELT, heaterBuried: 0.5 }, state)).toThrow(
+      /heaterBuried/,
     );
   });
 });

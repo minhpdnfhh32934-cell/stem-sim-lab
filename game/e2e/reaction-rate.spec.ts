@@ -23,10 +23,10 @@ const LAB = 'chemistry-lab';
 const COLORIMETER = `${LAB}/kinetics`;
 // Interaction targets (centres of the faces the player looks at) and where the player stands.
 const T = {
-  instructions: [-4.329, 1.375, -10.95],
-  colorimeter: [-5.979, 1.03, -10.5],
+  instructions: [-4.329, 1.375, -15.95],
+  colorimeter: [-5.979, 1.03, -15.5],
 } satisfies Record<string, Vec3>;
-const AT_COLORIMETER = { x: -5.979, z: -9.5 };
+const AT_COLORIMETER = { x: -5.979, z: -14.5 };
 const FLASK = 'Put the crystal violet flask in the water bath first.';
 
 // k′ = k₂₅·exp((Eₐ/R)(1/T₂₅ − 1/T))·[OH⁻]₀, written out here: 0.1 L/(mol·s), 60 kJ/mol, 45 °C,
@@ -36,7 +36,7 @@ const K = 0.1 * Math.exp((60_000 / R) * (1 / 298.15 - 1 / 318.15)) * 0.25; // 0.
 const HALF = Math.LN2 / K; // 6.05 s
 
 /** A player in the lab in front of the reaction-rate board, looking at it. */
-const SAVE = sceneSave(LAB, [-4.379, 0, -9.9], T.instructions);
+const SAVE = sceneSave(LAB, [-4.379, 0, -14.9], T.instructions);
 
 async function expectStation(page: Page, pattern: string, timeout = 15_000) {
   await expect(page.locator('.debug-text')).toContainText(

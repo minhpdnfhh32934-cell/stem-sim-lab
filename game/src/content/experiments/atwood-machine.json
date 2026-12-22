@@ -2,14 +2,15 @@
   "id": "atwood-machine",
   "name": "Atwood machine: bodies joined over a pulley",
   "category": "physics",
-  "description": "Two equal masses M hang on a string over a pulley at the top of a stand; a small extra mass Δm on the right makes that side heavier. An electromagnet holds them level; RUN lets go. The heavier side falls a height h to a pad, which stops the timer, while the lighter side rises as far: the two move together with one acceleration, a = Δm·g/(2M + Δm), much smaller than g. From the fall time t, a = 2h/t², and from a and the masses, g itself. A light gate just above the pad gives the speed there.",
+  "description": "Two equal masses M hang on a string over a pulley at the top of a stand; a small extra mass Δm on the right makes that side heavier. Held level at their start by hand, they are let go. The heavier side falls a height h to a pad, which stops the timer, while the lighter side rises as far: the two move together with one acceleration, a = Δm·g/(2M + Δm), much smaller than g. From the fall time t, a = 2h/t², and from a and the masses, g itself. A light gate just above the pad gives the speed there.",
   "vi": {
     "name": "Máy Atwood: hai vật nối với nhau qua ròng rọc",
-    "description": "Hai vật cùng khối lượng M treo ở hai đầu một sợi dây vắt qua ròng rọc trên đỉnh giá; một gia trọng nhỏ Δm đặt bên phải làm bên đó nặng hơn. Nam châm điện giữ hai vật ngang nhau; nhấn CHẠY để thả. Bên nặng hơn rơi một đoạn h xuống tấm đệm, làm đồng hồ dừng, trong khi bên nhẹ đi lên một đoạn bằng thế: hai vật cùng chuyển động với một gia tốc, a = Δm·g/(2M + Δm), nhỏ hơn g nhiều. Từ thời gian rơi t, a = 2h/t², và từ a cùng các khối lượng, tính ra chính g. Một cổng quang điện ngay trên tấm đệm cho biết tốc độ ở đó.",
-    "note": "Đây là mô hình dạy học đơn giản hóa: dây nhẹ và không giãn, ròng rọc quay không ma sát và quán tính của nó được bỏ qua (μ = 0), không khí không cản. Viết định luật II Newton cho từng vật: bên phải (M + Δm)·g − T = (M + Δm)·a, bên trái T − M·g = M·a; cộng lại được a = Δm·g/(2M + Δm), và lực căng dây T = M·(g + a), như nhau ở hai bên. Vì Δm nhỏ so với 2M, gia tốc nhỏ và hai vật chuyển động đủ chậm để đo được — đó là ý tưởng của máy Atwood (1784) để đo g. Đồng hồ bắt đầu khi nam châm thả và dừng khi vật chạm tấm đệm: t = √(2h/a), nên a = 2h/t², và g = a·(2M + Δm)/Δm. Cổng quang điện ở 5 cm trên tấm đệm đo thời gian tấm chắn 2 cm trên vật bên phải chắn chùm tia, cho tốc độ L/Δt. Đồng hồ đọc thời gian mô phỏng theo độ phân giải d_t của nó (độ bất định d_t/√12 chỉ do độ phân giải); không có sai số ngẫu nhiên nào được thêm vào. Trong phòng thí nghiệm thật, ròng rọc có quán tính và ma sát nên gia tốc nhỏ hơn một chút và g tính ra thấp hơn; đó là lý do các phép đo g bằng máy Atwood cần ròng rọc rất nhẹ."
+    "description": "Hai vật cùng khối lượng M treo ở hai đầu một sợi dây vắt qua ròng rọc trên đỉnh giá; một gia trọng nhỏ Δm đặt bên phải làm bên đó nặng hơn. Hai vật được giữ ngang nhau bằng tay ở vị trí xuất phát rồi buông ra. Bên nặng hơn rơi một đoạn h xuống tấm đệm, làm đồng hồ dừng, trong khi bên nhẹ đi lên một đoạn bằng thế: hai vật cùng chuyển động với một gia tốc, a = Δm·g/(2M + Δm), nhỏ hơn g nhiều. Từ thời gian rơi t, a = 2h/t², và từ a cùng các khối lượng, tính ra chính g. Một cổng quang điện ngay trên tấm đệm cho biết tốc độ ở đó.",
+    "note": "Đây là mô hình dạy học đơn giản hóa: dây nhẹ và không giãn, ròng rọc quay không ma sát và quán tính của nó được bỏ qua (μ = 0), không khí không cản. Viết định luật II Newton cho từng vật: bên phải (M + Δm)·g − T = (M + Δm)·a, bên trái T − M·g = M·a; cộng lại được a = Δm·g/(2M + Δm), và lực căng dây T = M·(g + a), như nhau ở hai bên. Vì Δm nhỏ so với 2M, gia tốc nhỏ và hai vật chuyển động đủ chậm để đo được — đó là ý tưởng của máy Atwood (1784) để đo g. Đồng hồ bắt đầu khi buông hai vật và dừng khi vật chạm tấm đệm: t = √(2h/a), nên a = 2h/t², và g = a·(2M + Δm)/Δm. Cổng quang điện ở 5 cm trên tấm đệm đo thời gian tấm chắn 2 cm trên vật bên phải chắn chùm tia, cho tốc độ L/Δt. Đồng hồ đọc thời gian mô phỏng theo độ phân giải d_t của nó (độ bất định d_t/√12 chỉ do độ phân giải); không có sai số ngẫu nhiên nào được thêm vào. Trong phòng thí nghiệm thật, ròng rọc có quán tính và ma sát nên gia tốc nhỏ hơn một chút và g tính ra thấp hơn; đó là lý do các phép đo g bằng máy Atwood cần ròng rọc rất nhẹ."
   },
   "requiredEquipment": ["atwood-machine"],
   "model": "dynamics.atwood",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "mass",
@@ -163,7 +164,11 @@
     "pulleyMass": 0,
     "gravity": 9.81,
     "cardLength": 0.02,
-    "gateAbovePad": 0.05
+    "gateAbovePad": 0.05,
+    "trim": 0,
+    "riderSide": 1,
+    "stopLead": 1,
+    "gateLead": 1
   },
   "inputs": {
     "pulleyMass": {
@@ -199,6 +204,7 @@
       },
       "symbol": "x",
       "unit": "m",
+      "instrument": "rotary-sensor",
       "variable": "fall"
     },
     {
@@ -209,6 +215,7 @@
       },
       "symbol": "v",
       "unit": "m/s",
+      "instrument": "rotary-sensor",
       "variable": "speed"
     },
     {
@@ -231,6 +238,7 @@
       },
       "symbol": "t",
       "unit": "s",
+      "instrument": "timer",
       "variable": "fallTime",
       "reduce": "final",
       "theory": "fallTime"
@@ -243,6 +251,7 @@
       },
       "symbol": "a",
       "unit": "m/s²",
+      "instrument": "timer",
       "variable": "measuredAcceleration",
       "reduce": "final",
       "theory": "measuredAcceleration"
@@ -255,6 +264,7 @@
       },
       "symbol": "g",
       "unit": "m/s²",
+      "instrument": "timer",
       "variable": "gravityEstimate",
       "reduce": "final",
       "theory": "gravityEstimate"
@@ -267,6 +277,7 @@
       },
       "symbol": "Δt",
       "unit": "s",
+      "instrument": "timer",
       "variable": "blocked",
       "reduce": "final",
       "theory": "blocked"
@@ -279,6 +290,7 @@
       },
       "symbol": "v",
       "unit": "m/s",
+      "instrument": "timer",
       "variable": "gateSpeed",
       "reduce": "final",
       "theory": "gateSpeed"
@@ -291,6 +303,7 @@
       },
       "symbol": "T",
       "unit": "N",
+      "instrument": "timer",
       "variable": "tensionLeft",
       "reduce": "final",
       "theory": "tensionLeft"
@@ -315,6 +328,7 @@
       },
       "symbol": "a",
       "unit": "m/s²",
+      "instrument": "timer",
       "variable": "acceleration",
       "reduce": "final",
       "theory": "acceleration"
@@ -326,11 +340,11 @@
       "quantity": "Fall time t",
       "name": "Digital timer",
       "resolution": "timerResolution",
-      "excludes": "the timer's own accuracy, the magnet's release delay, the fall h as measured, and the pulley's inertia and friction, which change the time itself",
+      "excludes": "the timer's own accuracy, the moment the hand lets go, the fall h as measured, and the pulley's inertia and friction, which change the time itself",
       "vi": {
         "quantity": "Thời gian rơi t",
         "name": "Đồng hồ đo thời gian hiện số",
-        "excludes": "độ chính xác riêng của đồng hồ, độ trễ khi nam châm thả, sai số khi đo độ cao h, và quán tính cùng ma sát của ròng rọc, những yếu tố làm thay đổi chính thời gian đo"
+        "excludes": "độ chính xác riêng của đồng hồ, thời điểm tay buông ra, sai số khi đo độ cao h, và quán tính cùng ma sát của ròng rọc, những yếu tố làm thay đổi chính thời gian đo"
       }
     },
     {
@@ -405,7 +419,7 @@
       "group": ["dropHeight"]
     }
   ],
-  "note": "A simplified teaching model: the string is light and does not stretch, the pulley turns without friction and its inertia is left out (μ = 0), and the air does not drag. Newton's second law for each body: on the right (M + Δm)·g − T = (M + Δm)·a, on the left T − M·g = M·a; adding them, a = Δm·g/(2M + Δm), and the string's pull T = M·(g + a), the same on both sides. Δm is small beside 2M, so the acceleration is small and the masses move slowly enough to time — the idea of George Atwood's machine (1784) for measuring g. The timer starts as the magnet lets go and stops as the mass lands on the pad: t = √(2h/a), so a = 2h/t², and g = a·(2M + Δm)/Δm. The light gate 5 cm above the pad times the 2 cm card on the right mass: its speed there, L/Δt. The timer reads the simulated times to its resolution d_t (with the uncertainty d_t/√12 from the resolution alone); no random error is added. In a real lab the pulley has inertia and friction, so the acceleration is a little smaller and the g worked out comes out low; that is why Atwood measurements of g need a very light pulley.",
+  "note": "A simplified teaching model: the string is light and does not stretch, the pulley turns without friction and its inertia is left out (μ = 0), and the air does not drag. Newton's second law for each body: on the right (M + Δm)·g − T = (M + Δm)·a, on the left T − M·g = M·a; adding them, a = Δm·g/(2M + Δm), and the string's pull T = M·(g + a), the same on both sides. Δm is small beside 2M, so the acceleration is small and the masses move slowly enough to time — the idea of George Atwood's machine (1784) for measuring g. The timer starts as the masses are let go and stops as the mass lands on the pad: t = √(2h/a), so a = 2h/t², and g = a·(2M + Δm)/Δm. The light gate 5 cm above the pad times the 2 cm card on the right mass: its speed there, L/Δt. The timer reads the simulated times to its resolution d_t (with the uncertainty d_t/√12 from the resolution alone); no random error is added. In a real lab the pulley has inertia and friction, so the acceleration is a little smaller and the g worked out comes out low; that is why Atwood measurements of g need a very light pulley.",
   "procedure": [
     {
       "id": "read",
@@ -419,32 +433,54 @@
       }
     },
     {
-      "id": "extra",
-      "instruction": "Put an extra mass on the right with its dial on the control desk.",
+      "id": "assemble",
+      "instruction": "Assemble the machine: the pulley, the string over it, a pair of masses, the landing pad with its light gate and the timer.",
       "vi": {
-        "instruction": "Đặt gia trọng bên phải bằng núm xoay trên bàn điều khiển."
+        "instruction": "Lắp máy: ròng rọc, sợi dây vắt qua nó, một cặp quả nặng, tấm đệm cùng cổng quang điện và đồng hồ đo thời gian."
       },
       "done": {
-        "kind": "adjusted",
-        "parameter": "extraMass"
+        "kind": "setup",
+        "step": "timer"
+      }
+    },
+    {
+      "id": "balance",
+      "instruction": "Aim at the trim screw on the right-hand mass; press G to balance (not E).",
+      "vi": {
+        "instruction": "Nhắm vít tinh chỉnh trên quả nặng bên phải, nhấn G để cân bằng (không nhấn E)."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "balance"
+      }
+    },
+    {
+      "id": "extra",
+      "instruction": "Fit one rider on the right-hand mass's peg: the extra mass Δm.",
+      "vi": {
+        "instruction": "Lắp một gia trọng vào chốt của quả nặng bên phải: khối lượng thêm Δm."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "rider"
       }
     },
     {
       "id": "height",
-      "instruction": "Set how far the heavier side falls to the pad, h.",
+      "instruction": "Hold the left mouse button on the landing pad; drag it down the pole to h.",
       "vi": {
-        "instruction": "Đặt độ cao h mà bên nặng hơn rơi xuống tấm đệm."
+        "instruction": "Giữ chuột trái vào tấm đệm, kéo dọc cột xuống tới độ cao rơi h."
       },
       "done": {
-        "kind": "adjusted",
-        "parameter": "dropHeight"
+        "kind": "setup",
+        "step": "height"
       }
     },
     {
       "id": "run",
-      "instruction": "Press RUN: the magnet lets go; watch the heavier side fall to the pad.",
+      "instruction": "Aim at the masses and press E (Let go). Watch the right side fall to the pad.",
       "vi": {
-        "instruction": "Nhấn CHẠY: nam châm thả; quan sát bên nặng hơn rơi xuống tấm đệm."
+        "instruction": "Nhắm cặp quả nặng, nhấn E (Buông). Xem quả bên phải rơi xuống tấm đệm."
       },
       "done": {
         "kind": "completed"
@@ -452,9 +488,9 @@
     },
     {
       "id": "results",
-      "instruction": "Read the fall time, a = 2h/t² and the g worked out from it on the results monitor.",
+      "instruction": "Press E on the timer: read the fall time t, a = 2h/t² and g.",
       "vi": {
-        "instruction": "Đọc thời gian rơi, a = 2h/t² và g tính ra từ đó trên màn hình kết quả."
+        "instruction": "Nhấn E vào đồng hồ đo thời gian: đọc thời gian rơi t, a = 2h/t² và g."
       },
       "done": {
         "kind": "viewed"
@@ -462,12 +498,65 @@
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change the extra mass and run again to add a point to the analysis.",
+      "instruction": "Press E on the masses to steady them; swap the rider, then press E to let go again.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, đổi gia trọng rồi chạy lại để thêm một điểm vào đồ thị phân tích."
+        "instruction": "Nhấn E vào cặp quả nặng để giữ yên; đổi gia trọng, rồi nhấn E để buông lại."
       },
       "done": {
         "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "settings",
+      "phase": "setup",
+      "text": "Settings: M is the pair of masses you hang (100, 150 or 200 g), Δm is the rider on the right-hand mass's peg (5, 10, 20 or 40 g), h is where you drag the landing pad (0.4, 0.6 or 0.8 m). Optional: G on the timer's switch changes d_t.",
+      "vi": {
+        "text": "Cài đặt: M là cặp quả nặng bạn treo (100, 150 hoặc 200 g), Δm là gia trọng trên chốt của quả nặng bên phải (5, 10, 20 hoặc 40 g), h là chỗ bạn kéo tấm đệm (0,4; 0,6 hoặc 0,8 m). Tùy chọn: G vào núm của đồng hồ để đổi d_t."
+      }
+    },
+    {
+      "id": "start",
+      "phase": "setup",
+      "milestone": "completed",
+      "text": "Start: aim at the masses and press E (Let go). The right side falls to the pad and the left side rises, slowly, in about 1–3 seconds. The timer stops when the mass lands.",
+      "vi": {
+        "text": "Bắt đầu: nhắm cặp quả nặng, nhấn E (Buông). Bên phải rơi xuống tấm đệm, bên trái đi lên, khá chậm, trong khoảng 1–3 giây. Đồng hồ dừng khi quả nặng chạm tấm đệm."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "run",
+      "milestone": "viewed",
+      "text": "See the result: aim at the Digital timer on the stand's base and press E.",
+      "vi": {
+        "text": "Xem kết quả: nhắm Đồng hồ đo thời gian hiện số ở chân giá, nhấn E."
+      }
+    },
+    {
+      "id": "values",
+      "phase": "results",
+      "text": "Read the fall time t. Then a = 2h/t² is the acceleration of both masses, and g is worked out from a and the masses. The light gate's speed v is the speed just above the pad.",
+      "vi": {
+        "text": "Đọc thời gian rơi t. Rồi a = 2h/t² là gia tốc của cả hai vật, và g được tính từ a cùng các khối lượng. Tốc độ v của cổng quang là tốc độ ngay trên tấm đệm."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "Newton's second law: a = Δm·g/(2M + Δm), much smaller than g, so the fall is slow enough to time. The g worked out should be close to 9.81 m/s².",
+      "vi": {
+        "text": "Định luật II Newton: a = Δm·g/(2M + Δm), nhỏ hơn g nhiều, nên vật rơi đủ chậm để đo thời gian. Giá trị g tính ra phải gần 9,81 m/s²."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Repeat: aim at the masses and press E (Steady) to reset, swap the rider or the pair, keep h the same, and press E to let go again. a against Δm/(2M + Δm) is one straight line whose slope is g.",
+      "vi": {
+        "text": "Lặp lại: nhắm cặp quả nặng, nhấn E (Giữ yên) để đặt lại, đổi gia trọng hoặc cặp quả nặng, giữ nguyên h, rồi nhấn E để buông lại. a theo Δm/(2M + Δm) là một đường thẳng có hệ số góc g."
       }
     }
   ],
@@ -588,15 +677,15 @@
         }
       },
       {
-        "id": "magnet",
-        "name": "Electromagnet",
-        "role": "Holds the right mass at the height h above the pad, then lets go.",
+        "id": "start",
+        "name": "Start mark",
+        "role": "The masses are held level here by hand, the right one's foot h above the pad, then let go.",
         "vi": {
-          "name": "Nam châm điện",
-          "role": "Giữ vật bên phải ở độ cao h so với tấm đệm, rồi thả ra."
+          "name": "Vạch xuất phát",
+          "role": "Hai vật được giữ ngang nhau bằng tay ở đây, đáy vật bên phải cách tấm đệm một đoạn h, rồi buông ra."
         },
         "anchor": {
-          "part": "magnet"
+          "part": "start"
         }
       },
       {
@@ -608,7 +697,7 @@
           "role": "Tấm đệm dừng đồng hồ; cổng quang cách nó 5 cm đo thời gian tấm chắn đi qua để tính tốc độ."
         },
         "anchor": {
-          "at": [0.06, -0.95, 0.03]
+          "part": "pad"
         }
       },
       {
@@ -630,7 +719,7 @@
         "vi": {
           "text": "Hai vật bằng nhau ở hai bên thì cân bằng. Vật nặng thêm Δm làm bên phải nặng hơn: khi thả ra, bên phải đi xuống và bên trái đi lên một đoạn bằng như vậy."
         },
-        "parts": ["left", "right", "extra", "magnet"]
+        "parts": ["left", "right", "extra", "start"]
       },
       {
         "text": "The string joins them, so both move with one acceleration a. Only the weight Δm·g drives them, but it has to move all the mass, 2M + Δm.",
@@ -647,11 +736,11 @@
         "parts": ["left", "right", "pulley"]
       },
       {
-        "text": "The timer starts as the magnet lets go and stops at the pad. Starting from rest, h = ½·a·t², so a = 2h/t²; and g = a·(2M + Δm)/Δm.",
+        "text": "The timer starts as the masses are let go and stops at the pad. Starting from rest, h = ½·a·t², so a = 2h/t²; and g = a·(2M + Δm)/Δm.",
         "vi": {
-          "text": "Đồng hồ bắt đầu chạy khi nam châm thả và dừng khi chạm tấm đệm. Xuất phát từ nghỉ, h = ½·a·t², nên a = 2h/t²; và g = a·(2M + Δm)/Δm."
+          "text": "Đồng hồ bắt đầu chạy khi buông hai vật và dừng khi chạm tấm đệm. Xuất phát từ nghỉ, h = ½·a·t², nên a = 2h/t²; và g = a·(2M + Δm)/Δm."
         },
-        "parts": ["magnet", "pad", "timer"]
+        "parts": ["start", "pad", "timer"]
       },
       {
         "text": "A larger extra mass gives a larger acceleration. The results compare t, a, the g worked out and the speed at the gate with theory.",
@@ -668,5 +757,407 @@
         "parts": ["pulley"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "stand",
+        "kind": "atwood-stand",
+        "slot": "bench",
+        "label": "Atwood stand",
+        "vi": {
+          "label": "Giá máy Atwood"
+        },
+        "owns": []
+      },
+      {
+        "id": "pulley",
+        "kind": "atwood-pulley",
+        "slot": "AT2",
+        "label": "Pulley",
+        "vi": {
+          "label": "Ròng rọc"
+        },
+        "owns": []
+      },
+      {
+        "id": "string",
+        "kind": "atwood-string",
+        "slot": "AT2",
+        "label": "String",
+        "vi": {
+          "label": "Sợi dây"
+        },
+        "owns": []
+      },
+      {
+        "id": "masses",
+        "kind": "atwood-masses",
+        "slot": "AT3",
+        "label": "Masses",
+        "vi": {
+          "label": "Cặp quả nặng"
+        },
+        "owns": ["mass"]
+      },
+      {
+        "id": "rider",
+        "kind": "atwood-rider",
+        "slot": "AT3",
+        "label": "Rider",
+        "vi": {
+          "label": "Gia trọng"
+        },
+        "owns": ["extraMass"]
+      },
+      {
+        "id": "pad",
+        "kind": "atwood-pad",
+        "slot": "AT2",
+        "label": "Landing pad",
+        "vi": {
+          "label": "Tấm đệm"
+        },
+        "owns": ["dropHeight"]
+      },
+      {
+        "id": "timer",
+        "kind": "digital-timer",
+        "slot": "AT1",
+        "label": "Timer",
+        "vi": {
+          "label": "Đồng hồ đo thời gian"
+        },
+        "owns": ["timerResolution"]
+      },
+      {
+        "id": "rotary-sensor",
+        "kind": "rotary-sensor",
+        "slot": "AT1",
+        "label": "Rotary sensor",
+        "vi": {
+          "label": "Cảm biến chuyển động quay"
+        },
+        "owns": []
+      }
+    ],
+    "materials": [
+      {
+        "id": "pair-100",
+        "kind": "atwood-masses",
+        "label": "Masses, 2 × 100 g",
+        "vi": {
+          "label": "Cặp quả nặng 2 × 100 g"
+        },
+        "sets": {
+          "parameter": "mass",
+          "value": 0.1
+        }
+      },
+      {
+        "id": "pair-150",
+        "kind": "atwood-masses",
+        "label": "Masses, 2 × 150 g",
+        "vi": {
+          "label": "Cặp quả nặng 2 × 150 g"
+        },
+        "sets": {
+          "parameter": "mass",
+          "value": 0.15
+        }
+      },
+      {
+        "id": "pair-200",
+        "kind": "atwood-masses",
+        "label": "Masses, 2 × 200 g",
+        "vi": {
+          "label": "Cặp quả nặng 2 × 200 g"
+        },
+        "sets": {
+          "parameter": "mass",
+          "value": 0.2
+        }
+      },
+      {
+        "id": "rider-5",
+        "kind": "atwood-rider",
+        "label": "Rider, 5 g",
+        "vi": {
+          "label": "Gia trọng 5 g"
+        },
+        "sets": {
+          "parameter": "extraMass",
+          "value": 0.005
+        }
+      },
+      {
+        "id": "rider-10",
+        "kind": "atwood-rider",
+        "label": "Rider, 10 g",
+        "vi": {
+          "label": "Gia trọng 10 g"
+        },
+        "sets": {
+          "parameter": "extraMass",
+          "value": 0.01
+        }
+      },
+      {
+        "id": "rider-20",
+        "kind": "atwood-rider",
+        "label": "Rider, 20 g",
+        "vi": {
+          "label": "Gia trọng 20 g"
+        },
+        "sets": {
+          "parameter": "extraMass",
+          "value": 0.02
+        }
+      },
+      {
+        "id": "rider-40",
+        "kind": "atwood-rider",
+        "label": "Rider, 40 g",
+        "vi": {
+          "label": "Gia trọng 40 g"
+        },
+        "sets": {
+          "parameter": "extraMass",
+          "value": 0.04
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "pulley",
+        "instruction": "Fit the pulley on the stand's top arm.",
+        "refusal": "First fit the pulley on the stand's top arm.",
+        "vi": {
+          "instruction": "Lắp ròng rọc lên tay đỡ trên đỉnh giá.",
+          "refusal": "Trước hết hãy lắp ròng rọc lên tay đỡ trên đỉnh giá."
+        },
+        "place": "pulley",
+        "onto": "stand",
+        "by": "attach",
+        "mount": "pulley",
+        "subAssembly": true,
+        "attachKind": "insert"
+      },
+      {
+        "id": "string",
+        "instruction": "Lay the string over the pulley's groove.",
+        "refusal": "Lay the string over the pulley first.",
+        "vi": {
+          "instruction": "Vắt sợi dây qua rãnh ròng rọc.",
+          "refusal": "Hãy vắt sợi dây qua ròng rọc trước."
+        },
+        "place": "string",
+        "onto": "pulley",
+        "by": "attach",
+        "mount": "string",
+        "after": ["pulley"]
+      },
+      {
+        "id": "masses",
+        "instruction": "Hang a matched pair of masses on the string's hooks, one each side: M is each one's mass (100, 150 or 200 g). The one with the card, peg and trim screw hangs on the right, facing you; hung the other way round the rider would be on the left.",
+        "refusal": "Hang the pair of masses on the string first.",
+        "vi": {
+          "instruction": "Treo một cặp quả nặng bằng nhau vào hai móc của dây, mỗi bên một quả: M là khối lượng mỗi quả (100, 150 hoặc 200 g). Quả có tấm chắn, chốt và vít tinh chỉnh treo ở bên phải, quay về phía bạn; treo ngược lại thì gia trọng sẽ ở bên trái.",
+          "refusal": "Hãy treo cặp quả nặng vào dây trước."
+        },
+        "place": "masses",
+        "onto": "string",
+        "by": "hang",
+        "mount": "masses",
+        "after": ["string"],
+        "fit": {
+          "orient": "reversible",
+          "mistake": {
+            "input": "riderSide",
+            "value": -1
+          }
+        }
+      },
+      {
+        "id": "balance",
+        "instruction": "Balance the machine before the rider goes on: turn the trim screw on the right-hand mass until the pair, nudged, runs on steadily instead of stopping.",
+        "refusal": "Balance the machine with the trim screw.",
+        "vi": {
+          "instruction": "Cân bằng máy trước khi lồng gia trọng: vặn vít tinh chỉnh trên quả nặng bên phải cho tới khi cặp quả nặng, đẩy nhẹ, chuyển động đều thay vì dừng lại.",
+          "refusal": "Hãy cân bằng máy bằng vít tinh chỉnh."
+        },
+        "place": "masses",
+        "onto": "string",
+        "by": "adjust",
+        "after": ["masses"],
+        "adjust": {
+          "kind": "zero",
+          "of": "turn",
+          "tolerance": 0.5,
+          "notice": "The machine was not balanced first: the trim screw leaves the pulley's friction not made up (or made up too much), so the pair ran with a = (Δm + trim)·g/(2M + Δm), not Δm·g/(2M + Δm), and the g worked out is off.",
+          "vi": {
+            "notice": "Máy chưa được cân bằng trước: vít tinh chỉnh để ma sát ở ròng rọc chưa được bù (hoặc bù quá), nên cặp quả nặng chuyển động với a = (Δm + trim)·g/(2M + Δm) chứ không phải Δm·g/(2M + Δm), và g tính ra bị lệch.",
+            "standard": "Đẩy nhẹ, cặp quả nặng chuyển động đều: vít tinh chỉnh lệch không quá nửa vòng so với vị trí cân bằng (±0,15 g)"
+          },
+          "shifts": {
+            "input": "trim",
+            "per": 0.0003
+          },
+          "standard": "Nudged, the pair runs on steadily: the trim screw within half a turn of its balance (±0.15 g)"
+        }
+      },
+      {
+        "id": "rider",
+        "instruction": "Slip one rider onto the right-hand mass: the extra mass Δm (5, 10, 20 or 40 g).",
+        "refusal": "Hang the masses on the string first.",
+        "vi": {
+          "instruction": "Lồng một gia trọng vào quả nặng bên phải: khối lượng thêm Δm (5, 10, 20 hoặc 40 g).",
+          "refusal": "Hãy treo cặp quả nặng vào dây trước."
+        },
+        "place": "rider",
+        "onto": "masses",
+        "by": "hang",
+        "mount": "rider",
+        "after": ["masses"]
+      },
+      {
+        "id": "pad",
+        "instruction": "Clamp the landing pad, with its light gate, on the pole under the right-hand mass.",
+        "refusal": "Clamp the landing pad on the pole first.",
+        "vi": {
+          "instruction": "Kẹp tấm đệm, cùng cổng quang điện của nó, lên cột bên dưới quả nặng bên phải.",
+          "refusal": "Hãy kẹp tấm đệm lên cột trước."
+        },
+        "place": "pad",
+        "onto": "stand",
+        "by": "attach",
+        "mount": "pad",
+        "subAssembly": true,
+        "attachKind": "clip"
+      },
+      {
+        "id": "height",
+        "instruction": "Slide the landing pad down the pole's scale to the fall h (0.4–0.8 m below the masses' start).",
+        "refusal": "Set h first: slide the landing pad along the pole's scale.",
+        "vi": {
+          "instruction": "Trượt tấm đệm dọc thang đo trên cột đến độ cao rơi h (0,4–0,8 m dưới vị trí xuất phát của quả nặng).",
+          "refusal": "Hãy đặt h trước: trượt tấm đệm dọc thang đo trên cột."
+        },
+        "place": "pad",
+        "onto": "stand",
+        "by": "slide",
+        "slides": {
+          "parameter": "dropHeight"
+        },
+        "after": ["pad"]
+      },
+      {
+        "id": "timer",
+        "instruction": "Stand the timer on the base and plug in the landing pad's light gate and switch.",
+        "refusal": "Stand the timer on the base and plug the landing pad in first.",
+        "vi": {
+          "instruction": "Đặt đồng hồ đo thời gian lên đế, cắm dây cổng quang điện và công tắc của tấm đệm vào.",
+          "refusal": "Hãy đặt đồng hồ lên đế và cắm dây tấm đệm vào trước."
+        },
+        "place": "timer",
+        "onto": "stand",
+        "by": "attach",
+        "mount": "timer",
+        "after": ["pad"],
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "stop-lead",
+              "kind": "plug",
+              "label": "Plug the pad's contact lead into the timer's socket A",
+              "wrong": "Plug the pad's contact lead into socket B",
+              "input": "stopLead",
+              "vi": {
+                "label": "Cắm dây tiếp xúc của tấm đệm vào ổ A của đồng hồ",
+                "wrong": "Cắm dây tiếp xúc của tấm đệm vào ổ B"
+              }
+            },
+            {
+              "id": "gate-lead",
+              "kind": "plug",
+              "label": "Plug the light gate's lead into the timer's socket B",
+              "wrong": "Plug the light gate's lead into socket A",
+              "input": "gateLead",
+              "vi": {
+                "label": "Cắm dây của cổng quang điện vào ổ B của đồng hồ",
+                "wrong": "Cắm dây của cổng quang điện vào ổ A"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "sensor",
+        "instruction": "Optional: fit the rotary sensor on the pulley's axle to log x(t) and v(t) for the graphs.",
+        "refusal": "Fit the rotary sensor on the pulley's axle first.",
+        "vi": {
+          "instruction": "Tuỳ chọn: lắp cảm biến chuyển động quay lên trục ròng rọc để ghi x(t) và v(t) cho đồ thị.",
+          "refusal": "Hãy lắp cảm biến chuyển động quay lên trục ròng rọc trước."
+        },
+        "place": "rotary-sensor",
+        "onto": "pulley",
+        "by": "attach",
+        "mount": "sensor",
+        "after": ["pulley"],
+        "optional": true
+      }
+    ],
+    "release": {
+      "place": "masses"
+    },
+    "assembly": {
+      "purpose": "To measure the acceleration a = Δm·g/(2M + Δm) of two equal masses joined over a pulley when a small rider makes one side heavier, from the fall time to a pad, and from it the value of g.",
+      "specs": [
+        {
+          "label": "Masses",
+          "value": "a matched pair, M = 100, 150 or 200 g each",
+          "vi": {
+            "label": "Quả nặng",
+            "value": "một cặp bằng nhau, M = 100, 150 hoặc 200 g mỗi quả"
+          }
+        },
+        {
+          "label": "Riders",
+          "value": "Δm = 5, 10, 20 or 40 g, on the right-hand mass",
+          "vi": {
+            "label": "Gia trọng",
+            "value": "Δm = 5, 10, 20 hoặc 40 g, lồng vào quả nặng bên phải"
+          }
+        },
+        {
+          "label": "Fall h",
+          "value": "0.4–0.8 m, set on the pole's scale",
+          "vi": {
+            "label": "Độ cao rơi h",
+            "value": "0,4–0,8 m, đặt trên thang đo của cột"
+          }
+        },
+        {
+          "label": "Light gate",
+          "value": "5 cm above the pad; card 2 cm",
+          "vi": {
+            "label": "Cổng quang điện",
+            "value": "cao hơn tấm đệm 5 cm; tấm chắn 2 cm"
+          }
+        },
+        {
+          "label": "Timer",
+          "value": "resolution 0.1 ms to 10 ms",
+          "vi": {
+            "label": "Đồng hồ",
+            "value": "độ phân giải từ 0,1 ms đến 10 ms"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Đo gia tốc a = Δm·g/(2M + Δm) của hai vật bằng nhau nối qua ròng rọc khi một gia trọng nhỏ làm một bên nặng hơn, từ thời gian rơi xuống tấm đệm, rồi từ đó tìm giá trị g."
+      }
+    }
   }
 }

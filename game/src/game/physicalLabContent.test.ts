@@ -3,7 +3,7 @@ import { Registry } from '../core/Registry';
 import { BUILT_IN_BEHAVIORS } from '../gameplay/interaction/behaviors';
 import { BUILT_IN_MODELS } from '../simulation/models';
 import { buildContent, ContentError, type RawContent } from './content';
-import { bundledContent } from '../content';
+import { oldPhysicsHall } from './parkedPhysics';
 import { physicalLabFixture } from './physicalLabFixture';
 
 // The content rules of physical-lab containers and seats (docs/physical-lab-architecture.md §2.2,
@@ -38,11 +38,11 @@ const AT = (id: string) => `rooms.physics-lab.placements.${id}`;
 
 describe('physical-lab containers in content', () => {
   it('takes the fixture as it is', () => {
-    expect(problemsOf(physicalLabFixture(bundledContent))).toEqual([]);
+    expect(problemsOf(physicalLabFixture(oldPhysicsHall()))).toEqual([]);
   });
 
   it('binds a container only to a piece and a material its station’s experiment lists', () => {
-    const raw = physicalLabFixture(bundledContent);
+    const raw = physicalLabFixture(oldPhysicsHall());
     placement(raw, 'dl-stock').params.piece = 'beaker';
     placement(raw, 'dl-flask').params.material = 'flask-100';
     expect(problemsOf(raw)).toEqual([
@@ -52,7 +52,7 @@ describe('physical-lab containers in content', () => {
   });
 
   it('keeps a mark or measure equal to what its material sets (one source for a model input)', () => {
-    const raw = physicalLabFixture(bundledContent);
+    const raw = physicalLabFixture(oldPhysicsHall());
     (item(raw, 'fx-flask-50').container as Raw).fillLimitMl = 49;
     (item(raw, 'fx-pipette-5').container as Raw).measured = { volumeMl: 2 };
     expect(problemsOf(raw)).toEqual([
@@ -62,7 +62,7 @@ describe('physical-lab containers in content', () => {
   });
 
   it('takes a fill (AFFORDANCE: bookkeeping volume) only as whole µL within the mark', () => {
-    const raw = physicalLabFixture(bundledContent);
+    const raw = physicalLabFixture(oldPhysicsHall());
     placement(raw, 'dl-stock').params.fill = 250.0005;
     placement(raw, 'dl-wash').params.fill = 501;
     expect(problemsOf(raw)).toEqual([
@@ -72,7 +72,7 @@ describe('physical-lab containers in content', () => {
   });
 
   it('needs a physical-lab station for a container with a piece', () => {
-    const raw = physicalLabFixture(bundledContent);
+    const raw = physicalLabFixture(oldPhysicsHall());
     placement(raw, 'dl-flask').params.station = 'tower'; // the free-fall tower: physical-3d
     expect(problemsOf(raw)).toContain(
       `${AT('dl-flask')}: a container with a "piece" belongs to a "physical-lab" station`,
@@ -80,7 +80,7 @@ describe('physical-lab containers in content', () => {
   });
 
   it('shows no hidden input in a text bound to a container', () => {
-    const raw = physicalLabFixture(bundledContent);
+    const raw = physicalLabFixture(oldPhysicsHall());
     experiment(raw).inputs.fillTime = { symbol: 't_fill', unit: 's', hidden: true };
     placement(raw, 'dl-wash').params.note = 'empties in 10 s';
     placement(raw, 'dl-stock').params.note = 'not the fillTime';
@@ -91,12 +91,12 @@ describe('physical-lab containers in content', () => {
   });
 
   it('needs a closable container for an inversion, and the inverted vessel as its own receiver', () => {
-    const raw = physicalLabFixture(bundledContent);
+    const raw = physicalLabFixture(oldPhysicsHall());
     (item(raw, 'fx-flask-50').container as Raw).closable = false;
     expect(problemsOf(raw)).toEqual([
       'experiments.fixture-dilution.workspace.setup.3: no closable container is "flask"',
     ]);
-    const other = physicalLabFixture(bundledContent);
+    const other = physicalLabFixture(oldPhysicsHall());
     experiment(other).workspace.setup[3]!.onto = 'cuvette';
     expect(problemsOf(other).join('\n')).toContain(
       'an inversion turns one vessel: "place" = "onto"',
@@ -104,7 +104,7 @@ describe('physical-lab containers in content', () => {
   });
 
   it('needs every tag a seat accepts on some item', () => {
-    const raw = physicalLabFixture(bundledContent);
+    const raw = physicalLabFixture(oldPhysicsHall());
     (item(raw, 'fx-colorimeter').seats as Raw[])[0]!.accepts = ['fx-beaker'];
     expect(problemsOf(raw)).toEqual([
       'items.fx-colorimeter.seats.0.accepts: no item has the tag "fx-beaker"',

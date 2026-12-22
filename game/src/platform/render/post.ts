@@ -10,51 +10,138 @@ import type { RoomGrade } from '../../world/definitions';
 import { EffectsPass, type SeeThrough } from './effectsPass';
 import { type Grade, gradeOf, POST } from './postLook';
 
-/** Ultra's post-processing under WebGL (Phase G): its look is postLook.ts, shared with gpu/pipeline.ts. */
+/** High's post-processing (Phase G): its look is postLook.ts. */
 export { POST };
 
 /**
  * GTAO that leaves out see-through objects: glass and liquids would darken what is behind them
  * as if solid (three's pass leaves out points and lines only).
  */
-class SolidAoPass extends GTAOPass {
+export class SolidAoPass extends GTAOPass {
   private readonly seeThrough: THREE.Object3D[] = [];
+  /**
+   * The normals pass's material for each kind of mesh (normalKind): three's one override material
+   * took another program at each change of kind along the draw order (instanced, skinned, morphed),
+   * working its parameters out again each time — ~0.5 ms a frame at High in the Physics Lab
+   * (Phase K profile). The same programs, each kept by its own material; what is drawn is the same.
+   */
+  private readonly normalFor = new Map<number, THREE.MeshNormalMaterial>();
+  /** Meshes given a normals material for the pass, and their own (reused arrays). */
+  private readonly swapped: THREE.Mesh[] = [];
+  private readonly own: THREE.Material[] = [];
+
+  /** The camera's layers for the walk under way (what three draws of an object). */
+  private drawnLayers = 0;
 
   _overrideVisibility(): void {
-    const hidden = this.seeThrough;
-    this.scene.traverse((object) => {
-      const mesh = object as Partial<THREE.Mesh> & THREE.Object3D;
-      if (!object.visible) return;
-      const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-      const lineLike =
-        (object as Partial<THREE.Points>).isPoints === true ||
-        (object as Partial<THREE.Line>).isLine === true;
-      if (lineLike || material?.transparent === true) {
-        object.visible = false;
-        hidden.push(object);
+    this.drawnLayers = this.camera.layers.mask;
+    this.visit(this.scene);
+  }
+
+  /**
+   * Its own walk, not `scene.traverse` (perf audit 2026-12-16): what is under a hidden object
+   * (three draws none of it: a taken item, a person out of sight, a part kept aside, what is under
+   * a see-through object hidden here) is not walked, and a mesh on none of the camera's layers
+   * keeps its material (three does not draw it). What is drawn, and how, is the same.
+   */
+  private visit(object: THREE.Object3D): void {
+    if (!object.visible) return;
+    const mesh = object as Partial<THREE.Mesh> & THREE.Object3D;
+    const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+    const lineLike =
+      (object as Partial<THREE.Points>).isPoints === true ||
+      (object as Partial<THREE.Line>).isLine === true;
+    if (lineLike || material?.transparent === true) {
+      object.visible = false;
+      this.seeThrough.push(object);
+      return; // nothing under it is drawn now
+    }
+    // As the override would draw it (a material three may override, shown), with its own kind's.
+    const own = mesh.material;
+    if (
+      mesh.isMesh === true &&
+      own &&
+      !Array.isArray(own) &&
+      own.visible &&
+      own.allowOverride &&
+      (object.layers.mask & this.drawnLayers) !== 0
+    ) {
+      const kind = normalKind(object as THREE.Mesh);
+      let normals = this.normalFor.get(kind);
+      if (!normals) {
+        normals = new THREE.MeshNormalMaterial({ blending: THREE.NoBlending });
+        normals.allowOverride = false;
+        this.normalFor.set(kind, normals);
       }
-    });
+      this.swapped.push(object as THREE.Mesh);
+      this.own.push(own);
+      (object as THREE.Mesh).material = normals;
+    }
+    const children = object.children;
+    for (let i = 0; i < children.length; i++) this.visit(children[i] as THREE.Object3D);
   }
 
   _restoreVisibility(): void {
     for (const object of this.seeThrough) object.visible = true;
     this.seeThrough.length = 0;
+    for (let i = 0; i < this.swapped.length; i++) {
+      const mesh = this.swapped[i];
+      const own = this.own[i];
+      if (mesh && own) mesh.material = own;
+    }
+    this.swapped.length = 0;
+    this.own.length = 0;
+  }
+
+  override dispose(): void {
+    super.dispose();
+    for (const material of this.normalFor.values()) material.dispose();
+    this.normalFor.clear();
   }
 
   /**
    * Its normals pass draws the whole scene again: without this, three drew every light's shadow
    * map a second time each frame for it (the profile of a door walk: ~300 ms of shadow passes in
-   * the long frames alone). The frame's shadows are drawn already; normals need none.
+   * the long frames alone). The frame's shadows are drawn already; normals need none. Nor are the
+   * scene's matrices updated again: the world pass did that in this same frame (~0.35 ms a frame
+   * of matrix work in the Physics Lab, 2535 objects, Phase K profile).
    */
   _renderOverride(renderer: THREE.WebGLRenderer, ...rest: unknown[]): void {
     const auto = renderer.shadowMap.autoUpdate;
+    const matrices = this.scene.matrixWorldAutoUpdate;
     renderer.shadowMap.autoUpdate = false;
+    this.scene.matrixWorldAutoUpdate = false;
     try {
       BASE_OVERRIDE.call(this, renderer, ...rest);
     } finally {
       renderer.shadowMap.autoUpdate = auto;
+      this.scene.matrixWorldAutoUpdate = matrices;
     }
   }
+}
+
+/**
+ * What of a mesh picks a MeshNormalMaterial's program (three's WebGLPrograms: instancing and its
+ * colours and morphs, skinning, batching, morph targets and their count), as a number: no string a
+ * mesh a frame.
+ */
+function normalKind(mesh: THREE.Mesh): number {
+  const instanced = mesh as Partial<THREE.InstancedMesh>;
+  const batched = mesh as Partial<THREE.BatchedMesh> & { _colorsTexture?: unknown };
+  const morph = mesh.geometry.morphAttributes;
+  const targets = morph.position ?? morph.normal ?? morph.color;
+  return (
+    (instanced.isInstancedMesh === true ? 1 : 0) |
+    (instanced.isInstancedMesh === true && instanced.instanceColor ? 2 : 0) |
+    (instanced.isInstancedMesh === true && instanced.morphTexture ? 4 : 0) |
+    ((mesh as Partial<THREE.SkinnedMesh>).isSkinnedMesh === true ? 8 : 0) |
+    (batched.isBatchedMesh === true ? 16 : 0) |
+    (batched.isBatchedMesh === true && batched._colorsTexture ? 32 : 0) |
+    (morph.position ? 64 : 0) |
+    (morph.normal ? 128 : 0) |
+    (morph.color ? 256 : 0) |
+    ((targets?.length ?? 0) << 9)
+  );
 }
 
 /** three's own normals pass (not in its type declarations). */
@@ -71,11 +158,16 @@ export interface Post {
   render(dt: number, grade?: RoomGrade, daylight?: number): void;
   /** A scene drawn first, behind the world (the city under the hub's glass), or none. */
   setUnder(scene: THREE.Scene | null, camera: THREE.Camera | null): void;
+  /**
+   * What the see-through pass draws of `objects` on its own (effectsPass.ts `standIns`), to be
+   * compiled ahead in an empty scene; none without that pass (N11 wing entry, 2026-12-14).
+   */
+  standIns(objects: readonly THREE.Object3D[]): THREE.Object3D[];
   setSize(width: number, height: number): void;
   dispose(): void;
 }
 
-/** What Max adds to Ultra's chain (quality.ts `grade`, `aoSamples`, `effects`). */
+/** What the chain is made with (quality.ts `grade`, `aoSamples`, `effects`). */
 export interface PostOptions {
   readonly grade: boolean;
   readonly aoSamples: number;
@@ -84,7 +176,7 @@ export interface PostOptions {
 }
 
 /**
- * The room's grade (Max; postLook.ts, the same look as gpu/pipeline.ts): white balance, saturation
+ * The room's grade (postLook.ts): white balance, saturation
  * and contrast, on the picture as shown (after tone mapping and sRGB), before SMAA.
  */
 const GRADE_SHADER = {
@@ -194,6 +286,7 @@ export function createPost(
       world.clear = !under.enabled;
       world.clearDepth = under.enabled;
     },
+    standIns: (objects) => effects?.standIns(objects) ?? [],
     setSize: (w, h) => composer.setSize(w, h),
     dispose: () => {
       for (const pass of composer.passes) pass.dispose();

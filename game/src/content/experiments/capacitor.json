@@ -2,13 +2,14 @@
   "id": "capacitor",
   "name": "Charging and discharging a capacitor",
   "category": "physics",
-  "description": "A capacitor is charged from a battery through a resistor, then the switch is turned over and it discharges through the same resistor. Watch the voltmeter across it: it rises fast at first and ever more slowly, reaching 63 % of the battery's voltage after one time constant τ = R·C; on discharge it falls to 37 % in the same time. The ammeter swings one way while it charges and the other way while it discharges. A larger R or C makes it all slower.",
+  "description": "A capacitor is charged from a DC supply through a resistor, then the two-way switch is turned over and it discharges through the same resistor. Watch the voltage across it on the voltage sensor: it rises fast at first and ever more slowly, reaching 63 % of the supply's voltage after one time constant τ = R·C; on discharge it falls to 37 % in the same time. The current sensor shows the current one way while it charges and the other way while it discharges. A larger R or C makes it all slower.",
   "vi": {
     "name": "Nạp và phóng điện cho tụ điện",
-    "description": "Một tụ điện được nạp điện từ nguồn qua một điện trở, rồi khóa được gạt sang vị trí kia để tụ phóng điện qua chính điện trở đó. Quan sát vôn kế mắc vào hai bản tụ: hiệu điện thế tăng nhanh lúc đầu rồi chậm dần, đạt 63 % hiệu điện thế của nguồn sau một hằng số thời gian τ = R·C; khi phóng điện, nó giảm còn 37 % trong cùng khoảng thời gian đó. Kim ampe kế lệch về một phía khi tụ nạp điện và về phía kia khi tụ phóng điện. R hoặc C lớn hơn làm mọi thứ diễn ra chậm hơn.",
-    "note": "Khi nạp điện qua điện trở R, hiệu điện thế giữa hai bản tụ tăng theo U_C = E·(1 − e^(−t/τ)) với τ = R·C, và cường độ dòng điện (E − U_C)/R giảm dần từ E/R. Sau một hằng số thời gian, U_C = (1 − 1/e)·E ≈ 63 % E; sau 5τ tụ gần như đã nạp đầy (99,3 %). Khi gạt khóa, tụ phóng điện qua R: U_C = U_0·e^(−t/τ), dòng điện đổi chiều và giảm dần; sau mỗi τ còn lại 37 %. Điện tích trên tụ là q = C·U_C. Ở đây tụ được nạp trong 5τ rồi phóng trong 5τ. Chạy với nhiều giá trị R và C: τ tỉ lệ thuận với cả R lẫn C. Đây là mô hình dạy học đơn giản hóa: nguồn lý tưởng, vôn kế và ampe kế lý tưởng, tụ không rò điện và có điện dung không đổi. Đồng hồ bấm giây đọc thời điểm U_C đạt 63 % E theo độ phân giải d của nó (bội số gần nhất của d, độ bất định d/√12 chỉ do độ phân giải); không có sai số ngẫu nhiên nào được thêm vào. Trong phòng thí nghiệm thật, tụ hóa có dung sai điện dung lớn (thường ±20 %) và có dòng rò, vôn kế có điện trở riêng làm tụ phóng điện qua nó, nên hằng số thời gian đo được lệch so với R·C."
+    "description": "Một tụ điện được nạp điện từ nguồn điện một chiều qua một điện trở, rồi khóa hai chiều được gạt sang và tụ phóng điện qua chính điện trở đó. Quan sát hiệu điện thế giữa hai bản tụ trên cảm biến hiệu điện thế: lúc đầu nó tăng nhanh rồi chậm dần, đạt 63 % hiệu điện thế nguồn sau một hằng số thời gian τ = R·C; khi phóng điện, nó giảm còn 37 % trong cùng khoảng thời gian đó. Cảm biến dòng điện cho thấy dòng điện chạy theo một chiều khi tụ nạp và theo chiều ngược lại khi tụ phóng. R hoặc C lớn hơn làm mọi thứ chậm hơn.",
+    "note": "Khi nạp điện qua điện trở R, hiệu điện thế giữa hai bản tụ tăng theo U_C = E·(1 − e^(−t/τ)) với τ = R·C, và cường độ dòng điện (E − U_C)/R giảm dần từ E/R. Sau một hằng số thời gian, U_C = (1 − 1/e)·E ≈ 63 % E; sau 5τ tụ gần như đã nạp đầy (99,3 %). Khi gạt khóa, tụ phóng điện qua R: U_C = U_0·e^(−t/τ), dòng điện đổi chiều và giảm dần; sau mỗi τ còn lại 37 %. Điện tích trên tụ là q = C·U_C. Ở đây tụ được nạp trong 5τ rồi phóng trong 5τ. Chạy với nhiều giá trị R và C: τ tỉ lệ thuận với cả R lẫn C. Gạt khóa hai chiều sang nạp bằng tay là bắt đầu lần chạy; việc gạt sang phóng điện ở 5τ là của mô hình (khóa trên bảng mạch vẫn ở vị trí nạp, vì mô hình không có đầu vào cho việc đó), và gạt khóa về trước khi lần chạy kết thúc thì lần chạy dừng. Nguồn là núm của nguồn điện một chiều đặt ở 3, 6 hoặc 9 V. Đây là mô hình dạy học đơn giản hóa: nguồn lý tưởng, vôn kế và ampe kế lý tưởng, tụ không rò điện và có điện dung không đổi. Đồng hồ bấm giây đọc thời điểm U_C đạt 63 % E theo độ phân giải d của nó (bội số gần nhất của d, độ bất định d/√12 chỉ do độ phân giải); không có sai số ngẫu nhiên nào được thêm vào. Trong phòng thí nghiệm thật, tụ hóa có dung sai điện dung lớn (thường ±20 %) và có dòng rò, vôn kế có điện trở riêng làm tụ phóng điện qua nó, nên hằng số thời gian đo được lệch so với R·C."
   },
-  "requiredEquipment": ["rc-board"],
+  "requiredEquipment": ["rc-work-mat", "circuit-baseboard"],
+  "presentation": "physical-lab",
   "model": "electric.rc-circuit",
   "parameters": [
     {
@@ -145,10 +146,443 @@
       ]
     }
   ],
+  "initialConditions": {
+    "startVoltage": 0,
+    "plusLead": 1,
+    "minusLead": 1,
+    "voltageSensor": 1,
+    "currentSensor": 1
+  },
   "simulation": {
     "timeStep": 0.01,
     "maxDuration": 110,
     "sampleInterval": 0.05
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "position",
+        "kind": "work-mat",
+        "slot": "bench",
+        "label": "Work position",
+        "vi": {
+          "label": "Vị trí làm việc"
+        },
+        "owns": []
+      },
+      {
+        "id": "board",
+        "kind": "circuit-baseboard",
+        "slot": "CP2",
+        "label": "Circuit baseboard",
+        "vi": {
+          "label": "Bảng mạch điện"
+        },
+        "owns": []
+      },
+      {
+        "id": "supply",
+        "kind": "dc-supply",
+        "slot": "CP1",
+        "label": "DC supply",
+        "vi": {
+          "label": "Nguồn điện một chiều"
+        },
+        "owns": ["supply"]
+      },
+      {
+        "id": "leads",
+        "kind": "lead-set",
+        "slot": "CP1",
+        "label": "Leads",
+        "vi": {
+          "label": "Dây nối"
+        },
+        "owns": []
+      },
+      {
+        "id": "resistor",
+        "kind": "plug-resistor",
+        "slot": "CP3",
+        "label": "Resistor R",
+        "vi": {
+          "label": "Điện trở R"
+        },
+        "owns": ["resistance"]
+      },
+      {
+        "id": "capacitor",
+        "kind": "capacitor",
+        "slot": "CP3",
+        "label": "Capacitor C",
+        "vi": {
+          "label": "Tụ điện C"
+        },
+        "owns": ["capacitance"]
+      },
+      {
+        "id": "switch",
+        "kind": "two-way-switch",
+        "slot": "CP1",
+        "label": "Two-way switch",
+        "vi": {
+          "label": "Khóa hai chiều"
+        },
+        "owns": []
+      },
+      {
+        "id": "logger",
+        "kind": "data-logger",
+        "slot": "CP2",
+        "label": "Data logger",
+        "vi": {
+          "label": "Bộ ghi dữ liệu"
+        },
+        "owns": []
+      },
+      {
+        "id": "voltage-sensor",
+        "kind": "voltage-sensor",
+        "slot": "CP2",
+        "label": "Voltage sensor",
+        "vi": {
+          "label": "Cảm biến hiệu điện thế"
+        },
+        "owns": []
+      },
+      {
+        "id": "current-sensor",
+        "kind": "current-sensor",
+        "slot": "CP2",
+        "label": "Current sensor",
+        "vi": {
+          "label": "Cảm biến dòng điện"
+        },
+        "owns": []
+      },
+      {
+        "id": "stopwatch",
+        "kind": "stopwatch",
+        "slot": "CP1",
+        "label": "Stopwatch",
+        "vi": {
+          "label": "Đồng hồ bấm giây"
+        },
+        "owns": ["timerResolution"]
+      }
+    ],
+    "materials": [
+      {
+        "id": "capacitor-470",
+        "kind": "capacitor-470",
+        "label": "Capacitor 470 µF",
+        "vi": {
+          "label": "Tụ điện 470 µF"
+        },
+        "sets": {
+          "parameter": "capacitance",
+          "value": 0.00047
+        }
+      },
+      {
+        "id": "capacitor-1000",
+        "kind": "capacitor-1000",
+        "label": "Capacitor 1000 µF",
+        "vi": {
+          "label": "Tụ điện 1000 µF"
+        },
+        "sets": {
+          "parameter": "capacitance",
+          "value": 0.001
+        }
+      },
+      {
+        "id": "capacitor-2200",
+        "kind": "capacitor-2200",
+        "label": "Capacitor 2200 µF",
+        "vi": {
+          "label": "Tụ điện 2200 µF"
+        },
+        "sets": {
+          "parameter": "capacitance",
+          "value": 0.0022
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "board",
+        "instruction": "Lay the circuit baseboard on the work position.",
+        "refusal": "First lay the baseboard on the work position.",
+        "vi": {
+          "instruction": "Đặt bảng mạch điện lên vị trí làm việc.",
+          "refusal": "Trước hết hãy đặt bảng mạch lên vị trí làm việc."
+        },
+        "place": "board",
+        "onto": "position",
+        "by": "attach",
+        "mount": "board",
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "supply",
+        "instruction": "Stand the DC supply at the board's left: its leads go into the board's red + and black − posts.",
+        "refusal": "Stand the DC supply beside the board first.",
+        "vi": {
+          "instruction": "Đặt nguồn điện một chiều bên trái bảng: dây của nguồn cắm vào cọc + (đỏ) và − (đen) của bảng.",
+          "refusal": "Hãy đặt nguồn điện một chiều cạnh bảng trước."
+        },
+        "place": "supply",
+        "onto": "position",
+        "by": "attach",
+        "mount": "supply",
+        "fit": {
+          "orient": "any",
+          "alsoFits": ["leads"],
+          "finish": [
+            {
+              "id": "red-lead",
+              "kind": "plug",
+              "label": "Plug the red lead into the + post",
+              "vi": {
+                "label": "Cắm dây đỏ vào cọc +",
+                "wrong": "Cắm dây đỏ vào cọc −"
+              },
+              "wrong": "Plug the red lead into the − post",
+              "input": "plusLead"
+            },
+            {
+              "id": "black-lead",
+              "kind": "plug",
+              "label": "Plug the black lead into the − post",
+              "vi": {
+                "label": "Cắm dây đen vào cọc −",
+                "wrong": "Cắm dây đen vào cọc +"
+              },
+              "wrong": "Plug the black lead into the + post",
+              "input": "minusLead"
+            }
+          ]
+        },
+        "after": ["board"]
+      },
+      {
+        "id": "leads",
+        "instruction": "Lay the leads by the board.",
+        "refusal": "Bring the leads to the board first.",
+        "vi": {
+          "instruction": "Đặt dây nối cạnh bảng.",
+          "refusal": "Hãy mang dây nối tới cạnh bảng trước."
+        },
+        "place": "leads",
+        "onto": "position",
+        "by": "attach",
+        "mount": "leads",
+        "fit": {
+          "orient": "any"
+        }
+      },
+      {
+        "id": "resistor",
+        "instruction": "Plug in a resistor — 1 kΩ, 2.2 kΩ or 4.7 kΩ: it is R — and lead it into the supply's loop.",
+        "refusal": "Wire one resistor (1, 2.2 or 4.7 kΩ) into the supply's loop first.",
+        "vi": {
+          "instruction": "Cắm một điện trở — 1 kΩ, 2,2 kΩ hoặc 4,7 kΩ: đó là R — rồi nối nó vào mạch của nguồn.",
+          "refusal": "Trước hết hãy nối một điện trở (1; 2,2 hoặc 4,7 kΩ) vào mạch của nguồn."
+        },
+        "place": "resistor",
+        "onto": "board",
+        "by": "connect",
+        "after": ["board", "supply", "leads"],
+        "connect": {
+          "as": "load",
+          "resistances": ["resistance"]
+        }
+      },
+      {
+        "id": "capacitor",
+        "instruction": "Plug a capacitor in after the resistor — 470, 1000 or 2200 µF: it is C — its + (red) towards the supply's +.",
+        "refusal": "Put the capacitor in the loop with its + towards the supply's +: an electrolytic capacitor wired backwards is damaged, so turn it round (E on it).",
+        "vi": {
+          "instruction": "Cắm một tụ điện sau điện trở — 470, 1000 hoặc 2200 µF: đó là C — cực + (đỏ) hướng về cực + của nguồn.",
+          "refusal": "Hãy mắc tụ điện vào mạch với cực + hướng về cực + của nguồn: tụ hóa mắc ngược sẽ bị hỏng, vì vậy hãy xoay ngược nó (E trên tụ)."
+        },
+        "place": "capacitor",
+        "onto": "board",
+        "by": "connect",
+        "after": ["board", "leads"],
+        "connect": {
+          "as": "series",
+          "polarity": true
+        }
+      },
+      {
+        "id": "switch",
+        "instruction": "Put the two-way switch in the supply's loop, thrown back (discharge).",
+        "refusal": "Put the two-way switch in the supply's loop first.",
+        "vi": {
+          "instruction": "Mắc khóa hai chiều vào mạch của nguồn, gạt về (phóng điện).",
+          "refusal": "Trước hết hãy mắc khóa hai chiều vào mạch của nguồn."
+        },
+        "place": "switch",
+        "onto": "board",
+        "by": "switch",
+        "after": ["board", "leads"]
+      },
+      {
+        "id": "logger",
+        "instruction": "Optional: stand the data logger on the mat's right, behind the leads: the sensors log into it.",
+        "refusal": "Stand the data logger on the mat first.",
+        "vi": {
+          "instruction": "Tùy chọn: đặt bộ ghi dữ liệu bên phải tấm thảm, phía sau dây nối: các cảm biến ghi dữ liệu vào nó.",
+          "refusal": "Trước hết hãy đặt bộ ghi dữ liệu lên tấm thảm."
+        },
+        "place": "logger",
+        "onto": "position",
+        "by": "attach",
+        "mount": "logger",
+        "fit": {
+          "orient": "any"
+        },
+        "optional": true
+      },
+      {
+        "id": "voltage-sensor",
+        "instruction": "Optional: the voltage sensor beside the logger, its clips across the capacitor: it logs U_C(t).",
+        "refusal": "Plug the voltage sensor into the data logger first.",
+        "vi": {
+          "instruction": "Tùy chọn: cảm biến hiệu điện thế cạnh bộ ghi, hai kẹp mắc vào hai đầu tụ điện: nó ghi U_C(t).",
+          "refusal": "Trước hết hãy cắm cảm biến hiệu điện thế vào bộ ghi dữ liệu."
+        },
+        "place": "voltage-sensor",
+        "onto": "position",
+        "by": "attach",
+        "mount": "voltage-sensor",
+        "fit": {
+          "orient": "reversible",
+          "mistake": {
+            "input": "voltageSensor",
+            "value": -1
+          }
+        },
+        "after": ["logger"],
+        "optional": true
+      },
+      {
+        "id": "current-sensor",
+        "instruction": "Optional: the current sensor beside the logger, in the loop: it logs I(t), each way.",
+        "refusal": "Plug the current sensor into the data logger first.",
+        "vi": {
+          "instruction": "Tùy chọn: cảm biến dòng điện cạnh bộ ghi, mắc trong mạch: nó ghi I(t), theo cả hai chiều.",
+          "refusal": "Trước hết hãy cắm cảm biến dòng điện vào bộ ghi dữ liệu."
+        },
+        "place": "current-sensor",
+        "onto": "position",
+        "by": "attach",
+        "mount": "current-sensor",
+        "fit": {
+          "orient": "reversible",
+          "mistake": {
+            "input": "currentSensor",
+            "value": -1
+          }
+        },
+        "after": ["logger"],
+        "optional": true
+      },
+      {
+        "id": "stopwatch",
+        "instruction": "Lay the stopwatch at the front of the mat: without it the run shows no τ. It times U_C reaching 63 % of E; turned, it reads to 0.01 or 0.1 s.",
+        "refusal": "Lay the stopwatch on the mat first.",
+        "vi": {
+          "instruction": "Đặt đồng hồ bấm giây ở phía trước tấm thảm: thiếu nó thì lần chạy không cho τ. Nó đo lúc U_C đạt 63 % E; xoay nó để đọc tới 0,01 hoặc 0,1 s.",
+          "refusal": "Trước hết hãy đặt đồng hồ bấm giây lên tấm thảm."
+        },
+        "place": "stopwatch",
+        "onto": "position",
+        "by": "attach",
+        "mount": "stopwatch",
+        "fit": {
+          "orient": "any"
+        },
+        "optional": true
+      },
+      {
+        "id": "discharge",
+        "instruction": "Only if the last run stopped halfway: discharge the capacitor with a lead across its two sockets, then take the lead off.",
+        "refusal": "Discharge the capacitor: join its two sockets with a lead, then take the lead off.",
+        "vi": {
+          "instruction": "Chỉ khi lần chạy trước bị dừng giữa chừng: phóng hết điện cho tụ bằng một dây nối giữa hai lỗ cắm của nó, rồi tháo dây ra.",
+          "refusal": "Hãy phóng hết điện cho tụ: nối hai lỗ cắm của nó bằng một dây dẫn, rồi tháo dây ra."
+        },
+        "place": "capacitor",
+        "onto": "board",
+        "by": "adjust",
+        "adjust": {
+          "kind": "discharge",
+          "of": "charge",
+          "tolerance": 0.005,
+          "standard": "0 V across the capacitor: its sockets joined by a lead, then the lead taken off",
+          "notice": "The capacitor was not discharged: it still held the voltage the run stopped before left on it, so this run started from that voltage, not from 0 V.",
+          "vi": {
+            "notice": "Tụ điện chưa được phóng hết điện: nó vẫn giữ hiệu điện thế mà lần chạy bị dừng trước đó để lại, nên lần chạy này bắt đầu từ hiệu điện thế đó chứ không phải từ 0 V.",
+            "standard": "0 V giữa hai bản tụ: nối hai lỗ cắm của tụ bằng một dây dẫn rồi tháo dây ra"
+          },
+          "shifts": {
+            "input": "startVoltage",
+            "per": 1
+          }
+        }
+      }
+    ],
+    "assembly": {
+      "purpose": "To charge a capacitor from a DC supply through a resistor, then let it discharge through the same resistor, logging U_C and I, and find the time constant τ = R·C.",
+      "specs": [
+        {
+          "label": "Supply",
+          "value": "3, 6 or 9 V DC",
+          "vi": {
+            "label": "Nguồn",
+            "value": "3, 6 hoặc 9 V một chiều"
+          }
+        },
+        {
+          "label": "Resistors",
+          "value": "1, 2.2 or 4.7 kΩ",
+          "vi": {
+            "label": "Điện trở",
+            "value": "1; 2,2 hoặc 4,7 kΩ"
+          }
+        },
+        {
+          "label": "Capacitors",
+          "value": "470, 1000 or 2200 µF electrolytic, 25 V",
+          "vi": {
+            "label": "Tụ điện",
+            "value": "tụ hóa 470, 1000 hoặc 2200 µF, 25 V"
+          }
+        },
+        {
+          "label": "Stopwatch",
+          "value": "0.01 or 0.1 s",
+          "vi": {
+            "label": "Đồng hồ bấm giây",
+            "value": "0,01 hoặc 0,1 s"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Nạp điện cho tụ điện từ nguồn điện một chiều qua một điện trở rồi cho tụ phóng điện qua chính điện trở đó, ghi U_C và I, và tìm hằng số thời gian τ = R·C."
+      }
+    },
+    "circuit": {
+      "board": "board",
+      "supply": "supply",
+      "volts": "supply",
+      "leads": "leads"
+    }
   },
   "measurements": [
     {
@@ -159,7 +593,8 @@
       },
       "symbol": "U_C",
       "unit": "V",
-      "variable": "voltage"
+      "variable": "voltage",
+      "instrument": "voltage-sensor"
     },
     {
       "id": "current",
@@ -169,7 +604,8 @@
       },
       "symbol": "I",
       "unit": "A",
-      "variable": "current"
+      "variable": "current",
+      "instrument": "current-sensor"
     },
     {
       "id": "labTime",
@@ -193,7 +629,8 @@
       "unit": "s",
       "variable": "timeConstantSeen",
       "reduce": "final",
-      "theory": "timeConstant"
+      "theory": "timeConstant",
+      "instrument": "stopwatch"
     },
     {
       "id": "peakVoltage",
@@ -204,7 +641,8 @@
       "symbol": "U_max",
       "unit": "V",
       "variable": "voltage",
-      "reduce": "max"
+      "reduce": "max",
+      "instrument": "voltage-sensor"
     },
     {
       "id": "peakCurrent",
@@ -215,7 +653,8 @@
       "symbol": "I_0",
       "unit": "A",
       "variable": "current",
-      "reduce": "max"
+      "reduce": "max",
+      "instrument": "current-sensor"
     }
   ],
   "instruments": [
@@ -271,7 +710,7 @@
       "y": "timeConstantSeen"
     }
   ],
-  "note": "Charging through a resistor R, the capacitor's voltage rises as U_C = E·(1 − e^(−t/τ)), τ = R·C, and the current (E − U_C)/R falls from E/R. After one time constant U_C = (1 − 1/e)·E ≈ 63 % of E; after 5τ it is all but full (99.3 %). With the switch turned over it discharges through R: U_C = U_0·e^(−t/τ), the current reversed and dying away; after each τ, 37 % is left. The charge on it is q = C·U_C. Here it charges for 5τ, then discharges for 5τ. Run with several R and C: τ is proportional to both. A simplified teaching model: an ideal battery, ideal meters, a capacitor that does not leak and whose capacitance stays constant. The stopwatch reads the time U_C reaches 63 % of E to its resolution d (the nearest multiple of d, with the uncertainty d/√12 from the resolution alone); no random error is added. In a real lab electrolytic capacitors have a wide tolerance (often ±20 %) and leak, and the voltmeter's own resistance discharges the capacitor through it, so the measured time constant differs from R·C.",
+  "note": "Charging through a resistor R, the capacitor's voltage rises as U_C = E·(1 − e^(−t/τ)), τ = R·C, and the current (E − U_C)/R falls from E/R. After one time constant U_C = (1 − 1/e)·E ≈ 63 % of E; after 5τ it is all but full (99.3 %). With the switch turned over it discharges through R: U_C = U_0·e^(−t/τ), the current reversed and dying away; after each τ, 37 % is left. The charge on it is q = C·U_C. Here it charges for 5τ, then discharges for 5τ. Run with several R and C: τ is proportional to both. Throwing the two-way switch to charge by hand is RUN; the turn-over to discharge at 5τ is the model's (the switch on the board stays thrown, as the model has no input for it), and throwing it back before the run ends stops it. The battery is the DC supply's knob at 3, 6 or 9 V. A simplified teaching model: an ideal battery, ideal meters, a capacitor that does not leak and whose capacitance stays constant. The stopwatch reads the time U_C reaches 63 % of E to its resolution d (the nearest multiple of d, with the uncertainty d/√12 from the resolution alone); no random error is added. In a real lab electrolytic capacitors have a wide tolerance (often ±20 %) and leak, and the voltmeter's own resistance discharges the capacitor through it, so the measured time constant differs from R·C.",
   "procedure": [
     {
       "id": "read",
@@ -285,32 +724,32 @@
       }
     },
     {
-      "id": "resistor",
-      "instruction": "Choose the resistor with its dial on the control desk.",
+      "id": "circuit",
+      "instruction": "Build the loop on the baseboard: the two-way switch, the resistor and the capacitor (its + towards the supply's +) from the supply's + to its −.",
       "vi": {
-        "instruction": "Chọn điện trở bằng núm xoay trên bàn điều khiển."
+        "instruction": "Lắp mạch kín trên bảng mạch: khóa hai chiều, điện trở và tụ điện (cực + hướng về cực + của nguồn) từ cực + tới cực − của nguồn."
       },
       "done": {
-        "kind": "adjusted",
-        "parameter": "resistance"
+        "kind": "setup",
+        "step": "capacitor"
       }
     },
     {
-      "id": "capacitor",
-      "instruction": "Choose the capacitor.",
+      "id": "voltage",
+      "instruction": "Aim at the DC supply's knob: E raises, G lowers the voltage E (3, 6 or 9 V).",
       "vi": {
-        "instruction": "Chọn tụ điện."
+        "instruction": "Nhắm vào núm của nguồn điện một chiều: E tăng, G giảm hiệu điện thế E (3, 6 hoặc 9 V)."
       },
       "done": {
         "kind": "adjusted",
-        "parameter": "capacitance"
+        "parameter": "supply"
       }
     },
     {
       "id": "run",
-      "instruction": "Press RUN: the capacitor charges for 5τ, then discharges; watch both meters.",
+      "instruction": "Aim at the two-way switch and press E to throw it to charge: the capacitor charges for 5τ, then discharges by itself.",
       "vi": {
-        "instruction": "Nhấn CHẠY: tụ nạp điện trong 5τ rồi phóng điện; quan sát cả hai đồng hồ."
+        "instruction": "Nhắm vào khóa hai chiều, nhấn E để gạt sang nạp: tụ nạp điện trong 5τ rồi tự phóng điện."
       },
       "done": {
         "kind": "completed"
@@ -318,9 +757,9 @@
     },
     {
       "id": "results",
-      "instruction": "Read τ, the largest voltage and current on the results monitor, and compare τ with R·C.",
+      "instruction": "Aim at the digital stopwatch, press E: read τ and compare it with R·C. With a data logger fitted, E on it reads the largest U and I.",
       "vi": {
-        "instruction": "Đọc τ, hiệu điện thế và dòng điện lớn nhất trên màn hình kết quả, rồi so sánh τ với R·C."
+        "instruction": "Nhắm vào đồng hồ bấm giây hiện số, nhấn E: đọc τ và so với R·C. Nếu có bộ ghi dữ liệu, nhấn E vào nó để đọc U và I lớn nhất."
       },
       "done": {
         "kind": "viewed"
@@ -328,12 +767,67 @@
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change R or C and run again.",
+      "instruction": "Press E on the switch to throw it back, change R or C, then press E on it again to charge.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, đổi R hoặc C rồi chạy lại."
+        "instruction": "Nhấn E vào khóa để gạt về, đổi R hoặc C, rồi nhấn E vào khóa lần nữa để nạp."
       },
       "done": {
         "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "wire",
+      "phase": "setup",
+      "setup": "switch",
+      "text": "To wire a part: aim at one socket on the board, then aim at the next socket. A lead appears between them. Join the supply's + post, the switch, the resistor, the capacitor's + side, then back to the − post.",
+      "vi": {
+        "text": "Nối dây: nhắm vào một lỗ cắm trên bảng, rồi nhắm vào lỗ cắm kế tiếp. Một dây nối hiện ra giữa hai lỗ. Nối cọc + của nguồn, khóa, điện trở, cực + của tụ, rồi về cọc −."
+      }
+    },
+    {
+      "id": "voltage",
+      "phase": "setup",
+      "milestone": "adjusted:supply",
+      "text": "Set E: aim at the DC supply's knob. E raises, G lowers: 3, 6 or 9 V. It starts at 6 V.",
+      "vi": {
+        "text": "Đặt E: nhắm vào núm của nguồn điện một chiều. E tăng, G giảm: 3, 6 hoặc 9 V. Lúc đầu núm ở 6 V."
+      }
+    },
+    {
+      "id": "charge",
+      "phase": "run",
+      "milestone": "completed",
+      "text": "Start: aim at the two-way switch and press E (charge). Watch U_C rise fast, then level off toward E, while I falls. After 5τ it discharges by itself: wait for the end.",
+      "vi": {
+        "text": "Bắt đầu: nhắm vào khóa hai chiều, nhấn E (nạp). U_C tăng nhanh rồi chậm dần tới E, còn I giảm. Sau 5τ tụ tự phóng điện: chờ lần chạy kết thúc."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "results",
+      "milestone": "viewed",
+      "text": "Aim at the digital stopwatch and press E: τ is the time U_C took to reach 63 % of E. With a data logger, E on it shows the largest U and I.",
+      "vi": {
+        "text": "Nhắm vào đồng hồ bấm giây hiện số, nhấn E: τ là thời gian U_C đạt 63 % E. Có bộ ghi dữ liệu thì nhấn E vào nó để xem U và I lớn nhất."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Repeat: press E on the switch to throw it back, swap the resistor or capacitor for another value, then press E on the switch to charge again.",
+      "vi": {
+        "text": "Làm lại: nhấn E vào khóa để gạt về, đổi điện trở hoặc tụ sang giá trị khác, rồi nhấn E vào khóa để nạp lại."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "Compare with theory: τ ≈ R·C, and U_C = 63 % of E after one τ. A bigger R or C gives a longer τ.",
+      "vi": {
+        "text": "So với lý thuyết: τ ≈ R·C, và sau một τ thì U_C = 63 % E. R hoặc C lớn hơn thì τ dài hơn."
       }
     }
   ],
@@ -344,17 +838,32 @@
       "vi": {
         "question": "Một tụ điện {=capacitance*1e6} µF được nạp qua điện trở {resistance} Ω từ nguồn {supply} V. Tìm hằng số thời gian và hiệu điện thế của tụ sau một hằng số thời gian."
       },
-      "set": { "resistance": 2200, "capacitance": 0.00047, "supply": 6 },
+      "set": {
+        "resistance": 2200,
+        "capacitance": 0.00047,
+        "supply": 6
+      },
       "find": [
-        { "theory": "timeConstant" },
-        { "theory": "oneTauVoltage", "symbol": "U_C", "unit": "V" }
+        {
+          "theory": "timeConstant"
+        },
+        {
+          "theory": "oneTauVoltage",
+          "symbol": "U_C",
+          "unit": "V"
+        }
       ],
       "steps": [
         {
           "say": "The time constant is the resistance times the capacitance, in ohms and farads.",
-          "vi": { "say": "Hằng số thời gian bằng điện trở nhân điện dung, tính bằng ôm và fara." },
+          "vi": {
+            "say": "Hằng số thời gian bằng điện trở nhân điện dung, tính bằng ôm và fara."
+          },
           "write": "τ = R·C = {resistance}·{capacitance} ≈ {@timeConstant} s",
-          "check": { "expr": "resistance*capacitance", "equals": "timeConstant" }
+          "check": {
+            "expr": "resistance*capacitance",
+            "equals": "timeConstant"
+          }
         },
         {
           "say": "Charging, U_C = E(1 − e^(−t/τ)). At t = τ that is (1 − 1/e), about 63 % of E.",
@@ -362,7 +871,10 @@
             "say": "Khi nạp, U_C = E(1 − e^(−t/τ)). Tại t = τ, giá trị đó bằng (1 − 1/e), khoảng 63 % của E."
           },
           "write": "U_C = E·(1 − e⁻¹) = {supply}·(1 − e⁻¹) ≈ {@oneTauVoltage} V",
-          "check": { "expr": "supply*(1-exp(-1))", "equals": "oneTauVoltage" }
+          "check": {
+            "expr": "supply*(1-exp(-1))",
+            "equals": "oneTauVoltage"
+          }
         }
       ]
     },
@@ -372,29 +884,56 @@
       "vi": {
         "question": "Một tụ {=capacitance*1e6} µF chưa tích điện được nối qua điện trở {resistance} Ω vào nguồn {supply} V. Tìm cường độ dòng điện lúc đầu, và thời gian để hiệu điện thế của tụ đạt một nửa E."
       },
-      "set": { "resistance": 4700, "capacitance": 0.0022, "supply": 9 },
+      "set": {
+        "resistance": 4700,
+        "capacitance": 0.0022,
+        "supply": 9
+      },
       "find": [
-        { "theory": "peakCurrent", "symbol": "I₀", "unit": "A" },
-        { "theory": "halfTime", "symbol": "t", "unit": "s" }
+        {
+          "theory": "peakCurrent",
+          "symbol": "I₀",
+          "unit": "A"
+        },
+        {
+          "theory": "halfTime",
+          "symbol": "t",
+          "unit": "s"
+        }
       ],
       "steps": [
         {
           "say": "At the start the capacitor is empty, U_C = 0, so the whole of E is across the resistor.",
-          "vi": { "say": "Lúc đầu tụ chưa tích điện, U_C = 0, nên toàn bộ E đặt lên điện trở." },
+          "vi": {
+            "say": "Lúc đầu tụ chưa tích điện, U_C = 0, nên toàn bộ E đặt lên điện trở."
+          },
           "write": "I₀ = E/R = {supply}/{resistance} ≈ {@peakCurrent} A",
-          "check": { "expr": "supply/resistance", "equals": "peakCurrent" }
+          "check": {
+            "expr": "supply/resistance",
+            "equals": "peakCurrent"
+          }
         },
         {
           "say": "The time constant is R times C.",
-          "vi": { "say": "Hằng số thời gian bằng R nhân C." },
+          "vi": {
+            "say": "Hằng số thời gian bằng R nhân C."
+          },
           "write": "τ = R·C = {resistance}·{capacitance} ≈ {@timeConstant} s",
-          "check": { "expr": "resistance*capacitance", "equals": "timeConstant" }
+          "check": {
+            "expr": "resistance*capacitance",
+            "equals": "timeConstant"
+          }
         },
         {
           "say": "U_C reaches E/2 when e^(−t/τ) = ½, that is t = τ·ln 2.",
-          "vi": { "say": "U_C đạt E/2 khi e^(−t/τ) = ½, tức là t = τ·ln 2." },
+          "vi": {
+            "say": "U_C đạt E/2 khi e^(−t/τ) = ½, tức là t = τ·ln 2."
+          },
           "write": "t = τ·ln 2 = {@timeConstant}·0.693 ≈ {@halfTime} s",
-          "check": { "expr": "@timeConstant*ln(2)", "equals": "halfTime" }
+          "check": {
+            "expr": "@timeConstant*ln(2)",
+            "equals": "halfTime"
+          }
         }
       ]
     }
@@ -407,14 +946,14 @@
     "parts": [
       {
         "id": "battery",
-        "name": "Battery E",
+        "name": "DC supply E",
         "role": "Charges the capacitor towards its voltage E.",
         "vi": {
-          "name": "Bộ pin E",
+          "name": "Nguồn điện một chiều E",
           "role": "Nạp điện cho tụ tới hiệu điện thế E của nó."
         },
         "anchor": {
-          "at": [-0.17, -0.065, 0.08]
+          "at": [-0.42, 0.14, -0.05]
         }
       },
       {
@@ -426,7 +965,7 @@
           "role": "Hạn chế dòng điện; điện tích nạp vào và phóng ra đều qua nó."
         },
         "anchor": {
-          "at": [-0.04, -0.068, 0.08]
+          "at": [0.095, 0.07, -0.07]
         }
       },
       {
@@ -438,7 +977,7 @@
           "role": "Tích điện tích q = C·U_C; hiệu điện thế U_C của nó là đại lượng thay đổi."
         },
         "anchor": {
-          "part": "capacitor"
+          "at": [0.185, 0.08, -0.07]
         }
       },
       {
@@ -450,31 +989,31 @@
           "role": "Gạt một phía thì nối với bộ pin (nạp điện), phía kia thì chỉ nối tụ với điện trở R (phóng điện)."
         },
         "anchor": {
-          "part": "lever"
+          "at": [0.005, 0.07, -0.07]
         }
       },
       {
         "id": "voltmeter",
-        "name": "Voltmeter",
+        "name": "Voltage sensor",
         "role": "Across the capacitor: reads U_C.",
         "vi": {
-          "name": "Vôn kế",
+          "name": "Cảm biến hiệu điện thế",
           "role": "Mắc vào hai đầu tụ: đọc U_C."
         },
         "anchor": {
-          "part": "voltmeter"
+          "at": [0.44, 0.06, -0.01]
         }
       },
       {
         "id": "ammeter",
-        "name": "Zero-centre ammeter",
+        "name": "Current sensor",
         "role": "Swings one way while the capacitor charges, the other way while it discharges.",
         "vi": {
-          "name": "Ampe kế có số 0 ở giữa",
+          "name": "Cảm biến dòng điện",
           "role": "Lệch về một phía khi tụ nạp điện, về phía kia khi tụ phóng điện."
         },
         "anchor": {
-          "part": "ammeter"
+          "at": [0.56, 0.06, -0.01]
         }
       }
     ],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deviceKind, type DeviceFacts } from './device';
+import { deviceFor, deviceKind, type DeviceFacts } from './device';
 
 const desktop: DeviceFacts = {
   coarse: false,
@@ -29,5 +29,23 @@ describe('deviceKind', () => {
 
   it('a mobile browser without a touch screen is a computer (nothing to tap)', () => {
     expect(deviceKind({ ...desktop, mobile: true })).toBe('computer');
+  });
+});
+
+describe('deviceFor (the mode chosen in Settings)', () => {
+  const phone = { coarse: true, hover: false, touchPoints: 5, shortSide: 393, mobile: true };
+
+  it('auto: as found', () => {
+    expect(deviceFor('auto', desktop)).toBe('computer');
+    expect(deviceFor('auto', phone)).toBe('phone');
+  });
+
+  it('computer on a phone: no touch buttons', () => {
+    expect(deviceFor('computer', phone)).toBe('computer');
+  });
+
+  it('mobile on a computer: the touch buttons, sized by the screen', () => {
+    expect(deviceFor('mobile', desktop)).toBe('tablet');
+    expect(deviceFor('mobile', { ...desktop, shortSide: 400 })).toBe('phone');
   });
 });
