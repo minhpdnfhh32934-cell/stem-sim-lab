@@ -6,7 +6,7 @@
   "vi": {
     "name": "Máy phát điện xoay chiều",
     "description": "Quay một khung dây giữa hai cực nam châm và một điện áp xuất hiện: khi khung quay, từ thông qua nó liên tục thay đổi, và theo định luật Fa-ra-đây điều đó sinh ra suất điện động cảm ứng. Quan sát kim vôn kế lệch sang một phía rồi sang phía kia — dòng điện xoay chiều — và xem số vòng dây, từ trường và tốc độ quay quyết định giá trị cực đại thế nào.",
-    "note": "Khung dây N vòng, diện tích A = 100 cm², quay đều với tần số f trong từ trường đều B. Từ thông móc vòng NΦ = NBA cos ωt; theo định luật Fa-ra-đây, ε = −d(NΦ)/dt = NBAω sin ωt: suất điện động xoay chiều có giá trị cực đại E₀ = NBAω, tần số f, giá trị hiệu dụng E₀/√2. Tính chính xác trong 3 vòng quay. Khung bắt đầu ở vị trí mặt khung vuông góc với từ trường (từ thông lớn nhất, suất điện động bằng không). Tốc độ quay chậm để nhìn rõ (máy phát thật quay 50 vòng/s). Độ sáng bóng đèn tỉ lệ với ε² (minh họa)."
+    "note": "Khung dây N vòng, diện tích A = 100 cm², quay đều với tần số f trong từ trường đều B. Từ thông móc vòng NΦ = NBA cos ωt; theo định luật Fa-ra-đây, ε = −d(NΦ)/dt = NBAω sin ωt: suất điện động xoay chiều có giá trị cực đại E₀ = NBAω, tần số f, giá trị hiệu dụng E₀/√2. Tính chính xác trong 3 vòng quay. Khung bắt đầu ở vị trí mặt khung vuông góc với từ trường (từ thông lớn nhất, suất điện động bằng không). Tốc độ quay chậm để nhìn rõ (máy phát thật quay 50 vòng/s). Độ sáng bóng đèn tỉ lệ với ε² (minh họa). Dây đai chùng bị trượt: khung chỉ quay bằng 0,9 lần tốc độ động cơ (giá trị minh họa)."
   },
   "requiredEquipment": ["ac-generator"],
   "model": "physics.ac-generator",
@@ -214,7 +214,7 @@
       "series": "emf"
     }
   ],
-  "note": "A coil of N turns and area A = 100 cm² turns steadily f times a second in a uniform field B. Its flux linkage NΦ = NBA cos ωt; by Faraday’s law ε = −d(NΦ)/dt = NBAω sin ωt: an alternating emf of peak E₀ = NBAω, frequency f, rms E₀/√2. Exact, over 3 turns. The coil starts with its face square to the field (flux greatest, emf zero). The turning is slow to be seen (a real generator turns 50 times a second). The bulb’s brightness goes as ε² (illustrative).",
+  "note": "A coil of N turns and area A = 100 cm² turns steadily f times a second in a uniform field B. Its flux linkage NΦ = NBA cos ωt; by Faraday’s law ε = −d(NΦ)/dt = NBAω sin ωt: an alternating emf of peak E₀ = NBAω, frequency f, rms E₀/√2. Exact, over 3 turns. The coil starts with its face square to the field (flux greatest, emf zero). The turning is slow to be seen (a real generator turns 50 times a second). The bulb’s brightness goes as ε² (illustrative). A slack belt slips: the coil then turns at 0.9 of the motor’s speed (an illustrative value).",
   "procedure": [
     {
       "id": "read",

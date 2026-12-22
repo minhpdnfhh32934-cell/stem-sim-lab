@@ -38,6 +38,7 @@ function uiTexts() {
     'game/src/platform/ui/DialogueView.ts',
     'game/src/platform/ui/MainMenu.ts',
     'game/src/platform/ui/PauseMenu.ts',
+    'game/src/platform/ui/settings.ts',
     'game/src/platform/ui/characterPage/CharacterPage.ts',
     'game/src/platform/ui/characterPage/Customiser.ts',
   ]) {
@@ -85,7 +86,7 @@ const CONTROLS = [
     'controls.movement',
     [
       [['moveForward', 'moveLeft', 'moveBack', 'moveRight'], 'controls.move'],
-      [['run'], 'controls.run'],
+      [['run'], 'controls.walk'],
       [['jump'], 'controls.jump'],
       [['@key.mouse'], 'controls.look'],
     ],
@@ -95,6 +96,7 @@ const CONTROLS = [
     [
       [['interact'], 'controls.interact'],
       [['secondary'], 'controls.secondary'],
+      [['examine'], 'controls.examine'],
       [['throw'], 'controls.throw'],
       [['*pour'], 'controls.pour'],
       [['*inspect'], 'controls.inspect'],
@@ -195,6 +197,11 @@ export function buildGameGuide() {
   const fill = (tpl, set = {}) => tpl.replace(/\{(\w+)\}/g, (m, k) => (k in set ? String(set[k]) : m));
   const itemLabel = (id, locale) => text(itemName.get(id), 'displayName', locale) || id;
   const roomName = (id, locale) => text(roomOf.get(id), 'displayName', locale) || id;
+  /** A room and the laboratory it is in: "Động học – Phòng thí nghiệm Vật lý". */
+  const placeName = (id, locale) => {
+    const lab = text(labOf.get(id), 'displayName', locale);
+    return lab && lab !== roomName(id, locale) ? `${roomName(id, locale)} – ${lab}` : roomName(id, locale);
+  };
   const sceneName = (id, locale) => text(scenes.find((s) => s.id === id), 'displayName', locale) || id;
   const expName = (id, locale) => text(experimentOf.get(id), 'name', locale) || id;
   const SUBJECT = { physics: L('Vật lý', 'Physics'), chemistry: L('Hóa học', 'Chemistry'), biology: L('Sinh học', 'Biology') };
@@ -223,8 +230,8 @@ export function buildGameGuide() {
         ? `${text(teacher, 'title', l)} ở ${roomName(teacher.scene, l)}. Game có tiếng Việt và tiếng Anh (Cài đặt → Ngôn ngữ); lần mở đầu theo ngôn ngữ của SimLab. Tiến độ chơi được lưu trên máy này.`
         : `${text(teacher, 'title', l)} is in the ${roomName(teacher.scene, l)}. The game speaks Vietnamese and English (Settings → Language); the first time it follows SimLab's language. Progress is saved on this computer.`,
       l === 'vi'
-        ? 'Bản trong SimLab không có trò chuyện bằng giọng nói, không có "khuôn mặt từ ảnh" và không có mức đồ họa Ultra (còn Thấp, Trung bình, Cao; kết quả thí nghiệm như nhau ở mọi mức). Nội dung khoa học trong game đang chờ giáo viên duyệt.'
-        : 'The copy inside SimLab has no voice chat, no "face from a photo" and no Ultra graphics (Low, Medium and High remain; experiment results are the same at every level). The science in the game is still waiting for a teacher’s review.',
+        ? 'Bản trong SimLab không có trò chuyện bằng giọng nói, không có "khuôn mặt từ ảnh". Đồ họa có ba mức Thấp, Trung bình, Cao; kết quả thí nghiệm như nhau ở mọi mức. Nội dung khoa học trong game đang chờ giáo viên duyệt.'
+        : 'The copy inside SimLab has no voice chat and no "face from a photo". Graphics have three levels, Low, Medium and High; experiment results are the same at every level. The science in the game is still waiting for a teacher’s review.',
       l === 'vi'
         ? `Tóm tắt các hệ thống trong game: ${characters.length} nhân vật để chọn và tự tạo "Nhân vật của bạn"; ${text(teacher, 'title', l)} giảng từng bộ phận của mô phỏng, viết ví dụ giải mẫu lên bảng trắng của phòng và ra đề, chấm bài kiểm tra trên giấy (ngân hàng ${allQuestions.length} câu hỏi); laptop ở bàn lễ tân Sảnh SIMLAB mở ${books.length} cuốn sách kiến thức (${books.reduce((n, b) => n + b.chapters.reduce((m, c) => m + c.lessons.length, 0), 0)} bài học lớp 10–12); Bảng tuần hoàn ${periodic.length} nguyên tố và Bảng Tiến độ học tập ở Sảnh; ${experiments.length} thí nghiệm (Vật lý ${bySubject('physics')}, Hóa học ${bySubject('chemistry')}, Sinh học ${bySubject('biology')}) thuộc ${topics.length} chủ đề và ${tasks.length} nhiệm vụ hướng dẫn (phím T); bàn điều khiển, bàn làm việc 5 bước, sai số dụng cụ và khớp đường thẳng; chập mạch, cháy và gọi 114/113 bằng điện thoại (phím P); lưu nhiều tiến trình và chơi nhiều người qua LAN.`
         : `The game's systems at a glance: ${characters.length} characters to choose from plus a custom "Nhân vật của bạn"; ${text(teacher, 'title', l)} explains a simulation part by part, writes worked examples on the room's whiteboard and sets and marks paper tests (a bank of ${allQuestions.length} questions); the laptop on the reception counter of the SIMLAB Hub opens ${books.length} knowledge books (${books.reduce((n, b) => n + b.chapters.reduce((m, c) => m + c.lessons.length, 0), 0)} lessons for grades 10–12); a ${periodic.length}-element periodic table and a Learning Progress board in the Hub; ${experiments.length} experiments (Physics ${bySubject('physics')}, Chemistry ${bySubject('chemistry')}, Biology ${bySubject('biology')}) in ${topics.length} topics and ${tasks.length} guided tasks (T key); the control desk, the 5-stage workbench, instrument uncertainty and linear fits; short circuits, fires and calling 114/113 on the phone (P key); several saves and LAN multiplayer.`,
@@ -236,8 +243,8 @@ export function buildGameGuide() {
     text: [
       `${l === 'vi' ? 'Phím điều khiển mặc định (đổi được trong Cài đặt → Điều khiển)' : 'Default controls (they can be changed in Settings → Controls)'}:\n${controls(ui, keys, l)}`,
       l === 'vi'
-        ? 'Điện thoại (P): 0–9 bấm số, E gọi hoặc cúp máy, F xóa một số, Q cất điện thoại; 114 là cứu hỏa, 113 là cảnh sát.'
-        : 'Phone (P): 0–9 dial, E call or hang up, F delete a digit, Q put it away; 114 is the fire brigade, 113 the police.',
+        ? 'Điện thoại (P): 0–9 bấm số, E gọi hoặc cúp máy, G xóa một số, Q cất điện thoại; 114 là cứu hỏa, 113 là cảnh sát.'
+        : 'Phone (P): 0–9 dial, E call or hang up, G delete a digit, Q put it away; 114 is the fire brigade, 113 the police.',
       l === 'vi'
         ? 'Túi đồ (I): 1–9 hoặc con lăn chuột chọn ô trên thanh vật dụng, Q cất vào túi hoặc lấy ra; trong túi, Enter hoặc nhấp chuột chuyển cả chồng, Shift+Enter hoặc chuột phải tách một nửa. Đồ bảo hộ được mặc lên người và trả về giá treo hoặc thùng rác chứ không cất vào túi.'
         : 'Bag (I): 1–9 or the mouse wheel pick a hotbar slot, Q stows or takes out; in the bag Enter or a click moves a whole stack and Shift+Enter or a right click splits half. Protective gear is worn and put back on its rack or in the bin, not stowed in the bag.',
@@ -361,8 +368,8 @@ export function buildGameGuide() {
         : 'How to run experiments, the workbench, uncertainty and data analysis',
     text: [
       l === 'vi'
-        ? 'Có ba cách làm một thí nghiệm. (1) Bàn điều khiển: nhìn vào núm thông số, nhấn E để tăng, F để giảm, rồi bấm CHẠY, DỪNG hoặc ĐẶT LẠI; nhấn H cạnh thiết bị để xem tên từng bộ phận và nguyên lý. (2) Bàn làm việc 5 bước: Chuẩn bị → Chạy → Quan sát → Đo → Phân tích. (3) Làm bằng tay với dụng cụ thật và bảng mạch: E cầm, đặt, cắm linh kiện, nối dây; C săm soi; F đóng hoặc mở nút bình; R rót, bóp hoặc lật.'
-        : 'There are three ways to run an experiment. (1) The control desk: look at a dial, press E to raise and F to lower, then press CHẠY (run), DỪNG (stop) or ĐẶT LẠI (reset); press H beside the apparatus for the name of each part and the principle. (2) The 5-stage workbench: Chuẩn bị (set up) → Chạy (run) → Quan sát (observe) → Đo (measure) → Phân tích (analyse). (3) By hand with real glassware and circuit boards: E grabs, sets down, plugs in and connects wires; C inspects closely; F stoppers or unstoppers; R pours, squeezes or turns over.',
+        ? 'Các thí nghiệm Vật lý làm bằng tay ngay tại bàn riêng của mình, không có bàn điều khiển: nhấn E để lấy từng bộ phận và lắp vào chỗ của nó, hoặc chọn "Lắp ráp" tại thiết bị để nhìn gần và kéo từng bộ phận từ khay vào; giữ chuột trái và rê chuột để kéo một bộ phận dọc theo thước hoặc rãnh (giữ thêm Shift để chỉnh chậm); làm đúng bước mà thẻ "BƯỚC" trên màn hình đang chỉ (phím bấm ghi trên thẻ); thao tác cuối, ví dụ ngắt điện nam châm, là lúc thí nghiệm chạy. Máy tính bảng thí nghiệm lấy ở giá: kết nối với bộ thí nghiệm để xem Đồ thị, Các lần chạy, Hướng dẫn và thẻ Mô phỏng (những thiết lập phòng thí nghiệm thật không làm được, ví dụ đổi g). Trạm có bàn điều khiển (các phòng khác): nhìn vào núm thông số, nhấn E để tăng, G để giảm, rồi bấm CHẠY, DỪNG hoặc ĐẶT LẠI; vài trạm có "Làm việc tại bàn thí nghiệm" với 5 bước Chuẩn bị → Chạy → Quan sát → Đo → Phân tích. Nhấn H cạnh thiết bị để xem tên từng bộ phận và nguyên lý. Với đồ thủy tinh: C nhìn kỹ; G đóng hoặc mở nút bình; R rót, bóp hoặc lật.'
+        : 'Physics experiments are done by hand at their own bench, with no control desk: press E to take each part and fit it in its place, or choose "Assemble" at the apparatus to see it close up and drag the parts in from a tray; hold the left mouse button and move the mouse to drag a part along its ruler or track (hold Shift too for a fine adjustment); follow the "STEP" card on the screen (the key is written on it); the last action, for example switching the electromagnet off, runs the experiment. Take a lab tablet from its dock and connect it to the apparatus for the Graph, Runs, Guide and Simulation tabs (Simulation: settings no real lab can have, such as another g). At a station with a control desk (the other rooms): look at a dial, press E to raise and G to lower, then press RUN, STOP or RESET; a few stations offer "Work at the bench", in 5 stages: Prepare → Run → Observe → Measure → Analyse. Press H beside the apparatus for the name of each part and the principle. With glassware: C looks closely; G stoppers or unstoppers; R pours, squeezes or turns over.',
       l === 'vi'
         ? 'Màn hình kết quả đặt Lý thuyết, Mô phỏng và Chênh lệch cạnh nhau. Số đọc dụng cụ là giá trị mô phỏng làm tròn theo độ chia d của dụng cụ; độ không đảm bảo chuẩn do độ phân giải là u = d/√12 và sai số làm tròn lớn nhất là d/2. Ô "Tự tính" cho em nhập đáp số tự tính để game kiểm tra.'
         : 'The results monitor puts Theory, Simulated and Difference side by side. An instrument reading is the simulated value rounded to the instrument\'s resolution d; the standard uncertainty from resolution is u = d/√12 and the largest rounding error is d/2. The "Tự tính" field lets you enter your own worked-out answer for the game to check.',
@@ -404,8 +411,8 @@ export function buildGameGuide() {
         ? 'Màn mở đầu là cảnh phóng tên lửa kết hợp cả ba môn: Hóa học (phản ứng cháy metan với oxi CH₄ + 2O₂ → CO₂ + 2H₂O ở đuôi tàu), Vật lí (các vectơ lực đẩy, trọng lực và lực cản), Sinh học (nhịp tim, SpO₂, nhịp thở của phi hành gia Khoa; số liệu minh họa). Có nút bỏ qua.'
         : 'The opening is a rocket launch that mixes all three subjects: Chemistry (methane burning in oxygen, CH₄ + 2O₂ → CO₂ + 2H₂O, at the stern), Physics (thrust, weight and drag vectors) and Biology (heart rate, SpO₂ and breathing of astronaut Khoa; illustrative numbers). It can be skipped.',
       l === 'vi'
-        ? `Menu chính: Chơi (Chơi một mình hoặc Chơi nhiều người), Chọn nhân vật, Danh mục thí nghiệm, Điều khiển, Cài đặt, và trong SimLab thêm "${ui('menu.backToSimlab', l)}". Nền menu chọn "Mặc định" hoặc "Trực tiếp" (sân thượng với Linh và Khoa, đổi theo buổi sáng, chiều, tối, đêm).`
-        : `Main menu: Play (solo or multiplayer), Choose character, Experiment catalog, Controls, Settings and, inside SimLab, "${ui('menu.backToSimlab', l)}". The menu background is "Mặc định" (default) or "Trực tiếp" (a live rooftop with Linh and Khoa that follows morning, afternoon, evening and night).`,
+        ? `Menu chính: Chơi (Chơi một mình hoặc Chơi nhiều người), Chọn nhân vật, Danh mục thí nghiệm, Điều khiển, Cài đặt, và trong SimLab thêm "${ui('menu.backToSimlab', l)}". Nền menu chọn "${ui('menu.menuBackgroundDefault', l)}" hoặc "${ui('menu.menuBackgroundLive', l)}" (sân thượng với Minh và Khoa nhìn xuống thành phố, từ chiều sang đêm).`
+        : `Main menu: Play (solo or multiplayer), Choose character, Experiment catalog, Controls, Settings and, inside SimLab, "${ui('menu.backToSimlab', l)}". The menu background is "${ui('menu.menuBackgroundDefault', l)}" or "${ui('menu.menuBackgroundLive', l)}" (Minh and Khoa on a rooftop over the city, from afternoon into night).`,
       l === 'vi'
         ? 'Danh mục thí nghiệm liệt kê mọi thí nghiệm, đã làm hay chưa, đặt ở phòng nào và chỉ đường đi từng bước qua các cửa từ chỗ em đang đứng.'
         : 'The experiment catalog lists every experiment, whether it is done, which room it is in and step-by-step directions through the doors from where you stand.',
@@ -497,7 +504,7 @@ export function buildGameGuide() {
     add(`experiment:${e.id}`, `game/src/content/experiments/${e.id}.json`, (l) => ({
       title: text(e, 'name', l),
       text: [
-        `${l === 'vi' ? 'Thí nghiệm' : 'Experiment'} ${text(e, 'name', l)} (${SUBJECT[e.category]?.[l] ?? e.category}${where.length ? `, ${list(where.map((r) => roomName(r, l)))}` : ''}). ${text(e, 'description', l)}`,
+        `${l === 'vi' ? 'Thí nghiệm' : 'Experiment'} ${text(e, 'name', l)} (${SUBJECT[e.category]?.[l] ?? e.category}${where.length ? `, ${list(where.map((r) => placeName(r, l)))}` : ''}). ${text(e, 'description', l)}`,
         e.parameters?.length
           ? `${l === 'vi' ? 'Thông số chỉnh được' : 'Settings'}: ${e.parameters
               .map((p) => {

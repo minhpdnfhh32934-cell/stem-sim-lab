@@ -294,7 +294,7 @@ export class PhoneView {
     c.font = `${3.8 * u}px ${FONT}`;
     c.fillText(
       call.state === 'idle'
-        ? t.ui('phone.keys', '0–9 dial · E call · F delete · Q put away')
+        ? t.ui('phone.keys', '0–9 dial · E call · G delete · Q put away')
         : t.ui('phone.keysCall', 'E hang up · Q put away'),
       w / 2,
       h - 4 * u,

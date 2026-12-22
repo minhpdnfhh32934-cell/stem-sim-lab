@@ -239,7 +239,8 @@ export const QUALITY: Record<GraphicsQuality, QualityConfig> = {
     shadowRadius: 4,
     post: true,
     roomReflections: true,
-    surfaces: true,
+    // SimLab does not ship their 107 MB (public/ultra, scripts/game/build.mjs).
+    surfaces: import.meta.env.VITE_SIMLAB_EMBED !== '1',
     modelDetail: true,
     city: 'full',
     // 2026-12-14 (owner, N11): the room's colour grade, hair and clothes that move, glass that

@@ -13,7 +13,7 @@ const GAME = [
   'Thầy Quang ở đâu?',
   'thay quang o dau',
   'Ở phòng chuẩn bị phải làm gì?',
-  'Khu ném xiên có thí nghiệm gì?',
+  'Phòng Động học có thí nghiệm gì?',
   'How do I open SimLab 3D?',
   'Where is Mr. Quang in the game?',
   'Em muốn tạo nhân vật của bạn trong SimLab 3D thì làm sao?',

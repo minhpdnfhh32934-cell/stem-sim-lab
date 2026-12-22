@@ -225,7 +225,7 @@ export class TabletView {
     c.textAlign = 'center';
     c.font = `${3.4 * u}px ${FONT}`;
     c.fillText(
-      this.game.texts.ui('tablet.screenKeys', 'E open · F set down · Q put away'),
+      this.game.texts.ui('tablet.screenKeys', 'E open · G set down · Q put away'),
       w / 2,
       y,
     );

@@ -514,9 +514,9 @@
       },
       {
         "id": "record",
-        "instruction": "With the tap closed, press F at the stand to record the burette reading: the run ends there.",
+        "instruction": "With the tap closed, press G at the stand to record the burette reading: the run ends there.",
         "vi": {
-          "instruction": "Khi van đã khóa, nhấn F tại giá để ghi số đọc trên buret: lần chạy kết thúc ở đó."
+          "instruction": "Khi van đã khóa, nhấn G tại giá để ghi số đọc trên buret: lần chạy kết thúc ở đó."
         },
         "objects": ["burette"],
         "done": {
