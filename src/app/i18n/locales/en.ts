@@ -13,6 +13,12 @@ const en: Messages = {
       place: 'Illustration · Background: real photo',
     },
     placeCaption: {
+      photo: 'The background is a real photo.',
+      ballRise:
+        'The ball, tank, water and ruler are drawn to the stated sizes; the ball path is clear. The timer reads when the ball top reaches the surface and clears when scrubbed before that event.',
+      surfaceTime: 'surface time',
+      kiteBalance:
+        'A steady wind blows from left to right; the kite does not move. Kite 1 m long, string 3.5 m, tail 1.6 m, drawn to scale. The pointer of the spring balance shows the tension. The thin arrow R is the whole force of the wind: the lift FL and the drag FD are its two parts.',
       shotPut:
         'Illustration: shot, throwing circle, sector and ground marks · Background: real photo',
       bagSlide: 'The cloth bag is 0.22 m long; the court and line are drawn in metres.',
@@ -220,6 +226,8 @@ const en: Messages = {
     newtonThirdLaw: "Newton's third law",
     stringTension: 'Weight and string tension',
     fluidFall: 'Drag in a fluid',
+    ballRise: 'A ball rising in a tank',
+    kiteBalance: 'A kite held still by the wind',
     torqueBalance: 'Moments and rigid-body balance',
     workPower: 'Work, power and efficiency',
     liquidPressure: 'Liquid pressure',
@@ -391,6 +399,8 @@ const en: Messages = {
     tableEdge: 'Marble from a table',
     gravityTiming: 'Measure g',
     fluidFall: 'Air and vacuum',
+    ballRise: 'Rising ball',
+    kiteBalance: 'Kite in wind',
     reactionRuler: 'Falling ruler',
     coastingCart: 'Cart after release',
     cargoTow: 'Winch and loaded cart',
@@ -414,6 +424,8 @@ const en: Messages = {
       springLauncher: 'launcher, toy cart, spring, recoil, Newton third law',
       fallMarker: 'steel shot, painted marker, fall intervals, marker time',
       twinDrop: 'two steel shots, release heights, mass, landing time',
+      ballRise: 'floating ball, rising ball',
+      kiteBalance: 'flying a kite, kite string',
     },
   },
   stage: {

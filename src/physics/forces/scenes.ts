@@ -20,11 +20,10 @@ import type {
   WorldBounds,
 } from '../types';
 import { FC } from './engine';
-import { BALANCED, forceSet, resultant, resultantByAngles, runLength } from './model';
+import { forceSet, resultant, resultantByAngles, runLength } from './model';
 
 const SUB = ['₁', '₂', '₃'];
 const ORDINAL = [L('thứ nhất', 'first'), L('thứ hai', 'second'), L('thứ ba', 'third')];
-const deg = (rad: number) => (rad * 180) / Math.PI;
 
 /** Arrow length of the largest force (m on the stage). */
 const ARROW = 1;
@@ -76,7 +75,7 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   tips.forEach((t, i) => {
     arrow(ctx, cam, x, y, t.x, t.y, c.force, `F${SUB[i] ?? ''}`);
   });
-  if (R.size > BALANCED) {
+  if (!R.balanced) {
     // Components of the resultant on the axes (phân tích lực).
     line(ctx, cam, x + R.x * k, y, x + R.x * k, y + R.y * k, c.faint, 1, DASH);
     line(ctx, cam, x, y + R.y * k, x + R.x * k, y + R.y * k, c.faint, 1, DASH);
@@ -85,12 +84,11 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     arrow(ctx, cam, x, y, R.x * k, R.y * k, c.accent, plain(sym(opts.locale).resultant));
   }
   circle(ctx, cam, x, y, 0.06, opts.selected === 'ring' ? c.accent : c.body, c.text, 6);
-  const head =
-    R.size > BALANCED
-      ? `${plain(sym(opts.locale).resultant)} = ${fmtQty(opts.locale, R.size, 'N', 4)}   a = ${fmtQty(opts.locale, R.size / q.m, 'm/s^2', 4)}`
-      : opts.locale === 'vi'
-        ? 'Hợp lực bằng 0: vòng đứng yên (cân bằng lực)'
-        : 'Resultant 0: the ring stays at rest (forces balance)';
+  const head = !R.balanced
+    ? `${plain(sym(opts.locale).resultant)} = ${fmtQty(opts.locale, R.size, 'N', 4)}   a = ${fmtQty(opts.locale, R.size / q.m, 'm/s^2', 4)}`
+    : opts.locale === 'vi'
+      ? 'Hợp lực bằng 0: vòng đứng yên (cân bằng lực)'
+      : 'Resultant 0: the ring stays at rest (forces balance)';
   text(ctx, cam, vis.xMin, vis.yMax, head, c.muted, 'left', { x: 60, y: 20 });
 }
 
@@ -119,10 +117,12 @@ function solve(p: Params, locale: Locale): Solution {
   const R = resultant(q);
   const n = (v: number) => texNum(locale, v);
   const Q = (v: number, u: string) => texQty(locale, v, u);
+  // A power of ten needs brackets before it is squared.
+  const square = (v: number) => (n(v).includes('^') ? `(${n(v)})^2` : `${n(v)}^2`);
   const S = sym(locale);
   // "3\cos(0^\circ) + 4\cos(90^\circ) + …": each force's size and direction as given.
   const terms = (fn: 'cos' | 'sin') =>
-    q.F.map((F, i) => `${n(F)}\\${fn}(${n(deg(q.a[i] ?? 0))}^\\circ)`).join(' + ');
+    q.F.map((F, i) => `${n(F)}\\${fn}(${Q(q.a[i] ?? 0, 'deg')})`).join(' + ');
   const steps: SolutionStep[] = [
     {
       text: L(
@@ -133,7 +133,7 @@ function solve(p: Params, locale: Locale): Solution {
     },
     {
       text: L('Độ lớn và hướng của hợp lực:', 'Size and direction of the resultant:'),
-      tex: `${S.resultant} = \\sqrt{${S.resultantX}^2 + ${S.resultantY}^2} = ${Q(R.size, 'N')}${R.size > BALANCED ? `,\\quad \\theta = ${Q(R.angle, 'deg')}` : ''}`,
+      tex: `${S.resultant} = \\sqrt{${S.resultantX}^2 + ${S.resultantY}^2} = ${Q(R.size, 'N')}${!R.balanced ? `,\\quad \\theta = ${Q(R.angle, 'deg')}` : ''}`,
     },
   ];
   if (q.F.length === 2) {
@@ -145,11 +145,11 @@ function solve(p: Params, locale: Locale): Solution {
         'Kiểm lại bằng quy tắc hình bình hành (α là góc giữa hai lực):',
         'Check with the parallelogram rule (α is the angle between the forces):',
       ),
-      tex: `${S.resultant} = \\sqrt{F_1^2 + F_2^2 + 2F_1F_2\\cos\\alpha} = \\sqrt{${n(q.F[0] ?? 0)}^2 + ${n(q.F[1] ?? 0)}^2 + 2\\cdot ${n(q.F[0] ?? 0)}\\cdot ${n(q.F[1] ?? 0)}\\cos ${n(deg(alpha))}^\\circ} = ${Q(resultantByAngles(q), 'N')}`,
+      tex: `${S.resultant} = \\sqrt{F_1^2 + F_2^2 + 2F_1F_2\\cos\\alpha} = \\sqrt{${square(q.F[0] ?? 0)} + ${square(q.F[1] ?? 0)} + 2\\cdot ${n(q.F[0] ?? 0)}\\cdot ${n(q.F[1] ?? 0)}\\cos ${Q(alpha, 'deg')}} = ${Q(resultantByAngles(q), 'N')}`,
     });
   }
   const notes: LocalizedText[] = [];
-  if (R.size <= BALANCED) {
+  if (R.balanced) {
     steps.push({
       text: L(
         'Hợp lực bằng 0: các lực cân bằng nhau, vòng đang đứng yên thì tiếp tục đứng yên (định luật I Newton).',
@@ -197,7 +197,7 @@ function solve(p: Params, locale: Locale): Solution {
       unit: 'm/s^2',
     },
   ];
-  if (R.size > BALANCED)
+  if (!R.balanced)
     answers.push({
       id: 'theta',
       label: L('Hướng của hợp lực (so với Ox)', 'Direction of the resultant (from Ox)'),

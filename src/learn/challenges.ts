@@ -9,6 +9,8 @@ import { BAG_SLIDE_CHALLENGE } from '@/physics/incline/bagSlide/learning';
 import { SPRING_LAUNCHER_CHALLENGE } from '@/physics/thirdlaw/springLauncher/learning';
 import { FALL_MARKER_CHALLENGE } from '@/physics/projectile/fallMarker/learning';
 import { TWIN_DROP_CHALLENGE } from '@/physics/projectile/twinDrop/learning';
+import { BALL_RISE_CHALLENGE } from '@/physics/fluid/ballRise/learning';
+import { KITE_BALANCE_CHALLENGE } from '@/physics/forces/kiteBalance/learning';
 
 /**
  * "Thử thách nhỏ" (PROMPT_PHAN_2 A4.1): the learner changes one or two parameters to reach a
@@ -102,6 +104,8 @@ export const CHALLENGES: readonly Challenge[] = [
   },
   FALL_MARKER_CHALLENGE,
   TWIN_DROP_CHALLENGE,
+  BALL_RISE_CHALLENGE,
+  KITE_BALANCE_CHALLENGE,
   {
     id: 'reactionRuler.t015',
     topic: 'reactionRuler',

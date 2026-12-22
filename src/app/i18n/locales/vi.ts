@@ -15,6 +15,12 @@ const vi = {
       place: 'Hình minh họa · Nền: ảnh chụp thật',
     },
     placeCaption: {
+      photo: 'Nền là ảnh chụp thật.',
+      ballRise:
+        'Bóng, bể, nước và thước được vẽ theo kích thước ghi; không có vật cản trong đường đi của bóng. Đồng hồ chỉ thời điểm đỉnh bóng chạm mặt nước và xóa số khi quay về trước sự kiện.',
+      surfaceTime: 't mặt nước',
+      kiteBalance:
+        'Gió thổi đều từ trái sang phải; diều đứng yên. Diều dài 1 m, dây 3,5 m, đuôi 1,6 m, vẽ đúng tỉ lệ. Kim của cân lò xo chỉ lực căng dây. Mũi tên mảnh R là toàn bộ lực của gió: lực nâng FL và lực cản FD là hai phần của nó.',
       shotPut: 'Minh họa: tạ, vòng ném, khu vực ném và vạch đất · Nền: ảnh chụp thật',
       bagSlide: 'Túi vải dài 0,22 m; sân và vạch được vẽ theo mét.',
       result: {
@@ -222,6 +228,8 @@ const vi = {
     newtonThirdLaw: 'Định luật III Newton',
     stringTension: 'Trọng lực và lực căng dây',
     fluidFall: 'Lực cản của chất lưu',
+    ballRise: 'Quả bóng nổi trong bể nước',
+    kiteBalance: 'Diều đứng yên trong gió',
     torqueBalance: 'Moment lực và cân bằng vật rắn',
     workPower: 'Công, công suất và hiệu suất',
     liquidPressure: 'Áp suất chất lỏng',
@@ -394,6 +402,8 @@ const vi = {
     tableEdge: 'Bi lăn khỏi mép bàn',
     gravityTiming: 'Đo g bằng cổng quang',
     fluidFall: 'Không khí và chân không',
+    ballRise: 'Quả bóng nổi',
+    kiteBalance: 'Diều trong gió',
     reactionRuler: 'Thước rơi',
     coastingCart: 'Xe đẩy sau khi buông tay',
     cargoTow: 'Tời kéo xe chở hàng',
@@ -418,6 +428,8 @@ const vi = {
       springLauncher: 'bệ phóng, xe đồ chơi, lò xo, giật lùi, định luật III Newton',
       fallMarker: 'quả tạ thép, vạch sơn, hai quãng đường rơi, thời gian qua vạch',
       twinDrop: 'hai quả tạ thép, độ cao thả, khối lượng, thời gian chạm đất',
+      ballRise: 'quả bóng nổi',
+      kiteBalance: 'thả diều, sợi dây diều, con diều trong gió',
     },
   },
   stage: {

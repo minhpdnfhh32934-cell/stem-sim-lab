@@ -22,6 +22,8 @@ const SCENES: Record<string, () => Promise<PhysicsScene>> = {
   hookeSpring: () => import('./spring/scenes').then((m) => m.hookeSpring),
   torqueBalance: () => import('./torque/scenes').then((m) => m.torqueBalance),
   fluidFall: () => import('./fluid/scenes').then((m) => m.fluidFall),
+  ballRise: () => import('./fluid/ballRise/scenes').then((m) => m.ballRise),
+  kiteBalance: () => import('./forces/kiteBalance/scenes').then((m) => m.kiteBalance),
   liquidPressure: () => import('./pressure/scenes').then((m) => m.liquidPressure),
   springPendulum: () => import('./spring/scenes').then((m) => m.springPendulum),
   simplePendulum: () => import('./pendulum/scenes').then((m) => m.simplePendulum),
@@ -77,6 +79,8 @@ export interface LessonSim {
   id: string;
   /** Starting values (SI) when opened from the row; omitted: the scene's defaults. */
   params?: Params;
+  /** Its name in this row, when the shared one (`lessonSims.<id>`) says what another lesson uses it for. */
+  name?: LocalizedText;
   /** The question this scene asks in the lesson row. */
   question?: LocalizedText;
 }
@@ -144,6 +148,23 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
     { id: 'fallMarker' },
     { id: 'twinDrop' },
   ],
+  fluidFall: [
+    { id: 'fluidFall', name: { vi: 'Rơi trong chất lưu', en: 'Falling in a fluid' } },
+    {
+      id: 'ballRise',
+      question: {
+        vi: 'Vì sao quả bóng nổi lên mà không nhanh mãi?',
+        en: 'Why does the rising ball stop speeding up?',
+      },
+    },
+    {
+      id: 'kiteBalance',
+      question: {
+        vi: 'Lực nâng có bằng trọng lượng của diều không?',
+        en: 'Is the lift equal to the kite’s weight?',
+      },
+    },
+  ],
 };
 
 /** The simulations of a lesson (none when it has only its own). */
@@ -168,6 +189,8 @@ const SUB_SIMS: Readonly<Record<string, string>> = {
   reactionRuler: 'freeFall',
   fallMarker: 'freeFall',
   twinDrop: 'freeFall',
+  ballRise: 'fluidFall',
+  kiteBalance: 'fluidFall',
 };
 
 /** The library topic a scene belongs to: itself, or the lesson of a simulation in its row. */

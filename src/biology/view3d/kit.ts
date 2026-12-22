@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import type { QualityTier } from '@/perf/tiers';
 import type { Insets } from '@/ui/three/frame';
+import { labelRuns } from '@/ui/labelRuns';
 import type { LabelObstacles } from '@/ui/three/labelLayer';
 import type { RendererLike } from '@/ui/three/renderer';
 import { enableKeyShadow, type LookPreset } from '@/ui/three/lighting';
@@ -341,7 +342,11 @@ export class SceneKit {
     const el = document.createElement('div');
     // The shared 3D tag look (ui.css): a glass pill, a heading pill, or a muted tick.
     el.className = LABEL_CLASS[variant];
-    el.textContent = text;
+    for (const run of labelRuns(text)) {
+      const part = document.createElement(run.sub ? 'sub' : 'span');
+      part.textContent = run.text;
+      el.append(part);
+    }
     if (priority !== undefined) el.dataset.labelPriority = String(priority);
     const o = new CSS2DObject(el);
     o.position.set(...at);

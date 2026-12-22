@@ -143,10 +143,22 @@ test('a lesson with several simulations: each one opens from the row over the st
     expect(overflow).toBeLessThanOrEqual(0);
   }
 
-  // "Lực cản của chất lưu" from the library is its own topic: no row.
+  // fluidFall from the library uses its own row; both new scenes open there.
   await library.getByRole('button', { name: 'Lực cản của chất lưu', exact: true }).click();
   await expect(title).toHaveText('Lực cản của chất lưu', { timeout: 20_000 });
-  await expect(row).toHaveCount(0);
+  const fluidNames = ['Rơi trong chất lưu', 'Quả bóng nổi', 'Diều trong gió'];
+  await expect(row.getByRole('tab')).toHaveText(fluidNames);
+  await row.getByRole('tab', { name: 'Quả bóng nổi', exact: true }).click();
+  await expect(title).toHaveText('Quả bóng nổi trong bể nước', { timeout: 20_000 });
+  await row.getByRole('tab', { name: 'Diều trong gió', exact: true }).click();
+  await expect(title).toHaveText('Diều đứng yên trong gió', { timeout: 20_000 });
+
+  // The same fluidFall link from freeFall must keep the freeFall row context.
+  await library.getByRole('button', { name: 'Rơi tự do', exact: true }).click();
+  await expect(row.getByRole('tab')).toHaveText(names);
+  await row.getByRole('tab', { name: 'Không khí và chân không', exact: true }).click();
+  await expect(title).toHaveText('Lực cản của chất lưu', { timeout: 20_000 });
+  await expect(row.getByRole('tab')).toHaveText(names);
 
   // A search finds a simulation that is no library topic, and opens it in its lesson's row.
   await library.getByRole('searchbox').fill('cổng quang');

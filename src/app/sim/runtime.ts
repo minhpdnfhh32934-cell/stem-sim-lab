@@ -139,7 +139,11 @@ class SimRuntime {
       const params: Params = { ...scene.defaults };
       const sources: Record<string, ParamSource> = {};
       for (const k of Object.keys(params)) sources[k] = 'default';
-      if (scene.usesGravity) params.g = useSettingsStore.getState().defaultGravity;
+      if (scene.usesGravity) {
+        params.g = useSettingsStore.getState().defaultGravity;
+        // Also for a scene whose own defaults leave g out: the Science Card must name it.
+        sources.g = 'default';
+      }
       // Only parameters the scene knows (a project file or problem cannot add others).
       const known = new Set([...Object.keys(params), ...scene.params.map((d) => d.key)]);
       for (const [k, v] of Object.entries(start.params ?? {})) {
