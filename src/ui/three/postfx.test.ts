@@ -153,9 +153,20 @@ describe('post-processing chain (High tier, discrete GPU)', () => {
     expect(renderer.getRenderTarget()).toBeNull();
     // The passes' own materials once, whatever scene comes next.
     compiled.length = 0;
+    const said = vi.spyOn(console, 'error');
     fx.setScene(new THREE.Scene());
     await fx.compileAsync();
     expect(into(passMaterial)).toEqual([]);
+    expect(said).not.toHaveBeenCalled();
+    // Ready means linked: the scene may be drawn without the chain, with other programs, meanwhile.
+    let linked = false;
+    Object.assign(renderer.info, { programs: [{ isReady: () => linked }] });
+    let ready = false;
+    const wait = fx.compileAsync().then(() => (ready = true));
+    await new Promise((done) => setTimeout(done, 30));
+    expect(ready).toBe(false);
+    linked = true;
+    await wait;
     fx.dispose();
     passMaterial.dispose();
   });

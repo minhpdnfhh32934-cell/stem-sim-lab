@@ -7,6 +7,7 @@ import type { RendererLike } from '@/ui/three/renderer';
 import hand from './hand.json';
 import facts from './places.json';
 import {
+  disposePlace,
   EYE,
   SKY_BITMAP_OPTIONS,
   configureSkyBitmapLoader,
@@ -201,6 +202,43 @@ describe('place sky resolution', () => {
     expect(warn).toHaveBeenCalledOnce();
     expect(renderer.initTexture).toHaveBeenCalledOnce();
     expectAllFreed(kit, track, start);
+  });
+});
+
+describe('a place closed while its 4K photo is on its way (#481)', () => {
+  it('frees that photo instead of giving it to a place nobody shows', async () => {
+    const { kit } = testKit();
+    const place = testPlace('field', '8k');
+    const old = vi.fn();
+    place.sky = textureFromSkyBitmap({ close: old } as unknown as ImageBitmap);
+    const close = vi.fn();
+    let arrive: ((texture: THREE.Texture) => void) | undefined;
+    const loadFallbackSky = () =>
+      new Promise<THREE.Texture>((done) => {
+        arrive = done;
+      });
+    enterPlace(
+      kit,
+      place,
+      { ground: 60, shadow: { center: [0, 5, 0], radius: 6 } },
+      { loadFallbackSky, warn: vi.fn() },
+    );
+    const renderer = {
+      initTexture: vi.fn(() => {
+        throw new Error('too large');
+      }),
+      getContext: () => ({ NO_ERROR: 0, isContextLost: () => false, getError: () => 0 }),
+    };
+    const prepared = kit.prepare(renderer as unknown as RendererLike);
+    await vi.waitFor(() => {
+      expect(arrive).toBeDefined();
+    });
+    kit.dispose();
+    disposePlace(place);
+    arrive?.(textureFromSkyBitmap({ close } as unknown as ImageBitmap));
+    await prepared;
+    expect(old).toHaveBeenCalledTimes(1);
+    expect(close).toHaveBeenCalledTimes(1);
   });
 });
 

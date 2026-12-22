@@ -49,6 +49,17 @@ describe('the studio light made off the page’s thread (#481)', () => {
     expect(worker().terminate).toHaveBeenCalled();
   });
 
+  it('settles without it when no worker may start', async () => {
+    vi.stubGlobal(
+      'Worker',
+      vi.fn(function () {
+        throw new DOMException('refused', 'SecurityError');
+      }),
+    );
+    await expect(studio.prepareStudio()).resolves.toBeUndefined();
+    expect(studio.studioPixels()).toBeNull();
+  });
+
   it('settles without it when the worker fails or says nothing: the page makes its own', async () => {
     vi.useFakeTimers();
     const ready = studio.prepareStudio();

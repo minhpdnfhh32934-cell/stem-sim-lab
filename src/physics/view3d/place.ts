@@ -40,6 +40,8 @@ export interface Place {
   skyResolution: '4k' | '8k';
   skyListeners: Set<(texture: THREE.Texture) => void>;
   skyFallback?: Promise<THREE.Texture>;
+  /** Nobody uses it any more: its textures are freed. */
+  released?: boolean;
   light: THREE.Texture;
   detail: THREE.Texture;
   things: Record<string, THREE.Texture>;
@@ -193,7 +195,8 @@ interface PlaceLoad {
 
 const loaded = new Map<string, PlaceLoad>();
 
-function disposePlace(place: Place): void {
+export function disposePlace(place: Place): void {
+  place.released = true;
   const { sky, light, detail, things } = place;
   for (const texture of [sky, light, detail, ...Object.values(things)]) texture.dispose();
   place.skyListeners.clear();
@@ -364,6 +367,10 @@ async function preparePlaceSky(
   try {
     const loadFallback = options.loadFallbackSky ?? ((id: PlaceId) => loadSkyTexture(id, false));
     const fallback = await (place.skyFallback ??= loadFallback(place.id));
+    if (place.released) {
+      fallback.dispose();
+      return;
+    }
     if (place.sky !== fallback) replaceSky(place, fallback);
     if (kit.isDisposed) return;
     renderSky(place.sky);

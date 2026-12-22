@@ -178,6 +178,18 @@ function materialsOf(pass: object): THREE.Material[] {
   });
 }
 
+/**
+ * Every program of the renderer is linked. `compileAsync` asks only for the one its material used
+ * last, which is another as soon as the scene is drawn without the chain meanwhile.
+ */
+async function programsReady(renderer: THREE.WebGLRenderer): Promise<void> {
+  const linking = () =>
+    (renderer.info.programs as { isReady(): boolean }[] | null | undefined)?.some(
+      (p) => !p.isReady(),
+    );
+  while (linking()) await new Promise((next) => setTimeout(next, 10));
+}
+
 /** The scene as `camera` draws it, for `compile`, which looks at every object it is given. */
 function drawnBy(scene: THREE.Scene, camera: THREE.Camera): THREE.Object3D {
   const part = new THREE.Object3D();
@@ -392,16 +404,18 @@ export function createPostFx(
             ...screen,
             compile(drawnBy(scene, hdrCamera), hdrCamera, scene),
             compile(normals, aoCamera, scene),
-            compile(quads(passes), forwardCamera),
+            ...(passes.length ? [compile(quads(passes), forwardCamera)] : []),
           ]);
         } finally {
           renderer.setRenderTarget(target);
         }
       };
-      return start().then(() => {
-        surface.dispose();
-        screenQuad.dispose();
-      });
+      return start()
+        .then(() => programsReady(renderer))
+        .finally(() => {
+          surface.dispose();
+          screenQuad.dispose();
+        });
     },
     render,
     degrade() {

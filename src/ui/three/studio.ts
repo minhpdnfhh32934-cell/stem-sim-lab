@@ -29,7 +29,13 @@ export function prepareStudio(): Promise<void> {
       resolve();
       return;
     }
-    const worker = new Worker(new URL('./studio.worker.ts', import.meta.url), { type: 'module' });
+    let worker: Worker;
+    try {
+      worker = new Worker(new URL('./studio.worker.ts', import.meta.url), { type: 'module' });
+    } catch {
+      resolve();
+      return;
+    }
     const done = () => {
       clearTimeout(timer);
       worker.terminate();

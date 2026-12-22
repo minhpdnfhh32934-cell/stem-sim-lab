@@ -170,14 +170,19 @@ export class ThreeHost {
     el.appendChild(this.canvas);
     // Studio lighting for every scene this renderer draws (none with a fake renderer).
     const light = () => {
-      if (this.disposed) return;
+      if (this.disposed || this.contextLost) return;
       this.env = o.quality.envMap
         ? createEnvironment(this.renderer)
         : { texture: null, dispose: () => undefined };
       this.request();
     };
-    if (o.quality.envMap && isWebGLRenderer(this.renderer)) void prepareStudio().then(light);
-    else light();
+    if (o.quality.envMap && isWebGLRenderer(this.renderer)) {
+      void prepareStudio()
+        .then(light)
+        .catch(() => {
+          this.opts().onFail();
+        });
+    } else light();
     this.camera = new THREE.PerspectiveCamera(o.fov, 1, o.near ?? 0.1, o.far ?? 400);
     // The camera draws every layer; picking rays test every layer (shells can be picked).
     seeAllLayers(this.camera);
@@ -294,6 +299,10 @@ export class ThreeHost {
    * `null`: the next scene is on its way, or there is none.
    */
   setScene(scene: THREE.Scene | null, dispose?: () => void): void {
+    if (this.disposed) {
+      dispose?.();
+      return;
+    }
     this.cancelCompilation();
     if (this.drawn) {
       this.replaced = this.disposeScene;
@@ -312,11 +321,18 @@ export class ThreeHost {
     this.request();
   }
 
-  /** Nothing of an earlier scene is shown any more. */
+  /** Nothing of an earlier scene is shown any more, the names drawn over it included. */
   private readonly hide = (): void => {
-    this.canvas.style.visibility = 'hidden';
+    this.show(false);
     this.freeReplaced();
   };
+
+  /** The canvas and the page-drawn layers over it, not their element: that one holds the focus. */
+  private show(on: boolean): void {
+    for (const layer of this.el.children) {
+      (layer as HTMLElement).style.visibility = on ? '' : 'hidden';
+    }
+  }
 
   private freeReplaced(): void {
     clearTimeout(this.hideTimer);
@@ -512,11 +528,16 @@ export class ThreeHost {
     this.raf = 0;
     if (this.disposed || this.contextLost || !this.env) return;
     const scene = this.scene;
+    let fx = this.postfx;
     if (scene) {
       // A place lights its scene with its own photo's light (`enterPlace`), else the studio.
       scene.environment =
         (scene.userData.environment as THREE.Texture | undefined) ?? this.env.texture;
-      if (!this.preparePrograms(scene, this.postfx)) return;
+      if (!this.preparePrograms(scene, fx)) {
+        // The chain came after this scene's first picture: drawn without it until it can be used.
+        if (!this.drawn) return;
+        fx = null;
+      }
     }
     const tw = this.tween;
     if (tw) {
@@ -538,7 +559,6 @@ export class ThreeHost {
     // Damping: keeps gliding (and asking for frames through 'change') until it settles.
     this.controls.update();
     if (!scene) return;
-    const fx = this.postfx;
     if (fx) {
       // Parts may have turned see-through since the last frame (fades): keep them out of AO.
       assignLayers(scene);
@@ -548,7 +568,7 @@ export class ThreeHost {
     } else {
       this.renderer.render(scene, this.camera);
     }
-    this.canvas.style.visibility = '';
+    if (this.canvas.style.visibility) this.show(true);
     this.frames++;
     this.drawn = true;
     // Before the labels are laid out: those of the old scene would push the new ones away.

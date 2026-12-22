@@ -8,7 +8,7 @@ import { LAYER } from './layers';
 import * as lighting from './lighting';
 import { lightRig } from './lighting';
 import { quality3d, type Quality3D } from './quality3d';
-import type { RendererFactory } from './renderer';
+import type { RendererFactory, RendererLike } from './renderer';
 import type { PostFx } from './postfx';
 import { fakeRenderer, withReducedMotion } from './testing';
 import { CAMERA_MOVE_MS, COARSE_PIXELS, useThreeHost, type ThreeHost } from './useThreeHost';
@@ -293,7 +293,7 @@ describe('useThreeHost', () => {
   });
 
   it('with the chain: compiles every scene for it, and never draws a stale one', async () => {
-    const { factory } = fakeRenderer();
+    const { factory, made } = fakeRenderer();
     const pending: ReturnType<typeof deferred<undefined>>[] = [];
     const later = () => {
       const task = deferred<undefined>();
@@ -327,6 +327,12 @@ describe('useThreeHost', () => {
     flush();
     // Its programs are others than the screen's: this scene is compiled again, for the chain.
     expect(compileFx).toHaveBeenCalledTimes(1);
+    // A new moment of the same scene meanwhile: shown without the chain, never held back.
+    const shown = out.host!.frames;
+    out.host!.request();
+    flush();
+    expect(out.host!.frames).toBe(shown + 1);
+    expect(made[0]?.render).toHaveBeenCalledTimes(shown + 1);
 
     out.host!.setScene(new THREE.Scene());
     flush();
@@ -459,6 +465,8 @@ describe('useThreeHost', () => {
     const first = new THREE.Scene();
     const second = new THREE.Scene();
     const canvas = made[0]!.domElement;
+    // The names the view draws over the picture (`LabelLayer`) belong to the scene they name.
+    const names = canvas.parentElement!.appendChild(document.createElement('div'));
     const freed: string[] = [];
     out.host!.setScene(first, () => freed.push('first'));
     flush();
@@ -483,6 +491,7 @@ describe('useThreeHost', () => {
     vi.advanceTimersByTime(60);
     vi.useRealTimers();
     expect(canvas.style.visibility).toBe('hidden');
+    expect(names.style.visibility).toBe('hidden');
     expect(freed).toEqual(['never drawn', 'first']);
     await act(async () => {
       pending.resolve(undefined);
@@ -493,6 +502,7 @@ describe('useThreeHost', () => {
     flush();
     expect(made[0]?.render).toHaveBeenLastCalledWith(second, out.host!.camera);
     expect(canvas.style.visibility).toBe('');
+    expect(names.style.visibility).toBe('');
     // The next one is ready in time: no blank, and the scene before it is freed once it is drawn.
     out.host!.setScene(first, () => freed.push('third'));
     expect(freed).toHaveLength(2);
@@ -543,6 +553,36 @@ describe('useThreeHost', () => {
     };
     render(<Host factory={failing} onFail={onFail} out={outBox()} />);
     expect(onFail).toHaveBeenCalledTimes(1);
+  });
+
+  it('a studio light that cannot be made reports the failure instead of an empty view', async () => {
+    const { factory } = fakeRenderer();
+    const real: RendererFactory = (options) =>
+      Object.setPrototypeOf(factory(options), THREE.WebGLRenderer.prototype) as RendererLike;
+    vi.spyOn(lighting, 'createEnvironment').mockImplementation(() => {
+      throw new Error('no memory');
+    });
+    const onFail = vi.fn();
+    render(<Host factory={real} out={outBox()} onFail={onFail} />);
+    await act(async () => {
+      await new Promise((done) => setTimeout(done));
+    });
+    expect(onFail).toHaveBeenCalledTimes(1);
+  });
+
+  it('a scene set after the host is gone is freed at once, without a timer', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const { factory } = fakeRenderer();
+    const out = outBox();
+    const view = render(<Host factory={factory} out={out} />);
+    const host = out.host!;
+    host.setScene(new THREE.Scene());
+    flush();
+    view.unmount();
+    const dispose = vi.fn();
+    host.setScene(new THREE.Scene(), dispose);
+    expect(dispose).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('a lost GPU context clears the compile timeout and is never retried', async () => {

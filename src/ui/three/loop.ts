@@ -27,10 +27,18 @@ const FPS_PUSH_MS = 400;
 export function frameMeter() {
   const monitor = new FrameMonitor(1 / 30);
   let lastFpsPush = frameClock();
+  let { coarse } = usePerfStore.getState();
   return {
     frame(now: number, elapsed: number): void {
       if (document.visibilityState !== 'visible') return;
       monitor.record(elapsed);
+      // Fewer pixels since the last frame, perhaps for another loop of the same view: they get
+      // their own chance before the next step down.
+      const latest = usePerfStore.getState().coarse;
+      if (latest !== coarse) {
+        coarse = latest;
+        monitor.resetOverload();
+      }
       if (monitor.overloaded) {
         report3dOverload();
         monitor.resetOverload();
