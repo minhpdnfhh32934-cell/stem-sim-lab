@@ -593,7 +593,7 @@ body[data-resizing] .splitter {
 }
 .stage__empty .empty__icon {
   color: var(--accent);
-  animation: float 5s ease-in-out infinite;
+  animation: float 5s ease-in-out 2;
 }
 .stage__phase-note {
   display: inline-flex;

@@ -34,9 +34,9 @@
   border-radius: 50%;
   opacity: 0.5;
   filter: blur(70px);
-  animation: none 26s ease-in-out infinite alternate;
+  animation: none 7s var(--ease-out);
 }
-/* They drift only with the effects on: still on the Low tier (phones, #402: battery). */
+/* They drift into place once, and only with the effects on: still on the Low tier (phones, #402: battery). */
 :root[data-fx='on']:not([data-motion='reduce']) .launch__blob {
   animation-name: launch-blob-drift;
 }
@@ -49,32 +49,22 @@
   top: 8vh;
   right: -12vmax;
   background: radial-gradient(circle, var(--launch-blob-2), transparent 68%);
-  animation-duration: 32s;
-  animation-delay: -8s;
+  animation-duration: 8s;
 }
 .launch__blob--3 {
   bottom: -16vmax;
   left: 22vw;
   background: radial-gradient(circle, var(--launch-blob-3), transparent 68%);
-  animation-duration: 29s;
-  animation-delay: -15s;
+  animation-duration: 6s;
 }
 .launch__blob--4 {
   top: 30vh;
   left: -14vmax;
   background: radial-gradient(circle, var(--launch-blob-4), transparent 68%);
-  animation-duration: 36s;
-  animation-delay: -4s;
 }
 @keyframes launch-blob-drift {
   from {
     transform: translate3d(-6vmax, -3vmax, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(7vmax, 4vmax, 0) scale(1.12);
-  }
-  to {
-    transform: translate3d(-3vmax, 7vmax, 0) scale(0.94);
   }
 }
 .launch__inner {
