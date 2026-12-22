@@ -57,16 +57,11 @@ export function configureSkyBitmapLoader(loader: THREE.ImageBitmapLoader): THREE
   return loader;
 }
 
-export type SkyTextureOrientation = 'image-loader' | 'bitmap-flipped';
-
-/** Mirrors TextureLoader's flip for 4K; a bitmap already flipped during decode must not flip again. */
-export function configureSkyTexture(
-  texture: THREE.Texture,
-  orientation: SkyTextureOrientation,
-): THREE.Texture {
+export function configureSkyTexture(texture: THREE.Texture): THREE.Texture {
   texture.mapping = THREE.EquirectangularReflectionMapping;
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.flipY = orientation === 'image-loader';
+  // The bitmap was flipped while it was decoded.
+  texture.flipY = false;
   texture.wrapS = THREE.RepeatWrapping;
   // Both skies are sampled at native scale by the same equirectangular backdrop and ground path.
   texture.generateMipmaps = false;
@@ -88,20 +83,10 @@ export function textureFromSkyBitmap(bitmap: ImageBitmap): THREE.Texture {
   return texture;
 }
 
-interface SkyLoaders {
-  loadBitmap: (path: string) => Promise<THREE.Texture>;
-  loadImage: (path: string) => Promise<THREE.Texture>;
-}
-
-function skyLoaders(): SkyLoaders {
-  return {
-    loadBitmap: async (path) => {
-      const loader = configureSkyBitmapLoader(new THREE.ImageBitmapLoader());
-      const bitmap = await loader.loadAsync(path);
-      return textureFromSkyBitmap(bitmap);
-    },
-    loadImage: (path) => new THREE.TextureLoader().loadAsync(path),
-  };
+/** Decoded off the page's thread: a picture element is decoded at its upload, on it (#481). */
+async function loadBitmap(path: string): Promise<THREE.Texture> {
+  const loader = configureSkyBitmapLoader(new THREE.ImageBitmapLoader());
+  return textureFromSkyBitmap(await loader.loadAsync(path));
 }
 
 /** Require a positively named discrete GPU; a debug override for post-FX cannot qualify it. */
@@ -122,14 +107,13 @@ export function placeCacheKey(id: PlaceId, use8k: boolean): string {
 export async function loadSkyTexture(
   id: PlaceId,
   use8k: boolean,
-  loaders: SkyLoaders = skyLoaders(),
+  load: (path: string) => Promise<THREE.Texture> = loadBitmap,
   warn: (message: string, error: unknown) => void = console.warn,
 ): Promise<THREE.Texture> {
   if (use8k) {
     let texture: THREE.Texture | undefined;
     try {
-      texture = await loaders.loadBitmap(url(`${id}/sky-8k.webp`));
-      configureSkyTexture(texture, 'bitmap-flipped');
+      texture = configureSkyTexture(await load(url(`${id}/sky-8k.webp`)));
       texture.userData.placeSkyResolution = '8k';
       return texture;
     } catch (error) {
@@ -137,10 +121,7 @@ export async function loadSkyTexture(
       warn(`Could not load ${id}/sky-8k.webp; falling back to sky.webp`, error);
     }
   }
-  const texture = configureSkyTexture(
-    await loaders.loadImage(url(`${id}/sky.webp`)),
-    'image-loader',
-  );
+  const texture = configureSkyTexture(await load(url(`${id}/sky.webp`)));
   texture.userData.placeSkyResolution = '4k';
   return texture;
 }

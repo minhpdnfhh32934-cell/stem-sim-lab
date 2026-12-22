@@ -35,6 +35,7 @@ import { PostFxGuard, disableTransmission, sceneWantsBloom } from './postfxSuppo
 import type { Quality3D } from './quality3d';
 import { isWebGLRenderer, type RendererFactory, type RendererLike } from './renderer';
 import { StageKeeper, currentTheme } from './stage';
+import { prepareStudio } from './studio';
 
 /** Where the camera goes and how far it may zoom from there. */
 export interface Placement extends CameraPose {
@@ -114,7 +115,8 @@ export class ThreeHost {
   /** Frames drawn so far. */
   frames = 0;
   private readonly el: HTMLElement;
-  private readonly env: Environment;
+  /** null: the studio's light is still being made (`studio.ts`); nothing is drawn before it. */
+  private env: Environment | null = null;
   private readonly stage = new StageKeeper();
   private postfx: PostFx | null = null;
   private readonly compiledScenes = new WeakSet<THREE.Scene>();
@@ -167,9 +169,15 @@ export class ThreeHost {
     this.canvas.className = o.canvasClass;
     el.appendChild(this.canvas);
     // Studio lighting for every scene this renderer draws (none with a fake renderer).
-    this.env = o.quality.envMap
-      ? createEnvironment(this.renderer)
-      : { texture: null, dispose: () => undefined };
+    const light = () => {
+      if (this.disposed) return;
+      this.env = o.quality.envMap
+        ? createEnvironment(this.renderer)
+        : { texture: null, dispose: () => undefined };
+      this.request();
+    };
+    if (o.quality.envMap && isWebGLRenderer(this.renderer)) void prepareStudio().then(light);
+    else light();
     this.camera = new THREE.PerspectiveCamera(o.fov, 1, o.near ?? 0.1, o.far ?? 400);
     // The camera draws every layer; picking rays test every layer (shells can be picked).
     seeAllLayers(this.camera);
@@ -483,7 +491,7 @@ export class ThreeHost {
     this.postfx?.dispose();
     this.postfx = null;
     this.stage.dispose();
-    this.env.dispose();
+    this.env?.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss?.();
     this.canvas.remove();
@@ -502,7 +510,7 @@ export class ThreeHost {
 
   private readonly render = (): void => {
     this.raf = 0;
-    if (this.disposed || this.contextLost) return;
+    if (this.disposed || this.contextLost || !this.env) return;
     const scene = this.scene;
     if (scene) {
       // A place lights its scene with its own photo's light (`enterPlace`), else the studio.
