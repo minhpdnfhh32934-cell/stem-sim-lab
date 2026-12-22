@@ -388,9 +388,9 @@ export async function downloadWebGemma(
   opts: { signal?: AbortSignal } = {},
 ): Promise<void> {
   const meta = webGemmaModel(modelId);
-  if (meta) await checkFreeSpace(meta.bytes);
   const task = async () => {
     if (opts.signal?.aborted) throw new Error('cancelled');
+    if (meta) await abortable(checkFreeSpace(meta.bytes), opts.signal);
     await loadIntoWorker(modelId, onProgress, opts.signal);
     // Never report "ready" for a model that would have to be downloaded again next time.
     if (meta && opfsAvailable() && !(await repoStored(meta.repo))) {
