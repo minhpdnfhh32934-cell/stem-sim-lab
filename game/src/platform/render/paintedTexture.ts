@@ -7,8 +7,9 @@ import * as THREE from 'three';
  * for again (a lost context, or `needsUpdate` once its words changed), it is painted again.
  */
 export class PaintedTexture extends THREE.CanvasTexture {
-  /** The version the card has. */
+  /** The version the card has, and the one on the canvas (-1: empty). */
   private copied = 0;
+  private painted = -1;
 
   constructor(
     private readonly w: number,
@@ -37,13 +38,15 @@ export class PaintedTexture extends THREE.CanvasTexture {
 
   private fill(): void {
     const canvas = this.source.data;
-    if (canvas.width > 0) return;
+    if (this.painted === this.version) return; // (its words may change before its upload)
     canvas.width = this.w;
     canvas.height = this.h;
     this.paint(canvas);
+    this.painted = this.version;
   }
 
   private empty(): void {
+    this.painted = -1;
     this.source.data.width = 0;
     this.source.data.height = 0;
   }

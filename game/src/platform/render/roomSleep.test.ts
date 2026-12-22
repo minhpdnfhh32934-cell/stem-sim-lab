@@ -119,6 +119,27 @@ describe('room sleep', () => {
     expect(t.sheen.layers.mask).toBe(1);
   });
 
+  it('a room woken anew while an earlier waking goes on is shown by the later one alone', async () => {
+    const t = setup();
+    const warmed: { done: () => void; wanted: () => boolean }[] = [];
+    vi.mocked(t.deps.warm).mockImplementation(
+      (_, wanted) => new Promise((done) => warmed.push({ done, wanted })),
+    );
+    t.sleep.judge(1, 0);
+    t.sleep.judge(4, 0); // waking
+    t.sleep.judge(0.5, 0); // asleep again
+    t.sleep.judge(4, 0); // waking anew
+    expect(warmed.map((w) => w.wanted())).toEqual([false, true]);
+    warmed[0]?.done();
+    await settle();
+    expect(t.sleep.rooms).toEqual({ asleep: [], waking: ['bay'] });
+    warmed[1]?.done();
+    await settle();
+    expect(t.sleep.isHidden('bay')).toBe(true);
+    t.sleep.judge(8, 0);
+    expect(t.bayShared.layers.mask).toBe(1);
+  });
+
   it('puts it back to sleep if the player turns away while it wakes', async () => {
     // 2026-12-13: after waking for good at 6.1 m (hidden), walking within 2.7 m (x = 8) shows it.
     const t = setup();

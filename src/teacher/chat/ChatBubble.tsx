@@ -28,8 +28,10 @@ export function ChatBubble() {
     setWasAsked(asked);
     if (asked && !open) setOpen(true);
   }
+  // The question goes too: asked again, it opens the bubble (and loads the chat) again.
   const withdraw = useCallback(() => {
     setOpen(false);
+    useTeacherStore.setState({ bubbleDraft: null });
   }, []);
   // The chat's code loads the first time it is opened.
   const loaded = useLoaded(

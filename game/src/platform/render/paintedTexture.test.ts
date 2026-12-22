@@ -24,4 +24,9 @@ it('is painted only when the card asks for it, and holds no canvas once the card
   texture.prepare();
   expect(paint).toHaveBeenCalledTimes(2);
   expect(texture.image.width).toBe(750);
+
+  // Its words change once more before the upload (the language switched): those are drawn.
+  texture.needsUpdate = true;
+  expect(texture.image.width).toBe(750);
+  expect(paint).toHaveBeenCalledTimes(3);
 });
