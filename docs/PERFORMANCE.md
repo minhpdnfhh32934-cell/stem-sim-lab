@@ -132,12 +132,13 @@ không quá 150 ms (`OLD_PICTURE_MS`, `useThreeHost.ts`): hình cũ không đư�
 
 | Bài (thanh trượt)                      | RTX 5060, mức Cao | Radeon 780M, mức Trung bình |
 | -------------------------------------- | ----------------- | --------------------------- |
-| Con lắc đơn (chiều dài dây)            | 2.655 → 0         | 2.696 → 0                   |
-| Rơi tự do, cảnh thật (độ cao ban đầu)  | 2.920 → 0         | 2.921 → 0                   |
-| Giao thoa sóng (khoảng cách hai nguồn) | 2.787 → 0         | 2.780 → 0                   |
-| Khuếch tán (số lỗ trên màng)           | 509 → 0           | 498 → 0                     |
+| Con lắc đơn (chiều dài dây)            | 2.466 → 0         | 2.727 → 0                   |
+| Rơi tự do, cảnh thật (độ cao ban đầu)  | 2.515 → 0         | 2.909 → 0                   |
+| Giao thoa sóng (khoảng cách hai nguồn) | 2.490 → 0         | 2.635 → 0                   |
+| Khuếch tán (số lỗ trên màng)           | 679 → 0           | 504 → 0                     |
 
-Khi làm chậm CPU 4 lần, các bài này rớt về hình 2D ngay lúc mở, nên chưa đo được 3D trên máy yếu.
+Card 780M, mức Trung bình, CPU làm chậm 4 lần (giả lập máy yếu): bản mới cũng không mất hình, lần khựng
+lâu nhất 139 ms. Nếu để tự chọn, app xếp máy như vậy vào mức Thấp và mở hình 2D.
 
 ## Chọn mức chất lượng tự động (Giai đoạn 1)
 
