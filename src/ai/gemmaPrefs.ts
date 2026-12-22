@@ -29,7 +29,7 @@ export const useGemmaPrefs = create<GemmaPrefsState>()(
   persist(
     (set) => ({
       answerLength: 'medium',
-      unloadAfterMin: 0,
+      unloadAfterMin: 5,
       setAnswerLength: (answerLength) => {
         set({ answerLength });
       },
@@ -39,7 +39,12 @@ export const useGemmaPrefs = create<GemmaPrefsState>()(
     }),
     {
       name: 'stemsim.gemma-prefs',
-      version: 1,
+      version: 2,
+      // Until version 2 "keep it loaded" was the default, so a saved 0 was not a choice (#481).
+      migrate: (saved) => {
+        const old = saved as Partial<GemmaPrefsState> | null;
+        return { ...old, unloadAfterMin: old?.unloadAfterMin || 5 };
+      },
       storage: createJSONStorage(() => localStorage),
       partialize: ({ answerLength, unloadAfterMin }) => ({ answerLength, unloadAfterMin }),
     },
