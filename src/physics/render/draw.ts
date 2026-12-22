@@ -101,6 +101,9 @@ export function drawGrid(
   const v = cam.visible();
   const major = niceStep(cam.scale, 90);
   const minor = major / 5;
+  // So far from 0 that a step is lost in rounding (a hand-edited file): the loops below would never end.
+  const far = Math.max(-v.xMin, v.xMax, -v.yMin, v.yMax);
+  if (far + minor / 2 === far) return;
   ctx.save();
   ctx.lineWidth = 1;
   const lines = (step: number, color: string) => {

@@ -136,6 +136,21 @@ describe('stage labels (UI-03)', () => {
   });
 });
 
+describe('the grid', () => {
+  it('is left out where its step is lost in rounding (it would never end)', () => {
+    const lines = (cx: number) => {
+      const r = recorder();
+      const cam = new Camera();
+      cam.cx = cx;
+      drawGrid(r.ctx, cam, colors, 'vi');
+      return r.fills().length;
+    };
+    expect(lines(1e6)).toBeGreaterThan(0);
+    expect(lines(1e30)).toBe(0);
+    expect(lines(-1e30)).toBe(0);
+  });
+});
+
 describe('stage pictures (UI-03, UI-04, UI-05, UI-15)', () => {
   it("a charge's sign inside its disc has no halo to thicken it", () => {
     const f = frame(electricField);
