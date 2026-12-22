@@ -37,6 +37,7 @@ function uiTexts() {
     'game/src/platform/ui/dom.ts',
     'game/src/platform/ui/DialogueView.ts',
     'game/src/platform/ui/MainMenu.ts',
+    'game/src/platform/ui/ExplainView.ts',
     'game/src/platform/ui/PauseMenu.ts',
     'game/src/platform/ui/settings.ts',
     'game/src/platform/ui/characterPage/CharacterPage.ts',
@@ -241,7 +242,7 @@ export function buildGameGuide() {
   add('controls', 'game/src/core/config.ts · game/src/platform/ui/ControlsPanel.ts', (l) => ({
     title: l === 'vi' ? 'Phím điều khiển' : 'Controls',
     text: [
-      `${l === 'vi' ? 'Phím điều khiển mặc định (đổi được trong Cài đặt → Điều khiển)' : 'Default controls (they can be changed in Settings → Controls)'}:\n${controls(ui, keys, l)}`,
+      `${l === 'vi' ? 'Phím điều khiển (mặc định di chuyển là tự chạy; Cài đặt → Điều khiển đổi được sang giữ Shift để chạy)' : 'Controls (moving runs by default; Settings → Controls can change that to holding Shift to run)'}:\n${controls(ui, keys, l)}`,
       l === 'vi'
         ? 'Điện thoại (P): 0–9 bấm số, E gọi hoặc cúp máy, G xóa một số, Q cất điện thoại; 114 là cứu hỏa, 113 là cảnh sát.'
         : 'Phone (P): 0–9 dial, E call or hang up, G delete a digit, Q put it away; 114 is the fire brigade, 113 the police.',
@@ -249,8 +250,8 @@ export function buildGameGuide() {
         ? 'Túi đồ (I): 1–9 hoặc con lăn chuột chọn ô trên thanh vật dụng, Q cất vào túi hoặc lấy ra; trong túi, Enter hoặc nhấp chuột chuyển cả chồng, Shift+Enter hoặc chuột phải tách một nửa. Đồ bảo hộ được mặc lên người và trả về giá treo hoặc thùng rác chứ không cất vào túi.'
         : 'Bag (I): 1–9 or the mouse wheel pick a hotbar slot, Q stows or takes out; in the bag Enter or a click moves a whole stack and Shift+Enter or a right click splits half. Protective gear is worn and put back on its rack or in the bin, not stowed in the bag.',
       l === 'vi'
-        ? `Hội thoại và chế độ Giải thích: nhấp chuột, E, Space hoặc Enter để sang câu tiếp theo; có nút ${ui('dialogue.auto', l)} và ${ui('dialogue.skip', l)}; Esc để đóng.`
-        : `Dialogue and Explain view: click, E, Space or Enter go to the next line; there are ${ui('dialogue.auto', l)} and ${ui('dialogue.skip', l)} buttons; Esc closes.`,
+        ? `Hội thoại: nhấp chuột, E, Space hoặc Enter để sang câu tiếp theo; có nút ${ui('dialogue.auto', l)} và ${ui('dialogue.skip', l)}; Esc để đóng. Bảng Giải thích (H cạnh một thí nghiệm): phím ← → hoặc hai nút "${ui('explain.prev', l)}", "${ui('explain.next', l)}" để chuyển bước; H hoặc Esc để đóng.`
+        : `Dialogue: click, E, Space or Enter go to the next line; there are ${ui('dialogue.auto', l)} and ${ui('dialogue.skip', l)} buttons; Esc closes. The Explain view (H beside an experiment): the ← → keys or the "${ui('explain.prev', l)}" and "${ui('explain.next', l)}" buttons change the step; H or Esc closes.`,
       l === 'vi'
         ? 'Màn hình cảm ứng có cần điều khiển ảo, kéo để nhìn quanh, nút hành động và nhìn bằng cách nghiêng máy; tay cầm (gamepad) cũng dùng được. Độ nhạy chuột chỉnh từ 0,25× đến 3× trong Cài đặt → Điều khiển.'
         : 'Touch screens have a virtual thumbstick, drag to look, action buttons and tilt-to-look; a gamepad works too. Look sensitivity goes from 0.25× to 3× in Settings → Controls.',

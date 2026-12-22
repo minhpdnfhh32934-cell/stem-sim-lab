@@ -14,6 +14,7 @@ const GAME = [
   'thay quang o dau',
   'Ở phòng chuẩn bị phải làm gì?',
   'Phòng Động học có thí nghiệm gì?',
+  'phong dong hoc co thi nghiem gi',
   'How do I open SimLab 3D?',
   'Where is Mr. Quang in the game?',
   'Em muốn tạo nhân vật của bạn trong SimLab 3D thì làm sao?',
@@ -35,6 +36,9 @@ const NOT_GAME = [
   'Thầy ra đề kiểm tra kiến thức động học cho em nhé.',
   'Khi phát hiện cháy thì phải gọi 114 đúng không?',
   'Trong phòng thực hành hóa học cần lưu ý gì về an toàn?',
+  'Mô phỏng động học của vật rơi tự do',
+  'Mo phong dong hoc cua vat roi tu do',
+  'mo phong quang hoc voi thau kinh hoi tu',
 ];
 
 describe('isGameQuestion', () => {

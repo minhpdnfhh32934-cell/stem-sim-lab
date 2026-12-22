@@ -25,7 +25,7 @@ const GROUPS: readonly { title: (t: Texts) => string; rows: readonly Row[] }[] =
       {
         keys: (b, t) =>
           [b.moveForward, b.moveLeft, b.moveBack, b.moveRight].map((c) => first(c, t)),
-        does: (t) => t.ui('controls.move', 'Walk (or the arrow keys)'),
+        does: (t) => t.ui('controls.move', 'Move (or the arrow keys)'),
       },
       {
         keys: (b, t) => [first(b.run, t)],

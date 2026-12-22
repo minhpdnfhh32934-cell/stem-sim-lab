@@ -32,7 +32,12 @@ export const MESSAGES_PER_S = 80;
 export const ROOM_ID = /^[A-HJ-NP-Z2-9]{6}$/;
 export const ROOM_ID_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-const id = z.string().min(1).max(128);
+const id = z
+  .string()
+  .min(1)
+  .max(128)
+  // Ids index plain objects: the names every object carries are none (rooms/protocol.rs the same).
+  .refine((s) => !(s in Object.prototype));
 // Zod 4 numbers are finite (no NaN, no ±Infinity).
 const finite = z.number();
 /** Names: trimmed, no control characters (shown as text, never as markup). */
@@ -158,12 +163,15 @@ export const SHARED_STATE_KEYS = [
 export const RoomEventSchema = z.discriminatedUnion('k', [
   z.object({ k: z.literal('hit'), target: id, speed: finite.min(0).max(100) }),
   z.object({ k: z.literal('throw'), item: id, scene: id, from: Vec, v: Vec }),
-  z.object({
-    k: z.literal('state'),
-    entityId: id,
-    key: z.enum(SHARED_STATE_KEYS),
-    value: z.union([z.boolean(), finite, z.string().max(8000)]),
-  }),
+  z
+    .object({
+      k: z.literal('state'),
+      entityId: id,
+      key: z.enum(SHARED_STATE_KEYS),
+      value: z.union([z.boolean(), finite, z.string().max(8000)]),
+    })
+    // The circuit reads it as true or not: a "true" would show a burst capacitor as whole.
+    .refine((e) => e.key !== 'ruptured' || typeof e.value === 'boolean'),
   z.object({
     k: z.literal('npc'),
     npc: id,

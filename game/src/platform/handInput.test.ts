@@ -73,7 +73,7 @@ describe('hands before the camera', () => {
     expect(moved(30, { walk: -1 })).toBeLessThan(-0.2);
     expect(moved(40, { walk: 1, run: true })).toBeGreaterThan(walked * 1.3);
     frames(1, null);
-    expect([game.input.stickX, game.input.stickY, game.input.isHeld('run')]).toEqual([0, 0, false]);
+    expect([game.input.stickX, game.input.stickY, game.input.handRun]).toEqual([0, 0, false]);
   });
 
   it('walks and runs as fast whichever way the run key works', async () => {
@@ -97,7 +97,7 @@ describe('hands before the camera', () => {
     for (const [i, moved] of (speeds[1] ?? []).entries()) {
       expect(moved).toBeCloseTo(speeds[0]?.[i] ?? 0, 3);
     }
-    expect(game.input.isHeld('run')).toBe(false);
+    expect(game.input.handRun).toBe(false);
   });
 
   it('turn right while walking, and the view comes back to level', async () => {
@@ -340,7 +340,7 @@ describe('hands before the camera', () => {
     frames(10, { walk: 1, run: true });
     openPanel(true);
     frames(1, { walk: 1, run: true });
-    expect([game.input.stickY, game.input.isHeld('run')]).toEqual([0, false]);
+    expect([game.input.stickY, game.input.handRun]).toEqual([0, false]);
     openPanel(false);
     frames(1, {}); // A sign held over the panel is not a new world command.
     expect(game.input.stickY).toBe(0);
@@ -465,17 +465,18 @@ describe('hands before the camera', () => {
     expect(player.pitch).toBeCloseTo(-1.45 + 0.3 * 1.2, 1);
   });
 
-  it('run held by a key goes on when the hand stops running', async () => {
+  it('a run key held meanwhile stays held when the hand stops running or is let down', async () => {
     const { game, frames } = await setup();
-    game.input.press('run');
     frames(5, { walk: 1, run: true });
+    expect(game.input.handRun).toBe(true);
+    game.input.press('run'); // a key, or the gamepad's button, after the hand's
     frames(5, { walk: 1 });
-    expect(game.input.isHeld('run')).toBe(true);
-    game.input.release('run');
-    frames(5, { walk: 1, run: true });
-    expect(game.input.isHeld('run')).toBe(true);
+    expect([game.input.handRun, game.input.isHeld('run')]).toEqual([false, true]);
+    game.setControl('runMode', 'auto');
     frames(5, { walk: 1 });
-    expect(game.input.isHeld('run')).toBe(false);
+    expect(game.input.handRun).toBe(true);
+    frames(5, {});
+    expect([game.input.handRun, game.input.isHeld('run')]).toEqual([false, true]);
   });
 
   it('paused, the hands do nothing, and nothing is made up for afterwards', async () => {
@@ -485,7 +486,7 @@ describe('hands before the camera', () => {
     game.pause();
     const { yaw } = player;
     frames(20, { walk: 1, run: true, lookX: 2, uses: 3 });
-    expect([game.input.stickY, game.input.isHeld('run')]).toEqual([0, false]);
+    expect([game.input.stickY, game.input.handRun]).toEqual([0, false]);
     game.resume();
     frames(30, { lookX: 2, uses: 3 });
     expect(player.yaw).toBeCloseTo(yaw, 5);

@@ -40,6 +40,21 @@ const COMMANDS: [&str; 8] = [
     "clear",
     "reset-station",
 ];
+/// Names every JavaScript object carries: the game keeps things in objects by id, so none is an id.
+const NO_IDS: [&str; 12] = [
+    "__defineGetter__",
+    "__defineSetter__",
+    "__lookupGetter__",
+    "__lookupSetter__",
+    "__proto__",
+    "constructor",
+    "hasOwnProperty",
+    "isPrototypeOf",
+    "propertyIsEnumerable",
+    "toLocaleString",
+    "toString",
+    "valueOf",
+];
 /// Entity states kept alike in every game of the room (`SHARED_STATE_KEYS`).
 const SHARED_STATE_KEYS: [&str; 10] = [
     "open",
@@ -210,7 +225,7 @@ fn text_max(v: &Value, max: usize) -> Option<Value> {
 /// `id`: a string of 1 to 128 characters.
 fn id(v: &Value) -> Option<Value> {
     let s = v.as_str()?;
-    (1..=128).contains(&js_len(s)).then(|| v.clone())
+    ((1..=128).contains(&js_len(s)) && !NO_IDS.contains(&s)).then(|| v.clone())
 }
 
 fn id_str(v: &Value) -> Option<String> {
@@ -456,7 +471,10 @@ fn event(v: &Value) -> Option<Value> {
         "state" => out
             .req("entityId", id)?
             .req("key", |v| one_of(v, &SHARED_STATE_KEYS))?
-            .req("value", state_value)?,
+            .req("value", |x| {
+                // The circuit reads a burst capacitor as true or not at all.
+                state_value(x).filter(|x| v["key"] != "ruptured" || x.is_boolean())
+            })?,
         "npc" => out
             .req("npc", id)?
             .req("view", view)?
@@ -661,6 +679,15 @@ mod tests {
         ] {
             let m = parse_client(&json!({ "t": "event", "event": event }));
             assert_eq!(m, Some(ClientMessage::Event(event.clone())), "{event}");
+        }
+        for (id, value) in [
+            ("__proto__", json!(true)),
+            ("constructor", json!(true)),
+            ("c1", json!("true")),
+            ("c1", json!(123)),
+        ] {
+            let state = json!({ "k": "state", "entityId": id, "key": "ruptured", "value": value });
+            assert_eq!(parse_client(&json!({ "t": "event", "event": state })), None);
         }
         // A key the event does not have is dropped; a missing required one fails it.
         let extra = json!({ "t": "event", "event": { "k": "npcFree", "npc": "t", "x": 1 } });

@@ -520,7 +520,7 @@ export class PlayerSystem implements GameSystem {
       analog > 0 ? -input.stickY : axis(input.isHeld('moveForward'), input.isHeld('moveBack'));
     const right =
       analog > 0 ? input.stickX : axis(input.isHeld('moveRight'), input.isHeld('moveLeft'));
-    const runKey = input.isHeld('run');
+    const runKey = input.isHeld('run') || input.handRun;
     if (!runKey) this.noRunTold = false;
     // Auto-run (the default): moving runs and the run key walks; else the run key runs.
     const autoRun = this.deps.runMode?.() === 'auto';

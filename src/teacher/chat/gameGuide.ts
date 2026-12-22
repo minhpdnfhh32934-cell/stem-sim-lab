@@ -26,11 +26,15 @@ function fold(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/giu, 'd').toLowerCase();
 }
 
-/** Folded words separated by single spaces ("Thầy Quang," → "thay quang"). */
+/**
+ * Folded words separated by single spaces ("Thầy Quang," → "thay quang"). "mo phong" becomes one word:
+ * it is "mô phỏng" (simulation), so "mo phong dong hoc" never names the room "phòng Động học".
+ */
 function words(text: string): string {
   return fold(text)
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
+    .trim()
+    .replace(/(?<![\p{L}\p{N}])mo phong(?![\p{L}\p{N}])/gu, 'mophong');
 }
 
 /** Lower case, accents kept, words separated by single spaces ("Bảng tuần hoàn?" → "bảng tuần hoàn"). */

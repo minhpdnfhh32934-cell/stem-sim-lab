@@ -899,3 +899,37 @@
   background: #3ecf74;
   color: #06210f;
 }
+
+/* A short, wide screen: High's dialog is taller than the screen; it scrolls inside and keeps
+   its choices in view at the bottom (a phone has no Esc). After the rules above, which it
+   narrows. */
+@media (height <= 520px) and (width >= 600px) {
+  .ultra-dialog {
+    max-height: calc(100dvh - 32px); /* the backdrop's padding (styles.css) */
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    gap: 10px;
+    padding: 14px 20px 0;
+  }
+
+  .ultra-bar {
+    padding-bottom: 6px;
+    font-size: 18px;
+  }
+
+  .ultra-specs td {
+    padding: 6px 4px;
+  }
+
+  .ultra-expect {
+    padding: 8px 12px;
+  }
+
+  .ultra-dialog .menu-dialog-actions {
+    position: sticky;
+    bottom: 0;
+    margin: 0 -20px;
+    padding: 10px 20px 14px;
+    background: inherit;
+  }
+}
