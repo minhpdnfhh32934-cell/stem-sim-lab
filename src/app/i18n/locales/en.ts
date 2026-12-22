@@ -781,6 +781,8 @@ const en: Messages = {
     measuring: 'Measuring performance…',
     remeasure: 'Measure again',
     benchmarkSummary: 'CPU {cpu} · 2D draw {draw} · WebGL2: {webgl} · {cores} threads',
+    card: 'Drawing with: {name} ({kind})',
+    chooseCard: 'Choose the graphics card',
     yes: 'yes',
     no: 'no',
     slowMotion: 'Slow motion ×{factor} to keep accuracy',
@@ -2567,9 +2569,9 @@ const en: Messages = {
         'Remembers more but is slower (especially Gemma on an integrated card) and uses free plans up faster (Groq, Gemini).',
     },
     gpu: {
-      title: 'Graphics card (GPU) running Gemma',
+      title: 'Graphics card (GPU) of SimLab',
       intro:
-        'If this computer has several graphics cards, you can choose the one that runs Gemma. A dedicated card is usually much faster; an integrated card saves battery.',
+        'If this computer has several graphics cards, you can choose the one that draws the simulations and runs Gemma. A dedicated card is usually much faster; an integrated card saves battery.',
       scanning: 'Looking for graphics cards…',
       scanFailed: 'Could not list the graphics cards ({detail}).',
       none: 'No hardware graphics card was found.',

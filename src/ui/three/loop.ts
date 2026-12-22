@@ -9,6 +9,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import { FrameMonitor } from '@/perf/frameMonitor';
+import { cancelFrame, frameClock, requestFrame } from '@/perf/frames';
 import { reportOverload, usePerfStore } from '@/perf/perfStore';
 
 export { prefersReducedMotion } from './availability';
@@ -20,7 +21,7 @@ export const MAX_FRAME_STEP = 0.1;
 const FPS_PUSH_MS = 400;
 
 /**
- * Calls `onFrame(dt)` every animation frame while `running` (dt in seconds, at most 0.1).
+ * Calls `onFrame(dt)` at most 60 times a second while `running` (dt in seconds, at most 0.1).
  * `onFrame` returning false stops the loop until `running` changes. Raw frame times go to a
  * `FrameMonitor` (30 fps budget) while the page is visible, and its smoothed rate to the perf
  * store every `FPS_PUSH_MS`; the store's fps goes back to null when the loop stops or unmounts.
@@ -33,7 +34,7 @@ export function useFrameLoop(running: boolean, onFrame: (dt: number) => unknown)
   useEffect(() => {
     if (!running) return;
     let raf = 0;
-    let prev = performance.now();
+    let prev = frameClock();
     let lastFpsPush = prev;
     const monitor = new FrameMonitor(1 / 30);
     const stopFps = () => {
@@ -58,11 +59,11 @@ export function useFrameLoop(running: boolean, onFrame: (dt: number) => unknown)
         stopFps();
         return;
       }
-      raf = requestAnimationFrame(step);
+      raf = requestFrame(step);
     };
-    raf = requestAnimationFrame(step);
+    raf = requestFrame(step);
     return () => {
-      cancelAnimationFrame(raf);
+      cancelFrame(raf);
       stopFps();
     };
   }, [running]);

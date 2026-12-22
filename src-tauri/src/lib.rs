@@ -39,6 +39,32 @@ fn app_info() -> AppInfo {
     AppInfo::current()
 }
 
+/// WebView2 is not told that its window was minimised: the page went on drawing, unseen (0.12.5: 86 %
+/// of a core on the launch page, #481). Hidden, it sleeps as a background tab does.
+#[cfg(windows)]
+fn sleep_while_minimised(window: &tauri::Window, event: &tauri::WindowEvent) {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use tauri::Manager;
+    static ASLEEP: AtomicBool = AtomicBool::new(false);
+    if !matches!(event, tauri::WindowEvent::Resized(_)) {
+        return;
+    }
+    let minimised = window.is_minimized().unwrap_or(false);
+    if ASLEEP.swap(minimised, Ordering::Relaxed) == minimised {
+        return;
+    }
+    let Some(page) = window.get_webview_window(window.label()) else {
+        return;
+    };
+    let page: &tauri::Webview = page.as_ref();
+    let _ = if minimised {
+        page.hide()
+    } else {
+        // Hiding took the keyboard away from the page.
+        page.show().and_then(|()| page.set_focus())
+    };
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let mut context = tauri::generate_context!();
@@ -49,6 +75,8 @@ pub fn run() {
     // Android only (#402): Save / Open read the dialog's `content://` URIs through it (`files.rs`).
     #[cfg(target_os = "android")]
     let builder = builder.plugin(tauri_plugin_fs::init());
+    #[cfg(windows)]
+    let builder = builder.on_window_event(sleep_while_minimised);
     builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())

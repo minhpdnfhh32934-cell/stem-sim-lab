@@ -1,12 +1,16 @@
+import { isTauri } from '@tauri-apps/api/core';
 import { Gauge, Keyboard, LayoutPanelLeft, Orbit, Palette, Type, Wind } from 'lucide-react';
+import { useIsAndroid } from '@/app/android/platform';
 import { LOCALES, formatNumber, useT } from '@/app/i18n';
 import { useLayoutStore } from '@/app/layout/layoutStore';
 import { ModeSwitch } from '@/app/learner/ModeSwitch';
 import { SHORTCUTS, formatChord, type ShortcutAction } from '@/app/shortcuts/shortcuts';
+import { useWorkspaceStore } from '@/app/workspaceStore';
 import { GRAVITY_PRESETS } from '@/core/constants';
 import { usePerfStore } from '@/perf/perfStore';
 import type { QualityPreference } from '@/perf/tiers';
 import { remeasure } from '@/perf/useStartupBenchmark';
+import { detectGpuRenderer, gpuClass } from '@/ui/three/gpuInfo';
 import {
   FONT_SCALES,
   useSettingsStore,
@@ -178,6 +182,12 @@ export function SimulationSettings() {
   const t = useT();
   const settings = useSettingsStore();
   const perf = usePerfStore();
+  // Only the Windows app can move to another card (src-tauri/src/gpu.rs).
+  const android = useIsAndroid();
+  const canChoose = isTauri() && !android;
+  const renderer = detectGpuRenderer();
+  // "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 …)" → its name.
+  const card = /^ANGLE \([^,]+, (.+?)(?: \(0x| Direct3D|,|\)$)/.exec(renderer)?.[1] ?? renderer;
 
   return (
     <>
@@ -231,6 +241,25 @@ export function SimulationSettings() {
           >
             {t('quality.remeasure')}
           </button>
+        </div>
+        <div className="settings-row">
+          <span className="muted">
+            {t('quality.card', {
+              name: card || '—',
+              kind: t(`project.machineInfoGpuKind.${gpuClass(renderer)}`),
+            })}
+          </span>
+          {canChoose && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                useWorkspaceStore.getState().setSettingsSection('gpu');
+              }}
+            >
+              {t('quality.chooseCard')}
+            </button>
+          )}
         </div>
       </fieldset>
 

@@ -8,6 +8,7 @@ import { Suspense, useEffect, useState } from 'react';
 import type { Bio3DLesson } from '@/biology/view3d/prefs';
 import { useShow3d } from '@/biology/view3d/support';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
+import { cancelFrame, requestFrame } from '@/perf/frames';
 import type { PhysicsScene } from '@/physics/types';
 import { SceneExplanation } from './SceneExplanation';
 import { sim } from './runtime';
@@ -15,7 +16,7 @@ import { StageCanvas } from './StageCanvas';
 import { StageSkeleton } from './StageSkeleton';
 
 /**
- * Advances the engine every animation frame (what `StageCanvas`'s loop does, minus drawing) while
+ * Advances the engine at most 60 times a second (what `StageCanvas`'s loop does, minus drawing) while
  * the run plays or a frame is owed; paused, it sleeps until the runtime wakes it (#402).
  */
 function useEngineClock(on: boolean): void {
@@ -27,18 +28,18 @@ function useEngineClock(on: boolean): void {
     const loop = (now: number) => {
       sim.tick(last < 0 ? 0 : (now - last) / 1000);
       last = now;
-      raf = sim.awake ? requestAnimationFrame(loop) : 0;
+      raf = sim.awake ? requestFrame(loop) : 0;
     };
     const wake = () => {
       if (raf) return;
       last = -1;
-      raf = requestAnimationFrame(loop);
+      raf = requestFrame(loop);
     };
     wake();
     const off = sim.onWake(wake);
     return () => {
       off();
-      cancelAnimationFrame(raf);
+      cancelFrame(raf);
     };
   }, [on]);
 }

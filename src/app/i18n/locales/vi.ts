@@ -785,6 +785,8 @@ const vi = {
     measuring: 'Đang đo hiệu năng máy…',
     remeasure: 'Đo lại',
     benchmarkSummary: 'CPU {cpu} · Vẽ 2D {draw} · WebGL2: {webgl} · {cores} luồng',
+    card: 'Đang vẽ bằng: {name} ({kind})',
+    chooseCard: 'Chọn card đồ họa',
     yes: 'có',
     no: 'không',
     slowMotion: 'Chuyển động chậm ×{factor} để giữ độ chính xác',
@@ -2548,9 +2550,9 @@ const vi = {
         'Nhớ nhiều hơn nhưng chậm hơn (nhất là Gemma trên card tích hợp) và dễ hết lượt hơn với gói miễn phí (Groq, Gemini).',
     },
     gpu: {
-      title: 'Card đồ họa (GPU) chạy Gemma',
+      title: 'Card đồ họa (GPU) của SimLab',
       intro:
-        'Máy có nhiều card đồ họa thì em chọn được card chạy Gemma. Card rời thường nhanh hơn nhiều; card tích hợp tiết kiệm pin hơn.',
+        'Máy có nhiều card đồ họa thì em chọn được card để SimLab vẽ mô phỏng và chạy Gemma. Card rời thường nhanh hơn nhiều; card tích hợp tiết kiệm pin hơn.',
       scanning: 'Đang quét card đồ họa của máy…',
       scanFailed: 'Chưa quét được card đồ họa ({detail}).',
       none: 'Không tìm thấy card đồ họa phần cứng nào.',

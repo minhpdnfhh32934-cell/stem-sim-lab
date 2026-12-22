@@ -6,6 +6,7 @@
  * client does the same in the page (src/ai/local/fetchClient.ts).
  */
 import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
+import { whileAnswering } from '../onDevice';
 import { cancelInRust, isMissingCommand } from '../transport';
 import { freeGemmaMemory } from '../webGemma';
 import { AiError, ShownText, toAiError } from '../types';
@@ -104,7 +105,7 @@ export class TauriLocalClient implements LocalRuntimeClient {
     });
     let answer: LocalChatResponse;
     try {
-      answer = await invoke<LocalChatResponse>(command, { request, onEvent });
+      answer = await whileAnswering(() => invoke<LocalChatResponse>(command, { request, onEvent }));
     } catch (e) {
       if (signal?.aborted) throw new AiError('cancelled', req.requestId);
       throw commandError(e);

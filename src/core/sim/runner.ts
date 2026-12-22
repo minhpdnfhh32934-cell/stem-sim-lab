@@ -112,7 +112,6 @@ export class EngineRunner {
     if (!paused && !finishedBefore) {
       const adv = this.clock.advance(frameSeconds, speed);
       const wanted = adv.steps + extraSteps;
-      throttled = adv.dropped > 0;
       alpha = adv.alpha;
       for (let i = 0; i < wanted; i++) {
         this.prev.set(this.curr);
