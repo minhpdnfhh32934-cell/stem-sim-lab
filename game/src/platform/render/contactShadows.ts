@@ -23,7 +23,7 @@ export class ContactShadows {
   private readonly ids: string[] = [];
   private enabled = false;
 
-  constructor(readonly capacity = 384) {
+  constructor(private capacity = 64) {
     const geometry = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2); // a unit disc's square
     const material = new THREE.MeshBasicMaterial({
       color: 0x000000,
@@ -68,7 +68,7 @@ export class ContactShadows {
     let slot = this.slots.get(id);
     const fresh = slot === undefined;
     if (slot === undefined) {
-      if (this.ids.length >= this.capacity) return; // shortcut: more vessels than slots go ungrounded
+      if (this.ids.length >= this.capacity) this.grow();
       slot = this.ids.length;
       this.ids.push(id);
       this.slots.set(id, slot);
@@ -98,6 +98,16 @@ export class ContactShadows {
     e[i + 14] = fz;
     e[i + 15] = 1;
     this.mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Twice the room: the card's buffer is freed with the old size and made again at the next draw. */
+  private grow(): void {
+    this.capacity *= 2;
+    const larger = new Float32Array(this.capacity * 16);
+    larger.set(this.mesh.instanceMatrix.array);
+    this.mesh.dispose();
+    this.mesh.instanceMatrix = new THREE.InstancedBufferAttribute(larger, 16);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   }
 
   /** `id`'s shadow gone: the last one takes its slot. */

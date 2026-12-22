@@ -370,7 +370,9 @@ describe('PhysicsSystem', () => {
     const h = await harness();
     h.load();
     h.run(0.2);
+    expect(h.physics.loose('lab/ball')).toBe(true);
     expect(h.physics.drive('lab/ball')).toBe(true);
+    expect(h.physics.loose('lab/ball')).toBe(false);
     expect(h.physics.drive('lab/bench')).toBe(false); // only dynamic bodies
     const pose = h.world.entity('lab/ball')!.pose.position;
     pose[0] = 1.5; // the driver (an experiment) puts it somewhere in mid-air
@@ -389,6 +391,9 @@ describe('PhysicsSystem', () => {
     h.run(1.5); // from rest at its pose: it falls to the floor there
     expect(h.ballBody().position[0]).toBeCloseTo(1.5, 3);
     expect(h.ballBody().position[1]).toBeCloseTo(BALL_R, 2);
+    expect(h.physics.loose('lab/ball')).toBe(true);
+    expect(h.physics.groundBelow('lab/ball')).toBeCloseTo(BALL_R, 2); // its own half height: it stands
+    expect(h.physics.groundBelow('lab/none')).toBe(Infinity);
   });
 
   it('does not step while not playing, and never after dispose', async () => {

@@ -412,7 +412,9 @@ export class Surfaces {
 
   private patch(material: THREE.MeshStandardMaterial, id: SurfaceId, s: Loaded): void {
     const set: SurfaceSet = SURFACE_SETS[id];
-    material.onBeforeCompile = (shader) => {
+    material.onBeforeCompile = (shader, renderer) => {
+      // The class's own first (the rooms' shade and bounce: roomShade.ts), which this one covers.
+      THREE.MeshStandardMaterial.prototype.onBeforeCompile.call(material, shader, renderer);
       Object.assign(shader.uniforms, {
         tTriColor: { value: s.color },
         tTriNormal: { value: s.normal },

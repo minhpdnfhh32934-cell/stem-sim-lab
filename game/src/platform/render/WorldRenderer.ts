@@ -127,6 +127,7 @@ import {
   setRoomShadeStrength,
   shadeMap,
   shadeRoomsOf,
+  withoutRoomShade,
 } from './roomShade';
 import { baseboards, tileImage, tiles } from './roomShell';
 import { WaterStreams } from './water';
@@ -190,7 +191,7 @@ interface EntityView {
    * light, a reveal: changed in place).
    */
   readonly shared: THREE.MeshStandardMaterial | null;
-  /** A free-standing glass vessel: a contact shadow under it (contactShadows.ts). */
+  /** A free-standing glass vessel: its contact shadow is round (contactShadows.ts). */
   readonly grounded: boolean;
   /** Where it was last seen, whether it was found standing there, its contact shadow shown (`rest`). */
   readonly rested: {
@@ -1226,8 +1227,7 @@ export class WorldRenderer implements GameSystem {
       group.quaternion.fromArray(blended ? this.drawnRotation : entity.pose.rotation);
       // A heavy object just set down shivers on its table and settles (drawing only).
       if (carry.shakeId === entity.id) group.position.y += settleShake(carry.shakeT, carry.shakeKg);
-      if (view.grounded) this.ground(view);
-      else this.rest(view, this.game.interaction.heldId === entity.id);
+      this.rest(view, this.game.interaction.heldId === entity.id);
     }
     // The body after what it holds is posed: its hands close on the held object where it is drawn.
     const heldId = this.game.interaction.heldId;
@@ -1302,8 +1302,11 @@ export class WorldRenderer implements GameSystem {
       this.walk.end();
     }
     // Phase N8a: the inspect window's piece or the completed model, in its rectangle, over it all.
-    if (this.studio.active)
-      this.studio.render(device, this.host.clientWidth, this.host.clientHeight);
+    if (this.studio.active) {
+      withoutRoomShade(() => {
+        this.studio.render(device, this.host.clientWidth, this.host.clientHeight);
+      });
+    }
   }
 
   /**
@@ -4034,6 +4037,7 @@ export class WorldRenderer implements GameSystem {
   /** Frees scene `sceneId`'s room shells, or every scene's without it. */
   private clearRooms(sceneId?: string): void {
     this.shadeSoon();
+    if (sceneId === undefined) setRoomShade(null); // another scene's, or none at all
     for (const [id, { group, materials, textures }] of [...this.sceneRooms]) {
       if (sceneId !== undefined && id !== sceneId) continue;
       if (this.city?.sceneId === id) this.dropCity();
@@ -4575,43 +4579,21 @@ export class WorldRenderer implements GameSystem {
   }
 
   /**
-   * A vessel's contact shadow under its drawn box's lowest point, as wide as the box; none while it
-   * is held or hidden (it would float). Assigns only: called every frame for a moving vessel.
-   */
-  private ground({ entity, group }: EntityView): void {
-    if (!group.visible || this.game.interaction.heldId === entity.id) {
-      this.contact.place(entity.id, 0, 0, 0, 0);
-      return;
-    }
-    const { size } = entity.item.visual;
-    // Indexed, not destructured: called every frame for a moving vessel.
-    const w = size[0];
-    const h = size[1];
-    const d = size[2];
-    const { x, y, z, w: s } = group.quaternion;
-    // Half the box's height in the world: its axes' vertical parts (the rotation's second row).
-    const reach =
-      (Math.abs(2 * (x * y + s * z)) * w +
-        Math.abs(1 - 2 * (x * x + z * z)) * h +
-        Math.abs(2 * (y * z - s * x)) * d) /
-      2;
-    const p = group.position;
-    this.contact.place(entity.id, p.x, p.y - reach, p.z, (Math.max(w, d) / 2) * CONTACT_SPREAD);
-  }
-
-  /**
-   * Loose apparatus' contact shadow (#481), only where it truly stands: put there once it has kept
-   * its place and something is right under it, gone as it is picked up or moves. What hangs, flies or
-   * floats on its track has none. Called every frame: a look at its place, one ray when it settles.
+   * A loose thing's contact shadow under its drawn box's lowest point, only where it truly stands:
+   * put there once it has kept its place and something is right under it, gone as it is picked up,
+   * moves or leaves the picture with its room. What hangs, is clamped, flies or floats on its track
+   * has none. Called every frame: a look at its place, one ray when it settles.
    */
   private rest(view: EntityView, held: boolean): void {
-    const { group, entity, rested } = view;
+    const { group, mesh, entity, rested } = view;
     const p = group.position;
     const still =
       !held &&
       group.visible &&
+      (mesh.layers.mask & 1) !== 0 && // drawn: its room neither asleep nor behind a shut door
       p.distanceToSquared(rested.at) < 1e-7 &&
-      Math.abs(rested.turn.dot(group.quaternion)) > 1 - 1e-6;
+      Math.abs(rested.turn.dot(group.quaternion)) > 1 - 1e-6 &&
+      this.game.physics.loose(entity.id);
     if (!still) {
       rested.at.copy(p);
       rested.turn.copy(group.quaternion);
@@ -4621,16 +4603,20 @@ export class WorldRenderer implements GameSystem {
       return;
     }
     if (rested.looked) return;
-    const below = this.game.physics.groundBelow(entity.id);
-    if (below === null) return; // its body comes a moment later
     rested.looked = true;
-    const { x, y, z, w: s } = group.quaternion;
     const [w, h, d] = entity.item.visual.size;
-    if (1 - 2 * (x * x + z * z) < 0.98) return; // on its side: its box is not what stands
-    if (below - h / 2 > RESTS_M) return;
+    const { x, y, z, w: s } = group.quaternion;
+    const up = 1 - 2 * (x * x + z * z);
+    // Half the box's height in the world: its axes' vertical parts (the rotation's second row).
+    const reach =
+      (Math.abs(2 * (x * y + s * z)) * w + Math.abs(up) * h + Math.abs(2 * (y * z - s * x)) * d) /
+      2;
+    if (this.game.physics.groundBelow(entity.id) - reach > RESTS_M) return;
     rested.shown = true;
-    const [rx, rz] = [w / 2 + REST_SPREAD_M, d / 2 + REST_SPREAD_M];
-    this.contact.place(entity.id, p.x, p.y - h / 2, p.z, rx, rz, 2 * Math.atan2(y, s));
+    const wide = (Math.max(w, d) / 2) * CONTACT_SPREAD;
+    const round = view.grounded || up < 0.98; // glass, or what lies on its side
+    const [rx, rz] = round ? [wide, wide] : [w / 2 + REST_SPREAD_M, d / 2 + REST_SPREAD_M];
+    this.contact.place(entity.id, p.x, p.y - reach, p.z, rx, rz, 2 * Math.atan2(y, s));
   }
 
   /**
@@ -4720,7 +4706,6 @@ export class WorldRenderer implements GameSystem {
       view,
       states.get(entityId, 'taken') !== true && states.get(entityId, 'drawn') !== true,
     );
-    if (view.grounded) this.ground(view);
     this.water.refresh(entityId, states.get(entityId, 'running') === true);
     const angle = states.get(entityId, 'param.angle');
     if (view.barrel && typeof angle === 'number') view.barrel.rotation.z = angle * DEG;

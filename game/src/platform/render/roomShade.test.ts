@@ -1,7 +1,14 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import rooms from '../../content/rooms.json';
 import { RoomDefinitionSchema } from '../../world/definitions';
-import { shadeMap } from './roomShade';
+import {
+  setRoomShade,
+  setRoomShadeStrength,
+  shadeMap,
+  shadeRoomsOf,
+  withoutRoomShade,
+} from './roomShade';
 
 const room = (id: string) => RoomDefinitionSchema.parse(rooms.find((r) => r.id === id));
 
@@ -50,6 +57,62 @@ describe('the soft shade where things meet (#481)', () => {
     if (!dark || !lit) throw new Error('no map');
     expect(at(dark, middle.x, middle.z).bounce).toBe(0);
     expect(at(lit, middle.x, middle.z).bounce).toBe(255);
+  });
+
+  it('a darkroom keeps its own to the wall, and so does the lit room beside it', () => {
+    const all = rooms.map((r) => RoomDefinitionSchema.parse(r));
+    const optics = all.find((r) => r.id.startsWith('phys') && r.dark);
+    if (!optics) throw new Error('no darkroom');
+    const lit = all.filter((r) => r.id.startsWith('phys') && !r.dark);
+    const map = shadeMap([optics, ...lit], []);
+    if (!map) throw new Error('no map');
+    /** As the card reads it: between the four texels round the place. */
+    const read = (x: number, z: number) => {
+      const near = [-0.05, 0.05].flatMap((dx) => [-0.05, 0.05].map((dz) => [dx, dz] as const));
+      return near.map(([dx, dz]) => at(map, x + dx, z + dz).bounce);
+    };
+    /** Just inside each wall of a room, at its middle. */
+    const faces = ({ bounds: { min, max } }: typeof optics) =>
+      [
+        [min[0] + 0.01, (min[2] + max[2]) / 2],
+        [max[0] - 0.01, (min[2] + max[2]) / 2],
+        [(min[0] + max[0]) / 2, min[2] + 0.01],
+        [(min[0] + max[0]) / 2, max[2] - 0.01],
+      ] as const;
+    for (const [x, z] of faces(optics)) expect(read(x, z)).toEqual([0, 0, 0, 0]);
+    for (const r of lit) {
+      for (const [x, z] of faces(r))
+        expect(read(x, z), `${r.id} ${x} ${z}`).toEqual([255, 255, 255, 255]);
+    }
+  });
+
+  it('frees each map as the next comes or none is left, and is off for what stands in no room', () => {
+    const shader = {
+      uniforms: {} as Record<string, { value: unknown }>,
+      vertexShader: '',
+      fragmentShader: '',
+    };
+    const renderer = {} as THREE.WebGLRenderer;
+    shadeRoomsOf(renderer);
+    new THREE.MeshStandardMaterial().onBeforeCompile(shader as never, renderer);
+    const strength = () => [shader.uniforms.uRoomShade?.value, shader.uniforms.uRoomBounce?.value];
+    let freed = 0;
+    for (let k = 0; k < 2; k++) {
+      setRoomShade(shadeMap([kinematics], []));
+      (shader.uniforms.tRoomShade?.value as THREE.Texture).addEventListener(
+        'dispose',
+        () => freed++,
+      );
+    }
+    expect(freed).toBe(1);
+    setRoomShade(null);
+    expect(freed).toBe(2);
+    setRoomShadeStrength(1, 0.9);
+    withoutRoomShade(() => {
+      expect(strength()).toEqual([0, 0]);
+    });
+    expect(strength()).toEqual([1, 0.9]);
+    setRoomShadeStrength(0, 0);
   });
 
   it('is nothing without a room', () => {

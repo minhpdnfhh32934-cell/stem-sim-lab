@@ -33,7 +33,7 @@ const OWN = WALL.dark * Math.exp(-OFF_M / WALL.reach);
 export interface ShadeMap {
   /**
    * Red: the shade on the floor; green: the room's height, 0 outside; blue: the walls' alone;
-   * alpha: whether light is thrown back in it (not in a darkroom).
+   * alpha: 0 in a darkroom (no light is thrown back there), 255 elsewhere.
    */
   readonly data: Uint8Array;
   readonly width: number;
@@ -58,6 +58,7 @@ export function shadeMap(
   const light = new Float32Array(width * height).fill(1);
   const walls = new Float32Array(width * height).fill(1);
   const data = new Uint8Array(width * height * 4);
+  for (let i = 3; i < data.length; i += 4) data[i] = 255;
   const lay = (f: Footprint, { dark, reach }: typeof WALL, on: readonly Float32Array[]) => {
     const [c, s] = [Math.cos(f.yaw), Math.sin(f.yaw)];
     const far = 4 * reach;
@@ -90,7 +91,17 @@ export function shadeMap(
     for (let j = Math.floor((min[2] - z0) / TEXEL_M); j < (max[2] - z0) / TEXEL_M; j++) {
       for (let i = Math.floor((min[0] - x0) / TEXEL_M); i < (max[0] - x0) / TEXEL_M; i++) {
         data[(j * width + i) * 4 + 1] = tall;
-        data[(j * width + i) * 4 + 3] = room.dark ? 0 : 255;
+      }
+    }
+  }
+  for (const { dark, bounds } of rooms) {
+    if (!dark) continue;
+    // A texel into its walls too: their inner faces read between two texels.
+    for (let j = Math.floor((bounds.min[2] - z0) / TEXEL_M) - 1; ; j++) {
+      if (j > (bounds.max[2] - z0) / TEXEL_M + 1) break;
+      for (let i = Math.floor((bounds.min[0] - x0) / TEXEL_M) - 1; ; i++) {
+        if (i > (bounds.max[0] - x0) / TEXEL_M + 1) break;
+        data[(j * width + i) * 4 + 3] = 0;
       }
     }
   }
@@ -121,7 +132,7 @@ export function shadeRoomsOf(renderer: THREE.WebGLRenderer): void {
 
 /** The map drawn from now on (null: none). */
 export function setRoomShade(map: ShadeMap | null): void {
-  if (uniforms.tRoomShade.value !== none) uniforms.tRoomShade.value.dispose();
+  uniforms.tRoomShade.value.dispose();
   uniforms.tRoomShade.value = none;
   if (!map) return;
   const texture = new THREE.DataTexture(map.data, map.width, map.height);
@@ -130,6 +141,18 @@ export function setRoomShade(map: ShadeMap | null): void {
   texture.needsUpdate = true;
   uniforms.tRoomShade.value = texture;
   uniforms.uRoomShadeBox.value.fromArray(map.box);
+}
+
+/** `draw`s something that stands in no room (the inspect window's piece) as it is. */
+export function withoutRoomShade(draw: () => void): void {
+  const { uRoomShade, uRoomBounce } = uniforms;
+  const [shade, bounce] = [uRoomShade.value, uRoomBounce.value];
+  setRoomShadeStrength(0, 0);
+  try {
+    draw();
+  } finally {
+    setRoomShadeStrength(shade, bounce);
+  }
 }
 
 /** How strong the shade is, and the light thrown back high on the walls (0: none of it). */
@@ -180,7 +203,8 @@ float roomBounce = 0.0;
   vec3 roomN = inverseTransformDirection( normal, viewMatrix );
   float upright = 1.0 - abs( roomN.y );
   vec2 roomUv = ( vRoomAt.xz + roomN.xz * ${OFF_M.toFixed(2)} - uRoomShadeBox.xy ) * uRoomShadeBox.zw;
-  vec4 room = texture2D( tRoomShade, roomUv );
+  vec3 room = texture2D( tRoomShade, roomUv ).rgb;
+  float lit = texture2D( tRoomShade, ( vRoomAt.xz - uRoomShadeBox.xy ) * uRoomShadeBox.zw ).a; // here, not off the wall
   float under = room.g * ${TALLEST_M.toFixed(1)} - vRoomAt.y; // below the ceiling
   float foot = max( vRoomAt.y, 0.0 );
   float shade = max( roomN.y, 0.0 ) * room.r * ( 1.0 - smoothstep( 0.03, 0.1, foot ) ) // on the floor
@@ -190,7 +214,7 @@ float roomBounce = 0.0;
   float inside = step( 0.001, room.g ) * step( - 0.2, vRoomAt.y );
   diffuseColor.rgb *= 1.0 - uRoomShade * min( shade, 0.8 ) * inside;
   // What the lamps throw on the floor and the ceiling comes back on the upper walls.
-  roomBounce = uRoomBounce * inside * room.a * mix( 0.4, 1.0, smoothstep( 0.1, 0.8, vRoomAt.y / max( room.g * ${TALLEST_M.toFixed(1)}, 1.0 ) ) );
+  roomBounce = uRoomBounce * inside * lit * mix( 0.4, 1.0, smoothstep( 0.1, 0.8, vRoomAt.y / max( room.g * ${TALLEST_M.toFixed(1)}, 1.0 ) ) );
 }`,
     )
     .replace(

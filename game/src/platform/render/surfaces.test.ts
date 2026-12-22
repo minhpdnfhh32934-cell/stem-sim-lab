@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { shadeRoomsOf } from './roomShade';
 import { QUALITY } from './quality';
 import { FINISHES } from './palette';
 import { FINISH_SURFACES, SURFACE_SETS, Surfaces, surfaceOf, type SurfaceId } from './surfaces';
@@ -79,14 +80,14 @@ describe('the patch', () => {
   }
 
   /** Runs a material's patch over three's own shader text. */
-  function compiled(material: THREE.MeshStandardMaterial) {
+  function compiled(material: THREE.MeshStandardMaterial, renderer = {} as THREE.WebGLRenderer) {
     const shader = {
       uniforms: {} as Record<string, { value: unknown }>,
       defines: {} as Record<string, string>,
       vertexShader: THREE.ShaderLib.standard.vertexShader,
       fragmentShader: THREE.ShaderLib.standard.fragmentShader,
     };
-    material.onBeforeCompile(shader as never, {} as THREE.WebGLRenderer);
+    material.onBeforeCompile(shader as never, renderer);
     return shader;
   }
 
@@ -113,6 +114,18 @@ describe('the patch', () => {
     }
     expect(shader.defines.TRI_AO).toBe(''); // concrete has an AO map
     expect(shader.uniforms.uTriScale?.value).toBe(SURFACE_SETS['floor-concrete'].scale);
+  });
+
+  it('keeps the rooms’ shade and bounce under a surface (#481)', () => {
+    const surfaces = loadedSurfaces();
+    const wall = new THREE.MeshStandardMaterial();
+    wall.userData.surface = 'plaster';
+    surfaces.adopt(new THREE.Mesh(new THREE.BoxGeometry(), wall));
+    const renderer = {} as THREE.WebGLRenderer;
+    shadeRoomsOf(renderer);
+    const { fragmentShader } = compiled(wall, renderer);
+    expect(fragmentShader).toContain('irradiance += roomBounce');
+    expect(fragmentShader).toContain('triSample( tTriColor');
   });
 
   it('takes every patch off when High is left', () => {
