@@ -148,6 +148,27 @@ describe('gamepad', () => {
     expect(game.explain.current).toBeNull();
   });
 
+  it('the button that opened a piece’s 3D window closes it, and opens it again', async () => {
+    const { game, frame, openPanel } = await setup();
+    const press = (...down: number[]) => {
+      frame(pad([0, 0, 0, 0], down));
+      openPanel(game.inspect.current !== null);
+    };
+    const piece = [...game.world.allEntities()].find((e) => typeof e.params.piece === 'string');
+    game.inspect.open(piece?.id ?? '');
+    openPanel(true);
+    expect(game.inspect.current).toBe(piece?.id);
+    press(0); // A: nothing in the world
+    expect(game.inspect.current).not.toBeNull();
+    for (const button of [11, 1]) {
+      game.inspect.open(piece?.id ?? '');
+      openPanel(true);
+      for (let i = 0; i < 3; i++) press(button);
+      expect(game.inspect.current).toBeNull();
+      press();
+    }
+  });
+
   it('a button held since before a pause stays out of it, whatever another button does', async () => {
     const { game, frame } = await setup();
     const runs = (...down: number[]) => {

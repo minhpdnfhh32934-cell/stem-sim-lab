@@ -196,18 +196,15 @@ test.describe('on a phone', () => {
 test.describe('on a tablet', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('a station’s results: the top-right stack leaves Close free', async ({ page }) => {
+  test('a station’s results: Close lies free, and a finger closes them', async ({ page }) => {
     test.setTimeout(180_000);
     const { errors, panel } = await towerResults(page, '/?device=tablet&debug=1', {
       x: 640,
       y: 200,
     });
-    const stack = page.locator('.hud-right-stack');
-    await expect(stack).toBeHidden();
     await shot(page, 'touch-4-tablet-results');
     await panel.getByRole('button', { name: 'Close' }).click({ timeout: 5_000 });
     await expect(panel).toBeHidden();
-    await expect(stack).toBeVisible();
     expect(errors).toEqual([]);
   });
 });

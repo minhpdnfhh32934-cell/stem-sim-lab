@@ -35,6 +35,8 @@ const RIGHT = 1 << 15;
 const bitsOf = (action: InputAction) =>
   PAD_BUTTONS.reduce((bits, [i, held]) => (held === action ? bits | (1 << i) : bits), 0);
 const EXPLAIN = bitsOf('explain');
+/** Either closes a piece's 3D window, as F and G do. */
+const INSPECT = bitsOf('examine') | bitsOf('secondary');
 /** An action is held while any of its buttons is (LB and the pressed stick both run). */
 const HOLDS = [...new Set(PAD_BUTTONS.map(([, action]) => action))].map(
   (action) => [action, bitsOf(action)] as const,
@@ -58,7 +60,7 @@ export function stickScale(x: number, y: number): number {
  * buttons hold the game's own actions (`PAD_BUTTONS`) — what the keys do, through the same
  * `InputState`. The first pad connected is read each frame; none, nothing happens. Menus and
  * panels are not driven by the pad (they want the mouse or a finger): while one is open only Start
- * works, and the button that opened "Explain" closes it.
+ * works, and the button that opened "Explain" or a piece's 3D window closes it.
  */
 export class GamepadInput implements GameSystem {
   readonly id = 'gamepad-input';
@@ -101,7 +103,9 @@ export class GamepadInput implements GameSystem {
     if (!away && (fresh & LEFT) !== 0) this.game.inventory.step(-1);
     if (!away && (fresh & RIGHT) !== 0) this.game.inventory.step(1);
     // A button pressed in a menu, or held since before it, does nothing once the menu has closed.
-    const heard = !away ? down : this.game.explain.current && !paused ? down & EXPLAIN : 0;
+    const { explain, inspect } = this.game;
+    const closes = (explain.current ? EXPLAIN : 0) | (inspect.current ? INSPECT : 0);
+    const heard = !away ? down : paused ? 0 : down & closes;
     this.hold(heard & (fresh | this.live));
     if (away) {
       if (this.walking) this.stopWalking();

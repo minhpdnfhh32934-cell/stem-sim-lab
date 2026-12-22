@@ -76,6 +76,30 @@ describe('hands before the camera', () => {
     expect([game.input.stickX, game.input.stickY, game.input.isHeld('run')]).toEqual([0, 0, false]);
   });
 
+  it('walks and runs as fast whichever way the run key works', async () => {
+    const { game, frames } = await setup();
+    const { player } = game.state;
+    const speeds = (['hold', 'auto'] as const).map((mode) => {
+      game.setControl('runMode', mode);
+      return ([{ walk: 1 }, { walk: 1, run: true }, { walk: -1 }] as const).map((play) => {
+        placePlayer(game, [-1, 0, 0], 0, 0);
+        frames(30, play);
+        const [, , from] = player.position;
+        frames(30, play);
+        const moved = from - player.position[2];
+        frames(30, {});
+        return moved;
+      });
+    });
+    const [walk = 0, run = 0, back = 0] = speeds[0] ?? [];
+    expect(run).toBeGreaterThan(walk * 1.3);
+    expect(back).toBeLessThan(0);
+    for (const [i, moved] of (speeds[1] ?? []).entries()) {
+      expect(moved).toBeCloseTo(speeds[0]?.[i] ?? 0, 3);
+    }
+    expect(game.input.isHeld('run')).toBe(false);
+  });
+
   it('turn right while walking, and the view comes back to level', async () => {
     const { game, frames } = await setup();
     const { player } = game.state;
@@ -138,11 +162,11 @@ describe('hands before the camera', () => {
   async function holding(owner: 0 | 1 = 0) {
     const { game, frames } = await setup();
     frames(120, {}); // the ball settles
-    const ball = 'physics-lab/steel-ball';
+    const ball = 'phys-kinematics/steel-ball';
     const released: string[] = [];
     game.events.subscribe('ObjectReleased', ({ reason }) => released.push(reason));
-    placePlayer(game, [-2.067, 0, -3.674]);
-    lookAt(game, [-2.067, 0.94, -4.474]);
+    placePlayer(game, [-3, 0, -3.8]);
+    lookAt(game, [-3, 0.94, -4.6]);
     frames(1, {});
     frames(2, { uses: 1, usesByHand: owner === 0 ? [1, 0] : [0, 1] });
     expect(game.interaction.heldId).toBe(ball);

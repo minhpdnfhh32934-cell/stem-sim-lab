@@ -29,7 +29,7 @@ export class HandInput implements GameSystem {
   /** The part of the look not yet shown. */
   private readonly owed = { x: 0, y: 0 };
   private walking = false;
-  /** The hand holds 'run', not a key or the gamepad. */
+  /** The hand holds the run key ('run'), not a key or the gamepad. */
   private running = false;
   /** What a hand pressed last frame: each sign is one press. */
   private readonly pressed: InputAction[] = [];
@@ -112,10 +112,12 @@ export class HandInput implements GameSystem {
       input.stickY = -play.walk;
       input.turnPitch -= state.player.pitch * Math.min(1, LEVEL * dt);
     } else if (this.walking) this.stopWalking();
-    if (play.run && !input.isHeld('run')) {
+    // With auto-run the run key walks: it is held for as long as the hands do not run.
+    const run = this.game.controls.runMode === 'auto' ? play.walk !== 0 && !play.run : play.run;
+    if (run && !input.isHeld('run')) {
       input.press('run');
       this.running = true;
-    } else if (!play.run && this.running) {
+    } else if (!run && this.running) {
       input.release('run');
       this.running = false;
     }
