@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import katex from 'katex';
 import { dopri5 } from '@/core/ode/dopri5';
 import { checkMisses, sliderEnds, sliderSweep } from '../testing';
 import { FC, ForcesEngine } from './engine';
@@ -91,8 +92,14 @@ describe('adding and resolving forces (VL10 Bài 13)', () => {
       e.readState(s);
       return { t: e.time(), x: s[FC.x] ?? NaN, y: s[FC.y] ?? NaN };
     };
-    const tiny = end({ ...base, count: 2, F1: 2e-10, F2: 3e-10, a1: 0, a2: 0, m: 0.1 });
+    const pull = { ...base, count: 2, F1: 2e-10, F2: 3e-10, a1: 0, a2: 0, m: 0.1 };
+    const tiny = end(pull);
     expect(tiny.x / (0.5 * 5e-9 * tiny.t ** 2)).toBeCloseTo(1, 12);
+    // The solution says the same as the picture, in formulas KaTeX can write.
+    const { answers, steps } = forceComposition.solve(pull, 'vi');
+    expect(answers.map((x) => x.id)).toContain('theta');
+    for (const step of steps)
+      katex.renderToString(step.tex ?? '', { throwOnError: true, strict: 'error' });
     const still = end({ ...base, count: 2, F1: 7, F2: 7, a1: 40 * D, a2: -140 * D, m: 0.1 });
     expect([still.x, still.y]).toEqual([0, 0]);
   });

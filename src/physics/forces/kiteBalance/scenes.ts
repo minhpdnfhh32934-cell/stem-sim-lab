@@ -10,7 +10,6 @@ import { SYM, both, sym } from '@/physics/common/symbols';
 import { texNum, texQty } from '@/physics/common/tex';
 import type { Answer, BodyDef, GraphDef, Params, PhysicsScene, Solution } from '@/physics/types';
 import { FC } from '@/physics/forces/engine';
-import { BALANCED } from '@/physics/forces/model';
 import {
   checkKiteBalance,
   kiteBalanceInput,
@@ -178,7 +177,7 @@ function card(p: Params): ScienceCardData {
   const checks = solve(p, 'vi').answers.filter((answer) => answer.check !== undefined);
   const verdicts = checks.map((answer) => compareCheck(answer.value, answer.check ?? Number.NaN));
   const deviation = Math.max(...verdicts.map((verdict) => verdict.deviation));
-  const agreed = verdicts.every((verdict) => verdict.agrees) && check.residual <= BALANCED;
+  const agreed = verdicts.every((verdict) => verdict.agrees) && check.balanced;
   return {
     title: TITLE,
     model: L(

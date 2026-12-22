@@ -33,8 +33,8 @@ export interface KiteBalanceCheck {
   drag: number;
   airForce: number;
   airAngle: number;
-  /** Size of the sum of the three forces (N): 0 for a kite at rest. */
-  residual: number;
+  /** Whether the three forces cancel, as they do for a kite at rest. */
+  balanced: boolean;
 }
 
 export interface KiteLayout {
@@ -155,6 +155,6 @@ export function checkKiteBalance(q: KiteBalanceInput): KiteBalanceCheck {
     drag,
     airForce,
     airAngle: Math.acos(drag / airForce),
-    residual: resultant(forceSet(kiteForceParams(q))).size,
+    balanced: resultant(forceSet(kiteForceParams(q))).balanced,
   };
 }

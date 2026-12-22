@@ -120,17 +120,20 @@ describe('kiteBalance in 3D', () => {
     expect(at('kite-stake-hook')).toEqual([...L.stake]);
     expect(at('kite-balance-ring')).toEqual([...L.balanceEnd]);
     expect(L.balanceEnd[2]).toBe(0);
-    // Looked at from the front, 40 % along the tube (between two marks): its surface is there.
-    const [x, y] = [0.4, 0.4].map(
-      (k, i) => (L.stake[i] ?? 0) + k * ((L.balanceEnd[i] ?? 0) - (L.stake[i] ?? 0)),
-    );
-    const ray = new THREE.Raycaster(
-      new THREE.Vector3(x, y, 1),
-      new THREE.Vector3(0, 0, -1),
-    ).intersectObjects(kit.scene.children, true);
-    const tube = ray.find((hit) => hit.object instanceof THREE.InstancedMesh);
-    expect(tube?.point.z).toBeGreaterThan(0.02);
-    expect(tube?.point.z).toBeLessThan(0.028);
+    // Looked at from the front: what is nearest at a share of the way along the tube.
+    const nearest = (share: number) => {
+      const [x, y] = [0, 1].map(
+        (i) => (L.stake[i] ?? 0) + share * ((L.balanceEnd[i] ?? 0) - (L.stake[i] ?? 0)),
+      );
+      return new THREE.Raycaster(new THREE.Vector3(x, y, 1), new THREE.Vector3(0, 0, -1))
+        .intersectObjects(kit.scene.children, true)
+        .find((hit) => hit.object instanceof THREE.InstancedMesh)?.point.z;
+    };
+    // Between two marks the tube itself, at the reading the pointer in front of it.
+    const tube = nearest(0.4) ?? NaN;
+    expect(tube).toBeGreaterThan(0.02);
+    expect(tube).toBeLessThan(0.028);
+    expect(nearest(kitePointer(p.T) / KITE_BALANCE_LENGTH)).toBeGreaterThan(tube + 0.005);
     expectAllFreed(kit, track, start);
   });
 
