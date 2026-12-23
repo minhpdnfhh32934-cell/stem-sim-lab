@@ -1,3 +1,5 @@
+import { quadRoots } from '@/core/math/quadratic';
+
 /**
  * One-degree-of-freedom motion under a constant driving force D and Coulomb friction
  * (static limit Fs, kinetic Fk), total inertia M:
@@ -29,15 +31,9 @@ export function accel1D(
 export function firstHit(s: number, v: number, a: number, target: number, max = Infinity): number {
   const A = 0.5 * a;
   const C = s - target;
-  let roots: number[];
-  if (Math.abs(A) < 1e-300) roots = v !== 0 ? [-C / v] : [];
-  else {
-    const disc = v * v - 4 * A * C;
-    if (disc < 0) return Infinity;
-    const r = Math.sqrt(disc);
-    roots = [(-v - r) / (2 * A), (-v + r) / (2 * A)];
-  }
-  const ok = roots.filter((t) => t > 1e-12 && t <= max);
+  // It turns back before the target, by however little.
+  if (v * v - 4 * A * C < 0) return Infinity;
+  const ok = quadRoots(C, v, A).filter((t) => t > 1e-12 && t <= max);
   return ok.length ? Math.min(...ok) : Infinity;
 }
 
@@ -113,6 +109,19 @@ export function advance1D(
     }
     s += v * tau + 0.5 * r.a * tau * tau;
     v = tau < h ? 0 : v + r.a * tau;
+    // A limit reached exactly at the end of the sub-interval, but for rounding: firstHit drops a
+    // root this close to the next start, so it would go on a whole step further.
+    const near = 1e-12 * (sMax - sMin + 1);
+    if ((v < 0 && s <= sMin + near) || (v > 0 && s >= sMax - near))
+      return {
+        s: v < 0 ? sMin : sMax,
+        v,
+        a,
+        friction,
+        hitLimit: true,
+        hitTime: elapsed + tau,
+        rest,
+      };
     h -= tau;
     elapsed += tau;
   }

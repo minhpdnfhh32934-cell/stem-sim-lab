@@ -28,6 +28,8 @@ export function useTrailingRedraw(
     const interval = 1000 / graphHz;
     const remaining = interval - (performance.now() - lastDraw.current);
     if (remaining <= 0 || urgent) {
+      if (timer.current !== null) clearTimeout(timer.current);
+      timer.current = null;
       lastDraw.current = performance.now();
       drawRef.current();
     } else if (timer.current === null) {

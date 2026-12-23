@@ -5,7 +5,6 @@ import { CHALLENGES } from '@/learn/challenges';
 import { graphDataWithGuides } from '@/app/sim/data';
 import { basketDopriAnalysis, basketLanding } from '@/physics/projectile/basketPhysics';
 import { PS } from '@/physics/projectile/engine';
-import { BASKET_DRAG_CHECK_TOL } from '@/physics/projectile/variants';
 import { compareCheck } from './tolerance';
 import '@/workers/engines';
 import { OPT_IN_3D } from '@/biology/view3d/prefs';
@@ -117,14 +116,11 @@ describe('physics registry', () => {
           engine.step();
         }
         expect(engine.finished?.() ?? false, `${id} ground event`).toBe(true);
-        expect(
-          compareCheck(landing.t, engine.time(), BASKET_DRAG_CHECK_TOL).agrees,
-          `${id} ground event time`,
-        ).toBe(true);
+        expect(compareCheck(landing.t, engine.time()).agrees, `${id} ground event time`).toBe(true);
         const state = new Float64Array(engine.stateSize);
         engine.readState(state);
         expect(
-          compareCheck(landing.x, state[PS.x] ?? Number.NaN, BASKET_DRAG_CHECK_TOL).agrees,
+          compareCheck(landing.x, state[PS.x] ?? Number.NaN).agrees,
           `${id} ground position`,
         ).toBe(true);
         expect(state[PS.y], `${id} ground position`).toBe(0);

@@ -62,6 +62,60 @@ describe('pulley engine and scene', () => {
     for (const a of sol.answers) if (a.check !== undefined) expect(a.check).toBeCloseTo(a.value, 8);
   });
 
+  it('ends at the exact instant when the end falls on a step', () => {
+    // Atwood 1 kg and 3 kg, g = 10: a = 5 m/s², 0.4 m after 0.4 s = 96 steps, at 2 m/s.
+    const e = new PulleyEngine();
+    e.reset({ config: 0, m1: 1, m2: 3, travel: 0.4, g: 10 });
+    for (let i = 0; i < 200 && !e.finished(); i++) e.step();
+    const st = new Float64Array(e.stateSize);
+    e.readState(st);
+    expect(e.time()).toBeCloseTo(0.4, 12);
+    expect(st[PU.v]).toBeCloseTo(2, 12);
+    expect(st[PU.s]).toBe(0.4);
+  });
+
+  it('keeps the tension of a held sample unknown when that moment is shown again', () => {
+    const e = new PulleyEngine();
+    e.reset({ ...pulley.defaults, g: 10 });
+    e.step();
+    e.input({ kind: 'dragStart', body: 0, x: 0, y: 0 });
+    e.input({ kind: 'dragMove', body: 0, x: 0.5, y: 0 });
+    e.step();
+    const held = new Float64Array(e.stateSize);
+    e.readState(held);
+    const at = e.time();
+    e.input({ kind: 'dragEnd', body: 0 });
+    for (let i = 0; i < 10; i++) e.step();
+    const now = new Float64Array(e.stateSize);
+    e.readState(now);
+    expect(now[PU.T_defined]).toBe(1);
+    e.writeState(held, at);
+    e.readState(now);
+    expect([now[PU.T], now[PU.T_defined]]).toEqual([0, 0]);
+    // Free again from here: the next step knows it, and a recording without the slot is a free one.
+    e.step();
+    e.readState(now);
+    expect(now[PU.T_defined]).toBe(1);
+    e.writeState(held.slice(0, PU.T_defined), at);
+    e.readState(now);
+    expect(now[PU.T_defined]).toBe(1);
+  });
+
+  it('rests as long again after going back to an earlier moment of the rest', () => {
+    const e = new PulleyEngine();
+    e.reset({ config: 0, m1: 2, m2: 2, g });
+    const half = new Float64Array(e.stateSize);
+    for (let i = 0; i < 120; i++) e.step();
+    e.readState(half);
+    const at = e.time();
+    for (let i = 0; i < 400 && !e.finished(); i++) e.step();
+    const end = e.time();
+    e.writeState(half, at);
+    expect(e.finished()).toBe(false);
+    for (let i = 0; i < 400 && !e.finished(); i++) e.step();
+    expect(e.time()).toBeCloseTo(end, 9);
+  });
+
   it('marks held tension undefined in the graph and Inspector', () => {
     const engine = new PulleyEngine();
     engine.reset(pulley.defaults);

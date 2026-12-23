@@ -64,6 +64,10 @@ export function geometry(q: PulleyInput, s: number) {
   }
 }
 
+/** The string's tension, NaN while it is held or between such a sample and the next one. */
+const tensionOf = (s: Float64Array): number =>
+  (s[PU.T_defined] ?? 1) >= 1 ? (s[PU.T] ?? 0) : Number.NaN;
+
 function view(p: Params): WorldBounds {
   const q = pulleyInput(p);
   const g0 = geometry(q, 0);
@@ -93,7 +97,7 @@ const props = (which: 1 | 2) => (s: Float64Array) => [
   {
     label: L('Lực căng dây', 'String tension'),
     symbol: 'T',
-    value: (s[PU.T_defined] ?? 1) >= 1 ? (s[PU.T] ?? 0) : Number.NaN,
+    value: tensionOf(s),
     unit: 'N',
   },
 ];
@@ -201,7 +205,8 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     'm₂',
   );
   if (opts.vectors) {
-    const T = state[PU.T] ?? 0;
+    // Unknown: no arrow.
+    const T = tensionOf(state) || 0;
     const k = vectorScale(Math.max(q.m1, q.m2) * q.g, 1, 0.5);
     arrow(
       ctx,
@@ -267,7 +272,7 @@ const graphs: GraphDef[] = [
       {
         id: 'T',
         label: L('T', 'T'),
-        value: (s) => ((s[PU.T_defined] ?? 1) >= 1 ? (s[PU.T] ?? 0) : Number.NaN),
+        value: tensionOf,
       },
       { id: 'Fms', label: L('F_ms', 'f'), value: (s) => s[PU.friction] ?? 0 },
     ],

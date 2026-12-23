@@ -701,6 +701,26 @@ describe('buttons pressed before the worker has answered', () => {
     expect(entry?.answers).toBeNull();
   });
 
+  it('does not call a new run touched because the one before it was', async () => {
+    const { deliver } = await openOnWorker('pulley');
+    sim.togglePlay();
+    sim.tick(1 / 60);
+    deliver();
+    sim.input({ kind: 'dragStart', body: 0, x: 0, y: 0 });
+    sim.tick(1 / 60);
+    deliver();
+    expect(sim.latest?.stats.intervened).toBe(true);
+    sim.togglePlay();
+    useRunLog.getState().clear('pulley');
+    sim.setParam('m2', 2);
+    // Played and paused before the first frame of the new run is back.
+    sim.togglePlay();
+    sim.togglePlay();
+    const entry = useRunLog.getState().rows.pulley?.at(-1);
+    expect(entry?.intervened).toBe(false);
+    expect(entry?.answers).not.toBeNull();
+  });
+
   it('logs that drag too when the learner resets or leaves before the answer', async () => {
     for (const leave of ['reset', 'shutdown', 'open'] as const) {
       useRunLog.getState().clear('coastingCart');

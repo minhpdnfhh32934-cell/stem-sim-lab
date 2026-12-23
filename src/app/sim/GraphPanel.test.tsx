@@ -137,6 +137,29 @@ describe('GraphPanel: a pinned run is drawn dashed beside the current one', () =
       run: { times: [0, 0.1], states: [Float64Array.of(0, 0, 0, 0), Float64Array.of(0, 0, 0, 0)] },
     });
   };
+  it('keeps a curve of the pinned run that the current one hides', async () => {
+    const p = { ...fluidFall.defaults, g: 9.81 };
+    const graph = fluidFall.graphs.find((g) => g.series.some((s) => s.when));
+    const optional = graph?.series.find((s) => s.when);
+    const choice = fluidFall.params.find((d) => d.kind === 'choice');
+    if (!graph || !optional?.when || !choice) throw new Error('fluidFall has no optional curve');
+    const values = (choice.choices ?? []).map((c) => ({ ...p, [choice.key]: c.value }));
+    const shows = values.find((v) => optional.when?.(v));
+    const hides = values.find((v) => !optional.when?.(v));
+    if (!shows || !hides) throw new Error('no choice changes the curve');
+    useSimStore.setState({ scene: fluidFall, params: shows });
+    useCompareStore.getState().pin({
+      sceneId: fluidFall.id,
+      tracks: [],
+      params: shows,
+      run: { times: [0, 0.1], states: [new Float64Array(64), new Float64Array(64)] },
+    });
+    const labels = await chartFor(fluidFall, hides);
+    expect(labels).not.toContain(optional.label.vi);
+    expect(labels).toContain(`${optional.label.vi} · đã ghim`);
+    useCompareStore.getState().clear();
+  });
+
   it('adds each shown curve again, dashed, named "đã ghim", in either shell', async () => {
     pin();
     const first = freeFall.graphs[0]?.series ?? [];

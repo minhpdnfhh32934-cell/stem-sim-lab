@@ -50,6 +50,16 @@ describe('useTrailingRedraw', () => {
     expect(drawn).toEqual([0, 1, 2]);
   });
 
+  it('a draw at once takes the place of the one that was waiting', async () => {
+    vi.useFakeTimers();
+    const view = render(<Harness revision={0} graph="speed" />);
+    view.rerender(<Harness revision={1} graph="speed" />);
+    expect(vi.getTimerCount()).toBe(1);
+    view.rerender(<Harness revision={2} graph="speed" urgent />);
+    await act(() => vi.advanceTimersByTime(200));
+    expect(drawn).toEqual([0, 2]);
+  });
+
   it('replaces a pending draw on graph change and cancels it on unmount', async () => {
     vi.useFakeTimers();
     const view = render(<Harness revision={0} graph="speed" />);

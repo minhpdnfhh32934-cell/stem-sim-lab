@@ -85,7 +85,8 @@ export const Stage = memo(function Stage() {
       error: s.error,
       validation: s.validation,
       intervened: s.intervened,
-      finished: s.finished,
+      // Not while the learner looks at an earlier moment of it.
+      finished: s.finished && (s.scrubTime === null || s.scrubTime >= s.duration),
       stopwatch: s.stopwatch,
       vectors: s.vectors,
       trail: s.trail,

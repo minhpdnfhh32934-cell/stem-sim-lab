@@ -49,7 +49,7 @@ export function GraphPanel() {
       },
     [picked, shownKey],
   );
-  if (!scene || !graph) {
+  if (!scene || !picked || !graph) {
     return (
       <EmptyState icon={ChartSpline} compact>
         {t('bottom.graphsEmpty')}
@@ -84,6 +84,7 @@ export function GraphPanel() {
         <Chart
           key={`${scene.id}-${graph.id}-${shownKey}-${ghost ? 'pin' : ''}`}
           graph={graph}
+          full={picked}
           ghost={ghost}
         />
       )}
@@ -91,7 +92,16 @@ export function GraphPanel() {
   );
 }
 
-function Chart({ graph, ghost }: { graph: GraphDef; ghost: Ghost | null }) {
+function Chart({
+  graph,
+  full,
+  ghost,
+}: {
+  graph: GraphDef;
+  /** The graph with the series this run hides too: the pinned run may have shown them. */
+  full: GraphDef;
+  ghost: Ghost | null;
+}) {
   const t = useT();
   const L = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
@@ -112,10 +122,10 @@ function Chart({ graph, ghost }: { graph: GraphDef; ghost: Ghost | null }) {
   // The pinned run's series that its own parameters showed, from its own samples.
   const pinned = useMemo(() => {
     if (!ghost) return null;
-    const g = { ...graph, series: visibleSeries(graph, ghost.params) };
+    const g = { ...full, series: visibleSeries(full, ghost.params) };
     const run = { ...ghost.run, length: ghost.run.times.length };
     return { graph: g, data: graphData(g, ghost.params, 4000, run) };
-  }, [graph, ghost]);
+  }, [full, ghost]);
 
   // Create the plot (again on theme/locale/graph change).
   useEffect(() => {
@@ -198,7 +208,8 @@ function Chart({ graph, ghost }: { graph: GraphDef; ghost: Ghost | null }) {
           })),
           // Same hue as its current curve, dashed (dotted under a curve that is dashed already).
           ...(pinned?.graph.series.map((s) => {
-            const i = graph.series.findIndex((c) => c.id === s.id);
+            const shown = graph.series.findIndex((c) => c.id === s.id);
+            const i = shown < 0 ? full.series.findIndex((c) => c.id === s.id) : shown;
             return {
               label: `${L(s.label)} · ${t('stage.pinnedRun')}`,
               stroke: css(SERIES_VARS[Math.max(0, i) % SERIES_VARS.length] ?? '--chart-1'),
@@ -247,7 +258,7 @@ function Chart({ graph, ghost }: { graph: GraphDef; ghost: Ghost | null }) {
       plotRef.current?.destroy();
       plotRef.current = null;
     };
-  }, [graph, pinned, theme, locale, t, L, guideLabels]);
+  }, [graph, full, pinned, theme, locale, t, L, guideLabels]);
 
   const revision = useMemo(
     () => [dataVersion, scrubTime, params, graph, pinned],

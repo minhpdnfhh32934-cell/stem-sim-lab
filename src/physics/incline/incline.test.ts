@@ -278,6 +278,22 @@ describe('incline engine', () => {
   });
 });
 
+describe('a pull that balances the slope but for rounding', () => {
+  it('formula, engine and cross-check leave the surface at the same instant', () => {
+    // sin 30° · 1 kg · 10 m/s² against 5 N: a is 10⁻¹⁵ or so, not 0, and 5 m at 7 m/s take 5/7 s.
+    const p = { ...inclinedPlane.defaults, m: 1, theta: deg(30), F: 5, beta: 0, muS: 0, muK: 0 };
+    const run = { ...p, g: 10, s0: 0, v0: 7, length: 5 };
+    const q = inclineInput(run);
+    expect(accelFor(q, 7).a).not.toBe(0);
+    expect(segments(q)[0]?.t1).toBeCloseTo(5 / 7, 12);
+    expect(numericEnd(q)?.t).toBeCloseTo(5 / 7, 9);
+    const e = new InclineEngine();
+    e.reset(run);
+    for (let i = 0; i < 1000 && !e.finished(); i++) e.step();
+    expect(e.time()).toBeCloseTo(5 / 7, 12);
+  });
+});
+
 describe('incline cross-checks (#112)', () => {
   // Inputs where the DOPRI5 check missed the end of the track (the body passes it, then would
   // stop): it reported the stop (1,644 s; 0,136 s) instead of the end (1,158 s; 0,0777 s).

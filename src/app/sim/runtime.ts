@@ -491,7 +491,9 @@ class SimRuntime {
     });
     usePerfStore.getState().setTimeScale(1);
     useWorkspaceStore.setState({ playing: false, simTime: 0 });
-    this.runTouched = false; // after the run log has read it
+    // After the run log has read them: the last frame of the old run says nothing about the new one.
+    this.runTouched = false;
+    this.latest = null;
     this.wake();
     this.ask(this.host, 0, 1, true);
     this.updateCard();

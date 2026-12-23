@@ -6,6 +6,12 @@ import { sim } from './runtime';
 /** Times, then one column per curve (null: no value then). */
 export type GraphData = [number[], ...(number | null)[][]];
 
+/** Every k-th of n samples and always the last one: it is where the run ended. */
+export function* sampled(n: number, stride: number): Generator<number> {
+  for (let i = 0; i < n; i += stride) yield i;
+  if (n > 0 && (n - 1) % stride !== 0) yield n - 1;
+}
+
 /**
  * Builds uPlot data arrays [t, s1, s2, …] from the recorded history: recorded states only, at
  * most `maxPoints` of them (every k-th). 4000 keeps ≥ 15 points per period of a 0,3 s
@@ -21,7 +27,7 @@ export function graphData(
   const stride = Math.max(1, Math.ceil(n / maxPoints));
   const seriesCols: (number | null)[][] = graph.series.map(() => []);
   const cols: GraphData = [[], ...seriesCols];
-  for (let i = 0; i < n; i += stride) {
+  for (const i of sampled(n, stride)) {
     const s = h.states[i];
     const t = h.times[i];
     if (!s || t === undefined) continue;
@@ -89,8 +95,7 @@ export function phaseData(
     const s = h.states[i];
     if (s) graph.series.forEach((ser, k) => series[k]?.push([axis.value(s, p), ser.value(s, p)]));
   };
-  for (let i = 0; i < n; i += stride) add(i);
-  if ((n - 1) % stride !== 0) add(n - 1);
+  for (const i of sampled(n, stride)) add(i);
   // The last recorded state at or before the scrubbed time (times only grow).
   let i = n - 1;
   if (at !== null) {

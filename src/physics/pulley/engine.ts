@@ -70,7 +70,10 @@ export class PulleyEngine implements SimulationEngine<Params> {
   private ended = false;
   private q: PulleyInput = pulleyInput({});
   private drag: number | null = null;
-  private rest = 0;
+  /** When it came to rest, null while it moves. */
+  private restSince: number | null = null;
+  /** False from the moment it is held: the string's tension then depends on the hand. */
+  private tensionKnown = true;
 
   reset(p: Params): void {
     this.q = pulleyInput(p);
@@ -79,7 +82,8 @@ export class PulleyEngine implements SimulationEngine<Params> {
     this.v = 0;
     this.ended = false;
     this.drag = null;
-    this.rest = 0;
+    this.restSince = null;
+    this.tensionKnown = true;
     const r = accel1D(reduce(this.q), 0);
     this.a = r.a;
     this.friction = r.friction;
@@ -95,6 +99,8 @@ export class PulleyEngine implements SimulationEngine<Params> {
       this.v += acc * h;
       this.s = Math.min(this.q.travel, Math.max(-this.q.travel, this.s + this.v * h));
       this.a = acc;
+      this.tensionKnown = false;
+      this.restSince = null;
       return;
     }
     const r = advance1D(reduce(this.q), this.s, this.v, h, -this.q.travel, this.q.travel);
@@ -102,7 +108,9 @@ export class PulleyEngine implements SimulationEngine<Params> {
     this.v = r.v;
     this.a = r.a;
     this.friction = r.friction;
-    this.rest = r.rest > 0 ? this.rest + r.rest : 0;
+    this.tensionKnown = true;
+    if (r.rest > 0) this.restSince ??= this.t - r.rest;
+    else this.restSince = null;
     if (r.hitLimit) {
       this.ended = true;
       this.t = stepStart + (r.hitTime ?? h);
@@ -117,11 +125,10 @@ export class PulleyEngine implements SimulationEngine<Params> {
     out[PU.s] = this.s;
     out[PU.v] = this.v;
     out[PU.a] = this.ended ? 0 : this.a;
-    const tensionDefined = this.drag === null;
-    out[PU.T] = tensionDefined ? tension(this.q, this.ended ? 0 : this.a) : 0;
+    out[PU.T] = this.tensionKnown ? tension(this.q, this.ended ? 0 : this.a) : 0;
     out[PU.friction] = this.friction;
     out[PU.ended] = this.ended ? 1 : 0;
-    out[PU.T_defined] = tensionDefined ? 1 : 0;
+    out[PU.T_defined] = this.tensionKnown ? 1 : 0;
   }
 
   writeState(st: Float64Array, t: number): void {
@@ -130,6 +137,9 @@ export class PulleyEngine implements SimulationEngine<Params> {
     this.a = st[PU.a] ?? 0;
     this.friction = st[PU.friction] ?? 0;
     this.ended = (st[PU.ended] ?? 0) > 0.5;
+    this.tensionKnown = (st[PU.T_defined] ?? 1) >= 1;
+    // Still moving at that moment.
+    if (this.restSince !== null && t < this.restSince) this.restSince = null;
     this.t = t;
   }
 
@@ -138,6 +148,7 @@ export class PulleyEngine implements SimulationEngine<Params> {
       case 'dragStart':
         this.ended = false;
         this.drag = this.s;
+        this.tensionKnown = false;
         this.dragOrigin = { body: msg.body, x: msg.x, y: msg.y, s: this.s };
         return true;
       case 'dragMove': {
@@ -168,6 +179,8 @@ export class PulleyEngine implements SimulationEngine<Params> {
   private dragOrigin: { body: number; x: number; y: number; s: number } | null = null;
 
   finished(): boolean {
-    return this.drag === null && (this.ended || this.rest > 1);
+    return (
+      this.drag === null && (this.ended || (this.restSince !== null && this.t - this.restSince > 1))
+    );
   }
 }
