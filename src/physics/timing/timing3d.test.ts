@@ -507,13 +507,26 @@ describe('the falling ruler in 3D', () => {
       const file = join(process.cwd(), 'public', 'places', 'people', name);
       const raw = readFileSync(`${file}.glb`);
       const gltf = JSON.parse(raw.toString('utf8', 20, 20 + raw.readUInt32LE(12))) as {
-        meshes: { name: string; primitives: { targets?: unknown[] }[] }[];
-        accessors: { count: number }[];
+        meshes: { name: string; primitives: { targets?: { POSITION: number }[] }[] }[];
+        accessors: { count: number; bufferView: number; byteOffset?: number }[];
+        bufferViews: { byteOffset?: number }[];
       };
       expect(gltf.meshes.map((m) => m.primitives.map((p) => p.targets?.length ?? 0))).toEqual([
         [1],
         [0, 0],
       ]);
+      // The second state of the hand really moves it, by centimetres.
+      const moved = gltf.accessors[gltf.meshes[0]?.primitives[0]?.targets?.[0]?.POSITION ?? -1];
+      const from =
+        28 +
+        raw.readUInt32LE(12) +
+        (gltf.bufferViews[moved?.bufferView ?? -1]?.byteOffset ?? 0) +
+        (moved?.byteOffset ?? 0);
+      let furthest = 0;
+      for (let i = 0; i < 3 * (moved?.count ?? 0); i++)
+        furthest = Math.max(furthest, Math.abs(raw.readFloatLE(from + 4 * i)));
+      expect(furthest).toBeGreaterThan(0.01);
+      expect(furthest).toBeLessThan(0.1);
       const meta = JSON.parse(readFileSync(`${file}.json`, 'utf8')) as { contactPoint: number[] };
       [0, y, 0].forEach((value, i) => {
         expect(meta.contactPoint[i]).toBeCloseTo(value, 4);
@@ -538,7 +551,7 @@ describe('the falling ruler in 3D', () => {
     await expect(lowScene.peopleReady).resolves.toBe(false);
     expect(lowLoads).toBe(0);
     const lowStats = drawStats(low.kit.scene);
-    expect(lowStats).toEqual({ calls: 15, triangles: 2_414, lines: 0 });
+    expect(lowStats).toEqual({ calls: 15, triangles: 2_410, lines: 0 });
     expect(lowStats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
     expect(lowStats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
     expect(low.kit.scene.getObjectByName('hand-left')?.visible).toBe(true);

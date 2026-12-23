@@ -42,7 +42,8 @@ export default function Timing3DView() {
   const tick = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
-  const [peopleState, setPeopleState] = useState<{ buildKey: string; drawn: boolean } | null>(null);
+  // Each build of the scene loads its people again, also one of the same lesson (another theme).
+  const [people, setPeople] = useState({ buildKey: '', drawn: false, changes: 0 });
   const place = usePlace('workshop');
   if (!scene) return null;
   if (place === undefined) return <StageSkeleton />;
@@ -51,9 +52,10 @@ export default function Timing3DView() {
   const read = () => sim.renderState;
   const gate = scene.id === 'gravityTiming';
   const buildKey = JSON.stringify([scene.id, g, s, d, tau, locale, place !== null]);
-  const peopleSettled = peopleState?.buildKey === buildKey;
-  const peopleDrawn = peopleSettled && peopleState.drawn;
-  const frame = tick + Number(peopleSettled);
+  const peopleDrawn = people.buildKey === buildKey && people.drawn;
+  const onPeople = (drawn: boolean) => {
+    setPeople((last) => ({ buildKey, drawn, changes: last.changes + 1 }));
+  };
   const rulerCaptionParts = rulerPlaceCaptionParts({ people: peopleDrawn });
   const chips = gate
     ? [
@@ -72,40 +74,40 @@ export default function Timing3DView() {
       lesson={scene.id as Bio3DLesson}
       className={place ? 'phys3d phys3d--place' : 'phys3d'}
       scene={{
-        build: (kit: SceneKit) =>
-          gate
-            ? buildGateScene(kit, {
-                place,
-                g,
-                s,
-                read,
-                reading: (at) => fmtReading(locale, timerReading(at, s, g, tau), tau),
-                texts: {
-                  magnet: Lz(L('Nam châm điện', 'Electromagnet')),
-                  gate: Lz(L('Cổng quang', 'Light gate')),
-                  timer: Lz(L('Đồng hồ hiện số', 'Digital timer')),
-                },
-              })
-            : buildRulerScene(kit, {
-                place,
-                g,
-                d,
-                read,
-                onPeopleDrawn: (drawn) => {
-                  setPeopleState({ buildKey, drawn });
-                },
-                // The 50 cm mark is under the hand that holds the ruler: named only when it is caught.
-                times: [10, 20, 30, 40, ...(d > 0.45 ? [50] : [])].map((cm) => ({
-                  cm,
-                  text: fmtReading(locale, fallTime(cm / 100, g), 0.01),
-                })),
-              }),
+        build: (kit: SceneKit) => {
+          if (gate)
+            return buildGateScene(kit, {
+              place,
+              g,
+              s,
+              read,
+              reading: (at) => fmtReading(locale, timerReading(at, s, g, tau), tau),
+              texts: {
+                magnet: Lz(L('Nam châm điện', 'Electromagnet')),
+                gate: Lz(L('Cổng quang', 'Light gate')),
+                timer: Lz(L('Đồng hồ hiện số', 'Digital timer')),
+              },
+            });
+          onPeople(false);
+          return buildRulerScene(kit, {
+            place,
+            g,
+            d,
+            read,
+            onPeopleDrawn: onPeople,
+            // The 50 cm mark is under the hand that holds the ruler: named only in a fall that long.
+            times: [10, 20, 30, 40, ...(d > 0.45 ? [50] : [])].map((cm) => ({
+              cm,
+              text: fmtReading(locale, fallTime(cm / 100, g), 0.01),
+            })),
+          });
+        },
         buildKey,
         label: `${Lz(scene.title)} (3D): ${chips.join(', ')}`,
         time: t,
         ...(!gate && peopleDrawn ? { view: 'people' } : {}),
-        // A completed lazy people load changes the paused drawing once without rebuilding the scene.
-        frame,
+        // Loaded people (or the hands in their place) change a paused picture without a new build.
+        frame: tick + people.changes,
         running: playing,
         // The ruler is seen from the dropper's side, or the times would cover their face.
         ...(place ? { viewDir: [gate ? 0.2 : -0.25, 0, 1], eye: EYE } : { viewDir: [0.2, 0.2, 1] }),

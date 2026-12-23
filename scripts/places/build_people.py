@@ -26,11 +26,15 @@ LICENSE = SOURCE / "LICENSE-Rocketbox.md"
 # These are the points already used by reactionRuler's scene: the pinched top and the zero mark.
 CATCH_HEIGHT = 1.2
 RULER_LENGTH = 0.5
+# Half the ruler's width and thickness (`addRuler` in src/physics/view3d/props.ts).
+RULER_HALF = (0.0225, 0.0015)
 
 # Both stand a little behind the ruler and half face the viewer, so the working arm is the near one.
 # `yaw`: the way the person faces (degrees from the viewer, + to the viewer's right); `reach`: how far
 # the shoulder is behind the ruler that way (m); `tilt`: the fingers' rise (degrees); `rest`: the
 # hand while the ruler hangs, the other state is the morph target; `look`: the height looked at.
+# `thumb`: how far the holding thumb stands off towards the open hand's, `aside`: how far the hand is
+# moved through the ruler's faces (m): with both, thumb and fingers lie on the two faces.
 AVATARS = (
     {
         "name": "rocketbox-male-adult-04",
@@ -41,6 +45,8 @@ AVATARS = (
         "reach": 0.54,
         "tilt": 14.0,
         "look": 1.35,
+        "thumb": 0.6,
+        "aside": -0.0057,
         "target_y": CATCH_HEIGHT + RULER_LENGTH,
     },
     {
@@ -52,6 +58,8 @@ AVATARS = (
         "reach": 0.46,
         "tilt": 0.0,
         "look": 1.3,
+        "thumb": 0.43,
+        "aside": -0.0041,
         "target_y": CATCH_HEIGHT,
     },
 )
@@ -245,9 +253,18 @@ def pinch_bones(joints, axes, bends):
     return posed
 
 
-def pinch_point(joints, axes, mesh, names):
+def hand_poses(config):
+    held, opened = HAND_POSES["held"], HAND_POSES["open"]
+    thumb = tuple(
+        tuple(a + (b - a) * config["thumb"] for a, b in zip(*turns))
+        for turns in zip(held["Finger0"], opened["Finger0"])
+    )
+    return {"held": {**held, "Finger0": thumb}, "open": opened}
+
+
+def pinch_point(joints, axes, mesh, names, held):
     """Between the pads of thumb and forefinger while they hold, in the rest frame."""
-    posed = pinch_bones(joints, axes, HAND_POSES["held"])
+    posed = pinch_bones(joints, axes, held)
     matrices = np.array([posed.get(name, IDENTITY) for name in names])
     positions, _ = skin(mesh, matrices)
     pads = [
@@ -297,9 +314,10 @@ def pose_person(names, joints, axes, mesh, config):
     facing = rotation((0, 1, 0), yaw) @ np.array([0.0, 0.0, 1.0])
     offset = -config["reach"] * facing - to_scene @ shoulder
     offset[1] = -floor
-    ruler = to_scene.T @ (np.array([0.0, config["target_y"], 0.0]) - offset)
+    ruler = to_scene.T @ (np.array([0.0, config["target_y"], config["aside"]]) - offset)
 
-    pinch = pinch_point(joints, axes, mesh, names)
+    hand_states = hand_poses(config)
+    pinch = pinch_point(joints, axes, mesh, names, hand_states["held"])
     hand = to_scene.T @ grasp
     target = ruler - hand @ (pinch - wrist)
     a, b = np.linalg.norm(elbow - shoulder), np.linalg.norm(wrist - elbow)
@@ -312,7 +330,7 @@ def pose_person(names, joints, axes, mesh, config):
     pole = unit(pole - unit(way) * (pole @ unit(way)))
     x = (a * a - b * b + d * d) / (2 * d)
     bend = unit(way) * x + pole * np.sqrt(a * a - x * x)
-    fingers = {state: pinch_bones(joints, axes, bends) for state, bends in HAND_POSES.items()}
+    fingers = {state: pinch_bones(joints, axes, bends) for state, bends in hand_states.items()}
     turned = hand @ fingers["held"][prefix + "Hand"][:3, :3]
     posed = arm_matrices(joints, bend, way - bend, turned)
 
@@ -382,6 +400,34 @@ def fingertip_vertices(mesh, names, joints, matrices, positions, side: str, fing
     return ids[reach >= threshold]
 
 
+def ruler_faces(person, joint_names):
+    """How near the holding thumb and fingers come to the ruler's middle plane, over its face (m):
+    the thumb's highest z and the fingers' lowest, on the triangles cut to the ruler's outline."""
+    top = person["target_y"] if person["contact"] == "pinch" else np.inf
+    positions = person["baked"]["held"][0].astype(float)
+    thumb, fingers = -np.inf, np.inf
+    for triangle in np.concatenate(list(person["triangles"].values())):
+        part = joint_names[triangle[0]]
+        if "Finger" not in part or f"_{person['side']}_" not in part:
+            continue
+        shape = list(positions[triangle])
+        for axis, limit, sign in ((0, RULER_HALF[0], 1), (0, -RULER_HALF[0], -1), (1, top, 1)):
+            cut = []
+            for p, q in zip(shape, shape[1:] + shape[:1]):
+                a, b = sign * (limit - p[axis]), sign * (limit - q[axis])
+                if a >= 0:
+                    cut.append(p)
+                if (a >= 0) != (b >= 0):
+                    cut.append(p + (q - p) * a / (a - b))
+            shape = cut
+        depths = [point[2] for point in shape]
+        if depths and "Finger0" in part:
+            thumb = max(thumb, *depths)
+        elif depths:
+            fingers = min(fingers, *depths)
+    return float(thumb), float(fingers)
+
+
 def build_person(config):
     folder, _, names, joints, axes, mesh, triangles = avatar_data(config["name"])
     poses, to_scene, offset = pose_person(names, joints, axes, mesh, config)
@@ -402,7 +448,7 @@ def build_person(config):
         np.array([part in name for name in names])[mesh["j"]] * mesh["w"]
     ).sum(1) / np.maximum(mesh["w"].sum(1), 1e-12)
     free = "L" if config["side"] == "R" else "R"
-    return {
+    person = {
         **config,
         "folder": folder,
         "baked": baked,
@@ -415,11 +461,16 @@ def build_person(config):
         "vertices": len(mesh["p"]),
         "triangle_count": sum(len(indices) for indices in triangles.values()),
     }
+    main_joint = np.array(names)[mesh["j"][np.arange(len(mesh["p"])), mesh["w"].argmax(1)]]
+    person["faces"] = ruler_faces(person, main_joint)
+    return person
 
 
 def contact_point(person):
+    """The point of the ruler they hold: between the pads, and between the faces of the ruler."""
     thumb, index = person["pads"]["held"]
-    return (thumb.mean(0) + index.mean(0)) / 2
+    x, y, _ = (thumb.mean(0) + index.mean(0)) / 2
+    return np.array([x, y, sum(person["faces"]) / 2])
 
 
 def assert_person_pose(person):
@@ -437,12 +488,15 @@ def assert_person_pose(person):
         float(abs(person["pads"][state][0][:, 2].mean() - person["pads"][state][1][:, 2].mean()))
         for state in ("held", "open")
     )
+    thumb, fingers = person["faces"]
     checks = (
         ("feet on floor", abs(positions[:, 1].min()) <= 0.005, f"{positions[:, 1].min():.4f} m"),
         ("hand at contact", contact_error <= 0.002, f"{contact_error:.4f} m"),
         # The free hand once went through the belly: it must hang outside the hips and thighs.
         ("free hand beside the body", clear > 0, f"{clear:.3f} m"),
-        ("pads hold the ruler", held < 0.03, f"{held:.4f} m"),
+        # On the ruler's two faces: not into it, and no gap to be seen.
+        ("thumb on its face", -0.001 <= thumb + RULER_HALF[1] <= 0, f"{thumb:.4f} m"),
+        ("fingers on theirs", 0 <= fingers - RULER_HALF[1] <= 0.001, f"{fingers:.4f} m"),
         ("open hand is wider", open_gap > held + 0.01, f"{open_gap:.4f} m"),
     )
     for label, passed, measurement in checks:

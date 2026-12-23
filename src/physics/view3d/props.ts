@@ -242,8 +242,11 @@ interface HandVertex {
   alpha: number;
 }
 
-/** Where the generated arm's fade begins: clip there and draw its forearm fully opaque. */
-const HAND_END_ALPHA = 0.98;
+/**
+ * Where the generated arm's fade begins: clip there and draw its forearm fully opaque. Between two
+ * whole percents (the file's own steps), so that the cut never runs through a vertex.
+ */
+const HAND_END_ALPHA = 0.985;
 
 function handShape(position: number[], normal: number[]): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();

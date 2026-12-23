@@ -248,7 +248,7 @@ export function buildRulerScene(
   });
 
   const now = { fallen: 0, caught: false, people: false };
-  let grips = '';
+  let grips = -1;
   let people: { dropper: THREE.Group; catcher: THREE.Group } | null = null;
   const place = () => {
     const st = o.read();
@@ -260,7 +260,7 @@ export function buildRulerScene(
       leader.position.y = tag.position.y;
     }
     const released = now.fallen > 0;
-    const next = `${String(released)}|${String(now.caught)}`;
+    const next = Number(released) + 2 * Number(now.caught);
     if (next !== grips) {
       grips = next;
       upper.grip(!released);
@@ -309,18 +309,17 @@ export function buildRulerScene(
     });
     peopleReady = loadPeople()
       .then((assets) => {
+        attached = [assets.dropper.model, assets.catcher.model];
         if (!alive) {
-          disposeGroup(assets.dropper.model);
-          disposeGroup(assets.catcher.model);
+          release();
           return false;
         }
         people = {
           dropper: placeRulerPerson(assets.dropper, 'dropper', [0, CATCH + length, 0], kit.scene),
           catcher: placeRulerPerson(assets.catcher, 'catcher', [0, CATCH, 0], kit.scene),
         };
-        attached = [people.dropper, people.catcher];
         // They may arrive while the ruler falls, or after it was caught.
-        grips = '';
+        grips = -1;
         place();
         const upperBodies: Vec3[] = [];
         for (const person of attached) {
@@ -349,6 +348,8 @@ export function buildRulerScene(
         return true;
       })
       .catch(() => {
+        people = null;
+        release();
         if (alive) {
           upper.mesh.visible = true;
           lower.mesh.visible = true;
