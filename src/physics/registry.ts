@@ -8,6 +8,8 @@ import type { Params, PhysicsScene } from './types';
 const SCENES: Record<string, () => Promise<PhysicsScene>> = {
   uniformMotion: () => import('./linear/scenes').then((m) => m.uniformMotion),
   uniformAcceleration: () => import('./linear/scenes').then((m) => m.uniformAcceleration),
+  goAndReturn: () => import('./linear/goAndReturn/scenes').then((m) => m.goAndReturn),
+  catchUp: () => import('./linear/catchUp/scenes').then((m) => m.catchUp),
   forceComposition: () => import('./forces/scenes').then((m) => m.forceComposition),
   newtonLaws: () => import('./incline/scenes').then((m) => m.newtonLaws),
   coastingCart: () => import('./incline/coastingCart/scenes').then((m) => m.coastingCart),
@@ -86,6 +88,40 @@ export interface LessonSim {
 }
 
 const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
+  uniformMotion: [
+    {
+      id: 'uniformMotion',
+      question: {
+        vi: 'Hai xe chạy ngược chiều: gặp nhau lúc nào, ở đâu?',
+        en: 'Two cars drive towards each other: when and where do they meet?',
+      },
+    },
+    {
+      id: 'goAndReturn',
+      params: { L1: 6, v1: 1, t2: 2, L2: 4, v2: 0.5 },
+      question: {
+        vi: 'Robot đi, nghỉ rồi lùi lại: tốc độ trung bình của cả chuyến là bao nhiêu?',
+        en: 'A robot goes out, waits, then backs up: what is its average speed for the whole trip?',
+      },
+    },
+  ],
+  uniformAcceleration: [
+    {
+      id: 'uniformAcceleration',
+      question: {
+        vi: 'Xe hãm phanh đều: sau bao lâu và bao xa thì dừng?',
+        en: 'A car brakes steadily: after what time and distance does it stop?',
+      },
+    },
+    {
+      id: 'catchUp',
+      params: { vB: 1, t0: 1, a: 0.5, vmax: 1.5 },
+      question: {
+        vi: 'Robot A xuất phát sau: đuổi kịp robot B ở đâu, hay không kịp?',
+        en: 'Robot A starts late: where does it catch robot B, if at all?',
+      },
+    },
+  ],
   newtonLaws: [
     {
       id: 'newtonLaws',
@@ -277,6 +313,8 @@ export function lessonSims(lesson: string): readonly LessonSim[] {
 
 /** Scenes that open only from their lesson's row: not library topics, not choices for the AI. */
 const SUB_SIMS: Readonly<Record<string, string>> = {
+  goAndReturn: 'uniformMotion',
+  catchUp: 'uniformAcceleration',
   coastingCart: 'newtonLaws',
   cargoTow: 'newtonLaws',
   dumpBed: 'newtonLaws',

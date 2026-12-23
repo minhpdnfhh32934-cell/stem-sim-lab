@@ -30,6 +30,10 @@ describe('topic catalog', () => {
       'bagSlide',
     ]);
     expect(subSims('newtonThirdLaw').map(({ id }) => id)).toEqual(['springLauncher']);
+    expect(subSims('uniformMotion').map(({ id }) => id)).toEqual(['goAndReturn']);
+    expect(subSims('uniformAcceleration').map(({ id }) => id)).toEqual(['catchUp']);
+    expect(ids).not.toContain('goAndReturn');
+    expect(ids).not.toContain('catchUp');
   });
 });
 

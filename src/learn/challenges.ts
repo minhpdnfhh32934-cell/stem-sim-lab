@@ -5,6 +5,8 @@ import { DRONE_LANDING_TOLERANCE, DRONE_LANDING_MAT_DISTANCE } from '@/physics/p
 import { COASTING_CART_CHALLENGE } from '@/physics/incline/coastingCart/learning';
 import { CARGO_TOW_CHALLENGE } from '@/physics/incline/cargoTow/learning';
 import { DUMP_BED_CHALLENGE } from '@/physics/incline/dumpBed/learning';
+import { CATCH_UP_CHALLENGE } from '@/physics/linear/catchUp/learning';
+import { GO_AND_RETURN_CHALLENGE } from '@/physics/linear/goAndReturn/learning';
 import { BAG_SLIDE_CHALLENGE } from '@/physics/incline/bagSlide/learning';
 import { SPRING_LAUNCHER_CHALLENGE } from '@/physics/thirdlaw/springLauncher/learning';
 import { FALL_MARKER_CHALLENGE } from '@/physics/projectile/fallMarker/learning';
@@ -40,6 +42,8 @@ const L = (vi: string, en: string): LocalizedText => ({ vi, en });
 
 export const CHALLENGES: readonly Challenge[] = [
   DUMP_BED_CHALLENGE,
+  GO_AND_RETURN_CHALLENGE,
+  CATCH_UP_CHALLENGE,
   BAG_SLIDE_CHALLENGE,
   {
     id: 'uniformMotion.meet5',

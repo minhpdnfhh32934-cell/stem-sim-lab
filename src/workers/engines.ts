@@ -29,6 +29,11 @@ registerEngine('phys.linear', async () => {
   return () => new LinearEngine();
 });
 
+registerEngine('phys.stages', async () => {
+  const { StagesEngine } = await import('@/physics/stages/engine');
+  return () => new StagesEngine();
+});
+
 registerEngine('phys.incline', async () => {
   const { InclineEngine } = await import('@/physics/incline/engine');
   return () => new InclineEngine();
