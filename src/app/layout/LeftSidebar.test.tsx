@@ -5,7 +5,10 @@ import { useProfileStore } from '@/app/learner/profileStore';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { goHome, openTopic } from '@/app/topics';
 import { useWorkspaceStore } from '@/app/workspaceStore';
+import { challengesFor } from '@/learn/challenges';
+import { poeFor } from '@/learn/poe';
 import { useProgressStore } from '@/learn/progressStore';
+import { lessonOf, lessonSims } from '@/physics/registry';
 import { LeftSidebar } from './LeftSidebar';
 
 beforeEach(() => {
@@ -21,15 +24,16 @@ describe('library marks: learned, steps left, complete', () => {
     render(<LeftSidebar />);
     // The marks are a description: the button keeps the topic's name.
     const freeFall = screen.getByRole('button', { name: 'Rơi tự do' });
+    // Free fall's row has five simulations of its own: all their steps count (#477).
     expect(freeFall).toHaveAccessibleDescription(
-      'Có hình 3D. Đã mở — xong 1/3 bước, còn: Dự đoán trước, 1 thử thách',
+      'Có hình 3D. Đã mở — xong 1/15 bước, còn: 5 dự đoán, 5 thử thách',
     );
-    // The visible count itself (the hidden description also contains "1/3").
-    expect(freeFall.querySelector('.tree__steps')).toHaveTextContent('1/3');
+    // The visible count itself (the hidden description also contains "1/15").
+    expect(freeFall.querySelector('.tree__steps')).toHaveTextContent('1/15');
     // The same text on hover and keyboard focus of the whole row.
     expect(freeFall).toHaveAttribute(
       'data-tip',
-      'Đã mở — xong 1/3 bước, còn: Dự đoán trước, 1 thử thách',
+      'Đã mở — xong 1/15 bước, còn: 5 dự đoán, 5 thử thách',
     );
     // A topic not opened yet is described by its 2D / 3D mark only.
     expect(screen.getByRole('button', { name: 'Ném ngang' })).toHaveAccessibleDescription(
@@ -62,10 +66,12 @@ describe('library marks: learned, steps left, complete', () => {
   });
 
   it('every step done → the "Hoàn thành" mark instead of the tick and the count', () => {
+    const row = lessonSims('freeFall').filter((s) => lessonOf(s.id) === 'freeFall');
+    const ids = row.map((s) => s.id);
     useProgressStore.setState({
-      visited: { freeFall: true },
-      predictions: { 'freeFall.h0': false },
-      challenges: { 'freeFall.t2': 1 },
+      visited: Object.fromEntries(ids.map((id) => [id, true as const])),
+      predictions: Object.fromEntries(ids.map((id) => [poeFor(id)!.id, false])),
+      challenges: Object.fromEntries(ids.flatMap((id) => challengesFor(id).map((c) => [c.id, 1]))),
     });
     render(<LeftSidebar />);
     const freeFall = screen.getByRole('button', { name: 'Rơi tự do' });

@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
-import { chapterProgress, topicStatus, type TopicStatus } from '@/learn/progress';
+import { chapterProgress, lessonStatus, type TopicStatus } from '@/learn/progress';
 import { useProgressStore } from '@/learn/progressStore';
 import { memo, useId, useMemo, useRef, useState } from 'react';
 import { normalizeForSearch } from '@/app/catalog';
@@ -249,7 +249,8 @@ function Library({ t }: { t: TFunction }) {
 function statusText(s: TopicStatus, t: TFunction): string {
   if (s.state === 'complete') return t('learn.topicDone');
   const left = [
-    ...(s.predictLeft ? [t('learn.leftPredict')] : []),
+    ...(s.predictionsLeft === 1 ? [t('learn.leftPredict')] : []),
+    ...(s.predictionsLeft > 1 ? [t('learn.leftPredictions', { count: s.predictionsLeft })] : []),
     ...(s.challengesLeft > 0 ? [t('learn.leftChallenges', { count: s.challengesLeft })] : []),
   ];
   return left.length > 0
@@ -259,7 +260,7 @@ function statusText(s: TopicStatus, t: TFunction): string {
 
 /**
  * A topic of the library. Opened → tick "Đã mở" (every subject); a topic with steps left adds
- * "1/3"; every step done → a different "Hoàn thành" mark. The mark is the button's description,
+ * "1/3" (over every simulation of the lesson's row); every step done → a different "Hoàn thành" mark. The mark is the button's description,
  * so the button keeps the topic's name.
  */
 function TopicButton({
@@ -392,7 +393,7 @@ function ChapterNode({
                         })
                       : undefined
                   }
-                  status={topicStatus(topic.id, progress)}
+                  status={lessonStatus(topic.id, progress)}
                   // A search also lists the simulations of a lesson's row: only the open one is marked.
                   current={(forceOpen ? openTopicId : activeTopic) === topic.id}
                   t={t}

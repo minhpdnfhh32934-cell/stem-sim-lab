@@ -1,5 +1,6 @@
 import { CATALOG } from '@/app/catalog';
 import type { MessageKey } from '@/app/i18n';
+import { lessonOf, lessonSims } from '@/physics/registry';
 import { challengesFor } from './challenges';
 import { poeFor } from './poe';
 import type { ProgressState } from './progressStore';
@@ -30,26 +31,42 @@ export interface TopicStatus extends TopicProgress {
    * challenges) has them all done — opening a topic without activities stays `opened`.
    */
   state: 'new' | 'opened' | 'complete';
-  /** What is left to do: the prediction, and how many challenges. */
-  predictLeft: boolean;
+  /** What is left to do: predictions and challenges. */
+  predictionsLeft: number;
   challengesLeft: number;
 }
 
-/** What the library shows for one topic. */
-export function topicStatus(topic: string, p: Progress): TopicStatus {
-  const progress = topicProgress(topic, p);
-  const poe = poeFor(topic);
-  const state = !p.visited[topic]
-    ? 'new'
-    : progress.total > 1 && progress.complete
-      ? 'complete'
-      : 'opened';
+/** Where the learner is in one simulation, or in several taken together. */
+function statusOf(ids: readonly string[], p: Progress): TopicStatus {
+  const each = ids.map((id) => topicProgress(id, p));
+  const done = each.reduce((n, x) => n + x.done, 0);
+  const total = each.reduce((n, x) => n + x.total, 0);
+  const complete = done === total;
+  const opened = ids.some((id) => p.visited[id]);
   return {
-    ...progress,
-    state,
-    predictLeft: poe !== undefined && p.predictions[poe.id] === undefined,
-    challengesLeft: challengesFor(topic).filter((c) => p.challenges[c.id] === undefined).length,
+    done,
+    total,
+    complete,
+    state: !opened ? 'new' : total > ids.length && complete ? 'complete' : 'opened',
+    predictionsLeft: ids.filter((id) => {
+      const poe = poeFor(id);
+      return poe !== undefined && p.predictions[poe.id] === undefined;
+    }).length,
+    challengesLeft: ids
+      .flatMap((id) => challengesFor(id))
+      .filter((c) => p.challenges[c.id] === undefined).length,
   };
+}
+
+export const topicStatus = (topic: string, p: Progress): TopicStatus => statusOf([topic], p);
+
+/**
+ * What the library shows for one topic: its own simulation and the others of its row (#477). One
+ * that is a library topic itself (air and vacuum, in free fall) counts there, not twice.
+ */
+export function lessonStatus(topic: string, p: Progress): TopicStatus {
+  const row = lessonSims(topic).filter((s) => s.id !== topic && lessonOf(s.id) === topic);
+  return statusOf([topic, ...row.map((s) => s.id)], p);
 }
 
 /** Topics of a chapter that were opened ("đã mở"), out of the available ones. */

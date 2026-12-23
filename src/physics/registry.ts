@@ -81,13 +81,19 @@ export interface LessonSim {
   params?: Params;
   /** Its name in this row, when the shared one (`lessonSims.<id>`) says what another lesson uses it for. */
   name?: LocalizedText;
-  /** The question this scene asks in the lesson row. */
-  question?: LocalizedText;
+  /** The question it answers, shown beside the row while it is open. */
+  question: LocalizedText;
 }
 
 const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
   newtonLaws: [
-    { id: 'newtonLaws' },
+    {
+      id: 'newtonLaws',
+      question: {
+        vi: 'Lực kéo, khối lượng và ma sát quyết định gia tốc thế nào?',
+        en: 'How do the pull, the mass and friction set the acceleration?',
+      },
+    },
     {
       id: 'coastingCart',
       params: { m: 15, v0: 2, length: 6 },
@@ -122,7 +128,13 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
     },
   ],
   newtonThirdLaw: [
-    { id: 'newtonThirdLaw' },
+    {
+      id: 'newtonThirdLaw',
+      question: {
+        vi: 'Lò xo bung ra: hai xe chịu lực bằng nhau, vì sao tốc độ lại khác nhau?',
+        en: 'The spring lets go: both carts feel the same force, so why do their speeds differ?',
+      },
+    },
     {
       id: 'springLauncher',
       params: { m1: 1, m2: 2, k: 20, d: 0.1 },
@@ -132,24 +144,114 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
       },
     },
   ],
-  horizontalProjectile: [{ id: 'horizontalProjectile' }, { id: 'droneDrop' }, { id: 'tableEdge' }],
+  horizontalProjectile: [
+    {
+      id: 'horizontalProjectile',
+      question: {
+        vi: 'Ném ngang nhanh hơn thì vật có rơi lâu hơn không?',
+        en: 'Does a faster horizontal throw stay in the air longer?',
+      },
+    },
+    {
+      id: 'droneDrop',
+      question: {
+        vi: 'Drone phải thả từ độ cao nào để kiện hàng rơi trúng tấm đích?',
+        en: 'From what height must the drone let go to hit the mat?',
+      },
+    },
+    {
+      id: 'tableEdge',
+      question: {
+        vi: 'Viên bi rời mép bàn nhanh hơn thì rơi cách chân bàn xa thêm bao nhiêu?',
+        en: 'How much farther from the table does a faster ball land?',
+      },
+    },
+  ],
   obliqueProjectile: [
-    { id: 'obliqueProjectile' },
-    { id: 'shotPut' },
-    { id: 'basketShot' },
-    { id: 'basketShotDrag' },
+    {
+      id: 'obliqueProjectile',
+      question: {
+        vi: 'Góc ném nào cho tầm xa lớn nhất?',
+        en: 'Which launch angle gives the longest range?',
+      },
+    },
+    {
+      id: 'shotPut',
+      question: {
+        vi: 'Ném tạ từ ngang vai: 45° có còn là góc ném xa nhất không?',
+        en: 'A shot leaves the hand at shoulder height: is 45° still the best angle?',
+      },
+    },
+    {
+      id: 'basketShot',
+      question: {
+        vi: 'Ném nhanh bao nhiêu thì bóng đi xuống qua vành rổ?',
+        en: 'How fast must the ball be thrown to come down through the rim?',
+      },
+    },
+    {
+      id: 'basketShotDrag',
+      question: {
+        vi: 'Sức cản không khí làm cú ném lệch đi bao nhiêu?',
+        en: 'How far does air drag shift the shot?',
+      },
+    },
   ],
   freeFall: [
-    { id: 'freeFall' },
-    { id: 'gravityTiming' },
+    {
+      id: 'freeFall',
+      question: {
+        vi: 'Rơi từ độ cao này, vật chạm đất sau bao lâu và nhanh đến đâu?',
+        en: 'From this height, how long is the fall and how fast is the landing?',
+      },
+    },
+    {
+      id: 'gravityTiming',
+      question: {
+        vi: 'Đặt cổng quang ở đâu để đo g ít sai nhất?',
+        en: 'Where should the light gate be to measure g with the least error?',
+      },
+    },
     // A table-tennis ball from 8 m: in air it lands a quarter of a second after the one in vacuum.
-    { id: 'fluidFall', params: { fluid: 0, m: 0.0027, r: 0.02, cd: 0.47, H: 8 } },
-    { id: 'reactionRuler' },
-    { id: 'fallMarker' },
-    { id: 'twinDrop' },
+    {
+      id: 'fluidFall',
+      params: { fluid: 0, m: 0.0027, r: 0.02, cd: 0.47, H: 8 },
+      question: {
+        vi: 'Không khí làm quả bóng bàn rơi chậm hơn bao nhiêu?',
+        en: 'How much does the air slow a falling table-tennis ball?',
+      },
+    },
+    {
+      id: 'reactionRuler',
+      question: {
+        vi: 'Thước rơi được bao xa trước khi bạn kịp bắt?',
+        en: 'How far does the ruler fall before you catch it?',
+      },
+    },
+    {
+      id: 'fallMarker',
+      question: {
+        vi: 'Quả tạ đi nửa đầu hay nửa sau của quãng đường rơi nhanh hơn?',
+        en: 'Which half of the fall does the shot cover faster, the first or the second?',
+      },
+    },
+    {
+      id: 'twinDrop',
+      question: {
+        vi: 'Quả tạ nặng hơn có chạm đất trước không?',
+        en: 'Does the heavier shot land first?',
+      },
+    },
   ],
   fluidFall: [
-    { id: 'fluidFall', name: { vi: 'Rơi trong chất lưu', en: 'Falling in a fluid' } },
+    {
+      id: 'fluidFall',
+      name: { vi: 'Rơi trong chất lưu', en: 'Falling in a fluid' },
+      question: {
+        vi: 'Vì sao vật rơi trong không khí hay trong nước không nhanh mãi?',
+        en: 'Why does a body falling through air or water stop speeding up?',
+      },
+    },
     {
       id: 'ballRise',
       question: {

@@ -195,15 +195,15 @@ test('learn by exploring: predict → observe, a challenge solved, progress and 
   const library = page.getByRole('complementary', { name: 'Thư viện chủ đề' });
   const topic = library.getByRole('button', { name: 'Ném ngang', exact: true });
   await topic.click();
-  // Opened → "Đã mở" at once, in every subject; physics adds the steps still to do. The row's
-  // "3D" mark is said first.
+  // Opened → "Đã mở" at once, in every subject; physics adds the steps still to do, in all three
+  // simulations of the lesson. The row's "3D" mark is said first.
   await expect(topic).toHaveAccessibleDescription(
-    'Có hình 3D. Đã mở — xong 1/3 bước, còn: Dự đoán trước, 1 thử thách',
+    'Có hình 3D. Đã mở — xong 1/9 bước, còn: 3 dự đoán, 3 thử thách',
   );
   await expect(library.getByLabel('1/5 chủ đề đã mở')).toHaveText('1/5');
   // The visible tick and step count, not only the hidden description.
   await expect(library.locator('.tree__mark[data-state="opened"] svg')).toHaveCount(1);
-  await expect(topic.locator('.tree__steps')).toHaveText('1/3');
+  await expect(topic.locator('.tree__steps')).toHaveText('1/9');
   await page.getByRole('tab', { name: 'Thử thách' }).click();
 
   // Predict – observe – explain: the right answer is computed by the engine. Doubling v₀ leaves
@@ -228,9 +228,12 @@ test('learn by exploring: predict → observe, a challenge solved, progress and 
   await expect(challenge.getByRole('status').last()).toContainText('Chính xác!');
   await expect(challenge).toContainText('Đã hoàn thành');
 
-  // Topic complete (opened + predicted + challenge) → "Hoàn thành" mark; badges on home.
-  await expect(topic).toHaveAccessibleDescription('Có hình 3D. Đã hoàn thành chủ đề');
-  await expect(library.locator('.tree__mark[data-state="complete"]')).toHaveCount(1);
+  // This simulation is done (opened + predicted + challenge) → its mark in the lesson's row; the
+  // library still counts the two others. Badges on home.
+  await expect(page.getByRole('tab', { name: 'Ném từ tháp' })).toHaveAccessibleDescription(
+    /Đã làm xong dự đoán và thử thách$/,
+  );
+  await expect(topic.locator('.tree__steps')).toHaveText('3/9');
   // The brand goes back to the launch page; the lab card leads to "Hôm nay học gì?" again.
   await page.getByRole('button', { name: 'Về trang chủ' }).click();
   await expect(page.getByRole('button', { name: /AI Teacher/ }).first()).toBeVisible();
