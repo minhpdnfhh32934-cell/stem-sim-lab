@@ -78,6 +78,10 @@ describe('pulley engine and scene', () => {
     expect(Number.isNaN(property?.value)).toBe(true);
     expect(state[PU.T_defined]).toBe(0);
     expect([...state].every(Number.isFinite)).toBe(true);
+    // Between the held and the free sample the time bar interpolates: no number there either.
+    state[PU.T_defined] = 0.7;
+    state[PU.T] = 5.5;
+    expect(Number.isNaN(series?.value(state, pulley.defaults))).toBe(true);
   });
 });
 

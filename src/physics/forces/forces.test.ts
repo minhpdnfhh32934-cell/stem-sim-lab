@@ -37,6 +37,12 @@ describe('adding and resolving forces (VL10 Bài 13)', () => {
     );
   });
 
+  it('the second route is another calculation, not the same sum again', () => {
+    const q = forceSet(base);
+    expect(resultantByAngles(q)).not.toBe(resultant(q).size);
+    expect(resultantByAngles(q)).toBeCloseTo(resultant(q).size, 12);
+  });
+
   it('the second route keeps its digits near balance', () => {
     // 3, 4 and 5 N, the third a hair off: R is 5δ, far below the forces.
     for (const off of [1e-3, 1e-5, 1e-7]) {

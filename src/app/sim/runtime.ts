@@ -108,7 +108,6 @@ class SimRuntime {
 
   /** Opens a topic with its defaults (optionally overridden by a problem / the user). */
   async open(topicId: string, opts: OpenOptions = {}): Promise<void> {
-    this.runTouched = false;
     const seq = ++this.openSeq;
     this.runSeq++;
     closeModule();
@@ -137,6 +136,7 @@ class SimRuntime {
       sources: { ...opts.sources, ...kept?.sources },
     };
     this.close();
+    this.runTouched = false; // after the run log has read it
     useSimStore.setState({ loading: true, error: null, requested: topicId, lesson });
     usePerfStore.setState({ degraded: false, coarse: false });
     try {
@@ -265,10 +265,10 @@ class SimRuntime {
 
   /** Closes the simulation and cancels an `open` still in progress. */
   shutdown(): void {
-    this.runTouched = false;
     this.openSeq++;
     useSimStore.setState({ loading: false, error: null });
     this.close();
+    this.runTouched = false;
     // The lesson's own speed leaves with it (library, a module, Studio); a speed the learner
     // chose stays. Not in close(): open() calls it before comparing with the old lesson's speed.
     const ws = useWorkspaceStore.getState();
@@ -471,10 +471,12 @@ class SimRuntime {
   }
 
   private restart(): void {
-    this.runTouched = false;
     this.restarts++;
     this.stepping = 0;
-    if (!this.host) return;
+    if (!this.host) {
+      this.runTouched = false;
+      return;
+    }
     this.pausedAt = null;
     this.host.reset(this.engineParams());
     this.history.clear();
@@ -489,6 +491,7 @@ class SimRuntime {
     });
     usePerfStore.getState().setTimeScale(1);
     useWorkspaceStore.setState({ playing: false, simTime: 0 });
+    this.runTouched = false; // after the run log has read it
     this.wake();
     this.ask(this.host, 0, 1, true);
     this.updateCard();

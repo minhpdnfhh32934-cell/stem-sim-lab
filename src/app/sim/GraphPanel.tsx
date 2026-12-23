@@ -187,6 +187,8 @@ function Chart({ graph, ghost }: { graph: GraphDef; ghost: Ghost | null }) {
           })),
           ...guideLabels.map((label) => ({
             label,
+            // Never sets the scale: a terminal speed of 147 m/s would flatten curves that end at 20.
+            auto: false,
             stroke: css('--text-muted'),
             width: 1.5,
             dash: [6, 4],

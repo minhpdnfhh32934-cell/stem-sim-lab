@@ -701,6 +701,24 @@ describe('buttons pressed before the worker has answered', () => {
     expect(entry?.answers).toBeNull();
   });
 
+  it('logs that drag too when the learner resets or leaves before the answer', async () => {
+    for (const leave of ['reset', 'shutdown', 'open'] as const) {
+      useRunLog.getState().clear('coastingCart');
+      const { deliver } = await openOnWorker('coastingCart');
+      sim.togglePlay();
+      sim.tick(1 / 60);
+      deliver();
+      sim.tick(1 / 60);
+      sim.input({ kind: 'dragStart', body: 0, x: 0, y: 0 });
+      if (leave === 'open') await sim.open('freeFall');
+      else sim[leave]();
+      const entry = useRunLog.getState().rows.coastingCart?.at(-1);
+      expect(entry?.intervened).toBe(true);
+      expect(entry?.answers).toBeNull();
+      expect(sim.wasTouched).toBe(false);
+    }
+  });
+
   it('logs a live g change as touched before the worker returns the changed frame', async () => {
     useRunLog.getState().clear('obliqueProjectile');
     const { deliver } = await openOnWorker('obliqueProjectile');

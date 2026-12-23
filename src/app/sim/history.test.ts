@@ -102,4 +102,17 @@ describe('CSV export', () => {
       '4.5,1',
     ]);
   });
+
+  it('keeps the end of a run that ends at the instant of the last sample', () => {
+    const h = new History();
+    h.push(0, Float64Array.of(0));
+    h.push(1, Float64Array.of(1));
+    const shared = h.states[1];
+    h.push(1, Float64Array.of(7));
+    expect(h.states[1]?.[0]).toBe(1); // not forced: too close to the last one
+    h.push(1, Float64Array.of(9), true);
+    expect(h.times).toEqual([0, 1]);
+    expect(h.states[1]?.[0]).toBe(9);
+    expect(shared?.[0]).toBe(1); // a pinned run keeps its own
+  });
 });

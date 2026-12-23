@@ -93,7 +93,7 @@ const props = (which: 1 | 2) => (s: Float64Array) => [
   {
     label: L('Lực căng dây', 'String tension'),
     symbol: 'T',
-    value: (s[PU.T_defined] ?? 1) > 0.5 ? (s[PU.T] ?? 0) : Number.NaN,
+    value: (s[PU.T_defined] ?? 1) >= 1 ? (s[PU.T] ?? 0) : Number.NaN,
     unit: 'N',
   },
 ];
@@ -267,7 +267,7 @@ const graphs: GraphDef[] = [
       {
         id: 'T',
         label: L('T', 'T'),
-        value: (s) => ((s[PU.T_defined] ?? 1) > 0.5 ? (s[PU.T] ?? 0) : Number.NaN),
+        value: (s) => ((s[PU.T_defined] ?? 1) >= 1 ? (s[PU.T] ?? 0) : Number.NaN),
       },
       { id: 'Fms', label: L('F_ms', 'f'), value: (s) => s[PU.friction] ?? 0 },
     ],

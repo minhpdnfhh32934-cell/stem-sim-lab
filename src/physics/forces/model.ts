@@ -51,18 +51,21 @@ export function resultant(s: ForceSet): {
 
 /**
  * Independent size of the resultant from the forces' sizes and the angles between them only (no x and
- * y): along the first force, R∥ = ΣFᵢcos(αᵢ − α₁), and across it, R⊥ = ΣFᵢsin(αᵢ − α₁). For two forces
- * it is the textbook R² = F₁² + F₂² + 2F₁F₂cos α, which itself loses its digits near balance.
+ * y): the law of cosines, one force after the other. It is used through the half-angle h = α/2,
+ * R² = ((R₁ + F)cos h)² + ((F − R₁)sin h)², the same R₁² + F² + 2R₁F·cos α that keeps its digits near
+ * balance; the two terms also give the direction of the sum so far.
  */
 export function resultantByAngles(s: ForceSet): number {
-  let along = 0;
-  let across = 0;
+  let size = 0;
+  let direction = 0;
   s.F.forEach((F, i) => {
-    const d = (s.a[i] ?? 0) - (s.a[0] ?? 0);
-    along += F * Math.cos(d);
-    across += F * Math.sin(d);
+    const half = ((s.a[i] ?? 0) - direction) / 2;
+    const p = (size + F) * Math.cos(half);
+    const q = (F - size) * Math.sin(half);
+    size = Math.hypot(p, q);
+    direction += half + Math.atan2(q, p);
   });
-  return Math.hypot(along, across);
+  return size;
 }
 
 /** Run length: until the ring has moved 1.5 m (at most 3 s); 2 s when it stays at rest. */

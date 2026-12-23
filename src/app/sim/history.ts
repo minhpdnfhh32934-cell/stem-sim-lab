@@ -68,7 +68,12 @@ export class History {
     if (last !== undefined) {
       if (t < last - 1e-12) this.truncateAfter(t);
       else if (!force && t - last < this.spacing - 1e-12) return;
-      else if (t === last) return;
+      else if (t === last) {
+        // The run ended at the instant of the last sample (a block let go at its stop): the end is
+        // the state kept. A new array: a pinned run shares the old one.
+        this.states[this.states.length - 1] = Float64Array.from(state);
+        return;
+      }
     }
     this.times.push(t);
     this.states.push(Float64Array.from(state));
