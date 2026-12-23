@@ -1185,3 +1185,10 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
 - **Assumptions to review:** The steel density value `7850 kg/m³` is used only to calculate comparison diameters. The sphere render radii and enlargement factors (×5.5 for fallMarker; ×6 in 2D and ×10 in 3D for twinDrop, shared by both shots in each view), plus the eye bolts, clamps, cords, release bars, tower details, timer boxes, band/flag, and landing pads, are illustration dimensions and do not enter either physics solve. Illustrative lesson defaults are `H = 5 m`, `s = 2 m`, `m = 4 kg`, `h₁ = 4 m`, `h₂ = 8 m`, `m₁ = 4 kg`, and `m₂ = 7 kg`. The corresponding slider ranges and steps (`s`: 0–5 m by 0.05 m; each height: 0.1–200 m by 0.1 m; each mass: 0.01–20 kg by 0.01 kg) need teacher review.
 - **Source:** The defaults and visual dimensions are illustrative choices requested for L10-FF-2; no measured apparatus or steel-shot data was supplied for them or the density assumption.
 - **TODO:** A teacher should review the illustrative lesson defaults, steel-density assumption, and all depicted apparatus dimensions before release.
+
+### LES-Q — the question of each simulation in a lesson's row (#477, 23/12/2026)
+
+- **review_status:** "pending"
+- **Files:** `LESSON_SIMS` in `src/physics/registry.ts` (`question`, both languages), shown beside the row while the simulation is open. The questions of newtonLaws, newtonThirdLaw, horizontalProjectile, droneDrop, tableEdge, obliqueProjectile, shotPut, basketShot, basketShotDrag, freeFall, gravityTiming, fluidFall (twice), reactionRuler, fallMarker and twinDrop are new; the seven others were a tooltip until now.
+- **Also to review:** the one answer given when a run ends is the one the simulation's challenge asks for (`goal.answer`), else the first of the solution.
+- **TODO:** A teacher should check that each question suits its lesson and is answered by what the simulation shows.
