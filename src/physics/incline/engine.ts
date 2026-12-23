@@ -130,7 +130,7 @@ export class InclineEngine implements SimulationEngine<Params> {
       // limitHit drops roots this close to the next start (τ < 1e-12), so leave here, not one
       // step later with a step's extra speed.
       const vEnd = stops ? 0 : this.v + r.a * tau;
-      const near = 1e-12 * (this.p.length + 1);
+      const near = 1e-12 * (this.p.length + 1 + Math.abs(vEnd));
       if (!tie && ((this.s <= near && vEnd < 0) || (this.s >= this.p.length - near && vEnd > 0))) {
         this.s = Math.min(this.p.length, Math.max(0, this.s));
         this.v = vEnd;

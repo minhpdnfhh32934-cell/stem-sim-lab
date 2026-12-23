@@ -1,5 +1,5 @@
 import type { EngineInput, SimulationEngine } from '@/core/sim/engine';
-import { advance1D, accel1D, type Coulomb1D } from '../common/coulomb1d';
+import { advance1D, accel1D, balanced, type Coulomb1D } from '../common/coulomb1d';
 import { dragAccel } from '../common/drag';
 import type { Params } from '../types';
 
@@ -41,16 +41,18 @@ export function pulleyInput(p: Params): PulleyInput {
  */
 export function reduce(q: PulleyInput): Coulomb1D & { N: number } {
   const M = q.m1 + q.m2;
+  const weights = M * q.g;
   switch (q.config) {
     case 0:
       return { M, D: (q.m2 - q.m1) * q.g, Fs: 0, Fk: 0, N: 0 };
     case 1: {
       const N = q.m1 * q.g;
-      return { M, D: q.m2 * q.g, Fs: q.muS * N, Fk: q.muK * N, N };
+      return { M, ...balanced(q.m2 * q.g, q.muS * N, weights), Fk: q.muK * N, N };
     }
     case 2: {
       const N = q.m1 * q.g * Math.cos(q.theta);
-      return { M, D: q.m2 * q.g - q.m1 * q.g * Math.sin(q.theta), Fs: q.muS * N, Fk: q.muK * N, N };
+      const D = q.m2 * q.g - q.m1 * q.g * Math.sin(q.theta);
+      return { M, ...balanced(D, q.muS * N, weights), Fk: q.muK * N, N };
     }
   }
 }

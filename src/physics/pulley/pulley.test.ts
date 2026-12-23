@@ -19,6 +19,27 @@ describe('pulley systems', () => {
     expect(accel1D(reduce(q), 0).a).toBeCloseTo(((1 - 0.2 * 2) * g) / 3, 12);
   });
 
+  it('a balanced pair stays at rest, whatever the rounding (#477)', () => {
+    const balance = [
+      ...[9.8, 9.81, 10].flatMap((g) =>
+        [0.05, 1, 3.7, 10].map((m2) => ({
+          config: 2,
+          m1: 2 * m2,
+          m2,
+          theta: Math.PI / 6,
+          mu: 0,
+          g,
+        })),
+      ),
+      { config: 1, m1: 3, m2: 0.9, mu: 0.3, g },
+    ];
+    for (const p of balance)
+      expect(accel1D(reduce(pulleyInput(p)), 0), JSON.stringify(p)).toMatchObject({
+        a: 0,
+        regime: 'static',
+      });
+  });
+
   it('stays at rest when m2 g ≤ μs m1 g', () => {
     const q = pulleyInput({ config: 1, m1: 5, m2: 1, muS: 0.3, muK: 0.2, g });
     expect(accel1D(reduce(q), 0).regime).toBe('static');

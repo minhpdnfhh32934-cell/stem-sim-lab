@@ -61,6 +61,17 @@ describe('History', () => {
     expect(h.trimmed).toBe(false);
   });
 
+  it('thinned by the memory watchdog, a run keeps its end, odd or even', () => {
+    for (const n of [1, 2, 99, 100]) {
+      const h = new History(0.01, 500);
+      for (let i = 0; i < n; i++) h.push(i * 0.01, s(i));
+      const end = h.duration;
+      h.decimate();
+      expect(h.duration, String(n)).toBe(end);
+      expect(h.length).toBe(Math.floor(n / 2) + 1);
+    }
+  });
+
   it('an endless run keeps its latest stretch at full resolution (#205 C1)', () => {
     const h = new History(0.01, 50);
     h.setWindowed(true);

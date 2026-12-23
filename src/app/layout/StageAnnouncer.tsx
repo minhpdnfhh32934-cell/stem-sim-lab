@@ -25,7 +25,8 @@ export function StageAnnouncer({ title }: { title: string }) {
   const stoppedTime = useWorkspaceStore((s) => (s.playing ? null : s.simTime));
   const { finished, replay, intervened } = useSimStore(
     useShallow((s) => ({
-      finished: s.finished,
+      // As the stage shows it: an earlier moment looked at is not the end.
+      finished: s.finished && (s.scrubTime === null || s.scrubTime >= s.duration),
       replay: s.scrubTime !== null,
       intervened: s.intervened,
     })),

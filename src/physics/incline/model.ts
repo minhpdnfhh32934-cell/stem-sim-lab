@@ -1,4 +1,4 @@
-import { firstHit, heading } from '../common/coulomb1d';
+import { balanced, firstHit, heading } from '../common/coulomb1d';
 
 /**
  * Block on an inclined plane (θ = 0 gives a horizontal surface) with an applied force
@@ -35,8 +35,13 @@ export interface Forces {
 
 export function forces(p: InclineInput): Forces {
   const N = p.m * p.g * Math.cos(p.theta) - p.F * Math.sin(p.beta);
-  const drive = p.F * Math.cos(p.beta) - p.m * p.g * Math.sin(p.theta);
-  return { N, drive, staticMax: p.muS * Math.max(N, 0), kinetic: p.muK * Math.max(N, 0) };
+  const [pull, along] = [p.F * Math.cos(p.beta), p.m * p.g * Math.sin(p.theta)];
+  const { D: drive, Fs: staticMax } = balanced(
+    pull - along,
+    p.muS * Math.max(N, 0),
+    Math.abs(pull) + Math.abs(along) + p.m * p.g,
+  );
+  return { N, drive, staticMax, kinetic: p.muK * Math.max(N, 0) };
 }
 
 export type Regime = 'static' | 'up' | 'down';

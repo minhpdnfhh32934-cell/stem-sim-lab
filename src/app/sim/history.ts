@@ -89,11 +89,12 @@ export class History {
     this.dropped = true;
   }
 
-  /** Keeps every other sample (also used by the memory watchdog to free memory). */
+  /** Keeps every other sample and the last (also used by the memory watchdog to free memory). */
   decimate(): void {
     const keepT: number[] = [];
     const keepS: Float64Array[] = [];
-    for (let i = 0; i < this.times.length; i += 2) {
+    const n = this.times.length;
+    for (let i = 0; i < n; i = i + 2 === n ? n - 1 : i + 2) {
       const t = this.times[i];
       const s = this.states[i];
       if (t === undefined || !s) continue;

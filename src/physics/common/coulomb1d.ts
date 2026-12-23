@@ -14,6 +14,17 @@ export interface Coulomb1D {
   Fk: number;
 }
 
+/**
+ * The driving force and the static limit, equal to 0 or to each other when only rounding parts
+ * them: a balanced body stays at rest instead of creeping off for years. `scale` is the size (N) of
+ * the terms that were summed.
+ */
+export function balanced(D: number, Fs: number, scale: number): { D: number; Fs: number } {
+  const tie = 1e-12 * scale;
+  if (Math.abs(D) <= tie) return { D: 0, Fs };
+  return { D, Fs: Math.abs(Math.abs(D) - Fs) <= tie ? Math.abs(D) : Fs };
+}
+
 export type Regime1D = 'static' | 'pos' | 'neg';
 
 export function accel1D(
@@ -111,7 +122,7 @@ export function advance1D(
     v = tau < h ? 0 : v + r.a * tau;
     // A limit reached exactly at the end of the sub-interval, but for rounding: firstHit drops a
     // root this close to the next start, so it would go on a whole step further.
-    const near = 1e-12 * (sMax - sMin + 1);
+    const near = 1e-12 * (sMax - sMin + 1 + Math.abs(v));
     if ((v < 0 && s <= sMin + near) || (v > 0 && s >= sMax - near))
       return {
         s: v < 0 ? sMin : sMax,
