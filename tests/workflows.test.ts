@@ -706,7 +706,9 @@ describe('browser tests in CI (#477)', () => {
   it('leaves out the projects a project depends on: their own parts run them', () => {
     for (const p of playwright.projects ?? []) {
       if (!p.dependencies?.length) continue;
-      for (const a of args.filter((x) => x.includes(`--project=${p.name} `)))
+      for (const a of args
+        .map((x) => x.split(' '))
+        .filter((x) => x.includes(`--project=${p.name}`)))
         expect(a).toContain('--no-deps');
     }
   });
@@ -716,6 +718,11 @@ describe('browser tests in CI (#477)', () => {
     expect(gate).toContain('name: End-to-end (Playwright, mocked Gemini)');
     expect(gate).toContain('needs: e2e-part');
     expect(gate).toContain('if: always()'); // a skipped required check would count as passed
-    expect(gate).toContain('run: test "$RESULT" = success');
+    // Every part by its own result: `needs` says success when one never got a runner.
+    expect(part).toContain('name: E2E ${{ matrix.part }}');
+    expect(gate).toContain('startswith("E2E ")');
+    expect(gate).toContain('.conclusion == "success"');
+    expect(gate).toContain(`test "$passed" = ${args.length}\n`);
+    expect(permissionsAt(gate, '    ')).toEqual({ actions: 'read' });
   });
 });

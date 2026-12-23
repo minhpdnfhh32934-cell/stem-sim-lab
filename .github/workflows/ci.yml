@@ -92,10 +92,18 @@ jobs:
     needs: e2e-part
     if: always()
     runs-on: ubuntu-24.04
+    permissions:
+      actions: read
     steps:
+      # Counted, never needs.e2e-part.result: that says success although a part was cancelled
+      # because no runner took it (github.com/orgs/community/discussions/211624).
       - env:
-          RESULT: ${{ needs.e2e-part.result }}
-        run: test "$RESULT" = success
+          GH_TOKEN: ${{ github.token }}
+          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100
+        run: |
+          passed=$(gh api "$JOBS" --jq '[.jobs[] | select((.name | startswith("E2E ")) and .conclusion == "success") | .name] | unique | length')
+          echo "$passed of 9 parts passed"
+          test "$passed" = 9
 
   game:
     name: SimLab 3D game (typecheck · lint · format · test)
