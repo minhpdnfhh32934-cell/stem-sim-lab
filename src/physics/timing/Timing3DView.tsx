@@ -53,6 +53,7 @@ export default function Timing3DView() {
   const gate = scene.id === 'gravityTiming';
   const buildKey = JSON.stringify([scene.id, g, s, d, tau, locale, place !== null]);
   const peopleDrawn = people.buildKey === buildKey && people.drawn;
+  const frame = tick + people.changes;
   const onPeople = (drawn: boolean) => {
     setPeople((last) => ({ buildKey, drawn, changes: last.changes + 1 }));
   };
@@ -107,7 +108,7 @@ export default function Timing3DView() {
         time: t,
         ...(!gate && peopleDrawn ? { view: 'people' } : {}),
         // Loaded people (or the hands in their place) change a paused picture without a new build.
-        frame: tick + people.changes,
+        frame,
         running: playing,
         // The ruler is seen from the dropper's side, or the times would cover their face.
         ...(place ? { viewDir: [gate ? 0.2 : -0.25, 0, 1], eye: EYE } : { viewDir: [0.2, 0.2, 1] }),
