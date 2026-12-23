@@ -1202,7 +1202,7 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
   “Định luật” giữ round(200·2^(−t/T)) hạt, phần “Tính ngẫu nhiên” dùng đúng lần thử `randomDecay`.
 - **Cảm ứng điện từ:** phần từ thông cho α và B đổi đều từ giá trị đầu tới giá trị sau. Đề chỉ cho hai đầu, nên đoạn
   giữa ghi “Chuyển tiếp minh họa”; suất điện động vẫn là giá trị trung bình e = −N ΔΦ/Δt của cả khoảng Δt. Phần máy
-  phát chiếu chậm: một chu kì trong 4 s, có ghi trên hình.
+  phát chiếu chậm: một chu kì trong 4 s ở tốc độ ×1, có ghi trên hình theo tốc độ đang chọn.
 - **Sinh trưởng của vi khuẩn:** đĩa nuôi vẽ N₀·2^(t/g) làm tròn theo “1 hình = k tế bào”, nhiều nhất 512 hình; vị trí
   và hình que chỉ để minh họa. Bốn pha đi lần lượt với nhịp bằng nhau; thanh chỉ ghi tên pha, không ghi thời gian, vì
   hình của SGK không có số đo.

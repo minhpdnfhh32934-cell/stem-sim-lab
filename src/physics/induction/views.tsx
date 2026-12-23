@@ -4,6 +4,7 @@ import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import type { LocalizedText } from '@/core/data/dataset';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { useClockSpeed } from '@/modules/useClockSpeed';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
 import { useShow3d } from '@/biology/view3d/support';
@@ -48,10 +49,18 @@ function useFmt() {
 }
 
 /**
- * Field lines across the frame (B⃗ to the right) and a coil seen edge-on whose normal n⃗ makes the
- * angle `deg` with B⃗.
+ * Field lines across the frame (B⃗ to the right; to the left when B < 0) and a coil seen edge-on
+ * whose normal n⃗ makes the angle `deg` with the direction B is counted along.
  */
-function drawCoil(ctx: CanvasRenderingContext2D, css: Css, f: Frame, deg: number, label: string) {
+function drawCoil(
+  ctx: CanvasRenderingContext2D,
+  css: Css,
+  f: Frame,
+  { B, deg }: { B: number; deg: number },
+  label: string,
+) {
+  const side = B < 0 ? -1 : 1;
+  const tip = B < 0 ? f.x : f.x + f.w;
   ctx.strokeStyle = css('--chart-2');
   ctx.fillStyle = css('--chart-2');
   ctx.lineWidth = 1.2;
@@ -62,9 +71,9 @@ function drawCoil(ctx: CanvasRenderingContext2D, css: Css, f: Frame, deg: number
     ctx.lineTo(f.x + f.w, y);
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(f.x + f.w, y);
-    ctx.lineTo(f.x + f.w - 9, y - 4);
-    ctx.lineTo(f.x + f.w - 9, y + 4);
+    ctx.moveTo(tip, y);
+    ctx.lineTo(tip - side * 9, y - 4);
+    ctx.lineTo(tip - side * 9, y + 4);
     ctx.closePath();
     ctx.fill();
   }
@@ -124,14 +133,14 @@ function FluxView() {
         ctx,
         css,
         { x: 32, y: top, w, h },
-        alpha1,
+        { B: B1, deg: alpha1 },
         Lz(L(`Lúc đầu: Φ₁ = ${sci(locale, phi1)} Wb`, `Before: Φ₁ = ${sci(locale, phi1)} Wb`)),
       );
       drawCoil(
         ctx,
         css,
         { x: 64 + w, y: top, w, h },
-        alpha,
+        { B, deg: alpha },
         Lz(
           turn === 1
             ? L(`Sau Δt: Φ₂ = ${sci(locale, phi2)} Wb`, `After Δt: Φ₂ = ${sci(locale, phi2)} Wb`)
@@ -140,7 +149,7 @@ function FluxView() {
       );
     },
     false,
-    [alpha1, alpha, phi1, phi, phi2, turn, locale, Lz],
+    [B1, B, alpha1, alpha, phi1, phi, phi2, turn, locale, Lz],
   );
   return (
     <canvas
@@ -173,7 +182,7 @@ function GeneratorView() {
         ctx,
         css,
         { x: 24, y: fa.y, w: fa.x + fa.w * 0.55 - 24, h: fa.h - 20 },
-        angle,
+        { B: g.B, deg: angle },
         Lz(L(`t = ${n(t * 1e3, 2)} ms`, `t = ${n(t * 1e3, 2)} ms`)),
       );
       // e(t) over two periods, and N·Φ(t) below it.
@@ -264,6 +273,7 @@ export function InductionStage() {
   const { n } = useFmt();
   const tab = useInductionStore((s) => s.tab);
   const T = useInductionStore((s) => 1000 / s.f);
+  const speed = useClockSpeed(inductionClock);
   const card = useMemo(() => inductionCard(), []);
   usePublishCard(card);
   const { show3d } = useShow3d('induction');
@@ -278,8 +288,8 @@ export function InductionStage() {
           tab === 'flux'
             ? L('Chuyển tiếp minh họa', 'Illustrative transition')
             : L(
-                `Chu kì ${n(T, 2)} ms chiếu trong ${n(PERIOD_ON_SCREEN)} s`,
-                `Period of ${n(T, 2)} ms shown in ${n(PERIOD_ON_SCREEN)} s`,
+                `Chu kì ${n(T, 2)} ms chiếu trong ${n(PERIOD_ON_SCREEN / speed)} s`,
+                `Period of ${n(T, 2)} ms shown in ${n(PERIOD_ON_SCREEN / speed)} s`,
               ),
         )}
       </span>
@@ -376,11 +386,17 @@ function FluxPanel() {
       </dl>
       <p className="small">
         {Lz(
-          phi2 === phi1
-            ? L(
-                'Từ thông không đổi nên không có dòng điện cảm ứng.',
-                'The flux does not change, so there is no induced current.',
-              )
+          // Equal up to the rounding of the cosines (α = 60° and 300°).
+          Math.abs(phi2 - phi1) <= 1e-12 * S * Math.max(Math.abs(B1), Math.abs(B2))
+            ? B1 === B2 && alpha1 === alpha2
+              ? L(
+                  'Từ thông không đổi nên không có dòng điện cảm ứng.',
+                  'The flux does not change, so there is no induced current.',
+                )
+              : L(
+                  'Từ thông lúc sau bằng lúc đầu nên suất điện động trung bình trong cả khoảng Δt bằng 0. Trong lúc đổi, từ thông vẫn thay đổi.',
+                  'The flux ends as it began, so the mean e.m.f. over the whole Δt is 0. On the way the flux does change.',
+                )
             : phi2 > phi1
               ? L(
                   'Từ thông tăng: dòng điện cảm ứng sinh ra từ trường ngược chiều để chống lại sự tăng đó (định luật Lenz), nên e < 0.',
