@@ -1,6 +1,7 @@
 import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { L, TITLE } from './card';
+import { magneticClock } from './clock';
 import { setMagnetic, useMagneticStore } from './store';
 import { MagneticBottom, MagneticPanel, MagneticStage } from './views';
 
@@ -11,5 +12,6 @@ export const magneticForce: ModuleView = {
   Panel: MagneticPanel,
   Bottom: MagneticBottom,
   bottomTitle: L('Bảng 15.1 của SGK', 'The textbook’s Table 15.1'),
+  clock: magneticClock,
   state: bindStore(useMagneticStore, ['tab', 'B', 'I', 'L', 'alpha', 'reversed'], setMagnetic),
 };

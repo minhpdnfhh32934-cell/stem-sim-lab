@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+import type { Line2 } from 'three/examples/jsm/lines/Line2.js';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { magnetic3d } from './magnetic3d';
@@ -40,11 +42,16 @@ describe('magnetic force 3D binding', () => {
 describe('magnetic force 3D scene', () => {
   it('sizes the force arrow by sinα, labels it with the model’s value and frees all', () => {
     const { kit, track, start } = testKit();
-    const model = magnetic3d({ B: 5e-2, I: 3, L: 1, alpha: 90, reversed: true });
+    const modelAt = (alpha: number) => magnetic3d({ B: 5e-2, I: 3, L: 1, alpha, reversed: true });
     const scene = buildMagneticScene(kit, {
-      model,
       alpha: 90,
-      texts: { B: 'B', I: 'I', F: 'F = 0,15 N', alpha: 'α = 90°' },
+      modelAt,
+      texts: {
+        B: 'B',
+        I: 'I',
+        F: (m) => `F = ${m.F.toFixed(2)} N`,
+        alpha: (a) => `α = ${String(a)}°`,
+      },
     });
     expect(scene.state().forceLength).toBeCloseTo(FORCE_MIN + FORCE_SPAN, 12);
     expect(scene.state().dir).toBe('outOf');
@@ -55,7 +62,25 @@ describe('magnetic force 3D scene', () => {
       const el = (o as { element?: HTMLElement }).element;
       if (el?.textContent) texts.push(el.textContent);
     });
-    expect(texts).toEqual(expect.arrayContaining(['B', 'I', 'F = 0,15 N', 'α = 90°']));
+    expect(texts).toEqual(expect.arrayContaining(['B', 'I', 'F = 0.15 N', 'α = 90°']));
+    // Turned by the time bar: the same arrows, the model's force at each angle, none along B⃗.
+    const wire = kit.scene.getObjectByName('mag-wire');
+    const push = kit.scene.getObjectByName('mag-force');
+    const arc = kit.scene.getObjectByName('mag-angle') as Line2;
+    for (const alpha of [0, 30, 137.5, 180]) {
+      scene.setTime?.(alpha);
+      const m = modelAt(alpha);
+      expect(scene.state().F).toBe(m.F);
+      expect(push?.visible).toBe(m.force !== null);
+      if (m.force) expect(scene.state().forceLength).toBeCloseTo(FORCE_MIN + FORCE_SPAN * m.share);
+      const along = new THREE.Vector3(0, 1, 0).applyQuaternion(
+        wire?.quaternion ?? new THREE.Quaternion(),
+      );
+      expect(along.x).toBeCloseTo(m.current[0], 12);
+      expect(along.y).toBeCloseTo(m.current[1], 12);
+      expect(arc.geometry.instanceCount).toBe(2 * alpha);
+      expect(kit.scene.getObjectByName('mag-wire')).toBe(wire);
+    }
     expectAllFreed(kit, track, start);
   });
 });

@@ -11,6 +11,7 @@ import { sci } from '@/ui/sciNumber';
 import { axes, dot, twoFrames } from '../common/chart2d';
 import { ActionRow, ChoiceGroup, LabeledNumber } from '@/ui/ModuleControls';
 import { L, TITLE, magneticCard } from './card';
+import { magneticClock } from './clock';
 import { COIL, TABLE_15_1, force, forceDirection, measure, type Out } from './model';
 import {
   LOADABLE,
@@ -147,7 +148,10 @@ function ForceView() {
         }
         ctx.font = 'bold 14px system-ui, sans-serif';
         ctx.textAlign = 'left';
-        ctx.fillText(`F = ${sci(locale, F)} N`, cx + 24, cy - 20);
+        // Beside the wire, on the side it turns away from: never across it.
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`F = ${sci(locale, F)} N`, cx - uy * 34, cy + ux * 34);
+        ctx.textBaseline = 'alphabetic';
       }
       // F against α (0–180°): F = BIL sinα.
       const fMax = Math.max(B * I * len, 1e-12) * 1.2;
@@ -360,6 +364,7 @@ export function MagneticPanel() {
         name={(t) => Lz(TAB_NAME[t])}
         onPick={(t) => {
           setMagnetic({ tab: t });
+          magneticClock.open();
         }}
         segmented
       />
