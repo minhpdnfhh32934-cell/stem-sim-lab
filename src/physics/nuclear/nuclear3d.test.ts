@@ -1,8 +1,9 @@
+import type * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { TABLE_21_1 } from './data';
 import { randomDecay, remaining } from './decayModel';
-import { SAMPLE, STEPS, decayOrder, lawLeft, nucleus3d, randomRun } from './nuclear3d';
+import { SAMPLE, STEPS, decayOrder, lawLeft, nucleus3d, randomRun, stepAt } from './nuclear3d';
 import { radius } from './nucleusModel';
 import { buildDecayScene, buildNucleusScene } from './scene3d';
 
@@ -44,16 +45,30 @@ describe('nuclear 3D scenes', () => {
     expectAllFreed(kit, track, start);
   });
 
-  it('the random run steps through the 2D picture’s counts; frees all', () => {
+  it('one scene goes through the lesson’s time, forwards and back, with the 2D picture’s counts; frees all', () => {
     const { kit, track, start } = testKit();
-    const run = randomRun(55, 23);
-    const scene = buildDecayScene(kit, { seed: 23, left: run, text: () => '' });
-    expect(scene.state()).toEqual({ left: SAMPLE, step: 0 });
-    for (let i = 0; i < 26; i++) scene.tick?.(0.1);
-    // 2,6 s at 0,2 s a step: step 13.
-    expect(scene.state()).toEqual({ left: run[13], step: 13 });
-    const still = buildDecayScene(kit, { seed: 23, left: run, text: () => '', still: true });
-    expect(still.state()).toEqual({ left: run[STEPS], step: STEPS });
+    const T = 55;
+    const run = randomRun(T, 23);
+    const scene = buildDecayScene(kit, {
+      seed: 23,
+      leftAt: (t) => run[stepAt(t, T)] ?? 0,
+      text: (n) => String(n),
+    });
+    expect(scene.state()).toEqual({ left: SAMPLE });
+    // A step of the run is a tenth of a half-life.
+    for (const [t, k] of [
+      [71.4, 12],
+      [71.5, 13],
+      [5 * T, STEPS],
+      [9 * T, STEPS],
+      [0, 0],
+    ] as const) {
+      scene.setTime?.(t);
+      expect(scene.state(), String(t)).toEqual({ left: run[k] });
+      const live = kit.scene.getObjectByName('decay-left') as THREE.InstancedMesh;
+      const gone = kit.scene.getObjectByName('decay-gone') as THREE.InstancedMesh;
+      expect([live.count, gone.count]).toEqual([run[k], SAMPLE - (run[k] ?? 0)]);
+    }
     expectAllFreed(kit, track, start);
   });
 });

@@ -4,13 +4,12 @@
  * - `buildNucleusScene`: the nucleons of `nucleus3d` (protons --chart-4, neutrons --chart-1) and,
  *   for scale, the see-through ball of the largest nucleus of Bảng 21.1.
  * - `buildDecayScene`: the SAMPLE nuclei on a lattice; the ones left --chart-4, the decayed ones
- *   small and grey. `setTime` (law: nuclei left at t) or `tick` (random: one step of the run every
- *   STEP_S seconds) recount them without allocating.
+ *   small and grey. `setTime` recounts them at the lesson's t without allocating.
  */
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import type { Vec3 } from '../view3d/arrow';
-import { SAMPLE, STEPS, decayOrder, type Nucleus3D } from './nuclear3d';
+import { SAMPLE, decayOrder, type Nucleus3D } from './nuclear3d';
 
 const FM = 1e-15;
 
@@ -65,23 +64,17 @@ export function buildNucleusScene(
   };
 }
 
-/** Seconds per step of the random run (its 50 steps over 5 half-lives take 10 s), then a pause. */
-export const STEP_S = 0.2;
-const PAUSE_S = 2;
-
 export interface DecayScene extends Bio3DScene {
-  state(): { left: number; step: number };
+  state(): { left: number };
 }
 
 export function buildDecayScene(
   kit: SceneKit,
   o: {
     seed: number;
-    /** Law: nuclei left at the store's t. Random: the run's counts, stepped by `tick`. */
-    left: number | readonly number[];
-    text: (left: number, step: number | null) => string;
-    /** Random run without motion (reduced motion): its last step, still. */
-    still?: boolean;
+    /** Nuclei left at t: the law's, or the random run's. */
+    leftAt: (t: number) => number;
+    text: (left: number) => string;
   },
 ): DecayScene {
   const side = Math.ceil(Math.cbrt(SAMPLE));
@@ -110,10 +103,11 @@ export function buildDecayScene(
   const v = new THREE.Vector3();
   const label = kit.label('', [0, ((side - 1) / 2) * gap + 1.4, 0], 'strong');
 
-  let left = SAMPLE;
-  let step: number | null = null;
-  const show = (n: number) => {
-    left = Math.max(0, Math.min(SAMPLE, n));
+  let left = -1;
+  const setTime = (t: number) => {
+    const n = Math.max(0, Math.min(SAMPLE, o.leftAt(t)));
+    if (n === left) return;
+    left = n;
     // The first SAMPLE − left nuclei of `order` have decayed.
     let a = 0;
     let b = 0;
@@ -126,32 +120,15 @@ export function buildDecayScene(
     gone.count = b;
     live.instanceMatrix.needsUpdate = true;
     gone.instanceMatrix.needsUpdate = true;
-    label.element.textContent = o.text(left, step);
+    label.element.textContent = o.text(left);
   };
-
-  const run = typeof o.left === 'number' ? null : o.left;
-  let clock = 0;
-  if (run) {
-    step = o.still ? STEPS : 0;
-    show(run[step] ?? SAMPLE);
-  } else show(o.left as number);
+  setTime(0);
 
   const half = ((side - 1) / 2) * gap + 0.5;
   return {
     kit,
     bounds: { center: [0, 0.5, 0], radius: Math.hypot(half, half + 1.4, half) },
-    ...(run
-      ? {
-          tick: (dt: number) => {
-            clock = (clock + Math.min(dt, 0.1)) % (STEPS * STEP_S + PAUSE_S);
-            const k = Math.min(STEPS, Math.floor(clock / STEP_S));
-            if (k !== step) {
-              step = k;
-              show(run[k] ?? 0);
-            }
-          },
-        }
-      : {}),
-    state: () => ({ left, step: step ?? -1 }),
+    setTime,
+    state: () => ({ left }),
   };
 }

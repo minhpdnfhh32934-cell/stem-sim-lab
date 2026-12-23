@@ -2,10 +2,25 @@ import type { LocalizedText } from '@/core/data/dataset';
 import type { ScienceCardData } from '@/science-card/types';
 import { sgkVl12 } from '../../common/sources';
 import { NUCLEAR_SOURCE } from '../data';
+import type { TimeUnit } from '../decayModel';
+import { SAMPLE } from '../nuclear3d';
 
 export const L = (vi: string, en: string): LocalizedText => ({ vi, en });
 
 export const TITLE = L('Hiện tượng phóng xạ', 'Radioactivity');
+
+export const UNIT_NAME: Record<TimeUnit, LocalizedText> = {
+  second: L('giây', 's'),
+  day: L('ngày', 'days'),
+  year: L('năm', 'years'),
+};
+
+/** Under the sample of nuclei, in 2D and in 3D. */
+export const leftText = (left: number) =>
+  L(
+    `Còn ${String(left)}/${String(SAMPLE)} hạt nhân`,
+    `${String(left)}/${String(SAMPLE)} nuclei left`,
+  );
 
 export function decayCard(): ScienceCardData {
   return {

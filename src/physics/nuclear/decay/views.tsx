@@ -8,7 +8,7 @@ import { Bio3DToolbar } from '@/biology/view3d/switch';
 import { useShow3d } from '@/biology/view3d/support';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { sci } from '@/ui/sciNumber';
-import { axes, twoFrames } from '../../common/chart2d';
+import { axes, dot, twoFrames, type Css, type Frame } from '../../common/chart2d';
 import { ActionRow, ChoiceGroup, LabeledNumber } from '@/ui/ModuleControls';
 import { COUNTS_23_1, DOSE, EXPOSURE, ISOTOPES, isotope } from '../data';
 import {
@@ -16,13 +16,13 @@ import {
   doseAt,
   halfLifeFrom,
   lambdaOf,
-  randomDecay,
   remaining,
   toCurie,
   toSeconds,
-  type TimeUnit,
 } from '../decayModel';
-import { L, TITLE, decayCard } from './card';
+import { HALF_LIVES, SAMPLE, STEPS, decayOrder, lawLeft, randomRun, stepAt } from '../nuclear3d';
+import { L, TITLE, UNIT_NAME, decayCard, leftText } from './card';
+import { decayClock } from './clock';
 import { SOURCES, TABS, UNITS, setDecay, useDecayStore, type Tab } from './store';
 import '../nuclear.css';
 
@@ -32,11 +32,6 @@ const TAB_NAME: Record<Tab, LocalizedText> = {
   law: L('Định luật phóng xạ', 'Decay law'),
   random: L('Tính ngẫu nhiên', 'Randomness'),
   safety: L('An toàn phóng xạ', 'Radiation safety'),
-};
-const UNIT_NAME: Record<TimeUnit, LocalizedText> = {
-  second: L('giây', 's'),
-  day: L('ngày', 'days'),
-  year: L('năm', 'years'),
 };
 const QUESTIONS = ['rn220', 'f18', 'o15'] as const;
 type Question = (typeof QUESTIONS)[number];
@@ -78,16 +73,50 @@ function useFmt() {
   };
 }
 
+/** The sample of nuclei: the ones left, and the decayed ones small and grey (which: illustration). */
+function drawSample(
+  ctx: CanvasRenderingContext2D,
+  css: Css,
+  f: Frame,
+  left: number,
+  order: readonly number[],
+) {
+  const cols = Math.max(1, Math.round(Math.sqrt((SAMPLE * f.w) / Math.max(1, f.h))));
+  const rows = Math.ceil(SAMPLE / cols);
+  const cell = Math.min(f.w / cols, f.h / rows);
+  const x0 = f.x + (f.w - cell * cols) / 2;
+  const y0 = f.y + (f.h - cell * rows) / 2;
+  order.forEach((i, rank) => {
+    const gone = rank < SAMPLE - left;
+    ctx.fillStyle = css(gone ? '--text-faint' : '--chart-4');
+    ctx.beginPath();
+    ctx.arc(
+      x0 + ((i % cols) + 0.5) * cell,
+      y0 + (Math.floor(i / cols) + 0.5) * cell,
+      cell * (gone ? 0.16 : 0.36),
+      0,
+      Math.PI * 2,
+    );
+    ctx.fill();
+  });
+}
+
 function LawView() {
   const Lz = useLocalized();
   const { locale, n } = useFmt();
-  const { T, t, unit } = useDecayStore();
+  const { T, t, unit, seed } = useDecayStore();
+  const left = lawLeft(t, T);
+  const order = useMemo(() => decayOrder(seed), [seed]);
   const ref = useCanvas(
     ({ ctx, width, height, css }) => {
       const [fa, fb] = twoFrames(width, height);
-      const f = { ...fa, w: fb.x + fb.w - fa.x };
-      const span = 5 * T;
-      const a = axes(ctx, css, locale, f, [0, span], [0, 1.05], {
+      drawSample(ctx, css, { ...fb, x: fb.x - 40, w: fb.w + 40 }, left, order);
+      ctx.fillStyle = css('--text');
+      ctx.font = 'bold 14px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(Lz(leftText(left)), fb.x + fb.w / 2 - 20, fb.y + fb.h + 24);
+      const span = HALF_LIVES * T;
+      const a = axes(ctx, css, locale, fa, [0, span], [0, 1.05], {
         x: `t (${Lz(UNIT_NAME[unit])})`,
         y: 'N/N₀',
       });
@@ -114,13 +143,10 @@ function LawView() {
       }
       ctx.stroke();
       const tc = Math.min(t, span);
-      ctx.fillStyle = css('--chart-4');
-      ctx.beginPath();
-      ctx.arc(a.X(tc), a.Y(remaining(tc, T)), 6, 0, Math.PI * 2);
-      ctx.fill();
+      dot(ctx, a.X(tc), a.Y(remaining(tc, T)), css('--chart-4'));
     },
     false,
-    [T, t, unit, locale, Lz],
+    [T, t, unit, left, order, locale, Lz],
   );
   return (
     <canvas
@@ -140,10 +166,10 @@ function LawView() {
 function RandomView() {
   const Lz = useLocalized();
   const { locale } = useFmt();
-  const { T, seed } = useDecayStore();
-  const N0 = 200;
-  const steps = 50;
-  const left = useMemo(() => randomDecay(N0, T, (5 * T) / steps, steps, seed), [T, seed]);
+  const { T, t, seed } = useDecayStore();
+  const N0 = SAMPLE;
+  const left = useMemo(() => randomRun(T, seed), [T, seed]);
+  const now = stepAt(t, T);
   const ref = useCanvas(
     ({ ctx, width, height, css }) => {
       const [fa, fb] = twoFrames(width, height);
@@ -157,7 +183,7 @@ function RandomView() {
         ctx.fillRect(a.X(k * 5) + 3, a.Y(c), a.X(5) - a.X(0) - 6, a.Y(0) - a.Y(c));
       });
       // Random decay of 200 nuclei against the law.
-      const span = 5 * T;
+      const span = HALF_LIVES * T;
       const b = axes(ctx, css, locale, fa, [0, span], [0, N0 * 1.05], { x: 't', y: 'N' });
       ctx.strokeStyle = css('--accent');
       ctx.lineWidth = 2;
@@ -168,20 +194,32 @@ function RandomView() {
         else ctx.lineTo(b.X(x), b.Y(N0 * remaining(x, T)));
       }
       ctx.stroke();
+      // The steps up to t; what the run still has to come is faint.
+      const x = (k: number) => b.X((span * Math.min(k, STEPS)) / STEPS);
+      const steps = (from: number, to: number, alpha: number) => {
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.moveTo(x(from), b.Y(left[from] ?? 0));
+        for (let k = from; k <= to; k++) {
+          ctx.lineTo(x(k), b.Y(left[k] ?? 0));
+          ctx.lineTo(x(k + 1), b.Y(left[k] ?? 0));
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      };
       ctx.strokeStyle = css('--chart-4');
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 2;
+      steps(now, STEPS, 0.3);
+      if (now > 0) steps(0, now - 1, 1);
+      const at = b.X(Math.min(t, span));
       ctx.beginPath();
-      left.forEach((v, k) => {
-        const x0 = (span * k) / steps;
-        const x1 = (span * (k + 1)) / steps;
-        if (k === 0) ctx.moveTo(b.X(x0), b.Y(v));
-        else ctx.lineTo(b.X(x0), b.Y(v));
-        if (k < steps) ctx.lineTo(b.X(x1), b.Y(v));
-      });
+      ctx.moveTo(x(now), b.Y(left[now] ?? 0));
+      ctx.lineTo(at, b.Y(left[now] ?? 0));
       ctx.stroke();
+      dot(ctx, at, b.Y(left[now] ?? 0), css('--chart-4'), String(left[now] ?? 0));
     },
     false,
-    [T, left, locale, Lz],
+    [T, t, now, left, locale, Lz],
   );
   return (
     <canvas
@@ -190,8 +228,8 @@ function RandomView() {
       role="img"
       aria-label={Lz(
         L(
-          `Minh họa ngẫu nhiên: 200 hạt nhân, sau 5 chu kì còn ${left[steps] ?? 0}; Bảng 23.1: ${COUNTS_23_1.join(', ')} tia trong mỗi 5 s`,
-          `Random illustration: 200 nuclei, ${left[steps] ?? 0} left after 5 half-lives; Table 23.1: ${COUNTS_23_1.join(', ')} counts in each 5 s`,
+          `Minh họa ngẫu nhiên: 200 hạt nhân, sau 5 chu kì còn ${left[STEPS] ?? 0}; Bảng 23.1: ${COUNTS_23_1.join(', ')} tia trong mỗi 5 s`,
+          `Random illustration: 200 nuclei, ${left[STEPS] ?? 0} left after 5 half-lives; Table 23.1: ${COUNTS_23_1.join(', ')} counts in each 5 s`,
         ),
       )}
     />
@@ -402,6 +440,7 @@ function RandomPanel() {
         name={() => Lz(L('Thử lần khác', 'Another run'))}
         onPick={() => {
           setDecay({ seed: seed + 1 });
+          decayClock.open();
         }}
       />
     </>
@@ -485,6 +524,7 @@ export function DecayPanel() {
         name={(t) => Lz(TAB_NAME[t])}
         onPick={(t) => {
           setDecay({ tab: t });
+          decayClock.open();
         }}
         segmented
       />

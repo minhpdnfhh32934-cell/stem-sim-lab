@@ -48,15 +48,20 @@ export function nucleus3d(Z: number, A: number): Nucleus3D {
 
 /** Nuclei in the decaying sample (the 2D random picture's N₀). */
 export const SAMPLE = 200;
-/** Steps of the random run over 5 half-lives (the 2D picture's). */
+/** The lesson shows this many half-lives; the random run goes through them in STEPS steps. */
+export const HALF_LIVES = 5;
 export const STEPS = 50;
 
 /** Nuclei left at t in the law N = N₀·2^(−t/T), rounded to whole nuclei. */
 export const lawLeft = (t: number, T: number) => Math.round(SAMPLE * remaining(t, T));
 
-/** The 2D picture's random run: nuclei left after each of STEPS steps over 5 half-lives. */
+/** The random run: nuclei left after each of STEPS steps over HALF_LIVES half-lives. */
 export const randomRun = (T: number, seed: number) =>
-  randomDecay(SAMPLE, T, (5 * T) / STEPS, STEPS, seed);
+  randomDecay(SAMPLE, T, (HALF_LIVES * T) / STEPS, STEPS, seed);
+
+/** The step the random run has reached at t (its last one after the run). */
+export const stepAt = (t: number, T: number) =>
+  Math.min(STEPS, Math.floor((t / (HALF_LIVES * T)) * STEPS + 1e-9));
 
 /** The order in which the sample's nuclei are drawn as decayed (illustration). */
 export const decayOrder = (seed: number) => shuffled(SAMPLE, 31 + seed);

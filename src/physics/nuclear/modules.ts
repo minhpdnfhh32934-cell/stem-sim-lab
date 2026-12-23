@@ -1,6 +1,7 @@
 import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { L as LD, TITLE as DECAY_TITLE } from './decay/card';
+import { decayClock } from './decay/clock';
 import { setDecay, useDecayStore } from './decay/store';
 import { DecayBottom, DecayPanel, DecayStage } from './decay/views';
 import { L, TITLE } from './nucleus/card';
@@ -29,4 +30,5 @@ export const radioactivity: ModuleView = {
     ['tab', 'source', 'T', 'unit', 't', 'N0', 'leftPct', 'after', 'seed', 'dose1', 'd1', 'd2'],
     setDecay,
   ),
+  clock: decayClock,
 };
