@@ -287,6 +287,7 @@ function handShape(position: number[], normal: number[]): THREE.BufferGeometry {
     normals.push(...v.normal);
     uvs.push(...v.uv);
   };
+  const rim: [HandVertex, HandVertex][] = [];
   for (let i = 0; i + 2 < hand.index.length; i += 3) {
     const tri = [
       vertex(hand.index[i] ?? 0),
@@ -294,6 +295,8 @@ function handShape(position: number[], normal: number[]): THREE.BufferGeometry {
       vertex(hand.index[i + 2] ?? 0),
     ];
     const polygon: HandVertex[] = [];
+    let into: HandVertex | undefined;
+    let out: HandVertex | undefined;
     let previous = tri[tri.length - 1];
     if (!previous) continue;
     for (const current of tri) {
@@ -301,11 +304,15 @@ function handShape(position: number[], normal: number[]): THREE.BufferGeometry {
       const isIn = current.alpha >= HAND_END_ALPHA;
       if (wasIn !== isIn) {
         const t = (HAND_END_ALPHA - previous.alpha) / (current.alpha - previous.alpha);
-        polygon.push(mix(previous, current, t));
+        const cut = mix(previous, current, t);
+        polygon.push(cut);
+        if (isIn) into = cut;
+        else out = cut;
       }
       if (isIn) polygon.push(current);
       previous = current;
     }
+    if (into && out) rim.push([into, out]);
     for (let k = 1; k + 1 < polygon.length; k++) {
       const a = polygon[0];
       const b = polygon[k];
@@ -317,6 +324,21 @@ function handShape(position: number[], normal: number[]): THREE.BufferGeometry {
       }
     }
   }
+  // The cut is closed with plain skin: an open end looked like a hollow tube.
+  const centre = new THREE.Vector3();
+  for (const [a] of rim) centre.addScaledVector(new THREE.Vector3(...a.position), 1 / rim.length);
+  const facing = new THREE.Vector3();
+  for (const [a, b] of rim)
+    facing.add(
+      new THREE.Vector3(...a.position)
+        .sub(centre)
+        .cross(new THREE.Vector3(...b.position).sub(centre)),
+    );
+  const normalOut = facing.normalize().toArray();
+  const uv = rim[0]?.[0].uv ?? [0, 0];
+  for (const [a, b] of rim)
+    for (const position of [centre.toArray(), a.position, b.position])
+      add({ position, normal: normalOut, uv, alpha: 1 });
   g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));

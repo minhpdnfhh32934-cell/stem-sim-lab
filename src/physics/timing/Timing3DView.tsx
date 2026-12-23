@@ -51,8 +51,9 @@ export default function Timing3DView() {
   const read = () => sim.renderState;
   const gate = scene.id === 'gravityTiming';
   const buildKey = JSON.stringify([scene.id, g, s, d, tau, locale, place !== null]);
-  const peopleDrawn = peopleState?.buildKey === buildKey && peopleState.drawn;
-  const frame = tick + Number(peopleDrawn);
+  const peopleSettled = peopleState?.buildKey === buildKey;
+  const peopleDrawn = peopleSettled && peopleState.drawn;
+  const frame = tick + Number(peopleSettled);
   const rulerCaptionParts = rulerPlaceCaptionParts({ people: peopleDrawn });
   const chips = gate
     ? [
@@ -93,7 +94,8 @@ export default function Timing3DView() {
                 onPeopleDrawn: (drawn) => {
                   setPeopleState({ buildKey, drawn });
                 },
-                times: [10, 20, 30, 40, 50].map((cm) => ({
+                // The 50 cm mark is under the hand that holds the ruler: named only when it is caught.
+                times: [10, 20, 30, 40, ...(d > 0.45 ? [50] : [])].map((cm) => ({
                   cm,
                   text: fmtReading(locale, fallTime(cm / 100, g), 0.01),
                 })),
@@ -105,7 +107,8 @@ export default function Timing3DView() {
         // A completed lazy people load changes the paused drawing once without rebuilding the scene.
         frame,
         running: playing,
-        ...(place ? { viewDir: [0.2, 0, 1], eye: EYE } : { viewDir: [0.2, 0.2, 1] }),
+        // The ruler is seen from the dropper's side, or the times would cover their face.
+        ...(place ? { viewDir: [gate ? 0.2 : -0.25, 0, 1], eye: EYE } : { viewDir: [0.2, 0.2, 1] }),
       }}
       top={chips.map((c, i) => (
         <span

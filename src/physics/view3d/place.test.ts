@@ -450,6 +450,8 @@ describe('the workshop bench', () => {
 describe('the hand', () => {
   it('both poses are the same arm: as many corners, in metres, around the pinch', () => {
     expect(hand.held).toHaveLength(hand.open.length);
+    // The arm is cut straight only while the distances behind the cut are the real ones.
+    expect(Math.min(...hand.alpha)).toBeLessThan(0);
     const { kit, track, start } = testKit();
     const right = addHand(kit, kit.scene, 1, null);
     const left = addHand(kit, kit.scene, -1, null);

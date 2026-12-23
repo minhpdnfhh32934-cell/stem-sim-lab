@@ -462,6 +462,65 @@ describe('the falling ruler in 3D', () => {
     }
   });
 
+  it('opens and closes the drawn hands with the ruler, also when the people arrive late', async () => {
+    const { kit, track, start } = testKit('medium');
+    const person = (): RulerPersonAsset => {
+      const asset = framingPerson([0, 0, 0]);
+      const hand = new Three.Mesh(new Three.BufferGeometry(), new Three.MeshStandardMaterial());
+      hand.name = 'hand';
+      hand.morphTargetInfluences = [0];
+      asset.model.add(hand);
+      return asset;
+    };
+    const d = 0.2;
+    let st: Float64Array | null = at(d, 0.1);
+    const scene = buildRulerScene(kit, {
+      place: null,
+      g,
+      d,
+      times: [],
+      read: () => st,
+      peopleLoader: () =>
+        Promise.resolve<RulerPeopleAssets>({ dropper: person(), catcher: person() }),
+    });
+    await expect(scene.peopleReady).resolves.toBe(true);
+    const other = (name: string) =>
+      (kit.scene.getObjectByName(`ruler-person-${name}`)?.getObjectByName('hand') as Three.Mesh)
+        .morphTargetInfluences?.[0];
+    // They were drawn while the ruler was already falling: let go, not caught yet.
+    expect([other('dropper'), other('catcher')]).toEqual([1, 0]);
+    st = at(d, 1);
+    scene.setTime?.(1);
+    expect(scene.state().caught).toBe(true);
+    expect([other('dropper'), other('catcher')]).toEqual([1, 1]);
+    st = null;
+    scene.setTime?.(0);
+    expect([other('dropper'), other('catcher')]).toEqual([0, 0]);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('ships both people with the hand that changes, holding at the ruler', () => {
+    for (const [name, y] of [
+      ['rocketbox-male-adult-04', 1.2 + RULER.length],
+      ['rocketbox-female-adult-08', 1.2],
+    ] as const) {
+      const file = join(process.cwd(), 'public', 'places', 'people', name);
+      const raw = readFileSync(`${file}.glb`);
+      const gltf = JSON.parse(raw.toString('utf8', 20, 20 + raw.readUInt32LE(12))) as {
+        meshes: { name: string; primitives: { targets?: unknown[] }[] }[];
+        accessors: { count: number }[];
+      };
+      expect(gltf.meshes.map((m) => m.primitives.map((p) => p.targets?.length ?? 0))).toEqual([
+        [1],
+        [0, 0],
+      ]);
+      const meta = JSON.parse(readFileSync(`${file}.json`, 'utf8')) as { contactPoint: number[] };
+      [0, y, 0].forEach((value, i) => {
+        expect(meta.contactPoint[i]).toBeCloseTo(value, 4);
+      });
+    }
+  });
+
   it('keeps the hand fallback on Low tier or when either person fails to load', async () => {
     const low = testKit('low');
     let lowLoads = 0;
@@ -479,7 +538,7 @@ describe('the falling ruler in 3D', () => {
     await expect(lowScene.peopleReady).resolves.toBe(false);
     expect(lowLoads).toBe(0);
     const lowStats = drawStats(low.kit.scene);
-    expect(lowStats).toEqual({ calls: 15, triangles: 2_374, lines: 0 });
+    expect(lowStats).toEqual({ calls: 15, triangles: 2_414, lines: 0 });
     expect(lowStats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
     expect(lowStats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
     expect(low.kit.scene.getObjectByName('hand-left')?.visible).toBe(true);
@@ -495,6 +554,7 @@ describe('the falling ruler in 3D', () => {
       read: () => null,
       peopleLoader: () => Promise.reject(new Error('One or both people could not load.')),
     });
+    expect(medium.kit.scene.getObjectByName('hand-left')?.visible).toBe(false);
     await expect(failed.peopleReady).resolves.toBe(false);
     expect(medium.kit.scene.getObjectByName('hand-left')?.visible).toBe(true);
     expect(medium.kit.scene.getObjectByName('hand-right')?.visible).toBe(true);

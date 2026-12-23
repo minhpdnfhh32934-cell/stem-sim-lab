@@ -1166,8 +1166,10 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
   giáo viên xem cách gọi “bóng vẽ lớn”, “cổng đo” và “trụ”.
   (6) Trong `reactionRuler`, hai người trưởng thành là hình minh họa từ avatar Rocketbox; nhãn “người chỉ để minh họa”
   chỉ xuất hiện khi cả hai mô hình đã tải thành công, còn mức Thấp hoặc lỗi tải vẫn vẽ hai bàn tay cũ. Các điểm kẹp/bắt
-  được đo trên mô hình đã pose để chạm đúng đầu và vạch 0 của thước; không tham gia phép tính. Nhờ giáo viên xem cách
-  gọi “người” và tư thế tay; `review_status: "pending"`.
+  được đo trên mô hình đã pose để chạm đúng đầu và vạch 0 của thước; không tham gia phép tính. 23/12/2026: tạo dáng lại
+  (tay buông xuôi cạnh người, mắt nhìn thước, tay thả mở ra và tay bắt khép lại theo lúc app tính); nhãn thời gian của
+  vạch 50 cm chỉ hiện khi d lớn hơn 45 cm, vì tay đang giữ thước ở đó. Nhờ giáo viên xem cách gọi “người” và tư thế
+  tay; `review_status: "pending"`.
   Câu chữ: `IN_PLACE` (`Throw3DView.tsx`), `FluidFall3DView.tsx`, `Timing3DView.tsx`; `review_status: "pending"`.
 - **PLACE-COURT — sân bóng ngoài trời (20/12/2026, #454, người dùng cho tải ảnh):** ảnh 360° "Netball Court" (Poly
   Haven, CC0) làm nền cho các mô phỏng ném bóng rổ sắp tới. Như PLACE-1: ảnh chỉ là nền, không số liệu nào lấy từ

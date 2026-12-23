@@ -99,4 +99,14 @@ describe('Timing3DView', () => {
     expect(frame.dataset.frame).toBe('1');
     expect(frame.dataset.view).toBe('people');
   });
+
+  it('redraws a paused frame when they cannot load: the hands are drawn then', () => {
+    render(<Timing3DView />);
+    const frame = screen.getByTestId('timing-3d-frame');
+    act(() => {
+      callbacks.peopleDrawn?.(false);
+    });
+    expect(frame.dataset.frame).toBe('1');
+    expect(frame.dataset.view).not.toBe('people');
+  });
 });

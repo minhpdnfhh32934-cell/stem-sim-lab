@@ -242,7 +242,9 @@ def main() -> None:
 
     arm = unit(joint[R + "Hand"] - joint[R + "Forearm"])
     back = (joint[R + "Hand"] - mesh["p"]) @ arm
-    alpha = np.clip((FADE[1] - back) / (FADE[1] - FADE[0]), 0, 1)
+    # Not held between 0 and 1: the app cuts the arm where this passes a value, and a held one bent
+    # that cut into a ragged edge.
+    alpha = (FADE[1] - back) / (FADE[1] - FADE[0])
     keep = (alpha[tris] > 0).any(1)
     tris = tris[keep]
     colour, uv = crop("body-color.webp", mesh["uv"][np.unique(tris)], 1024)
