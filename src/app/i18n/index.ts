@@ -47,14 +47,12 @@ export function formatNumber(
   const key = locale + JSON.stringify(options);
   let format = numberFormats.get(key);
   if (!format) {
-    // A rounded −0,0001 is 0, never "−0".
-    format = new Intl.NumberFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
-      signDisplay: 'negative',
-      ...options,
-    });
+    format = new Intl.NumberFormat(locale === 'vi' ? 'vi-VN' : 'en-US', options);
     numberFormats.set(key, format);
   }
-  return format.format(value);
+  const text = format.format(value);
+  // A rounded −0,0001 is 0, never "−0" (`signDisplay: 'negative'` needs a newer WebView).
+  return value <= 0 && !/[1-9]/.test(text) ? format.format(0) : text;
 }
 
 export type TFunction = (key: MessageKey, params?: MessageParams) => string;

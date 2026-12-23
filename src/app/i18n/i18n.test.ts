@@ -63,6 +63,8 @@ describe('formatNumber()', () => {
     expect(formatNumber('en', 9.81)).toBe('9.81');
     // What rounds to zero has no sign.
     expect(formatNumber('vi', -0.0004)).toBe('0');
+    expect(formatNumber('vi', -0)).toBe('0');
+    expect(formatNumber('vi', -0.0004, { minimumFractionDigits: 2 })).toBe('0,00');
     expect(formatNumber('vi', -0.4)).toMatch(/^[-−]0,4$/);
   });
 });

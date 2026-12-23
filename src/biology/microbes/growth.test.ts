@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { growthClock } from './clock';
 import { formatCells, formatGenerations } from './format';
 import { EXAMPLES, cellsAt, dishAt, generations, growthCurve, timeToReach } from './growth';
 import { PHASES, PHASE_SPAN, axisAt, illustrativeLevel, phaseAt } from './phases';
-import { restoreGrowth, useGrowth } from './store';
+import { restoreGrowth, setGrowth, useGrowth } from './store';
 
 describe('Nₜ = N₀ × 2^(t/g) (SGK Sinh học 10 KNTT, tr. 124)', () => {
   it('doubles every generation: n whole numbers give exact powers of two', () => {
@@ -136,5 +137,17 @@ describe('the four phases one after another (#495)', () => {
       expect(phaseAt(axisAt(k + 0.5))).toBe(p);
     });
     expect(axisAt(4)).toBe(1);
+  });
+
+  it('the bar names the phase and never shows a time or a number: the drawing has none', () => {
+    setGrowth({ view: 'phases' });
+    for (let at = 0; at <= 4; at += 0.25) {
+      growthClock.seek(at);
+      const f = growthClock.get();
+      expect(f?.kind).toBe('steps');
+      expect(f?.text.vi).toMatch(/^Pha /);
+      expect((f?.text.vi ?? '0') + (f?.text.en ?? '0')).not.toMatch(/\d/);
+    }
+    setGrowth({ view: 'formula' });
   });
 });
