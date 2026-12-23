@@ -25,8 +25,8 @@
     visibility: visible;
   }
   /* An open modal dialog makes the notice inert, so a tap would go through it to the dialog:
-     what is hidden takes none. */
-  :root[data-platform='android'] body {
+     what is hidden takes none (browsers show a modal dialog again inside a hidden page). */
+  :root[data-platform='android'] :is(body, dialog) {
     visibility: hidden;
   }
 }
