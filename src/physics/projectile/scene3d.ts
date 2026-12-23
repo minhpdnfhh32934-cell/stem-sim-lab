@@ -120,6 +120,9 @@ export function buildThrowScene(
   const { inp } = o;
   const object = o.object ?? 'sphere';
   const tableEdge = o.sceneId === 'tableEdge';
+  // Beside the table the marble lands on the ruler where that lies, not on the floor below it.
+  const groundAt = (x: number) =>
+    tableEdge && x >= 0 && x <= FLOOR_RULER.length ? FLOOR_RULER.top : 0;
   const droneDrop = o.sceneId === 'droneDrop';
   const shotPut = o.sceneId === 'shotPut';
   const basketShot = o.sceneId === 'basketShot' || o.sceneId === 'basketShotDrag';
@@ -415,8 +418,9 @@ export function buildThrowScene(
     // A vertical throw has no range (cos 90° is not exactly 0 in floating point).
     if (hasRangeLabel && o.texts.L) {
       const mark = kit.mesh(kit.cylinder(), kit.solid(markColor));
+      mark.name = 'throw-landing-mark';
       mark.scale.set(0.03 * s, 0.002 * s, 0.03 * s);
-      mark.position.set(r.range, 0.001 * s, 0);
+      mark.position.set(r.range, groundAt(r.range) + 0.001 * s, 0);
       const lTag = kit.label(o.texts.L, [rangeLabelX, rangeLabelY, rangeLabelZ], 'value', 60);
       if (droneDrop || tableEdge) {
         // Right-align the range under the landing mark, clear of the landing object's label space.
@@ -574,7 +578,8 @@ export function buildThrowScene(
     const restRadius = object === 'parcel' ? 0 : ballRadius;
     const rest =
       o.place && object !== 'parcel' ? Math.min(restRadius, 0.3 * r.maxHeight) : -Infinity;
-    const y = Math.max(now.y, rest);
+    const ground = groundAt(now.x);
+    const y = Math.max(now.y, rest + ground);
     drawingState.groundOffset = (shotPut || basketShot) && now.y < rest;
     if (object === 'parcel')
       ball.scale.set(
@@ -586,16 +591,12 @@ export function buildThrowScene(
     // Projectile y is the parcel's bottom-centre; only the drawn box centre is half its height above.
     const bodyY = object === 'parcel' ? now.y + (DRONE_BOX.height * deliverySetScale) / 2 : y;
     ball.position.set(now.x, bodyY, 0);
-    // The marble's shadow falls on the ruler where that lies under it, not on the floor below.
-    shadowTarget.groundY =
-      tableEdge && now.x >= 0 && now.x <= FLOOR_RULER.length ? FLOOR_RULER.top : 0;
+    shadowTarget.groundY = ground;
     shadowTarget.bottomOffset = ballRadius;
     shadowTarget.radiusX = shadowRadius;
     shadowTarget.radiusZ = shadowRadius;
     shadowTarget.fadeHeight =
-      object === 'parcel'
-        ? r.maxHeight
-        : Math.max(0, r.maxHeight - ballRadius - shadowTarget.groundY);
+      object === 'parcel' ? r.maxHeight : Math.max(0, r.maxHeight - ballRadius - ground);
     shadows.update();
     if (drone)
       drone.position.set(

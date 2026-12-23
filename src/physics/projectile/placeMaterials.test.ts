@@ -112,14 +112,14 @@ describe('materials for thrown bodies in places', () => {
     }
   });
 
-  it('puts the shadow of the marble on the ruler, and on the floor beyond it', () => {
+  it('puts the marble, its shadow and its landing mark on the ruler, and beyond it on the floor', () => {
     const { kit, track, start } = testKit();
     const read = readAt(0.01, 9.81);
     const scene = buildThrowScene(kit, {
       inp: { v0: 2, angle: 0, h0: 0.8, g: 9.81 },
       object: 'marble',
       sceneId: 'tableEdge',
-      showPath: false,
+      showPath: true,
       texts,
       fmtX: String,
       place: testPlace('workshop'),
@@ -138,6 +138,13 @@ describe('materials for thrown bodies in places', () => {
     const box = new THREE.Box3().setFromObject(ruler);
     expect(shadowY(0.8)).toBeGreaterThan(box.max.y);
     expect(shadowY(box.max.x + 0.1)).toBeLessThan(box.min.y);
+    const mark = new THREE.Box3().setFromObject(kit.scene.getObjectByName('throw-landing-mark')!);
+    expect(mark.min.y).toBeGreaterThanOrEqual(box.max.y - 1e-9);
+    read[PS.x] = 0.8;
+    read[PS.y] = 0;
+    scene.setTime?.(0.4);
+    const ball = new THREE.Box3().setFromObject(kit.scene.getObjectByName('throw-ball')!);
+    expect(ball.min.y).toBeGreaterThanOrEqual(box.max.y - 1e-9);
     expectAllFreed(kit, track, start);
   });
 
