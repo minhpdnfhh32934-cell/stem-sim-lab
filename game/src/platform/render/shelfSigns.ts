@@ -72,10 +72,12 @@ const STANDOFF_CLEARANCE = 0.07;
 /**
  * A header sign again square to its wall, over the shelf (#481): flat on the long wall it was read
  * only from in front, never from the door. The same picture, larger, on both sides of a thin board.
- * shortcut: the pilot room only, the others once its look is approved.
+ * Only on the walls beside the way in: on the one opposite the flat sign faces the door already, and
+ * this one would be seen edge-on.
  */
-const BLADE_ROOMS: ReadonlySet<string> = new Set(['phys-kinematics']);
 const BLADE = { scale: 1.45, up: 1.25, gap: 0.03 };
+/** The rooms entered along x (the wing's end); every other one along z. */
+const ENTERED_ALONG_X: ReadonlySet<string> = new Set(['phys-optics']);
 
 /** Tier chip rounded corner radius and subtle machined bevel (m). */
 const CHIP_RADIUS = 0.007;
@@ -201,6 +203,8 @@ interface SignGeometries {
   readonly frame: THREE.ExtrudeGeometry;
   readonly back: THREE.ExtrudeGeometry;
   readonly face: THREE.ShapeGeometry;
+  /** The blade's two, back to back: one draw. */
+  readonly faces: THREE.BufferGeometry;
   readonly standoffs: THREE.BufferGeometry;
   readonly accentBar: THREE.BoxGeometry;
 }
@@ -326,6 +330,7 @@ export class ShelfSigns {
       geo.frame.dispose();
       geo.back.dispose();
       geo.face.dispose();
+      geo.faces.dispose();
       geo.standoffs.dispose();
       geo.accentBar.dispose();
     }
@@ -396,7 +401,10 @@ export class ShelfSigns {
     accentMesh.position.set(0, -h / 2 + FRAME_WIDTH + ACCENT_BAR_HEIGHT / 2, ACCENT_BAR_Z);
 
     root.add(frameMesh, backMesh, standoffsMesh, faceMesh, accentMesh);
-    if (BLADE_ROOMS.has(entity.roomId)) root.add(this.blade(geos, faceMaterial, w));
+    const outX = Math.abs(new THREE.Vector3(0, 0, 1).applyQuaternion(root.quaternion).x);
+    if (outX > 0.5 !== ENTERED_ALONG_X.has(entity.roomId)) {
+      root.add(this.blade(geos, faceMaterial, w));
+    }
     makeStillTree(root);
 
     return {
@@ -412,17 +420,13 @@ export class ShelfSigns {
   private blade(geos: SignGeometries, face: THREE.Material, w: number): THREE.Group {
     const blade = new THREE.Group();
     blade.name = 'blade';
-    for (const side of [1, -1]) {
-      const half = new THREE.Group();
-      half.rotation.y = side === 1 ? 0 : Math.PI;
-      const back = new THREE.Mesh(geos.back, this.backMaterial);
-      back.position.z = BACK_DEPTH / 2;
-      const front = new THREE.Mesh(geos.face, face);
-      front.position.z = BACK_DEPTH + 0.001;
-      half.add(back, front);
-      blade.add(half);
-    }
-    blade.add(new THREE.Mesh(geos.frame, this.frameMaterial));
+    const back = new THREE.Mesh(geos.back, this.backMaterial);
+    back.scale.z = 2; // both faces' plate in one
+    blade.add(
+      back,
+      new THREE.Mesh(geos.faces, face),
+      new THREE.Mesh(geos.frame, this.frameMaterial),
+    );
     blade.rotation.y = Math.PI / 2;
     blade.scale.setScalar(BLADE.scale);
     blade.position.set(0, BLADE.up, (w / 2) * BLADE.scale + BLADE.gap);
@@ -543,6 +547,8 @@ export class ShelfSigns {
     back.translate(0, 0, -BACK_DEPTH / 2);
 
     const face = roundedRectFaceGeometry(innerW, innerH, innerR);
+    const out = face.clone().translate(0, 0, BACK_DEPTH + 0.001);
+    const faces = mergeGeometries([out, out.clone().rotateY(Math.PI)]);
     const standoffs = buildStandoffsGeometry(w, h);
     const accentBar = new THREE.BoxGeometry(
       Math.max(0.04, w - 2 * r),
@@ -550,7 +556,7 @@ export class ShelfSigns {
       ACCENT_BAR_DEPTH,
     );
 
-    cached = { frame, back, face, standoffs, accentBar };
+    cached = { frame, back, face, faces, standoffs, accentBar };
     this.signGeometries.set(key, cached);
     return cached;
   }
