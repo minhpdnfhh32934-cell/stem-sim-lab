@@ -255,9 +255,7 @@ function Chart({ graph, ghost }: { graph: GraphDef; ghost: Ghost | null }) {
     () => {
       cursorT.current = scrubTime;
       const cur = graphDataWithGuides(graph, params);
-      plotRef.current?.setData(
-        (pinned ? alignRuns(cur, pinned.data) : cur) as uPlotType.AlignedData,
-      );
+      plotRef.current?.setData(pinned ? alignRuns(cur, pinned.data) : cur);
     },
     revision,
     tier.graphHz,

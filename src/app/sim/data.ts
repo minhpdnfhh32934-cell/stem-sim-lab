@@ -116,8 +116,8 @@ export function phaseData(
  * nothing is interpolated (the chart joins a run's own points with `spanGaps`).
  */
 export function alignRuns(a: GraphData, b: GraphData): GraphData {
-  const ax = a[0] ?? [];
-  const bx = b[0] ?? [];
+  const ax = a[0];
+  const bx = b[0];
   const as = a.slice(1);
   const bs = b.slice(1);
   const x: number[] = [];
