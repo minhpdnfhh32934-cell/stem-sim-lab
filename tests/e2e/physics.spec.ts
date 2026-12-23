@@ -232,7 +232,9 @@ test('phase portraits (#54 item 3): the phase circle of the spring, the phase sp
   expect(errors).toEqual([]);
 });
 
-test('five seconds after a run ends, a card says why it came out so (#454)', async ({ page }) => {
+test('five seconds after a run ends, a line gives the result and a card says why (#454)', async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   const library = await openPhysicsLibrary(page);
@@ -246,6 +248,9 @@ test('five seconds after a run ends, a card says why it came out so (#454)', asy
   await expect(card).toBeHidden();
   await expect(card).toBeVisible({ timeout: 10_000 });
   await expect(card).toContainText('Tầm xa');
+  const line = await card.boundingBox();
+  expect(line?.height).toBeLessThan(64);
+  await card.getByRole('button', { name: 'Vì sao?' }).click();
   await expect(card.locator('.solution__steps .katex').first()).toBeVisible();
 
   // Inside the stage, clear of the controls over it.
