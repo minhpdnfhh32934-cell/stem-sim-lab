@@ -42,18 +42,38 @@ describe('catchUp scene', () => {
           for (const vmax of [0.5, 2]) {
             const params = { vB, t0, a, vmax };
             const engine = new StagesEngine();
-            engine.reset(catchUp.engineParams?.(params) ?? params);
+            const run = catchUp.engineParams?.(params) ?? params;
+            engine.reset(run);
             const state = new Float64Array(engine.stateSize);
             let maxError = 0;
             while (!engine.finished()) {
               engine.step();
               engine.readState(state);
-              const exact = catchUp.exactState?.(params, engine.time());
+              const exact = catchUp.exactState?.(run, engine.time());
               if (!exact) throw new Error('catchUp has no exact replay state');
               for (let i = 0; i < state.length; i++)
                 maxError = Math.max(maxError, Math.abs((state[i] ?? 0) - (exact[i] ?? 0)));
             }
             expect(maxError).toBeLessThan(1e-12);
           }
+  });
+
+  it('finds the largest gap where the speeds match when A only just reaches B’s speed', () => {
+    for (let k = 4; k <= 30; k++) {
+      const p = { vB: 1, t0: 1, a: k / 20, vmax: 1 };
+      const time = answers(p).max_gap_time;
+      expect(time?.value, `a = ${String(p.a)}`).toBeCloseTo(Math.min(1 + 1 / p.a, 10), 9);
+      expect(compareCheck(time?.value ?? NaN, time?.check ?? NaN).agrees).toBe(true);
+    }
+  });
+
+  it('tells the learner about an impossible value of an edited file and still draws', () => {
+    for (const bad of [{ a: 0 }, { t0: -1 }, { vB: -1 }, { vmax: Infinity }, { vB: NaN }]) {
+      const p = { ...catchUp.defaults, ...bad };
+      expect(catchUp.validate?.(p)).toHaveLength(1);
+      expect(Object.values(catchUp.engineParams?.(p) ?? {}).every(Number.isFinite)).toBe(true);
+      expect(Object.values(catchUp.view(p)).every(Number.isFinite)).toBe(true);
+    }
+    expect(catchUp.validate?.(catchUp.defaults)).toEqual([]);
   });
 });

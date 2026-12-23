@@ -42,6 +42,31 @@ function trackFromParams(params: Params, prefix: 'A' | 'B'): Track {
   return createTrack(x0, v0, stages);
 }
 
+function tracksFromParams(params: Params): Track[] {
+  const tracks = [trackFromParams(params, 'A')];
+  if ((params.twoBodies ?? 0) > 0.5) tracks.push(trackFromParams(params, 'B'));
+  return tracks;
+}
+
+function writeTracks(tracks: readonly Track[], t: number, out: Float64Array): void {
+  out.fill(0);
+  tracks.forEach((track, body) => {
+    const state = stateAt(track, t);
+    const offset = 4 * body;
+    out[offset] = state.x;
+    out[offset + 1] = state.v;
+    out[offset + 2] = state.a;
+    out[offset + 3] = state.s;
+  });
+}
+
+/** `PhysicsScene.exactState` of every scene on this engine: from the engine's parameters. */
+export function stagesState(params: Params, t: number): Float64Array {
+  const out = new Float64Array(8);
+  writeTracks(tracksFromParams(params), t, out);
+  return out;
+}
+
 export class StagesEngine implements SimulationEngine<Params> {
   readonly id = 'phys.stages';
   readonly stateSize = 8;
@@ -56,8 +81,7 @@ export class StagesEngine implements SimulationEngine<Params> {
     if (!Number.isFinite(this.tEnd) || this.tEnd < 0)
       throw new RangeError('tEnd must be finite and nonnegative');
     this.dt = Math.min(0.05, Math.max(1 / 240, this.tEnd / 4800));
-    this.tracks = [trackFromParams(params, 'A')];
-    if ((params.twoBodies ?? 0) > 0.5) this.tracks.push(trackFromParams(params, 'B'));
+    this.tracks = tracksFromParams(params);
   }
 
   step(): void {
@@ -70,15 +94,7 @@ export class StagesEngine implements SimulationEngine<Params> {
   }
 
   readState(out: Float64Array): void {
-    out.fill(0);
-    this.tracks.forEach((track, body) => {
-      const state = stateAt(track, this.t);
-      const offset = 4 * body;
-      out[offset] = state.x;
-      out[offset + 1] = state.v;
-      out[offset + 2] = state.a;
-      out[offset + 3] = state.s;
-    });
+    writeTracks(this.tracks, this.t, out);
   }
 
   writeState(_state: Float64Array, t: number): void {

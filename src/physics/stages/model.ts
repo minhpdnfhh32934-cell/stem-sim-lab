@@ -74,6 +74,8 @@ export function trackNodes(track: Track): StageNode[] {
       s += pathIn(v, stage.a, stage.T);
       v += stage.a * stage.T;
       t += stage.T;
+      // Out and back by the same distance ends at the start, not at 9e-16 m.
+      if (nearZero(x, s)) x = 0;
     }
   });
   return nodes;
@@ -189,7 +191,8 @@ export function maxGap(a: Track, b: Track, tMax: number): GapMaximum {
   let best: GapMaximum = { t: 0, gap: stateAt(b, 0).x - stateAt(a, 0).x };
   const consider = (t: number) => {
     const gap = stateAt(b, t).x - stateAt(a, t).x;
-    if (gap > best.gap) best = { t, gap };
+    // Round-off is no larger gap: after the speeds match it stays the same to the end.
+    if (gap > best.gap + 1e-12 * Math.max(1, Math.abs(best.gap))) best = { t, gap };
   };
   for (let i = 0; i + 1 < bounds.length; i++) {
     const start = bounds[i] ?? 0;

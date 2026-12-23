@@ -4,14 +4,15 @@ import type { DrawContext } from '@/physics/types';
 import { CARRIER_DIMENSIONS } from '@/physics/view3d/carrierDimensions';
 import { goAndReturnInput } from './model';
 
-function cone(dc: DrawContext, x: number, label: string, color: string): void {
+/** `rise` lifts the end cone's name over the others': the cones may stand 10 cm apart. */
+function cone(dc: DrawContext, x: number, label: string, color: string, rise = 0): void {
   const { ctx, cam } = dc;
   const h = 0.3;
   const r = 0.1;
   line(ctx, cam, x - r, 0, x, h, color, 2);
   line(ctx, cam, x, h, x + r, 0, color, 2);
   line(ctx, cam, x - r, 0, x + r, 0, color, 2);
-  text(ctx, cam, x, h + 0.04, label, color, 'center');
+  text(ctx, cam, x, h + 0.04, label, color, 'center', { x: 0, y: -6 - rise });
 }
 
 export function drawGoAndReturn(dc: DrawContext): void {
@@ -24,7 +25,10 @@ export function drawGoAndReturn(dc: DrawContext): void {
   if (model.L2 > 0) line(ctx, cam, model.L1, 0.025, model.L1 - model.L2, 0.025, c.accent, 2);
   cone(dc, 0, '0', c.muted);
   cone(dc, model.L1, fmtQty(opts.locale, model.L1, 'm'), c.accent);
-  cone(dc, model.L1 - model.L2, fmtQty(opts.locale, model.L1 - model.L2, 'm'), c.bodyAlt);
+  const end = model.L1 - model.L2;
+  // Back at the start, or never backed up: that cone already has its name.
+  const named = Math.abs(end) >= 0.05 && model.L2 >= 0.05;
+  cone(dc, end, named ? fmtQty(opts.locale, end, 'm') : '', c.bodyAlt, 18);
 
   const bodyBottom = CARRIER_DIMENSIONS.wheelRadius * 2;
   const bodyHeight = CARRIER_DIMENSIONS.height - bodyBottom;
@@ -53,5 +57,4 @@ export function drawGoAndReturn(dc: DrawContext): void {
   circle(ctx, cam, x, bodyBottom + bodyHeight * 0.48, 0.025, c.accent, c.text, 1);
   line(ctx, cam, x, 0, x, 0.05, c.accent, 1.5);
   if (x !== 0) arrow(ctx, cam, 0, -0.12, x, 0, c.velocity, 'd');
-  text(ctx, cam, x, bodyBottom + bodyHeight + 0.05, 'x', c.text, 'center');
 }

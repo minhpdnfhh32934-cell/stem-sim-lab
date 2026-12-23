@@ -73,6 +73,7 @@ export function buildCatchUpScene(kit: SceneKit, options: CarrierSceneOptions): 
   for (const end of ends) end.scale.set(0.03, 0.01, 0.24);
   const gapLabel = kit.label('', [0, 0, 0], 'value');
   gapLabel.name = 'catch-up-gap-value';
+  let shownCm = -1;
 
   const update = (time: number) => {
     const read = options.read();
@@ -84,15 +85,19 @@ export function buildCatchUpScene(kit: SceneKit, options: CarrierSceneOptions): 
       const y = CARRIER_DIMENSIONS.height * 0.7;
       robot.arrow.set(x, y, robot.z, speed * SPEED_ARROW, 0, 0);
     }
-    const [a = 0, b = 0] = robots.map((robot) => robot.front);
+    const a = robots[0]?.front ?? 0;
+    const b = robots[1]?.front ?? 0;
     gap.visible = Math.abs(a - b) > 1e-9;
     bar.scale.set(Math.max(Math.abs(a - b), 1e-6), 0.01, 0.03);
     bar.position.set((a + b) / 2, 0.006, 0);
     ends[0]?.position.set(a, 0.006, 0);
     ends[1]?.position.set(b, 0.006, 0);
     gapLabel.position.set((a + b) / 2, GAP_Y, 0);
-    const text = `Δx = ${options.formatDistance(Math.abs(a - b))}`;
-    if (gapLabel.element.textContent !== text) gapLabel.element.textContent = text;
+    const cm = Math.round(Math.abs(a - b) * 100);
+    if (cm !== shownCm) {
+      shownCm = cm;
+      gapLabel.element.textContent = `Δx = ${options.formatDistance(cm / 100)}`;
+    }
   };
   update(0);
 

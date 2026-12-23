@@ -6,12 +6,14 @@ import type { ScienceCardData } from '@/science-card/types';
 import { L } from '@/physics/common/scene-helpers';
 import { sgk10 } from '@/physics/common/sources';
 import { texQty } from '@/physics/common/tex';
+import { stagesState } from '@/physics/stages/engine';
+import { outside, OUTSIDE_LIMITS } from '@/physics/stages/input';
 import { numericStages } from '@/physics/stages/check';
-import { createTrack, stateAt, timeAt } from '@/physics/stages/model';
+import { createTrack, timeAt } from '@/physics/stages/model';
 import type { Answer, BodyDef, GraphDef, ParamDef, Params, PhysicsScene } from '@/physics/types';
 import { CARRIER_DIMENSIONS } from '@/physics/view3d/carrierDimensions';
 import { catchUpBounds, drawCatchUp } from './draw';
-import { CATCH_UP_DEFAULTS, catchUpInput } from './model';
+import { CATCH_UP_DEFAULTS, catchUpInput, CATCH_UP_LIMITS } from './model';
 
 const View3D = lazy(() => import('./View3D'));
 const TITLE = L('Xuất phát sau, có đuổi kịp không?', 'Can the late starter catch up?');
@@ -136,13 +138,6 @@ function engineParams(params: Params): Params {
     twoBodies: 1,
     tEnd: q.tEnd,
   };
-}
-
-function exactState(params: Params, time: number): Float64Array {
-  const q = catchUpInput(params);
-  const a = stateAt(q.trackA, time);
-  const b = stateAt(q.trackB, time);
-  return new Float64Array([a.x, a.v, a.a, a.s, b.x, b.v, b.a, b.s]);
 }
 
 function numericTimeAt(track: ReturnType<typeof catchUpInput>['trackA'], x: number): number {
@@ -291,8 +286,8 @@ function solution(params: Params, locale: Locale) {
         ];
   steps.push({
     text: L(
-      'Khoảng cách lớn nhất xuất hiện khi hai robot có cùng tốc độ, hoặc ở cuối làn nếu tốc độ của A không thể đạt tốc độ của B.',
-      'The largest gap occurs when the robots have the same speed, or at the lane end if A cannot reach B’s speed.',
+      'Khoảng cách lớn nhất xuất hiện khi hai robot có cùng tốc độ, hoặc ở cuối làn nếu đến lúc đó A chưa đạt tốc độ của B.',
+      'The largest gap occurs when the robots have the same speed, or at the lane end if A has not reached B’s speed by then.',
     ),
     tex: `\\Delta x_{\\max}=${Q(q.maxGap.gap, 'm')},\\quad t=${Q(q.maxGap.t, 's')}`,
   });
@@ -311,7 +306,13 @@ function scienceCard(): ScienceCardData {
       { tex: 'q=v_B+\\sqrt{v_B^2+2av_Bt_0}' },
       { tex: 'q\\leq v_{\\max}:\\quad t_c=t_0+\\frac{q}{a}' },
       { tex: 'q>v_{\\max}>v_B:\\quad t_c=\\frac{v_{\\max}t_0+x_r}{v_{\\max}-v_B}' },
-      { tex: '\\Delta x_{\\max}=v_Bt_0+\\frac{v_B^2}{2a}\\quad(v_{\\max}\\geq v_B)' },
+      {
+        tex: '\\Delta x_{\\max}=v_Bt_0+\\frac{v_B^2}{2a}',
+        label: L(
+          'khi A kịp đạt tốc độ của B trước lúc kết thúc',
+          'when A reaches B’s speed before the end of the run',
+        ),
+      },
     ],
     assumptions: [
       L(
@@ -351,7 +352,8 @@ export const catchUp: PhysicsScene = {
   defaults: CATCH_UP_DEFAULTS,
   usesGravity: false,
   engineParams,
-  exactState,
+  exactState: stagesState,
+  validate: (p) => (outside(p, CATCH_UP_LIMITS) ? [OUTSIDE_LIMITS] : []),
   scienceCard,
   solve: solution,
   graphs,

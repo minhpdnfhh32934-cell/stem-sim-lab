@@ -5,8 +5,10 @@ import type { ScienceCardData } from '@/science-card/types';
 import { L } from '@/physics/common/scene-helpers';
 import { sgk10 } from '@/physics/common/sources';
 import { texQty } from '@/physics/common/tex';
+import { stagesState } from '@/physics/stages/engine';
+import { outside, OUTSIDE_LIMITS } from '@/physics/stages/input';
 import { numericStages } from '@/physics/stages/check';
-import { createTrack, stateAt } from '@/physics/stages/model';
+import { createTrack } from '@/physics/stages/model';
 import type {
   Answer,
   BodyDef,
@@ -18,7 +20,7 @@ import type {
 } from '@/physics/types';
 import { CARRIER_DIMENSIONS } from '@/physics/view3d/carrierDimensions';
 import { drawGoAndReturn } from './draw';
-import { GO_AND_RETURN_DEFAULTS, goAndReturnInput } from './model';
+import { GO_AND_RETURN_DEFAULTS, GO_AND_RETURN_LIMITS, goAndReturnInput } from './model';
 
 const View3D = lazy(() => import('./View3D'));
 const TITLE = L('Đi rồi quay lại', 'Go and come back');
@@ -80,14 +82,8 @@ const PARAMS: ParamDef[] = [
 ];
 
 function view(p: Params): WorldBounds {
-  const L1 = p.L1 ?? GO_AND_RETURN_DEFAULTS.L1;
-  const end = L1 - (p.L2 ?? GO_AND_RETURN_DEFAULTS.L2);
-  return {
-    xMin: Math.min(0, end) - 0.8,
-    xMax: L1 + 0.8,
-    yMin: -0.35,
-    yMax: 0.75,
-  };
+  const { L1, L2 } = goAndReturnInput(p);
+  return { xMin: Math.min(0, L1 - L2) - 0.8, xMax: L1 + 0.8, yMin: -0.35, yMax: 0.75 };
 }
 
 const robot: BodyDef = {
@@ -112,7 +108,7 @@ const farCone: BodyDef = {
   position: (_state, p) => ({ x: p.L1 ?? GO_AND_RETURN_DEFAULTS.L1, y: 0.15 }),
   radius: () => 0.12,
   draggable: true,
-  dragTo: (x, _y, p) => ({ ...p, L1: snapTenth(clamp(x, 1, 6)) }),
+  dragTo: (x) => ({ L1: snapTenth(clamp(x, 1, 6)) }),
 };
 
 const endCone: BodyDef = {
@@ -125,7 +121,6 @@ const endCone: BodyDef = {
   radius: () => 0.12,
   draggable: true,
   dragTo: (x, _y, p) => ({
-    ...p,
     L2: snapTenth(clamp((p.L1 ?? GO_AND_RETURN_DEFAULTS.L1) - x, 0, 6)),
   }),
 };
@@ -156,11 +151,6 @@ const graphs: GraphDef[] = [
     series: [{ id: 'v', label: L('v', 'v'), value: (state) => state[1] ?? 0 }],
   },
 ];
-
-function exactState(p: Params, time: number): Float64Array {
-  const state = stateAt(goAndReturnInput(p).track, time);
-  return new Float64Array([state.x, state.v, state.a, state.s, 0, 0, 0, 0]);
-}
 
 function engineParams(p: Params): Params {
   const q = goAndReturnInput(p);
@@ -357,7 +347,8 @@ export const goAndReturn: PhysicsScene = {
     return total <= 20 ? 1 : total <= 40 ? 2 : 4;
   },
   engineParams,
-  exactState,
+  exactState: stagesState,
+  validate: (p) => (outside(p, GO_AND_RETURN_LIMITS) ? [OUTSIDE_LIMITS] : []),
   scienceCard,
   solve: solution,
   graphs,

@@ -48,13 +48,17 @@ export default function Carrier3DView({
       className={place ? 'phys3d phys3d--place' : 'phys3d'}
       sideInset="top"
       scene={{
-        build: (kit) =>
-          buildScene(kit, {
+        build: (kit) => {
+          const built = buildScene(kit, {
             params,
             place,
             read: () => sim.renderState,
             formatDistance: (value) => fmtQty(locale, value, 'm'),
-          }),
+          });
+          // On every drawn frame, not only when the page's clock is told (about 10 times a second).
+          const move = () => built.setTime?.(sim.renderTime);
+          return { ...built, setTime: move, tick: move };
+        },
         buildKey,
         label,
         time: useSimStore.getState().scrubTime ?? time,

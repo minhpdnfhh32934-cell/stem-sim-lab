@@ -1,7 +1,15 @@
+import { readInside, type Limits } from '@/physics/stages/input';
 import { createTrack, maxGap, stateAt, timeAt, type Track } from '@/physics/stages/model';
 import type { Params } from '@/physics/types';
 
 export const CATCH_UP_DEFAULTS = { vB: 1, t0: 1, a: 0.5, vmax: 1.5 } as const;
+
+export const CATCH_UP_LIMITS: Limits<keyof typeof CATCH_UP_DEFAULTS> = {
+  vB: [0.2, 1.5],
+  t0: [0, 3],
+  a: [0.2, 1.5],
+  vmax: [0.5, 2],
+};
 
 /** The lane ends here (m); the pictures always show its end. */
 export const LANE_LENGTH = 10;
@@ -40,10 +48,7 @@ export interface CatchUpModel {
 
 /** Builds the two front-edge tracks and classifies a meeting against the lane's finish mark. */
 export function catchUpInput(params: Params): CatchUpModel {
-  const vB = params.vB ?? CATCH_UP_DEFAULTS.vB;
-  const t0 = params.t0 ?? CATCH_UP_DEFAULTS.t0;
-  const a = params.a ?? CATCH_UP_DEFAULTS.a;
-  const vmax = params.vmax ?? CATCH_UP_DEFAULTS.vmax;
+  const { vB, t0, a, vmax } = readInside(params, CATCH_UP_DEFAULTS, CATCH_UP_LIMITS);
   const runUp = vmax / a;
   const trackA = createTrack(0, 0, [
     { T: t0, a: 0, v: 0 },
@@ -94,9 +99,4 @@ export function catchUpInput(params: Params): CatchUpModel {
     tEnd,
     maxGap: maxGap(trackA, trackB, tEnd),
   };
-}
-
-export function catchUpState(params: Params, time: number) {
-  const q = catchUpInput(params);
-  return [stateAt(q.trackA, time), stateAt(q.trackB, time)] as const;
 }

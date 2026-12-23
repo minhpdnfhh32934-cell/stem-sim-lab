@@ -28,6 +28,13 @@ const CASES: readonly [string, PhysicsScene, CarrierSceneBuilder, Params, number
     { L1: 1, v1: 1, t2: 0, L2: 6, v2: 2 },
     4,
   ],
+  [
+    'goAndReturn, two cones 20 cm apart',
+    goAndReturn,
+    buildGoAndReturnScene,
+    { L1: 6, v1: 1, t2: 0, L2: 5.8, v2: 1 },
+    11.8,
+  ],
   ['catchUp', catchUp, buildCatchUpScene, catchUp.defaults, 8.5],
   ['catchUp, never', catchUp, buildCatchUpScene, { vB: 1.5, t0: 3, a: 0.2, vmax: 0.5 }, 20 / 3],
 ];
@@ -39,9 +46,10 @@ describe('the warehouse robots in 3D', () => {
       expect(
         (lesson.id === 'catchUp' ? catchUpInput(params) : goAndReturnInput(params)).tEnd,
       ).toBeCloseTo(tEnd, 12);
+      const run = lesson.engineParams?.(params) ?? params;
       for (const place of [testPlace('workshop'), null]) {
         const { kit, track, start } = testKit();
-        let state = lesson.exactState?.(params, 0) ?? new Float64Array(8);
+        let state = lesson.exactState?.(run, 0) ?? new Float64Array(8);
         const scene = build(kit, {
           params,
           place,
@@ -58,7 +66,7 @@ describe('the warehouse robots in 3D', () => {
         expect(frame.fits).toBe(true);
         for (let i = 0; i <= 16; i++) {
           const t = (tEnd * i) / 16;
-          state = lesson.exactState?.(params, t) ?? state;
+          state = lesson.exactState?.(run, t) ?? state;
           scene.setTime?.(t);
           if (lesson.id === 'catchUp') {
             // The number is read at the front, 0.475 m ahead of the middle.

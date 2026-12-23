@@ -1,3 +1,4 @@
+import { readInside, type Limits } from '@/physics/stages/input';
 import { createTrack, stateAt, type Track } from '@/physics/stages/model';
 import type { Params } from '@/physics/types';
 
@@ -8,6 +9,14 @@ export const GO_AND_RETURN_DEFAULTS = {
   L2: 4,
   v2: 0.5,
 } as const;
+
+export const GO_AND_RETURN_LIMITS: Limits<keyof typeof GO_AND_RETURN_DEFAULTS> = {
+  L1: [1, 6],
+  v1: [0.2, 2],
+  t2: [0, 5],
+  L2: [0, 6],
+  v2: [0.2, 2],
+};
 
 export interface GoAndReturnModel {
   L1: number;
@@ -27,11 +36,7 @@ export interface GoAndReturnModel {
 
 /** Reads scene values and builds the four-stage, signed-motion model. */
 export function goAndReturnInput(params: Params): GoAndReturnModel {
-  const L1 = params.L1 ?? GO_AND_RETURN_DEFAULTS.L1;
-  const v1 = params.v1 ?? GO_AND_RETURN_DEFAULTS.v1;
-  const t2 = params.t2 ?? GO_AND_RETURN_DEFAULTS.t2;
-  const L2 = params.L2 ?? GO_AND_RETURN_DEFAULTS.L2;
-  const v2 = params.v2 ?? GO_AND_RETURN_DEFAULTS.v2;
+  const { L1, v1, t2, L2, v2 } = readInside(params, GO_AND_RETURN_DEFAULTS, GO_AND_RETURN_LIMITS);
   const T1 = L1 / v1;
   const T2 = L2 / v2;
   const tEnd = T1 + t2 + T2;

@@ -58,21 +58,27 @@ describe('goAndReturn', () => {
     const params: Params = goAndReturn.engineParams?.(p) ?? p;
     const track = goAndReturnInput(p).track;
     const firstLegEnd = goAndReturnInput(p).T1;
-    expect(goAndReturn.exactState?.(p, firstLegEnd)[1]).toBe(0);
+    expect(goAndReturn.exactState?.(params, firstLegEnd)[1]).toBe(0);
     expect(stateAtTrack(track, firstLegEnd).stageIndex).toBe(1);
     expect(stateAtTrack(track, firstLegEnd + 0.01).v).toBe(0);
     expect(stateAtTrack(track, firstLegEnd + 2).v).toBe(-0.5);
     expect(params.tEnd).toBe(16);
 
     const immediateTurn = { ...p, t2: 0 };
-    expect(goAndReturn.exactState?.(immediateTurn, firstLegEnd)[1]).toBe(-0.5);
+    expect(
+      goAndReturn.exactState?.(
+        goAndReturn.engineParams?.(immediateTurn) ?? immediateTurn,
+        firstLegEnd,
+      )[1],
+    ).toBe(-0.5);
 
     const far = goAndReturn.bodies.find((body) => body.id === 'farCone');
     const end = goAndReturn.bodies.find((body) => body.id === 'endCone');
-    expect(far?.dragTo?.(6.04, 0, p, {}).L1).toBe(6);
-    expect(far?.dragTo?.(-4, 0, p, {}).L1).toBe(1);
-    expect(end?.dragTo?.(20, 0, p, {}).L2).toBe(0);
-    expect(end?.dragTo?.(-20, 0, p, {}).L2).toBe(6);
+    // Only the parameter that was dragged: the others keep their origin, and two hands hold both.
+    expect(far?.dragTo?.(6.04, 0, p, {})).toEqual({ L1: 6 });
+    expect(far?.dragTo?.(-4, 0, p, {})).toEqual({ L1: 1 });
+    expect(end?.dragTo?.(20, 0, p, {})).toEqual({ L2: 0 });
+    expect(end?.dragTo?.(-20, 0, p, {})).toEqual({ L2: 6 });
   });
 
   it('keeps the engine exactly on the scene model at every fixed step of all slider corners', () => {
@@ -83,18 +89,39 @@ describe('goAndReturn', () => {
             for (const v2 of [0.2, 2]) {
               const p = { L1, v1, t2, L2, v2 };
               const engine = new StagesEngine();
-              engine.reset(goAndReturn.engineParams?.(p) ?? p);
+              const run = goAndReturn.engineParams?.(p) ?? p;
+              engine.reset(run);
               let error = 0;
               const state = new Float64Array(engine.stateSize);
               while (!engine.finished()) {
                 engine.step();
                 engine.readState(state);
-                const expected = goAndReturn.exactState?.(p, engine.time());
+                const expected = goAndReturn.exactState?.(run, engine.time());
                 if (!expected) throw new Error('goAndReturn has no exact replay state');
                 for (let index = 0; index < state.length; index++)
                   error = Math.max(error, Math.abs((state[index] ?? 0) - (expected[index] ?? 0)));
               }
               expect(error).toBeLessThan(1e-12);
             }
+  });
+
+  it('ends exactly at the start when it backs up as far as it went, at every speed', () => {
+    for (const L of [1, 2.7, 6])
+      for (let v2 = 2; v2 <= 20; v2++) {
+        const p = { L1: L, v1: 1, t2: 0, L2: L, v2: v2 / 10 };
+        const result = goAndReturn.solve(p, 'vi');
+        expect(result.answers.find((a) => a.id === 'displacement')?.value).toBe(0);
+        expect(JSON.stringify(result.notes)).not.toContain('dương');
+      }
+  });
+
+  it('tells the learner about an impossible value of an edited file and still draws', () => {
+    for (const bad of [{ v1: 0 }, { t2: -1 }, { L1: Infinity }, { L2: NaN }, { v2: 1e-300 }]) {
+      const p = { ...goAndReturn.defaults, ...bad };
+      expect(goAndReturn.validate?.(p)).toHaveLength(1);
+      expect(Object.values(goAndReturn.engineParams?.(p) ?? {}).every(Number.isFinite)).toBe(true);
+      expect(Object.values(goAndReturn.view(p)).every(Number.isFinite)).toBe(true);
+    }
+    expect(goAndReturn.validate?.(goAndReturn.defaults)).toEqual([]);
   });
 });

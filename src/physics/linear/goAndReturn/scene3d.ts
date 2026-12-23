@@ -52,7 +52,12 @@ export function buildGoAndReturnScene(kit: SceneKit, options: CarrierSceneOption
   ] as const) {
     // Back at the start, or never backed up: the mark already has its name.
     if (id === 'end' && (Math.abs(end) < 0.05 || model.L2 < 0.05)) continue;
-    const label = kit.label(options.formatDistance(x), [x, 0.02, 0.78], 'value');
+    // The end cone may stand 10 cm from another: its name has a row of its own.
+    const label = kit.label(
+      options.formatDistance(x),
+      [x, 0.02, id === 'end' ? 1.6 : 0.78],
+      'value',
+    );
     label.name = `go-return-${id}-label`;
   }
 
@@ -72,13 +77,14 @@ export function buildGoAndReturnScene(kit: SceneKit, options: CarrierSceneOption
 
   return {
     kit,
-    bounds: carrierBounds(xMin, xMax, 0.9),
+    bounds: carrierBounds(xMin, xMax, 1.65),
     setTime(time) {
       const read = options.read();
       const x = read?.[0] ?? goAndReturnState(options.params, time).x;
       carrier.place(x, 0, x);
       displacement.set(0, 0.018, ARROW_Z, x, 0, 0);
-      displacementLabel.visible = Math.abs(x) > 1e-6;
+      // A short arrow has no room for its name beside the mark of the start.
+      displacementLabel.visible = Math.abs(x) > 0.9;
       displacementLabel.position.set(x / 2, 0.07, ARROW_Z);
     },
     state: () => ({
