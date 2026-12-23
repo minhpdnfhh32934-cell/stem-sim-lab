@@ -14,14 +14,6 @@
   border-color: var(--accent);
   color: var(--accent);
 }
-.chem-form .thermal-panel__range {
-  display: grid;
-  gap: var(--space-1);
-}
-.thermal-panel__range input[type='range'] {
-  width: 100%;
-  min-height: var(--target);
-}
 .thermal-panel__value {
   display: flex;
   gap: var(--space-2);

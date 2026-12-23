@@ -1,8 +1,10 @@
 import { lazy, Suspense, useMemo } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import type { LocalizedText } from '@/core/data/dataset';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { useClockSpeed } from '@/modules/useClockSpeed';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
 import { useShow3d } from '@/biology/view3d/support';
@@ -10,7 +12,8 @@ import { useCanvas } from '@/ui/canvas/useCanvas';
 import { sci } from '@/ui/sciNumber';
 import { niceStep } from '../common/chart2d';
 import { LabeledNumber } from '@/ui/ModuleControls';
-import { L, TITLE, thermalCard } from './card';
+import { L, TITLE, durationText, thermalCard } from './card';
+import { HEAT_SHOWN, heatClock } from './clock';
 import {
   PRESETS,
   REFERENCE,
@@ -85,7 +88,9 @@ const Thermal3DView = lazy(() =>
 );
 
 function usePlan() {
-  const { preset, m, t0, P, eff, target, t1 } = useThermalStore();
+  const { preset, m, t0, P, eff, target, t1 } = useThermalStore(
+    useShallow(({ preset, m, t0, P, eff, target, t1 }) => ({ preset, m, t0, P, eff, target, t1 })),
+  );
   return useMemo(() => {
     const stages = heatingPlan({ preset, m, t0, P, eff });
     const tg: Target = target === 'temp' ? { kind: 'temp', t: t1 } : { kind: target };
@@ -103,12 +108,6 @@ function useEnergy() {
         ? `${n(q / 1e3, 2)} kJ`
         : `${n(q, 1)} J`;
 }
-function useDuration() {
-  const { n } = useFmt();
-  return (s: number) =>
-    s >= 3600 ? `${n(s / 3600, 2)} h` : s >= 120 ? `${n(s / 60, 2)} min` : `${n(s, 1)} s`;
-}
-
 function HeatCurve() {
   const Lz = useLocalized();
   const { locale, n } = useFmt();
@@ -163,16 +162,18 @@ function HeatCurve() {
       ctx.lineWidth = 1;
       ctx.font = '12px system-ui, sans-serif';
       for (const s of stages) {
-        const mid = s.start + s.dt / 2;
-        ctx.fillStyle = css(STAGE_TOKEN[s.kind]);
+        const name = Lz(STAGE_NAME[s.kind]);
+        const width = ctx.measureText(name).width;
+        const mid = X(s.start + s.dt / 2);
         // A rising stage gets its name above-left of the midpoint, clear of the line.
         const rising = s.to !== s.from;
-        ctx.textAlign = rising ? 'right' : 'center';
-        ctx.fillText(
-          Lz(STAGE_NAME[s.kind]),
-          X(mid) - (rising ? 10 : 0),
-          Y((s.from + s.to) / 2) - 10,
-        );
+        const left = mid - (rising ? 10 + width : width / 2);
+        // Where the names would run into each other (a phone, a stage of 0 s), only the present one.
+        const fits = rising ? left > pad.l : width < X(s.dt) - X(0);
+        if (!fits && s !== now.stage) continue;
+        ctx.fillStyle = css(STAGE_TOKEN[s.kind]);
+        ctx.textAlign = 'left';
+        ctx.fillText(name, Math.max(pad.l + 6, left), Y((s.from + s.to) / 2) - 10);
       }
       if (goal) {
         ctx.strokeStyle = css('--text-muted');
@@ -342,6 +343,8 @@ function FirstLawView() {
 
 export function ThermalStage() {
   const Lz = useLocalized();
+  const { n } = useFmt();
+  const speed = useClockSpeed(heatClock);
   const tab = useThermalStore((s) => s.tab);
   const card = useMemo(() => thermalCard(), []);
   usePublishCard(card);
@@ -352,6 +355,16 @@ export function ThermalStage() {
         <strong className="stage__hud-title">{Lz(TITLE)}</strong>
       </span>
       <span className="chem-chip">{Lz(TAB_NAME[tab])}</span>
+      {tab === 'heat' && (
+        <span className="chem-chip">
+          {Lz(
+            L(
+              `Cả quá trình chiếu trong ${n(HEAT_SHOWN / speed)} s`,
+              `The whole process shown in ${n(HEAT_SHOWN / speed)} s`,
+            ),
+          )}
+        </span>
+      )}
     </>
   );
   // The sample's particles in space (3D on request); the scales and the first law stay 2D.
@@ -375,16 +388,34 @@ export function ThermalStage() {
   );
 }
 
+/** Where the heating has got to, in words and numbers (moved by the time bar). */
+function StateNow() {
+  const Lz = useLocalized();
+  const { locale, n } = useFmt();
+  const tau = useThermalStore((s) => s.tau);
+  const { stages, end } = usePlan();
+  const now = stateAt(stages, Math.min(tau, end));
+  return (
+    <p className="thermal-panel__now">
+      {Lz(L('Thời điểm τ', 'Time τ'))}:{' '}
+      <strong className="mono">{durationText(locale, Math.min(tau, end))}</strong> ·{' '}
+      <span className="mono">{n(now.t, 1)} °C</span> · {Lz(STAGE_NAME[now.stage.kind])}
+      {now.done > 0 && now.done < 1 ? ` ${n(now.done * 100, 0)} %` : ''}
+    </p>
+  );
+}
+
 function HeatPanel() {
   const Lz = useLocalized();
-  const { n } = useFmt();
+  const { locale, n } = useFmt();
   const energy = useEnergy();
-  const duration = useDuration();
-  const { preset, m, t0, P, eff, target, t1, tau } = useThermalStore();
-  const { stages, end, goal } = usePlan();
+  // Not the time: the boxes stand still while the lesson plays.
+  const { preset, m, t0, P, eff, target, t1 } = useThermalStore(
+    useShallow(({ preset, m, t0, P, eff, target, t1 }) => ({ preset, m, t0, P, eff, target, t1 })),
+  );
+  const { stages, goal } = usePlan();
   const s = substance(presetDef(preset).substance);
   const [lo, hi] = presetDef(preset).t0;
-  const now = stateAt(stages, Math.min(tau, end));
   const offered = TARGETS.filter(
     (t) =>
       t === 'temp' ||
@@ -410,6 +441,7 @@ function HeatPanel() {
                 tau: 0,
                 target: p === 'ice' || p === 'water' || p === 'mercury' ? 'boiled' : 'melted',
               });
+              heatClock.open();
             }}
           >
             {Lz(PRESET_NAME[p])}
@@ -490,27 +522,9 @@ function HeatPanel() {
           {goal ? energy(goal.Q) : Lz(L('không đạt được', 'not reached'))}
         </dd>
         <dt>{Lz(L('Thời gian', 'Time'))}</dt>
-        <dd className="mono thermal-panel__time">{goal ? duration(goal.time) : '—'}</dd>
+        <dd className="mono thermal-panel__time">{goal ? durationText(locale, goal.time) : '—'}</dd>
       </dl>
-      <label className="thermal-panel__range">
-        <span>
-          {Lz(L('Thời điểm τ', 'Time τ'))}:{' '}
-          <strong className="mono">{duration(Math.min(tau, end))}</strong> ·{' '}
-          <span className="mono">{n(now.t, 1)} °C</span> · {Lz(STAGE_NAME[now.stage.kind])}
-          {now.done > 0 && now.done < 1 ? ` ${n(now.done * 100, 0)} %` : ''}
-        </span>
-        <input
-          type="range"
-          min={0}
-          max={end}
-          step={end / 400}
-          value={Math.min(tau, end)}
-          aria-label={Lz(L('Thời điểm τ', 'Time τ'))}
-          onChange={(e) => {
-            setThermal({ tau: Number(e.target.value) });
-          }}
-        />
-      </label>
+      <StateNow />
       <p className="small muted">
         {Lz(
           L(
@@ -641,6 +655,7 @@ export function ThermalPanel() {
             className="segmented__item"
             onClick={() => {
               setThermal({ tab: t });
+              heatClock.open();
             }}
           >
             {Lz(TAB_NAME[t])}
@@ -658,7 +673,6 @@ export function ThermalBottom() {
   const Lz = useLocalized();
   const { locale, n } = useFmt();
   const energy = useEnergy();
-  const duration = useDuration();
   const { stages } = usePlan();
   const val = (v: number | null) =>
     v === null ? '—' : v >= 1e4 ? sci(locale, v) : formatNumber(locale, v);
@@ -682,7 +696,7 @@ export function ThermalBottom() {
                 {s.from === s.to ? n(s.from, 1) : `${n(s.from, 1)} → ${n(s.to, 1)}`}
               </td>
               <td className="mono">{energy(s.Q)}</td>
-              <td className="mono">{duration(s.dt)}</td>
+              <td className="mono">{durationText(locale, s.dt)}</td>
             </tr>
           ))}
         </tbody>
