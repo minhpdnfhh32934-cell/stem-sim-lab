@@ -43,6 +43,68 @@ describe('storeClock (#495)', () => {
     expect([x(), playing()]).toEqual([4.03, false]);
   });
 
+  it('an opening run cut short by another opening keeps the lesson’s own moment', () => {
+    const { store, clock, run, x, playing } = lesson({}, 8);
+    clock.open();
+    run(2);
+    clock.open();
+    run(1);
+    // Another part, where nothing moves, and back.
+    store.setState({ on: false });
+    clock.open();
+    store.setState({ on: true });
+    clock.open();
+    run(20);
+    expect([x(), playing()]).toEqual([8, false]);
+    // Paused by the learner: that is the moment now.
+    clock.open();
+    run(3);
+    clock.play(false);
+    clock.open();
+    run(20);
+    expect(x()).toBeCloseTo(3, 9);
+  });
+
+  it('a range that gets shorter while a parameter is typed never writes over the moment', () => {
+    const store = createStore(() => ({ t: 0, T: 55 }));
+    const clock = storeClock(
+      store,
+      ({ t, T }) => ({
+        kind: 'time',
+        at: t,
+        from: 0,
+        to: 5 * T,
+        step: 1,
+        seconds: 10,
+        text: L(''),
+      }),
+      (t) => {
+        store.setState({ t });
+      },
+    );
+    const run = (s: number) => {
+      for (let i = 0; i < s * 20; i++) clock.advance(1 / 20);
+    };
+    clock.play(true);
+    run(6);
+    const t = store.getState().t;
+    expect(t).toBeCloseTo(165, 0);
+    for (const T of [1, 12, 120]) {
+      store.setState({ T });
+      run(0.1);
+    }
+    expect(store.getState()).toEqual({ t, T: 120 });
+    // The same during an opening run: the lesson goes to the moment it stood at.
+    store.setState({ t: 110, T: 55 });
+    clock.open();
+    run(0.5);
+    store.setState({ T: 5 });
+    run(8);
+    expect(store.getState().t).toBe(110);
+    clock.step();
+    expect(store.getState().t, 'no step back to the end').toBe(110);
+  });
+
   it('opening: a lesson at its start, or an order of steps, plays to the end', () => {
     const start = lesson({}, 0);
     start.clock.open();

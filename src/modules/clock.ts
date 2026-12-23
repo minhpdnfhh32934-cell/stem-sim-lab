@@ -38,7 +38,7 @@ export interface ModuleClock {
   open(): void;
   /** `dt` seconds of playing; false once it stopped. */
   advance(dt: number): boolean;
-  speed: { get(): number; set(speed: number): void };
+  speed: { get: () => number; set: (speed: number) => void };
 }
 
 export const CLOCK_SPEEDS = [0.5, 1, 2] as const;
@@ -83,7 +83,10 @@ export function storeClock<S>(
   /** Where it is between two written positions, and the last one written. */
   let exact = 0;
   let last = 0;
-  /** An opening run ends where the lesson stood, not at the end of the range. */
+  /**
+   * Where the lesson stood when its opening run began: the run ends there, not at the end of the
+   * range. Kept while the run is cut short by another opening, so that moment is never lost.
+   */
   let until: number | null = null;
 
   const now = () => track(store.getState());
@@ -113,6 +116,7 @@ export function storeClock<S>(
   };
   const seek = (at: number) => {
     play(false);
+    until = null;
     const t = now();
     if (t) put(round(t, at), true);
   };
@@ -139,29 +143,42 @@ export function storeClock<S>(
     seek,
     step: () => {
       const t = now();
-      if (!t) return;
+      // Past the end (a time the learner typed) there is no next stop, and no way back to the end.
+      if (!t || (!t.loop && t.at > t.to)) {
+        play(false);
+        return;
+      }
       const from = t.loop && t.at >= t.to ? t.from : t.at;
       seek(t.from + (Math.floor((from - t.from) / t.step + 1e-6) + 1) * t.step);
     },
     reset: () => {
       const t = now();
       play(false);
+      until = null;
       if (t) put(t.from, true);
     },
     open: () => {
       const t = now();
       play(false);
+      if (!t) return;
+      const stood = until !== null && t.at === last ? until : t.at;
+      until = null;
       // Past the range (a time the learner typed): that moment stays on screen.
-      if (!t || t.at > t.to || prefersReducedMotion()) return;
-      until = t.kind === 'steps' || t.at <= t.from ? null : t.at;
+      if (stood > t.to || prefersReducedMotion()) {
+        if (stood !== t.at) put(stood);
+        return;
+      }
+      if (t.kind !== 'steps' && !t.loop && stood > t.from) until = stood;
       start(t, t.loop ? t.at : t.from);
     },
     advance: (dt) => {
       if (!own.getState().playing) return false;
       const t = now();
-      // Moved by somebody else (a typed value, undo): the learner's value stays on screen.
-      if (!t || (t.at !== last && !t.loop)) {
+      // Moved by somebody else (a typed value, undo), or its range has just become shorter than where
+      // it is (a half-life being typed): what is on screen stays there.
+      if (!t || (!t.loop && (t.at !== last || t.at > t.to))) {
         play(false);
+        until = null;
         return false;
       }
       if (t.at !== last) exact = t.at;
@@ -170,10 +187,11 @@ export function storeClock<S>(
       if (t.loop) {
         if (exact >= t.to) exact = t.from + ((exact - t.from) % span);
       } else {
-        const end = Math.min(until ?? t.to, t.to);
-        if (exact >= end) {
+        const end = until ?? t.to;
+        if (exact >= Math.min(end, t.to)) {
           put(end);
           play(false);
+          until = null;
           return false;
         }
       }
