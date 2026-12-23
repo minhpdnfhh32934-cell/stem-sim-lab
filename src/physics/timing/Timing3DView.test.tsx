@@ -84,6 +84,27 @@ vi.mock('./scene3d', () => ({
 }));
 
 describe('Timing3DView', () => {
+  it('takes no answer of a scene that was replaced while its people loaded', () => {
+    render(<Timing3DView />);
+    const frame = screen.getByTestId('timing-3d-frame');
+    const old = callbacks.peopleDrawn;
+    act(() => {
+      callbacks.rebuild?.();
+    });
+    act(() => {
+      old?.(true);
+    });
+    expect(frame.dataset.view).toBe('');
+    act(() => {
+      callbacks.peopleDrawn?.(true);
+    });
+    expect(frame.dataset.view).toBe('people');
+    act(() => {
+      old?.(false);
+    });
+    expect(frame.dataset.view).toBe('people');
+  });
+
   beforeEach(() => {
     state.sim.scene = { id: 'reactionRuler', title: 'Reaction ruler' };
     state.sim.params = { g: 9.8, d: 0.2 };

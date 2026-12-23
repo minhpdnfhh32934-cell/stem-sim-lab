@@ -12,7 +12,7 @@ import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import type { Bio3DLesson } from '@/biology/view3d/prefs';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { L } from '../common/scene-helpers';
 import { fmtQty } from '../common/tex';
 import { EYE, usePlace } from '../view3d/place';
@@ -44,6 +44,7 @@ export default function Timing3DView() {
   const playing = useWorkspaceStore((s) => s.playing);
   // Each build of the scene loads its people again, also one of the same lesson (another theme).
   const [people, setPeople] = useState({ buildKey: '', drawn: false, changes: 0 });
+  const builds = useRef(0);
   const place = usePlace('workshop');
   if (!scene) return null;
   if (place === undefined) return <StageSkeleton />;
@@ -90,12 +91,16 @@ export default function Timing3DView() {
               },
             });
           onPeople(false);
+          // The scene it replaces lives on until this one is drawn: its people are not this one's.
+          const id = ++builds.current;
           return buildRulerScene(kit, {
             place,
             g,
             d,
             read,
-            onPeopleDrawn: onPeople,
+            onPeopleDrawn: (drawn) => {
+              if (id === builds.current) onPeople(drawn);
+            },
             // The 50 cm mark is under the hand that holds the ruler: named only in a fall that long.
             times: [10, 20, 30, 40, ...(d > 0.45 ? [50] : [])].map((cm) => ({
               cm,
