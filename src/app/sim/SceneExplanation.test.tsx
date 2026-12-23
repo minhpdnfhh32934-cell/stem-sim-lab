@@ -488,6 +488,11 @@ describe('SceneExplanation', () => {
     expect(card?.querySelector('.scene-explanation__value')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Xem lời giải đầy đủ' }));
     expect(useLayoutStore.getState().bottomTab).toBe('solution');
+    // Reset clears the mark while the card is still up: no answer may slip out then either.
+    act(() => {
+      useSimStore.setState({ finished: false, intervened: false });
+    });
+    expect(explained()).toBe(false);
     expect(solve).not.toHaveBeenCalled();
   });
 

@@ -150,7 +150,9 @@ export function SceneExplanation({
     stage.focus();
   }, [phase]);
 
-  const visible = phase === 'visible';
+  // Not in the render between a Reset and the effect that hides the card: the mark of an intervention
+  // is already gone then, and the answer would be read out.
+  const visible = phase === 'visible' && finished && scrubTime === null;
   // Solved only while shown: some scenes integrate and search in solve(), too slow for every drag.
   const solution = useMemo(() => {
     if (

@@ -192,8 +192,8 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
     {
       id: 'basketShotDrag',
       question: {
-        vi: 'Có sức cản không khí, cần ném nhanh bao nhiêu để bóng vào tâm rổ?',
-        en: 'With air drag, what launch speed sends the ball through the centre of the rim?',
+        vi: 'Có sức cản không khí, bóng có vào rổ không? Nếu hụt thì hụt bao xa?',
+        en: 'With air drag, does the ball go in? If not, by how much does it miss?',
       },
     },
   ],
@@ -208,8 +208,8 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
     {
       id: 'gravityTiming',
       question: {
-        vi: 'Đặt cổng quang ở đâu để sai số có thể mắc khi đo g là nhỏ nhất?',
-        en: 'Where should the light gate be to make the possible error in g smallest?',
+        vi: 'Đặt cổng quang ở đây thì g đo được có thể sai bao nhiêu?',
+        en: 'With the light gate here, how far off can the measured g be?',
       },
     },
     // A table-tennis ball from 8 m: in air it lands a quarter of a second after the one in vacuum.
@@ -231,8 +231,8 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
     {
       id: 'fallMarker',
       question: {
-        vi: 'Đoạn rơi phía trên hay phía dưới vạch mất nhiều thời gian hơn?',
-        en: 'Which part of the fall takes longer, above or below the line?',
+        vi: 'Đoạn rơi nào mất nhiều thời gian hơn, trên hay dưới vạch, hay bằng nhau?',
+        en: 'Which part of the fall takes longer, above or below the line, or are they equal?',
       },
     },
     {
