@@ -22,6 +22,10 @@ const en: Messages = {
       shotPut:
         'Illustration: shot, throwing circle, sector and ground marks · Background: real photo',
       bagSlide: 'The cloth bag is 0.22 m long; the court and line are drawn in metres.',
+      rampWinch:
+        'The 0.4 m crate, the ramp, the deck and the winch are drawn to scale. Both force arrows share one scale, set by the weight of the crate. The two bars under the deck are the work done so far: the useful part and the part spent on friction.',
+      airTrack:
+        'Everything is drawn to scale: the air track is 1.65 m long, each glider 13 cm, its flag 5 cm wide. The lamp on a gate is lit while a flag cuts the beam. The launcher knob at the start only sets the speed of glider 1. The stop at the end holds glider 2.',
       result: {
         made: 'Made basket',
         short: 'Missed: short by {distance} cm',
@@ -219,6 +223,8 @@ const en: Messages = {
     cargoTow: 'Winch and loaded cart',
     dumpBed: 'A crate on a tipper bed',
     bagSlide: 'Slide a bean bag to the line',
+    rampWinch: 'Hauling a crate up a ramp',
+    airTrack: 'Two gliders on an air track',
     springLauncher: 'Toy launcher',
     obliqueProjectile: 'Oblique projectile',
     forceComposition: 'Adding and resolving forces',
@@ -406,6 +412,10 @@ const en: Messages = {
     cargoTow: 'Winch and loaded cart',
     dumpBed: 'A crate on a tipper bed',
     bagSlide: 'Slide a bean bag to the line',
+    workPower: 'Pull a crate with a chosen force',
+    rampWinch: 'Hauling a crate up a ramp',
+    collisions: 'Two balls collide',
+    airTrack: 'Two gliders on an air track',
     springLauncher: 'Toy launcher',
     fallMarker: 'A shot past a marker',
     twinDrop: 'Two shots dropped',
@@ -421,6 +431,8 @@ const en: Messages = {
       cargoTow: 'winch, loaded cart, Newton second law, pulling force',
       dumpBed: 'tipper truck, tipper bed, static friction on a tipper bed',
       bagSlide: 'sliding bean bag, sliding beanbag, sliding bag, kinetic friction of a bean bag',
+      rampWinch: 'winch and ramp, hauling up a ramp, efficiency of a ramp',
+      airTrack: 'air track, gliders on an air track, momentum measured with light gates',
       springLauncher: 'launcher, toy cart, spring, recoil, Newton third law',
       fallMarker: 'steel shot, painted marker, fall intervals, marker time',
       twinDrop: 'two steel shots, release heights, mass, landing time',

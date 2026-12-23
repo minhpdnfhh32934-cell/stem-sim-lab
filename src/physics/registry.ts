@@ -28,8 +28,10 @@ const SCENES: Record<string, () => Promise<PhysicsScene>> = {
   springPendulum: () => import('./spring/scenes').then((m) => m.springPendulum),
   simplePendulum: () => import('./pendulum/scenes').then((m) => m.simplePendulum),
   workPower: () => import('./work/scenes').then((m) => m.workPower),
+  rampWinch: () => import('./incline/rampWinch/scenes').then((m) => m.rampWinch),
   energyConservation: () => import('./track/scenes').then((m) => m.energyConservation),
   collisions: () => import('./collision/scenes').then((m) => m.collisions),
+  airTrack: () => import('./collision/airTrack/scenes').then((m) => m.airTrack),
   freeFall: () => import('./projectile/scenes').then((m) => m.freeFall),
   fallMarker: () => import('./projectile/fallMarker/scenes').then((m) => m.fallMarker),
   twinDrop: () => import('./projectile/twinDrop/scenes').then((m) => m.twinDrop),
@@ -267,6 +269,50 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
       },
     },
   ],
+  workPower: [
+    {
+      id: 'workPower',
+      question: {
+        vi: 'Lực kéo sinh bao nhiêu công, và bao nhiêu phần trong đó là có ích?',
+        en: 'How much work does the pull do, and how much of it is useful?',
+      },
+    },
+    {
+      id: 'rampWinch',
+      params: { L: 3, m: 40, mu: 0.3, v: 0.4 },
+      question: {
+        vi: 'Dốc thoải hơn thì kéo nhẹ hơn, nhưng có đỡ tốn công không?',
+        en: 'A gentler ramp needs a smaller pull, but does it save work?',
+      },
+    },
+  ],
+  collisions: [
+    {
+      id: 'collisions',
+      question: {
+        vi: 'Sau va chạm, mỗi vật chuyển động nhanh chậm ra sao, và động năng có mất đi không?',
+        en: 'After the collision, how fast does each ball move, and is any kinetic energy lost?',
+      },
+    },
+    {
+      id: 'airTrack',
+      params: { m1: 0.4, m2: 0.2, v1: 0.45, e: 0, tau: 0.001 },
+      question: {
+        vi: 'Đo bằng cổng quang: tổng động lượng trước và sau va chạm có bằng nhau không, lệch bao nhiêu?',
+        en: 'Measured with light gates: is the total momentum the same before and after, and how far off is it?',
+      },
+    },
+    // Newton's third law keeps this one (SUB_SIMS): here it only answers another question.
+    {
+      id: 'springLauncher',
+      name: { vi: 'Bệ phóng lò xo', en: 'Spring launcher' },
+      params: { m1: 1, m2: 2, k: 20, d: 0.1 },
+      question: {
+        vi: 'Ban đầu hai xe đứng yên: sau khi lò xo bung, tổng động lượng bằng bao nhiêu?',
+        en: 'Both carts start at rest: after the spring opens, what is the total momentum?',
+      },
+    },
+  ],
 };
 
 /** The simulations of a lesson (none when it has only its own). */
@@ -293,6 +339,8 @@ const SUB_SIMS: Readonly<Record<string, string>> = {
   twinDrop: 'freeFall',
   ballRise: 'fluidFall',
   kiteBalance: 'fluidFall',
+  rampWinch: 'workPower',
+  airTrack: 'collisions',
 };
 
 /** The library topic a scene belongs to: itself, or the lesson of a simulation in its row. */

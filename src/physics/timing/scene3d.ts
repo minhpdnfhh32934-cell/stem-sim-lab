@@ -8,6 +8,7 @@ import type { Bio3DScene, SceneKit, Vec3 } from '@/biology/view3d/kit';
 import { PS } from '../projectile/engine';
 import { vectorScale } from '../render/draw';
 import { addLine, addMovingArrow, tagBeyond } from '../view3d/arrow';
+import { addLightGate } from '../view3d/lightGate';
 import { enterPlace, type Place } from '../view3d/place';
 import { Parts, addBench, addCable, addHand, addRuler, addTimer } from '../view3d/props';
 import { disposeGroup, loadRulerPeople, placeRulerPerson, type RulerPeopleAssets } from './people';
@@ -106,18 +107,8 @@ export function buildGateScene(
   // The light gate on its clamp, and its beam.
   const yGate = gateHeight(o.s);
   parts.box(dark, [0.05, 0.04, 0.034], [post, yGate, -0.016]);
-  parts.box(dark, [0.16, 0.016, 0.014], [-0.034, yGate, -0.034]);
-  for (const x of [-0.037, 0.037]) parts.box(dark, [0.018, 0.016, 0.056], [x, yGate, -0.006]);
+  const beam = addLightGate(kit, parts, rig, dark, [0, yGate, 0]);
   parts.done();
-  const beam = kit.mesh(
-    kit.cylinder(8),
-    kit.own(new THREE.MeshBasicMaterial({ color: kit.color('--place-digits'), toneMapped: false })),
-    rig,
-  );
-  beam.name = 'gate-beam';
-  beam.scale.set(0.0012, 0.056, 0.0012);
-  beam.rotation.z = Math.PI / 2;
-  beam.position.set(0, yGate, 0);
 
   const timer = addTimer(kit, rig, [0.36, 0, 0.04]);
   addCable(kit, rig, [0.02, arm, -0.01], [0.3, 0.06, -0.03], -0.25);

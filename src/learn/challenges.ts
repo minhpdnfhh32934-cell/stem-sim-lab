@@ -6,6 +6,8 @@ import { COASTING_CART_CHALLENGE } from '@/physics/incline/coastingCart/learning
 import { CARGO_TOW_CHALLENGE } from '@/physics/incline/cargoTow/learning';
 import { DUMP_BED_CHALLENGE } from '@/physics/incline/dumpBed/learning';
 import { BAG_SLIDE_CHALLENGE } from '@/physics/incline/bagSlide/learning';
+import { RAMP_WINCH_CHALLENGE } from '@/physics/incline/rampWinch/learning';
+import { AIR_TRACK_CHALLENGE } from '@/physics/collision/airTrack/learning';
 import { SPRING_LAUNCHER_CHALLENGE } from '@/physics/thirdlaw/springLauncher/learning';
 import { FALL_MARKER_CHALLENGE } from '@/physics/projectile/fallMarker/learning';
 import { TWIN_DROP_CHALLENGE } from '@/physics/projectile/twinDrop/learning';
@@ -343,6 +345,7 @@ export const CHALLENGES: readonly Challenge[] = [
       'Potential energy at the top turns into kinetic energy at the bottom.',
     ),
   },
+  AIR_TRACK_CHALLENGE,
   {
     id: 'collisions.stop1',
     topic: 'collisions',
@@ -437,6 +440,7 @@ export const CHALLENGES: readonly Challenge[] = [
       'The beam balances when m₁d₁ = m₂d₂: how many times farther from the axle must the lighter weight be?',
     ),
   },
+  RAMP_WINCH_CHALLENGE,
   {
     id: 'workPower.h80',
     topic: 'workPower',

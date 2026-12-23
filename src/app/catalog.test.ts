@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOG, normalizeForSearch, subSims } from './catalog';
+import { lessonSims } from '@/physics/registry';
 import { LOCALES, translate } from './i18n';
 
 describe('topic catalog', () => {
@@ -30,6 +31,12 @@ describe('topic catalog', () => {
       'bagSlide',
     ]);
     expect(subSims('newtonThirdLaw').map(({ id }) => id)).toEqual(['springLauncher']);
+    expect(ids).not.toContain('rampWinch');
+    expect(subSims('workPower').map(({ id }) => id)).toEqual(['rampWinch']);
+    // springLauncher also stands in this row, but its home is Newton's third law: listed once.
+    expect(lessonSims('collisions').map(({ id }) => id)).toContain('springLauncher');
+    expect(subSims('collisions').map(({ id }) => id)).toEqual(['airTrack']);
+    expect(ids).not.toContain('airTrack');
   });
 });
 

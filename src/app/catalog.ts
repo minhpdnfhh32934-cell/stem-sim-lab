@@ -188,11 +188,12 @@ export interface SubSim extends TopicEntry {
 
 /**
  * The simulations that open only from a topic's row (#454). They are no topics of the catalog
- * (its tree and counts, the problem reader), but a search must find them.
+ * (its tree and counts, the problem reader), but a search must find them. One that also stands in
+ * another lesson's row is listed under its own lesson only.
  */
 export const subSims = (topicId: string): SubSim[] =>
   lessonSims(topicId)
-    .filter(({ id }) => lessonOf(id) !== id && hasScene(id))
+    .filter(({ id }) => id !== topicId && lessonOf(id) === topicId && hasScene(id))
     .map(({ id }) => ({ ...planned(id), wordsKey: `lessonSims.words.${id}` as MessageKey }));
 
 /** Vietnamese-aware normalisation for search: "Dao động" matches "dao dong". */

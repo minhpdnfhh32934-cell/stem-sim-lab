@@ -66,6 +66,10 @@ describe('the row of simulations of a lesson (#454)', () => {
       vi.lessonSims.basketShot,
       vi.lessonSims.basketShotDrag,
     ]);
+    await act(() => openTopic('workPower'));
+    expect(tabs()).toEqual([vi.lessonSims.workPower, vi.lessonSims.rampWinch]);
+    await act(() => openTopic('collisions'));
+    expect(tabs()).toEqual([vi.lessonSims.collisions, vi.lessonSims.airTrack, 'Bệ phóng lò xo']);
   });
 
   it('keeps Settings gravity when opening each free-fall lesson simulation', async () => {

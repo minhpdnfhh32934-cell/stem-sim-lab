@@ -41,6 +41,7 @@ const CONDITIONAL_CHECK: Record<string, string> = {
   'bagSlide.gap': 'only when v₀ > 0; at rest there is nothing to integrate',
   'bagSlide.stop_time': 'only when v₀ > 0; at rest there is nothing to integrate',
   'bagSlide.friction_work': 'only when v₀ > 0; at rest there is nothing to integrate',
+  'airTrack.dt1_after': 'not when glider 1 stands still after the collision: it cuts no beam',
   'simplePendulum.period': 'only without damping and when the pendulum swings back',
   'energyConservation.v_low': 'not from the lowest point, nor when the body never gets there',
   'interference.beat_frequency': 'only close frequencies and a short enough beat (solution note)',

@@ -16,8 +16,8 @@ import {
   springVisualState,
   surface,
   towRopeEndpoints,
-  WINCH_AXIS_Y,
 } from './dynamicsProps';
+import { makeWinch } from './hoistProps';
 import { cartWidth, contactTime, stateAt, thirdLawInput } from '../thirdlaw/model';
 import { TL, runLength } from '../thirdlaw/engine';
 import { cargoArrival } from '../incline/cargoTow/variants';
@@ -59,119 +59,6 @@ function sceneBounds(points: Vec3[], centerX: number, centerY: number, xSpan: nu
   };
 }
 
-interface Winch {
-  drum: THREE.Group;
-  rope: THREE.Mesh;
-  set(distance: number, frontX: number): void;
-}
-
-const ROPE_RADIUS = 0.008;
-const CYLINDER_TO_Z = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
-
-function makeWinch(kit: SceneKit, x: number): Winch {
-  const base = new Parts(kit, kit.scene);
-  const steel = surface(kit, 'steel');
-  base.box(steel, [0.5, 0.015, 0.4], [x, 0.0075, 0]);
-  for (const dx of [-0.21, 0.21])
-    for (const z of [-0.16, 0.16]) base.rod(steel, 0.012, 0.004, [x + dx, 0.017, z]);
-  for (const z of [-0.13, 0.13]) base.box(steel, [0.24, 0.24, 0.015], [x, 0.135, z]);
-  base.done();
-
-  const drum = new THREE.Group();
-  drum.name = 'cargo-winch-drum';
-  drum.position.set(x, WINCH_AXIS_Y, 0);
-  kit.scene.add(drum);
-  const drumParts = kit.instanced(kit.cylinder(32), steel, 3, drum);
-  drumParts.name = 'cargo-winch-drum-parts';
-  drumParts.castShadow = drumParts.receiveShadow = true;
-  const drumMatrices = [
-    new THREE.Matrix4().compose(
-      new THREE.Vector3(0, 0, 0),
-      CYLINDER_TO_Z,
-      new THREE.Vector3(0.06, 0.22, 0.06),
-    ),
-    ...[-0.116, 0.116].map((z) =>
-      new THREE.Matrix4().compose(
-        new THREE.Vector3(0, 0, z),
-        CYLINDER_TO_Z,
-        new THREE.Vector3(0.1, 0.008, 0.1),
-      ),
-    ),
-  ];
-  drumMatrices.forEach((matrix, index) => drumParts.setMatrixAt(index, matrix));
-  drumParts.instanceMatrix.needsUpdate = true;
-  const drumBolts = kit.instanced(kit.cylinder(8), surface(kit, 'ink'), 5, drum);
-  drumBolts.name = 'cargo-winch-flange-bolts';
-  drumBolts.castShadow = drumBolts.receiveShadow = true;
-  for (let i = 0; i < 5; i++) {
-    const a = (2 * Math.PI * i) / 5;
-    drumBolts.setMatrixAt(
-      i,
-      new THREE.Matrix4().compose(
-        new THREE.Vector3(0.071 * Math.cos(a), 0.071 * Math.sin(a), 0.122),
-        CYLINDER_TO_Z,
-        new THREE.Vector3(0.006, 0.003, 0.006),
-      ),
-    );
-  }
-  drumBolts.instanceMatrix.needsUpdate = true;
-
-  const motor = new THREE.Group();
-  motor.name = 'cargo-winch-motor';
-  motor.position.set(x, 0.1, -0.28);
-  kit.scene.add(motor);
-  const motorParts = kit.instanced(kit.cylinder(32), surface(kit, 'paint'), 6, motor);
-  motorParts.name = 'cargo-winch-motor-and-ribs';
-  motorParts.castShadow = motorParts.receiveShadow = true;
-  motorParts.setMatrixAt(
-    0,
-    new THREE.Matrix4().compose(
-      new THREE.Vector3(),
-      CYLINDER_TO_Z,
-      new THREE.Vector3(0.085, 0.24, 0.085),
-    ),
-  );
-  for (let i = 0; i < 5; i++) {
-    motorParts.setMatrixAt(
-      i + 1,
-      new THREE.Matrix4().compose(
-        new THREE.Vector3(0, 0, -0.09 + i * 0.045),
-        CYLINDER_TO_Z,
-        new THREE.Vector3(0.092, 0.006, 0.092),
-      ),
-    );
-  }
-  motorParts.instanceMatrix.needsUpdate = true;
-
-  const ropeGeometry = kit.geometry(
-    kit
-      .cylinder(12)
-      .clone()
-      .rotateZ(-Math.PI / 2),
-  );
-  const rope = kit.mesh(ropeGeometry, surface(kit, 'ink'));
-  rope.name = 'cargo-tow-rope';
-  rope.castShadow = rope.receiveShadow = true;
-  const xAxis = new THREE.Vector3(1, 0, 0);
-  const direction = new THREE.Vector3();
-  const from = new THREE.Vector3();
-  const to = new THREE.Vector3();
-  const midpoint = new THREE.Vector3();
-  const set = (distance: number, frontX: number) => {
-    drum.rotation.z = -distance / 0.06;
-    const ends = towRopeEndpoints(frontX, x);
-    from.set(...ends.hook);
-    to.set(...ends.drum);
-    direction.subVectors(to, from);
-    const length = direction.length();
-    midpoint.addVectors(from, to).multiplyScalar(0.5);
-    rope.position.copy(midpoint);
-    rope.quaternion.setFromUnitVectors(xAxis, direction.multiplyScalar(1 / length));
-    rope.scale.set(length, ROPE_RADIUS, ROPE_RADIUS);
-  };
-  return { drum, rope, set };
-}
-
 function buildCartCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
   const p = o.params;
   const length = p.length ?? (o.mode === 'cargoTow' ? 4 : 6);
@@ -210,7 +97,8 @@ function buildCartCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
       const s = state?.[0] ?? 0;
       const frontX = s;
       trolley.place(frontX - DYNAMICS_CART.length / 2, 0, s);
-      winch?.set(s, frontX);
+      const ends = towRopeEndpoints(frontX, winchX);
+      winch?.set(s, ends.hook[0], ends.hook[1], ends.drum[0], ends.drum[1]);
       setTimerOnce(timer, t, arrival, o.formatTime);
     },
     state: () => ({

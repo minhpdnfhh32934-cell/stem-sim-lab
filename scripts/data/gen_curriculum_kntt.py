@@ -478,7 +478,7 @@ PLACEMENTS = [
     ("liquidPressure", "VL10", [34], "Tên Bài 34: khối lượng riêng, áp suất chất lỏng (cảnh điểm đo ở độ sâu h trong bể hở: p = pa + ρgh)."),
     ("hookeSpring", "VL10", [33], "Tên Bài 33: biến dạng của vật rắn (cảnh vẽ lực đàn hồi theo độ biến dạng). Tên bài không nêu định luật Hooke; xếp theo quyết định của người dùng ngày 15/11/2026, chờ giáo viên duyệt."),
     ("energyConservation", "VL10", [25, 26], "Tên Bài 25–26: động năng, thế năng, cơ năng và định luật bảo toàn cơ năng."),
-    ("collisions", "VL10", [28, 29], "Tên Bài 28–29: động lượng và định luật bảo toàn động lượng."),
+    ("collisions", "VL10", [28, 29, 30], "Tên Bài 28–30: động lượng, định luật bảo toàn động lượng; Bài 30 (thực hành xác định động lượng trước và sau va chạm): mô phỏng “Hai xe trên đệm khí” trong hàng mô phỏng của bài."),
     ("springPendulum", "VL11", [1, 2, 3, 5, 6], "Tên Bài 1–3, 5: dao động điều hoà, vận tốc, gia tốc, năng lượng; Bài 6: chỉ phần dao động tắt dần (cảnh có lực cản, không có dao động cưỡng bức, cộng hưởng)."),
     ("simplePendulum", "VL11", [1, 2, 3, 5, 6], "Tên Bài 1–3, 5: dao động điều hoà (con lắc đơn dao động điều hoà khi góc nhỏ), vận tốc, gia tốc, năng lượng; Bài 6: chỉ phần dao động tắt dần (cảnh có lực cản, không có dao động cưỡng bức, cộng hưởng)."),
     ("atomComposition", "HH10", [1], "Tên Bài 1: thành phần của nguyên tử (cảnh chọn số proton, neutron, electron: nguyên tố, số khối, điện tích, khối lượng các hạt, kích thước hạt nhân so với nguyên tử)."),

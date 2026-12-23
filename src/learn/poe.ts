@@ -5,6 +5,8 @@ import { COASTING_CART_POE } from '@/physics/incline/coastingCart/learning';
 import { CARGO_TOW_POE } from '@/physics/incline/cargoTow/learning';
 import { DUMP_BED_POE } from '@/physics/incline/dumpBed/learning';
 import { BAG_SLIDE_POE } from '@/physics/incline/bagSlide/learning';
+import { RAMP_WINCH_POE } from '@/physics/incline/rampWinch/learning';
+import { AIR_TRACK_POE } from '@/physics/collision/airTrack/learning';
 import { SPRING_LAUNCHER_POE } from '@/physics/thirdlaw/springLauncher/learning';
 import { FALL_MARKER_POE } from '@/physics/projectile/fallMarker/learning';
 import { TWIN_DROP_POE } from '@/physics/projectile/twinDrop/learning';
@@ -299,6 +301,7 @@ export const POES: readonly Poe[] = [
     ),
     choices: ratios(0.5, 1, 2),
   },
+  AIR_TRACK_POE,
   {
     id: 'collisions.m2',
     topic: 'collisions',
@@ -374,6 +377,7 @@ export const POES: readonly Poe[] = [
     ),
     choices: ratios(0.5, 1, 2),
   },
+  RAMP_WINCH_POE,
   {
     id: 'workPower.F',
     topic: 'workPower',

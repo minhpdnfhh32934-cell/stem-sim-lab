@@ -142,6 +142,8 @@ export const VL10_LESSONS: Readonly<Record<number, readonly [string, number, num
   27: ['Hiệu suất', 106, 109],
   28: ['Động lượng', 110, 112],
   29: ['Định luật bảo toàn động lượng', 113, 115],
+  // A practical lesson, like Bài 11: pages from the table of contents.
+  30: ['Thực hành: Xác định động lượng của vật trước và sau va chạm', 116, 119],
   31: ['Động học của chuyển động tròn đều', 120, 122],
   32: ['Lực hướng tâm và gia tốc hướng tâm', 123, 127],
   33: ['Biến dạng của vật rắn', 128, 130],
