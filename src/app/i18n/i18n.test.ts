@@ -61,5 +61,8 @@ describe('formatNumber()', () => {
   it('uses a decimal comma in Vietnamese and a decimal point in English', () => {
     expect(formatNumber('vi', 9.81)).toBe('9,81');
     expect(formatNumber('en', 9.81)).toBe('9.81');
+    // What rounds to zero has no sign.
+    expect(formatNumber('vi', -0.0004)).toBe('0');
+    expect(formatNumber('vi', -0.4)).toMatch(/^[-−]0,4$/);
   });
 });

@@ -47,7 +47,11 @@ export function formatNumber(
   const key = locale + JSON.stringify(options);
   let format = numberFormats.get(key);
   if (!format) {
-    format = new Intl.NumberFormat(locale === 'vi' ? 'vi-VN' : 'en-US', options);
+    // A rounded −0,0001 is 0, never "−0".
+    format = new Intl.NumberFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
+      signDisplay: 'negative',
+      ...options,
+    });
     numberFormats.set(key, format);
   }
   return format.format(value);
