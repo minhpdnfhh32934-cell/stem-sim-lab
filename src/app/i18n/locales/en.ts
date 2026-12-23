@@ -19,6 +19,10 @@ const en: Messages = {
       surfaceTime: 'surface time',
       kiteBalance:
         'A steady wind blows from left to right; the kite does not move. Kite 1 m long, string 3.5 m, tail 1.6 m, drawn to scale. The pointer of the spring balance shows the tension. The thin arrow R is the whole force of the wind: the lift FL and the drag FD are its two parts.',
+      ringMeters:
+        'A steel board stands on the bench, the ring lies on the mark O and a rubber cord pulls it down; everything is drawn to scale. Arrows are 8 cm long per newton. r₁, r₂ and r are the readings of the meters; the scale in the picture has one mark per newton. R′ is the diagonal of the parallelogram built from r₁ and r₂. The pull of the cord has no arrow.',
+      stringTension:
+        'The lamp rests below a steel beam 3 m up; the angles are drawn true. The problem gives no cable lengths: the picture chooses them so that both hooks stay on the beam. The lamp has one size for every mass. The three arrows are the three forces on the knot, on one scale; the scale changes with the settings. A cable with 0 N of tension is still drawn straight.',
       shotPut:
         'Illustration: shot, throwing circle, sector and ground marks · Background: real photo',
       bagSlide: 'The cloth bag is 0.22 m long; the court and line are drawn in metres.',
@@ -228,6 +232,7 @@ const en: Messages = {
     fluidFall: 'Drag in a fluid',
     ballRise: 'A ball rising in a tank',
     kiteBalance: 'A kite held still by the wind',
+    ringMeters: 'Two force meters on a ring',
     torqueBalance: 'Moments and rigid-body balance',
     workPower: 'Work, power and efficiency',
     liquidPressure: 'Liquid pressure',
@@ -401,6 +406,8 @@ const en: Messages = {
     fluidFall: 'Air and vacuum',
     ballRise: 'Rising ball',
     kiteBalance: 'Kite in wind',
+    forceComposition: 'Forces on a table',
+    ringMeters: 'Two force meters',
     reactionRuler: 'Falling ruler',
     coastingCart: 'Cart after release',
     cargoTow: 'Winch and loaded cart',
@@ -426,6 +433,7 @@ const en: Messages = {
       twinDrop: 'two steel shots, release heights, mass, landing time',
       ballRise: 'floating ball, rising ball',
       kiteBalance: 'flying a kite, kite string',
+      ringMeters: 'two force meters, two spring balances, adding forces practical',
     },
   },
   stage: {

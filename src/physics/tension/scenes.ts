@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import type { Locale } from '@/app/i18n/types';
 import type { LocalizedText } from '@/core/data/dataset';
 import { DIM } from '@/core/units';
@@ -19,32 +20,35 @@ import type {
   WorldBounds,
 } from '../types';
 import { TS } from './engine';
-import { hanging, indeterminate, tensions, tensionsByComponents, weight } from './model';
+import {
+  HANG,
+  angleOfHook,
+  forceScale,
+  hanging,
+  hangingLayout,
+  indeterminate,
+  tensions,
+  tensionsByComponents,
+  weight,
+} from './model';
 
-/** Knot 1 m below the ceiling; the lamp hangs 0.6 m below the knot. */
-const DEPTH = 1;
-const DROP = 0.6;
-const LAMP = 0.24;
+const StringTension3DView = lazy(() => import('./View3D'));
+
+/** y = 0 is the underside of the beam. */
+const { drop: DROP, lamp: LAMP } = HANG;
 const deg = (rad: number) => (rad * 180) / Math.PI;
 
-function anchors(p: Params) {
-  const h = hanging(p);
-  return h.two
-    ? { A: { x: -DEPTH * Math.tan(h.a1), y: 0 }, B: { x: DEPTH * Math.tan(h.a2), y: 0 } }
-    : { A: { x: 0, y: 0 }, B: null };
-}
-
 function view(p: Params): WorldBounds {
-  const { A, B } = anchors(p);
-  const xMin = Math.min(A.x, -0.8) - 0.4;
-  const xMax = Math.max(B?.x ?? 0, 0.8) + 0.4;
-  return { xMin, xMax, yMin: -DEPTH - DROP - 0.5, yMax: 0.3 };
+  const { left, right } = hangingLayout(hanging(p));
+  const xMin = Math.min(left, -0.8) - 0.4;
+  const xMax = Math.max(right, 0.8) + 0.4;
+  return { xMin, xMax, yMin: -HANG.depth - DROP - 0.5, yMax: 0.3 };
 }
 
 const lamp: BodyDef = {
   id: 'lamp',
   label: L('Đèn', 'Lamp'),
-  position: () => ({ x: 0, y: -DEPTH - DROP }),
+  position: (_s, p) => ({ x: 0, y: -hangingLayout(hanging(p)).depth - DROP }),
   radius: () => LAMP / 2,
   draggable: false,
   properties: (s, p) => [
@@ -53,25 +57,61 @@ const lamp: BodyDef = {
   ],
 };
 
+/** The hook of one cable: sliding it along the beam sets the angle of that cable. */
+function hook(side: 'left' | 'right'): BodyDef {
+  const left = side === 'left';
+  const key = left ? 'a1' : 'a2';
+  return {
+    id: `hook-${side}`,
+    label: left
+      ? L('Móc dây trái', 'Hook of the left string')
+      : L('Móc dây phải', 'Hook of the right string'),
+    position: (_s, p) => ({ x: hangingLayout(hanging(p))[side], y: 0 }),
+    radius: () => 0.1,
+    draggable: true,
+    dragTo: (x, _y, p) => ({ [key]: angleOfHook(hanging(p), side, x) }),
+    active: (p) => hanging(p).two,
+    properties: (s, p) => [
+      {
+        label: L('Góc với phương thẳng đứng', 'Angle with the vertical'),
+        symbol: left ? '\\alpha_1' : '\\alpha_2',
+        value: hanging(p)[key],
+        unit: 'deg',
+      },
+      {
+        label: L('Lực căng', 'Tension'),
+        symbol: left ? 'T_1' : 'T_2',
+        value: s[left ? TS.T1 : TS.T2] ?? 0,
+        unit: 'N',
+      },
+    ],
+  };
+}
+
 function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const c = opts.colors;
   const S = sym(opts.locale);
   const h = hanging(p);
   const vis = cam.visible();
-  const { A, B } = anchors(p);
-  // Ceiling with hatching above it.
+  const { depth, left, right } = hangingLayout(h);
+  // The beam, with hatching above it.
   line(ctx, cam, vis.xMin, 0, vis.xMax, 0, c.ground, 2);
   for (let x = Math.ceil(vis.xMin * 5) / 5; x < vis.xMax; x += 0.2)
     line(ctx, cam, x, 0, x + 0.1, 0.1, c.ground, 1);
-  const O = { x: 0, y: -DEPTH };
-  line(ctx, cam, A.x, A.y, O.x, O.y, c.text, 1.6);
-  if (B) line(ctx, cam, B.x, B.y, O.x, O.y, c.text, 1.6);
-  line(ctx, cam, O.x, O.y, 0, -DEPTH - DROP + LAMP / 2, c.text, 1.6);
+  const O = { x: 0, y: -depth };
+  for (const x of h.two ? [left, right] : [0]) line(ctx, cam, x, 0, O.x, O.y, c.text, 1.6);
+  if (h.two)
+    for (const [id, x] of [
+      ['hook-left', left],
+      ['hook-right', right],
+    ] as const)
+      block(ctx, cam, x, 0, 0.1, 0.07, 0, opts.selected === id ? c.accent : c.metal, c.text);
+  line(ctx, cam, O.x, O.y, 0, -depth - DROP + LAMP / 2, c.text, 1.6);
   block(
     ctx,
     cam,
     0,
-    -DEPTH - DROP,
+    -depth - DROP,
     LAMP,
     LAMP * 0.8,
     0,
@@ -83,8 +123,8 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const T1 = state[TS.T1] ?? 0;
   const T2 = state[TS.T2] ?? 0;
   if (opts.vectors && P > 0) {
-    // Forces on the knot, drawn to one scale: the largest is 0.7 m long.
-    const k = 0.7 / Math.max(P, T1, T2);
+    // Forces on the knot, drawn to one scale: the largest is 0.7 m long at most.
+    const k = forceScale(h, 0.7);
     const u1 = h.two ? { x: -Math.sin(h.a1), y: Math.cos(h.a1) } : { x: 0, y: 1 };
     const u2 = { x: Math.sin(h.a2), y: Math.cos(h.a2) };
     arrow(ctx, cam, O.x, O.y, 0, -P * k, c.force, plain(S.weight));
@@ -223,6 +263,10 @@ function solve(p: Params, locale: Locale): Solution {
         'Một dây thẳng đứng: dây đó giữ toàn bộ trọng lực, dây nghiêng không căng (lực căng bằng 0).',
         'One string is vertical: it carries the whole weight and the slanted one is slack (zero tension).',
       ),
+      L(
+        'Kéo móc của dây nghiêng trên hình chỉ tới được 76° (hết dầm); muốn nghiêng hơn, hãy dùng thanh trượt.',
+        'In the picture, the hook of the slanted string can only be pulled to 76° (the end of the beam); use the slider to slant it more.',
+      ),
     );
   if (Math.max(T1, T2) > P)
     notes.push(
@@ -348,7 +392,8 @@ export const stringTension: PhysicsScene = {
   scienceCard: card,
   solve,
   graphs,
-  bodies: [lamp],
+  bodies: [lamp, hook('left'), hook('right')],
   view,
   draw,
+  view3d: StringTension3DView,
 };

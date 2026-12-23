@@ -468,7 +468,7 @@ PLACEMENTS = [
     ("freeFall", "VL10", [10, 11], "Tên Bài 10: sự rơi tự do; Tên Bài 11: thực hành đo gia tốc rơi tự do (mô phỏng con trong cùng bài: trụ thép rơi qua cổng quang, g tính từ số chỉ của đồng hồ). Mô phỏng con \"Thước rơi và thời gian phản xạ\" là ứng dụng thêm của s = ½gt², không có tên bài nào nêu: nhờ giáo viên xác nhận."),
     ("horizontalProjectile", "VL10", [12], "Tên Bài 12: chuyển động ném."),
     ("obliqueProjectile", "VL10", [12], "Tên Bài 12: chuyển động ném."),
-    ("forceComposition", "VL10", [13], "Tên Bài 13: tổng hợp và phân tích lực, cân bằng lực (cảnh có 2–3 lực đồng quy, hợp lực, hai thành phần theo trục, vòng đứng yên khi hợp lực bằng 0)."),
+    ("forceComposition", "VL10", [13, 22], "Tên Bài 13: tổng hợp và phân tích lực, cân bằng lực (cảnh có 2–3 lực đồng quy, hợp lực, hai thành phần theo trục, vòng đứng yên khi hợp lực bằng 0); Tên Bài 22: thực hành tổng hợp lực (mô phỏng con trong cùng bài: hai lực kế kéo vòng dây rồi một lực kế thay cho cả hai; chưa có phần hai lực song song)."),
     ("newtonLaws", "VL10", [14, 15, 18], "Tên Bài 14–15: định luật 1, 2 Newton; Tên Bài 18: lực ma sát (cảnh có hệ số ma sát). Cảnh chỉ có một vật nên không xếp Bài 16 (định luật 3)."),
     ("newtonThirdLaw", "VL10", [16], "Tên Bài 16: định luật 3 Newton (cảnh hai xe đẩy nhau bằng lò xo, lực tương tác cùng độ lớn, ngược chiều)."),
     ("stringTension", "VL10", [17], "Tên Bài 17: trọng lực và lực căng (cảnh đèn treo bằng một hoặc hai dây, trọng lực và lực căng mỗi dây)."),

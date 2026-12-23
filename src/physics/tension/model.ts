@@ -51,3 +51,42 @@ export function tensionsByComponents(h: Hanging): { T1: number; T2: number } | n
   // [a b; c d]·[T1; T2] = [0; P]
   return { T1: (0 * d - b * P) / det, T2: (a * P - c * 0) / det };
 }
+
+/**
+ * The picture (m). The problem gives angles, no lengths: the knot hangs 1 m below the beam, or less
+ * when flat cables would need more than 4 m of beam, so every angle is drawn true.
+ */
+export const HANG = { depth: 1, beam: 4, drop: 0.6, lamp: 0.24, maxAngle: 85 } as const;
+
+/** Depth of the knot below the beam and where the cables are hooked, measured from above the knot. */
+export function hangingLayout(h: Hanging): { depth: number; left: number; right: number } {
+  if (!h.two) return { depth: HANG.depth, left: 0, right: 0 };
+  const [t1, t2] = [Math.tan(h.a1), Math.tan(h.a2)];
+  const depth = Math.min(HANG.depth, HANG.beam / (t1 + t2));
+  return { depth, left: -depth * t1, right: depth * t2 };
+}
+
+/**
+ * The angle (rad, whole degrees) that puts the hook of one cable at `x`: `hangingLayout` inverted
+ * exactly, the other angle kept. With the other cable vertical the hook reaches the end of the beam
+ * at 76°; steeper settings are left to the slider.
+ */
+export function angleOfHook(h: Hanging, side: 'left' | 'right', x: number): number {
+  const out = Math.min(HANG.beam, Math.max(0, side === 'left' ? -x : x));
+  const other = Math.tan(side === 'left' ? h.a2 : h.a1);
+  const tan = out + other <= HANG.beam ? out : (out * other) / (HANG.beam - out);
+  const deg = Math.round((Math.atan(tan) * 180) / Math.PI);
+  // Two vertical cables cannot be solved: a hand never leaves both at 0°.
+  return (Math.min(HANG.maxAngle, Math.max(other === 0 ? 1 : 0, deg)) * Math.PI) / 180;
+}
+
+/**
+ * Metres of arrow per newton, one scale for the three forces on the knot: the largest is `longest`
+ * long, and no tension reaches its own hook.
+ */
+export function forceScale(h: Hanging, longest: number): number {
+  const { T1, T2 } = indeterminate(h) ? { T1: 0, T2: 0 } : tensions(h);
+  const { depth, left, right } = hangingLayout(h);
+  const cap = (T: number, x: number) => (T > 0 ? (0.75 * Math.hypot(depth, x)) / T : Infinity);
+  return Math.min(longest / Math.max(weight(h), T1, T2), cap(T1, left), cap(T2, right));
+}

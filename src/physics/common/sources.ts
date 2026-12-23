@@ -135,6 +135,8 @@ export const VL10_LESSONS: Readonly<Record<number, readonly [string, number, num
   18: ['Lực ma sát', 72, 76],
   19: ['Lực cản và lực nâng', 77, 79],
   21: ['Moment lực. Cân bằng của vật rắn', 83, 85],
+  // A practical lesson like 11: pages of the table of contents, not read in the e-book.
+  22: ['Thực hành: Tổng hợp lực', 86, 90],
   23: ['Năng lượng. Công cơ học', 91, 95],
   24: ['Công suất', 96, 98],
   25: ['Động năng, thế năng', 99, 101],

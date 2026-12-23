@@ -11,6 +11,7 @@ import { FALL_MARKER_CHALLENGE } from '@/physics/projectile/fallMarker/learning'
 import { TWIN_DROP_CHALLENGE } from '@/physics/projectile/twinDrop/learning';
 import { BALL_RISE_CHALLENGE } from '@/physics/fluid/ballRise/learning';
 import { KITE_BALANCE_CHALLENGE } from '@/physics/forces/kiteBalance/learning';
+import { RING_METERS_CHALLENGE } from '@/physics/forces/ringMeters/learning';
 
 /**
  * "Thử thách nhỏ" (PROMPT_PHAN_2 A4.1): the learner changes one or two parameters to reach a
@@ -106,6 +107,7 @@ export const CHALLENGES: readonly Challenge[] = [
   TWIN_DROP_CHALLENGE,
   BALL_RISE_CHALLENGE,
   KITE_BALANCE_CHALLENGE,
+  RING_METERS_CHALLENGE,
   {
     id: 'reactionRuler.t015',
     topic: 'reactionRuler',
