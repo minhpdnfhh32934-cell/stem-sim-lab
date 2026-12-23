@@ -676,7 +676,7 @@ def main():
             "primitives": 3,
         }
         metadata_path = OUTPUT / f"{name}.json"
-        metadata_path.write_text(json.dumps(metadata, separators=(",", ":")) + "\n", encoding="utf-8")
+        metadata_path.write_text(json.dumps(metadata, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
         people.append(person)
         print(
             name,
