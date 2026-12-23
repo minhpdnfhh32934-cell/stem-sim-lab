@@ -310,8 +310,8 @@ Với mỗi chủ đề Vật lý, mở thẻ **Thử thách** ở bảng dướ
 - **Gợi ý từng bước**: khi bạn nhập đề bài, thẻ **Lời giải** ẩn đáp số để bạn tự giải trước: bấm
   **Gợi ý 1**, **Gợi ý 2**… đến **Lời giải đầy đủ**, hoặc **Xem lời giải ngay** để đối chiếu.
 - **Tiến độ và huy hiệu**: mở một chủ đề (môn nào cũng vậy) là có dấu ✓ **Đã mở** trong Thư viện.
-  Chủ đề Vật lí còn việc thì có thêm số nhỏ như "1/3" (di chuột vào để xem còn Dự đoán trước hay
-  thử thách nào); làm xong hết (đã mở, đã dự đoán, đã làm mọi thử thách) thì dấu ✓ đổi thành biểu
+  Chủ đề Vật lí còn việc thì có thêm số nhỏ như "1/3" (di chuột vào để xem còn bao nhiêu dự đoán và
+  thử thách; bài có nhiều mô phỏng thì tính cả các mô phỏng đó); làm xong hết (đã mở, đã dự đoán, đã làm mọi thử thách) thì dấu ✓ đổi thành biểu
   tượng **Hoàn thành**. Mỗi chương có số "đã mở/tổng". Huy hiệu (đã dự đoán ở 5 chủ đề, xong thử
   thách đầu tiên, xong mọi thử thách của một chương) hiện ở trang "Hôm nay học gì?"; chỉ mở chủ đề
   thì không có huy hiệu.
@@ -391,7 +391,9 @@ hiện. Cài đặt, tiến độ và lựa chọn 3D/2D đã lưu vẫn đượ
   thanh công cụ nổi; bên dưới là thanh thời gian (chạy, dừng, từng bước, đặt lại, tua, tốc độ). Chủ
   đề Hóa học, Sinh học (và bài Hoạ âm của Vật lý) có nút điều khiển riêng ngay trên khung mô phỏng.
   Bài có nhiều mô phỏng (ví dụ Rơi tự do) có thêm **một hàng nút phía trên khung mô phỏng**: mỗi nút
-  mở một mô phỏng của bài, nút có huy hiệu là mô phỏng đã làm xong dự đoán và thử thách. Ô tìm chủ
+  mở một mô phỏng của bài, nút có huy hiệu là mô phỏng đã làm xong dự đoán và thử thách; bên cạnh là
+  câu hỏi mà mô phỏng đang mở trả lời. Khoảng 5 giây sau khi mô phỏng chạy xong, một dòng nhỏ cho biết
+  kết quả chính; bấm **Vì sao?** để xem các đáp số và lí do. Ô tìm chủ
   đề và Ctrl+K cũng tìm ra từng mô phỏng (gõ "cổng quang", "thước rơi").
 - **Dưới:** Đồ thị, Lời giải, Thử thách, Số liệu (chế độ Nâng cao). Chủ đề Hóa học, Sinh học hiện
   bảng hoặc đồ thị riêng của chủ đề ở đây.

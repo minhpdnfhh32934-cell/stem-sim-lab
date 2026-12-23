@@ -141,6 +141,15 @@ for (const size of [
       expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
       for (const button of barEnds(page)) await expect(button).toBeInViewport({ ratio: 1 });
       await page.screenshot({ path: info.outputPath('lesson-sims.png') });
+
+      // Five seconds after the end one line gives the result, beside the 3D / 2D switch, not over it.
+      await page.locator('.timeline button').first().click();
+      const result = page.locator('.scene-explanation');
+      await expect(result).toBeVisible({ timeout: 30_000 });
+      const line = await result.boundingBox();
+      const view = await page.locator('.stage__view-switch').boundingBox();
+      expect((view?.y ?? 0) + (view?.height ?? 0)).toBeLessThanOrEqual((line?.y ?? 0) + 1);
+      await page.screenshot({ path: info.outputPath('result-line.png') });
     });
   });
 }

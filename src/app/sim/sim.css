@@ -6,7 +6,26 @@
 
 /* A lesson's simulations (#454): a row of their own over the stage, never on the picture. */
 .lesson-sims {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
   background: var(--bg-panel);
+}
+.lesson-sims > .tabs {
+  border-bottom: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+/* Beside the names where there is room, else on a line of its own. */
+.lesson-sims__question {
+  flex: 1 1 24rem;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.35;
 }
 .lesson-sims .tabs__list {
   overflow-x: auto;
@@ -949,11 +968,6 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
-.scene-explanation__intervened {
-  margin: 0;
-  color: var(--warning);
-  font-weight: 600;
-}
 .scene-explanation__section {
   display: flex;
   flex-direction: column;
@@ -1074,18 +1088,21 @@
 .scene-explanation[hidden] {
   display: none;
 }
-/* A phone's stage is too low for the card: one line and the way to the solution. */
-.shell[data-compact] .scene-explanation[data-short] {
+/* The line a finished run gets first: its main result and the way to the reasons. */
+.scene-explanation[data-line],
+.shell[data-compact] .scene-explanation[data-line] {
+  left: auto;
   flex-direction: row;
   align-items: center;
   width: max-content;
-  max-width: calc(100% - 2 * var(--space-2));
-  padding: var(--space-1);
+  max-width: calc(100% - 2 * var(--space-3));
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
 }
-.scene-explanation[data-short] > :not(header, .scene-explanation__full),
-.scene-explanation[data-short] h2 {
-  display: none;
+.scene-explanation__summary {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.35;
 }
-.scene-explanation[data-short] .scene-explanation__header {
-  order: 1;
+.scene-explanation[data-line] > .btn {
+  flex: none;
 }
