@@ -25,6 +25,7 @@ import { cx } from '@/ui/cx';
 import { challengesFor, evaluate, optimum, startParams, type Challenge } from './challenges';
 import { changedValue, observe, poeFor, type Poe } from './poe';
 import { choiceLabel } from './poeLabels';
+import { PracticeSection } from './PracticeSection';
 import { useProgressStore } from './progressStore';
 import './learn.css';
 
@@ -41,10 +42,11 @@ function answerMeta(scene: PhysicsScene, params: Params, id: string) {
   }
 }
 
-/** "Thử thách" tab: "Dự đoán trước" + "Thử thách nhỏ" for the open physics topic. */
+/** "Thử thách" tab: "Dự đoán trước" + "Thử thách nhỏ" + "Bài tập" for the open physics topic. */
 export function ChallengePanel() {
   const t = useT();
   const scene = useSimStore((s) => s.scene);
+  const practiceOf = useSimStore((s) => s.lesson);
   const lessons = useLessonsForTopic(scene?.id ?? null);
   if (!scene) return <p className="learn__empty muted">{t('learn.empty')}</p>;
   const poe = poeFor(scene.id);
@@ -60,6 +62,7 @@ export function ChallengePanel() {
       {challenges.map((c) => (
         <ChallengeCard key={c.id} scene={scene} challenge={c} />
       ))}
+      {practiceOf && <PracticeSection key={practiceOf} lesson={practiceOf} />}
     </div>
   );
 }

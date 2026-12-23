@@ -2,6 +2,7 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import { PLAYBACK_SPEEDS, useWorkspaceStore, type PlaybackSpeed } from '@/app/workspaceStore';
 import type { EngineInput } from '@/core/sim/engine';
 import type { Frame } from '@/core/sim/runner';
+import { forgetPractice } from '@/learn/practiceStore';
 import { registerCacheRelease } from '@/perf/memory';
 import { usePerfStore } from '@/perf/perfStore';
 import { closeModule } from '@/modules/moduleStore';
@@ -110,6 +111,7 @@ class SimRuntime {
     const was = useSimStore.getState();
     // Closing leaves no lesson, so what was left before it is forgotten here too; so it is when a
     // file, a problem or the library opens a simulation of the same lesson.
+    if (was.lesson !== lesson) forgetPractice();
     if (was.lesson !== lesson || !opts.resume) this.left.clear();
     else if (was.scene) {
       // A problem stays as it was confirmed. Without one, what nobody set takes its default again
