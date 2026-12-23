@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { pickTex } from '@/core/data/dataset';
-import { registeredEngines } from '@/core/sim/engine';
+import { createEngine, registeredEngines } from '@/core/sim/engine';
+import { CHALLENGES } from '@/learn/challenges';
+import { graphDataWithGuides } from '@/app/sim/data';
+import { basketDopriAnalysis, basketLanding } from '@/physics/projectile/basketPhysics';
+import { PS } from '@/physics/projectile/engine';
+import { BASKET_DRAG_CHECK_TOL } from '@/physics/projectile/variants';
+import { compareCheck } from './tolerance';
 import '@/workers/engines';
 import { OPT_IN_3D } from '@/biology/view3d/prefs';
 import { hasScene, lessonOf, lessonSims, loadScene, sceneIds } from './registry';
@@ -21,6 +27,177 @@ describe('physics registry', () => {
   it('every scene with a 3D view opens in 2D and remembers a switch to 3D', async () => {
     for (const id of sceneIds())
       if ((await loadScene(id)).view3d) expect(OPT_IN_3D, id).toContain(id);
+  });
+
+  it('routes every graph with guides to a chart that includes those guides', async () => {
+    let timeGraphs = 0;
+    let phaseGraphs = 0;
+    for (const id of sceneIds()) {
+      const scene = await loadScene(id);
+      const params = scene.usesGravity ? { ...scene.defaults, g: 9.81 } : scene.defaults;
+      for (const graph of scene.graphs) {
+        const guides = graph.guides?.(params) ?? [];
+        if (guides.length === 0) continue;
+        if (graph.x) {
+          phaseGraphs++;
+          continue;
+        }
+
+        timeGraphs++;
+        const times = [...new Set(guides.flatMap((guide) => guide.points.map(([x]) => x)))].sort(
+          (a, b) => a - b,
+        );
+        const data = graphDataWithGuides(graph, params, 4000, {
+          times,
+          states: times.map(() => new Float64Array(64)),
+          length: times.length,
+        });
+        expect(data, `${id}/${graph.id} guide series`).toHaveLength(
+          1 + graph.series.length + guides.length,
+        );
+        guides.forEach((guide, index) => {
+          const values = data[1 + graph.series.length + index] ?? [];
+          expect(values.filter((value) => value !== null)).toEqual(
+            guide.points.map((point) => point[1]),
+          );
+        });
+      }
+    }
+    expect(timeGraphs).toBeGreaterThan(0);
+    expect(phaseGraphs).toBeGreaterThan(0);
+  });
+
+  it('every challenge that says Kéo or Drag names a scene with a draggable body', async () => {
+    for (const challenge of CHALLENGES) {
+      const vietnamese = `${challenge.task.vi} ${challenge.hint.vi}`;
+      const english = `${challenge.task.en} ${challenge.hint.en}`;
+      const asksToDrag =
+        /(?:^|[.!?]\s*)(?:hãy\s+)?kéo\s+[^.!?]*\b(?:trên hình|trên màn hình|trên ảnh|để)\b/i.test(
+          vietnamese,
+        ) ||
+        /\b(?:drag|dragging)\b[^.!?]*\b(?:on the picture|in the picture|on screen)\b/i.test(
+          english,
+        );
+      if (!asksToDrag) continue;
+      const scene = await loadScene(challenge.topic);
+      expect(
+        scene.bodies.some((body) => body.draggable),
+        challenge.id,
+      ).toBe(true);
+    }
+  });
+
+  it('event-ending scenes stop at their answer time and replay the same state', async () => {
+    // These scenes run forever: uniformCircularMotion, electricCurrent, interference, keplerOrbit,
+    // simplePendulum, forcedOscillation, springPendulum, track, travellingWave, standingWave.
+    const neverEnding: string[] = [];
+    const eventTimeIds = /^(surface_time|time_edge|time_end|time_of_flight|travel_time)$/;
+    const checked: string[] = [];
+    for (const id of sceneIds()) {
+      const scene = await loadScene(id);
+      if (scene.endless) {
+        neverEnding.push(id);
+        continue;
+      }
+      const params = scene.usesGravity ? { ...scene.defaults, g: 9.81 } : scene.defaults;
+      if (scene.engineId === 'phys.projectileDrag') {
+        const v0 = params.v0;
+        const angle = params.angle;
+        const h0 = params.h0;
+        const g = params.g;
+        if (v0 === undefined || angle === undefined || h0 === undefined || g === undefined)
+          throw new Error(`${id} is missing projectile input`);
+        const shot = { v0, angle, h0, g };
+        const landing = basketLanding(shot);
+        const { crossing } = basketDopriAnalysis(shot);
+        const engine = await createEngine(scene.engineId);
+        engine.reset(scene.engineParams?.(params) ?? params);
+        for (let i = 0; i < Math.ceil((landing.t + engine.dt) / engine.dt); i++) {
+          if (engine.finished?.()) break;
+          engine.step();
+        }
+        expect(engine.finished?.() ?? false, `${id} ground event`).toBe(true);
+        expect(
+          compareCheck(landing.t, engine.time(), BASKET_DRAG_CHECK_TOL).agrees,
+          `${id} ground event time`,
+        ).toBe(true);
+        const state = new Float64Array(engine.stateSize);
+        engine.readState(state);
+        expect(
+          compareCheck(landing.x, state[PS.x] ?? Number.NaN, BASKET_DRAG_CHECK_TOL).agrees,
+          `${id} ground position`,
+        ).toBe(true);
+        expect(state[PS.y], `${id} ground position`).toBe(0);
+        expect(state[PS.landed], `${id} ground state`).toBe(1);
+        const replay = await createEngine(scene.engineId);
+        replay.reset(scene.engineParams?.(params) ?? params);
+        replay.writeState(state, engine.time());
+        const replayed = new Float64Array(replay.stateSize);
+        replay.readState(replayed);
+        expect(Array.from(replayed), `${id} writeState`).toEqual(Array.from(state));
+        const ringAnswer = scene
+          .solve(params, 'en')
+          .answers.find((answer) => answer.id === 'ring_x');
+        expect(ringAnswer, `${id} rim answer`).toBeDefined();
+        if (ringAnswer && crossing)
+          expect(compareCheck(ringAnswer.value, crossing.x).agrees, `${id} rim state`).toBe(true);
+        checked.push(id);
+        continue;
+      }
+      const answer = scene
+        .solve(params, 'en')
+        .answers.find((item) => eventTimeIds.test(item.id) && item.unit === 's');
+      if (!answer) continue;
+
+      const engine = await createEngine(scene.engineId);
+      engine.reset(scene.engineParams?.(params) ?? params);
+      for (let i = 0; i < Math.ceil((answer.value + 2 * engine.dt) / engine.dt); i++) {
+        if (engine.finished?.()) break;
+        engine.step();
+      }
+      expect(engine.finished?.() ?? false, `${id} finished`).toBe(true);
+      expect(
+        compareCheck(engine.time(), answer.value).agrees,
+        `${id} event time: engine=${engine.time()}, answer=${answer.value}`,
+      ).toBe(true);
+
+      const state = new Float64Array(engine.stateSize);
+      engine.readState(state);
+      if (scene.exactState) {
+        const expected = scene.exactState(params, answer.value);
+        expect(state, `${id} exact answer state`).toHaveLength(expected.length);
+        expected.forEach((value, index) => {
+          expect(
+            compareCheck(state[index] ?? Number.NaN, value).agrees,
+            `${id} state ${index}`,
+          ).toBe(true);
+        });
+      }
+      const replay = await createEngine(scene.engineId);
+      replay.reset(scene.engineParams?.(params) ?? params);
+      replay.writeState(state, engine.time());
+      const replayed = new Float64Array(replay.stateSize);
+      replay.readState(replayed);
+      expect(Array.from(replayed), `${id} writeState`).toEqual(Array.from(state));
+      checked.push(id);
+    }
+    expect(checked).toContain('inclinedPlane');
+    expect(checked).toContain('pulley');
+    expect(checked).toContain('basketShotDrag');
+    expect(neverEnding).toEqual(
+      expect.arrayContaining([
+        'uniformCircularMotion',
+        'electricCurrent',
+        'interference',
+        'keplerOrbit',
+        'simplePendulum',
+        'forcedOscillation',
+        'springPendulum',
+        'energyConservation',
+        'travellingWave',
+        'standingWave',
+      ]),
+    );
   });
 
   it('a name every object has is neither a scene nor a lesson (a file may hold any text)', () => {

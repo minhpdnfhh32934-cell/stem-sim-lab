@@ -11,7 +11,12 @@ import type { Answer, GraphDef, Params, PhysicsScene, Solution } from '@/physics
 import { PS } from '@/physics/projectile/engine';
 import { checkFallMarker, fallMarkerInput, solveFallMarker } from './model';
 import { drawFallMarker } from './draw';
-import { FALL_MARKER_DEFAULTS, FALL_MARKER_HEIGHT, fallMarkerDrawRadius } from './variants';
+import {
+  FALL_MARKER_BAND_WIDTH,
+  FALL_MARKER_DEFAULTS,
+  FALL_MARKER_HEIGHT,
+  fallMarkerDrawRadius,
+} from './variants';
 
 const TITLE = L('Quả tạ qua vạch màu', 'A shot past a marker');
 const FallMarker3DView = lazy(() => import('./View3D'));
@@ -312,6 +317,26 @@ export const fallMarker: PhysicsScene = {
           symbol: 'm',
           value: p.m ?? FALL_MARKER_DEFAULTS.m,
           unit: 'kg',
+        },
+      ],
+    },
+    {
+      id: 'marker',
+      label: L('Vạch sơn', 'Painted marker'),
+      position: (_state, p) => ({ x: -0.65, y: FALL_MARKER_HEIGHT - sOf(p) }),
+      radius: () => FALL_MARKER_BAND_WIDTH,
+      draggable: true,
+      // To the slider's own steps of 5 cm.
+      dragTo: (_x, y) => {
+        const s = Math.round((FALL_MARKER_HEIGHT - y) * 20) / 20;
+        return { s: Math.max(0, Math.min(FALL_MARKER_HEIGHT, s)) };
+      },
+      properties: (_state, p) => [
+        {
+          label: L('Quãng đường rơi đến vạch', 'Distance fallen to the marker'),
+          symbol: 's',
+          value: sOf(p),
+          unit: 'm',
         },
       ],
     },

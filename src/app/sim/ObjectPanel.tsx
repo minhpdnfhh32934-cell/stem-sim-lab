@@ -37,7 +37,9 @@ export function ObjectPanel() {
             <dt>
               {L(pr.label)} <Equation tex={L(pr.symbol)} display={false} />
             </dt>
-            <dd className="mono">{fmtQty(locale, pr.value, pr.unit, 4)}</dd>
+            <dd className="mono">
+              {Number.isFinite(pr.value) ? fmtQty(locale, pr.value, pr.unit, 4) : '—'}
+            </dd>
           </div>
         ))}
       </dl>

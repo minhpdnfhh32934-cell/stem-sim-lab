@@ -90,7 +90,12 @@ const props = (which: 1 | 2) => (s: Float64Array) => [
     unit: 'm/s',
   },
   { label: L('Gia tốc', 'Acceleration'), symbol: 'a', value: s[PU.a] ?? 0, unit: 'm/s^2' },
-  { label: L('Lực căng dây', 'String tension'), symbol: 'T', value: s[PU.T] ?? 0, unit: 'N' },
+  {
+    label: L('Lực căng dây', 'String tension'),
+    symbol: 'T',
+    value: (s[PU.T_defined] ?? 1) > 0.5 ? (s[PU.T] ?? 0) : Number.NaN,
+    unit: 'N',
+  },
 ];
 
 const bodies: BodyDef[] = [
@@ -259,7 +264,11 @@ const graphs: GraphDef[] = [
     title: L('Lực căng dây và ma sát', 'Tension and friction'),
     yLabel: L('Lực (N)', 'Force (N)'),
     series: [
-      { id: 'T', label: L('T', 'T'), value: (s) => s[PU.T] ?? 0 },
+      {
+        id: 'T',
+        label: L('T', 'T'),
+        value: (s) => ((s[PU.T_defined] ?? 1) > 0.5 ? (s[PU.T] ?? 0) : Number.NaN),
+      },
       { id: 'Fms', label: L('F_ms', 'f'), value: (s) => s[PU.friction] ?? 0 },
     ],
   },

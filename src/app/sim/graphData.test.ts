@@ -22,11 +22,13 @@ describe('graph points (UI-22)', () => {
       const t = i / 120;
       sim.history.push(t, Float64Array.of(0.05 * Math.cos(20 * t)));
     }
-    const [t = [], x = []] = graphData(graph, {});
+    const [t, x = []] = graphData(graph, {});
     expect(t.length / (60 / T)).toBeGreaterThanOrEqual(15);
     // Every point is a recorded engine state, not an interpolation.
     t.forEach((tt, i) => {
-      expect(x[i]).toBe(0.05 * Math.cos(20 * tt));
+      const xx = x[i];
+      if (xx === null || xx === undefined) throw new Error('expected a finite graph value');
+      expect(xx).toBe(0.05 * Math.cos(20 * tt));
     });
   });
 });

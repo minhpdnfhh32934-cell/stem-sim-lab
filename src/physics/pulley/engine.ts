@@ -6,8 +6,8 @@ import type { Params } from '../types';
 /** Configurations: 0 = Atwood (both hanging), 1 = m1 on a table, 2 = m1 on an incline. */
 export type PulleyConfig = 0 | 1 | 2;
 
-/** State: [s (m2 displacement downward), v, a, T (tension), friction, ended]. */
-export const PU = { s: 0, v: 1, a: 2, T: 3, friction: 4, ended: 5 } as const;
+/** State: s, v, a, T, friction, ended, and whether T is defined. */
+export const PU = { s: 0, v: 1, a: 2, T: 3, friction: 4, ended: 5, T_defined: 6 } as const;
 
 export interface PulleyInput {
   config: PulleyConfig;
@@ -60,7 +60,7 @@ export const tension = (q: PulleyInput, a: number) => q.m2 * (q.g - a);
 
 export class PulleyEngine implements SimulationEngine<Params> {
   readonly id = 'phys.pulley';
-  readonly stateSize = 6;
+  readonly stateSize = 7;
   dt = 1 / 240;
   private t = 0;
   private s = 0;
@@ -87,6 +87,7 @@ export class PulleyEngine implements SimulationEngine<Params> {
 
   step(): void {
     const h = this.dt;
+    const stepStart = this.t;
     this.t += h;
     if (this.ended) return;
     if (this.drag !== null) {
@@ -102,7 +103,10 @@ export class PulleyEngine implements SimulationEngine<Params> {
     this.a = r.a;
     this.friction = r.friction;
     this.rest = r.rest > 0 ? this.rest + r.rest : 0;
-    if (r.hitLimit) this.ended = true;
+    if (r.hitLimit) {
+      this.ended = true;
+      this.t = stepStart + (r.hitTime ?? h);
+    }
   }
 
   time(): number {
@@ -113,11 +117,11 @@ export class PulleyEngine implements SimulationEngine<Params> {
     out[PU.s] = this.s;
     out[PU.v] = this.v;
     out[PU.a] = this.ended ? 0 : this.a;
-    out[PU.T] = this.drag !== null ? Number.NaN : tension(this.q, this.ended ? 0 : this.a);
+    const tensionDefined = this.drag === null;
+    out[PU.T] = tensionDefined ? tension(this.q, this.ended ? 0 : this.a) : 0;
     out[PU.friction] = this.friction;
     out[PU.ended] = this.ended ? 1 : 0;
-    // Tension is undefined while the hand holds the block; report 0 instead of NaN.
-    if (Number.isNaN(out[PU.T])) out[PU.T] = 0;
+    out[PU.T_defined] = tensionDefined ? 1 : 0;
   }
 
   writeState(st: Float64Array, t: number): void {

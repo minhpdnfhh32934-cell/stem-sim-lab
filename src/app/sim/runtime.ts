@@ -56,6 +56,7 @@ class SimRuntime {
   private openSeq = 0;
   private runSeq = 0;
   private restarts = 0;
+  private runTouched = false;
   readonly history = new History();
   latest: Frame | null = null;
   renderState: Float64Array | null = null;
@@ -101,8 +102,13 @@ class SimRuntime {
     return this.restarts;
   }
 
+  get wasTouched(): boolean {
+    return this.runTouched;
+  }
+
   /** Opens a topic with its defaults (optionally overridden by a problem / the user). */
   async open(topicId: string, opts: OpenOptions = {}): Promise<void> {
+    this.runTouched = false;
     const seq = ++this.openSeq;
     this.runSeq++;
     closeModule();
@@ -259,6 +265,7 @@ class SimRuntime {
 
   /** Closes the simulation and cancels an `open` still in progress. */
   shutdown(): void {
+    this.runTouched = false;
     this.openSeq++;
     useSimStore.setState({ loading: false, error: null });
     this.close();
@@ -464,6 +471,7 @@ class SimRuntime {
   }
 
   private restart(): void {
+    this.runTouched = false;
     this.restarts++;
     this.stepping = 0;
     if (!this.host) return;
@@ -544,6 +552,7 @@ class SimRuntime {
       lastChangeOrigin: origin,
     });
     if (running && live && (scene.validate?.(params) ?? []).length === 0) {
+      if (origin === 'learner') this.runTouched = true;
       const ep = scene.engineParams?.(params) ?? params;
       for (const k of keys)
         this.host?.input({ kind: 'setParam', name: k, value: ep[k] ?? values[k] ?? 0 });
@@ -575,6 +584,7 @@ class SimRuntime {
 
   input(msg: EngineInput): void {
     if (useSimStore.getState().scrubTime !== null) this.resumeFromScrub();
+    if (msg.kind === 'dragStart') this.runTouched = true;
     this.host?.input(msg);
     this.wake();
     if (msg.kind === 'dragStart') useSimStore.setState({ finished: false });
@@ -617,7 +627,7 @@ useWorkspaceStore.subscribe((s, prev) => {
   if (!prev.playing || s.playing) return;
   const { scene, params, sources, intervened } = useSimStore.getState();
   if (!scene) return;
-  const touched = intervened || (sim.latest?.stats.intervened ?? false);
+  const touched = intervened || sim.wasTouched || (sim.latest?.stats.intervened ?? false);
   const { locale } = useSettingsStore.getState();
   useRunLog.getState().add(scene.id, runEntry(scene, params, sources, touched, locale, Date.now()));
 });

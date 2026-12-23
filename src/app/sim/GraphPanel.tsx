@@ -13,9 +13,10 @@ import { X_AXIS_SIZE, yTickSpace } from '@/ui/charts/axes';
 import { SERIES_VARS, loadUPlot } from '@/ui/charts/uplot';
 import { PhaseChart } from './PhaseChart';
 import { type Ghost, useCompareStore } from './compare';
-import { alignRuns, graphData, visibleSeries } from './data';
+import { alignRuns, graphData, graphDataWithGuides, visibleSeries } from './data';
 import { sim } from './runtime';
 import { useSimStore } from './simStore';
+import { useTrailingRedraw } from './useTrailingRedraw';
 import { subscriptElement } from '@/ui/subscripts';
 
 /** Graphs of the running simulation: against time (uPlot, crosshair + live legend) or phase portraits. */
@@ -106,7 +107,8 @@ function Chart({ graph, ghost }: { graph: GraphDef; ghost: Ghost | null }) {
   const scrubTime = useSimStore((s) => s.scrubTime);
   const params = useSimStore((s) => s.params);
   const hasData = sim.history.length > 1;
-  const lastDraw = useRef(0);
+  const guideKey = (graph.guides?.(params) ?? []).map((guide) => L(guide.label)).join('\u0000');
+  const guideLabels = useMemo(() => (guideKey ? guideKey.split('\u0000') : []), [guideKey]);
   // The pinned run's series that its own parameters showed, from its own samples.
   const pinned = useMemo(() => {
     if (!ghost) return null;
@@ -177,7 +179,18 @@ function Chart({ graph, ghost }: { graph: GraphDef; ghost: Ghost | null }) {
             stroke: css(SERIES_VARS[i % SERIES_VARS.length] ?? '--chart-1'),
             width: 2,
             ...(s.dash ? { dash: s.dash } : {}),
+            // shortcut: beside a pinned run this also joins over a value that is undefined for a while
+            // (tension while held); uPlot tells the two apart if alignRuns writes `undefined`.
             ...(pinned ? { spanGaps: true } : {}),
+            points: { show: false },
+            value: (_u: uPlotType, v: number | null) => (v === null ? '—' : nf.format(v)),
+          })),
+          ...guideLabels.map((label) => ({
+            label,
+            stroke: css('--text-muted'),
+            width: 1.5,
+            dash: [6, 4],
+            spanGaps: true,
             points: { show: false },
             value: (_u: uPlotType, v: number | null) => (v === null ? '—' : nf.format(v)),
           })),
@@ -214,7 +227,7 @@ function Chart({ graph, ghost }: { graph: GraphDef; ghost: Ghost | null }) {
           ],
         },
       };
-      const now = graphData(graph, useSimStore.getState().params);
+      const now = graphDataWithGuides(graph, useSimStore.getState().params);
       const data = (pinned ? alignRuns(now, pinned.data) : now) as uPlotType.AlignedData;
       const plot = new UPlot(opts, data, host);
       plotRef.current = plot;
@@ -232,17 +245,25 @@ function Chart({ graph, ghost }: { graph: GraphDef; ghost: Ghost | null }) {
       plotRef.current?.destroy();
       plotRef.current = null;
     };
-  }, [graph, pinned, theme, locale, t, L]);
+  }, [graph, pinned, theme, locale, t, L, guideLabels]);
 
-  // Refresh data at the tier's graph rate.
-  useEffect(() => {
-    const now = performance.now();
-    if (now - lastDraw.current < 1000 / tier.graphHz && scrubTime === null) return;
-    lastDraw.current = now;
-    cursorT.current = scrubTime;
-    const cur = graphData(graph, params);
-    plotRef.current?.setData((pinned ? alignRuns(cur, pinned.data) : cur) as uPlotType.AlignedData);
-  }, [dataVersion, scrubTime, params, graph, pinned, tier.graphHz]);
+  const revision = useMemo(
+    () => [dataVersion, scrubTime, params, graph, pinned],
+    [dataVersion, scrubTime, params, graph, pinned],
+  );
+  useTrailingRedraw(
+    () => {
+      cursorT.current = scrubTime;
+      const cur = graphDataWithGuides(graph, params);
+      plotRef.current?.setData(
+        (pinned ? alignRuns(cur, pinned.data) : cur) as uPlotType.AlignedData,
+      );
+    },
+    revision,
+    tier.graphHz,
+    graph,
+    scrubTime !== null,
+  );
 
   return (
     <div className="chart chart--legend-side">

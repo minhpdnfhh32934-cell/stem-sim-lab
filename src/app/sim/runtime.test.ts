@@ -3,6 +3,7 @@ import { createEngine } from '@/core/sim/engine';
 import { EngineRunner, isRunnerError, type Frame } from '@/core/sim/runner';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
+import { useRunLog } from './runLog';
 import { InProcessHost, type SimulationHost } from '@/workers/host';
 import type { FromWorker, ToWorker } from '@/workers/protocol';
 import { IS } from '@/physics/incline/engine';
@@ -685,6 +686,36 @@ describe('buttons pressed before the worker has answered', () => {
     sim.togglePlay();
     settle();
     expect(sim.history.duration).toBeCloseTo(end, 9);
+  });
+
+  it('logs a drag as touched when the worker answer is still pending at Pause', async () => {
+    useRunLog.getState().clear('coastingCart');
+    await openOnWorker('coastingCart');
+    sim.togglePlay();
+    sim.tick(1 / 60);
+    sim.input({ kind: 'dragStart', body: 0, x: 0, y: 0 });
+    sim.togglePlay();
+
+    const entry = useRunLog.getState().rows.coastingCart?.at(-1);
+    expect(entry?.intervened).toBe(true);
+    expect(entry?.answers).toBeNull();
+  });
+
+  it('logs a live g change as touched before the worker returns the changed frame', async () => {
+    useRunLog.getState().clear('obliqueProjectile');
+    const { deliver } = await openOnWorker('obliqueProjectile');
+    sim.togglePlay();
+    sim.tick(1 / 60);
+    deliver();
+    expect(sim.latest?.t).toBeGreaterThan(0);
+
+    sim.tick(1 / 60);
+    sim.setParam('g', 20);
+    sim.togglePlay();
+
+    const entry = useRunLog.getState().rows.obliqueProjectile?.at(-1);
+    expect(entry?.intervened).toBe(true);
+    expect(entry?.answers).toBeNull();
   });
 
   it('Pause right after playing a finished run again stays at its start', async () => {

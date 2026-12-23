@@ -74,6 +74,8 @@ export interface Step1D {
   friction: number;
   /** Hit sMin or sMax during the step. */
   hitLimit: boolean;
+  /** Time inside the step when a limit was hit. */
+  hitTime?: number;
   /** Seconds the body spent at rest during the step. */
   rest: number;
 }
@@ -93,6 +95,7 @@ export function advance1D(
   let a = 0;
   let friction = 0;
   let rest = 0;
+  let elapsed = 0;
   for (let k = 0; k < 4 && h > 0; k++) {
     const r = accel1D(c, v);
     a = r.a;
@@ -106,11 +109,12 @@ export function advance1D(
     const tb = limitHit(s, v, r.a, sMin, sMax, tau);
     if (tb <= tau) {
       const ns = Math.min(sMax, Math.max(sMin, s + v * tb + 0.5 * r.a * tb * tb));
-      return { s: ns, v: v + r.a * tb, a, friction, hitLimit: true, rest };
+      return { s: ns, v: v + r.a * tb, a, friction, hitLimit: true, hitTime: elapsed + tb, rest };
     }
     s += v * tau + 0.5 * r.a * tau * tau;
     v = tau < h ? 0 : v + r.a * tau;
     h -= tau;
+    elapsed += tau;
   }
   return { s, v, a, friction, hitLimit: false, rest };
 }

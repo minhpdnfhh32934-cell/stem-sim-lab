@@ -50,7 +50,7 @@ describe('pulley engine and scene', () => {
     e.reset(params);
     const run = new EngineRunner(e, 1000);
     for (let i = 0; i < 1000 && !e.finished(); i++) run.frame(1 / 60, 1);
-    const st = new Float64Array(6);
+    const st = new Float64Array(e.stateSize);
     e.readState(st);
     expect(st[PU.s]).toBeCloseTo(1.2, 10);
     const a = (0.5 * g) / 2.5;
@@ -60,6 +60,24 @@ describe('pulley engine and scene', () => {
   it('default scene solution agrees with its checks', () => {
     const sol = pulley.solve(pulley.defaults, 'vi');
     for (const a of sol.answers) if (a.check !== undefined) expect(a.check).toBeCloseTo(a.value, 8);
+  });
+
+  it('marks held tension undefined in the graph and Inspector', () => {
+    const engine = new PulleyEngine();
+    engine.reset(pulley.defaults);
+    engine.input({ kind: 'dragStart', body: 0, x: 0, y: 0 });
+    const state = new Float64Array(engine.stateSize);
+    engine.readState(state);
+    const graph = pulley.graphs.find((item) => item.id === 'tension');
+    const series = graph?.series.find((item) => item.id === 'T');
+    const property = pulley.bodies[0]
+      ?.properties?.(state, pulley.defaults)
+      .find((item) => item.symbol === 'T');
+
+    expect(Number.isNaN(series?.value(state, pulley.defaults))).toBe(true);
+    expect(Number.isNaN(property?.value)).toBe(true);
+    expect(state[PU.T_defined]).toBe(0);
+    expect([...state].every(Number.isFinite)).toBe(true);
   });
 });
 

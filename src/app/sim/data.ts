@@ -3,6 +3,9 @@ import type { GraphDef, Params, PhysicsScene } from '@/physics/types';
 import type { History } from './history';
 import { sim } from './runtime';
 
+/** Times, then one column per curve (null: no value then). */
+export type GraphData = [number[], ...(number | null)[][]];
+
 /**
  * Builds uPlot data arrays [t, s1, s2, …] from the recorded history: recorded states only, at
  * most `maxPoints` of them (every k-th). 4000 keeps ≥ 15 points per period of a 0,3 s
@@ -13,18 +16,50 @@ export function graphData(
   p: Params,
   maxPoints = 4000,
   h: Pick<History, 'times' | 'states' | 'length'> = sim.history,
-): number[][] {
+): GraphData {
   const n = h.length;
   const stride = Math.max(1, Math.ceil(n / maxPoints));
-  const cols: number[][] = [[], ...graph.series.map(() => [])];
+  const seriesCols: (number | null)[][] = graph.series.map(() => []);
+  const cols: GraphData = [[], ...seriesCols];
   for (let i = 0; i < n; i += stride) {
     const s = h.states[i];
     const t = h.times[i];
     if (!s || t === undefined) continue;
-    cols[0]?.push(t);
-    graph.series.forEach((ser, k) => cols[k + 1]?.push(ser.value(s, p)));
+    cols[0].push(t);
+    graph.series.forEach((ser, k) => {
+      const value = ser.value(s, p);
+      seriesCols[k]?.push(Number.isFinite(value) ? value : null);
+    });
   }
   return cols;
+}
+
+/** Adds fixed reference curves to a time chart without interpolating recorded states. */
+export function graphDataWithGuides(
+  graph: GraphDef,
+  p: Params,
+  maxPoints = 4000,
+  h: Pick<History, 'times' | 'states' | 'length'> = sim.history,
+): GraphData {
+  const data: GraphData = graphData(graph, p, maxPoints, h);
+  if (graph.x) return data;
+  for (const guide of graph.guides?.(p) ?? []) {
+    const values = data[0];
+    data.push(
+      values.map((x) => {
+        for (let i = 1; i < guide.points.length; i++) {
+          const a = guide.points[i - 1];
+          const b = guide.points[i];
+          if (!a || !b || x < Math.min(a[0], b[0]) || x > Math.max(a[0], b[0])) continue;
+          if (a[0] === b[0]) return a[1];
+          const f = (x - a[0]) / (b[0] - a[0]);
+          return a[1] + f * (b[1] - a[1]);
+        }
+        return null;
+      }),
+    );
+  }
+  return data;
 }
 
 /** A phase portrait: per series the recorded (x, y) points, and the point now. */
@@ -80,7 +115,7 @@ export function phaseData(
  * `b`): x is the union of both, sorted; each run's series are null at the other run's times, so
  * nothing is interpolated (the chart joins a run's own points with `spanGaps`).
  */
-export function alignRuns(a: number[][], b: number[][]): (number | null)[][] {
+export function alignRuns(a: GraphData, b: GraphData): GraphData {
   const ax = a[0] ?? [];
   const bx = b[0] ?? [];
   const as = a.slice(1);
