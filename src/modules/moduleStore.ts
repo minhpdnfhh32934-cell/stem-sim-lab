@@ -30,6 +30,7 @@ export async function openModule(id: string): Promise<void> {
     // Only now: the lesson before it runs, and is measured, until this one is there.
     usePerfStore.setState({ degraded: false, coarse: false });
     useModuleStore.setState({ active: { id, view }, loading: false });
+    view.clock?.open();
   } catch (e) {
     if (mine !== seq) return;
     console.error(e);

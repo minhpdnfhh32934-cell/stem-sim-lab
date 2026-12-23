@@ -24,6 +24,7 @@ export interface DrawContext {
 export function useCanvas(draw: (d: DrawContext) => void, animate: boolean, deps: unknown[]) {
   const ref = useRef<HTMLCanvasElement>(null);
   const drawRef = useRef(draw);
+  const renderRef = useRef<() => void>(() => undefined);
   const theme = useResolvedTheme();
   const tier = useTierConfig();
 
@@ -59,6 +60,7 @@ export function useCanvas(draw: (d: DrawContext) => void, animate: boolean, deps
         css,
       });
     };
+    renderRef.current = render;
     const monitor = new FrameMonitor(1 / 60);
     let last = frameClock();
     const loop = (now: number) => {
@@ -74,13 +76,19 @@ export function useCanvas(draw: (d: DrawContext) => void, animate: boolean, deps
       raf = requestFrame(loop);
     };
     if (animate && !reduce) raf = requestFrame(loop);
-    else render();
+    else if (animate) render();
     const ro = new ResizeObserver(render);
     ro.observe(canvas);
     return () => {
       cancelFrame(raf);
       ro.disconnect();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [animate, theme, tier.pixelRatioCap, ...deps.map((d) => (animate ? d : null))]);
+
+  // A still canvas is only drawn again: a lesson that plays changes a dep 60 times a second.
+  useEffect(() => {
+    if (!animate) renderRef.current();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animate, theme, tier.pixelRatioCap, ...deps]);
 

@@ -551,6 +551,7 @@ const en: Messages = {
     reset: 'Reset (R)',
     speed: 'Playback speed',
     scrubber: 'Scrub simulation',
+    nothing: 'Nothing moves here',
   },
   layout: {
     resizeBottom: 'Drag to resize the Graphs panel',

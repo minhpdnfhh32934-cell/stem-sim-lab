@@ -19,6 +19,7 @@ import { ShellOverlays } from './ShellOverlays';
 import { PerfNotes } from './PerfNotes';
 import { Stage } from './Stage';
 import { StatusBar } from './StatusBar';
+import { ModuleTimeline } from './ModuleTimeline';
 import { Timeline } from './Timeline';
 import { TopBar } from './TopBar';
 import { useCompact } from './useCompact';
@@ -55,6 +56,7 @@ export function AppShell() {
   );
   const { presentation } = layout;
   const moduleActive = useModuleStore((s) => s.active !== null || s.loading);
+  const clock = useModuleStore((s) => s.active?.view.clock);
   // A topic without a table or chart of its own (Mendel, Hardy–Weinberg) gives that height to
   // the stage instead of an empty "no extra panel" box.
   const moduleWithoutBottom = useModuleStore(
@@ -124,7 +126,7 @@ export function AppShell() {
       data-inspector={(showRight && !compact) || undefined}
       data-bubble={(!presentation && !teacher && !landing) || undefined}
       data-bottom={showBottom || undefined}
-      data-timeline={(!moduleActive && !home && !fullPage) || undefined}
+      data-timeline={((!moduleActive || clock) && !home && !fullPage) || undefined}
       data-compact={compact || undefined}
       style={style}
     >
@@ -186,6 +188,7 @@ export function AppShell() {
             </>
           )}
           {!moduleActive && !home && !fullPage && <Timeline />}
+          {clock && !home && !fullPage && <ModuleTimeline key={topic} clock={clock} />}
           {showBottom && (
             <>
               <Splitter

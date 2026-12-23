@@ -554,6 +554,7 @@ const vi = {
     reset: 'Đặt lại (R)',
     speed: 'Tốc độ phát',
     scrubber: 'Tua mô phỏng',
+    nothing: 'Phần này đứng yên',
   },
   layout: {
     resizeBottom: 'Kéo để đổi chiều cao bảng Đồ thị',

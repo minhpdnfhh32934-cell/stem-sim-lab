@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { LocalizedText } from '@/core/data/dataset';
+import type { ModuleClock } from './clock';
 
 /**
  * The user-editable state of a module (inputs, not live simulation data): saved in
@@ -26,4 +27,6 @@ export interface ModuleView {
   Bottom?: ComponentType;
   bottomTitle?: LocalizedText;
   state?: ModuleStateBinding;
+  /** What moves in the lesson, for the shell's time bar (never saved: `state` is). */
+  clock?: ModuleClock;
 }

@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
+import { closeModule, openModule } from '@/modules/moduleStore';
+import { inductionClock } from '@/physics/induction/clock';
+import { setInduction } from '@/physics/induction/store';
 import { historyBackend, initHistory } from './history';
 
 let stop: () => void = () => {};
@@ -84,5 +87,31 @@ describe('history saves a waiting change when the page is hidden (#402 step 51)'
   it('a page hidden with nothing waiting saves nothing', () => {
     hide('visibilitychange');
     expect(update).not.toHaveBeenCalled();
+  });
+});
+
+describe('a lesson that runs until paused (#495)', () => {
+  it('a value changed while it plays is saved after the usual delay; the playing itself is not', async () => {
+    const add = vi.spyOn(historyBackend, 'add');
+    setInduction({ tab: 'generator', t: 0 });
+    await openModule('induction');
+    await vi.waitFor(() => {
+      expect(add).toHaveBeenCalledTimes(2);
+    });
+    await add.mock.results[1]?.value;
+    vi.useFakeTimers();
+    const run = (ms: number) => {
+      for (let i = 0; i < ms / 50; i++) {
+        expect(inductionClock.advance(0.05)).toBe(true);
+        vi.advanceTimersByTime(50);
+      }
+    };
+    run(3000);
+    expect(update).not.toHaveBeenCalled();
+    setInduction({ gN: 300 });
+    run(1600);
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update.mock.calls[0]?.[1]).toContain('"gN": 300');
+    closeModule();
   });
 });

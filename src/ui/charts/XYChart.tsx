@@ -34,6 +34,8 @@ export interface XYChartProps {
   yLabel: string;
   /** Vertical marker at this x (e.g. the selected element). */
   marker?: number | null;
+  /** A dot on the marker at this y (the point of a curve a running lesson has reached). */
+  markerY?: number;
   xUnit?: string;
   yUnit?: string;
   yMin?: number;
@@ -58,6 +60,7 @@ export function XYChart(props: XYChartProps) {
     xLabel,
     yLabel,
     marker,
+    markerY,
     xUnit,
     yUnit,
     yMin,
@@ -74,6 +77,7 @@ export function XYChart(props: XYChartProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const plotRef = useRef<uPlotType | null>(null);
   const markerRef = useRef<number | null | undefined>(marker);
+  const markerYRef = useRef(markerY);
 
   const shape = series
     .map(
@@ -188,6 +192,18 @@ export function XYChart(props: XYChartProps) {
               ctx.moveTo(px, u.bbox.top);
               ctx.lineTo(px, u.bbox.top + u.bbox.height);
               ctx.stroke();
+              if (markerYRef.current !== undefined) {
+                ctx.fillStyle = css('--stage-accent');
+                ctx.beginPath();
+                ctx.arc(
+                  px,
+                  u.valToPos(markerYRef.current, 'y', true),
+                  5 * devicePixelRatio,
+                  0,
+                  Math.PI * 2,
+                );
+                ctx.fill();
+              }
               ctx.restore();
             },
           ],
@@ -226,8 +242,9 @@ export function XYChart(props: XYChartProps) {
 
   useEffect(() => {
     markerRef.current = marker;
+    markerYRef.current = markerY;
     plotRef.current?.setData([x, ...series.map((s) => s.y)] as uPlotType.AlignedData);
-  }, [x, series, marker, version]);
+  }, [x, series, marker, markerY, version]);
 
   return (
     <div className="chart">

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
+import { clockWrites } from '@/modules/clock';
 import { useModuleStore } from '@/modules/moduleStore';
 import type { ModuleStateBinding } from '@/modules/types';
 import type { ParamSource, Params } from '@/physics/types';
@@ -66,7 +67,8 @@ export class UndoHistory {
 
   private changed() {
     const now = this.target.read();
-    if (this.applying) {
+    // A lesson that plays moves its own time: only the learner's changes are steps.
+    if (this.applying || clockWrites()) {
       this.current = now;
       return;
     }

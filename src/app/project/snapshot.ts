@@ -97,6 +97,8 @@ export async function restoreSnapshot(s: Snapshot): Promise<void> {
     await openTopic(s.topicId);
     await nextRender();
     const view = useModuleStore.getState().active?.view;
+    // The saved moment, not the lesson's opening run.
+    view?.clock?.play(false);
     if (s.module && view?.state) view.state.set(s.module.state);
     return;
   }

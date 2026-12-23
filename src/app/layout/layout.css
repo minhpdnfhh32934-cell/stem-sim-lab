@@ -631,6 +631,14 @@ body[data-resizing] .splitter {
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
+/* A module says where it is in its own words: one width for all of them, so the scrubber stands still. */
+.stage--module ~ .timeline .timeline__time {
+  flex: 0 1 13rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .timeline__scrubber {
   flex: 1;
   min-width: 4rem;
@@ -881,8 +889,13 @@ body[data-resizing] .splitter {
     overflow-x: auto;
     scrollbar-width: none;
   }
-  /* The time readout repeats the stage HUD's: it goes from sight (screen readers keep it). */
-  .shell[data-compact] .timeline__time {
+  /* The time readout repeats the stage HUD's: it goes from sight (screen readers keep it). A module
+     has no such HUD and keeps it. */
+  .shell[data-compact] .stage--module ~ .timeline .timeline__time {
+    flex-basis: 9rem;
+    font-size: var(--text-xs);
+  }
+  .shell[data-compact] .stage:not(.stage--module) ~ .timeline .timeline__time {
     position: absolute;
     width: 1px;
     height: 1px;

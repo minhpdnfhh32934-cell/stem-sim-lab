@@ -1,0 +1,154 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { createStore } from 'zustand/vanilla';
+import { UndoHistory } from '@/app/project/undo';
+import { withReducedMotion } from '@/ui/three/testing';
+import { bindStore } from './binding';
+import { clockWrites, storeClock, type Track } from './clock';
+
+const L = (vi: string) => ({ vi, en: vi });
+
+/** A lesson 0 … 10 that takes 10 s, standing at 4. */
+function lesson(o: Partial<Track> = {}, at = 4) {
+  const store = createStore(() => ({ x: at, other: 1, on: true }));
+  const clock = storeClock(
+    store,
+    (s) =>
+      s.on
+        ? { kind: 'time', at: s.x, from: 0, to: 10, step: 1, seconds: 10, text: L(''), ...o }
+        : null,
+    (x) => {
+      store.setState({ x });
+    },
+  );
+  const run = (seconds: number) => {
+    for (let i = 0; i < Math.round(seconds * 20); i++) clock.advance(1 / 20);
+  };
+  return { store, clock, run, x: () => store.getState().x, playing: () => clock.get()?.playing };
+}
+
+describe('storeClock (#495)', () => {
+  let restore: (() => void) | undefined;
+  afterEach(() => {
+    restore?.();
+    restore = undefined;
+  });
+
+  it('opening plays from the start up to where the lesson stands, then stops there exactly', () => {
+    const { clock, run, x, playing } = lesson({}, 4.03);
+    clock.open();
+    expect([x(), playing()]).toEqual([0, true]);
+    run(2);
+    expect(x()).toBeCloseTo(2, 9);
+    run(3);
+    expect([x(), playing()]).toEqual([4.03, false]);
+  });
+
+  it('opening: a lesson at its start, or an order of steps, plays to the end', () => {
+    const start = lesson({}, 0);
+    start.clock.open();
+    start.run(11);
+    expect([start.x(), start.playing()]).toEqual([10, false]);
+    const steps = lesson({ kind: 'steps' });
+    steps.clock.open();
+    steps.run(11);
+    expect(steps.x()).toBe(10);
+  });
+
+  it('opening leaves alone: reduced motion, a value past the range, a part where nothing moves', () => {
+    const past = lesson({}, 25);
+    past.clock.open();
+    expect([past.x(), past.playing()]).toEqual([25, false]);
+    const still = lesson();
+    still.store.setState({ on: false });
+    still.clock.open();
+    expect(still.clock.get()).toBeNull();
+    restore = withReducedMotion();
+    const calm = lesson();
+    calm.clock.open();
+    expect([calm.x(), calm.playing()]).toEqual([4, false]);
+    // The learner may still play it.
+    calm.clock.play(true);
+    calm.run(1);
+    expect(calm.x()).toBeCloseTo(5, 9);
+  });
+
+  it('play goes to the end; played again there, it starts over; the speed changes only the pace', () => {
+    const { clock, run, x, playing } = lesson();
+    clock.play(true);
+    run(7);
+    expect([x(), playing()]).toEqual([10, false]);
+    clock.speed.set(2);
+    clock.play(true);
+    run(2);
+    expect(x()).toBeCloseTo(4, 9);
+    clock.play(false);
+    run(1);
+    expect(x()).toBeCloseTo(4, 9);
+  });
+
+  it('a periodic lesson goes round until paused', () => {
+    const { clock, run, x, playing } = lesson({ loop: true });
+    clock.open();
+    run(23);
+    expect(x()).toBeCloseTo(7, 9);
+    expect(playing()).toBe(true);
+  });
+
+  it('scrubbing and stepping pause it; both stay inside the range', () => {
+    const { clock, x, playing } = lesson({ step: 2 });
+    clock.play(true);
+    clock.seek(7.77);
+    expect([x(), playing()]).toEqual([7.8, false]);
+    clock.step();
+    expect(x()).toBe(8);
+    clock.step();
+    clock.step();
+    expect(x()).toBe(10);
+    clock.seek(-3);
+    expect(x()).toBe(0);
+    clock.seek(6);
+    clock.reset();
+    expect(x()).toBe(0);
+  });
+
+  it('a value the learner sets while it plays stays on screen; another parameter does not stop it', () => {
+    const { store, clock, run, x, playing } = lesson();
+    clock.play(true);
+    run(1);
+    store.setState({ other: 2 });
+    run(1);
+    expect(playing()).toBe(true);
+    store.setState({ x: 3.3 });
+    run(1);
+    expect([x(), playing()]).toEqual([3.3, false]);
+  });
+
+  it('undo keeps the learner’s changes only, not the seconds that went by', () => {
+    const { store, clock, run, x } = lesson();
+    const binding = bindStore(store, ['x', 'other']);
+    const undo = new UndoHistory(
+      {
+        read: () => ({ kind: 'module', state: binding.get() }),
+        write: (e) => {
+          if (e.kind === 'module') binding.set(e.state);
+        },
+        subscribe: (cb) => binding.subscribe(cb),
+      },
+      () => undefined,
+    );
+    clock.play(true);
+    run(3);
+    expect(undo.undo()).toBe(false);
+    store.setState({ other: 5 });
+    run(1);
+    expect(undo.undo()).toBe(true);
+    expect(store.getState().other).toBe(1);
+    expect(x()).toBeCloseTo(7, 9);
+    expect(clockWrites()).toBe(false);
+    // A scrub is the learner's own.
+    clock.seek(2);
+    expect(undo.undo()).toBe(true);
+    expect(x()).toBeCloseTo(7, 9);
+    undo.dispose();
+  });
+});

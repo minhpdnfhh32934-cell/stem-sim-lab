@@ -1,6 +1,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { create } from 'zustand';
 import { useSimStore } from '@/app/sim/simStore';
+import { clockWrites } from '@/modules/clock';
 import { useModuleStore } from '@/modules/moduleStore';
 import { subjectOf } from '@/app/topics';
 import { activeTopicId, serializeSnapshot, takeSnapshot } from './snapshot';
@@ -164,7 +165,8 @@ function flushSave() {
 }
 
 function scheduleSave() {
-  if (currentId === null) return;
+  // A lesson that plays is no change of the learner's: it would keep pushing the save back.
+  if (currentId === null || clockWrites()) return;
   clearTimeout(saveTimer);
   const id = currentId;
   pendingSave = () => {
