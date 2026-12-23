@@ -3,6 +3,9 @@ import type { BodyDef, Params } from '@/physics/types';
 /** A body is part of the scene unless its `active` predicate says otherwise. */
 export const bodyActive = (b: BodyDef, p: Params): boolean => b.active?.(p) ?? true;
 
+/** Added to every pick radius for a finger (px): at least a 44 px circle (#402 step 47). */
+export const TOUCH_SLACK = 8;
+
 export interface PickHit {
   id: string;
   index: number;
