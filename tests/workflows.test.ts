@@ -17,6 +17,7 @@ import { resolve } from 'node:path';
 import process from 'node:process';
 import { afterAll, describe, expect, it } from 'vitest';
 import { signedMessageV2 } from '../scripts/release/manifest-message.mjs';
+import playwright from '../playwright.config';
 import { check, vulnerabilitiesOf, type AllowEntry } from '../scripts/ci/npm-audit.mjs';
 
 /**
@@ -681,5 +682,49 @@ describe('Android emulator smoke test (plan #402)', () => {
     const game = job(read('ci.yml'), 'game');
     expect(game).toContain('git diff --quiet "$BASE" HEAD -- game/');
     expect(game).toMatch(/run: npm run check\n {8}working-directory: game$/m);
+  });
+});
+
+describe('browser tests in CI (#477)', () => {
+  const part = job(read('ci.yml'), 'e2e-part');
+  const args = [...part.matchAll(/args: '([^']+)'/g)].map((m) => m[1] ?? '');
+
+  it('runs every shard of every Playwright project, and no project twice', () => {
+    const ran = args.map((a) => ({
+      project: /--project=(\S+)/.exec(a)?.[1],
+      shard: /--shard=(\S+)/.exec(a)?.[1] ?? '1/1',
+    }));
+    for (const { name } of playwright.projects ?? []) {
+      const shards = ran.filter((r) => r.project === name).map((r) => r.shard);
+      const all = shards.map((_, i) => `${i + 1}/${shards.length}`);
+      expect(shards, name).toEqual(all);
+      expect(shards.length, name).toBeGreaterThan(0);
+    }
+    expect(new Set(ran.map((r) => r.project)).size).toBe(playwright.projects?.length);
+  });
+
+  it('leaves out the projects a project depends on: their own parts run them', () => {
+    for (const p of playwright.projects ?? []) {
+      if (!p.dependencies?.length) continue;
+      for (const a of args
+        .map((x) => x.split(' '))
+        .filter((x) => x.includes(`--project=${p.name}`)))
+        expect(a).toContain('--no-deps');
+    }
+  });
+
+  it('keeps the required check red unless every part passed', () => {
+    const gate = job(read('ci.yml'), 'e2e');
+    expect(gate).toContain('name: End-to-end (Playwright, mocked Gemini)');
+    expect(gate).toContain('needs: e2e-part');
+    expect(gate).toContain('if: always()'); // a skipped required check would count as passed
+    expect(gate).toContain('test "$RESULT" = success\n');
+    // And every part by its own result: `needs` says success when one never got a runner.
+    expect(part).toContain('name: E2E ${{ matrix.part }}');
+    expect(gate).toContain(
+      '[.jobs[] | select(.name | startswith("E2E ")) | .conclusion] | length > 0 and all(. == "success")',
+    );
+    expect(gate).toContain('test "$passed" = true\n');
+    expect(permissionsAt(gate, '    ')).toEqual({ actions: 'read' });
   });
 });
