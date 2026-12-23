@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
 import { FrameMonitor } from '@/perf/frameMonitor';
 import { cancelFrame, frameClock, requestFrame } from '@/perf/frames';
@@ -22,7 +22,13 @@ export interface DrawContext {
  * hidden and frozen when the user prefers reduced motion).
  */
 export function useCanvas(draw: (d: DrawContext) => void, animate: boolean, deps: unknown[]) {
-  const ref = useRef<HTMLCanvasElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  // Also a state: a lesson may take its canvas away (a message instead) and bring a new one.
+  const [shown, setShown] = useState<HTMLCanvasElement | null>(null);
+  const ref = useCallback((canvas: HTMLCanvasElement | null) => {
+    canvasRef.current = canvas;
+    setShown(canvas);
+  }, []);
   const drawRef = useRef(draw);
   const renderRef = useRef<() => void>(() => undefined);
   const theme = useResolvedTheme();
@@ -33,8 +39,8 @@ export function useCanvas(draw: (d: DrawContext) => void, animate: boolean, deps
   });
 
   useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return;
+    const canvas = canvasRef.current;
+    if (!canvas || canvas !== shown) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const reduce = prefersReducedMotion();
@@ -84,13 +90,13 @@ export function useCanvas(draw: (d: DrawContext) => void, animate: boolean, deps
       ro.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [animate, theme, tier.pixelRatioCap, ...deps.map((d) => (animate ? d : null))]);
+  }, [shown, animate, theme, tier.pixelRatioCap, ...deps.map((d) => (animate ? d : null))]);
 
   // A still canvas is only drawn again: a lesson that plays changes a dep 60 times a second.
   useEffect(() => {
-    if (!animate) renderRef.current();
+    if (!animate && shown && canvasRef.current === shown) renderRef.current();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [animate, theme, tier.pixelRatioCap, ...deps]);
+  }, [shown, animate, theme, tier.pixelRatioCap, ...deps]);
 
   return ref;
 }
