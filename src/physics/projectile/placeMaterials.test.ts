@@ -111,4 +111,37 @@ describe('materials for thrown bodies in places', () => {
       expectAllFreed(kit, track, start);
     }
   });
+
+  it('keeps the shadow under the ball of the oblique throw, whose set is turned in the field', () => {
+    for (const place of [testPlace('field'), null]) {
+      const { kit, track, start } = testKit();
+      const inp = { v0: 15, angle: Math.PI / 4, h0: 0, g: 9.81 };
+      const read = readAt(4.3, inp.g);
+      read[PS.x] = 5.7;
+      const scene = buildThrowScene(kit, {
+        inp,
+        object: 'sphere',
+        sceneId: 'obliqueProjectile',
+        showPath: false,
+        texts,
+        fmtX: String,
+        place,
+        read: () => read,
+      });
+      scene.setTime?.(0.54);
+      kit.scene.updateMatrixWorld(true);
+      const ball = kit.scene.getObjectByName('throw-ball') as THREE.Mesh;
+      const shadows = kit.scene.getObjectByName('place-contact-shadows') as THREE.InstancedMesh;
+      const matrix = new THREE.Matrix4();
+      shadows.getMatrixAt(0, matrix);
+      const shadow = new THREE.Vector3()
+        .setFromMatrixPosition(matrix)
+        .applyMatrix4(shadows.matrixWorld);
+      const at = ball.getWorldPosition(new THREE.Vector3());
+      expect(Math.abs(at.x)).toBeGreaterThan(1);
+      expect(shadow.x).toBeCloseTo(at.x, 6);
+      expect(shadow.z).toBeCloseTo(at.z, 6);
+      expectAllFreed(kit, track, start);
+    }
+  });
 });

@@ -103,18 +103,6 @@ export function buildGateScene(
   body.scale.set(bodyRadius, bodyLength, bodyRadius);
   body.castShadow = body.receiveShadow = true;
   body.name = 'gate-body';
-  const shadows = o.place
-    ? addPlaceShadows(kit, [
-        {
-          object: body,
-          groundY: BENCH,
-          bottomOffset: bodyLength / 2,
-          radiusX: bodyRadius,
-          radiusZ: bodyRadius,
-          fadeHeight: release,
-        },
-      ])
-    : null;
 
   // The light gate on its clamp, and its beam.
   const yGate = gateHeight(o.s);
@@ -166,7 +154,6 @@ export function buildGateScene(
     now.broken = beamBroken(now.y, o.s);
     now.reading = o.reading(st ? elapsed(st, o.g) : 0);
     body.position.y = now.y + bodyLength / 2;
-    shadows?.update();
     beam.visible = !now.broken;
     timer.show(now.reading);
     // At rest in the box the body has no velocity.

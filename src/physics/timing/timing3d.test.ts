@@ -168,12 +168,6 @@ describe('measuring g with a light gate in 3D', () => {
     expect(frame.subjectHeightShare).toBeGreaterThanOrEqual(1 / 3);
     expect(labelArea).toBeLessThanOrEqual(0.15);
     const body = kit.scene.getObjectByName('gate-body') as THREE.Mesh;
-    const contactShadows = kit.scene.getObjectByName('place-contact-shadows') as
-      Three.InstancedMesh | undefined;
-    const opacity = contactShadows?.geometry.getAttribute('instanceOpacity') as
-      Three.InstancedBufferAttribute | undefined;
-    expect(contactShadows?.count).toBe(1);
-    expect(opacity?.getX(0)).toBe(0);
     const material = body.material as THREE.MeshStandardMaterial;
     expect(material.metalness).toBe(0.9);
     expect(material.roughness).toBe(0.24);
@@ -185,9 +179,6 @@ describe('measuring g with a light gate in 3D', () => {
   it('the body falls from the magnet, breaks the beam s below, and the timer stops there', () => {
     let st: Float64Array | null = null;
     const { kit, track, start, scene } = gate(() => st);
-    const opacity = (
-      kit.scene.getObjectByName('place-contact-shadows') as Three.InstancedMesh
-    ).geometry.getAttribute('instanceOpacity') as Three.InstancedBufferAttribute;
     expect(scene.state()).toMatchObject({ y: STAND.release, broken: false, reading: '0.000' });
     expect(scene.state().gate).toBeCloseTo(STAND.release - s, 12);
     const body = kit.scene.getObjectByName('gate-body');
@@ -201,7 +192,6 @@ describe('measuring g with a light gate in 3D', () => {
     expect(scene.state().reading).toBe(fallTime(s, g).toFixed(3));
     st = at(STAND.release, 5);
     scene.tick?.(1 / 60);
-    expect(opacity.getX(0)).toBe(1);
     // In the box: the reading stays, the velocity arrow is gone.
     expect(scene.state().reading).toBe(fallTime(s, g).toFixed(3));
     expect(kit.scene.getObjectByName('gate-v')?.visible).toBe(false);

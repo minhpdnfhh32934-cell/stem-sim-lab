@@ -113,7 +113,6 @@ function addTruck(
   q: ReturnType<typeof dumpInput>,
   locale: Locale,
 ): {
-  shadowAnchor: THREE.Object3D;
   bed: THREE.Group;
   crate: THREE.Group;
   gate: THREE.Group;
@@ -476,7 +475,6 @@ function addTruck(
   label.name = 'dump-protractor-label';
 
   return {
-    shadowAnchor: tank,
     bed,
     crate,
     gate,
@@ -563,16 +561,7 @@ function buildDump(kit: SceneKit, o: PlaceOptions): Bio3DScene {
     });
   else floorFallback(kit, 13);
   const truck = addTruck(kit, o.params.d ?? 2.4, q, o.locale ?? 'vi');
-  const shadows = addPlaceShadows(kit, [
-    {
-      object: truck.shadowAnchor,
-      groundY: 0,
-      bottomOffset: truck.shadowAnchor.position.y,
-      radiusX: 2.6,
-      radiusZ: 1.2,
-      fadeHeight: 0,
-    },
-  ]);
+  kit.shadow(0.015, 2.6, 1.2, 0.18).position.x = 2.75; // under the truck, from its tail on
   truck.update(o.params.d ?? 2.4, o.read());
   const label = kit.scene.getObjectByName('dump-protractor-label') as THREE.Object3D & {
     element?: HTMLElement;
@@ -608,7 +597,6 @@ function buildDump(kit: SceneKit, o: PlaceOptions): Bio3DScene {
     setTime(_t) {
       const state = o.read();
       truck.update(state?.[IS.s] ?? o.params.d ?? 2.4, state);
-      shadows.update();
     },
     state: truck.state,
   };

@@ -309,9 +309,12 @@ describe('Newton apparatus in real places', () => {
           ? { camera: 4.71, bodyPx: 47.55, calls: 33, triangles: 2728, lines: 10 }
           : { camera: 2.168, bodyPx: 40.36, calls: 16, triangles: 2454, lines: 0 };
       expect(measured).toEqual(measuredExpected);
-      expect(
-        (kit.scene.getObjectByName('place-contact-shadows') as THREE.InstancedMesh).count,
-      ).toBe(1);
+      if (mode === 'bagSlide')
+        expect(
+          (kit.scene.getObjectByName('place-contact-shadows') as THREE.InstancedMesh).count,
+        ).toBe(1);
+      // The truck never moves: one still shadow, under its middle line.
+      else expect(kit.scene.getObjectByName('contact-shadow')?.position.z).toBe(0);
       expect(frame.fits).toBe(true);
       if (mode === 'bagSlide') {
         const bagState = scene.state?.() as { timerStandX: number };

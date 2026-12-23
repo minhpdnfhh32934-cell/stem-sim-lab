@@ -16,6 +16,8 @@ export interface PlaceShadowBatch {
   update(): void;
 }
 
+/** Over the ground, or the two planes flicker; under the 2 mm of the floor's tape and marks. */
+const LIFT = 0.001;
 const HORIZONTAL = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
 
 /** One soft contact-shadow draw for moving place objects; height only changes illustration. */
@@ -69,7 +71,9 @@ export function addPlaceShadows(
       const height = Math.max(0, position.y - target.bottomOffset - target.groundY);
       const raised = target.fadeHeight > 0 ? Math.min(1, height / target.fadeHeight) : 0;
       const spread = 1 + raised;
-      position.y = target.groundY;
+      position.y = target.groundY + LIFT;
+      // The batch may stand in a turned group (the oblique throw in the field).
+      mesh.parent?.worldToLocal(position);
       scale.set(target.radiusX * spread, target.radiusZ * spread, 1);
       matrix.compose(position, HORIZONTAL, scale);
       mesh.setMatrixAt(index, matrix);

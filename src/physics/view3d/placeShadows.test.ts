@@ -41,7 +41,9 @@ describe('batched place contact shadows', () => {
     const scale = new THREE.Vector3();
     shadows.mesh.getMatrixAt(1, matrix);
     matrix.decompose(position, rotation, scale);
-    expect(position.toArray()).toEqual([0, 0, 0]);
+    // 1 mm over the ground: in its plane the two flicker.
+    expect([position.x, position.z]).toEqual([0, 0]);
+    expect(position.y).toBeCloseTo(0.001, 6);
     expect(scale.x).toBeCloseTo(0.75, 12);
     expect(scale.y).toBeCloseTo(0.375, 12);
 

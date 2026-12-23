@@ -463,7 +463,7 @@ export function buildThrowScene(
     radiusZ: shadowRadius,
     fadeHeight: object === 'parcel' ? r.maxHeight : Math.max(0, r.maxHeight - ballRadius),
   };
-  const shadows = o.place ? addPlaceShadows(kit, [shadowTarget]) : null;
+  const shadows = addPlaceShadows(kit, [shadowTarget]);
   let drone: THREE.Group | null = null;
   if (droneDrop) {
     drone = new THREE.Group();
@@ -586,7 +586,7 @@ export function buildThrowScene(
     shadowTarget.radiusZ = shadowRadius;
     shadowTarget.fadeHeight =
       object === 'parcel' ? r.maxHeight : Math.max(0, r.maxHeight - ballRadius);
-    shadows?.update();
+    shadows.update();
     if (drone)
       drone.position.set(
         inp.v0 * currentTime,

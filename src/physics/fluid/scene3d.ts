@@ -170,19 +170,13 @@ export function buildFluidScene(
   ball.name = 'fluid-ball';
   const other = F.compared ? sphere() : null;
   if (other) other.name = 'fluid-vacuum-ball';
-  const shadows = o.place
-    ? addPlaceShadows(
-        kit,
-        [ball, ...(other ? [other] : [])].map((object) => ({
-          object,
-          groundY: 0,
-          bottomOffset: R,
-          radiusX: R,
-          radiusZ: R,
-          fadeHeight: H,
-        })),
-      )
-    : null;
+  // In a tube the plate it stands on hides the floor: only a ball in the open air has a shadow.
+  const shadows =
+    o.place && !F.isLiquid
+      ? addPlaceShadows(kit, [
+          { object: ball, groundY: 0, bottomOffset: R, radiusX: R, radiusZ: R, fadeHeight: H },
+        ])
+      : null;
 
   // Weight, upthrust and drag, in the 2D picture's colours and scale.
   const W = q.m * q.g;

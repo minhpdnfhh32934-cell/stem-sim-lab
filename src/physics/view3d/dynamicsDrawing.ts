@@ -1,5 +1,5 @@
 /** Compact 2D outlines for the Newton equipment, including low-tier rendering. */
-import { arrow, block, circle, ground, line, spring, text } from '../render/draw';
+import { arrow, block, circle, forceArrow, ground, line, spring, text } from '../render/draw';
 import { fmtQty } from '../common/tex';
 import type { DrawContext } from '../types';
 import {
@@ -205,7 +205,10 @@ function drawCartVectors(dc: DrawContext, frontX: number, cargo: boolean): void 
   for (const id of CART_VECTORS) {
     const { x, y, dx, dy } = vectors[id];
     const color = id === 'velocity' ? opts.colors.velocity : opts.colors.force;
-    if (dx !== 0 || dy !== 0) arrow(ctx, cam, x, y, dx, dy, color, labels[id]);
+    if (dx === 0 && dy === 0) continue;
+    // A force too small for an arrow keeps its name: 20 N on 100 kg is what moves the cart.
+    if (id !== 'velocity') forceArrow(ctx, cam, x, y, dx, dy, color, labels[id]);
+    else arrow(ctx, cam, x, y, dx, dy, color, labels[id]);
   }
 }
 

@@ -12,6 +12,7 @@ import {
   addTimerStand,
   boundsPoints,
   DYNAMICS_CART,
+  LAB_CART_WIDTH,
   makeLabCart,
   makeTrolley,
   setTimerOnce,
@@ -365,7 +366,7 @@ function buildSpringCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
           groundY: trackTop,
           bottomOffset: 0,
           radiusX: length1 / 2,
-          radiusZ: 0.6 / 2,
+          radiusZ: LAB_CART_WIDTH / 2,
           fadeHeight: 0,
         },
         {
@@ -373,7 +374,7 @@ function buildSpringCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
           groundY: trackTop,
           bottomOffset: 0,
           radiusX: length2 / 2,
-          radiusZ: 0.6 / 2,
+          radiusZ: LAB_CART_WIDTH / 2,
           fadeHeight: 0,
         },
       ])

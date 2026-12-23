@@ -367,6 +367,9 @@ export interface LabCart extends DynamicsCart {
   wheels: THREE.Group[];
 }
 
+/** Depth of the lab cart's top (m). */
+export const LAB_CART_WIDTH = 0.089;
+
 export function makeLabCart(
   kit: SceneKit,
   o: { name: string; length: number; mass: number; color: DynamicsSurface },
@@ -377,7 +380,7 @@ export function makeLabCart(
   const parts = new Parts(kit, root);
   const body = surface(kit, o.color);
   parts.box(body, [o.length, 0.035, 0.085], [0, 0.0495, 0]);
-  parts.box(surface(kit, 'ink'), [o.length + 0.004, 0.004, 0.089], [0, 0.069, 0]);
+  parts.box(surface(kit, 'ink'), [o.length + 0.004, 0.004, LAB_CART_WIDTH], [0, 0.069, 0]);
   const masses = Math.min(6, Math.max(0, Math.floor((o.mass - 0.5) / 0.5)));
   const brass = surface(kit, 'brass');
   const ink = surface(kit, 'ink');

@@ -83,7 +83,8 @@ describe('air and vacuum in 3D', () => {
     expect(scene.state()).toEqual({ y: 8, yVacuum: 8 });
     const shadows = kit.scene.getObjectByName('place-contact-shadows') as
       THREE.InstancedMesh | undefined;
-    expect(shadows?.count).toBe(2);
+    // The ball in the open air; the vacuum tube stands on a plate that hides the floor.
+    expect(shadows?.count).toBe(1);
     const opacity = shadows?.geometry.getAttribute('instanceOpacity') as
       THREE.InstancedBufferAttribute | undefined;
     expect(opacity?.getX(0)).toBe(0);
