@@ -95,15 +95,16 @@ jobs:
     permissions:
       actions: read
     steps:
-      # Counted, never needs.e2e-part.result: that says success although a part was cancelled
-      # because no runner took it (github.com/orgs/community/discussions/211624).
+      # Both: `needs` says success although a part was cancelled because no runner took it
+      # (github.com/orgs/community/discussions/211624); the list may leave out what a re-run kept.
       - env:
           GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.e2e-part.result }}
           JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100
         run: |
-          passed=$(gh api "$JOBS" --jq '[.jobs[] | select((.name | startswith("E2E ")) and .conclusion == "success") | .name] | unique | length')
-          echo "$passed of 9 parts passed"
-          test "$passed" = 9
+          test "$RESULT" = success
+          passed=$(gh api "$JOBS" --jq '[.jobs[] | select(.name | startswith("E2E ")) | .conclusion] | length > 0 and all(. == "success")')
+          test "$passed" = true
 
   game:
     name: SimLab 3D game (typecheck · lint · format · test)

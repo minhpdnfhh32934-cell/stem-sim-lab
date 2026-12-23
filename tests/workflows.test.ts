@@ -690,9 +690,6 @@ describe('browser tests in CI (#477)', () => {
   const args = [...part.matchAll(/args: '([^']+)'/g)].map((m) => m[1] ?? '');
 
   it('runs every shard of every Playwright project, and no project twice', () => {
-    // Every part is read here, however its line is written: the gate counts as many.
-    const rows = /\n +include:\n([\s\S]*?)\n {4}steps:/.exec(part)?.[1];
-    expect(rows?.match(/^ *- /gm)).toHaveLength(args.length);
     const ran = args.map((a) => ({
       project: /--project=(\S+)/.exec(a)?.[1],
       shard: /--shard=(\S+)/.exec(a)?.[1] ?? '1/1',
@@ -721,11 +718,13 @@ describe('browser tests in CI (#477)', () => {
     expect(gate).toContain('name: End-to-end (Playwright, mocked Gemini)');
     expect(gate).toContain('needs: e2e-part');
     expect(gate).toContain('if: always()'); // a skipped required check would count as passed
-    // Every part by its own result: `needs` says success when one never got a runner.
+    expect(gate).toContain('test "$RESULT" = success\n');
+    // And every part by its own result: `needs` says success when one never got a runner.
     expect(part).toContain('name: E2E ${{ matrix.part }}');
-    expect(gate).toContain('startswith("E2E ")');
-    expect(gate).toContain('.conclusion == "success"');
-    expect(gate).toContain(`test "$passed" = ${args.length}\n`);
+    expect(gate).toContain(
+      '[.jobs[] | select(.name | startswith("E2E ")) | .conclusion] | length > 0 and all(. == "success")',
+    );
+    expect(gate).toContain('test "$passed" = true\n');
     expect(permissionsAt(gate, '    ')).toEqual({ actions: 'read' });
   });
 });
