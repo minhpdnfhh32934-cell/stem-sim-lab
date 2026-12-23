@@ -164,4 +164,22 @@ describe('cart force arrows in 3D places', () => {
       expectAllFreed(kit, track, start);
     }
   });
+
+  it('shows the whole weight on the plain stage, whose floor is above its tip', () => {
+    const { kit, track, start } = testKit();
+    buildDynamicsScene(kit, {
+      mode: 'cargoTow',
+      params: cargoTow.defaults,
+      place: null,
+      locale: 'vi',
+      read: () => at('cargoTow', cargoTow.defaults, 0),
+      formatDistance: String,
+      formatTime: String,
+    });
+    const head = arrow(kit.scene, ARROWS.weight)?.children.at(-1) as THREE.Mesh;
+    kit.scene.updateMatrixWorld(true);
+    expect(new THREE.Box3().setFromObject(head).min.y).toBeLessThan(0);
+    expect((head.material as THREE.Material).depthTest).toBe(false);
+    expectAllFreed(kit, track, start);
+  });
 });

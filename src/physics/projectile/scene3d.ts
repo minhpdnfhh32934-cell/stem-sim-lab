@@ -49,6 +49,8 @@ import {
   TABLE_BENCH,
 } from './variants';
 
+/** The ruler on the floor from the foot of the table (m): its middle and its printed face. */
+const FLOOR_RULER = { length: 1.5, y: 0.006, top: 0.0075 };
 const DRONE_BODY_HALF_HEIGHT = 0.035;
 const DELIVERY_DRONE_GAP = 0.02;
 const DRONE_TOP_HEIGHT = 0.053;
@@ -237,8 +239,11 @@ export function buildThrowScene(
       ...TABLE_BENCH,
       x: -TABLE_BENCH.width / 2,
     });
-    const rulerLength = 1.5;
-    const ruler = addRuler(kit, kit.scene, { cm: rulerLength * 100, width: 0.12, zeroAtTop: true });
+    const ruler = addRuler(kit, kit.scene, {
+      cm: FLOOR_RULER.length * 100,
+      width: 0.12,
+      zeroAtTop: true,
+    });
     // Its zero is at the table foot (x = 0); the printed face points up and the scale runs +x.
     ruler.quaternion.setFromRotationMatrix(
       new THREE.Matrix4().makeBasis(
@@ -247,7 +252,7 @@ export function buildThrowScene(
         new THREE.Vector3(0, 1, 0),
       ),
     );
-    ruler.position.set(rulerLength / 2, 0.006, 0);
+    ruler.position.set(FLOOR_RULER.length / 2, FLOOR_RULER.y, 0);
   }
   let landingMat: THREE.LineSegments | null = null;
   if (droneDrop) {
@@ -581,11 +586,16 @@ export function buildThrowScene(
     // Projectile y is the parcel's bottom-centre; only the drawn box centre is half its height above.
     const bodyY = object === 'parcel' ? now.y + (DRONE_BOX.height * deliverySetScale) / 2 : y;
     ball.position.set(now.x, bodyY, 0);
+    // The marble's shadow falls on the ruler where that lies under it, not on the floor below.
+    shadowTarget.groundY =
+      tableEdge && now.x >= 0 && now.x <= FLOOR_RULER.length ? FLOOR_RULER.top : 0;
     shadowTarget.bottomOffset = ballRadius;
     shadowTarget.radiusX = shadowRadius;
     shadowTarget.radiusZ = shadowRadius;
     shadowTarget.fadeHeight =
-      object === 'parcel' ? r.maxHeight : Math.max(0, r.maxHeight - ballRadius);
+      object === 'parcel'
+        ? r.maxHeight
+        : Math.max(0, r.maxHeight - ballRadius - shadowTarget.groundY);
     shadows.update();
     if (drone)
       drone.position.set(

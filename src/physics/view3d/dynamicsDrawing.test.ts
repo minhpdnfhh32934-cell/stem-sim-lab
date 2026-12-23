@@ -83,6 +83,11 @@ describe('2D cart force arrows', () => {
       // One scale for the forces: 60 N beside 392.4 N.
       expect(pull?.[0]).toBeCloseTo((0.5 * 60) / 392.4, 12);
       expect(speed).toEqual([0.25, 0]);
+
+      // Too small for arrows, both names stand at the cart: P below it, N above.
+      const [below, above] = vi.mocked(forceArrow).mock.calls.map((call) => call[8]?.y ?? 0);
+      expect(below).toBeGreaterThan(0);
+      expect(above).toBeLessThan(0);
     },
   );
 });

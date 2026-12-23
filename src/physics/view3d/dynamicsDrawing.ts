@@ -207,7 +207,9 @@ function drawCartVectors(dc: DrawContext, frontX: number, cargo: boolean): void 
     const color = id === 'velocity' ? opts.colors.velocity : opts.colors.force;
     if (dx === 0 && dy === 0) continue;
     // A force too small for an arrow keeps its name: 20 N on 100 kg is what moves the cart.
-    if (id !== 'velocity') forceArrow(ctx, cam, x, y, dx, dy, color, labels[id]);
+    // Up or down from the cart as the force acts: P and N start at the same point.
+    if (id !== 'velocity')
+      forceArrow(ctx, cam, x, y, dx, dy, color, labels[id], { x: 8, y: dy > 0 ? -8 : 16 });
     else arrow(ctx, cam, x, y, dx, dy, color, labels[id]);
   }
 }

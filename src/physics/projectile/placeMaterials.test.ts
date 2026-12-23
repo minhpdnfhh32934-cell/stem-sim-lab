@@ -112,6 +112,35 @@ describe('materials for thrown bodies in places', () => {
     }
   });
 
+  it('puts the shadow of the marble on the ruler, and on the floor beyond it', () => {
+    const { kit, track, start } = testKit();
+    const read = readAt(0.01, 9.81);
+    const scene = buildThrowScene(kit, {
+      inp: { v0: 2, angle: 0, h0: 0.8, g: 9.81 },
+      object: 'marble',
+      sceneId: 'tableEdge',
+      showPath: false,
+      texts,
+      fmtX: String,
+      place: testPlace('workshop'),
+      read: () => read,
+    });
+    const ruler = kit.scene.getObjectByName('ruler') as THREE.Mesh;
+    const shadows = kit.scene.getObjectByName('place-contact-shadows') as THREE.InstancedMesh;
+    const matrix = new THREE.Matrix4();
+    const shadowY = (x: number) => {
+      read[PS.x] = x;
+      scene.setTime?.(0.4);
+      shadows.getMatrixAt(0, matrix);
+      return new THREE.Vector3().setFromMatrixPosition(matrix).y;
+    };
+    kit.scene.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(ruler);
+    expect(shadowY(0.8)).toBeGreaterThan(box.max.y);
+    expect(shadowY(box.max.x + 0.1)).toBeLessThan(box.min.y);
+    expectAllFreed(kit, track, start);
+  });
+
   it('keeps the shadow under the ball of the oblique throw, whose set is turned in the field', () => {
     for (const place of [testPlace('field'), null]) {
       const { kit, track, start } = testKit();

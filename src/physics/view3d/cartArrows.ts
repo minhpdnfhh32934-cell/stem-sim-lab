@@ -66,7 +66,8 @@ export function addCartArrows(
       radius: 0.012,
       color: kit.color(id === 'velocity' ? '--chart-1' : '--chart-3'),
       name: `cart-${id}-arrow`,
-      overlay: o.place,
+      // The weight ends under the floor of the plain stage, which would hide its head.
+      overlay: o.place || id === 'weight',
     });
     const tag = kit.label(labels[id], [0, 0, 0], 'strong');
     tag.name = `cart-${id}-label`;
