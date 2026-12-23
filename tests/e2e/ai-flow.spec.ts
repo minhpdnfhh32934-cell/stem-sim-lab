@@ -357,8 +357,9 @@ test('a problem with a phone number is not sent to the AI', async ({ page }) => 
   expect(stats.generate).toBe(0);
   // The incident log has the kind and the time only.
   const log = await page.evaluate(() => localStorage.getItem('stemsim.incidents') ?? '');
-  expect(log).toContain('inputPersonalData');
-  expect(log).not.toContain('0912');
+  expect(JSON.parse(log)).toEqual([
+    { at: expect.any(Number) as number, kind: 'inputPersonalData' },
+  ]);
 });
 
 test.describe('first run (age question not answered yet)', () => {
