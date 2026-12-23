@@ -10,6 +10,7 @@ import { glassMeshes, glassware, liquidSurface } from '@/biology/view3d/recipes'
 import { vectorScale } from '../render/draw';
 import { addMovingArrow, tagBeyond } from '../view3d/arrow';
 import { enterPlace, type Place } from '../view3d/place';
+import { addPlaceShadows } from '../view3d/placeShadows';
 import { Parts } from '../view3d/props';
 import { addTower, towerWidth } from '../view3d/tower';
 import { FL } from './engine';
@@ -169,6 +170,19 @@ export function buildFluidScene(
   ball.name = 'fluid-ball';
   const other = F.compared ? sphere() : null;
   if (other) other.name = 'fluid-vacuum-ball';
+  const shadows = o.place
+    ? addPlaceShadows(
+        kit,
+        [ball, ...(other ? [other] : [])].map((object) => ({
+          object,
+          groundY: 0,
+          bottomOffset: R,
+          radiusX: R,
+          radiusZ: R,
+          fadeHeight: H,
+        })),
+      )
+    : null;
 
   // Weight, upthrust and drag, in the 2D picture's colours and scale.
   const W = q.m * q.g;
@@ -204,6 +218,7 @@ export function buildFluidScene(
       now.yVacuum = Math.max(st?.[FL.yVac] ?? H, 0);
       other.position.set(F.vacuum, now.yVacuum + R, 0);
     }
+    shadows?.update();
     weight(-W);
     upthrust(FA);
     drag(st?.[FL.Fd] ?? 0);

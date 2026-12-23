@@ -168,6 +168,12 @@ describe('measuring g with a light gate in 3D', () => {
     expect(frame.subjectHeightShare).toBeGreaterThanOrEqual(1 / 3);
     expect(labelArea).toBeLessThanOrEqual(0.15);
     const body = kit.scene.getObjectByName('gate-body') as THREE.Mesh;
+    const contactShadows = kit.scene.getObjectByName('place-contact-shadows') as
+      Three.InstancedMesh | undefined;
+    const opacity = contactShadows?.geometry.getAttribute('instanceOpacity') as
+      Three.InstancedBufferAttribute | undefined;
+    expect(contactShadows?.count).toBe(1);
+    expect(opacity?.getX(0)).toBe(0);
     const material = body.material as THREE.MeshStandardMaterial;
     expect(material.metalness).toBe(0.9);
     expect(material.roughness).toBe(0.24);
@@ -179,6 +185,9 @@ describe('measuring g with a light gate in 3D', () => {
   it('the body falls from the magnet, breaks the beam s below, and the timer stops there', () => {
     let st: Float64Array | null = null;
     const { kit, track, start, scene } = gate(() => st);
+    const opacity = (
+      kit.scene.getObjectByName('place-contact-shadows') as Three.InstancedMesh
+    ).geometry.getAttribute('instanceOpacity') as Three.InstancedBufferAttribute;
     expect(scene.state()).toMatchObject({ y: STAND.release, broken: false, reading: '0.000' });
     expect(scene.state().gate).toBeCloseTo(STAND.release - s, 12);
     const body = kit.scene.getObjectByName('gate-body');
@@ -192,6 +201,7 @@ describe('measuring g with a light gate in 3D', () => {
     expect(scene.state().reading).toBe(fallTime(s, g).toFixed(3));
     st = at(STAND.release, 5);
     scene.tick?.(1 / 60);
+    expect(opacity.getX(0)).toBe(1);
     // In the box: the reading stays, the velocity arrow is gone.
     expect(scene.state().reading).toBe(fallTime(s, g).toFixed(3));
     expect(kit.scene.getObjectByName('gate-v')?.visible).toBe(false);
@@ -261,6 +271,12 @@ describe('the falling ruler in 3D', () => {
       read: () => null,
       peopleLoader: null,
     });
+    const contactShadows = kit.scene.getObjectByName('place-contact-shadows') as
+      Three.InstancedMesh | undefined;
+    const opacity = contactShadows?.geometry.getAttribute('instanceOpacity') as
+      Three.InstancedBufferAttribute | undefined;
+    expect(contactShadows?.count).toBe(1);
+    expect(opacity?.getX(0)).toBe(0);
     const frame = placeFrameMetrics(scene.bounds, [0.2, 0, 1]);
     const labelArea = placeLabelAreaShare(scene, [0.2, 0, 1], ['d = … cm', 't = … s']);
     expect(frame.fits).toBe(true);
@@ -380,6 +396,9 @@ describe('the falling ruler in 3D', () => {
       read: () => st,
       peopleLoader: null,
     });
+    const opacity = (
+      kit.scene.getObjectByName('place-contact-shadows') as Three.InstancedMesh
+    ).geometry.getAttribute('instanceOpacity') as Three.InstancedBufferAttribute;
     const ruler = kit.scene.getObjectByName('ruler');
     const upper = kit.scene.getObjectByName('hand-left') as THREE.Mesh;
     const lower = kit.scene.getObjectByName('hand-right') as THREE.Mesh;
@@ -389,6 +408,7 @@ describe('the falling ruler in 3D', () => {
 
     st = at(d, 0.1);
     scene.tick?.(1 / 60);
+    expect(opacity.getX(0)).toBeGreaterThan(0);
     expect(scene.state()).toMatchObject({ caught: false });
     expect(scene.state().fallen).toBeCloseTo(0.5 * g * 0.1 ** 2, 6);
     expect(ruler?.position.y).toBeCloseTo(hung - scene.state().fallen, 12);
@@ -455,7 +475,7 @@ describe('the falling ruler in 3D', () => {
         -catcher.contactPoint[2],
       ]);
       const stats = drawStats(kit.scene);
-      expect(stats).toEqual({ calls: 19, triangles: 17_162, lines: 0 });
+      expect(stats).toEqual({ calls: 20, triangles: 17_164, lines: 0 });
       expect(stats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
       expect(stats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
       expectAllFreed(kit, track, start);
@@ -479,7 +499,7 @@ describe('the falling ruler in 3D', () => {
     await expect(lowScene.peopleReady).resolves.toBe(false);
     expect(lowLoads).toBe(0);
     const lowStats = drawStats(low.kit.scene);
-    expect(lowStats).toEqual({ calls: 15, triangles: 2_374, lines: 0 });
+    expect(lowStats).toEqual({ calls: 16, triangles: 2_376, lines: 0 });
     expect(lowStats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
     expect(lowStats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
     expect(low.kit.scene.getObjectByName('hand-left')?.visible).toBe(true);

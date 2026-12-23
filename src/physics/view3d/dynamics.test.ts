@@ -217,8 +217,8 @@ describe('Newton apparatus in real places', () => {
         cart: Number(projectedLength(scene, mode).toFixed(2)),
       };
       const measuredExpected = {
-        coastingCart: { camera: 5.121, cart: 72.01 },
-        cargoTow: { camera: 4.358, cart: 84.31 },
+        coastingCart: { camera: 5.193, cart: 71.05 },
+        cargoTow: { camera: 4.365, cart: 84.29 },
         springLauncher: { camera: 1.616, cart: 64.76 },
       }[mode];
       expect(measuredFrame).toEqual(measuredExpected);
@@ -243,6 +243,9 @@ describe('Newton apparatus in real places', () => {
             : 'coasting-cart';
       const pivot = kit.scene.getObjectByName(`${bodyName}-wheel-1`);
       expect(pivot).toBeDefined();
+      const contactShadows = kit.scene.getObjectByName('place-contact-shadows') as
+        THREE.InstancedMesh | undefined;
+      expect(contactShadows?.count).toBe(mode === 'springLauncher' ? 2 : 1);
       const distance = mode === 'springLauncher' ? (state[TL.x1] ?? 0) : (state[0] ?? 0);
       const initial =
         mode === 'springLauncher' ? (stateAtTime(mode, paramsFor(mode), 0)[TL.x1] ?? 0) : 0;
@@ -264,9 +267,9 @@ describe('Newton apparatus in real places', () => {
       expect(geometryCount(kit.scene)).toBe(beforeGeometry);
       const budget = drawStats(kit.scene);
       const measuredBudgets = {
-        coastingCart: { calls: 20, triangles: 23_640, lines: 0 },
-        cargoTow: { calls: 27, triangles: 5_440, lines: 0 },
-        springLauncher: { calls: 28, triangles: 5_908, lines: 0 },
+        coastingCart: { calls: 27, triangles: 23_834, lines: 0 },
+        cargoTow: { calls: 36, triangles: 5_698, lines: 0 },
+        springLauncher: { calls: 29, triangles: 5_912, lines: 0 },
       }[mode];
       expect(budget).toEqual(measuredBudgets);
       expect(budget.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
@@ -304,8 +307,11 @@ describe('Newton apparatus in real places', () => {
       const measuredExpected =
         mode === 'dumpBed'
           ? { camera: 4.71, bodyPx: 47.55, calls: 33, triangles: 2728, lines: 10 }
-          : { camera: 2.168, bodyPx: 40.36, calls: 15, triangles: 2452, lines: 0 };
+          : { camera: 2.168, bodyPx: 40.36, calls: 16, triangles: 2454, lines: 0 };
       expect(measured).toEqual(measuredExpected);
+      expect(
+        (kit.scene.getObjectByName('place-contact-shadows') as THREE.InstancedMesh).count,
+      ).toBe(1);
       expect(frame.fits).toBe(true);
       if (mode === 'bagSlide') {
         const bagState = scene.state?.() as { timerStandX: number };
@@ -785,8 +791,8 @@ describe('Newton apparatus in real places', () => {
     }
     const measuredExpected =
       mode === 'coastingCart'
-        ? { measuredDistances: [3, 6.194], measuredGround: [220, 220, 106.3, 106.3] }
-        : { measuredDistances: [3.3, 5.426], measuredGround: [199.4, 199.4, 121.3, 121.3] };
+        ? { measuredDistances: [3.076, 6.265], measuredGround: [213, 213, 105.1, 105.1] }
+        : { measuredDistances: [3.31, 5.434], measuredGround: [197.9, 197.9, 121.1, 121.1] };
     expect({ measuredDistances, measuredGround }).toEqual(measuredExpected);
   });
 

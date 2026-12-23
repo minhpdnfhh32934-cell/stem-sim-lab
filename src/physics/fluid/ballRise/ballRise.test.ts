@@ -158,6 +158,12 @@ describe('ballRise in 3D', () => {
       let state = ballRiseState(q, 0);
       const { kit, scene, track, start } = build(p, () => state, 'vi');
       const ball = kit.scene.getObjectByName('ball-rise-ball') as THREE.Object3D;
+      const shadows = kit.scene.getObjectByName('place-contact-shadows') as
+        THREE.InstancedMesh | undefined;
+      const opacity = shadows?.geometry.getAttribute('instanceOpacity') as
+        THREE.InstancedBufferAttribute | undefined;
+      expect(shadows?.count).toBe(1);
+      expect(opacity?.getX(0)).toBeGreaterThan(0.9);
       const water = kit.scene.getObjectByName('ball-rise-water') as THREE.Object3D;
       const surface = water.position.y + water.scale.y / 2;
       expect(ball.position.y).toBeCloseTo(BALL_RISE_START_CENTRE, 9);
@@ -165,6 +171,7 @@ describe('ballRise in 3D', () => {
       state = ballRiseState(q, end);
       scene.setTime?.(end);
       expect(ball.position.y + BALL_RISE_RADIUS).toBeCloseTo(surface, 2);
+      expect(opacity?.getX(0)).toBeCloseTo(0, 12);
       expect(scene.state().surfaceReading).not.toBe('');
       // The arms swing out of the way: nothing of them within the ball's path.
       kit.scene.updateMatrixWorld(true);

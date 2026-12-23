@@ -12,6 +12,7 @@ import {
 import { cargoArrival } from '../incline/cargoTow/variants';
 import { coastingArrival } from '../incline/coastingCart/variants';
 import { TL, runLength } from '../thirdlaw/engine';
+import { CART_VECTORS, cartLabels, cartVectors } from './cartArrows';
 import { WINCH_AXIS_Y, springVisualState, timerReading, towRopeEndpoints } from './dynamicsProps';
 
 const TROLLEY_LENGTH = 0.9;
@@ -179,19 +180,7 @@ export function drawCoastingCart(dc: DrawContext): void {
     load: 'basket',
   });
   timerStand(dc, length + 0.2, coastingArrival(dc.p));
-  if (dc.opts.vectors) {
-    const speed = dc.state[1] ?? 0;
-    arrow(
-      dc.ctx,
-      dc.cam,
-      distance - 0.4,
-      0.32,
-      Math.sign(speed) * Math.min(0.65, Math.abs(speed) * 0.18),
-      0,
-      dc.opts.colors.velocity,
-      'v',
-    );
-  }
+  drawCartVectors(dc, distance, false);
 }
 
 export function drawCargoTow(dc: DrawContext): void {
@@ -205,31 +194,18 @@ export function drawCargoTow(dc: DrawContext): void {
   });
   timerStand(dc, length + 0.2, cargoArrival(dc.p));
   winch(dc, length, distance);
-  if (dc.opts.vectors) {
-    const force = dc.p.F ?? 60;
-    const speed = dc.state[1] ?? 0;
-    if (force > 0)
-      arrow(
-        dc.ctx,
-        dc.cam,
-        distance - 0.04,
-        0.25,
-        Math.min(0.55, force * 0.003),
-        0,
-        dc.opts.colors.force,
-        'F',
-      );
-    if (speed > 0)
-      arrow(
-        dc.ctx,
-        dc.cam,
-        distance - 0.45,
-        0.34,
-        Math.min(0.55, speed * 0.12),
-        0,
-        dc.opts.colors.velocity,
-        'v',
-      );
+  drawCartVectors(dc, distance, true);
+}
+
+function drawCartVectors(dc: DrawContext, frontX: number, cargo: boolean): void {
+  const { ctx, cam, opts, p, state } = dc;
+  if (!opts.vectors) return;
+  const vectors = cartVectors(p, cargo)(state, frontX);
+  const labels = cartLabels(opts.locale);
+  for (const id of CART_VECTORS) {
+    const { x, y, dx, dy } = vectors[id];
+    const color = id === 'velocity' ? opts.colors.velocity : opts.colors.force;
+    if (dx !== 0 || dy !== 0) arrow(ctx, cam, x, y, dx, dy, color, labels[id]);
   }
 }
 

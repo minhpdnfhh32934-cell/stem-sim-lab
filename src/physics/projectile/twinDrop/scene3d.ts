@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Bio3DScene, SceneKit, Vec3 } from '@/biology/view3d/kit';
 import { addLine } from '@/physics/view3d/arrow';
 import { enterPlace, type Place } from '@/physics/view3d/place';
+import { addPlaceShadows } from '@/physics/view3d/placeShadows';
 import { Parts, addTimer } from '@/physics/view3d/props';
 import { addTower, towerWidth } from '@/physics/view3d/tower';
 import { steelSphereDiameter } from '@/physics/projectile/steelSphere';
@@ -165,6 +166,12 @@ export function buildTwinDropScene(
   };
   const ball1 = makeWeight('steel-shot-1', r1);
   const ball2 = makeWeight('steel-shot-2', r2);
+  const shadows = o.place
+    ? addPlaceShadows(kit, [
+        { object: ball1, groundY: 0, bottomOffset: r1, radiusX: r1, radiusZ: r1, fadeHeight: o.h1 },
+        { object: ball2, groundY: 0, bottomOffset: r2, radiusX: r2, radiusZ: r2, fadeHeight: o.h2 },
+      ])
+    : null;
 
   const timerStand = new Parts(kit, kit.scene);
   timerStand.box(steel, [0.58, 0.42, 0.42], [timerX, 0.21, 0]);
@@ -226,6 +233,7 @@ export function buildTwinDropScene(
     const y2 = Math.max(0, state?.[2] ?? o.h2);
     ball1.position.set(x1, y1 + r1, 0);
     ball2.position.set(x2, y2 + r2, 0);
+    shadows?.update();
     const released = time > 0;
     clamp1.clamp.position.x = x1 + (released ? clamp1.opening * CLAMP_TRAVEL : 0);
     clamp2.clamp.position.x = x2 + (released ? clamp2.opening * CLAMP_TRAVEL : 0);

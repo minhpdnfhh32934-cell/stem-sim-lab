@@ -1,0 +1,114 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { expectAllFreed, testKit } from '@/biology/view3d/testing';
+import { buildThrowScene } from './scene3d';
+import { PS } from './engine';
+import { testPlace } from '../view3d/placeTesting';
+
+const texts = { H: 'H', L: 'L', v: 'v', a: 'a' };
+
+function readAt(y: number, g: number): Float64Array {
+  const state = new Float64Array(7);
+  state[PS.y] = y;
+  state[PS.ay] = -g;
+  return state;
+}
+
+describe('materials for thrown bodies in places', () => {
+  it('matches the lesson object while keeping the shot put metallic', () => {
+    const cases = [
+      {
+        object: 'basketball',
+        sceneId: 'basketShot',
+        placeId: 'court',
+        token: '--place-ball',
+        roughness: 0.75,
+        metalness: 0,
+      },
+      {
+        object: 'basketball',
+        sceneId: 'basketShotDrag',
+        placeId: 'court',
+        token: '--place-ball',
+        roughness: 0.75,
+        metalness: 0,
+      },
+      {
+        object: 'sphere',
+        sceneId: 'freeFall',
+        placeId: 'field',
+        token: '--place-ball',
+        roughness: 0.75,
+        metalness: 0,
+      },
+      {
+        object: 'parcel',
+        sceneId: 'droneDrop',
+        placeId: 'field',
+        token: '--place-carton',
+        roughness: 0.95,
+        metalness: 0,
+      },
+      {
+        object: 'marble',
+        sceneId: 'tableEdge',
+        placeId: 'workshop',
+        token: '--place-ball',
+        roughness: 0.2,
+        metalness: 0,
+        opacity: 0.35,
+      },
+      {
+        object: 'shot',
+        sceneId: 'shotPut',
+        placeId: 'field',
+        token: '--place-steel',
+        roughness: 0.22,
+        metalness: 0.88,
+      },
+    ] as const;
+
+    for (const item of cases) {
+      const { kit, track, start } = testKit();
+      const inp = { v0: 10, angle: Math.PI / 4, h0: 2, g: 9.81 };
+      buildThrowScene(kit, {
+        inp,
+        object: item.object,
+        sceneId: item.sceneId,
+        showPath: false,
+        texts,
+        fmtX: String,
+        place: testPlace(item.placeId),
+        read: () => readAt(inp.h0, inp.g),
+      });
+      const name =
+        item.object === 'basketball'
+          ? 'basketball-ball'
+          : item.object === 'parcel'
+            ? 'throw-parcel'
+            : item.object === 'shot'
+              ? 'shot-put-ball'
+              : 'throw-ball';
+      const body = kit.scene.getObjectByName(name) as THREE.Mesh;
+      const material = body.material as THREE.MeshStandardMaterial;
+      expect(material.color.getHex(), item.object).toBe(
+        new THREE.Color(kit.color(item.token)).getHex(),
+      );
+      expect(material.roughness, item.object).toBe(item.roughness);
+      expect(material.metalness, item.object).toBe(item.metalness);
+      const contactShadows = kit.scene.getObjectByName('place-contact-shadows') as
+        THREE.InstancedMesh | undefined;
+      expect(contactShadows?.count, item.object).toBe(1);
+      if ('opacity' in item) {
+        expect(material.transparent).toBe(true);
+        expect(material.opacity).toBe(item.opacity);
+      }
+      if (item.object === 'basketball') {
+        const seams = kit.scene.getObjectByName('basketball-ball-seams') as
+          THREE.InstancedMesh | undefined;
+        expect(seams?.count).toBe(3);
+      }
+      expectAllFreed(kit, track, start);
+    }
+  });
+});

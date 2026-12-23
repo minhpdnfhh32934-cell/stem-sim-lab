@@ -4,6 +4,7 @@ import type { Bio3DScene, Bounds, SceneKit, Vec3 } from '@/biology/view3d/kit';
 import type { Locale } from '@/app/i18n/types';
 import { plain, sym } from '../common/symbols';
 import { addMovingArrow } from './arrow';
+import { addPlaceShadows } from './placeShadows';
 import { Parts } from './props';
 import { addCourseTimer, addTimerStand, surface } from './dynamicsProps';
 import { enterPlace } from './place';
@@ -112,6 +113,7 @@ function addTruck(
   q: ReturnType<typeof dumpInput>,
   locale: Locale,
 ): {
+  shadowAnchor: THREE.Object3D;
   bed: THREE.Group;
   crate: THREE.Group;
   gate: THREE.Group;
@@ -474,6 +476,7 @@ function addTruck(
   label.name = 'dump-protractor-label';
 
   return {
+    shadowAnchor: tank,
     bed,
     crate,
     gate,
@@ -559,9 +562,17 @@ function buildDump(kit: SceneKit, o: PlaceOptions): Bio3DScene {
       shadow: { center: [2.4, 0.5, 0], radius: 3.2 },
     });
   else floorFallback(kit, 13);
-  kit.shadow(0.015, 2.6, 1.2, 0.18).position.x = 2.75; // under the truck, from its tail on
-
   const truck = addTruck(kit, o.params.d ?? 2.4, q, o.locale ?? 'vi');
+  const shadows = addPlaceShadows(kit, [
+    {
+      object: truck.shadowAnchor,
+      groundY: 0,
+      bottomOffset: truck.shadowAnchor.position.y,
+      radiusX: 2.6,
+      radiusZ: 1.2,
+      fadeHeight: 0,
+    },
+  ]);
   truck.update(o.params.d ?? 2.4, o.read());
   const label = kit.scene.getObjectByName('dump-protractor-label') as THREE.Object3D & {
     element?: HTMLElement;
@@ -597,6 +608,7 @@ function buildDump(kit: SceneKit, o: PlaceOptions): Bio3DScene {
     setTime(_t) {
       const state = o.read();
       truck.update(state?.[IS.s] ?? o.params.d ?? 2.4, state);
+      shadows.update();
     },
     state: truck.state,
   };
@@ -644,6 +656,18 @@ function buildBag(kit: SceneKit, o: PlaceOptions): Bio3DScene {
   const bag = new THREE.Group();
   bag.name = 'bag-slide-bag';
   kit.scene.add(bag);
+  const shadows = o.place
+    ? addPlaceShadows(kit, [
+        {
+          object: bag,
+          groundY: 0,
+          bottomOffset: 0,
+          radiusX: BAG_SIZE.length / 2,
+          radiusZ: BAG_SIZE.width / 2,
+          fadeHeight: 0,
+        },
+      ])
+    : null;
   const cloth = kit.solid(kit.color('--place-ball'), { roughness: 0.95, metalness: 0 });
   const pillow = kit.geometry(kit.roundedBox(4).clone());
   const pos = pillow.getAttribute('position');
@@ -740,6 +764,7 @@ function buildBag(kit: SceneKit, o: PlaceOptions): Bio3DScene {
       const speed = stopped ? 0 : (state?.[IS.v] ?? q.v0);
       const friction = stopped ? 0 : (state?.[IS.friction] ?? accelFor(q, q.v0).friction);
       bag.position.set(x, 0, 0);
+      shadows?.update();
       const velocityLength = Math.max(0, speed * 0.18);
       const frictionLength = friction * forceScale;
       velocityArrow.set(x, y, 0, velocityLength, 0, 0);

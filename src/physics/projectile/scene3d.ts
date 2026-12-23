@@ -15,7 +15,9 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import type { Bio3DCameraMode, Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import { addLine, addMovingArrow, LINE_PX, tagBeyond, type Vec3 } from '../view3d/arrow';
 import { enterPlace, type Place } from '../view3d/place';
+import { addPlaceShadows } from '../view3d/placeShadows';
 import { addBench, addRuler } from '../view3d/props';
+import { addBasketballSeams, surface } from '../view3d/dynamicsProps';
 import { addTower, towerWidth } from '../view3d/tower';
 import type { ProjectileInput } from './analytic';
 import { addBasketCourt3d } from './basketCourt3d';
@@ -422,9 +424,13 @@ export function buildThrowScene(
   // The ball, its shadow and its vectors.
   const ballMaterial =
     object === 'parcel'
-      ? kit.solid(kit.color('--place-ruler'), { roughness: 0.72 })
+      ? surface(kit, 'carton')
       : o.place
-        ? kit.solid(kit.color('--place-steel'), { roughness: 0.22, metalness: 0.88 })
+        ? object === 'shot'
+          ? kit.solid(kit.color('--place-steel'), { roughness: 0.22, metalness: 0.88 })
+          : object === 'marble'
+            ? kit.glass(kit.color('--place-ball'), { opacity: 0.35 })
+            : surface(kit, 'ball')
         : kit.solid(kit.color('--chart-2'), { roughness: 0.4 });
   const ball = kit.mesh(object === 'parcel' ? box : kit.sphere(), ballMaterial);
   ball.name =
@@ -442,13 +448,22 @@ export function buildThrowScene(
       DRONE_BOX.depth * deliverySetScale,
     );
   else ball.scale.setScalar(radius);
+  if (object === 'basketball')
+    addBasketballSeams(kit, ball, [[0, 0, 0]], 1, 'basketball-ball-seams');
   ball.castShadow = ball.receiveShadow = true;
-  const shadow = kit.mesh(kit.cylinder(), kit.glass(kit.color('--text'), { opacity: 0.22 }));
   let shadowRadius =
     object === 'parcel'
       ? (Math.max(DRONE_BOX.width, DRONE_BOX.depth) * deliverySetScale) / 2
       : radius;
-  shadow.scale.set(shadowRadius, 0.001 * s, shadowRadius);
+  const shadowTarget = {
+    object: ball,
+    groundY: 0,
+    bottomOffset: ballRadius,
+    radiusX: shadowRadius,
+    radiusZ: shadowRadius,
+    fadeHeight: object === 'parcel' ? r.maxHeight : Math.max(0, r.maxHeight - ballRadius),
+  };
+  const shadows = o.place ? addPlaceShadows(kit, [shadowTarget]) : null;
   let drone: THREE.Group | null = null;
   if (droneDrop) {
     drone = new THREE.Group();
@@ -563,12 +578,15 @@ export function buildThrowScene(
         DRONE_BOX.depth * deliverySetScale,
       );
     else ball.scale.setScalar(ballRadius);
-    shadow.scale.set(shadowRadius, 0.001 * s, shadowRadius);
     // Projectile y is the parcel's bottom-centre; only the drawn box centre is half its height above.
     const bodyY = object === 'parcel' ? now.y + (DRONE_BOX.height * deliverySetScale) / 2 : y;
     ball.position.set(now.x, bodyY, 0);
-    shadow.position.set(now.x, 0.001 * s, 0);
-    shadow.visible = now.y > (object === 'parcel' ? 0 : ballRadius);
+    shadowTarget.bottomOffset = ballRadius;
+    shadowTarget.radiusX = shadowRadius;
+    shadowTarget.radiusZ = shadowRadius;
+    shadowTarget.fadeHeight =
+      object === 'parcel' ? r.maxHeight : Math.max(0, r.maxHeight - ballRadius);
+    shadows?.update();
     if (drone)
       drone.position.set(
         inp.v0 * currentTime,
@@ -830,7 +848,6 @@ export function buildThrowScene(
         object === 'parcel'
           ? (Math.max(DRONE_BOX.width, DRONE_BOX.depth) * deliverySetScale) / 2
           : ballRadius;
-      shadow.scale.set(shadowRadius, 0.001 * s, shadowRadius);
       drawDots();
       place();
     },

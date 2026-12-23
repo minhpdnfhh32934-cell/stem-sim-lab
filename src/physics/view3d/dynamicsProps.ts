@@ -32,6 +32,50 @@ export function surface(kit: SceneKit, name: DynamicsSurface): THREE.MeshStandar
   });
 }
 
+export function addBasketballSeams(
+  kit: SceneKit,
+  parent: THREE.Object3D,
+  positions: readonly (readonly [number, number, number])[],
+  radius: number,
+  name: string,
+  rotations?: readonly THREE.Quaternion[],
+): THREE.InstancedMesh {
+  const ringRadius = 0.12;
+  const turns = [
+    new THREE.Quaternion(),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0)),
+  ];
+  const seams = kit.instanced(
+    kit.geometry(new THREE.TorusGeometry(ringRadius, 0.0025, 6, 32)),
+    surface(kit, 'ink'),
+    positions.length * turns.length,
+    parent,
+  );
+  seams.name = name;
+  seams.castShadow = seams.receiveShadow = true;
+  const position = new THREE.Vector3();
+  const scale = new THREE.Vector3(radius / ringRadius, radius / ringRadius, radius / ringRadius);
+  const rotation = new THREE.Quaternion();
+  const matrix = new THREE.Matrix4();
+  for (let i = 0; i < positions.length; i++) {
+    const center = positions[i];
+    if (!center) continue;
+    position.set(...center);
+    const ballRotation = rotations?.[i];
+    for (let j = 0; j < turns.length; j++) {
+      const turn = turns[j];
+      if (!turn) continue;
+      if (ballRotation) rotation.multiplyQuaternions(ballRotation, turn);
+      else rotation.copy(turn);
+      matrix.compose(position, rotation, scale);
+      seams.setMatrixAt(i * turns.length + j, matrix);
+    }
+  }
+  seams.instanceMatrix.needsUpdate = true;
+  return seams;
+}
+
 export const CARTON_LAYOUT = [
   { id: 'base-a', length: 0.42, width: 0.3, height: 0.4, x: -0.22, y: 0.2, z: 0, angle: 0.04 },
   { id: 'base-b', length: 0.36, width: 0.26, height: 0.4, x: 0.19, y: 0.2, z: 0, angle: -0.05 },
@@ -203,44 +247,25 @@ function ballBasket(kit: SceneKit, parts: Parts, cart: THREE.Object3D): void {
   }
 
   const ball = surface(kit, 'ball');
-  const seam = surface(kit, 'ink');
   const positions = BASKET_BALL_CENTERS;
   const spheres = kit.instanced(kit.sphere(1.5), ball, positions.length, cart);
   spheres.name = 'trolley-balls';
   spheres.castShadow = spheres.receiveShadow = true;
-  const ringGeometry = kit.geometry(new THREE.TorusGeometry(0.12, 0.0025, 6, 32));
-  const seams = kit.instanced(ringGeometry, seam, positions.length * 3, cart);
-  seams.name = 'trolley-ball-seams';
-  seams.castShadow = seams.receiveShadow = true;
   const scales = new THREE.Vector3(0.12, 0.12, 0.12);
   const sphereMatrix = new THREE.Matrix4();
-  const seamMatrix = new THREE.Matrix4();
+  const rotations: THREE.Quaternion[] = [];
   for (let i = 0; i < positions.length; i++) {
     const position = positions[i];
     if (!position) continue;
     const ballRotation = new THREE.Quaternion().setFromEuler(
       new THREE.Euler(i * 0.47, i * 0.73, i * 0.31),
     );
+    rotations[i] = ballRotation;
     sphereMatrix.compose(new THREE.Vector3(...position), ballRotation, scales);
     spheres.setMatrixAt(i, sphereMatrix);
-    const seamTurns = [
-      new THREE.Quaternion(),
-      new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)),
-      new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0)),
-    ];
-    for (let j = 0; j < seamTurns.length; j++) {
-      const turn = seamTurns[j];
-      if (!turn) continue;
-      seamMatrix.compose(
-        new THREE.Vector3(...position),
-        ballRotation.clone().multiply(turn),
-        new THREE.Vector3(1, 1, 1),
-      );
-      seams.setMatrixAt(i * 3 + j, seamMatrix);
-    }
   }
   spheres.instanceMatrix.needsUpdate = true;
-  seams.instanceMatrix.needsUpdate = true;
+  addBasketballSeams(kit, cart, positions, 0.12, 'trolley-ball-seams', rotations);
 }
 
 function rotateOffset(x: number, z: number, dx: number, dz: number, angle: number): Vec3 {
