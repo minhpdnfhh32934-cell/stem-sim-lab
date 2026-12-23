@@ -153,8 +153,8 @@ export const CHALLENGES: readonly Challenge[] = [
       tol: DRONE_LANDING_TOLERANCE,
     },
     hint: L(
-      'Tấm đích nằm tại tầm xa của giá trị ban đầu. Tăng độ cao thả để kiện hàng bay lâu hơn và chạm tấm.',
-      'The mat is at the default range. Increase the release height to keep the parcel in the air longer and reach it.',
+      'Thả cao hơn thì kiện hàng bay lâu hơn và rơi xa hơn; thả thấp hơn thì rơi gần hơn.',
+      'From higher up the parcel stays in the air longer and lands farther away; from lower down it lands nearer.',
     ),
   },
   {
@@ -398,9 +398,10 @@ export const CHALLENGES: readonly Challenge[] = [
       'Hướng của lực thứ ba đã được chọn sẵn. Chỉnh độ lớn của nó để ba lực cân bằng và vòng đứng yên.',
       'The third force already points the right way. Set its size so that the three forces balance and the ring stays at rest.',
     ),
-    controls: ['F3', 'a3'],
-    start: { count: 3, a3: (-127 * Math.PI) / 180 },
-    goal: { answer: 'R', kind: 'target', value: 0, tol: 0.05 },
+    controls: ['F3'],
+    // Exactly opposite 3 N along x and 4 N along y; rounded to −127° the ring would still move.
+    start: { count: 3, a3: Math.atan2(-4, -3) },
+    goal: { answer: 'R', kind: 'target', value: 0, tol: 0.001 },
     hint: L(
       'Hợp lực của hai lực 3 N và 4 N vuông góc có độ lớn bao nhiêu? Lực thứ ba phải bằng đúng hợp lực đó.',
       'How large is the resultant of 3 N and 4 N at right angles? The third force must be exactly that large.',

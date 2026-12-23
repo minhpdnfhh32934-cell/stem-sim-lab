@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import katex from 'katex';
 import { dopri5 } from '@/core/ode/dopri5';
+import { answerValue, challengesFor } from '@/learn/challenges';
 import { checkMisses, sliderEnds, sliderSweep } from '../testing';
 import { FC, ForcesEngine } from './engine';
 import { forceSet, resultant, resultantByAngles, runLength } from './model';
@@ -34,6 +35,24 @@ describe('adding and resolving forces (VL10 Bài 13)', () => {
     expect(sets.map((p) => checkMisses(forceComposition, p)).filter((m) => m.length > 0)).toEqual(
       [],
     );
+  });
+
+  it('the second route keeps its digits near balance', () => {
+    // 3, 4 and 5 N, the third a hair off: R is 5δ, far below the forces.
+    for (const off of [1e-3, 1e-5, 1e-7]) {
+      const p = { ...base, count: 3, F1: 3, a1: 0, F2: 4, a2: 90 * D, F3: 5 };
+      expect(checkMisses(forceComposition, { ...p, a3: Math.atan2(-4, -3) + off })).toEqual([]);
+    }
+  });
+
+  it('the balance challenge is won only by forces that really balance', () => {
+    const c = challengesFor('forceComposition').find((x) => x.id === 'forceComposition.balance');
+    const { tol } = c?.goal as { tol: number };
+    const with3 = (F3: number) => ({ ...base, ...c?.start, F3 });
+    const R = (F3: number) => answerValue(forceComposition, with3(F3), 'R');
+    expect(R(5)).toBeLessThan(tol);
+    expect(resultant(forceSet(with3(5))).balanced).toBe(true);
+    expect(R(4.99)).toBeGreaterThan(tol);
   });
 
   it('balanced forces: the ring never moves, and the solution says so', () => {
