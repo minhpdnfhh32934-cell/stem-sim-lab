@@ -46,6 +46,8 @@ export type Bio3DLesson =
   | 'fluidFall'
   | 'ballRise'
   | 'kiteBalance'
+  | 'ringMeters'
+  | 'stringTension'
   | 'horizontalProjectile'
   | 'droneDrop'
   | 'tableEdge'
@@ -96,6 +98,8 @@ export const OPT_IN_3D: readonly Bio3DLesson[] = [
   'fluidFall',
   'ballRise',
   'kiteBalance',
+  'ringMeters',
+  'stringTension',
   'horizontalProjectile',
   'droneDrop',
   'tableEdge',

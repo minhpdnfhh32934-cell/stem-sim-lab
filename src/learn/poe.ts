@@ -12,6 +12,7 @@ import { FALL_MARKER_POE } from '@/physics/projectile/fallMarker/learning';
 import { TWIN_DROP_POE } from '@/physics/projectile/twinDrop/learning';
 import { BALL_RISE_POE } from '@/physics/fluid/ballRise/learning';
 import { KITE_BALANCE_POE } from '@/physics/forces/kiteBalance/learning';
+import { RING_METERS_POE } from '@/physics/forces/ringMeters/learning';
 
 /**
  * "Dự đoán trước" — Predict, Observe, Explain (PROMPT_PHAN_2 A4.1). One question per topic:
@@ -114,6 +115,7 @@ export const POES: readonly Poe[] = [
   TWIN_DROP_POE,
   BALL_RISE_POE,
   KITE_BALANCE_POE,
+  RING_METERS_POE,
   {
     id: 'reactionRuler.d',
     topic: 'reactionRuler',

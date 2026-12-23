@@ -483,7 +483,7 @@ test('the Newton simulations open from their rows in 3D and run to the end (#454
   expect(errors).toEqual([]);
 });
 
-test('the free-fall, drag and energy simulations open from their rows in 3D and run to the end (#454)', async ({
+test('the free-fall, drag, force and energy simulations open from their rows in 3D and run to the end (#454)', async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -494,6 +494,7 @@ test('the free-fall, drag and energy simulations open from their rows in 3D and 
     ['Rơi tự do', 'Hai quả tạ rơi', 'twinDrop'],
     ['Lực cản của chất lưu', 'Quả bóng nổi', 'ballRise'],
     ['Lực cản của chất lưu', 'Diều trong gió', 'kiteBalance'],
+    ['Tổng hợp và phân tích lực', 'Hai lực kế', 'ringMeters'],
     ['Công, công suất và hiệu suất', 'Kéo hàng lên dốc bằng tời', 'rampWinch'],
     ['Va chạm đàn hồi và va chạm mềm', 'Hai xe trên đệm khí', 'airTrack'],
   ] as const) {

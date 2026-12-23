@@ -21,6 +21,10 @@ const vi = {
       surfaceTime: 't mặt nước',
       kiteBalance:
         'Gió thổi đều từ trái sang phải; diều đứng yên. Diều dài 1 m, dây 3,5 m, đuôi 1,6 m, vẽ đúng tỉ lệ. Kim của cân lò xo chỉ lực căng dây. Mũi tên mảnh R là toàn bộ lực của gió: lực nâng FL và lực cản FD là hai phần của nó.',
+      ringMeters:
+        'Bảng thép đứng trên bàn, vòng nằm ở mốc O, dây cao su kéo xuống; mọi thứ vẽ đúng tỉ lệ. Mũi tên dài 8 cm cho mỗi niuton. r₁, r₂ và r là số chỉ của các lực kế, thang đo trên hình chỉ kẻ vạch cho từng niuton. R′ là đường chéo của hình bình hành dựng từ r₁ và r₂. Lực của dây cao su không vẽ thành mũi tên.',
+      stringTension:
+        'Đèn đứng yên dưới dầm thép cao 3 m; các góc vẽ đúng. Đề không cho chiều dài dây: hình tự chọn để hai móc luôn nằm trên dầm. Đèn vẽ cùng một cỡ với mọi khối lượng. Ba mũi tên là ba lực tác dụng lên nút, cùng một tỉ lệ; tỉ lệ này đổi khi đổi thông số. Dây có lực căng 0 N vẫn được vẽ thẳng.',
       shotPut: 'Minh họa: tạ, vòng ném, khu vực ném và vạch đất · Nền: ảnh chụp thật',
       bagSlide: 'Túi vải dài 0,22 m; sân và vạch được vẽ theo mét.',
       rampWinch:
@@ -236,6 +240,7 @@ const vi = {
     fluidFall: 'Lực cản của chất lưu',
     ballRise: 'Quả bóng nổi trong bể nước',
     kiteBalance: 'Diều đứng yên trong gió',
+    ringMeters: 'Hai lực kế kéo vòng dây',
     torqueBalance: 'Moment lực và cân bằng vật rắn',
     workPower: 'Công, công suất và hiệu suất',
     liquidPressure: 'Áp suất chất lỏng',
@@ -410,6 +415,8 @@ const vi = {
     fluidFall: 'Không khí và chân không',
     ballRise: 'Quả bóng nổi',
     kiteBalance: 'Diều trong gió',
+    forceComposition: 'Lực trên mặt bàn',
+    ringMeters: 'Hai lực kế',
     reactionRuler: 'Thước rơi',
     coastingCart: 'Xe đẩy sau khi buông tay',
     cargoTow: 'Tời kéo xe chở hàng',
@@ -442,6 +449,7 @@ const vi = {
       twinDrop: 'hai quả tạ thép, độ cao thả, khối lượng, thời gian chạm đất',
       ballRise: 'quả bóng nổi',
       kiteBalance: 'thả diều, sợi dây diều, con diều trong gió',
+      ringMeters: 'hai lực kế, thực hành tổng hợp lực, vòng dây và dây cao su',
     },
   },
   stage: {

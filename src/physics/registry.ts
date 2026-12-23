@@ -9,6 +9,7 @@ const SCENES: Record<string, () => Promise<PhysicsScene>> = {
   uniformMotion: () => import('./linear/scenes').then((m) => m.uniformMotion),
   uniformAcceleration: () => import('./linear/scenes').then((m) => m.uniformAcceleration),
   forceComposition: () => import('./forces/scenes').then((m) => m.forceComposition),
+  ringMeters: () => import('./forces/ringMeters/scenes').then((m) => m.ringMeters),
   newtonLaws: () => import('./incline/scenes').then((m) => m.newtonLaws),
   coastingCart: () => import('./incline/coastingCart/scenes').then((m) => m.coastingCart),
   cargoTow: () => import('./incline/cargoTow/scenes').then((m) => m.cargoTow),
@@ -85,9 +86,28 @@ export interface LessonSim {
   name?: LocalizedText;
   /** The question it answers, shown beside the row while it is open. */
   question: LocalizedText;
+  /** Id of the answer that settles the question; omitted: the one its challenge asks for. */
+  answer?: string;
 }
 
 const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
+  forceComposition: [
+    {
+      id: 'forceComposition',
+      question: {
+        vi: 'Các lực kéo này cộng lại thành lực nào, và vòng có đứng yên không?',
+        en: 'What single force do these pulls add up to, and does the ring stay at rest?',
+      },
+    },
+    {
+      id: 'ringMeters',
+      question: {
+        vi: 'Một lực kế có thay được hai lực kế không?',
+        en: 'Can one force meter replace two?',
+      },
+      answer: 'difference',
+    },
+  ],
   newtonLaws: [
     {
       id: 'newtonLaws',
@@ -284,6 +304,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Dốc thoải hơn thì kéo nhẹ hơn, nhưng có đỡ tốn công không?',
         en: 'A gentler ramp needs a smaller pull, but does it save work?',
       },
+      answer: 'work_pull',
     },
   ],
   collisions: [
@@ -301,6 +322,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Đo bằng cổng quang: tổng động lượng trước và sau va chạm có bằng nhau không, lệch bao nhiêu?',
         en: 'Measured with light gates: is the total momentum the same before and after, and how far off is it?',
       },
+      answer: 'deviation',
     },
     // Newton's third law keeps this one (SUB_SIMS): here it only answers another question.
     {
@@ -323,6 +345,7 @@ export function lessonSims(lesson: string): readonly LessonSim[] {
 
 /** Scenes that open only from their lesson's row: not library topics, not choices for the AI. */
 const SUB_SIMS: Readonly<Record<string, string>> = {
+  ringMeters: 'forceComposition',
   coastingCart: 'newtonLaws',
   cargoTow: 'newtonLaws',
   dumpBed: 'newtonLaws',
