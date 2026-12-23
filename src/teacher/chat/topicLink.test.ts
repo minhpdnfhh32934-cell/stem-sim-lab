@@ -65,6 +65,12 @@ describe('answer → simulation link (audit EDU-03)', () => {
     ).not.toBe('ballRise');
   });
 
+  it('an air cushion alone is not the air track', () => {
+    expect(topicForText('Đường đệm khí dùng để làm gì?', 'vi')?.id).toBe('airTrack');
+    for (const q of ['Giày có đệm khí để làm gì?', 'Tàu đệm khí chạy thế nào?'])
+      expect(topicForText(q, 'vi')?.id, q).not.toBe('airTrack');
+  });
+
   it('names of the friction simulations are not everyday words', () => {
     expect(topicForText('Vì sao thùng hàng trượt trên xe ben?', 'vi')?.id).toBe('dumpBed');
     expect(topicForText('Túi đậu dừng ở đâu khi đẩy túi đậu?', 'vi')?.id).toBe('bagSlide');

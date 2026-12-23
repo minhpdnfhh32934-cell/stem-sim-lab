@@ -158,7 +158,7 @@ export function buildAirTrackScene(kit: SceneKit, o: AirTrackBuild): Bio3DScene 
     const name = kit.label(TIMER_NAMES[id][o.locale], [TIMER_X[id], SHELF + 0.13, -0.15], 'value');
     name.center.set(0.5, 1);
     name.name = `timer-name-${id}`;
-    return { id, timer };
+    return { id, timer, done: timerText(o.locale, q, run, id, true) };
   });
   const total = momentumTexts(o.locale, q, run);
   const sum = (text: string, x: number, name: string) => {
@@ -230,7 +230,7 @@ export function buildAirTrackScene(kit: SceneKit, o: AirTrackBuild): Bio3DScene 
       lamp.visible = k === 0 ? now.cut1 : now.cut2;
       beam.visible = !lamp.visible;
     });
-    for (const { id, timer } of timers) timer.show(timerText(o.locale, q, run, id, now[id]));
+    for (const { id, timer, done } of timers) timer.show(now[id] ? done : '–');
     before.visible = now.before;
     after.visible = now.after1 && now.after2;
   };

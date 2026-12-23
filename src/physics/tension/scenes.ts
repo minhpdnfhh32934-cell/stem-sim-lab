@@ -268,7 +268,7 @@ function solve(p: Params, locale: Locale): Solution {
         'In the picture, the hook of the slanted string can only be pulled to 76° (the end of the beam); use the slider to slant it more.',
       ),
     );
-  if (Math.max(T1, T2) > P)
+  if (Math.max(T1, T2) > P * (1 + 1e-9))
     notes.push(
       L(
         'Một lực căng lớn hơn cả trọng lực: dây càng gần nằm ngang thì càng phải căng.',
@@ -283,8 +283,8 @@ function card(p: Params): ScienceCardData {
   return {
     title: L('Trọng lực và lực căng', 'Weight and tension'),
     model: L(
-      'Đèn treo đứng yên tại một nút. Nút được giữ bởi một dây thẳng đứng, hoặc bởi hai dây buộc vào trần, mỗi dây hợp với phương thẳng đứng một góc.',
-      'A lamp hangs at rest from a knot, held by one vertical string or by two strings tied to the ceiling, each at an angle to the vertical.',
+      'Đèn treo đứng yên tại một nút. Nút được giữ bởi một dây thẳng đứng, hoặc bởi hai dây móc vào dầm, mỗi dây hợp với phương thẳng đứng một góc.',
+      'A lamp hangs at rest from a knot, held by one vertical string or by two strings hooked to a beam, each at an angle to the vertical.',
     ),
     equations: [
       { tex: both((s) => `${s.weight} = mg`), label: L('Trọng lực', 'Weight') },

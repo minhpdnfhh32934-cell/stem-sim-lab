@@ -7,10 +7,10 @@ const L = (vi: string, en: string): LocalizedText => ({ vi, en });
 export const RAMP_WINCH_CHALLENGE: Challenge = {
   id: 'rampWinch.pull200',
   topic: 'rampWinch',
-  title: L('Tời chỉ kéo được 200 N', 'A winch that pulls only 200 N'),
+  title: L('Tời kéo được khoảng 200 N', 'A winch that pulls about 200 N'),
   task: L(
-    'Tời chỉ kéo được 200 N. Chỉnh chiều dài dốc để vừa đủ kéo thùng 40 kg.',
-    'The winch pulls only 200 N. Set the ramp length so that this is just enough for the 40 kg crate.',
+    'Tời kéo được khoảng 200 N. Chỉnh chiều dài dốc để vừa đủ kéo thùng 40 kg.',
+    'The winch pulls about 200 N. Set the ramp length so that this is just enough for the 40 kg crate.',
   ),
   controls: ['L'],
   goal: { answer: 'F', kind: 'target', value: 200, tol: 2 },

@@ -22,6 +22,13 @@ describe('weight and string tension (VL10 Bài 17)', () => {
     expect(tensions(h).T1).toBeCloseTo(3 * 9.81, 12);
   });
 
+  it('a tension equal to the weight is not called larger', () => {
+    for (const a2 of [25, 78]) {
+      const notes = stringTension.solve({ ...base, a1: 0, a2: a2 * D }, 'vi').notes ?? [];
+      expect(notes.map((n) => n.vi).join(' '), String(a2)).not.toContain('lớn hơn cả trọng lực');
+    }
+  });
+
   it('two strings at the same angle: T = P/(2 cos α), more than P beyond 60°', () => {
     for (const a of [10, 30, 60, 80]) {
       const h = hanging({ ...base, a1: a * D, a2: a * D });

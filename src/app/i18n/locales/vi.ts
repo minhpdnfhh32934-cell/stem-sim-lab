@@ -24,7 +24,7 @@ const vi = {
       ringMeters:
         'Bảng thép đứng trên bàn, vòng nằm ở mốc O, dây cao su kéo xuống; mọi thứ vẽ đúng tỉ lệ. Mũi tên dài 8 cm cho mỗi niuton. r₁, r₂ và r là số chỉ của các lực kế, thang đo trên hình chỉ kẻ vạch cho từng niuton. R′ là đường chéo của hình bình hành dựng từ r₁ và r₂. Lực của dây cao su không vẽ thành mũi tên.',
       stringTension:
-        'Đèn đứng yên dưới dầm thép cao 3 m; các góc vẽ đúng. Đề không cho chiều dài dây: hình tự chọn để hai móc luôn nằm trên dầm. Đèn vẽ cùng một cỡ với mọi khối lượng. Ba mũi tên là ba lực tác dụng lên nút, cùng một tỉ lệ; tỉ lệ này đổi khi đổi thông số. Dây có lực căng 0 N vẫn được vẽ thẳng.',
+        'Đèn đứng yên dưới dầm thép cao 3 m; các góc vẽ đúng. Đề không cho chiều dài dây: hình tự chọn để móc luôn nằm trên dầm. Đèn vẽ cùng một cỡ với mọi khối lượng. Các mũi tên là các lực tác dụng lên nút, cùng một tỉ lệ; tỉ lệ này đổi khi đổi thông số. Dây có lực căng 0 N vẫn được vẽ thẳng.',
       shotPut: 'Minh họa: tạ, vòng ném, khu vực ném và vạch đất · Nền: ảnh chụp thật',
       bagSlide: 'Túi vải dài 0,22 m; sân và vạch được vẽ theo mét.',
       rampWinch:
@@ -443,7 +443,7 @@ const vi = {
       dumpBed: 'xe tải ben, trượt trên xe ben, lực ma sát nghỉ trên xe ben',
       bagSlide: 'đẩy túi đậu, trượt túi, lực ma sát trượt của túi đậu',
       rampWinch: 'tời kéo lên dốc, kéo hàng lên dốc, hiệu suất của dốc',
-      airTrack: 'đệm khí, xe trên đệm khí, đo động lượng bằng cổng quang',
+      airTrack: 'đường đệm khí, xe trên đệm khí, đo động lượng bằng cổng quang',
       springLauncher: 'bệ phóng, xe đồ chơi, lò xo, giật lùi, định luật III Newton',
       fallMarker: 'quả tạ thép, vạch sơn, hai quãng đường rơi, thời gian qua vạch',
       twinDrop: 'hai quả tạ thép, độ cao thả, khối lượng, thời gian chạm đất',

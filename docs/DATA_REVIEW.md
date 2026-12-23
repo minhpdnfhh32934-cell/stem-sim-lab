@@ -1208,5 +1208,5 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
 
 - **review_status:** "pending"
 - **Files:** `LESSON_SIMS` in `src/physics/registry.ts` (`question`, both languages), shown beside the row while the simulation is open. The questions of newtonLaws, newtonThirdLaw, horizontalProjectile, droneDrop, tableEdge, obliqueProjectile, shotPut, basketShot, basketShotDrag, freeFall, gravityTiming, fluidFall (twice), reactionRuler, fallMarker and twinDrop are new; the seven others were a tooltip until now. forceComposition and ringMeters (a new row) were added the same day.
-- **Also to review:** the one answer given when a run ends is the one the simulation's challenge asks for (`goal.answer`), else the first of the solution.
+- **Also to review:** the one answer given when a run ends is the entry's own `answer` (`LESSON_SIMS`: ringMeters, rampWinch, airTrack, springLauncher in the collisions row), else the one the simulation's challenge asks for (`goal.answer`), else the first of the solution.
 - **TODO:** A teacher should check that each question suits its lesson and is answered by what the simulation shows.

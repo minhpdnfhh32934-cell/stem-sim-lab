@@ -178,10 +178,23 @@ describe('two gliders on an air track', () => {
       expect(timerText('vi', q, r, 'after1', true)).toBe('đứng yên');
       expect(answers(p)).not.toHaveProperty('dt1_after');
       expect(answers(p).p_after?.value).toBeGreaterThan(0);
+      // The engine's own end, too: 5.6e-17 m/s is standing still.
+      for (const v1 of steps)
+        run({ ...p, v1 }, (s) => {
+          const g = gliders(s);
+          if (g.collided) expect(g.v1).toBe(0);
+        });
     }
     const q = airInput(start);
     expect(timerText('vi', q, airRun(q), 'before', false)).toBe('–');
     expect(timerText('vi', q, airRun(q), 'before', true)).toBe('0,111 s');
+  });
+
+  it('two equal totals differ by 0 %, never by rounding noise', () => {
+    for (const p of [...grid(steps, 0.001), ...grid(steps, 0.01)]) {
+      const d = Math.abs(measured(p).deviation);
+      expect(d === 0 || d > 1e-12, JSON.stringify(p)).toBe(true);
+    }
   });
 
   it('the largest deviations the Science Card states', () => {

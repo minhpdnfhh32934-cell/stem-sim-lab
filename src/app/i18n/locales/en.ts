@@ -22,7 +22,7 @@ const en: Messages = {
       ringMeters:
         'A steel board stands on the bench, the ring lies on the mark O and a rubber cord pulls it down; everything is drawn to scale. Arrows are 8 cm long per newton. r₁, r₂ and r are the readings of the meters; the scale in the picture has one mark per newton. R′ is the diagonal of the parallelogram built from r₁ and r₂. The pull of the cord has no arrow.',
       stringTension:
-        'The lamp rests below a steel beam 3 m up; the angles are drawn true. The problem gives no cable lengths: the picture chooses them so that both hooks stay on the beam. The lamp has one size for every mass. The three arrows are the three forces on the knot, on one scale; the scale changes with the settings. A cable with 0 N of tension is still drawn straight.',
+        'The lamp rests below a steel beam 3 m up; the angles are drawn true. The problem gives no cable lengths: the picture chooses them so that every hook stays on the beam. The lamp has one size for every mass. The arrows are the forces on the knot, on one scale; the scale changes with the settings. A cable with 0 N of tension is still drawn straight.',
       shotPut:
         'Illustration: shot, throwing circle, sector and ground marks · Background: real photo',
       bagSlide: 'The cloth bag is 0.22 m long; the court and line are drawn in metres.',

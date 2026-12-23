@@ -142,6 +142,7 @@ describe('ringMeters', () => {
     expect(ringMeters.validate?.({ ...start, a1: 0, a2: 0 })[0]?.vi).toContain('15°');
     expect(ringMeters.validate?.({ ...start, a1: rad(120), a2: rad(60) })).toHaveLength(1);
     expect(ringMeters.validate?.({ ...start, Fc: 0 })).toHaveLength(1);
+    for (const div of [0, 0.07]) expect(ringMeters.validate?.({ ...start, div })).toHaveLength(1);
     // The panels around the message still read the scene.
     for (const wrong of [{ a1: 0, a2: 0 }, { Fc: 0 }, { Fc: 1e6 }, { a1: Math.PI, a2: 0 }]) {
       expect(() => ringMeters.solve({ ...start, ...wrong }, 'vi')).not.toThrow();

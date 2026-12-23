@@ -132,10 +132,12 @@ export function airStateAt(engineParams: Params, t: number): Float64Array {
  */
 export function gliders(s: Float64Array) {
   const x2 = s[CS.x2] ?? 0;
+  const v1 = s[CS.vx1] ?? 0;
   const held = x2 >= TRACK.stop;
   return {
     x1: s[CS.x1] ?? 0,
-    v1: s[CS.vx1] ?? 0,
+    // Equal masses with springs: glider 1 stands still but for rounding.
+    v1: Math.abs(v1) < 1e-12 ? 0 : v1,
     x2: held ? TRACK.stop : x2,
     v2: held ? 0 : (s[CS.vx2] ?? 0),
     collided: (s[CS.count] ?? 0) > 0.5,
@@ -170,7 +172,8 @@ export function measuredMomentum(q: AirTrack, run: AirRun): Measured {
   const speed = (pass: Pass) => (Math.sign(pass.v) * FLAG) / pass.reading;
   const before = q.m1 * speed(run.before);
   const after = (run.after1 ? q.m1 * speed(run.after1) : 0) + q.m2 * speed(run.after2);
-  return { before, after, deviation: after / before - 1 };
+  const d = after / before - 1;
+  return { before, after, deviation: Math.abs(d) < 1e-12 ? 0 : d };
 }
 
 /**

@@ -333,6 +333,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Ban đầu hai xe đứng yên: sau khi lò xo bung, tổng động lượng bằng bao nhiêu?',
         en: 'Both carts start at rest: after the spring opens, what is the total momentum?',
       },
+      answer: 'momentum_after',
     },
   ],
 };

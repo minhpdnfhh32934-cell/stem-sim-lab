@@ -4,7 +4,7 @@ import { formatDeviation } from '@/app/sim/numbers';
 import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
 import { compareCheck } from '@/physics/tolerance';
-import { L } from '@/physics/common/scene-helpers';
+import { L, rangeErrors } from '@/physics/common/scene-helpers';
 import { SRC, sgk10 } from '@/physics/common/sources';
 import { fmtAnswer, texNum, texQty } from '@/physics/common/tex';
 import type {
@@ -211,8 +211,8 @@ function solve(p: Params, locale: Locale): Solution {
     ],
     notes: [
       L(
-        `Cộng thẳng hai số chỉ được ${fmtAnswer('vi', { value: r1 + r2, unit: 'N', decimals })}, không phải hợp lực: hai lực kéo không cùng hướng.`,
-        `Simply adding the two readings gives ${fmtAnswer('en', { value: r1 + r2, unit: 'N', decimals })}, which is not the resultant: the two pulls do not point the same way.`,
+        `Cộng thẳng hai lực kéo được F₁ + F₂ = ${fmtAnswer('vi', { value: F1 + F2, unit: 'N' })}, lớn hơn hợp lực: hai lực kéo không cùng hướng.`,
+        `Simply adding the two pulls gives F₁ + F₂ = ${fmtAnswer('en', { value: F1 + F2, unit: 'N' })}, more than the resultant: they do not point the same way.`,
       ),
       L(
         'Mỗi số chỉ lệch không quá nửa độ chia; có ba số chỉ nên hai kết quả lệch nhau không quá 1,5 độ chia.',
@@ -291,6 +291,11 @@ function card(p: Params): ScienceCardData {
 }
 
 function validate(p: Params) {
+  const choice = rangeErrors(
+    ringMeters.params.filter((d) => d.kind === 'choice'),
+    p,
+  );
+  if (choice.length > 0) return choice;
   const q = ringInput(p);
   const deg = (a: number) => (a * 180) / Math.PI;
   const slack = 1e-9;

@@ -279,8 +279,8 @@ function scienceCard(): ScienceCardData {
         'Constant speed and friction coefficient; the winch’s start and stop are left out.',
       ),
       L(
-        'Công có ích chỉ tính phần nâng thùng lên cao; động năng của thùng rất nhỏ nên không tính vào.',
-        'Useful work counts only the lifting; the crate’s kinetic energy is very small and is not counted.',
+        'Công có ích chỉ tính phần nâng thùng lên cao; tốc độ không đổi nên động năng của thùng không đổi, không cần thêm công cho nó.',
+        'Useful work counts only the lifting; the speed is constant, so the crate’s kinetic energy does not change and needs no extra work.',
       ),
       L(
         'Hiệu suất ở đây là của dốc. Hao phí bên trong tời không được tính.',
