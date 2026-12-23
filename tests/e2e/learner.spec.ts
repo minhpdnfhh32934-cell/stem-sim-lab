@@ -198,7 +198,7 @@ test('learn by exploring: predict → observe, a challenge solved, progress and 
   // Opened → "Đã mở" at once, in every subject; physics adds the steps still to do, in all three
   // simulations of the lesson. The row's "3D" mark is said first.
   await expect(topic).toHaveAccessibleDescription(
-    'Có hình 3D. Đã mở — xong 1/9 bước, còn: 3 dự đoán, 3 thử thách',
+    'Có hình 3D. Đã mở — xong 1/9 bước, còn: 2 mô phỏng chưa mở, 3 dự đoán, 3 thử thách',
   );
   await expect(library.getByLabel('1/5 chủ đề đã mở')).toHaveText('1/5');
   // The visible tick and step count, not only the hidden description.

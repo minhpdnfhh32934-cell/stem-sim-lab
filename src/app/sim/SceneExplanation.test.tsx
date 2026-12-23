@@ -548,12 +548,26 @@ describe('SceneExplanation', () => {
 
     await finish();
     await advance(5000);
-    expect(live).toHaveTextContent('Vì sao có kết quả này?');
+    expect(live).toHaveTextContent('Thời gian chuyển động: 1,564 s');
     expect(document.querySelectorAll('[aria-live="polite"]')).toHaveLength(1);
     const close = view.container.querySelector('.scene-explanation__close') as HTMLButtonElement;
     close.focus();
     fireEvent.click(close);
-    expect(document.activeElement).toBe(view.container.querySelector('.timeline button'));
+    const play = view.container.querySelector<HTMLButtonElement>('.timeline button')!;
+    expect(document.activeElement).toBe(play);
+
+    // The R key pressed in the card resets the run: the keyboard is not lost with the card.
+    act(() => {
+      useSimStore.setState({ finished: false });
+    });
+    play.blur();
+    await finish();
+    await advance(5000);
+    view.container.querySelector<HTMLButtonElement>('.scene-explanation__close')!.focus();
+    act(() => {
+      useSimStore.setState({ finished: false });
+    });
+    expect(document.activeElement).toBe(play);
   });
 
   it('returns keyboard focus to the stage when the timeline is absent', async () => {

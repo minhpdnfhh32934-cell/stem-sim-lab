@@ -31,7 +31,8 @@ export interface TopicStatus extends TopicProgress {
    * challenges) has them all done — opening a topic without activities stays `opened`.
    */
   state: 'new' | 'opened' | 'complete';
-  /** What is left to do: predictions and challenges. */
+  /** What is left to do: simulations of the row not opened yet, predictions and challenges. */
+  simsLeft: number;
   predictionsLeft: number;
   challengesLeft: number;
 }
@@ -48,6 +49,7 @@ function statusOf(ids: readonly string[], p: Progress): TopicStatus {
     total,
     complete,
     state: !opened ? 'new' : total > ids.length && complete ? 'complete' : 'opened',
+    simsLeft: ids.filter((id) => !p.visited[id]).length,
     predictionsLeft: ids.filter((id) => {
       const poe = poeFor(id);
       return poe !== undefined && p.predictions[poe.id] === undefined;
@@ -69,11 +71,11 @@ export function lessonStatus(topic: string, p: Progress): TopicStatus {
   return statusOf([topic, ...row.map((s) => s.id)], p);
 }
 
-/** Topics of a chapter that were opened ("đã mở"), out of the available ones. */
+/** Topics of a chapter that carry the "đã mở" mark, out of the available ones. */
 export function chapterProgress(topics: readonly { id: string; status: string }[], p: Progress) {
   const available = topics.filter((t) => t.status === 'available');
   return {
-    done: available.filter((t) => p.visited[t.id]).length,
+    done: available.filter((t) => lessonStatus(t.id, p).state !== 'new').length,
     total: available.length,
   };
 }

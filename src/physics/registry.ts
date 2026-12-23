@@ -131,8 +131,8 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
     {
       id: 'newtonThirdLaw',
       question: {
-        vi: 'Lò xo bung ra: hai xe chịu lực bằng nhau, vì sao tốc độ lại khác nhau?',
-        en: 'The spring lets go: both carts feel the same force, so why do their speeds differ?',
+        vi: 'Hai lực lò xo cùng độ lớn, ngược chiều. Khối lượng ảnh hưởng thế nào đến tốc độ mỗi xe?',
+        en: 'The spring forces are equal and opposite. How does mass affect the speed of each cart?',
       },
     },
     {
@@ -192,8 +192,8 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
     {
       id: 'basketShotDrag',
       question: {
-        vi: 'Sức cản không khí làm cú ném lệch đi bao nhiêu?',
-        en: 'How far does air drag shift the shot?',
+        vi: 'Có sức cản không khí, cần ném nhanh bao nhiêu để bóng vào tâm rổ?',
+        en: 'With air drag, what launch speed sends the ball through the centre of the rim?',
       },
     },
   ],
@@ -208,8 +208,8 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
     {
       id: 'gravityTiming',
       question: {
-        vi: 'Đặt cổng quang ở đâu để đo g ít sai nhất?',
-        en: 'Where should the light gate be to measure g with the least error?',
+        vi: 'Đặt cổng quang ở đâu để sai số có thể mắc khi đo g là nhỏ nhất?',
+        en: 'Where should the light gate be to make the possible error in g smallest?',
       },
     },
     // A table-tennis ball from 8 m: in air it lands a quarter of a second after the one in vacuum.
@@ -224,15 +224,15 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
     {
       id: 'reactionRuler',
       question: {
-        vi: 'Thước rơi được bao xa trước khi bạn kịp bắt?',
-        en: 'How far does the ruler fall before you catch it?',
+        vi: 'Bắt được thước ở vạch này thì thời gian phản xạ là bao lâu?',
+        en: 'Caught at this mark, how long was the reaction time?',
       },
     },
     {
       id: 'fallMarker',
       question: {
-        vi: 'Quả tạ đi nửa đầu hay nửa sau của quãng đường rơi nhanh hơn?',
-        en: 'Which half of the fall does the shot cover faster, the first or the second?',
+        vi: 'Đoạn rơi phía trên hay phía dưới vạch mất nhiều thời gian hơn?',
+        en: 'Which part of the fall takes longer, above or below the line?',
       },
     },
     {

@@ -3125,6 +3125,7 @@ const vi = {
     topicLearned: 'Đã mở',
     chapterLearned: '{done}/{total} chủ đề đã mở',
     leftPredict: 'Dự đoán trước',
+    leftSims: '{count} mô phỏng chưa mở',
     leftPredictions: '{count} dự đoán',
     leftChallenges: '{count} thử thách',
     empty: 'Mở một chủ đề Vật lý để có câu hỏi dự đoán và thử thách.',

@@ -26,14 +26,14 @@ describe('library marks: learned, steps left, complete', () => {
     const freeFall = screen.getByRole('button', { name: 'Rơi tự do' });
     // Free fall's row has five simulations of its own: all their steps count (#477).
     expect(freeFall).toHaveAccessibleDescription(
-      'Có hình 3D. Đã mở — xong 1/15 bước, còn: 5 dự đoán, 5 thử thách',
+      'Có hình 3D. Đã mở — xong 1/15 bước, còn: 4 mô phỏng chưa mở, 5 dự đoán, 5 thử thách',
     );
     // The visible count itself (the hidden description also contains "1/15").
     expect(freeFall.querySelector('.tree__steps')).toHaveTextContent('1/15');
     // The same text on hover and keyboard focus of the whole row.
     expect(freeFall).toHaveAttribute(
       'data-tip',
-      'Đã mở — xong 1/15 bước, còn: 5 dự đoán, 5 thử thách',
+      'Đã mở — xong 1/15 bước, còn: 4 mô phỏng chưa mở, 5 dự đoán, 5 thử thách',
     );
     // A topic not opened yet is described by its 2D / 3D mark only.
     expect(screen.getByRole('button', { name: 'Ném ngang' })).toHaveAccessibleDescription(

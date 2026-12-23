@@ -95,6 +95,8 @@ export function SceneExplanation({
     previous.current = { sceneId: scene.id, openScene, lesson, params, sources, finished };
 
     if (changed || !finished || scrubTime !== null || scene.endless || openScene?.id !== scene.id) {
+      // R pressed in the card: the keyboard goes on at Play, as after Escape.
+      focusAfterCloseRef.current = cardRef.current?.contains(document.activeElement) ?? false;
       setPhase('hidden');
       return;
     }
@@ -305,7 +307,14 @@ export function SceneExplanation({
   return (
     <>
       <span className="scene-explanation__live" aria-live="polite" aria-atomic="true">
-        {shown ? t('solution.resultTitle') : ''}
+        {shown &&
+          (main ? (
+            <>
+              <Subscripted text={L(main.label)} />: {fmtAnswer(locale, main)}
+            </>
+          ) : (
+            t('solution.resultTitle')
+          ))}
       </span>
       <section
         ref={cardRef}

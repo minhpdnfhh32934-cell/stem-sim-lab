@@ -3146,6 +3146,7 @@ const en: Messages = {
     topicLearned: 'Opened',
     chapterLearned: '{done}/{total} topics opened',
     leftPredict: 'Predict first',
+    leftSims: '{count} simulation(s) not opened',
     leftPredictions: '{count} predictions',
     leftChallenges: '{count} challenge(s)',
     empty: 'Open a Physics topic for a prediction question and challenges.',

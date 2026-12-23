@@ -249,6 +249,7 @@ function Library({ t }: { t: TFunction }) {
 function statusText(s: TopicStatus, t: TFunction): string {
   if (s.state === 'complete') return t('learn.topicDone');
   const left = [
+    ...(s.simsLeft > 0 ? [t('learn.leftSims', { count: s.simsLeft })] : []),
     ...(s.predictionsLeft === 1 ? [t('learn.leftPredict')] : []),
     ...(s.predictionsLeft > 1 ? [t('learn.leftPredictions', { count: s.predictionsLeft })] : []),
     ...(s.challengesLeft > 0 ? [t('learn.leftChallenges', { count: s.challengesLeft })] : []),
@@ -260,8 +261,8 @@ function statusText(s: TopicStatus, t: TFunction): string {
 
 /**
  * A topic of the library. Opened → tick "Đã mở" (every subject); a topic with steps left adds
- * "1/3" (over every simulation of the lesson's row); every step done → a different "Hoàn thành" mark. The mark is the button's description,
- * so the button keeps the topic's name.
+ * "1/3" (over every simulation of the lesson's row); every step done → a different "Hoàn thành"
+ * mark. The mark is the button's description, so the button keeps the topic's name.
  */
 function TopicButton({
   id,
