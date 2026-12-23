@@ -949,6 +949,8 @@ export class WorldRenderer implements GameSystem {
     const name = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
     this.game.softwareRenderer = SOFTWARE_RENDERER.test(name);
     this.game.gpuName = name;
+    // Without a graphics card every pixel's shade is the processor's work: a fifth more a frame (#481).
+    if (!this.game.softwareRenderer) shadeRoomsOf(renderer);
     if (SOFTWARE_RENDERER.test(name)) {
       this.game.preferGraphicsQuality('low', `a software renderer (${name})`);
     } else if (INTEGRATED_GPU.test(name)) {
@@ -1011,7 +1013,6 @@ export class WorldRenderer implements GameSystem {
     // background, stalled the page that long (Phase G trace: GetShaderiv waiting on the command
     // buffer). The checks only report errors: off, as three recommends for production.
     renderer.debug.checkShaderErrors = false;
-    shadeRoomsOf(renderer);
     renderer.localClippingEnabled = true; // a container's liquid is cut by its level plane
     depthOnlyShadows(renderer); // no unread colour texture on the shadow maps (N11, 2026-12-13)
     // For the frame-rate watch (N11) and the dynamic resolution (N11 Tier 2).
@@ -3863,7 +3864,7 @@ export class WorldRenderer implements GameSystem {
   }
 
   private shadeSoon(): void {
-    this.shadeAt = performance.now() + SHADE_WAIT_MS;
+    if (!this.game.softwareRenderer) this.shadeAt = performance.now() + SHADE_WAIT_MS;
   }
 
   /** The soft shade of the rooms here and what stands on their floors (roomShade.ts). */

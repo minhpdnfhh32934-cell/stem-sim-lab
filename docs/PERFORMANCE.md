@@ -205,6 +205,10 @@ là dựng đồ vật của cả mười phòng, cơ thể nhân vật và trì
 3,4 / 3,2 ms; trước bàn 2,2 / 2,2 → 2,1 / 2,4 ms, chênh trong sai số (giới hạn đặt ra: thêm 1 ms). Vào game trên RTX 5060:
 6,1–6,4 → 6,2–6,8 s (ba lượt). Không tải thêm tệp nào.
 
+**Máy không có card đồ họa** (trình duyệt vẽ bằng CPU, `SOFTWARE_RENDERER`) không nạp bóng góc phòng và ánh sáng dội: ở đó
+mỗi điểm ảnh là việc của CPU, đo xen kẽ bốn lượt trước máy phóng: `main` 86 ms một khung, có bóng 104 ms, tắt bóng 89 ms. Trên 100 ms
+một khung, thời gian trong game chạy chậm lại. Rẽ nhánh trong shader không giúp: trình vẽ bằng CPU tính mọi nhánh.
+
 ## Chọn mức chất lượng tự động (Giai đoạn 1)
 
 Lần đầu mở app, app đo nhanh cấu hình máy trong khoảng 1,2 giây (`src/perf/benchmark.ts`):
