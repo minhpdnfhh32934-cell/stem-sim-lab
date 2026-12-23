@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import labItems from '../../content/items.json';
+import { bootTestGame } from '../../game/testing';
 import { type ItemDefinition, ItemDefinitionSchema } from '../../gameplay/item';
 import type { WorldEntity } from '../../world/World';
 import {
+  isShelfHeaderSign,
   isShelfSignItem,
   SHELF_ZONE_ACCENTS,
   ShelfSigns,
@@ -173,6 +175,8 @@ describe('ShelfSigns scene assembly and resource sharing (N11, 2026-12-14)', () 
       itemById('station-shelf-sign-ol'),
       'phys-electricity',
     );
+    // On the wall at the entrance's side.
+    Object.assign(ol.pose, { rotation: [0, Math.SQRT1_2, 0, Math.SQRT1_2] });
     const pm1 = makeEntity(
       'phys-kinematics/shelf-pm-label-1',
       itemById('station-shelf-label-pm1'),
@@ -214,14 +218,14 @@ describe('ShelfSigns scene assembly and resource sharing (N11, 2026-12-14)', () 
     expect(meshOf(pmRoot, 'standoffs').material).toBe(meshOf(olRoot, 'standoffs').material);
     expect(meshOf(pmRoot, 'accent-bar').material).not.toBe(meshOf(olRoot, 'accent-bar').material);
 
-    // The pilot room's is there twice more, across the wall: the same picture and board (#481).
-    const blade = pmRoot.getObjectByName('blade');
-    const faces: THREE.Object3D[] = [];
-    blade?.traverse((o) => {
-      if ((o as THREE.Mesh).material === meshOf(pmRoot, 'face').material) faces.push(o);
-    });
-    expect(faces).toHaveLength(2);
-    expect(olRoot.getObjectByName('blade')).toBeUndefined();
+    // On a wall beside the way in, once more across it, larger: the same picture on both sides of
+    // one board (#481). On the wall opposite the door, none.
+    const faces = olRoot.getObjectByName('blade')?.children[1] as THREE.Mesh;
+    expect(faces.material).toBe(meshOf(olRoot, 'face').material);
+    expect(faces.geometry.getAttribute('position').count).toBe(
+      2 * meshOf(olRoot, 'face').geometry.getAttribute('position').count,
+    );
+    expect(pmRoot.getObjectByName('blade')).toBeUndefined();
 
     // Per-sign matte self-lit face material (high roughness, emissive glow).
     const pmFaceMat = meshOf(pmRoot, 'face').material as THREE.MeshStandardMaterial;
@@ -248,4 +252,39 @@ describe('ShelfSigns scene assembly and resource sharing (N11, 2026-12-14)', () 
     expect(onFrameDispose).toHaveBeenCalledTimes(1);
     expect(signs.group.children).toHaveLength(0);
   });
+
+  it('hangs every cross sign in its room, clear of everything placed there (#481)', async () => {
+    const { game } = await bootTestGame();
+    await game.scenes.load('physics-lab');
+    const signs = new ShelfSigns();
+    const placed = [...game.world.allEntities()];
+    const bounds = new Map(game.world.roomsOf('physics-lab').map((r) => [r.id, r.bounds]));
+    let hung = 0;
+    for (const sign of placed.filter((e) => isShelfHeaderSign(e.item.id))) {
+      signs.add(sign, 'vi');
+      const blade = signs.group.getObjectByName(`shelf-sign:${sign.id}`)?.getObjectByName('blade');
+      if (!blade) continue;
+      hung++;
+      blade.updateWorldMatrix(true, true);
+      const box = new THREE.Box3().setFromObject(blade, true);
+      const { min, max } = bounds.get(sign.roomId)!;
+      const room = new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max));
+      expect(room.containsBox(box), `${sign.id} in its room`).toBe(true);
+      const met = placed.filter((e) => {
+        const half = new THREE.Vector3(...e.item.visual.size).multiplyScalar(0.5);
+        const at = new THREE.Matrix4().compose(
+          new THREE.Vector3(...e.pose.position),
+          new THREE.Quaternion(...e.pose.rotation),
+          new THREE.Vector3(1, 1, 1),
+        );
+        return new THREE.Box3(half.clone().negate(), half).applyMatrix4(at).intersectsBox(box);
+      });
+      expect(
+        met.map((e) => e.id),
+        sign.id,
+      ).toEqual([]);
+    }
+    expect(hung).toBe(21);
+    signs.dispose();
+  }, 60_000);
 });
