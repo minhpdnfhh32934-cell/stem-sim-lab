@@ -389,10 +389,10 @@ hiện. Cài đặt, tiến độ và lựa chọn 3D/2D đã lưu vẫn đượ
   khác có chủ đề đó, hoặc **Xem tất cả** các lớp.
 - **Giữa:** khi chưa mở chủ đề là trang "Hôm nay học gì?". Khi mở một chủ đề là khung mô phỏng và
   thanh công cụ nổi; bên dưới là thanh thời gian (chạy, dừng, từng bước, đặt lại, tua, tốc độ).
-  Các bài Hiện tượng phóng xạ, Cảm ứng điện từ và Sinh trưởng của quần thể vi khuẩn cũng dùng thanh này: mở
-  bài là hình tự chạy một lần rồi dừng (trừ khi bạn chọn giảm chuyển động). Phần nào không có gì chuyển động thì
-  thanh ghi “Phần này đứng yên”. Các chủ đề Hóa học, Sinh học còn lại (và bài Hoạ âm của Vật lý) có nút điều khiển
-  riêng ngay trên khung mô phỏng.
+  Các bài Hiện tượng phóng xạ, Cảm ứng điện từ, Nội năng và nhiệt lượng, Khí lí tưởng, Lực từ, Họa âm và Sinh
+  trưởng của quần thể vi khuẩn cũng dùng thanh này: mở bài là hình tự chạy một lần rồi dừng (trừ khi bạn chọn
+  giảm chuyển động). Phần nào không có gì chuyển động thì thanh ghi “Phần này đứng yên”. Các chủ đề Hóa học, Sinh
+  học còn lại có nút điều khiển riêng ngay trên khung mô phỏng.
   Bài có nhiều mô phỏng (ví dụ Rơi tự do) có thêm **một hàng nút phía trên khung mô phỏng**: mỗi nút
   mở một mô phỏng của bài, nút có huy hiệu là mô phỏng đã làm xong dự đoán và thử thách; bên cạnh là
   câu hỏi mà mô phỏng đang mở trả lời. Khoảng 5 giây sau khi mô phỏng chạy xong, một dòng nhỏ cho biết

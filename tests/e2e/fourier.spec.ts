@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openLab } from './nav';
+import { openLab, openingRunOver } from './nav';
 
 test.use({ viewport: { width: 1366, height: 768 } });
 
@@ -35,7 +35,10 @@ test('Fourier: the sum follows N, the harmonics table, "Nghe" starts and stops o
   await expect(page.getByRole('img', { name: 'Sóng vuông: tổng 5 họa âm' })).toBeVisible({
     timeout: 20_000,
   });
-  // Nothing plays before the learner asks.
+  // The harmonics came in one after another, up to the lesson's five; the chip stands still.
+  await openingRunOver(page);
+  await expect(page.locator('.timeline output')).toHaveText('N = 5 họa âm');
+  // Nothing sounds before the learner asks.
   const listen = page.getByRole('button', { name: 'Nghe', exact: true });
   await expect(listen).toHaveAttribute('aria-pressed', 'false');
   // Square wave: odd harmonics only, 1, 3, 5 for N = 5 (the bottom panel's table).

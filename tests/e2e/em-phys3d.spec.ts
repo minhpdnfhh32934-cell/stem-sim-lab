@@ -65,7 +65,8 @@ test('Lực từ in 3D: F⃗ ⊥ the wire and B⃗, the model’s value, 2D for 
   await expect
     .poll(async () => (await hook(page, 'magneticForce'))?.frames ?? 0)
     .toBeGreaterThan(0);
-  // Question 1 p. 63: 0,13 N into the page (−z).
+  // Question 1 p. 63: turned to 60°, 0,13 N into the page (−z).
+  await openingRunOver(page);
   const s = (await hook(page, 'magneticForce'))?.state as {
     F: number;
     dir: string;
