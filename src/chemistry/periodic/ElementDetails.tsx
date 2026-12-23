@@ -66,15 +66,7 @@ export function ElementDetails() {
         <dd className="mono">
           {shorthand(e)}
           {isAufbauException(e) && (
-            <span
-              className="muted"
-              data-tip={Lz(
-                L(
-                  'Cấu hình thực nghiệm khác với dự đoán theo quy tắc Aufbau',
-                  'The measured configuration differs from the Aufbau prediction',
-                ),
-              )}
-            >
+            <span className="muted" aria-hidden="true">
               {' '}
               *
             </span>
@@ -87,6 +79,18 @@ export function ElementDetails() {
         <dt>{Lz(L('Năng lượng ion hóa thứ nhất', 'First ionization energy'))}</dt>
         <dd className="mono">{num(e.ionization_energy_ev, 'eV', 5)}</dd>
       </dl>
+      {/* Written out, not a tooltip: a finger has no hover (#402). */}
+      {isAufbauException(e) && (
+        <p className="el-card__note">
+          *{' '}
+          {Lz(
+            L(
+              'Cấu hình thực nghiệm khác với dự đoán theo quy tắc Aufbau',
+              'The measured configuration differs from the Aufbau prediction',
+            ),
+          )}
+        </p>
+      )}
       <p className="el-card__source" data-tip={ELEMENTS_SOURCE.citation}>
         {Lz(SOURCE)}
       </p>
