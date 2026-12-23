@@ -480,6 +480,66 @@ describe('a finger on the stage (#402 step 46: a pinch never touches the run)', 
     expect(s.togglePlay).not.toHaveBeenCalled();
   });
 
+  it('a mouse takes nothing while a finger is down, and no body follows its later moves', () => {
+    const s = spies();
+    const b = ball();
+    const mouse = (x: number) => ({ pointerId: 9, clientX: x, clientY: b.y });
+    drawnBy(() => fireEvent.pointerDown(canvas, finger(1, b.x + 200, b.y - 200)));
+    drawnBy(() => fireEvent.pointerDown(canvas, mouse(b.x)));
+    drawnBy(() => fireEvent.pointerMove(canvas, finger(1, b.x + 230, b.y - 200)));
+    drawnBy(() => fireEvent.pointerUp(canvas, mouse(b.x)));
+    drawnBy(() => fireEvent.pointerUp(canvas, finger(1, b.x + 230, b.y - 200)));
+    expect(s.input).not.toHaveBeenCalled();
+
+    // The mouse held the ball before; now a finger does.
+    drawnBy(() => fireEvent.pointerDown(canvas, mouse(ball().x)));
+    drawnBy(() => fireEvent.pointerUp(canvas, mouse(ball().x)));
+    const at = ball();
+    drawnBy(() => fireEvent.pointerDown(canvas, finger(2, at.x, at.y)));
+    drawnBy(() => fireEvent.pointerMove(canvas, finger(2, at.x + 30, at.y)));
+    s.input.mockClear();
+    drawnBy(() => fireEvent.pointerMove(canvas, mouse(at.x + 150)));
+    expect(s.input).not.toHaveBeenCalled();
+    drawnBy(() => fireEvent.pointerUp(canvas, finger(2, at.x + 30, at.y)));
+    expect(s.input.mock.calls.map(([i]) => i.kind)).toEqual(['dragEnd']);
+  });
+
+  it('a Reset lets go of a finger that has not moved yet', () => {
+    const s = spies();
+    const b = ball();
+    drawnBy(() => fireEvent.pointerDown(canvas, finger(1, b.x, b.y)));
+    act(() => {
+      sim.reset();
+    });
+    fireEvent.pointerMove(canvas, finger(1, b.x + 40, b.y));
+    fireEvent.pointerUp(canvas, finger(1, b.x + 40, b.y));
+    expect(s.input).not.toHaveBeenCalled();
+    expect(s.togglePlay).not.toHaveBeenCalled();
+    // The finger is counted out: the next one drags as usual.
+    const at = ball();
+    drawnBy(() => fireEvent.pointerDown(canvas, finger(2, at.x, at.y)));
+    drawnBy(() => fireEvent.pointerMove(canvas, finger(2, at.x + 40, at.y)));
+    expect(s.input.mock.calls.map(([i]) => i.kind)).toEqual(['dragStart', 'dragMove']);
+    drawnBy(() => fireEvent.pointerUp(canvas, finger(2, at.x + 40, at.y)));
+  });
+
+  it('a hand before the camera takes nothing while a finger waits or pinches', () => {
+    const s = spies();
+    const b = ball();
+    drawnBy(() => fireEvent.pointerDown(canvas, finger(1, b.x + 200, b.y - 200)));
+    hand(b.x / 800, b.y / 600, true);
+    drawnBy(() => fireEvent.pointerDown(canvas, finger(2, b.x + 260, b.y - 200)));
+    hand(b.x / 800, b.y / 600, false);
+    hand(b.x / 800, b.y / 600, true);
+    const scale = grid.cam?.scale ?? 0;
+    drawnBy(() => fireEvent.pointerMove(canvas, finger(2, b.x + 320, b.y - 200)));
+    expect(grid.cam?.scale).toBeCloseTo(scale * 2, 6);
+    expect(s.input).not.toHaveBeenCalled();
+    hand(b.x / 800, b.y / 600, false);
+    drawnBy(() => fireEvent.pointerUp(canvas, finger(1, 0, 0)));
+    drawnBy(() => fireEvent.pointerUp(canvas, finger(2, 0, 0)));
+  });
+
   it('a mouse still grabs the ball at once', () => {
     const s = spies();
     const b = ball();

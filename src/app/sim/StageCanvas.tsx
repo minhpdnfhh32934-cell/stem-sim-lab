@@ -433,7 +433,13 @@ export function StageCanvas({
         // A parameter that starts the run over ends the pull in the engine too.
         (mode !== 'drag' || restart === sim.restartId);
 
-      const press = (sx: number, sy: number, button: number, slack = 0) => {
+      const press = (
+        sx: number,
+        sy: number,
+        button: number,
+        slack = 0,
+        hit = byHand ? reach(sx, sy) : pick(sx, sy, slack),
+      ) => {
         run = sim.runId;
         held = -1;
         under = undefined;
@@ -452,7 +458,6 @@ export function StageCanvas({
           mode = 'measure';
           return;
         }
-        const hit = byHand ? reach(sx, sy) : pick(sx, sy, slack);
         if (hit) {
           useSimStore.setState({ selected: hit.id });
           under = hit.under;
@@ -570,7 +575,8 @@ export function StageCanvas({
     /** Hand `i` may start here: nothing is there, or no one else holds it or what cannot move too. */
     const isFree = (i: number, sx: number, sy: number): boolean => {
       const other = hands[i === 0 ? 1 : 0];
-      if (!mouse.idle()) return false;
+      // A finger that waits may still take a body, and a pinch must stay a pinch.
+      if (!mouse.idle() || touch === 'wait' || touch === 'pinch') return false;
       if (other.idle()) return true;
       return !measures() && (!reach(sx, sy) || canHoldToo(sx, sy, other.held()));
     };
@@ -578,13 +584,16 @@ export function StageCanvas({
     // A hand that closed just before it got there still takes the body: until then (for each hand),
     // in this run, unless the mouse takes hold first.
     const late = [-Infinity, -Infinity];
-    // The finger (or mouse) that holds: a second finger neither takes over nor lets go.
+    // The mouse or pen that holds (-1: none).
     let finger = -1;
     // Fingers on the stage (at most two; another one is ignored): pointer id → last screen point.
     const fingers = new Map<number, Point>();
     // A finger acts only once it moves ('wait'): until then it may become a tap or a pinch (#402).
     let touch: 'none' | 'wait' | 'hold' | 'pinch' = 'none';
     let start: Point = { x: 0, y: 0 };
+    // What lay under it then (a moving body goes on), in which run: a Reset lets go of it.
+    let startHit: ReturnType<typeof pick> = null;
+    let startRun = 0;
     const down = (e: PointerEvent) => {
       if (!hands.every((hand) => hand.idle())) return;
       const { sx, sy } = local(e);
@@ -601,10 +610,12 @@ export function StageCanvas({
           if (!mouse.idle()) return;
           touch = 'wait';
           start = { x: sx, y: sy };
+          startHit = pick(sx, sy, TOUCH_SLACK);
+          startRun = sim.runId;
         }
         fingers.set(e.pointerId, { x: sx, y: sy });
       } else {
-        if (!mouse.idle()) return;
+        if (!mouse.idle() || fingers.size > 0) return;
         finger = e.pointerId;
         mouse.press(sx, sy, e.button);
       }
@@ -628,11 +639,10 @@ export function StageCanvas({
         return;
       }
       if (touch === 'wait') {
-        if (Math.hypot(sx - start.x, sy - start.y) < TOUCH_SLOP_PX) return;
-        // A hand before the camera took hold meanwhile.
-        if (!hands.every((hand) => hand.idle())) return;
+        if (startRun !== sim.runId || Math.hypot(sx - start.x, sy - start.y) < TOUCH_SLOP_PX)
+          return;
         touch = 'hold';
-        mouse.press(start.x, start.y, 0, TOUCH_SLACK);
+        mouse.press(start.x, start.y, 0, TOUCH_SLACK, startHit);
       }
       mouse.move(sx, sy);
     };
@@ -658,15 +668,16 @@ export function StageCanvas({
     const release = (e: PointerEvent) => {
       if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
       if (e.pointerType !== 'touch') {
-        if (e.pointerId === finger) mouse.up();
+        if (e.pointerId !== finger) return;
+        finger = -1;
+        mouse.up();
         return;
       }
       if (!fingers.delete(e.pointerId)) return;
       if (touch === 'hold') mouse.up();
       // A tap (a finger that never moved) only selects.
-      if (touch === 'wait' && e.type === 'pointerup' && !measures()) {
-        const hit = pick(start.x, start.y, TOUCH_SLACK);
-        if (hit) useSimStore.setState({ selected: hit.under ?? hit.id });
+      if (touch === 'wait' && startRun === sim.runId && e.type === 'pointerup' && !measures()) {
+        if (startHit) useSimStore.setState({ selected: startHit.under ?? startHit.id });
         else if (toolRef.current === 'select') useSimStore.setState({ selected: null });
         wakeRef.current();
       }

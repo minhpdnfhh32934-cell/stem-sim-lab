@@ -135,12 +135,14 @@ async function onTopicChanged() {
   const snap = takeSnapshot();
   if (!snap) return;
   try {
-    currentId = await historyBackend.add({
+    const added = await historyBackend.add({
       topicId: id,
       subject: subjectOf(id) ?? 'physics',
       title: snap.physics?.problem?.text.slice(0, 120) ?? '',
       snapshot: serializeSnapshot(snap),
     });
+    // Another topic was opened meanwhile: this row is not its.
+    if (who === currentIdentity) currentId = added;
     await refreshHistory();
   } catch (e) {
     console.error('history', e);

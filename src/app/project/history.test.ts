@@ -55,6 +55,26 @@ describe('history saves a waiting change when the page is hidden (#402 step 51)'
     expect(update).toHaveBeenCalledTimes(1);
   });
 
+  it('a topic opened while the last one is still being added keeps a row of its own', async () => {
+    const waiting: ((id: number) => void)[] = [];
+    vi.spyOn(historyBackend, 'add').mockImplementation(
+      () => new Promise<number>((done) => waiting.push(done)),
+    );
+    await sim.open('freeFall');
+    await sim.open('horizontalProjectile');
+    await vi.waitFor(() => {
+      expect(waiting).toHaveLength(2);
+    });
+    // The second topic's row is known first; the late one of the first topic must not replace it.
+    waiting[1]?.(202);
+    await Promise.resolve();
+    waiting[0]?.(101);
+    await Promise.resolve();
+    sim.setParam('v0', 7);
+    hide('pagehide');
+    expect(update.mock.calls.map(([id]) => id)).toEqual([202]);
+  });
+
   it('a page hidden with nothing waiting saves nothing', () => {
     hide('visibilitychange');
     expect(update).not.toHaveBeenCalled();

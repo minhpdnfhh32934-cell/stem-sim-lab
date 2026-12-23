@@ -128,9 +128,12 @@ export function TooltipLayer() {
       const el = findTarget(e.target);
       if (el) show(el, false);
     };
+    // Whether the last press was a finger (a `contextmenu` that is no PointerEvent says nothing).
+    let touch = false;
     // A hover bubble takes the first Esc for itself (the drawer or dialog closes on the next one).
     // A focus bubble only goes: the Esc still closes the dialog whose first control has a tip.
     const onKey = (e: KeyboardEvent) => {
+      touch = false;
       if (e.key !== 'Escape') return;
       const hover = shown.current?.hover;
       hide();
@@ -138,8 +141,6 @@ export function TooltipLayer() {
       e.preventDefault();
       e.stopPropagation();
     };
-    // Whether the last press was a finger (a `contextmenu` that is no PointerEvent says nothing).
-    let touch = false;
     const onDown = (e: PointerEvent) => {
       touch = e.pointerType === 'touch';
       hide();

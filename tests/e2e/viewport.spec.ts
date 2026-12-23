@@ -262,6 +262,10 @@ test.describe('the rotate notice', () => {
     // Visible is not enough (a dialog in the top layer would cover it), and the modal dialog makes
     // the notice inert, so no hit test finds it: the screen must look the same without the dialog.
     const withDialog = await page.screenshot();
+    // Nor does a tap go through it to the dialog below.
+    expect(
+      await page.evaluate(() => document.elementFromPoint(195, 420)?.closest('dialog') ?? null),
+    ).toBeNull();
     await page.evaluate(() => document.querySelector<HTMLDialogElement>('dialog[open]')?.close());
     await expect(page.getByRole('dialog', { name: 'Cài đặt' })).toBeHidden();
     expect((await page.screenshot()).equals(withDialog)).toBe(true);

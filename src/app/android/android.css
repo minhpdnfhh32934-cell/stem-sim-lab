@@ -22,6 +22,12 @@
     color: var(--text);
     font-size: var(--text-content);
     text-align: center;
+    visibility: visible;
+  }
+  /* An open modal dialog makes the notice inert, so a tap would go through it to the dialog:
+     what is hidden takes none. */
+  :root[data-platform='android'] body {
+    visibility: hidden;
   }
 }
 .rotate-notice__title {
